@@ -94,7 +94,7 @@
     controls.append(label,mute);
     const kick=node('button','Odadan çıkar');kick.type='button';
     kick.setAttribute('aria-label','@'+p.username+' oyuncusunu odadan çıkar');
-    kick.onclick=()=>{if(confirm('@'+p.username+' odadan çıkarılsın mı?'))run(()=>emit('kick',{username:p.username}));};
+    kick.onclick=async()=>{if(await KEKIPNotice.confirm('@'+p.username+' odadan çıkarılsın mı?'))run(()=>emit('kick',{username:p.username}));};
     const identity=node('div');identity.className='seat-identity';identity.append(name,role);
     card.append(actor,identity,status,controls,kick);
     card.parts={status,controls,kick,role};
@@ -223,7 +223,7 @@
   $('joinForm').onsubmit=e=>{e.preventDefault();run(()=>enter('join',{code:$('roomCode').value.trim().toUpperCase()}));};
   $('refresh').onclick=()=>run(publicRooms);
   $('settingsForm').onsubmit=e=>{e.preventDefault();run(()=>emit('settings',settings(e.currentTarget)));};
-  $('leave').onclick=()=>{if(state&&(['lobby','final'].includes(state.phase)||confirm('Şimdi ayrılırsan bu maçın ödüllerini alamazsın. Ayrıl?')))run(()=>emit('leave'));};
+  $('leave').onclick=async()=>{if(state&&(['lobby','final'].includes(state.phase)||await KEKIPNotice.confirm('Şimdi ayrılırsan bu maçın ödüllerini alamazsın. Ayrıl?')))run(()=>emit('leave'));};
   $('ready').onclick=()=>run(()=>emit('ready',{ready:!state?.players.find(p=>p.username===state.me)?.ready}));
   $('start').onclick=()=>run(()=>emit('start'));
   $('rematch').onclick=()=>run(()=>emit('rematch'));
