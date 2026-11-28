@@ -96,16 +96,16 @@ async function main(){
     async function socketFor(p,namespace){await p.evaluate(async ns=>{window.qaLobby?.disconnect();window.qaLobby=window.io(ns,{forceNew:true,reconnection:false,transports:['websocket']});await new Promise((resolve,reject)=>{window.qaLobby.once('connect',resolve);window.qaLobby.once('connect_error',reject)});},namespace);}
     const call=(p,event,body={})=>p.evaluate(({event,body})=>new Promise((resolve,reject)=>window.qaLobby.timeout(5000).emit(event,body,(err,result)=>err?reject(err):resolve(result))),{event,body});
     const cut=async p=>{await p.evaluate(()=>window.qaLobby.io.engine.close());await p.waitForTimeout(500);};
-    for(const spec of [{ns:'/',create:'createRoom',join:'joinRoom',leave:'leaveRoom',settings:{name:'QA',visibility:'private'}},{ns:'/arena',create:'arena:create',join:'arena:join',leave:'arena:leave',settings:{visibility:'private'}},{ns:'/late-answer',create:'late:create',join:'late:join',leave:'late:leave',settings:{questions:10,seconds:60,visibility:'private'}}]){
+    for(const spec of [{ns:'/',create:'createRoom',join:'joinRoom',leave:'leaveRoom',settings:{name:'QA',visibility:'private'}},{ns:'/arena',create:'arena:create',join:'arena:join',leave:'arena:leave',settings:{visibility:'private'}},{ns:'/late-answer',create:'late:create',join:'late:join',leave:'late:leave',settings:{visibility:'private'}}]){
       await socketFor(peer,spec.ns);await socketFor(client,spec.ns);
       const created=await call(client,spec.create,spec.settings);assert.ok(created.ok,JSON.stringify(created));
-      // Arena create responds via state, the other games return the code in the ack.
-      const code=created.code||await client.evaluate(()=>new Promise((resolve,reject)=>{const s=window.qaLobby;const timeout=setTimeout(()=>reject(Error('missing arena code')),4000);s.once('arena:state',st=>{clearTimeout(timeout);resolve(st.code)});s.emit('arena:resume',{},()=>{});}));
+      const code=created.code;assert.match(code,/^[A-Z2-9]{5}$/);
       await cut(client);await socketFor(client,spec.ns);
+      const bad=await call(client,spec.join,{code:'11111'});assert.equal(bad.ok,false,'Invalid target must not clear old room');
       const back=await call(client,spec.join,{code,...(spec.ns==='/'?{name:'QA'}:{})});assert.ok(back.ok,spec.ns+' same-room rejoin '+JSON.stringify(back));
-      await cut(client);await socketFor(client,spec.ns);
       const other=await call(peer,spec.create,spec.settings);assert.ok(other.ok,JSON.stringify(other));
-      const target=other.code||await peer.evaluate(()=>new Promise((resolve,reject)=>{const s=window.qaLobby;const timeout=setTimeout(()=>reject(Error('missing arena code')),4000);s.once('arena:state',st=>{clearTimeout(timeout);resolve(st.code)});s.emit('arena:resume',{},()=>{});}));
+      const target=other.code;assert.match(target,/^[A-Z2-9]{5}$/);
+      await cut(client);await socketFor(client,spec.ns);
       const switched=await call(client,spec.join,{code:target,...(spec.ns==='/'?{name:'QA'}:{})});assert.ok(switched.ok,spec.ns+' switch after disconnect '+JSON.stringify(switched));
       if(spec.ns==='/'){await client.evaluate(()=>window.qaLobby.emit('leaveRoom'));await peer.evaluate(()=>window.qaLobby.emit('leaveRoom'));}else{await call(client,spec.leave);await call(peer,spec.leave);}
       console.log('PASS lobby reconnect and switch '+spec.ns);
