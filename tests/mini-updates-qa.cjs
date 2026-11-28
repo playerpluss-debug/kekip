@@ -165,6 +165,10 @@ async function main(){
       }
       if(route==='/avatar.html'){assert.equal(await page.locator('.kd-avatar-card .portrait-layers').count(),2);}
       if(route==='/'){
+        if(viewport.width===1920){
+          const d=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();return {header:rect('.kd-global-header').width,shell:rect('.shell').width,side:rect('.side').top,hero:rect('.kd-hero').top,headerBottom:rect('.kd-global-header').bottom,cols:getComputedStyle(document.querySelector('#homeGameLibrary')).gridTemplateColumns.split(' ').length,rail:rect('.kd-rail').width}});
+          assert.ok(d.header>d.shell*.95,'global header width');assert.ok(d.side>=d.headerBottom&&d.hero>=d.headerBottom,'dashboard below header');assert.equal(d.cols,4,'compact library');assert.ok(d.rail>350,'wide reward rail');
+        }
         assert.equal(await page.locator('#kdWheelSlot #kpHomeDailyWheel').count(),1);assert.equal(await page.locator('.kd-hero-figure').count(),2);await page.locator('#kdLeaderboardRows').waitFor({state:'visible'});await page.locator('[data-kd-filter="sport"]').click();assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),1);
         await page.locator('[data-kd-filter="all"]').click();await page.locator('#kdGameSearch').fill('bulunmayan oyun');assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),0);
         await page.locator('#kdGameSearch').fill('');assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),4);await page.locator('#kdGameSearch').blur();await page.locator('#homeGameLibrary .battleship-cta').first().click();await page.locator('#lobbyControls').waitFor({state:'visible'});await page.screenshot({path:'qa-design-d/'+viewport.width+'-battleship-lobby.png',fullPage:true,animations:'disabled'});await page.locator('.game-close').click();

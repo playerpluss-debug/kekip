@@ -460,3 +460,63 @@ html:not(.profile-view) body.kd-theme.kd-workshop .category-tab[aria-pressed=tru
 html:not(.profile-view) body.kd-theme.kd-workshop .outfit-grid button[aria-pressed=true]{border-color:#d18bff;box-shadow:0 0 9px #a64aff42}
 html.profile-view body.kd-theme[data-kp-layout=wardrobe]{background:transparent!important}
 @media(max-width:600px){body.kd-theme #kpAccountDialog{padding:12px;width:calc(100% - 16px);max-height:94dvh}body.kd-theme #kpProfileEditor{padding:9px;margin-top:10px}body.kd-theme #kpProfileEditor .kp-studio-layout{gap:10px}body.kd-theme #kpProfileEditor .kp-studio-preview{padding:9px}}
+
+/* Reference D layout: global masthead, balanced dashboard columns and image-forward compact game library. */
+body[data-kp-layout=home] .kd-global-brand{display:none}
+body[data-kp-layout=home] .kd-library-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 8px}
+body[data-kp-layout=home] .kd-library-title h2{display:flex;align-items:center;gap:7px;font-size:16px;line-height:1.2;margin:0;color:#fff}
+.kd-library-title svg{width:22px;height:22px;color:#dc91ff;filter:drop-shadow(0 0 5px #b848ee)}
+.kd-library-rooms{padding:5px 7px!important;background:none!important;border:0!important;color:#dbc3f6!important;font-size:12px;cursor:pointer}
+@media(min-width:1051px){
+body[data-kp-layout=home] .shell{grid-template-columns:clamp(180px,13.4vw,250px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:12px!important;padding:10px!important;max-width:1920px!important}
+body[data-kp-layout=home] .shell>.kd-global-header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:12px;min-height:58px;margin:0!important;padding:7px 10px!important;border-radius:10px}
+body[data-kp-layout=home] .shell>.side{grid-column:1;grid-row:2;align-self:stretch;position:relative;top:auto;height:auto;min-height:0;gap:11px!important;padding:12px 10px!important}
+body[data-kp-layout=home] .shell>.main{grid-column:2;grid-row:2}
+body[data-kp-layout=home] .shell>.side>.brand{display:none!important}
+body[data-kp-layout=home] .kd-global-brand{display:flex!important;flex:none;gap:8px;min-width:130px;padding-right:10px;border-right:1px solid #7544a15c}
+.kd-global-brand .kp-site-mark{width:34px!important;height:34px!important;flex-basis:34px!important}
+.kd-global-brand .kp-site-word{font-size:17px!important;font-style:italic;font-weight:950;line-height:1}
+.kd-global-brand .kp-site-word em{display:block;color:#d88bff;font-size:9px;letter-spacing:.32em;margin-top:3px;font-style:normal}
+body[data-kp-layout=home] .kd-global-header .kd-topnav{flex:1;flex-wrap:wrap;gap:2px}
+body[data-kp-layout=home] .kd-global-header .kd-topnav :is(a,button){padding:7px 6px;font-size:12px}
+body[data-kp-layout=home] .kd-global-header .profile{flex:0 1 auto;gap:5px;justify-content:flex-end}
+body[data-kp-layout=home] .kd-global-header #kpHeaderXp{min-width:126px;max-width:184px}
+body[data-kp-layout=home] .kd-dashboard{grid-template-columns:minmax(0,1fr) clamp(245px,22.5vw,408px);gap:12px}
+body[data-kp-layout=home] .kd-rail{gap:9px}
+body[data-kp-layout=home] .shell .hero.home-launch.kd-hero{min-height:clamp(220px,17.7vw,338px);padding:clamp(16px,2vw,36px)!important;margin-bottom:10px}
+body[data-kp-layout=home] .kd-hero .kp-hero-copy{width:51%}
+body[data-kp-layout=home] .kd-hero .kp-hero-art{width:56%!important;right:78px!important}
+body[data-kp-layout=home] .kd-hero .kd-hero-steps{width:70px;right:9px;top:7%;bottom:7%}
+body[data-kp-layout=home] .shell .kd-hero h1{font-size:clamp(29px,2.7vw,49px)!important;margin:10px 0 18px}
+body[data-kp-layout=home] #kpHomeTabs{margin:0 0 9px!important;padding:3px!important;gap:4px}
+body[data-kp-layout=home] #kpHomeTabs button{min-height:32px!important;padding:5px 9px!important}
+body[data-kp-layout=home] #kpHomeTabs button svg{width:16px;height:16px}
+body[data-kp-layout=home] .kd-side-profile{padding:7px 3px 10px;border-bottom:1px solid #8752b850}
+body[data-kp-layout=home] .shell .side .nav button,body[data-kp-layout=home] .shell .kp-reward-nav summary{min-height:40px}
+body[data-kp-layout=home] .shell #kpSideCharacter .ksc-stage{height:clamp(90px,13vh,142px)}
+body[data-kp-layout=home] .kd-widget{padding:11px 13px}
+body[data-kp-layout=home] .kd-widget h2{font-size:17px;margin-bottom:8px}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel{grid-template-columns:minmax(0,1fr) clamp(104px,10vw,155px)!important}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel .khw-art{width:clamp(104px,10vw,155px)!important;height:clamp(104px,10vw,155px)!important}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel .khw-disc{width:calc(clamp(104px,10vw,155px) - 6px)!important;height:calc(clamp(104px,10vw,155px) - 6px)!important}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel .khw-center{width:32px!important;height:32px!important}
+body[data-kp-layout=home] .kd-chest-art{width:clamp(100px,10vw,155px)!important;height:clamp(82px,8vw,125px)!important;flex:0 0 auto}
+body[data-kp-layout=home] .kd-chest-art img{max-height:100%}
+body[data-kp-layout=home] .kd-collection>span{border-radius:8px}
+body[data-kp-layout=home] .kd-bottom-links{margin-top:10px}
+body[data-kp-layout=home] .kd-bottom-links a{padding:9px}
+}
+@media(min-width:1500px){
+body[data-kp-layout=home] .kd-global-header .kd-topnav .kd-top-extra{display:flex}
+body[data-kp-layout=home] #homeGameLibrary{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+body[data-kp-layout=home] #homeGameLibrary .battleship-feature,body[data-kp-layout=home] #homeGameLibrary .battleship-copy{min-height:clamp(185px,16vw,285px)}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy{justify-content:flex-end;padding:12px!important;gap:4px}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy h2{font-size:clamp(19px,1.55vw,27px)!important;max-width:100%;overflow-wrap:anywhere;text-shadow:0 2px 5px #070311}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy p{max-width:100%;font-size:12px;margin:0 0 4px}
+body[data-kp-layout=home] #homeGameLibrary .battleship-visual img{object-position:66% center}
+body[data-kp-layout=home] #homeGameLibrary .battleship-visual:after{background:linear-gradient(0deg,#12091df5 0%,#150a27ce 35%,#180c3430 75%,transparent 100%),linear-gradient(90deg,#12091d66,transparent 70%)}
+body[data-kp-layout=home] #homeGameLibrary .battleship-cta,body[data-kp-layout=home] #homeGameLibrary .kp-battle-actions{margin-top:4px}
+body[data-kp-layout=home] #homeGameLibrary .kp-battle-actions{display:flex;flex-wrap:wrap;gap:4px}
+}
+@media(min-width:801px) and (max-width:1050px){body[data-kp-layout=home] .shell>.kd-global-header{grid-column:1/-1;grid-row:1;margin:0!important}body[data-kp-layout=home] .shell>.side{grid-row:2}body[data-kp-layout=home] .shell>.main{grid-row:2}}
+@media(max-width:800px){body[data-kp-layout=home] .shell>.kd-global-header{margin:0 0 8px!important}body[data-kp-layout=home] .kd-library-title{margin:10px 0 6px}body[data-kp-layout=home] .kd-library-title h2{font-size:15px}}
