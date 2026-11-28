@@ -587,3 +587,64 @@ body[data-kp-layout=home] .kd-simple-chest-visual img{display:block;width:100%!i
 @keyframes kdChestIdle{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 4px #bf70ff55)}50%{transform:translateY(-4px);filter:drop-shadow(0 0 9px #d499ff99)}}
 @media(max-width:800px){body[data-kp-layout=home] .kd-simple-links>a.kd-simple-chest{grid-column:1/-1;grid-template-columns:minmax(0,1fr) 76px 12px}}
 @media(prefers-reduced-motion:reduce){body[data-kp-layout=home] .kd-simple-chest-visual img{animation:none;will-change:auto}}
+
+/* Lobby concept 4 — presentation only, restricted to entry and waiting states. */
+body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer #entry,#arenaEntry) :is(button,input,select,textarea,.btn),
+body.kd-theme :is(#roomArea:has(#invitePanel:not(.game-hidden)):not(:has(#setupArea:not(.game-hidden))):not(:has(#playArea:not(.game-hidden))),#lateAnswer #room:has(#gameStudio[data-active=false]),#arenaRoom:has(#arenaPlayers):not(:has(#arenaStage:not([hidden]))):not(:has(#arenaResults:not([hidden])))) :is(button,input,select,.btn){
+ border-radius:13px!important;min-height:40px;transition:background .18s,border-color .18s,box-shadow .18s;
+}
+body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer,#arena) .kp-lobby-hero,
+body.kd-theme #arena .arena-hero{
+ min-height:clamp(128px,18vw,190px)!important;padding:24px!important;border-radius:20px!important;
+ border:1px solid #8453ad!important;box-shadow:inset 0 0 30px #ac60e51c,0 9px 24px #09041166!important;
+}
+body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer,#arena) .kp-lobby-hero :is(h1,h3){font-size:clamp(26px,3.6vw,42px)!important;letter-spacing:-.035em}
+body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer #entry,#arenaEntry) :is(.lobby-card,.rules-lobby,.kp-lobby-card,.arena-panel),
+body.kd-theme :is(#onlinePanel[data-lobby=true],#lateAnswer #entry,#lateAnswer #room:has(#gameStudio[data-active=false]) .room-header,#arenaRoom:has(#arenaLobbyRoster #arenaPlayers):not(:has(#arenaResults:not([hidden])))>.arena-panel:first-child){
+ background:linear-gradient(145deg,#2b1c40,#1b132a)!important;border:1px solid #704991!important;border-radius:20px!important;box-shadow:0 8px 24px #0b061c55!important;
+}
+body.kd-theme :is(#lobbySubmit,#onlinePanel[data-lobby=true] #onlineCreate,#onlinePanel[data-lobby=true] #onlineStart,#lateAnswer #createForm .primary,#lateAnswer #room:has(#gameStudio[data-active=false]) #start,#arenaCreate .arena-primary,#arenaRoom:has(#arenaLobbyRoster #arenaPlayers) #arenaStart):not(:disabled){
+ color:#281a0e!important;background:linear-gradient(135deg,#ffdc92,#c18b3d)!important;border:1px solid #ffdfa4!important;border-radius:14px!important;font-weight:800;box-shadow:0 4px 14px #c9964930!important;
+}
+body.kd-theme #onlinePanel[data-lobby=true] #onlinePlayers,
+body.kd-theme #arenaLobbyRoster #arenaPlayers{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:14px 0!important;
+}
+body.kd-theme #onlinePanel[data-lobby=true] #onlinePlayers>.online-person,
+body.kd-theme #arenaLobbyRoster #arenaPlayers>li{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;padding:9px!important;
+ min-width:0;text-align:center;background:linear-gradient(150deg,#37244d,#1e152e)!important;border:1px solid #78569a!important;border-radius:16px!important;
+}
+body.kd-theme #onlinePanel[data-lobby=true] #onlinePlayers .kp-foot-portrait,
+body.kd-theme #arenaLobbyRoster .arena-player-portrait{
+ position:relative;isolation:isolate;display:grid;place-items:center;width:100%!important;height:clamp(115px,13vw,175px)!important;min-width:0;overflow:hidden;
+ border-radius:11px!important;background:radial-gradient(ellipse at 50% 65%,#5b3d7e,#241834 76%);flex:none!important;
+}
+body.kd-theme :is(#onlinePanel[data-lobby=true] #onlinePlayers,#arenaLobbyRoster) .kp-portrait-image{width:100%;height:100%;object-fit:contain}
+body.kd-theme :is(#onlinePanel[data-lobby=true] #onlinePlayers .kp-foot-info,#arenaLobbyRoster .arena-player-info){min-width:0;overflow-wrap:anywhere;text-align:center}
+body.kd-theme #onlinePanel[data-lobby=true] #onlinePlayers .kp-self{border-color:#cb9bf4!important}
+body.kd-theme #roomArea:has(#invitePanel:not(.game-hidden)):not(:has(#setupArea:not(.game-hidden))):not(:has(#playArea:not(.game-hidden))) #playerSlots{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+}
+body.kd-theme #roomArea:has(#invitePanel:not(.game-hidden)):not(:has(#setupArea:not(.game-hidden))):not(:has(#playArea:not(.game-hidden))) #playerSlots .player-slot{
+ display:flex!important;flex-direction:column!important;text-align:center;align-items:center!important;min-width:0;padding:12px!important;border:1px solid #79549d!important;border-radius:17px!important;background:linear-gradient(150deg,#38244f,#21162f)!important;
+}
+body.kd-theme #roomArea:has(#invitePanel:not(.game-hidden)):not(:has(#setupArea:not(.game-hidden))):not(:has(#playArea:not(.game-hidden))) #playerSlots .player-icon{
+ width:min(100%,140px)!important;height:170px!important;border-radius:12px!important;position:relative;overflow:hidden;
+}
+body.kd-theme #lateAnswer #gameStudio[data-active=false] #players{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important;
+}
+body.kd-theme #lateAnswer #gameStudio[data-active=false] #players>li{
+ min-width:0;border:1px solid #78569a!important;border-radius:16px!important;background:linear-gradient(150deg,#37244d,#1e152e)!important;padding:10px!important;
+}
+body.kd-theme #lateAnswer #gameStudio[data-active=false] .late-portrait{
+ width:min(100%,130px)!important;height:160px!important;border-radius:11px!important;overflow:hidden;
+}
+@media(max-width:760px){
+ body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer,#arena) .kp-lobby-hero{min-height:125px!important;padding:15px!important}
+ body.kd-theme #onlinePanel[data-lobby=true] #onlinePlayers,body.kd-theme #arenaLobbyRoster #arenaPlayers,body.kd-theme #lateAnswer #gameStudio[data-active=false] #players{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.kd-theme #lateAnswer #gameStudio[data-active=false] .late-portrait{height:120px!important}
+ body.kd-theme #roomArea:has(#invitePanel:not(.game-hidden)):not(:has(#setupArea:not(.game-hidden))):not(:has(#playArea:not(.game-hidden))) #playerSlots .player-icon{height:120px!important}
+}
+@media(prefers-reduced-motion:reduce){body.kd-theme :is(#lobbyControls,#onlinePanel[data-lobby=true],#lateAnswer #entry,#arenaEntry) *{transition:none!important}}
