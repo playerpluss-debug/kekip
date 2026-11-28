@@ -159,25 +159,25 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     try{handler(data,ack,room,player,t);}catch(error){fail(ack,error.message);}
    });
   }
-  bind('resume',(_data,ack,room,player)=>{
-   if(!player)return fail(ack,'Kayıtlı lobi yok.');
-   if(player.socketId&&player.socketId!==socket.id)return fail(ack,'Lobi başka bir sekmede açık.');
-   player.socketId=socket.id;player.until=null;
-   ack({ok:true});publish(room);
-  });
-  bind('create',(data,ack,existing)=>{
-   if(existing)return fail(ack,'Önce mevcut lobiden ayrıl.');
+  function resumeSeat(room,player,ack,t){if(!player)return fail(ack,'Kayıtlı lobi yok.');if(player.socketId&&player.socketId!==socket.id)return fail(ack,'Lobi başka bir sekmede açık.');if(!player.socketId&&player.until<=t){remove(room,player);return fail(ack,'Lobi koruma süresi doldu.');}player.socketId=socket.id;player.until=null;ack({ok:true,code:room.code});publish(room);}
+  const switchable=(room,p)=>room?.phase==='lobby'&&p&&!p.socketId;
+  bind('resume',(_data,ack,room,player,t)=>resumeSeat(room,player,ack,t));
+  bind('create',(data,ack,existing,player)=>{
+   if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
+   if(existing)remove(existing,player);
    const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...gameModes]};
    const room=makeRoom([member(account,socket)],settings);
-   ack({ok:true});publish(room);
+   ack({ok:true,code:room.code});publish(room);
   });
-  bind('join',(data,ack,existing)=>{
-   if(existing)return fail(ack,'Önce mevcut lobiden ayrıl.');
+  bind('join',(data,ack,existing,player,t)=>{
    if(typeof data.code!=='string'||!codePattern.test(data.code))return fail(ack,'Oda kodu geçersiz.');
    const room=rooms.get(data.code);
+   if(room&&room===existing)return resumeSeat(room,player,ack,t);
    if(!room||room.party||room.phase!=='lobby'||room.players.length>=8)return fail(ack,'Lobi kapanmış, dolmuş veya başlamış.');
+   if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
+   if(existing)remove(existing,player);
    room.players.push(member(account,socket));membership.set(account.id,room);
-   ack({ok:true});publish(room);
+   ack({ok:true,code:room.code});publish(room);
   });
   bind('games',(data,ack,room,player)=>{
    if(!player||player.socketId!==socket.id||room.host!==player.id||room.phase!=='lobby')
@@ -205,7 +205,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    ack({ok:true,press});publish(room,t);
   });
   bind('leave',(_data,ack,room,player)=>{
-   if(!player||player.socketId!==socket.id)return fail(ack,'Bu sekmede açık lobi yok.');
+   if(!player||player.socketId&&player.socketId!==socket.id)return fail(ack,'Bu sekmede açık lobi yok.');
    remove(room,player);ack({ok:true});
   });
   socket.on('disconnect',()=>{
