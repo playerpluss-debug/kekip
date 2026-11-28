@@ -4,21 +4,55 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#160f22"><title>Parti | KEKIP Games</title>
 <link rel="stylesheet" href="/kekip-navigation.css?v=05122">
-<link rel="stylesheet" href="/party.css?v=1">
-<script src="/experience-settings.js?v=05195" defer></script><script src="/party-client.js?v=arena1" defer></script>
+<link rel="stylesheet" href="/party.css?v=lobby-d1">
+<script src="/experience-settings.js?v=05195" defer></script><script src="/party-client.js?v=lobby-d1" defer></script>
 <link rel="stylesheet" href="/game-lobbies.css?v=2">
 <script src="/socket.io/socket.io.js" defer></script>
 <link rel="stylesheet" href="/lobby-voice.css?v=1">
 <script src="/late-answer-voice.js?v=lobbies" defer></script>
 <script src="/lobby-voice-client.js?v=1" defer></script>
-<link rel="stylesheet" href="/design-d.css?v=1"></head>
+<link rel="stylesheet" href="/design-d.css?v=1"><style id="kp-party-design-d">
+body[data-kp-layout=party]{background:radial-gradient(ellipse at 80% 0,#47216b55,transparent 55%),#130d20}
+#kpPartyShell{max-width:1450px!important;padding:clamp(12px,2vw,26px)!important}
+#kpPartyShell .kp-lobby-hero{min-height:150px!important;padding:24px!important;margin:0 0 14px!important;border-radius:20px!important;background:linear-gradient(90deg,#1b102af5 0%,#251039bc 52%,#25103945),url('/images/futbol-kariyer.webp') center 46%/cover!important;border:1px solid #8251aa!important}
+#kpPartyShell .kp-lobby-hero h1{font-size:clamp(25px,3.5vw,40px)!important;letter-spacing:-.04em}
+#kpPartyShell .kp-lobby-meta{font-size:12px!important;color:#d8b9ff!important}
+#kpPartyShell .kd-party-emblem{width:96px!important;right:8%!important;border-radius:25px!important;opacity:.75}
+#kpPartyShell .layout{grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);gap:14px!important;align-items:start}
+#kpPartyShell .kp-lobby-voice{grid-column:1/-1}
+#kpPartyShell .panel{background:linear-gradient(145deg,#281b3b,#1c142b)!important;border:1px solid #694486!important;border-radius:20px!important;box-shadow:0 8px 26px #0b061d55!important;padding:16px!important}
+#kpPartyShell h2{font-size:19px!important;letter-spacing:-.02em}
+#kpPartyShell #members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+#kpPartyShell #members li{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;padding:8px!important;border-radius:15px!important;background:linear-gradient(155deg,#36234e,#1e152d)!important;border:1px solid #684d86!important;text-align:center;min-width:0}
+#kpPartyShell #members li[data-leader=true]{border-color:#d7a965!important}
+#kpPartyShell #members li[data-ready=true]{box-shadow:inset 0 -2px #75d2a3}
+#kpPartyShell .kp-party-avatar{position:relative;isolation:isolate;width:100%;height:clamp(100px,12vw,170px);overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 50% 65%,#5b3d7e,#241834 75%)}
+#kpPartyShell .kp-party-avatar>.kp-portrait-image{width:100%;height:100%;object-fit:contain}
+#kpPartyShell .person strong{font-size:13px;overflow-wrap:anywhere}
+#kpPartyShell .person small{font-size:11px;line-height:1.35}
+#kpPartyShell #members li button{min-height:30px!important;font-size:11px;padding:4px!important}
+#kpPartyShell :is(button,.button,select,input){border-radius:12px!important;border-color:#8862ac!important;background:#30213f!important}
+#kpPartyShell button.primary{color:#fdf4ff!important;background:linear-gradient(135deg,#a54ce5,#7434af)!important;border:1px solid #d695ff!important;box-shadow:0 4px 12px #af53ed30!important}
+#kpPartyShell #launch:not(:disabled){background:linear-gradient(135deg,#ffd180,#be8737)!important;border-color:#ffe3a9!important;color:#271708!important}
+#kpPartyShell #launch{width:100%;margin-top:8px}
+#kpPartyShell #game{width:100%}
+#kpPartyShell #gameNote,#kpPartyShell #memberGameNote{font-size:13px}
+#kpPartyShell #partyEntry{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#kpPartyShell #partyEntry[hidden]{display:none!important}
+#kpPartyShell #create{margin:0!important}
+#kpPartyShell .chat{grid-column:1/-1}
+#kpPartyShell .messages{max-height:150px;background:#191224;border-radius:12px;padding:8px}
+#kpPartyShell .messages li{font-size:13px}
+@media(max-width:950px){#kpPartyShell #members{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#kpPartyShell .layout{grid-template-columns:1fr!important}#kpPartyShell #members{grid-template-columns:repeat(2,minmax(0,1fr))}#kpPartyShell .kp-party-avatar{height:130px}#kpPartyShell .kp-lobby-hero{min-height:115px!important;padding:16px!important}#kpPartyShell .kd-party-emblem{width:64px!important;opacity:.4}#kpPartyShell .panel{padding:12px!important}}
+</style></head>
 <body data-kp-layout="party">
 <main id="kpPartyShell" class="kp-lobby-shell">
 <header class="kp-page-header">
  <a class="kp-site-brand" href="/" aria-label="KEKIP Games ana sayfa"><span class="kp-site-mark" aria-hidden="true">K</span><span class="kp-site-word">KEKIP<em>.</em> GAMES</span></a>
  <nav aria-label="Sayfa bağlantıları"><a href="/friends.html" data-kp-header-link>Arkadaşlar</a> <a href="/" data-kp-header-link>Ana sayfa</a></nav>
 </header>
-<div class="kp-lobby-hero kp-lobby-party"><div class="kp-lobby-copy"><p class="kp-lobby-meta">En fazla 8 oyuncu</p><h1>Parti</h1></div><span class="kp-lobby-emblem kd-party-emblem" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none"><path d="M33 33h34a20 20 0 0 1 18 14l8 24a10 10 0 0 1-16 11L65 70H35L23 82A10 10 0 0 1 7 71l8-24a20 20 0 0 1 18-14Z"/><path d="M28 45v16m-8-8h16M63 46h1m9 9h1M50 14v10m-15-8 5 9m25-9-5 9"/></svg></span></div>
+<div class="kp-lobby-hero kp-lobby-party"><div class="kp-lobby-copy"><p class="kp-lobby-meta">En fazla 8 oyuncu</p><h1>KEKIP Parti Lobisi</h1></div><span class="kp-lobby-emblem kd-party-emblem" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none"><path d="M33 33h34a20 20 0 0 1 18 14l8 24a10 10 0 0 1-16 11L65 70H35L23 82A10 10 0 0 1 7 71l8-24a20 20 0 0 1 18-14Z"/><path d="M28 45v16m-8-8h16M63 46h1m9 9h1M50 14v10m-15-8 5 9m25-9-5 9"/></svg></span></div>
 <p id="status" role="status" class="notice"></p>
 <section class="panel" id="partyEntry" hidden>
  <h2>Ekibini topla</h2><button id="create" type="button" class="primary">Parti oluştur</button>
@@ -34,7 +68,7 @@
     <button type="button" data-voice-mic aria-pressed="false">Mikrofonu aç</button>
   </div>
 </section>
- <section class="panel">
+ <section class="panel kp-party-roster">
   <div class="section-head"><h2>Parti üyeleri</h2><span id="memberCount"></span></div>
   <ul class="rows" id="members"></ul>
   <div class="actions"><button id="ready" class="primary" type="button">Hazırım</button><button id="leave" type="button">Partiden ayrıl</button></div>
@@ -42,8 +76,8 @@
    <label>Arkadaş davet et<select id="friend"></select></label><button type="submit">Davet gönder</button>
   </form>
  </section>
- <section class="panel">
-  <h2>Birlikte oyna</h2>
+ <section class="panel kp-party-controls">
+  <h2>Oda ayarları</h2>
   <div id="leaderGames" hidden>
    <label>Oyun<select id="game">
     <option value="battleship">Amiral Battı · 2 oyuncu</option>
@@ -64,5 +98,5 @@
  </section>
 </div>
 </main>
-<script src="/design-d.js?v=1" defer></script></body>
+<script src="/avatar-portraits.js?v=neon-qa1" defer></script><script src="/design-d.js?v=1" defer></script></body>
 </html>
