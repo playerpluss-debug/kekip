@@ -532,3 +532,49 @@ body[data-kp-layout=home] .kd-chest-body p{margin:0;min-width:0;overflow-wrap:an
 body[data-kp-layout=home] .kd-chest-body .kd-chest-art{display:block;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;min-width:0;justify-self:center;overflow:visible!important;filter:none;aspect-ratio:auto!important}
 body[data-kp-layout=home] .kd-chest-body .kd-chest-art img{display:block;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;margin:0!important;position:static!important;aspect-ratio:auto!important;filter:drop-shadow(0 0 5px #bb58ff60)}
 @media(max-width:540px){body[data-kp-layout=home] .kd-chest-body{grid-template-columns:minmax(0,1fr);gap:4px;padding-right:0;margin-bottom:8px}body[data-kp-layout=home] .kd-chest-body .kd-chest-art{width:78%!important;max-width:110px}body[data-kp-layout=home] .kd-chest-body p{text-align:center}}
+
+/* Approved concept 2 — home only, preserving all gameplay and account hooks. */
+body[data-kp-layout=home] .shell{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;width:100%;max-width:1700px!important;margin:0 auto!important;padding:clamp(12px,2.4vw,40px)!important;gap:22px!important}
+body[data-kp-layout=home] .shell>.side{display:none!important}
+body[data-kp-layout=home] .shell>.kd-global-header{grid-column:1!important;grid-row:1!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 18px!important;border-radius:16px!important;margin:0!important}
+body[data-kp-layout=home] .shell>.main{grid-column:1!important;grid-row:2!important;min-width:0;width:100%!important}
+body[data-kp-layout=home] .kd-global-brand{display:flex!important;flex:none}
+body[data-kp-layout=home] .kd-global-header .kd-topnav{display:flex!important;flex:1 1 auto;gap:6px;flex-wrap:wrap}
+body[data-kp-layout=home] .kd-global-header .kd-topnav .kd-top-extra{display:none!important}
+body[data-kp-layout=home] .kd-global-header #kpHeaderXp{display:none!important}
+body[data-kp-layout=home] .kd-dashboard{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(250px,23vw,355px)!important;gap:22px!important;align-items:start}
+body[data-kp-layout=home] .kd-main{min-width:0}
+body[data-kp-layout=home] .kd-rail{display:grid!important;gap:10px!important;align-content:start;padding:17px;border:1px solid #70449a80;border-radius:18px;background:linear-gradient(145deg,#291939,#191126)}
+body[data-kp-layout=home] .kd-simple-account{padding:0 0 15px;border-bottom:1px solid #7c58a24d}
+body[data-kp-layout=home] .kd-simple-account .kd-side-profile{display:grid!important;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:9px;border:0;padding:0}
+body[data-kp-layout=home] .kd-simple-account #kdSidePortrait{width:52px;height:52px}
+body[data-kp-layout=home] .kd-simple-account #kdSideMeter{grid-column:2;width:100%}
+body[data-kp-layout=home] .shell .hero.home-launch.kd-hero{min-height:clamp(240px,22vw,340px)!important;padding:clamp(20px,3vw,42px)!important;border-radius:20px!important;margin:0 0 20px!important}
+body[data-kp-layout=home] .kd-hero .kp-hero-copy{width:51%!important;position:relative;z-index:8}
+body[data-kp-layout=home] .kd-hero .kp-hero-art{width:55%!important;right:0!important;opacity:1!important}
+body[data-kp-layout=home] .kd-hero .kd-hero-steps,body[data-kp-layout=home] .kd-hero .kd-secondary,body[data-kp-layout=home] .kd-bottom-links{display:none!important}
+body[data-kp-layout=home] .shell .kd-hero h1{font-size:clamp(29px,3.3vw,54px)!important;line-height:1.08;margin:10px 0!important}
+body[data-kp-layout=home] .kd-simple-subtitle{font-size:clamp(13px,1.1vw,18px);color:#ddd0ef;margin:0 0 18px}
+body[data-kp-layout=home] .kd-simple-filters{margin:0 0 8px;float:right;max-width:100%}
+body[data-kp-layout=home] .kd-simple-filters[open]{float:none}
+body[data-kp-layout=home] .kd-simple-filters summary,body[data-kp-layout=home] .kd-simple-extras summary,body[data-kp-layout=home] .kd-simple-more summary{cursor:pointer;color:#d9c5f2;font-size:13px;padding:9px;list-style-position:inside}
+body[data-kp-layout=home] .kd-library-title{margin:12px 0!important;min-height:32px}
+body[data-kp-layout=home] #homeGameLibrary{clear:both;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+body[data-kp-layout=home] #homeGameLibrary .battleship-feature{min-height:clamp(190px,19vw,280px)!important;border-radius:15px!important;overflow:hidden}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy{min-height:clamp(190px,19vw,280px)!important;justify-content:flex-end!important;padding:13px!important;gap:7px!important;max-width:none!important;width:100%!important;box-sizing:border-box}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy h2{font-size:clamp(15px,1.5vw,25px)!important;max-width:100%;overflow-wrap:anywhere}
+body[data-kp-layout=home] #homeGameLibrary .battleship-copy p,body[data-kp-layout=home] #homeGameLibrary .battleship-eyebrow{display:none!important}
+body[data-kp-layout=home] #homeGameLibrary .battleship-visual{width:100%!important}
+body[data-kp-layout=home] #homeGameLibrary .battleship-visual:after{background:linear-gradient(0deg,#170e29 0%,#170e29d9 26%,transparent 70%)!important}
+body[data-kp-layout=home] #homeGameLibrary .kp-battle-actions{display:flex;flex-wrap:wrap;gap:5px}
+body[data-kp-layout=home] #homeGameLibrary .battleship-cta{font-size:12px!important;padding:7px 10px!important;min-height:30px!important}
+body[data-kp-layout=home] .kd-simple-links{display:grid;gap:8px;border-top:1px solid #7c58a24d;padding-top:12px}
+body[data-kp-layout=home] .kd-simple-links>a,body[data-kp-layout=home] .kd-simple-more>a,body[data-kp-layout=home] .kd-simple-more>button:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;border:1px solid #7850a680;border-radius:10px;background:#35214b80;color:#f3eaff;text-decoration:none;font-weight:650;font-size:14px}
+body[data-kp-layout=home] .kd-simple-more>a{margin:5px 0}
+body[data-kp-layout=home] .kd-simple-extras .kd-widget{margin-top:8px}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel{grid-template-columns:minmax(0,1fr) 94px!important;padding:10px!important}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel .khw-art{width:94px!important;height:94px!important}
+body[data-kp-layout=home] #kdWheelSlot #kpHomeDailyWheel .khw-disc{width:88px!important;height:88px!important}
+@media(max-width:1100px){body[data-kp-layout=home] #homeGameLibrary{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:800px){body[data-kp-layout=home] .shell{gap:12px!important;padding:10px!important}body[data-kp-layout=home] .kd-dashboard{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body[data-kp-layout=home] .kd-global-header .kd-topnav{order:3;width:100%;justify-content:space-between}body[data-kp-layout=home] .kd-global-header .profile{margin-left:auto}body[data-kp-layout=home] .kd-rail{padding:12px}body[data-kp-layout=home] .kd-simple-links{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-kp-layout=home] .kd-simple-more{grid-column:1/-1}}
+@media(max-width:540px){body[data-kp-layout=home] .shell .hero.home-launch.kd-hero{min-height:220px!important;padding:14px!important}body[data-kp-layout=home] .kd-hero .kp-hero-copy{width:64%!important}body[data-kp-layout=home] .kd-hero .kp-hero-art{width:58%!important;opacity:.8!important}body[data-kp-layout=home] .shell .kd-hero h1{font-size:28px!important}body[data-kp-layout=home] #homeGameLibrary .battleship-feature,body[data-kp-layout=home] #homeGameLibrary .battleship-copy{min-height:175px!important}}
