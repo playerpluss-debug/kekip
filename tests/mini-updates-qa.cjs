@@ -88,30 +88,37 @@ async function main(){
   assert.equal(Number((await db.query("SELECT COUNT(*) FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind='mystery_chest_refund'",[id])).rows[0].count),0);
   console.log('PASS chest odds, ticket awards, free openings, idempotency, shared guarantee and historical receipts');
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});await context.addCookies([{name:'kekip_session',value:player.split('=')[1],url:base}]);const page=await context.newPage();
-  const lobbyPeer=await browser.newContext();
+  // Real authenticated Socket.IO connections, independent of page onboarding redirects.
+  const {io}=require('socket.io-client');
+  const sockets=new Set();
+  async function connectLobby(ns,cookie){
+    const s=io(base+ns,{forceNew:true,reconnection:false,autoConnect:false,transports:['websocket'],extraHeaders:{Cookie:cookie,Origin:base}});
+    sockets.add(s);
+    await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('socket connect timeout '+ns)),8000);s.once('connect',()=>{clearTimeout(timer);resolve()});s.once('connect_error',e=>{clearTimeout(timer);reject(e)});s.connect();});
+    return s;
+  }
+  const call=(s,event,body={})=>s.timeout(5000).emitWithAck(event,body);
+  const cut=async s=>{s.io.engine.close();await new Promise(r=>setTimeout(r,500));};
   try{
-    await lobbyPeer.addCookies([{name:'kekip_session',value:admin.split('=')[1],url:base}]);
-    const peer=await lobbyPeer.newPage(),client=await context.newPage();
-    await Promise.all([peer.goto(base),client.goto(base)]);
-    async function socketFor(p,namespace){await p.evaluate(async ns=>{window.qaLobby?.disconnect();window.qaLobby=window.io(ns,{forceNew:true,reconnection:false,transports:['websocket']});await new Promise((resolve,reject)=>{window.qaLobby.once('connect',resolve);window.qaLobby.once('connect_error',reject)});},namespace);}
-    const call=(p,event,body={})=>p.evaluate(({event,body})=>new Promise((resolve,reject)=>window.qaLobby.timeout(5000).emit(event,body,(err,result)=>err?reject(err):resolve(result))),{event,body});
-    const cut=async p=>{await p.evaluate(()=>window.qaLobby.io.engine.close());await p.waitForTimeout(500);};
     for(const spec of [{ns:'/',create:'createRoom',join:'joinRoom',leave:'leaveRoom',settings:{name:'QA',visibility:'private'}},{ns:'/arena',create:'arena:create',join:'arena:join',leave:'arena:leave',settings:{visibility:'private'}},{ns:'/late-answer',create:'late:create',join:'late:join',leave:'late:leave',settings:{visibility:'private'}}]){
-      await socketFor(peer,spec.ns);await socketFor(client,spec.ns);
-      const created=await call(client,spec.create,spec.settings);assert.ok(created.ok,JSON.stringify(created));
-      const code=created.code;assert.match(code,/^[A-Z2-9]{5}$/);
-      await cut(client);await socketFor(client,spec.ns);
-      const bad=await call(client,spec.join,{code:'11111'});assert.equal(bad.ok,false,'Invalid target must not clear old room');
-      const back=await call(client,spec.join,{code,...(spec.ns==='/'?{name:'QA'}:{})});assert.ok(back.ok,spec.ns+' same-room rejoin '+JSON.stringify(back));
-      const other=await call(peer,spec.create,spec.settings);assert.ok(other.ok,JSON.stringify(other));
-      const target=other.code;assert.match(target,/^[A-Z2-9]{5}$/);
-      await cut(client);await socketFor(client,spec.ns);
-      const switched=await call(client,spec.join,{code:target,...(spec.ns==='/'?{name:'QA'}:{})});assert.ok(switched.ok,spec.ns+' switch after disconnect '+JSON.stringify(switched));
-      if(spec.ns==='/'){await client.evaluate(()=>window.qaLobby.emit('leaveRoom'));await peer.evaluate(()=>window.qaLobby.emit('leaveRoom'));}else{await call(client,spec.leave);await call(peer,spec.leave);}
-      console.log('PASS lobby reconnect and switch '+spec.ns);
+      let client=await connectLobby(spec.ns,player);const peer=await connectLobby(spec.ns,admin);
+      const created=await call(client,spec.create,spec.settings);assert.ok(created.ok,JSON.stringify(created));const code=created.code;assert.match(code,/^[A-Z2-9]{5}$/);
+      await cut(client);client=await connectLobby(spec.ns,player);
+      const bad=await call(client,spec.join,{code:'11111'});assert.equal(bad.ok,false);
+      const back=await call(client,spec.join,{code});assert.ok(back.ok,spec.ns+' same-room rejoin '+JSON.stringify(back));
+      const other=await call(peer,spec.create,spec.settings);assert.ok(other.ok,JSON.stringify(other));const target=other.code;assert.match(target,/^[A-Z2-9]{5}$/);
+      const duplicate=await connectLobby(spec.ns,player);
+      assert.equal((await call(duplicate,spec.join,{code:target})).ok,false,'Live membership must not be stolen');
+      duplicate.disconnect();
+      await cut(client);client=await connectLobby(spec.ns,player);
+      const switched=await call(client,spec.join,{code:target});assert.ok(switched.ok,spec.ns+' switch after disconnect '+JSON.stringify(switched));
+      await cut(client);client=await connectLobby(spec.ns,player);
+      const fresh=await call(client,spec.create,spec.settings);assert.ok(fresh.ok,spec.ns+' create after disconnect '+JSON.stringify(fresh));
+      if(spec.ns==='/'){client.emit('leaveRoom');peer.emit('leaveRoom');await new Promise(r=>setTimeout(r,150));}else{await call(client,spec.leave);await call(peer,spec.leave);}
+      client.disconnect();peer.disconnect();
+      console.log('PASS lobby reconnect, invalid target, live tab protection, switch and create '+spec.ns);
     }
-    await client.close();
-  }finally{await lobbyPeer.close();}
+  }finally{for(const s of sockets)s.disconnect();}
   await page.goto(base+'/mystery-chest.html');await page.waitForFunction(()=>document.getElementById('ticketText')?.textContent.includes('Sandık biletleri: 1')===false&&document.getElementById('ticketText')?.textContent.includes('ücretsiz açılış'));assert.ok(await page.locator('#pityBar').count());assert.ok(await page.locator('#ticketBar').count());
   const fs=require('node:fs/promises');await fs.mkdir('qa-neon',{recursive:true});
   async function imageReady(id){await page.waitForFunction(id=>{const i=document.getElementById(id);return i&&!i.hidden&&i.complete&&i.naturalWidth>0},id,{timeout:30000});return page.locator('#'+id).evaluate(async i=>{await i.decode();return {width:i.naturalWidth,height:i.naturalHeight,src:i.src};});}
