@@ -525,3 +525,10 @@ body[data-kp-layout=home] #homeGameLibrary .kp-battle-actions{display:flex;flex-
 .shell .kd-hero .kp-hero-art .kd-reference-hero-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:center 38%!important;filter:none!important;animation:none!important;z-index:7;opacity:1!important;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent)}
 .shell .kd-hero .kp-hero-art:has(.kd-reference-hero-image)>.kd-hero-scene,.shell .kd-hero .kp-hero-art:has(.kd-reference-hero-image)>.kd-hero-crown{display:none}
 @media(max-width:540px){.shell .kd-hero .kp-hero-art .kd-reference-hero-image{object-position:56% center!important;mask-image:linear-gradient(90deg,transparent,#000 24%,#000)}}
+
+/* Home only: maintain illustration detail and keep the chest clear of its CTA. */
+body[data-kp-layout=home] .kd-chest-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px;align-items:center;min-height:0;margin:0 0 9px;padding-right:10px}
+body[data-kp-layout=home] .kd-chest-body p{margin:0;min-width:0;overflow-wrap:anywhere}
+body[data-kp-layout=home] .kd-chest-body .kd-chest-art{width:100%!important;height:clamp(72px,6.7vw,112px)!important;min-width:0;justify-self:center;display:grid;place-items:center;overflow:hidden}
+body[data-kp-layout=home] .kd-chest-body .kd-chest-art img{width:100%!important;height:100%!important;max-height:100%!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;margin:0!important;filter:drop-shadow(0 0 5px #bb58ff60)}
+@media(max-width:540px){body[data-kp-layout=home] .kd-chest-body{grid-template-columns:minmax(0,1fr);gap:4px;padding-right:0;margin-bottom:6px}body[data-kp-layout=home] .kd-chest-body .kd-chest-art{height:66px!important;width:85%!important}body[data-kp-layout=home] .kd-chest-body p{text-align:center}}
