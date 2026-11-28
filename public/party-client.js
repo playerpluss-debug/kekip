@@ -59,7 +59,7 @@
    const li=node('li'),person=node('div');person.className='person';person.dataset.online=String(m.online);
    person.append(node('strong','@'+m.username+(m.isLeader?' · Lider':'')+(m.self?' (Sen)':'')),
     node('small',m.online?(m.ready?'Çevrimiçi · Hazır':'Çevrimiçi · Hazır değil'):'Bağlantı bekleniyor'));
-   li.append(person);
+   const avatar=node('div');avatar.className='kp-party-avatar';avatar.dataset.kpAvatar=m.username;avatar.dataset.kpAvatarMode='body';avatar.setAttribute('aria-hidden','true');li.dataset.ready=String(m.ready&&m.online);li.dataset.leader=String(m.isLeader);li.append(avatar,person);
    if(m.canLead){const b=button('Lider yap',()=>act('leader',{target:m.username}));b.setAttribute('aria-label','@'+m.username+' oyuncusunu lider yap');li.append(b);}
    return li;
   });
