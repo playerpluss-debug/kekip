@@ -203,10 +203,15 @@
       announced=remaining;text('timerLive',remaining===0?'Süre doldu.':remaining+' saniye kaldı.');
     }
   }
-  socket.on('connect',()=>{
-    setConnected(true);note('');const saved=params.has('partyRoom')?partyRoom:readRoom();
-    if(saved&&codePattern.test(saved))enter('resume',{code:saved}).catch(()=>{clearRoom();note('Önceki odaya yeniden bağlanılamadı.');});
-    else publicRooms().catch(e=>note(e.message));
+  let useInvite=Boolean(invite&&codePattern.test(invite));
+  socket.on('connect',async()=>{
+    setConnected(false);note('');const saved=params.has('partyRoom')?partyRoom:readRoom();
+    try{
+      if(useInvite){useInvite=false;await enter('join',{code:invite});params.delete('room');const url=new URL(location.href);url.search=params.toString();history.replaceState(history.state,'',url);}
+      else if(saved&&codePattern.test(saved))await enter('resume',{code:saved});
+      else await publicRooms();
+    }catch(e){clearRoom();note(e.message);}
+    finally{setConnected(socket.connected);}
   });
   socket.on('connect_error',e=>{setConnected(false);note(e.message==='Bu oyun için KEKIP hesabına giriş yap.'?e.message:'Sunucu bağlantısı kurulamadı.');});
   socket.on('disconnect',()=>{voice.disconnect();setConnected(false);note('Bağlantı kesildi. Yeniden bağlanılıyor…');});

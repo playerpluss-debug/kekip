@@ -89,6 +89,7 @@ async function main(){
   console.log('PASS chest odds, ticket awards, free openings, idempotency, shared guarantee and historical receipts');
   browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:1280,height:800}});await context.addCookies([{name:'kekip_session',value:player.split('=')[1],url:base}]);const page=await context.newPage();
   // Real authenticated Socket.IO connections, independent of page onboarding redirects.
+  await check('onboarding-complete',{username:'qa_admin',character:'gece',draft},admin);
   const {io}=require('socket.io-client');
   const sockets=new Set();
   async function connectLobby(ns,cookie){

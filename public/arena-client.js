@@ -429,13 +429,16 @@
   if(newRound)stage.scrollIntoView({block:'start'});
  });
  socket.on('connect',async()=>{
-  entry(true);
-  try{await emit('resume');status('');}
-  catch(error){
-   if(error.message!=='Kayıtlı lobi yok.'){status(error.message);return;}
-   if(useInvite){useInvite=false;run(()=>emit('join',{code:invite}));}
-   else status(params.has('partyRoom')?'Parti lobisi bulunamadı.':'');
-  }
+  entry(false);
+  try{
+   if(useInvite){useInvite=false;await emit('join',{code:invite});const u=new URL(location.href);u.searchParams.delete('room');history.replaceState(history.state,'',u);status('');return;}
+   await emit('resume');status('');
+  }catch(error){
+   if(error.message==='Kayıtlı lobi yok.'||error.message==='Lobi koruma süresi doldu.'){
+    hideResults();current=null;room.hidden=true;room.dataset.code='';$('arenaEntry').hidden=false;
+    status(params.has('partyRoom')?'Parti lobisi bulunamadı.':'');
+   }else status(error.message);
+  }finally{entry(socket.connected);}
  });
  socket.on('connect_error',error=>{entry(false);status(error.message);});
  socket.on('disconnect',()=>{entry(false);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
