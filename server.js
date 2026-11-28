@@ -397,7 +397,26 @@ io.on('connection', socket => {
     try{await handler(payload,done,stillValid);}finally{if(epoch===membershipEpoch)membershipPending=false;}
   });
   const cancelMembership=(departure='left')=>{membershipEpoch++;membershipPending=false;removePlayer(socket,departure);};
-  const accountInOtherSocket=account=>account&&[...rooms.values()].some(r=>r.players.some(p=>p.accountId===account.id&&p.id!==socket.id));
+  function attachBattleSeat(room,p,a,cb){
+    if(p.id!==socket.id||p.disconnectedUntil){
+      if(!p.disconnectedUntil&&connectedPlayer(p))return cb({ok:false,error:'Bu hesap başka bir bağlantıyla odada.'});
+      if(p.disconnectedUntil&&p.disconnectedUntil<=Date.now()){removeRoomPlayer(room,p,'rejoin_expired');return cb({ok:false,expired:true,error:'Oda koruma süresi doldu.'});}
+      const oldId=p.id;clearTimeout(p.rejoinTimer);delete p.rejoinTimer;delete p.disconnectedUntil;p.id=socket.id;
+      if(room.turn===oldId)room.turn=socket.id;
+      if(room.winner===oldId)room.winner=socket.id;
+      if(room.lastShot?.playerId===oldId)room.lastShot.playerId=socket.id;
+    }
+    socket.join(room.code);
+    cb({ok:true,code:room.code,username:a.username,phase:room.phase,ready:p.ready,ownFleet:p.ships.map(ship=>ship.cells),state:{...publicState(room),you:room.players.indexOf(p)}});sendState(room);
+  }
+  // A disconnected waiting-room reservation may be relinquished by an authenticated new room request.
+  // An in-progress match or a live connection in another tab is never silently replaced.
+  function priorBattleSeat(account,target){
+    for(const r of rooms.values()){if(r===target)continue;const p=r.players.find(p=>p.accountId===account.id);if(p)return {room:r,player:p};}
+    return null;
+  }
+  const canSwitchBattle=prior=>!prior||prior.room.phase==='waiting'&&!!prior.player.disconnectedUntil&&!connectedPlayer(prior.player);
+  const releaseBattle=prior=>{if(prior)removeRoomPlayer(prior.room,prior.player,'left');};
   socket.on('listPublicRooms', gameHandler(async (_payload, cb) => {
     const now=Date.now();
     if(now-lastPublicList<3000)return cb({ok:false,error:'Biraz sonra tekrar yenile.'});
@@ -429,7 +448,9 @@ io.on('connection', socket => {
     if(!stillValid())return cb({ok:false,error:'Oda isteğinin süresi doldu veya iptal edildi.'});
     if(!account)return cb({ok:false,error:'Önce hesabına giriş yap.'});
     expireReservations();
-    if(accountInOtherSocket(account))return cb({ok:false,error:'Bu hesap başka bir sekmede odada. Önce oradan ayrıl.'});
+    const prior=priorBattleSeat(account,null);
+    if(prior&&prior.player.id!==socket.id&&!canSwitchBattle(prior))return cb({ok:false,error:'Devam eden maçın veya başka sekmede açık odan var. Önce odadan ayrıl.'});
+    if(prior&&prior.player.id!==socket.id)releaseBattle(prior);
     removePlayer(socket);
     const code = makeCode();
     const room = { code, visibility, chatId:crypto.randomUUID(), players: [{ id: socket.id, accountId: account?.id || null, name: account?.username || String(name || 'Oyuncu 1').slice(0, 18), ready: false, ships: [], shots: [], hits: [], sunk: [] }], phase: 'waiting', turn: null, winner: null, lastShot: null, shotCount: 0 };
@@ -440,15 +461,18 @@ io.on('connection', socket => {
     if(!stillValid())return cb({ok:false,error:'Oda isteğinin süresi doldu veya iptal edildi.'});
     if(!account)return cb({ok:false,error:'Önce hesabına giriş yap.'});
     expireReservations();
-    if(accountInOtherSocket(account))return cb({ok:false,error:'Bu hesap başka bir sekmede odada. Önce oradan ayrıl.'});
     const room = rooms.get(String(code || '').toUpperCase().trim());
+    const own=room?.players.find(p=>p.accountId===account.id);
+    if(own){if(publicOnly&&room.visibility!=='public')return cb({ok:false,error:'Bu açık oda artık katılıma uygun değil.'});if(priorBattleSeat(account,room)||room.players.some(p=>p!==own&&p.id===socket.id))return cb({ok:false,error:'Başka bir oda oturumun var.'});return attachBattleSeat(room,own,account,cb);}
+    const prior=priorBattleSeat(account,room);
+    if(prior&&prior.player.id!==socket.id&&!canSwitchBattle(prior))return cb({ok:false,error:'Devam eden maçın veya başka sekmede açık odan var. Önce odadan ayrıl.'});
     if(room?.party)return cb({ok:false,error:'Bu oda parti üyelerine ayrıldı. Parti sayfasından geçiş yap.'});
     if(room?.players.some(p=>p.disconnectedUntil))return cb({ok:false,error:'Odada bağlantısı kesilmiş oyuncu bekleniyor.'});
     if(publicOnly){
       if(!account)return cb({ok:false,error:'Önce hesabına giriş yap.'});
       if(!room||room.visibility!=='public')return cb({ok:false,error:'Bu açık oda artık katılıma uygun değil.'});
       if(!room.players.length||!io.sockets.sockets.get(room.players[0].id)?.connected)return cb({ok:false,error:'Oda sahibi ayrıldı.'});
-      if([...rooms.values()].some(r=>r!==room&&r.players.some(p=>p.id===socket.id||p.accountId===account.id)))return cb({ok:false,error:'Önce mevcut odandan ayrıl.'});
+      if(prior&&!canSwitchBattle(prior))return cb({ok:false,error:'Önce mevcut odandan ayrıl.'});
     }
     if (!room) return cb({ ok: false, error: 'Bu oda koduyla bir oyun bulunamadı.' });
     const seat=room.players.find(p=>p.id===socket.id);
@@ -456,6 +480,7 @@ io.on('connection', socket => {
     if (account && room.players.some(p => p.accountId === account.id)) return cb({ok:false,error:'Aynı hesapla iki oyuncu olarak katılamazsın.'});
     if (room.players.length >= 2) return cb({ ok: false, error: 'Bu oda zaten dolu.' });
     if (room.phase !== 'waiting') return cb({ ok: false, error: 'Bu oyun başlamış.' });
+    if(prior&&prior.player.id!==socket.id)releaseBattle(prior);
     removePlayer(socket);
     room.players.push({ id: socket.id, accountId: account?.id || null, name: account?.username || String(name || 'Oyuncu 2').slice(0, 18), ready: false, ships: [], shots: [], hits: [], sunk: [] });
     socket.join(room.code); cb({ ok: true, code: room.code, username:account.username }); sendState(room);
@@ -474,16 +499,7 @@ io.on('connection', socket => {
     if(!room.players.includes(p))return cb({ok:false,expired:true,error:'Oda koruma süresi doldu.'});
     if(room.players.some(x=>x!==p&&x.id===socket.id))return cb({ok:false,error:'Bu bağlantı farklı bir oyuncu yerine bağlı. Önce odadan ayrıl.'});
     if([...rooms.values()].some(r=>r!==room&&r.players.some(x=>x.id===socket.id||x.accountId===a.id)))return cb({ok:false,error:'Başka bir oda oturumun var.'});
-    if(p.id!==socket.id){
-      if(!p.disconnectedUntil)return cb({ok:false,error:'Bu hesap başka bir bağlantıyla odada.'});
-      if(p.disconnectedUntil<=Date.now()){removeRoomPlayer(room,p,'rejoin_expired');return cb({ok:false,expired:true,error:'Oda koruma süresi doldu.'});}
-      const oldId=p.id;clearTimeout(p.rejoinTimer);delete p.rejoinTimer;delete p.disconnectedUntil;p.id=socket.id;
-      if(room.turn===oldId)room.turn=socket.id;
-      if(room.winner===oldId)room.winner=socket.id;
-      if(room.lastShot?.playerId===oldId)room.lastShot.playerId=socket.id;
-    }
-    socket.join(room.code);
-    cb({ok:true,code:room.code,username:a.username,phase:room.phase,ready:p.ready,ownFleet:p.ships.map(ship=>ship.cells),state:{...publicState(room),you:room.players.indexOf(p)}});sendState(room);
+    return attachBattleSeat(room,p,a,cb);
   }));
   socket.on('joinRoom',joinRoom(false));
   socket.on('joinPublicRoom',joinRoom(true));
@@ -526,6 +542,7 @@ io.on('connection', socket => {
     cb({ ok: true, hit, sunk: sunkNow }); sendState(room);
   }));
   socket.on('leaveRoom', () => cancelMembership('left'));
+  socket.on('leaveReservedRoom',membershipHandler(async ({code},cb,stillValid)=>{const a=await accounts.socketAccount(socket);if(!stillValid()||!a)return cb({ok:false,error:'Oturum doğrulanamadı.'});const room=rooms.get(String(code||'').trim().toUpperCase()),p=room?.players.find(x=>x.accountId===a.id);if(p&&(p.id===socket.id||p.disconnectedUntil&&!connectedPlayer(p)))removeRoomPlayer(room,p,'left');else if(p)return cb({ok:false,error:'Oda başka bağlantıda açık.'});cb({ok:true});}));
   socket.on('disconnect', reason => {membershipEpoch++;membershipPending=false;if(reason==='server namespace disconnect'||reason==='client namespace disconnect')removePlayer(socket,'left');else reservePlayer(socket);});
 });
 app.use('/api',(err,_req,res,next)=>{

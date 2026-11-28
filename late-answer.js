@@ -165,12 +165,15 @@ function attachLateAnswer(io, accounts, {
     bind('list',[],(_,ack)=>ack({ok:true,rooms:[...rooms.values()].filter(r=>r.phase==='lobby'&&
       r.settings.visibility==='public'&&r.players.length<game.MAX_PLAYERS)
       .slice(0,50).map(r=>({code:r.code,host:find(r,r.host)?.username,players:r.players.length,settings:r.settings}))}));
+    function resumeSeat(room,p,ack,t){if(!p)return fail(ack,'Oda oturumu bulunamadı.');if(p.online&&p.socketId!==socket.id)return fail(ack,'Bu oda başka sekmede açık.');if(!p.online&&p.until<=t){remove(room,who.id,t,'Yeniden bağlanma süresi doldu.');return fail(ack,'Oda koruma süresi doldu.');}if(p.socketId!==socket.id)Object.assign(p,makePlayer(),{ready:p.ready});room.touched=t;reconcilePause(room,t);ack({ok:true,code:room.code,voice});broadcast(room,t);}
+    function canSwitch(room){return room?.phase==='lobby'&&!find(room,who.id)?.online;}
     bind('create',['questions','seconds','visibility'],(data,ack,_,t)=>{
       const settings=game.validateSettings(data);
       if(!settings)return fail(ack,'Oda ayarları geçersiz.');
-      if(members.has(who.id))return fail(ack,'Bu hesap zaten bir Gecikmeli Cevap odasında.');
+      const prior=members.get(who.id);if(prior&&!canSwitch(prior))return fail(ack,'Bu hesap zaten bir Gecikmeli Cevap odasında.');
       const key=rooms.size<MAX_ROOMS?code():null;
       if(!key)return fail(ack,'Şu anda yeni oda açılamıyor.');
+      if(prior)remove(prior,who.id,t,'Odadan ayrıldın.');
       const room=game.createRoom(key,makePlayer(),settings);
       Object.assign(room,{rates:new Map(),touched:t,chatId:uuid(),retryAt:0,kicked:new Set()});
       rooms.set(key,room);members.set(who.id,room);
@@ -178,10 +181,12 @@ function attachLateAnswer(io, accounts, {
     });
     bind('join',['code'],(data,ack,_,t)=>{
       if(typeof data.code!=='string'||!CODE.test(data.code))return fail(ack,'Oda kodu geçersiz.');
-      if(members.has(who.id))return fail(ack,'Bu hesap zaten bir Gecikmeli Cevap odasında.');
-      const room=rooms.get(data.code);
+      const prior=members.get(who.id),room=rooms.get(data.code);
+      if(room&&room===prior)return resumeSeat(room,find(room,who.id),ack,t);
+      if(prior&&!canSwitch(prior))return fail(ack,'Bu hesap zaten bir Gecikmeli Cevap odasında.');
       if(!room||room.party||room.phase!=='lobby'||room.players.length>=game.MAX_PLAYERS||room.kicked.has(who.id))
         return fail(ack,'Odaya katılınamıyor. Oda kapanmış, başlamış veya dolu olabilir.');
+      if(prior)remove(prior,who.id,t,'Odadan ayrıldın.');
       room.players.push(makePlayer());room.touched=t;members.set(who.id,room);
       ack({ok:true,code:room.code,voice});broadcast(room,t);
     });
@@ -189,12 +194,10 @@ function attachLateAnswer(io, accounts, {
       const room=members.get(who.id);
       if(typeof data.code!=='string'||room?.code!==data.code)return fail(ack,'Oda oturumu bulunamadı.');
       const p=find(room,who.id);
-      if(!p||p.online||p.until<=t)return fail(ack,'Bu oda oturumu açık veya yeniden bağlanma süresi dolmuş.');
-      Object.assign(p,makePlayer(),{ready:p.ready});room.touched=t;
-      reconcilePause(room,t);ack({ok:true,code:room.code,voice});broadcast(room,t);
+      return resumeSeat(room,p,ack,t);
     });
     bind('sync',[],(_,ack,room,t)=>ack({ok:true,state:game.snapshot(room,who.id,t)}),{roomOnly:true});
-    bind('leave',[],(_,ack,room,t)=>{ack({ok:true});remove(room,who.id,t,'Odadan ayrıldın.');},{roomOnly:true});
+    bind('leave',[],(_,ack,room,t)=>{const prior=room||members.get(who.id),p=prior&&find(prior,who.id);if(!p||p.online&&p.socketId!==socket.id)return fail(ack,'Bu sekmede açık oda yok.');ack({ok:true});remove(prior,who.id,t,'Odadan ayrıldın.');});
     bind('settings',['questions','seconds','visibility'],(data,ack,room,t)=>{
       const settings=game.validateSettings(data);
       if(!settings||room.phase!=='lobby'||room.host!==who.id||(room.party&&settings.visibility!=='private'))return fail(ack,'Oda ayarları değiştirilemedi.');
