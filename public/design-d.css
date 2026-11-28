@@ -520,3 +520,8 @@ body[data-kp-layout=home] #homeGameLibrary .kp-battle-actions{display:flex;flex-
 }
 @media(min-width:801px) and (max-width:1050px){body[data-kp-layout=home] .shell>.kd-global-header{grid-column:1/-1;grid-row:1;margin:0!important}body[data-kp-layout=home] .shell>.side{grid-row:2}body[data-kp-layout=home] .shell>.main{grid-row:2}}
 @media(max-width:800px){body[data-kp-layout=home] .shell>.kd-global-header{margin:0 0 8px!important}body[data-kp-layout=home] .kd-library-title{margin:10px 0 6px}body[data-kp-layout=home] .kd-library-title h2{font-size:15px}}
+
+/* Reference illustration, separate from live copy and controls. */
+.shell .kd-hero .kp-hero-art .kd-reference-hero-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:center 38%!important;filter:none!important;animation:none!important;z-index:7;opacity:1!important;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent)}
+.shell .kd-hero .kp-hero-art:has(.kd-reference-hero-image)>.kd-hero-scene,.shell .kd-hero .kp-hero-art:has(.kd-reference-hero-image)>.kd-hero-crown{display:none}
+@media(max-width:540px){.shell .kd-hero .kp-hero-art .kd-reference-hero-image{object-position:56% center!important;mask-image:linear-gradient(90deg,transparent,#000 24%,#000)}}
