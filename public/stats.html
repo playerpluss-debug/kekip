@@ -202,7 +202,18 @@ body:after{background-image:linear-gradient(#b58cff05 1px,transparent 1px),linea
 #statsFilters .toolbar-group{min-width:0;max-width:100%}#statsFilters .chips{gap:6px}#statsFilters .chip,#badgeChips .chip{min-height:42px;max-width:100%;white-space:normal}#statsFilters .toolbar:has(#statsMetricGroup[hidden]){margin-bottom:0}
 #statsFilters .summary-grid{margin-top:8px}.stats-view{min-width:0}.stats-view .panel{min-width:0}.stats-view .panel-note{max-width:100%;overflow-wrap:anywhere}.stats-view .compare-select{max-width:100%;min-width:0}.row-stat b,.podium-score strong,.podium-meta b,.me-rank strong{overflow-wrap:anywhere}
 @media(max-width:620px){.stats-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border-radius:13px}.stats-tabs button{min-height:44px;font-size:12px}.stats-view .panel-head{margin-bottom:12px}#statsFilters .toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}#statsFilters .chips{display:flex;flex-wrap:wrap}#statsFilters .chip,#badgeChips .chip{min-height:44px;padding:8px 10px}.stats-view .row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stats-view .row .row-user{grid-column:2;grid-row:1;grid-template-columns:36px minmax(0,1fr);gap:6px}.stats-view .row .row-avatar{width:36px;height:36px}.stats-view .row .rank-pill{grid-column:1;grid-row:1}.stats-view .row-stat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px;min-width:0}.stats-view .row-stat span{white-space:normal;overflow-wrap:anywhere}.stats-view .row-stat.extra{grid-column:1/-1}.stats-view .me-card{min-width:0}.stats-view .compare-head{min-width:0}.stats-view .compare-head strong{overflow-wrap:anywhere}}
-</style><link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/design-d.css?v=1"></head>
+</style><link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/design-d.css?v=1"><style id="kp-rank-pager">
+body[data-kp-layout=stats] .page{padding:12px 14px 18px!important;max-width:1240px!important}body[data-kp-layout=stats] .hero{display:none!important}body[data-kp-layout=stats] .stats-tabs{margin:0 0 9px!important}
+#statsFilters{padding:9px 13px!important;margin-bottom:10px!important}#statsFilters>summary,.rank-self>summary{cursor:pointer;font-size:13px;font-weight:700;color:#d8c2f4}#statsFilters[open]>summary{margin-bottom:12px}#statsFilters:not([open])>*:not(summary){display:none!important}#summaryGrid{display:none!important}
+body[data-kp-layout=stats] .podium-panel{padding:14px 16px!important;margin:0!important}body[data-kp-layout=stats] .podium-panel .panel-head{margin-bottom:8px!important;align-items:center}body[data-kp-layout=stats] .podium-panel .section-kicker{display:none!important}body[data-kp-layout=stats] .podium-panel .panel-head h2{font-size:21px!important}
+.rank-viewport{min-width:0;overflow:hidden;touch-action:pan-y;min-height:260px}.rank-viewport [hidden]{display:none!important}
+body[data-kp-layout=stats] .podium-wrap{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:end!important;gap:10px!important;padding-top:0!important}body[data-kp-layout=stats] .podium-card{grid-column:auto!important;grid-row:auto!important;min-height:0!important;padding:10px!important;transform:none!important}
+body[data-kp-layout=stats] .podium-avatar,body[data-kp-layout=stats] .place-1 .podium-avatar{width:min(100%,132px)!important;max-width:132px!important;height:auto!important;aspect-ratio:480/660;margin:32px auto 7px!important}body[data-kp-layout=stats] .place-1 .podium-avatar{width:min(100%,150px)!important;max-width:150px!important}
+body[data-kp-layout=stats] .podium-score{margin-top:6px!important;padding-top:6px!important;gap:4px!important}body[data-kp-layout=stats] .podium-score strong{font-size:26px!important}body[data-kp-layout=stats] .podium-meta{display:none!important}
+.rank-pages{display:flex;align-items:center;justify-content:center;gap:15px;margin-top:12px}.rank-pages button{min-height:38px;padding:7px 15px;border:1px solid #7956a5;background:#302044;border-radius:9px;color:#f4eaff;font-weight:750}.rank-pages button:disabled{opacity:.35;cursor:default}.rank-pages span,#listNote{font-size:13px;color:#cbb5e7}.rank-self{padding:10px 12px;margin-top:8px;border:1px solid #604582;border-radius:10px;background:#231931}.rank-self #mePanel{margin:8px 0 0!important;padding:10px!important}
+#rankOtherPage .row{grid-template-columns:42px minmax(0,1fr) minmax(75px,1fr)!important;gap:8px!important;padding:8px!important}#rankOtherPage .row-stat{display:none!important}#rankOtherPage .row-stat:nth-child(3){display:grid!important;grid-column:auto!important;text-align:center!important}#rankOtherPage .row-user{grid-template-columns:42px minmax(0,1fr)!important}#rankOtherPage .row-avatar{width:42px!important;height:48px!important}
+@media(max-width:600px){body[data-kp-layout=stats] .podium-panel{padding:9px!important}body[data-kp-layout=stats] .podium-wrap{gap:5px!important}body[data-kp-layout=stats] .podium-card{padding:6px!important}body[data-kp-layout=stats] .podium-avatar,body[data-kp-layout=stats] .place-1 .podium-avatar{width:100%!important;max-width:100px!important;margin-top:28px!important}body[data-kp-layout=stats] .podium-name{font-size:12px!important}body[data-kp-layout=stats] .podium-score strong{font-size:20px!important}body[data-kp-layout=stats] .podium-rank{font-size:8px!important;left:6px!important;top:10px!important}body[data-kp-layout=stats] .medal{width:21px!important;height:21px!important;right:5px!important;top:5px!important;font-size:12px!important}body[data-kp-layout=stats] .champion-crown{display:none!important}.rank-viewport{min-height:200px}}
+</style></head>
 <body data-kp-layout="stats" class="kp-motion-page kp-motion-legacy-pseudo"><div class="kp-live-backdrop" aria-hidden="true"><span class="kp-light kp-light-a"></span><span class="kp-light kp-light-b"></span><span class="kp-rays"></span><span class="kp-stars"></span><span class="kp-vignette"></span></div>
 <div class="page">
   <header class="topbar kp-page-header">
@@ -237,7 +248,7 @@ body:after{background-image:linear-gradient(#b58cff05 1px,transparent 1px),linea
     <button type="button" role="tab" id="statsTab-comparison" aria-selected="false" aria-controls="statsView-comparison" tabindex="-1">👥 <span>Karşılaştırma</span></button>
     <button type="button" role="tab" id="statsTab-badges" aria-selected="false" aria-controls="statsView-badges" tabindex="-1">🏅 <span>Rozetler</span></button>
   </nav>
-  <section class="panel" id="statsFilters" aria-label="Sıralama filtreleri">
+  <details class="panel" id="statsFilters" aria-label="Sıralama filtreleri"><summary>Oyun, dönem ve sıralama filtreleri</summary>
     <div class="toolbar-group game-chips"><label>Oyun seçimi</label><div class="chips" id="gameChips"></div></div>
     <div class="toolbar">
       <div class="toolbar-group">
@@ -257,7 +268,7 @@ body:after{background-image:linear-gradient(#b58cff05 1px,transparent 1px),linea
       <div class="summary-card"><small>Hazırlanıyor</small><strong>…</strong><span>İstatistik kartları yükleniyor.</span></div>
       <div class="summary-card"><small>Hazırlanıyor</small><strong>…</strong><span>İstatistik kartları yükleniyor.</span></div>
     </div>
-  </section>
+  </details>
 
   <div class="stats-view" id="statsView-ranking" role="tabpanel" aria-labelledby="statsTab-ranking" tabindex="0">
   <section class="panel podium-panel">
@@ -268,10 +279,10 @@ body:after{background-image:linear-gradient(#b58cff05 1px,transparent 1px),linea
       </div>
       <div class="panel-note" id="podiumMetricNote">Platform XP'ye göre sıralanıyor.</div>
     </div>
-    <div id="podiumContent" class="loading">Podyum hazırlanıyor…</div>
+    <div id="rankViewport" class="rank-viewport"><div id="podiumContent" class="loading">Podyum hazırlanıyor…</div><div id="rankOtherPage" hidden><div id="listNote" aria-live="polite"></div><div id="listContent" class="loading">Oyuncular yükleniyor…</div></div></div><nav class="rank-pages" aria-label="Sıralama sayfaları"><button id="rankPrev" type="button" disabled>‹ Önceki</button><span id="rankPageLabel" aria-live="polite">1 / 1</span><button id="rankNext" type="button" disabled>Sonraki ›</button></nav>
   </section>
 
-  <section class="panel" id="mePanel">
+<details class="rank-self"><summary>Kendi sıram</summary><section class="panel" id="mePanel">
     <div class="panel-head">
       <div>
         <h2>Senin sıran</h2>
@@ -280,20 +291,7 @@ body:after{background-image:linear-gradient(#b58cff05 1px,transparent 1px),linea
       <div class="panel-note" id="viewerNote">Hesap bilgisi bekleniyor…</div>
     </div>
     <div id="meContent" class="loading">Yükleniyor…</div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-head">
-      <div>
-        <h2>Tam sıralama</h2>
-        
-      </div>
-      <div class="panel-note" id="listNote">Liste hazırlanıyor…</div>
-    </div>
-    <div id="listContent" class="loading">Oyuncular yükleniyor…</div>
-    <p class="footnote">Not: Platform XP değeri kalıcı maç kayıtları, futbol kariyeri istatistikleri ve görev XP kazanımlarına göre hesaplanır. Dönemsel görünümde sadece ilgili zaman aralığındaki kayıtlar dikkate alınır.</p>
-  </section>
-  </div>
+  </section></details></div>
   <div class="stats-view" id="statsView-performance" role="tabpanel" aria-labelledby="statsTab-performance" hidden tabindex="0">
   <section class="panel" id="performancePanel">
     <div class="panel-head"><div><span class="section-kicker">OYUNCU KARNESİ</span><h2>Oyun performansın</h2></div><div class="panel-note" id="performanceNote">Yükleniyor…</div></div>
@@ -495,13 +493,19 @@ function rowCard(player){
     </article>`;
 }
 
+let rankPage=0,rankKey='',rankList=[];
 function renderList(list){
-  $('listNote').textContent=fmt(list.length)+' oyuncu listeleniyor.';
-  if(!list.length){$('listContent').className='empty';$('listContent').innerHTML='Henüz oyuncu verisi bulunmuyor.';return;}
-  $('listContent').className='board';
-  $('listContent').innerHTML=list.map(rowCard).join('');
+ const key=[state.game,state.period,state.metric].join('|');if(key!==rankKey){rankPage=0;rankKey=key;}
+ rankList=list;const count=Math.max(1,Math.ceil(list.length/3));rankPage=Math.max(0,Math.min(rankPage,count-1));
+ $('podiumContent').hidden=rankPage!==0;$('rankOtherPage').hidden=rankPage===0;
+ $('rankPrev').disabled=rankPage===0;$('rankNext').disabled=rankPage>=count-1;$('rankPageLabel').textContent=(rankPage+1)+' / '+count;
+ const shown=list.slice(rankPage*3,rankPage*3+3);$('listNote').textContent=shown.length?'#'+shown[0].rank+' – #'+shown[shown.length-1].rank+' · '+fmt(list.length)+' oyuncu':'';
+ $('listContent').className='board';$('listContent').innerHTML=rankPage?shown.map(rowCard).join(''):'';
+ window.KEKIPPortraits?.refresh?.();
 }
-
+function moveRank(delta){const next=rankPage+delta;if(next<0||next>=Math.max(1,Math.ceil(rankList.length/3)))return;rankPage=next;renderList(rankList);if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.kpEffects!=='off')$('rankViewport').animate?.([{opacity:.35,transform:'translateX('+(delta*22)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:220,easing:'ease-out'});}
+$('rankPrev').addEventListener('click',()=>moveRank(-1));$('rankNext').addEventListener('click',()=>moveRank(1));
+let rankTouch=null;$('rankViewport').addEventListener('touchstart',e=>{const t=e.changedTouches[0];rankTouch={x:t.clientX,y:t.clientY};},{passive:true});$('rankViewport').addEventListener('touchend',e=>{if(!rankTouch)return;const t=e.changedTouches[0],dx=t.clientX-rankTouch.x,dy=t.clientY-rankTouch.y;rankTouch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)moveRank(dx<0?1:-1);},{passive:true});
 function periodPlayer(name){return getPool().find(p=>p.username===name);}
 function allPlayer(name){return (state.all.players||[]).find(p=>p.username===name);}
 function statsFor(name){const p=periodPlayer(name);if(p)return p;if(state.period!=='all'&&allPlayer(name))return {username:name,battle:{},football:{},periodXp:0,progress:{xp:0}};return null;}
