@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "character": "gece",
   "width": 480,
   "height": 660,
@@ -139,12 +139,16 @@
           327
         ],
         [
-          202,
-          378
+          200,
+          386
         ],
         [
-          160,
-          365
+          162,
+          381
+        ],
+        [
+          156,
+          361
         ],
         [
           176,
@@ -156,12 +160,16 @@
       "parent": "upperArmL",
       "polygon": [
         [
-          159,
+          158,
+          347
+        ],
+        [
+          204,
           355
         ],
         [
-          203,
-          368
+          202,
+          381
         ],
         [
           188,
@@ -193,12 +201,12 @@
           300
         ],
         [
-          312,
-          378
+          316,
+          388
         ],
         [
           283,
-          386
+          391
         ],
         [
           275,
@@ -211,11 +219,11 @@
       "polygon": [
         [
           284,
-          369
+          359
         ],
         [
           313,
-          365
+          357
         ],
         [
           339,
@@ -248,11 +256,11 @@
         ],
         [
           235,
-          514
+          526
         ],
         [
-          175,
-          523
+          174,
+          529
         ],
         [
           178,
@@ -265,11 +273,11 @@
       "polygon": [
         [
           174,
-          505
+          495
         ],
         [
           237,
-          507
+          495
         ],
         [
           218,
@@ -306,11 +314,11 @@
         ],
         [
           315,
-          514
+          526
         ],
         [
           251,
-          520
+          530
         ]
       ]
     },
@@ -319,11 +327,11 @@
       "polygon": [
         [
           251,
-          506
+          495
         ],
         [
           314,
-          505
+          495
         ],
         [
           313,
@@ -404,5 +412,49 @@
     "upperArmL",
     "forearmL",
     "head"
+  ],
+  "layers": [
+    {
+      "id": "hair-back",
+      "source": "/avatar-assets-v1/part-4/d96065e371eb6c337872552132fd5a0f3afdaca576f0596c9c20e86f0596c1b3.webp",
+      "joint": "head",
+      "position": "behind"
+    },
+    {
+      "id": "mouth",
+      "source": "/avatar-assets-v1/part-4/ffab1f70de3c4398c77649527de885763d9365efbe838d266bc984a0146e69a8.webp",
+      "joint": "head",
+      "position": "front"
+    },
+    {
+      "id": "brows",
+      "source": "/avatar-assets-v1/part-1/2d5149b11cc8a2df425bceb0fb024d3cbdad22dd3bad468504bad805c79e4670.webp",
+      "joint": "head",
+      "position": "front"
+    },
+    {
+      "id": "eyes",
+      "source": "/avatar-assets-v1/part-3/826b24d77814da69f591765d82fd15d7efc9c51a9771d3a33bca28ca214dd95b.webp",
+      "joint": "head",
+      "position": "front"
+    },
+    {
+      "id": "hair-shadow",
+      "source": "/avatar-assets-v1/part-4/dd740bbe38cc64cb4b43dddf2d4db55ed9fd42acc73d3fd64b1ede3a527ff778.webp",
+      "joint": "head",
+      "position": "front"
+    },
+    {
+      "id": "hair-front",
+      "source": "/avatar-assets-v1/part-1/08563cd065def1d38984148827c8b8c0dcfc238b7af9f98a64bf12b92bc46c22.webp",
+      "joint": "head",
+      "position": "front"
+    },
+    {
+      "id": "ribbons",
+      "source": "/avatar-assets-v1/part-1/247db12e1ddc29c386ef7cb93b13a346e079fec4ed1697d50fade391da68ebe4.webp",
+      "joint": "head",
+      "position": "front"
+    }
   ]
 }

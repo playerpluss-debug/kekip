@@ -11,3 +11,6 @@ Gerçek temel görsel `public/part-3/` altında bulundu. `public/motion-rigs/gec
 
 ## 0.2.1 Deneysel Gece parça prototipi
 `/avatar-gece-motion-lab.html` orijinal temel görseli Canvas poligon maskeleriyle hareket ettirir. `motion-rigs/gece-cutout.json` parça sınırlarını, `avatar-cutout.js` eklem hiyerarşisi dönüşümlerini tanımlar. Kesitler geçici; örtüşme, kapalı bölgeler, saç ve kıyafetler gerçek poz varlıklarıyla çözülmeden canlı oyuna eklenmemeli. Ücretsiz, yeni bağımlılık yok.
+
+## 0.2.2 Gece baş katmanları
+Başlangıç saç arkası, ağız, kaş, göz, saç gölgesi, saç önü ve kurdele katmanları mevcut kaynaklarından yüklenir; baş ekleminin dönüşümünü paylaşır. Saç arkası gövdeden önce, diğerleri sonra çizilir. Dirsek ve diz kesitlerinde geçici örtüşme genişletildi. Bu, gerçek eklem çizimleri yerine geçmez; kıyafetler ve farklı saç modelleri henüz test edilmedi. Yalnızca deneysel laboratuvar etkilenir.
