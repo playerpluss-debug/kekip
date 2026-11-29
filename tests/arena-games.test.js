@@ -158,3 +158,43 @@ test('cups release snapshots never disclose a distant future swap or initial bal
  }
  assert.equal(visibleRound(r,'a',r.mixEndsAt-1).ballSlot,undefined);
 });
+
+test('reflex expert decoys remain private until displayed and never overlap green',()=>{
+ for(let seed=1;seed<=500;seed++){
+  let state=seed;const random=limit=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*limit);};
+  const r=openRound(0,random,'reflex');
+  assert.equal(r.responseWindow,1500);
+  assert.ok(r.flashAt-r.startsAt>=1400&&r.flashAt-r.startsAt<=5500);
+  assert.ok(r.reflexDecoys.length<=2);
+  assert.equal(visibleRound(r,'a').signalToken,undefined);
+  advanceRound(r,r.startsAt);
+  for(const fake of r.reflexDecoys){
+   assert.ok(fake.endsAt+450<=r.flashAt);
+   advanceRound(r,fake.startsAt);
+   assert.equal(visibleRound(r,'a').signal,fake.signal);
+   assert.equal(visibleRound(r,'a').signalToken,undefined);
+   advanceRound(r,fake.endsAt);
+   assert.equal(visibleRound(r,'a').signal,'idle');
+  }
+  advanceRound(r,r.flashAt);
+  assert.equal(visibleRound(r,'a').signal,'green');
+  assert.equal(visibleRound(r,'a').signalToken,r.reflexToken);
+ }
+});
+test('reflex validates token, measures server time and rejects deadline',()=>{
+ const r=openRound(0,()=>0,'reflex');
+ assert.equal(registerPress(r,'prep',100,null),null);
+ advanceRound(r,r.startsAt);
+ assert.deepEqual(registerPress(r,'early',r.startsAt,null),{kind:'early'});
+ assert.equal(registerPress(r,'forged',r.startsAt,r.reflexToken),null);
+ advanceRound(r,r.flashAt);
+ const t=r.litAt;
+ assert.equal(registerPress(r,'bad',t+200,'fake'),null);
+ assert.deepEqual(registerPress(r,'lateEarly',t+200,null),{kind:'early'});
+ assert.deepEqual(registerPress(r,'bot',t+79,r.reflexToken),{kind:'early'});
+ assert.deepEqual(registerPress(r,'a',t+200,r.reflexToken,0),{kind:'hit',ms:200});
+ assert.equal(registerPress(r,'a',t+201,r.reflexToken),null);
+ assert.deepEqual(registerPress(r,'b',t+300,r.reflexToken),{kind:'hit',ms:300});
+ assert.equal(registerPress(r,'late',t+1500,r.reflexToken),null);
+ assert.deepEqual([...settleRound(r,['early','lateEarly','bot','a','b','late']).values()].map(x=>x.points),[0,0,0,100,88,0]);
+});

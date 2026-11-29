@@ -58,7 +58,7 @@ Oda akışı `lobby → round → summary → sonraki round veya final → lobby
 | --- | --- | --- |
 | İstemci → `/arena` | `arena:create`, `arena:join`, `arena:resume` | Görünürlükle oda açma, kodla katılma, hesabın koltuğunu geri alma. |
 | İstemci → `/arena` | `arena:games`, `arena:start` | Oda sahibinin lobide oyun seçmesi ve maçı başlatması. |
-| İstemci → `/arena` | `arena:action`, `arena:leave` | Aktif tur girdisi (`round`, oyuna göre `choice`, mevcut Refleks için `reactionMs`), odadan ayrılma. |
+| İstemci → `/arena` | `arena:action`, `arena:leave` | Aktif tur girdisi (`round`, oyuna göre `choice`, Refleks için `signal` (yeşil öncesi null veya yeşil sinyalde yayınlanan tur belirteci)), odadan ayrılma. |
 | `/arena` → istemci | `arena:state`, `arena:card` | Oyuncuya özel anlık oda/faz durumu, kaydedilen maç kartı için `matchId`. |
 | Socket.IO yaşam döngüsü | `connect`, `connect_error`, `disconnect` | Yeniden bağlantıda davetle katılma veya `resume`, bağlantı durumu. |
 | Ayrı yüzeyler | Ana namespace `listPublicRooms`, `/lobby-voice`, parti servisi | Oda dizini, lobiye yetkili ses bağlantısı ve özel parti koltuğu rezervasyonu. |
@@ -85,7 +85,7 @@ Oda akışı `lobby → round → summary → sonraki round veya final → lobby
 - Faz zamanlayıcısı `arena.js/update` ve `arena-games.js/advanceRound`. Tur girişinde ve özette `publish` ile server saatli durum gönderilir.
 - Rastgelelik üretimde `node:crypto.randomInt`. `attachArena` ve oyun fonksiyonları dışarıdan `random` kabul eder. Testte deterministik işlev enjekte edilebilir. Üretimde ortak bir seed’li jeneratör bulunmuyor. Şimdilik gereken mekanizma doğrudan sunucu rastgeleliği ve deterministik test enjeksiyonu.
 - Puan ve cevap yardımcıları `registerPress`, `settleRound`, maç sıralaması `finish`. Yalnızca yeni tasarım mevcut puan hattıyla karşılanamıyorsa oyun başına küçük bir genişletme düşün.
-- Mevcut Refleks `reactionMs` değerini istemciden alır ve sunucu ölçümüyle üstten sınırlar. Yeni oyun bu yaklaşımı devralmaz. Mevcut kodda genel bir imkânsız süre alt eşiği veya geç cevaplar için ek ağ toleransı yoktur. Refleks için görülen 1 ms karşılaştırması yalnızca istemci ölçümünün üst sınırıdır.
+- Refleks Core 2.0: 2 saniye hazırlık, 1,4–5,5 saniye gizli bekleme, en fazla iki adet 260 ms kırmızı/sarı sahte sinyal, 1,5 saniye cevap süresi. Yeşil sinyal ve özel tur belirteci birlikte açılır. İstemci süre bildirmez; sunucu alım anını ölçer. Null sinyal veya geçerli belirteçle 80 ms altı erken tepki sayılır. Sıralama puanı korunur. Ağ gecikmesi ölçüme dahildir; otomasyonu tamamen önlemez.
 - Mevcut genel `startsAt` ve `endsAt` ile oyuna özgü alanlar tüm hazırlık/önizleme fazlarını aynı biçimde tarif etmez. Yeni oyun kendi zaman bilgisini açıkça eklemeli. Şu an istemcide 100 ms çizim döngüsü ve gerektiğinde animasyon karesi var. Yeni oyun görünürlük durdurmasını açıkça uygulamalı.
 
 ## Yeni mini oyun ekleme sırası

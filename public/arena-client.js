@@ -34,7 +34,7 @@
  const serverNow=()=>Date.now()+offset;
  const cupsNow=()=>cupsClock?cupsClock.serverAt+performance.now()-cupsClock.localAt:serverNow();
  const reflex=$('arenaReflex'),sound=$('arenaSound');
- let reflexLitAt=null;
+ const reflexLabel=$('arenaReflexLabel'),reflexDetail=$('arenaReflexDetail');
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
  const timingClockVisibleMs=1500,timingClockFadeMs=450;
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
@@ -298,7 +298,7 @@
   const {challenge,number,settings,game}=current;
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
-  reflex.hidden=!challenge||game!=='reflex';
+  reflex.hidden=game!=='reflex';
   if(game!=='color')colors.hidden=true;
   if(game!=='length')length.hidden=true;
   if(game!=='cups'&&!cups.hidden){cups.hidden=true;invalidateCupSize();}
@@ -336,7 +336,14 @@
     update(timingTarget,seconds(current.timingTarget,3));
     update(timingLabel,own?.kind==='hit'?seconds(own.ms,3):'Süre doldu');
     update(prompt,own?.kind==='hit'?'Hedeften '+seconds(own.errorMs,3)+' fark · '+own.points+' puan':'Cevap verilmedi · 0 puan');
-   }else update(prompt,'En hızlı geçerli tepki 100 puan alır.');
+    }else if(game==='reflex'){
+     const own=current.players.find(player=>player.username===current.you)?.reaction;
+     reflex.disabled=true;
+     reflex.dataset.state=own?.kind==='hit'?'hit':own?.kind==='early'?'early':'miss';
+     update(reflexLabel,own?.kind==='hit'?own.ms+' ms':own?.kind==='early'?'ERKEN!':'SÜRE DOLDU');
+     update(reflexDetail,(own?.points||0)+' PUAN');
+     update(prompt,own?.kind==='hit'?'Tepkin kaydedildi.':own?.kind==='early'?'Yeşil sinyalden önce tepki verdin.':'Bu turda tepki verilmedi.');
+    }else update(prompt,'En hızlı geçerli tepki 100 puan alır.');
    return;
   }
   const lit=challenge.phase==='lit';
@@ -390,32 +397,26 @@
    return;
   }
   clock.textContent=!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
-  const reflexState=press?(press.kind==='hit'?'hit':'early'):lit&&!expired?'lit':'waiting';
-  if(reflexState==='lit'&&reflexLitAt===null)reflexLitAt=performance.now();
-  reflex.dataset.state=reflexState;
-  reflex.disabled=!ready||Boolean(press)||sending||expired||!socket.connected;
-  if(press){
-   update(reflex,press.kind==='hit'?press.ms+' ms':'Erken tıklama');
-   update(prompt,press.kind==='hit'?'Tepkin kaydedildi.':'Düğme parlamadan tıkladın. Bu tur 0 puan.');
-  }else if(expired){
-   update(reflex,'Süre doldu');update(prompt,'Sonraki turu bekle.');
-  }else{
-   update(reflex,lit?'ŞİMDİ TIKLA':'Bekle');
-   update(prompt,ready?'Düğme parlayınca tıkla.':'Tur başlıyor.');
-  }
-  const key=current.code+':'+number;
-  if(lit&&!expired&&!press&&cueKey!==key){
-   cueKey=key;tone(660,.15);tone(880,.20,.075);
-  }
+   const signal=challenge.signal;
+   const reflexState=press?(press.kind==='hit'?'hit':'early'):sending?'pending':expired?'miss':!ready?'prepare':lit?'lit':signal==='red'?'red':signal==='amber'?'amber':'waiting';
+   reflex.dataset.state=reflexState;
+   reflex.disabled=!ready||Boolean(press)||sending||expired||!socket.connected;
+   const labels={prepare:'HAZIRLAN',waiting:'BEKLE',red:'DUR',amber:'BEKLE',lit:'ŞİMDİ!',pending:'KAYDEDİLİYOR',early:'ERKEN!',miss:'SÜRE DOLDU'};
+   update(reflexLabel,press?.kind==='hit'?press.ms+' ms':labels[reflexState]||'BEKLE');
+   update(reflexDetail,reflexState==='lit'?'DOKUN':reflexState==='hit'?'TEPKİ KAYDEDİLDİ':reflexState==='early'?'0 PUAN':reflexState==='red'||reflexState==='amber'?'SAHTE SİNYAL':reflexState==='miss'?'0 PUAN':reflexState==='pending'?'':'YEŞİLİ BEKLE');
+   update(prompt,press?.kind==='hit'?'Tepkin kaydedildi.':press?.kind==='early'?'Erken tepki · 0 puan.':expired?'Süre doldu.':lit?'Yeşil! Şimdi dokun.':'Yalnızca yeşil sinyalde dokun.');
+   const key=current.code+':'+number;
+   if(lit&&!expired&&!press&&cueKey!==key){cueKey=key;tone(660,.10);}
  }
  async function submit(choice,reactionMs,answer){
   if(sending||press||!current?.challenge)return;
   const {code,number}=current;
   const sameRound=()=>current?.code===code&&current.number===number;
+  const reflexSignal=current.game==='reflex'?(current.challenge.phase==='lit'?current.challenge.signalToken:null):undefined;
   if(current.game==='cups')cupPending=choice;
   sending=true;renderStage(serverNow());
   try{
-   const payload=current.game==='cups'?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
+   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:current.game==='cups'?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
     const result=await emit('action',payload);
    if(sameRound()){
     press=result.press;
@@ -439,13 +440,8 @@
      serverNow()<challenge.endsAt&&/^[0-9]+$/.test(memoryInput.value)&&memoryInput.value.length===challenge.digits)
    void submit(undefined,undefined,memoryInput.value);
  };
- reflex.onclick=event=>{
-  if(reflex.disabled)return;
-  const now=performance.now();
-  const clickedAt=event.timeStamp>0&&event.timeStamp<=now?event.timeStamp:now;
-  const reactionMs=reflexLitAt===null||clickedAt<reflexLitAt?null:Math.round(clickedAt-reflexLitAt);
-  submit(undefined,reactionMs);
- };
+ reflex.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!reflex.disabled)void submit();};
+  reflex.onclick=event=>{if(!reflex.disabled&&(event.detail===0||!window.PointerEvent))void submit();};
  timingStop.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!timingStop.disabled)submit();};
  timingStop.onclick=()=>{if(!timingStop.disabled)submit();};
  for(const buttons of [colorButtons,cupButtons])buttons.forEach((button,index)=>{button.onclick=()=>{if(!button.disabled)submit(index);};});
@@ -525,7 +521,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;}
-  if(newRound||current?.code!==data.code){reflexLitAt=null;cupAudioPhase='';cupAudioCompleted=0;}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;}
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';

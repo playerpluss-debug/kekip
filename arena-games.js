@@ -1,6 +1,8 @@
 'use strict';
 
-const responseWindow=2000;
+const responseWindow=1500;
+const reflexMinimumMs=80;
+const reflexDecoyMs=260;
 const choiceWindow=4000;
 const lengthPreview=2200;
 const cupsCount=5;
@@ -93,7 +95,16 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   round.swaps=swaps;
   round.odd=position;
  }else if(game==='timing')round.targetMs=3000+random(501)*10;
- else round.flashAt=startsAt+500+random(4401);
+ else{
+  const wait=1400+random(4101);
+  round.flashAt=startsAt+wait;round.reflexSignal='idle';
+  const slots=[];
+  for(let at=350;at+reflexDecoyMs+450<=wait;at+=650)slots.push(at);
+  round.reflexDecoys=shuffle(slots,random).slice(0,random(3)).sort((a,b)=>a-b).map(at=>({
+   startsAt:startsAt+at,endsAt:startsAt+at+reflexDecoyMs,signal:random(2)?'amber':'red'
+  }));
+  round.reflexToken=Array.from({length:4},()=>random(0x100000000).toString(16).padStart(8,'0')).join('');
+ }
  return round;
 }
 
@@ -137,10 +148,10 @@ function advanceRound(round,now){
   if(round.game==='color')round.litAt=now;
   return true;
  }
- if(round.phase==='waiting'&&now>=round.flashAt){
-  round.phase='lit';
-  round.litAt=now;
-  return true;
+ if(round.game==='reflex'&&round.phase==='waiting'){
+  if(now>=round.flashAt){round.phase='lit';round.litAt=now;return true;}
+  const signal=round.reflexDecoys.find(s=>s.startsAt<=now&&now<s.endsAt)?.signal||'idle';
+  if(signal!==round.reflexSignal){round.reflexSignal=signal;return true;}
  }
  return false;
 }
@@ -166,7 +177,9 @@ function visibleRound(round,player,now=round.startsAt){
  return {game:round.game,phase:round.phase,startsAt:round.startsAt,
   endsAt:round.litAt===null?null:round.litAt+round.responseWindow,
   press:visiblePress(round,round.presses.get(player)),
-  ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors}:{}),
+  ...(round.game==='reflex'&&round.phase==='waiting'?{signal:round.reflexSignal}:{}),
+   ...(round.game==='reflex'&&round.phase==='lit'?{signal:'green',signalToken:round.reflexToken,answerStartsAt:round.litAt}:{}),
+   ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors}:{}),
   ...(round.game==='length'&&round.phase==='preview'?{target:round.target,previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths}:{}),
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
@@ -195,10 +208,10 @@ function registerPress(round,player,now,choice,reactionMs){
  const ms=round.litAt===null?null:Math.max(0,now-round.litAt);
  let press;
  if(round.game==='reflex'){
-  if(reactionMs===null)press={kind:'early'};
+  if(choice===null)press={kind:'early'};
   else{
-   if(ms===null||!Number.isInteger(reactionMs)||reactionMs<0||reactionMs>ms+1||reactionMs>=round.responseWindow)return null;
-   press={kind:'hit',ms:reactionMs};
+   if(round.phase!=='lit'||typeof choice!=='string'||choice!==round.reflexToken||ms===null)return null;
+   press=ms<reflexMinimumMs?{kind:'early'}:{kind:'hit',ms};
   }
  }else if(round.game==='timing')press={kind:'hit',ms,errorMs:Math.abs(ms-round.targetMs)};
  else press={kind:choice===round.odd?'hit':'wrong',ms,choice};

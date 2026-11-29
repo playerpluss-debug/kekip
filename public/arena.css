@@ -27,12 +27,25 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaPrompt{min-height:50px;margin:8px 0}
 @media(max-width:650px){.arena-entry{grid-template-columns:1fr}.arena-hero{background-image:linear-gradient(0deg,#141020f5 4%,#171025b8 47%,#17102514 100%),var(--lobby-image);background-position:center,72% center}}
 
-#arenaStage .arena-reflex{display:block;width:100%;min-height:clamp(190px,40vh,340px);padding:18px;font-size:clamp(2rem,7vw,4rem);font-weight:850;border:2px solid #8365ae;border-radius:20px;background:#342449;color:#efe2ff;touch-action:manipulation}
-#arenaStage .arena-reflex[data-state=waiting]:disabled{opacity:1}
-#arenaStage .arena-reflex[data-state=lit]{color:#14281e;border-color:#b7ffd3;background:#9dffc4;box-shadow:0 0 28px #6affaa9c;opacity:1}
-#arenaStage .arena-reflex[data-state=hit]{color:#f0e1ff;background:#473261;opacity:1}
-#arenaStage .arena-reflex[data-state=early]{color:#ffcfdf;background:#4a223a;opacity:1}
-#arenaStage .arena-reflex:focus-visible{outline:3px solid #fff;outline-offset:4px}
+/* Reflex Core 2.0 — steady geometry, instant signal changes. */
+#arenaStage .arena-reflex{--ref-accent:#a982e0;--ref-top:#7650ad;--ref-bottom:#38254e;--ref-dark:#20132f;position:relative;isolation:isolate;display:grid;place-items:center;align-content:center;gap:0;width:100%;height:clamp(215px,43vh,340px);min-height:0;padding:12px;overflow:hidden;border:1px solid #7953a4;border-radius:18px;background:radial-gradient(ellipse at 50% 40%,#392650,#191225 68%);box-shadow:inset 0 0 40px #100a1d80;color:#f7edff;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;opacity:1;cursor:pointer;transition:none}
+#arenaStage .arena-reflex::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 48%,#ac83e009 49%,transparent 51%);background-size:28px 28px;pointer-events:none;z-index:-1}
+#arenaStage .arena-reflex .reflex-kicker{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:10px;font-weight:850;letter-spacing:.2em;color:#d4b9f3}
+#arenaStage .arena-reflex .reflex-core{position:relative;display:grid;place-items:center;width:clamp(118px,26vh,180px);aspect-ratio:1;box-sizing:border-box;border:3px solid var(--ref-accent);border-radius:50%;background:radial-gradient(circle at 37% 24%,var(--ref-top),var(--ref-bottom) 70%);box-shadow:0 9px 0 var(--ref-dark),0 12px 20px #10091d9c,inset 0 3px 5px #ffffff26,inset 0 -8px 12px #10091e40;outline:6px solid #130e20;outline-offset:3px;color:#fff;pointer-events:none}
+#arenaStage .arena-reflex .reflex-core::before{content:"";position:absolute;inset:-17px;border:1px dashed var(--ref-accent);border-radius:50%;opacity:.55}
+#arenaStage .arena-reflex .reflex-core svg{width:40%;height:40%;filter:drop-shadow(0 2px 3px #140b2b55)}
+#arenaStage .arena-reflex .reflex-label{margin-top:18px;font-size:clamp(20px,5vw,32px);line-height:1.08;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.03em;pointer-events:none}
+#arenaStage .arena-reflex .reflex-detail{min-height:15px;margin-top:6px;font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--ref-accent);pointer-events:none}
+#arenaStage .arena-reflex[data-state=red],#arenaStage .arena-reflex[data-state=early]{--ref-accent:#ff879e;--ref-top:#ad536c;--ref-bottom:#62263d;--ref-dark:#3e182a}
+#arenaStage .arena-reflex[data-state=amber]{--ref-accent:#ffcf77;--ref-top:#b17b35;--ref-bottom:#684221;--ref-dark:#422715}
+#arenaStage .arena-reflex[data-state=lit]{--ref-accent:#a0ffd1;--ref-top:#51c990;--ref-bottom:#23664d;--ref-dark:#143f30;background:radial-gradient(ellipse at 50% 40%,#254d3a,#191225 72%)}
+#arenaStage .arena-reflex[data-state=lit] .reflex-core{box-shadow:0 9px 0 var(--ref-dark),0 0 30px #80ffc570,inset 0 3px 5px #ffffff45}
+#arenaStage .arena-reflex[data-state=hit]{--ref-accent:#a0ffd1;--ref-top:#46966f;--ref-bottom:#244b3e;--ref-dark:#143b2b}
+#arenaStage .arena-reflex[data-state=miss]{--ref-accent:#c7b3de;--ref-top:#65527e;--ref-bottom:#3a304b}
+#arenaStage .arena-reflex:disabled{opacity:1;cursor:default}
+#arenaStage .arena-reflex:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){#arenaStage .arena-reflex{height:clamp(215px,57vw,285px);border-radius:12px}#arenaStage .arena-reflex .reflex-core{width:clamp(105px,31vw,145px)}}
+@media(max-height:450px) and (orientation:landscape){#arenaStage .arena-reflex{height:200px}#arenaStage .arena-reflex .reflex-core{width:104px}}
 .arena-sound{margin-inline-start:6px}
 
 #arenaStage{scroll-margin-top:12px}

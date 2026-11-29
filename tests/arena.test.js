@@ -207,3 +207,25 @@ test('cups streaming shares a timeline, rejects forged input and keeps equal sco
  assert.equal(result.cupsAnswer,slot);
  assert.deepEqual(result.players.map(p=>p.last),[100,100]);
 });
+
+test('reflex expert shares green signal and rejects client timing',async()=>{
+ const h=harness(),{players}=await setUp(h,2),[a,b]=players;
+ assert.equal((await a.send('games',{games:['reflex']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ const prep=a.latest().challenge;
+ assert.equal(prep.signalToken,undefined);
+ h.tick(prep.startsAt);
+ assert.equal(a.latest().challenge.signal,'idle');
+ assert.equal((await a.send('action',{round:1,signal:'guess'})).ok,false);
+ h.tick(prep.startsAt+1400);
+ const green=a.latest().challenge;
+ assert.equal(green.phase,'lit');assert.equal(green.signalToken,b.latest().challenge.signalToken);
+ h.move(green.answerStartsAt+180);
+ assert.equal((await a.send('action',{round:1,signal:green.signalToken,reactionMs:0})).ok,false);
+ assert.deepEqual((await a.send('action',{round:1,signal:green.signalToken})).press,{kind:'hit',ms:180});
+ h.move(green.answerStartsAt+260);
+ assert.deepEqual((await b.send('action',{round:1,signal:green.signalToken})).press,{kind:'hit',ms:260});
+ h.tick(green.answerStartsAt+300);
+ assert.equal(a.latest().phase,'summary');
+ assert.deepEqual(a.latest().players.map(p=>p.last),[100,88]);
+});
