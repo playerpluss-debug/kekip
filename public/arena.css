@@ -118,7 +118,29 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 @keyframes arena-cup-result-in{0%{opacity:0;transform:translate(-50%,7px)}100%{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#arenaCups.revealing button.correct,#arenaCups.revealing button.wrong,#arenaCups.revealing #arenaCupBall,#arenaCups.revealing #arenaCupResult{transition:none;animation:none}}
 #arenaCupBall{position:absolute;left:10%;top:65%;z-index:5;width:clamp(12px,3.6vw,26px);aspect-ratio:1;transform:translate(-50%,-100%);border-radius:50%;background:radial-gradient(circle at 28% 20%,#fff8d7 0%,#ffcf6b 30%,#d58b28 65%,#8b4a1b 100%);box-shadow:0 3px 6px #160c22;pointer-events:none}
-@media(max-width:480px){#arenaCups:not([hidden]){height:clamp(180px,56vw,235px);border-radius:12px}#arenaStage #arenaCups button{width:15.8%}#arenaCups .arena-cup-shadow{width:17%}}
+#arenaCupTime{position:absolute;left:6%;right:6%;bottom:5%;height:5px;border-radius:999px;background:#140d23b3;overflow:hidden;pointer-events:none;z-index:4}
+#arenaCupTime>i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b68bfb,#f4dcff);transform-origin:left center;transition:transform .1s linear}
+#arenaStage #arenaCups button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#arenaStage #arenaCups button:focus-visible{outline:2px solid #f5deff;outline-offset:2px}
+@media(hover:none){#arenaStage #arenaCups button:not(:disabled):hover:not(.selected)::before{filter:none}}
+@media(max-width:600px){
+ #arena.kl-approved #arenaStage:has(#arenaCups:not([hidden])){padding:10px!important;min-width:0}
+ #arenaStage:has(#arenaCups:not([hidden])) .arena-row{gap:6px;flex-wrap:nowrap;align-items:center}
+ #arenaStage:has(#arenaCups:not([hidden])) #arenaRoundTitle{font-size:clamp(13px,4vw,19px);margin:0;line-height:1.25;min-width:0}
+ #arenaStage:has(#arenaCups:not([hidden])) #arenaClock{flex:none;white-space:nowrap;font-size:13px}
+ #arenaStage:has(#arenaCups:not([hidden])) #arenaPrompt{min-height:0;margin:8px 0 10px;font-size:13px;line-height:1.4}
+ #arenaCups:not([hidden]){box-sizing:border-box;width:100%;height:clamp(195px,59vw,290px);margin:8px auto 10px;border-radius:12px}
+ #arenaStage #arenaCups button{width:17.5%;max-width:106px;min-height:44px}
+ #arenaCups .arena-cup-shadow{width:18%}
+ #arenaCups button span{font-size:clamp(13px,3.8vw,19px)}
+ #arenaCupBall{width:clamp(15px,4.2vw,24px)}
+ #arenaCupResult{white-space:normal;padding:5px 9px;line-height:1.2}
+ #arenaCupTime{bottom:5%;height:6px}
+}
+@media(max-width:600px) and (max-height:450px) and (orientation:landscape){
+ #arenaCups:not([hidden]){height:220px;max-width:500px}
+}
+@media(prefers-reduced-motion:reduce){#arenaCupTime>i{transition:none}}
 
 #arenaTiming{display:grid;justify-items:center;gap:14px;padding:8px 0 16px}
 .arena-timing-target{color:#dec9f0;text-align:center}
