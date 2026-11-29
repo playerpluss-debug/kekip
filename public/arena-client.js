@@ -413,7 +413,26 @@
  }
  const memory=$('arenaMemory'),memoryPreview=$('arenaMemoryPreview'),memoryNumber=$('arenaMemoryNumber');
  const memoryForm=$('arenaMemoryForm'),memoryInput=$('arenaMemoryInput'),memoryAnswers=$('arenaMemoryAnswers');
- const memorySpoken=$('arenaMemorySpoken'),memoryTime=$('arenaMemoryTime'),memoryBar=$('arenaMemoryBar'),memorySend=memoryForm.querySelector('button');
+ const memorySpoken=$('arenaMemorySpoken'),memoryTime=$('arenaMemoryTime'),memoryBar=$('arenaMemoryBar'),memorySend=memoryForm.querySelector('button[type=submit]');
+ const memorySlots=$('arenaMemorySlots'),memoryCount=$('arenaMemoryCount'),memoryCaption=$('arenaMemoryCaption'),memoryPreviewLabel=$('arenaMemoryPreviewLabel'),memoryKeypad=$('arenaMemoryKeypad');
+ const memoryKeys=[...memoryKeypad.querySelectorAll('button')];
+ function memoryDigits(target,value,count,answering=false){
+  const key=value+':'+count+':'+answering;
+  if(target.dataset.digits===key)return;
+  target.dataset.digits=key;
+  target.style.setProperty('--memory-digits',String(count));
+  target.replaceChildren(...Array.from({length:count},(_,i)=>{
+   const card=node('span',value[i]??'·');
+   card.className='arena-memory-digit';
+   if(answering&&i===value.length)card.classList.add('next');
+   if(value[i]!==undefined)card.classList.add('filled');
+   return card;
+  }));
+ }
+ function resetMemoryDigits(target){target.replaceChildren();delete target.dataset.digits;}
+ function memoryKeyValue(value,key,max){
+  return key==='clear'?'':key==='backspace'?value.slice(0,-1):/^[0-9]$/.test(key)?(value+key).slice(0,max):value;
+ }
  let memoryView='',memorySeconds=null;
  function renderMemory(t,challenge,summary){
   const phase=challenge?.phase;
@@ -424,25 +443,35 @@
   const view=current.code+':'+current.number+':'+(phase||'summary');
   const changed=view!==memoryView;
   memory.hidden=false;
-  memoryPreview.hidden=!preview;
+  const showing=phase==='prepare'||phase==='preview';
+  memoryPreview.hidden=!showing;
   memoryForm.hidden=!answering;
   memoryAnswers.hidden=!summary;
-  if(!preview){memoryNumber.textContent='';memorySpoken.textContent='';}
-  if(preview){
-   if(memoryNumber.textContent!==challenge.number){
-    memoryNumber.textContent=challenge.number;
-    memorySpoken.textContent=challenge.number.split('').join(' ');
-   }
-   const ratio=Math.max(0,Math.min(1,(deadline-t)/(deadline-challenge.previewStartsAt)));
+  const caption=(challenge?.digits??summary?.digits??0)+' HANE';
+  if(memoryCaption.textContent!==caption)memoryCaption.textContent=caption;
+  if(showing){
+   const label=preview?'SAYIYI AKLINDA TUT':'HAZIRLAN';
+   if(memoryPreviewLabel.textContent!==label)memoryPreviewLabel.textContent=label;
+   memoryDigits(memoryNumber,preview?challenge.number:'',challenge.digits);
+   if(preview){
+    const spoken=challenge.number.split('').join(' ');
+    if(memorySpoken.textContent!==spoken)memorySpoken.textContent=spoken;
+   }else memorySpoken.textContent='';
+   const duration=deadline-(phase==='preview'?challenge.previewStartsAt:challenge.startsAt-2000);
+   const ratio=duration>0?Math.max(0,Math.min(1,(deadline-t)/duration)):0;
    memoryBar.style.transform='scaleX('+ratio+')';
-  }
+  }else{resetMemoryDigits(memoryNumber);memorySpoken.textContent='';}
   if(answering){
    if(changed){memoryInput.value='';memoryInput.maxLength=challenge.digits;}
-   const locked=Boolean(press)||secondsLeft===0||!socket.connected;
-   memoryInput.disabled=locked;
-   memorySend.disabled=locked||sending||memoryInput.value.length!==challenge.digits;
+   const locked=Boolean(press)||sending||secondsLeft===0||!socket.connected;
+   if(memoryInput.disabled!==locked)memoryInput.disabled=locked;
+   memorySend.disabled=locked||memoryInput.value.length!==challenge.digits;
+   for(const key of memoryKeys){if(key.disabled!==locked)key.disabled=locked;}
+   memoryDigits(memorySlots,memoryInput.value,challenge.digits,true);
+   const count=memoryInput.value.length+'/'+challenge.digits;
+   if(memoryCount.textContent!==count)memoryCount.textContent=count;
    if(changed&&!locked&&!document.hidden)memoryInput.focus({preventScroll:true});
-  }else if(changed)memoryInput.value='';
+  }else if(changed){memoryInput.value='';resetMemoryDigits(memorySlots);}
   if(changed&&summary){
    memoryAnswers.replaceChildren(...summary.entries.map(entry=>{
     const item=node('li','');
@@ -458,7 +487,7 @@
   return secondsLeft;
  }
  function clearMemory(){
-  memory.hidden=true;memoryNumber.textContent='';memorySpoken.textContent='';memoryInput.value='';memoryAnswers.replaceChildren();
+  memory.hidden=true;resetMemoryDigits(memoryNumber);resetMemoryDigits(memorySlots);memorySpoken.textContent='';memoryInput.value='';memoryAnswers.replaceChildren();
   memoryTime.textContent='';memoryView='';memorySeconds=null;
  }
  function renderStage(t){
@@ -539,7 +568,7 @@
   const lit=challenge.phase==='lit';
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
-  update(title,gameTitle(game)+(['cups','reflex','color','length','timing'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
+  update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
   if(game==='number_memory'){
    const remaining=renderMemory(t,challenge,null);
    update(clock,remaining+' sn');
@@ -634,6 +663,15 @@
  memoryInput.addEventListener('input',()=>{
   memoryInput.value=memoryInput.value.replace(/[^0-9]/g,'').slice(0,memoryInput.maxLength);
   if(current?.game==='number_memory')renderStage(serverNow());
+ });
+ memoryKeys.forEach(key=>{
+  key.onclick=event=>{
+   const c=current?.challenge;
+   if(key.disabled||press||sending||c?.game!=='number_memory'||c.phase!=='lit'||serverNow()>=c.endsAt||!socket.connected)return;
+   memoryInput.value=memoryKeyValue(memoryInput.value,key.dataset.key,c.digits);
+   renderStage(serverNow());
+   if(event.detail!==0&&!memoryInput.disabled)memoryInput.focus({preventScroll:true});
+  };
  });
  memoryForm.onsubmit=event=>{
   event.preventDefault();
@@ -907,7 +945,7 @@
   clearInterval(renderTimer);
   if(stageFrame){cancelAnimationFrame(stageFrame);stageFrame=0;}
   renderTimer=null;
-  if(document.hidden){memoryNumber.textContent='';memorySpoken.textContent='';
+  if(document.hidden){resetMemoryDigits(memoryNumber);memorySpoken.textContent='';
    if(current?.challenge?.game==='timing'){
     if(current.challenge.phase==='lit')timingClockClosed=true;
     timingClock.hidden=true;timingClock.textContent='';

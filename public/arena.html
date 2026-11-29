@@ -6,12 +6,12 @@
  <title>KEKIP Arena | KEKIP Games</title>
  <link rel="stylesheet" href="/kekip-navigation.css?v=05122">
  <link rel="stylesheet" href="/game-lobbies.css?v=3">
- <link rel="stylesheet" href="/arena.css?v=timing-mobile23">
+ <link rel="stylesheet" href="/arena.css?v=memory-core20">
  <script src="/socket.io/socket.io.js" defer></script>
  <script src="/late-answer-voice.js?v=lobbies" defer></script>
  <script src="/lobby-voice-client.js?v=arena1" defer></script>
  <script src="/avatar-portraits.js?v=scene25-v1" defer></script>
- <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=timing-mobile23" defer></script>
+ <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=memory-core20" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
 <script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=arena-room-visibility1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=4"></head>
@@ -123,22 +123,38 @@
      </div>
     </div>
    <div id="arenaMemory" hidden>
-    <div id="arenaMemoryPreview" hidden>
-     <strong id="arenaMemoryNumber" aria-hidden="true"></strong>
-     <span id="arenaMemorySpoken" class="arena-memory-sr" aria-live="polite"></span>
-     <div class="arena-memory-track" aria-hidden="true"><span id="arenaMemoryBar"></span></div>
-    </div>
-    <form id="arenaMemoryForm" hidden>
-     <label for="arenaMemoryInput">Hatırladığın sayı</label>
-     <div class="arena-memory-entry">
-      <input id="arenaMemoryInput" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
-      <button type="submit">Gönder</button>
+     <div class="arena-memory-heading"><span>KEKIP MEMORY · UZMAN</span><strong id="arenaMemoryCaption"></strong></div>
+     <div id="arenaMemoryPreview" hidden>
+      <div id="arenaMemoryPreviewLabel" class="arena-memory-caption">SAYIYI AKLINDA TUT</div>
+      <div id="arenaMemoryNumber" class="arena-memory-digits" aria-hidden="true"></div>
+      <span id="arenaMemorySpoken" class="arena-memory-sr" aria-live="polite"></span>
+      <div class="arena-memory-track" aria-hidden="true"><span id="arenaMemoryBar"></span></div>
      </div>
-     <small>İlk hane 0 olabilir.</small>
-    </form>
-    <ul id="arenaMemoryAnswers" aria-label="Tur cevapları" hidden></ul>
-    <span id="arenaMemoryTime" class="arena-memory-sr" aria-live="polite"></span>
-   </div>
+     <form id="arenaMemoryForm" hidden>
+      <div class="arena-memory-answer-head"><label for="arenaMemoryInput">HATIRLADIĞIN SAYI</label><strong id="arenaMemoryCount">0/7</strong></div>
+      <div class="arena-memory-input-wrap">
+       <div id="arenaMemorySlots" class="arena-memory-digits" aria-hidden="true"></div>
+       <input id="arenaMemoryInput" type="text" inputmode="none" pattern="[0-9]+" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required aria-label="Hatırladığın sayı">
+      </div>
+      <div id="arenaMemoryKeypad" role="group" aria-label="Sayısal klavye">
+       <button type="button" data-key="1">1</button>
+       <button type="button" data-key="2">2</button>
+       <button type="button" data-key="3">3</button>
+       <button type="button" data-key="4">4</button>
+       <button type="button" data-key="5">5</button>
+       <button type="button" data-key="6">6</button>
+       <button type="button" data-key="7">7</button>
+       <button type="button" data-key="8">8</button>
+       <button type="button" data-key="9">9</button>
+       <button type="button" data-key="clear" aria-label="Tümünü temizle">C</button>
+       <button type="button" data-key="0">0</button>
+       <button type="button" data-key="backspace" aria-label="Son haneyi sil">⌫</button>
+      </div>
+      <button class="arena-memory-submit" type="submit">Cevabı gönder</button>
+     </form>
+     <ul id="arenaMemoryAnswers" aria-label="Tur cevapları" hidden></ul>
+     <span id="arenaMemoryTime" class="arena-memory-sr" aria-live="polite"></span>
+    </div>
    <button id="arenaReflex" class="arena-reflex" type="button" data-state="prepare" hidden>
      <span class="reflex-kicker" aria-hidden="true">KEKIP REFLEX · UZMAN</span>
      <span class="reflex-core" aria-hidden="true"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M27 2 8 27h14l-2 19 20-27H25z"/></svg><span id="arenaReflexGrade" hidden></span></span>

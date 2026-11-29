@@ -415,3 +415,25 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
  #arenaTimingDetail{font-size:9px}
  #arenaTimingResult:not([hidden]){grid-column:1/-1;grid-row:4;padding:8px;gap:6px}
 }
+
+/* Memory Core 2.0 — same-sized neon digit cards and an in-game numeric keypad. */
+#arenaMemory:not([hidden]){display:grid;gap:9px;width:min(100%,460px);min-width:0;box-sizing:border-box;margin:6px auto 12px}
+#arenaMemory .arena-memory-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d0b1f3;font-size:10px;letter-spacing:.08em;font-weight:850}
+#arenaMemoryPreview:not([hidden]),#arenaMemoryForm:not([hidden]){display:grid;gap:12px;padding:clamp(9px,2.5vw,16px);min-width:0;box-sizing:border-box}
+#arenaMemory .arena-memory-caption{text-align:center;color:#d8bbf5;font-size:11px;font-weight:850;letter-spacing:.07em}
+#arenaMemory #arenaMemoryNumber,#arenaMemory .arena-memory-digits{display:grid;grid-template-columns:repeat(var(--memory-digits,7),minmax(0,1fr));gap:clamp(2px,1vw,6px);min-width:0;letter-spacing:0}
+#arenaMemory .arena-memory-digit{display:grid;place-items:center;min-width:0;aspect-ratio:3/4;box-sizing:border-box;border:1px solid #76529b;border-radius:7px;background:#302140;color:#c6a7e5;font-size:clamp(15px,6.2cqi,30px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+#arenaMemory .arena-memory-digit.filled{color:#f5eaff;background:#39264e;border-color:#a27acb}
+#arenaMemory .arena-memory-digit.next{outline:1px solid #e0bfff;outline-offset:1px}
+#arenaMemory .arena-memory-answer-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d6b9f2;font-size:11px;font-weight:850}
+#arenaMemory .arena-memory-answer-head label{margin:0}
+#arenaMemory .arena-memory-input-wrap{position:relative;min-width:0}
+#arenaMemory #arenaMemoryInput{position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;opacity:0;font-size:16px}
+#arenaMemory .arena-memory-input-wrap:focus-within{outline:1px solid #9975bd;outline-offset:4px;border-radius:7px}
+#arenaMemory #arenaMemoryKeypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#arenaStage #arenaMemory #arenaMemoryKeypad button{display:grid;place-items:center;min-width:0;min-height:44px;padding:7px;border:1px solid #79549f;border-radius:9px;background:#352347;color:#f4e5ff;font-size:20px;font-weight:800;touch-action:manipulation;box-shadow:none;transform:none}
+#arenaStage #arenaMemory #arenaMemoryKeypad button:not(:disabled):hover{border-color:#d0a5ff;background:#49305f}
+#arenaStage #arenaMemory #arenaMemoryKeypad button:disabled{opacity:.55}
+#arenaStage #arenaMemory .arena-memory-submit{width:100%;min-height:44px}
+#arenaMemoryPreview .arena-memory-track{margin-top:0}
+@media(max-width:360px){#arenaMemoryPreview:not([hidden]),#arenaMemoryForm:not([hidden]){gap:8px;padding:8px}#arenaMemory #arenaMemoryKeypad{gap:5px}#arenaMemory .arena-memory-digit{border-radius:5px}}

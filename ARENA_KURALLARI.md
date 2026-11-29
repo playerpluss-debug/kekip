@@ -132,3 +132,7 @@ Timing Core 2.1: Mutlak hata 0–50 ms 100 puan (S); 100 ms 95 (A), 250 ms 80 (B
 Timing Core 2.2: Hazırlık, hedef gösterimi, başlangıç ve kayıt için tek seferlik kısa sesler. Hedef anında veya kronometre kaybolurken ritmik/görsel ipucu yoktur. Özet fazında S–F derecesi, puan, işaretli erken/geç sapma ve ±2 saniye ölçekli gösterge görünür; uç değerlerde işaret sınırda kalır, gerçek sapma metinde korunur. Sonuç animasyonları azaltılmış hareket tercihini destekler. Puanlama ve süreler değişmez.
 
 Timing Core 2.3: Mobilde kompakt kronometre, dar/yatay ekran sonuç yerleşimi, ilk birincil dokunma ve Enter/boşluk tuşu ile tek gönderim; tekrar tuşları yok sayılır. Yerel kronometre göstergesi performance.now ile monoton ilerler, yeni sunucu durumu göstergede geri sarma oluşturmaz. 750 ms sonunda veya sekme gizlenince kapatılan kronometre aynı turda yeniden açılmaz. Bu yalnızca gösterimi etkiler, sunucu puanı ve süreleri değişmez.
+
+### Memory Core 2.0
+
+Neon hane kartları, hazırlık ve gösterim çubuğu, hane sayacı ve oyun içi sayısal klavye (0–9, temizle, son haneyi sil, açık gönderim). Fiziksel klavye ve baştaki sıfırlar desteklenir. Girdi yalnız aktif cevap fazında kabul edilir; gösterilen sayı kartları faz bitince DOM'dan kaldırılır. Mevcut 7/8/9 hane, 3 saniye gösterim, 10 saniye cevap ve puanlama korunur. Sonuç kartları ve ek hile önlemleri sonraki aşamalardadır.
