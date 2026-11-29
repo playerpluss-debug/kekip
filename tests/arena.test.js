@@ -231,3 +231,26 @@ test('reflex expert shares green signal and rejects client timing',async()=>{
  assert.equal(a.latest().players[0].reaction.grade,'S');
  assert.equal(a.latest().players[1].reaction.grade,'A');
 });
+
+test('expert color shares nine colors, rejects forged timing and scores ninth tile',async()=>{
+ const h=harness(),{players}=await setUp(h,2),[a,b]=players;
+ assert.equal((await a.send('games',{games:['color']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ const prep=a.latest().challenge;
+ assert.equal(prep.colors,undefined);
+ h.tick(prep.startsAt);
+ const c=a.latest().challenge;
+ assert.equal(c.colors.length,9);assert.deepEqual(c.colors,b.latest().challenge.colors);
+ assert.equal(c.endsAt-c.answerStartsAt,5000);
+ assert.equal(a.latest().colorAnswer,null);
+ h.move(c.answerStartsAt+200);
+ assert.equal((await a.send('action',{round:1,choice:0,reactionMs:0})).ok,false);
+ assert.equal((await a.send('action',{round:1,choice:9})).ok,false);
+ assert.equal((await a.send('action',{round:1,choice:0})).ok,true);
+ assert.equal((await a.send('action',{round:1,choice:8})).ok,false);
+ h.move(c.answerStartsAt+300);
+ assert.equal((await b.send('action',{round:1,choice:8})).ok,true);
+ h.tick(c.answerStartsAt+350);
+ assert.equal(a.latest().phase,'summary');assert.equal(a.latest().colorAnswer.odd,0);
+ assert.deepEqual(a.latest().players.map(p=>p.last),[100,0]);
+});

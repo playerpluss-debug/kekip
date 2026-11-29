@@ -4,6 +4,7 @@ const responseWindow=1500;
 const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
+const colorCount=9,colorWindow=5000;
 const lengthPreview=2200;
 const cupsCount=5;
 const cupsMoves=10;
@@ -47,12 +48,30 @@ function buildPlaylist(games,rounds,random){
  const remaining=Array.from({length:rounds-memory.length},(_,index)=>others[index%others.length]);
  return shuffle([...memory,...remaining],random);
 }
-const nearColors=[
- [8,69,54,4,0], [43,79,53,0,3], [91,52,45,5,0],
- [150,50,46,0,3], [181,57,46,5,0], [216,67,56,0,3],
- [258,57,57,5,0], [296,51,55,0,3], [330,62,54,5,0]
-];
-const hsl=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';
+// Construct an approximately perceptually uniform lightness difference in OKLab.
+ // Convert to sRGB on the server so all clients receive the same display values.
+ function colorRGB(L,C,h){
+  const a=C*Math.cos(h),b=C*Math.sin(h);
+  const l=(L+.3963377774*a+.2158037573*b)**3;
+  const m=(L-.1055613458*a-.0638541728*b)**3;
+  const s=(L-.0894841775*a-1.291485548*b)**3;
+  return [4.0767416621*l-3.3077115913*m+.2309699292*s,
+   -1.2684380046*l+2.6097574011*m-.3413193965*s,
+   -.0041960863*l-.7034186147*m+1.707614701*s];
+ }
+ const inGamut=rgb=>rgb.every(v=>v>=0&&v<=1);
+ const colorHex=rgb=>'#'+rgb.map(v=>Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)).toString(16).padStart(2,'0')).join('');
+ function expertColors(random){
+  const h=random(360)*Math.PI/180,L=(580+random(141))/1000;
+  let C=(75+random(51))/1000;
+  const delta=(18+random(7))/1000*(random(2)?1:-1);
+  let base=colorRGB(L,C,h),different=colorRGB(L+delta,C,h);
+  while(!inGamut(base)||!inGamut(different)){
+   C*=.85;base=colorRGB(L,C,h);different=colorRGB(L+delta,C,h);
+  }
+  const normal=colorHex(base),oddColor=colorHex(different),odd=random(colorCount);
+  return {odd,colors:Array.from({length:colorCount},(_,i)=>i===odd?oddColor:normal)};
+ }
 function cupSwaps(ballSlot,random){
  const pairs=[];
  for(let from=0;from<cupsCount;from++)for(let to=from+1;to<cupsCount;to++)pairs.push([from,to]);
@@ -79,10 +98,8 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   round.answer=generateMemoryNumber(memoryDigits,random);
   round.responseWindow=memoryAnswerMs;
  }else if(game==='color'){
-  const [h,s,l,dh,dl]=nearColors[random(nearColors.length)],direction=random(2)?1:-1;
-  const base=hsl(h,s,l),odd=hsl(h+dh*direction,s,l+dl*direction);
-  round.odd=random(3);
-  round.colors=Array.from({length:3},(_,index)=>index===round.odd?odd:base);
+  const palette=expertColors(random);
+   round.odd=palette.odd;round.colors=palette.colors;round.responseWindow=colorWindow;
  }else if(game==='length'){
   round.target=48+random(25);
   const direction=random(2)?1:-1;
@@ -179,7 +196,7 @@ function visibleRound(round,player,now=round.startsAt){
   press:visiblePress(round,round.presses.get(player)),
   ...(round.game==='reflex'&&round.phase==='waiting'?{signal:round.reflexSignal}:{}),
    ...(round.game==='reflex'&&round.phase==='lit'?{signal:'green',signalToken:round.reflexToken,answerStartsAt:round.litAt}:{}),
-   ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors}:{}),
+   ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors,answerStartsAt:round.litAt}:{}),
   ...(round.game==='length'&&round.phase==='preview'?{target:round.target,previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths}:{}),
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
@@ -203,7 +220,7 @@ function registerPress(round,player,now,choice,reactionMs){
  if(round.game===memoryGame)return registerMemoryPress(round,player,now,choice,reactionMs);
  if(round.presses.has(player)||(round.phase!=='lit'&&(round.game!=='reflex'||round.phase!=='waiting')))return null;
  if(round.litAt!==null&&now>=round.litAt+round.responseWindow)return null;
- const optionCount=round.game==='length'?round.lengths.length:round.game==='cups'?cupsCount:3;
+ const optionCount=round.game==='length'?round.lengths.length:round.game==='cups'?cupsCount:round.game==='color'?colorCount:3;
  if(!['reflex','timing'].includes(round.game)&&(!Number.isInteger(choice)||choice<0||choice>=optionCount))return null;
  const ms=round.litAt===null?null:Math.max(0,now-round.litAt);
  let press;
@@ -247,7 +264,7 @@ function settleRound(round,players){
   const bonus=press.kind==='hit'?Math.round(5*speed):0;
   return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:Math.min(100,accuracy+bonus)}];
  }));
- if(round.game==='cups')return new Map(players.map(id=>{
+ if(round.game==='cups'||round.game==='color')return new Map(players.map(id=>{
   const press=round.presses.get(id);
   if(!press)return [id,{kind:'miss',points:0}];
   const speed=Math.max(0,Math.min(1,1-press.ms/round.responseWindow));

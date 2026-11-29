@@ -236,7 +236,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    }else if(room.round.game==='reflex'){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='signal')||!(data.signal===null||typeof data.signal==='string'))return fail(ack,'Geçersiz refleks girdisi.');
      press=registerPress(room.round,player.id,t,data.signal);
-    }else if(room.round.game==='cups'){
+    }else if(room.round.game==='cups'||room.round.game==='color'){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='choice'))return fail(ack,'Geçersiz cevap.');
      press=registerPress(room.round,player.id,t,data.choice);
     }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);

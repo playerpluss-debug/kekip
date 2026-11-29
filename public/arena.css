@@ -117,12 +117,23 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaGameOptions label{display:flex;align-items:center;gap:7px;margin:0;padding:6px 9px;border:1px solid #765c9b;border-radius:8px;cursor:pointer}
 #arenaGameOptions input{min-height:0;margin:0;accent-color:#c9a1ff}
 #arenaGamePicker small{color:#d7c5e9}
-#arenaColors:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:center;gap:clamp(8px,3vw,26px);padding:clamp(12px,4vw,36px);max-width:740px;margin:auto}
-#arenaColors button{width:min(100%,190px);aspect-ratio:1;min-height:0;padding:0;border:2px solid #d8c3ed;border-radius:50%;background:var(--arena-color);opacity:1}
-#arenaColors button:not(:disabled):hover{border-color:white}
-#arenaColors button.selected{outline:2px dashed white;outline-offset:4px}
-#arenaColors button.correct{border-color:white;box-shadow:0 0 0 4px #8fffbd}
-#arenaColors button:focus-visible{outline:3px solid white;outline-offset:4px}
+/* Color Core 2.0: equal, flat color surfaces on a neutral panel. */
+#arenaColors:not([hidden]){display:grid;gap:12px;width:min(100%,378px);box-sizing:border-box;padding:clamp(10px,2.7vw,18px);margin:8px auto 14px;background:#1a1424;border:1px solid #76549e;border-radius:16px}
+#arenaColors .arena-color-caption{font-size:10px;color:#cbb4e5;letter-spacing:.12em;font-weight:800;text-align:center}
+#arenaColors .arena-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,10px)}
+#arenaStage #arenaColors button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;aspect-ratio:1;min-height:0;padding:0;border:2px solid transparent;border-radius:10px;background:var(--arena-color,#39294d)!important;background-image:none!important;box-shadow:none!important;filter:none!important;opacity:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;transform:none!important}
+#arenaStage #arenaColors button::before,#arenaStage #arenaColors button::after{content:none}
+#arenaStage #arenaColors button.selected{outline:2px dashed #f4ebff;outline-offset:1px}
+#arenaStage #arenaColors button.correct{outline:3px solid #9dffbd;outline-offset:1px}
+#arenaStage #arenaColors button.wrong{outline:3px solid #ff849c;outline-offset:1px}
+#arenaStage #arenaColors button.correct::after,#arenaStage #arenaColors button.wrong::after{content:"✓";display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#123622;background:#b3fbc8;font-size:22px;font-weight:900}
+#arenaStage #arenaColors button.wrong::after{content:"×";color:#451326;background:#ffc0cd}
+#arenaStage #arenaColors button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#arenaColorTime{height:5px;background:#35263f;border-radius:999px;overflow:hidden}
+#arenaColorTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:transform .1s linear}
+@media(max-width:600px){#arena.kl-approved #arenaStage:has(#arenaColors:not([hidden])){padding:10px!important}#arenaStage:has(#arenaColors:not([hidden])) #arenaPrompt{min-height:0;margin:8px 0;font-size:13px}#arenaStage:has(#arenaColors:not([hidden])) #arenaRoundTitle{font-size:clamp(14px,4vw,20px)}#arenaColors:not([hidden]){width:min(100%,320px);gap:8px}}
+@media(max-height:450px) and (orientation:landscape){#arenaColors:not([hidden]){width:min(100%,246px)}}
+@media(prefers-reduced-motion:reduce){#arenaColorTime>i{transition:none}}
 
 #arenaLength{display:grid;gap:10px;max-width:560px;margin:12px auto 18px}
 #arenaLengthChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
