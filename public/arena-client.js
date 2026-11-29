@@ -374,7 +374,7 @@
   const roster=$('arenaPlayers'),inGame=data.phase==='round'||data.phase==='summary';
   const rosterTarget=$(inGame?'arenaInGameRoster':'arenaLobbyRoster');
   if(roster.parentElement!==rosterTarget)rosterTarget.append(roster);
-  const displayKey=JSON.stringify([data.phase==='summary',players]);
+  const displayKey=JSON.stringify([data.phase,players]);
   if(displayKey!==rosterKey){
    const active=new Set(players.map(player=>player.username));
    for(const username of playerCards.keys())if(!active.has(username))playerCards.delete(username);
@@ -395,14 +395,14 @@
      info.append(name,score,answered);item.append(portrait,info);
      card={item,name,score,answered};playerCards.set(player.username,card);
     }
-    card.answered.hidden=!player.answered;
+    card.item.dataset.klLeader=String(player.username===data.host);card.item.dataset.online=String(player.online);card.answered.hidden=!player.answered;
     card.name.textContent='@'+player.username+(player.online?'':' · Çevrimdışı');
     const last=player.reaction;
     const reaction=last?.kind==='hit'?(data.game==='timing'?seconds(last.ms,3):last.ms+' ms'):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
-    card.score.textContent=(data.phase==='summary'&&last?reaction+' · +'+player.last+' · ':'')+player.total+' puan';
+    card.score.textContent=data.phase==='lobby'?(player.online?'Bağlandı':'Çevrimdışı'):(data.phase==='summary'&&last?reaction+' · +'+player.last+' · ':'')+player.total+' puan';
     if(list.children[index]!==card.item)list.insertBefore(card.item,list.children[index]||null);
    });
-   while(list.children.length>players.length)list.lastElementChild.remove();
+   while(list.children.length>players.length)list.lastElementChild.remove();if(data.phase==='lobby')for(let i=players.length;i<8;i++){const li=node('li','');li.className='kl-seat-empty';li.append(node('span','+'),node('small','Boş yer'));list.append(li);}
    rosterKey=displayKey;
    window.KEKIPPortraits?.refresh?.();
   }
