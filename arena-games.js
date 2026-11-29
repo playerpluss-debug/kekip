@@ -64,7 +64,8 @@ function buildPlaylist(games,rounds,random){
  function expertColors(random){
   const h=random(360)*Math.PI/180,L=(580+random(141))/1000;
   let C=(75+random(51))/1000;
-  const delta=(18+random(7))/1000*(random(2)?1:-1);
+  // Readable expert contrast: avoid nearly indistinguishable tiles on mobile displays.
+  const delta=(45+random(11))/1000*(random(2)?1:-1);
   let base=colorRGB(L,C,h),different=colorRGB(L+delta,C,h);
   while(!inGamut(base)||!inGamut(different)){
    C*=.85;base=colorRGB(L,C,h);different=colorRGB(L+delta,C,h);

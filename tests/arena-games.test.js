@@ -268,3 +268,21 @@ test('color sprite is a valid lossless PNG with correct tile centers and early i
  assert.equal(settleRound(r,['early']).get('early').points,0);
  assert.equal(settleRound(r,['valid']).get('valid').points,100);
 });
+
+function colorLightness(hex){
+ const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ const l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b);
+ const m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b);
+ const s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ return .2104542553*l+.793617785*m-.0040720468*s;
+}
+test('expert color remains visibly distinct after sRGB rounding',()=>{
+ let seed=9823;const random=limit=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*limit);};
+ for(let i=0;i<2000;i++){
+  const r=openRound(0,random,'color');
+  const normal=r.colors[(r.odd+1)%9],different=r.colors[r.odd];
+  const delta=Math.abs(colorLightness(normal)-colorLightness(different));
+  assert.ok(delta>=.041&&delta<=.059,'contrast '+delta);
+  assert.equal(r.responseWindow,5000);assert.equal(r.colors.length,9);
+ }
+});
