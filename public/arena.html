@@ -14,7 +14,38 @@
  <script src="/arena-client.js?v=approved2" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
-<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/lobby-approved.css?v=1"></head>
+<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><style id="arena-viewport-fit">
+/* Keep the approved component dimensions; arrange the Arena lobby horizontally.
+   No global scroll lock during matches or results. */
+@media(min-width:1001px) and (min-height:620px){
+ html:has(body[data-kp-layout=arena] #arena.kl-approved):not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){overflow:hidden!important;overscroll-behavior:none}
+ body.kd-theme[data-kp-layout=arena]:not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){height:100vh;height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden!important;overscroll-behavior:none}
+ body.kd-theme #arena.kl-approved:not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){box-sizing:border-box;position:fixed;inset:0;margin:auto!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column;overflow:hidden!important}
+ #arena.kl-approved:not(:has(#arenaResults:not([hidden])))>.kl-frame{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+ #arena.kl-approved .kl-main{min-height:0;min-width:0}
+ #arena.kl-approved #arenaEntry:not([hidden]){
+  display:grid;grid-template-columns:minmax(220px,.85fr) repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:minmax(min-content,1fr) auto;align-items:stretch;align-content:start;min-height:0;
+  flex:1 1 0;gap:10px;overflow:auto;overscroll-behavior:contain;
+ }
+ #arena.kl-approved #arenaEntry>.kl-directory{grid-column:1;grid-row:1/3;min-height:0;overflow:hidden}
+ #arena.kl-approved #arenaEntry>.kl-entry-tools{display:contents}
+ #arena.kl-approved #arenaEntry .kl-preview{grid-column:2/4;grid-row:1;align-self:stretch;min-height:0}
+ #arena.kl-approved #arenaEntry #arenaCreate{grid-column:2;grid-row:2;align-self:stretch;margin:0!important}
+ #arena.kl-approved #arenaEntry #arenaJoin{grid-column:3;grid-row:2;align-self:stretch;margin:0!important}
+ #arena.kl-approved #arenaEntry .kl-preview-grid{flex:1 1 auto}
+ #arena.kl-approved #arenaRoom[data-phase=lobby]:not([hidden]):not(:has(#arenaResults:not([hidden]))){display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:10px;overflow:auto;overscroll-behavior:contain}
+ #arena.kl-approved #arenaRoom[data-phase=lobby]:not(:has(#arenaResults:not([hidden])))>.arena-panel:first-child{display:grid;grid-template-columns:minmax(205px,.72fr) minmax(0,2fr);grid-template-rows:auto auto 1fr auto;gap:10px;align-items:start;flex:1 0 auto;margin:0!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby]>.arena-panel:first-child>.arena-row{grid-column:1/-1}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGamePicker:not([hidden]){grid-column:1;grid-row:3;margin:0!important;min-width:0;align-self:start}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGameOptions{display:flex;flex-direction:column;gap:8px}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaLobbyRoster{grid-column:2;grid-row:3;align-self:stretch}
+ #arena.kl-approved #arenaRoom[data-phase=lobby]>.arena-panel:first-child:has(#arenaGamePicker[hidden]) #arenaLobbyRoster{grid-column:1/-1}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaPlayers{margin:0!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-fit-actions{grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #arena.kl-approved #arenaRoom[data-phase=lobby]>.kp-lobby-voice{flex:0 0 auto;margin:0!important}
+}
+</style></head>
 <body data-kp-layout="arena" class="kd-theme">
 <main id="arena" class="kl-shell kl-approved">
  <header class="kp-page-header">
@@ -45,9 +76,10 @@
     <small>Seçilen oyunlar turlara rastgele dağıtılır.</small>
    </fieldset>
    <div id="arenaLobbyRoster"><ul id="arenaPlayers" class="arena-players" aria-label="Oyuncular ve puanlar"></ul></div>
-   <button id="arenaStart" type="button" class="arena-primary" hidden>Maçı başlat</button>
+   <div class="arena-fit-actions"><button id="arenaStart" type="button" class="arena-primary" hidden>Maçı başlat</button>
    <button id="arenaLastResults" type="button" aria-expanded="false" aria-controls="arenaResults" hidden>Son maç sonuçları</button>
    <button id="arenaSound" class="arena-sound" type="button" aria-pressed="true">Ses efekti açık</button>
+  </div>
   </div>
   <section class="kp-lobby-voice" data-lobby-voice="arena" aria-label="Lobi ses bağlantısı" hidden>
    <div class="kp-voice-copy"><strong>Lobi sesi</strong><span data-voice-status role="status">Dinlemek için bağlan.</span></div>
