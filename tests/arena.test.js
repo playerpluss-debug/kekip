@@ -59,6 +59,7 @@ for(const count of [2,4])test(count+'-player complete memory game, private answe
   assert.equal((await host.send('action',{round:number,answer:secret})).ok,false);
   h.tick(prep.startsAt);
   const preview=host.latest().challenge;
+  assert.equal(preview.previewEndsAt-preview.previewStartsAt,3000);
   for(const player of players)assert.equal(player.latest().challenge.number,secret);
   assert.equal((await host.send('action',{round:number,answer:secret})).ok,false);
   h.tick(preview.previewEndsAt);

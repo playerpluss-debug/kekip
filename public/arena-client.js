@@ -507,6 +507,21 @@
   renderStage(serverNow());
   if(newRound)stage.scrollIntoView({block:'start'});
  });
+ function returnToEntry(){
+  clearMemory();
+  hideResults();
+  stage.hidden=true;
+  room.hidden=true;
+  delete room.dataset.code;
+  delete room.dataset.phase;
+  current=null;
+  renderedResult=null;
+  cardQueue.clear();
+  press=null;
+  sending=false;
+  cueKey='';
+  $('arenaEntry').hidden=false;
+ }
  socket.on('connect',async()=>{
   entry(false);
   try{
@@ -514,7 +529,7 @@
    await emit('resume');status('');
   }catch(error){
    if(error.message==='Kayıtlı lobi yok.'||error.message==='Lobi koruma süresi doldu.'){
-    hideResults();current=null;room.hidden=true;room.dataset.code='';$('arenaEntry').hidden=false;
+    returnToEntry();
     status(params.has('partyRoom')?'Parti lobisi bulunamadı.':'');
    }else status(error.message);
   }finally{delete document.documentElement.dataset.kpRoomCheck;entry(socket.connected);}
@@ -532,7 +547,10 @@
  });
  $('arenaStart').onclick=()=>run(()=>emit('start'));
  $('arenaLeave').onclick=()=>run(async()=>{
-  await emit('leave');clearMemory();hideResults();renderedResult=null;cardQueue.clear();current=null;press=null;sending=false;cueKey='';room.hidden=true;room.dataset.code='';$('arenaEntry').hidden=false;create.querySelector('button').focus();
+  await emit('leave');
+  returnToEntry();
+  status('');
+  create.querySelector('button').focus();
  });
  $('arenaInvite').onclick=()=>run(async()=>{
   const link=new URL('/arena.html',location.origin);link.searchParams.set('room',current.code);
