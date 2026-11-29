@@ -157,3 +157,40 @@ body.kd-theme :is(#arena.kl-approved,#gameOverlay .kl-battle-page.kl-approved) .
  #arena.kl-approved #arenaRoom[data-phase=lobby]>.kp-lobby-voice{flex:none;margin:0!important}
 }
 @media(max-width:1000px){#gameOverlay .kl-battle-page.kl-approved #lobbyControls .battle-entry-grid{grid-template-columns:1fr}#gameOverlay .kl-battle-page.kl-approved .battle-entry-right .kl-preview-grid[data-kl-capacity="2"]{min-height:200px!important}#gameOverlay .kl-battle-page.kl-approved #lobbyForm{grid-template-columns:1fr}#gameOverlay .kl-battle-page.kl-approved #lobbyForm :is(#kpRoomVisibility,#joinField,#lobbySubmit){grid-column:1!important}#gameOverlay .kl-battle-page.kl-approved:has(#setupArea.game-hidden):has(#playArea.game-hidden) #roomArea:not(.game-hidden){grid-template-columns:1fr!important;grid-template-rows:auto auto!important}#gameOverlay .kl-battle-page.kl-approved #roomArea:not(.game-hidden)>.battle-room-main{grid-column:1!important;grid-row:2!important}#gameOverlay .kl-battle-page.kl-approved .battle-room-main #playerSlots{min-height:210px!important}}
+
+/* Explicit full-width entry grid; neutralize legacy two-column container. */
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved #lobbyControls.kl-battle:not(.game-hidden){display:flex!important;flex-direction:column;align-items:stretch!important;width:100%!important;max-width:none!important;grid-template-columns:none!important;box-sizing:border-box}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved #lobbyControls>.battle-entry-grid{width:100%!important;max-width:none!important;align-self:stretch;box-sizing:border-box;grid-template-columns:minmax(230px,.86fr) minmax(0,2.12fr)!important}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right>.kl-preview{width:100%!important;max-width:none!important;box-sizing:border-box;align-items:stretch}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right .kl-preview-grid[data-kl-capacity="2"]{width:100%!important;max-width:none!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important;grid-auto-columns:0;align-self:stretch;justify-items:stretch;box-sizing:border-box}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right .kl-preview-grid[data-kl-capacity="2"]>div{width:100%!important;max-width:none!important;min-width:0;justify-self:stretch}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right .kl-preview-grid[data-kl-capacity="2"] .kl-preview-avatar{max-width:none!important;width:100%!important}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-heading{display:grid;gap:6px;min-width:0}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-heading .arena-row{min-width:0}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-heading p{margin:0!important}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body{display:grid;grid-template-columns:minmax(205px,.72fr) minmax(0,2fr);gap:12px;min-height:0;min-width:0}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body:has(#arenaGamePicker[hidden]){grid-template-columns:minmax(0,1fr)}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body #arenaGamePicker:not([hidden]){grid-column:1;grid-row:1;box-sizing:border-box;margin:0!important;min-height:0;min-width:0;align-self:stretch;overflow:auto}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body #arenaLobbyRoster{grid-column:2;grid-row:1;min-height:0}
+#arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body:has(#arenaGamePicker[hidden]) #arenaLobbyRoster{grid-column:1}
+body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby]>.arena-panel:first-child{display:flex!important;flex-direction:column;align-items:stretch;gap:12px}
+body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-fit-actions{display:flex!important;flex:none;align-items:center;justify-content:flex-end;gap:8px;padding:10px 0 0;border-top:1px solid #49355d;background:none;position:relative;margin:0;min-height:44px;box-sizing:border-box}
+body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaStart:not([hidden]){order:3;min-width:140px;min-height:42px!important;margin:0!important}
+body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaStart:disabled{background:#52432d!important;color:#d9c18c!important;border:1px solid #897248!important;opacity:.85}
+body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaSound{margin:0!important}
+@media(min-width:1001px) and (min-height:620px){
+ body.kd-theme #gameOverlay .kl-battle-page.kl-approved #lobbyControls>.battle-entry-grid{flex:1 1 0;min-height:0}
+ body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right>.kl-preview{flex:1 1 0;min-height:0}
+ body.kd-theme #gameOverlay .kl-battle-page.kl-approved .battle-entry-right .kl-preview-grid[data-kl-capacity="2"]{flex:1 1 0;min-height:0!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-heading{flex:none}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body{flex:1 1 0;min-height:0;overflow:hidden}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body #arenaGamePicker{max-height:100%;overflow:auto}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGameOptions{gap:5px!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGameOptions .arena-mode-card{min-height:42px;padding:5px 7px!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGameOptions .arena-mode-icon{width:29px;height:29px}
+}
+@media(max-width:1000px){
+ body.kd-theme #gameOverlay .kl-battle-page.kl-approved #lobbyControls>.battle-entry-grid{grid-template-columns:1fr!important}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body{grid-template-columns:1fr}
+ #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body #arenaLobbyRoster{grid-column:1;grid-row:2}
+}
