@@ -6,7 +6,7 @@
  const invite=params.get('room')?.trim().toUpperCase();
  if(invite)$('arenaCode').value=invite;
  const socket=io('/arena',{autoConnect:false,forceNew:true});
- let current=null,offset=0,press=null,sending=false,cueKey='',soundOn=true,audio=null;
+ let current=null,offset=0,press=null,sending=false,soundOn=true,audio=null;
  let cupsClock=null,cupAudioPhase='',cupAudioCompleted=0;
  let useInvite=Boolean(invite);
  const notified=new Set(),cardQueue=new Set(),playerCards=new Map();
@@ -42,6 +42,8 @@
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
  const timingClockVisibleMs=750;
  const timingDetail=$('arenaTimingDetail');
+ const timingResult=$('arenaTimingResult'),timingGrade=$('arenaTimingGrade'),timingPoints=$('arenaTimingPoints'),timingDeviation=$('arenaTimingDeviation'),timingMarker=$('arenaTimingMarker');
+ let timingAudioPhase='',timingResultKey='';
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
  const picker=$('arenaGamePicker'),gameOptions=$('arenaGameOptions');
  let savingGames=false,catalogKey='';
@@ -350,6 +352,43 @@
   });
   if(challenge?.phase!=='mix'||!stageFrame)positionCups(challenge,challenge?.phase==='mix'?cupsNow():t,answer);
  }
+ // Non-rhythmic phase cues. No cue at the target time or clock disappearance.
+ function timingCue(phase,elapsed=0){
+  if(timingAudioPhase===phase)return;
+  timingAudioPhase=phase;
+  if(phase==='prepare')cupTone(330,420,.075,.022);
+  else if(phase==='preview')cupTone(480,610,.09,.028);
+  else if(phase==='lit'&&elapsed<250)cupTone(740,740,.085,.035);
+  else if(phase==='answer')cupTone(470,590,.075,.025);
+ }
+ function timingResultData(own,target){
+  const valid=Number.isFinite(own?.ms)&&Number.isFinite(target);
+  const signed=valid?own.ms-target:0;
+  const grade=valid&&['S','A','B','C','D','F'].includes(own.grade)?own.grade:'F';
+  return {valid,grade,points:valid?own.points||0:0,
+   deviation:!valid?'CEVAP YOK':signed===0?'TAM İSABET':Math.abs(signed)+' ms '+(signed<0?'ERKEN':'GEÇ'),
+   position:50+Math.max(-2000,Math.min(2000,signed))/40};
+ }
+ function timingReveal(own,target){
+  const result=timingResultData(own,target);
+  timingResult.hidden=false;
+  timingResult.dataset.grade=result.grade;
+  timing.dataset.grade=result.grade;
+  if(timingGrade.textContent!==result.grade)timingGrade.textContent=result.grade;
+  const points='+'+result.points+' PUAN';
+  if(timingPoints.textContent!==points)timingPoints.textContent=points;
+  if(timingDeviation.textContent!==result.deviation)timingDeviation.textContent=result.deviation;
+  timingMarker.hidden=!result.valid;
+  const position=result.position+'%';
+  if(timingMarker.style.left!==position)timingMarker.style.left=position;
+  const key=current.code+':'+current.number+':'+current.deadline;
+  if(timingResultKey===key)return;
+  timingResultKey=key;
+  if(result.grade==='S'){cupTone(523,659,.12,.036);cupTone(659,784,.13,.032,.09);cupTone(784,1046,.17,.035,.18);}
+  else if(result.grade==='A'||result.grade==='B'){cupTone(523,659,.12,.032);cupTone(659,784,.15,.03,.085);}
+  else if(result.grade==='C'||result.grade==='D')cupTone(440,520,.13,.028);
+  else cupTone(280,175,.15,.028);
+ }
  function paintTimingClock(challenge,t){
   const started=challenge?.startedAt;
   const elapsed=Number.isFinite(started)?Math.max(0,t-started):Infinity;
@@ -460,6 +499,7 @@
     timing.hidden=false;timingClock.hidden=true;timingClock.textContent='';timingStop.disabled=true;timingStop.dataset.state='result';
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     update(timingTarget,seconds(current.timingTarget,3));
+     timingReveal(own,current.timingTarget);
     update(timingLabel,Number.isFinite(own?.ms)?seconds(own.ms,3):'Süre doldu');
      update(timingDetail,Number.isFinite(own?.ms)?'SENİN SÜREN · '+own.grade:'CEVAP YOK');
     update(prompt,Number.isFinite(own?.errorMs)?'Hedeften '+own.errorMs+' ms '+(own.ms<current.timingTarget?'erken':own.ms>current.timingTarget?'geç':'fark')+' · '+own.grade+' · '+own.points+' puan':'Cevap verilmedi · 0 puan');
@@ -523,8 +563,9 @@
   }
   if(game==='timing'){
     const preview=challenge.phase==='preview';
-    timing.hidden=false;
-    paintTimingClock(challenge,t);
+     timing.hidden=false;
+     timingResult.hidden=true;delete timing.dataset.grade;
+     paintTimingClock(challenge,t);
     update(timingTarget,preview&&t<challenge.previewEndsAt&&Number.isFinite(challenge.targetMs)?seconds(challenge.targetMs):'—');
     clock.textContent=preview?Math.max(0,Math.ceil((challenge.previewEndsAt-t)/1000))+' sn':!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
     timingStop.disabled=!lit||expired||Boolean(press)||sending||!socket.connected;
@@ -532,8 +573,7 @@
     update(timingLabel,press?'KAYDEDİLDİ':sending?'GÖNDERİLİYOR':expired?'SÜRE DOLDU':lit?'DURDUR':preview?'AKLINDA TUT':'HAZIRLAN');
     update(timingDetail,press?'TUR SONUNU BEKLE':lit&&!expired&&!sending?'HİSLERİNE GÜVEN':preview?'HEDEF SÜRE':'');
     update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Sonraki turu bekle.':preview?'Hedef süreyi aklında tut.':lit?'Hedef süreye ulaştığını düşündüğünde dokun.':'Tur başlıyor.');
-    const key=current.code+':'+number;
-    if(lit&&!expired&&!press&&cueKey!==key){cueKey=key;tone(700,.13);}
+    timingCue(press?'answer':expired?'expired':preview?'preview':lit?'lit':'prepare',lit?Math.max(0,t-challenge.startedAt):0);
     if(lit&&!timingClock.hidden&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
     return;
    }
@@ -567,7 +607,7 @@
     const result=await request;
    if(sameRound()){
     press=result.press;
-    if(current.game==='cups')cupTone(430,580,.07,.025);else if(!['reflex','color','length'].includes(current.game))tone(press.kind==='early'?170:520,.15);
+    if(current.game==='cups')cupTone(430,580,.07,.025);else if(!['reflex','color','length','timing'].includes(current.game))tone(press.kind==='early'?170:520,.15);
    }
   }catch(error){if(sameRound())status(error.message);}
   finally{if(sameRound()){sending=false;cupPending=null;colorPending=null;lengthPending=null;renderStage(serverNow());}}
@@ -677,7 +717,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';}
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
@@ -778,12 +818,12 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';
   renderedResult=null;
   cardQueue.clear();
   press=null;
   sending=false;
-  cueKey='';
+  
   $('arenaEntry').hidden=false;
  }
  socket.on('connect',async()=>{

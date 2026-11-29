@@ -358,3 +358,25 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 }
 #arenaMemoryPreview .arena-memory-track{margin-top:clamp(10px,3vw,20px)}
 #arenaMemoryForm label{margin-bottom:6px}
+
+/* Timing feedback is visible only after the server closes the round. */
+#arenaTimingResult:not([hidden]){display:grid;box-sizing:border-box;width:100%;gap:10px;padding:12px;border:1px solid var(--timing-accent,#aa85d3);border-radius:12px;background:#281d36;animation:timing-result-in .3s ease-out both}
+#arenaTiming[data-grade=S],#arenaTiming[data-grade=A]{--timing-accent:#a5f2bc}
+#arenaTiming[data-grade=B],#arenaTiming[data-grade=C]{--timing-accent:#c7a0ff}
+#arenaTiming[data-grade=D]{--timing-accent:#f2c47b}
+#arenaTiming[data-grade=F]{--timing-accent:#ff9db1}
+#arenaTiming[data-grade] .arena-timing-dial{border-color:var(--timing-accent)}
+#arenaStage #arenaTiming[data-grade] .arena-timing-stop[data-state=result]{border-color:var(--timing-accent);animation:timing-dial-reveal .5s ease-out both}
+#arenaTiming .arena-timing-result-head{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:7px}
+#arenaTimingGrade{display:grid;place-items:center;aspect-ratio:1;background:var(--timing-accent);color:#1c1426;border-radius:8px;font-size:24px;font-weight:900;animation:timing-grade-in .3s ease-out both}
+#arenaTimingDeviation{font-size:clamp(10px,2.7vw,14px);font-weight:850;color:var(--timing-accent);overflow-wrap:anywhere}
+#arenaTimingPoints{color:var(--timing-accent);font-size:clamp(12px,3.5vw,19px);font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+#arenaTiming .arena-timing-deviation-track{position:relative;height:9px;margin:0 6px;border-radius:999px;background:linear-gradient(90deg,#9c4767,#68518f 35%,#6bb88e 50%,#68518f 65%,#9c4767)}
+#arenaTiming .arena-timing-center{position:absolute;left:50%;top:-3px;height:15px;width:2px;background:#eee6ff;transform:translateX(-50%)}
+#arenaTimingMarker:not([hidden]){position:absolute;top:50%;width:13px;height:13px;background:var(--timing-accent);border:2px solid #20162b;border-radius:50%;transform:translate(-50%,-50%);animation:timing-marker-in .35s ease-out both}
+#arenaTiming .arena-timing-deviation-labels{display:flex;justify-content:space-between;font-size:10px;color:#cdb7e3;font-weight:700}
+@keyframes timing-result-in{from{transform:translateY(5px);opacity:.2}to{transform:translateY(0);opacity:1}}
+@keyframes timing-grade-in{from{transform:scale(.7);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes timing-marker-in{from{opacity:0}to{opacity:1}}
+@keyframes timing-dial-reveal{from{box-shadow:inset 0 0 0 7px #36244c,0 0 24px var(--timing-accent)}to{box-shadow:inset 0 0 0 7px #36244c,0 0 8px var(--timing-accent)}}
+@media(prefers-reduced-motion:reduce){#arenaTimingResult:not([hidden]),#arenaTimingGrade,#arenaTimingMarker:not([hidden]),#arenaStage #arenaTiming[data-grade] .arena-timing-stop[data-state=result]{animation:none}}
