@@ -416,10 +416,11 @@
  const memorySpoken=$('arenaMemorySpoken'),memoryTime=$('arenaMemoryTime'),memoryBar=$('arenaMemoryBar'),memorySend=memoryForm.querySelector('button[type=submit]');
  const memorySlots=$('arenaMemorySlots'),memoryCount=$('arenaMemoryCount'),memoryCaption=$('arenaMemoryCaption'),memoryPreviewLabel=$('arenaMemoryPreviewLabel'),memoryKeypad=$('arenaMemoryKeypad');
  const memoryKeys=[...memoryKeypad.querySelectorAll('button')];
+ const memoryDigitCache=new WeakMap();
  function memoryDigits(target,value,count,answering=false){
   const key=value+':'+count+':'+answering;
-  if(target.dataset.digits===key)return;
-  target.dataset.digits=key;
+  if(memoryDigitCache.get(target)===key)return;
+  memoryDigitCache.set(target,key);
   target.style.setProperty('--memory-digits',String(count));
   target.replaceChildren(...Array.from({length:count},(_,i)=>{
    const card=node('span',value[i]??'·');
@@ -429,7 +430,7 @@
    return card;
   }));
  }
- function resetMemoryDigits(target){target.replaceChildren();delete target.dataset.digits;}
+ function resetMemoryDigits(target){target.replaceChildren();memoryDigitCache.delete(target);}
  function memoryKeyValue(value,key,max){
   return key==='clear'?'':key==='backspace'?value.slice(0,-1):/^[0-9]$/.test(key)?(value+key).slice(0,max):value;
  }
@@ -465,7 +466,7 @@
    if(changed){memoryInput.value='';memoryInput.maxLength=challenge.digits;}
    const locked=Boolean(press)||sending||secondsLeft===0||!socket.connected;
    if(memoryInput.disabled!==locked)memoryInput.disabled=locked;
-   memorySend.disabled=locked||memoryInput.value.length!==challenge.digits;
+   memorySend.disabled=locked||memoryInput.value.length!==challenge.digits||t<challenge.earliestAnswerAt;
    for(const key of memoryKeys){if(key.disabled!==locked)key.disabled=locked;}
    memoryDigits(memorySlots,memoryInput.value,challenge.digits,true);
    const count=memoryInput.value.length+'/'+challenge.digits;
@@ -642,10 +643,10 @@
   if(current.game==='color')colorPending=choice;
   if(current.game==='length')lengthPending=choice;
   sending=true;
-  const sendFirst=['reflex','color','length','timing'].includes(current.game);
+  const sendFirst=['reflex','color','length','timing','number_memory'].includes(current.game);
   if(!sendFirst)renderStage(serverNow());
   try{
-   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:current.game==='timing'?{round:number}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
+   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:current.game==='timing'?{round:number}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer,matchToken:current.challenge.matchToken};
     const request=emit('action',payload);
     if(sendFirst)renderStage(serverNow());
     const result=await request;
@@ -677,7 +678,7 @@
   event.preventDefault();
   const challenge=current?.challenge;
   if(challenge?.game==='number_memory'&&challenge.phase==='lit'&&!memorySend.disabled&&
-     serverNow()<challenge.endsAt&&/^[0-9]+$/.test(memoryInput.value)&&memoryInput.value.length===challenge.digits)
+     serverNow()>=challenge.earliestAnswerAt&&serverNow()<challenge.endsAt&&!/[^0-9]/.test(memoryInput.value)&&memoryInput.value.length===challenge.digits)
    void submit(undefined,undefined,memoryInput.value);
  };
  reflex.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!reflex.disabled)void submit();};

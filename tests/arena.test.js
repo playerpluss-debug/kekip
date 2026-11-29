@@ -52,27 +52,28 @@ for(const count of [2,4])test(count+'-player complete memory game, private answe
  const secondTab=await h.connect('p1','other-tab');
  assert.equal((await secondTab.send('join',{code})).ok,false);
  for(let number=1;number<=3;number++){
-  const digits=number+6,secret='0'.repeat(digits);
+  const digits=number+6;
   const prep=host.latest().challenge;
   assert.equal(prep.digits,digits);
   assert.equal(prep.number,undefined);
-  assert.equal((await host.send('action',{round:number,answer:secret})).ok,false);
+  assert.equal((await host.send('action',{round:number,answer:'0'.repeat(digits)})).ok,false);
   h.tick(prep.startsAt);
-  const preview=host.latest().challenge;
+  const preview=host.latest().challenge,secret=preview.number;
   assert.equal(preview.previewEndsAt-preview.previewStartsAt,3000);
   for(const player of players)assert.equal(player.latest().challenge.number,secret);
   assert.equal((await host.send('action',{round:number,answer:secret})).ok,false);
   h.tick(preview.previewEndsAt);
-  const phase=host.latest().challenge;
+  const phase=host.latest().challenge,matchToken=phase.matchToken;
+  assert.equal(typeof matchToken,'string');
   assert.equal(phase.endsAt-phase.answerStartsAt,10_000);
   for(const player of players){
    assert.equal(player.latest().challenge.number,undefined);
    assert.equal(player.latest().memorySummary,undefined);
   }
   h.tick(phase.answerStartsAt+1500);
-  assert.equal((await host.send('action',{round:number,answer:secret,score:1000})).ok,false);
-  assert.equal((await host.send('action',{round:number,answer:{length:digits}})).ok,false);
-  assert.deepEqual(await players[1].send('action',{round:number,answer:secret}),{ok:true,press:{kind:'answer'}});
+  assert.equal((await host.send('action',{round:number,answer:secret,matchToken,score:1000})).ok,false);
+  assert.equal((await host.send('action',{round:number,answer:{length:digits},matchToken})).ok,false);
+  assert.deepEqual(await players[1].send('action',{round:number,answer:secret,matchToken}),{ok:true,press:{kind:'answer'}});
   if(number===2){
    players[1].disconnect();
    players[1]=await h.connect('p1','returning-tab');
@@ -82,10 +83,10 @@ for(const count of [2,4])test(count+'-player complete memory game, private answe
    assert.equal(resumed.number,undefined);
    assert.deepEqual(resumed.press,{kind:'answer'});
   }
-  assert.equal((await players[1].send('action',{round:number,answer:secret})).ok,false);
+  assert.equal((await players[1].send('action',{round:number,answer:secret,matchToken})).ok,false);
   for(const [i,player] of players.entries()){
    if(i===1)continue;
-   assert.deepEqual(await player.send('action',{round:number,answer:secret}),{ok:true,press:{kind:'answer'}});
+   assert.deepEqual(await player.send('action',{round:number,answer:secret,matchToken}),{ok:true,press:{kind:'answer'}});
   }
   h.tick(h.now()+40);
   const summary=host.latest();
@@ -133,11 +134,11 @@ test('answer cutoff is absolute even before the update loop, and the socket even
  await host.send('start');
  h.tick(host.latest().challenge.startsAt);
  h.tick(host.latest().challenge.previewEndsAt);
- const {acceptUntil}=host.latest().challenge;
+ const {acceptUntil,matchToken}=host.latest().challenge;
  h.move(acceptUntil);
- assert.equal((await host.send('action',{round:1,answer:'0000000'})).ok,false);
+ assert.equal((await host.send('action',{round:1,answer:'0000000',matchToken})).ok,false);
  for(let i=0;i<15;i++)assert.equal((await guest.send('resume')).ok,true);
- assert.match((await guest.send('action',{round:1,answer:'0000000'})).error,/Çok hızlı/);
+ assert.match((await guest.send('action',{round:1,answer:'0000000',matchToken})).error,/Çok hızlı/);
  h.tick(acceptUntil);
  assert.equal(host.latest().phase,'summary');
  assert.deepEqual(host.latest().memorySummary.entries.map(entry=>entry.answer),[null,null]);
@@ -153,7 +154,7 @@ test('expired reserved seat cannot erase the other player’s eligible result',a
   h.tick(preview.previewEndsAt);
   h.tick(h.now()+1500);
   for(const player of [host,guest])
-   assert.equal((await player.send('action',{round:number,answer:preview.number})).ok,true);
+   assert.equal((await player.send('action',{round:number,answer:preview.number,matchToken:host.latest().challenge.matchToken})).ok,true);
   h.tick(h.now()+40);
   if(number<3)h.tick(host.latest().deadline);
  }
@@ -300,4 +301,18 @@ test('timing rejects client timing, reveals signed accuracy only in summary and 
  assert.equal(a.latest().timingTarget,3000);
  assert.deepEqual(a.latest().players.map(p=>p.last),[0,95]);
  assert.deepEqual(a.latest().players.map(p=>p.reaction.grade),['F','A']);
+});
+
+test('memory requires current match token and rejects non-ASCII trailing line breaks',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ await a.send('games',{games:['number_memory']});await a.send('start');
+ h.tick(a.latest().challenge.startsAt);const preview=a.latest().challenge;
+ assert.equal(preview.matchToken,undefined);
+ h.tick(preview.previewEndsAt);const c=a.latest().challenge;
+ h.move(c.earliestAnswerAt);
+ assert.equal((await a.send('action',{round:1,answer:preview.number})).ok,false);
+ assert.equal((await a.send('action',{round:1,answer:preview.number,matchToken:'old-match'})).ok,false);
+ assert.equal((await a.send('action',{round:1,answer:preview.number.slice(0,-1)+'\n',matchToken:c.matchToken})).ok,false);
+ assert.deepEqual(await a.send('action',{round:1,answer:preview.number,matchToken:c.matchToken}),{ok:true,press:{kind:'answer'}});
+ assert.equal((await a.send('action',{round:1,answer:preview.number,matchToken:c.matchToken})).ok,false);
 });

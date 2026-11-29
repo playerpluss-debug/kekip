@@ -21,7 +21,22 @@ const memoryGraceMs=100;
 const memoryPreviewMs=3000;
 const memoryMinimumMs=digits=>digits*120;
 const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>String(random(10))).join('');
-const gameOptions=Object.freeze([
+// Bounded candidate sampling; no retry loops.
+ function expertMemoryNumber(digits,random){
+  const values=[],used=new Set();let repeats=0;
+  for(let i=0;i<digits;i++){
+   const candidates=Array.from({length:10},(_,n)=>n).filter(n=>{
+    if(n===values[i-1]||used.has(n)&&repeats>=2||values.filter(v=>v===n).length>=2)return false;
+    if(i>=2&&Math.abs(n-values[i-1])===1&&n-values[i-1]===values[i-1]-values[i-2])return false;
+    if(i>=3&&n===values[i-2]&&values[i-1]===values[i-3])return false;
+    return true;
+   });
+   const n=candidates[random(candidates.length)];
+   if(used.has(n))repeats++;used.add(n);values.push(n);
+  }
+  return values.join('');
+ }
+ const gameOptions=Object.freeze([
  {id:'reflex',title:'Refleks Testi'},
  {id:'color',title:'Renk Farkı'},
  {id:'length',title:'Hedef Boyu'},
@@ -154,7 +169,7 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   responseWindow:game==='reflex'?responseWindow:game==='timing'?timingWindow:choiceWindow};
  if(game===memoryGame){
   round.digits=memoryDigits;
-  round.answer=generateMemoryNumber(memoryDigits,random);
+  round.answer=memoryDigits>=7&&memoryDigits<=9?expertMemoryNumber(memoryDigits,random):generateMemoryNumber(memoryDigits,random);
   round.responseWindow=memoryAnswerMs;
  }else if(game==='color'){
   const palette=expertColors(random);
@@ -252,7 +267,7 @@ function visibleRound(round,player,now=round.startsAt){
    ...(now<round.previewEndsAt?{number:round.answer}:{}),previewStartsAt:round.previewStartsAt,previewEndsAt:round.previewEndsAt
   }:{}),
   ...(round.phase==='lit'?{answerStartsAt:round.litAt,endsAt:round.litAt+round.responseWindow,
-   acceptUntil:round.litAt+round.responseWindow+memoryGraceMs}:{}),
+   acceptUntil:round.litAt+round.responseWindow+memoryGraceMs,earliestAnswerAt:round.litAt+memoryMinimumMs(round.digits)}:{}),
   ...(round.phase==='prepare'?{endsAt:null}:{})
  };
  return {game:round.game,phase:round.phase,startsAt:round.startsAt,
@@ -272,7 +287,7 @@ function visibleRound(round,player,now=round.startsAt){
 
 function registerMemoryPress(round,player,now,answer,onTooFast){
  if(round.phase!=='lit'||round.presses.has(player)||now>=round.litAt+round.responseWindow+memoryGraceMs||
-    typeof answer!=='string'||answer.length!==round.digits||!/^[0-9]+$/.test(answer))return null;
+    typeof answer!=='string'||answer.length!==round.digits||/[^0-9]/.test(answer))return null;
  const ms=now-round.litAt;
  if(ms<memoryMinimumMs(round.digits)){onTooFast?.();return null;}
  let matches=0;

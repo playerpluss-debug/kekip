@@ -384,3 +384,31 @@ test('timing absolute score is symmetric, bounded and independent of other playe
  assert.equal(registerPress(r,'late',r.litAt+10000),null);
  assert.deepEqual(settleRound(r,['miss']).get('miss'),{kind:'miss',points:0});
 });
+
+test('expert memory balances repetitions and sequences while retaining leading zero and positional scoring',()=>{
+ let seed=713;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ let leadingZero=0;
+ for(const digits of [7,8,9]){
+  for(let i=0;i<1000;i++){
+   const r=openRound(0,random,memoryGame,digits),v=[...r.answer].map(Number);
+   assert.equal(v.length,digits);assert.ok(new Set(v).size>=digits-2);
+   if(v[0]===0)leadingZero++;
+   for(let j=0;j<v.length;j++){
+    assert.notEqual(v[j],v[j-1]);
+    assert.ok(v.filter(x=>x===v[j]).length<=2);
+    if(j>=2)assert.ok(!(Math.abs(v[j]-v[j-1])===1&&v[j]-v[j-1]===v[j-1]-v[j-2]));
+    if(j>=3)assert.ok(!(v[j]===v[j-2]&&v[j-1]===v[j-3]));
+   }
+   advanceRound(r,2000);advanceRound(r,5000);
+   const c=visibleRound(r,'a',5000);
+   assert.equal(c.earliestAnswerAt,5000+digits*120);
+   assert.equal(c.number,undefined);
+   assert.equal(registerPress(r,'a',c.earliestAnswerAt-1,r.answer),null);
+   assert.equal(registerPress(r,'a',c.earliestAnswerAt,r.answer.slice(0,-1)+'\n'),null);
+   assert.deepEqual(registerPress(r,'a',c.earliestAnswerAt,r.answer),{kind:'answer'});
+   assert.equal(settleRound(r,['a']).get('a').points,100);
+  }
+ }
+ assert.ok(leadingZero>0);
+ for(const digits of [7,8,9])assert.equal(openRound(0,()=>0,memoryGame,digits).answer.length,digits);
+});
