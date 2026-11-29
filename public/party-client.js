@@ -51,18 +51,19 @@
   $('returnToGame').hidden=true;
   if(!p)return;
   $('memberCount').textContent=p.members.length+' / 8';
-  $('ready').textContent=p.ready?'Hazır değilim':'Hazırım';
+  $('ready').textContent=p.ready?'Hazır · İptal et':'Hazırım';
   $('ready').setAttribute('aria-pressed',String(p.ready));
   $('ready').disabled=$('leave').disabled=p.busy;
   $('leaderGames').hidden=!leader;$('memberGameNote').hidden=leader;$('inviteForm').hidden=!leader;
   renderList('members',p.members.map(m=>({...m,isLeader:m.username===p.leader,canLead:leader&&m.username!==self&&!p.busy,self:m.username===self})),m=>{
    const li=node('li'),person=node('div');person.className='person';person.dataset.online=String(m.online);
-   person.append(node('strong','@'+m.username+(m.isLeader?' · Lider':'')+(m.self?' (Sen)':'')),
-    node('small',m.online?(m.ready?'Çevrimiçi · Hazır':'Çevrimiçi · Hazır değil'):'Bağlantı bekleniyor'));
+   person.append(node('strong','@'+m.username+(m.self?' (Sen)':'')),
+    node('small',m.online?(m.ready?'Hazır':'Bekliyor'):'Çevrimdışı'));
    const avatar=node('div');avatar.className='kp-party-avatar';avatar.dataset.kpAvatar=m.username;avatar.dataset.kpAvatarMode='body';avatar.setAttribute('aria-hidden','true');li.dataset.ready=String(m.ready&&m.online);li.dataset.leader=String(m.isLeader);li.append(avatar,person);
    if(m.canLead){const b=button('Lider yap',()=>act('leader',{target:m.username}));b.setAttribute('aria-label','@'+m.username+' oyuncusunu lider yap');li.append(b);}
    return li;
   });
+  const roster=$('members');for(const el of roster.querySelectorAll('.kl-seat-empty'))el.remove();for(let i=p.members.length;i<8;i++){const li=node('li');li.className='kl-seat-empty';li.append(node('span','+'),node('small','Boş yer'));roster.append(li);}
   const chat=$('messages');
   const nearBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<35;
   if(renderList('messages',p.messages,m=>{const li=node('li');li.append(node('strong','@'+m.username),node('span',m.text));return li;})&&nearBottom)chat.scrollTop=chat.scrollHeight;
