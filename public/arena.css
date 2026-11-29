@@ -43,6 +43,21 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaStage .arena-reflex[data-state=hit]{--ref-accent:#a0ffd1;--ref-top:#46966f;--ref-bottom:#244b3e;--ref-dark:#143b2b}
 #arenaStage .arena-reflex[data-state=miss]{--ref-accent:#c7b3de;--ref-top:#65527e;--ref-bottom:#3a304b}
 #arenaStage .arena-reflex:disabled{opacity:1;cursor:default}
+#arenaReflexGrade{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(54px,12vw,88px);font-weight:900;line-height:1;color:var(--ref-accent);text-shadow:0 3px 10px #140b2b88;pointer-events:none}
+#arenaStage .arena-reflex[data-grade] .reflex-core svg{visibility:hidden}
+#arenaStage .arena-reflex[data-grade=S]{--ref-accent:#ffe0a0;--ref-top:#ad8645;--ref-bottom:#594020;--ref-dark:#382916}
+#arenaStage .arena-reflex[data-grade=A]{--ref-accent:#d6b6ff;--ref-top:#9069c9;--ref-bottom:#492c74;--ref-dark:#2b1949}
+#arenaStage .arena-reflex[data-grade=B]{--ref-accent:#b3d9ff;--ref-top:#5c8dc1;--ref-bottom:#2a486e;--ref-dark:#18334f}
+#arenaStage .arena-reflex[data-grade=D]{--ref-accent:#d2c3e4;--ref-top:#766888;--ref-bottom:#42374e;--ref-dark:#2d2439}
+#arenaStage .arena-reflex.reflex-revealing .reflex-core{animation:reflex-result-core .38s cubic-bezier(.2,.75,.25,1) both}
+#arenaStage .arena-reflex.reflex-revealing .reflex-label{animation:reflex-result-text .32s ease-out both}
+#arenaStage .arena-reflex.reflex-revealing .reflex-detail{animation:reflex-result-text .32s .06s ease-out both}
+#arenaReflexScorecard:not([hidden])>div{animation:reflex-result-text .32s ease-out both}
+#arenaReflexScorecard:not([hidden])>div:nth-child(2){animation-delay:.06s}
+#arenaReflexScorecard:not([hidden])>div:nth-child(3){animation-delay:.12s}
+@keyframes reflex-result-core{from{transform:scale(.87);opacity:.65}to{transform:scale(1);opacity:1}}
+@keyframes reflex-result-text{from{transform:translateY(7px);opacity:.2}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){#arenaStage .arena-reflex.reflex-revealing .reflex-core,#arenaStage .arena-reflex.reflex-revealing .reflex-label,#arenaStage .arena-reflex.reflex-revealing .reflex-detail,#arenaReflexScorecard:not([hidden])>div{animation:none}}
 #arenaReflexScorecard:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
 #arenaReflexScorecard>div{min-width:0;border:1px solid #76549e;border-radius:10px;background:#241935;padding:9px 6px;text-align:center}
 #arenaReflexScorecard span{display:block;font-size:clamp(10px,2.2vw,13px);color:#d8c2ef;line-height:1.25}

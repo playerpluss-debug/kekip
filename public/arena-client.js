@@ -36,6 +36,8 @@
  const reflex=$('arenaReflex'),sound=$('arenaSound');
  const reflexLabel=$('arenaReflexLabel'),reflexDetail=$('arenaReflexDetail'),reflexScorecard=$('arenaReflexScorecard');
  const reflexGradeText={S:'ELİT',A:'ÇOK HIZLI',B:'HIZLI',C:'İYİ',D:'GELİŞİYOR'};
+ const reflexGrade=$('arenaReflexGrade');
+ let reflexAudioPhase='',reflexResultKey='';
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
  const timingClockVisibleMs=1500,timingClockFadeMs=450;
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
@@ -85,6 +87,27 @@
    osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+length);
    osc.onended=()=>{osc.disconnect();gain.disconnect();};
   }catch{}
+ }
+ // Equal audible cues for real and false signals: sound cannot identify green.
+ function reflexCue(state){
+  if(reflexAudioPhase===state)return;
+  reflexAudioPhase=state;
+  if(state==='prepare')cupTone(380,410,.075,.025);
+  else if(state==='red'||state==='amber'||state==='lit')cupTone(660,660,.09,.035);
+  else if(state==='hit')cupTone(510,650,.075,.025);
+  else if(state==='early')cupTone(240,145,.13,.035);
+  else if(state==='miss')cupTone(280,200,.11,.025);
+ }
+ function reflexReveal(own){
+  const key=current.code+':'+current.number+':'+current.deadline;
+  if(reflexResultKey===key)return;
+  reflexResultKey=key;
+  if(own?.kind==='hit'){
+   cupTone(523,659,.12,.035);
+   cupTone(659,784,.14,.035,.09);
+   if(own.grade==='S')cupTone(784,1046,.17,.035,.18);
+  }else if(own?.kind==='early')cupTone(230,160,.12,.03);
+  else cupTone(290,220,.12,.025);
  }
  function cupPhaseCue(phase,own=null){
   if(cupAudioPhase===phase)return;
@@ -300,7 +323,9 @@
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
   reflex.hidden=game!=='reflex';
-  reflexScorecard.hidden=true;
+  const reflexSummary=game==='reflex'&&!challenge&&current.phase==='summary';
+  reflex.classList.toggle('reflex-revealing',reflexSummary);
+  if(!reflexSummary){reflexScorecard.hidden=true;reflexGrade.hidden=true;delete reflex.dataset.grade;}
   if(game!=='color')colors.hidden=true;
   if(game!=='length')length.hidden=true;
   if(game!=='cups'&&!cups.hidden){cups.hidden=true;invalidateCupSize();}
@@ -342,14 +367,18 @@
      const own=current.players.find(player=>player.username===current.you)?.reaction;
      reflex.disabled=true;
      reflex.dataset.state=own?.kind==='hit'?'hit':own?.kind==='early'?'early':'miss';
+     const grade=own?.kind==='hit'&&reflexGradeText[own.grade]?own.grade:'';
+     reflexGrade.hidden=!grade;
+     if(grade){update(reflexGrade,grade);reflex.dataset.grade=grade;}else delete reflex.dataset.grade;
+     reflexReveal(own);
      update(reflexLabel,own?.kind==='hit'?own.ms+' ms':own?.kind==='early'?'ERKEN!':'SÜRE DOLDU');
-     update(reflexDetail,own?.kind==='hit'&&own.grade?own.grade+' · '+reflexGradeText[own.grade]+' · '+own.points+' PUAN':(own?.points||0)+' PUAN');
+     update(reflexDetail,grade?reflexGradeText[grade]+' · '+own.points+' PUAN':(own?.points||0)+' PUAN');
      if(own?.kind==='hit'&&Number.isInteger(own.base)&&Number.isInteger(own.bonus)){
       reflexScorecard.hidden=false;
       update($('arenaReflexBase'),own.base+' / 80');
       update($('arenaReflexBonus'),'+'+own.bonus+' / 20');
       update($('arenaReflexTotal'),own.points+' / 100');
-     }
+      }else reflexScorecard.hidden=true;
      update(prompt,own?.kind==='hit'?'Tepkin kaydedildi.':own?.kind==='early'?'Yeşil sinyalden önce tepki verdin.':'Bu turda tepki verilmedi.');
     }else update(prompt,'En hızlı geçerli tepki 100 puan alır.');
    return;
@@ -413,8 +442,7 @@
    update(reflexLabel,press?.kind==='hit'?press.ms+' ms':labels[reflexState]||'BEKLE');
    update(reflexDetail,reflexState==='lit'?'DOKUN':reflexState==='hit'?'TEPKİ KAYDEDİLDİ':reflexState==='early'?'0 PUAN':reflexState==='red'||reflexState==='amber'?'SAHTE SİNYAL':reflexState==='miss'?'0 PUAN':reflexState==='pending'?'':'YEŞİLİ BEKLE');
    update(prompt,press?.kind==='hit'?'Tepkin kaydedildi.':press?.kind==='early'?'Erken tepki · 0 puan.':expired?'Süre doldu.':lit?'Yeşil! Şimdi dokun.':'Yalnızca yeşil sinyalde dokun.');
-   const key=current.code+':'+number;
-   if(lit&&!expired&&!press&&cueKey!==key){cueKey=key;tone(660,.10);}
+   reflexCue(reflexState);
  }
  async function submit(choice,reactionMs,answer){
   if(sending||press||!current?.challenge)return;
@@ -428,7 +456,7 @@
     const result=await emit('action',payload);
    if(sameRound()){
     press=result.press;
-    if(current.game==='cups')cupTone(430,580,.07,.025);else tone(press.kind==='early'?170:520,.15);
+    if(current.game==='cups')cupTone(430,580,.07,.025);else if(current.game!=='reflex')tone(press.kind==='early'?170:520,.15);
    }
   }catch(error){if(sameRound())status(error.message);}
   finally{if(sameRound()){sending=false;cupPending=null;renderStage(serverNow());}}
@@ -529,7 +557,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';}
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
@@ -623,7 +651,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;cupSize=null;
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';
   renderedResult=null;
   cardQueue.clear();
   press=null;
