@@ -40,7 +40,8 @@
  function setReflexState(state){if(reflex.dataset.state!==state)reflex.dataset.state=state;}
  let reflexAudioPhase='',reflexResultKey='';
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
- const timingClockVisibleMs=1500,timingClockFadeMs=450;
+ const timingClockVisibleMs=750;
+ const timingDetail=$('arenaTimingDetail');
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
  const picker=$('arenaGamePicker'),gameOptions=$('arenaGameOptions');
  let savingGames=false,catalogKey='';
@@ -352,12 +353,11 @@
  function paintTimingClock(challenge,t){
   const started=challenge?.startedAt;
   const elapsed=Number.isFinite(started)?Math.max(0,t-started):Infinity;
-  const fade=Math.max(0,elapsed-timingClockVisibleMs)/timingClockFadeMs;
-  timingClock.hidden=Boolean(press)||fade>=1||t>=challenge?.endsAt;
-  if(timingClock.hidden)return false;
+  const visible=challenge?.phase==='lit'&&!press&&!sending&&elapsed<timingClockVisibleMs&&t<challenge.endsAt;
+  timingClock.hidden=!visible;
+  if(!visible){if(timingClock.textContent!=='')timingClock.textContent='';return false;}
   const text=seconds(elapsed);
   if(timingClock.textContent!==text)timingClock.textContent=text;
-  timingClock.style.opacity=String(1-fade);
   return true;
  }
  const memory=$('arenaMemory'),memoryPreview=$('arenaMemoryPreview'),memoryNumber=$('arenaMemoryNumber');
@@ -457,10 +457,11 @@
     const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
     update(prompt,result+(answer===null?'':' · Top '+(answer+1)+'. bardağın altındaydı.'));
    }else if(game==='timing'){
-    timing.hidden=false;timingClock.hidden=true;timingStop.disabled=true;timingStop.dataset.state='result';
+    timing.hidden=false;timingClock.hidden=true;timingClock.textContent='';timingStop.disabled=true;timingStop.dataset.state='result';
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     update(timingTarget,seconds(current.timingTarget,3));
     update(timingLabel,own?.kind==='hit'?seconds(own.ms,3):'Süre doldu');
+     update(timingDetail,own?.kind==='hit'?'SENİN SÜREN':'CEVAP YOK');
     update(prompt,own?.kind==='hit'?'Hedeften '+seconds(own.errorMs,3)+' fark · '+own.points+' puan':'Cevap verilmedi · 0 puan');
     }else if(game==='reflex'){
      const own=current.players.find(player=>player.username===current.you)?.reaction;
@@ -485,7 +486,7 @@
   const lit=challenge.phase==='lit';
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
-  update(title,gameTitle(game)+(['cups','reflex','color','length'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
+  update(title,gameTitle(game)+(['cups','reflex','color','length','timing'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
   if(game==='number_memory'){
    const remaining=renderMemory(t,challenge,null);
    update(clock,remaining+' sn');
@@ -521,19 +522,21 @@
    return;
   }
   if(game==='timing'){
-   const preview=challenge.phase==='preview';
-   timing.hidden=!Number.isFinite(challenge.targetMs);
-   paintTimingClock(challenge,t);
-   if(!timing.hidden)update(timingTarget,seconds(challenge.targetMs));
-   clock.textContent=preview?Math.max(0,Math.ceil((challenge.previewEndsAt-t)/1000))+' sn':'';
-   timingStop.disabled=!lit||expired||Boolean(press)||sending||!socket.connected;
-   timingStop.dataset.state=press?'result':lit&&!expired?'running':'waiting';
-   update(timingLabel,press?seconds(press.ms,3):expired?'Süre doldu':lit?'Durdur':'Hazırlan');
-   update(prompt,press?'Hedeften '+seconds(press.errorMs,3)+' fark.':expired?'Sonraki turu bekle.':preview?'Hedef süreyi aklında tut.':lit?'Hedef süre geçtiğinde durdur.':'Tur başlıyor.');
-   const key=current.code+':'+number;
-   if(lit&&!expired&&!press&&cueKey!==key){cueKey=key;tone(700,.13);}
-   return;
-  }
+    const preview=challenge.phase==='preview';
+    timing.hidden=false;
+    paintTimingClock(challenge,t);
+    update(timingTarget,preview&&t<challenge.previewEndsAt&&Number.isFinite(challenge.targetMs)?seconds(challenge.targetMs):'—');
+    clock.textContent=preview?Math.max(0,Math.ceil((challenge.previewEndsAt-t)/1000))+' sn':!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
+    timingStop.disabled=!lit||expired||Boolean(press)||sending||!socket.connected;
+    timingStop.dataset.state=press?'result':sending?'pending':expired?'miss':lit?'running':preview?'preview':'waiting';
+    update(timingLabel,press?'KAYDEDİLDİ':sending?'GÖNDERİLİYOR':expired?'SÜRE DOLDU':lit?'DURDUR':preview?'AKLINDA TUT':'HAZIRLAN');
+    update(timingDetail,press?'TUR SONUNU BEKLE':lit&&!expired&&!sending?'HİSLERİNE GÜVEN':preview?'HEDEF SÜRE':'');
+    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Sonraki turu bekle.':preview?'Hedef süreyi aklında tut.':lit?'Hedef süreye ulaştığını düşündüğünde dokun.':'Tur başlıyor.');
+    const key=current.code+':'+number;
+    if(lit&&!expired&&!press&&cueKey!==key){cueKey=key;tone(700,.13);}
+    if(lit&&!timingClock.hidden&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
+    return;
+   }
   clock.textContent=!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
    const signal=challenge.signal;
    const reflexState=press?(press.kind==='hit'?'hit':'early'):sending?'pending':expired?'miss':!ready?'prepare':lit?'lit':signal==='red'?'red':signal==='amber'?'amber':'waiting';

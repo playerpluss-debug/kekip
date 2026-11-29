@@ -5,7 +5,7 @@ const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
 const colorCount=9,colorWindow=4000,colorMinimumMs=120;
-const lengthPreview=2000,lengthWindow=5000,lengthMinimumMs=120,timingPreview=2200;
+const lengthPreview=2000,lengthWindow=5000,lengthMinimumMs=120,timingPreview=2000;
 const cupsCount=5;
 const cupsMoves=10;
 const cupsPreview=800;
@@ -240,7 +240,8 @@ function advanceRound(round,now){
 function visiblePress(round,press){
  if(!press)return null;
  if(round.game===memoryGame)return {kind:'answer'};
- if(round.game==='reflex'||round.game==='timing')return press;
+ if(round.game==='reflex')return press;
+ if(round.game==='timing')return {kind:'answer'};
  return {kind:'answer',choice:press.choice};
 }
 function visibleRound(round,player,now=round.startsAt){
@@ -265,7 +266,8 @@ function visibleRound(round,player,now=round.startsAt){
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='cups'&&round.phase==='mix'?{...(now<round.mixStartsAt?{ballSlot:round.ballSlot}:{}),swaps:round.swaps.slice(0,cupsReleasedCount(round,now)),coverStartsAt:round.coverStartsAt,mixStartsAt:round.mixStartsAt}:{}),
    ...(round.game==='cups'&&round.phase==='lit'?{answerStartsAt:round.litAt}:{}),
-  ...(round.game==='timing'&&['preview','lit'].includes(round.phase)?{targetMs:round.targetMs,previewEndsAt:round.previewEndsAt,startedAt:round.litAt}:{})};
+  ...(round.game==='timing'&&round.phase==='preview'?{...(now<round.previewEndsAt?{targetMs:round.targetMs}:{}),previewEndsAt:round.previewEndsAt}:{}),
+   ...(round.game==='timing'&&round.phase==='lit'?{startedAt:round.litAt}:{})};
 }
 
 function registerMemoryPress(round,player,now,answer,onTooFast){

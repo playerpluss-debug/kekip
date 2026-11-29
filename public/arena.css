@@ -295,20 +295,25 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 }
 @media(prefers-reduced-motion:reduce){#arenaCupTime>i{transition:none}}
 
-#arenaTiming{display:grid;justify-items:center;gap:14px;padding:8px 0 16px}
-.arena-timing-target{color:#dec9f0;text-align:center}
-.arena-timing-target strong{display:block;margin-top:3px;color:#f6ebff;font-size:clamp(1.4rem,5vw,2.1rem);font-variant-numeric:tabular-nums}
-#arenaStage .arena-timing-stop{position:relative;isolation:isolate;display:grid;place-content:center;justify-items:center;gap:12px;width:min(72vw,252px);aspect-ratio:1;min-height:0;border:3px solid #ad88d8;border-radius:50%;color:#f5e8ff;background:radial-gradient(ellipse at 45% 20%,#674c86,#35234e 62%,#251735);box-shadow:inset 0 0 0 8px #261b37,0 8px 22px #0c081888;font-size:clamp(1.2rem,5vw,1.85rem);font-weight:850;font-variant-numeric:tabular-nums;touch-action:manipulation}
-#arenaStage .arena-timing-stop[data-state=running]{border-color:#edcbff;box-shadow:inset 0 0 0 8px #3c235d,0 0 28px #c38bff85;background:radial-gradient(ellipse at 45% 20%,#aa70e7,#663ba1 62%,#3f2262)}
-#arenaStage .arena-timing-stop[data-state=running]:not(:disabled):active{transform:scale(.97)}
-#arenaStage .arena-timing-stop:disabled{opacity:1}
-.arena-timing-icon{width:48px;height:48px;border:2px solid #ecd8ff;border-radius:50%;position:relative}
-.arena-timing-icon::before,.arena-timing-icon::after{position:absolute;content:"";background:#ecd8ff;border-radius:3px;left:50%}
-.arena-timing-icon::before{width:3px;height:15px;bottom:50%;translate:-50% 0}
-.arena-timing-icon::after{height:3px;width:10px;top:50%;translate:0 -50%;rotate:22deg;transform-origin:left}
-
-.arena-timing-clock-slot{min-height:2.3rem;text-align:center}
-#arenaTimingClock{font-size:clamp(1.15rem,4.5vw,1.55rem);font-weight:750;font-variant-numeric:tabular-nums;color:#e9d2ff}
+/* Timing Core 2.0: static neon dial, no progress indicators during blind timing. */
+#arenaTiming:not([hidden]){display:grid;justify-items:center;gap:8px;width:min(100%,460px);box-sizing:border-box;margin:8px auto 14px;padding:clamp(10px,3vw,18px);background:#1a1424;border:1px solid #76549e;border-radius:18px}
+#arenaTiming .arena-timing-caption{font-size:10px;font-weight:850;letter-spacing:.14em;color:#cbb4e5}
+#arenaTiming .arena-timing-target{color:#d9bff1;text-align:center;font-size:11px;letter-spacing:.1em;font-weight:800}
+#arenaTimingTarget{display:block;color:#f6ebff;font-size:clamp(24px,6vw,34px);font-variant-numeric:tabular-nums;letter-spacing:0;line-height:1.2;min-height:1.2em}
+#arenaTiming .arena-timing-clock-slot{height:27px;text-align:center}
+#arenaTimingClock{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;color:#e9d2ff}
+#arenaTiming .arena-timing-dial{display:grid;place-items:center;box-sizing:border-box;width:min(100%,280px);aspect-ratio:1;padding:18px;border:2px solid #50336d;border-radius:50%;background:repeating-conic-gradient(from 0deg,#9061bb 0deg 1deg,transparent 1deg 10deg),#21152e;box-shadow:inset 0 0 0 7px #21152e,inset 0 0 0 15px #30203e}
+#arenaStage #arenaTiming .arena-timing-stop{position:relative;isolation:isolate;display:grid;place-content:center;justify-items:center;gap:7px;box-sizing:border-box;width:100%;aspect-ratio:1;min-height:0;padding:14px;border:3px solid #ad88d8;border-radius:50%;color:#f5e8ff;background:radial-gradient(ellipse at 45% 20%,#674c86,#35234e 62%,#251735);box-shadow:inset 0 0 0 7px #36244c,0 8px 22px #0c081855;font-size:clamp(15px,4vw,22px);font-weight:850;font-variant-numeric:tabular-nums;touch-action:manipulation;transform:none}
+#arenaStage #arenaTiming .arena-timing-stop[data-state=running]{border-color:#edcbff;background:radial-gradient(ellipse at 45% 20%,#8151b1,#4f2e77 62%,#29163e);box-shadow:inset 0 0 0 7px #58377f,0 0 18px #ad75e955}
+#arenaStage #arenaTiming .arena-timing-stop:disabled{opacity:1;cursor:default}
+#arenaStage #arenaTiming .arena-timing-stop:focus-visible{outline:3px solid white;outline-offset:3px}
+#arenaTiming .arena-timing-icon{width:36px;height:36px;border:2px solid #ecd8ff;border-radius:50%;position:relative}
+#arenaTiming .arena-timing-icon::before,#arenaTiming .arena-timing-icon::after{position:absolute;content:"";background:#ecd8ff;border-radius:3px;left:50%}
+#arenaTiming .arena-timing-icon::before{width:3px;height:11px;bottom:50%;translate:-50% 0}
+#arenaTiming .arena-timing-icon::after{height:3px;width:9px;top:50%;translate:0 -50%;rotate:22deg;transform-origin:left}
+#arenaTimingDetail{font-size:10px;line-height:1.2;min-height:1.2em;color:#d6b8f4;font-weight:750;letter-spacing:.08em;text-align:center}
+#arenaTimingLabel{line-height:1.2;text-align:center;overflow-wrap:anywhere}
+@media(max-width:600px){#arenaTiming .arena-timing-dial{width:min(100%,230px);padding:15px}#arenaTiming:not([hidden]){gap:6px}#arenaTiming .arena-timing-icon{width:32px;height:32px}}
 
 .arena-memory-entry{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
 #arenaMemoryForm label{display:grid;gap:.3rem}

@@ -311,7 +311,7 @@ test('length expert uses four unique options with shared target and fixed phase 
  }
  assert.equal(positions.size,4);
  const timing=openRound(0,()=>0,'timing');advanceRound(timing,2000);
- assert.equal(timing.previewEndsAt,4200);
+ assert.equal(timing.previewEndsAt,4000);
 });
 
 test('length expert uses independently randomized target rank, exact raster match and accuracy-first scoring',()=>{
@@ -343,4 +343,23 @@ test('length expert uses independently randomized target rank, exact raster matc
   assert.deepEqual([...settleRound(r,['early','fast','mid','slow','wrong','miss']).values()].map(x=>x.points),[0,100,98,95,0,0]);
  }
  assert.equal(ranks.size,4);assert.equal(patterns.size,27);
+});
+
+test('expert timing hides target and error until summary, with a ten-second response window',()=>{
+ let seed=345;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let i=0;i<1000;i++){
+  const r=openRound(0,random,'timing');assert.ok(r.targetMs>=3000&&r.targetMs<=8000);
+  assert.equal(visibleRound(r,'a',0).targetMs,undefined);
+  advanceRound(r,2000);assert.equal(r.previewEndsAt,4000);
+  assert.equal(visibleRound(r,'a',2000).targetMs,r.targetMs);
+  assert.equal(visibleRound(r,'a',4000).targetMs,undefined);
+  assert.equal(registerPress(r,'a',3000),null);
+  advanceRound(r,4000);const view=visibleRound(r,'a',4000);
+  assert.equal(view.targetMs,undefined);assert.equal(view.startedAt,4000);assert.equal(view.endsAt,14000);
+  assert.deepEqual(registerPress(r,'a',4000+r.targetMs),{kind:'answer'});
+  assert.deepEqual(visibleRound(r,'a',4000+r.targetMs).press,{kind:'answer'});
+  assert.equal(registerPress(r,'a',4001+r.targetMs),null);
+  assert.equal(registerPress(r,'b',14000),null);
+  assert.equal(settleRound(r,['a']).get('a').errorMs,0);
+ }
 });

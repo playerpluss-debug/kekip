@@ -122,3 +122,7 @@ Length Core 2.1: Dört uzunluk artan sırada 3–5 rastgele birim aralıklarla �
 Length Core 2.2: Hazırlık, örnek, cevap fazı ve cevap kaydı için kısa tarafsız sesler; doğru/yanlış/erken/boş sonuç sesleri yalnızca özet fazında. Sonuçta hedefin ve doğru seçeneğin çerçevesi yeşil, yanlış seçimin çerçevesi kırmızı; puan kartı görünür. Animasyonlar çubuk uzunluklarını değiştirmez, azaltılmış hareket ayarına uyar. Kurallar değişmez.
 
 Length Core 2.3: Mobilde en az 44 px dokunma yüksekliği, hedef/seçenek için aynı genişlik ve oran, ilk birincil dokunmada gönderim, klavye tıklaması desteği, animasyon karesinde süre çubuğu, dört düğmenin fazlar arasında yeniden kullanılabilmesi. Sunucu kuralları ve süreleri değişmez.
+
+### Tam Zamanında — Timing Core 2.0
+
+Hedef 3–8 saniye, hazırlık ve hedef gösterimi ayrı ayrı 2 saniye, cevap penceresi 10 saniye. Hedef yalnızca gösterim fazında iletilir; aktif fazda arayüzden kaldırılır. Kronometre ilk 750 ms görünür, sonra metni silinir; aktif fazda başka süre göstergesi veya ritmik ipucu yoktur. Cevap onayı süre/hata bilgisi içermez; sonuçta hedef ve gerçek süre açıklanır. Şimdilik mevcut sıralama puanlaması korunur. Hedef ve başlangıç zamanını programlı kaydetmek hâlâ mümkündür.
