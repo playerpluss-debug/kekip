@@ -434,7 +434,53 @@
  function memoryKeyValue(value,key,max){
   return key==='clear'?'':key==='backspace'?value.slice(0,-1):/^[0-9]$/.test(key)?(value+key).slice(0,max):value;
  }
- let memoryView='',memorySeconds=null;
+ const memoryResult=$('arenaMemoryResult'),memoryResultDigits=$('arenaMemoryResultDigits'),memoryResultLabel=$('arenaMemoryResultLabel'),memoryResultPoints=$('arenaMemoryResultPoints');
+ let memoryView='',memorySeconds=null,memoryAudioPhase='',memoryResultKey='';
+ function memoryCue(phase){
+  if(memoryAudioPhase===phase)return;
+  memoryAudioPhase=phase;
+  if(phase==='prepare')cupTone(340,420,.07,.022);
+  else if(phase==='preview')cupTone(480,620,.09,.028);
+  else if(phase==='lit')cupTone(650,820,.085,.032);
+  else if(phase==='answer')cupTone(440,590,.07,.025);
+ }
+ function memoryComparison(answer,target){
+  const submitted=typeof answer==='string'&&answer.length===target.length&&!/[^0-9]/.test(answer);
+  const cells=Array.from(target,(digit,index)=>({digit:submitted?answer[index]:'·',kind:!submitted?'empty':answer[index]===digit?'correct':'wrong'}));
+  const matches=cells.filter(cell=>cell.kind==='correct').length;
+  return {submitted,cells,matches,kind:!submitted?'miss':matches===target.length?'hit':matches>0?'partial':'wrong'};
+ }
+ function memoryReveal(summary){
+  const target=summary.number,own=summary.entries.find(entry=>entry.username===current.you);
+  const result=memoryComparison(own?.answer,target);
+  memoryResult.hidden=false;memoryResult.dataset.kind=result.kind;
+  memoryDigits(memoryResultDigits,target,summary.digits);
+  memoryResultLabel.textContent=result.kind==='hit'?'TAM İSABET':result.kind==='miss'?'CEVAP YOK':result.matches+'/'+summary.digits+' DOĞRU HANE';
+  memoryResultPoints.textContent='+'+(own?.points??0)+' PUAN';
+  memoryAnswers.replaceChildren(...summary.entries.map(entry=>{
+   const item=node('li',''),comparison=memoryComparison(entry.answer,target);
+   item.dataset.kind=comparison.kind;
+   if(entry.username===current.you)item.classList.add('own');
+   const head=node('div','');head.className='arena-memory-result-row';
+   const name=node('strong','@'+entry.username);name.className='arena-memory-result-name';
+   const score=node('span',(comparison.submitted?comparison.matches+'/'+summary.digits+' · ':'Cevap yok · ')+entry.points+' puan');
+   head.append(name,score);
+   const digits=node('div','');digits.className='arena-memory-digits arena-memory-result-digits';
+   digits.style.setProperty('--memory-digits',String(summary.digits));
+   digits.append(...comparison.cells.map((cell,index)=>{
+    const card=node('span',cell.digit);card.className='arena-memory-digit '+cell.kind;
+    card.setAttribute('aria-label',(index+1)+'. hane: '+(cell.kind==='empty'?'boş':cell.digit+(cell.kind==='correct'?', doğru':', yanlış')));
+    return card;
+   }));
+   item.append(head,digits);return item;
+  }));
+  const key=current.code+':'+current.number+':'+current.deadline;
+  if(memoryResultKey===key)return;
+  memoryResultKey=key;
+  if(result.kind==='hit'){cupTone(523,659,.12,.036);cupTone(659,784,.13,.032,.09);cupTone(784,1046,.16,.03,.18);}
+  else if(result.kind==='partial'){cupTone(440,523,.12,.028);cupTone(523,659,.13,.023,.08);}
+  else cupTone(280,175,.14,.026);
+ }
  function renderMemory(t,challenge,summary){
   const phase=challenge?.phase;
   const deadline=phase==='preview'?challenge.previewEndsAt:phase==='lit'?challenge.endsAt:challenge?.startsAt;
@@ -448,6 +494,8 @@
   memoryPreview.hidden=!showing;
   memoryForm.hidden=!answering;
   memoryAnswers.hidden=!summary;
+  memoryResult.hidden=!summary;
+  if(challenge)memoryCue(press?'answer':secondsLeft===0?'expired':phase);
   const caption=(challenge?.digits??summary?.digits??0)+' HANE';
   if(memoryCaption.textContent!==caption)memoryCaption.textContent=caption;
   if(showing){
@@ -473,13 +521,7 @@
    if(memoryCount.textContent!==count)memoryCount.textContent=count;
    if(changed&&!locked&&!document.hidden)memoryInput.focus({preventScroll:true});
   }else if(changed){memoryInput.value='';resetMemoryDigits(memorySlots);}
-  if(changed&&summary){
-   memoryAnswers.replaceChildren(...summary.entries.map(entry=>{
-    const item=node('li','');
-    item.append(node('strong','@'+entry.username),node('span',entry.answer??'Cevap yok'),node('span',entry.points+' puan'));
-    return item;
-   }));
-  }
+  if(changed&&summary)memoryReveal(summary);
   if(changed){memoryView=view;memorySeconds=null;memoryTime.textContent='';}
   if(secondsLeft!==null&&secondsLeft!==memorySeconds&&(changed||[5,3,1,0].includes(secondsLeft))){
    memorySeconds=secondsLeft;
@@ -488,7 +530,7 @@
   return secondsLeft;
  }
  function clearMemory(){
-  memory.hidden=true;resetMemoryDigits(memoryNumber);resetMemoryDigits(memorySlots);memorySpoken.textContent='';memoryInput.value='';memoryAnswers.replaceChildren();
+  memory.hidden=true;resetMemoryDigits(memoryNumber);resetMemoryDigits(memorySlots);memorySpoken.textContent='';memoryInput.value='';memoryAnswers.replaceChildren();resetMemoryDigits(memoryResultDigits);memoryResult.hidden=true;delete memoryResult.dataset.kind;
   memoryTime.textContent='';memoryView='';memorySeconds=null;
  }
  function renderStage(t){
@@ -652,7 +694,7 @@
     const result=await request;
    if(sameRound()){
     press=result.press;
-    if(current.game==='cups')cupTone(430,580,.07,.025);else if(!['reflex','color','length','timing'].includes(current.game))tone(press.kind==='early'?170:520,.15);
+    if(current.game==='cups')cupTone(430,580,.07,.025);else if(!['reflex','color','length','timing','number_memory'].includes(current.game))tone(press.kind==='early'?170:520,.15);
    }
   }catch(error){if(sameRound())status(error.message);}
   finally{if(sameRound()){sending=false;cupPending=null;colorPending=null;lengthPending=null;renderStage(serverNow());}}
@@ -776,7 +818,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';}
   if(data.challenge?.press)press=data.challenge.press;
   updateTimingAnchor(data,performance.now());
   const sampleOffset=data.serverTime-Date.now();
@@ -878,7 +920,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';
   renderedResult=null;
   cardQueue.clear();
   press=null;
