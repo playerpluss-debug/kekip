@@ -67,6 +67,7 @@ app.use(async (req,res,next)=>{
  let pathname;try{pathname=decodeURIComponent(req.path).replace(/\\/g,'/');}catch{return res.sendStatus(400);}
  pathname=path.posix.normalize(pathname).toLowerCase();
  if(pathname!=='/'&&!pathname.endsWith('.html')&&!pathname.endsWith('/'))return next();
+ if(pathname==='/football.html')return res.set('Cache-Control','no-store').redirect(302,'/');
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(pathname==='/late-answer.html')res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
@@ -453,11 +454,8 @@ io.on('connection', socket => {
     }
     const quizRooms=lateAnswer.publicRooms(account.id);
     const arenaRooms=arena.publicRooms(account.id);
-    let footballRooms=[],partial=false;
-    try{footballRooms=await football.publicRooms(account.id);}
-    catch(error){partial=true;console.error('Public football rooms:',error.code||error.message);}
-    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...footballRooms,...arenaRooms],
-      total:total+quizRooms.length+footballRooms.length+arenaRooms.length,partial});
+    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms],
+      total:total+quizRooms.length+arenaRooms.length,partial:false});
   }));
   socket.on('createRoom', membershipHandler(async ({ name, visibility = 'private' }, cb, stillValid) => {
     if (!['public','private'].includes(visibility)) return cb({ok:false,error:'Geçersiz oda türü.'});
