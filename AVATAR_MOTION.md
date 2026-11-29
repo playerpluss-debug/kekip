@@ -1,0 +1,6 @@
+# Avatar Motion 2.0 — prototip 0.1
+Ücretsiz, bağımlılıksız JavaScript/SVG hareket motoru. Test: /avatar-motion-lab.html. 10 eklem, 8 örnek hareket, interpolasyon, döngü, tek seferlik hareket ve azaltılmış hareket tercihi. `node --test tests/avatar-motion.test.js`.
+
+Mevcut Gece/Gölge portre işçisi, 480×660 katmanları tek gövde görseline birleştirir. Bu nedenle eklem motorunu mevcut portreye doğrudan bağlamak doğru değildir. Her karakter için ayrı üst kol, ön kol, el, üst bacak, alt bacak ve ayak görselleri; kıyafetlerin aynı eklem koordinatlarında karşılıkları; saç/aksesuar örtüşme ve mitik set varlıkları hazırlanmalıdır. Test mankeninin pivotları gerçek karakterlerin onaylanmış pivotları değildir. Mevcut gardırop ve canlı oyunlar bu prototipten etkilenmez.
+
+Ücretli API, CDN, kütüphane, oyun motoru veya sunucu paketi kullanılmaz. Mevcut GitHub/Render planı korunur; ücretsiz hizmet limitleri geçerlidir.
