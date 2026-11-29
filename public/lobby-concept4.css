@@ -1,0 +1,50 @@
+/* Reference 4: persistent game rail, wide masthead, split lobby content. */
+.kp4-layout>.kp4-side{grid-column:1;grid-row:2/9;align-self:start;min-width:0;padding:14px 12px 18px;border-radius:22px;border:1px solid #6e478f;background:radial-gradient(ellipse at 10% 0,#4d286d66,transparent 60%),linear-gradient(150deg,#261831,#1b1328);box-shadow:0 12px 28px #0a061a60;display:grid;gap:10px}
+.kp4-side h2{font-size:13px!important;color:#d5bde9;letter-spacing:.08em;text-transform:uppercase;margin:3px 4px 5px!important}
+.kp4-side .kp4-game{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:9px;min-height:64px;padding:8px;color:#eee4fa;text-decoration:none!important;background:#2c1d3d;border:1px solid #594171;border-radius:15px;transition:background .2s,border-color .2s,box-shadow .2s}
+.kp4-side .kp4-game[aria-current=page]{background:linear-gradient(120deg,#7433a2,#40225d);border-color:#ce8dff;box-shadow:inset 0 0 13px #d88cff33,0 0 14px #b653ed30}
+.kp4-side .kp4-game:hover{border-color:#c48af1;background-color:#402956}
+.kp4-game-art{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background-color:#41265c;background-size:cover;background-position:center;font-size:24px;color:#f0d2ff;text-shadow:0 2px 4px #190d27,0 0 8px #a34de4}
+.kp4-side .kp4-game strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+.kp4-side .kp4-open{display:block;text-align:center;margin-top:8px;padding:11px;border:1px solid #79539b;border-radius:13px;color:#e5cbff;text-decoration:none;font-size:13px;font-weight:700}
+body.kd-theme :is(#kpPartyShell,#lateAnswer,#arena).kp4-layout{display:grid;grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:14px 18px;max-width:1500px!important;padding:18px!important;align-items:start}
+:is(#kpPartyShell,#lateAnswer,#arena).kp4-layout>*:not(.kp4-side){grid-column:2;min-width:0;margin-top:0!important}
+:is(#kpPartyShell,#lateAnswer,#arena).kp4-layout>.kp-page-header{grid-column:1/-1;grid-row:1;margin:0!important}
+:is(#kpPartyShell,#lateAnswer,#arena).kp4-layout>.kp-lobby-hero{grid-row:2;margin:0!important;min-height:155px!important}
+:is(#kpPartyShell,#lateAnswer,#arena).kp4-layout>.kp-lobby-hero :is(h1,h3){font-size:clamp(28px,3.4vw,43px)!important}
+#kpPartyShell.kp4-layout #party{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr)!important}
+#kpPartyShell.kp4-layout #partyEntry{min-height:130px;padding:22px!important}
+#kpPartyShell.kp4-layout #partyEntry #create{min-width:180px;border-radius:18px!important}
+#kpPartyShell.kp4-layout .kp-party-controls{position:relative}
+#kpPartyShell.kp4-layout .kp-party-roster,#kpPartyShell.kp4-layout .kp-party-controls{min-height:260px}
+#kpPartyShell.kp4-layout .kp-party-controls #launch{min-height:52px;border-radius:16px!important}
+#lateAnswer.kp4-layout #entry{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:12px;align-items:start}
+#lateAnswer.kp4-layout #entry>h2,#lateAnswer.kp4-layout #entry>p{grid-column:1/-1}
+#lateAnswer.kp4-layout #entry>.entry-grid{grid-column:2;grid-row:3/5;grid-template-columns:minmax(0,1fr)!important;margin:0!important}
+#lateAnswer.kp4-layout #entry>.room-list-head{grid-column:1;grid-row:3;margin:0!important}
+#lateAnswer.kp4-layout #entry>#publicRooms{grid-column:1;grid-row:4;min-height:210px;padding:12px;border:1px solid #634681;border-radius:16px;background:#1b1229}
+#lateAnswer.kp4-layout #entry .kp-lobby-card{border-radius:16px!important;padding:15px!important}
+#lateAnswer.kp4-layout #entry .kp-lobby-card :is(button,input,select){width:100%}
+#arena.kp4-layout #arenaEntry{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(240px,1fr);gap:15px}
+#arena.kp4-layout #arenaJoin{grid-column:1;grid-row:1}
+#arena.kp4-layout #arenaCreate{grid-column:2;grid-row:1}
+#arena.kp4-layout #arenaEntry .arena-panel{min-height:220px;padding:22px!important}
+#arena.kp4-layout #arenaRoom:not([hidden])>#arenaLobbyRoster{min-width:0}
+body.kd-theme #onlinePanel[data-lobby=true].kp4-layout{display:grid!important;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:14px;align-items:start}
+body.kd-theme #onlinePanel[data-lobby=true].kp4-layout>*:not(.kp4-side){grid-column:2;min-width:0}
+#onlinePanel[data-lobby=true].kp4-layout>.kp4-side{grid-row:1/6}
+#onlinePanel[data-lobby=true].kp4-layout>#onlineSetup:not([hidden]){grid-template-columns:1fr 1fr!important}
+#onlinePanel[data-lobby=true].kp4-layout #onlineSetup>.kp-lobby-card:first-child{grid-column:2;grid-row:1}
+#onlinePanel[data-lobby=true].kp4-layout #onlineSetup>.kp-lobby-card:last-child{grid-column:1;grid-row:1}
+#onlinePanel[data-lobby=false]>.kp4-side,#onlinePanel[hidden]{display:none!important}
+body.kd-theme #lobbyControls.kp4-layout:not(.game-hidden){grid-template-columns:minmax(170px,220px) minmax(0,1fr) minmax(250px,1fr)!important;gap:14px}
+#lobbyControls.kp4-layout>.kp4-side{grid-row:1/3}
+#lobbyControls.kp4-layout>.kp-lobby-hero{grid-column:2/-1!important;grid-row:1}
+#lobbyControls.kp4-layout>.lobby-card{grid-column:3;grid-row:2}
+#lobbyControls.kp4-layout>.rules-lobby{grid-column:2;grid-row:2;min-height:230px}
+#lateAnswer.kp4-layout:has(#gameStudio[data-active=true]),#arena.kp4-layout:has(#arenaStage:not([hidden])),#arena.kp4-layout:has(#arenaResults:not([hidden])){display:block}
+#lateAnswer.kp4-layout:has(#gameStudio[data-active=true])>.kp4-side,#arena.kp4-layout:has(#arenaStage:not([hidden]))>.kp4-side,#arena.kp4-layout:has(#arenaResults:not([hidden]))>.kp4-side{display:none}
+@media(max-width:1000px){body.kd-theme :is(#kpPartyShell,#lateAnswer,#arena).kp4-layout{grid-template-columns:minmax(155px,190px) minmax(0,1fr);gap:10px}body.kd-theme #lobbyControls.kp4-layout:not(.game-hidden){grid-template-columns:160px minmax(0,1fr) minmax(0,1fr)!important}#kpPartyShell.kp4-layout #party{grid-template-columns:minmax(0,1fr)!important}.kp4-side .kp4-game{grid-template-columns:32px minmax(0,1fr);gap:6px;padding:6px;min-height:48px}.kp4-game-art{width:32px;height:32px;font-size:18px}}
+@media(max-width:760px){body.kd-theme :is(#kpPartyShell,#lateAnswer,#arena).kp4-layout,body.kd-theme #onlinePanel[data-lobby=true].kp4-layout,body.kd-theme #lobbyControls.kp4-layout:not(.game-hidden){grid-template-columns:minmax(0,1fr)!important;gap:10px;padding:10px!important} .kp4-layout>.kp4-side{grid-column:1!important;grid-row:auto!important;display:flex;overflow-x:auto;padding:7px;gap:6px;border-radius:13px}.kp4-side h2{display:none}.kp4-side .kp4-game{flex:0 0 auto;grid-template-columns:24px auto;min-height:42px;padding:6px 9px}.kp4-game-art{width:24px;height:24px;font-size:14px}.kp4-side .kp4-open{flex:none;margin:0;align-self:center;white-space:nowrap}.kp4-layout>*:not(.kp4-side){grid-column:1!important;grid-row:auto!important}.kp4-layout>.kp-page-header{order:-2}.kp4-layout>.kp4-side{order:-1}#lobbyControls.kp4-layout>.lobby-card{order:1}#lobbyControls.kp4-layout>.rules-lobby{order:2}#lateAnswer.kp4-layout #entry,#arena.kp4-layout #arenaEntry,#onlinePanel[data-lobby=true].kp4-layout>#onlineSetup:not([hidden]){grid-template-columns:minmax(0,1fr)!important}#lateAnswer.kp4-layout #entry>* ,#arena.kp4-layout #arenaEntry>*,#onlinePanel[data-lobby=true].kp4-layout #onlineSetup>*{grid-column:1!important;grid-row:auto!important}#lateAnswer.kp4-layout #entry>.entry-grid{order:1}#lateAnswer.kp4-layout #entry>.room-list-head{order:2}#lateAnswer.kp4-layout #entry>#publicRooms{order:3}}
+/* Preserve hidden and gameplay states regardless of layout overrides. */
+.kp4-layout[hidden],.kp4-layout.game-hidden{display:none!important}
