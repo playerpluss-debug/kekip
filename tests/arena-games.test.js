@@ -68,10 +68,10 @@ test('positional accuracy dominates the bounded speed bonus and equal times tie'
  registerPress(r,'late',15150,'012');
  registerPress(r,'mismatch',5460,'120');
  const results=settleRound(r,['a','b','partial','late','mismatch','missing']);
- assert.equal(results.get('a').points,314);
+ assert.equal(results.get('a').points,100);
  assert.equal(results.get('a').points,results.get('b').points);
- assert.deepEqual(results.get('partial'),{kind:'wrong',ms:360,matches:2,points:200});
- assert.equal(results.get('late').points,300);
+ assert.deepEqual(results.get('partial'),{kind:'wrong',ms:360,matches:2,points:63});
+ assert.equal(results.get('late').points,95);
  assert.equal(results.get('mismatch').points,0);
  assert.deepEqual(results.get('missing'),{kind:'miss',points:0});
 });
