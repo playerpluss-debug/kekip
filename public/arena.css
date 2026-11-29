@@ -121,8 +121,14 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaColors:not([hidden]){display:grid;gap:12px;width:min(100%,378px);box-sizing:border-box;padding:clamp(10px,2.7vw,18px);margin:8px auto 14px;background:#1a1424;border:1px solid #76549e;border-radius:16px}
 #arenaColors .arena-color-caption{font-size:10px;color:#cbb4e5;letter-spacing:.12em;font-weight:800;text-align:center}
 #arenaColors .arena-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,10px)}
-#arenaStage #arenaColors button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;aspect-ratio:1;min-height:0;padding:0;border:2px solid transparent;border-radius:10px;background:var(--arena-color,#39294d)!important;background-image:none!important;box-shadow:none!important;filter:none!important;opacity:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;transform:none!important}
+#arenaStage #arenaColors button{position:relative;display:grid;place-items:center;box-sizing:border-box;width:100%;aspect-ratio:1;min-height:0;padding:0;border:2px solid transparent;border-radius:10px;background-color:#39294d!important;background-image:var(--arena-color-image,none)!important;background-size:300% 300%!important;background-repeat:no-repeat!important;image-rendering:pixelated;box-shadow:none!important;filter:none!important;opacity:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:none;transform:none!important}
 #arenaStage #arenaColors button::before,#arenaStage #arenaColors button::after{content:none}
+#arenaStage #arenaColors button:nth-child(3n+1){background-position-x:0%!important}
+#arenaStage #arenaColors button:nth-child(3n+2){background-position-x:50%!important}
+#arenaStage #arenaColors button:nth-child(3n){background-position-x:100%!important}
+#arenaStage #arenaColors button:nth-child(-n+3){background-position-y:0%!important}
+#arenaStage #arenaColors button:nth-child(n+4):nth-child(-n+6){background-position-y:50%!important}
+#arenaStage #arenaColors button:nth-child(n+7){background-position-y:100%!important}
 #arenaStage #arenaColors button.selected{outline:2px dashed #f4ebff;outline-offset:1px}
 #arenaStage #arenaColors button.correct{outline:3px solid #9dffbd;outline-offset:1px}
 #arenaStage #arenaColors button.wrong{outline:3px solid #ff849c;outline-offset:1px}

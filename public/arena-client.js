@@ -140,16 +140,17 @@
    cupAudioCompleted=completed;
   }
  }
- function paintColors(palette,{disabled,choice,answer=null,remaining=null}){
+ function paintColors(panel,{disabled,choice,answer=null,remaining=null}){
   colors.hidden=false;
   const revealing=Number.isInteger(answer);
-  colors.classList.toggle('color-preparing',!palette);
+  colors.classList.toggle('color-preparing',!panel);
+  const image=typeof panel==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(panel)?'url("'+panel+'")':'none';
+  if(colors.style.getPropertyValue('--arena-color-image')!==image)colors.style.setProperty('--arena-color-image',image);
   colors.classList.toggle('color-revealing',revealing);
   colorTime.hidden=remaining===null;
   if(remaining!==null)colorTime.firstElementChild.style.transform='scaleX('+Math.max(0,Math.min(1,remaining))+')';
   colorButtons.forEach((button,index)=>{
-   const value=palette?.[index]||'#39294d';
-   if(button.style.getPropertyValue('--arena-color')!==value)button.style.setProperty('--arena-color',value);
+   // All nine buttons reference the same raster; CSS only selects the tile region.
    if(button.disabled!==disabled)button.disabled=disabled;
    button.classList.toggle('selected',choice===index);
    button.classList.toggle('correct',answer===index);
@@ -351,8 +352,8 @@
    }else if(game==='color'){
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     const answer=current.colorAnswer;
-    paintColors(answer?.colors,{disabled:true,choice:own?.choice,answer:answer?.odd});
-    const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
+    paintColors(answer?.colorImage,{disabled:true,choice:own?.choice,answer:answer?.odd});
+    const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='early'?'Çok erken seçim · 0 puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
     update(prompt,result+(answer?' · Farklı renk '+(answer.odd+1)+'. karedeydi.':''));
    }else if(game==='length'){
     const own=current.players.find(player=>player.username===current.you)?.reaction,answer=current.lengthAnswer;
@@ -405,7 +406,7 @@
    return;
   }
   if(game==='color'){
-   const palette=challenge.colors;
+   const palette=challenge.colorImage;
    clock.textContent=(lit?Math.max(0,Math.ceil((challenge.endsAt-t)/1000)):Math.max(0,Math.ceil((challenge.startsAt-t)/1000)))+' sn';
    paintColors(palette,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??colorPending,remaining:lit?(challenge.endsAt-t)/(challenge.endsAt-challenge.answerStartsAt):null});
    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Süre doldu.':ready?'Farklı tondaki kareyi bul.':'Hazırlan.');

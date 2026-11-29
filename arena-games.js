@@ -4,7 +4,7 @@ const responseWindow=1500;
 const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
-const colorCount=9,colorWindow=5000;
+const colorCount=9,colorWindow=5000,colorMinimumMs=120;
 const lengthPreview=2200;
 const cupsCount=5;
 const cupsMoves=10;
@@ -72,7 +72,37 @@ function buildPlaylist(games,rounds,random){
   const normal=colorHex(base),oddColor=colorHex(different),odd=random(colorCount);
   return {odd,colors:Array.from({length:colorCount},(_,i)=>i===odd?oddColor:normal)};
  }
-function cupSwaps(ballSlot,random){
+// A single lossless sRGB PNG sprite; no per-tile color values in the live protocol.
+ // Small stored DEFLATE block keeps this dependency-free and synchronous.
+ function colorSprite(colors){
+  const size=24,raw=[];
+  for(let y=0;y<size;y++){
+   raw.push(0);
+   for(let x=0;x<size;x++){
+    const hex=colors[Math.floor(y/8)*3+Math.floor(x/8)];
+    raw.push(parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16));
+   }
+  }
+  const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+  const chunk=(name,data)=>{
+   const bytes=[...name].map(c=>c.charCodeAt(0)).concat(data);
+   let crc=0xffffffff;
+   for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+   return [...u32(data.length),...bytes,...u32((crc^0xffffffff)>>>0)];
+  };
+  let a=1,b=0;
+  for(const byte of raw){a=(a+byte)%65521;b=(b+a)%65521;}
+  const n=raw.length,z=[0x78,0x01,1,n&255,n>>>8,(~n)&255,((~n)>>>8)&255,...raw,...u32((b<<16)|a)];
+  const png=[137,80,78,71,13,10,26,10,...chunk('IHDR',[...u32(size),...u32(size),8,2,0,0,0]),...chunk('sRGB',[0]),...chunk('IDAT',z),...chunk('IEND',[])];
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let base64='';
+  for(let i=0;i<png.length;i+=3){
+   const v=(png[i]<<16)|((png[i+1]||0)<<8)|(png[i+2]||0);
+   base64+=alphabet[(v>>>18)&63]+alphabet[(v>>>12)&63]+(i+1<png.length?alphabet[(v>>>6)&63]:'=')+(i+2<png.length?alphabet[v&63]:'=');
+  }
+  return 'data:image/png;base64,'+base64;
+ }
+ function cupSwaps(ballSlot,random){
  const pairs=[];
  for(let from=0;from<cupsCount;from++)for(let to=from+1;to<cupsCount;to++)pairs.push([from,to]);
  const trackedMoves=new Set(shuffle(Array.from({length:cupsMoves},(_,i)=>i),random).slice(0,6));
@@ -99,7 +129,7 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   round.responseWindow=memoryAnswerMs;
  }else if(game==='color'){
   const palette=expertColors(random);
-   round.odd=palette.odd;round.colors=palette.colors;round.responseWindow=colorWindow;
+   round.odd=palette.odd;round.colors=palette.colors;round.colorImage=colorSprite(palette.colors);round.responseWindow=colorWindow;
  }else if(game==='length'){
   round.target=48+random(25);
   const direction=random(2)?1:-1;
@@ -196,7 +226,7 @@ function visibleRound(round,player,now=round.startsAt){
   press:visiblePress(round,round.presses.get(player)),
   ...(round.game==='reflex'&&round.phase==='waiting'?{signal:round.reflexSignal}:{}),
    ...(round.game==='reflex'&&round.phase==='lit'?{signal:'green',signalToken:round.reflexToken,answerStartsAt:round.litAt}:{}),
-   ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors,answerStartsAt:round.litAt}:{}),
+   ...(round.game==='color'&&round.phase==='lit'?{colorImage:round.colorImage,answerStartsAt:round.litAt}:{}),
   ...(round.game==='length'&&round.phase==='preview'?{target:round.target,previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths}:{}),
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
@@ -230,7 +260,8 @@ function registerPress(round,player,now,choice,reactionMs){
    if(round.phase!=='lit'||typeof choice!=='string'||choice!==round.reflexToken||ms===null)return null;
    press=ms<reflexMinimumMs?{kind:'early'}:{kind:'hit',ms};
   }
- }else if(round.game==='timing')press={kind:'hit',ms,errorMs:Math.abs(ms-round.targetMs)};
+ }else if(round.game==='color'&&ms<colorMinimumMs)press={kind:'early',ms,choice};
+  else if(round.game==='timing')press={kind:'hit',ms,errorMs:Math.abs(ms-round.targetMs)};
  else press={kind:choice===round.odd?'hit':'wrong',ms,choice};
  round.presses.set(player,press);
  return visiblePress(round,press);

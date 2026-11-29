@@ -237,10 +237,10 @@ test('expert color shares nine colors, rejects forged timing and scores ninth ti
  assert.equal((await a.send('games',{games:['color']})).ok,true);
  assert.equal((await a.send('start')).ok,true);
  const prep=a.latest().challenge;
- assert.equal(prep.colors,undefined);
+ assert.equal(prep.colors,undefined);assert.equal(prep.colorImage,undefined);
  h.tick(prep.startsAt);
  const c=a.latest().challenge;
- assert.equal(c.colors.length,9);assert.deepEqual(c.colors,b.latest().challenge.colors);
+ assert.equal(c.colors,undefined);assert.match(c.colorImage,/^data:image\/png;base64,/);assert.equal(c.colorImage,b.latest().challenge.colorImage);
  assert.equal(c.endsAt-c.answerStartsAt,5000);
  assert.equal(a.latest().colorAnswer,null);
  h.move(c.answerStartsAt+200);

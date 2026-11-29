@@ -228,7 +228,7 @@ test('expert color creates nine tiles, one different sRGB color, a private answe
   assert.equal(registerPress(r,'a',100,8),null);
   advanceRound(r,r.startsAt);
   const v=visibleRound(r,'a');
-  assert.equal(v.odd,undefined);assert.equal(v.endsAt-v.answerStartsAt,5000);
+  assert.equal(v.odd,undefined);assert.equal(v.colors,undefined);assert.match(v.colorImage,/^data:image\/png;base64,/);assert.equal(v.endsAt-v.answerStartsAt,5000);
   assert.equal(registerPress(r,'a',r.litAt,9),null);
   assert.ok(registerPress(r,'a',r.litAt+200,r.odd));
   assert.equal(registerPress(r,'a',r.litAt+300,r.odd),null);
@@ -239,4 +239,32 @@ test('expert color creates nine tiles, one different sRGB color, a private answe
   assert.deepEqual([...settleRound(r,['a','b','c','wrong','late']).values()].map(x=>x.points),[100,98,95,0,0]);
  }
  assert.equal(positions.size,9);assert.ok(palettes.size>900);
+});
+
+test('color sprite is a valid lossless PNG with correct tile centers and early input consumes the attempt',()=>{
+ const {inflateSync}=require('node:zlib');
+ const r=openRound(0,()=>0,'color');
+ assert.equal(visibleRound(r,'a').colorImage,undefined);
+ advanceRound(r,r.startsAt);
+ const image=Buffer.from(visibleRound(r,'a').colorImage.split(',')[1],'base64');
+ assert.deepEqual([...image.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+ let offset=8,parts=[];
+ while(offset<image.length){
+  const length=image.readUInt32BE(offset),name=image.toString('ascii',offset+4,offset+8);
+  if(name==='IHDR'){assert.equal(image.readUInt32BE(offset+8),24);assert.equal(image.readUInt32BE(offset+12),24);}
+  if(name==='IDAT')parts.push(image.subarray(offset+8,offset+8+length));
+  offset+=12+length;
+ }
+ const raw=inflateSync(Buffer.concat(parts));
+ assert.equal(raw.length,24*73);
+ for(let i=0;i<9;i++){
+  const y=Math.floor(i/3)*8+4,x=(i%3)*8+4,start=y*73+1+x*3;
+  assert.equal('#'+raw.subarray(start,start+3).toString('hex'),r.colors[i]);
+ }
+ assert.ok(registerPress(r,'early',r.litAt+119,r.odd));
+ assert.equal(registerPress(r,'early',r.litAt+200,r.odd),null);
+ assert.ok(registerPress(r,'valid',r.litAt+120,r.odd));
+ assert.equal(settleRound(r,['early']).get('early').kind,'early');
+ assert.equal(settleRound(r,['early']).get('early').points,0);
+ assert.equal(settleRound(r,['valid']).get('valid').points,100);
 });
