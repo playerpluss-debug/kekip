@@ -277,3 +277,27 @@ test('length shares visual panels only and refuses client-provided timing',async
  assert.equal(a.latest().phase,'summary');assert.equal(a.latest().lengthAnswer.odd,3);
  assert.deepEqual(a.latest().players.map(p=>p.last),[100,0]);
 });
+
+test('timing rejects client timing, reveals signed accuracy only in summary and does not award points for a distant stop',async()=>{
+ const h=harness(),{players}=await setUp(h,2),[a,b]=players;
+ assert.equal((await a.send('games',{games:['timing']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ h.tick(a.latest().challenge.startsAt);const preview=a.latest().challenge;
+ assert.equal(preview.targetMs,3000);
+ assert.equal((await a.send('action',{round:1})).ok,false);
+ h.tick(preview.previewEndsAt);const c=a.latest().challenge;
+ assert.equal(c.targetMs,undefined);assert.equal(c.endsAt-c.startedAt,10000);
+ h.move(c.startedAt+500);
+ assert.equal((await a.send('action',{round:1,reactionMs:3000})).ok,false);
+ assert.equal((await a.send('action',{round:1,choice:0})).ok,false);
+ assert.deepEqual(await a.send('action',{round:1}),{ok:true,press:{kind:'answer'}});
+ assert.equal(a.latest().timingTarget,null);
+ h.move(c.startedAt+3100);
+ assert.equal((await a.send('action',{round:1})).ok,false);
+ assert.deepEqual(await b.send('action',{round:1}),{ok:true,press:{kind:'answer'}});
+ h.tick(c.startedAt+3150);
+ assert.equal(a.latest().phase,'summary');
+ assert.equal(a.latest().timingTarget,3000);
+ assert.deepEqual(a.latest().players.map(p=>p.last),[0,95]);
+ assert.deepEqual(a.latest().players.map(p=>p.reaction.grade),['F','A']);
+});

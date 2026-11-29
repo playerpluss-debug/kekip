@@ -363,3 +363,24 @@ test('expert timing hides target and error until summary, with a ten-second resp
   assert.equal(settleRound(r,['a']).get('a').errorMs,0);
  }
 });
+
+test('timing absolute score is symmetric, bounded and independent of other players',()=>{
+ const anchors=[[0,100,'S'],[50,100,'S'],[100,95,'A'],[250,80,'B'],[500,60,'C'],[1000,30,'D'],[1999,1,'D'],[2000,0,'F'],[3000,0,'F']];
+ const r=openRound(0,()=>250,'timing');advanceRound(r,2000);advanceRound(r,4000);
+ for(const [error,points,grade] of anchors){
+  for(const sign of [-1,1]){
+   const id=error+':'+sign;
+   assert.deepEqual(registerPress(r,id,r.litAt+r.targetMs+error*sign),{kind:'answer'});
+   const result=settleRound(r,[id]).get(id);
+   assert.equal(result.points,points);assert.equal(result.grade,grade);assert.equal(result.errorMs,error);
+   assert.equal(result.kind,error>=2000?'wrong':'hit');
+  }
+ }
+ const ids=[...r.presses.keys()],combined=settleRound(r,ids);
+ for(const id of ids)assert.deepEqual(combined.get(id),settleRound(r,[id]).get(id));
+ assert.equal(registerPress(r,'forged',r.litAt+500,undefined,0),null);
+ assert.equal(registerPress(r,'choice',r.litAt+500,0),null);
+ assert.equal(registerPress(r,'before',r.litAt-1),null);
+ assert.equal(registerPress(r,'late',r.litAt+10000),null);
+ assert.deepEqual(settleRound(r,['miss']).get('miss'),{kind:'miss',points:0});
+});

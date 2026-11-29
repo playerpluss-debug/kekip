@@ -296,7 +296,11 @@ function registerPress(round,player,now,choice,reactionMs){
    press=ms<reflexMinimumMs?{kind:'early'}:{kind:'hit',ms};
   }
  }else if((round.game==='color'&&ms<colorMinimumMs)||(round.game==='length'&&ms<lengthMinimumMs))press={kind:'early',ms,choice};
-  else if(round.game==='timing')press={kind:'hit',ms,errorMs:Math.abs(ms-round.targetMs)};
+  else if(round.game==='timing'){
+   if(choice!==undefined||reactionMs!==undefined||now<round.litAt)return null;
+   const errorMs=Math.abs(ms-round.targetMs);
+   press={kind:errorMs<2000?'hit':'wrong',ms,errorMs};
+  }
  else press={kind:choice===round.odd?'hit':'wrong',ms,choice};
  round.presses.set(player,press);
  return visiblePress(round,press);
@@ -310,7 +314,18 @@ function reflexScore(ms,best){
  const bonus=Math.round(20*Math.max(0,1-(ms-best)/500));
  return {base,bonus,grade:reflexGrade(ms),points:base+bonus};
 }
-function settleRound(round,players){
+// Absolute accuracy; interpolate continuously between the approved score anchors.
+ const timingAnchors=[[50,100],[100,95],[250,80],[500,60],[1000,30],[2000,0]];
+ function timingScore(errorMs){
+  const grade=errorMs<=50?'S':errorMs<=100?'A':errorMs<=250?'B':errorMs<=500?'C':errorMs<2000?'D':'F';
+  if(errorMs<=50)return {grade,points:100};
+  if(errorMs>=2000)return {grade,points:0};
+  for(let i=1;i<timingAnchors.length;i++){
+   const [end,low]=timingAnchors[i],[start,high]=timingAnchors[i-1];
+   if(errorMs<=end)return {grade,points:Math.max(1,Math.round(high+(low-high)*(errorMs-start)/(end-start)))};
+  }
+ }
+ function settleRound(round,players){
  if(round.game==='reflex'){
   const valid=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit');
   const best=valid.length?Math.min(...valid.map(press=>press.ms)):null;
@@ -336,7 +351,12 @@ function settleRound(round,players){
   const speed=Math.max(0,Math.min(1,1-press.ms/round.responseWindow));
   return [id,{...press,points:press.kind==='hit'?95+Math.round(5*speed):0}];
  }));
- const metric=press=>round.game==='timing'?press.errorMs:press.ms;
+ if(round.game==='timing')return new Map(players.map(id=>{
+  const press=round.presses.get(id);
+  if(!press)return [id,{kind:'miss',points:0}];
+  return [id,{...press,...timingScore(press.errorMs)}];
+ }));
+ const metric=press=>press.ms;
  const ranked=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit').map(metric).sort((a,b)=>a-b);
  return new Map(players.map(id=>{
   const press=round.presses.get(id);

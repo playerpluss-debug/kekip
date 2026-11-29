@@ -50,7 +50,7 @@ Bu belge yeni Arena mini oyunları için geliştirme sözleşmesidir. **Zorunlu 
 
 Mevcut kayıt `reflex`, `color`, `length`, `cups`, `timing` oyunlarını içerir. Oda sahibi lobide sunucunun sunduğu listeden en az bir oyun seçer. Normal yeni odada hepsi seçilidir. Maç için 2–8 oyuncu vardır ve başlatırken tüm koltuklar çevrimiçi olmalıdır. Tur sayısı varsayılan 6, oyun seçimi değişince `max(6, seçili oyun sayısı)`. `buildPlaylist` seçili oyunları karıştırarak turlara dağıtır, sonra tur listesini karıştırır.
 
-Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Bardak Altında, Refleks, Renk Farkı, Hedef Boyu ve Sayı Hafızası dışındaki mevcut oyunlarda doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
+Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Tüm mevcut oyunlar kendi puanlama kurallarını kullanır. Tam Zamanında puanı hedefe mutlak uzaklığa göre hesaplanır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
 
 ### Socket.IO sözleşmesi
 
@@ -126,3 +126,5 @@ Length Core 2.3: Mobilde en az 44 px dokunma yüksekliği, hedef/seçenek için 
 ### Tam Zamanında — Timing Core 2.0
 
 Hedef 3–8 saniye, hazırlık ve hedef gösterimi ayrı ayrı 2 saniye, cevap penceresi 10 saniye. Hedef yalnızca gösterim fazında iletilir; aktif fazda arayüzden kaldırılır. Kronometre ilk 750 ms görünür, sonra metni silinir; aktif fazda başka süre göstergesi veya ritmik ipucu yoktur. Cevap onayı süre/hata bilgisi içermez; sonuçta hedef ve gerçek süre açıklanır. Şimdilik mevcut sıralama puanlaması korunur. Hedef ve başlangıç zamanını programlı kaydetmek hâlâ mümkündür.
+
+Timing Core 2.1: Mutlak hata 0–50 ms 100 puan (S); 100 ms 95 (A), 250 ms 80 (B), 500 ms 60 (C), 1000 ms 30 (D), 2000 ms ve üzeri 0 (F). Ara değerler doğrusal hesaplanıp yuvarlanır; 2000 ms altı geçerli durdurmaya en az 1 puan verilir. D derecesi 501–1999 ms aralığını kapsar. Hata 2000 ms ve üzeri yanlış sayılır, ödül uygunluğunda isabet değildir; ölçülen sapma yine sonuçta ve en az sapma istatistiğinde gösterilir. Cevap paketi yalnız tur numarası içerir. Sunucu kendi monoton zamanından ölçer; tek geçerli cevap ve 10 saniye sınırı korunur. Ağ gecikmesi ölçüme dahildir ve programlı zamanlama tamamen önlenemez.

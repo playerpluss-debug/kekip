@@ -135,10 +135,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
       player.last=result.points;
       player.reaction=result;
       player.total+=result.points;
+      if(room.round.game==='timing'&&Number.isFinite(result.errorMs))player.bestError=player.bestError===null?result.errorMs:Math.min(player.bestError,result.errorMs);
       if(result.kind==='hit'){
        player.played++;
-       if(room.round.game==='timing')player.bestError=player.bestError===null?result.errorMs:Math.min(player.bestError,result.errorMs);
-       else player.fastest=player.fastest===null?result.ms:Math.min(player.fastest,result.ms);
+       if(room.round.game!=='timing')player.fastest=player.fastest===null?result.ms:Math.min(player.fastest,result.ms);
       }else if(result.kind==='early')player.early++;
       else if(result.kind==='wrong')player.wrong++;
       else player.missed++;
@@ -236,7 +236,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    }else if(room.round.game==='reflex'){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='signal')||!(data.signal===null||typeof data.signal==='string'))return fail(ack,'Geçersiz refleks girdisi.');
      press=registerPress(room.round,player.id,t,data.signal);
-    }else if(['cups','color','length'].includes(room.round.game)){
+     }else if(room.round.game==='timing'){
+      if(Object.keys(data).some(key=>key!=='round'))return fail(ack,'Geçersiz zamanlama girdisi.');
+      press=registerPress(room.round,player.id,t);
+     }else if(['cups','color','length'].includes(room.round.game)){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='choice'))return fail(ack,'Geçersiz cevap.');
      press=registerPress(room.round,player.id,t,data.choice);
     }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);

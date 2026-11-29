@@ -460,9 +460,9 @@
     timing.hidden=false;timingClock.hidden=true;timingClock.textContent='';timingStop.disabled=true;timingStop.dataset.state='result';
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     update(timingTarget,seconds(current.timingTarget,3));
-    update(timingLabel,own?.kind==='hit'?seconds(own.ms,3):'Süre doldu');
-     update(timingDetail,own?.kind==='hit'?'SENİN SÜREN':'CEVAP YOK');
-    update(prompt,own?.kind==='hit'?'Hedeften '+seconds(own.errorMs,3)+' fark · '+own.points+' puan':'Cevap verilmedi · 0 puan');
+    update(timingLabel,Number.isFinite(own?.ms)?seconds(own.ms,3):'Süre doldu');
+     update(timingDetail,Number.isFinite(own?.ms)?'SENİN SÜREN · '+own.grade:'CEVAP YOK');
+    update(prompt,Number.isFinite(own?.errorMs)?'Hedeften '+own.errorMs+' ms '+(own.ms<current.timingTarget?'erken':own.ms>current.timingTarget?'geç':'fark')+' · '+own.grade+' · '+own.points+' puan':'Cevap verilmedi · 0 puan');
     }else if(game==='reflex'){
      const own=current.players.find(player=>player.username===current.you)?.reaction;
      reflex.disabled=true;
@@ -558,10 +558,10 @@
   if(current.game==='color')colorPending=choice;
   if(current.game==='length')lengthPending=choice;
   sending=true;
-  const sendFirst=['reflex','color','length'].includes(current.game);
+  const sendFirst=['reflex','color','length','timing'].includes(current.game);
   if(!sendFirst)renderStage(serverNow());
   try{
-   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
+   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:current.game==='timing'?{round:number}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
     const request=emit('action',payload);
     if(sendFirst)renderStage(serverNow());
     const result=await request;
@@ -740,7 +740,7 @@
     card.item.dataset.klLeader=String(player.username===data.host);card.item.dataset.online=String(player.online);card.answered.hidden=!player.answered;
     card.name.textContent='@'+player.username+(player.online?'':' · Çevrimdışı');
     const last=player.reaction;
-    const reaction=data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':last?.kind==='hit'?(data.game==='timing'?seconds(last.ms,3):last.ms+' ms'+(data.game==='reflex'&&last.grade?' · '+last.grade:'')):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
+    const reaction=data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':data.game==='timing'&&Number.isFinite(last?.errorMs)?last.errorMs+' ms fark · '+last.grade:last?.kind==='hit'?last.ms+' ms'+(data.game==='reflex'&&last.grade?' · '+last.grade:''):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
     card.score.textContent=data.phase==='lobby'?(player.online?'Bağlandı':'Çevrimdışı'):(data.phase==='summary'&&last?reaction+' · +'+player.last+' · ':'')+player.total+' puan';
     if(list.children[index]!==card.item)list.insertBefore(card.item,list.children[index]||null);
    });
