@@ -7,3 +7,7 @@ Mevcut Gece/Gölge portre işçisi, 480×660 katmanları tek gövde görseline b
 
 ## 0.2 Gece kalibrasyon taslağı
 Gerçek temel görsel `public/part-3/` altında bulundu. `public/motion-rigs/gece.json` 480×660 koordinatlarında görsel incelemeye dayalı geçici pivotları saklar. `/avatar-gece-rig-lab.html` sürükle-bırak ve JSON dışa aktarma sağlar. Eklemler henüz onaylı değildir; bağımsız kol/bacak varlıkları, örtüşme ve kıyafet uyumu sonraki adımdır. Canlı avatar çizim hattına bağlanmadı.
+
+
+## 0.2.1 Deneysel Gece parça prototipi
+`/avatar-gece-motion-lab.html` orijinal temel görseli Canvas poligon maskeleriyle hareket ettirir. `motion-rigs/gece-cutout.json` parça sınırlarını, `avatar-cutout.js` eklem hiyerarşisi dönüşümlerini tanımlar. Kesitler geçici; örtüşme, kapalı bölgeler, saç ve kıyafetler gerçek poz varlıklarıyla çözülmeden canlı oyuna eklenmemeli. Ücretsiz, yeni bağımlılık yok.
