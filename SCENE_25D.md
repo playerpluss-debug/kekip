@@ -10,3 +10,6 @@ Arena oyun içi oyuncu sıralaması korunur; ayrı sahne görsel temsil sunar. S
 
 ## Gecikmeli Cevap pilotu (v1.1)
 Aktif turlarda ortak stüdyo sahnesi; yarışmacı ve okuyucu ön planda, diğer oyuncular arka planda. Asıl soru, süre, puan ve ses kontrolleri korunur. Lobi, final ve odadan çıkışta dekoratif sahne temizlenir. Tekrarlanan metin güncellemeleri azaltılır. Gerçek hareket animasyonu henüz yoktur.
+
+## v1.2 — Sahne dekoru ve reaksiyonlar
+Katmanlı stüdyo dekoru, perspektif zemini, ışıklar, podyumlar ve temaya göre renkler. Idle, active, ready, success, miss ve walk görsel tepkileri. Arena tur özetinde reactionKey ile tek seferlik tepki yeniden tetiklenir. Hareketler bütün sprite üzerinde uygulanır; eklem animasyonu değildir. Reduced-motion desteği vardır.

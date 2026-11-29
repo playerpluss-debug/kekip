@@ -457,7 +457,7 @@
    sceneHost.hidden=!inGame;
    if(inGame&&window.KEKIPScene){
     scene25??=window.KEKIPScene.mount(sceneHost,{theme:'arena'});
-    scene25.sync(players.map(p=>({id:p.username,username:p.username,self:p.username===data.you,pose:!p.online?'offline':data.phase==='summary'?(p.last>0?'success':'miss'):p.answered?'ready':'idle',status:data.phase==='summary'?'+'+p.last:p.answered?'Hazır':''})));
+    scene25.sync(players.map(p=>({id:p.username,username:p.username,self:p.username===data.you,pose:!p.online?'offline':data.phase==='summary'?(p.last>0?'success':'miss'):p.answered?'ready':'idle',reactionKey:data.phase==='summary'?data.code+':'+data.number:'',status:data.phase==='summary'?'+'+p.last:p.answered?'Hazır':''})));
    }else if(scene25){scene25.destroy();scene25=null;}
   }
   const rosterTarget=$(inGame?'arenaInGameRoster':'arenaLobbyRoster');

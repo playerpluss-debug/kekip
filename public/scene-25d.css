@@ -28,3 +28,44 @@
 #arenaScene25{margin:12px 0}#arenaScene25[hidden]{display:none!important}
 
 #lateScene25{max-width:930px;margin:12px auto;width:100%;position:relative;min-width:0}#lateScene25[hidden]{display:none!important}
+
+/* v1.2: layered set dressing, actor platforms, reusable pose feedback. */
+.ks25-stage{height:clamp(220px,31vw,330px);min-height:220px;--ks-accent:#b47aff;--ks-secondary:#59d9f5}
+.ks25-stage[data-theme=studio]{--ks-accent:#e5a2ff;--ks-secondary:#ffc479}
+.ks25-stage[data-theme=council]{--ks-accent:#f4a760;--ks-secondary:#8bc3a8}
+.ks25-stage[data-theme=portal]{--ks-accent:#8295ff;--ks-secondary:#c781ff}
+.ks25-stage[data-theme=hall]{--ks-accent:#e695df;--ks-secondary:#efc77d}
+.ks25-decor{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ks25-arch{position:absolute;left:12%;right:12%;top:5%;height:53%;border:2px solid #9470bf88;border-bottom:none;border-radius:36px 36px 0 0;box-shadow:inset 0 0 28px #aa67ff25,0 0 20px #aa67ff20}
+.ks25-screen{position:absolute;left:34%;right:34%;top:9%;height:23%;border:1px solid var(--ks-accent);border-radius:9px;background:repeating-linear-gradient(0deg,#a96aff12 0 1px,transparent 1px 5px),radial-gradient(ellipse,#654195,#201533 75%);box-shadow:0 0 22px #a46bff50}
+.ks25-screen::after{content:"";position:absolute;inset:23% 29%;background:linear-gradient(135deg,transparent 25%,var(--ks-accent) 26% 35%,transparent 36% 51%,var(--ks-secondary) 52% 61%,transparent 62%);opacity:.85}
+.ks25-beam{position:absolute;top:-10%;width:34%;height:95%;background:linear-gradient(180deg,#ba8eff40,transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);transform-origin:50% 0;animation:ks25-light 7s ease-in-out infinite alternate}
+.ks25-beam-left{left:0;transform:rotate(-20deg)}
+.ks25-beam-right{right:0;animation-delay:-3.5s;transform:rotate(20deg)}
+.ks25-rail{position:absolute;top:27%;bottom:20%;width:4%;border:1px solid #8d5cc4;background:repeating-linear-gradient(180deg,#462c68 0 15px,#aa7ce7 16px 18px,#241735 19px 26px);box-shadow:0 0 13px #9a54ff44}
+.ks25-rail-left{left:5%;transform:skewY(-14deg)}.ks25-rail-right{right:5%;transform:skewY(14deg)}
+.ks25-floor-ring{position:absolute;left:13%;right:13%;bottom:5%;height:34%;border:2px solid #a67bec55;border-radius:50%;box-shadow:0 0 16px #9d5dff55,inset 0 0 12px #9d5dff33}
+.ks25-actor{height:76%;width:min(calc(84% / var(--ks-count)),152px)}
+.ks25-podium{position:absolute;left:4%;right:4%;bottom:24px;height:13%;border-radius:50%;background:linear-gradient(#5b417a,#241436);border:1px solid #9366c9;box-shadow:0 5px 0 #21132e,0 7px 0 #7650a3,0 10px 10px #080412aa}
+.ks25-podium::after{content:"";position:absolute;inset:16%;border:1px solid var(--ks-accent);border-radius:50%;opacity:.58}
+.ks25-body{z-index:1;animation:ks25-idle 3.2s ease-in-out infinite;animation-delay:var(--ks-delay,0s)}
+.ks25-name,.ks25-status{z-index:2}.ks25-name{padding:2px 5px;background:#140b25bc;border-radius:5px}
+.ks25-actor[data-pose=active] .ks25-podium,.ks25-actor[data-pose=ready] .ks25-podium{border-color:var(--ks-secondary);box-shadow:0 5px 0 #21132e,0 7px 0 var(--ks-secondary),0 0 16px var(--ks-accent)}
+.ks25-actor[data-pose=active] .ks25-body{animation:ks25-active 1.6s ease-in-out infinite}
+.ks25-actor[data-pose=ready] .ks25-body{animation:ks25-ready .45s ease-out both}
+.ks25-actor[data-pose=offline] .ks25-body{animation:none}
+.ks25-actor[data-pose=success] .ks25-body,.ks25-actor[data-pose=miss] .ks25-body{animation:none}
+.ks25-actor.ks25-react[data-pose=success] .ks25-body{animation:ks25-win .8s ease both}
+.ks25-actor.ks25-react[data-pose=miss] .ks25-body{animation:ks25-miss .65s ease both}
+.ks25-actor[data-pose=walk] .ks25-body{animation:ks25-step .35s ease-in-out infinite alternate}
+.ks25-spark{position:absolute;inset:8% 0 30%;z-index:3;opacity:0;pointer-events:none;background:radial-gradient(circle at 12% 35%,#fff4a3 0 2px,transparent 3px),radial-gradient(circle at 85% 20%,#e2afff 0 2px,transparent 3px),radial-gradient(circle at 90% 70%,#91ffd8 0 2px,transparent 3px),radial-gradient(circle at 25% 10%,#fff 0 2px,transparent 3px)}
+.ks25-react[data-pose=success] .ks25-spark{animation:ks25-sparks .8s ease-out both}
+@keyframes ks25-idle{50%{transform:translateY(-2px) scaleY(1.012)}}
+@keyframes ks25-active{50%{transform:translateY(-3px) rotate(-1deg)}}
+@keyframes ks25-ready{50%{transform:translateY(-4px)}}
+@keyframes ks25-win{25%{transform:translateY(-14px) rotate(-3deg)}55%{transform:translateY(-5px) rotate(3deg)}85%{transform:scale(1.025,.98)}}
+@keyframes ks25-miss{25%,75%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes ks25-sparks{25%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:translateY(-15px) scale(1.25)}}
+@keyframes ks25-light{from{rotate:-8deg;opacity:.6}to{rotate:8deg;opacity:1}}
+@media(max-width:480px){.ks25-stage{height:190px;min-height:190px}.ks25-actor{width:min(calc(92% / var(--ks-count)),95px)}.ks25-podium{bottom:22px}.ks25-name{padding:1px 2px}}
+@media(prefers-reduced-motion:reduce){.ks25-stage *{animation:none!important;transition:none!important}}
