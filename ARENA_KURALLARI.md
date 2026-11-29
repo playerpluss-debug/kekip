@@ -1,0 +1,108 @@
+# KEKIP Arena kuralları
+
+Bu belge yeni Arena mini oyunları için geliştirme sözleşmesidir. **Zorunlu kurallar** yeni işleri tarif eder. **Mevcut uygulama** inceleme anındaki davranışı ve farkları belgeler.
+
+## Zorunlu kurallar
+
+### Sunucu otoritesi ve zamanlama
+
+- Sunucu tur içeriğini ve doğru cevabı üretir, fazları yönetir, girdileri doğrular ve puanı hesaplar. İstemciye oyun için gerekli gösterim verisini gönder. Gizli cevap, cevabı yeniden üreten seed veya gizli üretici istemciye aktarılmaz. Tur/maç sonu açıklaması gerekiyorsa cevap, ilgili sunucu fazı kapandıktan sonra yayınlanır.
+- Cevap süresini sunucunun saatiyle ve olayın sunucuya ulaştığı anda ölç. İstemciden gelen zaman damgası, tepki süresi veya saat ofseti kabul ya da puan için kullanılmaz. Faz başlangıç zamanı, faz süresi ve cevap penceresinin bitişi sunucudan gelir. İstemci bunlarla sadece gösterimi senkronlar.
+- Ağ toleransı küçük, sabit ve tüm oyuncular için aynı olmalı. Onaylanan toleransı faz/cevap protokolüne ve sınır testlerine yaz. Etkin son kabul anına ulaşıldığında ve sonrasında gelen cevapları yok say. İstemci bildirimi veya bağlantı gecikmesi pencereyi uzatmaz.
+
+### Hile önleme ve puan
+
+- Varsayılan kural hesap başına turda tek geçerli cevap. Çok girdili bir oyun gerekirse faz başına izin verilen eylemleri ve sınırlarını tasarımda açıkça tanımla.
+- Aktif soketi, oda üyeliğini, tur numarasını, fazı ve daha önceki cevabı doğrula. Payload alanlarını, tiplerini, sayısal aralıklarını, uzunluk ve toplam boyutunu sınırla. Olaylara hız sınırı uygula.
+- İnsan için imkânsız süreleri oyun tasarımında ölçülebilir bir alt eşikle tanımla. Bu girdileri reddet ve sınırlı logla. Oturum çerezi ve gizli cevap loga yazılmaz.
+- Tüm oyuncular aynı tur içeriğini ortak sunucu takviminde görür. Doğruluk ana puandır. Hız bonusu ikincildir ve doğru cevaplar arasında uygulanır. Eşit zaman ve puan için tur ile maç beraberliği kurallarını tasarımda açıkça yaz. Paylaşılan puan hattına uyan oyunlar mevcut sıralama kuralını devralabilir.
+
+### Bağlantı ve ödüller
+
+- Kopup dönen hesabı mevcut tur/faza, son tarihe ve daha önce kaydedilmiş cevabına göre senkronla. Yeniden bağlantı ikinci cevap, ikinci koltuk veya yeniden başlayan süre sağlamaz. Aynı hesabın iki sekmeden katılımında mevcut koltuk kurallarını uygula.
+- Ayrılma ve kopma süresinin dolması oyuncunun yenilgiden kaçmasına veya başka oyuncuların kazanılmış sonucunu silmesine izin vermemeli. Hükmen sonuç ve ödül uygunluğu tasarımda tanımlanıp test edilir.
+- XP, KC, görev, rozet ve maç kartı yalnızca doğrulanmış sunucu sonuçlarından türetilir. Sonuç paketinde istemciden alınan skor kullanılmaz. Arena mini oyunları mevcut `arena` maç kaydına katılır. Normal kayıt yolunu, İstanbul saatine göre günlük maç KC tavanını ve tekrar denemede aynı maç kimliğiyle idempotent kaydı koru.
+
+### Arayüz, performans ve telif
+
+- Mevcut mor Arena temasını ve bileşen dilini kullan. Metinler Türkçe, yerleşim mobil öncelikli, dokunma hedefleri en az 44 × 44 CSS piksel olmalı. Oyun fare olmadan klavyeyle oynanabilmeli.
+- `aria-live` ile anlamlı süre eşiklerini, fazı ve sonucu duyur. Her animasyon karesini duyurma. `prefers-reduced-motion` için sade bir gösterim sun. Renkteki fark tek ipucu olmasın. Desen, şekil veya simge gibi renk körü dostu ek ipucu ekle.
+- Ek kütüphane ekleme. Animasyonlarda yalnızca `transform` ve `opacity` kullan. Sekme gizlenince görsel zamanlayıcıları ve animasyon döngülerini durdur. Sekme açılınca mevcut sunucu fazından devam et.
+- Şekiller, ikonlar ve metinler özgün olmalı. Başka oyun veya markalardan görsel kopyalama.
+
+### Test ve rapor
+
+- Saf üretim, faz geçişi, doğrulama ve puan fonksiyonlarını `node:test` ile test et. En az iki oyuncuyla sahte soket simülasyonu kur. Başlatma yetkisi, aynı içerik, süre sınırı/tolerans, imkânsız süre, ikinci cevap, hız sınırı, beraberlik, kopma/geri dönme, ayrılma ve çift sekmeyi doğrula.
+- Her fazdaki `arena:state` ve `arena:action` ACK verisini inceleyen regresyon testi ekle. Cevap anahtarı, seed ve gizli üretim verisi yayınlanmamalı. İstemci paketinde gizli üretici bulunmamalı. Kayıt uygunsa tekrar denemenin ödülü çoğaltmadığını ve günlük tavanın korunduğunu doğrula.
+- Masaüstü ve mobilde klavye, dokunma, azaltılmış hareket, gizli sekmeden dönüş ve konsolu kontrol et. Her görev sonunda değişen dosyaları, yeni olayları, migrasyonları, ortam değişkenlerini, test sonuçlarını, bilinen sınırları ve tamamlanamayan işleri raporla.
+
+## Mevcut uygulama
+
+### Dosya haritası ve akış
+
+| Dosya | Sorumluluk |
+| --- | --- |
+| [arena-games.js](arena-games.js) | `gameOptions` ve ondan türeyen `gameModes`, karıştırma ve maç listesi, özel tur verisi üretimi, faz ilerletme, güvenli gösterim amaçlı oyuncu görünümü, cevap işleme ve puan. |
+| [arena.js](arena.js) | Socket.IO `/arena`, oturum ve üyelik, oda sahibi, maç/tur döngüsü, eşitlik ve sonuç kaydı kuyruğu. Odalar ve kuyruk süreç belleğinde. |
+| [server.js](server.js) | Arena bağlama, ortak açık oda keşfi, parti rezervasyonu, hesap/oturum iptali ve ayrı lobi ses bağlantısı. |
+| [public/arena.html](public/arena.html), [public/arena-client.js](public/arena-client.js), [public/arena.css](public/arena.css) | Lobi, sunucudan gelen oyun seçici, tur görünümleri, giriş, istemci saat ofseti, sonuç ve stiller. Maç kartı bildirimi [public/match-cards.js](public/match-cards.js) ile birleşir. |
+| [accounts.js](accounts.js), [match-cards.js](match-cards.js), [public/stats.html](public/stats.html) | Sonuç, ekonomi ve hesap ilerlemesi, maç kartları, tüm zamanlar ve dönemsel liderlik tablosu. |
+
+Mevcut kayıt `reflex`, `color`, `length`, `cups`, `timing` oyunlarını içerir. Oda sahibi lobide sunucunun sunduğu listeden en az bir oyun seçer. Normal yeni odada hepsi seçilidir. Maç için 2–8 oyuncu vardır ve başlatırken tüm koltuklar çevrimiçi olmalıdır. Tur sayısı varsayılan 6, oyun seçimi değişince `max(6, seçili oyun sayısı)`. `buildPlaylist` seçili oyunları karıştırarak turlara dağıtır, sonra tur listesini karıştırır.
+
+Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
+
+### Socket.IO sözleşmesi
+
+| Yön | Olay | Görev |
+| --- | --- | --- |
+| İstemci → `/arena` | `arena:create`, `arena:join`, `arena:resume` | Görünürlükle oda açma, kodla katılma, hesabın koltuğunu geri alma. |
+| İstemci → `/arena` | `arena:games`, `arena:start` | Oda sahibinin lobide oyun seçmesi ve maçı başlatması. |
+| İstemci → `/arena` | `arena:action`, `arena:leave` | Aktif tur girdisi (`round`, oyuna göre `choice`, mevcut Refleks için `reactionMs`), odadan ayrılma. |
+| `/arena` → istemci | `arena:state`, `arena:card` | Oyuncuya özel anlık oda/faz durumu, kaydedilen maç kartı için `matchId`. |
+| Socket.IO yaşam döngüsü | `connect`, `connect_error`, `disconnect` | Yeniden bağlantıda davetle katılma veya `resume`, bağlantı durumu. |
+| Ayrı yüzeyler | Ana namespace `listPublicRooms`, `/lobby-voice`, parti servisi | Oda dizini, lobiye yetkili ses bağlantısı ve özel parti koltuğu rezervasyonu. |
+
+İstemci komutları ACK kullanır. Arena nesne tipi kontrolü ve soket başına 15 olay/s sınırı uygular. Socket.IO ortak mesaj tavanı 64 KiB. Aktif koltuk hesap kimliğiyle eşlenir ve başka bağlı soket aynı koltuğu alamaz. Kopunca 90 saniye koltuk korunur ve maç saati işler. `resume` aynı tur görünümünü ve varsa kendi cevabını yayınlar. Manuel ayrılma/süre aşımı koltuğu kaldırır, ev sahipliği aktarılabilir. Aktif maçta iki oyuncunun altına düşülürse sonuç iptal edilir. Bu mevcut davranış, yeni oyunlar için zorunlu hükmen yenilgi kuralını tek başına sağlamaz. Süreç yeniden başlarsa Arena odaları ve bekleyen kayıt kuyruğu geri yüklenmez.
+
+### Referans faz akışı — Bardak Altında
+
+1. `openRound` sunucuda dört bardaktan topun başladığı konumu ve altı hareketi üretir. Son bardak `round.odd` olarak sunucuda saklanır.
+2. `prepare` 2 saniye sonra `preview` olur. Önizlemede 1.250 ms boyunca topun başlangıç konumu gösterilir.
+3. `mix` fazı 360 ms kapatma, sunucunun gönderdiği altı hareket ve 180 ms bitiş aralığından oluşur. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
+4. `lit` başlayınca oyuncu dört bardaktan birini seçer. Sunucu, cevap penceresini 4 saniye olarak uygular ve oyuncunun ilk geçerli seçimini alır.
+5. `summary` aşamasında sunucu doğru bardağı ve tur puanlarını yayınlar. Mevcut `mix` verisindeki başlangıç konumu ve hareketlerden son bardak hesaplanabilir. Bu, gizli cevabın türetilememesi şartı için şablon olarak alınmamalı.
+
+### Kayıt, XP, KC, görevler ve liderlik
+
+- `finish` iptal edilmemiş maçlarda en az dört `hit` yapan en az iki oyuncu varsa, uygun oyuncular için `{complete, win, score, rounds, modes}` üretir. Burada `rounds` doğru/isabetli tur sayısıdır. Kuyruk `recordGameResults('arena', matchId, rows, null, true)` çağırır. Hatalar 5 saniye arayla, en çok 5 dakika boyunca yeniden denenir.
+- `recordGameResults` hesapları işlem içinde kilitler. `kekip_game_results` anahtarı `(game, match_id, account_id)` ve `ON CONFLICT DO NOTHING` sayesinde yalnızca ilk kayıt ödül üretir. Tamamlanmış Arena maçı için 5 KC, ortak günlük maç tavanı 100 KC ve uygun maç kartı uygulanır.
+- `accountProgress` tamamlanmış Arena maçı başına 20 XP, galibiyet başına ek 10 XP verir. Arena sonuçları mevcut görev sorgusunun oyun listesinde ve doğrudan maç sayan genel rozetlerin sayaçlarında yer almıyor. Arena XP’si genel seviyeyi yükseltebildiği için seviye rozetlerini dolaylı etkileyebilir.
+- `leaderboardStats` ve dönemsel toplama tamamlanmış Arena maçları ve galibiyetleri okur. `public/stats.html` Arena maç/galibiyet metriklerini ve genel XP’yi gösterir. Yeni mini oyun varsayılan olarak ortak Arena istatistiğine katılır.
+
+### Mevcut yardımcılar ve bilinen farklar
+
+- Faz zamanlayıcısı `arena.js/update` ve `arena-games.js/advanceRound`. Tur girişinde ve özette `publish` ile server saatli durum gönderilir.
+- Rastgelelik üretimde `node:crypto.randomInt`. `attachArena` ve oyun fonksiyonları dışarıdan `random` kabul eder. Testte deterministik işlev enjekte edilebilir. Üretimde ortak bir seed’li jeneratör bulunmuyor. Şimdilik gereken mekanizma doğrudan sunucu rastgeleliği ve deterministik test enjeksiyonu.
+- Puan ve cevap yardımcıları `registerPress`, `settleRound`, maç sıralaması `finish`. Yalnızca yeni tasarım mevcut puan hattıyla karşılanamıyorsa oyun başına küçük bir genişletme düşün.
+- Mevcut Refleks `reactionMs` değerini istemciden alır ve sunucu ölçümüyle üstten sınırlar. Yeni oyun bu yaklaşımı devralmaz. Mevcut kodda genel bir imkânsız süre alt eşiği veya geç cevaplar için ek ağ toleransı yoktur. Refleks için görülen 1 ms karşılaştırması yalnızca istemci ölçümünün üst sınırıdır.
+- Mevcut genel `startsAt` ve `endsAt` ile oyuna özgü alanlar tüm hazırlık/önizleme fazlarını aynı biçimde tarif etmez. Yeni oyun kendi zaman bilgisini açıkça eklemeli. Şu an istemcide 100 ms çizim döngüsü ve gerektiğinde animasyon karesi var. Yeni oyun görünürlük durdurmasını açıkça uygulamalı.
+
+## Yeni mini oyun ekleme sırası
+
+1. Önce faz tablosunu, açık/gizli alanları, kabul penceresini, ağ toleransını, minimum süreyi, skor eşitliğini ve hükmen sonucu yaz. Belirsiz oyun kararları için onay al.
+2. `arena-games.js/gameOptions` içine sabit oyun kimliği ve Türkçe etiketi ekle. Oyun sayısı varsayılan tur sayısını geçiyorsa `arena.js` içindeki normal ve parti oda varsayılanlarıyla `arena:games` hesabını birlikte kontrol et.
+3. `arena-games.js` içinde `openRound` ve `advanceRound` aşamalarını tanımla. `visibleRound` ve `visiblePress` içine faza göre izin verilen alanları açıkça ekle. `registerPress` ile mevcut `arena:action` sözleşmesini kullan, gerekiyorsa yalnız o oyuna özel giriş alanını doğrula. Puanı `settleRound` hattından geçir. `arena.js/state` özet ifşasını ancak cevap kapanınca ve tasarım gerektiriyorsa ekle.
+4. `public/arena.html` içinde semantik oyun alanını, `public/arena-client.js` içinde çizimi, klavye/dokunma girdisini ve faz senkronunu, `public/arena.css` içinde gerekli responsive ve hareket stillerini ekle. Değişen CSS/JS bağlantılarına uygun önbellek sürümü uygula. Oyun seçici etiketi mevcut sunucu kaydından gelir.
+5. Ortak `recordGameResults('arena', …)` yolunu kullan. Yeni mini oyun ayrı oyun türü, tablo, ortam değişkeni veya olay gerektirmezse ekleme. Yeni görev/rozet ya da mini oyuna özel liderlik metriği istenirse bunu ayrı, onaylı bir veri sözleşmesi olarak ele al.
+6. Saf fonksiyonlar için örneğin `tests/arena-games.test.js`, namespace simülasyonu için `tests/arena.test.js` ekle veya varsa genişlet. Sahte saat, rastgelelik ve soketlerle maç, sonuç kaydı ve faz başına bilgi sızıntısını sınat. Mevcut `tests/mini-updates-qa.cjs` lobi ve arayüz duman kontrollerini genişletmek için kullanılabilir.
+
+Bu inceleme için migrasyon, yeni Socket.IO olayı, ortam değişkeni veya yeni yardımcı gerekmiyor.
+
+## Sayı Hafızası uygulama sözleşmesi
+
+- Oda sahibi `number_memory` oyununu seçtiğinde 5/7/10 maç turu ve 10/15/20 saniye cevap süresi seçebilir. Varsayılanlar 7 tur ve 15 saniyedir. Mevcut oyunların varsayılan listesi ve tek başlarına oynandıklarındaki maç uzunluğu korunur. Karma maçta hane sayısı yalnızca Sayı Hafızası oynandıkça artar. Seçili oyun sayısı maç turundan fazla olamaz.
+- Hazırlık 2 saniye. Sayı gösterimi `max(2000, 800 × hane)` ms. Sunucu aynı sayıyı `preview` fazında gönderir. `lit` fazında yalnızca süre bilgisi ve oyuncunun cevap alındı işareti gider. Sayı ve oyuncu cevapları yalnızca kapanmış turun 3,5 saniyelik özetinde açıklanır.
+- `arena:action` sayıyı `answer` alanında tam uzunlukta ASCII rakam dizisi olarak alır. Baştaki sıfırlar anlamlıdır. En erken kabul zamanı cevap başlangıcından `120 × hane` ms sonradır. Görünen süre sonuna 100 ms sabit ağ toleransı eklenir ve bu etkin sınırda cevap reddedilir. Toleransta hız bonusu yoktur.
+- Doğru yerdeki her hane 100 puan. Tam doğru cevap, görünen süre içinde kalan zaman oranına göre tam puanın en fazla %5’i kadar ek puan alır. Kısmi cevap hız bonusu almaz. Eşit maç toplamları aynı sırayı paylaşır.
+- Sayı Hafızası içeren maçtan ayrılma veya koltuk süresinin dolması hükmen mağlubiyet kaydı bırakır. Ayrılan oyuncuya maç ödülü verilmez. Dört isabetli tur barajına erişmiş en az iki katılımcı varsa kalan uygun oyuncular mevcut Arena kayıt yolundan ödül alabilir.

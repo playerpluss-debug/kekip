@@ -6,12 +6,12 @@
  <title>KEKIP Arena | KEKIP Games</title>
  <link rel="stylesheet" href="/kekip-navigation.css?v=05122">
  <link rel="stylesheet" href="/game-lobbies.css?v=3">
- <link rel="stylesheet" href="/arena.css?v=timing2">
+ <link rel="stylesheet" href="/arena.css?v=number-memory1">
  <script src="/socket.io/socket.io.js" defer></script>
  <script src="/late-answer-voice.js?v=lobbies" defer></script>
  <script src="/lobby-voice-client.js?v=arena1" defer></script>
  <script src="/avatar-portraits.js?v=hd-lobby2" defer></script>
- <script src="/arena-client.js?v=approved4" defer></script>
+ <script src="/arena-client.js?v=number-memory1" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
 <script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=4"></head>
@@ -42,6 +42,10 @@
    </div><div class="arena-room-body"><fieldset id="arenaGamePicker" hidden>
     <legend>Mini oyunlar</legend>
     <div id="arenaGameOptions"></div>
+    <div id="arenaMemorySettings" class="arena-memory-settings" hidden>
+     <label>Maç turu <select id="arenaMemoryRounds"><option>5</option><option selected>7</option><option>10</option></select></label>
+     <label>Cevap süresi <select id="arenaMemorySeconds"><option value="10">10 sn</option><option value="15" selected>15 sn</option><option value="20">20 sn</option></select></label>
+    </div>
     <small>Seçilen oyunlar turlara rastgele dağıtılır.</small>
    </fieldset>
    <div id="arenaLobbyRoster"><ul id="arenaPlayers" class="arena-players" aria-label="Oyuncular ve puanlar"></ul></div>
@@ -88,6 +92,23 @@
      <span class="arena-timing-icon" aria-hidden="true"></span>
      <span id="arenaTimingLabel">Hazırlan</span>
     </button>
+   </div>
+   <div id="arenaMemory" hidden>
+    <div id="arenaMemoryPreview" hidden>
+     <strong id="arenaMemoryNumber" aria-hidden="true"></strong>
+     <span id="arenaMemorySpoken" class="arena-memory-sr" aria-live="polite"></span>
+     <div class="arena-memory-track" aria-hidden="true"><span id="arenaMemoryBar"></span></div>
+    </div>
+    <form id="arenaMemoryForm" hidden>
+     <label for="arenaMemoryInput">Hatırladığın sayı</label>
+     <div class="arena-memory-entry">
+      <input id="arenaMemoryInput" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">Gönder</button>
+     </div>
+     <small>İlk hane 0 olabilir.</small>
+    </form>
+    <ul id="arenaMemoryAnswers" aria-label="Tur cevapları" hidden></ul>
+    <span id="arenaMemoryTime" class="arena-memory-sr" aria-live="polite"></span>
    </div>
    <button id="arenaReflex" class="arena-reflex" type="button" hidden>Bekle</button>
    <div id="arenaInGameRoster" class="arena-stage-roster"></div>

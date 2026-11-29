@@ -6,12 +6,21 @@ const lengthPreview=2200;
 const cupsPreview=1250;
 const cupsCover=360;
 const timingWindow=10000;
+const memoryGame='number_memory';
+const memoryRoundOptions=Object.freeze([5,7,10]);
+const memoryAnswerOptions=Object.freeze([10,15,20]);
+const memoryDefaults=Object.freeze({rounds:7,answerSeconds:15});
+const memoryGraceMs=100;
+const memoryPreviewMs=digits=>Math.max(2000,digits*800);
+const memoryMinimumMs=digits=>digits*120;
+const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>String(random(10))).join('');
 const gameOptions=Object.freeze([
  {id:'reflex',title:'Refleks Testi'},
  {id:'color',title:'Renk Farkı'},
  {id:'length',title:'Hedef Boyu'},
  {id:'cups',title:'Bardak Altında'},
- {id:'timing',title:'Tam Zamanında'}
+ {id:'timing',title:'Tam Zamanında'},
+ {id:memoryGame,title:'Sayı Hafızası'}
 ]);
 const gameModes=gameOptions.map(game=>game.id);
 function shuffle(values,random){
@@ -51,11 +60,16 @@ function cupSwaps(ballSlot,random){
  }
  return {swaps,position};
 }
-function openRound(now,random,game='reflex'){
+function openRound(now,random,game='reflex',memory={digits:3,answerSeconds:memoryDefaults.answerSeconds}){
  const startsAt=now+2000;
  const round={game,startsAt,flashAt:null,litAt:null,phase:'prepare',presses:new Map(),
   responseWindow:game==='reflex'?responseWindow:game==='timing'?timingWindow:choiceWindow};
- if(game==='color'){
+ if(game===memoryGame){
+  round.digits=memory.digits;
+  round.answer=generateMemoryNumber(memory.digits,random);
+  round.responseWindow=memory.answerSeconds*1000;
+  round.previewDuration=memoryPreviewMs(memory.digits);
+ }else if(game==='color'){
   const [h,s,l,dh,dl]=nearColors[random(nearColors.length)],direction=random(2)?1:-1;
   const base=hsl(h,s,l),odd=hsl(h+dh*direction,s,l+dl*direction);
   round.odd=random(3);
@@ -76,6 +90,12 @@ function openRound(now,random,game='reflex'){
 }
 
 function advanceRound(round,now){
+ if(round.game===memoryGame&&round.phase==='prepare'&&now>=round.startsAt){
+  round.phase='preview';
+  round.previewStartsAt=now;
+  round.previewEndsAt=now+round.previewDuration;
+  return true;
+ }
  if(round.phase==='prepare'&&now>=round.startsAt&&['length','cups','timing'].includes(round.game)){
   round.phase='preview';round.previewEndsAt=now+(round.game==='cups'?cupsPreview:lengthPreview);
   return true;
@@ -105,11 +125,22 @@ function advanceRound(round,now){
 
 function visiblePress(round,press){
  if(!press)return null;
+ if(round.game===memoryGame)return {kind:'answer'};
  if(round.game==='reflex'||round.game==='timing')return press;
  return {kind:'answer',choice:press.choice,
   ...(round.game==='length'&&press.kind==='wrong'?{wrong:true}:{})};
 }
-function visibleRound(round,player){
+function visibleRound(round,player,now=round.startsAt){
+ if(round.game===memoryGame)return {
+  game:round.game,phase:round.phase,startsAt:round.startsAt,digits:round.digits,
+  press:visiblePress(round,round.presses.get(player)),
+  ...(round.phase==='preview'?{
+   ...(now<round.previewEndsAt?{number:round.answer}:{}),previewStartsAt:round.previewStartsAt,previewEndsAt:round.previewEndsAt
+  }:{}),
+  ...(round.phase==='lit'?{answerStartsAt:round.litAt,endsAt:round.litAt+round.responseWindow,
+   acceptUntil:round.litAt+round.responseWindow+memoryGraceMs}:{}),
+  ...(round.phase==='prepare'?{endsAt:null}:{})
+ };
  return {game:round.game,phase:round.phase,startsAt:round.startsAt,
   endsAt:round.litAt===null?null:round.litAt+round.responseWindow,
   press:visiblePress(round,round.presses.get(player)),
@@ -121,7 +152,19 @@ function visibleRound(round,player){
   ...(round.game==='timing'&&['preview','lit'].includes(round.phase)?{targetMs:round.targetMs,previewEndsAt:round.previewEndsAt,startedAt:round.litAt}:{})};
 }
 
+function registerMemoryPress(round,player,now,answer,onTooFast){
+ if(round.phase!=='lit'||round.presses.has(player)||now>=round.litAt+round.responseWindow+memoryGraceMs||
+    typeof answer!=='string'||answer.length!==round.digits||!/^[0-9]+$/.test(answer))return null;
+ const ms=now-round.litAt;
+ if(ms<memoryMinimumMs(round.digits)){onTooFast?.();return null;}
+ let matches=0;
+ for(let i=0;i<round.digits;i++)if(answer[i]===round.answer[i])matches++;
+ round.presses.set(player,{kind:matches===round.digits?'hit':'wrong',ms,matches,answer});
+ return {kind:'answer'};
+}
+
 function registerPress(round,player,now,choice,reactionMs){
+ if(round.game===memoryGame)return registerMemoryPress(round,player,now,choice,reactionMs);
  if(round.presses.has(player)||(round.phase!=='lit'&&(round.game!=='reflex'||round.phase!=='waiting')))return null;
  if(round.litAt!==null&&now>=round.litAt+round.responseWindow)return null;
  const optionCount=round.game==='length'?round.lengths.length:round.game==='cups'?4:3;
@@ -140,6 +183,12 @@ function registerPress(round,player,now,choice,reactionMs){
  return visiblePress(round,press);
 }
 function settleRound(round,players){
+ if(round.game===memoryGame)return new Map(players.map(id=>{
+  const press=round.presses.get(id);
+  if(!press)return [id,{kind:'miss',points:0}];
+  const bonus=press.kind==='hit'?Math.floor(round.digits*5*Math.max(0,1-press.ms/round.responseWindow)):0;
+  return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:press.matches*100+bonus}];
+ }));
  const metric=press=>round.game==='timing'?press.errorMs:press.ms;
  const ranked=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit').map(metric).sort((a,b)=>a-b);
  return new Map(players.map(id=>{
@@ -148,4 +197,4 @@ function settleRound(round,players){
   return [id,{...press,points:press.kind==='hit'?100-12*ranked.indexOf(metric(press)):0}];
  }));
 }
-module.exports={gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};
+module.exports={memoryGame,memoryRoundOptions,memoryAnswerOptions,memoryDefaults,memoryGraceMs,memoryPreviewMs,generateMemoryNumber,gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};
