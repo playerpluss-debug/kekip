@@ -45,7 +45,8 @@
  const picker=$('arenaGamePicker'),gameOptions=$('arenaGameOptions');
  let savingGames=false,catalogKey='';
  const colors=$('arenaColors'),colorButtons=[...colors.querySelectorAll('button')],colorTime=$('arenaColorTime');
- let colorPending=null;
+ let colorPending=null,colorAudioPhase='',colorResultKey='';
+ const colorResult=$('arenaColorResult'),colorResultLabel=$('arenaColorResultLabel'),colorResultPoints=$('arenaColorResultPoints');
  const length=$('arenaLength'),sample=$('arenaLengthSample'),lengthChoices=$('arenaLengthChoices');
  const cups=$('arenaCups'),cupBall=$('arenaCupBall'),cupButtons=[...cups.querySelectorAll('button')],cupShadows=[...cups.querySelectorAll('.arena-cup-shadow')];
  const cupResult=$('arenaCupResult'),cupTime=$('arenaCupTime');
@@ -140,6 +141,29 @@
    cupAudioCompleted=completed;
   }
  }
+ // No result information or result-specific sounds before the authoritative summary.
+ function colorCue(phase){
+  if(colorAudioPhase===phase)return;
+  colorAudioPhase=phase;
+  if(phase==='prepare')cupTone(370,450,.07,.022);
+  else if(phase==='lit')cupTone(580,780,.09,.032);
+  else if(phase==='answer')cupTone(440,590,.065,.025);
+ }
+ function colorReveal(own){
+  const kind=own?.kind||'miss';
+  const labels={hit:'DOĞRU SEÇİM',wrong:'YANLIŞ SEÇİM',early:'ÇOK ERKEN',miss:'SÜRE DOLDU'};
+  colorResult.hidden=false;
+  colorResult.dataset.kind=kind;
+  const label=labels[kind]||labels.miss,points='+'+(own?.points||0)+' PUAN';
+  if(colorResultLabel.textContent!==label)colorResultLabel.textContent=label;
+  if(colorResultPoints.textContent!==points)colorResultPoints.textContent=points;
+  const key=current.code+':'+current.number+':'+current.deadline;
+  if(colorResultKey===key)return;
+  colorResultKey=key;
+  if(kind==='hit'){cupTone(523,659,.12,.038);cupTone(659,880,.16,.033,.085);}
+  else if(kind==='wrong'||kind==='early')cupTone(270,155,.15,.032);
+  else cupTone(290,220,.10,.022);
+ }
  function paintColors(panel,{disabled,choice,answer=null,remaining=null}){
   colors.hidden=false;
   const revealing=Number.isInteger(answer);
@@ -147,6 +171,7 @@
   const image=typeof panel==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(panel)?'url("'+panel+'")':'none';
   if(colors.style.getPropertyValue('--arena-color-image')!==image)colors.style.setProperty('--arena-color-image',image);
   colors.classList.toggle('color-revealing',revealing);
+  if(!revealing)colorResult.hidden=true;
   colorTime.hidden=remaining===null;
   if(remaining!==null)colorTime.firstElementChild.style.transform='scaleX('+Math.max(0,Math.min(1,remaining))+')';
   colorButtons.forEach((button,index)=>{
@@ -353,6 +378,7 @@
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     const answer=current.colorAnswer;
     paintColors(answer?.colorImage,{disabled:true,choice:own?.choice,answer:answer?.odd});
+     colorReveal(own);
     const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='early'?'Çok erken seçim · 0 puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
     update(prompt,result+(answer?' · Farklı renk '+(answer.odd+1)+'. karedeydi.':''));
    }else if(game==='length'){
@@ -410,6 +436,7 @@
    clock.textContent=(lit?Math.max(0,Math.ceil((challenge.endsAt-t)/1000)):Math.max(0,Math.ceil((challenge.startsAt-t)/1000)))+' sn';
    paintColors(palette,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??colorPending,remaining:lit?(challenge.endsAt-t)/(challenge.endsAt-challenge.answerStartsAt):null});
    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Süre doldu.':ready?'Farklı tondaki kareyi bul.':'Hazırlan.');
+    colorCue(press?'answer':expired?'expired':lit?'lit':'prepare');
    return;
   }
   if(game==='length'){
@@ -473,7 +500,7 @@
     const result=await request;
    if(sameRound()){
     press=result.press;
-    if(current.game==='cups')cupTone(430,580,.07,.025);else if(current.game!=='reflex')tone(press.kind==='early'?170:520,.15);
+    if(current.game==='cups')cupTone(430,580,.07,.025);else if(current.game!=='reflex'&&current.game!=='color')tone(press.kind==='early'?170:520,.15);
    }
   }catch(error){if(sameRound())status(error.message);}
   finally{if(sameRound()){sending=false;cupPending=null;colorPending=null;renderStage(serverNow());}}
@@ -579,7 +606,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';}
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
@@ -678,7 +705,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';
   renderedResult=null;
   cardQueue.clear();
   press=null;
