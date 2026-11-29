@@ -194,3 +194,25 @@ body.kd-theme #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaSound{margin
  #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body{grid-template-columns:1fr}
  #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-room-body #arenaLobbyRoster{grid-column:1;grid-row:2}
 }
+
+/* Shared exact compact masthead dimensions, applied via inline important custom properties
+   to override legacy theme specificity. */
+#arena .kp-lobby-hero,#gameOverlay .kp-lobby-hero{
+ --kp-compact-banner-height:clamp(112px,17vh,170px);
+ --kp-compact-banner-padding:17px 27px;
+ --kp-compact-banner-title:clamp(30px,2.8vw,47px);
+ --kp-compact-banner-icon:56px;
+}
+@media(max-width:1000px){
+ #arena .kp-lobby-hero,#gameOverlay .kp-lobby-hero{
+ --kp-compact-banner-height:116px;--kp-compact-banner-padding:14px;
+ --kp-compact-banner-title:clamp(23px,5vw,32px);--kp-compact-banner-icon:43px;
+ }
+}
+body.kd-theme #gameOverlay .battle-room-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
+body.kd-theme #gameOverlay .battle-room-status .battle-leave{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:auto;padding:9px 14px;min-height:40px;border:1px solid #965467!important;border-radius:14px!important;background:linear-gradient(145deg,#603045,#3a202f)!important;color:#ffd2da!important;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+body.kd-theme #gameOverlay .battle-room-status .battle-leave:hover{background:#783a50!important;border-color:#d3899a!important}
+body.kd-theme #gameOverlay .battle-room-status .battle-leave svg{width:18px;height:18px}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved:has(#setupArea.game-hidden):has(#playArea.game-hidden) .battle-room-main #playerSlots>.player-slot{align-items:stretch!important;justify-content:stretch!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved:has(#setupArea.game-hidden):has(#playArea.game-hidden) .battle-room-main #playerSlots .player-icon{width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;max-height:none!important;align-self:stretch;justify-self:stretch;box-sizing:border-box}
+body.kd-theme #gameOverlay .kl-battle-page.kl-approved:has(#setupArea.game-hidden):has(#playArea.game-hidden) .battle-room-main #playerSlots .player-icon>.kp-portrait-image{object-fit:contain!important}
