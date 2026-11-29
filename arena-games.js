@@ -3,8 +3,11 @@
 const responseWindow=2000;
 const choiceWindow=4000;
 const lengthPreview=2200;
-const cupsPreview=1250;
-const cupsCover=360;
+const cupsCount=5;
+const cupsMoves=10;
+const cupsPreview=800;
+const cupsCover=300;
+const cupsAnswerWindow=3000;
 const timingWindow=10000;
 const memoryGame='number_memory';
 const memoryRounds=3;
@@ -48,18 +51,16 @@ const nearColors=[
 ];
 const hsl=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';
 function cupSwaps(ballSlot,random){
- const pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
- const trackedMoves=new Set(shuffle([0,1,2,3,4,5],random).slice(0,3));
- const durations=shuffle([416,417,417].flatMap(base=>{
-  const variation=random(31);
-  return [base-variation,base+variation];
- }),random);
+ const pairs=[];
+ for(let from=0;from<cupsCount;from++)for(let to=from+1;to<cupsCount;to++)pairs.push([from,to]);
+ const trackedMoves=new Set(shuffle(Array.from({length:cupsMoves},(_,i)=>i),random).slice(0,6));
  const swaps=[];
  let position=ballSlot,previous=null;
- for(let i=0;i<6;i++){
+ for(let i=0;i<cupsMoves;i++){
   const options=pairs.filter(pair=>pair!==previous&&(!trackedMoves.has(i)||pair.includes(position)));
   const pair=options[random(options.length)],direction=random(2)?1:-1;
-  swaps.push({from:pair[0],to:pair[1],duration:durations[i],direction});
+  const distance=pair[1]-pair[0];
+  swaps.push({from:pair[0],to:pair[1],duration:260+70*distance+random(61),direction});
   if(pair[0]===position)position=pair[1];
   else if(pair[1]===position)position=pair[0];
   previous=pair;
@@ -85,7 +86,8 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   round.lengths=shuffle([-7,-4,0,3,6,9].map(offset=>round.target+direction*offset),random);
   round.odd=round.lengths.indexOf(round.target);
  }else if(game==='cups'){
-  round.ballSlot=random(4);
+  round.ballSlot=random(cupsCount);
+  round.responseWindow=cupsAnswerWindow;
   const {swaps,position}=cupSwaps(round.ballSlot,random);
   round.swaps=swaps;
   round.odd=position;
@@ -172,7 +174,7 @@ function registerPress(round,player,now,choice,reactionMs){
  if(round.game===memoryGame)return registerMemoryPress(round,player,now,choice,reactionMs);
  if(round.presses.has(player)||(round.phase!=='lit'&&(round.game!=='reflex'||round.phase!=='waiting')))return null;
  if(round.litAt!==null&&now>=round.litAt+round.responseWindow)return null;
- const optionCount=round.game==='length'?round.lengths.length:round.game==='cups'?4:3;
+ const optionCount=round.game==='length'?round.lengths.length:round.game==='cups'?cupsCount:3;
  if(!['reflex','timing'].includes(round.game)&&(!Number.isInteger(choice)||choice<0||choice>=optionCount))return null;
  const ms=round.litAt===null?null:Math.max(0,now-round.litAt);
  let press;

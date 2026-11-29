@@ -67,10 +67,10 @@ Oda akışı `lobby → round → summary → sonraki round veya final → lobby
 
 ### Referans faz akışı — Bardak Altında
 
-1. `openRound` sunucuda dört bardaktan topun başladığı konumu ve altı hareketi üretir. Son bardak `round.odd` olarak sunucuda saklanır.
-2. `prepare` 2 saniye sonra `preview` olur. Önizlemede 1.250 ms boyunca topun başlangıç konumu gösterilir.
-3. `mix` fazı 360 ms kapatma, sunucunun gönderdiği altı hareket ve 180 ms bitiş aralığından oluşur. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
-4. `lit` başlayınca oyuncu dört bardaktan birini seçer. Sunucu, cevap penceresini 4 saniye olarak uygular ve oyuncunun ilk geçerli seçimini alır.
+1. `openRound` sunucuda beş bardaktan topun başladığı konumu ve on hareketi üretir. Son bardak `round.odd` olarak sunucuda saklanır.
+2. `prepare` 2 saniye sonra `preview` olur. Önizlemede 800 ms boyunca topun başlangıç konumu gösterilir.
+3. `mix` fazı 300 ms kapatma, sunucunun gönderdiği on hareket ve 180 ms bitiş aralığından oluşur. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
+4. `lit` başlayınca oyuncu beş bardaktan birini seçer. Sunucu, cevap penceresini 3 saniye olarak uygular ve oyuncunun ilk geçerli seçimini alır.
 5. `summary` aşamasında sunucu doğru bardağı ve tur puanlarını yayınlar. Mevcut `mix` verisindeki başlangıç konumu ve hareketlerden son bardak hesaplanabilir. Bu, gizli cevabın türetilememesi şartı için şablon olarak alınmamalı.
 
 ### Kayıt, XP, KC, görevler ve liderlik

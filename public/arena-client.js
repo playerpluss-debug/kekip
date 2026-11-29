@@ -40,7 +40,7 @@
  let savingGames=false,catalogKey='';
  const colors=$('arenaColors'),colorButtons=[...colors.querySelectorAll('button')];
  const length=$('arenaLength'),sample=$('arenaLengthSample'),lengthChoices=$('arenaLengthChoices');
- const cups=$('arenaCups'),cupBall=$('arenaCupBall'),cupButtons=[...cups.querySelectorAll('button')];
+ const cups=$('arenaCups'),cupBall=$('arenaCupBall'),cupButtons=[...cups.querySelectorAll('button')],cupShadows=[...cups.querySelectorAll('.arena-cup-shadow')];
  let lengthKey='';
  const gameNames=new Map();
  const gameTitle=id=>gameNames.get(id)||id;
@@ -104,17 +104,20 @@
   });
  }
  function positionCups(challenge,t,reveal=null){
-  const places=[0,1,2,3],lift=[0,0,0,0],depth=[2,2,2,2];
+  const count=cupButtons.length;
+  const places=Array.from({length:count},(_,i)=>i),lift=Array(count).fill(0),lane=Array(count).fill(0);
+  const slotX=slot=>(slot+.5)*100/count;
+  const clamp01=x=>Math.max(0,Math.min(1,x));
+  const ease=x=>x*x*(3-2*x);
   let ball=reveal;
   if(challenge?.phase==='preview'){
-   ball=challenge.ballSlot;lift[ball]=48;
+   ball=challenge.ballSlot;lift[ball]=85;
   }else if(challenge?.phase==='mix'){
    const elapsed=t-challenge.mixStartsAt;
    if(elapsed<0){
     const cover=Math.max(1,challenge.mixStartsAt-challenge.coverStartsAt);
-    const started=Math.max(0,1+elapsed/cover);
-    lift[challenge.ballSlot]=48*(1-started);
-    if(started<.82)ball=challenge.ballSlot;
+    lift[challenge.ballSlot]=85*(1-ease(clamp01(1+elapsed/cover)));
+    ball=challenge.ballSlot;
    }else{
     let remaining=elapsed;
     for(const {from,to,duration,direction} of challenge.swaps){
@@ -122,22 +125,30 @@
      if(remaining>=duration){
       places[first]=to;places[second]=from;remaining-=duration;continue;
      }
-     const fraction=Math.max(0,remaining/duration),ease=fraction*fraction*(3-2*fraction);
-     const arc=Math.sin(Math.PI*fraction)*27*direction;
-     places[first]=from+(to-from)*ease;places[second]=to+(from-to)*ease;
-     lift[first]=arc;lift[second]=-arc;depth[first]=direction>0?3:4;depth[second]=direction>0?4:3;
+     const f=clamp01(remaining/duration);
+     // Separate into front/back lanes before crossing, then return to the row.
+     const side=ease(clamp01(f/.24))*ease(clamp01((1-f)/.24));
+     const travel=ease(clamp01((f-.24)/.52));
+     places[first]=from+(to-from)*travel;places[second]=to+(from-to)*travel;
+     lane[first]=side*direction;lane[second]=-side*direction;
      break;
     }
    }
-  }else if(reveal!==null)lift[reveal]=48;
-  else if(challenge?.phase==='prepare')lift.fill(0);
+  }else if(reveal!==null)lift[reveal]=85;
   cupButtons.forEach((button,index)=>{
-   button.style.left=(12.5+places[index]*25)+'%';
-   button.style.setProperty('--cup-lift',-lift[index]+'px');
-   button.style.zIndex=String(depth[index]);
+   const x=slotX(places[index]),y=65+lane[index]*21;
+   const scale=1+lane[index]*.095;
+   button.style.left=x+'%';button.style.top=y+'%';
+   button.style.setProperty('--cup-lift',lift[index]+'%');
+   button.style.setProperty('--cup-scale',String(scale));
+   button.style.zIndex=String(20+Math.round(lane[index]*10)+(lift[index]>0?2:0));
+   const shadow=cupShadows[index];
+   shadow.style.left=x+'%';shadow.style.top=y+'%';
+   shadow.style.transform='translate(-50%,-50%) scale('+scale+')';
+   shadow.style.opacity=String(.65-lift[index]/180);
   });
   cupBall.hidden=ball===null;
-  if(ball!==null)cupBall.style.left=(12.5+ball*25)+'%';
+  if(ball!==null)cupBall.style.left=slotX(ball)+'%';
  }
  function paintCups(challenge,t,{disabled,choice,answer=null}){
   cups.hidden=false;
@@ -262,7 +273,7 @@
   const lit=challenge.phase==='lit';
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
-  update(title,gameTitle(game)+' · '+number+'/'+settings.rounds);
+  update(title,gameTitle(game)+(game==='cups'?' · Uzman':'')+' · '+number+'/'+settings.rounds);
   if(game==='number_memory'){
    const remaining=renderMemory(t,challenge,null);
    update(clock,remaining+' sn');

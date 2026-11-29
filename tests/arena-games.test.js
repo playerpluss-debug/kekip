@@ -84,3 +84,47 @@ test('solo and mixed playlists contain exactly three memory rounds',()=>{
  }
  assert.equal(matchRoundCount(['reflex','color']),6);
 });
+
+
+test('expert cups: five slots, ten legal swaps, at least six tracked moves and correct final slot',()=>{
+ for(let seed=1;seed<=500;seed++){
+  let state=seed;
+  const random=limit=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*limit);};
+  const r=openRound(0,random,'cups');
+  assert.ok(r.ballSlot>=0&&r.ballSlot<5);
+  assert.equal(r.swaps.length,10);
+  let slot=r.ballSlot,moved=0,previous='';
+  for(const {from,to,duration,direction} of r.swaps){
+   assert.ok(Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&from<to&&to<5);
+   assert.notEqual(from+':'+to,previous);previous=from+':'+to;
+   assert.ok(duration>=260+70*(to-from)&&duration<=320+70*(to-from));
+   assert.ok(direction===1||direction===-1);
+   if(slot===from){slot=to;moved++;}else if(slot===to){slot=from;moved++;}
+  }
+  assert.ok(moved>=6);assert.equal(r.odd,slot);
+ }
+});
+test('expert cups phases, fifth answer, single submission and unchanged speed scoring',()=>{
+ const r=openRound(0,()=>0,'cups');
+ assert.equal(r.responseWindow,3000);
+ assert.equal(visibleRound(r,'a').ballSlot,undefined);
+ advanceRound(r,2000);assert.equal(r.previewEndsAt,2800);
+ assert.equal(registerPress(r,'a',2500,4),null);
+ advanceRound(r,2800);assert.equal(r.mixStartsAt,3100);
+ assert.equal(r.mixEndsAt,3100+r.swaps.reduce((sum,s)=>sum+s.duration,0)+180);
+ assert.equal(visibleRound(r,'a').swaps.length,10);
+ assert.equal(registerPress(r,'a',r.mixEndsAt-1,4),null);
+ advanceRound(r,r.mixEndsAt);
+ assert.equal(visibleRound(r,'a').swaps,undefined);
+ assert.equal(visibleRound(r,'a').endsAt,r.litAt+3000);
+ assert.equal(registerPress(r,'a',r.litAt,5),null);
+ assert.deepEqual(registerPress(r,'a',r.litAt+100,r.odd),{kind:'answer',choice:r.odd});
+ assert.equal(registerPress(r,'a',r.litAt+200,4),null);
+ assert.ok(registerPress(r,'b',r.litAt+250,4));
+ assert.ok(registerPress(r,'c',r.litAt+300,r.odd));
+ assert.equal(registerPress(r,'d',r.litAt+3000,r.odd),null);
+ const result=settleRound(r,['a','b','c','d']);
+ assert.equal(result.get('a').points,100);
+ assert.equal(result.get('c').points,r.odd===4?76:88);
+ assert.equal(result.get('d').points,0);
+});
