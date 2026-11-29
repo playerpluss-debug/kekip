@@ -14,38 +14,7 @@
  <script src="/arena-client.js?v=approved2" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
-<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><style id="arena-viewport-fit">
-/* Keep the approved component dimensions; arrange the Arena lobby horizontally.
-   No global scroll lock during matches or results. */
-@media(min-width:1001px) and (min-height:620px){
- html:has(body[data-kp-layout=arena] #arena.kl-approved):not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){overflow:hidden!important;overscroll-behavior:none}
- body.kd-theme[data-kp-layout=arena]:not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){height:100vh;height:100dvh;min-height:0!important;max-height:100dvh;overflow:hidden!important;overscroll-behavior:none}
- body.kd-theme #arena.kl-approved:not(:has(#arenaRoom:not([hidden])[data-phase]:not([data-phase=lobby]))):not(:has(#arenaResults:not([hidden]))){box-sizing:border-box;position:fixed;inset:0;margin:auto!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column;overflow:hidden!important}
- #arena.kl-approved:not(:has(#arenaResults:not([hidden])))>.kl-frame{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
- #arena.kl-approved .kl-main{min-height:0;min-width:0}
- #arena.kl-approved #arenaEntry:not([hidden]){
-  display:grid;grid-template-columns:minmax(220px,.85fr) repeat(2,minmax(0,1fr))!important;
-  grid-template-rows:minmax(min-content,1fr) auto;align-items:stretch;align-content:start;min-height:0;
-  flex:1 1 0;gap:10px;overflow:auto;overscroll-behavior:contain;
- }
- #arena.kl-approved #arenaEntry>.kl-directory{grid-column:1;grid-row:1/3;min-height:0;overflow:hidden}
- #arena.kl-approved #arenaEntry>.kl-entry-tools{display:contents}
- #arena.kl-approved #arenaEntry .kl-preview{grid-column:2/4;grid-row:1;align-self:stretch;min-height:0}
- #arena.kl-approved #arenaEntry #arenaCreate{grid-column:2;grid-row:2;align-self:stretch;margin:0!important}
- #arena.kl-approved #arenaEntry #arenaJoin{grid-column:3;grid-row:2;align-self:stretch;margin:0!important}
- #arena.kl-approved #arenaEntry .kl-preview-grid{flex:1 1 auto}
- #arena.kl-approved #arenaRoom[data-phase=lobby]:not([hidden]):not(:has(#arenaResults:not([hidden]))){display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:10px;overflow:auto;overscroll-behavior:contain}
- #arena.kl-approved #arenaRoom[data-phase=lobby]:not(:has(#arenaResults:not([hidden])))>.arena-panel:first-child{display:grid;grid-template-columns:minmax(205px,.72fr) minmax(0,2fr);grid-template-rows:auto auto 1fr auto;gap:10px;align-items:start;flex:1 0 auto;margin:0!important}
- #arena.kl-approved #arenaRoom[data-phase=lobby]>.arena-panel:first-child>.arena-row{grid-column:1/-1}
- #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGamePicker:not([hidden]){grid-column:1;grid-row:3;margin:0!important;min-width:0;align-self:start}
- #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaGameOptions{display:flex;flex-direction:column;gap:8px}
- #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaLobbyRoster{grid-column:2;grid-row:3;align-self:stretch}
- #arena.kl-approved #arenaRoom[data-phase=lobby]>.arena-panel:first-child:has(#arenaGamePicker[hidden]) #arenaLobbyRoster{grid-column:1/-1}
- #arena.kl-approved #arenaRoom[data-phase=lobby] #arenaPlayers{margin:0!important}
- #arena.kl-approved #arenaRoom[data-phase=lobby] .arena-fit-actions{grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
- #arena.kl-approved #arenaRoom[data-phase=lobby]>.kp-lobby-voice{flex:0 0 auto;margin:0!important}
-}
-</style></head>
+<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=1"></head>
 <body data-kp-layout="arena" class="kd-theme">
 <main id="arena" class="kl-shell kl-approved">
  <header class="kp-page-header">
@@ -57,11 +26,11 @@
  </section>
  <p id="arenaStatus" role="status">Oyun sunucusuna bağlanılıyor…</p>
  <section id="arenaEntry" class="arena-entry kl-split kl-lobby-controls" aria-label="Arena lobileri">
-  <section class="kl-directory" data-kl-public-game="arena"><div class="kl-directory-head"><h2>Açık Odalar</h2><button class="kl-directory-refresh" type="button" aria-label="Açık odaları yenile">↻</button></div><div class="kl-directory-list" aria-live="polite"><p class="kl-empty">Odalar yükleniyor…</p></div><div class="kl-directory-footer"><a href="/#kpOpenRooms">Tüm açık odalar ↗</a></div></section><div class="kl-entry-tools"><section class="kl-panel kl-preview"><h2>Yeni oda · Önizleme</h2><div class="kl-preview-grid" data-kl-capacity="8"><div><div class="kl-preview-avatar" data-kl-self-preview aria-hidden="true">K</div><strong>Sen</strong></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div></div></section><form id="arenaCreate" class="arena-panel kl-panel">
+  <section class="kl-directory" data-kl-public-game="arena"><div class="kl-directory-head"><h2>Açık Odalar</h2><button class="kl-directory-refresh" type="button" aria-label="Açık odaları yenile">↻</button></div><div class="kl-directory-list" aria-live="polite"><p class="kl-empty">Odalar yükleniyor…</p></div><div class="kl-directory-footer"><form id="arenaCreate" class="arena-panel kl-panel">
    <h2>Lobi oluştur</h2>
    <label>Oda görünürlüğü<select name="visibility"><option value="private">Özel</option><option value="public">Herkese açık</option></select></label>
    <button type="submit" class="arena-primary" disabled>Lobi oluştur</button>
-  </form><form id="arenaJoin" class="arena-panel kl-panel">
+  </form><a href="/#kpOpenRooms">Tüm açık odalar ↗</a></div></section><div class="kl-entry-tools"><section class="kl-panel kl-preview"><h2>Yeni oda · Önizleme</h2><div class="kl-preview-grid" data-kl-capacity="8"><div><div class="kl-preview-avatar" data-kl-self-preview aria-hidden="true">K</div><strong>Sen</strong></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div><div class="kl-seat-empty"><span>+</span><small>Boş yer</small></div></div></section><form id="arenaJoin" class="arena-panel kl-panel">
    <h2>Davetle katıl</h2>
    <label>Oda kodu<input id="arenaCode" name="code" maxlength="5" autocapitalize="characters" autocomplete="off" required></label>
    <button type="submit" disabled>Katıl</button>
