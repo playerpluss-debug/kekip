@@ -89,5 +89,5 @@ else if(kpSavedBattle){
   $('gameOverlay').classList.add('show');enterRoom(kpSavedBattle.code,kpSavedBattle.username);
   kpBattleReserved=true;kpBattleRetryUntil=Date.now()+90000;kpBattleRetryCount=0;
   error('Önceki oda oturumu doğrulanıyor. Maça dönüş deneniyor…',true);paintBattleConnection();scheduleBattleResume();
-}else if(incomingInvite&&/^[A-Z2-9]{5}$/.test(incomingInvite)){openGame('join',incomingInvite);}
+}else if(incomingInvite&&/^[A-Z2-9]{5}$/.test(incomingInvite)){openGame('join',incomingInvite);}else if(new URLSearchParams(location.search).get('lobby')==='battleship'){openGame('create');const u=new URL(location.href);u.searchParams.delete('lobby');history.replaceState(history.state,'',u);}
 
