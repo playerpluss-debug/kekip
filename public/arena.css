@@ -104,6 +104,19 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaStage #arenaCups button:not(:disabled):hover::before,#arenaStage #arenaCups button.selected::before{filter:brightness(1.2)}
 #arenaStage #arenaCups button.selected{outline:2px dashed #e6caff}
 #arenaStage #arenaCups button.correct{outline:2px solid #92ffbe}
+#arenaStage #arenaCups button.wrong{outline:2px solid #ff849c}
+#arenaCups.revealing button.correct{transition:transform .32s cubic-bezier(.22,.75,.3,1);animation:arena-cup-win .65s ease-out both}
+#arenaCups.revealing button.wrong{animation:arena-cup-wrong .38s ease-out both}
+#arenaCups.revealing #arenaCupBall{animation:arena-cup-ball-reveal .44s ease-out both}
+#arenaCupResult{position:absolute;bottom:4%;left:50%;z-index:45;transform:translateX(-50%);max-width:92%;box-sizing:border-box;white-space:nowrap;text-align:center;padding:6px 14px;border-radius:8px;background:#1b122b;color:#e4d3f8;border:1px solid #9072b4;font-size:clamp(10px,2.2vw,14px);font-weight:850;letter-spacing:.045em;pointer-events:none}
+#arenaCupResult[data-kind=hit]{border-color:#77dba3;color:#baffd2}
+#arenaCupResult[data-kind=wrong]{border-color:#e97e97;color:#ffd0db}
+#arenaCups.revealing #arenaCupResult{animation:arena-cup-result-in .35s ease-out both}
+@keyframes arena-cup-win{0%{outline-color:transparent}40%{box-shadow:0 0 20px #92ffbe66}100%{box-shadow:none}}
+@keyframes arena-cup-wrong{0%,100%{opacity:1}30%,65%{opacity:.55}}
+@keyframes arena-cup-ball-reveal{0%,18%{opacity:0}100%{opacity:1}}
+@keyframes arena-cup-result-in{0%{opacity:0;transform:translate(-50%,7px)}100%{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){#arenaCups.revealing button.correct,#arenaCups.revealing button.wrong,#arenaCups.revealing #arenaCupBall,#arenaCups.revealing #arenaCupResult{transition:none;animation:none}}
 #arenaCupBall{position:absolute;left:10%;top:65%;z-index:5;width:clamp(12px,3.6vw,26px);aspect-ratio:1;transform:translate(-50%,-100%);border-radius:50%;background:radial-gradient(circle at 28% 20%,#fff8d7 0%,#ffcf6b 30%,#d58b28 65%,#8b4a1b 100%);box-shadow:0 3px 6px #160c22;pointer-events:none}
 @media(max-width:480px){#arenaCups:not([hidden]){height:clamp(180px,56vw,235px);border-radius:12px}#arenaStage #arenaCups button{width:15.8%}#arenaCups .arena-cup-shadow{width:17%}}
 

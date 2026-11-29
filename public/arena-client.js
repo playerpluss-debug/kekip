@@ -7,7 +7,7 @@
  if(invite)$('arenaCode').value=invite;
  const socket=io('/arena',{autoConnect:false,forceNew:true});
  let current=null,offset=0,press=null,sending=false,cueKey='',soundOn=true,audio=null;
- let cupsClock=null;
+ let cupsClock=null,cupAudioPhase='',cupAudioCompleted=0;
  let useInvite=Boolean(invite);
  const notified=new Set(),cardQueue=new Set(),playerCards=new Map();
  const results=$('arenaResults'),resultsTitle=$('arenaResultsTitle'),lastResults=$('arenaLastResults');
@@ -43,6 +43,7 @@
  const colors=$('arenaColors'),colorButtons=[...colors.querySelectorAll('button')];
  const length=$('arenaLength'),sample=$('arenaLengthSample'),lengthChoices=$('arenaLengthChoices');
  const cups=$('arenaCups'),cupBall=$('arenaCupBall'),cupButtons=[...cups.querySelectorAll('button')],cupShadows=[...cups.querySelectorAll('.arena-cup-shadow')];
+ const cupResult=$('arenaCupResult');
  let lengthKey='';
  const gameNames=new Map();
  const gameTitle=id=>gameNames.get(id)||id;
@@ -67,6 +68,47 @@
   gain.gain.setValueAtTime(.001,start);gain.gain.exponentialRampToValueAtTime(.13,start+.012);
   gain.gain.exponentialRampToValueAtTime(.001,start+length);osc.connect(gain);gain.connect(audio.destination);
   osc.start(start);osc.stop(start+length);
+ }
+ // Quiet, short synthetic cues; swap sounds never depend on the ball slot.
+ function cupTone(from,to,length,volume=.035,delay=0,type='sine'){
+  if(!soundOn||document.hidden||audio?.state!=='running')return;
+  try{
+   const start=audio.currentTime+delay,osc=audio.createOscillator(),gain=audio.createGain();
+   osc.type=type;osc.frequency.setValueAtTime(from,start);osc.frequency.exponentialRampToValueAtTime(to,start+length);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+   osc.connect(gain);gain.connect(audio.destination);osc.start(start);osc.stop(start+length);
+   osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }catch{}
+ }
+ function cupPhaseCue(phase,own=null){
+  if(cupAudioPhase===phase)return;
+  cupAudioPhase=phase;
+  if(phase==='preview')cupTone(540,720,.075,.026);
+  else if(phase==='lit')cupTone(720,920,.095,.04);
+  else if(phase==='summary'){
+   if(own?.kind==='hit'){cupTone(523,659,.13,.045);cupTone(659,880,.16,.035,.09);}
+   else if(own?.kind==='wrong')cupTone(250,150,.15,.035);
+   else cupTone(290,210,.10,.025);
+  }
+ }
+ function cupMovementCue(challenge,t){
+  const elapsed=t-challenge.mixStartsAt;
+  if(elapsed<0)return;
+  let completed=0,end=0;
+  for(const swap of challenge.swaps){
+   if(end+swap.duration>elapsed)break;
+   end+=swap.duration;completed++;
+  }
+  if(cupAudioPhase!=='mixing'){
+   cupAudioPhase='mixing';
+   if(elapsed<100)cupTone(190,95,.075,.033);
+  }
+  if(completed>cupAudioCompleted){
+   // Never replay missed sounds after reconnecting or switching tabs.
+   if(completed===cupAudioCompleted+1&&elapsed-end<95)cupTone(320,145,.065,.024,0,'triangle');
+   cupAudioCompleted=completed;
+  }
  }
  function paintColors(palette,{disabled,choice,answer}){
   colors.hidden=!palette;
@@ -153,13 +195,22 @@
   cupBall.hidden=ball===null;
   if(ball!==null)cupBall.style.left=slotX(ball)+'%';
  }
- function paintCups(challenge,t,{disabled,choice,answer=null}){
+ function paintCups(challenge,t,{disabled,choice,answer=null,own=null}){
   cups.hidden=false;
   cups.classList.toggle('choosing',challenge?.phase==='lit'||answer!==null);
+  const revealing=Number.isInteger(answer);
+  cups.classList.toggle('revealing',revealing);
+  cupResult.hidden=!revealing;
+  if(revealing){
+   const kind=own?.kind||'miss',label=kind==='hit'?'TOPU BULDUN  ·  +'+own.points+' PUAN':kind==='wrong'?'YANLIŞ SEÇİM  ·  0 PUAN':'SÜRE DOLDU  ·  0 PUAN';
+   if(cupResult.textContent!==label)cupResult.textContent=label;
+   cupResult.dataset.kind=kind;
+  }
   cupButtons.forEach((button,index)=>{
    button.disabled=disabled;
    button.classList.toggle('selected',choice===index);
    button.classList.toggle('correct',answer===index);
+   button.classList.toggle('wrong',revealing&&choice===index&&choice!==answer);
   });
   if(challenge?.phase!=='mix'||!stageFrame)positionCups(challenge,challenge?.phase==='mix'?cupsNow():t,answer);
  }
@@ -261,7 +312,8 @@
    }else if(game==='cups'){
     const own=current.players.find(player=>player.username===current.you)?.reaction;
     const answer=current.cupsAnswer;
-    paintCups(null,t,{disabled:true,choice:own?.choice,answer});
+    paintCups(null,t,{disabled:true,choice:own?.choice,answer,own});
+    cupPhaseCue('summary',own);
     const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
     update(prompt,result+(answer===null?'':' · Top '+(answer+1)+'. bardağın altındaydı.'));
    }else if(game==='timing'){
@@ -305,6 +357,7 @@
    const preview=challenge.phase==='preview',mixing=challenge.phase==='mix';
    clock.textContent=lit?Math.max(0,Math.ceil((challenge.endsAt-t)/1000))+' sn':!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
    paintCups(challenge,t,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice});
+   if(!mixing)cupPhaseCue(challenge.phase);
    update(prompt,press?'Seçimin kaydedildi.':expired?'Süre doldu.':preview?'Topun yerini aklında tut.':mixing?'Topu kapatan bardağı takip et.':lit?'Top hangi bardağın altında? Doğru cevap 95 puan + hız bonusu.':'Tur başlıyor.');
    return;
   }
@@ -351,7 +404,7 @@
     const result=await emit('action',payload);
    if(sameRound()){
     press=result.press;
-    tone(press.kind==='early'?170:520,.15);
+    if(current.game==='cups')cupTone(430,580,.07,.025);else tone(press.kind==='early'?170:520,.15);
    }
   }catch(error){if(sameRound())status(error.message);}
   finally{if(sameRound()){sending=false;renderStage(serverNow());}}
@@ -457,7 +510,7 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||current.number!==data.number||current.code!==data.code){press=null;sending=false;}
-  if(newRound||current?.code!==data.code)reflexLitAt=null;
+  if(newRound||current?.code!==data.code){reflexLitAt=null;cupAudioPhase='';cupAudioCompleted=0;}
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
@@ -551,7 +604,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -598,7 +651,7 @@
   if(document.hidden){stageFrame=0;return;}
   const challenge=current?.challenge,t=serverNow();
   const mixing=challenge?.game==='cups'&&challenge.phase==='mix';
-  if(mixing)positionCups(challenge,cupsNow());
+  if(mixing){const now=cupsNow();positionCups(challenge,now);cupMovementCue(challenge,now);}
   const ticking=challenge?.game==='timing'&&paintTimingClock(challenge,t);
   stageFrame=mixing||ticking?requestAnimationFrame(animateStage):0;
  }
