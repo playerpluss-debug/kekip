@@ -7,6 +7,7 @@
  if(invite)$('arenaCode').value=invite;
  const socket=io('/arena',{autoConnect:false,forceNew:true});
  let current=null,offset=0,press=null,sending=false,cueKey='',soundOn=true,audio=null;
+ let cupsClock=null;
  let useInvite=Boolean(invite);
  const notified=new Set(),cardQueue=new Set(),playerCards=new Map();
  const results=$('arenaResults'),resultsTitle=$('arenaResultsTitle'),lastResults=$('arenaLastResults');
@@ -31,6 +32,7 @@
  };
  join.onsubmit=event=>{event.preventDefault();run(()=>emit('join',{code:$('arenaCode').value.trim().toUpperCase()}));};
  const serverNow=()=>Date.now()+offset;
+ const cupsNow=()=>cupsClock?cupsClock.serverAt+performance.now()-cupsClock.localAt:serverNow();
  const reflex=$('arenaReflex'),sound=$('arenaSound');
  let reflexLitAt=null;
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
@@ -137,16 +139,15 @@
     }
    }
   }else if(reveal!==null)lift[reveal]=85;
+  // Compositor transforms avoid changing layout boxes every frame.
+  const width=cups.clientWidth,height=cups.clientHeight;
   cupButtons.forEach((button,index)=>{
-   const x=slotX(places[index]),y=65+lane[index]*21;
+   const x=slotX(places[index])*width/100,y=(65+lane[index]*21)*height/100;
    const scale=1+lane[index]*.095;
-   button.style.left=x+'%';button.style.top=y+'%';
-   button.style.setProperty('--cup-lift',lift[index]+'%');
-   button.style.setProperty('--cup-scale',String(scale));
+   button.style.transform='translate3d(calc('+x+'px - 50%),calc('+y+'px - '+(100+lift[index])+'%),0) scale('+scale+')';
    button.style.zIndex=String(20+Math.round(lane[index]*10)+(lift[index]>0?2:0));
    const shadow=cupShadows[index];
-   shadow.style.left=x+'%';shadow.style.top=y+'%';
-   shadow.style.transform='translate(-50%,-50%) scale('+scale+')';
+   shadow.style.transform='translate3d(calc('+x+'px - 50%),calc('+y+'px - 50%),0) scale('+scale+')';
    shadow.style.opacity=String(.65-lift[index]/180);
   });
   cupBall.hidden=ball===null;
@@ -160,7 +161,7 @@
    button.classList.toggle('selected',choice===index);
    button.classList.toggle('correct',answer===index);
   });
-  positionCups(challenge,t,answer);
+  if(challenge?.phase!=='mix'||!stageFrame)positionCups(challenge,challenge?.phase==='mix'?cupsNow():t,answer);
  }
  function paintTimingClock(challenge,t){
   const started=challenge?.startedAt;
@@ -459,8 +460,18 @@
   if(newRound||current?.code!==data.code)reflexLitAt=null;
   if(data.challenge?.press)press=data.challenge.press;
   const sampleOffset=data.serverTime-Date.now();
-   // Avoid rewinding a cup animation when a later snapshot is delayed in transit.
-   offset=data.game==='cups'&&!entering&&!newRound&&current?.game==='cups'&&current.code===data.code?Math.max(offset,sampleOffset):sampleOffset;
+  const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
+  const sameMix=mixing&&current?.challenge?.game==='cups'&&current.challenge.phase==='mix'&&current.code===data.code&&current.number===data.number;
+  if(mixing){
+   if(!sameMix||!cupsClock)cupsClock={serverAt:data.serverTime,localAt:performance.now()};
+   if(!sameMix)offset=sampleOffset;
+  }else{cupsClock=null;offset=sampleOffset;}
+  // Stream-only updates do not rebuild avatars, roster or result panels.
+  if(sameMix&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
+   current=data;
+   if(!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
+   return;
+  }
   if((entering||newRound||data.phase==='lobby'||data.phase==='final')&&!memory.hidden)clearMemory();
   current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;
   stage.hidden=data.phase==='lobby'||data.phase==='final';$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;
@@ -530,6 +541,7 @@
   if(data.cardMatchId)cardQueue.add(data.cardMatchId);
   showCards();
   renderStage(serverNow());
+  if(mixing&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
   if(newRound)stage.scrollIntoView({block:'start'});
  });
  function returnToEntry(){
@@ -539,7 +551,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;
+  current=null;cupsClock=null;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -586,7 +598,7 @@
   if(document.hidden){stageFrame=0;return;}
   const challenge=current?.challenge,t=serverNow();
   const mixing=challenge?.game==='cups'&&challenge.phase==='mix';
-  if(mixing)positionCups(challenge,t);
+  if(mixing)positionCups(challenge,cupsNow());
   const ticking=challenge?.game==='timing'&&paintTimingClock(challenge,t);
   stageFrame=mixing||ticking?requestAnimationFrame(animateStage):0;
  }

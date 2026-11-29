@@ -69,7 +69,7 @@ Oda akışı `lobby → round → summary → sonraki round veya final → lobby
 
 1. `openRound` sunucuda beş bardaktan topun başladığı konumu ve on hareketi üretir. Son bardak `round.odd` olarak sunucuda saklanır.
 2. `prepare` 2 saniye sonra `preview` olur. Önizlemede 800 ms boyunca topun başlangıç konumu gösterilir.
-3. `mix` fazı 300 ms kapatma, sunucunun zamanlanmış on hareketi ve 180 ms bitiş aralığından oluşur. Hareketler yalnızca oynanmış ve en fazla 160 ms içinde başlayacak hareketlerden oluşan artan bir önek olarak yayınlanır; kapatma sonrasında başlangıç konumu gönderilmez. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
+3. `mix` fazı 300 ms kapatma, sunucunun zamanlanmış on hareketi ve 180 ms bitiş aralığından oluşur. Hareketler yalnızca oynanmış ve en fazla 900 ms içinde başlayacak hareketlerden oluşan artan bir önek olarak yayınlanır; kapatma sonrasında başlangıç konumu gönderilmez. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer; karıştırma boyunca tek bir monoton animasyon saati kullanır. Hareket akışı güncellemeleri oyuncu arayüzünü tekrar çizmez. 900 ms ön tampon gecikmeye tolerans sağlar ancak bağlantı kopmalarını garantiyle önleyemez.
 4. `lit` başlayınca oyuncu beş bardaktan birini seçer. Sunucu, cevap penceresini 3 saniye olarak uygular ve oyuncunun ilk geçerli seçimini alır.
 5. `summary` aşamasında sunucu doğru bardağı ve tur puanlarını yayınlar. Doğru cevap 95 temel puan ve kalan cevap süresine göre yuvarlanan 0–5 hız bonusu alır; yanlış veya boş cevap 0 puandır. Eşit puanlar eşit kabul edilir. Sunucu istemci tepki süresini kabul etmez. Aşamalı yayın gelecekteki hareketleri erkenden açıklamaz ancak izlenen hareketlerden otomatik çözüm üretimini tamamen önleyemez.
 

@@ -8,7 +8,7 @@ const cupsMoves=10;
 const cupsPreview=800;
 const cupsCover=300;
 const cupsAnswerWindow=3000;
-const cupsLookahead=160;
+const cupsLookahead=900;
 const timingWindow=10000;
 const memoryGame='number_memory';
 const memoryRounds=3;
@@ -120,7 +120,7 @@ function advanceRound(round,now){
  if(round.phase==='preview'&&now>=round.previewEndsAt&&round.game==='cups'){
   round.phase='mix';round.coverStartsAt=now;round.mixStartsAt=now+cupsCover;
   round.mixEndsAt=round.mixStartsAt+round.swaps.reduce((total,swap)=>total+swap.duration,0)+180;
-  round.cupsReleased=0;round.cupsCovered=false;
+  round.cupsReleased=cupsReleasedCount(round,now);round.cupsCovered=false;
   return true;
  }
  if(round.phase==='mix'&&now>=round.mixEndsAt){round.phase='lit';round.litAt=now;return true;}

@@ -178,10 +178,8 @@ test('cups streaming shares a timeline, rejects forged input and keeps equal sco
  assert.equal((await a.send('action',{round:1,choice:0})).ok,false);
  h.tick(preview.previewEndsAt);
  const mix=a.latest().challenge;
- assert.equal(mix.swaps.length,0);
- h.tick(mix.mixStartsAt-160);
+ assert.ok(mix.swaps.length>=2&&mix.swaps.length<10);
  assert.deepEqual(a.latest().challenge.swaps,b.latest().challenge.swaps);
- assert.equal(a.latest().challenge.swaps.length,1);
  h.tick(mix.mixStartsAt);
  assert.equal(a.latest().challenge.ballSlot,undefined);
  let next=mix.mixStartsAt,slot=preview.ballSlot;
@@ -190,7 +188,7 @@ test('cups streaming shares a timeline, rejects forged input and keeps equal sco
   assert.ok(swap);
   if(slot===swap.from)slot=swap.to;else if(slot===swap.to)slot=swap.from;
   next+=swap.duration;
-  if(i<9)h.tick(next-160);
+  if(i<9)h.tick(next);
  }
  h.tick(next+180);
  const lit=a.latest().challenge;

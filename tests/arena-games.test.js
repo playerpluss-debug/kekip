@@ -112,10 +112,10 @@ test('expert cups phases, limited movement release, fifth answer and fair scorin
  assert.equal(registerPress(r,'a',2500,4),null);
  advanceRound(r,2800);assert.equal(r.mixStartsAt,3100);
  assert.equal(r.mixEndsAt,3100+r.swaps.reduce((sum,s)=>sum+s.duration,0)+180);
- assert.equal(visibleRound(r,'a',2800).swaps.length,0);
- assert.equal(visibleRound(r,'a',2940).swaps.length,1);
+ assert.ok(visibleRound(r,'a',2800).swaps.length>=2);
+ assert.ok(visibleRound(r,'a',2800).swaps.length<10);
  assert.equal(visibleRound(r,'a',3100).ballSlot,undefined);
- assert.equal(visibleRound(r,'a',3100).swaps.length,1);
+ assert.ok(visibleRound(r,'a',3100).swaps.length>=2);
  assert.equal(visibleRound(r,'a',r.mixEndsAt-1).swaps.length,10);
  assert.equal(registerPress(r,'a',r.mixEndsAt-1,4),null);
  advanceRound(r,r.mixEndsAt);
@@ -147,14 +147,14 @@ test('cups score accuracy first regardless of opponents, equal speed buckets tie
 test('cups release snapshots never disclose a distant future swap or initial ball after cover',()=>{
  const r=openRound(0,()=>0,'cups');advanceRound(r,2000);advanceRound(r,2800);
  let startsAt=r.mixStartsAt;
- for(let i=0;i<r.swaps.length;i++){
-  const t=startsAt-160;
-  assert.equal(advanceRound(r,t),true);
+ const times=r.swaps.map(s=>{const t=startsAt;startsAt+=s.duration;return t;});
+ for(let t=r.coverStartsAt;t<r.mixEndsAt;t+=40){
+  advanceRound(r,t);
   const view=visibleRound(r,'a',t);
-  assert.equal(view.swaps.length,i+1);
+  assert.equal(view.swaps.length,times.filter(start=>start<=t+900).length);
   assert.equal(view.odd,undefined);
-  if(i>0)assert.equal(view.ballSlot,undefined);
-  startsAt+=r.swaps[i].duration;
+  if(t>=r.mixStartsAt)assert.equal(view.ballSlot,undefined);
+  assert.ok(view.swaps.length>=times.filter(start=>start<=t+540).length);
  }
  assert.equal(visibleRound(r,'a',r.mixEndsAt-1).ballSlot,undefined);
 });
