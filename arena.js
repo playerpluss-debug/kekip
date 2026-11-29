@@ -2,12 +2,13 @@
 
 const {randomInt,randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
-const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist}=require('./arena-games');
+const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,memoryGame,memoryRoundOptions,memoryAnswerOptions,memoryDefaults,memoryGraceMs}=require('./arena-games');
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern=/^[A-Z2-9]{5}$/;
 const roomLimit=150;
 const reconnectMs=90_000;
 const resultsMs=9000;
+const defaultGames=gameModes.filter(game=>game!==memoryGame);
 
 function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
  const namespace=io.of('/arena'),rooms=new Map(),membership=new Map(),pending=new Map();
@@ -17,14 +18,14 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   if(rooms.size>=roomLimit)throw Error('Şu anda yeni lobi açılamıyor.');
   let code;
   do{code=Array.from({length:5},()=>chars[random(chars.length)]).join('');}while(rooms.has(code));
-  const room={code,players,host:players[0].id,settings,party,phase:'lobby',number:0,round:null,playlist:[],deadline:0};
+  const room={code,players,host:players[0].id,settings,party,phase:'lobby',number:0,round:null,playlist:[],deadline:0,memoryTurns:0,forfeits:[]};
   rooms.set(code,room);
   for(const player of players)membership.set(player.id,room);
   return room;
  }
  function state(room,player,t){
   const result=room.lastResult;
-  const challenge=room.phase==='round'?visibleRound(room.round,player.id):null;
+  const challenge=room.phase==='round'?visibleRound(room.round,player.id,t):null;
   return {
    code:room.code,phase:room.phase,settings:room.settings,game:room.round?.game||null,availableGames:gameOptions,party:room.party,number:room.number,deadline:room.deadline,
    serverTime:t,
@@ -35,6 +36,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    challenge,colorAnswer:room.phase==='summary'&&room.round.game==='color'?{colors:room.round.colors,odd:room.round.odd}:null,
    lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{lengths:room.round.lengths,odd:room.round.odd}:null,
    cupsAnswer:room.phase==='summary'&&room.round.game==='cups'?room.round.odd:null,
+   ...(room.phase==='summary'&&room.round.game===memoryGame?{memorySummary:{
+    number:room.round.answer,digits:room.round.digits,
+    entries:room.memoryEntries
+   }}:{}),
    timingTarget:room.phase==='summary'&&room.round.game==='timing'?room.round.targetMs:null
   };
  }
@@ -42,15 +47,19 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   for(const player of room.players)namespace.sockets.get(player.socketId)?.emit('arena:state',state(room,player,t));
  }
  function remove(room,player){
+  const forfeiting=room.phase!=='lobby'&&room.phase!=='final'&&room.settings.games.includes(memoryGame);
+  if(forfeiting)room.forfeits.push(player);
   room.players=room.players.filter(p=>p!==player);
   membership.delete(player.id);
-  if(!room.players.length){rooms.delete(room.code);return;}
+  if(!room.players.length){if(forfeiting)finish(room,now());rooms.delete(room.code);return;}
   if(room.host===player.id)room.host=room.players.find(p=>p.socketId)?.id||room.players[0].id;
-  if(room.phase!=='lobby'&&room.phase!=='final'&&room.players.length<2){finish(room,now(),true);return;}
+  if(room.phase!=='lobby'&&room.phase!=='final'&&room.players.length<2){finish(room,now(),!forfeiting);return;}
   publish(room);
  }
  function nextRound(room,t){
-  room.round=openRound(t,random,room.playlist[room.number]);
+  const game=room.playlist[room.number];
+  if(game===memoryGame)room.memoryTurns++;
+  room.round=openRound(t,random,game,{digits:room.memoryTurns+2,answerSeconds:room.settings.memoryAnswerSeconds});
   room.number++;
   room.phase='round';
   room.deadline=0;
@@ -63,20 +72,31 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    username:player.username,rank:sorted.findIndex(other=>other.total===player.total)+1,total:player.total,
    hits:player.played,fastest:player.fastest,bestError:player.bestError,early:player.early,wrong:player.wrong,missed:player.missed
   }));
+  for(const player of room.forfeits)standings.push({
+   username:player.username,rank:sorted.length+1,total:player.total,forfeit:true,
+   hits:player.played,fastest:player.fastest,bestError:player.bestError,early:player.early,wrong:player.wrong,missed:player.missed
+  });
   const result={id:room.matchId,games:[...room.settings.games],standings,cards:new Set(),cancelled};
   room.lastResult=result;
   const eligible=room.players.filter(player=>player.played>=4);
-  if(!cancelled&&eligible.length>=2){
-   const uniqueWinner=standings.filter(player=>player.rank===1).length===1?sorted[0]:null;
-   const rows=eligible.map(player=>({accountId:player.id,result:{
+  const canAward=!cancelled&&eligible.length+room.forfeits.filter(player=>player.played>=4).length>=2;
+  const rows=[];
+  if(canAward){
+   const uniqueWinner=sorted.filter(player=>player.total===sorted[0]?.total).length===1?sorted[0]:null;
+   rows.push(...eligible.map(player=>({accountId:player.id,result:{
     complete:true,win:uniqueWinner===player,score:player.total,rounds:player.played,modes:[...room.settings.games]
-   }}));
+   }})));
+  }
+  for(const player of room.forfeits)rows.push({accountId:player.id,result:{
+   complete:false,forfeit:true,win:false,score:player.total,rounds:player.played,modes:[...room.settings.games]
+  }});
+  if(rows.length){
    pending.set(result.id,{room,result,rows,nextAttempt:t,expires:t+300_000,busy:false});
   }
   publish(room,t);
  }
  function returnToLobby(room,t){
-  room.phase='lobby';room.deadline=0;room.number=0;room.round=null;room.playlist=[];room.matchId=null;
+  room.phase='lobby';room.deadline=0;room.number=0;room.round=null;room.playlist=[];room.matchId=null;room.memoryTurns=0;room.forfeits=[];room.memoryEntries=[];
   for(const player of room.players)Object.assign(player,{total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0});
   publish(room,t);
  }
@@ -106,7 +126,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(room.phase==='round'){
     if(advanceRound(room.round,t))publish(room,t);
     const litAt=room.round.litAt;
-    if(litAt!==null&&(t>=litAt+room.round.responseWindow||
+    if(litAt!==null&&(t>=litAt+room.round.responseWindow+(room.round.game===memoryGame?memoryGraceMs:0)||
       (t>=litAt+200&&room.players.every(player=>room.round.presses.has(player.id))))){
      const results=settleRound(room.round,room.players.map(player=>player.id));
      for(const player of room.players){
@@ -122,6 +142,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
       else if(result.kind==='wrong')player.wrong++;
       else player.missed++;
      }
+     if(room.round.game===memoryGame)room.memoryEntries=[...room.players,...room.forfeits].map(player=>({
+      username:player.username,answer:room.round.presses.get(player.id)?.answer??null,
+      points:results.get(player.id)?.points??0
+     }));
      room.phase='summary';room.deadline=t+3500;publish(room,t);
     }
    }else if(room.phase==='summary'&&t>=room.deadline){
@@ -146,7 +170,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  });
  namespace.on('connection',socket=>{
   const account=socket.data.account;
-  let bucket=0,requests=0;
+  let bucket=0,requests=0,lastFastLog=-Infinity;
   function bind(event,handler){
    socket.on('arena:'+event,(data,ack)=>{
     if(typeof ack!=='function')return;
@@ -165,7 +189,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   bind('create',(data,ack,existing,player)=>{
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
-   const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...gameModes]};
+   const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...defaultGames],memoryRounds:memoryDefaults.rounds,memoryAnswerSeconds:memoryDefaults.answerSeconds};
    const room=makeRoom([member(account,socket)],settings);
    ack({ok:true,code:room.code});publish(room);
   });
@@ -186,8 +210,16 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(!Array.isArray(games)||!games.length||games.length>gameModes.length||
       new Set(games).size!==games.length||games.some(game=>!gameModes.includes(game)))
     return fail(ack,'En az bir geçerli mini oyun seç.');
-   room.settings.games=gameModes.filter(game=>games.includes(game));
-   room.settings.rounds=Math.max(6,room.settings.games.length);
+   const memoryRounds=Object.hasOwn(data,'memoryRounds')?data.memoryRounds:room.settings.memoryRounds;
+   const memoryAnswerSeconds=Object.hasOwn(data,'memoryAnswerSeconds')?data.memoryAnswerSeconds:room.settings.memoryAnswerSeconds;
+   if(!memoryRoundOptions.includes(memoryRounds)||!memoryAnswerOptions.includes(memoryAnswerSeconds))
+    return fail(ack,'Sayı Hafızası ayarları geçersiz.');
+   const hasMemory=games.includes(memoryGame);
+   if(hasMemory&&games.length>memoryRounds)return fail(ack,'Tur sayısı seçili oyun sayısından az olamaz.');
+   Object.assign(room.settings,{
+    games:gameModes.filter(game=>games.includes(game)),memoryRounds,memoryAnswerSeconds,
+    rounds:hasMemory?memoryRounds:Math.max(6,games.length)
+   });
    ack({ok:true});publish(room);
   });
   bind('start',(_data,ack,room,player,t)=>{
@@ -200,7 +232,15 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   bind('action',(data,ack,room,player,t)=>{
    if(!player||player.socketId!==socket.id||room.phase!=='round'||data.round!==room.number)
     return fail(ack,'Bu tur artık geçerli değil.');
-   const press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);
+   let press;
+   if(room.round.game===memoryGame){
+    if(Object.keys(data).some(key=>key!=='round'&&key!=='answer'))return fail(ack,'Geçersiz cevap.');
+    press=registerPress(room.round,player.id,t,data.answer,()=>{
+     if(t-lastFastLog<1000)return;
+     lastFastLog=t;
+     console.warn('Arena Sayı Hafızası: çok erken cevap reddedildi.',room.number);
+    });
+   }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);
    if(!press)return fail(ack,'Bu turda yeni bir tıklama yapılamaz.');
    ack({ok:true,press});publish(room,t);
   });
@@ -232,7 +272,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   },
   reserveParty(members){
    if(members.length<2||members.length>8||members.some(p=>membership.has(p.id)))throw Error('Parti üyeleri mevcut Arena lobilerinden ayrılmalı.');
-   const room=makeRoom(members.map(account=>member(account,null)),{visibility:'private',rounds:6,games:[...gameModes]},true);
+   const room=makeRoom(members.map(account=>member(account,null)),{visibility:'private',rounds:6,games:[...defaultGames],memoryRounds:memoryDefaults.rounds,memoryAnswerSeconds:memoryDefaults.answerSeconds},true);
    return '/arena.html?partyRoom='+room.code;
   },
   disconnectAccount,

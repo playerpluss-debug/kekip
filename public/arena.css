@@ -115,3 +115,17 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 
 .arena-timing-clock-slot{min-height:2.3rem;text-align:center}
 #arenaTimingClock{font-size:clamp(1.15rem,4.5vw,1.55rem);font-weight:750;font-variant-numeric:tabular-nums;color:#e9d2ff}
+
+.arena-memory-settings,.arena-memory-entry{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
+.arena-memory-settings{margin-block:.85rem}
+.arena-memory-settings label,#arenaMemoryForm label{display:grid;gap:.3rem}
+.arena-memory-settings select,#arenaMemoryInput,.arena-memory-entry button{min-height:44px}
+#arenaMemory{width:min(100%,32rem);margin-inline:auto}
+#arenaMemoryNumber{display:block;text-align:center;font-size:clamp(1.7rem,8vw,4rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.arena-memory-track{height:.45rem;border-radius:1rem;background:#312145;overflow:hidden}
+.arena-memory-track span{display:block;height:100%;background:#c195ff;transform-origin:left}
+.arena-memory-entry{margin-block:.4rem}
+#arenaMemoryInput{min-width:0;flex:1 1 10rem;padding:.55rem .75rem;border:1px solid #9473b9;border-radius:.6rem;background:#21142f;color:#fff;font:inherit;letter-spacing:.13em}
+#arenaMemoryAnswers{list-style:none;padding:0;margin:0}
+#arenaMemoryAnswers li{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.45rem;border-bottom:1px solid #644881}
+.arena-memory-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
