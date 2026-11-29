@@ -192,6 +192,21 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaLength #arenaLengthSample{border-style:dashed}
 #arenaLength .length-hidden-target,#arenaLength .length-placeholder .arena-length-track{border-color:#493758}
 #arenaLengthSampleLabel{text-align:center;font-size:10px;color:#d3b8ed;letter-spacing:.1em;font-weight:800}
+/* Feedback only in the authoritative round summary; preserve bar geometry. */
+#arenaLength.length-revealing .arena-length-mark{animation:length-mark-in .25s ease-out both}
+#arenaStage #arenaLength.length-revealing button.correct{animation:length-correct-ring .45s ease-out both}
+#arenaStage #arenaLength.length-revealing button.wrong{animation:length-wrong-ring .4s ease-out both}
+#arenaLength.length-revealing #arenaLengthSample{border-color:#9bffbf}
+#arenaLengthResult:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border:1px solid #70558b;border-radius:10px;background:#2c203c;animation:length-result-in .28s ease-out both}
+#arenaLengthResult[data-kind=hit]{border-color:#65c49a;background:#1e392f;color:#a8f5c9}
+#arenaLengthResult[data-kind=wrong],#arenaLengthResult[data-kind=early]{border-color:#b46c83;background:#392130;color:#ffc2d1}
+#arenaLengthResultLabel{font-size:clamp(10px,2.8vw,13px);font-weight:850;letter-spacing:.04em}
+#arenaLengthResultPoints{font-size:clamp(14px,4vw,20px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes length-mark-in{from{transform:scale(.6);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes length-correct-ring{from{outline-color:#e7ffef;outline-offset:3px}to{outline-color:#9bffbf;outline-offset:0}}
+@keyframes length-wrong-ring{from{outline-color:#ffe1e9;outline-offset:3px}to{outline-color:#ff879e;outline-offset:0}}
+@keyframes length-result-in{from{transform:translateY(4px);opacity:.2}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){#arenaLength.length-revealing .arena-length-mark,#arenaStage #arenaLength.length-revealing button.correct,#arenaStage #arenaLength.length-revealing button.wrong,#arenaLengthResult:not([hidden]){animation:none}}
 #arenaLengthTime{height:5px;background:#35263f;border-radius:999px;overflow:hidden}
 #arenaLengthTime[hidden]{display:block!important;visibility:hidden}
 #arenaLengthTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:transform .1s linear}
