@@ -438,9 +438,9 @@
     hideResults();current=null;room.hidden=true;room.dataset.code='';$('arenaEntry').hidden=false;
     status(params.has('partyRoom')?'Parti lobisi bulunamadı.':'');
    }else status(error.message);
-  }finally{entry(socket.connected);}
+  }finally{delete document.documentElement.dataset.kpRoomCheck;entry(socket.connected);}
  });
- socket.on('connect_error',error=>{entry(false);status(error.message);});
+ socket.on('connect_error',error=>{delete document.documentElement.dataset.kpRoomCheck;entry(false);status(error.message);});
  socket.on('disconnect',()=>{entry(false);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
  gameOptions.onchange=()=>run(async()=>{
   if(!current||savingGames)return;
