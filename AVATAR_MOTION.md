@@ -17,3 +17,6 @@ Başlangıç saç arkası, ağız, kaş, göz, saç gölgesi, saç önü ve kurd
 
 ## 0.2.3 Örnek gardırop kombini
 Kalpli tişört, mavi kargo pantolon, klasik sneaker, bileklik ve halka küpe mevcut kaynaklarından yüklenir. Ayakkabının arka katmanı, pantolon uyumlu temel gövde ve varsa eşleşmeye özel pantolon görseli orijinal gardırop sırasıyla birleştirilir. Bu bileşik gövde mevcut deneysel eklem maskeleriyle hareket eder; küpe baş dönüşümünü paylaşır. Yalnızca laboratuvar; diğer kombinler ve tüm pozlarda örtüşme görsel olarak doğrulanmadı.
+
+## 0.2.4 Alternatif ağ deformasyonu
+Sert kesit prototipi yerine sürekli üçgen ağ üzerinde ağırlıklı eklem dönüşümleri deneysel olarak eklenmiştir. Laboratuvarda iki yöntem karşılaştırılabilir. Yeni yöntemde açı genliği azaltılır, çizim hızı yaklaşık 30 FPS ile sınırlanır. Ağ katlanması, dokuda esneme, üçgen kenarları ve büyük pozların anatomik doğruluğu görsel test gerektirir. Üretim oyunlarına bağlanmaz; ücretsiz Canvas 2D kullanılır.
