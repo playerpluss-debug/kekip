@@ -2,7 +2,7 @@
 
 const {randomInt,randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
-const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,memoryGame,memoryRoundOptions,memoryAnswerOptions,memoryDefaults,memoryGraceMs}=require('./arena-games');
+const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern=/^[A-Z2-9]{5}$/;
 const roomLimit=150;
@@ -59,7 +59,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  function nextRound(room,t){
   const game=room.playlist[room.number];
   if(game===memoryGame)room.memoryTurns++;
-  room.round=openRound(t,random,game,{digits:room.memoryTurns+2,answerSeconds:room.settings.memoryAnswerSeconds});
+  room.round=openRound(t,random,game,memoryStartDigits+room.memoryTurns-1);
   room.number++;
   room.phase='round';
   room.deadline=0;
@@ -78,8 +78,9 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   });
   const result={id:room.matchId,games:[...room.settings.games],standings,cards:new Set(),cancelled};
   room.lastResult=result;
-  const eligible=room.players.filter(player=>player.played>=4);
-  const canAward=!cancelled&&eligible.length+room.forfeits.filter(player=>player.played>=4).length>=2;
+  const requiredHits=Math.min(4,room.settings.rounds);
+  const eligible=room.players.filter(player=>player.played>=requiredHits);
+  const canAward=!cancelled&&eligible.length+room.forfeits.filter(player=>player.played>=requiredHits).length>=2;
   const rows=[];
   if(canAward){
    const uniqueWinner=sorted.filter(player=>player.total===sorted[0]?.total).length===1?sorted[0]:null;
@@ -189,7 +190,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   bind('create',(data,ack,existing,player)=>{
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
-   const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...defaultGames],memoryRounds:memoryDefaults.rounds,memoryAnswerSeconds:memoryDefaults.answerSeconds};
+   const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...defaultGames]};
    const room=makeRoom([member(account,socket)],settings);
    ack({ok:true,code:room.code});publish(room);
   });
@@ -210,16 +211,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(!Array.isArray(games)||!games.length||games.length>gameModes.length||
       new Set(games).size!==games.length||games.some(game=>!gameModes.includes(game)))
     return fail(ack,'En az bir geçerli mini oyun seç.');
-   const memoryRounds=Object.hasOwn(data,'memoryRounds')?data.memoryRounds:room.settings.memoryRounds;
-   const memoryAnswerSeconds=Object.hasOwn(data,'memoryAnswerSeconds')?data.memoryAnswerSeconds:room.settings.memoryAnswerSeconds;
-   if(!memoryRoundOptions.includes(memoryRounds)||!memoryAnswerOptions.includes(memoryAnswerSeconds))
-    return fail(ack,'Sayı Hafızası ayarları geçersiz.');
-   const hasMemory=games.includes(memoryGame);
-   if(hasMemory&&games.length>memoryRounds)return fail(ack,'Tur sayısı seçili oyun sayısından az olamaz.');
-   Object.assign(room.settings,{
-    games:gameModes.filter(game=>games.includes(game)),memoryRounds,memoryAnswerSeconds,
-    rounds:hasMemory?memoryRounds:Math.max(6,games.length)
-   });
+   room.settings.games=gameModes.filter(game=>games.includes(game));
+   room.settings.rounds=matchRoundCount(room.settings.games);
    ack({ok:true});publish(room);
   });
   bind('start',(_data,ack,room,player,t)=>{
@@ -272,7 +265,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   },
   reserveParty(members){
    if(members.length<2||members.length>8||members.some(p=>membership.has(p.id)))throw Error('Parti üyeleri mevcut Arena lobilerinden ayrılmalı.');
-   const room=makeRoom(members.map(account=>member(account,null)),{visibility:'private',rounds:6,games:[...defaultGames],memoryRounds:memoryDefaults.rounds,memoryAnswerSeconds:memoryDefaults.answerSeconds},true);
+   const room=makeRoom(members.map(account=>member(account,null)),{visibility:'private',rounds:6,games:[...defaultGames]},true);
    return '/arena.html?partyRoom='+room.code;
   },
   disconnectAccount,

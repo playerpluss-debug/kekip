@@ -101,8 +101,8 @@ Bu inceleme için migrasyon, yeni Socket.IO olayı, ortam değişkeni veya yeni 
 
 ## Sayı Hafızası uygulama sözleşmesi
 
-- Oda sahibi `number_memory` oyununu seçtiğinde 5/7/10 maç turu ve 10/15/20 saniye cevap süresi seçebilir. Varsayılanlar 7 tur ve 15 saniyedir. Mevcut oyunların varsayılan listesi ve tek başlarına oynandıklarındaki maç uzunluğu korunur. Karma maçta hane sayısı yalnızca Sayı Hafızası oynandıkça artar. Seçili oyun sayısı maç turundan fazla olamaz.
+- Sayı Hafızası seçilirse oyun üç kez oynanır. Cevap süresi her tur 10 saniyedir. İlk sayı 7 hanelidir ve sonraki iki oyunda 8 ve 9 haneye çıkar. Lobide süre ve tur ayarı yoktur. Karma maçta seçilen her diğer oyuna en az bir tur ayrılır.
 - Hazırlık 2 saniye. Sayı gösterimi `max(2000, 800 × hane)` ms. Sunucu aynı sayıyı `preview` fazında gönderir. `lit` fazında yalnızca süre bilgisi ve oyuncunun cevap alındı işareti gider. Sayı ve oyuncu cevapları yalnızca kapanmış turun 3,5 saniyelik özetinde açıklanır.
 - `arena:action` sayıyı `answer` alanında tam uzunlukta ASCII rakam dizisi olarak alır. Baştaki sıfırlar anlamlıdır. En erken kabul zamanı cevap başlangıcından `120 × hane` ms sonradır. Görünen süre sonuna 100 ms sabit ağ toleransı eklenir ve bu etkin sınırda cevap reddedilir. Toleransta hız bonusu yoktur.
 - Doğru yerdeki her hane 100 puan. Tam doğru cevap, görünen süre içinde kalan zaman oranına göre tam puanın en fazla %5’i kadar ek puan alır. Kısmi cevap hız bonusu almaz. Eşit maç toplamları aynı sırayı paylaşır.
-- Sayı Hafızası içeren maçtan ayrılma veya koltuk süresinin dolması hükmen mağlubiyet kaydı bırakır. Ayrılan oyuncuya maç ödülü verilmez. Dört isabetli tur barajına erişmiş en az iki katılımcı varsa kalan uygun oyuncular mevcut Arena kayıt yolundan ödül alabilir.
+- Sayı Hafızası içeren maçtan ayrılma veya koltuk süresinin dolması hükmen mağlubiyet kaydı bırakır. Ayrılan oyuncuya maç ödülü verilmez. Sadece Sayı Hafızası oynanırsa üç, karma maçta dört isabetli tur barajına erişmiş en az iki katılımcı varsa kalan uygun oyuncular mevcut Arena kayıt yolundan ödül alabilir.

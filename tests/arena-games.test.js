@@ -2,12 +2,12 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {
- memoryGame,generateMemoryNumber,memoryPreviewMs,openRound,advanceRound,visibleRound,registerPress,settleRound
+ memoryGame,matchRoundCount,buildPlaylist,generateMemoryNumber,memoryPreviewMs,openRound,advanceRound,visibleRound,registerPress,settleRound
 }=require('../arena-games');
 
 function example(){
  const digits=[0,1,2];
- return openRound(100,()=>digits.shift(),memoryGame,{digits:3,answerSeconds:10});
+ return openRound(100,()=>digits.shift(),memoryGame,3);
 }
 
 test('memory generates exact-length strings including leading zero and scales preview time',()=>{
@@ -16,7 +16,9 @@ test('memory generates exact-length strings including leading zero and scales pr
  assert.equal(memoryPreviewMs(2),2000);
  assert.equal(memoryPreviewMs(3),2400);
  assert.equal(memoryPreviewMs(12),9600);
- for(const seconds of [10,15,20])assert.equal(openRound(0,()=>0,memoryGame,{digits:12,answerSeconds:seconds}).responseWindow,seconds*1000);
+ const round=openRound(0,()=>0,memoryGame);
+ assert.equal(round.digits,7);
+ assert.equal(round.responseWindow,10_000);
 });
 
 test('memory snapshots send the number only during preview and expose server phase times',()=>{
@@ -70,4 +72,13 @@ test('positional accuracy dominates the bounded speed bonus and equal times tie'
  assert.equal(results.get('late').points,300);
  assert.equal(results.get('mismatch').points,0);
  assert.deepEqual(results.get('missing'),{kind:'miss',points:0});
+});
+
+test('solo and mixed playlists contain exactly three memory rounds',()=>{
+ for(const games of [[memoryGame],[memoryGame,'reflex'],[memoryGame,'reflex','color','length','cups','timing']]){
+  const playlist=buildPlaylist(games,matchRoundCount(games),()=>0);
+  assert.equal(playlist.filter(game=>game===memoryGame).length,3);
+  assert.deepEqual(new Set(playlist),new Set(games));
+ }
+ assert.equal(matchRoundCount(['reflex','color']),6);
 });
