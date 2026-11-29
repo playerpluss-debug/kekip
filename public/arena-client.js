@@ -415,22 +415,50 @@
  const memoryForm=$('arenaMemoryForm'),memoryInput=$('arenaMemoryInput'),memoryAnswers=$('arenaMemoryAnswers');
  const memorySpoken=$('arenaMemorySpoken'),memoryTime=$('arenaMemoryTime'),memoryBar=$('arenaMemoryBar'),memorySend=memoryForm.querySelector('button[type=submit]');
  const memorySlots=$('arenaMemorySlots'),memoryCount=$('arenaMemoryCount'),memoryCaption=$('arenaMemoryCaption'),memoryPreviewLabel=$('arenaMemoryPreviewLabel'),memoryKeypad=$('arenaMemoryKeypad');
- const memoryKeys=[...memoryKeypad.querySelectorAll('button')];
+ const memoryKeys=[...memoryKeypad.querySelectorAll('button')],memoryAnswerBar=$('arenaMemoryAnswerBar');
+ let memoryAnchor=null,memoryPreviewClosed=false;
+ function memoryNow(fallback=serverNow()){return memoryAnchor?memoryAnchor.serverAt+Math.max(0,performance.now()-memoryAnchor.localAt):fallback;}
+ function updateMemoryAnchor(data,localAt){
+  if(data.challenge?.game!=='number_memory'){memoryAnchor=null;return;}
+  const key=data.code+':'+data.number+':'+data.challenge.startsAt;
+  const previous=memoryAnchor?.key===key?memoryAnchor.serverAt+Math.max(0,localAt-memoryAnchor.localAt):data.serverTime;
+  memoryAnchor={key,serverAt:Math.max(previous,data.serverTime),localAt};
+ }
+ function memoryFraction(challenge,t){
+  if(challenge?.game!=='number_memory')return null;
+  const phase=challenge.phase;
+  const start=phase==='prepare'?challenge.startsAt-2000:phase==='preview'?challenge.previewStartsAt:phase==='lit'?challenge.answerStartsAt:null;
+  const end=phase==='prepare'?challenge.startsAt:phase==='preview'?challenge.previewEndsAt:phase==='lit'?challenge.endsAt:null;
+  return Number.isFinite(start)&&Number.isFinite(end)&&end>start?Math.max(0,Math.min(1,(end-t)/(end-start))):null;
+ }
+ function paintMemoryTimer(challenge,t){
+  if(challenge?.game!=='number_memory')return false;
+  const phase=challenge.phase,ratio=memoryFraction(challenge,t);
+  if(ratio===null)return false;
+  const bar=phase==='lit'?memoryAnswerBar:memoryBar;
+  bar.style.transform='scaleX('+ratio+')';
+  if(phase==='preview'&&ratio===0&&!memoryPreviewClosed){
+   memoryPreviewClosed=true;memoryDigits(memoryNumber,'',challenge.digits);memorySpoken.textContent='';
+  }
+  return ratio>0;
+ }
  const memoryDigitCache=new WeakMap();
  function memoryDigits(target,value,count,answering=false){
   const key=value+':'+count+':'+answering;
   if(memoryDigitCache.get(target)===key)return;
   memoryDigitCache.set(target,key);
   target.style.setProperty('--memory-digits',String(count));
-  target.replaceChildren(...Array.from({length:count},(_,i)=>{
-   const card=node('span',value[i]??'·');
-   card.className='arena-memory-digit';
-   if(answering&&i===value.length)card.classList.add('next');
-   if(value[i]!==undefined)card.classList.add('filled');
-   return card;
+  if(target.children.length!==count)target.replaceChildren(...Array.from({length:count},()=>{
+   const card=node('span','·');card.className='arena-memory-digit';return card;
   }));
+  [...target.children].forEach((card,i)=>{
+   const digit=value[i]??'·';
+   if(card.textContent!==digit)card.textContent=digit;
+   card.classList.toggle('next',answering&&i===value.length);
+   card.classList.toggle('filled',value[i]!==undefined);
+  });
  }
- function resetMemoryDigits(target){target.replaceChildren();memoryDigitCache.delete(target);}
+ function resetMemoryDigits(target){if(target.children.length)target.replaceChildren();memoryDigitCache.delete(target);}
  function memoryKeyValue(value,key,max){
   return key==='clear'?'':key==='backspace'?value.slice(0,-1):/^[0-9]$/.test(key)?(value+key).slice(0,max):value;
  }
@@ -457,7 +485,7 @@
   memoryDigits(memoryResultDigits,target,summary.digits);
   memoryResultLabel.textContent=result.kind==='hit'?'TAM İSABET':result.kind==='miss'?'CEVAP YOK':result.matches+'/'+summary.digits+' DOĞRU HANE';
   memoryResultPoints.textContent='+'+(own?.points??0)+' PUAN';
-  memoryAnswers.replaceChildren(...summary.entries.map(entry=>{
+  memoryAnswers.replaceChildren(...[...summary.entries].sort((a,b)=>Number(b.username===current.you)-Number(a.username===current.you)).map(entry=>{
    const item=node('li',''),comparison=memoryComparison(entry.answer,target);
    item.dataset.kind=comparison.kind;
    if(entry.username===current.you)item.classList.add('own');
@@ -485,7 +513,8 @@
   const phase=challenge?.phase;
   const deadline=phase==='preview'?challenge.previewEndsAt:phase==='lit'?challenge.endsAt:challenge?.startsAt;
   const secondsLeft=deadline===undefined?null:Math.max(0,Math.ceil((deadline-t)/1000));
-  const preview=phase==='preview'&&typeof challenge.number==='string'&&t<deadline&&!document.hidden;
+  if(phase==='preview'&&t>=deadline)memoryPreviewClosed=true;
+  const preview=phase==='preview'&&typeof challenge.number==='string'&&!memoryPreviewClosed&&t<deadline&&!document.hidden;
   const answering=phase==='lit';
   const view=current.code+':'+current.number+':'+(phase||'summary');
   const changed=view!==memoryView;
@@ -506,20 +535,20 @@
     const spoken=challenge.number.split('').join(' ');
     if(memorySpoken.textContent!==spoken)memorySpoken.textContent=spoken;
    }else memorySpoken.textContent='';
-   const duration=deadline-(phase==='preview'?challenge.previewStartsAt:challenge.startsAt-2000);
-   const ratio=duration>0?Math.max(0,Math.min(1,(deadline-t)/duration)):0;
-   memoryBar.style.transform='scaleX('+ratio+')';
+   paintMemoryTimer(challenge,t);
   }else{resetMemoryDigits(memoryNumber);memorySpoken.textContent='';}
   if(answering){
+   paintMemoryTimer(challenge,t);
    if(changed){memoryInput.value='';memoryInput.maxLength=challenge.digits;}
    const locked=Boolean(press)||sending||secondsLeft===0||!socket.connected;
    if(memoryInput.disabled!==locked)memoryInput.disabled=locked;
-   memorySend.disabled=locked||memoryInput.value.length!==challenge.digits||t<challenge.earliestAnswerAt;
+   const sendLocked=locked||memoryInput.value.length!==challenge.digits||t<challenge.earliestAnswerAt;
+   if(memorySend.disabled!==sendLocked)memorySend.disabled=sendLocked;
    for(const key of memoryKeys){if(key.disabled!==locked)key.disabled=locked;}
    memoryDigits(memorySlots,memoryInput.value,challenge.digits,true);
    const count=memoryInput.value.length+'/'+challenge.digits;
    if(memoryCount.textContent!==count)memoryCount.textContent=count;
-   if(changed&&!locked&&!document.hidden)memoryInput.focus({preventScroll:true});
+   if(changed&&!locked&&!document.hidden&&window.matchMedia('(pointer:fine)').matches)memoryInput.focus({preventScroll:true});
   }else if(changed){memoryInput.value='';resetMemoryDigits(memorySlots);}
   if(changed&&summary)memoryReveal(summary);
   if(changed){memoryView=view;memorySeconds=null;memoryTime.textContent='';}
@@ -541,6 +570,7 @@
   if(current.phase==='lobby')return;
   const {challenge,number,settings,game}=current;
   if(game==='timing'&&challenge?.phase==='lit')t=timingNow(t);
+  if(game==='number_memory'&&challenge)t=memoryNow(t);
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
   reflex.hidden=game!=='reflex';
@@ -614,6 +644,7 @@
   update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
   if(game==='number_memory'){
    const remaining=renderMemory(t,challenge,null);
+   if(remaining>0&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
    update(clock,remaining+' sn');
    update(prompt,press?'Cevabın kaydedildi.':lit?(remaining===0?'Süre doldu.':challenge.digits+' haneli sayıyı yaz.'):
     challenge.phase==='preview'?(remaining===0?'Cevap fazı başlıyor.':'Sayıyı aklında tut.'):'Tur başlıyor. İlk hane 0 olabilir.');
@@ -707,20 +738,24 @@
   memoryInput.value=memoryInput.value.replace(/[^0-9]/g,'').slice(0,memoryInput.maxLength);
   if(current?.game==='number_memory')renderStage(serverNow());
  });
+ function applyMemoryKey(key,restoreFocus){
+  const c=current?.challenge,t=memoryNow();
+  if(key.disabled||press||sending||c?.game!=='number_memory'||c.phase!=='lit'||t>=c.endsAt||!socket.connected)return;
+  const value=memoryKeyValue(memoryInput.value,key.dataset.key,c.digits);
+  if(value!==memoryInput.value){memoryInput.value=value;renderStage(t);}
+  if(restoreFocus&&!memoryInput.disabled&&window.matchMedia('(pointer:fine)').matches)memoryInput.focus({preventScroll:true});
+ }
  memoryKeys.forEach(key=>{
-  key.onclick=event=>{
-   const c=current?.challenge;
-   if(key.disabled||press||sending||c?.game!=='number_memory'||c.phase!=='lit'||serverNow()>=c.endsAt||!socket.connected)return;
-   memoryInput.value=memoryKeyValue(memoryInput.value,key.dataset.key,c.digits);
-   renderStage(serverNow());
-   if(event.detail!==0&&!memoryInput.disabled)memoryInput.focus({preventScroll:true});
+  key.onpointerdown=event=>{
+   if(event.isPrimary&&event.button===0&&!key.disabled){event.preventDefault();applyMemoryKey(key,event.pointerType==='mouse');}
   };
+  key.onclick=event=>{if(event.detail===0||!window.PointerEvent)applyMemoryKey(key,event.detail!==0);};
  });
  memoryForm.onsubmit=event=>{
   event.preventDefault();
   const challenge=current?.challenge;
   if(challenge?.game==='number_memory'&&challenge.phase==='lit'&&!memorySend.disabled&&
-     serverNow()>=challenge.earliestAnswerAt&&serverNow()<challenge.endsAt&&!/[^0-9]/.test(memoryInput.value)&&memoryInput.value.length===challenge.digits)
+     memoryNow()>=challenge.earliestAnswerAt&&memoryNow()<challenge.endsAt&&!/[^0-9]/.test(memoryInput.value)&&memoryInput.value.length===challenge.digits)
    void submit(undefined,undefined,memoryInput.value);
  };
  reflex.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!reflex.disabled)void submit();};
@@ -818,9 +853,9 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
   if(data.challenge?.press)press=data.challenge.press;
-  updateTimingAnchor(data,performance.now());
+  updateTimingAnchor(data,performance.now());updateMemoryAnchor(data,performance.now());
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
   const sameMix=mixing&&current?.challenge?.game==='cups'&&current.challenge.phase==='mix'&&current.code===data.code&&current.number===data.number;
@@ -829,7 +864,7 @@
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
   // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
-  const sameReflex=data.phase==='round'&&['reflex','color','length','timing'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
+  const sameReflex=data.phase==='round'&&['reflex','color','length','timing','number_memory'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
   if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
    current=data;renderStage(serverNow());
    if(!document.hidden&&!stageFrame&&(lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit'&&serverNow()<data.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
@@ -920,7 +955,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -973,7 +1008,8 @@
   if(colorActive)paintColorTime(colorFraction(challenge,t));
   const lengthActive=lengthTimerActive(challenge,t);
   if(challenge?.game==='length')paintLengthTime(lengthFraction(challenge,t));
-  stageFrame=mixing||ticking||lengthActive||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
+  const memoryActive=paintMemoryTimer(challenge,memoryNow(t));
+  stageFrame=mixing||ticking||lengthActive||memoryActive||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
  }
  function paintVisibleStage(){
   if(document.hidden)return;

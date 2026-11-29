@@ -459,3 +459,45 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaMemory .arena-memory-result-digits .empty{background:#21192d;border-color:#4d3b62;color:#b7a1ce}
 @keyframes memory-result-in{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#arenaMemoryResult:not([hidden]),#arenaMemoryAnswers li{animation:none}}
+
+/* Memory Core 2.3 — compact responsive layout and fast touch input. */
+#arenaMemory #arenaMemoryNumber,#arenaMemory .arena-memory-digits{gap:clamp(2px,.8vw,5px)}
+#arenaMemory .arena-memory-digit{font-size:clamp(12px,5.4cqi,28px);overflow:hidden}
+#arenaMemory .arena-memory-track span{transition:none;will-change:transform}
+#arenaStage #arenaMemory #arenaMemoryKeypad button{-webkit-tap-highlight-color:transparent;user-select:none;transition:none;touch-action:manipulation}
+#arenaStage #arenaMemory #arenaMemoryKeypad button:focus-visible,#arenaStage #arenaMemory .arena-memory-submit:focus-visible{outline:2px solid #f1dfff;outline-offset:2px}
+#arenaMemoryAnswers:not([hidden]){max-height:min(48vh,390px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#arenaMemory .arena-memory-result-digits .arena-memory-digit{font-size:clamp(11px,4.4cqi,19px)}
+#arenaStage:has(#arenaMemory:not([hidden])) #arenaPrompt{min-height:2.8em;line-height:1.35}
+@media(max-width:600px){
+ #arena.kl-approved #arenaStage:has(#arenaMemory:not([hidden])){padding:10px!important;min-width:0}
+ #arenaStage:has(#arenaMemory:not([hidden])) #arenaRoundTitle{font-size:clamp(13px,4vw,20px);margin:0;min-width:0}
+ #arenaStage:has(#arenaMemory:not([hidden])) #arenaClock{font-size:12px;white-space:nowrap;flex:none;padding:4px 7px}
+ #arenaStage:has(#arenaMemory:not([hidden])) #arenaPrompt{font-size:13px;margin:6px 0}
+ #arenaMemory:not([hidden]){margin:3px auto 8px;gap:6px}
+ #arenaMemoryPreview:not([hidden]),#arenaMemoryForm:not([hidden]){padding:8px;gap:8px}
+ #arenaMemory .arena-memory-digit{aspect-ratio:4/5}
+ #arenaMemory #arenaMemoryKeypad{gap:5px}
+ #arenaStage #arenaMemory #arenaMemoryKeypad button{min-height:44px;padding:5px;font-size:19px}
+ #arenaMemoryResult:not([hidden]){padding:8px}
+ #arenaMemoryAnswers:not([hidden]){padding:5px;gap:5px}
+ #arenaMemoryAnswers li{padding:5px}
+}
+@media(max-width:340px){
+ #arenaMemory #arenaMemoryNumber,#arenaMemory .arena-memory-digits{gap:2px}
+ #arenaMemory .arena-memory-digit{border-radius:4px;font-size:clamp(11px,5.2cqi,16px)}
+ #arenaMemory .arena-memory-result-digits .arena-memory-digit{font-size:11px}
+ #arenaMemory .arena-memory-heading{font-size:9px;letter-spacing:0}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #arenaMemory:not([hidden]){width:min(100%,620px);gap:5px}
+ #arenaMemoryForm:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:7px 12px;align-items:start;padding:8px}
+ #arenaMemoryForm .arena-memory-answer-head{grid-column:1;grid-row:1}
+ #arenaMemoryForm .arena-memory-input-wrap{grid-column:1;grid-row:2}
+ #arenaMemoryForm .arena-memory-answer-track{grid-column:1;grid-row:3}
+ #arenaMemoryForm .arena-memory-submit{grid-column:1;grid-row:4}
+ #arenaMemory #arenaMemoryKeypad{grid-column:2;grid-row:1/5;gap:4px}
+ #arenaStage #arenaMemory #arenaMemoryKeypad button{min-height:44px;padding:3px;font-size:17px}
+ #arenaMemory .arena-memory-digit{aspect-ratio:1;font-size:clamp(12px,3.8cqi,20px)}
+ #arenaMemoryAnswers:not([hidden]){max-height:32vh}
+}
