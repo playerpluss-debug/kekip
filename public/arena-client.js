@@ -164,6 +164,13 @@
   else if(kind==='wrong'||kind==='early')cupTone(270,155,.15,.032);
   else cupTone(290,220,.10,.022);
  }
+ function colorFraction(challenge,t){
+  const duration=challenge.endsAt-challenge.answerStartsAt;
+  return duration>0?Math.max(0,Math.min(1,(challenge.endsAt-t)/duration)):0;
+ }
+ function paintColorTime(fraction){
+  colorTime.firstElementChild.style.transform='scaleX('+fraction+')';
+ }
  function paintColors(panel,{disabled,choice,answer=null,remaining=null}){
   colors.hidden=false;
   const revealing=Number.isInteger(answer);
@@ -173,7 +180,7 @@
   colors.classList.toggle('color-revealing',revealing);
   if(!revealing)colorResult.hidden=true;
   colorTime.hidden=remaining===null;
-  if(remaining!==null)colorTime.firstElementChild.style.transform='scaleX('+Math.max(0,Math.min(1,remaining))+')';
+  if(remaining!==null)paintColorTime(remaining);
   colorButtons.forEach((button,index)=>{
    // All nine buttons reference the same raster; CSS only selects the tile region.
    if(button.disabled!==disabled)button.disabled=disabled;
@@ -434,7 +441,7 @@
   if(game==='color'){
    const palette=challenge.colorImage;
    clock.textContent=(lit?Math.max(0,Math.ceil((challenge.endsAt-t)/1000)):Math.max(0,Math.ceil((challenge.startsAt-t)/1000)))+' sn';
-   paintColors(palette,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??colorPending,remaining:lit?(challenge.endsAt-t)/(challenge.endsAt-challenge.answerStartsAt):null});
+   paintColors(palette,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??colorPending,remaining:lit?colorFraction(challenge,t):null});
    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Süre doldu.':ready?'Farklı tondaki kareyi bul.':'Hazırlan.');
     colorCue(press?'answer':expired?'expired':lit?'lit':'prepare');
    return;
@@ -491,12 +498,12 @@
   if(current.game==='cups')cupPending=choice;
   if(current.game==='color')colorPending=choice;
   sending=true;
-  const isReflex=current.game==='reflex';
-  if(!isReflex)renderStage(serverNow());
+  const sendFirst=['reflex','color'].includes(current.game);
+  if(!sendFirst)renderStage(serverNow());
   try{
    const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:['cups','color'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
     const request=emit('action',payload);
-    if(isReflex)renderStage(serverNow());
+    if(sendFirst)renderStage(serverNow());
     const result=await request;
    if(sameRound()){
     press=result.press;
@@ -529,7 +536,11 @@
   reflex.onclick=event=>{if(!reflex.disabled&&(event.detail===0||!window.PointerEvent))void submit();};
  timingStop.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!timingStop.disabled)submit();};
  timingStop.onclick=()=>{if(!timingStop.disabled)submit();};
- for(const buttons of [colorButtons,cupButtons])buttons.forEach((button,index)=>{button.onclick=()=>{if(!button.disabled)submit(index);};});
+ colorButtons.forEach((button,index)=>{
+  button.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!button.disabled)void submit(index);};
+  button.onclick=event=>{if(!button.disabled&&(event.detail===0||!window.PointerEvent))void submit(index);};
+ });
+ cupButtons.forEach((button,index)=>{button.onclick=()=>{if(!button.disabled)submit(index);};});
  function showResults(result){
   if(!result)return;
   results.hidden=false;
@@ -616,9 +627,11 @@
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
   // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
-  const sameReflex=data.phase==='round'&&data.game==='reflex'&&current?.phase==='round'&&current.game==='reflex'&&current.code===data.code&&current.number===data.number;
+  const sameReflex=data.phase==='round'&&['reflex','color'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
   if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
-   current=data;renderStage(serverNow());return;
+   current=data;renderStage(serverNow());
+   if(data.challenge?.game==='color'&&data.challenge.phase==='lit'&&!document.hidden&&!stageFrame&&serverNow()<data.challenge.endsAt)stageFrame=requestAnimationFrame(animateStage);
+   return;
   }
   // Stream-only updates do not rebuild avatars, roster or result panels.
   if(sameMix&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
@@ -695,7 +708,7 @@
   if(data.cardMatchId)cardQueue.add(data.cardMatchId);
   showCards();
   renderStage(serverNow());
-  if(mixing&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
+  if((mixing||data.challenge?.game==='color'&&data.challenge.phase==='lit')&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
   if(newRound)stage.scrollIntoView({block:'start'});
  });
  function returnToEntry(){
@@ -754,14 +767,17 @@
   const mixing=challenge?.game==='cups'&&challenge.phase==='mix';
   if(mixing){const now=cupsNow();positionCups(challenge,now);cupMovementCue(challenge,now);}
   const ticking=challenge?.game==='timing'&&paintTimingClock(challenge,t);
-  stageFrame=mixing||ticking?requestAnimationFrame(animateStage):0;
+  const colorActive=challenge?.game==='color'&&challenge.phase==='lit';
+  if(colorActive)paintColorTime(colorFraction(challenge,t));
+  stageFrame=mixing||ticking||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
  }
  function paintVisibleStage(){
   if(document.hidden)return;
   // While mixing, the animation loop already paints the cups every frame.
   if(!(stageFrame&&current?.challenge?.game==='cups'&&current.challenge.phase==='mix'))renderStage(serverNow());
   if(!stageFrame&&(current?.challenge?.game==='cups'&&current.challenge.phase==='mix'||
-      current?.challenge?.game==='timing'&&!timingClock.hidden))stageFrame=requestAnimationFrame(animateStage);
+      current?.challenge?.game==='timing'&&!timingClock.hidden||
+      current?.challenge?.game==='color'&&current.challenge.phase==='lit'&&serverNow()<current.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
  }
  let renderTimer=null;
  function syncStageVisibility(){

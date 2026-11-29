@@ -150,9 +150,25 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 @keyframes color-result-in{from{transform:translateY(4px);opacity:.25}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#arenaColors.color-revealing button.correct,#arenaColors.color-revealing button.wrong,#arenaColors.color-revealing button.correct::after,#arenaColors.color-revealing button.wrong::after,#arenaColorResult:not([hidden]){animation:none}}
 #arenaColorTime{height:5px;background:#35263f;border-radius:999px;overflow:hidden}
-#arenaColorTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:transform .1s linear}
-@media(max-width:600px){#arena.kl-approved #arenaStage:has(#arenaColors:not([hidden])){padding:10px!important}#arenaStage:has(#arenaColors:not([hidden])) #arenaPrompt{min-height:0;margin:8px 0;font-size:13px}#arenaStage:has(#arenaColors:not([hidden])) #arenaRoundTitle{font-size:clamp(14px,4vw,20px)}#arenaColors:not([hidden]){width:min(100%,320px);gap:8px}}
-@media(max-height:450px) and (orientation:landscape){#arenaColors:not([hidden]){width:min(100%,246px)}}
+#arenaColorTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:none;will-change:transform}
+/* Keep prompt and footer height stable between preparation, choice and summary. */
+#arenaColors .arena-color-grid{min-width:0}
+#arenaStage:has(#arenaColors:not([hidden])) #arenaPrompt{min-height:2.8em;line-height:1.4}
+#arenaStage #arenaColors button{background-origin:padding-box!important;background-clip:padding-box!important}
+#arenaColorTime[hidden]{display:block!important;visibility:hidden}
+@media(max-width:600px){
+ #arena.kl-approved #arenaStage:has(#arenaColors:not([hidden])){padding:10px!important;min-width:0}
+ #arenaStage:has(#arenaColors:not([hidden]))>.arena-row{gap:6px;flex-wrap:nowrap;align-items:center}
+ #arenaStage:has(#arenaColors:not([hidden])) #arenaClock{white-space:nowrap;flex:none;font-size:13px}
+ #arenaStage:has(#arenaColors:not([hidden])) #arenaPrompt{min-height:2.8em;margin:6px 0;font-size:13px}
+ #arenaStage:has(#arenaColors:not([hidden])) #arenaRoundTitle{font-size:clamp(13px,4vw,20px);margin:0;min-width:0}
+ #arenaColors:not([hidden]){width:min(100%,320px);gap:8px;padding:10px;margin:4px auto 10px}
+ #arenaColors .arena-color-grid{gap:7px}
+ #arenaStage #arenaColors button{border-radius:8px}
+ #arenaColorResult:not([hidden]){padding:7px 8px}
+}
+@media(max-width:340px){#arenaColors:not([hidden]){padding:8px;gap:6px}#arenaColors .arena-color-grid{gap:6px}#arenaColorResultLabel{letter-spacing:0}}
+@media(max-height:450px) and (orientation:landscape){#arenaColors:not([hidden]){width:min(100%,228px);gap:6px;padding:8px;margin:4px auto 8px}#arenaColors .arena-color-grid{gap:6px}}
 @media(prefers-reduced-motion:reduce){#arenaColorTime>i{transition:none}}
 
 #arenaLength{display:grid;gap:10px;max-width:560px;margin:12px auto 18px}
