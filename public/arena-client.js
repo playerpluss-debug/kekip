@@ -37,6 +37,7 @@
  const reflexLabel=$('arenaReflexLabel'),reflexDetail=$('arenaReflexDetail'),reflexScorecard=$('arenaReflexScorecard');
  const reflexGradeText={S:'ELİT',A:'ÇOK HIZLI',B:'HIZLI',C:'İYİ',D:'GELİŞİYOR'};
  const reflexGrade=$('arenaReflexGrade');
+ function setReflexState(state){if(reflex.dataset.state!==state)reflex.dataset.state=state;}
  let reflexAudioPhase='',reflexResultKey='';
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
  const timingClockVisibleMs=1500,timingClockFadeMs=450;
@@ -366,7 +367,7 @@
     }else if(game==='reflex'){
      const own=current.players.find(player=>player.username===current.you)?.reaction;
      reflex.disabled=true;
-     reflex.dataset.state=own?.kind==='hit'?'hit':own?.kind==='early'?'early':'miss';
+     setReflexState(own?.kind==='hit'?'hit':own?.kind==='early'?'early':'miss');
      const grade=own?.kind==='hit'&&reflexGradeText[own.grade]?own.grade:'';
      reflexGrade.hidden=!grade;
      if(grade){update(reflexGrade,grade);reflex.dataset.grade=grade;}else delete reflex.dataset.grade;
@@ -386,7 +387,7 @@
   const lit=challenge.phase==='lit';
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
-  update(title,gameTitle(game)+(game==='cups'?' · Uzman':'')+' · '+number+'/'+settings.rounds);
+  update(title,gameTitle(game)+(['cups','reflex'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
   if(game==='number_memory'){
    const remaining=renderMemory(t,challenge,null);
    update(clock,remaining+' sn');
@@ -436,8 +437,9 @@
   clock.textContent=!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
    const signal=challenge.signal;
    const reflexState=press?(press.kind==='hit'?'hit':'early'):sending?'pending':expired?'miss':!ready?'prepare':lit?'lit':signal==='red'?'red':signal==='amber'?'amber':'waiting';
-   reflex.dataset.state=reflexState;
-   reflex.disabled=!ready||Boolean(press)||sending||expired||!socket.connected;
+   setReflexState(reflexState);
+   const locked=!ready||Boolean(press)||sending||expired||!socket.connected;
+    if(reflex.disabled!==locked)reflex.disabled=locked;
    const labels={prepare:'HAZIRLAN',waiting:'BEKLE',red:'DUR',amber:'BEKLE',lit:'ŞİMDİ!',pending:'KAYDEDİLİYOR',early:'ERKEN!',miss:'SÜRE DOLDU'};
    update(reflexLabel,press?.kind==='hit'?press.ms+' ms':labels[reflexState]||'BEKLE');
    update(reflexDetail,reflexState==='lit'?'DOKUN':reflexState==='hit'?'TEPKİ KAYDEDİLDİ':reflexState==='early'?'0 PUAN':reflexState==='red'||reflexState==='amber'?'SAHTE SİNYAL':reflexState==='miss'?'0 PUAN':reflexState==='pending'?'':'YEŞİLİ BEKLE');
@@ -450,10 +452,14 @@
   const sameRound=()=>current?.code===code&&current.number===number;
   const reflexSignal=current.game==='reflex'?(current.challenge.phase==='lit'?current.challenge.signalToken:null):undefined;
   if(current.game==='cups')cupPending=choice;
-  sending=true;renderStage(serverNow());
+  sending=true;
+  const isReflex=current.game==='reflex';
+  if(!isReflex)renderStage(serverNow());
   try{
    const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:current.game==='cups'?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
-    const result=await emit('action',payload);
+    const request=emit('action',payload);
+    if(isReflex)renderStage(serverNow());
+    const result=await request;
    if(sameRound()){
     press=result.press;
     if(current.game==='cups')cupTone(430,580,.07,.025);else if(current.game!=='reflex')tone(press.kind==='early'?170:520,.15);
@@ -477,6 +483,11 @@
    void submit(undefined,undefined,memoryInput.value);
  };
  reflex.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!reflex.disabled)void submit();};
+ reflex.onkeydown=event=>{
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  event.preventDefault();
+  if(!event.repeat&&!reflex.disabled)void submit();
+ };
   reflex.onclick=event=>{if(!reflex.disabled&&(event.detail===0||!window.PointerEvent))void submit();};
  timingStop.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!timingStop.disabled)submit();};
  timingStop.onclick=()=>{if(!timingStop.disabled)submit();};
@@ -566,6 +577,11 @@
    if(!sameMix||!cupsClock)cupsClock={serverAt:data.serverTime,localAt:performance.now()};
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
+  // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
+  const sameReflex=data.phase==='round'&&data.game==='reflex'&&current?.phase==='round'&&current.game==='reflex'&&current.code===data.code&&current.number===data.number;
+  if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
+   current=data;renderStage(serverNow());return;
+  }
   // Stream-only updates do not rebuild avatars, roster or result panels.
   if(sameMix&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
    current=data;
