@@ -196,5 +196,19 @@ test('reflex validates token, measures server time and rejects deadline',()=>{
  assert.equal(registerPress(r,'a',t+201,r.reflexToken),null);
  assert.deepEqual(registerPress(r,'b',t+300,r.reflexToken),{kind:'hit',ms:300});
  assert.equal(registerPress(r,'late',t+1500,r.reflexToken),null);
- assert.deepEqual([...settleRound(r,['early','lateEarly','bot','a','b','late']).values()].map(x=>x.points),[0,0,0,100,88,0]);
+ assert.deepEqual([...settleRound(r,['early','lateEarly','bot','a','b','late']).values()].map(x=>x.points),[0,0,0,100,91,0]);
+});
+
+test('reflex combines absolute performance and time gap, ties and room size do not penalize players',()=>{
+ const r=openRound(0,()=>0,'reflex');
+ advanceRound(r,r.startsAt);advanceRound(r,r.flashAt);
+ const t=r.litAt;
+ for(const [id,ms] of [['a',200],['tie',200],['b',300],['c',500],['d',750],['e',1499]])assert.ok(registerPress(r,id,t+ms,r.reflexToken));
+ const ids=['a','tie','b','c','d','e','miss'];
+ const result=settleRound(r,ids);
+ assert.deepEqual([...result.values()].map(x=>x.points),[100,100,91,74,55,20,0]);
+ assert.deepEqual(ids.slice(0,6).map(id=>result.get(id).grade),['S','S','A','B','C','D']);
+ assert.deepEqual(settleRound(r,['a','b']).get('b'),result.get('b'));
+ assert.equal(settleRound(r,['e']).get('e').points,40);
+ for(const id of ids.slice(0,6)){const s=result.get(id);assert.equal(s.points,s.base+s.bonus);}
 });

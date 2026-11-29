@@ -6,12 +6,12 @@
  <title>KEKIP Arena | KEKIP Games</title>
  <link rel="stylesheet" href="/kekip-navigation.css?v=05122">
  <link rel="stylesheet" href="/game-lobbies.css?v=3">
- <link rel="stylesheet" href="/arena.css?v=reflex-core2">
+ <link rel="stylesheet" href="/arena.css?v=reflex-score21">
  <script src="/socket.io/socket.io.js" defer></script>
  <script src="/late-answer-voice.js?v=lobbies" defer></script>
  <script src="/lobby-voice-client.js?v=arena1" defer></script>
  <script src="/avatar-portraits.js?v=scene25-v1" defer></script>
- <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=reflex-core2" defer></script>
+ <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=reflex-score21" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
 <script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=arena-room-visibility1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=4"></head>
@@ -121,7 +121,12 @@
      <span id="arenaReflexLabel" class="reflex-label">HAZIRLAN</span>
      <span id="arenaReflexDetail" class="reflex-detail">YEŞİLİ BEKLE</span>
     </button>
-   <div id="arenaScene25" aria-hidden="true" hidden></div><div id="arenaInGameRoster" class="arena-stage-roster"></div>
+   <div id="arenaReflexScorecard" aria-label="Refleks puan dağılımı" hidden>
+     <div><span>Performans</span><strong id="arenaReflexBase"></strong></div>
+     <div><span>Rekabet bonusu</span><strong id="arenaReflexBonus"></strong></div>
+     <div><span>Toplam puan</span><strong id="arenaReflexTotal"></strong></div>
+    </div>
+    <div id="arenaScene25" aria-hidden="true" hidden></div><div id="arenaInGameRoster" class="arena-stage-roster"></div>
   </section>
  </section>
 </div></div></main>

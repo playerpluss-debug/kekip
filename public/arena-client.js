@@ -34,7 +34,8 @@
  const serverNow=()=>Date.now()+offset;
  const cupsNow=()=>cupsClock?cupsClock.serverAt+performance.now()-cupsClock.localAt:serverNow();
  const reflex=$('arenaReflex'),sound=$('arenaSound');
- const reflexLabel=$('arenaReflexLabel'),reflexDetail=$('arenaReflexDetail');
+ const reflexLabel=$('arenaReflexLabel'),reflexDetail=$('arenaReflexDetail'),reflexScorecard=$('arenaReflexScorecard');
+ const reflexGradeText={S:'ELİT',A:'ÇOK HIZLI',B:'HIZLI',C:'İYİ',D:'GELİŞİYOR'};
  const timing=$('arenaTiming'),timingStop=$('arenaTimingStop'),timingLabel=$('arenaTimingLabel'),timingTarget=$('arenaTimingTarget'),timingClock=$('arenaTimingClock');
  const timingClockVisibleMs=1500,timingClockFadeMs=450;
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
@@ -299,6 +300,7 @@
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
   reflex.hidden=game!=='reflex';
+  reflexScorecard.hidden=true;
   if(game!=='color')colors.hidden=true;
   if(game!=='length')length.hidden=true;
   if(game!=='cups'&&!cups.hidden){cups.hidden=true;invalidateCupSize();}
@@ -341,7 +343,13 @@
      reflex.disabled=true;
      reflex.dataset.state=own?.kind==='hit'?'hit':own?.kind==='early'?'early':'miss';
      update(reflexLabel,own?.kind==='hit'?own.ms+' ms':own?.kind==='early'?'ERKEN!':'SÜRE DOLDU');
-     update(reflexDetail,(own?.points||0)+' PUAN');
+     update(reflexDetail,own?.kind==='hit'&&own.grade?own.grade+' · '+reflexGradeText[own.grade]+' · '+own.points+' PUAN':(own?.points||0)+' PUAN');
+     if(own?.kind==='hit'&&Number.isInteger(own.base)&&Number.isInteger(own.bonus)){
+      reflexScorecard.hidden=false;
+      update($('arenaReflexBase'),own.base+' / 80');
+      update($('arenaReflexBonus'),'+'+own.bonus+' / 20');
+      update($('arenaReflexTotal'),own.points+' / 100');
+     }
      update(prompt,own?.kind==='hit'?'Tepkin kaydedildi.':own?.kind==='early'?'Yeşil sinyalden önce tepki verdin.':'Bu turda tepki verilmedi.');
     }else update(prompt,'En hızlı geçerli tepki 100 puan alır.');
    return;
@@ -577,7 +585,7 @@
     card.item.dataset.klLeader=String(player.username===data.host);card.item.dataset.online=String(player.online);card.answered.hidden=!player.answered;
     card.name.textContent='@'+player.username+(player.online?'':' · Çevrimdışı');
     const last=player.reaction;
-    const reaction=data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':last?.kind==='hit'?(data.game==='timing'?seconds(last.ms,3):last.ms+' ms'):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
+    const reaction=data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':last?.kind==='hit'?(data.game==='timing'?seconds(last.ms,3):last.ms+' ms'+(data.game==='reflex'&&last.grade?' · '+last.grade:'')):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
     card.score.textContent=data.phase==='lobby'?(player.online?'Bağlandı':'Çevrimdışı'):(data.phase==='summary'&&last?reaction+' · +'+player.last+' · ':'')+player.total+' puan';
     if(list.children[index]!==card.item)list.insertBefore(card.item,list.children[index]||null);
    });

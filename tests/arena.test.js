@@ -227,5 +227,7 @@ test('reflex expert shares green signal and rejects client timing',async()=>{
  assert.deepEqual((await b.send('action',{round:1,signal:green.signalToken})).press,{kind:'hit',ms:260});
  h.tick(green.answerStartsAt+300);
  assert.equal(a.latest().phase,'summary');
- assert.deepEqual(a.latest().players.map(p=>p.last),[100,88]);
+ assert.deepEqual(a.latest().players.map(p=>p.last),[100,94]);
+ assert.equal(a.latest().players[0].reaction.grade,'S');
+ assert.equal(a.latest().players[1].reaction.grade,'A');
 });

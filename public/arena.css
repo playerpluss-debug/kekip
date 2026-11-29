@@ -43,6 +43,13 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaStage .arena-reflex[data-state=hit]{--ref-accent:#a0ffd1;--ref-top:#46966f;--ref-bottom:#244b3e;--ref-dark:#143b2b}
 #arenaStage .arena-reflex[data-state=miss]{--ref-accent:#c7b3de;--ref-top:#65527e;--ref-bottom:#3a304b}
 #arenaStage .arena-reflex:disabled{opacity:1;cursor:default}
+#arenaReflexScorecard:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+#arenaReflexScorecard>div{min-width:0;border:1px solid #76549e;border-radius:10px;background:#241935;padding:9px 6px;text-align:center}
+#arenaReflexScorecard span{display:block;font-size:clamp(10px,2.2vw,13px);color:#d8c2ef;line-height:1.25}
+#arenaReflexScorecard strong{display:block;margin-top:4px;color:#f3e4ff;font-size:clamp(14px,3.4vw,21px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#arenaReflexScorecard>div:last-child{border-color:#67c99b;background:#1b342d}
+#arenaReflexScorecard>div:last-child strong{color:#a0ffd1}
+@media(max-width:420px){#arenaReflexScorecard:not([hidden]){gap:4px}#arenaReflexScorecard>div{padding:7px 3px}#arenaStage .arena-reflex .reflex-detail{letter-spacing:.06em}}
 #arenaStage .arena-reflex:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:600px){#arenaStage .arena-reflex{height:clamp(215px,57vw,285px);border-radius:12px}#arenaStage .arena-reflex .reflex-core{width:clamp(105px,31vw,145px)}}
 @media(max-height:450px) and (orientation:landscape){#arenaStage .arena-reflex{height:200px}#arenaStage .arena-reflex .reflex-core{width:104px}}

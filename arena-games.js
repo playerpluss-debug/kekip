@@ -218,7 +218,26 @@ function registerPress(round,player,now,choice,reactionMs){
  round.presses.set(player,press);
  return visiblePress(round,press);
 }
+// Reflex score: 80 performance points and 20 points for proximity to the fastest valid response.
+function reflexGrade(ms){
+ return ms<=250?'S':ms<=350?'A':ms<=500?'B':ms<=750?'C':'D';
+}
+function reflexScore(ms,best){
+ const base=Math.round(80-60*Math.max(0,Math.min(1,(ms-200)/(responseWindow-200))));
+ const bonus=Math.round(20*Math.max(0,1-(ms-best)/500));
+ return {base,bonus,grade:reflexGrade(ms),points:base+bonus};
+}
 function settleRound(round,players){
+ if(round.game==='reflex'){
+  const valid=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit');
+  const best=valid.length?Math.min(...valid.map(press=>press.ms)):null;
+  return new Map(players.map(id=>{
+   const press=round.presses.get(id);
+   if(!press)return [id,{kind:'miss',points:0}];
+   if(press.kind!=='hit')return [id,{...press,points:0}];
+   return [id,{...press,...reflexScore(press.ms,best)}];
+  }));
+ }
  if(round.game===memoryGame)return new Map(players.map(id=>{
   const press=round.presses.get(id);
   if(!press)return [id,{kind:'miss',points:0}];
