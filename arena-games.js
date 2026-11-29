@@ -191,8 +191,11 @@ function settleRound(round,players){
  if(round.game===memoryGame)return new Map(players.map(id=>{
   const press=round.presses.get(id);
   if(!press)return [id,{kind:'miss',points:0}];
-  const bonus=press.kind==='hit'?Math.floor(round.digits*5*Math.max(0,1-press.ms/round.responseWindow)):0;
-  return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:press.matches*100+bonus}];
+  const accuracy=Math.floor(95*press.matches/round.digits);
+  const earliest=memoryMinimumMs(round.digits);
+  const speed=Math.max(0,Math.min(1,(round.responseWindow-press.ms)/Math.max(1,round.responseWindow-earliest)));
+  const bonus=press.kind==='hit'?Math.round(5*speed):0;
+  return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:Math.min(100,accuracy+bonus)}];
  }));
  const metric=press=>round.game==='timing'?press.errorMs:press.ms;
  const ranked=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit').map(metric).sort((a,b)=>a-b);
