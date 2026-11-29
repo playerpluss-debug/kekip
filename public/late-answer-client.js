@@ -211,9 +211,9 @@
       else if(saved&&codePattern.test(saved))await enter('resume',{code:saved});
       else await publicRooms();
     }catch(e){clearRoom();note(e.message);}
-    finally{setConnected(socket.connected);}
+    finally{delete document.documentElement.dataset.kpRoomCheck;setConnected(socket.connected);}
   });
-  socket.on('connect_error',e=>{setConnected(false);note(e.message==='Bu oyun için KEKIP hesabına giriş yap.'?e.message:'Sunucu bağlantısı kurulamadı.');});
+  socket.on('connect_error',e=>{delete document.documentElement.dataset.kpRoomCheck;setConnected(false);note(e.message==='Bu oyun için KEKIP hesabına giriş yap.'?e.message:'Sunucu bağlantısı kurulamadı.');});
   socket.on('disconnect',()=>{voice.disconnect();setConnected(false);note('Bağlantı kesildi. Yeniden bağlanılıyor…');});
   socket.on('late:state',receive);
   socket.on('late:signal',d=>voice.receive(d));
