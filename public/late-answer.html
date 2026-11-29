@@ -13,31 +13,23 @@
 <script src="/chat-client.js" defer></script>
 <script src="/reward-effects.js" defer></script>
 <script src="/match-cards.js" defer></script>
-<link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/game-lobbies.css?v=3"><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-concept4.css?v=2"><script src="/lobby-concept4.js?v=2" defer></script></head><body data-kp-layout="late-answer">
-<main id="lateAnswer" class="kp-lobby-shell">
+<link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/game-lobbies.css?v=3"><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=1"></head><body data-kp-layout="late-answer" class="kd-theme">
+<main id="lateAnswer" class="kl-shell kp-lobby-shell">
   <header class="top kp-page-header">
     <a class="brand kp-site-brand" href="/"><span class="kp-site-mark" aria-hidden="true">K</span><span class="kp-site-word">KEKIP<em>.</em> GAMES</span></a>
-    <nav aria-label="Sayfa bağlantıları"><a href="/" data-kp-header-link>← Ana sayfa</a> <a href="/party.html" data-kp-header-link>Parti</a></nav>
+    <nav class="kl-top" aria-label="Platform"><a href="/">Ana Sayfa</a><a href="/party.html" aria-current="page">Lobi</a><a href="/#homeGameLibrary">Oyunlar</a><a href="/shop.html">Mağaza</a><a href="/stats.html">Liderlik</a></nav>
   </header>
-  <div class="kp-lobby-hero kp-lobby-late kd-game-masthead"><div class="kp-lobby-copy"><p class="kp-lobby-meta">3–8 oyuncu · Sesli bilgi oyunu</p><h1>Gecikmeli Cevap</h1><p>Bir önceki soruyu cevapla. Sıradaki oyuncu soruları okur, 60 saniyede en çok doğruyu yapan kazanır.</p></div></div>
+  <div class="kl-frame"><aside class="kl-side" aria-label="Oyun lobileri"><h2>Oyunlar</h2><a class="kl-game" href="/party.html"><span class="kl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="18" cy="8" r="2.5"/><path d="M2 20v-2a7 7 0 0 1 14 0v2M17 13a5 5 0 0 1 5 5v2"/></svg></span><strong>Parti</strong><span class="kl-arrow" aria-hidden="true">›</span></a><a class="kl-game" href="/?lobby=battleship"><span class="kl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 10h8M3 15c0 5 4 7 9 7s9-2 9-7M3 15l3 2M21 15l-3 2"/></svg></span><strong>Amiral Battı</strong><span class="kl-arrow" aria-hidden="true">›</span></a><a class="kl-game" href="/football.html"><span class="kl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 5 4-2 6H9l-2-6 5-4M12 7V3M17 11l4-2M15 17l3 3M9 17l-3 3M7 11l-4-2"/></svg></span><strong>KEKIP Futbol</strong><span class="kl-arrow" aria-hidden="true">›</span></a><a class="kl-game" href="/late-answer.html" aria-current="page"><span class="kl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8a4 4 0 1 1 6 3.5c-2 1.2-2 2-2 3.5M12 19h.01"/></svg></span><strong>Gecikmeli Cevap</strong><span class="kl-arrow" aria-hidden="true">›</span></a><a class="kl-game" href="/arena.html"><span class="kl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg></span><strong>KEKIP Arena</strong><span class="kl-arrow" aria-hidden="true">›</span></a><a class="kl-open" href="/#kpOpenRooms">Açık odalar ↗</a></aside><div class="kl-main"><div class="kp-lobby-hero kp-lobby-late kd-game-masthead"><div class="kp-lobby-copy"><p class="kp-lobby-meta">3–8 oyuncu · Sesli bilgi oyunu</p><h1>Gecikmeli Cevap</h1><p>Bir önceki soruyu cevapla. Sıradaki oyuncu soruları okur, 60 saniyede en çok doğruyu yapan kazanır.</p></div></div>
   <p id="notice" role="status" aria-live="polite">Oyun sunucusuna bağlanılıyor…</p>
-  <section id="entry" class="panel" aria-labelledby="entryHeading">
-    <h2 id="entryHeading">Oda kur veya katıl</h2>
-    <p>3–8 oyuncu. Lobiye girdikten sonra mikrofonunu açabilir veya dinleyici olarak kalabilirsin.</p>
-    <div class="entry-grid kp-lobby-grid">
-      <form id="createForm" class="kp-lobby-card"><h3>Yeni oda</h3>
+  <section id="entry" class="kl-split kl-lobby-controls" aria-label="Oda kur veya katıl"><div class="kl-panel"><div class="row room-list-head kl-heading"><h3>Açık Odalar</h3><button id="refresh" type="button" disabled>Yenile</button></div>
+    <div id="publicRooms" aria-live="polite"></div></div><div class="kl-form-stack"><div class="kl-panel"><form id="createForm" ><h3>Oda Ayarları</h3>
         <label>Oda türü<select name="visibility"><option value="private">Özel</option><option value="public">Açık</option></select></label>
         <button class="primary" type="submit" disabled>Oda oluştur</button>
-      </form>
-      <form id="joinForm" class="kp-lobby-card"><h3>Davetle katıl</h3>
+      </form></div><div class="kl-panel"><form id="joinForm" ><h3>Davetle katıl</h3>
         <label for="roomCode">Oda kodu</label><input id="roomCode" name="code" maxlength="5" autocomplete="off" autocapitalize="characters" required>
         <button type="submit" disabled>Odaya katıl</button>
-      </form>
-    </div>
-    <div class="row room-list-head"><h3>Açık Odalar</h3><button id="refresh" type="button" disabled>Yenile</button></div>
-    <div id="publicRooms" aria-live="polite"></div>
-  </section>
-  <section id="room" hidden aria-labelledby="roomTitle">
+      </form></div></div></section>
+<section id="room" hidden aria-labelledby="roomTitle">
     <div class="panel room-header kp-late-room">
       <div class="row"><h2 tabindex="-1" id="roomTitle">Oda</h2><button id="leave" type="button">Odadan ayrıl</button></div>
       <div class="row"><p id="roomInfo"></p><div id="inviteAnchor"><button id="copyInvite" type="button">Davet bağlantısını kopyala</button></div></div>
@@ -69,4 +61,4 @@
       <p id="voiceNetwork" hidden></p><p id="voiceStatus" role="status"></p>
     </div>
   </section>
-</main><script src="/design-d.js?v=1" defer></script></body></html>
+</div></div></main><script src="/design-d.js?v=1" defer></script></body></html>
