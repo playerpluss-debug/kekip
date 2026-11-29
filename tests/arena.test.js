@@ -166,3 +166,46 @@ test('expired reserved seat cannot erase the other player’s eligible result',a
  const returned=await h.connect('p1','late-return');
  assert.equal((await returned.send('resume')).ok,false);
 });
+
+test('cups streaming shares a timeline, rejects forged input and keeps equal scores for correct players',async()=>{
+ const h=harness(),{players}=await setUp(h,2),[a,b]=players;
+ assert.equal((await a.send('games',{games:['cups']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ const prepare=a.latest().challenge;
+ h.tick(prepare.startsAt);
+ const preview=a.latest().challenge;
+ assert.equal(preview.ballSlot,b.latest().challenge.ballSlot);
+ assert.equal((await a.send('action',{round:1,choice:0})).ok,false);
+ h.tick(preview.previewEndsAt);
+ const mix=a.latest().challenge;
+ assert.equal(mix.swaps.length,0);
+ h.tick(mix.mixStartsAt-160);
+ assert.deepEqual(a.latest().challenge.swaps,b.latest().challenge.swaps);
+ assert.equal(a.latest().challenge.swaps.length,1);
+ h.tick(mix.mixStartsAt);
+ assert.equal(a.latest().challenge.ballSlot,undefined);
+ let next=mix.mixStartsAt,slot=preview.ballSlot;
+ for(let i=0;i<10;i++){
+  const swap=a.latest().challenge.swaps[i];
+  assert.ok(swap);
+  if(slot===swap.from)slot=swap.to;else if(slot===swap.to)slot=swap.from;
+  next+=swap.duration;
+  if(i<9)h.tick(next-160);
+ }
+ h.tick(next+180);
+ const lit=a.latest().challenge;
+ assert.equal(lit.phase,'lit');
+ assert.equal(lit.swaps,undefined);
+ assert.equal(a.latest().cupsAnswer,null);
+ assert.equal((await a.send('action',{round:1,choice:slot,reactionMs:0})).ok,false);
+ h.move(lit.answerStartsAt+100);
+ assert.equal((await a.send('action',{round:1,choice:slot})).ok,true);
+ assert.equal((await a.send('action',{round:1,choice:slot})).ok,false);
+ h.move(lit.answerStartsAt+200);
+ assert.equal((await b.send('action',{round:1,choice:slot})).ok,true);
+ h.tick(lit.answerStartsAt+240);
+ const result=a.latest();
+ assert.equal(result.phase,'summary');
+ assert.equal(result.cupsAnswer,slot);
+ assert.deepEqual(result.players.map(p=>p.last),[100,100]);
+});

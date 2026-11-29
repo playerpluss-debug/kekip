@@ -111,13 +111,15 @@
   const ease=x=>x*x*(3-2*x);
   let ball=reveal;
   if(challenge?.phase==='preview'){
-   ball=challenge.ballSlot;lift[ball]=85;
+   if(Number.isInteger(challenge.ballSlot)){ball=challenge.ballSlot;lift[ball]=85;}
   }else if(challenge?.phase==='mix'){
    const elapsed=t-challenge.mixStartsAt;
    if(elapsed<0){
     const cover=Math.max(1,challenge.mixStartsAt-challenge.coverStartsAt);
-    lift[challenge.ballSlot]=85*(1-ease(clamp01(1+elapsed/cover)));
-    ball=challenge.ballSlot;
+    if(Number.isInteger(challenge.ballSlot)){
+     lift[challenge.ballSlot]=85*(1-ease(clamp01(1+elapsed/cover)));
+     ball=challenge.ballSlot;
+    }
    }else{
     let remaining=elapsed;
     for(const {from,to,duration,direction} of challenge.swaps){
@@ -302,7 +304,7 @@
    const preview=challenge.phase==='preview',mixing=challenge.phase==='mix';
    clock.textContent=lit?Math.max(0,Math.ceil((challenge.endsAt-t)/1000))+' sn':!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
    paintCups(challenge,t,{disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice});
-   update(prompt,press?'Seçimin kaydedildi.':expired?'Süre doldu.':preview?'Topun yerini aklında tut.':mixing?'Topu kapatan bardağı takip et.':lit?'Top hangi bardağın altında?':'Tur başlıyor.');
+   update(prompt,press?'Seçimin kaydedildi.':expired?'Süre doldu.':preview?'Topun yerini aklında tut.':mixing?'Topu kapatan bardağı takip et.':lit?'Top hangi bardağın altında? Doğru cevap 95 puan + hız bonusu.':'Tur başlıyor.');
    return;
   }
   if(game==='timing'){
@@ -344,7 +346,8 @@
   const sameRound=()=>current?.code===code&&current.number===number;
   sending=true;renderStage(serverNow());
   try{
-   const result=await emit('action',answer===undefined?{round:number,choice,reactionMs}:{round:number,answer});
+   const payload=current.game==='cups'?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
+    const result=await emit('action',payload);
    if(sameRound()){
     press=result.press;
     tone(press.kind==='early'?170:520,.15);
@@ -455,7 +458,9 @@
   if(entering||current.number!==data.number||current.code!==data.code){press=null;sending=false;}
   if(newRound||current?.code!==data.code)reflexLitAt=null;
   if(data.challenge?.press)press=data.challenge.press;
-  offset=data.serverTime-Date.now();
+  const sampleOffset=data.serverTime-Date.now();
+   // Avoid rewinding a cup animation when a later snapshot is delayed in transit.
+   offset=data.game==='cups'&&!entering&&!newRound&&current?.game==='cups'&&current.code===data.code?Math.max(offset,sampleOffset):sampleOffset;
   if((entering||newRound||data.phase==='lobby'||data.phase==='final')&&!memory.hidden)clearMemory();
   current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;
   stage.hidden=data.phase==='lobby'||data.phase==='final';$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;

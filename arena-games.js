@@ -8,6 +8,7 @@ const cupsMoves=10;
 const cupsPreview=800;
 const cupsCover=300;
 const cupsAnswerWindow=3000;
+const cupsLookahead=160;
 const timingWindow=10000;
 const memoryGame='number_memory';
 const memoryRounds=3;
@@ -96,6 +97,15 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
  return round;
 }
 
+// Release only the already played prefix plus the imminent movement.
+function cupsReleasedCount(round,now){
+ let startsAt=round.mixStartsAt,count=0;
+ for(const swap of round.swaps){
+  if(startsAt>now+cupsLookahead)break;
+  count++;startsAt+=swap.duration;
+ }
+ return count;
+}
 function advanceRound(round,now){
  if(round.game===memoryGame&&round.phase==='prepare'&&now>=round.startsAt){
   round.phase='preview';
@@ -110,9 +120,14 @@ function advanceRound(round,now){
  if(round.phase==='preview'&&now>=round.previewEndsAt&&round.game==='cups'){
   round.phase='mix';round.coverStartsAt=now;round.mixStartsAt=now+cupsCover;
   round.mixEndsAt=round.mixStartsAt+round.swaps.reduce((total,swap)=>total+swap.duration,0)+180;
+  round.cupsReleased=0;round.cupsCovered=false;
   return true;
  }
  if(round.phase==='mix'&&now>=round.mixEndsAt){round.phase='lit';round.litAt=now;return true;}
+ if(round.game==='cups'&&round.phase==='mix'){
+  const released=cupsReleasedCount(round,now),covered=now>=round.mixStartsAt;
+  if(released!==round.cupsReleased||covered!==round.cupsCovered){round.cupsReleased=released;round.cupsCovered=covered;return true;}
+ }
  if(round.phase==='preview'&&now>=round.previewEndsAt){
   round.phase='lit';round.litAt=now;
   return true;
@@ -154,8 +169,9 @@ function visibleRound(round,player,now=round.startsAt){
   ...(round.game==='color'&&round.phase==='lit'?{colors:round.colors}:{}),
   ...(round.game==='length'&&round.phase==='preview'?{target:round.target,previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths}:{}),
-  ...(round.game==='cups'&&round.phase==='preview'?{ballSlot:round.ballSlot}:{}),
-  ...(round.game==='cups'&&round.phase==='mix'?{ballSlot:round.ballSlot,swaps:round.swaps,coverStartsAt:round.coverStartsAt,mixStartsAt:round.mixStartsAt}:{}),
+  ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
+  ...(round.game==='cups'&&round.phase==='mix'?{...(now<round.mixStartsAt?{ballSlot:round.ballSlot}:{}),swaps:round.swaps.slice(0,cupsReleasedCount(round,now)),coverStartsAt:round.coverStartsAt,mixStartsAt:round.mixStartsAt}:{}),
+   ...(round.game==='cups'&&round.phase==='lit'?{answerStartsAt:round.litAt}:{}),
   ...(round.game==='timing'&&['preview','lit'].includes(round.phase)?{targetMs:round.targetMs,previewEndsAt:round.previewEndsAt,startedAt:round.litAt}:{})};
 }
 
@@ -198,6 +214,12 @@ function settleRound(round,players){
   const speed=Math.max(0,Math.min(1,(round.responseWindow-press.ms)/Math.max(1,round.responseWindow-earliest)));
   const bonus=press.kind==='hit'?Math.round(5*speed):0;
   return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:Math.min(100,accuracy+bonus)}];
+ }));
+ if(round.game==='cups')return new Map(players.map(id=>{
+  const press=round.presses.get(id);
+  if(!press)return [id,{kind:'miss',points:0}];
+  const speed=Math.max(0,Math.min(1,1-press.ms/round.responseWindow));
+  return [id,{...press,points:press.kind==='hit'?95+Math.round(5*speed):0}];
  }));
  const metric=press=>round.game==='timing'?press.errorMs:press.ms;
  const ranked=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit').map(metric).sort((a,b)=>a-b);

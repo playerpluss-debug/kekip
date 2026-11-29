@@ -50,7 +50,7 @@ Bu belge yeni Arena mini oyunları için geliştirme sözleşmesidir. **Zorunlu 
 
 Mevcut kayıt `reflex`, `color`, `length`, `cups`, `timing` oyunlarını içerir. Oda sahibi lobide sunucunun sunduğu listeden en az bir oyun seçer. Normal yeni odada hepsi seçilidir. Maç için 2–8 oyuncu vardır ve başlatırken tüm koltuklar çevrimiçi olmalıdır. Tur sayısı varsayılan 6, oyun seçimi değişince `max(6, seçili oyun sayısı)`. `buildPlaylist` seçili oyunları karıştırarak turlara dağıtır, sonra tur listesini karıştırır.
 
-Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
+Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Bardak Altında ve Sayı Hafızası dışındaki mevcut oyunlarda doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
 
 ### Socket.IO sözleşmesi
 
@@ -69,9 +69,9 @@ Oda akışı `lobby → round → summary → sonraki round veya final → lobby
 
 1. `openRound` sunucuda beş bardaktan topun başladığı konumu ve on hareketi üretir. Son bardak `round.odd` olarak sunucuda saklanır.
 2. `prepare` 2 saniye sonra `preview` olur. Önizlemede 800 ms boyunca topun başlangıç konumu gösterilir.
-3. `mix` fazı 300 ms kapatma, sunucunun gönderdiği on hareket ve 180 ms bitiş aralığından oluşur. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
+3. `mix` fazı 300 ms kapatma, sunucunun zamanlanmış on hareketi ve 180 ms bitiş aralığından oluşur. Hareketler yalnızca oynanmış ve en fazla 160 ms içinde başlayacak hareketlerden oluşan artan bir önek olarak yayınlanır; kapatma sonrasında başlangıç konumu gönderilmez. İstemci `coverStartsAt` ve `mixStartsAt` üzerinden hareketi çizer.
 4. `lit` başlayınca oyuncu beş bardaktan birini seçer. Sunucu, cevap penceresini 3 saniye olarak uygular ve oyuncunun ilk geçerli seçimini alır.
-5. `summary` aşamasında sunucu doğru bardağı ve tur puanlarını yayınlar. Mevcut `mix` verisindeki başlangıç konumu ve hareketlerden son bardak hesaplanabilir. Bu, gizli cevabın türetilememesi şartı için şablon olarak alınmamalı.
+5. `summary` aşamasında sunucu doğru bardağı ve tur puanlarını yayınlar. Doğru cevap 95 temel puan ve kalan cevap süresine göre yuvarlanan 0–5 hız bonusu alır; yanlış veya boş cevap 0 puandır. Eşit puanlar eşit kabul edilir. Sunucu istemci tepki süresini kabul etmez. Aşamalı yayın gelecekteki hareketleri erkenden açıklamaz ancak izlenen hareketlerden otomatik çözüm üretimini tamamen önleyemez.
 
 ### Kayıt, XP, KC, görevler ve liderlik
 

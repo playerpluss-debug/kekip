@@ -104,7 +104,7 @@ test('expert cups: five slots, ten legal swaps, at least six tracked moves and c
   assert.ok(moved>=6);assert.equal(r.odd,slot);
  }
 });
-test('expert cups phases, fifth answer, single submission and unchanged speed scoring',()=>{
+test('expert cups phases, limited movement release, fifth answer and fair scoring',()=>{
  const r=openRound(0,()=>0,'cups');
  assert.equal(r.responseWindow,3000);
  assert.equal(visibleRound(r,'a').ballSlot,undefined);
@@ -112,7 +112,11 @@ test('expert cups phases, fifth answer, single submission and unchanged speed sc
  assert.equal(registerPress(r,'a',2500,4),null);
  advanceRound(r,2800);assert.equal(r.mixStartsAt,3100);
  assert.equal(r.mixEndsAt,3100+r.swaps.reduce((sum,s)=>sum+s.duration,0)+180);
- assert.equal(visibleRound(r,'a').swaps.length,10);
+ assert.equal(visibleRound(r,'a',2800).swaps.length,0);
+ assert.equal(visibleRound(r,'a',2940).swaps.length,1);
+ assert.equal(visibleRound(r,'a',3100).ballSlot,undefined);
+ assert.equal(visibleRound(r,'a',3100).swaps.length,1);
+ assert.equal(visibleRound(r,'a',r.mixEndsAt-1).swaps.length,10);
  assert.equal(registerPress(r,'a',r.mixEndsAt-1,4),null);
  advanceRound(r,r.mixEndsAt);
  assert.equal(visibleRound(r,'a').swaps,undefined);
@@ -125,6 +129,32 @@ test('expert cups phases, fifth answer, single submission and unchanged speed sc
  assert.equal(registerPress(r,'d',r.litAt+3000,r.odd),null);
  const result=settleRound(r,['a','b','c','d']);
  assert.equal(result.get('a').points,100);
- assert.equal(result.get('c').points,r.odd===4?76:88);
+ assert.equal(result.get('c').points,100);
+ assert.equal(result.get('b').points,r.odd===4?100:0);
  assert.equal(result.get('d').points,0);
+});
+
+test('cups score accuracy first regardless of opponents, equal speed buckets tie',()=>{
+ const r=openRound(0,()=>0,'cups');
+ advanceRound(r,2000);advanceRound(r,2800);advanceRound(r,r.mixEndsAt);
+ const t=r.litAt;
+ for(const [id,ms] of [['fast',0],['near',200],['mid',1500],['slow',2999]])assert.ok(registerPress(r,id,t+ms,r.odd));
+ assert.ok(registerPress(r,'wrong',t+1,(r.odd+1)%5));
+ const results=settleRound(r,['fast','near','mid','slow','wrong','miss']);
+ assert.deepEqual([...results.values()].map(x=>x.points),[100,100,98,95,0,0]);
+ assert.equal(settleRound(r,['slow']).get('slow').points,95);
+});
+test('cups release snapshots never disclose a distant future swap or initial ball after cover',()=>{
+ const r=openRound(0,()=>0,'cups');advanceRound(r,2000);advanceRound(r,2800);
+ let startsAt=r.mixStartsAt;
+ for(let i=0;i<r.swaps.length;i++){
+  const t=startsAt-160;
+  assert.equal(advanceRound(r,t),true);
+  const view=visibleRound(r,'a',t);
+  assert.equal(view.swaps.length,i+1);
+  assert.equal(view.odd,undefined);
+  if(i>0)assert.equal(view.ballSlot,undefined);
+  startsAt+=r.swaps[i].duration;
+ }
+ assert.equal(visibleRound(r,'a',r.mixEndsAt-1).ballSlot,undefined);
 });

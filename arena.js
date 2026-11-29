@@ -233,7 +233,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
      lastFastLog=t;
      console.warn('Arena Sayı Hafızası: çok erken cevap reddedildi.',room.number);
     });
-   }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);
+   }else if(room.round.game==='cups'){
+     if(Object.keys(data).some(key=>key!=='round'&&key!=='choice'))return fail(ack,'Geçersiz cevap.');
+     press=registerPress(room.round,player.id,t,data.choice);
+    }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);
    if(!press)return fail(ack,'Bu turda yeni bir tıklama yapılamaz.');
    ack({ok:true,press});publish(room,t);
   });
