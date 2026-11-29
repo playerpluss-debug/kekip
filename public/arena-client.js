@@ -346,7 +346,7 @@
     gameNames.set(game.id,game.title);
     const label=node('label',''),input=document.createElement('input');
     input.type='checkbox';input.value=game.id;
-    label.append(input,document.createTextNode(game.title));return label;
+    label.className='arena-mode-card';const glyph=node('span','');glyph.className='arena-mode-icon';glyph.setAttribute('aria-hidden','true');const shapes=['<path d="m13 2-8 12h7l-1 8 8-12h-7z"/>','<circle cx="8" cy="9" r="4"/><circle cx="16" cy="15" r="4"/><path d="m14 4 6 3"/>','<path d="M3 7h18M3 17h12M3 5v4m18-4v4M3 15v4m12-4v4"/>','<path d="M4 4h16l-3 15H7z"/><circle cx="12" cy="12" r="2"/>','<circle cx="12" cy="13" r="8"/><path d="M12 13V8m0-6h4m-4 0v3"/>'];const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');const title=game.title.toLocaleLowerCase('tr');const iconIndex=title.includes('refleks')?0:title.includes('renk')?1:title.includes('boy')?2:title.includes('bardak')?3:4;icon.innerHTML=shapes[iconIndex];glyph.append(icon);const caption=node('span',game.title);caption.className='arena-mode-name';const check=node('span','✓');check.className='arena-mode-check';check.setAttribute('aria-hidden','true');label.append(input,glyph,caption,check);return label;
    }));
   }
   picker.hidden=data.phase!=='lobby'||data.host!==data.you;
