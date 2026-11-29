@@ -12,6 +12,7 @@
  const results=$('arenaResults'),resultsTitle=$('arenaResultsTitle'),lastResults=$('arenaLastResults');
  let renderedResult=null;
  let rosterKey='';
+ let scene25=null;
  const status=message=>{$('arenaStatus').textContent=message;};
  const node=(tag,text)=>{const element=document.createElement(tag);element.textContent=text;return element;};
  const emit=(event,data={})=>new Promise((resolve,reject)=>{
@@ -451,6 +452,14 @@
   $('arenaRoomInfo').textContent=data.players.length+'/8 oyuncu · '+(data.phase==='lobby'?data.settings.games.length+' mini oyun seçili':(data.game?gameTitle(data.game):data.settings.games.map(gameTitle).join(' · ')));
   const players=[...data.players].sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username));
   const roster=$('arenaPlayers'),inGame=data.phase==='round'||data.phase==='summary';
+  const sceneHost=$('arenaScene25');
+  if(sceneHost){
+   sceneHost.hidden=!inGame;
+   if(inGame&&window.KEKIPScene){
+    scene25??=window.KEKIPScene.mount(sceneHost,{theme:'arena'});
+    scene25.sync(players.map(p=>({id:p.username,username:p.username,self:p.username===data.you,pose:!p.online?'offline':data.phase==='summary'?(p.last>0?'success':'miss'):p.answered?'ready':'idle',status:data.phase==='summary'?'+'+p.last:p.answered?'Hazır':''})));
+   }else if(scene25){scene25.destroy();scene25=null;}
+  }
   const rosterTarget=$(inGame?'arenaInGameRoster':'arenaLobbyRoster');
   if(roster.parentElement!==rosterTarget)rosterTarget.append(roster);
   const displayKey=JSON.stringify([data.phase,players]);

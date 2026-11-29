@@ -1,0 +1,28 @@
+/* Shared lightweight perspective stage; never intercept gameplay input. */
+.ks25-stage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(145px,23vw,240px);height:clamp(145px,23vw,240px);border:1px solid #7652a77a;border-radius:16px;background:radial-gradient(ellipse at 50% 12%,#69439b80,transparent 62%),linear-gradient(180deg,#201331,#120b20 70%);pointer-events:none}
+.ks25-stage::before{content:"";position:absolute;inset:36% -40% -90%;background:repeating-linear-gradient(0deg,#bb88ff26 0 1px,transparent 1px 27px),repeating-linear-gradient(90deg,#bb88ff26 0 1px,transparent 1px 46px),linear-gradient(#38204a,#150b24);transform:perspective(260px) rotateX(42deg);transform-origin:top;z-index:-1}
+.ks25-stage::after{content:"";position:absolute;inset:6% 8% auto;height:2px;background:linear-gradient(90deg,transparent,#b477ef,transparent);box-shadow:0 0 20px #a65aff;z-index:-1}
+.ks25-stage[data-theme=studio]{background:radial-gradient(ellipse at top,#593d8b,#170d28 75%)}
+.ks25-stage[data-theme=council]{background:radial-gradient(ellipse at bottom,#9b623d,#191b34 65%)}
+.ks25-stage[data-theme=portal]{background:radial-gradient(ellipse at center,#514cc7,#100921 75%)}
+.ks25-stage[data-theme=hall]{background:radial-gradient(ellipse at top,#6f285d,#140c25 80%)}
+.ks25-layer{position:absolute;inset:0}
+.ks25-actor{position:absolute;left:var(--ks-x);top:var(--ks-y);width:min(calc(90% / var(--ks-count)),126px);height:72%;transform:translate(-50%,-100%) scale(var(--ks-scale));transform-origin:bottom center;transition:left .28s ease,top .28s ease,transform .28s ease;display:flex;align-items:center;justify-content:flex-end;flex-direction:column}
+.ks25-body{position:relative;width:100%;height:100%;min-height:0;flex:1;transform-origin:bottom center}
+.ks25-portrait{position:relative;width:100%;height:100%;display:grid;place-items:center;isolation:isolate;overflow:hidden;color:#dfcaff;font-weight:800}
+.ks25-portrait>.kp-portrait-image,.ks25-portrait>.kp-wing-backdrop{background:transparent!important}
+.ks25-portrait:has(.kp-portrait-image)>.ks25-fallback{visibility:hidden}
+.ks25-shadow{position:absolute;bottom:23px;left:10%;width:80%;height:10%;border-radius:50%;background:#08041299;filter:blur(3px)}
+.ks25-name,.ks25-status{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4eaff;font:700 clamp(9px,1.25vw,12px)/1.25 system-ui;text-shadow:0 1px 4px #000;text-align:center}
+.ks25-status{color:#d9b6ff;font-size:10px;min-height:13px}
+.ks25-actor[data-self=true] .ks25-name{color:#e9c3ff}
+.ks25-actor[data-pose=ready] .ks25-status,.ks25-actor[data-pose=success] .ks25-status{color:#9cf7bd}
+.ks25-actor[data-pose=offline]{opacity:.55}
+.ks25-actor[data-pose=active] .ks25-body{filter:drop-shadow(0 0 6px #af73ff)}
+.ks25-actor[data-pose=success] .ks25-body{animation:ks25-celebrate .55s ease both}
+.ks25-actor[data-pose=walk] .ks25-body{animation:ks25-step .35s ease-in-out infinite alternate}
+@keyframes ks25-celebrate{50%{transform:translateY(-8px) scale(1.04)}}
+@keyframes ks25-step{to{transform:translateY(-3px) rotate(2deg)}}
+@media(max-width:480px){.ks25-stage{height:150px;min-height:150px}.ks25-name{font-size:9px}.ks25-status{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.ks25-actor{transition:none}.ks25-body{animation:none!important}}
+#arenaScene25{margin:12px 0}#arenaScene25[hidden]{display:none!important}
