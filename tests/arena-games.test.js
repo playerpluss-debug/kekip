@@ -213,13 +213,13 @@ test('reflex combines absolute performance and time gap, ties and room size do n
  for(const id of ids.slice(0,6)){const s=result.get(id);assert.equal(s.points,s.base+s.bonus);}
 });
 
-test('expert color creates nine tiles, one different sRGB color, a private answer until summary and five seconds',()=>{
+test('expert color creates nine tiles, one different sRGB color, a private answer until summary and four seconds',()=>{
  const positions=new Set(),palettes=new Set();
  let seed=123;
  const random=limit=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*limit);};
  for(let i=0;i<1000;i++){
   const r=openRound(0,random,'color');
-  assert.equal(r.colors.length,9);assert.equal(r.responseWindow,5000);
+  assert.equal(r.colors.length,9);assert.equal(r.responseWindow,4000);
   assert.equal(new Set(r.colors).size,2);
   assert.equal(r.colors.filter(c=>c===r.colors[r.odd]).length,1);
   assert.ok(r.colors.every(c=>/^#[0-9a-f]{6}$/.test(c)));
@@ -228,14 +228,14 @@ test('expert color creates nine tiles, one different sRGB color, a private answe
   assert.equal(registerPress(r,'a',100,8),null);
   advanceRound(r,r.startsAt);
   const v=visibleRound(r,'a');
-  assert.equal(v.odd,undefined);assert.equal(v.colors,undefined);assert.match(v.colorImage,/^data:image\/png;base64,/);assert.equal(v.endsAt-v.answerStartsAt,5000);
+  assert.equal(v.odd,undefined);assert.equal(v.colors,undefined);assert.match(v.colorImage,/^data:image\/png;base64,/);assert.equal(v.endsAt-v.answerStartsAt,4000);
   assert.equal(registerPress(r,'a',r.litAt,9),null);
   assert.ok(registerPress(r,'a',r.litAt+200,r.odd));
   assert.equal(registerPress(r,'a',r.litAt+300,r.odd),null);
-  assert.ok(registerPress(r,'b',r.litAt+2500,r.odd));
-  assert.ok(registerPress(r,'c',r.litAt+4999,r.odd));
+  assert.ok(registerPress(r,'b',r.litAt+2000,r.odd));
+  assert.ok(registerPress(r,'c',r.litAt+3999,r.odd));
   assert.ok(registerPress(r,'wrong',r.litAt+200,(r.odd+1)%9));
-  assert.equal(registerPress(r,'late',r.litAt+5000,r.odd),null);
+  assert.equal(registerPress(r,'late',r.litAt+4000,r.odd),null);
   assert.deepEqual([...settleRound(r,['a','b','c','wrong','late']).values()].map(x=>x.points),[100,98,95,0,0]);
  }
  assert.equal(positions.size,9);assert.ok(palettes.size>900);
@@ -283,6 +283,6 @@ test('expert color remains visibly distinct after sRGB rounding',()=>{
   const normal=r.colors[(r.odd+1)%9],different=r.colors[r.odd];
   const delta=Math.abs(colorLightness(normal)-colorLightness(different));
   assert.ok(delta>=.041&&delta<=.059,'contrast '+delta);
-  assert.equal(r.responseWindow,5000);assert.equal(r.colors.length,9);
+  assert.equal(r.responseWindow,4000);assert.equal(r.colors.length,9);
  }
 });

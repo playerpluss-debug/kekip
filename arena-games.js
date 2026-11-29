@@ -4,7 +4,7 @@ const responseWindow=1500;
 const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
-const colorCount=9,colorWindow=5000,colorMinimumMs=120;
+const colorCount=9,colorWindow=4000,colorMinimumMs=120;
 const lengthPreview=2200;
 const cupsCount=5;
 const cupsMoves=10;
