@@ -11,7 +11,7 @@ const memoryRounds=3;
 const memoryStartDigits=7;
 const memoryAnswerMs=10_000;
 const memoryGraceMs=100;
-const memoryPreviewMs=digits=>Math.max(2000,digits*800);
+const memoryPreviewMs=3000;
 const memoryMinimumMs=digits=>digits*120;
 const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>String(random(10))).join('');
 const gameOptions=Object.freeze([
@@ -74,7 +74,6 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   round.digits=memoryDigits;
   round.answer=generateMemoryNumber(memoryDigits,random);
   round.responseWindow=memoryAnswerMs;
-  round.previewDuration=memoryPreviewMs(memoryDigits);
  }else if(game==='color'){
   const [h,s,l,dh,dl]=nearColors[random(nearColors.length)],direction=random(2)?1:-1;
   const base=hsl(h,s,l),odd=hsl(h+dh*direction,s,l+dl*direction);
@@ -99,7 +98,7 @@ function advanceRound(round,now){
  if(round.game===memoryGame&&round.phase==='prepare'&&now>=round.startsAt){
   round.phase='preview';
   round.previewStartsAt=now;
-  round.previewEndsAt=now+round.previewDuration;
+  round.previewEndsAt=now+memoryPreviewMs;
   return true;
  }
  if(round.phase==='prepare'&&now>=round.startsAt&&['length','cups','timing'].includes(round.game)){
@@ -203,4 +202,4 @@ function settleRound(round,players){
   return [id,{...press,points:press.kind==='hit'?100-12*ranked.indexOf(metric(press)):0}];
  }));
 }
-module.exports={memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs,memoryPreviewMs,generateMemoryNumber,gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};
+module.exports={memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs,generateMemoryNumber,gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};
