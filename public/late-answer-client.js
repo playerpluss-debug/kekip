@@ -47,12 +47,13 @@
   async function publicRooms(){
     const result=await emit('list');
     $('publicRooms').replaceChildren(...result.rooms.map(r=>{
-      const row=node('div');row.className='row';
-      row.append(node('span','@'+r.host+' · '+r.players+'/8 · 60 sn / oyuncu'));
-      const button=node('button','Katıl');button.type='button';button.onclick=()=>run(()=>enter('join',{code:r.code}));row.append(button);
+      const row=node('div');row.className='la-room-row';
+      const face=node('span',r.host.slice(0,2).toUpperCase());face.className='kl-room-face';face.dataset.kpAvatar=r.host;face.dataset.kpAvatarMode='head';face.setAttribute('aria-hidden','true');
+      const identity=node('div');identity.className='kl-room-name';identity.append(node('strong','@'+r.host),node('small',r.players+'/8 oyuncu'));row.append(face,identity);
+      const button=node('button','Katıl');button.type='button';button.className='la-join';button.onclick=()=>run(()=>enter('join',{code:r.code}));row.append(button);
       return row;
     }));
-    if(!result.rooms.length)$('publicRooms').append(node('p','Şu anda açık oda yok.'));
+    if(!result.rooms.length){const empty=node('p','Şu anda açık oda yok.');empty.className='la-empty';$('publicRooms').append(empty);}
   }
   async function enter(event,data){
     const result=await emit(event,data);
@@ -101,6 +102,7 @@
     return card;
   }
   function paintPlayers(){
+    for(const seat of $('players').querySelectorAll('[data-la-empty]'))seat.remove();
     const sorted=state.phase==='final'?[...state.players].sort((a,b)=>Number(b.complete)-Number(a.complete)||(a.rank??Infinity)-(b.rank??Infinity)||b.correct-a.correct):state.players;
     for(const [name,card] of cards)if(!sorted.some(p=>p.username===name)){cards.delete(name);card.remove();}
     let i=0;
@@ -116,7 +118,7 @@
       card.parts.role.hidden=!contestant&&!reading;
       const role=contestant?'Yarışmacı':'Soru okuyan';
       if(card.parts.role.textContent!==role)card.parts.role.textContent=role;
-      card.dataset.online=String(p.online);
+      card.dataset.online=String(p.online);card.dataset.klHost=String(p.username===state.host);card.dataset.klReady=String(p.ready&&p.online);
       const status=p.left?'Ayrıldı':!p.online?'Bağlantı bekleniyor':p.win?'Kazanan':state.phase==='lobby'?(p.ready?'Hazır':'Hazırlanıyor'):(p.microphone?'Mikrofon açık':'Mikrofon kapalı');
       const points=state.phase==='final'?' · '+(p.rank?p.rank+'. sıra · ':'')+p.score+' puan':'';
       const line=status+(state.phase==='lobby'?'':' · '+p.correct+' doğru')+points+(p.username===state.host?' · Oda sahibi':'');
@@ -126,6 +128,7 @@
       if($('players').children[i]!==card)$('players').insertBefore(card,$('players').children[i]||null);
       i++;
     }
+    if(state.phase==='lobby'){for(let seat=sorted.length;seat<8;seat++){const empty=node('li');empty.className='la-seat-empty';empty.dataset.laEmpty='1';empty.setAttribute('aria-label','Boş oyuncu yeri');const plus=node('span','+');plus.setAttribute('aria-hidden','true');empty.append(plus,node('small','Boş yer'));$('players').append(empty);}}
   }
   function paintQuestion(){
     const isContestant=state.contestant===state.me,isReader=state.reader===state.me;
@@ -205,12 +208,12 @@
   }
   let useInvite=Boolean(invite&&codePattern.test(invite));
   socket.on('connect',async()=>{
-    setConnected(false);note('');const saved=params.has('partyRoom')?partyRoom:readRoom();
+    setConnected(false);note('');const saved=params.has('partyRoom')?partyRoom:readRoom();const wasInvite=useInvite;
     try{
       if(useInvite){useInvite=false;await enter('join',{code:invite});params.delete('room');const url=new URL(location.href);url.search=params.toString();history.replaceState(history.state,'',url);}
       else if(saved&&codePattern.test(saved))await enter('resume',{code:saved});
       else await publicRooms();
-    }catch(e){clearRoom();note(e.message);}
+    }catch(e){clearRoom();if(!wasInvite&&!params.has('partyRoom')&&saved&&e.message==='Oda oturumu bulunamadı.')note('');else note(e.message);}
     finally{delete document.documentElement.dataset.kpRoomCheck;setConnected(socket.connected);}
   });
   socket.on('connect_error',e=>{delete document.documentElement.dataset.kpRoomCheck;setConnected(false);note(e.message==='Bu oyun için KEKIP hesabına giriş yap.'?e.message:'Sunucu bağlantısı kurulamadı.');});
