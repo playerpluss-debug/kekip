@@ -8,12 +8,12 @@
 <script src="/experience-settings.js" defer></script>
 <script src="/avatar-portraits.js" defer></script>
 <script src="/late-answer-voice.js" defer></script>
-<script src="/late-answer-client.js?v=pilot-2" defer></script>
+<script src="/late-answer-client.js?v=pilot-3" defer></script>
 <script src="/social.js" defer></script>
 <script src="/chat-client.js" defer></script>
 <script src="/reward-effects.js" defer></script>
 <script src="/match-cards.js" defer></script>
-<link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/game-lobbies.css?v=3"><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/late-lobby-pilot.css?v=1"></head><body data-kp-layout="late-answer" class="kd-theme">
+<link rel="stylesheet" href="/kekip-navigation.css?v=05122"><link rel="stylesheet" href="/game-lobbies.css?v=3"><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=approved-1"><link rel="stylesheet" href="/late-lobby-pilot.css?v=2"></head><body data-kp-layout="late-answer" class="kd-theme">
 <main id="lateAnswer" class="kl-shell kp-lobby-shell la-pilot">
   <header class="top kp-page-header">
     <a class="brand kp-site-brand" href="/"><span class="kp-site-mark" aria-hidden="true">K</span><span class="kp-site-word">KEKIP<em>.</em> GAMES</span></a>
@@ -30,9 +30,9 @@
       </form></div></div></div></section>
 <section id="room" hidden aria-labelledby="roomTitle"><section class="kl-directory" data-kl-public-game="late_answer" data-kl-readonly><div class="kl-directory-head"><h2>Açık Odalar</h2><button class="kl-directory-refresh" type="button" aria-label="Açık odaları yenile">↻</button></div><div class="kl-directory-list" aria-live="polite"><p class="kl-empty">Odalar yükleniyor…</p></div></section>
     <div class="panel room-header kp-late-room">
-      <div class="row"><h2 tabindex="-1" id="roomTitle">Oda</h2><button id="leave" type="button">Odadan ayrıl</button></div>
-      <div class="row"><p id="roomInfo"></p><div id="inviteAnchor"><button id="copyInvite" type="button">Davet bağlantısını kopyala</button></div></div>
-      <details class="la-settings"><summary>⚙ Oda Ayarları</summary><form id="settingsForm" hidden>
+      <div class="row"><h2 tabindex="-1" id="roomTitle">Oda</h2><button id="leave" type="button" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg><span data-la-label>Ayrıl</span></button></div>
+      <div class="row"><div id="roomInfo" class="la-room-meta"><span class="la-meta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg><strong id="laRoomCount"></strong></span><span class="la-meta-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><strong id="laRoomPrivacy"></strong></span></div><div id="inviteAnchor"><button id="copyInvite" type="button" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 13 4-4m-7 7-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m4 1 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(1 0) scale(.92 1)"/></svg><span data-la-label>Davet et</span></button></div></div>
+      <details class="la-settings"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z"/></svg><span>Oda ayarları</span></summary><form id="settingsForm" hidden>
         <label>Oda türü<select name="visibility"><option value="private">Özel</option><option value="public">Açık</option></select></label>
         <button type="submit">Ayarları kaydet</button>
       </form></details>
@@ -55,9 +55,9 @@
       </div>
     </section>
     <div class="panel voice-panel">
-      <div class="actions"><button id="listen" type="button">Ses bağlantısını aç</button><button id="microphone" type="button" aria-pressed="false">Mikrofonu aç</button><button id="deaf" type="button" aria-pressed="false">Herkesi sustur</button></div>
+      <div class="actions"><button id="listen" type="button" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v7H3zm14 0h4v7h-4z"/></svg><span data-la-label>Sese bağlan</span></button><button id="microphone" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span data-la-label>Mikrofon kapalı</span></button><button id="deaf" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span data-la-label>Sesler açık</span></button></div>
       <p>Mikrofonu açarsan sesin odadaki oyunculara iletilir. Ses kaydedilmez. Mikrofon izni olmadan dinleyebilirsin.</p>
-      <div id="lobbyActions" class="actions"><button id="ready" type="button">Hazırım</button><button id="start" type="button" class="primary" hidden>Oyunu başlat</button></div><p id="voiceNetwork" hidden></p><p id="voiceStatus" role="status"></p>
+      <div id="lobbyActions" class="actions"><button id="ready" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span data-la-label>Hazırım</span></button><button id="start" type="button" class="primary" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/></svg><span data-la-label>Oyunu başlat</span></button><small id="laStartHint" hidden></small></div><p id="voiceNetwork" hidden></p><p id="voiceStatus" role="status"></p>
     </div>
   </section>
 </div></div></main><script src="/design-d.js?v=1" defer></script><script src="/lobby-polish.js?v=approved-1" defer></script><script defer src="/late-lobby-pilot.js?v=1"></script></body></html>
