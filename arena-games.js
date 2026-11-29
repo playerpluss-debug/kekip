@@ -5,7 +5,7 @@ const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
 const colorCount=9,colorWindow=4000,colorMinimumMs=120;
-const lengthPreview=2200;
+const lengthPreview=2000,lengthWindow=5000,timingPreview=2200;
 const cupsCount=5;
 const cupsMoves=10;
 const cupsPreview=800;
@@ -134,7 +134,8 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
  }else if(game==='length'){
   round.target=48+random(25);
   const direction=random(2)?1:-1;
-  round.lengths=shuffle([-7,-4,0,3,6,9].map(offset=>round.target+direction*offset),random);
+  round.lengths=shuffle([-5,-3,0,4].map(offset=>round.target+direction*offset),random);
+  round.responseWindow=lengthWindow;
   round.odd=round.lengths.indexOf(round.target);
  }else if(game==='cups'){
   round.ballSlot=random(cupsCount);
@@ -173,7 +174,8 @@ function advanceRound(round,now){
   return true;
  }
  if(round.phase==='prepare'&&now>=round.startsAt&&['length','cups','timing'].includes(round.game)){
-  round.phase='preview';round.previewEndsAt=now+(round.game==='cups'?cupsPreview:lengthPreview);
+  round.phase='preview';round.previewStartsAt=now;
+  round.previewEndsAt=now+(round.game==='cups'?cupsPreview:round.game==='length'?lengthPreview:timingPreview);
   return true;
  }
  if(round.phase==='preview'&&now>=round.previewEndsAt&&round.game==='cups'){
@@ -208,8 +210,7 @@ function visiblePress(round,press){
  if(!press)return null;
  if(round.game===memoryGame)return {kind:'answer'};
  if(round.game==='reflex'||round.game==='timing')return press;
- return {kind:'answer',choice:press.choice,
-  ...(round.game==='length'&&press.kind==='wrong'?{wrong:true}:{})};
+ return {kind:'answer',choice:press.choice};
 }
 function visibleRound(round,player,now=round.startsAt){
  if(round.game===memoryGame)return {
@@ -228,8 +229,8 @@ function visibleRound(round,player,now=round.startsAt){
   ...(round.game==='reflex'&&round.phase==='waiting'?{signal:round.reflexSignal}:{}),
    ...(round.game==='reflex'&&round.phase==='lit'?{signal:'green',signalToken:round.reflexToken,answerStartsAt:round.litAt}:{}),
    ...(round.game==='color'&&round.phase==='lit'?{colorImage:round.colorImage,answerStartsAt:round.litAt}:{}),
-  ...(round.game==='length'&&round.phase==='preview'?{target:round.target,previewEndsAt:round.previewEndsAt}:{}),
-  ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths}:{}),
+  ...(round.game==='length'&&round.phase==='preview'?{...(now<round.previewEndsAt?{target:round.target}:{}),previewStartsAt:round.previewStartsAt,previewEndsAt:round.previewEndsAt}:{}),
+  ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths,answerStartsAt:round.litAt}:{}),
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='cups'&&round.phase==='mix'?{...(now<round.mixStartsAt?{ballSlot:round.ballSlot}:{}),swaps:round.swaps.slice(0,cupsReleasedCount(round,now)),coverStartsAt:round.coverStartsAt,mixStartsAt:round.mixStartsAt}:{}),
    ...(round.game==='cups'&&round.phase==='lit'?{answerStartsAt:round.litAt}:{}),

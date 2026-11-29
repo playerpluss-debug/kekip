@@ -286,3 +286,30 @@ test('expert color remains visibly distinct after sRGB rounding',()=>{
   assert.equal(r.responseWindow,4000);assert.equal(r.colors.length,9);
  }
 });
+
+test('length expert uses four unique options with shared target and fixed phase windows',()=>{
+ let seed=721;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ const positions=new Set();
+ for(let i=0;i<1000;i++){
+  const r=openRound(0,random,'length');
+  assert.equal(r.lengths.length,4);assert.equal(new Set(r.lengths).size,4);
+  assert.equal(r.lengths[r.odd],r.target);positions.add(r.odd);
+  assert.equal(visibleRound(r,'a',0).target,undefined);
+  advanceRound(r,2000);assert.equal(r.previewEndsAt,4000);
+  const preview=visibleRound(r,'a',2000);
+  assert.equal(preview.target,r.target);assert.equal(preview.lengths,undefined);
+  assert.equal(visibleRound(r,'a',4000).target,undefined);
+  assert.equal(registerPress(r,'a',3000,r.odd),null);
+  advanceRound(r,4000);const active=visibleRound(r,'a',4000);
+  assert.equal(active.target,undefined);assert.equal(active.odd,undefined);
+  assert.equal(active.endsAt-active.answerStartsAt,5000);
+  assert.equal(registerPress(r,'a',4100,4),null);
+  assert.deepEqual(registerPress(r,'a',4200,(r.odd+1)%4),{kind:'answer',choice:(r.odd+1)%4});
+  assert.equal(registerPress(r,'a',4500,r.odd),null);
+  assert.ok(registerPress(r,'b',8999,r.odd));
+  assert.equal(registerPress(r,'c',9000,r.odd),null);
+ }
+ assert.equal(positions.size,4);
+ const timing=openRound(0,()=>0,'timing');advanceRound(timing,2000);
+ assert.equal(timing.previewEndsAt,4200);
+});
