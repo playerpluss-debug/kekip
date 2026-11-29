@@ -209,14 +209,36 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 @media(prefers-reduced-motion:reduce){#arenaLength.length-revealing .arena-length-mark,#arenaStage #arenaLength.length-revealing button.correct,#arenaStage #arenaLength.length-revealing button.wrong,#arenaLengthResult:not([hidden]){animation:none}}
 #arenaLengthTime{height:5px;background:#35263f;border-radius:999px;overflow:hidden}
 #arenaLengthTime[hidden]{display:block!important;visibility:hidden}
-#arenaLengthTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:transform .1s linear}
+#arenaLengthTime>i{display:block;height:100%;width:100%;background:#bc96ed;transform-origin:left center;transition:none;will-change:transform}
 @media(prefers-reduced-motion:reduce){#arenaLengthTime>i{transition:none}}
 .arena-player-info .arena-answered{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 7px;border-radius:999px;background:#214735;color:#c7ffdb;font-size:.75rem;font-weight:800}
 .arena-answered i{font-style:normal}
 .arena-stage-roster{margin-top:16px}
 .arena-stage-roster .arena-players{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
 .arena-stage-roster .arena-player-portrait{height:clamp(64px,9vw,100px)}
-@media(max-width:420px){#arenaLength:not([hidden]){gap:6px;padding:9px}#arenaLengthChoices{gap:6px}#arenaStage #arenaLength .arena-length-track{min-height:44px;padding:4px 7px;gap:5px;grid-template-columns:16px minmax(0,1fr) 16px}}
+/* Identical track grid for target and all choices at every viewport width. */
+#arenaStage:has(#arenaLength:not([hidden])) #arenaPrompt{min-height:2.8em;line-height:1.4}
+#arenaStage #arenaLength .arena-length-track{min-height:48px;transition:border-color .1s ease;justify-items:start;-webkit-tap-highlight-color:transparent}
+#arenaStage #arenaLength .arena-length-letter,#arenaStage #arenaLength .arena-length-mark{width:100%}
+#arenaStage #arenaLength button:focus-visible{outline:2px solid #eee2ff;outline-offset:2px}
+@media(max-width:600px){
+ #arena.kl-approved #arenaStage:has(#arenaLength:not([hidden])){min-width:0;padding:10px!important}
+ #arenaStage:has(#arenaLength:not([hidden]))>.arena-row{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+ #arenaStage:has(#arenaLength:not([hidden])) #arenaRoundTitle{font-size:clamp(13px,4vw,20px);margin:0;min-width:0}
+ #arenaStage:has(#arenaLength:not([hidden])) #arenaClock{white-space:nowrap;flex:none;font-size:13px}
+ #arenaStage:has(#arenaLength:not([hidden])) #arenaPrompt{font-size:13px;margin:6px 0}
+ #arenaLength:not([hidden]){gap:6px;padding:9px;margin:4px auto 10px}
+ #arenaLengthChoices{gap:6px}
+ #arenaStage #arenaLength .arena-length-track{min-height:44px;padding:4px 7px;gap:5px;grid-template-columns:16px minmax(0,1fr) 16px}
+ #arenaLengthResult:not([hidden]){padding:7px 8px}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #arenaLength:not([hidden]){width:min(100%,390px);gap:4px;padding:7px}
+ #arenaLengthChoices{gap:4px}
+ #arenaStage #arenaLength .arena-length-track{min-height:44px;padding:3px 7px;gap:5px;grid-template-columns:16px minmax(0,1fr) 16px}
+ #arenaLength .arena-length-art{width:min(100%,260px)}
+}
+@media(prefers-reduced-motion:reduce){#arenaStage #arenaLength .arena-length-track{transition:none}}
 
 
 

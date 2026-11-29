@@ -220,6 +220,20 @@
  function lengthImageURL(image){
   return typeof image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image)?'url("'+image+'")':'none';
  }
+ function lengthFraction(challenge,t){
+  if(challenge?.game!=='length')return null;
+  const preview=challenge.phase==='preview',lit=challenge.phase==='lit';
+  if(!preview&&!lit)return null;
+  const start=preview?challenge.previewStartsAt:challenge.answerStartsAt;
+  const end=preview?challenge.previewEndsAt:challenge.endsAt;
+  return end>start?Math.max(0,Math.min(1,(end-t)/(end-start))):0;
+ }
+ function paintLengthTime(fraction){
+  if(fraction!==null)lengthTime.firstElementChild.style.transform='scaleX('+fraction+')';
+ }
+ function lengthTimerActive(challenge,t){
+  return challenge?.game==='length'&&((challenge.phase==='preview'&&t<challenge.previewEndsAt)||(challenge.phase==='lit'&&t<challenge.endsAt));
+ }
  function paintLengths({targetImage,lengthImage,disabled,choice,answer,wrong,remaining=null}){
   length.hidden=false;
   const revealing=Number.isInteger(answer),hasTarget=Boolean(targetImage);
@@ -230,13 +244,14 @@
    lengthKey=key;
    lengthSampleArt.style.backgroundImage=lengthImageURL(targetImage);
    lengthChoices.style.setProperty('--arena-length-image',lengthImageURL(lengthImage));
-   lengthChoices.replaceChildren(...Array.from({length:4},(_,index)=>{
+   if(lengthChoices.children.length!==4)lengthChoices.replaceChildren(...Array.from({length:4},(_,index)=>{
     const button=node('button','');button.type='button';button.className='arena-length-track';
     const label=node('span',String.fromCharCode(65+index));label.className='arena-length-letter';
     const art=node('span','');art.className='arena-length-art';art.setAttribute('aria-hidden','true');
     const mark=node('span','');mark.className='arena-length-mark';mark.setAttribute('aria-hidden','true');
     button.append(label,art,mark);button.setAttribute('aria-label',(index+1)+'. çubuk');
-    button.onclick=()=>{if(!button.disabled)submit(index);};return button;
+    button.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!button.disabled)void submit(index);};
+     button.onclick=event=>{if(!button.disabled&&(event.detail===0||!window.PointerEvent))void submit(index);};return button;
    }));
   }
   const sampleLabel=hasTarget?'HEDEF':'HEDEF GİZLİ';
@@ -244,7 +259,7 @@
   sample.classList.toggle('length-hidden-target',!hasTarget);
   lengthChoices.classList.toggle('length-placeholder',!lengthImage);
   lengthTime.hidden=remaining===null;
-  if(remaining!==null)lengthTime.firstElementChild.style.transform='scaleX('+Math.max(0,Math.min(1,remaining))+')';
+  paintLengthTime(remaining);
   [...lengthChoices.children].forEach((button,index)=>{
    const locked=disabled||!lengthImage;
    if(button.disabled!==locked)button.disabled=locked;
@@ -490,10 +505,9 @@
    const preview=challenge.phase==='preview';
    const deadline=preview?challenge.previewEndsAt:lit?challenge.endsAt:challenge.startsAt;
    clock.textContent=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
-   const duration=preview?challenge.previewEndsAt-challenge.previewStartsAt:lit?challenge.endsAt-challenge.answerStartsAt:0;
    paintLengths({targetImage:preview&&t<deadline?challenge.targetImage:undefined,lengthImage:lit?challenge.lengthImage:undefined,
     disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??lengthPending,
-    remaining:duration>0?(deadline-t)/duration:null});
+    remaining:lengthFraction(challenge,t)});
    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Süre doldu.':preview?'Hedef uzunluğu aklında tut.':lit?'Hedefle aynı uzunluktaki çubuğu bul.':'Hazırlan.');
     lengthCue(press?'answer':expired?'expired':preview?'preview':lit?'lit':'prepare');
    return;
@@ -541,7 +555,7 @@
   if(current.game==='color')colorPending=choice;
   if(current.game==='length')lengthPending=choice;
   sending=true;
-  const sendFirst=['reflex','color'].includes(current.game);
+  const sendFirst=['reflex','color','length'].includes(current.game);
   if(!sendFirst)renderStage(serverNow());
   try{
    const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
@@ -670,10 +684,10 @@
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
   // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
-  const sameReflex=data.phase==='round'&&['reflex','color'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
+  const sameReflex=data.phase==='round'&&['reflex','color','length'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
   if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
    current=data;renderStage(serverNow());
-   if(data.challenge?.game==='color'&&data.challenge.phase==='lit'&&!document.hidden&&!stageFrame&&serverNow()<data.challenge.endsAt)stageFrame=requestAnimationFrame(animateStage);
+   if(!document.hidden&&!stageFrame&&(lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit'&&serverNow()<data.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
    return;
   }
   // Stream-only updates do not rebuild avatars, roster or result panels.
@@ -751,7 +765,7 @@
   if(data.cardMatchId)cardQueue.add(data.cardMatchId);
   showCards();
   renderStage(serverNow());
-  if((mixing||data.challenge?.game==='color'&&data.challenge.phase==='lit')&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
+  if((mixing||lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit')&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
   if(newRound)stage.scrollIntoView({block:'start'});
  });
  function returnToEntry(){
@@ -812,7 +826,9 @@
   const ticking=challenge?.game==='timing'&&paintTimingClock(challenge,t);
   const colorActive=challenge?.game==='color'&&challenge.phase==='lit';
   if(colorActive)paintColorTime(colorFraction(challenge,t));
-  stageFrame=mixing||ticking||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
+  const lengthActive=lengthTimerActive(challenge,t);
+  if(challenge?.game==='length')paintLengthTime(lengthFraction(challenge,t));
+  stageFrame=mixing||ticking||lengthActive||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
  }
  function paintVisibleStage(){
   if(document.hidden)return;
@@ -820,7 +836,7 @@
   if(!(stageFrame&&current?.challenge?.game==='cups'&&current.challenge.phase==='mix'))renderStage(serverNow());
   if(!stageFrame&&(current?.challenge?.game==='cups'&&current.challenge.phase==='mix'||
       current?.challenge?.game==='timing'&&!timingClock.hidden||
-      current?.challenge?.game==='color'&&current.challenge.phase==='lit'&&serverNow()<current.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
+      current?.challenge?.game==='color'&&current.challenge.phase==='lit'&&serverNow()<current.challenge.endsAt||lengthTimerActive(current?.challenge,serverNow())))stageFrame=requestAnimationFrame(animateStage);
  }
  let renderTimer=null;
  function syncStageVisibility(){
