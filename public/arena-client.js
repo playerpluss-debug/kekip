@@ -369,7 +369,7 @@
   current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;
   stage.hidden=data.phase==='lobby'||data.phase==='final';$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;
   renderGamePicker(data);
-  $('arenaRoomInfo').textContent=data.players.length+'/8 oyuncu · '+(data.game?gameTitle(data.game):data.settings.games.map(gameTitle).join(' · '));
+  $('arenaRoomInfo').textContent=data.players.length+'/8 oyuncu · '+(data.phase==='lobby'?data.settings.games.length+' mini oyun seçili':(data.game?gameTitle(data.game):data.settings.games.map(gameTitle).join(' · ')));
   const players=[...data.players].sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username));
   const roster=$('arenaPlayers'),inGame=data.phase==='round'||data.phase==='summary';
   const rosterTarget=$(inGame?'arenaInGameRoster':'arenaLobbyRoster');
