@@ -71,13 +71,16 @@ app.use(async (req,res,next)=>{
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(pathname==='/late-answer.html')res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
+ const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html'];
+ const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
+ const loginTarget=motionLabs.includes(pathname)?'/welcome.html?next='+encodeURIComponent(pathname):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
  res.set('Cache-Control','no-store');
- if(!accounts.sessionToken(req))return welcome?next():res.redirect(302,'/welcome.html');
+ if(!accounts.sessionToken(req))return welcome?next():res.redirect(302,loginTarget);
  try{const a=await accounts.getAccount(await accounts.database(),req);
- if(!a)return welcome?next():res.redirect(302,'/welcome.html');
+ if(!a)return welcome?next():res.redirect(302,loginTarget);
  if(!a.onboarded)return welcome||worker?next():res.redirect(302,'/welcome.html');
- if(welcome)return res.redirect(302,'/');return next();
+ if(welcome)return res.redirect(302,returnLab);return next();
  }catch(e){if(welcome)return next();return res.status(503).send('Hesap bağlantısı kurulamadı. Sayfayı yenile.');}
 });
 // Career endpoints formerly accepted guests with room keys. Require a completed account now.
