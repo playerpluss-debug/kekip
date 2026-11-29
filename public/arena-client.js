@@ -429,9 +429,6 @@
   }
   picker.hidden=data.phase!=='lobby'||data.host!==data.you;
   picker.disabled=savingGames;
-  $('arenaMemorySettings').hidden=!data.settings.games.includes('number_memory')||picker.hidden;
-  $('arenaMemoryRounds').value=data.settings.memoryRounds;
-  $('arenaMemorySeconds').value=data.settings.memoryAnswerSeconds;
   for(const input of gameOptions.querySelectorAll('input'))input.checked=data.settings.games.includes(input.value);
  }
  function refreshStart(data){
@@ -529,11 +526,10 @@
   const games=[...gameOptions.querySelectorAll('input:checked')].map(input=>input.value);
   if(!games.length){renderGamePicker(current);status('En az bir mini oyun seç.');return;}
   savingGames=true;picker.disabled=true;refreshStart(current);
-  try{await emit('games',{games,memoryRounds:Number($('arenaMemoryRounds').value),memoryAnswerSeconds:Number($('arenaMemorySeconds').value)});status('');}
+  try{await emit('games',{games});status('');}
   catch(error){if(current)renderGamePicker(current);throw error;}
   finally{savingGames=false;picker.disabled=false;if(current)refreshStart(current);}
  });
- for(const id of ['arenaMemoryRounds','arenaMemorySeconds'])$(id).onchange=gameOptions.onchange;
  $('arenaStart').onclick=()=>run(()=>emit('start'));
  $('arenaLeave').onclick=()=>run(async()=>{
   await emit('leave');clearMemory();hideResults();renderedResult=null;cardQueue.clear();current=null;press=null;sending=false;cueKey='';room.hidden=true;room.dataset.code='';$('arenaEntry').hidden=false;create.querySelector('button').focus();

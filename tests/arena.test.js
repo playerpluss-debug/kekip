@@ -38,23 +38,21 @@ async function setUp(h,count){
  for(const player of players.slice(1))assert.equal((await player.send('join',{code})).ok,true);
  assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing']);
  assert.equal(players[0].latest().settings.rounds,6);
- assert.equal(players[0].latest().settings.memoryRounds,7);
  return {players,code};
 }
 
 for(const count of [2,4])test(count+'-player complete memory game, private answer phase and reconnect',async()=>{
  const h=harness(),{players,code}=await setUp(h,count);
  const host=players[0];
- const settings={games:['number_memory'],memoryRounds:5,memoryAnswerSeconds:20};
+ const settings={games:['number_memory']};
  assert.equal((await players[1].send('games',settings)).ok,false);
- for(const invalid of [null,7.5,'7'])assert.equal((await host.send('games',{...settings,memoryRounds:invalid})).ok,false);
  assert.equal((await host.send('games',settings)).ok,true);
  assert.equal((await players[1].send('start')).ok,false);
  assert.equal((await host.send('start')).ok,true);
  const secondTab=await h.connect('p1','other-tab');
  assert.equal((await secondTab.send('join',{code})).ok,false);
- for(let number=1;number<=5;number++){
-  const digits=number+2,secret='0'.repeat(digits);
+ for(let number=1;number<=3;number++){
+  const digits=number+6,secret='0'.repeat(digits);
   const prep=host.latest().challenge;
   assert.equal(prep.digits,digits);
   assert.equal(prep.number,undefined);
@@ -65,7 +63,7 @@ for(const count of [2,4])test(count+'-player complete memory game, private answe
   assert.equal((await host.send('action',{round:number,answer:secret})).ok,false);
   h.tick(preview.previewEndsAt);
   const phase=host.latest().challenge;
-  assert.equal(phase.endsAt-phase.answerStartsAt,20_000);
+  assert.equal(phase.endsAt-phase.answerStartsAt,10_000);
   for(const player of players){
    assert.equal(player.latest().challenge.number,undefined);
    assert.equal(player.latest().memorySummary,undefined);
@@ -108,14 +106,14 @@ for(const count of [2,4])test(count+'-player complete memory game, private answe
  assert.equal(rows.length,count);
  assert.equal(transaction,null);
  assert.equal(cards,true);
- assert.ok(rows.every(row=>row.result.complete&&!row.result.win&&row.result.rounds===5));
+ assert.ok(rows.every(row=>row.result.complete&&!row.result.win&&row.result.rounds===3));
  assert.ok(host.out.some(event=>event.event==='arena:card'));
 });
 
 test('leaving an active memory match records a forfeit without paying a reward for it',async()=>{
  const h=harness(),{players:[host,guest]}=await setUp(h,2);
  assert.equal((await host.send('games',{games:['number_memory']})).ok,true);
- assert.equal(host.latest().settings.rounds,7);
+ assert.equal(host.latest().settings.rounds,3);
  await host.send('start');
  await guest.send('leave');
  const final=host.latest();
@@ -136,9 +134,9 @@ test('answer cutoff is absolute even before the update loop, and the socket even
  h.tick(host.latest().challenge.previewEndsAt);
  const {acceptUntil}=host.latest().challenge;
  h.move(acceptUntil);
- assert.equal((await host.send('action',{round:1,answer:'000'})).ok,false);
+ assert.equal((await host.send('action',{round:1,answer:'0000000'})).ok,false);
  for(let i=0;i<15;i++)assert.equal((await guest.send('resume')).ok,true);
- assert.match((await guest.send('action',{round:1,answer:'000'})).error,/Çok hızlı/);
+ assert.match((await guest.send('action',{round:1,answer:'0000000'})).error,/Çok hızlı/);
  h.tick(acceptUntil);
  assert.equal(host.latest().phase,'summary');
  assert.deepEqual(host.latest().memorySummary.entries.map(entry=>entry.answer),[null,null]);
@@ -148,15 +146,15 @@ test('expired reserved seat cannot erase the other player’s eligible result',a
  const h=harness(),{players:[host,guest]}=await setUp(h,2);
  await host.send('games',{games:['number_memory']});
  await host.send('start');
- for(let number=1;number<=4;number++){
+ for(let number=1;number<=3;number++){
   h.tick(host.latest().challenge.startsAt);
   const preview=host.latest().challenge;
   h.tick(preview.previewEndsAt);
-  h.tick(h.now()+900);
+  h.tick(h.now()+1500);
   for(const player of [host,guest])
    assert.equal((await player.send('action',{round:number,answer:preview.number})).ok,true);
   h.tick(h.now()+40);
-  h.tick(host.latest().deadline);
+  if(number<3)h.tick(host.latest().deadline);
  }
  guest.disconnect();
  h.tick(h.now()+90_000);
