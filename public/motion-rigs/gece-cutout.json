@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "character": "gece",
   "width": 480,
   "height": 660,
@@ -456,5 +456,22 @@
       "joint": "head",
       "position": "front"
     }
-  ]
+  ],
+  "outfit": {
+    "name": "Pembe kalpli tişört · mavi kargo · siyah-beyaz sneaker",
+    "body": [
+      "/avatar-assets-v1/part-2/4540d462ea66b2ea263b90c13f1a28755258f75673691b0a9116eedb43119d75.webp",
+      "/avatar-assets-v1/part-2/50e33ac8b0871721232acefaadf99e5af63a304b0375005cdcc44a145ae1e344.webp",
+      "/avatar-assets-v1/part-1/33adf43efec9de1db493be47fa227e81417e7be44be36605f8e6c07b72192963.webp",
+      "/avatar-assets-v1/part-4/fb5ca47302e51ed8be282e29a960bb7151e23697aafe21effb1cc84f710a81ed.webp",
+      "/avatar-assets-v1/part-3/86d1c4c0abbcb6f68030918493489802e69b34a370c8fc151851d864138256f7.webp",
+      "/avatar-assets-v1/part-2/5fba80626e621e498e6bbb09ae71079566f3977a2dbc94a5d04d2d39721c76bf.webp"
+    ],
+    "head": {
+      "id": "earring",
+      "source": "/avatar-assets-v1/part-4/c3960ce2963c7b8ecdc40f462de2a74f0b7c2e93b350040b68f932a903c1c29d.webp",
+      "joint": "head",
+      "position": "front"
+    }
+  }
 }

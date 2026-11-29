@@ -14,3 +14,6 @@ Gerçek temel görsel `public/part-3/` altında bulundu. `public/motion-rigs/gec
 
 ## 0.2.2 Gece baş katmanları
 Başlangıç saç arkası, ağız, kaş, göz, saç gölgesi, saç önü ve kurdele katmanları mevcut kaynaklarından yüklenir; baş ekleminin dönüşümünü paylaşır. Saç arkası gövdeden önce, diğerleri sonra çizilir. Dirsek ve diz kesitlerinde geçici örtüşme genişletildi. Bu, gerçek eklem çizimleri yerine geçmez; kıyafetler ve farklı saç modelleri henüz test edilmedi. Yalnızca deneysel laboratuvar etkilenir.
+
+## 0.2.3 Örnek gardırop kombini
+Kalpli tişört, mavi kargo pantolon, klasik sneaker, bileklik ve halka küpe mevcut kaynaklarından yüklenir. Ayakkabının arka katmanı, pantolon uyumlu temel gövde ve varsa eşleşmeye özel pantolon görseli orijinal gardırop sırasıyla birleştirilir. Bu bileşik gövde mevcut deneysel eklem maskeleriyle hareket eder; küpe baş dönüşümünü paylaşır. Yalnızca laboratuvar; diğer kombinler ve tüm pozlarda örtüşme görsel olarak doğrulanmadı.
