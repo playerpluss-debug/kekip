@@ -145,6 +145,23 @@ async function readCompressedAsset(name, stat){
  compressionPending.set(name,{signature,promise});
  try{return await promise;}finally{compressionPending.delete(name);}
 }
+// Load the shared cursor after page access checks.
+app.use(async (req,res,next)=>{
+ if(!['GET','HEAD'].includes(req.method))return next();
+ const name=req.path==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)?req.path.slice(1):null;
+ if(!name||name.startsWith('avatar-portrait-'))return next();
+ try{
+  const file=path.join(publicRoot,name),stat=await staticFs.stat(file);
+  if(!stat.isFile()||stat.size>MAX_COMPRESS_FILE)return next();
+  let html=await staticFs.readFile(file,'utf8');
+  if(!/<\/head\s*>/i.test(html))return next();
+  html=html.replace(/<\/head\s*>/i,'<script src="/crown-cursor.js?v=global1" defer></script></head>');
+  html=html.replace(/(src=["']\/design-d\.js)(?:\?[^"']*)?(["'])/g,(_,prefix,quote)=>prefix+'?v=global-crown1'+quote);
+  res.set('Cache-Control','no-store');res.type('html');res.vary('Accept-Encoding');
+  if(!req.headers.range&&req.acceptsEncodings('gzip','identity')==='gzip'){const data=await gzipStatic(Buffer.from(html),{level:4});res.set('Content-Encoding','gzip');return res.send(data);}
+  return res.send(html);
+ }catch(err){if(err.code==='ENOENT'||err.code==='ENOTDIR')return next();return next(err);}
+});
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
  // Root-level HTML, JS and CSS only; never resolve user-controlled directories.
