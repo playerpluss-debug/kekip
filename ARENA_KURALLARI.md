@@ -142,3 +142,7 @@ Memory Core 2.1: Uzman 7–9 haneli sayılarda en fazla iki tekrar, aynı rakam 
 Memory Core 2.2: Hazırlık, gösterim, cevap başlangıcı ve kayıt için kısa tarafsız sesler. Tur özetinde doğru sayı, kişisel puan, doğru hane sayısı ve her oyuncunun konuma göre yeşil/kırmızı/boş haneleri görünür. Tam doğru, kısmi doğru ve başarısız sonuçlara ayrı sesler verilir. Sonuç animasyonları azaltılmış hareket tercihine uyar. Oyun sırasında doğru/yanlış ipucu verilmez; sunucu süreleri ve puanlama değişmez.
 
 Memory Core 2.3: 7–9 hane tek satırda, dar ekran ve yatay yerleşim, en az 44 px tuş hedefi, birincil dokunmada tek giriş ve klavye/erişilebilir tıklama desteği. Dokunmatik ekranda otomatik sistem klavyesi odağı verilmez. Hane kartları yeniden kullanılır; süre çubukları animasyon karesinde güncellenir, süre dolunca örnek sayı kaldırılır ve aynı turda geri gelmez. Yerel gösterim monoton tahmin kullanır; sunucu kabul zamanı ve puanlama değişmez. Sonuçlarda kendi cevap satırı ilk sıradadır ve diğer oyuncular kaydırılabilir.
+
+### Arena ortak kalite kontrolü
+
+Altı mini oyun seçildiğinde sekiz tur oynanır: Sayı Hafızası üç, diğer oyunların her biri bir tur. Yeni varsayılan mini oyunlar eklendiğinde lobi ve parti tur sayısı ortak matchRoundCount işlevinden hesaplanır. Arena bağımsız GitHub Actions kontrolü, her main güncellemesi ve pull request için motor/oda testlerini Node.js 22 ile çalıştırır. Ödül kayıtları testte sahte hesap servisiyle doğrulanır; canlı veritabanı ve cihaz testi ayrı doğrulama gerektirir.

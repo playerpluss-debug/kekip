@@ -9,6 +9,7 @@ const roomLimit=150;
 const reconnectMs=90_000;
 const resultsMs=9000;
 const defaultGames=gameModes.filter(game=>game!==memoryGame);
+const defaultSettings=visibility=>({visibility,rounds:matchRoundCount(defaultGames),games:[...defaultGames]});
 
 function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
  const namespace=io.of('/arena'),rooms=new Map(),membership=new Map(),pending=new Map();
@@ -191,7 +192,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   bind('create',(data,ack,existing,player)=>{
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
-   const settings={visibility:data.visibility==='public'?'public':'private',rounds:6,games:[...defaultGames]};
+   const settings=defaultSettings(data.visibility==='public'?'public':'private');
    const room=makeRoom([member(account,socket)],settings);
    ack({ok:true,code:room.code});publish(room);
   });
@@ -275,7 +276,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   },
   reserveParty(members){
    if(members.length<2||members.length>8||members.some(p=>membership.has(p.id)))throw Error('Parti üyeleri mevcut Arena lobilerinden ayrılmalı.');
-   const room=makeRoom(members.map(account=>member(account,null)),{visibility:'private',rounds:6,games:[...defaultGames]},true);
+   const room=makeRoom(members.map(account=>member(account,null)),defaultSettings('private'),true);
    return '/arena.html?partyRoom='+room.code;
   },
   disconnectAccount,
