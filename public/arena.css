@@ -119,8 +119,16 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 .arena-memory-entry{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
 #arenaMemoryForm label{display:grid;gap:.3rem}
 #arenaMemoryInput,.arena-memory-entry button{min-height:44px}
-#arenaMemory{width:min(100%,32rem);margin-inline:auto}
-#arenaMemoryNumber{display:block;text-align:center;font-size:clamp(1.7rem,8vw,4rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#arenaMemory{width:min(100%,32rem);margin-inline:auto;container-type:inline-size}
+#arenaMemoryNumber{
+ display:block;
+ text-align:center;
+ font-size:clamp(1.25rem,14cqi,4rem);
+ font-variant-numeric:tabular-nums;
+ letter-spacing:.03em;
+ line-height:1.15;
+ white-space:nowrap;
+}
 .arena-memory-track{height:.45rem;border-radius:1rem;background:#312145;overflow:hidden}
 .arena-memory-track span{display:block;height:100%;background:#c195ff;transform-origin:left}
 .arena-memory-entry{margin-block:.4rem}
@@ -128,3 +136,26 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaMemoryAnswers{list-style:none;padding:0;margin:0}
 #arenaMemoryAnswers li{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.45rem;border-bottom:1px solid #644881}
 .arena-memory-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* The sidebar is hidden during play, so the content needs the only grid track. */
+body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobby]):not([hidden]))>.kl-frame{
+ grid-template-columns:minmax(0,1fr)!important;
+ width:min(100%,68rem);
+ margin-inline:auto;
+}
+#arena.kl-approved #arenaStage:has(#arenaMemory:not([hidden])){
+ padding:clamp(14px,3vw,30px);
+ background:radial-gradient(ellipse at 50% 0,#4e2d6f,transparent 70%),#1b122a;
+}
+#arenaStage:has(#arenaMemory:not([hidden])) #arenaPrompt{min-height:0;margin:8px 0 18px;color:#eddcfb}
+#arenaStage:has(#arenaMemory:not([hidden])) #arenaClock{
+ padding:5px 10px;border:1px solid #8865ae;border-radius:999px;background:#2d1c40;
+}
+#arenaMemoryPreview,#arenaMemoryForm,#arenaMemoryAnswers{
+ padding:clamp(10px,3vw,24px);
+ border:1px solid #725194;
+ border-radius:16px;
+ background:#1c1329;
+}
+#arenaMemoryPreview .arena-memory-track{margin-top:clamp(10px,3vw,20px)}
+#arenaMemoryForm label{margin-bottom:6px}
