@@ -66,7 +66,7 @@
     if(voice.track&&!voice.muted)voice.onMicrophone(true);
   }
   function clearRoom(){
-    remember(null);state=null;config=null;$('voiceNetwork').hidden=true;sequence=-1;lastSettings='';microphoneEpoch++;
+    remember(null);state=null;paintScene25();config=null;$('voiceNetwork').hidden=true;sequence=-1;lastSettings='';microphoneEpoch++;
     voice.stop();voice.onMicrophone?.(false);cards.clear();$('players').replaceChildren();
     $('room').hidden=true;$('entry').hidden=false;
     $('roomCode').focus();
@@ -101,7 +101,27 @@
     const menu=node('details');menu.className='la-player-menu';menu.hidden=true;const summary=node('summary','Kontroller');summary.setAttribute('aria-label','@'+p.username+' oyuncu kontrolleri');menu.append(summary);card.append(menu);card.parts={status,controls,kick,role,menu};
     return card;
   }
+  let scene25=null;
+  function paintScene25(){
+    const host=$('lateScene25');
+    if(!host)return;
+    const active=!!state&&state.phase!=='lobby'&&state.phase!=='final';
+    host.hidden=!active;
+    if(!active){scene25?.destroy();scene25=null;return;}
+    if(!window.KEKIPScene)return;
+    scene25??=window.KEKIPScene.mount(host,{theme:'studio'});
+    const players=state.players.filter(p=>!p.left);
+    const main=players.filter(p=>p.username===state.contestant||p.username===state.reader);
+    const others=players.filter(p=>!main.includes(p));
+    const onStage=['turn_ready','intro','answer'].includes(state.phase);
+    scene25.sync([...main,...others].map((p,i)=>{
+      const contestant=onStage&&p.username===state.contestant,reader=onStage&&p.username===state.reader;
+      const featured=contestant||reader;
+      return {id:p.username,username:p.username,self:p.username===state.me,pose:!p.online?'offline':featured?'active':'idle',status:!p.online?'Çevrimdışı':contestant?'Yarışmacı':reader?'Soru okuyan':'',x:8+(i+.5)*84/Math.max(1,players.length),depth:featured?1:.48};
+    }));
+  }
   function paintPlayers(){
+    paintScene25();
     for(const seat of $('players').querySelectorAll('[data-la-empty]'))seat.remove();
     const sorted=state.phase==='final'?[...state.players].sort((a,b)=>Number(b.complete)-Number(a.complete)||(a.rank??Infinity)-(b.rank??Infinity)||b.correct-a.correct):state.players;
     for(const [name,card] of cards)if(!sorted.some(p=>p.username===name)){cards.delete(name);card.remove();}

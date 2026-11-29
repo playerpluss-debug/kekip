@@ -26,3 +26,5 @@
 @media(max-width:480px){.ks25-stage{height:150px;min-height:150px}.ks25-name{font-size:9px}.ks25-status{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.ks25-actor{transition:none}.ks25-body{animation:none!important}}
 #arenaScene25{margin:12px 0}#arenaScene25[hidden]{display:none!important}
+
+#lateScene25{max-width:930px;margin:12px auto;width:100%;position:relative;min-width:0}#lateScene25[hidden]{display:none!important}

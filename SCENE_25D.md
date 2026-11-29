@@ -7,3 +7,6 @@ Sayfaya scene-25d.css, avatar-portraits.js ve scene-25d.js ekle. Bir kapsayıcı
 
 ## İlk pilot
 Arena oyun içi oyuncu sıralaması korunur; ayrı sahne görsel temsil sunar. Sonraki adım Gecikmeli Cevap ve Mikrofon Sende. Yeni hareketler için bağımsız poz varlıkları, yönler, oturma ve nesne etkileşimi ayrıca tasarlanacak. Mevcut walk yalnızca bütün sprite'a hafif salınımdır; gerçek yürüyüş animasyonu veya fizik değildir. Mobil ve çok oyunculu tarayıcı testi gerekir.
+
+## Gecikmeli Cevap pilotu (v1.1)
+Aktif turlarda ortak stüdyo sahnesi; yarışmacı ve okuyucu ön planda, diğer oyuncular arka planda. Asıl soru, süre, puan ve ses kontrolleri korunur. Lobi, final ve odadan çıkışta dekoratif sahne temizlenir. Tekrarlanan metin güncellemeleri azaltılır. Gerçek hareket animasyonu henüz yoktur.
