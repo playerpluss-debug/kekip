@@ -297,11 +297,11 @@ test('length expert uses four unique options with shared target and fixed phase 
   assert.equal(visibleRound(r,'a',0).target,undefined);
   advanceRound(r,2000);assert.equal(r.previewEndsAt,4000);
   const preview=visibleRound(r,'a',2000);
-  assert.equal(preview.target,r.target);assert.equal(preview.lengths,undefined);
-  assert.equal(visibleRound(r,'a',4000).target,undefined);
+  assert.equal(preview.target,undefined);assert.equal(preview.targetImage,r.targetImage);assert.equal(preview.lengths,undefined);assert.equal(preview.lengthImage,undefined);
+  assert.equal(visibleRound(r,'a',4000).targetImage,undefined);
   assert.equal(registerPress(r,'a',3000,r.odd),null);
   advanceRound(r,4000);const active=visibleRound(r,'a',4000);
-  assert.equal(active.target,undefined);assert.equal(active.odd,undefined);
+  assert.equal(active.target,undefined);assert.equal(active.targetImage,undefined);assert.equal(active.lengths,undefined);assert.equal(active.lengthImage,r.lengthImage);assert.equal(active.odd,undefined);
   assert.equal(active.endsAt-active.answerStartsAt,5000);
   assert.equal(registerPress(r,'a',4100,4),null);
   assert.deepEqual(registerPress(r,'a',4200,(r.odd+1)%4),{kind:'answer',choice:(r.odd+1)%4});
@@ -312,4 +312,35 @@ test('length expert uses four unique options with shared target and fixed phase 
  assert.equal(positions.size,4);
  const timing=openRound(0,()=>0,'timing');advanceRound(timing,2000);
  assert.equal(timing.previewEndsAt,4200);
+});
+
+test('length expert uses independently randomized target rank, exact raster match and accuracy-first scoring',()=>{
+ const {inflateSync}=require('node:zlib');
+ function decode(image){
+  const png=Buffer.from(image.split(',')[1],'base64');let offset=8,parts=[],height;
+  while(offset<png.length){
+   const n=png.readUInt32BE(offset),name=png.toString('ascii',offset+4,offset+8);
+   if(name==='IHDR'){assert.equal(png.readUInt32BE(offset+8),300);height=png.readUInt32BE(offset+12);assert.equal(png[offset+16],2);assert.equal(png[offset+17],3);}
+   if(name==='IDAT')parts.push(png.subarray(offset+8,offset+8+n));
+   offset+=n+12;
+  }
+  const raw=inflateSync(Buffer.concat(parts));assert.equal(raw.length,76*height);
+  return raw;
+ }
+ let seed=9081;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ const ranks=new Set(),patterns=new Set();
+ for(let i=0;i<500;i++){
+  const r=openRound(0,random,'length'),sorted=[...r.lengths].sort((a,b)=>a-b);
+  ranks.add(sorted.indexOf(r.target));patterns.add(sorted.slice(1).map((v,j)=>v-sorted[j]).join(','));
+  assert.ok(sorted.slice(1).every((v,j)=>v-sorted[j]>=3&&v-sorted[j]<=5));
+  const target=decode(r.targetImage),choices=decode(r.lengthImage);
+  assert.equal(target.length,3192);assert.equal(choices.length,12768);
+  for(let j=0;j<4;j++)assert.equal(target.equals(choices.subarray(j*3192,(j+1)*3192)),j===r.odd);
+  advanceRound(r,2000);advanceRound(r,4000);
+  assert.ok(registerPress(r,'early',4119,r.odd));assert.equal(registerPress(r,'early',4200,r.odd),null);
+  assert.ok(registerPress(r,'fast',4120,r.odd));assert.ok(registerPress(r,'mid',6500,r.odd));assert.ok(registerPress(r,'slow',8999,r.odd));
+  assert.ok(registerPress(r,'wrong',4200,(r.odd+1)%4));
+  assert.deepEqual([...settleRound(r,['early','fast','mid','slow','wrong','miss']).values()].map(x=>x.points),[0,100,98,95,0,0]);
+ }
+ assert.equal(ranks.size,4);assert.equal(patterns.size,27);
 });

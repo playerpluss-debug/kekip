@@ -184,8 +184,11 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 72% 2%,#382
 #arenaLength .arena-length-mark{color:#fff}
 #arenaLength .correct .arena-length-mark{color:#9bffbf}
 #arenaLength .wrong .arena-length-mark{color:#ff879e}
-#arenaLength .arena-length-art{display:block;width:100%;min-width:0}
-#arenaLength .arena-length-model{display:block;width:100%;height:clamp(28px,8vw,42px);overflow:visible}
+#arenaLength .arena-length-art{display:block;width:min(100%,300px);min-width:0;aspect-ratio:300/42;background-repeat:no-repeat!important;background-position:0 0;background-size:100% 100%;image-rendering:auto}
+#arenaLengthChoices .arena-length-art{background-image:var(--arena-length-image,none);background-size:100% 400%}
+#arenaLengthChoices button:nth-child(2) .arena-length-art{background-position-y:33.333333%}
+#arenaLengthChoices button:nth-child(3) .arena-length-art{background-position-y:66.666667%}
+#arenaLengthChoices button:nth-child(4) .arena-length-art{background-position-y:100%}
 #arenaLength #arenaLengthSample{border-style:dashed}
 #arenaLength .length-hidden-target,#arenaLength .length-placeholder .arena-length-track{border-color:#493758}
 #arenaLengthSampleLabel{text-align:center;font-size:10px;color:#d3b8ed;letter-spacing:.1em;font-weight:800}

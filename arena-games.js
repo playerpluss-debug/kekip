@@ -5,7 +5,7 @@ const reflexMinimumMs=80;
 const reflexDecoyMs=260;
 const choiceWindow=4000;
 const colorCount=9,colorWindow=4000,colorMinimumMs=120;
-const lengthPreview=2000,lengthWindow=5000,timingPreview=2200;
+const lengthPreview=2000,lengthWindow=5000,lengthMinimumMs=120,timingPreview=2200;
 const cupsCount=5;
 const cupsMoves=10;
 const cupsPreview=800;
@@ -84,6 +84,9 @@ function buildPlaylist(games,rounds,random){
     raw.push(parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16));
    }
   }
+  return pngImage(size,size,8,2,raw,[['sRGB',[0]]]);
+ }
+ function pngImage(width,height,depth,type,raw,extra){
   const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
   const chunk=(name,data)=>{
    const bytes=[...name].map(c=>c.charCodeAt(0)).concat(data);
@@ -94,7 +97,7 @@ function buildPlaylist(games,rounds,random){
   let a=1,b=0;
   for(const byte of raw){a=(a+byte)%65521;b=(b+a)%65521;}
   const n=raw.length,z=[0x78,0x01,1,n&255,n>>>8,(~n)&255,((~n)>>>8)&255,...raw,...u32((b<<16)|a)];
-  const png=[137,80,78,71,13,10,26,10,...chunk('IHDR',[...u32(size),...u32(size),8,2,0,0,0]),...chunk('sRGB',[0]),...chunk('IDAT',z),...chunk('IEND',[])];
+  const png=[137,80,78,71,13,10,26,10,...chunk('IHDR',[...u32(width),...u32(height),depth,type,0,0,0]),...extra.flatMap(([name,data])=>chunk(name,data)),...chunk('IDAT',z),...chunk('IEND',[])];
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let base64='';
   for(let i=0;i<png.length;i+=3){
@@ -102,6 +105,31 @@ function buildPlaylist(games,rounds,random){
    base64+=alphabet[(v>>>18)&63]+alphabet[(v>>>12)&63]+(i+1<png.length?alphabet[(v>>>6)&63]:'=')+(i+2<png.length?alphabet[v&63]:'=');
   }
   return 'data:image/png;base64,'+base64;
+ }
+ // Identical 300x42 coordinate system for each row, with lossless indexed pixels.
+ function lengthSprite(widths){
+  const raw=[],width=300,rowHeight=42;
+  for(const value of widths){
+   const end=10+Math.round(value*2.8);
+   for(let y=0;y<rowHeight;y++){
+    raw.push(0);
+    for(let x=0;x<width;x+=4){
+     let packed=0;
+     for(let k=0;k<4;k++){
+      const px=x+k+.5,py=y+.5;
+      let c=0;
+      if(py>=6&&py<14&&px>=24-py&&px<end+14-py)c=1;
+      if(py>=14&&py<32&&px>=10&&px<end)c=2;
+      if(px>=end&&px<end+8&&py>=14-(px-end)&&py<32-(px-end))c=3;
+      packed|=c<<(6-2*k);
+     }
+     raw.push(packed);
+    }
+   }
+  }
+  return pngImage(width,rowHeight*widths.length,2,3,raw,[
+   ['sRGB',[0]],['PLTE',[0,0,0,223,188,255,164,115,214,105,68,148]],['tRNS',[0,255,255,255]]
+  ]);
  }
  function cupSwaps(ballSlot,random){
  const pairs=[];
@@ -132,11 +160,14 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
   const palette=expertColors(random);
    round.odd=palette.odd;round.colors=palette.colors;round.colorImage=colorSprite(palette.colors);round.responseWindow=colorWindow;
  }else if(game==='length'){
-  round.target=48+random(25);
-  const direction=random(2)?1:-1;
-  round.lengths=shuffle([-5,-3,0,4].map(offset=>round.target+direction*offset),random);
+  const values=[48+random(10)];
+  for(let i=1;i<4;i++)values.push(values[i-1]+3+random(3));
+  round.target=values[random(4)];
+  round.lengths=shuffle(values,random);
   round.responseWindow=lengthWindow;
   round.odd=round.lengths.indexOf(round.target);
+  round.targetImage=lengthSprite([round.target]);
+  round.lengthImage=lengthSprite(round.lengths);
  }else if(game==='cups'){
   round.ballSlot=random(cupsCount);
   round.responseWindow=cupsAnswerWindow;
@@ -229,8 +260,8 @@ function visibleRound(round,player,now=round.startsAt){
   ...(round.game==='reflex'&&round.phase==='waiting'?{signal:round.reflexSignal}:{}),
    ...(round.game==='reflex'&&round.phase==='lit'?{signal:'green',signalToken:round.reflexToken,answerStartsAt:round.litAt}:{}),
    ...(round.game==='color'&&round.phase==='lit'?{colorImage:round.colorImage,answerStartsAt:round.litAt}:{}),
-  ...(round.game==='length'&&round.phase==='preview'?{...(now<round.previewEndsAt?{target:round.target}:{}),previewStartsAt:round.previewStartsAt,previewEndsAt:round.previewEndsAt}:{}),
-  ...(round.game==='length'&&round.phase==='lit'?{lengths:round.lengths,answerStartsAt:round.litAt}:{}),
+  ...(round.game==='length'&&round.phase==='preview'?{...(now<round.previewEndsAt?{targetImage:round.targetImage}:{}),previewStartsAt:round.previewStartsAt,previewEndsAt:round.previewEndsAt}:{}),
+  ...(round.game==='length'&&round.phase==='lit'?{lengthImage:round.lengthImage,answerStartsAt:round.litAt}:{}),
   ...(round.game==='cups'&&round.phase==='preview'?{...(now<round.previewEndsAt?{ballSlot:round.ballSlot}:{}),previewEndsAt:round.previewEndsAt}:{}),
   ...(round.game==='cups'&&round.phase==='mix'?{...(now<round.mixStartsAt?{ballSlot:round.ballSlot}:{}),swaps:round.swaps.slice(0,cupsReleasedCount(round,now)),coverStartsAt:round.coverStartsAt,mixStartsAt:round.mixStartsAt}:{}),
    ...(round.game==='cups'&&round.phase==='lit'?{answerStartsAt:round.litAt}:{}),
@@ -262,7 +293,7 @@ function registerPress(round,player,now,choice,reactionMs){
    if(round.phase!=='lit'||typeof choice!=='string'||choice!==round.reflexToken||ms===null)return null;
    press=ms<reflexMinimumMs?{kind:'early'}:{kind:'hit',ms};
   }
- }else if(round.game==='color'&&ms<colorMinimumMs)press={kind:'early',ms,choice};
+ }else if((round.game==='color'&&ms<colorMinimumMs)||(round.game==='length'&&ms<lengthMinimumMs))press={kind:'early',ms,choice};
   else if(round.game==='timing')press={kind:'hit',ms,errorMs:Math.abs(ms-round.targetMs)};
  else press={kind:choice===round.odd?'hit':'wrong',ms,choice};
  round.presses.set(player,press);
@@ -297,7 +328,7 @@ function settleRound(round,players){
   const bonus=press.kind==='hit'?Math.round(5*speed):0;
   return [id,{kind:press.kind,ms:press.ms,matches:press.matches,points:Math.min(100,accuracy+bonus)}];
  }));
- if(round.game==='cups'||round.game==='color')return new Map(players.map(id=>{
+ if(['cups','color','length'].includes(round.game))return new Map(players.map(id=>{
   const press=round.presses.get(id);
   if(!press)return [id,{kind:'miss',points:0}];
   const speed=Math.max(0,Math.min(1,1-press.ms/round.responseWindow));

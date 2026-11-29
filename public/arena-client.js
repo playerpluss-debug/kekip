@@ -192,29 +192,21 @@
    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
   });
  }
- function bar(width){
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 300 42');svg.setAttribute('aria-hidden','true');
-  svg.classList.add('arena-length-model');
-  if(!Number.isFinite(width))return svg;
-  const end=10+width*2.8;
-  const face=(d,fill)=>{const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill',fill);svg.append(path);};
-  face('M10 14 L18 6 H'+(end+8)+' L'+end+' 14 Z','#dfbcff');
-  face('M10 14 H'+end+' V32 H10 Z','#a473d6');
-  face('M'+end+' 14 L'+(end+8)+' 6 V24 L'+end+' 32 Z','#694494');
-  return svg;
+ function lengthImageURL(image){
+  return typeof image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image)?'url("'+image+'")':'none';
  }
- function paintLengths({target,lengths,disabled,choice,answer,wrong,remaining=null}){
+ function paintLengths({targetImage,lengthImage,disabled,choice,answer,wrong,remaining=null}){
   length.hidden=false;
-  const revealing=Number.isInteger(answer),hasTarget=Number.isFinite(target);
-  const key=JSON.stringify([target,lengths]);
+  const revealing=Number.isInteger(answer),hasTarget=Boolean(targetImage);
+  const key=(targetImage||'')+'|'+(lengthImage||'');
   if(key!==lengthKey){
    lengthKey=key;
-   lengthSampleArt.replaceChildren(bar(target));
+   lengthSampleArt.style.backgroundImage=lengthImageURL(targetImage);
+   lengthChoices.style.setProperty('--arena-length-image',lengthImageURL(lengthImage));
    lengthChoices.replaceChildren(...Array.from({length:4},(_,index)=>{
     const button=node('button','');button.type='button';button.className='arena-length-track';
     const label=node('span',String.fromCharCode(65+index));label.className='arena-length-letter';
-    const art=node('span','');art.className='arena-length-art';art.append(bar(lengths?.[index]));
+    const art=node('span','');art.className='arena-length-art';art.setAttribute('aria-hidden','true');
     const mark=node('span','');mark.className='arena-length-mark';mark.setAttribute('aria-hidden','true');
     button.append(label,art,mark);button.setAttribute('aria-label',(index+1)+'. çubuk');
     button.onclick=()=>{if(!button.disabled)submit(index);};return button;
@@ -223,11 +215,11 @@
   const sampleLabel=hasTarget?'HEDEF':'HEDEF GİZLİ';
   if(lengthSampleLabel.textContent!==sampleLabel)lengthSampleLabel.textContent=sampleLabel;
   sample.classList.toggle('length-hidden-target',!hasTarget);
-  lengthChoices.classList.toggle('length-placeholder',!lengths);
+  lengthChoices.classList.toggle('length-placeholder',!lengthImage);
   lengthTime.hidden=remaining===null;
   if(remaining!==null)lengthTime.firstElementChild.style.transform='scaleX('+Math.max(0,Math.min(1,remaining))+')';
   [...lengthChoices.children].forEach((button,index)=>{
-   const locked=disabled||!lengths;
+   const locked=disabled||!lengthImage;
    if(button.disabled!==locked)button.disabled=locked;
    button.classList.toggle('selected',choice===index);
    button.classList.toggle('correct',revealing&&answer===index);
@@ -410,9 +402,9 @@
     update(prompt,result+(answer?' · Farklı renk '+(answer.odd+1)+'. karedeydi.':''));
    }else if(game==='length'){
     const own=current.players.find(player=>player.username===current.you)?.reaction,answer=current.lengthAnswer;
-    paintLengths({target:answer?.target,lengths:answer?.lengths,disabled:true,choice:own?.choice,answer:answer?.odd,
+    paintLengths({targetImage:answer?.targetImage,lengthImage:answer?.lengthImage,disabled:true,choice:own?.choice,answer:answer?.odd,
      wrong:own?.kind==='wrong'?own.choice:undefined});
-    const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
+    const result=own?.kind==='hit'?'Doğru cevap · '+own.points+' puan':own?.kind==='early'?'Çok erken seçim · 0 puan':own?.kind==='wrong'?'Yanlış cevap · 0 puan':'Cevap verilmedi · 0 puan';
     update(prompt,result+(answer?' · Doğru çubuk '+(answer.odd+1)+'. sıradaydı.':''));
    }else if(game==='cups'){
     const own=current.players.find(player=>player.username===current.you)?.reaction;
@@ -471,7 +463,7 @@
    const deadline=preview?challenge.previewEndsAt:lit?challenge.endsAt:challenge.startsAt;
    clock.textContent=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
    const duration=preview?challenge.previewEndsAt-challenge.previewStartsAt:lit?challenge.endsAt-challenge.answerStartsAt:0;
-   paintLengths({target:preview&&t<deadline?challenge.target:undefined,lengths:lit?challenge.lengths:undefined,
+   paintLengths({targetImage:preview&&t<deadline?challenge.targetImage:undefined,lengthImage:lit?challenge.lengthImage:undefined,
     disabled:!lit||expired||Boolean(press)||sending||!socket.connected,choice:press?.choice??lengthPending,
     remaining:duration>0?(deadline-t)/duration:null});
    update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Süre doldu.':preview?'Hedef uzunluğu aklında tut.':lit?'Hedefle aynı uzunluktaki çubuğu bul.':'Hazırlan.');
@@ -523,7 +515,7 @@
   const sendFirst=['reflex','color'].includes(current.game);
   if(!sendFirst)renderStage(serverNow());
   try{
-   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:['cups','color'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
+   const payload=current.game==='reflex'?{round:number,signal:reflexSignal}:['cups','color','length'].includes(current.game)?{round:number,choice}:answer===undefined?{round:number,choice,reactionMs}:{round:number,answer};
     const request=emit('action',payload);
     if(sendFirst)renderStage(serverNow());
     const result=await request;

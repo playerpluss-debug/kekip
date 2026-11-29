@@ -50,7 +50,7 @@ Bu belge yeni Arena mini oyunları için geliştirme sözleşmesidir. **Zorunlu 
 
 Mevcut kayıt `reflex`, `color`, `length`, `cups`, `timing` oyunlarını içerir. Oda sahibi lobide sunucunun sunduğu listeden en az bir oyun seçer. Normal yeni odada hepsi seçilidir. Maç için 2–8 oyuncu vardır ve başlatırken tüm koltuklar çevrimiçi olmalıdır. Tur sayısı varsayılan 6, oyun seçimi değişince `max(6, seçili oyun sayısı)`. `buildPlaylist` seçili oyunları karıştırarak turlara dağıtır, sonra tur listesini karıştırır.
 
-Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Bardak Altında, Refleks, Renk Farkı ve Sayı Hafızası dışındaki mevcut oyunlarda doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
+Oda akışı `lobby → round → summary → sonraki round veya final → lobby`. `attachArena` 40 ms aralıkla `update` çalıştırır. Cevap penceresinin bitiminde veya pencere en az 200 ms açık kaldıktan sonra tüm koltuklar cevapladıysa `settleRound` çalışır. Tur özeti 3,5 saniye, maç sonu 9 saniye gösterilir. Bardak Altında, Refleks, Renk Farkı, Hedef Boyu ve Sayı Hafızası dışındaki mevcut oyunlarda doğru cevapların zaman sırasına göre puan `100 − 12 × sıfır tabanlı sıra`, diğer girdiler 0 puandır. `timing` sıralamasında hedefe mutlak uzaklık kullanılır. Aynı ölçüm aynı puanı, aynı maç toplamı aynı sırayı alır. Birincilik paylaşılıyorsa tek kazanan kaydedilmez.
 
 ### Socket.IO sözleşmesi
 
@@ -116,3 +116,5 @@ Color Core 2.1: Aktif fazda dokuz renk kodu yerine tek, kayıpsız 24×24 sRGB P
 ### Hedef Boyu — Length Core 2.0
 
 3B görünümlü, aynı SVG ölçeğinde dört seçenek; 2 saniye hazırlık, 2 saniye örnek, 5 saniye tek seçim. Hedef 48–72 ölçek birimi; seçenek farkları ± yönünde -5, -3, 0, +4 birim. Hedef aktif fazda gösterilmez, sonuçta aynı ölçekte tekrar gösterilir. Aktif cevap onayı doğru/yanlış bilgisini içermez. Dinamik fark üretimi, 95+5 puanlama ve ek hile koruması 2.1 aşamasına bırakılmıştır.
+
+Length Core 2.1: Dört uzunluk artan sırada 3–5 rastgele birim aralıklarla üretilir. Hedef bu dört değer arasından bağımsız seçilir ve seçenekler karıştırılır. Hedef ile cevaplar ayrı kayıpsız PNG olarak yalnızca ilgili fazda gönderilir; ham sayısal ölçüler istemciye gönderilmez. Aynı 300×42 piksel ölçeği kullanılır. Piksel analiziyle cevap bulma hâlâ mümkündür. İstemciden süre kabul edilmez; 120 ms altı seçim hakkını tüketir ve 0 puan alır. Doğru cevap 95 + yuvarlanan 0–5 hız bonusu, yanlış/boş 0. 2 saniye gösterim ve 5 saniye cevap korunur.

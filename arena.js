@@ -34,7 +34,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    host:room.players.find(p=>p.id===room.host)?.username,you:player.username,
    players:room.players.map(p=>({username:p.username,online:!!p.socketId,total:p.total,last:p.last,reaction:p.reaction,answered:room.phase==='round'&&room.round.presses.has(p.id)})),
    challenge,colorAnswer:room.phase==='summary'&&room.round.game==='color'?{colorImage:room.round.colorImage,odd:room.round.odd}:null,
-   lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{target:room.round.target,lengths:room.round.lengths,odd:room.round.odd}:null,
+   lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{targetImage:room.round.targetImage,lengthImage:room.round.lengthImage,odd:room.round.odd}:null,
    cupsAnswer:room.phase==='summary'&&room.round.game==='cups'?room.round.odd:null,
    ...(room.phase==='summary'&&room.round.game===memoryGame?{memorySummary:{
     number:room.round.answer,digits:room.round.digits,
@@ -236,7 +236,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    }else if(room.round.game==='reflex'){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='signal')||!(data.signal===null||typeof data.signal==='string'))return fail(ack,'Geçersiz refleks girdisi.');
      press=registerPress(room.round,player.id,t,data.signal);
-    }else if(room.round.game==='cups'||room.round.game==='color'){
+    }else if(['cups','color','length'].includes(room.round.game)){
      if(Object.keys(data).some(key=>key!=='round'&&key!=='choice'))return fail(ack,'Geçersiz cevap.');
      press=registerPress(room.round,player.id,t,data.choice);
     }else press=registerPress(room.round,player.id,t,data.choice,data.reactionMs);

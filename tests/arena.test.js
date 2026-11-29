@@ -254,3 +254,26 @@ test('expert color shares nine colors, rejects forged timing and scores ninth ti
  assert.equal(a.latest().phase,'summary');assert.equal(a.latest().colorAnswer.odd,0);
  assert.deepEqual(a.latest().players.map(p=>p.last),[100,0]);
 });
+
+test('length shares visual panels only and refuses client-provided timing',async()=>{
+ const h=harness(),{players}=await setUp(h,2),[a,b]=players;
+ assert.equal((await a.send('games',{games:['length']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ const prep=a.latest().challenge;assert.equal(prep.targetImage,undefined);
+ h.tick(prep.startsAt);const preview=a.latest().challenge;
+ assert.match(preview.targetImage,/^data:image\/png;base64,/);
+ assert.equal(preview.target,undefined);assert.equal(preview.lengthImage,undefined);
+ h.tick(preview.previewEndsAt);const active=a.latest().challenge;
+ assert.equal(active.targetImage,undefined);assert.equal(active.lengths,undefined);
+ assert.match(active.lengthImage,/^data:image\/png;base64,/);
+ assert.equal(active.lengthImage,b.latest().challenge.lengthImage);
+ h.move(active.answerStartsAt+200);
+ assert.equal((await a.send('action',{round:1,choice:3,reactionMs:0})).ok,false);
+ assert.equal((await a.send('action',{round:1,choice:4})).ok,false);
+ assert.equal((await a.send('action',{round:1,choice:3})).ok,true);
+ assert.equal((await a.send('action',{round:1,choice:0})).ok,false);
+ h.move(active.answerStartsAt+300);assert.equal((await b.send('action',{round:1,choice:0})).ok,true);
+ h.tick(active.answerStartsAt+350);
+ assert.equal(a.latest().phase,'summary');assert.equal(a.latest().lengthAnswer.odd,3);
+ assert.deepEqual(a.latest().players.map(p=>p.last),[100,0]);
+});
