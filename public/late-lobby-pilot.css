@@ -327,3 +327,9 @@ body.kd-theme #lateAnswer.la-pilot #gameStudio[data-active=false] #players>.play
  body.kd-theme #lateAnswer.la-pilot #gameStudio[data-active=false] #players,
  #lateAnswer.la-pilot .la-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:145px}
 }
+
+/* Native-resolution lobby portraits: avoid fractional animated resampling. */
+#lateAnswer.la-pilot #gameStudio[data-active=false] .late-portrait,
+#lateAnswer.la-pilot .la-preview-avatar{animation:none!important;transform:none!important;image-rendering:auto}
+#lateAnswer.la-pilot #gameStudio[data-active=false] .late-portrait>.kp-portrait-image,
+#lateAnswer.la-pilot .la-preview-avatar>.kp-portrait-image{image-rendering:auto;filter:none;transform:none!important;object-fit:contain!important}
