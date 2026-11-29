@@ -380,3 +380,38 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 @keyframes timing-marker-in{from{opacity:0}to{opacity:1}}
 @keyframes timing-dial-reveal{from{box-shadow:inset 0 0 0 7px #36244c,0 0 24px var(--timing-accent)}to{box-shadow:inset 0 0 0 7px #36244c,0 0 8px var(--timing-accent)}}
 @media(prefers-reduced-motion:reduce){#arenaTimingResult:not([hidden]),#arenaTimingGrade,#arenaTimingMarker:not([hidden]),#arenaStage #arenaTiming[data-grade] .arena-timing-stop[data-state=result]{animation:none}}
+
+/* Timing Core 2.3: compact dial and result card without changing active timing cues. */
+#arenaStage #arenaTiming .arena-timing-stop{-webkit-tap-highlight-color:transparent;min-width:0;max-width:100%;user-select:none;transition:none}
+#arenaStage:has(#arenaTiming:not([hidden])) #arenaPrompt{min-height:2.8em;line-height:1.4}
+#arenaTimingResult:not([hidden]){min-width:0}
+@media(max-width:600px){
+ #arena.kl-approved #arenaStage:has(#arenaTiming:not([hidden])){padding:10px!important;min-width:0}
+ #arenaStage:has(#arenaTiming:not([hidden])) #arenaRoundTitle{font-size:clamp(13px,4vw,20px);margin:0;min-width:0}
+ #arenaStage:has(#arenaTiming:not([hidden])) #arenaClock{font-size:13px;white-space:nowrap;flex:none}
+ #arenaStage:has(#arenaTiming:not([hidden])) #arenaPrompt{font-size:13px;margin:6px 0}
+ #arenaTiming:not([hidden]){padding:10px;margin:4px auto 10px;gap:5px}
+ #arenaTiming .arena-timing-dial{width:min(100%,230px,42vh);padding:12px}
+ #arenaTiming .arena-timing-clock-slot{height:24px}
+ #arenaTimingClock{font-size:17px}
+ #arenaTimingResult:not([hidden]){padding:9px;gap:8px}
+ #arenaTiming .arena-timing-result-head{grid-template-columns:30px minmax(0,1fr) auto;gap:5px}
+ #arenaTimingGrade{font-size:20px}
+}
+@media(max-width:340px){
+ #arenaTiming .arena-timing-dial{width:min(100%,190px);padding:10px}
+ #arenaStage #arenaTiming .arena-timing-stop{padding:8px;gap:5px}
+ #arenaTimingDetail{font-size:9px;letter-spacing:0}
+ #arenaTimingPoints{font-size:12px}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #arenaTiming:not([hidden]){width:min(100%,520px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:center;gap:6px 12px;padding:8px}
+ #arenaTiming .arena-timing-caption{grid-column:1/-1;grid-row:1}
+ #arenaTiming .arena-timing-target{grid-column:1;grid-row:2}
+ #arenaTiming .arena-timing-clock-slot{grid-column:1;grid-row:3;align-self:start}
+ #arenaTiming .arena-timing-dial{grid-column:2;grid-row:2/4;width:min(100%,164px);padding:9px}
+ #arenaStage #arenaTiming .arena-timing-stop{padding:6px;gap:4px;font-size:14px}
+ #arenaTiming .arena-timing-icon{width:26px;height:26px}
+ #arenaTimingDetail{font-size:9px}
+ #arenaTimingResult:not([hidden]){grid-column:1/-1;grid-row:4;padding:8px;gap:6px}
+}

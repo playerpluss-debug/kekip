@@ -43,7 +43,7 @@
  const timingClockVisibleMs=750;
  const timingDetail=$('arenaTimingDetail');
  const timingResult=$('arenaTimingResult'),timingGrade=$('arenaTimingGrade'),timingPoints=$('arenaTimingPoints'),timingDeviation=$('arenaTimingDeviation'),timingMarker=$('arenaTimingMarker');
- let timingAudioPhase='',timingResultKey='';
+ let timingAudioPhase='',timingResultKey='',timingAnchor=null,timingClockClosed=false;
  const seconds=(ms,digits=2)=>(ms/1000).toFixed(digits).replace('.',',')+' sn';
  const picker=$('arenaGamePicker'),gameOptions=$('arenaGameOptions');
  let savingGames=false,catalogKey='';
@@ -389,10 +389,22 @@
   else if(result.grade==='C'||result.grade==='D')cupTone(440,520,.13,.028);
   else cupTone(280,175,.15,.028);
  }
+ // Monotonic display estimate; server receipt time remains the scoring authority.
+ function timingEstimate(anchor,localAt){return anchor.serverAt+Math.max(0,localAt-anchor.localAt);}
+ function updateTimingAnchor(data,localAt){
+  const challenge=data.challenge;
+  if(challenge?.game!=='timing'||challenge.phase!=='lit'){timingAnchor=null;return;}
+  const key=data.code+':'+data.number+':'+challenge.startedAt;
+  const previous=timingAnchor?.key===key?timingEstimate(timingAnchor,localAt):data.serverTime;
+  timingAnchor={key,serverAt:Math.max(previous,data.serverTime),localAt};
+ }
+ function timingNow(fallback){return timingAnchor?timingEstimate(timingAnchor,performance.now()):fallback;}
  function paintTimingClock(challenge,t){
+  t=timingNow(t);
   const started=challenge?.startedAt;
   const elapsed=Number.isFinite(started)?Math.max(0,t-started):Infinity;
-  const visible=challenge?.phase==='lit'&&!press&&!sending&&elapsed<timingClockVisibleMs&&t<challenge.endsAt;
+  if(challenge?.phase==='lit'&&(elapsed>=timingClockVisibleMs||press||sending||document.hidden||t>=challenge.endsAt))timingClockClosed=true;
+  const visible=challenge?.phase==='lit'&&!timingClockClosed&&!press&&!sending&&!document.hidden&&elapsed<timingClockVisibleMs&&t<challenge.endsAt;
   timingClock.hidden=!visible;
   if(!visible){if(timingClock.textContent!=='')timingClock.textContent='';return false;}
   const text=seconds(elapsed);
@@ -456,6 +468,7 @@
   }
   if(current.phase==='lobby')return;
   const {challenge,number,settings,game}=current;
+  if(game==='timing'&&challenge?.phase==='lit')t=timingNow(t);
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
   reflex.hidden=game!=='reflex';
@@ -566,10 +579,12 @@
      timing.hidden=false;
      timingResult.hidden=true;delete timing.dataset.grade;
      paintTimingClock(challenge,t);
-    update(timingTarget,preview&&t<challenge.previewEndsAt&&Number.isFinite(challenge.targetMs)?seconds(challenge.targetMs):'—');
+    update(timingTarget,preview&&!document.hidden&&t<challenge.previewEndsAt&&Number.isFinite(challenge.targetMs)?seconds(challenge.targetMs):'—');
     clock.textContent=preview?Math.max(0,Math.ceil((challenge.previewEndsAt-t)/1000))+' sn':!ready?Math.max(0,Math.ceil((challenge.startsAt-t)/1000))+' sn':'';
-    timingStop.disabled=!lit||expired||Boolean(press)||sending||!socket.connected;
-    timingStop.dataset.state=press?'result':sending?'pending':expired?'miss':lit?'running':preview?'preview':'waiting';
+    const locked=!lit||expired||Boolean(press)||sending||!socket.connected;
+     if(timingStop.disabled!==locked)timingStop.disabled=locked;
+     const state=press?'result':sending?'pending':expired?'miss':lit?'running':preview?'preview':'waiting';
+     if(timingStop.dataset.state!==state)timingStop.dataset.state=state;
     update(timingLabel,press?'KAYDEDİLDİ':sending?'GÖNDERİLİYOR':expired?'SÜRE DOLDU':lit?'DURDUR':preview?'AKLINDA TUT':'HAZIRLAN');
     update(timingDetail,press?'TUR SONUNU BEKLE':lit&&!expired&&!sending?'HİSLERİNE GÜVEN':preview?'HEDEF SÜRE':'');
     update(prompt,press?'Seçimin kaydedildi.':sending?'Seçim gönderiliyor…':expired?'Sonraki turu bekle.':preview?'Hedef süreyi aklında tut.':lit?'Hedef süreye ulaştığını düşündüğünde dokun.':'Tur başlıyor.');
@@ -634,8 +649,13 @@
   if(!event.repeat&&!reflex.disabled)void submit();
  };
   reflex.onclick=event=>{if(!reflex.disabled&&(event.detail===0||!window.PointerEvent))void submit();};
- timingStop.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!timingStop.disabled)submit();};
- timingStop.onclick=()=>{if(!timingStop.disabled)submit();};
+ timingStop.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!timingStop.disabled)void submit();};
+ timingStop.onkeydown=event=>{
+  if(event.key!=='Enter'&&event.key!==' ')return;
+  event.preventDefault();
+  if(!event.repeat&&!timingStop.disabled)void submit();
+ };
+ timingStop.onclick=event=>{if(!timingStop.disabled&&(event.detail===0||!window.PointerEvent))void submit();};
  colorButtons.forEach((button,index)=>{
   button.onpointerdown=event=>{if(event.isPrimary&&event.button===0&&!button.disabled)void submit(index);};
   button.onclick=event=>{if(!button.disabled&&(event.detail===0||!window.PointerEvent))void submit(index);};
@@ -717,8 +737,9 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';}
+  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;}
   if(data.challenge?.press)press=data.challenge.press;
+  updateTimingAnchor(data,performance.now());
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
   const sameMix=mixing&&current?.challenge?.game==='cups'&&current.challenge.phase==='mix'&&current.code===data.code&&current.number===data.number;
@@ -727,7 +748,7 @@
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
   // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
-  const sameReflex=data.phase==='round'&&['reflex','color','length'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
+  const sameReflex=data.phase==='round'&&['reflex','color','length','timing'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
   if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
    current=data;renderStage(serverNow());
    if(!document.hidden&&!stageFrame&&(lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit'&&serverNow()<data.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
@@ -818,7 +839,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';
+  current=null;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -886,7 +907,13 @@
   clearInterval(renderTimer);
   if(stageFrame){cancelAnimationFrame(stageFrame);stageFrame=0;}
   renderTimer=null;
-  if(document.hidden){memoryNumber.textContent='';memorySpoken.textContent='';return;}
+  if(document.hidden){memoryNumber.textContent='';memorySpoken.textContent='';
+   if(current?.challenge?.game==='timing'){
+    if(current.challenge.phase==='lit')timingClockClosed=true;
+    timingClock.hidden=true;timingClock.textContent='';
+    if(current.challenge.phase==='preview')timingTarget.textContent='—';
+   }
+   return;}
   paintVisibleStage();
   renderTimer=setInterval(paintVisibleStage,100);
  }
