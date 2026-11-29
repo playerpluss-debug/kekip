@@ -11,7 +11,7 @@
   const readRoom=()=>{try{return sessionStorage.getItem(storageKey)}catch{return null}};
   const remember=code=>{try{if(code)sessionStorage.setItem(storageKey,code);else sessionStorage.removeItem(storageKey)}catch{}};
   const node=(tag,content)=>{const el=document.createElement(tag);if(content)el.textContent=content;return el};
-  const text=(id,value)=>{const n=$(id);if(n.textContent!==value)n.textContent=value};
+  const text=(id,value)=>{const el=$(id),n=el.querySelector('[data-la-label]')||el;if(n.textContent!==value)n.textContent=value};
   const emit=(event,data={})=>new Promise((resolve,reject)=>{
     socket.timeout(5000).emit('late:'+event,data,(error,result)=>{
       if(error||!result?.ok)reject(new Error(result?.error||'Sunucuya ulaşılamadı.'));
@@ -98,7 +98,7 @@
     kick.onclick=async()=>{if(await KEKIPNotice.confirm('@'+p.username+' odadan çıkarılsın mı?'))run(()=>emit('kick',{username:p.username}));};
     const identity=node('div');identity.className='seat-identity';identity.append(name,role);
     card.append(actor,identity,status,controls,kick);
-    card.parts={status,controls,kick,role};
+    const menu=node('details');menu.className='la-player-menu';menu.hidden=true;const summary=node('summary','Kontroller');summary.setAttribute('aria-label','@'+p.username+' oyuncu kontrolleri');menu.append(summary);card.append(menu);card.parts={status,controls,kick,role,menu};
     return card;
   }
   function paintPlayers(){
@@ -121,10 +121,12 @@
       card.dataset.online=String(p.online);card.dataset.klHost=String(p.username===state.host);card.dataset.klReady=String(p.ready&&p.online);
       const status=p.left?'Ayrıldı':!p.online?'Bağlantı bekleniyor':p.win?'Kazanan':state.phase==='lobby'?(p.ready?'Hazır':'Hazırlanıyor'):(p.microphone?'Mikrofon açık':'Mikrofon kapalı');
       const points=state.phase==='final'?' · '+(p.rank?p.rank+'. sıra · ':'')+p.score+' puan':'';
-      const line=status+(state.phase==='lobby'?'':' · '+p.correct+' doğru')+points+(p.username===state.host?' · Oda sahibi':'');
+      const line=state.phase==='lobby'?(p.left?'Ayrıldı':!p.online?'Çevrimdışı':p.ready?'Hazır':'Bekliyor'):status+' · '+p.correct+' doğru'+points+(p.username===state.host?' · Oda sahibi':'');
       if(card.parts.status.textContent!==line)card.parts.status.textContent=line;
       card.parts.controls.hidden=p.username===state.me||!p.online;
       card.parts.kick.hidden=state.host!==state.me||p.username===state.me||p.left||state.phase==='final';
+      const {menu,controls,kick}=card.parts;
+      if(state.phase==='lobby'){if(controls.parentNode!==menu)menu.append(controls,kick);menu.hidden=controls.hidden&&kick.hidden;if(menu.hidden)menu.open=false;}else{if(controls.parentNode!==card)card.insertBefore(controls,menu);if(kick.parentNode!==card)card.insertBefore(kick,menu);menu.hidden=true;menu.open=false;}
       if($('players').children[i]!==card)$('players').insertBefore(card,$('players').children[i]||null);
       i++;
     }
@@ -179,11 +181,11 @@
     $('players').dataset.count=String(next.players.length);
     $('lobbyActions').hidden=!lobby;$('settingsForm').hidden=!lobby||!host;$('inviteAnchor').hidden=!lobby;
     text('roomTitle','Oda '+next.code);
-    text('roomInfo',next.players.filter(p=>!p.left).length+'/8 oyuncu · 60 sn / oyuncu · '+(next.settings.visibility==='public'?'Açık':'Özel'));
+    text('laRoomCount',next.players.filter(p=>!p.left).length+'/8');text('laRoomPrivacy',next.settings.visibility==='public'?'Açık':'Özel');
     const key=JSON.stringify(next.settings);
     if(key!==lastSettings){lastSettings=key;for(const [name,value] of Object.entries(next.settings))$('settingsForm').elements[name].value=String(value);}
-    text('ready',me?.ready?'Hazır değilim':'Hazırım');
-    $('start').hidden=!host;$('start').disabled=next.players.length<3||next.players.some(p=>!p.ready||!p.online);
+    text('ready',me?.ready?'Hazırsın':'Hazırım');$('ready').setAttribute('aria-pressed',String(!!me?.ready));$('ready').title=me?.ready?'Hazır durumunu kaldır':'Hazır olduğunu bildir';
+    $('start').hidden=!host;$('start').disabled=next.players.length<3||next.players.some(p=>!p.ready||!p.online);const hint=$('laStartHint');hint.hidden=!lobby||!$('start').disabled;const missing=Math.max(0,3-next.players.length);hint.textContent=missing?missing+' oyuncu daha gerekli':'Oyuncuların hazır olması bekleniyor';
     paintQuestion();paintPlayers();
     if(config){voice.initialize(next.me,config);voice.sync(next.players);}
     if(joined)$('roomTitle').focus();
@@ -234,7 +236,7 @@
   for(const [id,correct] of [['yes',true],['no',false]])$(id).onclick=()=>run(()=>emit('vote',{correct,sequence:state.sequence}));
   $('copyInvite').onclick=async()=>{const url=new URL('/late-answer.html',location.origin);url.searchParams.set('room',state.code);try{await navigator.clipboard.writeText(url.href);note('Davet bağlantısı kopyalandı.');}catch{note('Oda kodunu paylaş: '+state.code);}};
   voice.onMicrophone=enabled=>{
-    $('microphone').setAttribute('aria-pressed',String(enabled));text('microphone',enabled?'Mikrofonu kapat':'Mikrofonu aç');
+    $('microphone').setAttribute('aria-pressed',String(enabled));text('microphone',enabled?'Mikrofon açık':'Mikrofon kapalı');
     if(state&&socket.connected)emit('microphone',{enabled}).catch(e=>text('voiceStatus',e.message));
   };
   $('microphone').onclick=async()=>{
@@ -249,7 +251,7 @@
     }finally{if(epoch!==microphoneEpoch&&!state)voice.stop();microphonePending=false;}
   };
   $('listen').onclick=()=>voice.unlock().catch(()=>text('voiceStatus','Ses oynatma başlatılamadı.'));
-  $('deaf').onclick=()=>{voice.setDeaf(!voice.deaf);$('deaf').setAttribute('aria-pressed',String(voice.deaf));text('deaf',voice.deaf?'Herkesin sesini aç':'Herkesi sustur');};
+  $('deaf').onclick=()=>{voice.setDeaf(!voice.deaf);$('deaf').setAttribute('aria-pressed',String(voice.deaf));text('deaf',voice.deaf?'Sesler kapalı':'Sesler açık');};
   document.addEventListener('visibilitychange',()=>{
     document.documentElement.dataset.pageHidden=String(document.hidden);
     if(!document.hidden&&state&&socket.connected)emit('sync').then(r=>receive(r.state)).catch(e=>note(e.message));
