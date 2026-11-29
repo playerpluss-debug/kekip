@@ -429,7 +429,7 @@ function initOnline(){let invite=new URLSearchParams(location.search).get('footb
  function copyText(text){if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(text).catch(()=>KEKIPNotice.copy('Kopyala:',text));else KEKIPNotice.copy('Kopyala:',text)}$('onlineInvite').onclick=()=>{let u=new URL(location.pathname,location.origin);u.searchParams.set('footballRoom',online.code);copyText(u.href)};$('onlineRecovery').onclick=()=>online.key&&KEKIPNotice.copy('Bu özel anahtar sadece sana ait. Arkadaşlarına gönderme. Başka cihazdan devam etmek için oda kodunla birlikte sakla.',online.key);
  $('onlineRetry').onclick=async()=>{if(!online)return;onlineError='';try{if(onlinePendingApply)await pollOnline();else if(career?.match?.live?.minute===90&&!online.submitted)await submitOnlineMatch();else if(onlineDirty)await flushOnline();else await pollOnline()}catch{}renderOnline()};
  $('onlineExit').onclick=async()=>{if(onlineBusy||phase!=='aim'||onlinePendingApply)return;try{await flushOnline()}catch{return}if(!await KEKIPNotice.confirm('Çevrimiçi kariyerden çıkılsın mı? Kariyerin kaydedilecek. Hesabından veya kişisel anahtarınla tekrar devam edebilirsin.'))return;clearInterval(onlineTimer);try{sessionStorage.setItem(ONLINE_KEY+'.paused','1')}catch{}online=null;onlineDirty=null;onlineError='';claimMessage();career=offlineCareer;offlineCareer=null;setView('career');$('onlineSetup').hidden=false;for(let id of ['newCareer','importCareer'])$(id).hidden=false;renderCareer();renderOnline();if(accountUser)loadAccountCareers();};
- $('onlineEntry').onclick=()=>{$('onlineSetup').hidden=!$('onlineSetup').hidden;};$('onlineSetup').hidden=!(invite||saved);if(saved&&!invite){$('onlineInputCode').value=saved.code;}
+ $('onlineEntry').onclick=()=>{$('onlineSetup').hidden=!$('onlineSetup').hidden;};$('onlineSetup').hidden=!(invite||saved||new URLSearchParams(location.search).get('lobby')==='1');if(saved&&!invite){$('onlineInputCode').value=saved.code;}
  if(location.protocol==='file:')$('onlineStatus').textContent='Çevrimiçi kariyer için dosyayı KEKIP sitesinden aç. Yerel kariyer çalışmaya devam eder.';initializeAccount(saved);
 }
 
@@ -517,7 +517,7 @@ async function goKekipHome(e){
 }
 for(const type of ['click','keydown','pointerdown','submit','input','change'])document.addEventListener(type,e=>{if(homeLeaving){e.preventDefault();e.stopImmediatePropagation()}},true);
 for(const link of document.querySelectorAll('a[href="/"],a[href="/party.html"]'))link.addEventListener('click',goKekipHome);
-let footHubTab=new URLSearchParams(location.search).has('footballRoom')?'online':'career',footHubWasLocked=false,footHubHadOnline=false;
+let footHubTab=(new URLSearchParams(location.search).has('footballRoom')||new URLSearchParams(location.search).get('lobby')==='1')?'online':'career',footHubWasLocked=false,footHubHadOnline=false;
 function syncFootHub(){
  const root=$('footHub'),shell=root.closest('.shell'),inHub=view==='career',locked=$('careerPanel').hidden;
  root.hidden=!inHub;
