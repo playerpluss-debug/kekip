@@ -632,6 +632,14 @@ test('all nine arena modes complete one mixed match, keep totals and record rewa
  const [game,id,rows,transaction,cards]=h.records[0];
  assert.equal(game,'arena');assert.equal(id,final.results.id);assert.equal(transaction,null);assert.equal(cards,true);
  assert.deepEqual(rows.map(x=>[x.accountId,x.result.complete,x.result.win,x.result.rounds]),[['p0',true,true,11],['p1',true,false,10]]);
+ assert.ok(rows.every(x=>x.result.statsVersion===1&&x.result.modeRounds.length===11));
+ for(const {result} of rows){
+  assert.deepEqual(result.modeRounds.map(x=>x.number),Array.from({length:11},(_,i)=>i+1));
+  assert.equal(result.modeRounds.reduce((n,x)=>n+x.points,0),result.score);
+  assert.equal(result.modeRounds.filter(x=>x.game==='number_memory').length,3);
+  const hunt=result.modeRounds.find(x=>x.game==='target_hunt');assert.equal(hunt.hits,30);assert.equal(hunt.perfect,30);assert.equal(hunt.bestCombo,30);
+  assert.ok(result.modeRounds.every(x=>!Object.hasOwn(x,'targetToken')&&!Object.hasOwn(x,'answer')));
+ }
  assert.ok(rows.every(x=>JSON.stringify(x.result.modes)===JSON.stringify(games)));
  h.tick(final.deadline);await new Promise(setImmediate);
  assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().settings.rounds,11);

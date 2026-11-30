@@ -111,9 +111,9 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(()=>{window.__heldHunt.ack(null,{ok:true,press:{kind:'answer'}});window.__holdHunt=false;});
    await page.mouse.up();await sendHunt(4000);assert.equal(await orb.count(),1);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
    assert.match(await page.locator('#arenaHuntRule').textContent(),/KOMBO/);
-   await page.evaluate(()=>{window.__holdHunt=true;});
-   const blank=await page.locator('#arenaHuntGrid').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.left+3,y:r.top+3};});
-   await page.mouse.click(blank.x,blank.y);
+   await page.evaluate(()=>{window.__holdHunt=true;window.__heldHunt=null;});
+   await page.locator('#arenaHuntGrid').click({position:{x:8,y:8}});
+   await page.waitForFunction(()=>window.__heldHunt?.payload?.choice==='miss');
    const miss=await page.evaluate(()=>window.__heldHunt.payload);assert.equal(miss.choice,'miss');assert.equal(await orb.count(),0);
    const mc=visibleRound(hunt,'p0',4200);assert.ok(registerPress(hunt,'p0',4200,'miss',mc.targetToken,miss.aim));
    await page.evaluate(()=>{window.__heldHunt.ack(null,{ok:true,press:{kind:'answer'}});window.__holdHunt=false;});

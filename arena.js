@@ -14,7 +14,7 @@ const defaultSettings=visibility=>({visibility,rounds:matchRoundCount(defaultGam
 function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
  const namespace=io.of('/arena'),rooms=new Map(),membership=new Map(),pending=new Map();
  const fail=(ack,error)=>ack({ok:false,error});
- const member=(account,socket)=>({id:account.id,username:account.username,socketId:socket?.id||null,until:socket?null:now()+reconnectMs,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0});
+ const member=(account,socket)=>({id:account.id,username:account.username,socketId:socket?.id||null,until:socket?null:now()+reconnectMs,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
  function makeRoom(players,settings,party=false){
   if(rooms.size>=roomLimit)throw Error('Şu anda yeni lobi açılamıyor.');
   let code;
@@ -69,6 +69,15 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   room.deadline=0;
   publish(room,t);
  }
+ // Persist compact, server-derived round metrics without changing existing reward eligibility.
+ function roundMetrics(game,result,number){
+  const m={game,number,kind:result.kind,points:result.points};
+  if(Number.isFinite(result.ms)&&result.ms>=0)m.ms=result.ms;
+  if(Number.isFinite(result.errorMs))m.errorMs=Math.abs(result.errorMs);
+  for(const key of ['hits','wrong','misses','perfect','great','outer','bestCombo','matches'])if(Number.isSafeInteger(result[key])&&result[key]>=0)m[key]=result[key];
+  if(Array.isArray(result.answers))m.answers=result.answers.map(a=>({kind:a.kind,points:a.points,...(Number.isFinite(a.ms)?{ms:a.ms}:{})}));
+  return m;
+ }
  function finish(room,t,cancelled=false){
   room.phase='final';room.deadline=t+resultsMs;
   const sorted=[...room.players].sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username));
@@ -89,11 +98,11 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   if(canAward){
    const uniqueWinner=sorted.filter(player=>player.total===sorted[0]?.total).length===1?sorted[0]:null;
    rows.push(...eligible.map(player=>({accountId:player.id,result:{
-    complete:true,win:uniqueWinner===player,score:player.total,rounds:player.played,modes:[...room.settings.games]
+    complete:true,win:uniqueWinner===player,score:player.total,rounds:player.played,modes:[...room.settings.games],statsVersion:1,modeRounds:player.modeRounds.slice()
    }})));
   }
   for(const player of room.forfeits)rows.push({accountId:player.id,result:{
-   complete:false,forfeit:true,win:false,score:player.total,rounds:player.played,modes:[...room.settings.games]
+   complete:false,forfeit:true,win:false,score:player.total,rounds:player.played,modes:[...room.settings.games],statsVersion:1,modeRounds:player.modeRounds.slice()
   }});
   if(rows.length){
    pending.set(result.id,{room,result,rows,nextAttempt:t,expires:t+300_000,busy:false});
@@ -102,7 +111,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  }
  function returnToLobby(room,t){
   room.phase='lobby';room.deadline=0;room.number=0;room.round=null;room.playlist=[];room.matchId=null;room.memoryTurns=0;room.forfeits=[];room.memoryEntries=[];
-  for(const player of room.players)Object.assign(player,{total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0});
+  for(const player of room.players)Object.assign(player,{total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
   publish(room,t);
  }
  function saveRewards(t){
@@ -139,6 +148,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
       player.last=result.points;
       player.reaction=result;
       player.total+=result.points;
+      player.modeRounds.push(roundMetrics(room.round.game,result,room.number));
       if(room.round.game==='timing'&&Number.isFinite(result.errorMs))player.bestError=player.bestError===null?result.errorMs:Math.min(player.bestError,result.errorMs);
       if(result.kind==='hit'){
        player.played++;
