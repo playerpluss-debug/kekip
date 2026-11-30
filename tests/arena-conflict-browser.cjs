@@ -125,6 +125,18 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    assert.equal(await page.locator('#arenaHuntGrid').isVisible(),false);
    assert.equal(await page.locator('#arenaHuntResult .hunt-final-stats>div').count(),6);
    assert.equal(await page.locator('#arenaHuntResult .hunt-score').textContent(),'+'+hs.players[0].reaction.points+' PUAN');
+   const standings=Array.from({length:8},(_,i)=>({username:'player_'+i,rank:i+1,total:800-i*50,hits:5,wrong:0,early:0,missed:1,fastest:200,bestError:null}));
+   const final={...hs,phase:'final',deadline:32000,serverTime:23000,you:'player_0',results:{id:'qa-final',games:['target_hunt'],standings,cancelled:false}};
+   await page.evaluate(data=>window.__arenaState(data),final);
+   assert.equal(await page.locator('#apPodium .ap-podium-card').count(),3);
+   assert.equal(await page.locator('#apPersonalGrid .ap-personal-stat').count(),5);
+   assert.equal(await page.locator('#apStar').isVisible(),true);
+   const fits=()=>page.locator('#apPodium').evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('.ap-podium-card')].every(n=>{const c=n.getBoundingClientRect();return c.left>=r.left-1&&c.right<=r.right+1;});});
+   assert.equal(await fits(),true);
+   await page.evaluate(data=>window.__arenaState(data),{...final,results:{...final.results,id:'qa-tie',standings:standings.map(p=>({...p,rank:1,total:800}))}});
+   assert.equal(await page.locator('#apPodium .ap-podium-card').count(),8);
+   assert.match(await page.locator('#apPodiumTitle').textContent(),/ORTAK/);
+   assert.equal(await fits(),true);
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();

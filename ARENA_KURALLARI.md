@@ -216,3 +216,5 @@ Arena Premium 1.3: Avatar podium for non-forfeit players in ranks 1–3, include
 Arena Premium 1.4: Post-match summary shows personal rank/score/successful settled rounds/round accuracy and available timing records. Match star is explicitly most successful rounds among non-forfeit players, shared if tied and omitted on cancelled/zero-success matches. No new rewards or game-state/timing changes.
 
 Arena QA 1.0: Prevent undefined reaction times for successful rounds without a response time (including Hedef Avı), reset roster cache on leave, and anchor daily reset countdown to database time plus client monotonic elapsed time with a bounded retry interval. No scoring or economy changes.
+
+Arena QA 1.1: Compact mobile task/stat controls, sticky dialog header, short landscape layout and podium widths. Regression fixture for normal podium and eight-way tie. Active minigame geometry unchanged.

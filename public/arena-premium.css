@@ -70,3 +70,46 @@
 #arenaStandings{margin-top:7px}#arenaStandings li[data-self=true]{border-color:#a77de7;box-shadow:inset 3px 0 #a77de7}#arenaStandings li[data-forfeit=true]{opacity:.75}
 .ap-result-star{margin-left:6px;color:#ffcf72}.ap-result-you{margin-left:6px;font-size:9px;font-weight:900;color:#dabaff;vertical-align:middle}
 @media(max-width:480px){#apPersonalGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-personal-stat{padding:8px}}
+
+/* QA 1.1: responsive controls, dialogs and final screen only */
+#arena .as-launch{flex:0 0 auto;margin:0;min-width:0;gap:8px}
+#arena .as-launch .as-button{min-width:0;min-height:44px;box-sizing:border-box}
+#arena .as-launch .as-button svg{flex-shrink:0}
+#arena .as-launch[hidden]{display:none!important}
+#arena :is(#asDialog,#adDialog){margin:auto;max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);overscroll-behavior:contain;overflow-x:hidden}
+#arena :is(#asDialog,#adDialog) .as-head{position:sticky;top:0;z-index:4;background:#231733;padding:8px 0;border-bottom:1px solid #53396d;margin-bottom:12px}
+#arena :is(#asClose,#adClose){flex:0 0 44px;width:44px;height:44px;padding:0}
+#arena :is(#asDialog,#adDialog) .as-shell{min-width:0;box-sizing:border-box}
+#arena .as-match>div{min-width:0;overflow-wrap:anywhere}
+#arena .as-match .as-score{flex-shrink:0}
+#arena #arenaResults{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+#arena #apPodium .ap-podium-card{min-width:0;flex:0 1 138px;max-width:calc((100% - 16px)/3)}
+#arena #apPodium .ap-podium-avatar{min-height:58px}
+#arena #apPersonalGrid,#arena #arenaStandings li{min-width:0}
+@media(max-width:560px){
+ #arena .as-launch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #arena .as-launch .as-button{font-size:12px;padding:7px 5px;gap:5px;line-height:1.2;white-space:normal}
+ #arena .as-launch .as-button svg{width:17px;height:17px}
+ #arena :is(#asDialog,#adDialog) .as-shell{padding:12px}
+ #arena :is(#asDialog,#adDialog) .as-head h2{font-size:22px;margin:2px 0}
+ #arena #arenaResults{padding:12px!important}
+ #arena #apPodium{padding:9px 6px;margin:8px 0}
+ #arena #apPodium .ap-podium-players{gap:5px}
+ #arena #apPodium .ap-podium-card{max-width:calc((100% - 10px)/3)}
+ #arena #apPodium .ap-podium-avatar{height:clamp(58px,20vw,90px)}
+ #arena #apPodium .ap-podium-medal{width:25px;height:25px;font-size:12px}
+ #arena #apPodium .ap-podium-card[data-rank="1"] .ap-podium-medal{font-size:19px}
+ #arena #apPodium .ap-podium-base{min-height:44px;padding:4px 2px}
+ #arena #apPodium .ap-podium-card[data-rank="1"] .ap-podium-base{min-height:57px}
+ #arena .ap-star{padding:8px;gap:8px}
+ #arena .ap-personal{margin:8px 0}
+ #arena #arenaStandings li{grid-template-columns:1.25rem minmax(0,1fr) auto;gap:6px;padding:7px 8px}
+ #arena .as-match{padding:10px;gap:8px}
+ #arena .as-match .as-score{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #arena :is(#asDialog,#adDialog){max-height:calc(100dvh - 12px)}
+ #arena :is(#asDialog,#adDialog) .as-head{padding:4px 0;margin-bottom:7px}
+ #arena :is(#asDialog,#adDialog) .as-head h2{font-size:20px;margin:0}
+ #arena #apPodium .ap-podium-avatar{height:74px}
+}
