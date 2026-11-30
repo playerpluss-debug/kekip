@@ -552,3 +552,19 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 @media(max-width:360px){#arenaConflictResult:not([hidden]){padding:7px}#arenaConflictResult .conflict-review-row{gap:2px;padding:5px 3px;grid-template-columns:12px repeat(3,minmax(0,1fr)) 22px}#arenaConflictResult .conflict-review-head{padding-left:17px;grid-template-columns:repeat(3,minmax(0,1fr)) 22px}#arenaConflictResult .conflict-review-label,#arenaConflictResult .conflict-color-label{font-size:9px}#arenaConflictResult .conflict-color-label i{width:7px;height:7px;flex-basis:7px}}
 @media(max-height:450px) and (orientation:landscape){#arenaConflictResult .conflict-review{max-height:29vh;overflow-y:auto;overscroll-behavior:contain}}
 @media(prefers-reduced-motion:reduce){#arenaConflictResult:not([hidden]),#arenaConflictResult[data-perfect=true] .conflict-total{animation:none}}
+
+/* Color Conflict 2.3: reserve identical space for both option grids, even in the inter-question gap. */
+#arenaConflict{--conflict-tile-height:clamp(44px,8vw,58px);--conflict-tile-gap:7px}
+#arenaConflict .conflict-options-slot{min-height:calc(2 * var(--conflict-tile-height) + var(--conflict-tile-gap));min-width:0;display:grid;align-items:center}
+#arenaConflictOptions:not([hidden]){grid-template-rows:repeat(2,var(--conflict-tile-height));gap:var(--conflict-tile-gap);min-width:0}
+#arenaStage #arenaConflictOptions button:not([hidden]){height:var(--conflict-tile-height);min-height:44px;width:100%;min-width:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+#arenaStage #arenaConflictOptions button[hidden]{display:none!important}
+#arenaConflictOptions[hidden]{display:none!important}
+#arenaConflict[data-phase=summary] .conflict-options-slot{display:none}
+#arenaConflict .conflict-stimulus-slot{height:clamp(110px,34vw,176px)}
+#arenaConflictRule{min-height:48px}
+#arenaConflict .conflict-track{min-height:7px}
+#arenaConflictBar{will-change:transform;transition:none}
+#arenaConflictResult .conflict-color-label i{box-sizing:border-box}
+@media(max-width:360px){#arenaConflict:not([hidden]){padding:7px;gap:5px}#arenaConflict .conflict-head{font-size:8px;letter-spacing:0}#arenaConflictRule{font-size:13px;padding:5px;min-height:40px}#arenaConflictProgress span{height:20px}#arenaConflict .conflict-stimulus-slot{height:110px;min-height:110px}#arenaConflictStimulus{width:110px}#arenaConflict{--conflict-tile-gap:5px}}
+@media(max-height:450px) and (orientation:landscape){#arenaConflict:not([hidden]){--conflict-tile-height:44px;--conflict-tile-gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}#arenaConflict .conflict-stimulus-slot{grid-column:1;min-height:105px;height:105px}#arenaConflict .conflict-options-slot{grid-column:2;min-height:93px}#arenaConflict[data-phase=summary] .conflict-stimulus-slot{display:none}#arenaConflictRule{min-height:36px;font-size:14px}#arenaConflictResult .conflict-review{max-height:36vh}}
