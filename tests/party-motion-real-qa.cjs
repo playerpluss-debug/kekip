@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process'),{io}=require('socket.io-client'),accounts=require('../accounts');
+const {chromium}=require('playwright');
+const base='http://127.0.0.1:3000',password='QA-motion-password-2026';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function main(){
+ const database=new URL(process.env.DATABASE_URL);
+ assert.equal(database.hostname,'127.0.0.1');assert.equal(database.pathname,'/kekip_qa');assert.equal(process.env.KEKIP_PARTY_MOTION_ENABLED,'true');
+ const db=await accounts.database();let server,browser;const sockets=new Set();
+ const post=async(action,body,cookie)=>{const r=await fetch(base+'/api/account/'+action,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});const data=await r.json();assert.equal(r.status,200,action+': '+JSON.stringify(data));return {data,cookie:r.headers.getSetCookie().find(x=>x.startsWith('kekip_session='))?.split(';')[0]};};
+ const connect=async(ns,cookie)=>{const s=io(base+ns,{forceNew:true,autoConnect:false,reconnection:false,transports:['websocket'],extraHeaders:{Cookie:cookie,Origin:base}});sockets.add(s);await new Promise((res,rej)=>{const timer=setTimeout(()=>rej(Error('connect timeout '+ns)),8000);s.once('connect',()=>{clearTimeout(timer);res()});s.once('connect_error',e=>{clearTimeout(timer);rej(e)});s.connect()});return s;};
+ const call=(s,event,data={})=>s.timeout(8000).emitWithAck(event,data);
+ const wait=(s,event,predicate=()=>true)=>new Promise((res,rej)=>{const timer=setTimeout(()=>{s.off(event,fn);rej(Error('event timeout '+event));},10000);function fn(d){if(!predicate(d))return;clearTimeout(timer);s.off(event,fn);res(d);}s.on(event,fn);});
+ try{
+  for(const name of ['qa_motion_a','qa_motion_b','qa_motion_c'])await db.query('INSERT INTO kekip_football_accounts(id,username,password_hash) VALUES($1,$2,$3)',[name,name,await accounts.passwordHash(password)]);
+  server=spawn(process.execPath,['server.js'],{stdio:'inherit'});
+  for(let i=0;i<60;i++){try{if((await fetch(base+'/health')).ok)break;}catch{}if(i===59)throw Error('server startup timeout');await delay(1000);}
+  assert.deepEqual(await (await fetch(base+'/api/party-motion/features')).json(),{enabled:true});
+  const cookies=[];for(const username of ['qa_motion_a','qa_motion_b','qa_motion_c']){
+   const cookie=(await post('login',{username,password})).cookie;assert.ok(cookie);
+   const cat=(await post('onboarding-catalog',{},cookie)).data.collections.gece,slots=['av_hair','av_eye','av_brow','av_expression','av_top','av_bottom','av_shoes'];
+   const draft={items:Object.fromEntries([...slots.map(s=>[s,cat.items.find(i=>i.slot===s).id]),['av_ear',null],['av_wrist',null]]),hairColor:'original',eyeColor:'gold',expressionBrows:true};
+   await post('onboarding-complete',{username,character:'gece',draft},cookie);cookies.push(cookie);
+  }
+  for(const [ns,prefix,game] of [['/arena','arena','arena'],['/late-answer','late','late_answer'],['/mikrofon-sende','mic','microphone'],['/mahkeme','court','court']]){
+   const [a,b,c]=await Promise.all(cookies.map(cookie=>connect(ns,cookie))), motion='/party-motion-'+game;
+   const first=await call(a,prefix+':create',{visibility:'private'});assert.ok(first.ok,JSON.stringify(first));
+   const joined=await call(b,prefix+':join',{code:first.code});assert.ok(joined.ok,JSON.stringify(joined));
+   const other=await call(c,prefix+':create',{visibility:'private'});assert.ok(other.ok,JSON.stringify(other));assert.notEqual(other.code,first.code);
+   const [ma,mb,mc]=await Promise.all(cookies.map(cookie=>connect(motion,cookie)));
+   const av=await call(ma,'motion:join'),bv=await call(mb,'motion:join'),cv=await call(mc,'motion:join');assert.equal(av.players.length,1);assert.equal(bv.players.length,2);assert.equal(cv.players.length,1);assert.ok(av.players[0].look,'Saved character should resolve');
+   const start=av.players[0].x, moved=wait(mb,'motion:state',d=>d.players.some(p=>p.id===av.self&&p.x>start));ma.emit('motion:input',{seq:0,x:1,y:0,run:false});await moved;
+   const ended=wait(mb,'motion:ended');assert.ok((await call(b,prefix+':leave')).ok);await ended;assert.ok((await call(mb,'motion:join')).error);
+   for(const s of [ma,mb,mc])s.disconnect();
+   if(game==='arena'){
+    browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await context.addCookies([{name:'kekip_session',value:cookies[0].split('=')[1],url:base}]);const page=await context.newPage();
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/party-lab/game.html?game=arena');await page.locator('#join').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Bağlı · 1/8'),null,{timeout:30000});
+    await page.waitForFunction(()=>{const c=document.getElementById('world'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return p.some((v,i)=>i%4===0&&v>0);});
+    assert.deepEqual(errors,[]);await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});await context.close();await browser.close();browser=null;
+   }
+   for(const s of [a,c])assert.ok((await call(s,prefix+':leave')).ok);
+   for(const s of [a,b,c])s.disconnect();console.log('PASS authenticated real server game room '+game);
+  }
+ }finally{for(const s of sockets)s.disconnect();await browser?.close();server?.kill('SIGTERM');await db.end();}
+}
+main().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
