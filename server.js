@@ -61,6 +61,10 @@ function sameOriginSocket(req, done) {
   catch { return done(null,false); }
 }
 const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024 });
+// Avatar Life beta: opt-in only, so unfinished uploads cannot affect the existing games.
+const avatarLife = process.env.KEKIP_AVATAR_LIFE_ENABLED === 'true'
+ ? require('./avatar-life').attachAvatarLife(io, accounts, {isDraining:()=>draining}) : null;
+app.use('/avatar-life', (_req,res,next)=>avatarLife ? next() : res.sendStatus(404));
 // Check the HttpOnly session on every protected page. Rendering workers remain available during onboarding.
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
@@ -214,6 +218,7 @@ const parties = require('./party').attachParty(app,accounts,{
 });
 function disconnectSession(token){
  if(!token)return;
+ avatarLife?.disconnectSession(token);
  lateAnswer.disconnectSession(token);
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
@@ -222,7 +227,7 @@ function disconnectSession(token){
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
