@@ -1,0 +1,26 @@
+name: Same Mind QA
+on:
+  push:
+    paths:
+      - 'ayni-kafadayiz*.js'
+      - 'public/ayni-kafadayiz*'
+      - 'tests/ayni-kafadayiz*'
+      - 'server.js'
+      - 'party.js'
+      - 'public/party*'
+      - 'public/index.html'
+      - 'public/lobby-polish.js'
+      - '.github/workflows/minds-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lobby:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check ayni-kafadayiz.js && node --check public/ayni-kafadayiz-client.js && node --check server.js && node --check party.js && node --check public/party-client.js && node --check public/lobby-polish.js
+      - run: node --test tests/ayni-kafadayiz.test.js
