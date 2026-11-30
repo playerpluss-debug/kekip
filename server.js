@@ -123,6 +123,9 @@ let compressedBytes = 0;
 const COMPRESSED_CACHE_LIMIT = 8 * 1024 * 1024;
 const MAX_COMPRESS_FILE = 6 * 1024 * 1024;
 const MAX_PENDING_COMPRESSIONS = 3;
+const motionAssetVersions=require('./motion-asset-versions-692');
+function motionAsset(req){const m=/^\/party-lab\/([a-z0-9-]+\.js)$/.exec(req.path);return m&&Object.hasOwn(motionAssetVersions,m[1])&&req.query.v===motionAssetVersions[m[1]]?m[1]:null;}
+app.use((req,res,next)=>{if(['GET','HEAD'].includes(req.method)&&motionAsset(req))res.set('Cache-Control','public, max-age=31536000, immutable');next();});
 function forgetCompressed(name) {
  const item = compressedAssets.get(name);
  if(item){compressedBytes -= item.data.length; compressedAssets.delete(name);}
@@ -174,7 +177,7 @@ app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
  // Root-level HTML, JS and CSS only; never resolve user-controlled directories.
  const pathname=req.path;
- const name=pathname==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.(?:html|js|css)$/.test(pathname)?pathname.slice(1):null;
+ const sprite=motionAsset(req);const name=sprite?'party-lab/'+sprite:pathname==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.(?:html|js|css)$/.test(pathname)?pathname.slice(1):null;
  if(!name)return next();
  res.vary('Accept-Encoding');
  if(req.headers.range || req.headers['if-range'] || req.acceptsEncodings('gzip','identity')!=='gzip')return next();
@@ -183,7 +186,7 @@ app.use(async (req,res,next)=>{
   if(!stat.isFile() || stat.size<1024 || stat.size>MAX_COMPRESS_FILE)return next();
   const data=await readCompressedAsset(name,stat);
   if(!data)return next();
-  res.set('Cache-Control',name.endsWith('.html')?'no-store':'public, max-age=0, must-revalidate');
+  res.set('Cache-Control',sprite?'public, max-age=31536000, immutable':name.endsWith('.html')?'no-store':'public, max-age=0, must-revalidate');
   res.set('Content-Encoding','gzip');
   res.type(path.extname(name));
   return res.send(data); // Express supplies Content-Length, ETag and HEAD handling.

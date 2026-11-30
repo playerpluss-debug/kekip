@@ -16,6 +16,7 @@ async function main(){
   server=spawn(process.execPath,['server.js'],{stdio:'inherit'});
   for(let i=0;i<60;i++){try{if((await fetch(base+'/health')).ok)break;}catch{}if(i===59)throw Error('server startup timeout');await delay(1000);}
   assert.deepEqual(await (await fetch(base+'/api/party-motion/features')).json(),{enabled:true});
+  const versions=require('../motion-asset-versions-692');for(const [name,v] of Object.entries(versions)){const res=await fetch(base+'/party-lab/'+name+'?v='+v,{method:'HEAD',headers:{'Accept-Encoding':'gzip'}});assert.equal(res.status,200);assert.match(res.headers.get('cache-control'),/immutable/);assert.equal(res.headers.get('content-encoding'),'gzip');}const old=await fetch(base+'/party-lab/gece.js?v=old',{method:'HEAD'});assert.doesNotMatch(old.headers.get('cache-control')||'',/immutable/);
   const cookies=[];for(const username of ['qa_motion_a','qa_motion_b','qa_motion_c']){
    const cookie=(await post('login',{username,password})).cookie;assert.ok(cookie);
    const cat=(await post('onboarding-catalog',{},cookie)).data.collections.gece,slots=['av_hair','av_eye','av_brow','av_expression','av_top','av_bottom','av_shoes'];
@@ -35,7 +36,7 @@ async function main(){
    if(game==='arena'){
     browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await context.addCookies([{name:'kekip_session',value:cookies[0].split('=')[1],url:base}]);const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/party-lab/game.html?game=arena');await page.locator('#join').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Bağlı · 1/8'),null,{timeout:30000});
-    await page.waitForFunction(()=>document.getElementById('world').dataset.avatarState==='ready',null,{timeout:120000});
+    try{await page.waitForFunction(()=>['ready','error'].includes(document.getElementById('world').dataset.avatarState),null,{timeout:120000});assert.equal(await page.locator('#world').getAttribute('data-avatar-state'),'ready',await page.locator('#avatarStatus').textContent());}catch(e){console.error('MOTION AVATAR DIAGNOSTIC',await page.evaluate(()=>({status:document.getElementById('avatarStatus')?.textContent,connection:document.getElementById('status')?.textContent,frames:[...document.querySelectorAll('#frames iframe')].map(f=>({title:f.title,ready:!!f.contentWindow?.avatarAdapter?.ready})),docs:Object.keys(window.AVATAR_DOCS||{})})));await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});throw e;}
     assert.deepEqual(errors,[]);await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});await context.close();await browser.close();browser=null;
    }
    for(const s of [a,c])assert.ok((await call(s,prefix+':leave')).ok);
