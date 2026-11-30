@@ -217,6 +217,7 @@ const microphone = require('./mikrofon-sende').attachMicrophone(io,accounts,{isD
 const court = require('./mahkeme').attachCourt(io,accounts,{isDraining:()=>draining});
 const auction = require('./acik-artirma').attachAuction(io,accounts,{isDraining:()=>draining});
 const minds = require('./ayni-kafadayiz').attachMinds(io,accounts,{isDraining:()=>draining});
+const secret = require('./gizli-gorev').attachSecret(io,accounts,{isDraining:()=>draining});
 const parties = require('./party').attachParty(app,accounts,{
  battleship:(_db,members)=>reserveBattleParty(members),
  late_answer:(_db,members)=>lateAnswer.reserveParty(members),
@@ -225,7 +226,8 @@ const parties = require('./party').attachParty(app,accounts,{
  microphone:(_db,members)=>microphone.reserveParty(members),
  court:(_db,members)=>court.reserveParty(members),
  auction:(_db,members)=>auction.reserveParty(members),
- minds:(_db,members)=>minds.reserveParty(members)
+ minds:(_db,members)=>minds.reserveParty(members),
+ secret:(_db,members)=>secret.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
 const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?Object.entries({arena,late_answer:lateAnswer,microphone,court}).map(([game,service])=>require('./party-motion').attach(io,accounts,service,{namespace:'/party-motion-'+game,mapId:game==='arena'?'plaza':'studio',isDraining:()=>draining})):[];
@@ -237,13 +239,13 @@ function disconnectSession(token){
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
  microphone.disconnectSession(token);
- court.disconnectSession(token);auction.disconnectSession(token);minds.disconnectSession(token);
+ court.disconnectSession(token);auction.disconnectSession(token);minds.disconnectSession(token);secret.disconnectSession(token);
  for(const sock of [...io.sockets.sockets.values()]){
   if(accounts.sessionToken({get:k=>sock.request.headers[k.toLowerCase()]})===token)sock.disconnect(true);
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -482,8 +484,9 @@ io.on('connection', socket => {
     const courtRooms=court.publicRooms(account.id);
     const auctionRooms=auction.publicRooms(account.id);
     const mindsRooms=minds.publicRooms(account.id);
-    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms,...auctionRooms,...mindsRooms],
-      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length+auctionRooms.length+mindsRooms.length,partial:false});
+    const secretRooms=secret.publicRooms(account.id);
+    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms,...auctionRooms,...mindsRooms,...secretRooms],
+      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length+auctionRooms.length+mindsRooms.length+secretRooms.length,partial:false});
   }));
   socket.on('createRoom', membershipHandler(async ({ name, visibility = 'private' }, cb, stillValid) => {
     if (!['public','private'].includes(visibility)) return cb({ok:false,error:'Geçersiz oda türü.'});
@@ -601,8 +604,8 @@ async function startServer(){
  if(process.env.DATABASE_URL){
   try{
    checkpoints=await initRoomCheckpoint(await accounts.database(),{
-    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint(),auction:auction.checkpoint(),minds:minds.checkpoint()}),
-    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);auction.restoreCheckpoint(saved.auction);minds.restoreCheckpoint(saved.minds);}
+    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint(),auction:auction.checkpoint(),minds:minds.checkpoint(),secret:secret.checkpoint()}),
+    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);auction.restoreCheckpoint(saved.auction);minds.restoreCheckpoint(saved.minds);secret.restoreCheckpoint(saved.secret);}
    });
   }catch(e){console.warn('Room checkpoint initialization:',e.code||e.message);}
  }
