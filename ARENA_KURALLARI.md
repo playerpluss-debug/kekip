@@ -182,3 +182,5 @@ Change Detect Core 2.3.3: Köşe işaretleri (elmas/yuvarlak) ve detay değişim
 ### Hedef Avı — Target Hunt Core 2.0
 
 2 sn hazırlık, 5 dalga (1800/1700/1600/1500/1400 ms), aralarda 300 ms. Her dalgada 3×3 alanda bir yeşil hedef ve iki kırmızı tuzak; hedef konumu üst üste aynı olmaz. Dalga başına tek seçim; doğru 19+1 hız puanı, tuzak/boş/120 ms altı sıfır. En az üç doğru ödül uygunluğu için isabetli tur sayılır. Sunucu maç/dalga kimliği ve süreyi doğrular. Hedef koordinatları görsel veri olarak istemciye gönderilir; otomasyon tamamen engellenemez. Tüm dokuz oyun varsayılan seçili, 11 tur.
+
+Target Hunt Core 2.1: İlk iki dalga sabit; son üç dalgadan rastgele seçilen iki dalgada hedef pencerenin ortasında bir kez boş bir kareye geçer, tuzaklar sabit kalır. Hareket sunucuda gerçekleşir ve yeni konum için token yenilenir; önceki cevap korunur, eski token reddedilir. Yeni konum 120 ms erken cevap eşiğine tabidir. Dalga süreleri, 3×3 düzen ve puanlama değişmedi. Yeni konum önceden gönderilmez.

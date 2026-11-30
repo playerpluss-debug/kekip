@@ -60,21 +60,29 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
  const huntGame='target_hunt',huntWindows=[1800,1700,1600,1500,1400],huntGap=300,huntMinimumMs=120;
  function huntQuestions(random){
   let previous=-1;
+  const moving=new Set(shuffle([2,3,4],random).slice(0,2));
   return huntWindows.map((window,i)=>{
    const cells=shuffle(Array.from({length:9},(_,j)=>j).filter(j=>j!==previous),random);
    const target=cells[0];previous=target;
    const traps=shuffle(Array.from({length:9},(_,j)=>j).filter(j=>j!==target),random).slice(0,2);
-   return {target,traps,window,token:(i+1)+':'+Array.from({length:4},()=>random(0x100000000).toString(16).padStart(8,'0')).join(''),presses:new Map()};
+   const token=(i+1)+':'+Array.from({length:4},()=>random(0x100000000).toString(16).padStart(8,'0')).join('');
+   const destinations=Array.from({length:9},(_,j)=>j).filter(j=>j!==target&&!traps.includes(j));
+   const alternate=moving.has(i)?destinations[random(destinations.length)]:null;
+   return {target,traps,window,token:token+':0',moveToken:token+':1',alternate,moveAfter:alternate===null?null:Math.floor(window/2),moved:false,presses:new Map()};
   });
  }
  function startHuntWave(round,now){
-  const q=round.huntQuestions[round.huntIndex];round.phase='lit';round.litAt=now;round.responseWindow=q.window;round.presses=q.presses;
+  const q=round.huntQuestions[round.huntIndex];round.phase='lit';round.litAt=now;round.responseWindow=q.window;round.presses=q.presses;q.positionStartedAt=now;
  }
  function advanceHunt(round,now){
   if(round.phase==='prepare'&&now>=round.startsAt){startHuntWave(round,now);return true;}
   if(round.phase==='lit'&&now>=round.litAt+round.responseWindow){
    if(round.huntIndex===round.huntQuestions.length-1){round.phase='hunt_done';return true;}
    round.phase='hunt_wait';round.huntNextAt=now+huntGap;return true;
+  }
+  if(round.phase==='lit'){
+   const q=round.huntQuestions[round.huntIndex];
+   if(q.alternate!==null&&!q.moved&&now>=round.litAt+q.moveAfter&&round.litAt+q.window-now>=250){q.target=q.alternate;q.token=q.moveToken;q.moved=true;q.positionStartedAt=now;return true;}
   }
   if(round.phase==='hunt_wait'&&now>=round.huntNextAt){round.huntIndex++;startHuntWave(round,now);return true;}
   return false;
@@ -84,13 +92,13 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   if(round.phase==='hunt_wait')return {...base,nextAt:round.huntNextAt};
   if(round.phase!=='lit')return base;
   const endsAt=round.litAt+q.window;
-  return {...base,answerStartsAt:round.litAt,endsAt,...(now<endsAt?{target:q.target,traps:q.traps,waveToken:q.token}: {})};
+  return {...base,answerStartsAt:round.litAt,endsAt,...(now<endsAt?{target:q.target,traps:q.traps,waveToken:q.token,moved:q.moved,positionStartedAt:q.positionStartedAt}: {})};
  }
  function registerHunt(round,player,now,choice,wave){
   const q=round.huntQuestions[round.huntIndex];
   if(round.phase!=='lit'||wave!==round.huntIndex+1||q.presses.has(player)||now<round.litAt||now>=round.litAt+q.window||!Number.isInteger(choice)||!(choice===q.target||q.traps.includes(choice)))return null;
-  const ms=now-round.litAt,kind=ms<huntMinimumMs?'early':choice===q.target?'hit':'wrong';
-  q.presses.set(player,{kind,choice,ms,points:kind==='hit'?19+Number(ms<=q.window/2):0});return {kind:'answer',choice};
+  const ms=now-round.litAt,kind=now-q.positionStartedAt<huntMinimumMs?'early':choice===q.target?'hit':'wrong';
+  q.presses.set(player,{kind,choice,ms,moved:q.moved,points:kind==='hit'?19+Number(ms<=q.window/2):0});return {kind:'answer',choice};
  }
  function settleHunt(round,players){
   return new Map(players.map(id=>{

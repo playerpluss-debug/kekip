@@ -644,3 +644,8 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaHunt .hunt-track{height:6px;background:#413052;border-radius:99px;overflow:hidden}
 #arenaHuntBar{display:block;height:100%;background:#c69af8;transform-origin:left;transform:scaleX(0)}
 @media(max-height:450px) and (orientation:landscape){#arenaHunt:not([hidden]){width:min(100%,400px);grid-template-columns:1fr 1fr;align-items:center}#arenaHuntGrid{grid-row:1/4;grid-column:1}#arenaHunt .hunt-head,#arenaHuntRule,#arenaHunt .hunt-track{grid-column:2}#arena.kl-approved #arenaStage #arenaHuntGrid button{aspect-ratio:1.2;font-size:30px}}
+
+/* Target Hunt 2.1 — new target position is emphasized, never a moving touch hitbox. */
+#arena.kl-approved #arenaStage #arenaHuntGrid button[data-state=target][data-moved=true]{animation:hunt-position-in .18s ease-out both}
+@keyframes hunt-position-in{from{filter:brightness(1.45)}to{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#arena.kl-approved #arenaStage #arenaHuntGrid button[data-state=target][data-moved=true]{animation:none}}

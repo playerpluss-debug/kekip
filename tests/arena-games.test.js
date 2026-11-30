@@ -525,3 +525,26 @@ test('target hunt has five distinct waves and validates one choice per wave',()=
   assert.equal(r.phase,'hunt_done');const s=settleRound(r,['a','b','c']);assert.equal(s.get('a').points,100);assert.equal(s.get('b').points,0);assert.equal(s.get('c').kind,'miss');
  }
 });
+
+test('target hunt moves exactly two later targets once, without revealing future positions',()=>{
+ let seed=99;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let i=0;i<200;i++){
+  const r=openRound(0,random,'target_hunt');let now=2000,moves=0;
+  for(let wave=1;wave<=5;wave++){
+   advanceRound(r,now);const c=visibleRound(r,'a',now);
+   assert.equal(c.alternate,undefined);assert.equal(c.moveToken,undefined);
+   assert.ok(registerPress(r,'a',now+200,c.target,wave));
+   const moved=advanceRound(r,now+Math.floor((c.endsAt-now)/2));
+   const d=visibleRound(r,'b',now+Math.floor((c.endsAt-now)/2));
+   if(moved){
+    moves++;assert.ok(wave>=3);assert.notEqual(d.target,c.target);assert.notEqual(d.waveToken,c.waveToken);assert.deepEqual(d.traps,c.traps);
+    assert.equal(registerPress(r,'a',d.positionStartedAt+200,d.target,wave),null);
+    assert.equal(registerPress(r,'b',d.positionStartedAt+200,c.target,wave),null);
+    assert.ok(registerPress(r,'b',d.positionStartedAt+200,d.target,wave));
+    assert.equal(advanceRound(r,d.positionStartedAt+250),false);
+   }else {assert.equal(d.target,c.target);assert.equal(d.waveToken,c.waveToken);}
+   advanceRound(r,c.endsAt);now=r.huntNextAt;
+  }
+  assert.equal(moves,2);assert.equal(settleRound(r,['a']).get('a').points,100);assert.equal(settleRound(r,['b']).get('b').points,38);
+ }
+});

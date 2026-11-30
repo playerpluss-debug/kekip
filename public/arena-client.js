@@ -846,7 +846,7 @@
   huntAnchor={key,local,server:Math.max(prior,data.serverTime)};
  }
  function huntNow(t=serverNow()){return huntAnchor?huntAnchor.server+Math.max(0,performance.now()-huntAnchor.local):t;}
- function clearHunt(){huntKey='';for(const b of huntCells){b.disabled=true;delete b.dataset.state;b.removeAttribute('aria-label');}huntBar.style.transform='scaleX(0)';}
+ function clearHunt(){huntKey='';for(const b of huntCells){b.disabled=true;b.textContent='';delete b.dataset.state;delete b.dataset.moved;b.removeAttribute('aria-label');}huntBar.style.transform='scaleX(0)';}
  function renderHunt(t,c){
   huntPanel.hidden=false;
   const own=current.players.find(x=>x.username===current.you)?.reaction;
@@ -856,6 +856,7 @@
    huntKey=key;huntCells.forEach((b,i)=>{
     const state=active?(c.target===i?'target':c.traps.includes(i)?'trap':'blank'):'blank';
     b.dataset.state=state;b.textContent=state==='target'?'◎':state==='trap'?'×':'';
+    if(state==='target'&&c.moved&&!press)b.dataset.moved='true';else delete b.dataset.moved;
     b.setAttribute('aria-label',state==='target'?'Hedef':state==='trap'?'Tuzak':'Boş alan');
    });
   }
@@ -972,7 +973,7 @@
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
   update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory','color_conflict','change_detect','target_hunt'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
-  if(game==='target_hunt'){const remaining=renderHunt(t,challenge);update(clock,remaining+' sn');update(prompt,'Yeşil hedefi seç, kırmızı tuzaklara dokunma.');return;}
+  if(game==='target_hunt'){const remaining=renderHunt(t,challenge);update(clock,remaining+' sn');update(prompt,'Yeşil hedefi seç, kırmızı tuzaklara dokunma.');if(challenge.phase==='lit'&&t<challenge.endsAt&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;}
   if(game==='change_detect'){
    const remaining=renderChange(t,challenge);update(clock,remaining+' sn');update(prompt,challenge.phase==='preview'?'İlk ekrandaki nesneleri hatırla.':challenge.phase==='lit'?'Değişen nesneye dokun.':'');
    if(remaining>0&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;
@@ -1363,7 +1364,9 @@
   const memoryActive=paintMemoryTimer(challenge,memoryNow(t));
   const conflictActive=conflictTimer(challenge,conflictNow(t));
   const changeActive=paintChangeTimer(challenge,changeNow(t));
-  stageFrame=mixing||ticking||lengthActive||memoryActive||conflictActive||changeActive||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
+  const huntActive=challenge?.game==='target_hunt'&&challenge.phase==='lit'&&huntNow(t)<challenge.endsAt;
+  if(challenge?.game==='target_hunt'&&challenge.phase==='lit'){const now=huntNow(t);huntBar.style.transform='scaleX('+Math.max(0,Math.min(1,(challenge.endsAt-now)/(challenge.endsAt-challenge.answerStartsAt)))+')';if(!huntActive&&huntKey)clearHunt();}
+  stageFrame=mixing||ticking||lengthActive||memoryActive||conflictActive||changeActive||huntActive||colorActive&&t<challenge.endsAt?requestAnimationFrame(animateStage):0;
  }
  function paintVisibleStage(){
   if(document.hidden)return;
