@@ -22,13 +22,13 @@ window.LateAnswerVoice = class {
     if(!this.timer)this.timer=setInterval(()=>this.meter(),125);
   }
 
-  async microphone() {
+  async microphone(audio={echoCancellation:true,noiseSuppression:true,autoGainControl:true}) {
     const epoch=this.epoch;
     await this.unlock();
     if(epoch!==this.epoch)return;
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('Bu tarayıcı mikrofon erişimi sunmuyor.');
     if(!this.track||this.track.readyState==='ended') {
-      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      const stream=await navigator.mediaDevices.getUserMedia({audio,video:false});
       if(epoch!==this.epoch){for(const track of stream.getTracks())track.stop();return;}
       this.track=stream.getAudioTracks()[0];
       if(!this.track)throw new Error('Mikrofon bulunamadı.');
