@@ -23,7 +23,12 @@
     status=>text('voiceStatus',status),
     (name,speaking)=>{const card=cards.get(name);if(card)card.dataset.speaking=String(speaking)}
   );
-  let state=null, config=null, offset=0, sequence=-1, announced=null, pending=false, microphonePending=false, microphoneEpoch=0, lastSettings='';
+  let state=null, config=null, clockServer=0,clockLocal=0, sequence=-1, announced=null, pending=false, microphonePending=false, microphoneEpoch=0, lastSettings='';
+  const serverNow=()=>clockServer+performance.now()-clockLocal;
+  let timerSound=null,lastCue='',lastTimerPhase='',lastTimerTurn='';
+  function unlockTimerSound(){if(document.documentElement.dataset.kpSound==='off')return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;timerSound??=new C();if(timerSound.state==='suspended')timerSound.resume().catch(()=>{});}catch{}}
+  document.addEventListener('pointerdown',unlockTimerSound,{passive:true});document.addEventListener('keydown',unlockTimerSound);
+  function timerCue(freq,length=.10){if(document.hidden||document.documentElement.dataset.kpSound==='off'||timerSound?.state!=='running')return;try{const t=timerSound.currentTime,o=timerSound.createOscillator(),g=timerSound.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g);g.connect(timerSound.destination);o.start(t);o.stop(t+length);}catch{}}
   const note=message=>text('notice',message);
   const settings=form=>({visibility:form.elements.visibility.value});
   window.KEKIPLateAnswer={
@@ -113,7 +118,7 @@
     const players=state.players.filter(p=>!p.left);
     const main=players.filter(p=>p.username===state.contestant||p.username===state.reader);
     const others=players.filter(p=>!main.includes(p));
-    const onStage=['turn_ready','intro','answer'].includes(state.phase);
+    const onStage=['turn_ready','prepare','intro','answer'].includes(state.phase);
     scene25.sync([...main,...others].map((p,i)=>{
       const contestant=onStage&&p.username===state.contestant,reader=onStage&&p.username===state.reader;
       const featured=contestant||reader;
@@ -129,7 +134,7 @@
     for(const p of sorted){
       let card=cards.get(p.username);
       if(!card){card=playerCard(p);cards.set(p.username,card);}
-      const onStage=['turn_ready','intro','answer'].includes(state.phase)&&!p.left;
+      const onStage=['turn_ready','prepare','intro','answer'].includes(state.phase)&&!p.left;
       const contestant=onStage&&p.username===state.contestant;
       card.dataset.contestant=String(contestant);
       const reading=onStage&&p.username===state.reader;
@@ -154,22 +159,23 @@
   }
   function paintQuestion(){
     const isContestant=state.contestant===state.me,isReader=state.reader===state.me;
-    const playing=['intro','answer'].includes(state.phase),waiting=state.phase==='turn_ready';
+    const playing=['intro','answer'].includes(state.phase),waiting=state.phase==='turn_ready',preparing=state.phase==='prepare';
     $('play').hidden=state.phase==='lobby';
     text('role',state.phase==='final'?'Maç sonucu':state.phase==='summary'?'Tur özeti':waiting?'Sıradaki tur':
       isContestant?'Yarışmacısın':isReader?'Soruyu sen okuyorsun':'İzliyorsun');
     text('questionMeta',state.phase==='final'?'':state.turn+' / '+state.turns+' tur'+(state.category?' · '+state.category:''));
     text('prompt',state.phase==='final'?'Final sıralaması':state.phase==='summary'?(state.last?.kind==='cancelled'?'Tur iptal edildi':'Tur tamamlandı'):
-      waiting?'Sıra @'+state.contestant+' oyuncusunda':(state.question??'Soru hazırlanıyor'));
+      waiting?'Sıra @'+state.contestant+' oyuncusunda':preparing?'Hazırlan!':(state.question??'Soru hazırlanıyor'));
     let instruction='';
     if(waiting)instruction=isContestant?'Hazır olduğunda Hazırım düğmesine bas. 60 saniyen başlayacak.':
        '@'+state.contestant+' hazır olduğunda tur başlayacak. Soruları @'+state.reader+' okuyacak.';
+    if(preparing)instruction='Tur başlamak üzere. Sorular geri sayım bitince açılacak.';
     if(state.phase==='intro')instruction=isReader?'İlk soruyu sesli oku, ardından İlk soruyu okudum’a bas.':
        'İlk soruyu aklında tut. Henüz cevap verme.';
     if(state.phase==='answer')instruction=isContestant?'Bir önceki sorunun cevabını sesli söyle.':
        isReader?'Tahtadaki yeni soruyu sesli oku. Önceki cevap doğruysa Doğru’ya bas.':
        '@'+state.reader+' soruları okuyor ve cevapları değerlendiriyor.';
-    if(playing&&state.pausedFor)instruction=state.pausedFor==='reader'?'Soruyu okuyan oyuncunun bağlantısı bekleniyor.':'Yarışmacının bağlantısı bekleniyor.';
+    if((playing||preparing)&&state.pausedFor)instruction=state.pausedFor==='reader'?'Soruyu okuyan oyuncunun bağlantısı bekleniyor.':'Yarışmacının bağlantısı bekleniyor.';
     if(state.phase==='final')instruction=state.persisted?'Sıralama 60 saniyedeki doğru cevap sayısına göre hesaplandı.':
        state.savingError?'Sonuç kaydedilemedi. Sunucu tekrar deniyor.':'Sonuç kaydediliyor…';
     text('instruction',instruction);
@@ -179,7 +185,7 @@
     $('votes').hidden=!playing||!isReader;
     $('no').hidden=state.phase==='intro';
     text('yes',state.phase==='intro'?'İlk soruyu okudum':'Doğru');
-    const disabled=!state.deadline||Date.now()+offset>=state.deadline;
+    const disabled=!state.deadline||serverNow()>=state.deadline;
     $('yes').disabled=disabled;$('no').disabled=disabled;
     const last=state.last;
     text('lastResult',state.phase==='final'||!last?'':last.kind==='cancelled'?'Bu turdaki doğru cevaplar geri alındı.':
@@ -191,7 +197,7 @@
   }
   function receive(next){
     const joined=!state, previous=state?.phase, oldCode=state?.code;
-    state=next;offset=next.now-Date.now();
+    state=next;clockServer=next.now;clockLocal=performance.now();
     remember(next.code);
     if(oldCode&&oldCode!==next.code)note('Yeni soru havuzu için oda kodu yenilendi.');
     $('entry').hidden=true;$('room').hidden=false;
@@ -209,7 +215,7 @@
     paintQuestion();paintPlayers();
     if(config){voice.initialize(next.me,config);voice.sync(next.players);}
     if(joined)$('roomTitle').focus();
-    else if(previous!==next.phase&&['turn_ready','intro','summary','final'].includes(next.phase)) {
+    else if(previous!==next.phase&&['turn_ready','prepare','intro','summary','final'].includes(next.phase)) {
       const selected=document.activeElement;
       if(next.phase==='turn_ready'&&!$('turnReady').hidden)$('turnReady').focus();
       else if(selected===document.body||selected=== $('yes')||selected===$('no')||selected===$('start')||selected===$('turnReady'))$('prompt').focus();
@@ -218,15 +224,28 @@
     countdown();
   }
   function countdown(){
-    if(!state||!socket.connected)return;
-    const remaining=state.deadline===null?null:Math.max(0,Math.ceil((state.deadline-Date.now()-offset)/1000));
-    text('timer',remaining==null?'':remaining+' sn');
-    const board=$('play');
-    board.dataset.urgent=String(state.phase==='answer'&&remaining!==null&&remaining<=3);
-    if(remaining===0&&['intro','answer'].includes(state.phase)){$('yes').disabled=true;$('no').disabled=true;}
-    if(remaining!==null&&remaining!==announced&&[10,5,3,0].includes(remaining)){
-      announced=remaining;text('timerLive',remaining===0?'Süre doldu.':remaining+' saniye kaldı.');
+    const board=$('play'),track=$('laTimerTrack'),prep=$('laPrepare'),fill=$('laTimerFill');
+    if(!state||!socket.connected){prep.hidden=true;track.hidden=true;board.dataset.timerTone='';return;}
+    const preparing=state.phase==='prepare',playing=['intro','answer'].includes(state.phase),active=preparing||playing;
+    const ms=state.deadline===null?(state.pausedRemaining??null):Math.max(0,state.deadline-serverNow());
+    const remaining=ms===null?null:Math.ceil(ms/1000),paused=active&&state.deadline===null;
+    const key=state.code+':'+state.turn;
+    if(key!==lastTimerTurn||state.phase==='turn_ready'){lastTimerTurn=key;lastCue='';lastTimerPhase='';}
+    prep.hidden=!preparing||paused;track.hidden=!playing;
+    if(preparing&&!paused)text('laPrepareNumber',String(Math.max(1,remaining??3)));
+    if(playing)fill.style.transform='scaleX('+Math.max(0,Math.min(1,(ms??0)/(state.turnDuration||60000)))+')';
+    text('timer',active?(paused?'Duraklatıldı':(remaining??0)+' sn'):remaining!==null&&state.phase==='summary'?remaining+' sn':'');
+    board.dataset.timerTone=paused?'paused':playing&&remaining<=5?'critical':playing&&remaining<=10?'warning':'';
+    board.dataset.urgent=String(playing&&!paused&&remaining<=5);
+    if(playing&&(paused||remaining===0)){$('yes').disabled=true;$('no').disabled=true;}
+    if(active&&!paused&&remaining!==null){
+      const cue=(preparing?'prepare':'play')+':'+remaining;
+      if(cue!==lastCue){lastCue=cue;if(preparing&&remaining>0)timerCue(420+100*(4-remaining));else if(playing&&remaining>=1&&remaining<=5)timerCue(440,.07);}
+      if(playing&&[10,5,3,0].includes(remaining)&&announced!==remaining){announced=remaining;text('timerLive',remaining===0?'Süre doldu.':remaining+' saniye kaldı.');}
     }
+    if(state.phase==='intro'&&lastTimerPhase==='prepare')timerCue(760,.14);
+    if(state.phase==='summary'&&['intro','answer'].includes(lastTimerPhase)&&state.last?.kind==='turn')timerCue(260,.24);
+    lastTimerPhase=state.phase;
   }
   let useInvite=Boolean(invite&&codePattern.test(invite));
   socket.on('connect',async()=>{
@@ -277,5 +296,5 @@
     if(!document.hidden&&state&&socket.connected)emit('sync').then(r=>receive(r.state)).catch(e=>note(e.message));
   });
   if(invite&&codePattern.test(invite))$('roomCode').value=invite;
-  setInterval(countdown,150);
+  setInterval(countdown,50);
 })();

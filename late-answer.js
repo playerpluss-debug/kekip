@@ -77,7 +77,7 @@ function attachLateAnswer(io, accounts, {
       nsp.sockets.get(player.socketId)?.emit('late:state',game.snapshot(room,player.id,t));
   }
   function reconcilePause(room,t) {
-    if(!['intro','answer'].includes(room.phase)){room.pausedRemaining=null;return;}
+    if(!['prepare','intro','answer'].includes(room.phase)){room.pausedRemaining=null;return;}
     const player=find(room,room.order[room.turn]),reader=game.reader(room);
     const ready=player?.online&&reader?.online;
     if(!ready&&room.deadline!==null){room.pausedRemaining=Math.max(1,room.deadline-t);room.deadline=null;}

@@ -172,3 +172,18 @@ button:not(:disabled):hover{background:#573a77}.primary{background:#9363d9;color
   .game-studio[data-active=true] .seat-identity{flex-wrap:wrap}
   .game-studio[data-active=true] .player{padding:5px}
 }
+
+/* Late Answer 2.1: server-clock timer and 3-second preparation. */
+#lateAnswer #play .la-timer-track{height:8px;background:#150c23;border:1px solid #543b76;border-radius:8px;overflow:hidden;margin:9px 0 4px}
+#lateAnswer #play .la-timer-track i{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#8450e1,#d6a5ff);transition:transform 80ms linear,background .2s}
+#lateAnswer #play #timer:not(:empty){min-width:78px;text-align:center;font-size:clamp(21px,4vw,34px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#lateAnswer #play[data-timer-tone=warning] #timer{background:#56371d;color:#ffe0a7;border-color:#ecb15b}
+#lateAnswer #play[data-timer-tone=warning] .la-timer-track i{background:#f0b45d}
+#lateAnswer #play[data-timer-tone=critical] #timer{background:#602536;color:#ffe0df;border-color:#ff898e}
+#lateAnswer #play[data-timer-tone=critical] .la-timer-track i{background:#f67780}
+#lateAnswer #play[data-timer-tone=paused] #timer{font-size:15px;color:#e6d4ff}
+#lateAnswer #play .la-prepare{display:grid;justify-items:center;gap:5px;padding:10px;margin:8px 0;border:1px solid #9865da;border-radius:12px;background:radial-gradient(ellipse,#513373,#231732);color:#e0c3ff}
+#lateAnswer #play .la-prepare span{font-size:11px;letter-spacing:.2em;font-weight:900}
+#lateAnswer #play .la-prepare strong{font-size:clamp(40px,9vw,66px);line-height:1.05;font-weight:950;text-shadow:0 0 22px #bc83ff}
+#lateAnswer #play .la-prepare[hidden],#lateAnswer #play .la-timer-track[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#lateAnswer #play .la-timer-track i{transition:none}}

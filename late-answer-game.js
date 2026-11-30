@@ -7,6 +7,7 @@ const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 8;
 const RESUME_MS = 60_000;
 const TURN_MS = 60_000;
+const PREPARE_MS = 3_000;
 const SUMMARY_MS = 4_000;
 const DEFAULT_SETTINGS = Object.freeze({visibility:'private'});
 
@@ -76,12 +77,15 @@ function readyTurn(room,playerId,sequence,now){
   const player=contestant(room);
   if(room.phase!=='turn_ready'||!player?.online||player.id!==playerId||sequence!==room.sequence||!reader(room))return false;
   room.turnStart=new Map(room.players.map(p=>[p.id,{score:p.score,correct:p.correct,juryAgreed:p.juryAgreed}]));
-  room.phase='intro';room.questionIndex=nextQuestion(room);
-  room.expectedIndex=null;room.sequence++;room.deadline=now+TURN_MS;
+  room.phase='prepare';room.questionIndex=null;
+  room.expectedIndex=null;room.sequence++;room.deadline=now+PREPARE_MS;
   return true;
 }
 function advance(room,now){
   if(room.deadline===null||now<room.deadline)return false;
+  if(room.phase==='prepare'){
+    room.phase='intro';room.questionIndex=nextQuestion(room);room.sequence++;room.deadline=now+TURN_MS;return true;
+  }
   if(['intro','answer'].includes(room.phase)){
     const player=contestant(room);
     if(player)player.completed=true;
@@ -115,7 +119,7 @@ function removePlayer(room,id,now){
   if(room.phase==='lobby'||room.phase==='final')room.players=room.players.filter(p=>p.id!==id);
   else{
     player.left=true;
-    if(wasContestant&&['intro','answer'].includes(room.phase)){
+    if(wasContestant&&['prepare','intro','answer'].includes(room.phase)){
       for(const p of room.players){const before=room.turnStart?.get(p.id);if(before)Object.assign(p,before);}
       room.last={kind:'cancelled'};room.phase='summary';room.deadline=now+SUMMARY_MS;
     }else if(wasContestant&&room.phase==='turn_ready')nextTurn(room);
@@ -159,7 +163,8 @@ function snapshot(room,id,now){
     contestant:player?.username??null,reader:activeReader?.username??null,turn:Math.min(room.turn+1,room.order.length),turns:room.order.length,
     sequence:room.sequence,question:question?.question??null,category:question?.category??null,
     answers:expected?.answers??null,
-    pausedFor:playing&&!room.deadline?(!player?.online?'contestant':'reader'):null,
+    pausedRemaining:room.pausedRemaining??null,turnDuration:TURN_MS,prepareDuration:PREPARE_MS,
+    pausedFor:(playing||room.phase==='prepare')&&!room.deadline?(!player?.online?'contestant':'reader'):null,
     last:room.last,persisted:room.persisted,savingError:!!room.savingError,
     players:room.players.map(p=>{
       const result=final?.get(p.id);

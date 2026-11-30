@@ -28,7 +28,8 @@ test('first contestant is ready, the next player reads, and one deadline governs
   assert.equal(r.phase,'turn_ready');
   assert.equal(game.snapshot(r,'id0',0).question,null);
   assert.equal(game.readyTurn(r,'id1',r.sequence,10),false);
-  assert.equal(game.readyTurn(r,'id0',r.sequence,10),true);
+  assert.equal(game.readyTurn(r,'id0',r.sequence,-2990),true);
+  assert.equal(r.phase,'prepare');assert.equal(game.snapshot(r,'id0',0).question,null);assert.equal(game.advance(r,9),false);assert.equal(game.advance(r,10),true);
   assert.equal(r.deadline,60010);
   assert.equal(game.snapshot(r,'id0',10).question,r.deck[0].question);
   assert.equal(game.snapshot(r,'id1',10).answers,null);
@@ -59,7 +60,7 @@ test('first contestant is ready, the next player reads, and one deadline governs
 
 test('cancelled turns restore only the unfinished round and tied scores share a rank',()=>{
   const r=room(4);
-  game.readyTurn(r,'id0',r.sequence,0);
+  game.readyTurn(r,'id0',r.sequence,-3000);game.advance(r,0);
   choose(r,'id1',true,100);choose(r,'id1',true,200);
   assert.equal(game.removePlayer(r,'id0',1000),true);
   assert.equal(r.last.kind,'cancelled');
@@ -102,8 +103,8 @@ async function open(h,count,options=settings){
   return {sockets,code};
 }
 
-function ready(socket){
-  return socket.send('turn-ready',{sequence:socket.state().sequence});
+function ready(h,socket){
+  const result=socket.send('turn-ready',{sequence:socket.state().sequence});if(result.ok)h.advance(3000);return result;
 }
 function approve(socket){
   return socket.send('vote',{correct:true,sequence:socket.state().sequence});
@@ -114,7 +115,7 @@ for(const count of [3,8])test('complete '+count+' player match on fake sockets',
     const contestant=sockets[index],reader=sockets[(index+1)%count],spectator=sockets[(index+2)%count];
     assert.equal(contestant.state().phase,'turn_ready');
     assert.equal(contestant.state().reader,reader.account.username);
-    assert.equal(ready(contestant).ok,true);
+    assert.equal(ready(h,contestant).ok,true);
     assert.equal(approve(reader).ok,true);
     assert.equal(approve(spectator).ok,false);
     for(let i=0;i<=index;i++)assert.equal(approve(reader).ok,true);
@@ -141,7 +142,7 @@ for(const count of [3,8])test('complete '+count+' player match on fake sockets',
 
 test('disconnect reserves seat, pauses contestant timer and rejects duplicate accounts',async()=>{
   const h=harness();const {sockets,code}=await open(h,3);
-  assert.equal(ready(sockets[0]).ok,true);
+  assert.equal(ready(h,sockets[0]).ok,true);
   assert.equal(approve(sockets[1]).ok,true);
   const duplicate=await h.connect(0,'duplicate');
   assert.equal(duplicate.send('join',{code}).ok,false);
@@ -214,7 +215,7 @@ test('ten Gece and Gölge appearances round-trip through wardrobe and the room p
 test('final recording retries and uses the same snapshot and match ID',async()=>{
   const h=harness({failOnce:true});const {sockets}=await open(h,3);
   for(const contestant of sockets){
-    if(contestant.state().phase==='turn_ready')assert.equal(contestant.send('turn-ready',{sequence:contestant.state().sequence}).ok,true);
+    if(contestant.state().phase==='turn_ready')assert.equal(ready(h,contestant).ok,true);
     h.advance(60000);
     assert.equal(contestant.state().phase,'summary');
     h.advance(4000);
@@ -231,7 +232,7 @@ test('final recording retries and uses the same snapshot and match ID',async()=>
 
 test('only the next contestant can start the next round, and waiting does not reveal prompts',async()=>{
   const h=harness(),{sockets}=await open(h,3);
-  assert.equal(ready(sockets[0]).ok,true);
+  assert.equal(ready(h,sockets[0]).ok,true);
   h.advance(60000);
   assert.equal(sockets[0].state().phase,'summary');
   h.advance(4000);
@@ -247,13 +248,14 @@ test('only the next contestant can start the next round, and waiting does not re
   assert.equal(other.state().phase,'turn_ready');
   assert.equal(next.send('turn-ready',{sequence:state.sequence}).ok,true);
   assert.equal(next.send('turn-ready',{sequence:state.sequence}).ok,false);
+  assert.equal(next.state().phase,'prepare');assert.equal(next.state().question,null);h.advance(3000);
   assert.equal(next.state().phase,'intro');
   assert.equal(next.state().deadline-h.now(),60000);
   assert.ok(next.state().question);
 });
 test('an expired next contestant is skipped while the room waits for the following one',async()=>{
   const h=harness(),{sockets}=await open(h,3);
-  assert.equal(ready(sockets[0]).ok,true);
+  assert.equal(ready(h,sockets[0]).ok,true);
   h.advance(60000);
   h.advance(4000);
   sockets[1].disconnect();
@@ -302,7 +304,7 @@ test('revocation closes authenticated lobby sockets without closing a different 
 test('restores a paused round and reserves the same seats across process restart',async()=>{
  const before=harness();
  const {sockets,code}=await open(before,3);
- assert.equal(ready(sockets[0]).ok,true);
+ assert.equal(ready(before,sockets[0]).ok,true);
  assert.equal(approve(sockets[1]).ok,true);
  sockets[1].disconnect();
  assert.equal(sockets[0].state().pausedFor,'reader');
@@ -332,3 +334,12 @@ test('restores a paused round and reserves the same seats across process restart
   assert.ok(deck.slice(0,80).filter(q=>['Basit işlemler','Sayı karşılaştırma','Sayı sırası'].includes(q.category)).length<=10);
   const next=makeDeck(deck.slice(0,50).map(q=>q.question),()=>0);assert.ok(next.every(q=>!deck.slice(0,50).some(p=>p.question===q.question)));
  });
+
+test('preparation pauses on reader disconnect and preserves full 60 seconds',async()=>{
+ const h=harness(),{sockets,code}=await open(h,3);
+ assert.equal(sockets[0].send('turn-ready',{sequence:sockets[0].state().sequence}).ok,true);
+ h.advance(1000);sockets[1].disconnect();h.advance(5000);
+ assert.equal(sockets[0].state().phase,'prepare');assert.equal(sockets[0].state().pausedRemaining,2000);assert.equal(sockets[0].state().question,null);
+ const reader=await h.connect(1,'again');assert.equal(reader.send('resume',{code}).ok,true);h.advance(1999);assert.equal(sockets[0].state().phase,'prepare');h.advance(1);
+ assert.equal(sockets[0].state().phase,'intro');assert.equal(sockets[0].state().deadline-h.now(),60000);h.backend.close();
+});
