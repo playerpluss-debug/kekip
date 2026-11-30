@@ -539,3 +539,111 @@ test('change detect two players see identical boards with no answer leak until s
  const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);assert.equal(s.deadline-s.serverTime,5000);assert.ok(['object','color','direction','size','detail'].includes(s.changeAnswer.kind));
  assert.deepEqual(s.players.map(p=>p.last),[100,0]);
 });
+
+test('all eight arena modes complete one mixed match, keep totals and record rewards once',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ const games=['reflex','color','length','cups','timing','number_memory','color_conflict','change_detect'];
+ assert.equal((await a.send('games',{games})).ok,true);
+ assert.equal(a.latest().settings.rounds,10);
+ assert.equal((await a.send('start')).ok,true);
+ const counts={},memoryDigits=[],totals=[0,0];
+ for(let round=1;round<=10;round++){
+  const prep=a.latest().challenge,game=prep.game;
+  assert.equal(a.latest().number,round);
+  counts[game]=(counts[game]||0)+1;
+  h.tick(prep.startsAt);
+  let c=a.latest().challenge,target,choice,secret;
+  if(game==='change_detect'){
+   const first=c.objects;
+   h.tick(c.previewEndsAt);assert.equal(a.latest().challenge.objects,undefined);
+   h.tick(a.latest().challenge.gapEndsAt);c=a.latest().challenge;
+   const choice=c.objects.findIndex((x,i)=>JSON.stringify(x)!==JSON.stringify(first[i]));
+   const payload={round,choice,matchToken:c.matchToken,changeToken:c.changeToken};
+   h.move(c.answerStartsAt+200);
+   assert.equal((await a.send('action',payload)).ok,true);assert.equal((await b.send('action',payload)).ok,true);
+   assert.equal((await a.send('action',payload)).ok,false);
+   h.tick(c.answerStartsAt+240);
+   const s=a.latest();assert.equal(s.phase,'summary');assert.deepEqual(s.players.map(p=>p.last),[100,100]);
+   for(let i=0;i<2;i++){totals[i]+=s.players[i].last;assert.equal(s.players[i].total,totals[i]);}
+   h.tick(s.deadline);continue;
+  }else if(game==='color_conflict'){
+   for(let question=1;question<=5;question++){
+    const c=a.latest().challenge;
+    assert.equal(c.question,question);assert.equal(b.latest().challenge.questionToken,c.questionToken);
+    const color=c.mode==='shape'?c.shapeColor:c.mode==='word'?c.word:c.ink;
+    const payload={round,question,choice:c.options.indexOf(color),matchToken:c.matchToken,questionToken:c.questionToken};
+    h.move(c.answerStartsAt+200);
+    assert.equal((await a.send('action',payload)).ok,true);assert.equal((await b.send('action',payload)).ok,true);
+    h.tick(c.endsAt);if(question<5)h.tick(a.latest().challenge.nextAt);
+   }
+   const s=a.latest();assert.equal(s.phase,'summary');assert.deepEqual(s.players.map(p=>p.last),[100,100]);
+   for(let i=0;i<2;i++){totals[i]+=s.players[i].last;assert.equal(s.players[i].total,totals[i]);}
+   h.tick(s.deadline);continue;
+  }else if(game==='reflex'){
+   h.tick(prep.startsAt+1400);c=a.latest().challenge;
+  }else if(game==='cups'){
+   let slot=c.ballSlot;
+   h.tick(c.previewEndsAt);c=a.latest().challenge;
+   let next=c.mixStartsAt;h.tick(next);
+   for(let i=0;i<10;i++){
+    const swap=a.latest().challenge.swaps[i];assert.ok(swap);
+    if(slot===swap.from)slot=swap.to;else if(slot===swap.to)slot=swap.from;
+    next+=swap.duration;if(i<9)h.tick(next);
+   }
+   h.tick(next+180);c=a.latest().challenge;choice=slot;
+  }else if(game==='length'||game==='timing'||game==='number_memory'){
+   if(game==='timing')target=c.targetMs;
+   if(game==='number_memory'){secret=c.number;memoryDigits.push(c.digits);}
+   h.tick(c.previewEndsAt);c=a.latest().challenge;
+   if(game==='length')choice=3;
+  }else if(game==='color')choice=0;
+  assert.equal(c.phase,'lit');assert.equal(b.latest().challenge.phase,'lit');
+  const start=c.answerStartsAt??c.startedAt;
+  const when=game==='timing'?target:game==='number_memory'?1500:game==='reflex'?180:200;
+  h.move(start+when);
+  const payload=game==='reflex'?{round,signal:c.signalToken}:game==='timing'?{round}:game==='number_memory'?{round,answer:secret,matchToken:c.matchToken}:{round,choice};
+  assert.equal((await a.send('action',payload)).ok,true);
+  assert.equal((await b.send('action',game==='color'?{round,choice:8}:payload)).ok,true);
+  assert.equal((await a.send('action',payload)).ok,false);
+  h.tick(start+Math.max(when+40,240));
+  const s=a.latest();assert.equal(s.phase,'summary');
+  assert.equal(s.players[0].reaction.kind,'hit');
+  assert.equal(s.players[1].reaction.kind,game==='color'?'wrong':'hit');
+  for(let i=0;i<2;i++){totals[i]+=s.players[i].last;assert.equal(s.players[i].total,totals[i]);}
+  h.tick(s.deadline);
+ }
+ assert.deepEqual(memoryDigits,[7,8,9]);
+ assert.equal(counts.number_memory,3);
+ for(const game of games.filter(g=>g!=='number_memory'))assert.equal(counts[game],1);
+ const final=a.latest();assert.equal(final.phase,'final');
+ assert.deepEqual(final.results.standings.map(x=>[x.username,x.rank,x.total,x.hits]),[['p0',1,totals[0],10],['p1',2,totals[1],9]]);
+ await new Promise(setImmediate);
+ assert.equal(h.records.length,1);
+ const [game,id,rows,transaction,cards]=h.records[0];
+ assert.equal(game,'arena');assert.equal(id,final.results.id);assert.equal(transaction,null);assert.equal(cards,true);
+ assert.deepEqual(rows.map(x=>[x.accountId,x.result.complete,x.result.win,x.result.rounds]),[['p0',true,true,10],['p1',true,false,9]]);
+ assert.ok(rows.every(x=>JSON.stringify(x.result.modes)===JSON.stringify(games)));
+ h.tick(final.deadline);await new Promise(setImmediate);
+ assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().settings.rounds,10);
+ assert.ok(a.latest().players.every(x=>x.total===0));assert.equal(h.records.length,1);
+});
+
+test('change detect resume restores locked answer and rejects expired or stale submissions',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ await a.send('games',{games:['change_detect']});await a.send('start');
+ h.tick(a.latest().challenge.startsAt);const first=a.latest().challenge;
+ h.tick(first.previewEndsAt);h.tick(a.latest().challenge.gapEndsAt);
+ const c=a.latest().challenge,choice=c.objects.findIndex((x,i)=>JSON.stringify(x)!==JSON.stringify(first.objects[i]));
+ const payload={round:1,choice,matchToken:c.matchToken,changeToken:c.changeToken};
+ h.move(c.answerStartsAt+200);assert.equal((await b.send('action',payload)).ok,true);
+ b.disconnect();const resumed=await h.connect('p1','return-change');
+ assert.equal((await resumed.send('resume')).ok,true);
+ assert.deepEqual(resumed.latest().challenge.press,{kind:'answer',choice});
+ assert.equal(resumed.latest().challenge.endsAt,c.endsAt);
+ assert.equal((await resumed.send('action',payload)).ok,false);
+ h.move(c.endsAt);assert.equal((await a.send('action',payload)).ok,false);
+ h.tick(c.endsAt);const s=a.latest();assert.equal(s.phase,'summary');
+ assert.deepEqual(s.players.map(x=>x.last),[0,100]);
+ h.tick(s.deadline);assert.equal(a.latest().number,2);
+ assert.equal((await resumed.send('action',payload)).ok,false);
+});

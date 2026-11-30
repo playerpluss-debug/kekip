@@ -9,7 +9,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:320,height:640},{width:844,height:390}]){
    const page=await browser.newPage({viewport});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
@@ -68,11 +68,15 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.equal(await page.locator('#arenaChangeGrid svg:visible').count(),9);
     assert.equal(await page.locator('#arenaChangeGrid button:disabled').count(),9);
     const before=await tiles.evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
+    const bounds=await tiles.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {width:b.width,height:b.height,x:b.x,y:b.y}}));
+    assert.ok(bounds.every(b=>b.width>=44&&b.height>=44&&b.x>=-1&&b.x+b.width<=viewport.width+1),'tap targets fit viewport width');
     advanceRound(r,6000);await send(6000);assert.equal(await page.locator('#arenaChangeGrid svg').count(),0);
     advanceRound(r,6500);await send(6500);
     assert.equal(await page.locator('#arenaChangeGrid svg:visible').count(),9);
     assert.equal(await page.locator('#arenaChangeGrid button:enabled').count(),9);
     const after=await tiles.evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
+    const nextBounds=await tiles.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {width:b.width,height:b.height,x:b.x,y:b.y}}));
+    assert.ok(nextBounds.every((b,i)=>Math.abs(b.width-bounds[i].width)<1&&Math.abs(b.height-bounds[i].height)<1),'same board geometry in preview and answer');
     assert.deepEqual(before.map((s,i)=>s===after[i]?-1:i).filter(i=>i>=0),[r.odd],r.changeKind+' should visually modify exactly one tile');
     const summary={...state(null,10500),game:'change_detect',number:round,phase:'summary',deadline:15500,challenge:null,settings:{rounds:6,games:['change_detect']},changeAnswer:{before:r.before,after:r.after,odd:r.odd,kind:r.changeKind}};
     summary.players[0].reaction={kind:'hit',choice:r.odd,ms:200,points:100};

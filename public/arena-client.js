@@ -721,7 +721,7 @@
   return b;
  });
  changeGrid.append(...changeTiles);
- let changeKey='',changeClock=null,changeReviewKey='',changeSoundKey='';
+ let changeKey='',changeClock=null,changeReviewKey='',changeSoundKey='',changeTilesCleared=true;
  function updateChangeClock(data){
   if(data.challenge?.game!=='change_detect'){changeClock=null;return;}
   const localAt=performance.now(),key=data.code+':'+data.number+':'+data.challenge.startsAt;
@@ -738,6 +738,9 @@
  }
  function changeItemLabel(item){return changeIcons[item.id][0]+', '+changeColorNames[item.color]+', yön '+(item.direction*90)+' derece, '+(item.size?'büyük':'küçük')+', '+(item.detail?'elmas':'yuvarlak')+' işaret';}
  function clearChangeTiles(){
+  changeKey='';
+  if(changeTilesCleared)return;
+  changeTilesCleared=true;
   for(const b of changeTiles){if(b.firstChild)b.replaceChildren();b.disabled=true;b.removeAttribute('aria-label');delete b.dataset.state;}
   changeKey='';
  }
@@ -803,7 +806,7 @@
   const board=c?(active?c.objects:null):current.changeAnswer?.after;
   const key=current.code+':'+current.number+':'+(c?.phase??'summary')+':'+(board?JSON.stringify(board):'blank');
   if(changeKey!==key){
-   changeKey=key;
+   changeKey=key;changeTilesCleared=!board;
    changeTiles.forEach((b,i)=>{
     const item=board?.[i];b.innerHTML=item?changeArt(item,i):'';
     if(item)b.setAttribute('aria-label',(i+1)+'. nesne: '+changeItemLabel(item));else b.removeAttribute('aria-label');
@@ -814,14 +817,15 @@
   }
   const locked=!active||c.phase!=='lit'||!!press||sending||!socket.connected;
   changeTiles.forEach((b,i)=>{if(b.disabled!==locked)b.disabled=locked;if(c){if(press?.choice===i&&active)b.dataset.state='selected';else delete b.dataset.state;}});
-  changeRule.textContent=!c?(own?.kind==='hit'?'DOĞRU TESPİT!':own?.kind==='wrong'?'YANLIŞ TESPİT':own?.kind==='early'?'ÇOK ERKEN':'SÜRE DOLDU'):c.phase==='prepare'?'HAZIRLAN':c.phase==='change_gap'?'GÖRÜNTÜ DEĞİŞİYOR':c.phase==='preview'?'NESNELERİ AKLINDA TUT':press?'CEVABIN KAYDEDİLDİ':active?'HANGİ NESNE DEĞİŞTİ?':'SÜRE DOLDU';
+  const rule=!c?(own?.kind==='hit'?'DOĞRU TESPİT!':own?.kind==='wrong'?'YANLIŞ TESPİT':own?.kind==='early'?'ÇOK ERKEN':'SÜRE DOLDU'):c.phase==='prepare'?'HAZIRLAN':c.phase==='change_gap'?'GÖRÜNTÜ DEĞİŞİYOR':c.phase==='preview'?(active?'NESNELERİ AKLINDA TUT':'GÖRÜNTÜ DEĞİŞİYOR'):!active?'SÜRE DOLDU':press?'CEVABIN KAYDEDİLDİ':sending?'GÖNDERİLİYOR':'HANGİ NESNE DEĞİŞTİ?';
+  if(changeRule.textContent!==rule)changeRule.textContent=rule;
   if(!c){changeReview(current.changeAnswer,own,current.code+':'+current.number+':'+current.deadline);changeBar.style.transform='scaleX(0)';}
   else {if(changeReveal.firstChild)changeReveal.replaceChildren();changeReviewKey='';paintChangeTimer(c,t);changeCue(c,t);}
   return range?Math.max(0,Math.ceil((range[1]-t)/1000)):0;
  }
  async function submitChange(choice){
   const c=current?.challenge;
-  if(c?.game!=='change_detect'||c.phase!=='lit'||document.hidden||!socket.connected||press||sending||changeNow()>=c.endsAt||!c.changeToken)return;
+  if(c?.game!=='change_detect'||c.phase!=='lit'||document.hidden||!socket.connected||press||sending||changeNow()>=c.endsAt||!c.changeToken||!c.matchToken||!Array.isArray(c.objects)||!Number.isInteger(choice)||choice<0||choice>=c.objects.length)return;
   const {code,number}=current,token=c.changeToken,matchToken=c.matchToken;
   const same=()=>current?.code===code&&current.number===number&&current.challenge?.changeToken===token&&current.challenge?.matchToken===matchToken;
   sending=true;
@@ -1143,7 +1147,8 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
+  if(newRound||current?.code!==data.code){changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
+  if(data.game==='change_detect'&&data.challenge?.press){press=data.challenge.press;sending=false;}
   if(data.game==='color_conflict'&&data.challenge){
    if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase||current?.challenge?.questionToken!==data.challenge.questionToken){press=null;sending=false;}
    if(data.challenge.press)press=data.challenge.press;
@@ -1240,7 +1245,7 @@
   showCards();
   renderStage(serverNow());
   if((mixing||lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit')&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
-  if(newRound)stage.scrollIntoView({block:'start'});
+  if(newRound){if(data.game==='change_detect')changePanel.scrollIntoView({block:'nearest',behavior:'instant'});else stage.scrollIntoView({block:'start'});}
  });
  function returnToEntry(){
   clearMemory();
