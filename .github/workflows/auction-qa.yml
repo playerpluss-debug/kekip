@@ -13,6 +13,7 @@ on:
       - 'public/match-cards.js'
       - 'party.js'
       - 'public/party*'
+      - 'public/index.html'
       - '.github/workflows/auction-qa.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +28,15 @@ jobs:
           node-version: '22'
       - run: node --check acik-artirma-items.js && node --check acik-artirma-game.js && node --check acik-artirma.js && node --check public/acik-artirma-client.js && node --check server.js && node --check accounts.js && node --check public/match-cards.js && node --check party.js && node --check public/party-client.js
       - run: node --test tests/acik-artirma.test.js
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/acik-artirma-browser.cjs
