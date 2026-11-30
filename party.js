@@ -7,7 +7,8 @@ const games=Object.freeze({
   late_answer:{min:2,max:8},
   arena:{min:2,max:8},
   microphone:{min:2,max:8},
-  court:{min:4,max:8}
+  court:{min:4,max:8},
+  auction:{min:3,max:8}
 });
 const usernamePattern=/^[a-z0-9_]{3,24}$/;
 const idPattern=/^[0-9a-f-]{36}$/;

@@ -212,13 +212,15 @@ const football = require('./football-online');
 const arena = require('./arena').attachArena(io,accounts,{isDraining:()=>draining});
 const microphone = require('./mikrofon-sende').attachMicrophone(io,accounts,{isDraining:()=>draining});
 const court = require('./mahkeme').attachCourt(io,accounts,{isDraining:()=>draining});
+const auction = require('./acik-artirma').attachAuction(io,accounts,{isDraining:()=>draining});
 const parties = require('./party').attachParty(app,accounts,{
  battleship:(_db,members)=>reserveBattleParty(members),
  late_answer:(_db,members)=>lateAnswer.reserveParty(members),
  football:football.createPartyRoom,
  arena:(_db,members)=>arena.reserveParty(members),
  microphone:(_db,members)=>microphone.reserveParty(members),
- court:(_db,members)=>court.reserveParty(members)
+ court:(_db,members)=>court.reserveParty(members),
+ auction:(_db,members)=>auction.reserveParty(members)
 });
 function disconnectSession(token){
  if(!token)return;
@@ -227,13 +229,13 @@ function disconnectSession(token){
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
  microphone.disconnectSession(token);
- court.disconnectSession(token);
+ court.disconnectSession(token);auction.disconnectSession(token);
  for(const sock of [...io.sockets.sockets.values()]){
   if(accounts.sessionToken({get:k=>sock.request.headers[k.toLowerCase()]})===token)sock.disconnect(true);
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -470,8 +472,9 @@ io.on('connection', socket => {
     const arenaRooms=arena.publicRooms(account.id);
     const micRooms=microphone.publicRooms(account.id);
     const courtRooms=court.publicRooms(account.id);
-    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms],
-      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length,partial:false});
+    const auctionRooms=auction.publicRooms(account.id);
+    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms,...auctionRooms],
+      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length+auctionRooms.length,partial:false});
   }));
   socket.on('createRoom', membershipHandler(async ({ name, visibility = 'private' }, cb, stillValid) => {
     if (!['public','private'].includes(visibility)) return cb({ok:false,error:'Geçersiz oda türü.'});
@@ -589,8 +592,8 @@ async function startServer(){
  if(process.env.DATABASE_URL){
   try{
    checkpoints=await initRoomCheckpoint(await accounts.database(),{
-    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint()}),
-    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);}
+    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint(),auction:auction.checkpoint()}),
+    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);auction.restoreCheckpoint(saved.auction);}
    });
   }catch(e){console.warn('Room checkpoint initialization:',e.code||e.message);}
  }
