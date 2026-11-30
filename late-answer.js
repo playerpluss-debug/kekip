@@ -209,7 +209,7 @@ function attachLateAnswer(io, accounts, {
     },{roomOnly:true});
     bind('start',[],(_,ack,room,t)=>{
       if(room.host!==who.id||!game.canStart(room))
-        return fail(ack,'Başlamak için en az 3 oyuncu hazır olmalı.');
+        return fail(ack,'Başlamak için en az 2 oyuncu hazır olmalı.');
       game.start(room,t,uuid(),rng);
       ack({ok:true});broadcast(room,t);
     },{roomOnly:true});

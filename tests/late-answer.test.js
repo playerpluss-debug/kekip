@@ -109,7 +109,7 @@ function ready(h,socket){
 function approve(socket){
   return socket.send('vote',{correct:true,sequence:socket.state().sequence});
 }
-for(const count of [3,8])test('complete '+count+' player match on fake sockets',async()=>{
+for(const count of [2,3,8])test('complete '+count+' player match on fake sockets',async()=>{
   const h=harness(),{sockets,code}=await open(h,count);
   for(let index=0;index<sockets.length;index++){
     const contestant=sockets[index],reader=sockets[(index+1)%count],spectator=sockets[(index+2)%count];
@@ -343,3 +343,10 @@ test('preparation pauses on reader disconnect and preserves full 60 seconds',asy
  const reader=await h.connect(1,'again');assert.equal(reader.send('resume',{code}).ok,true);h.advance(1999);assert.equal(sockets[0].state().phase,'prepare');h.advance(1);
  assert.equal(sockets[0].state().phase,'intro');assert.equal(sockets[0].state().deadline-h.now(),60000);h.backend.close();
 });
+
+ test('two-player room requires both players, alternates reader and hides answers from contestant',()=>{
+ const r=game.createRoom('ABCDE',player(0),settings);
+ assert.equal(game.canStart(r),false);r.players.push(player(1));r.players[1].ready=false;assert.equal(game.canStart(r),false);r.players[1].ready=true;assert.equal(game.start(r,0,'duel',()=>0),true);
+ assert.equal(game.reader(r).id,'id1');assert.equal(game.readyTurn(r,'id0',r.sequence,0),true);assert.equal(game.advance(r,3000),true);assert.equal(choose(r,'id1',true,4000),true);assert.equal(game.snapshot(r,'id0',4000).answers,null);assert.ok(game.snapshot(r,'id1',4000).answers.length);assert.equal(choose(r,'id0',true,5000),false);assert.equal(game.advance(r,63000),true);assert.equal(game.advance(r,67000),true);assert.equal(game.reader(r).id,'id0');assert.equal(game.readyTurn(r,'id1',r.sequence,67000),true);assert.equal(game.advance(r,70000),true);assert.equal(choose(r,'id0',true,71000),true);assert.equal(game.advance(r,130000),true);assert.equal(game.advance(r,134000),true);assert.equal(r.phase,'final');assert.deepEqual(game.rows(r).map(x=>[x.result.rank,x.result.win]),[[1,true],[1,true]]);
+ });
+ test('two-player party reserves exactly two account-bound seats',async()=>{const h=harness();const url=h.backend.reserveParty([player(0),player(1)]);const code=url.split('=').at(-1);const [first,second,outsider]=await Promise.all([0,1,2].map(i=>h.connect(i)));assert.equal(outsider.send('join',{code}).ok,false);for(const s of [first,second]){assert.equal(s.send('resume',{code}).ok,true);assert.equal(s.send('ready',{ready:true}).ok,true);}assert.equal(first.send('start').ok,true);assert.equal(first.state().players.length,2);h.backend.close();});

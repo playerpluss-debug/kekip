@@ -3,7 +3,7 @@
 const { randomInt } = require('node:crypto');
 const BANK = require('./late-answer-questions.json');
 const Questions=require('./late-answer-question-pool');
-const MIN_PLAYERS = 3;
+const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 8;
 const RESUME_MS = 60_000;
 const TURN_MS = 60_000;

@@ -50,7 +50,6 @@ test('friend-only invites, private messages and explicit leader transfer',async(
 test('readiness, game capacity, offline timeout and private group transition',async()=>{
  const h=fixture();
  await h.team();
- await assert.rejects(h.act(h.leader,'launch',{game:'late_answer'}),{status:409});
  h.advance(23000);
  await assert.rejects(h.act(h.leader,'launch',{game:'battleship'}),{status:409});
  await h.act(h.leader,'ready',{ready:true});await h.act(h.friend,'ready',{ready:true});
@@ -93,3 +92,5 @@ test('football adapter reserves one account-bound roster and rolls back if the p
  await assert.rejects(createPartyRoom(db,users,()=>++checks<2),{status:409});
  assert.deepEqual(commands,['BEGIN','SELECT','INSERT','ROLLBACK']);
 });
+
+ test('two ready party members can launch Late Answer',async()=>{let reserved;const h=fixture({late_answer:async(_db,members,stable)=>{assert.ok(stable());reserved=members;return '/late-answer.html?partyRoom=ABCDE';}});await h.act(h.leader,'create');await h.act(h.leader,'ready',{ready:true});await assert.rejects(h.act(h.leader,'launch',{game:'late_answer'}),{status:409});await h.add();await h.act(h.leader,'ready',{ready:true});await h.act(h.friend,'ready',{ready:true});await h.act(h.leader,'launch',{game:'late_answer'});assert.deepEqual(reserved,[h.leader,h.friend]);assert.equal((await h.act(h.friend,'state')).party.launch.url,'/late-answer.html?partyRoom=ABCDE');});

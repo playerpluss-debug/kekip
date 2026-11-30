@@ -231,3 +231,6 @@ button:not(:disabled):hover{background:#573a77}.primary{background:#9363d9;color
 @media(max-width:480px){#lateAnswer #laFinal{padding:9px}.la-final-podium{gap:5px}.la-final-place{max-width:calc((100% - 10px)/3)}.la-final-base strong,.la-final-base span{font-size:10px}.la-final-standings li{grid-template-columns:1.5rem minmax(0,1fr) auto;padding:6px;font-size:12px}#laFinalMetrics>div{padding:6px}}
 @media(prefers-reduced-motion:reduce){.la-final-place,.la-final-place[data-rank="1"] .la-final-medal,#laConfetti i{animation:none!important}}
 html[data-kp-effects=off] #laFinal :is(.la-final-place,.la-final-medal),html[data-kp-effects=off] #laConfetti i{animation:none!important}
+
+/* Two-player studio: center the two seats on desktop. */
+@media(min-width:720px){.game-studio[data-active=true] .stage[data-count="2"]>.player:first-child{grid-column:3 / span 2}.game-studio[data-active=true] .stage[data-count="2"]>.player:nth-child(2){grid-column:5 / span 2}}

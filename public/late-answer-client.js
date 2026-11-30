@@ -249,7 +249,7 @@
     const key=JSON.stringify(next.settings);
     if(key!==lastSettings){lastSettings=key;for(const [name,value] of Object.entries(next.settings))$('settingsForm').elements[name].value=String(value);}
     text('ready',me?.ready?'Hazır · İptal et':'Hazırım');$('ready').setAttribute('aria-pressed',String(!!me?.ready));$('ready').title=me?.ready?'Hazır durumunu kaldır':'Hazır olduğunu bildir';
-    $('start').hidden=!host;$('start').disabled=next.players.length<3||next.players.some(p=>!p.ready||!p.online);const hint=$('laStartHint');hint.hidden=!lobby||!$('start').disabled;const missing=Math.max(0,3-next.players.length);hint.textContent=missing?missing+' oyuncu daha gerekli':'Oyuncuların hazır olması bekleniyor';
+    $('start').hidden=!host;$('start').disabled=next.players.length<2||next.players.some(p=>!p.ready||!p.online);const hint=$('laStartHint');hint.hidden=!lobby||!$('start').disabled;const missing=Math.max(0,2-next.players.length);hint.textContent=missing?missing+' oyuncu daha gerekli':'Oyuncuların hazır olması bekleniyor';
     paintQuestion();paintFinal();paintPlayers();
     if(config){voice.initialize(next.me,config);voice.sync(next.players);}
     if(joined)$('roomTitle').focus();
