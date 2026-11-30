@@ -497,11 +497,31 @@ test('change detect sends one board per phase and changes exactly one property o
   assert.equal(answer.odd,undefined);assert.equal(answer.before,undefined);assert.equal(answer.changeKind,undefined);
   assert.equal(registerPress(r,'a',6700,6),null);
   assert.ok(registerPress(r,'a',6700,r.odd));assert.equal(registerPress(r,'a',6800,r.odd),null);
-  assert.ok(registerPress(r,'b',6700,(r.odd+1)%9));
+  assert.ok(registerPress(r,'b',6700,(r.odd+1)%6));
   assert.ok(registerPress(r,'early',6619,r.odd));
   assert.equal(registerPress(r,'late',10500,r.odd),null);
   assert.equal(visibleRound(r,'a',10500).objects,undefined);
   const result=settleRound(r,['a','b','early','late']);assert.equal(result.get('a').points,100);assert.equal(result.get('b').points,0);assert.equal(result.get('early').kind,'early');assert.equal(result.get('late').kind,'miss');
  }
  assert.equal(kinds.size,3);
+});
+
+test('target hunt has five distinct waves and validates one choice per wave',()=>{
+ let seed=123;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let i=0;i<200;i++){
+  const r=openRound(0,random,'target_hunt');let now=2000,previous=-1;assert.equal(visibleRound(r,'a',0).target,undefined);
+  for(let wave=1;wave<=5;wave++){
+   advanceRound(r,now);const c=visibleRound(r,'a',now);
+   assert.equal(c.wave,wave);assert.notEqual(c.target,previous);previous=c.target;
+   assert.equal(new Set([c.target,...c.traps]).size,3);assert.equal(c.traps.length,2);
+   assert.equal(registerPress(r,'a',now+200,c.target,wave+1),null);
+   assert.ok(registerPress(r,'a',now+200,c.target,wave));
+   assert.equal(registerPress(r,'a',now+250,c.target,wave),null);
+   assert.ok(registerPress(r,'b',now+200,c.traps[0],wave));
+   assert.equal(visibleRound(r,'a',c.endsAt).target,undefined);
+   assert.equal(registerPress(r,'c',c.endsAt,c.target,wave),null);
+   advanceRound(r,c.endsAt);now=r.huntNextAt;
+  }
+  assert.equal(r.phase,'hunt_done');const s=settleRound(r,['a','b','c']);assert.equal(s.get('a').points,100);assert.equal(s.get('b').points,0);assert.equal(s.get('c').kind,'miss');
+ }
 });

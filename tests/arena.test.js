@@ -36,8 +36,8 @@ async function setUp(h,count){
  const players=await Promise.all(Array.from({length:count},(_,i)=>h.connect('p'+i)));
  const code=(await players[0].send('create')).code;
  for(const player of players.slice(1))assert.equal((await player.send('join',{code})).ok,true);
- assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','number_memory','color_conflict','change_detect']);
- assert.equal(players[0].latest().settings.rounds,10);
+ assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','number_memory','color_conflict','change_detect','target_hunt']);
+ assert.equal(players[0].latest().settings.rounds,11);
  return {players,code};
 }
 
@@ -507,16 +507,16 @@ test('all seven arena modes complete one mixed match, keep totals and record rew
  assert.ok(a.latest().players.every(x=>x.total===0));assert.equal(h.records.length,1);
 });
 
-test('new arena lobbies select all eight games by default and the host may deselect memory',async()=>{
+test('new arena lobbies select all nine games by default and the host may deselect memory',async()=>{
  const h=harness(),{players:[host,guest]}=await setUp(h,2);
  assert.deepEqual(guest.latest().settings.games,host.latest().availableGames.map(g=>g.id));
- assert.equal(guest.latest().settings.rounds,10);
+ assert.equal(guest.latest().settings.rounds,11);
  const games=host.latest().settings.games.filter(g=>g!=='number_memory');
  assert.equal((await host.send('games',{games})).ok,true);
  assert.deepEqual(guest.latest().settings.games,games);
- assert.equal(guest.latest().settings.rounds,7);
+ assert.equal(guest.latest().settings.rounds,8);
  assert.equal((await host.send('games',{games:host.latest().availableGames.map(g=>g.id)})).ok,true);
- assert.equal(guest.latest().settings.rounds,10);
+ assert.equal(guest.latest().settings.rounds,11);
 });
 
 test('change detect two players see identical boards with no answer leak until summary',async()=>{
@@ -646,4 +646,17 @@ test('change detect resume restores locked answer and rejects expired or stale s
  assert.deepEqual(s.players.map(x=>x.last),[0,100]);
  h.tick(s.deadline);assert.equal(a.latest().number,2);
  assert.equal((await resumed.send('action',payload)).ok,false);
+});
+
+test('target hunt synchronizes five waves and rejects stale tokens',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
+ for(let wave=1;wave<=5;wave++){
+  const c=a.latest().challenge;assert.equal(c.target,b.latest().challenge.target);assert.deepEqual(c.traps,b.latest().challenge.traps);
+  const payload={round:1,wave,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken};
+  h.move(c.answerStartsAt+200);assert.equal((await a.send('action',{...payload,waveToken:'old'})).ok,false);
+  assert.equal((await a.send('action',payload)).ok,true);assert.equal((await a.send('action',payload)).ok,false);
+  assert.equal((await b.send('action',{...payload,choice:c.traps[0]})).ok,true);
+  h.tick(c.endsAt);if(wave<5)h.tick(a.latest().challenge.nextAt);
+ }
+ assert.equal(a.latest().phase,'summary');assert.deepEqual(a.latest().players.map(x=>x.last),[100,0]);
 });

@@ -831,19 +831,67 @@
   catch(error){if(same())status(error.message);}
   finally{if(same()){sending=false;renderStage(serverNow());}}
  }
+ const huntPanel=$('arenaHunt'),huntGrid=$('arenaHuntGrid'),huntRule=$('arenaHuntRule'),huntStep=$('arenaHuntStep'),huntBar=$('arenaHuntBar');
+ const huntCells=Array.from({length:9},(_,i)=>{
+  const b=node('button','');b.type='button';b.disabled=true;
+  b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();void submitHunt(i);}});
+  b.addEventListener('click',e=>{if(!b.disabled&&(e.detail===0||!window.PointerEvent))void submitHunt(i);});return b;
+ });
+ huntGrid.append(...huntCells);
+ let huntKey='',huntAnchor=null;
+ function updateHuntAnchor(data){
+  const c=data.challenge;if(c?.game!=='target_hunt'){huntAnchor=null;return;}
+  const local=performance.now(),key=data.code+':'+data.number+':'+c.startsAt;
+  const prior=huntAnchor?.key===key?huntAnchor.server+Math.max(0,local-huntAnchor.local):data.serverTime;
+  huntAnchor={key,local,server:Math.max(prior,data.serverTime)};
+ }
+ function huntNow(t=serverNow()){return huntAnchor?huntAnchor.server+Math.max(0,performance.now()-huntAnchor.local):t;}
+ function clearHunt(){huntKey='';for(const b of huntCells){b.disabled=true;delete b.dataset.state;b.removeAttribute('aria-label');}huntBar.style.transform='scaleX(0)';}
+ function renderHunt(t,c){
+  huntPanel.hidden=false;
+  const own=current.players.find(x=>x.username===current.you)?.reaction;
+  const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&Number.isInteger(c.target)&&Array.isArray(c.traps);
+  const key=current.code+':'+current.number+':'+(c?.wave??'summary')+':'+(active?c.waveToken:'blank')+':'+(press?.choice??'none');
+  if(huntKey!==key){
+   huntKey=key;huntCells.forEach((b,i)=>{
+    const state=active?(c.target===i?'target':c.traps.includes(i)?'trap':'blank'):'blank';
+    b.dataset.state=state;b.textContent=state==='target'?'◎':state==='trap'?'×':'';
+    b.setAttribute('aria-label',state==='target'?'Hedef':state==='trap'?'Tuzak':'Boş alan');
+   });
+  }
+  huntCells.forEach((b,i)=>{const disabled=!active||!!press||sending||!socket.connected||!(c.target===i||c.traps.includes(i));if(b.disabled!==disabled)b.disabled=disabled;});
+  const rule=!c?'+'+(own?.points??0)+' PUAN · '+(own?.hits??0)+'/5 HEDEF':c.phase==='prepare'?'HAZIRLAN':c.phase==='hunt_wait'?'SIRADAKİ HEDEF':!active?'SÜRE DOLDU':press?'CEVABIN KAYDEDİLDİ':'YEŞİL HEDEFİ YAKALA';
+  if(huntRule.textContent!==rule)huntRule.textContent=rule;
+  huntStep.textContent=c?c.wave+' / '+c.count:'TUR TAMAMLANDI';
+  huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/(c.endsAt-c.answerStartsAt))):0)+')';
+  if(!c)huntGrid.hidden=true;else huntGrid.hidden=false;
+  const end=c?.phase==='prepare'?c.startsAt:c?.phase==='lit'?c.endsAt:c?.nextAt;
+  return Number.isFinite(end)?Math.max(0,Math.ceil((end-t)/1000)):0;
+ }
+ async function submitHunt(choice){
+  const c=current?.challenge;if(c?.game!=='target_hunt'||c.phase!=='lit'||document.hidden||press||sending||!socket.connected||huntNow()>=c.endsAt||!c.waveToken||!c.matchToken||!(c.target===choice||c.traps?.includes(choice)))return;
+  const {code,number}=current,wave=c.wave,waveToken=c.waveToken,matchToken=c.matchToken;
+  const same=()=>current?.code===code&&current.number===number&&current.challenge?.waveToken===waveToken&&current.challenge?.matchToken===matchToken;
+  sending=true;
+  try{const request=emit('action',{round:number,choice,wave,waveToken,matchToken});renderStage(serverNow());const result=await request;if(same()){press=result.press;cupTone(440,580,.06,.02);}}
+  catch(error){if(same())status(error.message);}
+  finally{if(same()){sending=false;renderStage(serverNow());}}
+ }
  function renderStage(t){
   if(!current)return;
   if(current.phase==='final'){
+   huntPanel.hidden=true;clearHunt();
    if(!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}
    if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}
    $('arenaReturnClock').textContent='Lobiye dönüş '+Math.max(0,Math.ceil((current.deadline-t)/1000))+' sn';return;
   }
-  if(current.phase==='lobby'){if(!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}return;}
+  if(current.phase==='lobby'){huntPanel.hidden=true;clearHunt();if(!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}return;}
   const {challenge,number,settings,game}=current;
   if(game==='timing'&&challenge?.phase==='lit')t=timingNow(t);
   if(game==='number_memory'&&challenge)t=memoryNow(t);
   if(game==='color_conflict'&&challenge)t=conflictNow(t);
   if(game==='change_detect'&&challenge)t=changeNow(t);
+  if(game==='target_hunt'&&challenge)t=huntNow(t);
   const title=$('arenaRoundTitle'),prompt=$('arenaPrompt'),clock=$('arenaClock');
   const update=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
   reflex.hidden=game!=='reflex';
@@ -855,12 +903,14 @@
   if(game!=='cups'&&!cups.hidden){cups.hidden=true;invalidateCupSize();}
   if(game!=='timing')timing.hidden=true;
   if(game!=='number_memory'&&!memory.hidden)clearMemory();
+  if(game!=='target_hunt'&&!huntPanel.hidden){huntPanel.hidden=true;clearHunt();}
   if(game!=='change_detect'&&!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}
   if(game!=='color_conflict'&&!conflict.hidden){conflict.hidden=true;clearConflictStimulus();conflictKey='';}
   if(!challenge){
    clock.textContent=current.deadline?Math.max(0,Math.ceil((current.deadline-t)/1000))+' sn':'';
    update(title,'Tur '+number+' sonuçları');
-   if(game==='change_detect'){
+   if(game==='target_hunt'){renderHunt(t,null);update(prompt,'Yeşil hedefleri yakala, kırmızı tuzaklardan kaçın.');
+   }else if(game==='change_detect'){
     renderChange(t,null);update(prompt,'Değişen nesne işaretlendi.');
    }else if(game==='color_conflict'){
     renderConflict(t,null);const own=current.players.find(p=>p.username===current.you)?.reaction;
@@ -921,7 +971,8 @@
   const lit=challenge.phase==='lit';
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
-  update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory','color_conflict','change_detect'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
+  update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory','color_conflict','change_detect','target_hunt'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
+  if(game==='target_hunt'){const remaining=renderHunt(t,challenge);update(clock,remaining+' sn');update(prompt,'Yeşil hedefi seç, kırmızı tuzaklara dokunma.');return;}
   if(game==='change_detect'){
    const remaining=renderChange(t,challenge);update(clock,remaining+' sn');update(prompt,challenge.phase==='preview'?'İlk ekrandaki nesneleri hatırla.':challenge.phase==='lit'?'Değişen nesneye dokun.':'');
    if(remaining>0&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;
@@ -1147,11 +1198,15 @@
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
   if(newRound||current?.code!==data.code){changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
   if(data.game==='change_detect'&&data.challenge?.press){press=data.challenge.press;sending=false;}
+  if(data.game==='target_hunt'&&data.challenge){
+   if(current?.challenge?.waveToken!==data.challenge.waveToken||current?.challenge?.phase!==data.challenge.phase){press=null;sending=false;}
+   if(data.challenge.press){press=data.challenge.press;sending=false;}
+  }
   if(data.game==='color_conflict'&&data.challenge){
    if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase||current?.challenge?.questionToken!==data.challenge.questionToken){press=null;sending=false;}
    if(data.challenge.press)press=data.challenge.press;
   }else if(data.challenge?.press)press=data.challenge.press;
-  updateConflictAnchor(data);updateChangeClock(data);
+  updateConflictAnchor(data);updateChangeClock(data);updateHuntAnchor(data);
   updateTimingAnchor(data,performance.now());updateMemoryAnchor(data,performance.now());
   const sampleOffset=data.serverTime-Date.now();
   const mixing=data.challenge?.game==='cups'&&data.challenge.phase==='mix';
@@ -1161,7 +1216,7 @@
    if(!sameMix)offset=sampleOffset;
   }else{cupsClock=null;offset=sampleOffset;}
   // Signal-only snapshots are rendered immediately, without rebuilding avatars or roster.
-  const sameReflex=data.phase==='round'&&['reflex','color','length','timing','number_memory','color_conflict','change_detect'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
+  const sameReflex=data.phase==='round'&&['reflex','color','length','timing','number_memory','color_conflict','change_detect','target_hunt'].includes(data.game)&&current?.phase==='round'&&current.game===data.game&&current.code===data.code&&current.number===data.number;
   if(sameReflex&&data.host===current.host&&data.you===current.you&&data.cardMatchId===current.cardMatchId&&JSON.stringify(data.players)===JSON.stringify(current.players)){
    current=data;renderStage(serverNow());
    if(!document.hidden&&!stageFrame&&(lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit'&&serverNow()<data.challenge.endsAt))stageFrame=requestAnimationFrame(animateStage);
@@ -1252,7 +1307,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;changeClock=null;changeReviewKey='';changeSoundKey='';changeReveal.replaceChildren();clearChangeTiles();changePanel.hidden=true;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
+  current=null;huntPanel.hidden=true;clearHunt();huntAnchor=null;changeClock=null;changeReviewKey='';changeSoundKey='';changeReveal.replaceChildren();clearChangeTiles();changePanel.hidden=true;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -1323,7 +1378,7 @@
   clearInterval(renderTimer);
   if(stageFrame){cancelAnimationFrame(stageFrame);stageFrame=0;}
   renderTimer=null;
-  if(document.hidden){clearChangeTiles();resetMemoryDigits(memoryNumber);memorySpoken.textContent='';clearConflictStimulus();conflictKey='';
+  if(document.hidden){clearHunt();clearChangeTiles();resetMemoryDigits(memoryNumber);memorySpoken.textContent='';clearConflictStimulus();conflictKey='';
    if(current?.challenge?.game==='timing'){
     if(current.challenge.phase==='lit')timingClockClosed=true;
     timingClock.hidden=true;timingClock.textContent='';

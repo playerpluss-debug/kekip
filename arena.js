@@ -2,7 +2,7 @@
 
 const {randomInt,randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
-const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,changeGame,conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
+const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,huntGame,changeGame,conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern=/^[A-Z2-9]{5}$/;
 const roomLimit=150;
@@ -27,7 +27,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  function state(room,player,t){
   const result=room.lastResult;
   const challenge=room.phase==='round'?visibleRound(room.round,player.id,t):null;
-  if([memoryGame,conflictGame,changeGame].includes(challenge?.game)&&challenge.phase==='lit')challenge.matchToken=room.matchId;
+  if([memoryGame,conflictGame,changeGame,huntGame].includes(challenge?.game)&&challenge.phase==='lit')challenge.matchToken=room.matchId;
   return {
    code:room.code,phase:room.phase,settings:room.settings,game:room.round?.game||null,availableGames:gameOptions,party:room.party,number:room.number,deadline:room.deadline,
    serverTime:t,
@@ -130,7 +130,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(room.phase==='round'){
     if(advanceRound(room.round,t))publish(room,t);
     const litAt=room.round.litAt;
-    if(room.round.game===conflictGame?room.round.phase==='conflict_done':litAt!==null&&(t>=litAt+room.round.responseWindow+(room.round.game===memoryGame?memoryGraceMs:0)||
+    if(room.round.game===huntGame?room.round.phase==='hunt_done':room.round.game===conflictGame?room.round.phase==='conflict_done':litAt!==null&&(t>=litAt+room.round.responseWindow+(room.round.game===memoryGame?memoryGraceMs:0)||
       (t>=litAt+200&&room.players.every(player=>room.round.presses.has(player.id))))){
      const results=settleRound(room.round,room.players.map(player=>player.id));
      for(const player of room.players){
@@ -229,7 +229,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(!player||player.socketId!==socket.id||room.phase!=='round'||data.round!==room.number)
     return fail(ack,'Bu tur artık geçerli değil.');
    let press;
-   if(room.round.game===changeGame){
+   if(room.round.game===huntGame){
+    if(Object.keys(data).some(key=>!['round','choice','wave','matchToken','waveToken'].includes(key))||data.matchToken!==room.matchId||data.waveToken!==room.round.huntQuestions[room.round.huntIndex].token)return fail(ack,'Geçersiz veya eski hedef.');
+    press=registerPress(room.round,player.id,t,data.choice,data.wave);
+   }else if(room.round.game===changeGame){
     if(Object.keys(data).some(key=>!['round','choice','matchToken','changeToken'].includes(key))||data.matchToken!==room.matchId||typeof data.changeToken!=='string'||data.changeToken!==room.round.changeToken)return fail(ack,'Geçersiz veya eski tur cevabı.');
     press=registerPress(room.round,player.id,t,data.choice);
    }else if(room.round.game===conflictGame){

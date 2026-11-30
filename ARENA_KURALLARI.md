@@ -178,3 +178,7 @@ Change Detect Core 2.3.1: Oyuncu geri bildirimi üzerine 3×3 dokuz nesne yerine
 Change Detect Core 2.3.2: Oyuncu geri bildirimiyle boyut değişimi ve rastgele küçük/büyük nesne ölçeği kaldırıldı. Tüm nesneler sabit %95 ölçekli; nesne, renk, yön, detay değişimleri eşit olasılıkla seçilir. Altı kart, süreler ve puanlama korunur.
 
 Change Detect Core 2.3.3: Köşe işaretleri (elmas/yuvarlak) ve detay değişimi tamamen kaldırıldı. Nesne, renk ve yön değişimleri eşit olasılıkla seçilir; altı nesne, sabit ölçek, süre ve puanlama korunur.
+
+### Hedef Avı — Target Hunt Core 2.0
+
+2 sn hazırlık, 5 dalga (1800/1700/1600/1500/1400 ms), aralarda 300 ms. Her dalgada 3×3 alanda bir yeşil hedef ve iki kırmızı tuzak; hedef konumu üst üste aynı olmaz. Dalga başına tek seçim; doğru 19+1 hız puanı, tuzak/boş/120 ms altı sıfır. En az üç doğru ödül uygunluğu için isabetli tur sayılır. Sunucu maç/dalga kimliği ve süreyi doğrular. Hedef koordinatları görsel veri olarak istemciye gönderilir; otomasyon tamamen engellenemez. Tüm dokuz oyun varsayılan seçili, 11 tur.
