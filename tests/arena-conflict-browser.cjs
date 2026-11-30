@@ -1,0 +1,64 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {openRound,advanceRound,visibleRound,gameOptions}=require('../arena-games');
+const publicDir=path.resolve(__dirname,'../public');
+const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+   const page=await browser.newPage({viewport});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(()=>{
+    const listeners={};
+    window.io=()=>({connected:true,on(name,fn){listeners[name]=fn;},connect(){},timeout(){return this;},emit(_name,_payload,ack){ack(null,{ok:true,press:{kind:'answer'}});}});
+    window.__arenaState=data=>listeners['arena:state'](data);
+   });
+   await page.route('**/*',async route=>{
+    const u=new URL(route.request().url());
+    if(u.hostname!=='arena.test')return route.abort();
+    const file=path.resolve(publicDir,'.'+u.pathname);
+    if(!file.startsWith(publicDir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+    const ext=path.extname(file);
+    if(ext==='.html'){
+     const html=fs.readFileSync(file,'utf8').replace(/<script[^>]*src="([^"]+)"[^>]*>[^<]*<[/]script>/g,(tag,src)=>src.startsWith('/arena-client.js')?tag:'');
+     return route.fulfill({contentType:'text/html',body:html});
+    }
+    return route.fulfill({contentType:mime[ext]||'application/octet-stream',body:fs.readFileSync(file)});
+   });
+   await page.goto('http://arena.test/arena.html');
+   await page.waitForFunction(()=>!document.documentElement.dataset.kpLobbyBoot);
+   const engine=openRound(0,()=>0,'color_conflict');
+   let now=2000;advanceRound(engine,now);
+   const state=(challenge,serverTime)=>({code:'ABCDE',phase:'round',number:1,deadline:0,game:'color_conflict',availableGames:gameOptions,settings:{rounds:6,games:['color_conflict']},party:false,host:'p0',you:'p0',players:[{username:'p0',online:true,total:0,last:0,answered:false},{username:'p1',online:true,total:0,last:0,answered:false}],challenge:{...challenge,matchToken:'browser-fixture'},serverTime});
+   for(let i=0;i<5;i++){
+    const challenge=visibleRound(engine,'p0',now);
+    await page.evaluate(data=>window.__arenaState(data),state(challenge,now));
+    const svg=page.locator('#arenaConflictStimulus'),word=page.locator('#arenaConflictWord');
+    assert.equal(await svg.isVisible(),true,'question SVG must be visible');
+    assert.equal(await svg.getAttribute('hidden'),null,'SVG hidden attribute must be removed');
+    assert.ok((await word.textContent()).length>0,'word text must be populated');
+    assert.ok(await page.locator('#arenaConflictShape').getAttribute('d'));
+    const buttons=page.locator('#arenaConflictOptions button:visible');
+    assert.equal(await buttons.count(),i<2?4:6);
+    const colors=await buttons.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundColor));
+    assert.equal(new Set(colors).size,colors.length,'each visible answer tile has its own computed color');
+    const rule=await page.locator('#arenaConflictRule').textContent();
+    assert.match(rule,/RENGİ(?:Nİ)? SEÇ/);
+    now+=engine.responseWindow;advanceRound(engine,now);
+    if(i<4){
+     await page.evaluate(data=>window.__arenaState(data),state(visibleRound(engine,'p0',now),now));
+     assert.equal(await svg.isVisible(),false,'between questions SVG must be hidden');
+     assert.equal(await word.textContent(),'','expired question must be cleared');
+     now=engine.conflictNextAt;advanceRound(engine,now);
+    }
+   }
+   assert.deepEqual(errors,[],'client runtime errors');
+   console.log('Conflict browser visibility passed:',viewport);
+   await page.close();
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

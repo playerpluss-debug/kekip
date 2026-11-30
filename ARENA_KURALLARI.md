@@ -156,3 +156,5 @@ Color Conflict Core 2.1: Beş soruda üç kural dengeli dağılır (2/2/1), art 
 Color Conflict Core 2.2: Tur sonunda soru bazlı kural, seçilen ve doğru renk, durum ve puan; en uzun doğru seri ve kusursuz 5/5 animasyonu. Hazırlık/soru/kayıt sesleri tarafsız, sonuç sesleri performansa göre farklıdır. Azaltılmış hareket tercihi desteklenir. Sonuç inceleme süresi yalnız Renk Çatışması için 6 saniye; aktif soru süreleri ve puanlama aynı.
 
 Color Conflict Core 2.3: Dört ve altı renk seçenekleri aynı iki satır yüksekliğini kullanır; sorular arası boşlukta panel yerleşimi korunur. 44 px asgari dokunma alanı, yatay ekran için yan yana düzen, süre sonunda gizleme ve yalnız birincil dokunmada seçim. Süre ve puanlama değişmez. Yedi oyunlu dokuz turluk karma maç, toplam puan ve tekil ödül kaydı regresyon testi eklendi.
+
+Color Conflict 2.3.1: SVG görünürlüğü HTML hidden özelliğiyle değil gerçek hidden niteliğiyle yönetilir. Renk seçenekleri ortak tema arka planlarından izole edilir. Chromium üzerinde gerçek HTML/CSS ve istemciyi kullanan, sahte socket verileriyle 5 sorunun görünürlüğünü masaüstü ve mobil ölçülerde denetleyen regresyon testi eklendi.

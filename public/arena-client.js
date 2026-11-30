@@ -582,14 +582,14 @@
   conflictAnchor={key,localAt,serverAt:Math.max(previous,data.serverTime)};
  }
  function clearConflictStimulus(){
-  conflictStimulus.hidden=true;conflictOptions.hidden=true;
+  conflictStimulus.toggleAttribute('hidden',true);conflictOptions.hidden=true;
   if(conflictCleared)return;
   conflictCleared=true;
   if(conflictWord.textContent)conflictWord.textContent='';
   conflictShape.removeAttribute('d');conflictShape.removeAttribute('fill');conflictWord.removeAttribute('fill');
   for(const b of conflictButtons){
    if(!b.disabled)b.disabled=true;
-   b.style.removeProperty('background-color');b.removeAttribute('aria-label');
+   b.style.removeProperty('--conflict-color');b.removeAttribute('aria-label');
   }
  }
  function conflictTimer(challenge,t){
@@ -661,7 +661,7 @@
   conflict.dataset.phase=phase;
   const locked=!active||Boolean(press)||sending||!socket.connected;
   const key=current.code+':'+current.number+':'+challenge.startsAt+':'+q+':'+phase+':'+active+':'+(challenge.questionToken??'');
-  conflictResult.hidden=true;conflictStimulus.hidden=!active;conflictOptions.hidden=!active;
+  conflictResult.hidden=true;conflictStimulus.toggleAttribute('hidden',!active);conflictOptions.hidden=!active;
   put(conflictStep,q+' / '+challenge.count+' SORU');
   if(conflictKey!==key){
    conflictKey=key;
@@ -677,7 +677,7 @@
     put(conflictWord,conflictPalette[challenge.word][0]);
     conflictButtons.forEach((button,i)=>{
      const color=conflictPalette[challenge.options[i]];
-     button.hidden=!color;if(color){button.style.backgroundColor=color[1];button.setAttribute('aria-label',color[0]);}
+     button.hidden=!color;if(color){button.style.setProperty('--conflict-color',color[1]);button.setAttribute('aria-label',color[0]);}
     });
     conflictOptions.dataset.count=String(challenge.options.length);
    }else clearConflictStimulus();

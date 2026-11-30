@@ -568,3 +568,9 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaConflictResult .conflict-color-label i{box-sizing:border-box}
 @media(max-width:360px){#arenaConflict:not([hidden]){padding:7px;gap:5px}#arenaConflict .conflict-head{font-size:8px;letter-spacing:0}#arenaConflictRule{font-size:13px;padding:5px;min-height:40px}#arenaConflictProgress span{height:20px}#arenaConflict .conflict-stimulus-slot{height:110px;min-height:110px}#arenaConflictStimulus{width:110px}#arenaConflict{--conflict-tile-gap:5px}}
 @media(max-height:450px) and (orientation:landscape){#arenaConflict:not([hidden]){--conflict-tile-height:44px;--conflict-tile-gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}#arenaConflict .conflict-stimulus-slot{grid-column:1;min-height:105px;height:105px}#arenaConflict .conflict-options-slot{grid-column:2;min-height:93px}#arenaConflict[data-phase=summary] .conflict-stimulus-slot{display:none}#arenaConflictRule{min-height:36px;font-size:14px}#arenaConflictResult .conflict-review{max-height:36vh}}
+
+/* Explicit SVG attribute visibility and swatches isolated from shared button themes. */
+#arenaConflictStimulus:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important}
+#arenaConflictStimulus[hidden]{display:none!important}
+#arena.kl-approved #arenaStage #arenaConflictOptions button:not([hidden]){background:var(--conflict-color,#302140)!important;filter:none!important;box-shadow:none!important}
+#arenaStage #arenaConflictOptions button::before,#arenaStage #arenaConflictOptions button::after{content:none!important}
