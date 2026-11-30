@@ -309,7 +309,7 @@ function attachLateAnswer(io, accounts, {
       return Boolean(room?.phase==='lobby'&&!room.party&&room.players.length<game.MAX_PLAYERS&&find(room,sender)?.online&&
         !find(room,recipient)&&!room.kicked.has(recipient)&&!members.has(recipient));
     },
-    motionRoom(id){const r=members.get(id);return r&&rooms.get(r.code)===r&&r.phase!=='final'&&find(r,id)?.online?r.code:null;},
+    motionRoom(id){const r=members.get(id);return r&&rooms.get(r.code)===r&&require('./public/party-lab/game-motion-policy-683').phaseAllowed('late_answer',r.phase)&&find(r,id)?.online?r.code:null;},
     chatRoom(code,id){
       const room=rooms.get(code);
       return room&&find(room,id)?.online?room.chatId:null;

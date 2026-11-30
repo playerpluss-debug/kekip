@@ -233,12 +233,12 @@
     $('rematch').hidden=state.phase!=='final'||state.host!==state.me;
     $('rematch').disabled=!state.persisted;
   }
-  function receive(next){window.KEKIPMotion680?.sync('late_answer',next,'room');
+  function receive(next){
     const joined=!state, previous=state?.phase, oldCode=state?.code;
     state=next;clockServer=next.now;clockLocal=performance.now();
     remember(next.code);
     if(oldCode&&oldCode!==next.code)note('Yeni soru havuzu için oda kodu yenilendi.');
-    $('entry').hidden=true;$('room').hidden=false;
+    $('entry').hidden=true;$('room').hidden=false;window.KEKIPMotion680?.sync('late_answer',next,'room');
     const lobby=next.phase==='lobby', host=next.host===next.me, me=next.players.find(p=>p.username===next.me);
     $('gameStudio').dataset.active=String(!lobby);
     $('gameStudio').dataset.phase=next.phase;
