@@ -1,0 +1,24 @@
+name: Mahkeme QA
+on:
+  push:
+    paths:
+      - 'mahkeme*.js'
+      - 'public/mahkeme*'
+      - 'tests/mahkeme*'
+      - 'server.js'
+      - 'party.js'
+      - 'public/party*'
+      - '.github/workflows/mahkeme-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lobby:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check mahkeme.js && node --check public/mahkeme-client.js && node --check server.js && node --check party.js && node --check public/party-client.js
+      - run: node --test tests/mahkeme.test.js
