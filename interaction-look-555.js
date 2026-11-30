@@ -20,9 +20,7 @@ window.InteractionLook555=(()=>{
   if(native){const z=Math.min(216/b.h,154/b.w);ctx.drawImage(im,b.l,b.t,b.w,b.h,cx-b.w*z/2,y-b.h*z,b.w*z,b.h*z);}
   else{
    // Approximation only: preserve the source head/torso pixels and compress the lower third.
-   const split=Math.round(b.h*.70),top=split*scale,lower=(b.h-split)*scale*.55;
-   ctx.drawImage(im,b.l,b.t,b.w,split,cx-w/2,y-top-lower,w,top);
-   ctx.drawImage(im,b.l,b.t+split,b.w,b.h-split,cx-w/2+(side?sign*9:0),y-lower,w,lower);
+   PartyPose661.draw(ctx,im,{l:b.l,r:b.l+b.w-1,t:b.t,b:b.t+b.h-1},cx,y,scale);
   }
   if(pose==='desk'&&s.dir!=='back'){ctx.save();ctx.translate(x,0);if(side)ctx.scale(sign,1);box(ctx,side?40:-63,235,side?57:126,6,'#73598e');box(ctx,side?91:58,241,5,55,'#6b587e');ctx.restore();}
  }
