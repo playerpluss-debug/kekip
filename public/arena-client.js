@@ -904,7 +904,25 @@
   catch(error){if(same()&&huntPending===pending){huntPending=null;pending.effect?.remove();huntKey='';sending=false;status(error.message);renderStage(serverNow());}}
   // Keep the consumed target locked until the authoritative next snapshot arrives.
  }
+ const apIntro=$('apIntro'),apRound=$('apRound'),apGame=$('apGame'),apCount=$('apCount');
+ let apRoundKey='',apNumber=null;
+ function paintPremiumIntro(t){
+  const c=current?.challenge;
+  const remaining=c?.startsAt-t;
+  const visible=current?.phase==='round'&&c?.phase==='prepare'&&remaining>0;
+  apIntro.hidden=!visible;
+  if(!visible){apRoundKey='';apNumber=null;return;}
+  const key=current.code+':'+current.number+':'+c.startsAt;
+  if(apRoundKey!==key){
+   apRoundKey=key;apNumber=null;
+   apRound.textContent=(current.number===1?'MAÇ BAŞLIYOR · ':'SIRADAKİ OYUN · ')+'TUR '+current.number+' / '+current.settings.rounds;
+   apGame.textContent=gameTitle(current.game);
+  }
+  const n=Math.ceil(remaining/1000);
+  if(n!==apNumber){apNumber=n;apCount.textContent=String(n);apCount.getAnimations?.().forEach(a=>a.cancel());if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)apCount.animate?.([{transform:'scale(.8)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});}
+ }
  function renderStage(t){
+  paintPremiumIntro(t);
   if(!current)return;
   if(current.phase==='final'){
    huntPanel.hidden=true;clearHunt();

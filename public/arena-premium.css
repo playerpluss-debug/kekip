@@ -1,0 +1,10 @@
+#arenaStage{position:relative}
+#arenaStage .ap-intro{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse at 50% 45%,#49336be8,#1b122bf5 65%,#130d20fa);isolation:isolate}
+#arenaStage .ap-intro::before{content:"";position:absolute;inset:-60%;z-index:-1;background:repeating-conic-gradient(from 20deg,#a17ce909 0deg 15deg,transparent 15deg 45deg);animation:ap-rotate 18s linear infinite}
+.ap-intro-inner{width:min(90%,420px);display:grid;justify-items:center;text-align:center;gap:8px;color:#f4eaff;padding:10px;box-sizing:border-box;animation:ap-enter .25s ease-out both}
+#apRound{font-size:clamp(10px,2.5vw,13px);font-weight:850;letter-spacing:.13em;color:#d9bbff}
+#apGame{font-size:clamp(21px,5vw,36px);font-weight:900;text-shadow:0 0 20px #ab77f58c}
+#apCount{display:grid;place-items:center;width:clamp(62px,15vw,100px);aspect-ratio:1;border:2px solid #c29aff;border-radius:50%;background:#27163f;box-shadow:0 0 30px #aa74ff66,inset 0 0 20px #aa74ff22;color:#fff;font-weight:900;font-size:clamp(32px,8vw,58px);font-variant-numeric:tabular-nums}
+.ap-intro-inner small{font-size:11px;font-weight:800;letter-spacing:.2em;color:#d8bbff}
+@keyframes ap-rotate{to{transform:rotate(360deg)}}@keyframes ap-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#arenaStage .ap-intro::before,.ap-intro-inner{animation:none}}
