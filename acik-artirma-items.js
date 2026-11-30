@@ -35,4 +35,12 @@ const CONDITION_HINTS=[
 const CONDITION_SIGNALS={original:[15,40,45],replica:[50,35,15],damaged:[45,40,15]};
 function instantiate(c,rng=randomInt){const index=weighted(TIERS.map(t=>t.weight),rng),tier=TIERS[index];const count=(tier.max-tier.min)/5+1,draw=rng(count),condition=CONDITIONS[weighted(CONDITION_WEIGHTS[index],rng)],value=tier.min+5*(condition==='original'?draw:Math.min(draw,rng(count))),p=weighted(WEIGHTS[index],rng),q=weighted(WEIGHTS[index],rng),h=weighted(CONDITION_SIGNALS[condition],rng);return {id:c.id,title:c.title,category:c.category,clues:[c.description,PROVENANCE[p][rng(3)],QUALITY[q][rng(3)],CONDITION_HINTS[h][rng(3)]],rarity:tier.id,condition,value};}
 function makeDeck(count,recent=[],rng=randomInt){if(!Number.isInteger(count)||count<1||count>24)throw Error('Invalid lot count');const used=new Set(recent);return [...mix(CATALOG.filter(c=>!used.has(c.id)),rng),...mix(CATALOG.filter(c=>used.has(c.id)),rng)].slice(0,count).map(c=>instantiate(c,rng));}
-module.exports={CATALOG,TIERS,RECENT_LIMIT,CONDITION_WEIGHTS,CONDITIONS,instantiate,makeDeck};
+// The first two lots are normal items; the remaining chest positions are randomized.
+function makeAuctionDeck(count,recent=[],rng=randomInt){
+ if(!Number.isInteger(count)||count<3||count>24)throw Error('Invalid lot count');
+ const chestCount=Math.round(count*.2),slots=new Set(shuffle(Array.from({length:count-2},(_,i)=>i+2),rng).slice(0,chestCount)),used=new Set(recent);
+ const stock=[...mix(CATALOG.filter(c=>!used.has(c.id)),rng),...mix(CATALOG.filter(c=>used.has(c.id)),rng)];
+ let cursor=0;const take=()=>instantiate(stock[cursor++],rng);
+ return Array.from({length:count},(_,i)=>{if(!slots.has(i))return take();const contents=Array.from({length:1+rng(3)},take);return {id:'chest-'+(i+1),type:'chest',title:'Gizemli Sandık',category:'Kapalı sandık',clues:['İçerisinde 1–3 farklı eser bulunuyor.','İçerik ve toplam değer satış sonunda açıklanır.'],contents,value:contents.reduce((n,c)=>n+c.value,0)};});
+}
+module.exports={makeAuctionDeck,CATALOG,TIERS,RECENT_LIMIT,CONDITION_WEIGHTS,CONDITIONS,instantiate,makeDeck};
