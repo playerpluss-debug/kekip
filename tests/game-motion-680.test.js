@@ -9,3 +9,8 @@ test('game-scoped rooms do not share movement, membership is revalidated, studio
  assert.equal(studio.view('a2').objects.find(o=>o.id==='bench').x,580);
  membership.delete('a');now+=50;arena.tick(.05);studio.tick(.05);assert.equal(arena.view('a'),null);assert.equal(studio.view('a2'),null);
 });
+
+test('Arena round transition revokes movement without changing game state',()=>{
+ let now=1000,phase='lobby';const game={score:42,round:3};const R=createRooms(E,M,{now:()=>now,roomFor:id=>id==='a'&&['lobby','summary'].includes(phase)?'ARENA':null});
+ R.join('s','a','A',null);assert.equal(R.input('s',{seq:0,x:1,y:0,run:false}),true);R.tick(.05);assert.equal(R.view('s').players[0].mode,'walk');phase='round';now+=50;R.tick(.05);assert.equal(R.view('s'),null);assert.throws(()=>R.join('s','a','A',null));assert.equal(game.score,42);assert.equal(game.round,3);phase='summary';assert.equal(R.join('s','a','A',null).players.length,1);
+});
