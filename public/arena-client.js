@@ -1439,7 +1439,7 @@
     card.item.dataset.klLeader=String(player.username===data.host);card.item.dataset.online=String(player.online);card.answered.hidden=!player.answered;
     card.name.textContent='@'+player.username+(player.online?'':' · Çevrimdışı');
     const last=player.reaction;
-    const reaction=data.game==='color_conflict'&&last?.hits!==undefined?last.hits+'/5 doğru':data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':data.game==='timing'&&Number.isFinite(last?.errorMs)?last.errorMs+' ms fark · '+last.grade:last?.kind==='hit'?last.ms+' ms'+(data.game==='reflex'&&last.grade?' · '+last.grade:''):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
+    const reaction=data.game==='target_hunt'&&Number.isFinite(last?.hits)?last.hits+' isabet · ×'+(last.bestCombo??0)+' kombo':data.game==='color_conflict'&&last?.hits!==undefined?last.hits+'/5 doğru':data.game==='number_memory'&&last?.matches!==undefined?last.matches+' doğru hane':data.game==='timing'&&Number.isFinite(last?.errorMs)?last.errorMs+' ms fark · '+last.grade:last?.kind==='hit'?(Number.isFinite(last.ms)?last.ms+' ms':'Başarılı tur')+(data.game==='reflex'&&last.grade?' · '+last.grade:''):last?.kind==='early'?'Erken tıklama':last?.kind==='wrong'?'Yanlış cevap':'Süre doldu';
     card.score.textContent=data.phase==='lobby'?(player.online?'Bağlandı':'Çevrimdışı'):(data.phase==='summary'&&last?reaction+' · +'+player.last+' · ':'')+player.total+' puan';
     if(list.children[index]!==card.item)list.insertBefore(card.item,list.children[index]||null);
    });
@@ -1486,7 +1486,7 @@
   delete room.dataset.code;
   delete room.dataset.phase;
   current=null;huntPending=null;huntPanel.hidden=true;clearHunt();huntHistory.clear();huntResultKey='';huntAudioKey='';huntAnchor=null;changeClock=null;changeReviewKey='';changeSoundKey='';changeReveal.replaceChildren();clearChangeTiles();changePanel.hidden=true;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
-  renderedResult=null;
+  renderedResult=null;rosterKey='';playerCards.clear();$('arenaPlayers').replaceChildren();
   cardQueue.clear();
   press=null;
   sending=false;

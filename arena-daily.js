@@ -17,10 +17,10 @@ function progress(day,rows,claimed){
  return definitions(day).map(def=>{const current=Math.min(def.target,counts.get(def.game)||0);return {...def,current,complete:current===def.target,claimed:claimed.includes(def.id)};});
 }
 async function list(db,a){
- const clock=(await db.query("SELECT to_char(now() AT TIME ZONE 'Europe/Istanbul','YYYY-MM-DD') AS day, date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul' AS starts_at, (date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul')+interval '1 day') AT TIME ZONE 'Europe/Istanbul' AS ends_at")).rows[0];
+ const clock=(await db.query("SELECT now() AS server_time, to_char(now() AT TIME ZONE 'Europe/Istanbul','YYYY-MM-DD') AS day, date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul' AS starts_at, (date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul')+interval '1 day') AT TIME ZONE 'Europe/Istanbul' AS ends_at")).rows[0];
  const rows=(await db.query("SELECT result FROM kekip_game_results WHERE account_id=$1 AND game='arena' AND created_at >= $2 AND created_at < $3 AND created_at<=now()",[a.id,clock.starts_at,clock.ends_at])).rows;
  const claims=(await db.query("SELECT mission_id FROM kekip_mission_claims WHERE account_id=$1 AND period_start=$2::date AND mission_id IN ('arena_daily_0','arena_daily_1','arena_daily_2')",[a.id,clock.day])).rows;
- return {username:a.username,periodStart:clock.day,endsAt:clock.ends_at,missions:progress(clock.day,rows,claims.map(c=>c.mission_id))};
+ return {username:a.username,periodStart:clock.day,endsAt:clock.ends_at,serverTime:clock.server_time,missions:progress(clock.day,rows,claims.map(c=>c.mission_id))};
 }
 async function claim(db,a,b,fail){
  if(b.username!==a.username||typeof b.periodStart!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.periodStart)||!['arena_daily_0','arena_daily_1','arena_daily_2'].includes(b.id))fail('Görev geçersiz veya hesap değişti.',409);

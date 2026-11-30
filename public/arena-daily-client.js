@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),dialog=$('adDialog'),open=$('adOpen'),cards=$('adCards'),status=$('adStatus'),clock=$('adClock'),reward=$('adReward'),refresh=$('adRefresh');
  if(!dialog||!open)return;
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
- let data=null,revision=0,timer=null,busy=false;
+ let data=null,revision=0,timer=null,busy=false,clockAnchor=null,lastReset=0;
  async function api(action,body={}){
   const response=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const result=await response.json().catch(()=>({}));
@@ -22,14 +22,15 @@
  }
  function tick(){
   if(!data){clock.textContent='—';return;}
-  const left=Math.max(0,Math.ceil((new Date(data.endsAt).getTime()-Date.now())/1000));
+  const now=clockAnchor?clockAnchor.serverAt+performance.now()-clockAnchor.localAt:Date.now();
+  const left=Math.max(0,Math.ceil((new Date(data.endsAt).getTime()-now)/1000));
   clock.textContent=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
-  if(left===0&&!busy&&dialog.open){data=null;load();}
+  if(left===0&&!busy&&dialog.open&&performance.now()-lastReset>=1500){lastReset=performance.now();data=null;load();}
  }
  async function load(){
   if(busy)return;
   const rev=++revision;busy=true;refresh.disabled=true;status.textContent='Görevler yükleniyor…';cards.replaceChildren();data=null;clock.textContent='—';
-  try{const result=await api('arena-daily');if(rev!==revision||!dialog.open)return;data=result;status.textContent='';}
+  try{const result=await api('arena-daily');if(rev!==revision||!dialog.open)return;data=result;const serverAt=Date.parse(result.serverTime);clockAnchor=Number.isFinite(serverAt)?{serverAt,localAt:performance.now()}:null;status.textContent='';}
   catch(e){if(rev===revision&&dialog.open)status.textContent=e.message;}
   finally{if(rev===revision){busy=false;refresh.disabled=false;if(data&&dialog.open){render();tick();}}}
  }
@@ -42,9 +43,9 @@
   }catch(e){if(rev===revision&&dialog.open)status.textContent=e.message+' Görevleri yenileyebilirsin.';}
   finally{if(rev===revision){busy=false;refresh.disabled=false;if(data&&dialog.open)render();}}
  }
- open.onclick=()=>{if(dialog.open)return;reward.hidden=true;dialog.showModal();load();timer=setInterval(tick,1000);};
+ open.onclick=()=>{if(dialog.open)return;reward.hidden=true;dialog.showModal();lastReset=-Infinity;load();timer=setInterval(tick,1000);};
  $('adClose').onclick=()=>dialog.close();
  refresh.onclick=()=>load();
- dialog.addEventListener('close',()=>{revision++;busy=false;data=null;clearInterval(timer);timer=null;open.focus();});
+ dialog.addEventListener('close',()=>{revision++;busy=false;data=null;clockAnchor=null;clearInterval(timer);timer=null;open.focus();});
  const room=$('arenaRoom');new MutationObserver(()=>{if(!room.hidden&&dialog.open)dialog.close();}).observe(room,{attributes:true,attributeFilter:['hidden']});
 })();
