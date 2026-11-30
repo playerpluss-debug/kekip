@@ -38,7 +38,7 @@ function canStart(room) {
 function start(room,now,matchId,rng) {
   if(!canStart(room))return false;
   room.matchId=matchId;room.order=room.players.map(player=>player.id);
-  room.deck=Questions.makeDeck(room.recentQuestions||[],rng);room.cursor=0;
+  room.deck=Questions.makeDeck((room.recentQuestions||[]).slice(-120),rng);if(!room.deck.length)room.deck=Questions.makeDeck([],rng);room.cursor=0;
   for(const player of room.players)Object.assign(player,{score:0,correct:0,juryAgreed:0,completed:false,left:false});
   room.turn=-1;nextTurn(room);return true;
 }
@@ -63,7 +63,9 @@ function nextTurn(room){
 function nextQuestion(room){
   if(room.cursor>=room.deck.length){
     const excluded=[...(room.recentQuestions||[]),...room.deck.map(q=>q.question)];
-    const more=Questions.makeDeck(excluded);
+    let more=Questions.makeDeck(excluded);
+    if(!more.length)more=Questions.makeDeck(room.deck.map(q=>q.question));
+    if(!more.length)more=Questions.makeDeck(room.deck.slice(-120).map(q=>q.question));
     if(more.length)room.deck.push(...more);
   }
   const index=room.cursor%room.deck.length;

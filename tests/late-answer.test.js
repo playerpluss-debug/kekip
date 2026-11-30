@@ -325,9 +325,10 @@ test('restores a paused round and reserves the same seats across process restart
 
  test('expanded controlled question pool: unique, short answers and balanced initial deck',()=>{
   const {pool,makeDeck,normalize}=require('../late-answer-question-pool');
-  assert.ok(pool.length>=2000);assert.equal(new Set(pool.map(q=>normalize(q.question))).size,pool.length);
+  assert.ok(pool.length>=350);assert.ok(!pool.some(q=>['Coğrafya','Türkçe','Takvim'].includes(q.category)));assert.equal(new Set(pool.map(q=>normalize(q.question))).size,pool.length);
   for(const q of pool){assert.ok(q.question.endsWith('?'));assert.ok(q.answers.length&&q.answers.every(a=>typeof a==='string'&&a.trim()));}
   const deck=makeDeck([],()=>0);assert.equal(deck.length,240);assert.equal(new Set(deck.map(q=>q.question)).size,240);
   assert.ok(new Set(deck.slice(0,24).map(q=>q.category)).size>=8);
+  assert.ok(deck.slice(0,80).filter(q=>['Basit işlemler','Sayı karşılaştırma','Sayı sırası'].includes(q.category)).length<=10);
   const next=makeDeck(deck.slice(0,50).map(q=>q.question),()=>0);assert.ok(next.every(q=>!deck.slice(0,50).some(p=>p.question===q.question)));
  });
