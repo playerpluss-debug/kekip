@@ -714,7 +714,7 @@
  const changePalette=['#b184ff','#f6d64e','#51b8ff','#50e6a0','#fa567c','#ff9549'];
  const changeKindNames={object:'Nesne değişimi',color:'Renk değişimi',direction:'Yön değişimi',size:'Boyut değişimi',detail:'Detay değişimi'};
  const changeColorNames=['mor','sarı','mavi','yeşil','kırmızı','turuncu'];
- const changeTiles=Array.from({length:9},(_,i)=>{
+ const changeTiles=Array.from({length:6},(_,i)=>{
   const b=node('button','');b.type='button';b.disabled=true;
   b.onpointerdown=e=>{if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();void submitChange(i);}};
   b.onclick=e=>{if(!b.disabled&&(e.detail===0||!window.PointerEvent))void submitChange(i);};

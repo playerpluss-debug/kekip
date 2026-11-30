@@ -39,19 +39,19 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
  const conflictGame='color_conflict',conflictWindows=[3500,3000,3000,2500,2000],conflictGap=350,conflictMinimumMs=120;
  const conflictColors=['red','green','blue','yellow','purple','orange'];
  const conflictShapes=['circle','square','triangle','hexagon'];
- const changeGame='change_detect',changeCount=40,changePreviewMs=4000,changeGapMs=500,changeWindow=4000,changeMinimumMs=120;
+ const changeGame='change_detect',changeCount=40,changeBoardSize=6,changePreviewMs=4000,changeGapMs=500,changeWindow=4000,changeMinimumMs=120;
  const changeKinds=['object','color','direction','size','detail'];
  const changeDirectional=new Set([2,5,9,12,16,19,31,33,37]);
  function generateChangeBoard(random){
   const kind=changeKinds[random(changeKinds.length)];
   const pool=shuffle(Array.from({length:changeCount},(_,i)=>i),random);
-  if(kind==='direction'&&!pool.slice(0,9).some(id=>changeDirectional.has(id))){
+  if(kind==='direction'&&!pool.slice(0,changeBoardSize).some(id=>changeDirectional.has(id))){
    const j=pool.findIndex(id=>changeDirectional.has(id));[pool[0],pool[j]]=[pool[j],pool[0]];
   }
-  const before=pool.slice(0,9).map(id=>({id,color:random(6),direction:changeDirectional.has(id)?random(4):0,size:random(2),detail:random(2)}));
+  const before=pool.slice(0,changeBoardSize).map(id=>({id,color:random(6),direction:changeDirectional.has(id)?random(4):0,size:random(2),detail:random(2)}));
   const candidates=before.map((_,i)=>i).filter(i=>kind!=='direction'||changeDirectional.has(before[i].id));
   const odd=candidates[random(candidates.length)],old=before[odd],next={...old};
-  if(kind==='object')next.id=pool[9];
+  if(kind==='object')next.id=pool[changeBoardSize];
   else if(kind==='color')next.color=(old.color+1+random(5))%6;
   else if(kind==='direction')next.direction=(old.direction+1+random(3))%4;
   else if(kind==='size')next.size=1-old.size;
@@ -404,7 +404,7 @@ function registerMemoryPress(round,player,now,answer,onTooFast){
 
 function registerPress(round,player,now,choice,reactionMs){
  if(round.game===changeGame){
-  if(round.phase!=='lit'||round.presses.has(player)||now<round.litAt||now>=round.litAt+round.responseWindow||!Number.isInteger(choice)||choice<0||choice>=9)return null;
+  if(round.phase!=='lit'||round.presses.has(player)||now<round.litAt||now>=round.litAt+round.responseWindow||!Number.isInteger(choice)||choice<0||choice>=changeBoardSize)return null;
   const ms=now-round.litAt;const press={kind:ms<changeMinimumMs?'early':choice===round.odd?'hit':'wrong',ms,choice};
   round.presses.set(player,press);return visiblePress(round,press);
  }

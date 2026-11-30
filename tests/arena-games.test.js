@@ -481,7 +481,7 @@ test('change detect sends one board per phase and changes exactly one property o
  for(let i=0;i<1000;i++){
   const r=openRound(0,random,'change_detect');kinds.add(r.changeKind);
   assert.equal(visibleRound(r,'a',0).objects,undefined);
-  assert.equal(new Set(r.before.map(x=>x.id)).size,9);assert.equal(new Set(r.after.map(x=>x.id)).size,9);
+  assert.equal(r.before.length,6);assert.equal(r.after.length,6);assert.equal(new Set(r.before.map(x=>x.id)).size,6);assert.equal(new Set(r.after.map(x=>x.id)).size,6);
   const diffs=r.before.flatMap((x,j)=>Object.keys(x).filter(k=>x[k]!==r.after[j][k]).map(k=>[j,k]));
   assert.deepEqual(diffs,[[r.odd,r.changeKind==='object'?'id':r.changeKind]]);
   assert.ok([...r.before,...r.after].every(x=>Number.isInteger(x.id)&&x.id>=0&&x.id<40&&x.color>=0&&x.color<6&&x.direction>=0&&x.direction<4&&[0,1].includes(x.size)&&[0,1].includes(x.detail)));
@@ -495,7 +495,7 @@ test('change detect sends one board per phase and changes exactly one property o
   advanceRound(r,6500);const answer=visibleRound(r,'a',6500);
   assert.deepEqual(answer.objects,r.after);assert.equal(answer.endsAt,10500);
   assert.equal(answer.odd,undefined);assert.equal(answer.before,undefined);assert.equal(answer.changeKind,undefined);
-  assert.equal(registerPress(r,'a',6700,9),null);
+  assert.equal(registerPress(r,'a',6700,6),null);
   assert.ok(registerPress(r,'a',6700,r.odd));assert.equal(registerPress(r,'a',6800,r.odd),null);
   assert.ok(registerPress(r,'b',6700,(r.odd+1)%9));
   assert.ok(registerPress(r,'early',6619,r.odd));
