@@ -1,14 +1,43 @@
-name: Arena regression QA
+name: Arena QA
 on:
   push:
     branches: [main]
+    paths:
+      - 'arena*.js'
+      - 'accounts.js'
+      - 'public/arena*'
+      - 'tests/arena*'
+      - '.github/workflows/arena-qa.yml'
   pull_request:
-    branches: [main]
+    paths:
+      - 'arena*.js'
+      - 'accounts.js'
+      - 'public/arena*'
+      - 'tests/arena*'
+      - '.github/workflows/arena-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: arena-qa-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  arena:
+  server-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          for file in arena.js arena-games.js arena-stats.js arena-daily.js accounts.js public/arena-client.js public/arena-stats-client.js public/arena-daily-client.js; do
+            node --check "$file" || exit 1
+          done
+      - name: Arena server and rewards tests
+        run: node --test tests/arena-games.test.js tests/arena.test.js tests/arena-stats.test.js tests/arena-daily.test.js
+  browser-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -16,9 +45,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check public/arena-client.js
-      - run: node --test tests/arena-games.test.js tests/arena.test.js
-
-      - run: npm install --no-save --no-audit --no-fund playwright
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/arena-conflict-browser.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile browser tests
+        run: node tests/arena-conflict-browser.cjs
