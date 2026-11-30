@@ -36,13 +36,17 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   }
   return values.join('');
  }
+ const conflictGame='color_conflict',conflictWindows=[3000,2500,2500,2000,1500],conflictGap=350,conflictMinimumMs=120;
+ const conflictColors=['red','green','blue','yellow','purple','orange'];
+ const conflictShapes=['circle','square','triangle','hexagon'];
  const gameOptions=Object.freeze([
  {id:'reflex',title:'Refleks Testi'},
  {id:'color',title:'Renk Farkı'},
  {id:'length',title:'Hedef Boyu'},
  {id:'cups',title:'Bardak Altında'},
  {id:'timing',title:'Tam Zamanında'},
- {id:memoryGame,title:'Sayı Hafızası'}
+ {id:memoryGame,title:'Sayı Hafızası'},
+ {id:conflictGame,title:'Renk Çatışması'}
 ]);
 const gameModes=gameOptions.map(game=>game.id);
 function shuffle(values,random){
@@ -163,11 +167,65 @@ function buildPlaylist(games,rounds,random){
  }
  return {swaps,position};
 }
+function conflictQuestions(random){
+ const modes=shuffle(['shape','word','ink'],random);
+ const order=shuffle([...modes,...shuffle(modes,random).slice(0,2)],random);
+ return order.map((mode,i)=>{
+  const [shapeColor,word,ink]=shuffle(conflictColors,random);
+  const extra=shuffle(conflictColors.filter(c=>![shapeColor,word,ink].includes(c)),random);
+  const options=shuffle([shapeColor,word,ink,...extra.slice(0,i<2?1:3)],random);
+  return {mode,shape:conflictShapes[random(conflictShapes.length)],shapeColor,word,ink,options,
+   correct:mode==='shape'?shapeColor:mode==='word'?word:ink,window:conflictWindows[i],presses:new Map()};
+ });
+}
+function startConflictQuestion(round,now){
+ const question=round.conflictQuestions[round.conflictIndex];
+ round.phase='lit';round.litAt=now;round.responseWindow=question.window;round.presses=question.presses;
+}
+function advanceConflict(round,now){
+ if(round.phase==='prepare'&&now>=round.startsAt){startConflictQuestion(round,now);return true;}
+ if(round.phase==='lit'&&now>=round.litAt+round.responseWindow){
+  if(round.conflictIndex===round.conflictQuestions.length-1){round.phase='conflict_done';return true;}
+  round.phase='conflict_wait';round.conflictNextAt=now+conflictGap;return true;
+ }
+ if(round.phase==='conflict_wait'&&now>=round.conflictNextAt){
+  round.conflictIndex++;startConflictQuestion(round,now);return true;
+ }
+ return false;
+}
+function visibleConflict(round,player,now){
+ const base={game:round.game,phase:round.phase,startsAt:round.startsAt,question:round.conflictIndex+1,count:round.conflictQuestions.length,endsAt:null,press:null};
+ if(round.phase==='conflict_wait')return {...base,nextAt:round.conflictNextAt,press:round.presses.has(player)?{kind:'answer'}:null};
+ if(round.phase!=='lit')return base;
+ const question=round.conflictQuestions[round.conflictIndex],endsAt=round.litAt+question.window;
+ return {...base,endsAt,answerStartsAt:round.litAt,press:question.presses.has(player)?{kind:'answer'}:null,
+  ...(now<endsAt?{mode:question.mode,shape:question.shape,shapeColor:question.shapeColor,word:question.word,ink:question.ink,options:question.options}: {})};
+}
+function registerConflictPress(round,player,now,choice,questionNumber){
+ const q=round.conflictQuestions[round.conflictIndex];
+ if(round.phase!=='lit'||questionNumber!==round.conflictIndex+1||q.presses.has(player)||
+  now<round.litAt||now>=round.litAt+q.window||!Number.isInteger(choice)||choice<0||choice>=q.options.length)return null;
+ const ms=now-round.litAt,kind=ms<conflictMinimumMs?'early':q.options[choice]===q.correct?'hit':'wrong';
+ q.presses.set(player,{kind,ms,choice,points:kind==='hit'?19+Number(ms<=q.window/2):0});
+ return {kind:'answer'};
+}
+function settleConflict(round,players){
+ return new Map(players.map(id=>{
+  const answers=round.conflictQuestions.map(q=>{
+   const p=q.presses.get(id);
+   return {kind:p?.kind??'miss',choice:p?.choice??null,selected:p?q.options[p.choice]:null,correct:q.correct,points:p?.points??0};
+  });
+  const hits=answers.filter(a=>a.kind==='hit').length,points=answers.reduce((sum,a)=>sum+a.points,0);
+  return [id,{kind:hits>=3?'hit':answers.every(a=>a.kind==='miss')?'miss':'wrong',hits,points,answers}];
+ }));
+}
 function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
  const startsAt=now+2000;
  const round={game,startsAt,flashAt:null,litAt:null,phase:'prepare',presses:new Map(),
   responseWindow:game==='reflex'?responseWindow:game==='timing'?timingWindow:choiceWindow};
- if(game===memoryGame){
+ if(game===conflictGame){
+  round.conflictQuestions=conflictQuestions(random);round.conflictIndex=0;
+ }else if(game===memoryGame){
   round.digits=memoryDigits;
   round.answer=memoryDigits>=7&&memoryDigits<=9?expertMemoryNumber(memoryDigits,random):generateMemoryNumber(memoryDigits,random);
   round.responseWindow=memoryAnswerMs;
@@ -213,6 +271,7 @@ function cupsReleasedCount(round,now){
  return count;
 }
 function advanceRound(round,now){
+ if(round.game===conflictGame)return advanceConflict(round,now);
  if(round.game===memoryGame&&round.phase==='prepare'&&now>=round.startsAt){
   round.phase='preview';
   round.previewStartsAt=now;
@@ -260,6 +319,7 @@ function visiblePress(round,press){
  return {kind:'answer',choice:press.choice};
 }
 function visibleRound(round,player,now=round.startsAt){
+ if(round.game===conflictGame)return visibleConflict(round,player,now);
  if(round.game===memoryGame)return {
   game:round.game,phase:round.phase,startsAt:round.startsAt,digits:round.digits,
   press:visiblePress(round,round.presses.get(player)),
@@ -297,6 +357,7 @@ function registerMemoryPress(round,player,now,answer,onTooFast){
 }
 
 function registerPress(round,player,now,choice,reactionMs){
+ if(round.game===conflictGame)return registerConflictPress(round,player,now,choice,reactionMs);
  if(round.game===memoryGame)return registerMemoryPress(round,player,now,choice,reactionMs);
  if(round.presses.has(player)||(round.phase!=='lit'&&(round.game!=='reflex'||round.phase!=='waiting')))return null;
  if(round.litAt!==null&&now>=round.litAt+round.responseWindow)return null;
@@ -341,6 +402,7 @@ function reflexScore(ms,best){
   }
  }
  function settleRound(round,players){
+ if(round.game===conflictGame)return settleConflict(round,players);
  if(round.game==='reflex'){
   const valid=players.map(id=>round.presses.get(id)).filter(press=>press?.kind==='hit');
   const best=valid.length?Math.min(...valid.map(press=>press.ms)):null;
@@ -379,4 +441,4 @@ function reflexScore(ms,best){
   return [id,{...press,points:press.kind==='hit'?100-12*ranked.indexOf(metric(press)):0}];
  }));
 }
-module.exports={memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs,generateMemoryNumber,gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};
+module.exports={conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs,generateMemoryNumber,gameOptions,gameModes,buildPlaylist,openRound,advanceRound,visibleRound,registerPress,settleRound,responseWindow};

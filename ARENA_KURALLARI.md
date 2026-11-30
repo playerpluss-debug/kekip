@@ -146,3 +146,7 @@ Memory Core 2.3: 7–9 hane tek satırda, dar ekran ve yatay yerleşim, en az 44
 ### Arena ortak kalite kontrolü
 
 Altı mini oyun seçildiğinde sekiz tur oynanır: Sayı Hafızası üç, diğer oyunların her biri bir tur. Yeni varsayılan mini oyunlar eklendiğinde lobi ve parti tur sayısı ortak matchRoundCount işlevinden hesaplanır. Arena bağımsız GitHub Actions kontrolü, her main güncellemesi ve pull request için motor/oda testlerini Node.js 22 ile çalıştırır. Ödül kayıtları testte sahte hesap servisiyle doğrulanır; canlı veritabanı ve cihaz testi ayrı doğrulama gerektirir.
+
+### Renk Çatışması — Color Conflict Core 2.0
+
+Arena turu beş eşzamanlı sorudan oluşur. 2 saniye hazırlık; 3/2,5/2,5/2/1,5 saniye cevap ve sorular arasında 350 ms ara. İlk iki soruda 4, sonraki üçünde 6 seçenek; şekil, kelime ve yazı rengi birbirinden farklı, üç kuralın her biri en az bir kez gelir. Daire, kare, üçgen ve altıgen rastgele seçilir. Doğru 19 puan, ilk yarıda doğruya 1 hız puanı; 120 ms altı seçim sıfır puan ve tek hak tüketir. Beş soru en fazla 100 puan; en az üç doğru Arena ödül uygunluğu için bir isabetli tur sayılır. Sunucu süre, maç kimliği ve soru numarasını doğrular; cevap doğruluğu özet öncesi bildirilmez. Görsel veriler istemciye iletildiği için otomasyon tamamen engellenemez. Yeni oyun varsayılan listeye dahil; tüm yedi oyun seçilirse 9 Arena turu.

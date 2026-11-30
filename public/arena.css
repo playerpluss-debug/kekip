@@ -501,3 +501,29 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
  #arenaMemory .arena-memory-digit{aspect-ratio:1;font-size:clamp(12px,3.8cqi,20px)}
  #arenaMemoryAnswers:not([hidden]){max-height:32vh}
 }
+
+/* Color Conflict Core 2.0 — five shared timed questions. */
+#arenaConflict:not([hidden]){display:grid;gap:10px;width:min(100%,460px);box-sizing:border-box;padding:clamp(10px,3vw,20px);margin:6px auto 14px;background:#1c132a;border:1px solid #76549e;border-radius:16px;min-width:0}
+#arenaConflict .conflict-head{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#d0b1f3;font-size:10px;font-weight:800;letter-spacing:.04em}
+#arenaConflictProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#arenaConflictProgress span{display:grid;place-items:center;height:24px;border:1px solid #654787;border-radius:6px;background:#302140;color:#c9b0e7;font-weight:800;font-size:12px}
+#arenaConflictProgress [data-state=current]{background:#7952ae;color:#fff}
+#arenaConflictProgress [data-state=finished]{background:#50376b}
+#arenaConflictProgress [data-state=hit]{background:#24543f;border-color:#73c99d;color:#b9fbd6}
+#arenaConflictProgress [data-state=wrong],#arenaConflictProgress [data-state=early]{background:#492339;border-color:#e17d9d;color:#ffd0dd}
+#arenaConflictRule{display:grid;place-items:center;text-align:center;min-height:48px;padding:8px;box-sizing:border-box;border-radius:9px;background:#302140;color:#f2e7ff;font-size:clamp(14px,3.8vw,20px);line-height:1.15}
+#arenaConflict .conflict-stimulus-slot{display:grid;place-items:center;min-height:clamp(110px,34vw,176px)}
+#arenaConflictStimulus{width:clamp(110px,34vw,176px);height:auto;max-width:100%;display:block}
+#arenaConflictStimulus[hidden],#arenaConflict:has(#arenaConflictResult:not([hidden])) .conflict-stimulus-slot{display:none}
+#arenaConflictOptions:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#arenaConflictOptions[data-count="6"]:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#arenaStage #arenaConflictOptions button:not([hidden]){min-height:48px;border:2px solid #ffffff55;border-radius:9px;padding:0;box-shadow:none;transform:none;touch-action:manipulation;transition:none;-webkit-tap-highlight-color:transparent}
+#arenaStage #arenaConflictOptions button:disabled{opacity:.75}
+#arenaStage #arenaConflictOptions button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#arenaConflict .conflict-track{height:7px;overflow:hidden;border-radius:99px;background:#413052}
+#arenaConflictBar{display:block;height:100%;background:#c69af8;transform-origin:left;transform:scaleX(0)}
+#arenaConflictResult:not([hidden]){display:grid;justify-items:center;gap:6px;padding:20px;border:1px solid #a27acb;border-radius:12px;background:#302140}
+#arenaConflictResult strong{font-size:clamp(24px,6vw,36px);color:#e3c6ff}
+#arenaConflictResult span{font-size:13px;color:#d9c4f4}
+@media(max-width:600px){#arena.kl-approved #arenaStage:has(#arenaConflict:not([hidden])){padding:10px!important;min-width:0}#arenaConflict:not([hidden]){gap:7px;padding:9px}#arenaStage:has(#arenaConflict:not([hidden])) #arenaPrompt{font-size:13px;margin:6px 0}#arenaConflict .conflict-head{font-size:9px}}
+@media(max-height:450px) and (orientation:landscape){#arenaConflict:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,620px);gap:6px 12px}#arenaConflict .conflict-head,#arenaConflictProgress,#arenaConflictRule,#arenaConflict .conflict-track,#arenaConflictResult{grid-column:1/-1}#arenaConflict .conflict-stimulus-slot{min-height:105px}#arenaConflictStimulus{width:105px}#arenaConflictOptions:not([hidden]){align-content:center}#arenaStage #arenaConflictOptions button:not([hidden]){min-height:44px}}

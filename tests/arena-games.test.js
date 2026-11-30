@@ -412,3 +412,34 @@ test('expert memory balances repetitions and sequences while retaining leading z
  assert.ok(leadingZero>0);
  for(const digits of [7,8,9])assert.equal(openRound(0,()=>0,memoryGame,digits).answer.length,digits);
 });
+
+test('color conflict questions balance all three rules and keep distractors and five fixed windows',()=>{
+ let seed=413;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let iteration=0;iteration<300;iteration++){
+  const r=openRound(0,random,'color_conflict'),questions=r.conflictQuestions;
+  assert.equal(questions.length,5);assert.equal(new Set(questions.map(q=>q.mode)).size,3);
+  assert.deepEqual(questions.map(q=>q.window),[3000,2500,2500,2000,1500]);
+  assert.equal(visibleRound(r,'a',0).options,undefined);
+  let t=2000;
+  for(let i=0;i<5;i++){
+   advanceRound(r,t);const q=questions[i],v=visibleRound(r,'a',t);
+   assert.equal(v.question,i+1);assert.equal(v.correct,undefined);assert.equal(v.options.length,i<2?4:6);
+   assert.equal(new Set([q.shapeColor,q.word,q.ink]).size,3);
+   assert.ok([q.shapeColor,q.word,q.ink].every(c=>q.options.includes(c)));
+   const choice=q.options.indexOf(q.correct);
+   assert.equal(registerPress(r,'a',t+200,choice,i),null);
+   assert.deepEqual(registerPress(r,'a',t+200,choice,i+1),{kind:'answer'});
+   assert.equal(registerPress(r,'a',t+300,choice,i+1),null);
+   assert.deepEqual(registerPress(r,'b',t+119,choice,i+1),{kind:'answer'});
+   assert.equal(registerPress(r,'b',t+200,choice,i+1),null);
+   assert.equal(visibleRound(r,'a',t+200).press.kind,'answer');
+   assert.equal(visibleRound(r,'a',t+q.window).options,undefined);
+   assert.equal(registerPress(r,'late',t+q.window,choice,i+1),null);
+   t+=q.window;advanceRound(r,t);
+   if(i<4){assert.equal(r.phase,'conflict_wait');t+=350;}else assert.equal(r.phase,'conflict_done');
+  }
+  const result=settleRound(r,['a','b','c']);
+  assert.equal(result.get('a').points,100);assert.equal(result.get('a').hits,5);
+  assert.equal(result.get('b').points,0);assert.equal(result.get('c').kind,'miss');
+ }
+});

@@ -36,7 +36,7 @@ async function setUp(h,count){
  const players=await Promise.all(Array.from({length:count},(_,i)=>h.connect('p'+i)));
  const code=(await players[0].send('create')).code;
  for(const player of players.slice(1))assert.equal((await player.send('join',{code})).ok,true);
- assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing']);
+ assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','color_conflict']);
  assert.equal(players[0].latest().settings.rounds,6);
  return {players,code};
 }
@@ -377,4 +377,32 @@ test('all six arena modes complete one mixed match, keep totals and record rewar
  h.tick(final.deadline);await new Promise(setImmediate);
  assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().settings.rounds,8);
  assert.ok(a.latest().players.every(x=>x.total===0));assert.equal(h.records.length,1);
+});
+
+test('color conflict five questions share deadlines, reject old question and settle only after fifth',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ assert.equal((await a.send('games',{games:['color_conflict']})).ok,true);
+ assert.equal((await a.send('start')).ok,true);
+ h.tick(a.latest().challenge.startsAt);
+ for(let question=1;question<=5;question++){
+  const c=a.latest().challenge;
+  assert.equal(c.question,question);assert.deepEqual(c.options,b.latest().challenge.options);
+  assert.equal(c.correct,undefined);assert.equal(c.phase,'lit');
+  const color=c.mode==='shape'?c.shapeColor:c.mode==='word'?c.word:c.ink;
+  const choice=c.options.indexOf(color),payload={round:1,question,choice,matchToken:c.matchToken};
+  h.move(c.answerStartsAt+200);
+  assert.equal((await a.send('action',{...payload,question:question-1})).ok,false);
+  assert.equal((await a.send('action',{...payload,matchToken:'old'})).ok,false);
+  assert.deepEqual(await a.send('action',payload),{ok:true,press:{kind:'answer'}});
+  assert.equal((await a.send('action',payload)).ok,false);
+  assert.equal((await b.send('action',{...payload,choice:(choice+1)%c.options.length})).ok,true);
+  h.tick(c.answerStartsAt+300);assert.equal(a.latest().phase,'round');
+  h.tick(c.endsAt);
+  if(question<5){assert.equal(a.latest().challenge.phase,'conflict_wait');h.tick(a.latest().challenge.nextAt);}
+ }
+ const s=a.latest();assert.equal(s.phase,'summary');
+ assert.deepEqual(s.players.map(p=>p.last),[100,0]);
+ assert.equal(s.players[0].reaction.hits,5);assert.equal(s.players[1].reaction.hits,0);
+ assert.equal(s.players[0].reaction.answers.length,5);
+ assert.equal(s.players[0].reaction.kind,'hit');
 });
