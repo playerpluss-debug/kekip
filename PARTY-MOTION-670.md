@@ -1,0 +1,2 @@
+# 6.9 release candidate
+Based on main 4a7bd0e69ffebfeba9984515611922589a245322. Production feature flag KEKIP_PARTY_MOTION_ENABLED defaults to off. No demo server or temporary guest endpoints in production. Four games: Arena, Late Answer, Microphone, Court. Game scenes are optional, gated by existing membership and phase. Run isolated Node/Socket.IO tests and browser checks before enabling. No actual deployment approved by this commit. Auction and Same Mind changes retained.

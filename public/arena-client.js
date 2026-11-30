@@ -1336,7 +1336,7 @@
   start.hidden=data.phase!=='lobby'||data.host!==data.you;
   start.disabled=savingGames||data.players.length<2||data.players.some(player=>!player.online);
  }
- socket.on('arena:state',data=>{
+ socket.on('arena:state',data=>{window.KEKIPMotion680?.sync('arena',data,'arenaRoom');
   const entering=!current;
   const previousPhase=current?.phase;
   const apSummary=data.phase==='summary'&&previousPhase==='round'&&current.code===data.code&&current.number===data.number;
@@ -1506,7 +1506,7 @@
   }finally{delete document.documentElement.dataset.kpRoomCheck;entry(socket.connected);}
  });
  socket.on('connect_error',error=>{delete document.documentElement.dataset.kpRoomCheck;entry(false);status(error.message);});
- socket.on('disconnect',()=>{entry(false);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
+ socket.on('disconnect',()=>{window.KEKIPMotion680?.clear();entry(false);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
  gameOptions.onchange=()=>run(async()=>{
   if(!current||savingGames)return;
   const games=[...gameOptions.querySelectorAll('input:checked')].map(input=>input.value);
