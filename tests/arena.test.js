@@ -36,8 +36,8 @@ async function setUp(h,count){
  const players=await Promise.all(Array.from({length:count},(_,i)=>h.connect('p'+i)));
  const code=(await players[0].send('create')).code;
  for(const player of players.slice(1))assert.equal((await player.send('join',{code})).ok,true);
- assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','color_conflict']);
- assert.equal(players[0].latest().settings.rounds,6);
+ assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','number_memory','color_conflict']);
+ assert.equal(players[0].latest().settings.rounds,9);
  return {players,code};
 }
 
@@ -505,4 +505,16 @@ test('all seven arena modes complete one mixed match, keep totals and record rew
  h.tick(final.deadline);await new Promise(setImmediate);
  assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().settings.rounds,9);
  assert.ok(a.latest().players.every(x=>x.total===0));assert.equal(h.records.length,1);
+});
+
+test('new arena lobbies select all seven games by default and the host may deselect memory',async()=>{
+ const h=harness(),{players:[host,guest]}=await setUp(h,2);
+ assert.deepEqual(guest.latest().settings.games,host.latest().availableGames.map(g=>g.id));
+ assert.equal(guest.latest().settings.rounds,9);
+ const games=host.latest().settings.games.filter(g=>g!=='number_memory');
+ assert.equal((await host.send('games',{games})).ok,true);
+ assert.deepEqual(guest.latest().settings.games,games);
+ assert.equal(guest.latest().settings.rounds,6);
+ assert.equal((await host.send('games',{games:host.latest().availableGames.map(g=>g.id)})).ok,true);
+ assert.equal(guest.latest().settings.rounds,9);
 });

@@ -160,3 +160,5 @@ Color Conflict Core 2.3: Dört ve altı renk seçenekleri aynı iki satır yüks
 Color Conflict 2.3.1: SVG görünürlüğü HTML hidden özelliğiyle değil gerçek hidden niteliğiyle yönetilir. Renk seçenekleri ortak tema arka planlarından izole edilir. Chromium üzerinde gerçek HTML/CSS ve istemciyi kullanan, sahte socket verileriyle 5 sorunun görünürlüğünü masaüstü ve mobil ölçülerde denetleyen regresyon testi eklendi.
 
 Color Conflict 2.3.2: Oyuncu testi geri bildirimiyle her soruya 500 ms eklendi (3,5 / 3 / 3 / 2,5 / 2 saniye). Kelime anlamı komutu “KELİME NE DİYOR?”, mürekkep rengi komutu “HARFLER NE RENK?” olarak ayrıldı. Şekil komutu, seçenek sayısı, 19+1 puanlama formülü ve 350 ms ara korunur.
+
+Yeni lobi varsayılanı: Sayı Hafızası dahil katalogdaki yedi mini oyunun tümü seçili açılır (9 tur). Normal ve parti odaları aynı varsayılanı kullanır. Oda sahibi oyunları yine seçip çıkarabilir; Sayı Hafızası çıkarılırsa altı oyun ve altı tur kalır.

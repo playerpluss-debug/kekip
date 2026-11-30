@@ -8,7 +8,7 @@ const codePattern=/^[A-Z2-9]{5}$/;
 const roomLimit=150;
 const reconnectMs=90_000;
 const resultsMs=9000;
-const defaultGames=gameModes.filter(game=>game!==memoryGame);
+const defaultGames=[...gameModes];
 const defaultSettings=visibility=>({visibility,rounds:matchRoundCount(defaultGames),games:[...defaultGames]});
 
 function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
