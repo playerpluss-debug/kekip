@@ -188,7 +188,7 @@ async function main(){
       if(route==='/messages.html'){await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('.kd-message-art').count(),1);}
       if(route==='/wallet.html'){await page.locator('#content').waitFor({state:'visible'});assert.ok(await page.locator('#balance').textContent());}
       if(route==='/settings.html'){assert.ok(await page.locator('#prefSound').count());assert.ok(await page.locator('#prefEffects').count());}
-      if(route==='/football.html'){assert.equal(await page.locator('#intro.kd-foot-intro').count(),1);assert.equal(await page.locator('#footHub').count(),1);}
+      if(route==='/football.html'){assert.equal(new URL(page.url()).pathname,'/','Retired football route must return to home');assert.ok(response.request().redirectedFrom(),'Football route must redirect');assert.ok(await page.locator('#homeGameLibrary').isVisible());}
       if(route==='/late-answer.html'){assert.equal(await page.locator('#createForm,#joinForm').count(),2);}
       if(route==='/arena.html'){assert.equal(await page.locator('#arenaCreate,#arenaJoin').count(),2);}
       if(viewport.width===390&&['/gece-gardirop.html','/golge-gardirop.html'].includes(route)){
