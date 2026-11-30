@@ -1,0 +1,30 @@
+name: Late Answer QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'late-answer*.js'
+      - 'late-answer*.json'
+      - 'public/late-answer*'
+      - 'tests/late-answer*'
+      - '.github/workflows/late-answer-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --package-lock=false
+      - name: Syntax and server tests
+        run: |
+          node --check late-answer-game.js
+          node --check late-answer-question-pool.js
+          node --check late-answer.js
+          node --check public/late-answer-client.js
+          node --test tests/late-answer.test.js
