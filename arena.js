@@ -302,6 +302,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
      code:room.code,game:'arena',host:room.players.find(p=>p.id===room.host).username,players:room.players.length,capacity:8
     }));
   },
+  motionRoom(id){const r=membership.get(id);return r&&rooms.get(r.code)===r&&r.phase!=='final'&&r.players.some(p=>p.id===id&&p.socketId)?r.code:null;},
   voiceRoom(code,id){
    const room=membership.get(id);
    return room?.code===code&&room.phase==='lobby'&&room.players.some(p=>p.id===id&&p.socketId)?code:null;

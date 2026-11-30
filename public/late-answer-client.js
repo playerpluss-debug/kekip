@@ -70,7 +70,7 @@
     if(state){voice.initialize(state.me,config);voice.sync(state.players);}
     if(voice.track&&!voice.muted)voice.onMicrophone(true);
   }
-  function clearRoom(){
+  function clearRoom(){window.KEKIPMotion680?.clear();
     remember(null);state=null;finalKey='';$('laFinal').hidden=true;$('laConfetti').replaceChildren();paintScene25();config=null;$('voiceNetwork').hidden=true;sequence=-1;lastSettings='';microphoneEpoch++;
     voice.stop();voice.onMicrophone?.(false);cards.clear();$('players').replaceChildren();
     $('room').hidden=true;$('entry').hidden=false;
@@ -233,7 +233,7 @@
     $('rematch').hidden=state.phase!=='final'||state.host!==state.me;
     $('rematch').disabled=!state.persisted;
   }
-  function receive(next){
+  function receive(next){window.KEKIPMotion680?.sync('late_answer',next,'room');
     const joined=!state, previous=state?.phase, oldCode=state?.code;
     state=next;clockServer=next.now;clockLocal=performance.now();
     remember(next.code);
@@ -296,7 +296,7 @@
     finally{delete document.documentElement.dataset.kpRoomCheck;setConnected(socket.connected);}
   });
   socket.on('connect_error',e=>{delete document.documentElement.dataset.kpRoomCheck;setConnected(false);note(e.message==='Bu oyun için KEKIP hesabına giriş yap.'?e.message:'Sunucu bağlantısı kurulamadı.');});
-  socket.on('disconnect',()=>{voice.disconnect();setConnected(false);note('Bağlantı kesildi. Yeniden bağlanılıyor…');});
+  socket.on('disconnect',()=>{window.KEKIPMotion680?.clear();voice.disconnect();setConnected(false);note('Bağlantı kesildi. Yeniden bağlanılıyor…');});
   socket.on('late:state',receive);
   socket.on('late:signal',d=>voice.receive(d));
   socket.on('late:left',d=>{clearRoom();setConnected(socket.connected);note(d.reason);});
