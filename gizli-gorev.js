@@ -29,6 +29,9 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  bind('settings',(d,ack,r)=>{const v=settings(d);if(r.phase!=='lobby'||r.host!==a.id||!v||r.party&&v.visibility!=='private')return fail(ack,'Ayarlar değiştirilemedi.','DENIED');r.settings=v;for(const p of r.players)p.ready=false;ok(ack);broadcast(r);},true);
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.','INVALID');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
  bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az 4 oyuncu hazır olmalı.','DENIED');ok(ack);broadcast(r);},true);
+ bind('claim',(d,ack,r)=>{if(!game.mutate(r,a.id,d.taskId,d.sequence,'claim',now(),rng))return fail(ack,'Görev bildirilemedi.','DENIED');ok(ack);broadcast(r);},true);
+ bind('swap',(d,ack,r)=>{if(!game.mutate(r,a.id,d.taskId,d.sequence,'swap',now(),rng))return fail(ack,'Görev değiştirilemedi.','DENIED');ok(ack);broadcast(r);},true);
+ bind('vote',(d,ack,r)=>{if(!game.vote(r,a.id,d.taskId,d.vote,d.sequence,now()))return fail(ack,'Oy kaydedilemedi.','DENIED');ok(ack);broadcast(r);},true);
  bind('rematch',(_,ack,r)=>{if(r.phase!=='final'||r.host!==a.id)return fail(ack,'Yalnızca oda sahibi maç sonunda lobiye dönebilir.','DENIED');game.reset(r);ok(ack);broadcast(r);},true);
  bind('leave',(_,ack,r)=>{if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');ok(ack);remove(r,a.id,'Odadan ayrıldın.');},true);
  s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){const t=now();Object.assign(p,{online:false,socketId:null,until:t+RECONNECT});broadcast(r);}});
