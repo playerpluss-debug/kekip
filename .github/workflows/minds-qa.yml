@@ -22,5 +22,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --check ayni-kafadayiz-scoring.js && node --check ayni-kafadayiz-matching.js && node --check ayni-kafadayiz-questions.js && node --check ayni-kafadayiz-game.js && node --check ayni-kafadayiz.js && node --check public/ayni-kafadayiz-client.js && node --check server.js && node --check party.js && node --check public/party-client.js && node --check public/lobby-polish.js
+      - run: node --check ayni-kafadayiz-analytics.js && node --check ayni-kafadayiz-scoring.js && node --check ayni-kafadayiz-matching.js && node --check ayni-kafadayiz-questions.js && node --check ayni-kafadayiz-game.js && node --check ayni-kafadayiz.js && node --check public/ayni-kafadayiz-client.js && node --check server.js && node --check party.js && node --check public/party-client.js && node --check public/lobby-polish.js
       - run: node --test tests/ayni-kafadayiz.test.js
