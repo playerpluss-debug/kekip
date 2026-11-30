@@ -12,7 +12,7 @@
   const registryResponse=await fetch('motion-packs.json',{cache:'no-store'});if(!registryResponse.ok)throw Error('Hareket paketleri alınamadı.');const registry=await registryResponse.json();MotionRegistry.validate(registry);MotionPacks.init(registry);
   window.lifeAccount=Object.freeze({username:data.username,character,appearance:data.appearance,projection:LifeWardrobe.project(data.appearance,registry),productNames});document.querySelector('#playerName').value=data.username;
   if(typeof io!=='function')throw Error('Oda bağlantısı yüklenemedi.');
-  for(const f of ['gece.js','gece-part2.js','gece-part3.js','golge-part1.js','golge-part2.js','golge-part3.js','golge-part4.js','golge-part5.js','golge-part6.js','golge-part7.js','room.js','online.js','engine.js'])await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=f;s.onload=resolve;s.onerror=()=>reject(Error(f+' yüklenemedi.'));document.head.append(s);});
+  for(const f of ['gece.js','gece-part2.js','gece-part3.js','golge-part1.js','golge-part2.js','golge-part3.js','golge-part4.js','golge-part5.js','golge-part6.js','golge-part7.js','furniture-532.js','room.js','online.js','engine.js'])await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=f;s.onload=resolve;s.onerror=()=>reject(Error(f+' yüklenemedi.'));document.head.append(s);});
   main.inert=false;el.textContent='Oda oluştur veya kodla katıl.';
  }catch(e){el.textContent=e.message+' Sayfayı yenile.';}
 })();
