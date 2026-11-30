@@ -36,8 +36,8 @@ async function setUp(h,count){
  const players=await Promise.all(Array.from({length:count},(_,i)=>h.connect('p'+i)));
  const code=(await players[0].send('create')).code;
  for(const player of players.slice(1))assert.equal((await player.send('join',{code})).ok,true);
- assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','number_memory','color_conflict']);
- assert.equal(players[0].latest().settings.rounds,9);
+ assert.deepEqual(players[0].latest().settings.games,['reflex','color','length','cups','timing','number_memory','color_conflict','change_detect']);
+ assert.equal(players[0].latest().settings.rounds,10);
  return {players,code};
 }
 
@@ -507,14 +507,35 @@ test('all seven arena modes complete one mixed match, keep totals and record rew
  assert.ok(a.latest().players.every(x=>x.total===0));assert.equal(h.records.length,1);
 });
 
-test('new arena lobbies select all seven games by default and the host may deselect memory',async()=>{
+test('new arena lobbies select all eight games by default and the host may deselect memory',async()=>{
  const h=harness(),{players:[host,guest]}=await setUp(h,2);
  assert.deepEqual(guest.latest().settings.games,host.latest().availableGames.map(g=>g.id));
- assert.equal(guest.latest().settings.rounds,9);
+ assert.equal(guest.latest().settings.rounds,10);
  const games=host.latest().settings.games.filter(g=>g!=='number_memory');
  assert.equal((await host.send('games',{games})).ok,true);
  assert.deepEqual(guest.latest().settings.games,games);
- assert.equal(guest.latest().settings.rounds,6);
+ assert.equal(guest.latest().settings.rounds,7);
  assert.equal((await host.send('games',{games:host.latest().availableGames.map(g=>g.id)})).ok,true);
- assert.equal(guest.latest().settings.rounds,9);
+ assert.equal(guest.latest().settings.rounds,10);
+});
+
+test('change detect two players see identical boards with no answer leak until summary',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ await a.send('games',{games:['change_detect']});await a.send('start');
+ h.tick(a.latest().challenge.startsAt);
+ const first=a.latest().challenge;assert.deepEqual(first.objects,b.latest().challenge.objects);
+ assert.equal(first.odd,undefined);assert.equal(a.latest().changeAnswer,null);
+ h.tick(first.previewEndsAt);assert.equal(a.latest().challenge.phase,'change_gap');assert.equal(a.latest().challenge.objects,undefined);
+ h.tick(a.latest().challenge.gapEndsAt);
+ const c=a.latest().challenge,choice=c.objects.findIndex((id,i)=>id!==first.objects[i]);
+ assert.deepEqual(c.objects,b.latest().challenge.objects);assert.equal(c.before,undefined);
+ const payload={round:1,choice,matchToken:c.matchToken,changeToken:c.changeToken};
+ h.move(c.answerStartsAt+200);
+ assert.equal((await a.send('action',{...payload,changeToken:'old'})).ok,false);
+ assert.equal((await a.send('action',payload)).ok,true);
+ assert.equal((await a.send('action',payload)).ok,false);
+ assert.equal((await b.send('action',{...payload,choice:(choice+1)%9})).ok,true);
+ h.tick(c.answerStartsAt+240);
+ const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);
+ assert.deepEqual(s.players.map(p=>p.last),[100,0]);
 });

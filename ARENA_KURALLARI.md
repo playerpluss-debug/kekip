@@ -162,3 +162,7 @@ Color Conflict 2.3.1: SVG görünürlüğü HTML hidden özelliğiyle değil ger
 Color Conflict 2.3.2: Oyuncu testi geri bildirimiyle her soruya 500 ms eklendi (3,5 / 3 / 3 / 2,5 / 2 saniye). Kelime anlamı komutu “KELİME NE DİYOR?”, mürekkep rengi komutu “HARFLER NE RENK?” olarak ayrıldı. Şekil komutu, seçenek sayısı, 19+1 puanlama formülü ve 350 ms ara korunur.
 
 Yeni lobi varsayılanı: Sayı Hafızası dahil katalogdaki yedi mini oyunun tümü seçili açılır (9 tur). Normal ve parti odaları aynı varsayılanı kullanır. Oda sahibi oyunları yine seçip çıkarabilir; Sayı Hafızası çıkarılırsa altı oyun ve altı tur kalır.
+
+### Değişen Şeyi Bul — Change Detect Core 2.0
+
+40 farklı özgün SVG nesnesinden dokuz benzersiz nesne. 2 sn hazırlık, 4 sn ilk görüntü, 500 ms boş geçiş, 4 sn ikinci görüntü; yalnız bir nesne başka bir nesneyle değişir. Doğru seçim 95+5 hız puanı, yanlış/120 ms altı/boş 0. Sunucu tek cevap, maç ve tur tokenı ile süreyi doğrular. Cevap öncesi yalnız aktif ekran yayımlanır; sonuçta iki nesne ve doğru konum açıklanır. Aktif ekranları kaydeden otomasyon engellenemez. Yeni lobiler sekiz oyun seçili, 10 tur. Renk/yön/boyut/detay değişimleri 2.1 aşamasına bırakıldı.

@@ -574,3 +574,20 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaConflictStimulus[hidden]{display:none!important}
 #arena.kl-approved #arenaStage #arenaConflictOptions button:not([hidden]){background:var(--conflict-color,#302140)!important;filter:none!important;box-shadow:none!important}
 #arenaStage #arenaConflictOptions button::before,#arenaStage #arenaConflictOptions button::after{content:none!important}
+
+/* Change Detect Core 2.0 — fixed 3x3 collectible object board. */
+#arenaChange:not([hidden]){display:grid;gap:8px;width:min(100%,390px);margin:6px auto 12px;padding:12px;box-sizing:border-box;background:#1c132a;border:1px solid #76549e;border-radius:16px;min-width:0}
+#arenaChange .change-kicker{font-size:10px;font-weight:800;letter-spacing:.08em;color:#cba6fa}
+#arenaChangeRule{display:grid;place-items:center;text-align:center;background:#302140;border-radius:8px;min-height:38px;color:#f2e7ff;font-size:clamp(13px,3.6vw,18px)}
+#arenaChangeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#arena.kl-approved #arenaStage #arenaChangeGrid button{display:grid;place-items:center;box-sizing:border-box;width:100%;min-width:0;min-height:44px;aspect-ratio:1;padding:8px!important;border:1px solid #7957a1!important;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,#49345f,#23172f)!important;opacity:1;box-shadow:none!important;transform:none!important;touch-action:manipulation;user-select:none;transition:none}
+#arenaChangeGrid button::before,#arenaChangeGrid button::after{content:none!important}
+#arenaChangeGrid svg{display:block;width:100%;height:100%;max-width:72px;max-height:72px;filter:drop-shadow(0 3px 3px #100b2080)}
+#arena.kl-approved #arenaStage #arenaChangeGrid button[data-state=correct]{border:2px solid #9ce8b6!important;background:#24543f!important}
+#arena.kl-approved #arenaStage #arenaChangeGrid button[data-state=wrong]{border:2px solid #ff849c!important;background:#492339!important}
+#arenaChange .change-track{height:6px;border-radius:99px;overflow:hidden;background:#413052}
+#arenaChangeBar{display:block;height:100%;background:#c69af8;transform-origin:left;transform:scaleX(0)}
+#arenaChangeReveal{text-align:center;color:#e4c9ff;font-size:14px}
+#arenaStage:has(#arenaChange:not([hidden])) #arenaPrompt{min-height:0;margin:5px 0}
+@media(max-width:450px){#arenaChange:not([hidden]){width:min(100%,320px);padding:8px;gap:6px}#arenaChangeGrid{gap:5px}#arenaChangeGrid svg{max-width:60px;max-height:60px}}
+@media(max-height:450px) and (orientation:landscape){#arenaChange:not([hidden]){width:220px;padding:6px;gap:4px}#arenaChangeGrid svg{max-width:45px;max-height:45px}#arena.kl-approved #arenaStage #arenaChangeGrid button{padding:4px!important}}

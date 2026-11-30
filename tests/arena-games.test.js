@@ -474,3 +474,30 @@ test('conflict result reports correct colors, reaction times and partial points 
  assert.equal(result.answers[0].ms,200);
  assert.ok(result.answers.every((a,i)=>a.correct===r.conflictQuestions[i].correct&&a.mode===r.conflictQuestions[i].mode));
 });
+
+test('change detect sends one board per phase and changes exactly one unique object',()=>{
+ let seed=83;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ for(let i=0;i<300;i++){
+  const r=openRound(0,random,'change_detect');
+  assert.equal(visibleRound(r,'a',0).objects,undefined);
+  assert.equal(new Set(r.before).size,9);assert.equal(new Set(r.after).size,9);
+  assert.equal(r.before.filter((x,j)=>x!==r.after[j]).length,1);
+  assert.ok(r.before.every(x=>x>=0&&x<40)&&r.after.every(x=>x>=0&&x<40));
+  advanceRound(r,2000);const preview=visibleRound(r,'a',2000);
+  assert.deepEqual(preview.objects,r.before);assert.equal(preview.previewEndsAt,6000);
+  assert.equal(preview.odd,undefined);assert.equal(preview.changeToken,undefined);
+  assert.equal(registerPress(r,'a',2200,r.odd),null);
+  assert.equal(visibleRound(r,'a',6000).objects,undefined);
+  advanceRound(r,6000);assert.equal(visibleRound(r,'a',6000).objects,undefined);
+  advanceRound(r,6500);const answer=visibleRound(r,'a',6500);
+  assert.deepEqual(answer.objects,r.after);assert.equal(answer.endsAt,10500);
+  assert.equal(answer.odd,undefined);assert.equal(answer.before,undefined);
+  assert.equal(registerPress(r,'a',6700,9),null);
+  assert.ok(registerPress(r,'a',6700,r.odd));assert.equal(registerPress(r,'a',6800,r.odd),null);
+  assert.ok(registerPress(r,'b',6700,(r.odd+1)%9));
+  assert.ok(registerPress(r,'early',6619,r.odd));
+  assert.equal(registerPress(r,'late',10500,r.odd),null);
+  assert.equal(visibleRound(r,'a',10500).objects,undefined);
+  const result=settleRound(r,['a','b','early','late']);assert.equal(result.get('a').points,100);assert.equal(result.get('b').points,0);assert.equal(result.get('early').kind,'early');assert.equal(result.get('late').kind,'miss');
+ }
+});
