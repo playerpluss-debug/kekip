@@ -73,7 +73,7 @@ app.use(async (req,res,next)=>{
  if(pathname!=='/'&&!pathname.endsWith('.html')&&!pathname.endsWith('/'))return next();
  if(pathname==='/football.html')return res.set('Cache-Control','no-store').redirect(302,'/');
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
- if(['/late-answer.html','/mikrofon-sende.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
+ if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
  const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html'];
  const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
