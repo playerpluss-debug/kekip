@@ -1,5 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
+const game=require('./gizli-gorev-game');
 const MIN=4,MAX=10,RECONNECT=60000,CODE=/^[A-Z2-9]{5}$/,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEFAULT_SETTINGS=Object.freeze({minutes:10,visibility:'private'});
 const OPTIONS={minutes:[5,10,15,20],visibility:['private','public']};
@@ -9,10 +10,10 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  const find=(r,id)=>r?.players.find(p=>p.id===id);
  const seat=(a,s=null)=>({id:a.id,username:a.username,online:!!s,socketId:s?.id??null,session:s?.data.session??null,ready:false,until:now()+RECONNECT});
  const ready=r=>r.phase==='lobby'&&r.players.length>=MIN&&r.players.length<=MAX&&r.players.every(p=>p.online&&p.ready);
- const state=(r,id)=>({code:r.code,phase:'lobby',host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},capacity:MAX,canStart:ready(r),players:r.players.map(({username,online,ready})=>({username,online,ready}))});
+ const state=(r,id)=>({code:r.code,...game.view(r,id,now()),host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},capacity:MAX,canStart:ready(r),players:r.players.map(({username,online,ready})=>({username,online,ready}))});
  function broadcast(r){for(const p of r.players)if(p.online)nsp.sockets.get(p.socketId)?.emit('secret:state',state(r,p.id));}
- function remove(r,id,reason){const p=find(r,id);if(!p)return;members.delete(id);r.players=r.players.filter(x=>x!==p);nsp.sockets.get(p.socketId)?.emit('secret:left',{reason});if(!r.players.length){rooms.delete(r.code);return;}if(r.host===id)r.host=(r.players.find(x=>x.online)||r.players[0]).id;for(const x of r.players)x.ready=false;broadcast(r);}
- function sweep(){const t=now();for(const r of rooms.values()){if(t-r.touched>3600000){for(const p of [...r.players])remove(r,p.id,'Oda hareketsizlik nedeniyle kapatıldı.');continue;}for(const p of [...r.players])if(!p.online&&p.until<=t)remove(r,p.id,'Yeniden bağlanma süresi doldu.');}}
+ function remove(r,id,reason){game.advance(r,now());const p=find(r,id);if(!p)return;members.delete(id);r.players=r.players.filter(x=>x!==p);nsp.sockets.get(p.socketId)?.emit('secret:left',{reason});if(!r.players.length){rooms.delete(r.code);return;}if(r.host===id)r.host=(r.players.find(x=>x.online)||r.players[0]).id;for(const x of r.players)x.ready=false;game.departed(r);broadcast(r);}
+ function sweep(){const t=now();for(const r of rooms.values()){if(!game.active(r)&&t-r.touched>3600000){for(const p of [...r.players])remove(r,p.id,'Oda hareketsizlik nedeniyle kapatıldı.');continue;}for(const p of [...r.players])if(!p.online&&p.until<=t)remove(r,p.id,'Yeniden bağlanma süresi doldu.');if(rooms.has(r.code)&&game.advance(r,t)){r.touched=t;broadcast(r);}}}
  const timer=schedule(sweep,1000);timer?.unref?.();
  function create(players,config,party=false){if(rooms.size>=120)return null;let code;for(let i=0;i<64;i++){const c=Array.from({length:5},()=>ALPHABET[rng(ALPHABET.length)]).join('');if(!rooms.has(c)){code=c;break;}}if(!code)return null;const r={code,host:players[0].id,players,settings:config,party,touched:now(),phase:'lobby',sequence:0};rooms.set(code,r);for(const p of players)members.set(p.id,r);return r;}
  function publicRooms(id){return [...rooms.values()].filter(r=>r.phase==='lobby'&&!r.party&&r.settings.visibility==='public'&&r.players.length<MAX&&find(r,r.host)?.online&&!find(r,id)).slice(0,50).map(r=>({code:r.code,game:'secret',host:find(r,r.host).username,players:r.players.length,capacity:MAX}));}
@@ -27,15 +28,16 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  bind('sync',(_,ack,r)=>ack({ok:true,state:state(r,a.id)}),true);
  bind('settings',(d,ack,r)=>{const v=settings(d);if(r.phase!=='lobby'||r.host!==a.id||!v||r.party&&v.visibility!=='private')return fail(ack,'Ayarlar değiştirilemedi.','DENIED');r.settings=v;for(const p of r.players)p.ready=false;ok(ack);broadcast(r);},true);
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.','INVALID');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
- bind('start',(_,ack)=>fail(ack,'Görev motoru sonraki aşamada açılacak.','NOT_AVAILABLE'),true);
+ bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az 4 oyuncu hazır olmalı.','DENIED');ok(ack);broadcast(r);},true);
+ bind('rematch',(_,ack,r)=>{if(r.phase!=='final'||r.host!==a.id)return fail(ack,'Yalnızca oda sahibi maç sonunda lobiye dönebilir.','DENIED');game.reset(r);ok(ack);broadcast(r);},true);
  bind('leave',(_,ack,r)=>{if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');ok(ack);remove(r,a.id,'Odadan ayrıldın.');},true);
  s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){const t=now();Object.assign(p,{online:false,socketId:null,until:t+RECONNECT});broadcast(r);}});
  });
  return {publicRooms,disconnectAccount(id){const r=members.get(id);if(r)remove(r,id,'Hesap erişimi kapatıldı.');for(const s of [...nsp.sockets.values()])if(s.data.account?.id===id)s.disconnect(true);},
  disconnectSession(token){if(!token)return;for(const [id,r] of [...members])if(find(r,id)?.session===token)remove(r,id,'Oturum sona erdi.');for(const s of [...nsp.sockets.values()])if(s.data.session===token)s.disconnect(true);},
  reserveParty(list){sweep();if(!Array.isArray(list)||list.length<MIN||list.length>MAX||list.some(a=>!a?.id||typeof a.username!=='string'||members.has(a.id))||new Set(list.map(a=>a.id)).size!==list.length)throw Object.assign(Error('Gizli Görev için 4–10 uygun üye gerekli.'),{status:409});const r=create(list.map(a=>seat(a)),{...DEFAULT_SETTINGS},true);if(!r)throw Object.assign(Error('Yeni oda açılamıyor.'),{status:409});return '/gizli-gorev.html?partyRoom='+r.code;},
- checkpoint(){return [...rooms.values()].map(r=>({code:r.code,host:r.host,settings:r.settings,party:r.party,players:r.players.map(({id,username,ready})=>({id,username,ready}))}));},
- restoreCheckpoint(entries){if(!Array.isArray(entries))return;for(const r of entries.slice(0,120)){const config=settings(r?.settings);if(!r||typeof r.code!=='string'||!CODE.test(r.code)||rooms.has(r.code)||!config||!Array.isArray(r.players)||!r.players.length||r.players.length>MAX||r.players.some(p=>!p?.id||typeof p.username!=='string'||members.has(p.id))||new Set(r.players.map(p=>p.id)).size!==r.players.length||!r.players.some(p=>p.id===r.host))continue;const restored={code:r.code,host:r.host,settings:{...config,visibility:r.party?'private':config.visibility},party:!!r.party,touched:now(),phase:'lobby',players:r.players.map(p=>({...seat(p),ready:p.ready===true}))};rooms.set(r.code,restored);for(const p of restored.players)members.set(p.id,restored);}},
+ checkpoint(){return [...rooms.values()].map(r=>({code:r.code,host:r.host,settings:r.settings,party:r.party,...game.checkpoint(r),players:r.players.map(({id,username,ready})=>({id,username,ready}))}));},
+ restoreCheckpoint(entries){if(!Array.isArray(entries))return;for(const r of entries.slice(0,120)){const config=settings(r?.settings);if(!r||typeof r.code!=='string'||!CODE.test(r.code)||rooms.has(r.code)||!config||!Array.isArray(r.players)||!r.players.length||r.players.length>MAX||r.players.some(p=>!p?.id||typeof p.username!=='string'||members.has(p.id))||new Set(r.players.map(p=>p.id)).size!==r.players.length||!r.players.some(p=>p.id===r.host))continue;const restored={code:r.code,host:r.host,settings:{...config,visibility:r.party?'private':config.visibility},party:!!r.party,touched:now(),phase:'lobby',players:r.players.map(p=>({...seat(p),ready:p.ready===true}))};if(r.phase&&r.phase!=='lobby'&&!game.restore(restored,r,now()))continue;rooms.set(r.code,restored);for(const p of restored.players)members.set(p.id,restored);}},
  close(){cancel(timer);}};
 }
 module.exports={attachSecret,settings,DEFAULT_SETTINGS,MIN,MAX};
