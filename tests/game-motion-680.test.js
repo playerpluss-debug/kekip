@@ -24,3 +24,15 @@ test('Gecikmeli Cevap scene is available only in non-timed phases and clears on 
  phase='prepare';now+=50;R.tick(.05);assert.equal(R.view('s'),null);assert.throws(()=>R.join('s','a','A',null));
  phase='answer';assert.throws(()=>R.join('s','a','A',null));phase='summary';assert.equal(R.join('s','a','A',null).players.length,1);
 });
+
+test('Mikrofon Sende protects timed performance and voting, cleans occupied objects at phase change',()=>{
+ const {phaseAllowed}=require('../public/party-lab/game-motion-policy-683');
+ for(const phase of ['lobby','summary'])assert.equal(phaseAllowed('microphone',phase),true);
+ for(const phase of ['think','sing','vote','final',undefined])assert.equal(phaseAllowed('microphone',phase),false);
+ let phase='lobby',now=1000;const members=new Set(['a','b']);const R=createRooms(E,M,{now:()=>now,mapId:'studio',roomFor:id=>members.has(id)&&phaseAllowed('microphone',phase)?'MIC1':null});
+ R.join('sa','a','A',null);R.join('sb','b','B',null);assert.equal(R.view('sa').players.length,2);
+ let seq=0;for(let i=0;i<500;i++){const a=R.view('sa').players.find(p=>p.id==='sa'),dx=580-a.x,dy=610-a.y;if(Math.hypot(dx,dy)<5)break;const len=Math.max(6.25,Math.hypot(dx,dy));now+=50;R.input('sa',{seq:seq++,x:dx/len,y:dy/len,run:false});R.input('sb',{seq:seq++,x:0,y:0,run:false});R.tick(.05);}
+ now+=50;R.input('sa',{seq:seq++,x:0,y:0,run:false});R.tick(.05);R.action('sa',{action:'objectUse',target:'bench'});assert.equal(R.view('sb').objects.find(o=>o.id==='bench').owner,'sa');
+ phase='think';now+=50;R.tick(.05);assert.equal(R.view('sa'),null);assert.equal(R.view('sb'),null);assert.throws(()=>R.join('sa','a','A',null));
+ phase='sing';assert.throws(()=>R.join('sa','a','A',null));phase='vote';assert.throws(()=>R.join('sa','a','A',null));phase='summary';R.join('sa','a','A',null);assert.equal(R.view('sa').objects.find(o=>o.id==='bench').owner,null);members.delete('a');R.tick(.05);assert.equal(R.view('sa'),null);
+});
