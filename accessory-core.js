@@ -4,12 +4,51 @@
 // bracelets use the original frame-specific landmarks inside its adapter.
 window.AccessoryCore=(()=>{
  const out=document.createElement('canvas'),g=out.getContext('2d',{willReadFrequently:true});
- function analyze(im,s,ch){const w=im.width,h=im.height,a=im.getContext('2d').getImageData(0,0,w,h).data;let l=w,r=0,t=h,b=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>100){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}if(t>=b)return null;const H=b-t,W=r-l+1,side=s.dir==='left'||s.dir==='right',back=s.dir==='back',sign=s.dir==='left'?-1:1;let hx=0,n=0;for(let y=t;y<t+H*.22;y+=2)for(let x=l;x<=r;x+=2)if(a[(y*w+x)*4+3]>160){hx+=x;n++;}hx=n?hx/n:(l+r)/2;const head={x:hx,y:t+4},spine={x:side?hx-sign*H*.038:(l+r)/2,y:t+H*.48};let wrist=null;
- if(ch==='golge'&&!s.emote){const candidates=[];const left=Math.max(l,0),right=Math.min(r,w-1),y0=Math.max(0,Math.floor(t+H*.39)),y1=Math.min(h-1,Math.floor(t+H*.69));for(let y=y0;y<=y1;y++)for(let x=left;x<=right;x++){const i=(y*w+x)*4,R=a[i],G=a[i+1],B=a[i+2];if(a[i+3]>200&&R>135&&G>75&&R>G*1.12&&G>B*1.07&&R-B>30)candidates.push([x,y]);}
- // Prefer the distal part of the outer visible arm; do not draw if evidence is missing.
- if(candidates.length>=25){const sx=side?spine.x:(s.dir==='back'?hx+H*.095:hx-H*.095),sy=t+H*.40;const filtered=side?candidates:candidates.filter(([x])=>s.dir==='back'?x>=hx:x<=hx);if(filtered.length>=15){const sorted=filtered.map(([x,y])=>({x,y,d:Math.hypot(x-sx,y-sy)})).sort((a,b)=>b.d-a.d),dist=sorted[0].d,near=sorted.filter(p=>p.d>=dist-H*.035),dx=near.reduce((v,p)=>v+p.x,0)/near.length,dy=near.reduce((v,p)=>v+p.y,0)/near.length;const len=Math.hypot(dx-sx,dy-sy);if(len>H*.09){const ux=(dx-sx)/len,uy=(dy-sy)/len;const target={x:dx-ux*H*.035,y:dy-uy*H*.035};const hits=filtered.filter(([x,y])=>Math.hypot(x-target.x,y-target.y)<H*.022);if(hits.length>=4){wrist={x:hits.reduce((v,p)=>v+p[0],0)/hits.length,y:hits.reduce((v,p)=>v+p[1],0)/hits.length,angle:Math.atan2(uy,ux)};}}}}
+ function anchors665(a,w,h,s,ch){
+ let l=w,r=-1,t=h,b=-1;
+ const alpha=(x,y)=>a[(y*w+x)*4+3];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(alpha(x,y)>100){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+ if(b<=t)return null;
+ const H=b-t,side=s.dir==='left'||s.dir==='right',back=s.dir==='back',sign=s.dir==='left'?-1:1;
+ const median=v=>{if(!v.length)return null;v.sort((x,y)=>x-y);return v[Math.floor(v.length/2)];};
+ function rowCenters(from,to){const centers=[];for(let y=Math.max(0,Math.round(t+H*from));y<=Math.min(b,Math.round(t+H*to));y+=2){let lo=w,hi=-1,n=0;for(let x=l;x<=r;x++)if(alpha(x,y)>160){lo=Math.min(lo,x);hi=Math.max(hi,x);n++;}if(n>=Math.max(3,H*.035))centers.push((lo+hi)/2);}return median(centers);}
+ const hx=rowCenters(.055,.22)??(l+r)/2,torso=rowCenters(.37,.49)??hx;
+ const head={x:hx,y:t+4},spine={x:side?torso-sign*H*.035:torso,y:t+H*.46};
+ let wrist=null;
+ if(ch==='golge'&&!s.emote){
+  const y0=Math.max(t,Math.floor(t+H*.39)),y1=Math.min(b,Math.ceil(t+H*.71)),rw=r-l+1,rh=y1-y0+1;
+  const mask=new Uint8Array(rw*rh);
+  for(let y=y0;y<=y1;y++)for(let x=l;x<=r;x++){
+   const i=(y*w+x)*4,R=a[i],G=a[i+1],B=a[i+2];
+   if(a[i+3]>200&&R>135&&G>75&&R>G*1.12&&G>B*1.07&&R-B>30&&(side|| (back?x>=torso+H*.025:x<=torso-H*.025)))mask[(y-y0)*rw+x-l]=1;
+  }
+  const components=[];
+  for(let i=0;i<mask.length;i++){
+   if(mask[i]!==1)continue;
+   const q=[i];mask[i]=2;
+   for(let j=0;j<q.length;j++){const v=q[j],x=v%rw,y=Math.floor(v/rw);for(const k of [x>0?v-1:-1,x+1<rw?v+1:-1,y>0?v-rw:-1,y+1<rh?v+rw:-1])if(k>=0&&mask[k]===1){mask[k]=2;q.push(k);}}
+   if(q.length>=Math.max(15,H*H*.00022))components.push(q);
+  }
+  const sx=side?spine.x:torso+(back?1:-1)*H*.095,sy=t+H*.40;
+  let best=null;
+  for(const q of components){
+   const pts=q.map(v=>{const x=l+v%rw,y=y0+Math.floor(v/rw);return {x,y,d:Math.hypot(x-sx,y-sy)};});
+   let far=0,near=Infinity;for(const p of pts){far=Math.max(far,p.d);near=Math.min(near,p.d);}
+   if(far<H*.09||far-near<H*.025)continue;
+   const tip=pts.filter(p=>p.d>=far-H*.035),tx=tip.reduce((v,p)=>v+p.x,0)/tip.length,ty=tip.reduce((v,p)=>v+p.y,0)/tip.length;
+   const len=Math.hypot(tx-sx,ty-sy);if(len<H*.09)continue;
+   const ux=(tx-sx)/len,uy=(ty-sy)/len,x=tx-ux*H*.035,y=ty-uy*H*.035;
+   const hits=pts.filter(p=>Math.hypot(p.x-x,p.y-y)<Math.max(2,H*.027));
+   if(hits.length<4)continue;
+   const cx=hits.reduce((v,p)=>v+p.x,0)/hits.length,cy=hits.reduce((v,p)=>v+p.y,0)/hits.length;
+   const score=q.length/(1+near/H);
+   if(!best||score>best.score)best={score,x:cx,y:cy,angle:Math.atan2(uy,ux)};
+  }
+  if(best)wrist={x:best.x,y:best.y,angle:best.angle};
  }
- return {head,spine,wrist,height:H,side,back,sign};}
+ return {head,spine,wrist,height:H,side,back,sign};
+}
+ function analyze(im,s,ch){return anchors665(im.getContext('2d').getImageData(0,0,im.width,im.height).data,im.width,im.height,s,ch);}
  function wing(p,H,flip,age,mode){g.save();g.translate(p.x,p.y);g.scale(flip*H/300,H/300);g.rotate(Math.sin(age*6)*(mode==='idle'?.035:.065));const grad=g.createLinearGradient(0,0,69,-54);grad.addColorStop(0,'#4e2c83');grad.addColorStop(.5,'#aa7beb');grad.addColorStop(1,'#e9dfff');g.fillStyle=grad;g.strokeStyle='#382453';g.lineWidth=2;g.beginPath();g.moveTo(0,13);g.quadraticCurveTo(15,-33,66,-53);g.lineTo(59,-24);g.lineTo(76,-32);g.lineTo(53,-5);g.lineTo(63,-4);g.lineTo(29,25);g.quadraticCurveTo(13,27,0,13);g.closePath();g.fill();g.stroke();g.strokeStyle='#ead9fb';g.lineWidth=1.3;g.beginPath();g.moveTo(5,13);g.lineTo(53,-33);g.moveTo(17,11);g.lineTo(52,-12);g.stroke();g.restore();}
  function star(p,H){g.save();g.translate(p.x,p.y-H*.045);g.scale(H/300,H/300);g.fillStyle='#f6df9a';g.strokeStyle='#705333';g.lineWidth=1.5;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?4:9;const x=Math.cos(a)*rad,y=Math.sin(a)*rad;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();g.stroke();g.restore();}
  function bracelet(p,H,style){g.save();g.translate(p.x,p.y);g.rotate(p.angle);g.scale(H/300,H/300);g.fillStyle=style==='leather'?'#37313e':style==='watch'?'#333b50':'#8e65d3';g.strokeStyle='#3e265d';g.lineWidth=1.2;g.beginPath();g.roundRect(-3,-6,6,12,2);g.fill();g.stroke();if(style==='watch'){g.fillStyle='#18212c';g.fillRect(-4,-4,8,8);g.fillStyle='#8ef7ee';g.fillRect(-2,-1,4,2);}else if(style==='beads'){g.fillStyle='#c6a4f4';for(let y=-4;y<=4;y+=4){g.beginPath();g.arc(0,y,2.2,0,Math.PI*2);g.fill();}}else{g.fillStyle=style==='leather'?'#9d929f':'#d7c2ff';g.fillRect(-1,-4,2,8);}g.restore();}
