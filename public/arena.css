@@ -705,3 +705,24 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 @media(max-width:600px){#arenaHunt:not([hidden]){width:100%;padding:6px;gap:5px}#arenaHuntGrid:not([hidden]){aspect-ratio:1;min-height:230px}#arenaHuntProgress .hunt-racer{grid-template-columns:13px minmax(0,1fr) auto}#arenaHuntProgress .hunt-racer small{display:none}}
 @media(max-height:450px) and (orientation:landscape){#arenaHunt:not([hidden]){width:min(100%,540px);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}#arenaHuntGrid:not([hidden]){grid-column:1;grid-row:1/5;min-height:180px;aspect-ratio:1.5}#arenaHuntProgress{grid-template-columns:1fr}#arenaHunt[data-phase=summary]{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#arenaHuntGrid button.hunt-orb{animation:none!important}}
+
+/* Target Rush 3.1 — animation on visual layers, stable hitbox. */
+#arena.kl-approved #arenaStage #arenaHuntGrid button.hunt-orb{animation:none;background:#123a30!important;isolation:isolate}
+#arenaHuntGrid button.hunt-orb>span{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#dbfff0 0 28%,#1a795a 29% 64%,#4ff9ad 65% 70%,#123a30 71%);animation:hunt-spawn .18s cubic-bezier(.2,.8,.2,1) both,hunt-pulse 1.15s .18s infinite ease-in-out;box-shadow:inset 0 0 8px #8dffcf;pointer-events:none}
+#arenaHuntGrid button.hunt-orb[data-kind=trap]>span{display:grid;place-items:center;background:radial-gradient(circle,#8f244b,#351127);animation:hunt-spawn .18s ease-out both,hunt-pulse 1.15s .18s infinite ease-in-out}
+@keyframes hunt-spawn{from{transform:scale(.25);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes hunt-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.hunt-burst{position:absolute;z-index:5;width:0;height:0;pointer-events:none;color:#83ffbd;animation:hunt-burst-life .55s linear both}
+.hunt-burst[data-grade=perfect]{color:#ffe48a}
+.hunt-burst[data-grade=trap]{color:#ff779d}
+.hunt-ripple{position:absolute;width:48px;height:48px;left:-24px;top:-24px;border:2px solid currentColor;border-radius:50%;animation:hunt-ripple .45s ease-out both}
+.hunt-float{position:absolute;white-space:nowrap;left:0;top:-22px;font-size:14px;text-shadow:0 2px 6px #000;animation:hunt-float .55s ease-out both}
+.hunt-spark{position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;animation:hunt-spark .42s ease-out both}
+.hunt-burst[data-grade=trap] .hunt-ripple{animation:hunt-ripple .3s ease-out both}
+.hunt-score-pop{animation:hunt-score-pop .25s ease-out}
+@keyframes hunt-burst-life{from{opacity:1}to{opacity:0}}
+@keyframes hunt-ripple{from{transform:scale(.65);opacity:1}to{transform:scale(2.2);opacity:0}}
+@keyframes hunt-float{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-35px);opacity:0}}
+@keyframes hunt-spark{from{transform:rotate(var(--angle)) translateX(8px);opacity:1}to{transform:rotate(var(--angle)) translateX(48px);opacity:0}}
+@keyframes hunt-score-pop{50%{transform:scale(1.08);color:#ffe48a}}
+@media(prefers-reduced-motion:reduce){#arenaHuntGrid button.hunt-orb>span,.hunt-score-pop{animation:none}.hunt-burst{animation-duration:.15s}.hunt-ripple,.hunt-float,.hunt-spark{animation:none}}

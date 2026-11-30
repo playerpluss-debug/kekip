@@ -69,7 +69,7 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   });
  }
  function huntPlayer(round,id){
-  if(!round.huntPlayers.has(id))round.huntPlayers.set(id,{index:0,points:0,hits:0,wrong:0,combo:0,bestCombo:0,positionStartedAt:round.litAt,last:null});
+  if(!round.huntPlayers.has(id))round.huntPlayers.set(id,{index:0,points:0,hits:0,wrong:0,combo:0,bestCombo:0,perfect:0,great:0,outer:0,positionStartedAt:round.litAt,last:null});
   return round.huntPlayers.get(id);
  }
  function advanceHunt(round,now){
@@ -77,21 +77,24 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   if(round.phase==='lit'&&now>=round.litAt+huntDuration){round.phase='hunt_done';return true;}
   return false;
  }
- function huntStats(round,id){const p=round.huntPlayers.get(id);return {points:p?.points??0,hits:p?.hits??0,wrong:p?.wrong??0,combo:p?.combo??0,bestCombo:p?.bestCombo??0};}
+ function huntStats(round,id){const p=round.huntPlayers.get(id);return {points:p?.points??0,hits:p?.hits??0,wrong:p?.wrong??0,combo:p?.combo??0,bestCombo:p?.bestCombo??0,perfect:p?.perfect??0,great:p?.great??0,outer:p?.outer??0};}
  function visibleHunt(round,player,now){
   const base={game:round.game,phase:round.phase,startsAt:round.startsAt,endsAt:null,press:null,...huntStats(round,player)};
   if(round.phase!=='lit')return base;
   const p=huntPlayer(round,player),q=round.huntSequence[p.index],endsAt=round.litAt+huntDuration;
   return {...base,endsAt,answerStartsAt:round.litAt,step:p.index+1,last:p.last,...(now<endsAt&&q?{target:q.target,trap:q.trap,targetToken:q.token}: {})};
  }
- function registerHunt(round,player,now,choice,token){
+ function registerHunt(round,player,now,choice,token,aim){
   if(round.phase!=='lit'||now<round.litAt||now>=round.litAt+huntDuration||!['target','trap'].includes(choice))return null;
   const p=huntPlayer(round,player),q=round.huntSequence[p.index];
   if(!q||token!==q.token||now-p.positionStartedAt<huntMinimumMs||(choice==='trap'&&!q.trap))return null;
-  const before=p.points,hit=choice==='target';
-  if(hit){p.hits++;p.combo++;p.bestCombo=Math.max(p.bestCombo,p.combo);p.points=Math.min(100,p.points+3+Number(p.combo>=5));}
+  if(!aim||typeof aim.x!=='number'||typeof aim.y!=='number'||!Number.isFinite(aim.x)||!Number.isFinite(aim.y))return null;
+  const distance=Math.hypot(aim.x,aim.y);if(distance>1)return null;
+  const before=p.points,hit=choice==='target',pos=hit?q.target:q.trap;
+  let grade='trap',base=0,speed=0,bonus=0;
+  if(hit){grade=distance<=.28?'perfect':distance<=.65?'great':'outer';base=grade==='perfect'?4:grade==='great'?3:2;speed=Number(now-p.positionStartedAt<=400);p[grade]++;p.hits++;p.combo++;p.bestCombo=Math.max(p.bestCombo,p.combo);bonus=Number(p.combo>=5);p.points=Math.min(100,p.points+base+speed+bonus);}
   else{p.wrong++;p.combo=0;}
-  p.index++;p.positionStartedAt=now;p.last={kind:hit?'hit':'wrong',step:p.index,delta:p.points-before};
+  p.index++;p.positionStartedAt=now;p.last={kind:hit?'hit':'wrong',grade,step:p.index,delta:p.points-before,base,speed,bonus,pos};
   return {kind:'answer',feedback:p.last.kind,step:p.index};
  }
  function settleHunt(round,players){return new Map(players.map(id=>{const s=huntStats(round,id);return [id,{...s,kind:s.hits>=5?'hit':s.hits||s.wrong?'wrong':'miss'}];}));}
@@ -442,8 +445,8 @@ function registerMemoryPress(round,player,now,answer,onTooFast){
  return {kind:'answer'};
 }
 
-function registerPress(round,player,now,choice,reactionMs){
- if(round.game===huntGame)return registerHunt(round,player,now,choice,reactionMs);
+function registerPress(round,player,now,choice,reactionMs,aim){
+ if(round.game===huntGame)return registerHunt(round,player,now,choice,reactionMs,aim);
  if(round.game===changeGame){
   if(round.phase!=='lit'||round.presses.has(player)||now<round.litAt||now>=round.litAt+round.responseWindow||!Number.isInteger(choice)||choice<0||choice>=changeBoardSize)return null;
   const ms=now-round.litAt;const press={kind:ms<changeMinimumMs?'early':choice===round.odd?'hit':'wrong',ms,choice};

@@ -98,16 +98,16 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.equal(await page.locator('#arenaHuntGrid button:enabled').count(),c.trap?2:1);
     const geometry=await page.locator('#arenaHuntGrid').evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('button')].map(b=>{const x=b.getBoundingClientRect();return {w:x.width,h:x.height,left:x.left-r.left,right:r.right-x.right,top:x.top-r.top,bottom:r.bottom-x.bottom};});});
     assert.ok(geometry.every(x=>x.w>=44&&x.h>=44&&Math.min(x.left,x.right,x.top,x.bottom)>=-1),'orbs fit the playfield');
-    assert.ok(registerPress(hunt,'p0',t,'target',c.targetToken));
+    assert.ok(registerPress(hunt,'p0',t,'target',c.targetToken,{x:0,y:0}));
    }
-   await sendHunt(4000);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
+   await sendHunt(4000);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
    assert.match(await page.locator('#arenaHuntRule').textContent(),/KOMBO/);
    advanceRound(hunt,17000);await sendHunt(17000);assert.equal(await page.locator('#arenaHuntGrid button').count(),0);
    const hs={...state(null,17000),game:'target_hunt',number:round,phase:'summary',deadline:23000,challenge:null,settings:{rounds:6,games:['target_hunt']}};
    hs.players[0].reaction=settleRound(hunt,['p0']).get('p0');await page.evaluate(data=>window.__arenaState(data),hs);
    assert.equal(await page.locator('#arenaHuntResult').isVisible(),true);
    assert.equal(await page.locator('#arenaHuntGrid').isVisible(),false);
-   assert.equal(await page.locator('#arenaHuntResult .hunt-final-stats>div').count(),3);
+   assert.equal(await page.locator('#arenaHuntResult .hunt-final-stats>div').count(),6);
    assert.equal(await page.locator('#arenaHuntResult .hunt-score').textContent(),'+'+hs.players[0].reaction.points+' PUAN');
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);

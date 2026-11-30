@@ -843,7 +843,17 @@
  function clearHunt(){huntKey='';huntGrid.replaceChildren();huntBar.style.transform='scaleX(0)';}
  function huntButton(pos,kind){
   const b=node('button','');b.type='button';b.className='hunt-orb';b.dataset.kind=kind;b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.setAttribute('aria-label',kind==='target'?'Hedef':'Tuzak');
-  b.append(node('span',kind==='target'?'':'×'));b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();void submitHunt(kind);}});b.onclick=e=>{if(e.detail===0||!window.PointerEvent)void submitHunt(kind);};return b;
+  b.append(node('span',kind==='target'?'':'×'));
+  const tap=e=>{const r=b.getBoundingClientRect();const aim=e.detail===0&&e.type==='click'?{x:.8,y:0}:{x:(e.clientX-r.left-r.width/2)/(r.width/2),y:(e.clientY-r.top-r.height/2)/(r.height/2)};if(Math.hypot(aim.x,aim.y)<=1)void submitHunt(kind,aim);};
+  b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();tap(e);}});b.onclick=e=>{if(!b.disabled&&(e.detail===0||!window.PointerEvent))tap(e);};return b;
+ }
+ function huntBurst(last){
+  if(!last?.pos)return;
+  const e=node('div','');e.className='hunt-burst';e.dataset.grade=last.grade;e.style.left=last.pos.x+'%';e.style.top=last.pos.y+'%';
+  const ring=node('i','');ring.className='hunt-ripple';e.append(ring);
+  const label=node('strong',last.kind==='wrong'?'TUZAK':(last.grade==='perfect'?'PERFECT!':last.grade==='great'?'GREAT!':'HIT!')+' +'+last.delta);label.className='hunt-float';e.append(label);
+  for(let i=0;i<8;i++){const spark=node('i','');spark.className='hunt-spark';spark.style.setProperty('--angle',(i*45)+'deg');e.append(spark);}
+  huntGrid.append(e);e.addEventListener('animationend',ev=>{if(ev.target===e)e.remove();});while(huntGrid.querySelectorAll('.hunt-burst').length>5)huntGrid.querySelector('.hunt-burst').remove();
  }
  function paintHuntRace(c){
   const rows=(current.huntRace||[]).slice().sort((a,b)=>b.points-a.points||b.hits-a.hits);
@@ -853,7 +863,7 @@
  function paintHuntResult(own){
   const key=current.code+':'+current.number+':'+current.deadline;if(huntResultKey===key)return;huntResultKey=key;
   const score=node('strong','+'+(own?.points??0)+' PUAN');score.className='hunt-score';const title=node('span','TUR TAMAMLANDI');title.className='hunt-result-title';
-  const list=node('div','');list.className='hunt-final-stats';for(const [label,value] of [['İsabet',own?.hits??0],['Tuzak',own?.wrong??0],['En iyi kombo',own?.bestCombo??0]]){const r=node('div','');r.append(node('small',label),node('strong',String(value)));list.append(r);}huntResult.replaceChildren(score,title,list);
+  const list=node('div','');list.className='hunt-final-stats';for(const [label,value] of [['İsabet',own?.hits??0],['Tuzak',own?.wrong??0],['En iyi kombo',own?.bestCombo??0],['Tam merkez',own?.perfect??0],['İyi isabet',own?.great??0],['Dış halka',own?.outer??0]]){const r=node('div','');r.append(node('small',label),node('strong',String(value)));list.append(r);}huntResult.replaceChildren(score,title,list);
   if(!document.hidden){cupTone(523,659,.12,.025);cupTone(659,784,.14,.025,.1);}
  }
  function renderHunt(t,c){
@@ -861,22 +871,22 @@
   const own=current.players.find(p=>p.username===current.you)?.reaction;
   const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&!!c.target&&!!c.targetToken;
   const key=current.code+':'+current.number+':'+(active?c.targetToken:'blank');
-  if(huntKey!==key){huntKey=key;huntGrid.replaceChildren();if(active){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
+  if(huntKey!==key){huntKey=key;for(const b of huntGrid.querySelectorAll('button'))b.remove();if(!active)huntGrid.replaceChildren();if(active){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
   for(const b of huntGrid.querySelectorAll('button'))b.disabled=!active||sending||!socket.connected;
   const rule=!c?'TUR TAMAMLANDI':c.phase==='prepare'?'HAZIRLAN':!active?'SÜRE DOLDU':c.last?.kind==='wrong'?'KOMBO SIFIRLANDI':c.combo>=5?'KOMBO ×'+c.combo:'HEDEFLERİ YAKALA';
   if(huntRule.textContent!==rule)huntRule.textContent=rule;
   const step=c?(c.points??0)+' PUAN · '+(c.hits??0)+' İSABET':'15 SANİYE';if(huntStep.textContent!==step)huntStep.textContent=step;
   huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/15000)):0)+')';
-  if(c){paintHuntRace(c);if(c.last){const audio=current.code+':'+current.number+':'+c.startsAt+':'+c.last.step;if(huntAudioKey!==audio&&!document.hidden){huntAudioKey=audio;if(c.last.kind==='hit')cupTone(480,720,.065,.023);else cupTone(300,180,.12,.025);}}}
+  if(c){paintHuntRace(c);if(c.last){const audio=current.code+':'+current.number+':'+c.startsAt+':'+c.last.step;if(huntAudioKey!==audio&&!document.hidden){huntAudioKey=audio;if(active){huntBurst(c.last);huntStep.classList.remove('hunt-score-pop');void huntStep.offsetWidth;huntStep.classList.add('hunt-score-pop');}if(c.last.kind==='hit')cupTone(c.last.grade==='perfect'?660:480,c.last.grade==='perfect'?990:720,.065,.023);else cupTone(300,180,.12,.025);}}}
   else{huntProgress.replaceChildren();delete huntProgress.dataset.key;paintHuntResult(own);}
   const end=c?.phase==='prepare'?c.startsAt:c?.endsAt;return Number.isFinite(end)?Math.max(0,Math.ceil((end-t)/1000)):0;
  }
- async function submitHunt(choice){
+ async function submitHunt(choice,aim){
   const c=current?.challenge;if(c?.game!=='target_hunt'||c.phase!=='lit'||document.hidden||sending||!socket.connected||huntNow()>=c.endsAt||!c.targetToken||!c.matchToken||(choice==='trap'&&!c.trap))return;
   const {code,number}=current,targetToken=c.targetToken,matchToken=c.matchToken;
   const same=()=>current?.code===code&&current.number===number&&current.challenge?.targetToken===targetToken&&current.challenge?.matchToken===matchToken;
   sending=true;
-  try{const request=emit('action',{round:number,choice,targetToken,matchToken});renderStage(serverNow());await request;}
+  try{const request=emit('action',{round:number,choice,targetToken,matchToken,aim});renderStage(serverNow());await request;}
   catch(error){if(same())status(error.message);}
   finally{if(same()){sending=false;renderStage(serverNow());}}
  }

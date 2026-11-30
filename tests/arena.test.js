@@ -557,7 +557,7 @@ test('all nine arena modes complete one mixed match, keep totals and record rewa
    const start=c.answerStartsAt,end=c.endsAt;
    for(let j=0;j<30;j++){
     h.move(start+200+j*200);
-    for(const player of [a,b]){const c=player.latest().challenge;assert.equal((await player.send('action',{round,choice:'target',matchToken:c.matchToken,targetToken:c.targetToken})).ok,true);}
+    for(const player of [a,b]){const c=player.latest().challenge;assert.equal((await player.send('action',{round,choice:'target',aim:{x:0,y:0},matchToken:c.matchToken,targetToken:c.targetToken})).ok,true);}
    }
    h.tick(end);
    const s=a.latest();assert.equal(s.phase,'summary');assert.deepEqual(s.players.map(p=>p.last),[100,100]);
@@ -661,16 +661,16 @@ test('change detect resume restores locked answer and rejects expired or stale s
 test('target rush independent progress, score stream, reconnect and stale tokens',async()=>{
  const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
  const first=a.latest().challenge;assert.deepEqual(first.target,b.latest().challenge.target);
- const payload={round:1,choice:'target',matchToken:first.matchToken,targetToken:first.targetToken};
+ const payload={round:1,choice:'target',aim:{x:0,y:0},matchToken:first.matchToken,targetToken:first.targetToken};
  h.move(first.answerStartsAt+200);
  assert.equal((await a.send('action',{...payload,targetToken:'old'})).ok,false);
  assert.equal((await a.send('action',payload)).ok,true);assert.equal((await a.send('action',payload)).ok,false);
  assert.equal(a.latest().challenge.hits,1);assert.equal(b.latest().challenge.hits,0);
- assert.deepEqual(b.latest().huntRace.map(x=>x.points),[3,0]);assert.equal(b.latest().challenge.targetToken,first.targetToken);
+ assert.deepEqual(b.latest().huntRace.map(x=>x.points),[5,0]);assert.equal(b.latest().challenge.targetToken,first.targetToken);
  a.disconnect();const resumed=await h.connect('p0','rush-return');assert.equal((await resumed.send('resume')).ok,true);
  assert.equal(resumed.latest().challenge.hits,1);assert.equal(resumed.latest().challenge.endsAt,first.endsAt);assert.equal((await resumed.send('action',payload)).ok,false);
  for(let i=1;i<5;i++){h.move(first.answerStartsAt+200+i*200);const c=resumed.latest().challenge;assert.equal((await resumed.send('action',{...payload,targetToken:c.targetToken})).ok,true);}
  assert.equal(resumed.latest().challenge.combo,5);
  h.move(first.endsAt);const c=resumed.latest().challenge;assert.equal((await resumed.send('action',{...payload,targetToken:c.targetToken})).ok,false);
- h.tick(first.endsAt);assert.equal(resumed.latest().phase,'summary');assert.deepEqual(resumed.latest().players.map(x=>x.last),[16,0]);assert.equal(resumed.latest().players[0].reaction.bestCombo,5);
+ h.tick(first.endsAt);assert.equal(resumed.latest().phase,'summary');assert.deepEqual(resumed.latest().players.map(x=>x.last),[26,0]);assert.equal(resumed.latest().players[0].reaction.bestCombo,5);
 });

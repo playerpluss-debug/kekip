@@ -231,8 +231,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     return fail(ack,'Bu tur artık geçerli değil.');
    let press;
    if(room.round.game===huntGame){
-    if(Object.keys(data).some(key=>!['round','choice','matchToken','targetToken'].includes(key))||data.matchToken!==room.matchId||typeof data.targetToken!=='string')return fail(ack,'Geçersiz veya eski hedef.');
-    press=registerPress(room.round,player.id,t,data.choice,data.targetToken);
+    if(Object.keys(data).some(key=>!['round','choice','matchToken','targetToken','aim'].includes(key))||data.matchToken!==room.matchId||typeof data.targetToken!=='string')return fail(ack,'Geçersiz veya eski hedef.');
+    press=registerPress(room.round,player.id,t,data.choice,data.targetToken,data.aim);
    }else if(room.round.game===changeGame){
     if(Object.keys(data).some(key=>!['round','choice','matchToken','changeToken'].includes(key))||data.matchToken!==room.matchId||typeof data.changeToken!=='string'||data.changeToken!==room.round.changeToken)return fail(ack,'Geçersiz veya eski tur cevabı.');
     press=registerPress(room.round,player.id,t,data.choice);

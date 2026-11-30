@@ -511,28 +511,38 @@ test('target rush validates independent sequential targets, combo and deadline',
  for(let i=0;i<100;i++){
   const r=openRound(0,random,'target_hunt');assert.equal(visibleRound(r,'a',0).target,undefined);
   advanceRound(r,2000);const first=visibleRound(r,'a',2000);assert.equal(first.endsAt,17000);
-  assert.equal(registerPress(r,'a',2119,'target',first.targetToken),null);
+  assert.equal(registerPress(r,'a',2119,'target',first.targetToken,{x:0,y:0}),null);
   for(let j=0;j<30;j++){
    const t=2200+j*200,c=visibleRound(r,'a',t);
    assert.equal(c.step,j+1);assert.equal(c.hits,j);assert.ok(c.target.x>=10&&c.target.x<=90&&c.target.y>=11&&c.target.y<=89);
    assert.equal(c.huntSequence,undefined);
    if(c.trap)assert.ok(Math.hypot(c.target.x-c.trap.x,c.target.y-c.trap.y)>=36);
-   assert.equal(registerPress(r,'a',t,'target',c.targetToken).feedback,'hit');
-   assert.equal(registerPress(r,'a',t,'target',c.targetToken),null);
+   assert.equal(registerPress(r,'a',t,'target',c.targetToken,{x:0,y:0}).feedback,'hit');
+   assert.equal(registerPress(r,'a',t,'target',c.targetToken,{x:0,y:0}),null);
    const d=visibleRound(r,'a',t);assert.notEqual(d.targetToken,c.targetToken);assert.ok(Math.hypot(c.target.x-d.target.x,c.target.y-d.target.y)>=27);
   }
   assert.deepEqual(visibleRound(r,'b',8000).target,first.target);
   assert.equal(visibleRound(r,'b',8000).hits,0);
   assert.equal(visibleRound(r,'a',17000).target,undefined);
-  assert.equal(registerPress(r,'a',17000,'target',visibleRound(r,'a',16999).targetToken),null);
+  assert.equal(registerPress(r,'a',17000,'target',visibleRound(r,'a',16999).targetToken,{x:0,y:0}),null);
   advanceRound(r,17000);assert.equal(r.phase,'hunt_done');
   const s=settleRound(r,['a','b']);assert.equal(s.get('a').points,100);assert.equal(s.get('a').hits,30);assert.equal(s.get('b').kind,'miss');
  }
 });
 test('target rush traps reset combo but never deduct arena points',()=>{
  const r=openRound(0,()=>0,'target_hunt');advanceRound(r,2000);
- for(let i=0;i<7;i++){const t=2200+i*200,c=visibleRound(r,'a',t);assert.ok(registerPress(r,'a',t,'target',c.targetToken));}
- const c=visibleRound(r,'a',3600);assert.ok(c.trap);assert.equal(c.combo,7);assert.equal(c.points,24);
- assert.equal(registerPress(r,'a',3600,'trap',c.targetToken).feedback,'wrong');
- const d=visibleRound(r,'a',3600);assert.equal(d.combo,0);assert.equal(d.bestCombo,7);assert.equal(d.points,24);assert.equal(d.wrong,1);
+ for(let i=0;i<7;i++){const t=2200+i*200,c=visibleRound(r,'a',t);assert.ok(registerPress(r,'a',t,'target',c.targetToken,{x:0,y:0}));}
+ const c=visibleRound(r,'a',3600);assert.ok(c.trap);assert.equal(c.combo,7);assert.equal(c.points,38);
+ assert.equal(registerPress(r,'a',3600,'trap',c.targetToken,{x:0,y:0}).feedback,'wrong');
+ const d=visibleRound(r,'a',3600);assert.equal(d.combo,0);assert.equal(d.bestCombo,7);assert.equal(d.points,38);assert.equal(d.wrong,1);
+});
+
+test('target rush precision scores concentric rings and rejects invalid coordinates',()=>{
+ const r=openRound(0,()=>0,'target_hunt');advanceRound(r,2000);
+ for(const [i,x,grade,base] of [[0,.9,'outer',2],[1,.5,'great',3],[2,.1,'perfect',4]]){
+  const t=2500+i*500,c=visibleRound(r,'a',t);
+  for(const aim of [undefined,{x:NaN,y:0},{x:1,y:1},{x:'0',y:0}])assert.equal(registerPress(r,'a',t,'target',c.targetToken,aim),null);
+  assert.ok(registerPress(r,'a',t,'target',c.targetToken,{x,y:0}));const d=visibleRound(r,'a',t);assert.equal(d.last.grade,grade);assert.equal(d.last.base,base);assert.equal(d.last.speed,0);
+ }
+ const s=settleRound(r,['a']).get('a');assert.equal(s.points,9);assert.equal(s.perfect,1);assert.equal(s.great,1);assert.equal(s.outer,1);
 });
