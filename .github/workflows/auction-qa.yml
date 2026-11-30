@@ -4,6 +4,7 @@ on:
     paths:
       - 'acik-artirma*.js'
       - 'public/acik-artirma*'
+      - 'public/images/auction-art.svg'
       - 'tests/acik-artirma*'
       - 'server.js'
       - 'party.js'

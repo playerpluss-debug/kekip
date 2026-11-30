@@ -24,6 +24,15 @@ const QUALITY=[
 function weighted(weights,rng){let n=rng(weights.reduce((a,b)=>a+b,0));for(let i=0;i<weights.length;i++){n-=weights[i];if(n<0)return i;}throw Error('Invalid RNG');}
 function shuffle(items,rng){const a=[...items];for(let i=a.length-1;i>0;i--){const j=rng(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 function mix(items,rng){const groups=new Map();for(const c of items){if(!groups.has(c.category))groups.set(c.category,[]);groups.get(c.category).push(c);}const buckets=[...groups.values()].map(b=>shuffle(b,rng)),out=[];while(buckets.some(b=>b.length))for(const b of shuffle(buckets.filter(b=>b.length),rng))out.push(b.pop());return out;}
-function instantiate(c,rng=randomInt){const index=weighted(TIERS.map(t=>t.weight),rng),tier=TIERS[index];const value=tier.min+5*rng((tier.max-tier.min)/5+1),p=weighted(WEIGHTS[index],rng),q=weighted(WEIGHTS[index],rng);return {id:c.id,title:c.title,category:c.category,clues:[c.description,PROVENANCE[p][rng(3)],QUALITY[q][rng(3)]],rarity:tier.id,value};}
+// Condition is sampled conditional on final rarity to retain the published rarity odds.
+const CONDITION_WEIGHTS=[[60,30,10],[80,10,10],[85,0,15],[90,0,10],[95,0,5]];
+const CONDITIONS=['original','replica','damaged'];
+const CONDITION_HINTS=[
+ ['Birleşim noktalarında bazı belirsizlikler var.','Yüzey incelemesinde küçük farklılıklar görüldü.','Kayıt ile görünüş arasında ufak tutarsızlıklar olabilir.'],
+ ['İlk incelemede kesin bir sonuca varılamadı.','Ayrıntılı inceleme yapılması öneriliyor.','Uzman görüşleri henüz kesinleşmemiş.'],
+ ['İlk incelemede işçilik tutarlı görünüyor.','Görünür ayrıntılar genel olarak uyumlu.','Benzer örneklerle ortak özellikler taşıyor.']
+];
+const CONDITION_SIGNALS={original:[15,40,45],replica:[50,35,15],damaged:[45,40,15]};
+function instantiate(c,rng=randomInt){const index=weighted(TIERS.map(t=>t.weight),rng),tier=TIERS[index];const count=(tier.max-tier.min)/5+1,draw=rng(count),condition=CONDITIONS[weighted(CONDITION_WEIGHTS[index],rng)],value=tier.min+5*(condition==='original'?draw:Math.min(draw,rng(count))),p=weighted(WEIGHTS[index],rng),q=weighted(WEIGHTS[index],rng),h=weighted(CONDITION_SIGNALS[condition],rng);return {id:c.id,title:c.title,category:c.category,clues:[c.description,PROVENANCE[p][rng(3)],QUALITY[q][rng(3)],CONDITION_HINTS[h][rng(3)]],rarity:tier.id,condition,value};}
 function makeDeck(count,recent=[],rng=randomInt){if(!Number.isInteger(count)||count<1||count>24)throw Error('Invalid lot count');const used=new Set(recent);return [...mix(CATALOG.filter(c=>!used.has(c.id)),rng),...mix(CATALOG.filter(c=>used.has(c.id)),rng)].slice(0,count).map(c=>instantiate(c,rng));}
-module.exports={CATALOG,TIERS,RECENT_LIMIT,instantiate,makeDeck};
+module.exports={CATALOG,TIERS,RECENT_LIMIT,CONDITION_WEIGHTS,CONDITIONS,instantiate,makeDeck};
