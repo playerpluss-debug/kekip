@@ -1,0 +1,4 @@
+'use strict';
+(function(root){function position(p,dt,local,input,map){const a=p.state,clamp=(n,l,h)=>Math.max(l,Math.min(h,n));let tx=a.x,ty=a.y;if(local&&!a.holding&&!a.effect&&input){const length=Math.max(1,Math.hypot(input.x,input.y)),speed=input.run?225:125;tx=clamp(tx+input.x/length*speed*.06,map.margin,map.width-map.margin);ty=clamp(ty+input.y/length*speed*.06,map.margin,map.height-map.margin);}const distance=Math.hypot(tx-p.x,ty-p.y);if(distance>160||a.holding){p.x=a.x;p.y=a.y;return;}const k=1-Math.exp(-Math.min(.1,Math.max(0,dt))*(local?34:20));p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k;}
+function clock(elapsed){const seconds=Math.min(.15,Math.max(0,elapsed/1000));const steps=Math.max(1,Math.ceil(seconds/.05));return Array.from({length:steps},()=>seconds/steps);}
+const api={position,clock};if(typeof module==='object'&&module.exports)module.exports=api;else root.MotionSmooth693=api;})(globalThis);

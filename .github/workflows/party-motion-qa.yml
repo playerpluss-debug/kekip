@@ -39,7 +39,7 @@ jobs:
             node --check "$f" || exit 1
           done
       - name: Motion and real local Socket.IO transport
-        run: node --test tests/party-motion.test.js tests/party-motion-social.test.js tests/party-motion-objects.test.js tests/party-motion-socket.test.js tests/game-motion-680.test.js
+        run: node --test tests/party-motion.test.js tests/party-motion-social.test.js tests/party-motion-objects.test.js tests/party-motion-socket.test.js tests/game-motion-680.test.js tests/motion-smooth-693.test.js
       - name: Late Answer regression
         run: node --test tests/late-answer.test.js tests/party.test.js
   authenticated-games:
