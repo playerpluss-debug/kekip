@@ -61,7 +61,7 @@ function sameOriginSocket(req, done) {
   catch { return done(null,false); }
 }
 const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024 });
-// Avatar Life beta: opt-in only, so unfinished uploads cannot affect the existing games.
+// Avatar Life beta: opt-in only.
 const avatarLife = process.env.KEKIP_AVATAR_LIFE_ENABLED === 'true'
  ? require('./avatar-life').attachAvatarLife(io, accounts, {isDraining:()=>draining}) : null;
 app.use('/avatar-life', (_req,res,next)=>avatarLife ? next() : res.sendStatus(404));

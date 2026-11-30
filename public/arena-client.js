@@ -904,7 +904,25 @@
   catch(error){if(same()&&huntPending===pending){huntPending=null;pending.effect?.remove();huntKey='';sending=false;status(error.message);renderStage(serverNow());}}
   // Keep the consumed target locked until the authoritative next snapshot arrives.
  }
+ const apIntro=$('apIntro'),apRound=$('apRound'),apGame=$('apGame'),apCount=$('apCount');
+ let apRoundKey='',apNumber=null;
+ function paintPremiumIntro(t){
+  const c=current?.challenge;
+  const remaining=c?.startsAt-t;
+  const visible=current?.phase==='round'&&c?.phase==='prepare'&&remaining>0;
+  apIntro.hidden=!visible;
+  if(!visible){apRoundKey='';apNumber=null;return;}
+  const key=current.code+':'+current.number+':'+c.startsAt;
+  if(apRoundKey!==key){
+   apRoundKey=key;apNumber=null;
+   apRound.textContent=(current.number===1?'MAÇ BAŞLIYOR · ':'SIRADAKİ OYUN · ')+'TUR '+current.number+' / '+current.settings.rounds;
+   apGame.textContent=gameTitle(current.game);
+  }
+  const n=Math.ceil(remaining/1000);
+  if(n!==apNumber){apNumber=n;apCount.textContent=String(n);apCount.getAnimations?.().forEach(a=>a.cancel());if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)apCount.animate?.([{transform:'scale(.8)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});}
+ }
  function renderStage(t){
+  paintPremiumIntro(t);
   if(!current)return;
   if(current.phase==='final'){
    huntPanel.hidden=true;clearHunt();
@@ -1221,6 +1239,13 @@
  socket.on('arena:state',data=>{
   const entering=!current;
   const previousPhase=current?.phase;
+  const apSummary=data.phase==='summary'&&previousPhase==='round'&&current.code===data.code&&current.number===data.number;
+  const apPrior=apSummary?[...current.players]:[];
+  const apOldRects=new Map();
+  if(apSummary&&!document.hidden&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   for(const [name,card] of playerCards)if(card.item.isConnected)apOldRects.set(name,card.item.getBoundingClientRect());
+  }
+  const apRank=(list,p)=>1+list.filter(other=>other.total>p.total).length;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
   if(newRound||current?.code!==data.code){huntPending=null;huntHistory.clear();huntKey='';huntAudioKey='';huntResultKey='';changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
@@ -1289,7 +1314,27 @@
      answered.className='arena-answered';answered.hidden=true;
      const icon=node('i','✓');icon.setAttribute('aria-hidden','true');answered.append(icon,document.createTextNode('Cevap verildi'));
      info.append(name,score,answered);item.append(portrait,info);
-     card={item,name,score,answered};playerCards.set(player.username,card);
+     const rank=node('span','');rank.className='ap-rank';rank.hidden=true;
+     const gain=node('span','');gain.className='ap-gain';gain.hidden=true;gain.setAttribute('aria-hidden','true');
+     portrait.append(rank,gain);
+     card={item,name,score,answered,rank,gain};playerCards.set(player.username,card);
+    }
+    const rank=apRank(players,player),before=apPrior.find(p=>p.username===player.username);
+    card.rank.hidden=!inGame;
+    card.rank.textContent='#'+rank;
+    card.rank.dataset.first=String(rank===1);
+    card.rank.setAttribute('aria-label','Sıra '+rank);
+    if(data.phase!=='summary'){card.gain.hidden=true;card.gain.textContent='';delete card.gain.dataset.up;}
+    if(apSummary){
+     const up=before?apRank(apPrior,before)-rank:0;
+     const delta=before?Math.max(0,player.total-before.total):0;
+     card.gain.hidden=!(delta>0||up>0);
+     card.gain.dataset.up=String(up>0);
+     card.gain.textContent=(delta>0?'+'+delta+' PUAN':'')+(up>0?(delta>0?' · ':'')+'↑ '+up+' SIRA':'');
+     if(!card.gain.hidden&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      card.gain.getAnimations?.().forEach(a=>a.cancel());
+      card.gain.animate?.([{transform:'translateY(8px) scale(.85)',opacity:0},{transform:'translateY(-2px) scale(1.06)',opacity:1},{transform:'none',opacity:1}],{duration:420,easing:'ease-out'});
+     }
     }
     card.item.dataset.klLeader=String(player.username===data.host);card.item.dataset.online=String(player.online);card.answered.hidden=!player.answered;
     card.name.textContent='@'+player.username+(player.online?'':' · Çevrimdışı');
@@ -1299,6 +1344,14 @@
     if(list.children[index]!==card.item)list.insertBefore(card.item,list.children[index]||null);
    });
    while(list.children.length>players.length)list.lastElementChild.remove();if(data.phase==='lobby')for(let i=players.length;i<8;i++){const li=node('li','');li.className='kl-seat-empty';li.append(node('span','+'),node('small','Boş yer'));list.append(li);}
+   if(apOldRects.size){
+    for(const player of players){
+     const card=playerCards.get(player.username),old=apOldRects.get(player.username);
+     if(!old||!card?.item.animate)continue;
+     const rect=card.item.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
+     if(Math.abs(dx)+Math.abs(dy)>2)card.item.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+   }
    rosterKey=displayKey;
    window.KEKIPPortraits?.refresh?.();
   }
