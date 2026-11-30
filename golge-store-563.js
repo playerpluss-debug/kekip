@@ -1,0 +1,20 @@
+'use strict';
+(()=>{
+ let doc=window.AVATAR_DOCS.golge;
+ const patch=(a,b)=>{if(doc.split(a).length!==2)throw Error('Gölge 5.6.3: uyumsuz kaynak '+a.slice(0,70));doc=doc.replace(a,b);};
+ patch('const sampleCache=new Map(), sampleSource=new WeakMap();',`const sampleCache=new Map(), sampleSource=new WeakMap();
+ const storeVariants={top:{tee:'Oversize tişört',hoodie:'Mor detaylı hoodie',denim:'Kot ceket',bomber:'Bomber ceket',plaid:'Ekoseli gömlek',esports:'E-spor ceketi',track:'Analog Yarışçı'},bottom:{tech:'Techwear',ripped:'Yırtık denim',pleats:'Krem pileli',parachute:'Bordo paraşüt',layered:'Katmanlı şort',utility:'Haki utility',panel:'Frekans Pantolonu'},shoe:{chunky:'Chunky sneaker',retro:'Basketbol sneaker',boots:'Combat bot',runner:'Turkuaz koşu',skate:'Kahve süet',tech:'Neon tech',court:'Analog Court'}};
+ const validProduct=(id,v)=>typeof v==='boolean'||(typeof v==='string'&&Object.hasOwn(storeVariants[id]||{},v));
+ const tone=(v,col,boost=0)=>col.map(c=>c*(.45+v/125)+boost);
+ function storeTop(id,v,t,u,back,side){const center=side?.52:.5,dx=Math.abs(u-center);switch(id){case 'tee':return tone(v,[104,109,119]);case 'hoodie':return tone(v,dx>.20||Math.abs(t-.42)<.009?[112,61,168]:[43,39,52]);case 'denim':return tone(v,Math.abs(dx-.12)<.009||Math.abs(t-.48)<.006?[133,163,193]:[65,102,150]);case 'bomber':return tone(v,t>.57||dx>.23?[35,40,46]:[73,98,85]);case 'plaid':return tone(v,(Math.floor(u*25)%4===0||Math.floor(t*47)%4===0)?[155,132,146]:(Math.floor(u*25)%4===1||Math.floor(t*47)%4===1)?[55,40,60]:[101,58,80]);case 'esports':return tone(v,Math.abs(dx-.19)<.025||(!back&&t>.44&&t<.46&&dx<.08)?[151,67,228]:[38,35,50]);case 'track':return tone(v,dx>.19?[235,114,64]:Math.abs(t-.48)<.015?[230,194,85]:[44,52,84]);}}
+ function storeBottom(id,v,t,u){switch(id){case 'tech':return tone(v,Math.abs(t-.69)<.009||Math.abs(t-.75)<.009?[117,122,133]:[38,43,50]);case 'ripped':return tone(v,Math.abs(t-.70)<.012&&Math.sin(u*32)>0?[169,191,207]:[92,135,171]);case 'pleats':return tone(v,Math.floor(u*35)%4===0?[151,137,112]:[196,180,151]);case 'parachute':return tone(v,Math.abs(t-.76)<.007?[109,69,83]:[110,45,68]);case 'layered':return tone(v,t>.73&&u>.5?[91,85,108]:[46,41,59]);case 'utility':return tone(v,Math.abs(t-.73)<.009?[143,143,99]:[91,105,66]);case 'panel':return tone(v,Math.floor(u*12)%4===0?[104,61,171]:[48,55,82]);}}
+ function storeShoe(id,v,t,u){switch(id){case 'chunky':return tone(v,t>.94?[187,173,150]:Math.floor(u*20)%4===0?[114,69,167]:[171,158,141]);case 'retro':return tone(v,t>.95?[195,183,172]:Math.floor(u*18)%3===0?[139,54,69]:[87,83,103]);case 'boots':return tone(v,t>.95?[83,84,91]:[35,38,45]);case 'runner':return tone(v,t>.95?[174,196,196]:[43,140,145]);case 'skate':return tone(v,t>.95?[170,148,112]:[119,81,53]);case 'tech':return tone(v,Math.floor(u*24)%4===0?[178,79,249]:[46,39,63]);case 'court':return tone(v,t>.95?[196,175,141]:Math.floor(u*16)%3===0?[225,113,68]:[68,91,140]);}}
+ `);
+ patch('C=stripe?[v*1.38+36,v*.83+10,v*1.55+45]:[r*.93,g*.83,b*1.19];',`C=typeof sampleProducts.top==='string'?storeTop(sampleProducts.top,v,t,u,back,side):stripe?[v*1.38+36,v*.83+10,v*1.55+45]:[r*.93,g*.83,b*1.19];`);
+ patch('C=[r*.70,g*.77,b*.94];',`C=typeof sampleProducts.bottom==='string'?storeBottom(sampleProducts.bottom,v,t,u):[r*.70,g*.77,b*.94];`);
+ patch('C=[r*1.08+9,g*.82,b*1.22+14];',`C=typeof sampleProducts.shoe==='string'?storeShoe(sampleProducts.shoe,v,t,u):[r*1.08+9,g*.82,b*1.22+14];`);
+ patch("{value:true,label:'Test ürünü'}]", "{value:true,label:'Test ürünü'},...Object.entries(storeVariants[id]||{}).map(([value,label])=>({value,label}))]");
+ patch('for(const k of Object.keys(sampleProducts))sampleProducts[k]=v[k]===true;sampleSync();return true;',`for(const k of Object.keys(sampleProducts))if(v[k]!==undefined&&!validProduct(k,v[k]))return false;for(const k of Object.keys(sampleProducts))sampleProducts[k]=v[k]??false;sampleSync();return true;`);
+ patch("v[id]=id==='hair'?value:value==='true'||value===true;", "v[id]=id==='hair'?value:value==='true'?true:value==='false'?false:value;");
+ window.AVATAR_DOCS.golge=doc;
+})();
