@@ -39,7 +39,7 @@ function attachCourt(io,accounts,{now=Date.now,schedule=setInterval,cancel=clear
  bind('microphone',(d,ack,r)=>{if(typeof d.enabled!=='boolean')return fail(ack,'Geçersiz mikrofon durumu.');const p=find(r,a.id),enabled=d.enabled&&game.canSpeak(r,a.id);if(p.microphone!==enabled){p.microphone=enabled;broadcast(r);}ok(ack);},true);
  bind('signal',(d,ack,r)=>{const payload=signalPayload(d),target=r.players.find(p=>p.online&&p.username===d.to&&p.id!==a.id);if(!payload||!target)return fail(ack,'Geçersiz ses bağlantısı.');nsp.sockets.get(target.socketId)?.emit('court:signal',{from:a.username,...payload});ok(ack);},true);
  bind('leave',(_,ack)=>{const r=members.get(a.id),p=find(r,a.id);if(!p||p.online&&p.socketId!==s.id)return fail(ack,'Oda bulunamadı.');ok(ack);remove(r,a.id,'Odadan ayrıldın.');});
- s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){Object.assign(p,{online:false,socketId:null,microphone:false,until:now()+60000});game.reconcile(r,now());broadcast(r);}});
+ s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){const t=now();game.advance(r,t);Object.assign(p,{online:false,socketId:null,microphone:false,until:t+60000});game.reconcile(r,t);persist(r);broadcast(r);}});
  });
  return {publicRooms,disconnectAccount(id){const r=members.get(id);if(r)remove(r,id,'Hesap erişimi kapatıldı.');for(const s of [...nsp.sockets.values()])if(s.data.account?.id===id)s.disconnect(true);},
  disconnectSession(token){if(!token)return;for(const [id,r] of [...members])if(find(r,id)?.session===token)remove(r,id,'Oturum sona erdi.');for(const s of [...nsp.sockets.values()])if(s.data.session===token)s.disconnect(true);},
