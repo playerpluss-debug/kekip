@@ -202,3 +202,5 @@ Arena Stats Core 1.0: Existing eligible match and forfeit result JSON now includ
 Arena Stats Core 1.1: Fully settled non-cancelled matches persist metrics for non-rewarded participants with complete:false, statsOnly:true and finished:true. Existing reward eligibility, KC/XP, cards, leaderboard and incomplete/forfeit behavior remain unchanged. Historical results are not backfilled.
 
 Arena Stats 1.2: Authenticated arena-stats endpoint aggregates up to 500 latest records, with 20 recent matches, explicit sample scope and per-mode accuracy, points, timing and combo metrics. Legacy records contribute to match counts but not inferred round metrics. No reward changes.
+
+Arena Daily 1.0: Three deterministic rotating mode challenges per Istanbul day; 1/2/3 successful rounds from finished, non-forfeit persisted matches. Rewards 5/8/12 KC and 10/15/20 XP; existing mission claims and coin ledger ensure atomic single claim. No UI yet.
