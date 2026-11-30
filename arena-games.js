@@ -40,6 +40,25 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
  const conflictColors=['red','green','blue','yellow','purple','orange'];
  const conflictShapes=['circle','square','triangle','hexagon'];
  const changeGame='change_detect',changeCount=40,changePreviewMs=4000,changeGapMs=500,changeWindow=4000,changeMinimumMs=120;
+ const changeKinds=['object','color','direction','size','detail'];
+ const changeDirectional=new Set([2,5,9,12,16,19,31,33,37]);
+ function generateChangeBoard(random){
+  const kind=changeKinds[random(changeKinds.length)];
+  const pool=shuffle(Array.from({length:changeCount},(_,i)=>i),random);
+  if(kind==='direction'&&!pool.slice(0,9).some(id=>changeDirectional.has(id))){
+   const j=pool.findIndex(id=>changeDirectional.has(id));[pool[0],pool[j]]=[pool[j],pool[0]];
+  }
+  const before=pool.slice(0,9).map(id=>({id,color:random(6),direction:changeDirectional.has(id)?random(4):0,size:random(2),detail:random(2)}));
+  const candidates=before.map((_,i)=>i).filter(i=>kind!=='direction'||changeDirectional.has(before[i].id));
+  const odd=candidates[random(candidates.length)],old=before[odd],next={...old};
+  if(kind==='object')next.id=pool[9];
+  else if(kind==='color')next.color=(old.color+1+random(5))%6;
+  else if(kind==='direction')next.direction=(old.direction+1+random(3))%4;
+  else if(kind==='size')next.size=1-old.size;
+  else next.detail=1-old.detail;
+  const after=before.map((item,i)=>i===odd?next:{...item});
+  return {before,after,odd,kind};
+ }
  const gameOptions=Object.freeze([
  {id:'reflex',title:'Refleks Testi'},
  {id:'color',title:'Renk Farkı'},
@@ -234,8 +253,8 @@ function openRound(now,random,game='reflex',memoryDigits=memoryStartDigits){
  const round={game,startsAt,flashAt:null,litAt:null,phase:'prepare',presses:new Map(),
   responseWindow:game==='reflex'?responseWindow:game==='timing'?timingWindow:choiceWindow};
  if(game===changeGame){
-  const pool=shuffle(Array.from({length:changeCount},(_,i)=>i),random);
-  round.before=pool.slice(0,9);round.odd=random(9);round.after=[...round.before];round.after[round.odd]=pool[9];round.responseWindow=changeWindow;
+  const board=generateChangeBoard(random);
+  round.before=board.before;round.after=board.after;round.odd=board.odd;round.changeKind=board.kind;round.responseWindow=changeWindow;
   round.changeToken=Array.from({length:4},()=>random(0x100000000).toString(16).padStart(8,'0')).join('');
  }else if(game===conflictGame){
   round.conflictQuestions=conflictQuestions(random);round.conflictIndex=0;

@@ -38,7 +38,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    challenge,colorAnswer:room.phase==='summary'&&room.round.game==='color'?{colorImage:room.round.colorImage,odd:room.round.odd}:null,
    lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{targetImage:room.round.targetImage,lengthImage:room.round.lengthImage,odd:room.round.odd}:null,
    cupsAnswer:room.phase==='summary'&&room.round.game==='cups'?room.round.odd:null,
-   changeAnswer:room.phase==='summary'&&room.round.game===changeGame?{before:room.round.before,after:room.round.after,odd:room.round.odd}:null,
+   changeAnswer:room.phase==='summary'&&room.round.game===changeGame?{before:room.round.before,after:room.round.after,odd:room.round.odd,kind:room.round.changeKind}:null,
    ...(room.phase==='summary'&&room.round.game===memoryGame?{memorySummary:{
     number:room.round.answer,digits:room.round.digits,
     entries:room.memoryEntries

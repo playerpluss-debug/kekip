@@ -166,3 +166,5 @@ Yeni lobi varsayılanı: Sayı Hafızası dahil katalogdaki yedi mini oyunun tü
 ### Değişen Şeyi Bul — Change Detect Core 2.0
 
 40 farklı özgün SVG nesnesinden dokuz benzersiz nesne. 2 sn hazırlık, 4 sn ilk görüntü, 500 ms boş geçiş, 4 sn ikinci görüntü; yalnız bir nesne başka bir nesneyle değişir. Doğru seçim 95+5 hız puanı, yanlış/120 ms altı/boş 0. Sunucu tek cevap, maç ve tur tokenı ile süreyi doğrular. Cevap öncesi yalnız aktif ekran yayımlanır; sonuçta iki nesne ve doğru konum açıklanır. Aktif ekranları kaydeden otomasyon engellenemez. Yeni lobiler sekiz oyun seçili, 10 tur. Renk/yön/boyut/detay değişimleri 2.1 aşamasına bırakıldı.
+
+Change Detect Core 2.1: Beş değişim türü eşit olasılıklı. Dokuz karttan yalnız bir kartın tek özelliği değişir. Altı renk, asimetrik nesnelerde 90° yön adımları, iki boyut (73% ve 95%) ve yuvarlak/elmas köşe işareti kullanılır. Değişim türü önceden açıklanmaz. Süreler ve puan aynı. Tarayıcı regresyonuna beş türün tek kartı değiştirdiği kontroller eklendi.

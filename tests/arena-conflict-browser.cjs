@@ -57,6 +57,24 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
      now=engine.conflictNextAt;advanceRound(engine,now);
     }
    }
+   let seed=829;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+   const boards=new Map();for(let i=0;i<100&&boards.size<5;i++){const r=openRound(0,random,'change_detect');boards.set(r.changeKind,r);}
+   assert.equal(boards.size,5);
+   let round=1;
+   for(const r of boards.values()){
+    round++;advanceRound(r,2000);
+    const send=async(t)=>page.evaluate(data=>window.__arenaState(data),{...state(visibleRound(r,'p0',t),t),game:'change_detect',number:round,settings:{rounds:6,games:['change_detect']}});
+    await send(2000);const tiles=page.locator('#arenaChangeGrid button');
+    assert.equal(await page.locator('#arenaChangeGrid svg:visible').count(),9);
+    assert.equal(await page.locator('#arenaChangeGrid button:disabled').count(),9);
+    const before=await tiles.evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
+    advanceRound(r,6000);await send(6000);assert.equal(await page.locator('#arenaChangeGrid svg').count(),0);
+    advanceRound(r,6500);await send(6500);
+    assert.equal(await page.locator('#arenaChangeGrid svg:visible').count(),9);
+    assert.equal(await page.locator('#arenaChangeGrid button:enabled').count(),9);
+    const after=await tiles.evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
+    assert.deepEqual(before.map((s,i)=>s===after[i]?-1:i).filter(i=>i>=0),[r.odd],r.changeKind+' should visually modify exactly one tile');
+   }
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();

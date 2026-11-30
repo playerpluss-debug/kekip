@@ -527,7 +527,7 @@ test('change detect two players see identical boards with no answer leak until s
  assert.equal(first.odd,undefined);assert.equal(a.latest().changeAnswer,null);
  h.tick(first.previewEndsAt);assert.equal(a.latest().challenge.phase,'change_gap');assert.equal(a.latest().challenge.objects,undefined);
  h.tick(a.latest().challenge.gapEndsAt);
- const c=a.latest().challenge,choice=c.objects.findIndex((id,i)=>id!==first.objects[i]);
+ const c=a.latest().challenge,choice=c.objects.findIndex((item,i)=>JSON.stringify(item)!==JSON.stringify(first.objects[i]));
  assert.deepEqual(c.objects,b.latest().challenge.objects);assert.equal(c.before,undefined);
  const payload={round:1,choice,matchToken:c.matchToken,changeToken:c.changeToken};
  h.move(c.answerStartsAt+200);
@@ -536,6 +536,6 @@ test('change detect two players see identical boards with no answer leak until s
  assert.equal((await a.send('action',payload)).ok,false);
  assert.equal((await b.send('action',{...payload,choice:(choice+1)%9})).ok,true);
  h.tick(c.answerStartsAt+240);
- const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);
+ const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);assert.ok(['object','color','direction','size','detail'].includes(s.changeAnswer.kind));
  assert.deepEqual(s.players.map(p=>p.last),[100,0]);
 });
