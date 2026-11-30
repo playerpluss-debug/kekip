@@ -174,3 +174,5 @@ Change Detect Core 2.2: Tur sonunda değişen nesnenin önce/sonra görseli, de�
 Change Detect Core 2.3: Sabit dokuz kart geometrisi, 44 px asgari dokunma hedefleri, kompakt 320 px ve yatay mobil düzeni, tekil DOM temizliği ve süresi dolan/tekrar eden cevap kontrolü. Sekiz oyunlu 10 turluk karma maç ve yeniden bağlanma regresyonları; tarayıcı testleri 1280, 390, 320 ve yatay 844 px ölçülerinde kart boyutlarını da doğrular. Oyun süreleri ve puanlama korunur.
 
 Change Detect Core 2.3.1: Oyuncu geri bildirimi üzerine 3×3 dokuz nesne yerine 3×2 altı nesne kullanılır. Beş değişim türü, tek doğru nesne, hazırlık/görüntü/cevap süreleri ve puanlama aynı kalır. Sunucu yalnız 0–5 arası seçimleri kabul eder; tarayıcı ve motor testleri yeni düzeni kapsar.
+
+Change Detect Core 2.3.2: Oyuncu geri bildirimiyle boyut değişimi ve rastgele küçük/büyük nesne ölçeği kaldırıldı. Tüm nesneler sabit %95 ölçekli; nesne, renk, yön, detay değişimleri eşit olasılıkla seçilir. Altı kart, süreler ve puanlama korunur.

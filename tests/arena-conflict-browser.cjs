@@ -58,8 +58,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     }
    }
    let seed=829;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
-   const boards=new Map();for(let i=0;i<100&&boards.size<5;i++){const r=openRound(0,random,'change_detect');boards.set(r.changeKind,r);}
-   assert.equal(boards.size,5);
+   const boards=new Map();for(let i=0;i<100&&boards.size<4;i++){const r=openRound(0,random,'change_detect');boards.set(r.changeKind,r);}
+   assert.equal(boards.size,4);
    let round=1;
    for(const r of boards.values()){
     round++;advanceRound(r,2000);

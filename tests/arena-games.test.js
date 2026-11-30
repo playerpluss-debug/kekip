@@ -484,7 +484,7 @@ test('change detect sends one board per phase and changes exactly one property o
   assert.equal(r.before.length,6);assert.equal(r.after.length,6);assert.equal(new Set(r.before.map(x=>x.id)).size,6);assert.equal(new Set(r.after.map(x=>x.id)).size,6);
   const diffs=r.before.flatMap((x,j)=>Object.keys(x).filter(k=>x[k]!==r.after[j][k]).map(k=>[j,k]));
   assert.deepEqual(diffs,[[r.odd,r.changeKind==='object'?'id':r.changeKind]]);
-  assert.ok([...r.before,...r.after].every(x=>Number.isInteger(x.id)&&x.id>=0&&x.id<40&&x.color>=0&&x.color<6&&x.direction>=0&&x.direction<4&&[0,1].includes(x.size)&&[0,1].includes(x.detail)));
+  assert.ok([...r.before,...r.after].every(x=>Number.isInteger(x.id)&&x.id>=0&&x.id<40&&x.color>=0&&x.color<6&&x.direction>=0&&x.direction<4&&!Object.hasOwn(x,'size')&&[0,1].includes(x.detail)));
   if(r.changeKind==='direction')assert.ok([2,5,9,12,16,19,31,33,37].includes(r.before[r.odd].id));
   advanceRound(r,2000);const preview=visibleRound(r,'a',2000);
   assert.deepEqual(preview.objects,r.before);assert.equal(preview.previewEndsAt,6000);
@@ -503,5 +503,5 @@ test('change detect sends one board per phase and changes exactly one property o
   assert.equal(visibleRound(r,'a',10500).objects,undefined);
   const result=settleRound(r,['a','b','early','late']);assert.equal(result.get('a').points,100);assert.equal(result.get('b').points,0);assert.equal(result.get('early').kind,'early');assert.equal(result.get('late').kind,'miss');
  }
- assert.equal(kinds.size,5);
+ assert.equal(kinds.size,4);
 });
