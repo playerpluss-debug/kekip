@@ -7,6 +7,8 @@ on:
       - 'public/late-answer-voice.js'
       - 'late-answer.js'
       - 'server.js'
+      - 'accounts.js'
+      - 'public/match-cards.js'
       - 'tests/mikrofon-sende.test.js'
       - '.github/workflows/mikrofon-sende-qa.yml'
   workflow_dispatch:
@@ -18,5 +20,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --check mikrofon-sende-words.js && node --check mikrofon-sende-game.js && node --check mikrofon-sende.js && node --check public/late-answer-voice.js && node --check public/mikrofon-sende-voice.js && node --check public/mikrofon-sende-client.js && node --check server.js
+      - run: node --check mikrofon-sende-words.js && node --check mikrofon-sende-game.js && node --check mikrofon-sende.js && node --check public/late-answer-voice.js && node --check public/mikrofon-sende-voice.js && node --check public/mikrofon-sende-client.js && node --check server.js && node --check accounts.js && node --check public/match-cards.js
       - run: node --test tests/mikrofon-sende.test.js
