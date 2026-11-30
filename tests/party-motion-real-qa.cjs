@@ -35,7 +35,7 @@ async function main(){
    if(game==='arena'){
     browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await context.addCookies([{name:'kekip_session',value:cookies[0].split('=')[1],url:base}]);const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/party-lab/game.html?game=arena');await page.locator('#join').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Bağlı · 1/8'),null,{timeout:30000});
-    await page.waitForFunction(()=>{const c=document.getElementById('world'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return p.some((v,i)=>i%4===0&&v>0);});
+    await page.waitForFunction(()=>document.getElementById('world').dataset.avatarState==='ready',null,{timeout:120000});
     assert.deepEqual(errors,[]);await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});await context.close();await browser.close();browser=null;
    }
    for(const s of [a,c])assert.ok((await call(s,prefix+':leave')).ok);

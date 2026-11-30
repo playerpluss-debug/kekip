@@ -1,5 +1,10 @@
 name: Party motion isolated QA
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/party-lab/**'
+      - 'tests/party-motion-real-qa.cjs'
   pull_request:
     branches: [main]
     paths:
