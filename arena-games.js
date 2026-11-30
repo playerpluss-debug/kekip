@@ -36,7 +36,7 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   }
   return values.join('');
  }
- const conflictGame='color_conflict',conflictWindows=[3000,2500,2500,2000,1500],conflictGap=350,conflictMinimumMs=120;
+ const conflictGame='color_conflict',conflictWindows=[3500,3000,3000,2500,2000],conflictGap=350,conflictMinimumMs=120;
  const conflictColors=['red','green','blue','yellow','purple','orange'];
  const conflictShapes=['circle','square','triangle','hexagon'];
  const gameOptions=Object.freeze([

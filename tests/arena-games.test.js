@@ -422,7 +422,7 @@ test('color conflict questions balance all three rules and keep distractors and 
   assert.equal(new Set(questions.map(q=>q.token)).size,5);
   assert.ok(questions.every((q,i)=>!i||q.mode!==questions[i-1].mode&&q.shape!==questions[i-1].shape));
   assert.ok(questions.every(q=>questions.filter(x=>x.mode===q.mode).length<=2));
-  assert.deepEqual(questions.map(q=>q.window),[3000,2500,2500,2000,1500]);
+  assert.deepEqual(questions.map(q=>q.window),[3500,3000,3000,2500,2000]);
   assert.equal(visibleRound(r,'a',0).options,undefined);
   let t=2000;
   for(let i=0;i<5;i++){

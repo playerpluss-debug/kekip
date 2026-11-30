@@ -47,7 +47,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     const colors=await buttons.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).backgroundColor));
     assert.equal(new Set(colors).size,colors.length,'each visible answer tile has its own computed color');
     const rule=await page.locator('#arenaConflictRule').textContent();
-    assert.match(rule,/RENGİ(?:Nİ)? SEÇ/);
+    const expected=challenge.mode==='word'?'KELİME NE DİYOR?':challenge.mode==='ink'?'HARFLER NE RENK?':({circle:'DAİRENİN',square:'KARENİN',triangle:'ÜÇGENİN',hexagon:'ALTIGENİN'}[challenge.shape]+' RENGİNİ SEÇ');
+    assert.equal(rule,expected,'rule must clearly match question type');
     now+=engine.responseWindow;advanceRound(engine,now);
     if(i<4){
      await page.evaluate(data=>window.__arenaState(data),state(visibleRound(engine,'p0',now),now));

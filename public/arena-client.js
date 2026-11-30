@@ -616,7 +616,7 @@
   const status=answer.kind==='hit'?'Doğru':answer.kind==='early'?'Erken':answer.kind==='miss'?'Boş':'Yanlış';
   const marker=node('span',answer.kind==='hit'?'✓':answer.kind==='miss'?'—':answer.kind==='early'?'!':'×');
   marker.className='conflict-review-marker';marker.setAttribute('aria-label',status);
-  const label=node('span',(i+1)+'. '+(answer.mode==='shape'?'Şekil':answer.mode==='word'?'Kelime':'Yazı rengi'));label.className='conflict-review-label';
+  const label=node('span',(i+1)+'. '+(answer.mode==='shape'?'Şekil':answer.mode==='word'?'Okunan renk':'Harf rengi'));label.className='conflict-review-label';
   const selected=conflictColorLabel(answer.selected),correct=conflictColorLabel(answer.correct);
   selected.setAttribute('aria-label','Seçimin: '+(conflictPalette[answer.selected]?.[0]??'Cevap yok'));
   correct.setAttribute('aria-label','Doğru renk: '+(conflictPalette[answer.correct]?.[0]??'—'));
@@ -682,7 +682,7 @@
     conflictOptions.dataset.count=String(challenge.options.length);
    }else clearConflictStimulus();
   }
-  const rule=active?(challenge.mode==='shape'?conflictShapeNames[challenge.shape]+' RENGİNİ SEÇ':challenge.mode==='word'?'YAZILAN RENGİ SEÇ':'YAZININ RENGİNİ SEÇ'):phase==='prepare'?'HAZIRLAN':'SIRADAKİ SORU';
+  const rule=active?(challenge.mode==='shape'?conflictShapeNames[challenge.shape]+' RENGİNİ SEÇ':challenge.mode==='word'?'KELİME NE DİYOR?':'HARFLER NE RENK?'):phase==='prepare'?'HAZIRLAN':'SIRADAKİ SORU';
   put(conflictRule,press&&active?'CEVABIN KAYDEDİLDİ':sending&&active?'GÖNDERİLİYOR':rule);
   for(const b of conflictButtons){const disabled=locked||b.hidden;if(b.disabled!==disabled)b.disabled=disabled;}
   if(active)conflictTimer(challenge,t);else conflictBar.style.transform='scaleX(0)';
