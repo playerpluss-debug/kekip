@@ -6,6 +6,8 @@ on:
       - 'public/mahkeme*'
       - 'tests/mahkeme*'
       - 'server.js'
+      - 'accounts.js'
+      - 'public/match-cards.js'
       - 'late-answer.js'
       - 'public/late-answer-voice.js'
       - 'party.js'
@@ -22,5 +24,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --check mahkeme-cases.js && node --check mahkeme-game.js && node --check mahkeme.js && node --check public/mahkeme-voice.js && node --check public/late-answer-voice.js && node --check public/mahkeme-client.js && node --check server.js && node --check party.js && node --check public/party-client.js
+      - run: node --check mahkeme-cases.js && node --check mahkeme-game.js && node --check mahkeme.js && node --check public/mahkeme-voice.js && node --check public/late-answer-voice.js && node --check public/mahkeme-client.js && node --check server.js && node --check accounts.js && node --check public/match-cards.js && node --check party.js && node --check public/party-client.js
       - run: node --test tests/mahkeme.test.js
