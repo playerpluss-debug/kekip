@@ -819,6 +819,7 @@ function attachAccounts(app,options={}){app.post(['/api/account/:action','/api/f
 if(['admin-registration-list','admin-registration-approve','admin-registration-reject'].includes(action))return res.json(await registrationAction(db,req,action,b));
 if(action==='admin-access-status')return res.json(adminAccessStatus(await getAccount(db,req)));
 if(action.startsWith('admin-'))return res.json(await adminAction(db,req,action,b,options));
+if(action==='arena-stats'){const a=await requireAccount(db,req);return res.json(await require('./arena-stats').readArenaStats(db,a));}
 if(action==='account-history'){const a=await requireAccount(db,req);return res.json(await AccountHistory.readAccountHistory(db,a));}
 if(action==='password-change')return res.json(await changePassword(db,req,res,b,options));
 if(action==='ui-preferences-read')return res.json(await readUiPreferences(db,await getAccount(db,req)));
