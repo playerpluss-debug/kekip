@@ -591,3 +591,29 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaStage:has(#arenaChange:not([hidden])) #arenaPrompt{min-height:0;margin:5px 0}
 @media(max-width:450px){#arenaChange:not([hidden]){width:min(100%,320px);padding:8px;gap:6px}#arenaChangeGrid{gap:5px}#arenaChangeGrid svg{max-width:60px;max-height:60px}}
 @media(max-height:450px) and (orientation:landscape){#arenaChange:not([hidden]){width:220px;padding:6px;gap:4px}#arenaChangeGrid svg{max-width:45px;max-height:45px}#arena.kl-approved #arenaStage #arenaChangeGrid button{padding:4px!important}}
+
+/* Change Detect 2.2 — before/after reveal. */
+#arenaChange[data-phase=summary] .change-track{display:none}
+#arenaChangeReveal:not([hidden]){display:grid;justify-items:center;gap:5px;padding:9px;border:1px solid #7957a1;border-radius:11px;background:#302140;min-width:0}
+#arenaChangeReveal .change-score{font-size:clamp(22px,5vw,30px);color:#e5cbff;line-height:1.15;font-variant-numeric:tabular-nums}
+#arenaChangeReveal[data-result=hit] .change-score{color:#a5f2bc}
+#arenaChangeReveal .change-review-kind{font-size:12px;font-weight:800;letter-spacing:.03em;color:#cba6fa}
+#arenaChangeReveal .change-review-pair{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);width:100%;gap:7px;align-items:center}
+#arenaChangeReveal .change-review-tile{display:grid;justify-items:center;gap:3px;min-width:0;padding:5px;background:#241830;border:1px solid #76549e;border-radius:8px}
+#arenaChangeReveal .change-review-tile:last-child{border-color:#9ce8b6}
+#arenaChangeReveal .change-review-tile>span{font-size:10px;font-weight:800;color:#cba6fa}
+#arenaChangeReveal .change-review-art{width:min(100%,65px);aspect-ratio:1}
+#arenaChangeReveal .change-review-art svg{display:block;width:100%;height:100%}
+#arenaChangeReveal .change-review-tile small{font-size:11px;overflow-wrap:anywhere}
+#arenaChangeReveal .change-review-arrow{font-size:20px;color:#d6b3ff}
+#arenaChangeReveal .change-review-difference{font-weight:800;font-size:12px;text-transform:capitalize}
+#arenaChangeReveal .change-review-stats{font-size:11px;color:#c9b0e7}
+#arena.kl-approved #arenaStage #arenaChangeGrid button[data-state=selected]{border:2px solid #d8b9ff!important;outline:2px solid #d8b9ff;outline-offset:-4px}
+#arenaChange[data-phase=summary] #arenaChangeGrid svg{max-width:44px;max-height:44px}
+#arena.kl-approved #arenaStage #arenaChange[data-phase=summary] #arenaChangeGrid button{aspect-ratio:1.65;min-height:38px;padding:3px!important}
+#arenaChange[data-phase=summary] #arenaChangeGrid button[data-state=correct]{animation:change-correct .55s ease-out both}
+#arenaChangeReveal:not([hidden]){animation:change-reveal .26s ease-out both}
+@keyframes change-correct{0%{box-shadow:inset 0 0 0 0 #9ce8b655}50%{box-shadow:inset 0 0 22px #9ce8b677}100%{box-shadow:inset 0 0 0 0 #9ce8b600}}
+@keyframes change-reveal{from{opacity:.15;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-height:450px) and (orientation:landscape){#arenaChange[data-phase=summary]{width:min(100%,520px);grid-template-columns:1fr 1.2fr;align-items:center}#arenaChange[data-phase=summary] .change-kicker,#arenaChange[data-phase=summary] #arenaChangeRule{grid-column:1/-1}#arenaChangeReveal .change-review-art{width:45px}}
+@media(prefers-reduced-motion:reduce){#arenaChangeReveal:not([hidden]),#arenaChange[data-phase=summary] #arenaChangeGrid button[data-state=correct]{animation:none}}

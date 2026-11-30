@@ -74,6 +74,16 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.equal(await page.locator('#arenaChangeGrid button:enabled').count(),9);
     const after=await tiles.evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
     assert.deepEqual(before.map((s,i)=>s===after[i]?-1:i).filter(i=>i>=0),[r.odd],r.changeKind+' should visually modify exactly one tile');
+    const summary={...state(null,10500),game:'change_detect',number:round,phase:'summary',deadline:15500,challenge:null,settings:{rounds:6,games:['change_detect']},changeAnswer:{before:r.before,after:r.after,odd:r.odd,kind:r.changeKind}};
+    summary.players[0].reaction={kind:'hit',choice:r.odd,ms:200,points:100};
+    await page.evaluate(data=>window.__arenaState(data),summary);
+    assert.equal(await page.locator('#arenaChangeReveal').isVisible(),true);
+    assert.equal(await page.locator('#arenaChangeReveal svg:visible').count(),2);
+    assert.equal(await page.locator('#arenaChangeGrid button[data-state=correct]').count(),1);
+    assert.equal(await page.locator('#arenaChangeReveal .change-score').textContent(),'+100 PUAN');
+    const ids=await page.locator('#arenaChange svg linearGradient').evaluateAll(nodes=>nodes.map(n=>n.id));
+    assert.equal(new Set(ids).size,ids.length);
+    assert.equal(await page.locator('#arenaChangeReveal .change-review-tile').count(),2);
    }
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
