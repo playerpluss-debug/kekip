@@ -4,10 +4,15 @@
  const accessories={gece:[['bagStyles','Çanta modeli'],['bagColors','Çanta rengi'],['braceletStyles','Bileklik modeli']],golge:[['pin','Yaka rozeti'],['wristStyle','Bilek aksesuarı']]};
  const clothing={gece:[['topStyles','Üst model'],['topFit','Üst kalıp'],['sleeveCuts','Kol boyu'],['shirts','Üst renk'],['outerStyles','Dış giyim'],['outerColors','Dış renk'],['zipModes','Fermuar'],['bottomStyles','Alt model'],['bottomFit','Alt kalıp'],['legCuts','Paça modeli'],['shorts','Alt renk'],['shoeStyles','Ayakkabı modeli'],['shoeColors','Ayakkabı rengi']],golge:[['top','Üst model / renk'],['bottom','Alt model / renk'],['shoe','Ayakkabı model / renk']]};
  const layers={gece:{face:['eyeStyles','eyeColors','browStyles','faceMoods'],hair:['hairStyles','hairColors']},golge:{face:['eye','brow','eye567','brow567','expression567'],hair:['hair','hair567']}};
- function bind(ch,adapter){if(!schemas[ch])throw Error('Karakter geçersiz');const options=Object.fromEntries(adapter.options().map(x=>[x.id,x.values]));const fields=[...schemas[ch],...clothing[ch],...accessories[ch]].map(([id,label])=>({id,label,values:options[id]}));if(fields.some(f=>!f.values?.length))throw Error('Yüz seçeneği eksik');let key='',current=null;
+ function commitLook664(adapter,next,previous){
+ try{if(!adapter.restore(next))throw Error('Kombin uygulanamadı');}
+ catch(error){if(previous){try{if(!adapter.restore(previous))throw Error('Geri yükleme başarısız');}catch{throw Error('Kombin geri yüklenemedi; karakteri yeniden yükle.');}}throw error;}
+ return next;
+}
+ function bind(ch,adapter){if(!schemas[ch])throw Error('Karakter geçersiz');const options=Object.fromEntries(adapter.options().map(x=>[x.id,x.values]));const fields=[...schemas[ch],...clothing[ch],...accessories[ch]].map(([id,label])=>({id,label,values:options[id]}));if(fields.some(f=>!f.values?.length))throw Error('Yüz seçeneği eksik');let key='',current=null,applied=null;
   function resolve(body={},head={}){const look=K.resolve(ch,body);for(const [id,v] of Object.entries(head)){if(!fields.some(f=>f.id===id)||!options[id].some(x=>x.value===v))throw Error('Geçersiz baş katmanı: '+id);look[id]=v;}return look;}
-  function restore(look){const next=JSON.stringify(look);if(next!==key){if(!adapter.restore(look))throw Error('Kombin uygulanamadı');key=next;}return look;}
-  function apply(body,head){current=resolve(body,head);return {...restore(current)};}
+  function restore(look){const next=JSON.stringify(look);if(next!==key){try{commitLook664(adapter,look,applied);key=next;applied={...look};}catch(e){key='';applied=null;throw e;}}return look;}
+  function apply(body,head){const next=resolve(body,head);restore(next);current=next;return {...current};}
   function render(s){if(!current)throw Error('Kombin seçilmedi');restore(current);return adapter.render(s);}
   // A reversible, per-pixel replacement layer. Includes erased pixels (alpha=0).
   // The native adapter remains the normal animation renderer. This is an inspection

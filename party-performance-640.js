@@ -1,6 +1,7 @@
 'use strict';
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartyPerformance640=api;})(globalThis,()=>{
  const profiles=Object.freeze({high:Object.freeze({label:'Akıcı',fps:60,dpr:2,spriteMs:85}),balanced:Object.freeze({label:'Dengeli',fps:45,dpr:1.5,spriteMs:100}),eco:Object.freeze({label:'Tasarruf',fps:30,dpr:1,spriteMs:125})});
+ function spriteInterval663(profile,mode,emote){return (mode==='walk'||mode==='run'||!!emote)?Math.min(profile.spriteMs,2000/profile.fps):profile.spriteMs;}
  function visible(r,x,y,ext){return x+ext.right>=r.x&&x-ext.left<=r.x+r.w&&y+ext.bottom>=r.y&&y-ext.top<=r.y+r.h;}
  const bounds=Object.freeze({actor:Object.freeze({left:155,right:155,top:245,bottom:55}),object:Object.freeze({left:110,right:110,top:140,bottom:65})});
  function create(profile='high'){
@@ -13,5 +14,5 @@
   function stats(){return {profile:p,frames,steps,sprites,culled,elapsedMs:visibleMs,averageFps:visibleMs>0?frames*1000/visibleMs:0};}
   return {tick,reset,setProfile,stats,get profile(){return profiles[p]},sprite(){sprites++},cull(){culled++}};
  }
- return Object.freeze({profiles,visible,bounds,create});
+ return Object.freeze({profiles,visible,bounds,create,spriteInterval:spriteInterval663});
 });
