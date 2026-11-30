@@ -1,0 +1,76 @@
+name: Party motion isolated QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'party*.js'
+      - 'server.js'
+      - 'arena.js'
+      - 'late-answer.js'
+      - 'mikrofon-sende.js'
+      - 'mahkeme.js'
+      - 'public/party-lab/**'
+      - 'public/game-motion-680.js'
+      - 'tests/party-motion*.test.js'
+      - 'tests/game-motion-680.test.js'
+      - 'tests/party-motion-real-qa.cjs'
+      - '.github/workflows/party-motion-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --ignore-scripts socket.io-client@4
+      - name: Syntax checks
+        run: |
+          for f in server.js party.js party-motion.js party-motion-core.js public/game-motion-680.js public/party-lab/game-680.js public/party-lab/game-motion-policy-683.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Motion and real local Socket.IO transport
+        run: node --test tests/party-motion.test.js tests/party-motion-social.test.js tests/party-motion-objects.test.js tests/party-motion-socket.test.js tests/game-motion-680.test.js
+      - name: Late Answer regression
+        run: node --test tests/late-answer.test.js tests/party.test.js
+  authenticated-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa
+          POSTGRES_DB: kekip_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://qa:qa@127.0.0.1:5432/kekip_qa
+      KEKIP_PARTY_MOTION_ENABLED: 'true'
+      KEKIP_ADMIN_USERNAMES: qa_admin
+      KEKIP_ADMIN_KEY: qa-isolated-test-key-not-a-production-secret
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --ignore-scripts socket.io-client@4 playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/party-motion-real-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: motion-arena-mobile
+          path: qa-motion-arena-mobile.png
+          if-no-files-found: warn

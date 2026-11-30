@@ -1,0 +1,20 @@
+'use strict';
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartyMap610=api;})(globalThis,()=>{
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),finite=Number.isFinite;
+ const defs=[{id:'plaza',name:'KEKIP Meydanı',width:2160,height:1440,margin:42,spawn:[{x:960,y:760},{x:1160,y:680}],zones:[{id:'stage',name:'Sahne',x:800,y:140,w:560,h:310,color:'#644b98'},{id:'lounge',name:'Sohbet alanı',x:150,y:490,w:500,h:440,color:'#365b83'},{id:'center',name:'Buluşma noktası',x:760,y:540,w:640,h:460,color:'#78539e'},{id:'arcade',name:'Oyun alanı',x:1510,y:490,w:500,h:440,color:'#3b786f'},{id:'entry',name:'Giriş',x:820,y:1130,w:520,h:180,color:'#53467b'}]},
+ {id:'studio',name:'Parti Stüdyosu',width:1600,height:1100,margin:42,spawn:[{x:680,y:610},{x:920,y:550}],zones:[{id:'stage',name:'Sunum sahnesi',x:420,y:100,w:760,h:240,color:'#68509d'},{id:'teamA',name:'Takım A',x:100,y:460,w:400,h:330,color:'#346b91'},{id:'center',name:'Ortak alan',x:560,y:420,w:480,h:410,color:'#78539e'},{id:'teamB',name:'Takım B',x:1100,y:460,w:400,h:330,color:'#915075'},{id:'entry',name:'Giriş',x:590,y:920,w:420,h:110,color:'#53467b'}]}];
+ function define(raw){if(!raw||typeof raw.id!=='string'||!raw.id||typeof raw.name!=='string'||![raw.width,raw.height,raw.margin].every(finite)||raw.margin<0||raw.width<=2*raw.margin||raw.height<=2*raw.margin||!Array.isArray(raw.spawn)||!raw.spawn.length||!Array.isArray(raw.zones))throw Error('Geçersiz harita');const {width,height,margin}=raw;const spawn=raw.spawn.map(s=>{if(!s||![s.x,s.y].every(finite)||s.x<margin||s.x>width-margin||s.y<margin||s.y>height-margin)throw Error('Geçersiz başlangıç noktası');return Object.freeze({x:s.x,y:s.y});});const ids=new Set();const zones=raw.zones.map(z=>{if(!z||typeof z.id!=='string'||!z.id||ids.has(z.id)||typeof z.name!=='string'||![z.x,z.y,z.w,z.h].every(finite)||z.x<0||z.y<0||z.w<=0||z.h<=0||z.x+z.w>width||z.y+z.h>height||!/^#[0-9a-f]{6}$/i.test(z.color))throw Error('Geçersiz bölge');ids.add(z.id);return Object.freeze({...z});});return Object.freeze({id:raw.id,name:raw.name,width,height,margin,spawn:Object.freeze(spawn),zones:Object.freeze(zones)});}
+ const maps=Object.freeze(defs.map(define));
+ function zoneAt(map,x,y){return map.zones.find(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h)||null;}
+ function createCamera(map,{viewW=960,viewH=540,zoom=1,mode='follow'}={}){let x=map.width/2,y=map.height/2,w=viewW,h=viewH,z=zoom,m=mode;if(!['follow','overview'].includes(m))throw Error('Geçersiz kamera modu');function validate(){if(![w,h,z].every(finite)||w<=0||h<=0||z<.7||z>1.6)throw Error('Geçersiz kamera');}validate();
+ function scale(){return m==='overview'?Math.min(w/map.width,h/map.height)*.96:z;}
+ function bound(cx,cy){const s=scale(),hw=w/(2*s),hh=h/(2*s);return {x:hw>=map.width/2?map.width/2:clamp(cx,hw,map.width-hw),y:hh>=map.height/2?map.height/2:clamp(cy,hh,map.height-hh)};}
+ function snap(tx,ty){const b=bound(m==='overview'?map.width/2:tx,m==='overview'?map.height/2:ty);x=b.x;y=b.y;}
+ function update(tx,ty,dt){if(![tx,ty,dt].every(finite)||dt<0)throw Error('Geçersiz kamera hedefi');const b=bound(m==='overview'?map.width/2:tx,m==='overview'?map.height/2:ty),k=1-Math.exp(-Math.min(dt,.1)*10);snap(x+(b.x-x)*k,y+(b.y-y)*k);}
+ function viewport(nw,nh){if(![nw,nh].every(finite)||nw<=0||nh<=0)throw Error('Geçersiz görünüm');w=nw;h=nh;snap(x,y);}
+ function setZoom(n){if(!finite(n)||n<.7||n>1.6)throw Error('Geçersiz zoom');z=n;snap(x,y);}
+ function setMode(n){if(!['follow','overview'].includes(n))throw Error('Geçersiz kamera modu');m=n;snap(x,y);}
+ function rect(){const s=scale();return {x:x-w/(2*s),y:y-h/(2*s),w:w/s,h:h/s,scale:s,viewW:w,viewH:h,mode:m};}
+ function worldToScreen(px,py){const r=rect();return {x:(px-r.x)*r.scale,y:(py-r.y)*r.scale};}function screenToWorld(px,py){const r=rect();return {x:r.x+px/r.scale,y:r.y+py/r.scale};}snap(x,y);return {snap,update,viewport,setZoom,setMode,rect,worldToScreen,screenToWorld};}
+ return Object.freeze({maps,define,zoneAt,createCamera});
+});
