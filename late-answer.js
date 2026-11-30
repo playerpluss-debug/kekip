@@ -233,7 +233,8 @@ function attachLateAnswer(io, accounts, {
     bind('rematch',[],(_,ack,room,t)=>{
       if(room.host!==who.id||room.phase!=='final'||!room.persisted)return fail(ack,'Maç kaydı tamamlanınca yeniden oynayabilirsin.');
       const players=room.players.filter(p=>!p.left);
-      Object.assign(room,game.createRoom(room.code,players[0],room.settings),{players,host:who.id,
+      const recentQuestions=[...(room.recentQuestions||[]),...room.deck.slice(0,room.cursor).map(q=>q.question)].slice(-500);
+      Object.assign(room,game.createRoom(room.code,players[0],room.settings),{players,host:who.id,recentQuestions,
         finalRows:null,pausedRemaining:null,retryAt:0,savingError:false});
       for(const player of players)player.ready=false;
       ack({ok:true});broadcast(room,t);

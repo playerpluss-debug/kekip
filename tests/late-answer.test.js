@@ -30,18 +30,18 @@ test('first contestant is ready, the next player reads, and one deadline governs
   assert.equal(game.readyTurn(r,'id1',r.sequence,10),false);
   assert.equal(game.readyTurn(r,'id0',r.sequence,10),true);
   assert.equal(r.deadline,60010);
-  assert.equal(game.snapshot(r,'id0',10).question,bank[0].question);
+  assert.equal(game.snapshot(r,'id0',10).question,r.deck[0].question);
   assert.equal(game.snapshot(r,'id1',10).answers,null);
   assert.equal(choose(r,'id1',false,20),false);
   assert.equal(choose(r,'id2',true,20),false);
   assert.equal(choose(r,'id1',true,20),true);
   assert.equal(r.players[0].correct,0);
-  assert.equal(game.snapshot(r,'id0',20).question,bank[1].question);
+  assert.equal(game.snapshot(r,'id0',20).question,r.deck[1].question);
   assert.equal(game.snapshot(r,'id0',20).answers,null);
   assert.equal(game.snapshot(r,'id2',20).answers,null);
   const readerView=game.snapshot(r,'id1',20);
-  assert.deepEqual(readerView.answers,bank[0].answers);
-  assert.equal(readerView.question,bank[1].question);
+  assert.deepEqual(readerView.answers,r.deck[0].answers);
+  assert.equal(readerView.question,r.deck[1].question);
   assert.equal(Object.hasOwn(readerView,'expectedQuestion'),false);
   assert.equal(game.vote(r,'id1',{sequence:r.sequence-1,correct:true},30),false);
   assert.equal(choose(r,'id0',true,30),false);
@@ -322,3 +322,12 @@ test('restores a paused round and reserves the same seats across process restart
  assert.equal(restored.players.every(p=>p.online),true);
  after.backend.close();
 });
+
+ test('expanded controlled question pool: unique, short answers and balanced initial deck',()=>{
+  const {pool,makeDeck,normalize}=require('../late-answer-question-pool');
+  assert.ok(pool.length>=2000);assert.equal(new Set(pool.map(q=>normalize(q.question))).size,pool.length);
+  for(const q of pool){assert.ok(q.question.endsWith('?'));assert.ok(q.answers.length&&q.answers.every(a=>typeof a==='string'&&a.trim()));}
+  const deck=makeDeck([],()=>0);assert.equal(deck.length,240);assert.equal(new Set(deck.map(q=>q.question)).size,240);
+  assert.ok(new Set(deck.slice(0,24).map(q=>q.category)).size>=8);
+  const next=makeDeck(deck.slice(0,50).map(q=>q.question),()=>0);assert.ok(next.every(q=>!deck.slice(0,50).some(p=>p.question===q.question)));
+ });
