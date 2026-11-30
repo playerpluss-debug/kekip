@@ -20,5 +20,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --check acik-artirma-game.js && node --check acik-artirma.js && node --check public/acik-artirma-client.js && node --check server.js && node --check party.js && node --check public/party-client.js
+      - run: node --check acik-artirma-items.js && node --check acik-artirma-game.js && node --check acik-artirma.js && node --check public/acik-artirma-client.js && node --check server.js && node --check party.js && node --check public/party-client.js
       - run: node --test tests/acik-artirma.test.js
