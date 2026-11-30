@@ -1,0 +1,38 @@
+name: Party motion isolated QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'party*.js'
+      - 'server.js'
+      - 'arena.js'
+      - 'late-answer.js'
+      - 'mikrofon-sende.js'
+      - 'mahkeme.js'
+      - 'public/party-lab/**'
+      - 'public/game-motion-680.js'
+      - 'tests/party-motion*.test.js'
+      - 'tests/game-motion-680.test.js'
+      - '.github/workflows/party-motion-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --ignore-scripts socket.io-client@4
+      - name: Syntax checks
+        run: |
+          for f in server.js party.js party-motion.js party-motion-core.js public/game-motion-680.js public/party-lab/game-680.js public/party-lab/game-motion-policy-683.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Motion and real local Socket.IO transport
+        run: node --test tests/party-motion.test.js tests/party-motion-social.test.js tests/party-motion-objects.test.js tests/party-motion-socket.test.js tests/game-motion-680.test.js
+      - name: Late Answer regression
+        run: node --test tests/late-answer.test.js tests/party.test.js

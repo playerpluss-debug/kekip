@@ -11,8 +11,9 @@ test('real socket transport: authenticate, join, move, isolate, disconnect',asyn
  try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-motion';
  async function open(id){const s=connect(url,{autoConnect:false,forceNew:true,auth:{id},transports:['websocket'],reconnection:false});clients.push(s);const ready=wait(s,'connect');s.connect();await ready;return s;}
  async function join(s){return new Promise((r,j)=>s.timeout(5000).emit('motion:join',{},(e,d)=>e?j(e):r(d)));}
+ const denied=connect(url,{autoConnect:false,forceNew:true,auth:{id:'unauthorized'},transports:['websocket'],reconnection:false});clients.push(denied);const failure=wait(denied,'connect_error');denied.connect();assert.match((await failure).message,/KEKIP/);
  const a=await open('a'),b=await open('b'),c=await open('c');const av=await join(a),bv=await join(b),cv=await join(c);
- assert.equal(bv.players.length,2);assert.equal(cv.players.length,1);const start=av.players.find(p=>p.id===av.self).x;
+ assert.equal(bv.players.length,2);assert.equal(cv.players.length,1);const duplicate=await open('a');assert.ok((await join(duplicate)).error);duplicate.disconnect();service.disconnectSession(null);assert.equal(a.connected,true);const start=av.players.find(p=>p.id===av.self).x;
  const moved=wait(b,'motion:state',d=>d.players.some(p=>p.id===av.self&&p.x>start));a.emit('motion:input',{seq:0,x:1,y:0,run:false});await moved;
  const ended=wait(b,'motion:ended');membership.delete('b');await ended;const alone=await wait(a,'motion:state',d=>d.players.length===1);assert.equal(alone.players.length,1);
  }finally{for(const s of clients)s.disconnect();service.close();await new Promise(r=>io.close(r));}
