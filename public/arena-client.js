@@ -843,7 +843,7 @@
  const huntHistory=new Map();
  const huntLabels={hit:'İsabet',wrong:'Tuzak',early:'Erken',miss:'Kaçtı'};
  function huntFeedback(c){
-  if(!c)return;const key=current.code+':'+current.number+':'+c.startsAt+':'+c.wave;
+  if(!c)return;if(Array.isArray(c.history))c.history.forEach((kind,i)=>huntHistory.set(i+1,kind));const key=current.code+':'+current.number+':'+c.startsAt+':'+c.wave;
   if(press?.feedback){huntHistory.set(c.wave,press.feedback);if(huntAudioKey!==key&&!document.hidden){huntAudioKey=key;if(press.feedback==='hit'){cupTone(523,659,.09,.025);cupTone(659,784,.11,.024,.07);}else cupTone(300,190,.14,.025);}}
   else if(c.phase==='hunt_wait'&&!huntHistory.has(c.wave))huntHistory.set(c.wave,'miss');
  }
@@ -862,20 +862,20 @@
   huntPanel.hidden=false;huntPanel.dataset.phase=c?.phase??'summary';huntFeedback(c);huntResult.hidden=!!c;
   const own=current.players.find(x=>x.username===current.you)?.reaction;
   const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&Number.isInteger(c.target)&&Array.isArray(c.traps);
-  const key=current.code+':'+current.number+':'+(c?.wave??'summary')+':'+(active?c.waveToken:'blank')+':'+(press?.choice??'none');
+  const key=current.code+':'+current.number+':'+(c?.wave??'summary')+':'+(active?c.waveToken:'blank')+':'+(press?.choice??'none')+':'+(press?.feedback??'none');
   if(huntKey!==key){
    huntKey=key;huntCells.forEach((b,i)=>{
     const state=active?(c.target===i?'target':c.traps.includes(i)?'trap':'blank'):'blank';
     b.dataset.state=state;b.textContent=state==='target'?'◎':state==='trap'?'×':'';
     if(active&&press?.choice===i&&press?.feedback){b.dataset.feedback=press.feedback;b.textContent=press.feedback==='hit'?'✓':press.feedback==='early'?'!':'×';}else delete b.dataset.feedback;
     if(state==='target'&&c.moved&&!press)b.dataset.moved='true';else delete b.dataset.moved;
-    b.setAttribute('aria-label',state==='target'?'Hedef':state==='trap'?'Tuzak':'Boş alan');
+    b.setAttribute('aria-label',active&&press?.choice===i&&press?.feedback?huntLabels[press.feedback]:state==='target'?'Hedef':state==='trap'?'Tuzak':'Boş alan');
    });
   }
   huntCells.forEach((b,i)=>{const disabled=!active||!!press||sending||!socket.connected||!(c.target===i||c.traps.includes(i));if(b.disabled!==disabled)b.disabled=disabled;});
   const rule=!c?'+'+(own?.points??0)+' PUAN · '+(own?.hits??0)+'/5 HEDEF':c.phase==='prepare'?'HAZIRLAN':c.phase==='hunt_wait'?'SIRADAKİ HEDEF':!active?'SÜRE DOLDU':press?.feedback==='hit'?'İSABET!':press?.feedback==='wrong'?'TUZAĞA DOKUNDUN!':press?.feedback==='early'?'ÇOK ERKEN!':press?'CEVABIN KAYDEDİLDİ':sending?'GÖNDERİLİYOR':'YEŞİL HEDEFİ YAKALA';
   if(huntRule.textContent!==rule)huntRule.textContent=rule;
-  huntStep.textContent=c?c.wave+' / '+c.count:'TUR TAMAMLANDI';
+  const step=c?c.wave+' / '+c.count:'TUR TAMAMLANDI';if(huntStep.textContent!==step)huntStep.textContent=step;
   huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/(c.endsAt-c.answerStartsAt))):0)+')';
   if(!c){huntGrid.hidden=true;paintHuntResult(own);paintHuntProgress(own?.answers);}else{huntGrid.hidden=false;paintHuntProgress();}
   const end=c?.phase==='prepare'?c.startsAt:c?.phase==='lit'?c.endsAt:c?.nextAt;
@@ -1312,7 +1312,7 @@
   showCards();
   renderStage(serverNow());
   if((mixing||lengthTimerActive(data.challenge,serverNow())||data.challenge?.game==='color'&&data.challenge.phase==='lit')&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);
-  if(newRound){if(data.game==='change_detect')changePanel.scrollIntoView({block:'nearest',behavior:'instant'});else stage.scrollIntoView({block:'start'});}
+  if(newRound){if(data.game==='target_hunt')huntPanel.scrollIntoView({block:'nearest',behavior:'instant'});else if(data.game==='change_detect')changePanel.scrollIntoView({block:'nearest',behavior:'instant'});else stage.scrollIntoView({block:'start'});}
  });
  function returnToEntry(){
   clearMemory();

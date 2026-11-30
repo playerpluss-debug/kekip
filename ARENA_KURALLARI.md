@@ -186,3 +186,5 @@ Change Detect Core 2.3.3: Köşe işaretleri (elmas/yuvarlak) ve detay değişim
 Target Hunt Core 2.1: İlk iki dalga sabit; son üç dalgadan rastgele seçilen iki dalgada hedef pencerenin ortasında bir kez boş bir kareye geçer, tuzaklar sabit kalır. Hareket sunucuda gerçekleşir ve yeni konum için token yenilenir; önceki cevap korunur, eski token reddedilir. Yeni konum 120 ms erken cevap eşiğine tabidir. Dalga süreleri, 3×3 düzen ve puanlama değişmedi. Yeni konum önceden gönderilmez.
 
 Target Hunt Core 2.2: Sunucu cevabı yalnız ilgili oyuncuya isabet/tuzak/erken bilgisiyle döndürür. Beş dalga ilerleme göstergesi, seçim animasyonu, tekil ses geri bildirimi ve sonuçta dalga başına puan/tepki süresi eklenir. Sonuç ekranı 6 saniye; aktif süreler ve puanlama korunur.
+
+Target Hunt Core 2.3: Yeniden bağlanmada önceki dalgaların oyuncuya özel sonuçları sunucudan geri yüklenir; seçim kilidi korunur. Sabit 44 px asgari dokunma hedefi, dar ekran ve yatay düzen iyileştirildi. Dokuz oyunlu 11 turluk karma maç ve yeniden bağlanma regresyonları; dört ekran ölçüsünde hedef hareketi, dokunma alanı, isabet ve sonuç görünümü tarayıcı testi eklendi. Oyun süreleri ve puanlama aynı.

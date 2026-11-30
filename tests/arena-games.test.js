@@ -519,6 +519,7 @@ test('target hunt has five distinct waves and validates one choice per wave',()=
    assert.equal(registerPress(r,'a',now+250,c.target,wave),null);
    assert.equal(registerPress(r,'b',now+200,c.traps[0],wave).feedback,'wrong');
    assert.equal(visibleRound(r,'c',now+250).press,null);
+   assert.deepEqual(visibleRound(r,'a',now+250).history,Array(wave-1).fill('hit'));assert.deepEqual(visibleRound(r,'c',now+250).history,Array(wave-1).fill('miss'));
    assert.equal(visibleRound(r,'a',c.endsAt).target,undefined);
    assert.equal(registerPress(r,'c',c.endsAt,c.target,wave),null);
    advanceRound(r,c.endsAt);now=r.huntNextAt;
