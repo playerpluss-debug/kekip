@@ -222,9 +222,10 @@ const parties = require('./party').attachParty(app,accounts,{
  court:(_db,members)=>court.reserveParty(members),
  auction:(_db,members)=>auction.reserveParty(members)
 });
+const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
 function disconnectSession(token){
  if(!token)return;
- avatarLife?.disconnectSession(token);
+ avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);
  lateAnswer.disconnectSession(token);
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
@@ -235,7 +236,7 @@ function disconnectSession(token){
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
