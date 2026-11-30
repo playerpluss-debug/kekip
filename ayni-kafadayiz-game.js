@@ -3,15 +3,17 @@ const {randomInt}=require('node:crypto');
 const ANSWER_MS=20000,REVEAL_MS=10000,MAX_ANSWER=60;
 const Questions=require('./ayni-kafadayiz-questions');
 const Matching=require('./ayni-kafadayiz-matching');
+const Scoring=require('./ayni-kafadayiz-scoring');
 const active=r=>r.phase==='answer'||r.phase==='reveal';
 const validAnswer=x=>typeof x==='string'&&x.length<=MAX_ANSWER&&x.trim().length>0&&!/[\p{Cc}\p{Cf}]/u.test(x)&&/[\p{L}\p{N}]/u.test(x);
 const canonical=x=>x.normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('tr-TR');
 function next(r,t){r.index++;r.sequence++;r.answers=[];r.reveal=null;r.pausedRemaining=null;if(r.index>=r.deck.length){r.phase='final';r.deadline=null;r.finalStandings=standings(r);return;}const id=r.deck[r.index].id;r.recentQuestions=[...(r.recentQuestions||[]).filter(x=>x!==id),id].slice(-Questions.RECENT_LIMIT);r.phase='answer';r.deadline=t+ANSWER_MS;}
-function start(r,t,rng=randomInt){if(r.phase!=='lobby'||r.players.length<3||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;r.deck=Questions.makeDeck(r.settings.rounds,r.players,r.recentQuestions||[],rng);r.index=-1;r.sequence=r.sequence||0;r.history=[];r.aborted=false;r.finalStandings=null;for(const p of r.players)p.score=0;next(r,t);return true;}
+function start(r,t,rng=randomInt){if(r.phase!=='lobby'||r.players.length<3||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;r.deck=Scoring.plan(Questions.makeDeck(r.settings.rounds,r.players,r.recentQuestions||[],rng),r.players,rng);r.index=-1;r.sequence=r.sequence||0;r.history=[];r.aborted=false;r.finalStandings=null;for(const p of r.players)p.score=0;next(r,t);return true;}
 function reveal(r,t){const groups=new Map(),classified=new Map(),question=r.deck[r.index];for(const p of r.players){const a=r.answers.find(x=>x.id===p.id);if(!a)continue;const result=Matching.classifyAnswer(a.text,question);classified.set(p.id,result);if(!groups.has(result.key))groups.set(result.key,[]);groups.get(result.key).push(p.id);}
- const keys=[...groups.keys()];const rows=r.players.map(p=>{const a=r.answers.find(x=>x.id===p.id),c=classified.get(p.id),group=c?groups.get(c.key):[],matches=c?group.length-1:0,points=matches*100;p.score+=points;
+ const keys=[...groups.keys()];const rawRows=r.players.map(p=>{const a=r.answers.find(x=>x.id===p.id),c=classified.get(p.id),group=c?groups.get(c.key):[],matches=c?group.length-1:0;
  const forms=group.map(id=>classified.get(id));const raw=group.map(id=>r.answers.find(x=>x.id===id).text);const reason=matches&&new Set(raw).size>1?(forms.some(x=>x.reason==='typo')?'typo':new Set(forms.map(x=>x.form)).size>1?'synonym':'format'):null;
- return {username:p.username,answer:a?.text??null,group:c?keys.indexOf(c.key):null,matches,points,score:p.score,matchReason:reason};});
+ return {username:p.username,answer:a?.text??null,group:c?keys.indexOf(c.key):null,matches,matchReason:reason};});
+ const rows=Scoring.score(question,rawRows,r.history).map((row,i)=>{const p=r.players[i];p.score+=row.points;return {...row,score:p.score};});
  r.reveal=rows;r.history.push({question:{...question},rows:rows.map(x=>({...x}))});r.phase='reveal';r.sequence++;r.deadline=t+REVEAL_MS;r.pausedRemaining=null;
 }
 function answerFor(q,text){if(!validAnswer(text))return null;const v=text.trim();if(q.type==='player')return q.options.find(o=>o===v)??null;if(q.type==='choice'){if(q.options.includes(v))return v;const candidates=q.options.filter(o=>canonical(o)===canonical(v));return candidates.length===1?candidates[0]:null;}if(q.type==='number'){if(!/^[0-9]{1,2}$/.test(v))return null;const n=Number(v);return n>=q.min&&n<=q.max?String(n):null;}return v;}
