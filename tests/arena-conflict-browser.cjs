@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
     const listeners={};
-    window.io=()=>({connected:true,on(name,fn){listeners[name]=fn;},connect(){},timeout(){return this;},emit(_name,_payload,ack){ack(null,{ok:true,press:{kind:'answer'}});}});
+    window.io=()=>({connected:true,on(name,fn){listeners[name]=fn;},connect(){},timeout(){return this;},emit(_name,_payload,ack){if(_payload?.targetToken&&window.__holdHunt){window.__heldHunt={payload:_payload,ack};return;}ack(null,{ok:true,press:{kind:'answer'}});}});
     window.__arenaState=data=>listeners['arena:state'](data);
    });
    await page.route('**/*',async route=>{
@@ -100,7 +100,16 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.ok(geometry.every(x=>x.w>=44&&x.h>=44&&Math.min(x.left,x.right,x.top,x.bottom)>=-1),'orbs fit the playfield');
     assert.ok(registerPress(hunt,'p0',t,'target',c.targetToken,{x:0,y:0}));
    }
-   await sendHunt(4000);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
+   await sendHunt(4000);
+   // Pointerdown consumes the visible target before the server replies.
+   await page.evaluate(()=>{window.__holdHunt=true;});
+   const orb=page.locator('#arenaHuntGrid [data-kind=target]');const rect=await orb.boundingBox();
+   await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();
+   assert.equal(await orb.count(),0);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);
+   const held=await page.evaluate(()=>window.__heldHunt?.payload);assert.ok(held?.targetToken);assert.ok(Math.hypot(held.aim.x,held.aim.y)<.28);
+   const pressed=visibleRound(hunt,'p0',4000);assert.ok(registerPress(hunt,'p0',4000,'target',pressed.targetToken,held.aim));
+   await page.evaluate(()=>{window.__heldHunt.ack(null,{ok:true,press:{kind:'answer'}});window.__holdHunt=false;});
+   await page.mouse.up();await sendHunt(4000);assert.equal(await orb.count(),1);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
    assert.match(await page.locator('#arenaHuntRule').textContent(),/KOMBO/);
    advanceRound(hunt,17000);await sendHunt(17000);assert.equal(await page.locator('#arenaHuntGrid button').count(),0);
    const hs={...state(null,17000),game:'target_hunt',number:round,phase:'summary',deadline:23000,challenge:null,settings:{rounds:6,games:['target_hunt']}};

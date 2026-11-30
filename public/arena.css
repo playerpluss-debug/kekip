@@ -726,3 +726,6 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 @keyframes hunt-spark{from{transform:rotate(var(--angle)) translateX(8px);opacity:1}to{transform:rotate(var(--angle)) translateX(48px);opacity:0}}
 @keyframes hunt-score-pop{50%{transform:scale(1.08);color:#ffe48a}}
 @media(prefers-reduced-motion:reduce){#arenaHuntGrid button.hunt-orb>span,.hunt-score-pop{animation:none}.hunt-burst{animation-duration:.15s}.hunt-ripple,.hunt-float,.hunt-spark{animation:none}}
+
+/* Target Rush 3.1.1 — full touch surface responds on pointerdown; no tap transition. */
+#arena.kl-approved #arenaStage #arenaHuntGrid button.hunt-orb{transition:none!important;touch-action:none;-webkit-tap-highlight-color:transparent}

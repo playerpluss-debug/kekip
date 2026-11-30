@@ -832,7 +832,7 @@
   finally{if(same()){sending=false;renderStage(serverNow());}}
  }
  const huntPanel=$('arenaHunt'),huntGrid=$('arenaHuntGrid'),huntRule=$('arenaHuntRule'),huntStep=$('arenaHuntStep'),huntBar=$('arenaHuntBar'),huntResult=$('arenaHuntResult'),huntProgress=$('arenaHuntProgress');
- const huntHistory=new Map();let huntKey='',huntAnchor=null,huntResultKey='',huntAudioKey='';
+ const huntHistory=new Map();let huntKey='',huntAnchor=null,huntResultKey='',huntAudioKey='',huntPending=null;
  function updateHuntAnchor(data){
   const c=data.challenge;if(c?.game!=='target_hunt'){huntAnchor=null;return;}
   const local=performance.now(),key=data.code+':'+data.number+':'+c.startsAt;
@@ -851,9 +851,9 @@
   if(!last?.pos)return;
   const e=node('div','');e.className='hunt-burst';e.dataset.grade=last.grade;e.style.left=last.pos.x+'%';e.style.top=last.pos.y+'%';
   const ring=node('i','');ring.className='hunt-ripple';e.append(ring);
-  const label=node('strong',last.kind==='wrong'?'TUZAK':(last.grade==='perfect'?'PERFECT!':last.grade==='great'?'GREAT!':'HIT!')+' +'+last.delta);label.className='hunt-float';e.append(label);
+  const label=node('strong',last.kind==='wrong'?'TUZAK':(last.grade==='perfect'?'PERFECT!':last.grade==='great'?'GREAT!':'HIT!')+(Number.isFinite(last.delta)?' +'+last.delta:''));label.className='hunt-float';e.append(label);
   for(let i=0;i<8;i++){const spark=node('i','');spark.className='hunt-spark';spark.style.setProperty('--angle',(i*45)+'deg');e.append(spark);}
-  huntGrid.append(e);e.addEventListener('animationend',ev=>{if(ev.target===e)e.remove();});while(huntGrid.querySelectorAll('.hunt-burst').length>5)huntGrid.querySelector('.hunt-burst').remove();
+  huntGrid.append(e);e.addEventListener('animationend',ev=>{if(ev.target===e)e.remove();});while(huntGrid.querySelectorAll('.hunt-burst').length>5)huntGrid.querySelector('.hunt-burst').remove();return e;
  }
  function paintHuntRace(c){
   const rows=(current.huntRace||[]).slice().sort((a,b)=>b.points-a.points||b.hits-a.hits);
@@ -871,13 +871,13 @@
   const own=current.players.find(p=>p.username===current.you)?.reaction;
   const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&!!c.target&&!!c.targetToken;
   const key=current.code+':'+current.number+':'+(active?c.targetToken:'blank');
-  if(huntKey!==key){huntKey=key;for(const b of huntGrid.querySelectorAll('button'))b.remove();if(!active)huntGrid.replaceChildren();if(active){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
+  if(huntKey!==key){huntKey=key;for(const b of huntGrid.querySelectorAll('button'))b.remove();if(!active)huntGrid.replaceChildren();if(active&&huntPending?.token!==c.targetToken){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
   for(const b of huntGrid.querySelectorAll('button'))b.disabled=!active||sending||!socket.connected;
   const rule=!c?'TUR TAMAMLANDI':c.phase==='prepare'?'HAZIRLAN':!active?'SÜRE DOLDU':c.last?.kind==='wrong'?'KOMBO SIFIRLANDI':c.combo>=5?'KOMBO ×'+c.combo:'HEDEFLERİ YAKALA';
   if(huntRule.textContent!==rule)huntRule.textContent=rule;
   const step=c?(c.points??0)+' PUAN · '+(c.hits??0)+' İSABET':'15 SANİYE';if(huntStep.textContent!==step)huntStep.textContent=step;
   huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/15000)):0)+')';
-  if(c){paintHuntRace(c);if(c.last){const audio=current.code+':'+current.number+':'+c.startsAt+':'+c.last.step;if(huntAudioKey!==audio&&!document.hidden){huntAudioKey=audio;if(active){huntBurst(c.last);huntStep.classList.remove('hunt-score-pop');void huntStep.offsetWidth;huntStep.classList.add('hunt-score-pop');}if(c.last.kind==='hit')cupTone(c.last.grade==='perfect'?660:480,c.last.grade==='perfect'?990:720,.065,.023);else cupTone(300,180,.12,.025);}}}
+  if(c){paintHuntRace(c);if(c.last){const audio=current.code+':'+current.number+':'+c.startsAt+':'+c.last.step;if(huntAudioKey!==audio&&!document.hidden){huntAudioKey=audio;const predicted=huntPending?.step===c.last.step&&huntPending?.roundKey===current.code+':'+current.number+':'+c.startsAt;if(predicted){const label=huntPending.effect?.querySelector('.hunt-float');if(label&&c.last.kind==='hit')label.textContent=(c.last.grade==='perfect'?'PERFECT!':c.last.grade==='great'?'GREAT!':'HIT!')+' +'+c.last.delta;huntPending=null;}else{if(active)huntBurst(c.last);if(c.last.kind==='hit')cupTone(c.last.grade==='perfect'?660:480,c.last.grade==='perfect'?990:720,.065,.023);else cupTone(300,180,.12,.025);}if(active){huntStep.classList.remove('hunt-score-pop');void huntStep.offsetWidth;huntStep.classList.add('hunt-score-pop');}}}}
   else{huntProgress.replaceChildren();delete huntProgress.dataset.key;paintHuntResult(own);}
   const end=c?.phase==='prepare'?c.startsAt:c?.endsAt;return Number.isFinite(end)?Math.max(0,Math.ceil((end-t)/1000)):0;
  }
@@ -886,9 +886,16 @@
   const {code,number}=current,targetToken=c.targetToken,matchToken=c.matchToken;
   const same=()=>current?.code===code&&current.number===number&&current.challenge?.targetToken===targetToken&&current.challenge?.matchToken===matchToken;
   sending=true;
-  try{const request=emit('action',{round:number,choice,targetToken,matchToken,aim});renderStage(serverNow());await request;}
-  catch(error){if(same())status(error.message);}
-  finally{if(same()){sending=false;renderStage(serverNow());}}
+  const distance=Math.hypot(aim.x,aim.y),grade=choice==='trap'?'trap':distance<=.28?'perfect':distance<=.65?'great':'outer';
+  const predicted={kind:choice==='trap'?'wrong':'hit',grade,pos:choice==='trap'?c.trap:c.target};
+  const pending={token:targetToken,step:c.step,roundKey:code+':'+number+':'+c.startsAt,effect:null};
+  huntPending=pending;
+  for(const b of huntGrid.querySelectorAll('button'))b.remove();
+  pending.effect=huntBurst(predicted);
+  if(choice==='target')cupTone(grade==='perfect'?660:480,grade==='perfect'?990:720,.065,.023);else cupTone(300,180,.12,.025);
+  try{await emit('action',{round:number,choice,targetToken,matchToken,aim});}
+  catch(error){if(same()&&huntPending===pending){huntPending=null;pending.effect?.remove();huntKey='';sending=false;status(error.message);renderStage(serverNow());}}
+  // Keep the consumed target locked until the authoritative next snapshot arrives.
  }
  function renderStage(t){
   if(!current)return;
@@ -1209,8 +1216,9 @@
   const previousPhase=current?.phase;
   const newRound=data.phase==='round'&&(current?.phase!=='round'||current.number!==data.number);
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
-  if(newRound||current?.code!==data.code){huntHistory.clear();huntKey='';huntAudioKey='';huntResultKey='';changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
+  if(newRound||current?.code!==data.code){huntPending=null;huntHistory.clear();huntKey='';huntAudioKey='';huntResultKey='';changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
   if(data.game==='change_detect'&&data.challenge?.press){press=data.challenge.press;sending=false;}
+  if(data.game!=='target_hunt'||data.phase!=='round')huntPending=null;
   if(data.game==='target_hunt'&&data.challenge){if(current?.challenge?.targetToken!==data.challenge.targetToken||current?.challenge?.phase!==data.challenge.phase){press=null;sending=false;}}
   if(data.game==='color_conflict'&&data.challenge){
    if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase||current?.challenge?.questionToken!==data.challenge.questionToken){press=null;sending=false;}
@@ -1317,7 +1325,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;huntPanel.hidden=true;clearHunt();huntHistory.clear();huntResultKey='';huntAudioKey='';huntAnchor=null;changeClock=null;changeReviewKey='';changeSoundKey='';changeReveal.replaceChildren();clearChangeTiles();changePanel.hidden=true;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
+  current=null;huntPending=null;huntPanel.hidden=true;clearHunt();huntHistory.clear();huntResultKey='';huntAudioKey='';huntAnchor=null;changeClock=null;changeReviewKey='';changeSoundKey='';changeReveal.replaceChildren();clearChangeTiles();changePanel.hidden=true;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;
