@@ -4,8 +4,8 @@ const game=require('./mikrofon-sende-game');
 const {voiceConfig,signalPayload}=require('./late-answer');
 const canSpeak=(r,id)=>r.phase!=='sing'||(r.pausedRemaining==null&&game.player(r)?.id===id);
 const CODE=/^[A-Z2-9]{5}$/, ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const DEFAULT_SETTINGS=Object.freeze({rounds:5,think:10,sing:20,vote:10,jokers:1,visibility:'private'});
-const options={rounds:[1,3,5,7],think:[10,15,20,30],sing:[15,20,30],vote:[5,10,15],jokers:[0,1,2,3],visibility:['private','public']};
+const DEFAULT_SETTINGS=Object.freeze({rounds:5,think:10,sing:20,vote:10,jokers:1,timeJokers:1,visibility:'private'});
+const options={rounds:[1,3,5,7],think:[10,15,20,30],sing:[15,20,30],vote:[5,10,15],jokers:[0,1,2,3],timeJokers:[0,1,2,3],visibility:['private','public']};
 function settings(value){if(!value||Object.getPrototypeOf(value)!==Object.prototype||Object.keys(value).some(k=>!Object.hasOwn(options,k)))return null;const result={...DEFAULT_SETTINGS,...value};return Object.keys(options).every(k=>options[k].includes(result[k]))?result:null;}
 function attachMicrophone(io,accounts,{now=Date.now,schedule=setInterval,cancel=clearInterval,rng=randomInt,isDraining=()=>false,env=process.env}={}){
  const nsp=io.of('/mikrofon-sende'),rooms=new Map(),members=new Map(),voice=voiceConfig(env);
@@ -31,6 +31,7 @@ function attachMicrophone(io,accounts,{now=Date.now,schedule=setInterval,cancel=
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
  bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az iki oyuncu hazır olmalı.');ok(ack);broadcast(r);},true);
  for(const event of ['ready-to-sing','finish-singing','pass'])bind(event,(d,ack,r)=>{if(!game.action(r,a.id,d.sequence,event,now()))return fail(ack,'Bu işlem şu anda kullanılamaz.');ok(ack);broadcast(r);},true);
+ bind('joker',(d,ack,r)=>{if(Object.keys(d).some(k=>!['sequence','kind'].includes(k))||!game.joker(r,a.id,d.sequence,d.kind,now()))return fail(ack,'Joker şu anda kullanılamaz.');ok(ack);broadcast(r);},true);
  bind('jury-vote',(d,ack,r)=>{if(!game.castVote(r,a.id,d,now()))return fail(ack,'Oy kullanılamadı.');ok(ack);broadcast(r);},true);
  bind('rematch',(_,ack,r)=>{if(r.host!==a.id||r.phase!=='final')return fail(ack,'Maç henüz tamamlanmadı.');game.reset(r,now());ok(ack);broadcast(r);},true);
  bind('microphone',(d,ack,r)=>{if(typeof d.enabled!=='boolean')return fail(ack,'Geçersiz mikrofon durumu.');const p=find(r,a.id);const enabled=d.enabled&&canSpeak(r,a.id);if(p.microphone!==enabled){p.microphone=enabled;broadcast(r);}ok(ack);},true);
@@ -42,7 +43,7 @@ function attachMicrophone(io,accounts,{now=Date.now,schedule=setInterval,cancel=
  return {publicRooms,disconnectAccount,disconnectSession(token){if(!token)return;for(const [id,r] of [...members])if(find(r,id)?.session===token)remove(r,id,'Oturum sona erdi.');for(const s of nsp.sockets.values())if(s.data.session===token)s.disconnect(true);},
  reserveParty(list){sweep();if(!Array.isArray(list)||list.length<2||list.length>8||new Set(list.map(a=>a.id)).size!==list.length||list.some(a=>members.has(a.id)))throw Object.assign(Error('Parti üyeleri uygun değil.'),{status:409});const r=create(list.map(a=>seat(a)),{...DEFAULT_SETTINGS},true);if(!r)throw Object.assign(Error('Yeni oda açılamıyor.'),{status:409});return '/mikrofon-sende.html?partyRoom='+r.code;},
  checkpoint(){return [...rooms.values()].map(r=>({...r,deadline:null,pausedRemaining:game.active(r)?(r.pausedRemaining??Math.max(1,r.deadline-now())):null,players:r.players.map(({id,username,ready})=>({id,username,ready}))}));},
- restoreCheckpoint(entries){if(!Array.isArray(entries))return;for(const r of entries.slice(0,120)){if(!r||!CODE.test(r.code)||rooms.has(r.code)||!settings(r.settings)||!Array.isArray(r.players)||!r.players.length||r.players.length>8||r.players.some(p=>!p?.id||members.has(p.id))||!r.players.some(p=>p.id===r.host))continue;const restored={...r,phase:r.phase||'lobby',deadline:null,touched:now(),players:r.players.map(p=>({...seat(p),ready:!!p.ready}))};if(game.active(restored)&&restored.scoringVersion!==1){game.reset(restored,now());}rooms.set(r.code,restored);for(const p of restored.players)members.set(p.id,restored);}},
+ restoreCheckpoint(entries){if(!Array.isArray(entries))return;for(const r of entries.slice(0,120)){if(!r||!CODE.test(r.code)||rooms.has(r.code)||!settings(r.settings)||!Array.isArray(r.players)||!r.players.length||r.players.length>8||r.players.some(p=>!p?.id||members.has(p.id))||!r.players.some(p=>p.id===r.host))continue;const restored={...r,settings:settings(r.settings),phase:r.phase||'lobby',deadline:null,touched:now(),players:r.players.map(p=>({...seat(p),ready:!!p.ready}))};if(game.active(restored)&&restored.scoringVersion!==1){game.reset(restored,now());}else if(game.active(restored))game.initJokers(restored);rooms.set(r.code,restored);for(const p of restored.players)members.set(p.id,restored);}},
  close(){cancel(timer);}};
 }
 module.exports={attachMicrophone,settings,DEFAULT_SETTINGS};
