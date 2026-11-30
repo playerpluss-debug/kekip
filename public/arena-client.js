@@ -1208,12 +1208,36 @@
   button.onclick=event=>{if(!button.disabled&&(event.detail===0||!window.PointerEvent))void submit(index);};
  });
  cupButtons.forEach((button,index)=>{button.onclick=()=>{if(!button.disabled)submit(index);};});
+ function paintPodium(result){
+  const podium=$('apPodium'),players=$('apPodiumPlayers');
+  const placed=result.cancelled?[]:result.standings.filter(p=>!p.forfeit&&p.rank>=1&&p.rank<=3);
+  podium.hidden=!placed.length;
+  players.replaceChildren();
+  if(!placed.length)return;
+  const winners=placed.filter(p=>p.rank===1);
+  $('apPodiumTitle').textContent=winners.length>1?'ORTAK BİRİNCİLİK':'ARENA ŞAMPİYONU';
+  const classic=placed.length===3&&placed.map(p=>p.rank).sort().join(',')==='1,2,3';
+  players.dataset.classic=String(classic);
+  for(const [i,p] of placed.entries()){
+   const card=node('article','');card.className='ap-podium-card';card.dataset.rank=String(p.rank);
+   card.style.setProperty('--ap-delay',i*90+'ms');
+   const portrait=node('div','');portrait.className='ap-podium-avatar';portrait.dataset.kpAvatar=p.username;portrait.dataset.kpAvatarMode='body';portrait.setAttribute('aria-hidden','true');
+   const fallback=node('span',p.username.slice(0,2).toUpperCase());fallback.className='ap-podium-fallback';portrait.append(fallback);
+   const medal=node('div',p.rank===1?'♛':'#'+p.rank);medal.className='ap-podium-medal';medal.setAttribute('aria-label',p.rank+'. sıra');
+   const name=node('strong','@'+p.username);name.className='ap-podium-name';
+   const base=node('div','');base.className='ap-podium-base';
+   const points=node('span',p.total+' puan');base.append(name,points);
+   card.append(medal,portrait,base);players.append(card);
+  }
+  window.KEKIPPortraits?.refresh?.();
+ }
  function showResults(result){
   if(!result)return;
   results.hidden=false;
   lastResults.setAttribute('aria-expanded','true');
   if(renderedResult===result.id)return;
   renderedResult=result.id;
+  paintPodium(result);
   const leaders=result.standings.filter(player=>player.rank===1);
   $('arenaResultsSummary').textContent=result.cancelled?'Maç, yeterli oyuncu kalmadığı için sona erdi.':
    (leaders.length>1?'Birinciliği paylaşanlar · ':'Kazanan · ')+leaders.map(player=>'@'+player.username).join(', ');
