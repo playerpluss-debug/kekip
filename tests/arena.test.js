@@ -536,7 +536,7 @@ test('change detect two players see identical boards with no answer leak until s
  assert.equal((await a.send('action',payload)).ok,false);
  assert.equal((await b.send('action',{...payload,choice:(choice+1)%6})).ok,true);
  h.tick(c.answerStartsAt+240);
- const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);assert.equal(s.deadline-s.serverTime,5000);assert.ok(['object','color','direction','detail'].includes(s.changeAnswer.kind));
+ const s=a.latest();assert.equal(s.phase,'summary');assert.equal(s.changeAnswer.odd,choice);assert.equal(s.deadline-s.serverTime,5000);assert.ok(['object','color','direction'].includes(s.changeAnswer.kind));
  assert.deepEqual(s.players.map(p=>p.last),[100,0]);
 });
 

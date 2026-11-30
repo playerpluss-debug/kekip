@@ -176,3 +176,5 @@ Change Detect Core 2.3: Sabit dokuz kart geometrisi, 44 px asgari dokunma hedefl
 Change Detect Core 2.3.1: Oyuncu geri bildirimi üzerine 3×3 dokuz nesne yerine 3×2 altı nesne kullanılır. Beş değişim türü, tek doğru nesne, hazırlık/görüntü/cevap süreleri ve puanlama aynı kalır. Sunucu yalnız 0–5 arası seçimleri kabul eder; tarayıcı ve motor testleri yeni düzeni kapsar.
 
 Change Detect Core 2.3.2: Oyuncu geri bildirimiyle boyut değişimi ve rastgele küçük/büyük nesne ölçeği kaldırıldı. Tüm nesneler sabit %95 ölçekli; nesne, renk, yön, detay değişimleri eşit olasılıkla seçilir. Altı kart, süreler ve puanlama korunur.
+
+Change Detect Core 2.3.3: Köşe işaretleri (elmas/yuvarlak) ve detay değişimi tamamen kaldırıldı. Nesne, renk ve yön değişimleri eşit olasılıkla seçilir; altı nesne, sabit ölçek, süre ve puanlama korunur.

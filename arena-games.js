@@ -40,7 +40,7 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
  const conflictColors=['red','green','blue','yellow','purple','orange'];
  const conflictShapes=['circle','square','triangle','hexagon'];
  const changeGame='change_detect',changeCount=40,changeBoardSize=6,changePreviewMs=4000,changeGapMs=500,changeWindow=4000,changeMinimumMs=120;
- const changeKinds=['object','color','direction','detail'];
+ const changeKinds=['object','color','direction'];
  const changeDirectional=new Set([2,5,9,12,16,19,31,33,37]);
  function generateChangeBoard(random){
   const kind=changeKinds[random(changeKinds.length)];
@@ -48,13 +48,12 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   if(kind==='direction'&&!pool.slice(0,changeBoardSize).some(id=>changeDirectional.has(id))){
    const j=pool.findIndex(id=>changeDirectional.has(id));[pool[0],pool[j]]=[pool[j],pool[0]];
   }
-  const before=pool.slice(0,changeBoardSize).map(id=>({id,color:random(6),direction:changeDirectional.has(id)?random(4):0,detail:random(2)}));
+  const before=pool.slice(0,changeBoardSize).map(id=>({id,color:random(6),direction:changeDirectional.has(id)?random(4):0}));
   const candidates=before.map((_,i)=>i).filter(i=>kind!=='direction'||changeDirectional.has(before[i].id));
   const odd=candidates[random(candidates.length)],old=before[odd],next={...old};
   if(kind==='object')next.id=pool[changeBoardSize];
   else if(kind==='color')next.color=(old.color+1+random(5))%6;
   else if(kind==='direction')next.direction=(old.direction+1+random(3))%4;
-  else next.detail=1-old.detail;
   const after=before.map((item,i)=>i===odd?next:{...item});
   return {before,after,odd,kind};
  }
