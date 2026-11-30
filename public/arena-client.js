@@ -841,17 +841,24 @@
  }
  function huntNow(t=serverNow()){return huntAnchor?huntAnchor.server+Math.max(0,performance.now()-huntAnchor.local):t;}
  function clearHunt(){huntKey='';huntGrid.replaceChildren();huntBar.style.transform='scaleX(0)';}
+ function huntBlank(e){
+  const r=huntGrid.getBoundingClientRect();if(!r.width||!r.height)return;
+  const clamp=v=>Math.max(0,Math.min(100,v));
+  void submitHunt('miss',{x:clamp((e.clientX-r.left)/r.width*100),y:clamp((e.clientY-r.top)/r.height*100)});
+ }
+ huntGrid.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();huntBlank(e);}});
+ huntGrid.addEventListener('click',e=>{if(!window.PointerEvent&&e.detail>0)huntBlank(e);});
  function huntButton(pos,kind){
   const b=node('button','');b.type='button';b.className='hunt-orb';b.dataset.kind=kind;b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.setAttribute('aria-label',kind==='target'?'Hedef':'Tuzak');
   b.append(node('span',kind==='target'?'':'×'));
-  const tap=e=>{const r=b.getBoundingClientRect();const aim=e.detail===0&&e.type==='click'?{x:.8,y:0}:{x:(e.clientX-r.left-r.width/2)/(r.width/2),y:(e.clientY-r.top-r.height/2)/(r.height/2)};if(Math.hypot(aim.x,aim.y)<=1)void submitHunt(kind,aim);};
-  b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();tap(e);}});b.onclick=e=>{if(!b.disabled&&(e.detail===0||!window.PointerEvent))tap(e);};return b;
+  const tap=e=>{const r=b.getBoundingClientRect();const aim=e.detail===0&&e.type==='click'?{x:.8,y:0}:{x:(e.clientX-r.left-r.width/2)/(r.width/2),y:(e.clientY-r.top-r.height/2)/(r.height/2)};if(Math.hypot(aim.x,aim.y)<=1)void submitHunt(kind,aim);else huntBlank(e);};
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();tap(e);}});b.onclick=e=>{e.stopPropagation();if(!b.disabled&&(e.detail===0||!window.PointerEvent))tap(e);};return b;
  }
  function huntBurst(last){
   if(!last?.pos)return;
   const e=node('div','');e.className='hunt-burst';e.dataset.grade=last.grade;e.style.left=last.pos.x+'%';e.style.top=last.pos.y+'%';
   const ring=node('i','');ring.className='hunt-ripple';e.append(ring);
-  const label=node('strong',last.kind==='wrong'?'TUZAK':(last.grade==='perfect'?'PERFECT!':last.grade==='great'?'GREAT!':'HIT!')+(Number.isFinite(last.delta)?' +'+last.delta:''));label.className='hunt-float';e.append(label);
+  const label=node('strong',last.kind==='wrong'?(last.grade==='miss'?'BOŞ ATIŞ!':'TUZAK'):(last.grade==='perfect'?'PERFECT!':last.grade==='great'?'GREAT!':'HIT!')+(Number.isFinite(last.delta)?' +'+last.delta:''));label.className='hunt-float';e.append(label);
   for(let i=0;i<8;i++){const spark=node('i','');spark.className='hunt-spark';spark.style.setProperty('--angle',(i*45)+'deg');e.append(spark);}
   huntGrid.append(e);e.addEventListener('animationend',ev=>{if(ev.target===e)e.remove();});while(huntGrid.querySelectorAll('.hunt-burst').length>5)huntGrid.querySelector('.hunt-burst').remove();return e;
  }
@@ -863,7 +870,7 @@
  function paintHuntResult(own){
   const key=current.code+':'+current.number+':'+current.deadline;if(huntResultKey===key)return;huntResultKey=key;
   const score=node('strong','+'+(own?.points??0)+' PUAN');score.className='hunt-score';const title=node('span','TUR TAMAMLANDI');title.className='hunt-result-title';
-  const list=node('div','');list.className='hunt-final-stats';for(const [label,value] of [['İsabet',own?.hits??0],['Tuzak',own?.wrong??0],['En iyi kombo',own?.bestCombo??0],['Tam merkez',own?.perfect??0],['İyi isabet',own?.great??0],['Dış halka',own?.outer??0]]){const r=node('div','');r.append(node('small',label),node('strong',String(value)));list.append(r);}huntResult.replaceChildren(score,title,list);
+  const list=node('div','');list.className='hunt-final-stats';for(const [label,value] of [['İsabet',own?.hits??0],['Yanlış',own?.wrong??0],['En iyi kombo',own?.bestCombo??0],['Tam merkez',own?.perfect??0],['İyi isabet',own?.great??0],['Dış halka',own?.outer??0]]){const r=node('div','');r.append(node('small',label),node('strong',String(value)));list.append(r);}huntResult.replaceChildren(score,title,list);
   if(!document.hidden){cupTone(523,659,.12,.025);cupTone(659,784,.14,.025,.1);}
  }
  function renderHunt(t,c){
@@ -873,7 +880,7 @@
   const key=current.code+':'+current.number+':'+(active?c.targetToken:'blank');
   if(huntKey!==key){huntKey=key;for(const b of huntGrid.querySelectorAll('button'))b.remove();if(!active)huntGrid.replaceChildren();if(active&&huntPending?.token!==c.targetToken){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
   for(const b of huntGrid.querySelectorAll('button'))b.disabled=!active||sending||!socket.connected;
-  const rule=!c?'TUR TAMAMLANDI':c.phase==='prepare'?'HAZIRLAN':!active?'SÜRE DOLDU':c.last?.kind==='wrong'?'KOMBO SIFIRLANDI':c.combo>=5?'KOMBO ×'+c.combo:'HEDEFLERİ YAKALA';
+  const rule=!c?'TUR TAMAMLANDI':c.phase==='prepare'?'HAZIRLAN':!active?'SÜRE DOLDU':c.last?.kind==='wrong'?(c.last.grade==='miss'?'BOŞ ATIŞ · KOMBO SIFIRLANDI':'KOMBO SIFIRLANDI'):c.combo>=5?'KOMBO ×'+c.combo:'HEDEFLERİ YAKALA';
   if(huntRule.textContent!==rule)huntRule.textContent=rule;
   const step=c?(c.points??0)+' PUAN · '+(c.hits??0)+' İSABET':'15 SANİYE';if(huntStep.textContent!==step)huntStep.textContent=step;
   huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/15000)):0)+')';
@@ -886,8 +893,8 @@
   const {code,number}=current,targetToken=c.targetToken,matchToken=c.matchToken;
   const same=()=>current?.code===code&&current.number===number&&current.challenge?.targetToken===targetToken&&current.challenge?.matchToken===matchToken;
   sending=true;
-  const distance=Math.hypot(aim.x,aim.y),grade=choice==='trap'?'trap':distance<=.28?'perfect':distance<=.65?'great':'outer';
-  const predicted={kind:choice==='trap'?'wrong':'hit',grade,pos:choice==='trap'?c.trap:c.target};
+  const distance=Math.hypot(aim.x,aim.y),grade=choice==='miss'?'miss':choice==='trap'?'trap':distance<=.28?'perfect':distance<=.65?'great':'outer';
+  const predicted={kind:choice==='target'?'hit':'wrong',grade,pos:choice==='miss'?aim:choice==='trap'?c.trap:c.target};
   const pending={token:targetToken,step:c.step,roundKey:code+':'+number+':'+c.startsAt,effect:null};
   huntPending=pending;
   for(const b of huntGrid.querySelectorAll('button'))b.remove();

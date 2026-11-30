@@ -546,3 +546,12 @@ test('target rush precision scores concentric rings and rejects invalid coordina
  }
  const s=settleRound(r,['a']).get('a');assert.equal(s.points,9);assert.equal(s.perfect,1);assert.equal(s.great,1);assert.equal(s.outer,1);
 });
+
+test('target rush blank shots consume exactly one target, reset combo and score zero',()=>{
+ const r=openRound(0,()=>0,'target_hunt');advanceRound(r,2000);
+ const first=visibleRound(r,'a',2200);assert.ok(registerPress(r,'a',2200,'target',first.targetToken,{x:0,y:0}));
+ const c=visibleRound(r,'a',2201);assert.equal(registerPress(r,'a',2201,'miss',c.targetToken,{x:101,y:0}),null);
+ assert.equal(registerPress(r,'a',2201,'miss',c.targetToken,{x:50,y:50}).feedback,'wrong');
+ assert.equal(registerPress(r,'a',2202,'miss',c.targetToken,{x:50,y:50}),null);
+ const d=visibleRound(r,'a',2202);assert.notEqual(d.targetToken,c.targetToken);assert.equal(d.points,5);assert.equal(d.hits,1);assert.equal(d.wrong,1);assert.equal(d.misses,1);assert.equal(d.combo,0);assert.equal(d.last.grade,'miss');assert.equal(d.last.delta,0);
+});

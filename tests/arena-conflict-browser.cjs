@@ -111,6 +111,13 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(()=>{window.__heldHunt.ack(null,{ok:true,press:{kind:'answer'}});window.__holdHunt=false;});
    await page.mouse.up();await sendHunt(4000);assert.equal(await orb.count(),1);assert.ok(await page.locator('#arenaHuntGrid .hunt-burst[data-grade=perfect]').count()>0);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
    assert.match(await page.locator('#arenaHuntRule').textContent(),/KOMBO/);
+   await page.evaluate(()=>{window.__holdHunt=true;});
+   const blank=await page.locator('#arenaHuntGrid').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.left+3,y:r.top+3};});
+   await page.mouse.click(blank.x,blank.y);
+   const miss=await page.evaluate(()=>window.__heldHunt.payload);assert.equal(miss.choice,'miss');assert.equal(await orb.count(),0);
+   const mc=visibleRound(hunt,'p0',4200);assert.ok(registerPress(hunt,'p0',4200,'miss',mc.targetToken,miss.aim));
+   await page.evaluate(()=>{window.__heldHunt.ack(null,{ok:true,press:{kind:'answer'}});window.__holdHunt=false;});
+   await sendHunt(4200);assert.equal(await orb.count(),1);assert.match(await page.locator('#arenaHuntRule').textContent(),/BOŞ ATIŞ/);
    advanceRound(hunt,17000);await sendHunt(17000);assert.equal(await page.locator('#arenaHuntGrid button').count(),0);
    const hs={...state(null,17000),game:'target_hunt',number:round,phase:'summary',deadline:23000,challenge:null,settings:{rounds:6,games:['target_hunt']}};
    hs.players[0].reaction=settleRound(hunt,['p0']).get('p0');await page.evaluate(data=>window.__arenaState(data),hs);

@@ -674,3 +674,12 @@ test('target rush independent progress, score stream, reconnect and stale tokens
  h.move(first.endsAt);const c=resumed.latest().challenge;assert.equal((await resumed.send('action',{...payload,targetToken:c.targetToken})).ok,false);
  h.tick(first.endsAt);assert.equal(resumed.latest().phase,'summary');assert.deepEqual(resumed.latest().players.map(x=>x.last),[26,0]);assert.equal(resumed.latest().players[0].reaction.bestCombo,5);
 });
+
+test('target rush blank shots advance only the shooter and update live wrong count',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
+ const c=a.latest().challenge;h.move(c.answerStartsAt+200);
+ const payload={round:1,choice:'miss',targetToken:c.targetToken,matchToken:c.matchToken,aim:{x:50,y:50}};
+ assert.equal((await a.send('action',payload)).ok,true);assert.equal((await a.send('action',payload)).ok,false);
+ const d=a.latest().challenge;assert.equal(d.points,0);assert.equal(d.wrong,1);assert.equal(d.misses,1);assert.notEqual(d.targetToken,c.targetToken);
+ assert.equal(b.latest().challenge.targetToken,c.targetToken);assert.equal(b.latest().huntRace[0].wrong,1);
+});

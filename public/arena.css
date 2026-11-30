@@ -729,3 +729,7 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 
 /* Target Rush 3.1.1 — full touch surface responds on pointerdown; no tap transition. */
 #arena.kl-approved #arenaStage #arenaHuntGrid button.hunt-orb{transition:none!important;touch-action:none;-webkit-tap-highlight-color:transparent}
+
+/* Target Rush 3.1.2 — missed shots consume the target. */
+#arenaHuntGrid{touch-action:none;cursor:crosshair}
+.hunt-burst[data-grade=miss]{color:#ff779d}
