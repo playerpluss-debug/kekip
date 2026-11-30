@@ -2,7 +2,7 @@ name: Mikrofon Sende QA
 on:
   push:
     paths:
-      - 'mikrofon-sende.js'
+      - 'mikrofon-sende*.js'
       - 'public/mikrofon-sende*'
       - 'tests/mikrofon-sende.test.js'
       - '.github/workflows/mikrofon-sende-qa.yml'
@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --check mikrofon-sende.js && node --check public/mikrofon-sende-client.js && node --check server.js
+      - run: node --check mikrofon-sende-game.js && node --check mikrofon-sende.js && node --check public/mikrofon-sende-client.js && node --check server.js
       - run: node --test tests/mikrofon-sende.test.js
