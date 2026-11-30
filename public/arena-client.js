@@ -1231,6 +1231,36 @@
   }
   window.KEKIPPortraits?.refresh?.();
  }
+ function paintPremiumResults(result){
+  const star=$('apStar'),personal=$('apPersonal'),grid=$('apPersonalGrid');
+  const valid=result.standings.filter(p=>!p.forfeit);
+  const own=result.standings.find(p=>p.username===current?.you);
+  const bestHits=Math.max(0,...valid.map(p=>p.hits||0));
+  const stars=!result.cancelled&&bestHits>0?valid.filter(p=>p.hits===bestHits):[];
+  const starNames=new Set(stars.map(p=>p.username));
+  star.hidden=!stars.length;
+  star.replaceChildren();
+  if(stars.length){
+   const icon=node('span','★');icon.className='ap-star-icon';icon.setAttribute('aria-hidden','true');
+   const copy=node('div','');copy.append(node('small',stars.length>1?'MAÇIN YILDIZLARI':'MAÇIN YILDIZI'),node('strong',stars.map(p=>'@'+p.username).join(' · ')),node('span',bestHits+' başarılı tur · En fazla başarılı tur'));
+   star.append(icon,copy);
+  }
+  personal.hidden=!own;grid.replaceChildren();
+  if(own){
+   const total=(own.hits||0)+(own.wrong||0)+(own.early||0)+(own.missed||0);
+   const percent=total?Math.round(100*own.hits/total):null;
+   const metrics=[
+    ['Derece',result.cancelled||own.forfeit?'—':'#'+own.rank],
+    ['Toplam puan',String(own.total)],
+    ['Başarılı tur',own.hits+' / '+total],
+    ['Tur başarı oranı',percent===null?'—':'%'+percent]
+   ];
+   if(Number.isFinite(own.fastest))metrics.push(['En hızlı cevap',own.fastest+' ms']);
+   if(Number.isFinite(own.bestError))metrics.push(['En az sapma',own.bestError+' ms']);
+   for(const [label,value] of metrics){const card=node('div','');card.className='ap-personal-stat';card.append(node('span',label),node('strong',value));grid.append(card);}
+  }
+  return starNames;
+ }
  function showResults(result){
   if(!result)return;
   results.hidden=false;
@@ -1238,14 +1268,15 @@
   if(renderedResult===result.id)return;
   renderedResult=result.id;
   paintPodium(result);
-  const leaders=result.standings.filter(player=>player.rank===1);
+  const stars=paintPremiumResults(result);
+  const leaders=result.standings.filter(player=>player.rank===1&&!player.forfeit);
   $('arenaResultsSummary').textContent=result.cancelled?'Maç, yeterli oyuncu kalmadığı için sona erdi.':
    (leaders.length>1?'Birinciliği paylaşanlar · ':'Kazanan · ')+leaders.map(player=>'@'+player.username).join(', ');
   $('arenaStandings').replaceChildren(...result.standings.map((player,index)=>{
    const row=node('li','');
    row.style.setProperty('--arena-reveal-delay',index*85+'ms');
-   row.dataset.rank=String(player.rank);
-   const rank=node('span',player.rank+'.');rank.className='arena-result-rank';
+   row.dataset.rank=String(player.rank);row.dataset.self=String(player.username===current?.you);row.dataset.forfeit=String(!!player.forfeit);
+   const rank=node('span',player.forfeit?'—':player.rank+'.');rank.className='arena-result-rank';
    const copy=node('div',''),name=node('strong','@'+player.username);
    const hasReflex=result.games.includes('reflex'),hasChoice=result.games.some(game=>game!=='reflex');
    const parts=[player.hits+(hasReflex&&hasChoice?' başarılı':hasChoice?' doğru':' tepki')];
@@ -1256,6 +1287,8 @@
    const detail=node('small',parts.join(' · ')+
      (player.fastest===null?'':' · En hızlı '+player.fastest+' ms')+
      (player.bestError===null?'':' · En az sapma '+seconds(player.bestError,3)));
+   if(stars.has(player.username)){const mark=node('span','★');mark.className='ap-result-star';mark.setAttribute('aria-label','Maçın yıldızı');name.append(mark);}
+   if(player.username===current?.you){const you=node('span','SEN');you.className='ap-result-you';name.append(you);}
    copy.append(name,detail);
    const score=node('strong',player.total+' puan');score.className='arena-result-score';
    row.append(rank,copy,score);return row;

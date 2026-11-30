@@ -11,10 +11,10 @@
  <script src="/late-answer-voice.js?v=lobbies" defer></script>
  <script src="/lobby-voice-client.js?v=arena1" defer></script>
  <script src="/avatar-portraits.js?v=scene25-v1" defer></script>
- <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=premium13" defer></script>
+ <script src="/scene-25d.js?v=3" defer></script><link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/arena-client.js?v=premium14" defer></script>
  <script src="/match-cards.js?v=arena2" defer></script>
  <link rel="stylesheet" href="/lobby-voice.css?v=1">
-<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=arena-room-visibility1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=4"><link rel="stylesheet" href="/arena-stats.css?v=13"><script src="/arena-stats-client.js?v=13" defer></script><link rel="stylesheet" href="/arena-daily.css?v=11"><script src="/arena-daily-client.js?v=11" defer></script><link rel="stylesheet" href="/arena-premium.css?v=13"></head>
+<script src="/experience-settings.js?v=05195"></script><link rel="stylesheet" href="/design-d.css?v=lobby-concept4-2"><link rel="stylesheet" href="/lobby-reference.css?v=arena-room-visibility1"><link rel="stylesheet" href="/lobby-approved.css?v=1"><link rel="stylesheet" href="/lobby-fit-final.css?v=4"><link rel="stylesheet" href="/arena-stats.css?v=13"><script src="/arena-stats-client.js?v=13" defer></script><link rel="stylesheet" href="/arena-daily.css?v=11"><script src="/arena-daily-client.js?v=11" defer></script><link rel="stylesheet" href="/arena-premium.css?v=14"></head>
 <body data-kp-layout="arena" class="kd-theme">
 <main id="arena" class="kl-shell kl-approved">
  <header class="kp-page-header">
@@ -71,11 +71,14 @@
   </section>
   <section id="arenaResults" class="arena-panel arena-results" aria-labelledby="arenaResultsTitle" hidden>
    <div class="arena-row">
-    <h2 id="arenaResultsTitle" tabindex="-1">Maç sıralaması</h2>
+    <h2 id="arenaResultsTitle" tabindex="-1">Maç sonuçları</h2>
     <span id="arenaReturnClock" aria-hidden="true"></span>
    </div>
    <p id="arenaResultsSummary"></p>
    <section id="apPodium" class="ap-podium" aria-label="Kazananlar podyumu" hidden><div class="ap-podium-heading"><span>KEKIP ARENA</span><strong id="apPodiumTitle"></strong></div><div id="apPodiumPlayers" class="ap-podium-players"></div></section>
+   <section id="apStar" class="ap-star" aria-label="Maçın yıldızı" hidden></section>
+   <section id="apPersonal" class="ap-personal" aria-label="Kişisel performans" hidden><h3>Senin performansın</h3><div id="apPersonalGrid"></div></section>
+   <h3 class="ap-standing-heading">Genel sıralama</h3>
    <ol id="arenaStandings" aria-label="Maç sıralaması"></ol>
   </section>
   <section id="arenaStage" class="arena-panel" aria-labelledby="arenaRoundTitle" hidden>

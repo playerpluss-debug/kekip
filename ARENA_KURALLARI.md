@@ -212,3 +212,5 @@ Arena Premium 1.1: Live rank badges use tied competition ranks. On round-to-summ
 Arena Premium 1.2: Settled personal performance ribbon for all nine modes, elite styling for server-issued S reflex/timing grades, perfect conflict rounds and hunt combo >=10; hunt milestones animate the existing instruction label at confirmed increments of five. No active input overlays or score changes. Reduced motion supported.
 
 Arena Premium 1.3: Avatar podium for non-forfeit players in ranks 1–3, includes all tied players, hides on cancelled matches, uses existing authenticated portrait renderer and fallback initials. Gold crown and staggered reveal; reduced motion supported. Existing result list, reward cards, return deadline and scoring unchanged.
+
+Arena Premium 1.4: Post-match summary shows personal rank/score/successful settled rounds/round accuracy and available timing records. Match star is explicitly most successful rounds among non-forfeit players, shared if tied and omitted on cancelled/zero-success matches. No new rewards or game-state/timing changes.

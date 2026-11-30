@@ -53,3 +53,20 @@
 @keyframes ap-crown{50%{filter:brightness(1.25);transform:translateY(-2px)}}
 @media(max-width:400px){.ap-podium-card{min-width:72px}.ap-podium-players{gap:5px}.ap-podium-base span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.ap-podium-card,.ap-podium-card[data-rank="1"] .ap-podium-medal{animation:none}}
+
+/* Premium 1.4 — compact post-match scorecard. */
+#arenaResults{background:linear-gradient(155deg,#302044,#1d142d 72%);border-color:#7757a1}
+#arenaResultsTitle{font-weight:900;letter-spacing:-.02em}
+#arenaReturnClock{font-size:12px;font-variant-numeric:tabular-nums;color:#d6b8ff}
+#arenaResultsSummary{font-size:13px;color:#dbc5f4;margin:5px 0}
+#arenaResults .ap-star{display:flex;align-items:center;gap:12px;margin:10px 0;padding:10px 13px;border:1px solid #b08851;border-radius:12px;background:linear-gradient(110deg,#4c361f,#30203e);color:#ffe3a5}
+#arenaResults .ap-star[hidden],#arenaResults .ap-personal[hidden]{display:none!important}
+.ap-star-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border:1px solid #dfb569;border-radius:10px;background:#745028;color:#ffe6a7;font-size:25px;box-shadow:0 0 16px #e8b64d33}
+.ap-star>div{display:grid;gap:3px;min-width:0}.ap-star small{font-size:10px;font-weight:900;letter-spacing:.12em}.ap-star strong{font-size:15px;color:#fff;overflow-wrap:anywhere}.ap-star>div>span{font-size:11px;color:#ead0ac}
+.ap-personal{margin:12px 0}.ap-personal h3,.ap-standing-heading{font-size:14px;font-weight:850;margin:8px 0;color:#e8d6fb}
+#apPersonalGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.ap-personal-stat{min-width:0;padding:9px 10px;border:1px solid #614780;border-radius:10px;background:#241934;display:grid;gap:4px}
+.ap-personal-stat span{font-size:11px;color:#cbb7e2}.ap-personal-stat strong{font-size:clamp(15px,3.2vw,22px);font-weight:850;color:#e0c3ff;font-variant-numeric:tabular-nums}
+#arenaStandings{margin-top:7px}#arenaStandings li[data-self=true]{border-color:#a77de7;box-shadow:inset 3px 0 #a77de7}#arenaStandings li[data-forfeit=true]{opacity:.75}
+.ap-result-star{margin-left:6px;color:#ffcf72}.ap-result-you{margin-left:6px;font-size:9px;font-weight:900;color:#dabaff;vertical-align:middle}
+@media(max-width:480px){#apPersonalGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-personal-stat{padding:8px}}
