@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gecikmeli Cevap | KEKIP Games</title>
-<link rel="stylesheet" href="/late-answer.css?v=timer21">
+<link rel="stylesheet" href="/late-answer.css?v=final22">
 <script src="/site-notices.js?v=1"></script><script src="/socket.io/socket.io.js" defer></script>
 <script src="/experience-settings.js" defer></script>
 <script src="/avatar-portraits.js?v=scene25-v1" defer></script>
 <script src="/late-answer-voice.js" defer></script>
-<link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/scene-25d.js?v=3" defer></script><script src="/late-answer-client.js?v=timer21" defer></script>
+<link rel="stylesheet" href="/scene-25d.css?v=3"><script src="/scene-25d.js?v=3" defer></script><script src="/late-answer-client.js?v=final22" defer></script>
 <script src="/social.js" defer></script>
 <script src="/chat-client.js" defer></script>
 <script src="/reward-effects.js" defer></script>
@@ -44,6 +44,13 @@
       <div id="votes" class="actions" hidden><button id="yes" class="primary" type="button">Doğru</button><button id="no" type="button">Yanlış / geç</button></div>
       <p id="lastResult" role="status"></p>
       <button id="turnReady" class="primary" type="button" hidden>Hazırım</button>
+      <section id="laFinal" class="la-final" aria-label="Maç sonuçları" hidden>
+        <div id="laConfetti" aria-hidden="true"></div>
+        <header class="la-final-heading"><small>GECİKMELİ CEVAP</small><h3 id="laFinalTitle"></h3><p id="laFinalWinner"></p></header>
+        <div id="laFinalPodium" class="la-final-podium" aria-label="Kazananlar podyumu"></div>
+        <section id="laFinalPersonal" hidden><h3>Senin performansın</h3><div id="laFinalMetrics"></div></section>
+        <h3>Genel sıralama</h3><ol id="laFinalStandings" class="la-final-standings"></ol>
+      </section>
       <button id="rematch" class="primary" type="button" hidden>Tekrar oyna</button>
     </div>
       <div id="lateScene25" aria-hidden="true" hidden></div><div class="studio-seating">
