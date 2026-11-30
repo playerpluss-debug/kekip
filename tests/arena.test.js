@@ -654,11 +654,14 @@ test('target hunt synchronizes five waves and rejects stale tokens',async()=>{
   const c=a.latest().challenge;assert.equal(c.target,b.latest().challenge.target);assert.deepEqual(c.traps,b.latest().challenge.traps);
   const payload={round:1,wave,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken};
   h.move(c.answerStartsAt+200);assert.equal((await a.send('action',{...payload,waveToken:'old'})).ok,false);
-  assert.equal((await a.send('action',payload)).ok,true);assert.equal((await a.send('action',payload)).ok,false);
-  assert.equal((await b.send('action',{...payload,choice:c.traps[0]})).ok,true);
+  const hit=await a.send('action',payload);assert.equal(hit.ok,true);assert.equal(hit.press.feedback,'hit');assert.equal((await a.send('action',payload)).ok,false);
+  assert.equal(b.latest().challenge.press,null);
+  const wrong=await b.send('action',{...payload,choice:c.traps[0]});assert.equal(wrong.ok,true);assert.equal(wrong.press.feedback,'wrong');
+  assert.equal(a.latest().challenge.press.feedback,'hit');assert.equal(b.latest().challenge.press.feedback,'wrong');
   h.tick(c.endsAt);if(wave<5)h.tick(a.latest().challenge.nextAt);
  }
- assert.equal(a.latest().phase,'summary');assert.deepEqual(a.latest().players.map(x=>x.last),[100,0]);
+ assert.equal(a.latest().phase,'summary');assert.deepEqual(a.latest().players.map(x=>x.last),[100,0]);assert.equal(a.latest().deadline-a.latest().serverTime,6000);
+ assert.equal(a.latest().players[0].reaction.answers.length,5);assert.equal(a.latest().players[1].reaction.wrong,5);
 });
 
 test('target hunt movement rotates token and preserves prior answers',async()=>{

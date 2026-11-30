@@ -150,7 +150,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
       username:player.username,answer:room.round.presses.get(player.id)?.answer??null,
       points:results.get(player.id)?.points??0
      }));
-     room.phase='summary';room.deadline=t+(room.round.game===conflictGame?6000:room.round.game===changeGame?5000:3500);publish(room,t);
+     room.phase='summary';room.deadline=t+([conflictGame,huntGame].includes(room.round.game)?6000:room.round.game===changeGame?5000:3500);publish(room,t);
     }
    }else if(room.phase==='summary'&&t>=room.deadline){
     if(room.number<room.settings.rounds)nextRound(room,t);

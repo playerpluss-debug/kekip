@@ -88,7 +88,7 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   return false;
  }
  function visibleHunt(round,player,now){
-  const q=round.huntQuestions[round.huntIndex],p=q.presses.get(player),base={game:round.game,phase:round.phase,startsAt:round.startsAt,wave:round.huntIndex+1,count:round.huntQuestions.length,endsAt:null,press:p?{kind:'answer',choice:p.choice}:null};
+  const q=round.huntQuestions[round.huntIndex],p=q.presses.get(player),base={game:round.game,phase:round.phase,startsAt:round.startsAt,wave:round.huntIndex+1,count:round.huntQuestions.length,endsAt:null,press:p?{kind:'answer',choice:p.choice,feedback:p.kind}:null};
   if(round.phase==='hunt_wait')return {...base,nextAt:round.huntNextAt};
   if(round.phase!=='lit')return base;
   const endsAt=round.litAt+q.window;
@@ -98,11 +98,11 @@ const generateMemoryNumber=(digits,random)=>Array.from({length:digits},()=>Strin
   const q=round.huntQuestions[round.huntIndex];
   if(round.phase!=='lit'||wave!==round.huntIndex+1||q.presses.has(player)||now<round.litAt||now>=round.litAt+q.window||!Number.isInteger(choice)||!(choice===q.target||q.traps.includes(choice)))return null;
   const ms=now-round.litAt,kind=now-q.positionStartedAt<huntMinimumMs?'early':choice===q.target?'hit':'wrong';
-  q.presses.set(player,{kind,choice,ms,moved:q.moved,points:kind==='hit'?19+Number(ms<=q.window/2):0});return {kind:'answer',choice};
+  q.presses.set(player,{kind,choice,ms,moved:q.moved,points:kind==='hit'?19+Number(ms<=q.window/2):0});return {kind:'answer',choice,feedback:kind};
  }
  function settleHunt(round,players){
   return new Map(players.map(id=>{
-   const answers=round.huntQuestions.map(q=>q.presses.get(id)||{kind:'miss',points:0});
+   const answers=round.huntQuestions.map(q=>q.presses.get(id)||{kind:'miss',points:0,ms:null});
    const hits=answers.filter(a=>a.kind==='hit').length,wrong=answers.filter(a=>a.kind==='wrong').length,points=answers.reduce((sum,a)=>sum+a.points,0);
    return [id,{kind:hits>=3?'hit':answers.every(a=>a.kind==='miss')?'miss':'wrong',hits,wrong,points,answers}];
   }));

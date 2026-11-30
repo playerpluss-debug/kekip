@@ -649,3 +649,24 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arena.kl-approved #arenaStage #arenaHuntGrid button[data-state=target][data-moved=true]{animation:hunt-position-in .18s ease-out both}
 @keyframes hunt-position-in{from{filter:brightness(1.45)}to{filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){#arena.kl-approved #arenaStage #arenaHuntGrid button[data-state=target][data-moved=true]{animation:none}}
+
+/* Target Hunt Core 2.2 */
+#arenaHuntProgress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#arenaHuntProgress span{display:grid;place-items:center;height:25px;background:#342444;border:1px solid #67488a;border-radius:6px;color:#dac2ff;font-size:13px;font-weight:900}
+#arenaHuntProgress span[data-result=hit]{background:#24543f;border-color:#8fe4ad;color:#b5ffce}
+#arenaHuntProgress span[data-result=wrong],#arenaHuntProgress span[data-result=early]{background:#5b273d;border-color:#f08aa0;color:#ffc0cc}
+#arenaHuntProgress span[data-result=miss]{color:#b7a5c6;background:#30283a}
+#arena.kl-approved #arenaStage #arenaHuntGrid button[data-feedback=hit]{background:radial-gradient(circle,#9afac2,#1b9251)!important;border-color:#e0ffe9!important;animation:hunt-hit .25s ease-out both}
+#arena.kl-approved #arenaStage #arenaHuntGrid button[data-feedback=wrong],#arena.kl-approved #arenaStage #arenaHuntGrid button[data-feedback=early]{background:#a3284b!important;border-color:#ffd0da!important;animation:hunt-hit .25s ease-out both}
+@keyframes hunt-hit{from{filter:brightness(1.55)}to{filter:brightness(1)}}
+#arenaHunt[data-phase=summary] .hunt-track,#arenaHunt[data-phase=summary] #arenaHuntRule{display:none}
+#arenaHuntResult:not([hidden]){display:grid;gap:8px;padding:10px;background:#302140;border:1px solid #76549e;border-radius:12px;animation:change-reveal .25s ease-out both}
+#arenaHuntResult .hunt-score{text-align:center;font-size:30px;color:#a5f2bc;font-variant-numeric:tabular-nums}
+#arenaHuntResult .hunt-result-title{text-align:center;color:#d8b9ff;font-size:12px;font-weight:900}
+#arenaHuntResult .hunt-result-list{display:grid;gap:4px}
+#arenaHuntResult .hunt-result-list>div{display:grid;grid-template-columns:1fr 1fr .8fr .6fr;gap:3px;align-items:center;padding:7px 5px;border-radius:6px;background:#241830;font-size:11px;font-variant-numeric:tabular-nums}
+#arenaHuntResult .hunt-result-list>div[data-result=hit] strong{color:#a5f2bc}
+#arenaHuntResult .hunt-result-list>div[data-result=wrong] strong,#arenaHuntResult .hunt-result-list>div[data-result=early] strong{color:#ff9db1}
+#arenaHuntResult .hunt-result-list>div b{text-align:right}
+@media(max-height:450px) and (orientation:landscape){#arenaHuntGrid{grid-row:1/5}#arenaHuntProgress{grid-column:2}#arenaHunt[data-phase=summary]{grid-template-columns:1fr}#arenaHunt[data-phase=summary] .hunt-head,#arenaHunt[data-phase=summary] #arenaHuntProgress,#arenaHuntResult{grid-column:1}}
+@media(prefers-reduced-motion:reduce){#arenaHuntResult:not([hidden]),#arena.kl-approved #arenaStage #arenaHuntGrid button[data-feedback]{animation:none}}
