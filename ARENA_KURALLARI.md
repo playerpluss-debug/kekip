@@ -208,3 +208,5 @@ Arena Daily 1.0: Three deterministic rotating mode challenges per Istanbul day; 
 Arena Premium 1.0: Decorative match/round intro uses the existing server prepare deadline (2 seconds). It is hidden at deadline or any non-prepare phase, does not intercept pointer events, add time or change scoring. Reduced motion supported.
 
 Arena Premium 1.1: Live rank badges use tied competition ranks. On round-to-summary transition only, compare previous and server-confirmed score/rank, show points and upward rank movement, animate roster reorder (reduced motion respected). No scoring or timing changes.
+
+Arena Premium 1.2: Settled personal performance ribbon for all nine modes, elite styling for server-issued S reflex/timing grades, perfect conflict rounds and hunt combo >=10; hunt milestones animate the existing instruction label at confirmed increments of five. No active input overlays or score changes. Reduced motion supported.

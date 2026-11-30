@@ -16,3 +16,13 @@
 #arenaPlayers .ap-gain[data-up=true]{background:#193c32ed;border-color:#72d5af;color:#b1ffde}
 #arenaPlayers .arena-player-portrait:has(.kp-portrait-image)>.ap-rank,#arenaPlayers .arena-player-portrait:has(.kp-portrait-image)>.ap-gain{visibility:visible}
 #arenaPlayers :is(.ap-rank,.ap-gain)[hidden]{display:none!important}
+
+/* Premium 1.2 — settled performance ribbon; no overlay on active targets. */
+#arenaStage .ap-performance{--ap-accent:#c3a0fa;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px;box-sizing:border-box;margin:4px 0 7px;padding:5px 9px;border:1px solid #6b4d93;border-left:3px solid var(--ap-accent);border-radius:8px;background:#291c3d;color:#f5eaff;line-height:1.3;pointer-events:none}
+#arenaStage .ap-performance[data-tone=good]{--ap-accent:#85e5bb;border-color:#50846d;border-left-color:var(--ap-accent);background:#20352f}
+#arenaStage .ap-performance[data-tone=elite]{--ap-accent:#ffd383;border-color:#aa8050;border-left-color:var(--ap-accent);background:linear-gradient(100deg,#493319,#302044);box-shadow:0 0 12px #e5aa5b30}
+#arenaStage .ap-performance span{font-weight:900;color:var(--ap-accent);font-size:10px;letter-spacing:.08em}
+#arenaStage .ap-performance strong{font-size:12px;font-weight:700}
+#arenaStage .ap-performance b{margin-left:auto;font-size:13px;color:var(--ap-accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+#arenaStage .ap-performance[hidden]{display:none!important}
+@media(max-width:480px){#arenaStage .ap-performance{gap:5px;padding:4px 7px}#arenaStage .ap-performance strong{font-size:11px}}

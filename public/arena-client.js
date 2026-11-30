@@ -921,8 +921,51 @@
   const n=Math.ceil(remaining/1000);
   if(n!==apNumber){apNumber=n;apCount.textContent=String(n);apCount.getAnimations?.().forEach(a=>a.cancel());if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)apCount.animate?.([{transform:'scale(.8)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});}
  }
+ const apPerformance=$('apPerformance'),apPerformanceLabel=$('apPerformanceLabel'),apPerformanceDetail=$('apPerformanceDetail'),apPerformancePoints=$('apPerformancePoints');
+ let apPerformanceKey='',apComboKey='',apComboMilestone=0;
+ function animatePremium(element,frames,duration){
+  if(document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  element.getAnimations?.().forEach(a=>a.cancel());
+  element.animate?.(frames,{duration,easing:'ease-out'});
+ }
+ function paintPremiumPerformance(){
+  const c=current?.challenge;
+  if(current?.phase==='round'&&current.game==='target_hunt'&&c?.phase==='lit'){
+   const key=current.code+':'+current.number+':'+c.startsAt;
+   if(key!==apComboKey){apComboKey=key;apComboMilestone=0;}
+   const combo=Number.isFinite(c.combo)?c.combo:0;
+   const milestone=Math.floor(combo/5);
+   if(milestone>apComboMilestone&&milestone>0){
+    animatePremium(huntRule,[{transform:'scale(.94)',filter:'brightness(1)'},{transform:'scale(1.08)',filter:'brightness(1.45)'},{transform:'none',filter:'none'}],360);
+   }
+   apComboMilestone=milestone;
+  }else{apComboKey='';apComboMilestone=0;}
+  const r=current?.phase==='summary'?current.players.find(p=>p.username===current.you)?.reaction:null;
+  if(!r){apPerformance.hidden=true;apPerformanceKey='';return;}
+  const key=current.code+':'+current.number+':'+current.game;
+  if(apPerformanceKey===key)return;
+  apPerformanceKey=key;
+  let label=r.kind==='hit'?'BAŞARILI':r.kind==='early'?'ERKEN TIKLAMA':r.kind==='wrong'?'YANLIŞ CEVAP':'SÜRE DOLDU',detail='',tone=r.kind==='hit'?'good':'neutral';
+  switch(current.game){
+   case 'target_hunt':{
+    label='HEDEF AVI';detail=(r.hits??0)+' isabet · ×'+(r.bestCombo??0)+' en iyi kombo';
+    if((r.perfect??0)>0)detail+=' · '+r.perfect+' tam merkez';
+    if((r.bestCombo??0)>=10)tone='elite';break;
+   }
+   case 'color_conflict':label='RENK ÇATIŞMASI';detail=(r.hits??0)+'/5 doğru';if(r.hits===5)tone='elite';break;
+   case 'number_memory':label='SAYI HAFIZASI';detail=Number.isFinite(r.matches)?r.matches+' doğru hane':'Cevap yok';break;
+   case 'timing':if(Number.isFinite(r.errorMs)){detail=Math.abs(r.errorMs)+' ms sapma';if(r.grade==='S'){label='ÜSTÜN HASSASİYET';tone='elite';}else if(r.grade)detail+=' · '+r.grade+' derece';}break;
+   case 'reflex':if(r.kind==='hit'&&Number.isFinite(r.ms)){detail=r.ms+' ms';if(r.grade==='S'){label='ELİT REFLEKS';tone='elite';}else if(r.grade)detail+=' · '+r.grade+' derece';}break;
+   default:if(r.kind==='hit'&&Number.isFinite(r.ms))detail=r.ms+' ms';break;
+  }
+  apPerformance.dataset.tone=tone;
+  apPerformanceLabel.textContent=label;apPerformanceDetail.textContent=detail;apPerformanceDetail.hidden=!detail;
+  apPerformancePoints.textContent='+'+(r.points??0)+' PUAN';apPerformance.hidden=false;
+  animatePremium(apPerformance,[{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],300);
+ }
  function renderStage(t){
   paintPremiumIntro(t);
+  paintPremiumPerformance();
   if(!current)return;
   if(current.phase==='final'){
    huntPanel.hidden=true;clearHunt();
