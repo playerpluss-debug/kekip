@@ -573,7 +573,7 @@
   return button;
  });
  conflictOptions.append(...conflictButtons);
- let conflictKey='',conflictAnchor=null,conflictCueKey='';
+ let conflictKey='',conflictAnchor=null,conflictCueKey='',conflictSoundKey='',conflictResultSoundKey='';
  function conflictNow(t=serverNow()){return conflictAnchor?conflictAnchor.serverAt+Math.max(0,performance.now()-conflictAnchor.localAt):t;}
  function updateConflictAnchor(data){
   if(data.challenge?.game!=='color_conflict'){conflictAnchor=null;return;}
@@ -597,6 +597,49 @@
   if(!fraction)clearConflictStimulus();
   return fraction>0;
  }
+ function conflictResultData(own){
+  const answers=Array.isArray(own?.answers)?own.answers:[];
+  let streak=0,best=0;
+  for(const a of answers){streak=a.kind==='hit'?streak+1:0;best=Math.max(best,streak);}
+  return {answers,hits:answers.filter(a=>a.kind==='hit').length,points:own?.points??0,best,perfect:answers.length===5&&best===5};
+ }
+ function conflictColorLabel(color){
+  const item=conflictPalette[color];
+  const wrapper=node('span',item?item[0]:'—');wrapper.className='conflict-color-label';
+  if(item){const swatch=node('i','');swatch.style.backgroundColor=item[1];swatch.setAttribute('aria-hidden','true');wrapper.prepend(swatch);}
+  return wrapper;
+ }
+ function conflictResultRow(answer,i){
+  const row=node('div','');row.className='conflict-review-row';row.dataset.state=answer.kind;
+  const status=answer.kind==='hit'?'Doğru':answer.kind==='early'?'Erken':answer.kind==='miss'?'Boş':'Yanlış';
+  const marker=node('span',answer.kind==='hit'?'✓':answer.kind==='miss'?'—':answer.kind==='early'?'!':'×');
+  marker.className='conflict-review-marker';marker.setAttribute('aria-label',status);
+  const label=node('span',(i+1)+'. '+(answer.mode==='shape'?'Şekil':answer.mode==='word'?'Kelime':'Yazı rengi'));label.className='conflict-review-label';
+  const selected=conflictColorLabel(answer.selected),correct=conflictColorLabel(answer.correct);
+  selected.setAttribute('aria-label','Seçimin: '+(conflictPalette[answer.selected]?.[0]??'Cevap yok'));
+  correct.setAttribute('aria-label','Doğru renk: '+(conflictPalette[answer.correct]?.[0]??'—'));
+  const points=node('strong','+'+answer.points);points.className='conflict-review-points';
+  row.append(marker,label,selected,correct,points);return row;
+ }
+ function revealConflict(own,key){
+  const result=conflictResultData(own);
+  conflictResult.dataset.perfect=String(result.perfect);
+  conflictProgress.replaceChildren(...result.answers.map((answer,i)=>{
+   const cell=node('span',String(i+1));cell.dataset.state=answer.kind;
+   cell.setAttribute('aria-label',(i+1)+'. soru: '+(answer.kind==='hit'?'Doğru':answer.kind==='miss'?'Cevap yok':answer.kind==='early'?'Erken':'Yanlış'));return cell;
+  }));
+  const total=node('strong','+'+result.points+' PUAN');total.className='conflict-total';
+  const stats=node('span',result.hits+' / 5 doğru · En iyi seri: '+result.best);stats.className='conflict-result-stats';
+  const headings=node('div','');headings.className='conflict-review-head';
+  headings.append(node('span','SORU'),node('span','SEÇİMİN'),node('span','DOĞRU'),node('span','PUAN'));
+  const review=node('div','');review.className='conflict-review';review.append(headings,...result.answers.map(conflictResultRow));
+  conflictResult.replaceChildren(total,stats,review);
+  if(conflictResultSoundKey===key)return;
+  conflictResultSoundKey=key;
+  if(result.perfect){cupTone(523,659,.12,.035);cupTone(659,784,.13,.03,.09);cupTone(784,1046,.18,.035,.18);}
+  else if(result.hits>=3){cupTone(440,587,.10,.025);cupTone(587,784,.13,.027,.08);}
+  else if(result.hits>0)cupTone(440,523,.12,.025);else cupTone(280,175,.13,.025);
+ }
  function renderConflict(t,challenge){
   conflict.hidden=false;
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
@@ -607,13 +650,7 @@
    put(conflictStep,(own?.hits??0)+'/5 DOĞRU');
    const key=current.code+':'+current.number+':'+current.deadline;
    if(conflictKey!==key){
-    conflictKey=key;conflictProgress.replaceChildren(...(own?.answers??[]).map((answer,i)=>{
-     const cell=node('span',String(i+1));cell.dataset.state=answer.kind;
-     cell.setAttribute('aria-label',(i+1)+'. soru: '+(answer.kind==='hit'?'Doğru':answer.kind==='miss'?'Cevap yok':'Yanlış'));return cell;
-    }));
-    conflictResult.replaceChildren(node('strong','+'+(own?.points??0)+' PUAN'),node('span',(own?.hits??0)+' / 5 doğru cevap'));
-    if(own?.hits===5){cupTone(523,659,.12,.035);cupTone(659,784,.13,.03,.09);cupTone(784,1046,.16,.03,.18);}
-    else if(own?.hits>0)cupTone(440,660,.12,.03);else cupTone(280,175,.13,.025);
+    conflictKey=key;revealConflict(own,key);
    }
    return;
   }
@@ -646,7 +683,14 @@
   for(const b of conflictButtons){const disabled=locked||b.hidden;if(b.disabled!==disabled)b.disabled=disabled;}
   if(active)conflictTimer(challenge,t);else conflictBar.style.transform='scaleX(0)';
   const cue=key+':'+Boolean(press);
-  if(cue!==conflictCueKey){conflictCueKey=cue;if(active&&!press)cupTone(620,800,.075,.025);else if(active&&press)cupTone(440,580,.065,.022);}
+  if(cue!==conflictCueKey){conflictCueKey=cue;
+   const soundKey=current.code+':'+current.number+':'+challenge.startsAt+':'+q+':'+phase+':'+Boolean(press);
+   if(soundKey!==conflictSoundKey){conflictSoundKey=soundKey;
+    if(!document.hidden&&phase==='prepare'&&challenge.startsAt-t>1000)cupTone(340,420,.07,.022);
+    else if(active&&!press&&t-challenge.answerStartsAt<300)cupTone(620,800,.075,.025);
+    else if(active&&press)cupTone(440,580,.065,.022);
+   }
+  }
  }
  async function submitConflict(choice){
   const c=current?.challenge;
@@ -1070,7 +1114,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;conflictAnchor=null;conflictKey='';conflictCueKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
+  current=null;conflictAnchor=null;conflictKey='';conflictCueKey='';conflictSoundKey='';conflictResultSoundKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;

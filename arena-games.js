@@ -221,7 +221,7 @@ function settleConflict(round,players){
  return new Map(players.map(id=>{
   const answers=round.conflictQuestions.map(q=>{
    const p=q.presses.get(id);
-   return {kind:p?.kind??'miss',choice:p?.choice??null,selected:p?q.options[p.choice]:null,correct:q.correct,points:p?.points??0};
+   return {kind:p?.kind??'miss',mode:q.mode,shape:q.shape,choice:p?.choice??null,selected:p?q.options[p.choice]:null,correct:q.correct,ms:p?.ms??null,points:p?.points??0};
   });
   const hits=answers.filter(a=>a.kind==='hit').length,points=answers.reduce((sum,a)=>sum+a.points,0);
   return [id,{kind:hits>=3?'hit':answers.every(a=>a.kind==='miss')?'miss':'wrong',hits,points,answers}];

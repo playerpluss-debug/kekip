@@ -457,3 +457,20 @@ test('all seven modes have nine rounds and include all new and existing games',(
  assert.equal(playlist.filter(g=>g==='number_memory').length,3);
  assert.equal(playlist.filter(g=>g==='color_conflict').length,1);
 });
+
+test('conflict result reports correct colors, reaction times and partial points after the round',()=>{
+ const r=openRound(0,()=>0,'color_conflict');let t=2000;
+ for(let i=0;i<5;i++){
+  advanceRound(r,t);const q=r.conflictQuestions[i],choice=q.options.indexOf(q.correct);
+  if(i!==4)registerPress(r,'a',t+(i===0?200:i===1?q.window-1:i===2?119:200),i===3?(choice+1)%q.options.length:choice,i+1);
+  assert.equal(visibleRound(r,'a',t+200).correct,undefined);
+  t+=q.window;advanceRound(r,t);if(i<4)t+=350;
+ }
+ const result=settleRound(r,['a']).get('a');
+ assert.equal(result.points,39);assert.equal(result.hits,2);
+ assert.deepEqual(result.answers.map(a=>a.kind),['hit','hit','early','wrong','miss']);
+ assert.deepEqual(result.answers.map(a=>a.points),[20,19,0,0,0]);
+ assert.equal(result.answers[4].ms,null);
+ assert.equal(result.answers[0].ms,200);
+ assert.ok(result.answers.every((a,i)=>a.correct===r.conflictQuestions[i].correct&&a.mode===r.conflictQuestions[i].mode));
+});

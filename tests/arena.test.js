@@ -405,6 +405,8 @@ test('color conflict five questions share deadlines, reject old question and set
  assert.deepEqual(s.players.map(p=>p.last),[100,0]);
  assert.equal(s.players[0].reaction.hits,5);assert.equal(s.players[1].reaction.hits,0);
  assert.equal(s.players[0].reaction.answers.length,5);
+ assert.equal(s.deadline-h.now(),6000);
+ assert.ok(s.players[0].reaction.answers.every(a=>a.kind==='hit'&&a.selected===a.correct&&a.ms===200&&a.points===20));
  assert.equal(s.players[0].reaction.kind,'hit');
 });
 

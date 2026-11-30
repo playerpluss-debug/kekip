@@ -527,3 +527,28 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 #arenaConflictResult span{font-size:13px;color:#d9c4f4}
 @media(max-width:600px){#arena.kl-approved #arenaStage:has(#arenaConflict:not([hidden])){padding:10px!important;min-width:0}#arenaConflict:not([hidden]){gap:7px;padding:9px}#arenaStage:has(#arenaConflict:not([hidden])) #arenaPrompt{font-size:13px;margin:6px 0}#arenaConflict .conflict-head{font-size:9px}}
 @media(max-height:450px) and (orientation:landscape){#arenaConflict:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(100%,620px);gap:6px 12px}#arenaConflict .conflict-head,#arenaConflictProgress,#arenaConflictRule,#arenaConflict .conflict-track,#arenaConflictResult{grid-column:1/-1}#arenaConflict .conflict-stimulus-slot{min-height:105px}#arenaConflictStimulus{width:105px}#arenaConflictOptions:not([hidden]){align-content:center}#arenaStage #arenaConflictOptions button:not([hidden]){min-height:44px}}
+
+/* Color Conflict 2.2: question review and celebration. */
+#arenaConflictResult:not([hidden]){padding:12px;gap:8px;min-width:0;box-sizing:border-box;width:100%;animation:conflict-reveal .24s ease-out both}
+#arenaConflictResult .conflict-total{font-size:clamp(24px,6vw,34px);font-variant-numeric:tabular-nums}
+#arenaConflictResult[data-perfect=true]{border-color:#e5c66b;background:radial-gradient(ellipse at 50% 0%,#55412a,#302140 65%);box-shadow:inset 0 0 16px #e5c66b22}
+#arenaConflictResult[data-perfect=true] .conflict-total{color:#ffe6a0;animation:conflict-perfect .65s ease-out both}
+#arenaConflictResult .conflict-result-stats{font-size:12px;color:#d9c4f4}
+#arenaConflictResult .conflict-review{display:grid;gap:4px;width:100%;min-width:0}
+#arenaConflictResult .conflict-review-head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 24px;gap:4px;padding:2px 5px 2px 24px;align-items:center}
+#arenaConflictResult .conflict-review-head span{font-size:9px;color:#c8afe8;font-weight:800}
+#arenaConflictResult .conflict-review-row{display:grid;grid-template-columns:16px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 24px;gap:4px;align-items:center;padding:6px 4px;border:1px solid #634980;border-radius:7px;background:#251b33;min-width:0}
+#arenaConflictResult .conflict-review-marker{display:grid;place-items:center;font-size:13px;font-weight:900;color:#c2afd6}
+#arenaConflictResult [data-state=hit] .conflict-review-marker{color:#a5f2bc}
+#arenaConflictResult [data-state=wrong] .conflict-review-marker,#arenaConflictResult [data-state=early] .conflict-review-marker{color:#ff9db1}
+#arenaConflictResult .conflict-review-label,#arenaConflictResult .conflict-color-label{font-size:10px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+#arenaConflictResult .conflict-color-label{display:flex;gap:3px;align-items:center}
+#arenaConflictResult .conflict-color-label i{width:9px;height:9px;flex:0 0 9px;border:1px solid #ffffff55;border-radius:3px}
+#arenaConflictResult .conflict-review-points{font-size:11px;color:#e3c6ff;text-align:right;font-variant-numeric:tabular-nums}
+#arenaConflict:has(#arenaConflictResult:not([hidden])) .conflict-track{display:none}
+#arenaConflict:has(#arenaConflictResult[data-perfect=true]:not([hidden])) #arenaConflictRule{color:#ffe6a0;background:#3e302c}
+@keyframes conflict-reveal{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes conflict-perfect{0%{transform:scale(.92);opacity:.6}55%{transform:scale(1.07);opacity:1}100%{transform:scale(1);opacity:1}}
+@media(max-width:360px){#arenaConflictResult:not([hidden]){padding:7px}#arenaConflictResult .conflict-review-row{gap:2px;padding:5px 3px;grid-template-columns:12px repeat(3,minmax(0,1fr)) 22px}#arenaConflictResult .conflict-review-head{padding-left:17px;grid-template-columns:repeat(3,minmax(0,1fr)) 22px}#arenaConflictResult .conflict-review-label,#arenaConflictResult .conflict-color-label{font-size:9px}#arenaConflictResult .conflict-color-label i{width:7px;height:7px;flex-basis:7px}}
+@media(max-height:450px) and (orientation:landscape){#arenaConflictResult .conflict-review{max-height:29vh;overflow-y:auto;overscroll-behavior:contain}}
+@media(prefers-reduced-motion:reduce){#arenaConflictResult:not([hidden]),#arenaConflictResult[data-perfect=true] .conflict-total{animation:none}}
