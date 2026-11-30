@@ -36,3 +36,17 @@ test('Mikrofon Sende protects timed performance and voting, cleans occupied obje
  phase='think';now+=50;R.tick(.05);assert.equal(R.view('sa'),null);assert.equal(R.view('sb'),null);assert.throws(()=>R.join('sa','a','A',null));
  phase='sing';assert.throws(()=>R.join('sa','a','A',null));phase='vote';assert.throws(()=>R.join('sa','a','A',null));phase='summary';R.join('sa','a','A',null);assert.equal(R.view('sa').objects.find(o=>o.id==='bench').owner,null);members.delete('a');R.tick(.05);assert.equal(R.view('sa'),null);
 });
+
+test('Mahkeme: lobby only, all proceedings and secret voting isolated from movement',()=>{
+ const {phaseAllowed}=require('../public/party-lab/game-motion-policy-683');
+ assert.equal(phaseAllowed('court','lobby'),true);
+ for(const phase of ['intro','prepare','prosecution','defense','testimony','cross','closingProsecution','closingDefense','jury','reveal','final',undefined])assert.equal(phaseAllowed('court',phase),false);
+ assert.equal(phaseAllowed('unknown','lobby'),false);
+ let phase='lobby',now=1000;const members=new Set(['a','b','c','d']);const R=createRooms(E,M,{now:()=>now,mapId:'studio',roomFor:id=>members.has(id)&&phaseAllowed('court',phase)?'COURT1':null});
+ for(const id of members)R.join(id,id,id,null);assert.equal(R.view('a').players.length,4);
+ R.action('a',{action:'solo',kind:'heart'});assert.equal(R.view('b').players.find(p=>p.id==='a').effect.kind,'heart');assert.throws(()=>R.join('z','z','Z',null));
+ phase='intro';now+=50;R.tick(.05);for(const id of members)assert.equal(R.view(id),null);
+ for(const p of ['cross','jury','reveal','final']){phase=p;assert.throws(()=>R.join('a','a','A',null));}
+ phase='lobby';R.join('a','a','A',null);assert.equal(R.view('a').players[0].effect,null);assert.equal(R.view('a').tokens,0);
+ members.delete('a');R.tick(.05);assert.equal(R.view('a'),null);
+});
