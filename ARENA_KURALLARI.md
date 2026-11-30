@@ -198,3 +198,5 @@ Target Rush 3.1.1: pointerdown anında hedef ve tuzaklar kaldırılır, yerel is
 Target Rush 3.1.2: Aktif oyun alanındaki boş tıklama mevcut hedefi tüketir, 0 puan getirir, yanlış ve boş atış sayacını artırır, komboyu sıfırlar. Yeşil dairenin dışı da boş atıştır. Önceki puanlar korunur. Tek token yalnız bir kez işlenir. Hazırlık, ağ onayı bekleme ve bitişte atış kabul edilmez.
 
 Arena Stats Core 1.0: Existing eligible match and forfeit result JSON now includes statsVersion:1 and server-derived modeRounds (game, round number, outcome, points, applicable reaction/error times, counts and sub-question results). Existing reward eligibility, XP/KC, match schema and ranking remain unchanged. Historical results without modeRounds are not reconstructed. Detailed stats are not yet displayed; non-rewarded completed matches need a separate recording path in the next stage.
+
+Arena Stats Core 1.1: Fully settled non-cancelled matches persist metrics for non-rewarded participants with complete:false, statsOnly:true and finished:true. Existing reward eligibility, KC/XP, cards, leaderboard and incomplete/forfeit behavior remain unchanged. Historical results are not backfilled.

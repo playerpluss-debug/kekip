@@ -101,6 +101,17 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     complete:true,win:uniqueWinner===player,score:player.total,rounds:player.played,modes:[...room.settings.games],statsVersion:1,modeRounds:player.modeRounds.slice()
    }})));
   }
+  // Fully settled matches count for detailed statistics even without rewards.
+  // Keep complete=false for these rows: existing KC, XP, rankings and cards use it.
+  if(!cancelled){
+   const rewarded=new Set(rows.map(row=>row.accountId));
+   for(const player of room.players){
+    if(rewarded.has(player.id)||player.modeRounds.length!==room.settings.rounds)continue;
+    rows.push({accountId:player.id,result:{
+     complete:false,statsOnly:true,finished:true,win:false,score:player.total,rounds:player.played,modes:[...room.settings.games],statsVersion:1,modeRounds:player.modeRounds.slice()
+    }});
+   }
+  }
   for(const player of room.forfeits)rows.push({accountId:player.id,result:{
    complete:false,forfeit:true,win:false,score:player.total,rounds:player.played,modes:[...room.settings.games],statsVersion:1,modeRounds:player.modeRounds.slice()
   }});

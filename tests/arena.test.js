@@ -691,3 +691,30 @@ test('target rush blank shots advance only the shooter and update live wrong cou
  const d=a.latest().challenge;assert.equal(d.points,0);assert.equal(d.wrong,1);assert.equal(d.misses,1);assert.notEqual(d.targetToken,c.targetToken);
  assert.equal(b.latest().challenge.targetToken,c.targetToken);assert.equal(b.latest().huntRace[0].wrong,1);
 });
+
+test('fully settled unrewarded arena match retains metrics without cards',async()=>{
+ const h=harness(),{players:[host,guest]}=await setUp(h,2);
+ await host.send('games',{games:['number_memory']});
+ await host.send('start');
+ for(let number=1;number<=3;number++){
+  h.tick(host.latest().challenge.startsAt);
+  h.tick(host.latest().challenge.previewEndsAt);
+  h.tick(host.latest().challenge.acceptUntil);
+  assert.equal(host.latest().phase,'summary');
+  h.tick(host.latest().deadline);
+ }
+ await new Promise(setImmediate);
+ assert.equal(host.latest().phase,'final');
+ assert.equal(h.records.length,1);
+ const rows=h.records[0][2];
+ assert.equal(rows.length,2);
+ for(const {result} of rows){
+  assert.equal(result.complete,false);
+  assert.equal(result.statsOnly,true);
+  assert.equal(result.finished,true);
+  assert.equal(result.win,false);
+  assert.equal(result.modeRounds.length,3);
+  assert.equal(result.rounds,0);
+ }
+ for(const player of [host,guest])assert.ok(!player.out.some(e=>e.event==='arena:card'));
+});
