@@ -563,7 +563,7 @@
   memoryTime.textContent='';memoryView='';memorySeconds=null;
  }
  const conflict=$('arenaConflict'),conflictRule=$('arenaConflictRule'),conflictStep=$('arenaConflictStep'),conflictShape=$('arenaConflictShape'),conflictWord=$('arenaConflictWord'),conflictOptions=$('arenaConflictOptions'),conflictProgress=$('arenaConflictProgress'),conflictResult=$('arenaConflictResult'),conflictBar=$('arenaConflictBar'),conflictStimulus=$('arenaConflictStimulus');
- const conflictPalette={red:['KIRMIZI','#e54c59'],green:['YEŞİL','#32ae73'],blue:['MAVİ','#428cf0'],yellow:['SARI','#f4cd3d'],purple:['MOR','#a76be7'],orange:['TURUNCU','#f38e36']};
+ const conflictPalette={red:['KIRMIZI','#ef4052'],green:['YEŞİL','#24b878'],blue:['MAVİ','#3989f5'],yellow:['SARI','#f6df42'],purple:['MOR','#a653dc'],orange:['TURUNCU','#ff9638']};
  const conflictPaths={circle:'M90 8a82 82 0 1 0 0 164a82 82 0 1 0 0-164',square:'M18 18H162V162H18Z',triangle:'M90 4 176 169H4Z',hexagon:'M45 14H135L176 90 135 166H45L4 90Z'};
  const conflictShapeNames={circle:'DAİRENİN',square:'KARENİN',triangle:'ÜÇGENİN',hexagon:'ALTIGENİN'};
  const conflictButtons=Array.from({length:6},(_,i)=>{
@@ -581,11 +581,20 @@
   const previous=conflictAnchor?.key===key?conflictAnchor.serverAt+Math.max(0,localAt-conflictAnchor.localAt):data.serverTime;
   conflictAnchor={key,localAt,serverAt:Math.max(previous,data.serverTime)};
  }
+ function clearConflictStimulus(){
+  conflictStimulus.hidden=true;conflictOptions.hidden=true;
+  if(conflictWord.textContent)conflictWord.textContent='';
+  conflictShape.removeAttribute('d');conflictShape.removeAttribute('fill');conflictWord.removeAttribute('fill');
+  for(const b of conflictButtons){
+   if(!b.disabled)b.disabled=true;
+   b.style.removeProperty('background-color');b.removeAttribute('aria-label');
+  }
+ }
  function conflictTimer(challenge,t){
   if(challenge?.game!=='color_conflict'||challenge.phase!=='lit'||!Number.isFinite(challenge.endsAt))return false;
   const fraction=Math.max(0,Math.min(1,(challenge.endsAt-t)/(challenge.endsAt-challenge.answerStartsAt)));
   conflictBar.style.transform='scaleX('+fraction+')';
-  if(!fraction){conflictStimulus.hidden=true;for(const b of conflictButtons)b.disabled=true;}
+  if(!fraction)clearConflictStimulus();
   return fraction>0;
  }
  function renderConflict(t,challenge){
@@ -593,7 +602,7 @@
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
   if(!challenge){
    const own=current.players.find(p=>p.username===current.you)?.reaction;
-   conflictStimulus.hidden=true;conflictOptions.hidden=true;conflictResult.hidden=false;
+   clearConflictStimulus();conflictResult.hidden=false;
    put(conflictRule,own?.hits===5?'KUSURSUZ SERİ':'TUR TAMAMLANDI');
    put(conflictStep,(own?.hits??0)+'/5 DOĞRU');
    const key=current.code+':'+current.number+':'+current.deadline;
@@ -609,9 +618,9 @@
    return;
   }
   const phase=challenge.phase,q=challenge.question;
-  const active=phase==='lit'&&Array.isArray(challenge.options)&&t<challenge.endsAt;
+  const active=phase==='lit'&&Array.isArray(challenge.options)&&t<challenge.endsAt&&!document.hidden;
   const locked=!active||Boolean(press)||sending||!socket.connected;
-  const key=current.code+':'+current.number+':'+challenge.startsAt+':'+q+':'+phase+':'+active;
+  const key=current.code+':'+current.number+':'+challenge.startsAt+':'+q+':'+phase+':'+active+':'+(challenge.questionToken??'');
   conflictResult.hidden=true;conflictStimulus.hidden=!active;conflictOptions.hidden=!active;
   put(conflictStep,q+' / '+challenge.count+' SORU');
   if(conflictKey!==key){
@@ -630,11 +639,11 @@
      button.hidden=!color;if(color){button.style.backgroundColor=color[1];button.setAttribute('aria-label',color[0]);}
     });
     conflictOptions.dataset.count=String(challenge.options.length);
-   }
+   }else clearConflictStimulus();
   }
   const rule=active?(challenge.mode==='shape'?conflictShapeNames[challenge.shape]+' RENGİNİ SEÇ':challenge.mode==='word'?'YAZILAN RENGİ SEÇ':'YAZININ RENGİNİ SEÇ'):phase==='prepare'?'HAZIRLAN':'SIRADAKİ SORU';
   put(conflictRule,press&&active?'CEVABIN KAYDEDİLDİ':sending&&active?'GÖNDERİLİYOR':rule);
-  for(const b of conflictButtons)b.disabled=locked;
+  for(const b of conflictButtons){const disabled=locked||b.hidden;if(b.disabled!==disabled)b.disabled=disabled;}
   if(active)conflictTimer(challenge,t);else conflictBar.style.transform='scaleX(0)';
   const cue=key+':'+Boolean(press);
   if(cue!==conflictCueKey){conflictCueKey=cue;if(active&&!press)cupTone(620,800,.075,.025);else if(active&&press)cupTone(440,580,.065,.022);}
@@ -642,11 +651,11 @@
  async function submitConflict(choice){
   const c=current?.challenge;
   if(c?.game!=='color_conflict'||c.phase!=='lit'||press||sending||!socket.connected||conflictNow()>=c.endsAt||!Number.isInteger(choice)||choice<0||choice>=c.options?.length)return;
-  const {code,number}=current,question=c.question,matchToken=c.matchToken;
-  const same=()=>current?.code===code&&current.number===number&&current.challenge?.game==='color_conflict'&&current.challenge.question===question&&current.challenge.matchToken===matchToken;
+  const {code,number}=current,question=c.question,matchToken=c.matchToken,questionToken=c.questionToken;
+  const same=()=>current?.code===code&&current.number===number&&current.challenge?.game==='color_conflict'&&current.challenge.question===question&&current.challenge.matchToken===matchToken&&current.challenge.questionToken===questionToken;
   sending=true;
   try{
-   const request=emit('action',{round:number,question,choice,matchToken});renderStage(serverNow());
+   const request=emit('action',{round:number,question,choice,matchToken,questionToken});renderStage(serverNow());
    const result=await request;if(same())press=result.press;
   }catch(error){if(same())status(error.message);}
   finally{if(same()){sending=false;renderStage(serverNow());}}
@@ -672,7 +681,7 @@
   if(game!=='cups'&&!cups.hidden){cups.hidden=true;invalidateCupSize();}
   if(game!=='timing')timing.hidden=true;
   if(game!=='number_memory'&&!memory.hidden)clearMemory();
-  if(game!=='color_conflict')conflict.hidden=true;
+  if(game!=='color_conflict'&&!conflict.hidden){conflict.hidden=true;clearConflictStimulus();conflictKey='';}
   if(!challenge){
    clock.textContent=current.deadline?Math.max(0,Math.ceil((current.deadline-t)/1000))+' sn':'';
    update(title,'Tur '+number+' sonuçları');
@@ -957,7 +966,7 @@
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
   if(newRound||current?.code!==data.code){cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
   if(data.game==='color_conflict'&&data.challenge){
-   if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase){press=null;sending=false;}
+   if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase||current?.challenge?.questionToken!==data.challenge.questionToken){press=null;sending=false;}
    if(data.challenge.press)press=data.challenge.press;
   }else if(data.challenge?.press)press=data.challenge.press;
   updateConflictAnchor(data);
@@ -1061,7 +1070,7 @@
   room.hidden=true;
   delete room.dataset.code;
   delete room.dataset.phase;
-  current=null;conflictAnchor=null;conflictKey='';conflictCueKey='';conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
+  current=null;conflictAnchor=null;conflictKey='';conflictCueKey='';clearConflictStimulus();conflict.hidden=true;cupsClock=null;cupAudioPhase='';cupAudioCompleted=0;cupPending=null;colorPending=null;lengthPending=null;cupSize=null;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;
   renderedResult=null;
   cardQueue.clear();
   press=null;
@@ -1131,7 +1140,7 @@
   clearInterval(renderTimer);
   if(stageFrame){cancelAnimationFrame(stageFrame);stageFrame=0;}
   renderTimer=null;
-  if(document.hidden){resetMemoryDigits(memoryNumber);memorySpoken.textContent='';conflictStimulus.hidden=true;
+  if(document.hidden){resetMemoryDigits(memoryNumber);memorySpoken.textContent='';clearConflictStimulus();conflictKey='';
    if(current?.challenge?.game==='timing'){
     if(current.challenge.phase==='lit')timingClockClosed=true;
     timingClock.hidden=true;timingClock.textContent='';

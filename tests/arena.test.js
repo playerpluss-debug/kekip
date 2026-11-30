@@ -387,12 +387,13 @@ test('color conflict five questions share deadlines, reject old question and set
  for(let question=1;question<=5;question++){
   const c=a.latest().challenge;
   assert.equal(c.question,question);assert.deepEqual(c.options,b.latest().challenge.options);
-  assert.equal(c.correct,undefined);assert.equal(c.phase,'lit');
+  assert.equal(c.correct,undefined);assert.equal(c.phase,'lit');assert.equal(c.questionToken,b.latest().challenge.questionToken);
   const color=c.mode==='shape'?c.shapeColor:c.mode==='word'?c.word:c.ink;
-  const choice=c.options.indexOf(color),payload={round:1,question,choice,matchToken:c.matchToken};
+  const choice=c.options.indexOf(color),payload={round:1,question,choice,matchToken:c.matchToken,questionToken:c.questionToken};
   h.move(c.answerStartsAt+200);
   assert.equal((await a.send('action',{...payload,question:question-1})).ok,false);
   assert.equal((await a.send('action',{...payload,matchToken:'old'})).ok,false);
+  assert.equal((await a.send('action',{...payload,questionToken:'old'})).ok,false);
   assert.deepEqual(await a.send('action',payload),{ok:true,press:{kind:'answer'}});
   assert.equal((await a.send('action',payload)).ok,false);
   assert.equal((await b.send('action',{...payload,choice:(choice+1)%c.options.length})).ok,true);
@@ -405,4 +406,26 @@ test('color conflict five questions share deadlines, reject old question and set
  assert.equal(s.players[0].reaction.hits,5);assert.equal(s.players[1].reaction.hits,0);
  assert.equal(s.players[0].reaction.answers.length,5);
  assert.equal(s.players[0].reaction.kind,'hit');
+});
+
+test('color conflict reconnect preserves the submitted question and cannot reuse its token on the next question',async()=>{
+ const h=harness(),{players:[a,b]}=await setUp(h,2);
+ await a.send('games',{games:['color_conflict']});await a.send('start');
+ h.tick(a.latest().challenge.startsAt);
+ const c=a.latest().challenge,choice=c.options.indexOf(c.mode==='shape'?c.shapeColor:c.mode==='word'?c.word:c.ink);
+ const payload={round:1,question:1,choice,matchToken:c.matchToken,questionToken:c.questionToken};
+ h.move(c.answerStartsAt+200);
+ assert.equal((await b.send('action',payload)).ok,true);
+ b.disconnect();const resumed=await h.connect('p1','new-tab');
+ assert.equal((await resumed.send('resume')).ok,true);
+ assert.deepEqual(resumed.latest().challenge.press,{kind:'answer'});
+ assert.equal(resumed.latest().challenge.endsAt,c.endsAt);
+ assert.equal((await resumed.send('action',payload)).ok,false);
+ h.tick(c.endsAt);h.tick(a.latest().challenge.nextAt);
+ const next=a.latest().challenge;
+ assert.equal(resumed.latest().challenge.press,null);
+ assert.notEqual(next.questionToken,c.questionToken);
+ h.move(next.answerStartsAt+200);
+ assert.equal((await resumed.send('action',{...payload,question:2})).ok,false);
+ assert.equal((await resumed.send('action',{...payload,question:2,questionToken:next.questionToken})).ok,true);
 });

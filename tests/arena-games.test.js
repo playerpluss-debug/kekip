@@ -418,12 +418,16 @@ test('color conflict questions balance all three rules and keep distractors and 
  for(let iteration=0;iteration<300;iteration++){
   const r=openRound(0,random,'color_conflict'),questions=r.conflictQuestions;
   assert.equal(questions.length,5);assert.equal(new Set(questions.map(q=>q.mode)).size,3);
+  assert.equal(new Set(questions.map(q=>q.shape)).size,4);
+  assert.equal(new Set(questions.map(q=>q.token)).size,5);
+  assert.ok(questions.every((q,i)=>!i||q.mode!==questions[i-1].mode&&q.shape!==questions[i-1].shape));
+  assert.ok(questions.every(q=>questions.filter(x=>x.mode===q.mode).length<=2));
   assert.deepEqual(questions.map(q=>q.window),[3000,2500,2500,2000,1500]);
   assert.equal(visibleRound(r,'a',0).options,undefined);
   let t=2000;
   for(let i=0;i<5;i++){
    advanceRound(r,t);const q=questions[i],v=visibleRound(r,'a',t);
-   assert.equal(v.question,i+1);assert.equal(v.correct,undefined);assert.equal(v.options.length,i<2?4:6);
+   assert.equal(v.question,i+1);assert.equal(v.questionToken,q.token);assert.equal(v.correct,undefined);assert.equal(v.options.length,i<2?4:6);
    assert.equal(new Set([q.shapeColor,q.word,q.ink]).size,3);
    assert.ok([q.shapeColor,q.word,q.ink].every(c=>q.options.includes(c)));
    const choice=q.options.indexOf(q.correct);
@@ -434,6 +438,7 @@ test('color conflict questions balance all three rules and keep distractors and 
    assert.equal(registerPress(r,'b',t+200,choice,i+1),null);
    assert.equal(visibleRound(r,'a',t+200).press.kind,'answer');
    assert.equal(visibleRound(r,'a',t+q.window).options,undefined);
+   assert.equal(visibleRound(r,'a',t+q.window).questionToken,undefined);
    assert.equal(registerPress(r,'late',t+q.window,choice,i+1),null);
    t+=q.window;advanceRound(r,t);
    if(i<4){assert.equal(r.phase,'conflict_wait');t+=350;}else assert.equal(r.phase,'conflict_done');
@@ -442,4 +447,13 @@ test('color conflict questions balance all three rules and keep distractors and 
   assert.equal(result.get('a').points,100);assert.equal(result.get('a').hits,5);
   assert.equal(result.get('b').points,0);assert.equal(result.get('c').kind,'miss');
  }
+});
+
+test('all seven modes have nine rounds and include all new and existing games',()=>{
+ const games=['reflex','color','length','cups','timing','number_memory','color_conflict'];
+ const rounds=matchRoundCount(games),playlist=buildPlaylist(games,rounds,()=>0);
+ assert.equal(rounds,9);assert.equal(playlist.length,9);
+ assert.deepEqual(new Set(playlist),new Set(games));
+ assert.equal(playlist.filter(g=>g==='number_memory').length,3);
+ assert.equal(playlist.filter(g=>g==='color_conflict').length,1);
 });

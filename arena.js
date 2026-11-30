@@ -229,7 +229,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     return fail(ack,'Bu tur artık geçerli değil.');
    let press;
    if(room.round.game===conflictGame){
-    if(Object.keys(data).some(key=>!['round','question','choice','matchToken'].includes(key))||data.matchToken!==room.matchId||!Number.isInteger(data.question))return fail(ack,'Geçersiz veya eski soru cevabı.');
+    if(Object.keys(data).some(key=>!['round','question','choice','matchToken','questionToken'].includes(key))||data.matchToken!==room.matchId||!Number.isInteger(data.question)||typeof data.questionToken!=='string'||data.questionToken!==room.round.conflictQuestions[room.round.conflictIndex].token)return fail(ack,'Geçersiz veya eski soru cevabı.');
     press=registerPress(room.round,player.id,t,data.choice,data.question);
    }else if(room.round.game===memoryGame){
     if(Object.keys(data).some(key=>!['round','answer','matchToken'].includes(key))||typeof data.matchToken!=='string'||data.matchToken!==room.matchId)return fail(ack,'Geçersiz veya eski tur cevabı.');

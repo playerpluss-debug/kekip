@@ -167,14 +167,22 @@ function buildPlaylist(games,rounds,random){
  }
  return {swaps,position};
 }
+// Enumerate the finite balanced schedules instead of retrying random shuffles.
+const conflictOrders=[];
+for(const a of ['shape','word','ink'])for(const b of ['shape','word','ink'])for(const c of ['shape','word','ink'])for(const d of ['shape','word','ink'])for(const e of ['shape','word','ink']){
+ const sequence=[a,b,c,d,e];
+ if(new Set(sequence).size===3&&sequence.every((mode,i)=>i===0||mode!==sequence[i-1])&&sequence.every(mode=>sequence.filter(x=>x===mode).length<=2))conflictOrders.push(sequence);
+}
 function conflictQuestions(random){
- const modes=shuffle(['shape','word','ink'],random);
- const order=shuffle([...modes,...shuffle(modes,random).slice(0,2)],random);
+ const order=conflictOrders[random(conflictOrders.length)];
+ const shapes=shuffle(conflictShapes,random);
+ shapes.push(shapes.filter(s=>s!==shapes[3])[random(3)]);
  return order.map((mode,i)=>{
   const [shapeColor,word,ink]=shuffle(conflictColors,random);
   const extra=shuffle(conflictColors.filter(c=>![shapeColor,word,ink].includes(c)),random);
   const options=shuffle([shapeColor,word,ink,...extra.slice(0,i<2?1:3)],random);
-  return {mode,shape:conflictShapes[random(conflictShapes.length)],shapeColor,word,ink,options,
+  const token=(i+1)+':'+Array.from({length:4},()=>random(0x100000000).toString(16).padStart(8,'0')).join('');
+  return {mode,shape:shapes[i],shapeColor,word,ink,options,token,
    correct:mode==='shape'?shapeColor:mode==='word'?word:ink,window:conflictWindows[i],presses:new Map()};
  });
 }
@@ -199,7 +207,7 @@ function visibleConflict(round,player,now){
  if(round.phase!=='lit')return base;
  const question=round.conflictQuestions[round.conflictIndex],endsAt=round.litAt+question.window;
  return {...base,endsAt,answerStartsAt:round.litAt,press:question.presses.has(player)?{kind:'answer'}:null,
-  ...(now<endsAt?{mode:question.mode,shape:question.shape,shapeColor:question.shapeColor,word:question.word,ink:question.ink,options:question.options}: {})};
+  ...(now<endsAt?{mode:question.mode,shape:question.shape,shapeColor:question.shapeColor,word:question.word,ink:question.ink,options:question.options,questionToken:question.token}: {})};
 }
 function registerConflictPress(round,player,now,choice,questionNumber){
  const q=round.conflictQuestions[round.conflictIndex];
