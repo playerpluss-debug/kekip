@@ -71,7 +71,7 @@
     if(voice.track&&!voice.muted)voice.onMicrophone(true);
   }
   function clearRoom(){
-    remember(null);state=null;paintScene25();config=null;$('voiceNetwork').hidden=true;sequence=-1;lastSettings='';microphoneEpoch++;
+    remember(null);state=null;finalKey='';$('laFinal').hidden=true;$('laConfetti').replaceChildren();paintScene25();config=null;$('voiceNetwork').hidden=true;sequence=-1;lastSettings='';microphoneEpoch++;
     voice.stop();voice.onMicrophone?.(false);cards.clear();$('players').replaceChildren();
     $('room').hidden=true;$('entry').hidden=false;
     $('roomCode').focus();
@@ -157,6 +157,44 @@
     }
     if(state.phase==='lobby'){for(let seat=sorted.length;seat<8;seat++){const empty=node('li');empty.className='la-seat-empty';empty.dataset.laEmpty='1';empty.setAttribute('aria-label','Boş oyuncu yeri');const plus=node('span','+');plus.setAttribute('aria-hidden','true');empty.append(plus,node('small','Boş yer'));$('players').append(empty);}}
   }
+  let finalKey='';
+  function paintFinal(){
+    const final=$('laFinal'),podium=$('laFinalPodium'),personal=$('laFinalPersonal'),confetti=$('laConfetti');
+    final.hidden=state.phase!=='final';
+    if(final.hidden){finalKey='';confetti.replaceChildren();return;}
+    const sorted=[...state.players].sort((a,b)=>Number(b.complete)-Number(a.complete)||(a.rank??Infinity)-(b.rank??Infinity)||b.correct-a.correct||a.username.localeCompare(b.username));
+    const key=JSON.stringify([state.code,state.me,sorted.map(p=>[p.username,p.rank,p.correct,p.score,p.complete,p.left,p.win])]);
+    if(key===finalKey)return;
+    const reveal=!finalKey;finalKey=key;
+    const champions=sorted.filter(p=>p.complete&&!p.left&&p.win);
+    text('laFinalTitle',champions.length>1?'ORTAK ŞAMPİYONLUK':champions.length===1?'ŞAMPİYON':'MAÇ TAMAMLANDI');
+    text('laFinalWinner',champions.map(p=>'@'+p.username).join(' · '));
+    const placed=sorted.filter(p=>p.complete&&!p.left&&p.rank>=1&&p.rank<=3);
+    podium.hidden=!placed.length;podium.dataset.classic=String(placed.length===3&&placed.map(p=>p.rank).join(',')==='1,2,3');
+    podium.replaceChildren(...placed.map((p,i)=>{
+      const card=node('article');card.className='la-final-place';card.dataset.rank=String(p.rank);card.style.setProperty('--la-delay',i*75+'ms');
+      const medal=node('span',p.rank===1&&p.win?'♛':'#'+p.rank);medal.className='la-final-medal';medal.setAttribute('aria-label',p.rank+'. sıra');
+      const avatar=node('div');avatar.className='la-final-avatar';avatar.dataset.kpAvatar=p.username;avatar.dataset.kpAvatarMode='body';avatar.setAttribute('aria-hidden','true');avatar.append(node('span',p.username.slice(0,2).toUpperCase()));
+      const base=node('div');base.className='la-final-base';base.append(node('strong','@'+p.username),node('span',p.correct+' doğru'));
+      card.append(medal,avatar,base);return card;
+    }));
+    const own=sorted.find(p=>p.username===state.me);
+    personal.hidden=!own;const metrics=$('laFinalMetrics');metrics.replaceChildren();
+    if(own)for(const [label,value] of [['Derecen',own.complete&&own.rank?'#'+own.rank:'—'],['Doğru cevap',String(own.correct)],['Maç puanı',String(own.score)]]){
+      const metric=node('div');metric.append(node('small',label),node('strong',value));metrics.append(metric);
+    }
+    $('laFinalStandings').replaceChildren(...sorted.map(p=>{
+      const row=node('li');row.dataset.self=String(p.username===state.me);row.dataset.rank=String(p.rank??'');row.dataset.left=String(p.left);
+      const rank=node('strong',p.complete&&p.rank?'#'+p.rank:'—');rank.className='la-final-rank';
+      const identity=node('div');identity.append(node('strong','@'+p.username+(p.username===state.me?' · Sen':'')),node('small',p.left?'Ayrıldı':!p.complete?'Tur tamamlanmadı':p.score+' maç puanı'));
+      const points=node('strong',p.correct+' doğru');points.className='la-final-correct';row.append(rank,identity,points);return row;
+    }));
+    window.KEKIPPortraits?.refresh?.();
+    confetti.replaceChildren();
+    if(reveal&&champions.length&&!document.hidden&&document.documentElement.dataset.kpEffects!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(let i=0;i<24;i++){const bit=node('i');bit.style.setProperty('--x',(i*37%100)+'%');bit.style.setProperty('--d',(i%8)*.07+'s');bit.style.setProperty('--c',['#ffd47c','#b589ff','#f4eaff'][i%3]);confetti.append(bit);}
+    }
+  }
   function paintQuestion(){
     const isContestant=state.contestant===state.me,isReader=state.reader===state.me;
     const playing=['intro','answer'].includes(state.phase),waiting=state.phase==='turn_ready',preparing=state.phase==='prepare';
@@ -212,7 +250,7 @@
     if(key!==lastSettings){lastSettings=key;for(const [name,value] of Object.entries(next.settings))$('settingsForm').elements[name].value=String(value);}
     text('ready',me?.ready?'Hazır · İptal et':'Hazırım');$('ready').setAttribute('aria-pressed',String(!!me?.ready));$('ready').title=me?.ready?'Hazır durumunu kaldır':'Hazır olduğunu bildir';
     $('start').hidden=!host;$('start').disabled=next.players.length<3||next.players.some(p=>!p.ready||!p.online);const hint=$('laStartHint');hint.hidden=!lobby||!$('start').disabled;const missing=Math.max(0,3-next.players.length);hint.textContent=missing?missing+' oyuncu daha gerekli':'Oyuncuların hazır olması bekleniyor';
-    paintQuestion();paintPlayers();
+    paintQuestion();paintFinal();paintPlayers();
     if(config){voice.initialize(next.me,config);voice.sync(next.players);}
     if(joined)$('roomTitle').focus();
     else if(previous!==next.phase&&['turn_ready','prepare','intro','summary','final'].includes(next.phase)) {
