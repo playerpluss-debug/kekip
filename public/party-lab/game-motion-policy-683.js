@@ -1,0 +1,2 @@
+'use strict';
+(function(root){const phaseAllowed=function phaseAllowed(game,phase){if(game==='arena'||game==='microphone')return ['lobby','summary'].includes(phase);if(game==='late_answer')return ['lobby','turn_ready','summary'].includes(phase);if(game==='court')return phase==='lobby';return false;};const api=Object.freeze({phaseAllowed});if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPMotionPolicy683=api;})(globalThis);

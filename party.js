@@ -171,7 +171,13 @@ function createPartyService(adapters,{now=Date.now,id=randomUUID}={}){
   const member=party?.members.get(accountId);
   return member&&member.seen+onlineFor>t?party.voiceId:null;
  }
- return {run,removeAccount:leave,voiceRoom};
+ function motionRoom(accountId, touch=false){
+  const t=now(),party=byAccount.get(accountId),member=party?.members.get(accountId);
+  if(!member||!groups.has(party)||(!party.busy&&party.touched+idleFor<=t))return null;
+  if(touch){member.seen=t;party.touched=t;}
+  return party.voiceId;
+ }
+ return {run,removeAccount:leave,voiceRoom,motionRoom};
 }
 
 function attachParty(app,accounts,adapters){
