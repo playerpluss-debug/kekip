@@ -554,13 +554,12 @@ test('all nine arena modes complete one mixed match, keep totals and record rewa
   h.tick(prep.startsAt);
   let c=a.latest().challenge,target,choice,secret;
   if(game==='target_hunt'){
-   for(let wave=1;wave<=5;wave++){
-    const c=a.latest().challenge;
-    const payload={round,wave,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken};
-    h.move(c.answerStartsAt+200);
-    assert.equal((await a.send('action',payload)).ok,true);assert.equal((await b.send('action',payload)).ok,true);
-    h.tick(c.endsAt);if(wave<5)h.tick(a.latest().challenge.nextAt);
+   const start=c.answerStartsAt,end=c.endsAt;
+   for(let j=0;j<30;j++){
+    h.move(start+200+j*200);
+    for(const player of [a,b]){const c=player.latest().challenge;assert.equal((await player.send('action',{round,choice:'target',matchToken:c.matchToken,targetToken:c.targetToken})).ok,true);}
    }
+   h.tick(end);
    const s=a.latest();assert.equal(s.phase,'summary');assert.deepEqual(s.players.map(p=>p.last),[100,100]);
    for(let i=0;i<2;i++){totals[i]+=s.players[i].last;assert.equal(s.players[i].total,totals[i]);}
    h.tick(s.deadline);continue;
@@ -659,53 +658,19 @@ test('change detect resume restores locked answer and rejects expired or stale s
  assert.equal((await resumed.send('action',payload)).ok,false);
 });
 
-test('target hunt synchronizes five waves and rejects stale tokens',async()=>{
+test('target rush independent progress, score stream, reconnect and stale tokens',async()=>{
  const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
- for(let wave=1;wave<=5;wave++){
-  const c=a.latest().challenge;assert.equal(c.target,b.latest().challenge.target);assert.deepEqual(c.traps,b.latest().challenge.traps);
-  const payload={round:1,wave,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken};
-  h.move(c.answerStartsAt+200);assert.equal((await a.send('action',{...payload,waveToken:'old'})).ok,false);
-  const hit=await a.send('action',payload);assert.equal(hit.ok,true);assert.equal(hit.press.feedback,'hit');assert.equal((await a.send('action',payload)).ok,false);
-  assert.equal(b.latest().challenge.press,null);
-  const wrong=await b.send('action',{...payload,choice:c.traps[0]});assert.equal(wrong.ok,true);assert.equal(wrong.press.feedback,'wrong');
-  assert.equal(a.latest().challenge.press.feedback,'hit');assert.equal(b.latest().challenge.press.feedback,'wrong');
-  h.tick(c.endsAt);if(wave<5)h.tick(a.latest().challenge.nextAt);
- }
- assert.equal(a.latest().phase,'summary');assert.deepEqual(a.latest().players.map(x=>x.last),[100,0]);assert.equal(a.latest().deadline-a.latest().serverTime,6000);
- assert.equal(a.latest().players[0].reaction.answers.length,5);assert.equal(a.latest().players[1].reaction.wrong,5);
-});
-
-test('target hunt movement rotates token and preserves prior answers',async()=>{
- const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
- let moves=0;
- for(let wave=1;wave<=5;wave++){
-  const c=a.latest().challenge,payload={round:1,wave,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken};
-  h.move(c.answerStartsAt+200);assert.equal((await a.send('action',payload)).ok,true);
-  h.tick(c.answerStartsAt+Math.floor((c.endsAt-c.answerStartsAt)/2));
-  const d=b.latest().challenge;
-  if(d.moved){
-   moves++;assert.notEqual(d.target,c.target);assert.equal(a.latest().challenge.press.choice,c.target);
-   assert.equal(d.target,a.latest().challenge.target);assert.equal(d.waveToken,a.latest().challenge.waveToken);
-   h.move(d.positionStartedAt+200);assert.equal((await b.send('action',payload)).ok,false);
-   const next={...payload,choice:d.target,waveToken:d.waveToken};
-   assert.equal((await a.send('action',next)).ok,false);assert.equal((await b.send('action',next)).ok,true);
-  }
-  h.tick(c.endsAt);if(wave<5)h.tick(a.latest().challenge.nextAt);
- }
- assert.equal(moves,2);assert.deepEqual(a.latest().players.map(x=>x.last),[100,38]);
-});
-
-test('target hunt reconnect restores own previous waves and locked answer',async()=>{
- const h=harness(),{players:[a,b]}=await setUp(h,2);await a.send('games',{games:['target_hunt']});await a.send('start');h.tick(a.latest().challenge.startsAt);
- let c=b.latest().challenge;
- h.move(c.answerStartsAt+200);assert.equal((await b.send('action',{round:1,wave:1,choice:c.target,matchToken:c.matchToken,waveToken:c.waveToken})).ok,true);
- h.tick(c.endsAt);h.tick(a.latest().challenge.nextAt);c=b.latest().challenge;
- const payload={round:1,wave:2,choice:c.traps[0],matchToken:c.matchToken,waveToken:c.waveToken};
- h.move(c.answerStartsAt+200);assert.equal((await b.send('action',payload)).ok,true);
- b.disconnect();const resumed=await h.connect('p1','return-hunt');assert.equal((await resumed.send('resume')).ok,true);
- assert.deepEqual(resumed.latest().challenge.history,['hit']);assert.deepEqual(a.latest().challenge.history,['miss']);
- assert.equal(resumed.latest().challenge.press.feedback,'wrong');assert.equal(resumed.latest().challenge.endsAt,c.endsAt);
- assert.equal((await resumed.send('action',payload)).ok,false);
- h.tick(c.endsAt);h.tick(a.latest().challenge.nextAt);assert.deepEqual(resumed.latest().challenge.history,['hit','wrong']);
- assert.equal(resumed.latest().challenge.press,null);assert.equal((await resumed.send('action',payload)).ok,false);
+ const first=a.latest().challenge;assert.deepEqual(first.target,b.latest().challenge.target);
+ const payload={round:1,choice:'target',matchToken:first.matchToken,targetToken:first.targetToken};
+ h.move(first.answerStartsAt+200);
+ assert.equal((await a.send('action',{...payload,targetToken:'old'})).ok,false);
+ assert.equal((await a.send('action',payload)).ok,true);assert.equal((await a.send('action',payload)).ok,false);
+ assert.equal(a.latest().challenge.hits,1);assert.equal(b.latest().challenge.hits,0);
+ assert.deepEqual(b.latest().huntRace.map(x=>x.points),[3,0]);assert.equal(b.latest().challenge.targetToken,first.targetToken);
+ a.disconnect();const resumed=await h.connect('p0','rush-return');assert.equal((await resumed.send('resume')).ok,true);
+ assert.equal(resumed.latest().challenge.hits,1);assert.equal(resumed.latest().challenge.endsAt,first.endsAt);assert.equal((await resumed.send('action',payload)).ok,false);
+ for(let i=1;i<5;i++){h.move(first.answerStartsAt+200+i*200);const c=resumed.latest().challenge;assert.equal((await resumed.send('action',{...payload,targetToken:c.targetToken})).ok,true);}
+ assert.equal(resumed.latest().challenge.combo,5);
+ h.move(first.endsAt);const c=resumed.latest().challenge;assert.equal((await resumed.send('action',{...payload,targetToken:c.targetToken})).ok,false);
+ h.tick(first.endsAt);assert.equal(resumed.latest().phase,'summary');assert.deepEqual(resumed.latest().players.map(x=>x.last),[16,0]);assert.equal(resumed.latest().players[0].reaction.bestCombo,5);
 });

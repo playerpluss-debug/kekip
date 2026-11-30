@@ -2,7 +2,7 @@
 
 const {randomInt,randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
-const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,huntGame,changeGame,conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
+const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,huntStats,huntGame,changeGame,conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern=/^[A-Z2-9]{5}$/;
 const roomLimit=150;
@@ -35,6 +35,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    cardMatchId:result?.cards.has(player.id)?result.id:null,
    host:room.players.find(p=>p.id===room.host)?.username,you:player.username,
    players:room.players.map(p=>({username:p.username,online:!!p.socketId,total:p.total,last:p.last,reaction:p.reaction,answered:room.phase==='round'&&room.round.presses.has(p.id)})),
+   ...(room.phase==='round'&&room.round.game===huntGame?{huntRace:room.players.map(p=>({username:p.username,...huntStats(room.round,p.id)}))}:{}),
    challenge,colorAnswer:room.phase==='summary'&&room.round.game==='color'?{colorImage:room.round.colorImage,odd:room.round.odd}:null,
    lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{targetImage:room.round.targetImage,lengthImage:room.round.lengthImage,odd:room.round.odd}:null,
    cupsAnswer:room.phase==='summary'&&room.round.game==='cups'?room.round.odd:null,
@@ -230,8 +231,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     return fail(ack,'Bu tur artık geçerli değil.');
    let press;
    if(room.round.game===huntGame){
-    if(Object.keys(data).some(key=>!['round','choice','wave','matchToken','waveToken'].includes(key))||data.matchToken!==room.matchId||data.waveToken!==room.round.huntQuestions[room.round.huntIndex].token)return fail(ack,'Geçersiz veya eski hedef.');
-    press=registerPress(room.round,player.id,t,data.choice,data.wave);
+    if(Object.keys(data).some(key=>!['round','choice','matchToken','targetToken'].includes(key))||data.matchToken!==room.matchId||typeof data.targetToken!=='string')return fail(ack,'Geçersiz veya eski hedef.');
+    press=registerPress(room.round,player.id,t,data.choice,data.targetToken);
    }else if(room.round.game===changeGame){
     if(Object.keys(data).some(key=>!['round','choice','matchToken','changeToken'].includes(key))||data.matchToken!==room.matchId||typeof data.changeToken!=='string'||data.changeToken!==room.round.changeToken)return fail(ack,'Geçersiz veya eski tur cevabı.');
     press=registerPress(room.round,player.id,t,data.choice);

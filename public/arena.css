@@ -682,3 +682,26 @@ body.kd-theme #arena.kl-approved:has(#arenaRoom[data-phase]:not([data-phase=lobb
 @media(max-width:600px){#arena.kl-approved #arenaStage:has(#arenaHunt:not([hidden])){padding:8px!important;min-width:0}#arenaHunt:not([hidden]){width:min(100%,300px);padding:8px;gap:6px}#arenaStage:has(#arenaHunt:not([hidden])) #arenaRoundTitle{font-size:clamp(12px,3.6vw,17px);min-width:0;margin:0}#arenaStage:has(#arenaHunt:not([hidden])) #arenaClock{flex:none;white-space:nowrap;font-size:12px}#arenaStage:has(#arenaHunt:not([hidden])) #arenaPrompt{font-size:12px;margin:3px 0}}
 @media(max-width:360px){#arenaHunt:not([hidden]){padding:6px;gap:5px}#arenaHuntGrid{gap:4px}#arenaHuntRule{min-height:32px;font-size:12px}#arenaHuntProgress span{height:21px}#arenaHuntResult:not([hidden]){padding:6px;gap:4px}}
 @media(max-height:450px) and (orientation:landscape){#arenaHunt:not([hidden]){width:min(100%,420px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 10px}#arenaHuntGrid{grid-column:1;grid-row:1/5}#arenaHunt .hunt-head,#arenaHuntProgress,#arenaHuntRule,#arenaHunt .hunt-track{grid-column:2}#arena.kl-approved #arenaStage #arenaHuntGrid button{aspect-ratio:1.3;min-height:44px}#arenaHunt[data-phase=summary]{grid-template-columns:1fr}#arenaHunt[data-phase=summary] .hunt-head,#arenaHunt[data-phase=summary] #arenaHuntProgress,#arenaHuntResult{grid-column:1}}
+
+/* Target Hunt 3.0 — free-field neon race, no tile grid. */
+#arenaHunt:not([hidden]){width:min(100%,620px);background:linear-gradient(150deg,#20152f,#100c1c);border-color:#7952b8;gap:9px;padding:10px}
+#arenaHuntGrid:not([hidden]){display:block;position:relative;aspect-ratio:1.25;min-height:220px;overflow:hidden;border-radius:14px;border:1px solid #5d3b85;background:radial-gradient(ellipse at center,#32204c,#100c1b 80%);touch-action:manipulation}
+#arena.kl-approved #arenaStage #arenaHuntGrid button.hunt-orb{position:absolute;width:clamp(44px,10%,62px);height:auto;aspect-ratio:1;min-height:44px;transform:translate(-50%,-50%)!important;border-radius:50%;padding:0!important;display:grid;place-items:center;background:radial-gradient(circle,#c3ffe5 0 15%,#49f8ab 16% 28%,#164c3b 29% 48%,#4ff9ad 49% 56%,#123a30 57%)!important;border:2px solid #b6ffd7!important;box-shadow:0 0 18px #43ffaa99,inset 0 0 8px #a7ffd9!important;animation:hunt-pop .12s ease-out both;opacity:1}
+#arena.kl-approved #arenaStage #arenaHuntGrid button.hunt-orb[data-kind=trap]{background:radial-gradient(circle,#8f244b,#351127)!important;border-color:#ff799c!important;box-shadow:0 0 15px #ff477888!important;font-size:28px;color:#ffb3c8!important}
+#arenaHuntGrid .hunt-orb span{pointer-events:none}
+@keyframes hunt-pop{from{filter:brightness(1.6);opacity:.65}to{filter:brightness(1);opacity:1}}
+#arenaHuntProgress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#arenaHuntProgress .hunt-racer{display:grid;grid-template-columns:15px minmax(0,1fr) auto auto;align-items:center;gap:5px;background:#21172e;border:1px solid #513875;border-radius:6px;padding:4px;font-size:10px;min-width:0}
+#arenaHuntProgress .hunt-racer[data-own=true]{border-color:#9b7be2}
+#arenaHuntProgress .hunt-racer span{height:auto;border:0;background:none;font-size:10px}
+#arenaHuntProgress .hunt-racer strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#arenaHuntProgress .hunt-racer small{white-space:nowrap;color:#c7b4df}
+#arenaHuntProgress .hunt-racer b{color:#a5f2bc;font-variant-numeric:tabular-nums}
+#arenaHunt[data-phase=summary] #arenaHuntProgress{display:none}
+#arenaHuntResult .hunt-final-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#arenaHuntResult .hunt-final-stats>div{display:grid;text-align:center;gap:4px;padding:8px;background:#241830;border-radius:8px}
+#arenaHuntResult .hunt-final-stats small{font-size:10px;color:#cba6fa}
+#arenaHuntResult .hunt-final-stats strong{font-size:22px}
+@media(max-width:600px){#arenaHunt:not([hidden]){width:100%;padding:6px;gap:5px}#arenaHuntGrid:not([hidden]){aspect-ratio:1;min-height:230px}#arenaHuntProgress .hunt-racer{grid-template-columns:13px minmax(0,1fr) auto}#arenaHuntProgress .hunt-racer small{display:none}}
+@media(max-height:450px) and (orientation:landscape){#arenaHunt:not([hidden]){width:min(100%,540px);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}#arenaHuntGrid:not([hidden]){grid-column:1;grid-row:1/5;min-height:180px;aspect-ratio:1.5}#arenaHuntProgress{grid-template-columns:1fr}#arenaHunt[data-phase=summary]{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#arenaHuntGrid button.hunt-orb{animation:none!important}}

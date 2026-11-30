@@ -506,47 +506,33 @@ test('change detect sends one board per phase and changes exactly one property o
  assert.equal(kinds.size,3);
 });
 
-test('target hunt has five distinct waves and validates one choice per wave',()=>{
+test('target rush validates independent sequential targets, combo and deadline',()=>{
  let seed=123;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
- for(let i=0;i<200;i++){
-  const r=openRound(0,random,'target_hunt');let now=2000,previous=-1;assert.equal(visibleRound(r,'a',0).target,undefined);
-  for(let wave=1;wave<=5;wave++){
-   advanceRound(r,now);const c=visibleRound(r,'a',now);
-   assert.equal(c.wave,wave);assert.notEqual(c.target,previous);previous=c.target;
-   assert.equal(new Set([c.target,...c.traps]).size,3);assert.equal(c.traps.length,2);
-   assert.equal(registerPress(r,'a',now+200,c.target,wave+1),null);
-   assert.equal(registerPress(r,'a',now+200,c.target,wave).feedback,'hit');
-   assert.equal(registerPress(r,'a',now+250,c.target,wave),null);
-   assert.equal(registerPress(r,'b',now+200,c.traps[0],wave).feedback,'wrong');
-   assert.equal(visibleRound(r,'c',now+250).press,null);
-   assert.deepEqual(visibleRound(r,'a',now+250).history,Array(wave-1).fill('hit'));assert.deepEqual(visibleRound(r,'c',now+250).history,Array(wave-1).fill('miss'));
-   assert.equal(visibleRound(r,'a',c.endsAt).target,undefined);
-   assert.equal(registerPress(r,'c',c.endsAt,c.target,wave),null);
-   advanceRound(r,c.endsAt);now=r.huntNextAt;
+ for(let i=0;i<100;i++){
+  const r=openRound(0,random,'target_hunt');assert.equal(visibleRound(r,'a',0).target,undefined);
+  advanceRound(r,2000);const first=visibleRound(r,'a',2000);assert.equal(first.endsAt,17000);
+  assert.equal(registerPress(r,'a',2119,'target',first.targetToken),null);
+  for(let j=0;j<30;j++){
+   const t=2200+j*200,c=visibleRound(r,'a',t);
+   assert.equal(c.step,j+1);assert.equal(c.hits,j);assert.ok(c.target.x>=10&&c.target.x<=90&&c.target.y>=11&&c.target.y<=89);
+   assert.equal(c.huntSequence,undefined);
+   if(c.trap)assert.ok(Math.hypot(c.target.x-c.trap.x,c.target.y-c.trap.y)>=36);
+   assert.equal(registerPress(r,'a',t,'target',c.targetToken).feedback,'hit');
+   assert.equal(registerPress(r,'a',t,'target',c.targetToken),null);
+   const d=visibleRound(r,'a',t);assert.notEqual(d.targetToken,c.targetToken);assert.ok(Math.hypot(c.target.x-d.target.x,c.target.y-d.target.y)>=27);
   }
-  assert.equal(r.phase,'hunt_done');const s=settleRound(r,['a','b','c']);assert.equal(s.get('a').points,100);assert.equal(s.get('b').points,0);assert.equal(s.get('c').kind,'miss');
+  assert.deepEqual(visibleRound(r,'b',8000).target,first.target);
+  assert.equal(visibleRound(r,'b',8000).hits,0);
+  assert.equal(visibleRound(r,'a',17000).target,undefined);
+  assert.equal(registerPress(r,'a',17000,'target',visibleRound(r,'a',16999).targetToken),null);
+  advanceRound(r,17000);assert.equal(r.phase,'hunt_done');
+  const s=settleRound(r,['a','b']);assert.equal(s.get('a').points,100);assert.equal(s.get('a').hits,30);assert.equal(s.get('b').kind,'miss');
  }
 });
-
-test('target hunt moves exactly two later targets once, without revealing future positions',()=>{
- let seed=99;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
- for(let i=0;i<200;i++){
-  const r=openRound(0,random,'target_hunt');let now=2000,moves=0;
-  for(let wave=1;wave<=5;wave++){
-   advanceRound(r,now);const c=visibleRound(r,'a',now);
-   assert.equal(c.alternate,undefined);assert.equal(c.moveToken,undefined);
-   assert.ok(registerPress(r,'a',now+200,c.target,wave));
-   const moved=advanceRound(r,now+Math.floor((c.endsAt-now)/2));
-   const d=visibleRound(r,'b',now+Math.floor((c.endsAt-now)/2));
-   if(moved){
-    moves++;assert.ok(wave>=3);assert.notEqual(d.target,c.target);assert.notEqual(d.waveToken,c.waveToken);assert.deepEqual(d.traps,c.traps);
-    assert.equal(registerPress(r,'a',d.positionStartedAt+200,d.target,wave),null);
-    assert.equal(registerPress(r,'b',d.positionStartedAt+200,c.target,wave),null);
-    assert.ok(registerPress(r,'b',d.positionStartedAt+200,d.target,wave));
-    assert.equal(advanceRound(r,d.positionStartedAt+250),false);
-   }else {assert.equal(d.target,c.target);assert.equal(d.waveToken,c.waveToken);}
-   advanceRound(r,c.endsAt);now=r.huntNextAt;
-  }
-  assert.equal(moves,2);assert.equal(settleRound(r,['a']).get('a').points,100);assert.equal(settleRound(r,['b']).get('b').points,38);
- }
+test('target rush traps reset combo but never deduct arena points',()=>{
+ const r=openRound(0,()=>0,'target_hunt');advanceRound(r,2000);
+ for(let i=0;i<7;i++){const t=2200+i*200,c=visibleRound(r,'a',t);assert.ok(registerPress(r,'a',t,'target',c.targetToken));}
+ const c=visibleRound(r,'a',3600);assert.ok(c.trap);assert.equal(c.combo,7);assert.equal(c.points,24);
+ assert.equal(registerPress(r,'a',3600,'trap',c.targetToken).feedback,'wrong');
+ const d=visibleRound(r,'a',3600);assert.equal(d.combo,0);assert.equal(d.bestCombo,7);assert.equal(d.points,24);assert.equal(d.wrong,1);
 });

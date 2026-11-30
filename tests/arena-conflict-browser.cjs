@@ -89,39 +89,26 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.equal(new Set(ids).size,ids.length);
     assert.equal(await page.locator('#arenaChangeReveal .change-review-tile').count(),2);
    }
-   const hunt=openRound(0,random,'target_hunt');let ht=2000,moves=0;round++;
-   const sendHunt=async(t)=>page.evaluate(data=>window.__arenaState(data),{...state(visibleRound(hunt,'p0',t),t),game:'target_hunt',number:round,settings:{rounds:6,games:['target_hunt']}});
-   for(let wave=1;wave<=5;wave++){
-    advanceRound(hunt,ht);await sendHunt(ht);
-    const c=visibleRound(hunt,'p0',ht),tiles=page.locator('#arenaHuntGrid button');
-    assert.equal(await tiles.count(),9);
-    assert.equal(await page.locator('#arenaHuntGrid [data-state=target]:visible').count(),1);
-    assert.equal(await page.locator('#arenaHuntGrid [data-state=trap]:visible').count(),2);
-    assert.equal(await page.locator('#arenaHuntGrid button:enabled').count(),3);
-    const bounds=await tiles.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {width:b.width,height:b.height,x:b.x}}));
-    assert.ok(bounds.every(b=>b.width>=44&&b.height>=44&&b.x>=-1&&b.x+b.width<=viewport.width+1),'hunt tap targets fit viewport width');
-    const moved=advanceRound(hunt,ht+Math.floor((c.endsAt-ht)/2));
-    if(moved){moves++;const d=visibleRound(hunt,'p0',ht+Math.floor((c.endsAt-ht)/2));await sendHunt(d.positionStartedAt);assert.notEqual(d.target,c.target);assert.equal(await tiles.nth(d.target).getAttribute('data-state'),'target');assert.equal(await tiles.nth(c.target).getAttribute('data-state'),'blank');}
-    const d=visibleRound(hunt,'p0',ht+Math.floor((c.endsAt-ht)/2));
-    const pressTime=Math.max(ht+200,d.positionStartedAt+200);
-    assert.ok(registerPress(hunt,'p0',pressTime,d.target,wave));
-    await sendHunt(pressTime);
-    assert.equal(await page.locator('#arenaHuntGrid button:enabled').count(),0);
-    assert.equal(await page.locator('#arenaHuntRule').textContent(),'İSABET!');
-    assert.equal(await page.locator('#arenaHuntProgress [data-result=hit]').count(),wave);
-    advanceRound(hunt,c.endsAt);await sendHunt(c.endsAt);
-    assert.equal(await page.locator('#arenaHuntGrid [data-state=target]').count(),0);
-    ht=hunt.huntNextAt;
+   const hunt=openRound(0,random,'target_hunt');round++;advanceRound(hunt,2000);
+   const sendHunt=async(t)=>page.evaluate(data=>window.__arenaState(data),{...state(visibleRound(hunt,'p0',t),t),huntRace:[{username:'p0',...visibleRound(hunt,'p0',t)},{username:'p1',points:0,hits:0}],game:'target_hunt',number:round,settings:{rounds:6,games:['target_hunt']}});
+   for(let j=0;j<8;j++){
+    const t=2200+j*200,c=visibleRound(hunt,'p0',t);await sendHunt(t);
+    assert.equal(await page.locator('#arenaHuntGrid [data-kind=target]:visible').count(),1);
+    assert.equal(await page.locator('#arenaHuntGrid [data-kind=trap]:visible').count(),c.trap?1:0);
+    assert.equal(await page.locator('#arenaHuntGrid button:enabled').count(),c.trap?2:1);
+    const geometry=await page.locator('#arenaHuntGrid').evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('button')].map(b=>{const x=b.getBoundingClientRect();return {w:x.width,h:x.height,left:x.left-r.left,right:r.right-x.right,top:x.top-r.top,bottom:r.bottom-x.bottom};});});
+    assert.ok(geometry.every(x=>x.w>=44&&x.h>=44&&Math.min(x.left,x.right,x.top,x.bottom)>=-1),'orbs fit the playfield');
+    assert.ok(registerPress(hunt,'p0',t,'target',c.targetToken));
    }
-   assert.equal(moves,2);
-   const hs={...state(null,14000),game:'target_hunt',number:round,phase:'summary',deadline:20000,challenge:null,settings:{rounds:6,games:['target_hunt']}};
-   hs.players[0].reaction=settleRound(hunt,['p0']).get('p0');
-   await page.evaluate(data=>window.__arenaState(data),hs);
+   await sendHunt(4000);assert.equal(await page.locator('#arenaHuntProgress .hunt-racer').count(),2);
+   assert.match(await page.locator('#arenaHuntRule').textContent(),/KOMBO/);
+   advanceRound(hunt,17000);await sendHunt(17000);assert.equal(await page.locator('#arenaHuntGrid button').count(),0);
+   const hs={...state(null,17000),game:'target_hunt',number:round,phase:'summary',deadline:23000,challenge:null,settings:{rounds:6,games:['target_hunt']}};
+   hs.players[0].reaction=settleRound(hunt,['p0']).get('p0');await page.evaluate(data=>window.__arenaState(data),hs);
    assert.equal(await page.locator('#arenaHuntResult').isVisible(),true);
    assert.equal(await page.locator('#arenaHuntGrid').isVisible(),false);
-   assert.equal(await page.locator('#arenaHuntResult .hunt-result-list>div').count(),5);
-   assert.equal(await page.locator('#arenaHuntResult .hunt-score').textContent(), '+'+hs.players[0].reaction.points+' PUAN');
-   assert.equal(await page.locator('#arenaHuntProgress [data-result=hit]').count(),5);
+   assert.equal(await page.locator('#arenaHuntResult .hunt-final-stats>div').count(),3);
+   assert.equal(await page.locator('#arenaHuntResult .hunt-score').textContent(),'+'+hs.players[0].reaction.points+' PUAN');
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();

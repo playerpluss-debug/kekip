@@ -831,25 +831,8 @@
   catch(error){if(same())status(error.message);}
   finally{if(same()){sending=false;renderStage(serverNow());}}
  }
- const huntPanel=$('arenaHunt'),huntGrid=$('arenaHuntGrid'),huntRule=$('arenaHuntRule'),huntStep=$('arenaHuntStep'),huntBar=$('arenaHuntBar');
- const huntCells=Array.from({length:9},(_,i)=>{
-  const b=node('button','');b.type='button';b.disabled=true;
-  b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0&&!b.disabled){e.preventDefault();void submitHunt(i);}});
-  b.addEventListener('click',e=>{if(!b.disabled&&(e.detail===0||!window.PointerEvent))void submitHunt(i);});return b;
- });
- huntGrid.append(...huntCells);
- let huntKey='',huntAnchor=null,huntResultKey='',huntAudioKey='';
- const huntResult=$('arenaHuntResult'),huntProgress=$('arenaHuntProgress');
- const huntHistory=new Map();
- const huntLabels={hit:'İsabet',wrong:'Tuzak',early:'Erken',miss:'Kaçtı'};
- function huntFeedback(c){
-  if(!c)return;if(Array.isArray(c.history))c.history.forEach((kind,i)=>huntHistory.set(i+1,kind));const key=current.code+':'+current.number+':'+c.startsAt+':'+c.wave;
-  if(press?.feedback){huntHistory.set(c.wave,press.feedback);if(huntAudioKey!==key&&!document.hidden){huntAudioKey=key;if(press.feedback==='hit'){cupTone(523,659,.09,.025);cupTone(659,784,.11,.024,.07);}else cupTone(300,190,.14,.025);}}
-  else if(c.phase==='hunt_wait'&&!huntHistory.has(c.wave))huntHistory.set(c.wave,'miss');
- }
- function paintHuntProgress(answers){const values=Array.from({length:5},(_,i)=>answers?.[i]?.kind??huntHistory.get(i+1)??'pending');const key=values.join(',');if(huntProgress.dataset.key===key)return;huntProgress.dataset.key=key;huntProgress.replaceChildren(...values.map((kind,i)=>{const e=node('span',kind==='hit'?'✓':kind==='wrong'?'×':kind==='early'?'!':kind==='miss'?'–':String(i+1));e.dataset.result=kind;e.setAttribute('aria-label',(i+1)+'. dalga: '+(huntLabels[kind]||'Bekliyor'));return e;}));}
- function paintHuntResult(own){const key=current.code+':'+current.number+':'+current.deadline;if(huntResultKey===key)return;huntResultKey=key;const answers=own?.answers||[];const score=node('strong','+'+(own?.points??0)+' PUAN');score.className='hunt-score';const title=node('span',(own?.hits??0)+' / 5 İSABET');title.className='hunt-result-title';const list=node('div','');list.className='hunt-result-list';for(let i=0;i<5;i++){const a=answers[i]||{kind:'miss',points:0},r=node('div','');r.dataset.result=a.kind;r.append(node('span',(i+1)+'. dalga'),node('strong',huntLabels[a.kind]),node('small',Number.isFinite(a.ms)?a.ms+' ms':'—'),node('b','+'+a.points));list.append(r);}huntResult.replaceChildren(score,title,list);if(!document.hidden){if((own?.hits??0)>=3){cupTone(523,659,.11,.025);cupTone(659,784,.12,.025,.09);if(own.points===100)cupTone(784,1046,.15,.025,.19);}else cupTone(330,220,.16,.022);}}
-
+ const huntPanel=$('arenaHunt'),huntGrid=$('arenaHuntGrid'),huntRule=$('arenaHuntRule'),huntStep=$('arenaHuntStep'),huntBar=$('arenaHuntBar'),huntResult=$('arenaHuntResult'),huntProgress=$('arenaHuntProgress');
+ const huntHistory=new Map();let huntKey='',huntAnchor=null,huntResultKey='',huntAudioKey='';
  function updateHuntAnchor(data){
   const c=data.challenge;if(c?.game!=='target_hunt'){huntAnchor=null;return;}
   const local=performance.now(),key=data.code+':'+data.number+':'+c.startsAt;
@@ -857,36 +840,43 @@
   huntAnchor={key,local,server:Math.max(prior,data.serverTime)};
  }
  function huntNow(t=serverNow()){return huntAnchor?huntAnchor.server+Math.max(0,performance.now()-huntAnchor.local):t;}
- function clearHunt(){huntKey='';for(const b of huntCells){b.disabled=true;b.textContent='';delete b.dataset.state;delete b.dataset.moved;delete b.dataset.feedback;b.removeAttribute('aria-label');}huntBar.style.transform='scaleX(0)';}
+ function clearHunt(){huntKey='';huntGrid.replaceChildren();huntBar.style.transform='scaleX(0)';}
+ function huntButton(pos,kind){
+  const b=node('button','');b.type='button';b.className='hunt-orb';b.dataset.kind=kind;b.style.left=pos.x+'%';b.style.top=pos.y+'%';b.setAttribute('aria-label',kind==='target'?'Hedef':'Tuzak');
+  b.append(node('span',kind==='target'?'':'×'));b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();void submitHunt(kind);}});b.onclick=e=>{if(e.detail===0||!window.PointerEvent)void submitHunt(kind);};return b;
+ }
+ function paintHuntRace(c){
+  const rows=(current.huntRace||[]).slice().sort((a,b)=>b.points-a.points||b.hits-a.hits);
+  const key=JSON.stringify(rows);if(huntProgress.dataset.key===key)return;huntProgress.dataset.key=key;
+  huntProgress.replaceChildren(...rows.map((r,i)=>{const e=node('div','');e.className='hunt-racer';e.dataset.own=String(r.username===current.you);e.append(node('span',String(i+1)),node('strong',r.username),node('small',r.hits+' isabet'),node('b',String(r.points)));return e;}));
+ }
+ function paintHuntResult(own){
+  const key=current.code+':'+current.number+':'+current.deadline;if(huntResultKey===key)return;huntResultKey=key;
+  const score=node('strong','+'+(own?.points??0)+' PUAN');score.className='hunt-score';const title=node('span','TUR TAMAMLANDI');title.className='hunt-result-title';
+  const list=node('div','');list.className='hunt-final-stats';for(const [label,value] of [['İsabet',own?.hits??0],['Tuzak',own?.wrong??0],['En iyi kombo',own?.bestCombo??0]]){const r=node('div','');r.append(node('small',label),node('strong',String(value)));list.append(r);}huntResult.replaceChildren(score,title,list);
+  if(!document.hidden){cupTone(523,659,.12,.025);cupTone(659,784,.14,.025,.1);}
+ }
  function renderHunt(t,c){
-  huntPanel.hidden=false;huntPanel.dataset.phase=c?.phase??'summary';huntFeedback(c);huntResult.hidden=!!c;
-  const own=current.players.find(x=>x.username===current.you)?.reaction;
-  const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&Number.isInteger(c.target)&&Array.isArray(c.traps);
-  const key=current.code+':'+current.number+':'+(c?.wave??'summary')+':'+(active?c.waveToken:'blank')+':'+(press?.choice??'none')+':'+(press?.feedback??'none');
-  if(huntKey!==key){
-   huntKey=key;huntCells.forEach((b,i)=>{
-    const state=active?(c.target===i?'target':c.traps.includes(i)?'trap':'blank'):'blank';
-    b.dataset.state=state;b.textContent=state==='target'?'◎':state==='trap'?'×':'';
-    if(active&&press?.choice===i&&press?.feedback){b.dataset.feedback=press.feedback;b.textContent=press.feedback==='hit'?'✓':press.feedback==='early'?'!':'×';}else delete b.dataset.feedback;
-    if(state==='target'&&c.moved&&!press)b.dataset.moved='true';else delete b.dataset.moved;
-    b.setAttribute('aria-label',active&&press?.choice===i&&press?.feedback?huntLabels[press.feedback]:state==='target'?'Hedef':state==='trap'?'Tuzak':'Boş alan');
-   });
-  }
-  huntCells.forEach((b,i)=>{const disabled=!active||!!press||sending||!socket.connected||!(c.target===i||c.traps.includes(i));if(b.disabled!==disabled)b.disabled=disabled;});
-  const rule=!c?'+'+(own?.points??0)+' PUAN · '+(own?.hits??0)+'/5 HEDEF':c.phase==='prepare'?'HAZIRLAN':c.phase==='hunt_wait'?'SIRADAKİ HEDEF':!active?'SÜRE DOLDU':press?.feedback==='hit'?'İSABET!':press?.feedback==='wrong'?'TUZAĞA DOKUNDUN!':press?.feedback==='early'?'ÇOK ERKEN!':press?'CEVABIN KAYDEDİLDİ':sending?'GÖNDERİLİYOR':'YEŞİL HEDEFİ YAKALA';
+  huntPanel.hidden=false;huntPanel.dataset.phase=c?.phase??'summary';huntResult.hidden=!!c;huntGrid.hidden=!c;
+  const own=current.players.find(p=>p.username===current.you)?.reaction;
+  const active=c?.phase==='lit'&&!document.hidden&&t<c.endsAt&&!!c.target&&!!c.targetToken;
+  const key=current.code+':'+current.number+':'+(active?c.targetToken:'blank');
+  if(huntKey!==key){huntKey=key;huntGrid.replaceChildren();if(active){huntGrid.append(huntButton(c.target,'target'));if(c.trap)huntGrid.append(huntButton(c.trap,'trap'));}}
+  for(const b of huntGrid.querySelectorAll('button'))b.disabled=!active||sending||!socket.connected;
+  const rule=!c?'TUR TAMAMLANDI':c.phase==='prepare'?'HAZIRLAN':!active?'SÜRE DOLDU':c.last?.kind==='wrong'?'KOMBO SIFIRLANDI':c.combo>=5?'KOMBO ×'+c.combo:'HEDEFLERİ YAKALA';
   if(huntRule.textContent!==rule)huntRule.textContent=rule;
-  const step=c?c.wave+' / '+c.count:'TUR TAMAMLANDI';if(huntStep.textContent!==step)huntStep.textContent=step;
-  huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/(c.endsAt-c.answerStartsAt))):0)+')';
-  if(!c){huntGrid.hidden=true;paintHuntResult(own);paintHuntProgress(own?.answers);}else{huntGrid.hidden=false;paintHuntProgress();}
-  const end=c?.phase==='prepare'?c.startsAt:c?.phase==='lit'?c.endsAt:c?.nextAt;
-  return Number.isFinite(end)?Math.max(0,Math.ceil((end-t)/1000)):0;
+  const step=c?(c.points??0)+' PUAN · '+(c.hits??0)+' İSABET':'15 SANİYE';if(huntStep.textContent!==step)huntStep.textContent=step;
+  huntBar.style.transform='scaleX('+(active?Math.max(0,Math.min(1,(c.endsAt-t)/15000)):0)+')';
+  if(c){paintHuntRace(c);if(c.last){const audio=current.code+':'+current.number+':'+c.startsAt+':'+c.last.step;if(huntAudioKey!==audio&&!document.hidden){huntAudioKey=audio;if(c.last.kind==='hit')cupTone(480,720,.065,.023);else cupTone(300,180,.12,.025);}}}
+  else{huntProgress.replaceChildren();delete huntProgress.dataset.key;paintHuntResult(own);}
+  const end=c?.phase==='prepare'?c.startsAt:c?.endsAt;return Number.isFinite(end)?Math.max(0,Math.ceil((end-t)/1000)):0;
  }
  async function submitHunt(choice){
-  const c=current?.challenge;if(c?.game!=='target_hunt'||c.phase!=='lit'||document.hidden||press||sending||!socket.connected||huntNow()>=c.endsAt||!c.waveToken||!c.matchToken||!(c.target===choice||c.traps?.includes(choice)))return;
-  const {code,number}=current,wave=c.wave,waveToken=c.waveToken,matchToken=c.matchToken;
-  const same=()=>current?.code===code&&current.number===number&&current.challenge?.waveToken===waveToken&&current.challenge?.matchToken===matchToken;
+  const c=current?.challenge;if(c?.game!=='target_hunt'||c.phase!=='lit'||document.hidden||sending||!socket.connected||huntNow()>=c.endsAt||!c.targetToken||!c.matchToken||(choice==='trap'&&!c.trap))return;
+  const {code,number}=current,targetToken=c.targetToken,matchToken=c.matchToken;
+  const same=()=>current?.code===code&&current.number===number&&current.challenge?.targetToken===targetToken&&current.challenge?.matchToken===matchToken;
   sending=true;
-  try{const request=emit('action',{round:number,choice,wave,waveToken,matchToken});renderStage(serverNow());const result=await request;if(same())press=result.press;}
+  try{const request=emit('action',{round:number,choice,targetToken,matchToken});renderStage(serverNow());await request;}
   catch(error){if(same())status(error.message);}
   finally{if(same()){sending=false;renderStage(serverNow());}}
  }
@@ -985,7 +975,7 @@
   const expired=challenge.endsAt!==null&&t>=challenge.endsAt;
   const ready=challenge.phase!=='prepare';
   update(title,gameTitle(game)+(['cups','reflex','color','length','timing','number_memory','color_conflict','change_detect','target_hunt'].includes(game)?' · Uzman':'')+' · '+number+'/'+settings.rounds);
-  if(game==='target_hunt'){const remaining=renderHunt(t,challenge);update(clock,remaining+' sn');update(prompt,'Yeşil hedefi seç, kırmızı tuzaklara dokunma.');if(challenge.phase==='lit'&&t<challenge.endsAt&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;}
+  if(game==='target_hunt'){const remaining=renderHunt(t,challenge);update(clock,remaining+' sn');update(prompt,'Hedefleri yakala, kırmızı tuzaklardan kaçın.');if(challenge.phase==='lit'&&t<challenge.endsAt&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;}
   if(game==='change_detect'){
    const remaining=renderChange(t,challenge);update(clock,remaining+' sn');update(prompt,challenge.phase==='preview'?'İlk ekrandaki nesneleri hatırla.':challenge.phase==='lit'?'Değişen nesneye dokun.':'');
    if(remaining>0&&!document.hidden&&!stageFrame)stageFrame=requestAnimationFrame(animateStage);return;
@@ -1211,11 +1201,7 @@
   if(entering||newRound||current.number!==data.number||current.code!==data.code){press=null;sending=false;cupPending=null;colorPending=null;lengthPending=null;}
   if(newRound||current?.code!==data.code){huntHistory.clear();huntKey='';huntAudioKey='';huntResultKey='';changeKey='';changeReviewKey='';changeSoundKey='';changeClock=null;cupAudioPhase='';cupAudioCompleted=0;reflexAudioPhase='';reflexResultKey='';colorAudioPhase='';colorResultKey='';lengthAudioPhase='';lengthResultKey='';timingAudioPhase='';timingResultKey='';timingAnchor=null;timingClockClosed=false;memoryAudioPhase='';memoryResultKey='';memoryAnchor=null;memoryPreviewClosed=false;}
   if(data.game==='change_detect'&&data.challenge?.press){press=data.challenge.press;sending=false;}
-  if(data.game==='target_hunt'&&data.challenge){
-   if(current?.challenge?.game==='target_hunt'&&current.challenge.wave!==data.challenge.wave&&current.challenge.phase==='hunt_wait'&&!huntHistory.has(current.challenge.wave))huntHistory.set(current.challenge.wave,current.challenge.press?.feedback??'miss');
-   if(current?.challenge?.waveToken!==data.challenge.waveToken||current?.challenge?.phase!==data.challenge.phase){press=null;sending=false;}
-   if(data.challenge.press){press=data.challenge.press;sending=false;}
-  }
+  if(data.game==='target_hunt'&&data.challenge){if(current?.challenge?.targetToken!==data.challenge.targetToken||current?.challenge?.phase!==data.challenge.phase){press=null;sending=false;}}
   if(data.game==='color_conflict'&&data.challenge){
    if(current?.challenge?.question!==data.challenge.question||current?.challenge?.phase!==data.challenge.phase||current?.challenge?.questionToken!==data.challenge.questionToken){press=null;sending=false;}
    if(data.challenge.press)press=data.challenge.press;
