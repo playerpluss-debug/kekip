@@ -1,9 +1,16 @@
 'use strict';
 const {birth}=require('./kaderin-birth');
-function view(r,id){return {phase:r.phase,sequence:r.sequence||0,preview:r.phase==='preview',birth:r.phase==='preview'?r.births?.find(p=>p.id===id)?.birth:null}}
-function start(r,t,rng){if(r.phase!=='lobby'||r.players.length<2||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;r.births=r.players.map(p=>({id:p.id,birth:birth(r.settings?.mode,rng)}));r.phase='preview';r.sequence++;return true}
-function reset(r){r.births=[];r.phase='lobby';r.sequence++;for(const p of r.players)p.ready=false}
-function departed(r){if(r.phase==='preview'){r.phase='final';r.aborted=true;r.sequence++}}
-function checkpoint(r){return {phase:r.phase,sequence:r.sequence,aborted:!!r.aborted,births:r.births||[]}}
-function restore(r,x){if(!['preview','final'].includes(x.phase)||!Number.isInteger(x.sequence))return false;Object.assign(r,checkpoint(x));return true}
-module.exports={view,start,reset,departed,checkpoint,restore,active:r=>r.phase==='preview',advance:()=>false};
+const ages=[0,6,12,17,22,25,30,35,40,45,50,55,60,65,70,75,80];
+const stage=a=>a<=6?'Çocukluk':a<=17?'Okul hayatı':a<=25?'Gençlik':a<=40?'Kariyer':a<=60?'Olgunluk':'Emeklilik';
+const active=r=>r.phase==='life';
+const duration=r=>r.settings.mode==='quick'?30:60;
+function view(r,id,t){return {phase:r.phase,sequence:r.sequence||0,birth:r.births?.find(p=>p.id===id)?.birth||null,age:r.age||0,stage:stage(r.age||0),deadline:r.deadline??null,serverNow:t,completed:r.done?.length||0,canContinue:active(r)&&!r.done.includes(id),aborted:!!r.aborted}}
+function start(r,t,rng){if(r.phase!=='lobby'||r.players.length<2||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;Object.assign(r,{births:r.players.map(p=>({id:p.id,birth:birth(r.settings.mode,rng)})),phase:'life',sequence:(r.sequence||0)+1,age:0,index:0,done:[],deadline:t+duration(r)*1000,aborted:false});return true}
+function next(r,t){const timeline=r.settings.mode==='quick'?ages.filter((a,i)=>i%2===0||a===80):ages;r.sequence++;r.done=[];if(r.index>=timeline.length-1){r.phase='final';r.deadline=null;return}r.age=timeline[++r.index];for(const p of r.births)p.birth.age=r.age;r.deadline=t+duration(r)*1000}
+function proceed(r,id,seq,t){if(!active(r)||seq!==r.sequence||t>=r.deadline||r.done.includes(id)||!r.players.some(p=>p.id===id&&p.online))return false;r.done.push(id);if(r.done.length===r.players.length)next(r,t);return true}
+function advance(r,t){if(!active(r)||t<r.deadline)return false;next(r,t);return true}
+function reset(r){Object.assign(r,{phase:'lobby',sequence:r.sequence+1,births:[],done:[],age:0,index:0,deadline:null,aborted:false});for(const p of r.players)p.ready=false}
+function departed(r){if(active(r)){r.phase='final';r.aborted=true;r.deadline=null;r.sequence++}}
+function checkpoint(r){return Object.fromEntries(['phase','sequence','aborted','births','done','age','index','deadline'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]))}
+function restore(r,x,t){if(!['life','final'].includes(x.phase)||!Number.isInteger(x.sequence)||!Array.isArray(x.births)||!Array.isArray(x.done)||!Number.isInteger(x.index)||x.index<0||x.index>16||!ages.includes(x.age)||x.phase==='life'&&(!Number.isFinite(x.deadline)||x.deadline>t+60000))return false;Object.assign(r,checkpoint(x));advance(r,t);return true}
+module.exports={view,start,reset,departed,checkpoint,restore,active,advance,proceed};
