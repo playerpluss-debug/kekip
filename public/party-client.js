@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const $=id=>document.getElementById(id);
- const games={battleship:[2,2],late_answer:[2,8],arena:[2,8],microphone:[2,8],court:[4,8],auction:[3,8],minds:[3,10],secret:[4,10],who:[4,10],interview:[3,10],story:[3,10],life:[2,10]};
+ const games={battleship:[2,2],late_answer:[2,8],arena:[2,8],microphone:[2,8],court:[4,8],auction:[3,8],minds:[3,10],secret:[4,10],who:[4,10],interview:[3,10],story:[3,10],life:[2,10],survival:[4,10]};
  let data=null,busy=false,polling=false,identity=null,lastLaunch=null,revision=0;
  const lists=new Map();
  const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
