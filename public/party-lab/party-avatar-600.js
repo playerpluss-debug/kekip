@@ -25,5 +25,44 @@ function prepareSceneDocument(ch, source) {
       return bytes;
     })()`);
 }
-async function create(ch, host, {signal,onTiming}={}){const started=onTiming?performance.now():0;await window.MotionAssets691?.load(ch);if(onTiming)onTiming('assets',performance.now()-started);signal?.throwIfAborted();const frame=document.createElement('iframe');const remove=()=>frame.remove();signal?.addEventListener('abort',remove,{once:true});try{frame.title=ch;host.append(frame);frame.srcdoc=ch==='gece'?prepareSceneDocument(ch,window.AVATAR_DOCS[ch]).replace('</body>',"<script>\nwindow.avatarAdapter.pose555=function(s){if(!ready||!['left','right'].includes(s.dir))return null;const idx=51,[ax,ay]=anchors[idx]||[180,384],sc=.86;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,640,540);hairSwing=hairTip=0;direction=s.dir;face=s.dir==='left'?-1:1;mode='idle';emoteActive=null;age=s.age;ctx.save();ctx.translate(320,460);ctx.scale(face,1);accessoryLayer(idx,sc,ax,ay,true);hairLayer(idx,sc,ax,ay,true);ctx.drawImage(look,idx%8*W,Math.floor(idx/8)*H,W,H,-ax*sc,-ay*sc,W*sc,H*sc);faceLayer(idx,sc,ax,ay);accessoryLayer(idx,sc,ax,ay,false);hairLayer(idx,sc,ax,ay,false);ctx.restore();return canvas;};\n</script>"+'</body>'):window.AVATAR_DOCS[ch];const start=performance.now();while(!frame.contentWindow?.avatarAdapter?.ready){signal?.throwIfAborted();if(performance.now()-start>60000)throw Error('Adaptör yükleme zaman aşımı');await new Promise(r=>setTimeout(r,75));}signal?.throwIfAborted();if(onTiming)onTiming('adapter',performance.now()-start);const native=frame.contentWindow.avatarAdapter;let wristStyle='none',head567={},hairTint=null;const wrapped=ch==='golge'?{options:()=>[...native.options(),...GolgeHead567.fields,{id:'wristStyle',values:[{value:'none',label:'Yok'},{value:'leather',label:'Deri bant'},{value:'beads',label:'Mor taşlar'},{value:'watch',label:'Frekans Saati'}]}],restore(v){const {wristStyle:w='none',hair567=false,eye567=false,brow567=false,expression567=false,...rest}=v;const next={hair567,eye567,brow567,expression567};if(!GolgeHead567.valid(next))return false;if(hair567)rest.hair='none';if(!['none','leather','beads','watch'].includes(w))return false;if(!native.restore(rest))return false;wristStyle=w;head567=next;return true;},render:s=>GolgeHead567.render(native.render(s),s,head567,hairTint),duration:n=>native.duration(n)}:native;const api=HeadCore.bind(ch,wrapped);if(ch==='golge')api.setHairTint=color=>{hairTint=color?GolgeHead567.hairTint(color):null;};api.pose555=st=>frame.contentWindow.avatarAdapter.pose555?.(st)||null;return {api,dispose:remove};}catch(error){remove();throw error;}finally{signal?.removeEventListener('abort',remove);}}
-return {create};})();
+function sourceFor(ch,doc){const prepared=ch==='gece'?(window.MotionAssets691.transform?window.MotionAssets691.transform(doc,s=>prepareSceneDocument(ch,s)):prepareSceneDocument(ch,doc)):doc;return ch==='gece'?prepared.replace('</body>',"<script>\nwindow.avatarAdapter.pose555=function(s){if(!ready||!['left','right'].includes(s.dir))return null;const idx=51,[ax,ay]=anchors[idx]||[180,384],sc=.86;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,640,540);hairSwing=hairTip=0;direction=s.dir;face=s.dir==='left'?-1:1;mode='idle';emoteActive=null;age=s.age;ctx.save();ctx.translate(320,460);ctx.scale(face,1);accessoryLayer(idx,sc,ax,ay,true);hairLayer(idx,sc,ax,ay,true);ctx.drawImage(look,idx%8*W,Math.floor(idx/8)*H,W,H,-ax*sc,-ay*sc,W*sc,H*sc);faceLayer(idx,sc,ax,ay);accessoryLayer(idx,sc,ax,ay,false);hairLayer(idx,sc,ax,ay,false);ctx.restore();return canvas;};\n</script>"+'</body>'):prepared;}
+function splitSource(source){
+ const scripts=[];const markup=source.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,(_,attrs,body)=>{if(attrs.trim())throw Error('Bilinmeyen adaptör betiği');scripts.push(body);return '';});
+ if(!scripts.length||scripts.length>2||!scripts[0].includes('window.avatarAdapter='))throw Error('Adaptör kaynak biçimi uyuşmuyor');
+ return {markup:markup.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,''),code:scripts.join('\n')};
+}
+function cancelError(signal){signal?.throwIfAborted();}
+async function waitReady(read,signal,timeoutMs){const start=performance.now();while(true){cancelError(signal);const w=read();if(w?.avatarError)throw Error('Karakter görseli çözülemedi');if(w?.avatarAdapter?.ready)return w.avatarAdapter;if(performance.now()-start>timeoutMs)throw Error('Adaptör yükleme zaman aşımı');await new Promise(r=>setTimeout(r,40));}}
+async function detachedRuntime(ch,source,signal){
+ const {markup,code}=splitSource(source),doc=new DOMParser().parseFromString(markup,'text/html'),win={addEventListener(){},removeEventListener(){}},storage={getItem(){return null;},setItem(){},removeItem(){}};
+ const stage=doc.querySelector(ch==='gece'?'#scene':'#stage');if(!stage||typeof stage.getContext!=='function')throw Error('Karakter tuvali bulunamadı');
+ stage.getBoundingClientRect=()=>({x:0,y:0,left:0,top:0,right:640,bottom:540,width:640,height:540});
+ class NoResizeObserver{observe(){}unobserve(){}disconnect(){}}
+ const dispose=()=>{try{stage.width=0;stage.height=0;doc.body?.replaceChildren();}catch{}};
+ const onAbort=()=>dispose();signal?.addEventListener('abort',onAbort,{once:true});
+ try{
+  cancelError(signal);
+  // Only versioned, same-origin Avatar Lab sources are executed. No user-provided code.
+  const codeWithErrors=code.replace(".catch(()=>state.textContent='Görsel yüklenemedi');",".catch(e=>{state.textContent='Görsel yüklenemedi';window.avatarError=e||true;});").replace(".catch(()=>status.textContent='Görsel yüklenemedi.');",".catch(e=>{status.textContent='Görsel yüklenemedi.';window.avatarError=e||true;});");
+  const run=new Function('document','window','ResizeObserver','localStorage','devicePixelRatio','requestAnimationFrame','cancelAnimationFrame',codeWithErrors);
+  run(doc,win,NoResizeObserver,storage,1,()=>0,()=>{});
+  const native=await waitReady(()=>win,signal,30000);
+  if(typeof native.options!=='function'||!native.options().length||typeof native.render!=='function')throw Error('Adaptör işlevleri eksik');
+  const check=native.render({dir:'front',mode:'idle',pose:'stand',phase:0,age:0,emote:null,emoteAge:0});
+  if(!check||check.width!==640||check.height!==540)throw Error('Karakter karesi geçersiz');
+  return {native,dispose,backend:'detached'};
+ }catch(error){dispose();throw error;}finally{signal?.removeEventListener('abort',onAbort);}
+}
+async function legacyRuntime(ch,source,host,signal){
+ const frame=document.createElement('iframe'),dispose=()=>frame.remove();
+ signal?.addEventListener('abort',dispose,{once:true});try{cancelError(signal);frame.title=ch;host.append(frame);frame.srcdoc=source;const native=await waitReady(()=>frame.contentWindow,signal,45000);return {native,dispose,backend:'iframe'};}catch(error){dispose();throw error;}finally{signal?.removeEventListener('abort',dispose);}
+}
+async function create(ch,host,{signal,onTiming,legacy=false}={}){
+ const started=onTiming?performance.now():0,doc=await window.MotionAssets691.load(ch);
+ if(onTiming)onTiming('assets',performance.now()-started);cancelError(signal);
+ const start=performance.now(),source=sourceFor(ch,doc);let runtime;
+ if(!legacy)try{runtime=await detachedRuntime(ch,source,signal);}catch(error){cancelError(signal);console.warn('KEKIP hafif adaptör; uyumlu çizime dönülüyor:',error.message);}
+ if(!runtime)runtime=await legacyRuntime(ch,source,host,signal);
+ const {native,dispose,backend}=runtime;
+ try{cancelError(signal);if(onTiming)onTiming('adapter',performance.now()-start);let wristStyle='none',head567={},hairTint=null;const wrapped=ch==='golge'?{options:()=>[...native.options(),...GolgeHead567.fields,{id:'wristStyle',values:[{value:'none',label:'Yok'},{value:'leather',label:'Deri bant'},{value:'beads',label:'Mor taşlar'},{value:'watch',label:'Frekans Saati'}]}],restore(v){const {wristStyle:w='none',hair567=false,eye567=false,brow567=false,expression567=false,...rest}=v;const next={hair567,eye567,brow567,expression567};if(!GolgeHead567.valid(next))return false;if(hair567)rest.hair='none';if(!['none','leather','beads','watch'].includes(w))return false;if(!native.restore(rest))return false;wristStyle=w;head567=next;return true;},render:s=>GolgeHead567.render(native.render(s),s,head567,hairTint),duration:n=>native.duration(n)}:native;const api=HeadCore.bind(ch,wrapped);if(ch==='golge')api.setHairTint=color=>{hairTint=color?GolgeHead567.hairTint(color):null;};api.pose555=st=>native.pose555?.(st)||null;return {api,dispose,backend};}catch(error){dispose();throw error;}}
+return {create,splitSource};})();
