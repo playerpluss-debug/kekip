@@ -9,7 +9,7 @@ const games=Object.freeze({
   microphone:{min:2,max:8},
   court:{min:4,max:8},
   auction:{min:3,max:8},
-  minds:{min:3,max:10},secret:{min:4,max:10},who:{min:4,max:10},interview:{min:3,max:10},story:{min:3,max:10}
+  minds:{min:3,max:10},secret:{min:4,max:10},who:{min:4,max:10},interview:{min:3,max:10},story:{min:3,max:10},life:{min:2,max:10}
 });
 const usernamePattern=/^[a-z0-9_]{3,24}$/;
 const idPattern=/^[0-9a-f-]{36}$/;
