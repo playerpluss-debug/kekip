@@ -236,7 +236,7 @@ const parties = require('./party').attachParty(app,accounts,{
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
 const motionScenes=require('./public/party-lab/scene-config-699');
-const motionServices={arena,late_answer:lateAnswer,microphone,court};
+const motionServices={arena,late_answer:lateAnswer,microphone,court,auction};
 const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.scenes.map(scene=>require('./party-motion').attach(io,accounts,motionServices[scene.id],{namespace:scene.namespace,mapId:scene.mapId,maxPlayers:scene.maxPlayers,isDraining:()=>draining})):[];
 app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:gameMotion.length===motionScenes.scenes.length}));
 function disconnectSession(token){
