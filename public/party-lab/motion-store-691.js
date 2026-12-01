@@ -125,4 +125,19 @@ window.AVATAR_DOCS.gece=doc;
 })();
 
 }
+
+ // 8.0.8.2: extend the existing iris-only masks, leaving other pixels untouched.
+ const iris8082={gece:{brown:'#895331',pink:'#e877b2',red:'#d94b51',grey:'#a5aebc',teal:'#37c9c8',black:'#3b3b44'},golge:{gold:'#eab308',brown:'#85502e',blue:'#3085d6',green:'#32b66b',purple:'#9254dc',pink:'#e66ba5',red:'#c62b41',grey:'#aab2bf',teal:'#20c4c5',black:'#242329'}};
+ const replace8082=(a,b)=>{const src=window.AVATAR_DOCS[ch];if(src.split(a).length!==2)throw Error('8.0.8.2 iris kaynak uyuşmazlığı: '+a.slice(0,60));window.AVATAR_DOCS[ch]=src.replace(a,b);};
+ if(ch==='gece'){
+  const palette=Object.entries(iris8082.gece),extra=palette.map(([k,hex])=>[k,hex,0]);
+  replace8082("['Kehribar','#d5a054',105]];","['Kehribar','#d5a054',105],"+extra.map(e=>JSON.stringify(e)).join(',')+"];\nconst iris8082="+JSON.stringify(palette.map(([,hex])=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))))+";\nfunction irisTone8082(r,g,b,color){if(color<4)return hueShift(r,g,b,eyePalettes[color][2]);const mid=iris8082[color-4],shade=(r+g+b)/3-116;return mid.map(c=>Math.round(Math.max(0,Math.min(255,c+shade*.65))));}");
+  replace8082("eyeColor?hueShift(r,g,b,eyePalettes[eyeColor][2]):[r,g,b]","eyeColor?irisTone8082(r,g,b,eyeColor):[r,g,b]");
+  replace8082("const h=hueShift(r,g,b,eyePalettes[eyeColor][2]);blend(i,h,.9);","const h=irisTone8082(r,g,b,eyeColor);blend(i,h,.9);");
+ }else if(ch==='golge'){
+  const palette=iris8082.golge,options=Object.keys(palette).flatMap(k=>[['iris_'+k,k],['iris_star_'+k,k+' · yıldız']]);
+  replace8082("eye:{ice:'Buzul',crimson:'Kızıl tutulma',scan:'Altın tarama',star:'Parıltı'}","eye:{ice:'Buzul',crimson:'Kızıl tutulma',scan:'Altın tarama',star:'Parıltı',..."+JSON.stringify(Object.fromEntries(options))+"}");
+  replace8082("const storeVariants={","const iris8082="+JSON.stringify(Object.fromEntries(Object.entries(palette).map(([k,hex])=>[k,[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))])))+";\nconst storeVariants={");
+  replace8082("C=sampleProducts.eye==='ice'?","C=typeof sampleProducts.eye==='string'&&sampleProducts.eye.startsWith('iris_')?iris8082[sampleProducts.eye.replace(/^iris_(?:star_)?/,'')].map(c=>Math.max(0,Math.min(255,c+(v-105)*.72+(sampleProducts.eye.startsWith('iris_star_')?Math.max(0,v-115)*.25:0)))):sampleProducts.eye==='ice'?");
+ }
 return window.AVATAR_DOCS[ch];}});
