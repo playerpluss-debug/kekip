@@ -492,8 +492,9 @@ io.on('connection', socket => {
     const auctionRooms=auction.publicRooms(account.id);
     const mindsRooms=minds.publicRooms(account.id);
     const secretRooms=secret.publicRooms(account.id);
-    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms,...auctionRooms,...mindsRooms,...secretRooms],
-      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length+auctionRooms.length+mindsRooms.length+secretRooms.length,partial:false});
+    const survivalRooms=survival.publicRooms(account.id);
+    if(socket.connected)cb({ok:true,rooms:[...open,...quizRooms,...arenaRooms,...micRooms,...courtRooms,...auctionRooms,...mindsRooms,...secretRooms,...survivalRooms],
+      total:total+quizRooms.length+arenaRooms.length+micRooms.length+courtRooms.length+auctionRooms.length+mindsRooms.length+secretRooms.length+survivalRooms.length,partial:false});
   }));
   socket.on('createRoom', membershipHandler(async ({ name, visibility = 'private' }, cb, stillValid) => {
     if (!['public','private'].includes(visibility)) return cb({ok:false,error:'Geçersiz oda türü.'});
