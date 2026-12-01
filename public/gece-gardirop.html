@@ -235,7 +235,24 @@ const buttonsFor=id=>productButtons.find(b=>b.dataset.productId===id);
 const slots={av_hair:()=>model,av_eye:()=>eyeModel,av_brow:()=>chosenBrow,av_expression:()=>activeMouth,av_top:()=>selectedTop,av_bottom:()=>selectedBottom,av_shoes:()=>selectedShoe,av_ear:()=>selectedAccessories.ear,av_wrist:()=>selectedAccessories.wrist};
 const selectors={av_hair:selectModel,av_eye:selectEyes,av_brow:selectBrow,av_expression:selectMouth,av_top:selectTop,av_bottom:selectBottom,av_shoes:selectShoe,av_ear:k=>selectAccessory('ear',k),av_wrist:k=>selectAccessory('wrist',k)};
 const nonProducts=[...document.querySelectorAll('[data-top="none"],[data-bottom="none"],[data-shoe="none"],[data-brow="none"],[data-eye="none"],[data-mouth="none"]')];
-async function api(action,data){const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j;try{j=await r.json()}catch{throw Error('Hesap servisine ulaşılamadı.')}if(!r.ok)throw Error(j.error||'İşlem başarısız.');return j;}
+function publishWardrobeCatalog(character, state, response){
+ const data={character,state,items:response?.collection?.items,available:response?.available,recent:response?.recent};
+ window.kekipWardrobeCatalog=data;
+ window.dispatchEvent(new CustomEvent('kekip:wardrobe-catalog',{detail:data}));
+}
+async function requestAccount(action,data){const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j;try{j=await r.json()}catch{throw Error('Hesap servisine ulaşılamadı.')}if(!r.ok)throw Error(j.error||'İşlem başarısız.');return j;}
+async function api(action,data){
+ const observe=action==='wardrobe'&&data?.character==='gece';
+ if(observe)publishWardrobeCatalog(data.character,'loading');
+ try{
+  const result=await requestAccount(action,data);
+  if(observe)publishWardrobeCatalog(data.character,'ready',result);
+  return result;
+ }catch(error){
+  if(observe)publishWardrobeCatalog(data.character,'error');
+  throw error;
+ }
+}
 function allowedFor(slot){return wardrobe.collection.items.filter(i=>i.slot===slot&&available.has(i.id));}
 function reset(){for(const [slot,select] of Object.entries(selectors)){const items=allowedFor(slot);const item=items.find(i=>i.starter)||items[0];select(requiredSlots.includes(slot)?item.key:'none');}chosenColor='original';irisColor='gold';applyColor();applyIris();byId('expression-brows').checked=true;selectBrow(chosenBrow);}
 function applySaved(saved){if(!saved||saved.character!==character)throw Error('Kayıtlı karakter uyumsuz.');setChestLook(saved.setId);if(saved.setId){if(bgControl)bgControl.set(saved.background);else window.KEKIPBackgrounds.apply(chestStage,saved.background);return;}for(const [slot,select] of Object.entries(selectors)){const id=saved.items?.[slot];const item=wardrobe.collection.items.find(i=>i.slot===slot&&i.id===id);if(!item&&requiredSlots.includes(slot))throw Error('Kayıtlı ürün bulunamadı.');if(item&&!available.has(item.id))throw Error('Kayıtlı ürün artık erişilebilir değil.');select(item?.key||'none');}if(!Object.hasOwn(colorNames,saved.hairColor)||!Object.hasOwn(irisPalette,saved.eyeColor))throw Error('Kayıtlı renk geçersiz.');chosenColor=saved.hairColor;irisColor=saved.eyeColor;applyColor();applyIris();byId('expression-brows').checked=saved.expressionBrows===true;selectBrow(chosenBrow);if(bgControl)bgControl.set(saved.background);else window.KEKIPBackgrounds.apply(document.querySelector('.stage'),saved.background);}

@@ -196,7 +196,24 @@ function permitted(c,k){if(accessCats.includes(c)&&k==='none')return true;let i=
 function ownedDefaults(){const v=structuredClone(defaults);for(const [c,slot] of Object.entries(mapping)){if(accessCats.includes(c)){v.accessories[c]='none';continue;}const options=state.collection.items.filter(i=>i.slot===slot&&permitted(c,i.key));if(!options.length)throw Error('Bu karakter için henüz tam bir kombin yok. Mağazadan eksik kategorilerde birer ürün edin; Random Atölye’de ücretsiz deneyebilirsin.');v[c]=options.find(i=>i.key===v[c])?.key||options[0].key;}return v;}
 function tell(t){status.textContent=t;}
 function lock(){for(const b of opts){let [c,k]=opt(b);b.disabled=!ready||!permitted(c,k)||busy;if(b.dataset.chestId)b.hidden=!(ready&&!profile&&!preview&&state?.available?.includes(b.dataset.chestId));if(b.dataset.neonId)b.hidden=!(ready&&!profile&&permitted(c,k));b.title=b.disabled&&ready&&!busy?'Mağazadan satın al veya atölyede dene':'';} $('export-combo').disabled=!ready||busy||preview||!!profile;$('random').disabled=!ready||busy||!!profile;$('reset').disabled=!ready||busy||!!profile;}
-async function api(action,body={}){const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'İşlem başarısız.');return j;}
+function publishWardrobeCatalog(character, state, response){
+ const data={character,state,items:response?.collection?.items,available:response?.available,recent:response?.recent};
+ window.kekipWardrobeCatalog=data;
+ window.dispatchEvent(new CustomEvent('kekip:wardrobe-catalog',{detail:data}));
+}
+async function requestAccount(action,body={}){const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'İşlem başarısız.');return j;}
+async function api(action,body={}){
+ const observe=action==='wardrobe'&&body?.character==='golge';
+ if(observe)publishWardrobeCatalog(body.character,'loading');
+ try{
+  const result=await requestAccount(action,body);
+  if(observe)publishWardrobeCatalog(body.character,'ready',result);
+  return result;
+ }catch(error){
+  if(observe)publishWardrobeCatalog(body.character,'error');
+  throw error;
+ }
+}
 function toDraft(v){if(activeChestSet)return {setId:activeChestSet};const items={};for(const [c,slot] of Object.entries(mapping)){let k=accessCats.includes(c)?v.accessories[c]:v[c];if(!permitted(c,k))throw Error('Gardırobunda olmayan model: '+k);items[slot]=k==='none'?null:item(c,k).id;}return {background:bgControl?.get()||null,items,hairColor:v.hairColor,eyeColor:v.irisColor,expressionBrows:v.browMatch};}
 function fromSaved(saved){if(!saved||saved.character!=='golge')throw Error('Gölge kombini bulunamadı.');const v=structuredClone(defaults);v.hairColor=saved.hairColor;v.irisColor=saved.eyeColor;v.browMatch=saved.expressionBrows;for(const [c,slot] of Object.entries(mapping)){const id=saved.items[slot];let k=id===null&&accessCats.includes(c)?'none':state.collection.items.find(i=>i.slot===slot&&i.id===id)?.key;if(!k)throw Error('Kayıtlı ürün bulunamadı.');if(accessCats.includes(c))v.accessories[c]=k;else v[c]=k;}return v;}
 $('import-combo').hidden=true;$('combo-file').onchange=null;$('export-combo').textContent='Kombini hesabıma kaydet';
