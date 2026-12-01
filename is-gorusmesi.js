@@ -1,7 +1,7 @@
 'use strict';
 const {randomInt,randomUUID}=require('node:crypto');
 const {voiceConfig,signalPayload}=require('./late-answer');
-const game={active:()=>false,advance:()=>false,departed:()=>{},view:()=>({phase:'lobby'}),checkpoint:()=>({phase:'lobby'}),restore:()=>false};
+const game=require('./is-gorusmesi-game');
 const MIN=3,MAX=10,RECONNECT=60000,CODE=/^[A-Z2-9]{5}$/,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEFAULT_SETTINGS=Object.freeze({rounds:5,mode:'classic',introTime:30,questions:3,answerTime:30,rotation:'ordered',customQuestions:true,voice:true,visibility:'private'});
 const OPTIONS={rounds:[3,5,8,10],mode:['classic','chaos','boss','quick'],introTime:[15,30,45,60],questions:[2,3,5],answerTime:[15,30,45,60],rotation:['ordered','random'],customQuestions:[true,false],voice:[true,false],visibility:['private','public']};
@@ -11,8 +11,8 @@ function attachInterview(io,accounts,{now=Date.now,schedule=setInterval,cancel=c
  const find=(r,id)=>r?.players.find(p=>p.id===id);
  const seat=(a,s=null)=>({id:a.id,username:a.username,online:!!s,socketId:s?.id??null,session:s?.data.session??null,ready:false,microphone:false,until:now()+RECONNECT});
  const ready=r=>r.phase==='lobby'&&r.players.length>=MIN&&r.players.length<=MAX&&r.players.every(p=>p.online&&p.ready);
- const state=(r,id)=>({code:r.code,...game.view(r,id,now()),host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},recording:r.phase==='final'?(r.persisted?'saved':r.saveError?'retry':'saving'):null,matchId:r.phase==='final'?r.matchId:null,capacity:MAX,canStart:false,lobbyReady:ready(r),players:r.players.map(({username,online,ready,microphone})=>({username,online,ready,microphone:!!microphone&&online}))});
- function persist(r){}
+ const state=(r,id)=>({code:r.code,...game.view(r,id,now()),host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},recording:r.phase==='final'?(r.persisted?'saved':r.saveError?'retry':'saving'):null,matchId:r.phase==='final'?r.matchId:null,capacity:MAX,canStart:ready(r)&&r.host===id,lobbyReady:ready(r),players:r.players.map(({username,online,ready,microphone})=>({username,online,ready,microphone:!!microphone&&online}))});
+ function persist(r){if(r.phase==='final')r.persisted=true}
  function broadcast(r){persist(r);for(const p of r.players)if(p.online)nsp.sockets.get(p.socketId)?.emit('interview:state',state(r,p.id));}
  function remove(r,id,reason){game.advance(r,now());persist(r);const p=find(r,id);if(!p)return;members.delete(id);r.players=r.players.filter(x=>x!==p);nsp.sockets.get(p.socketId)?.emit('interview:left',{reason});if(!r.players.length){if(r.phase!=='final'||r.persisted)rooms.delete(r.code);return;}if(r.host===id)r.host=(r.players.find(x=>x.online)||r.players[0]).id;for(const x of r.players)x.ready=false;game.departed(r);broadcast(r);}
  function sweep(){const t=now();for(const r of rooms.values()){persist(r);if(!r.players.length&&r.persisted){rooms.delete(r.code);continue;}if(!game.active(r)&&(r.phase!=='final'||r.persisted)&&t-r.touched>3600000){for(const p of [...r.players])remove(r,p.id,'Oda hareketsizlik nedeniyle kapatıldı.');continue;}for(const p of [...r.players])if(!p.online&&p.until<=t)remove(r,p.id,'Yeniden bağlanma süresi doldu.');if(rooms.has(r.code)&&game.advance(r,t)){r.touched=t;broadcast(r);}}}
@@ -30,7 +30,9 @@ function attachInterview(io,accounts,{now=Date.now,schedule=setInterval,cancel=c
  bind('sync',(_,ack,r)=>ack({ok:true,state:state(r,a.id)}),true);
  bind('settings',(d,ack,r)=>{const v=settings(d);if(r.phase!=='lobby'||r.host!==a.id||!v||r.party&&v.visibility!=='private')return fail(ack,'Ayarlar değiştirilemedi.','DENIED');r.settings=v;for(const p of r.players)p.ready=false;ok(ack);broadcast(r);},true);
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.','INVALID');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
- bind('start',(_,ack)=>fail(ack,'Maç motoru sonraki sürümde.','NOT_READY'),true);
+ bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az üç hazır oyuncu gerekli.','DENIED');r.persisted=false;ok(ack);broadcast(r)},true);
+ bind('skip',(d,ack,r)=>{if(!game.skip(r,a.id,d.sequence,now()))return fail(ack,'Sıra sende değil.','DENIED');ok(ack);broadcast(r)},true);
+ bind('rematch',(_,ack,r)=>{if(r.host!==a.id||r.phase!=='final')return fail(ack,'İşlem yapılamıyor.','DENIED');game.reset(r);ok(ack);broadcast(r)},true);
  bind('microphone',(d,ack,r)=>{if(typeof d.enabled!=='boolean')return fail(ack,'Geçersiz mikrofon durumu.','INVALID');const p=find(r,a.id);if(p.microphone!==d.enabled){p.microphone=d.enabled;broadcast(r);}ok(ack);},true);
  bind('signal',(d,ack,r)=>{const payload=signalPayload(d),target=r.players.find(p=>p.online&&p.username===d.to&&p.id!==a.id);if(!payload||!target)return fail(ack,'Geçersiz ses bağlantısı.','INVALID');nsp.sockets.get(target.socketId)?.emit('interview:signal',{from:a.username,...payload});ok(ack);},true);
  bind('leave',(_,ack,r)=>{if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');ok(ack);remove(r,a.id,'Odadan ayrıldın.');},true);
