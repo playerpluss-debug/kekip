@@ -1,0 +1,7 @@
+'use strict';
+const Modes=require('./hayatta-kalma-konseyi-modes');
+const Secrets=require('./hayatta-kalma-konseyi-secrets');
+function standings(r){const o=Modes.outcome(r);if(!o)return [];return r.vitals.map(v=>{const s=Secrets.get(r,v.id),p=s?.progress||{},sum=prefix=>Object.entries(p).filter(([k])=>k.startsWith(prefix)).reduce((a,[,n])=>a+n,0),win=o.winnerIds.includes(v.id),goal=!!Secrets.personal(r,v.id)?.completed,days=p.days||0,produced=sum('gain:'),votes=sum('vote:'),treated=v.treated||0,traitor=r.traitorId===v.id;
+const points={survival:days*10,health:Math.floor(v.health/2),contribution:Math.min(100,Math.floor(produced/2)+treated*10),council:Math.min(20,votes*2),goal:goal?30:0,victory:win?40:0,sabotage:traitor&&win?(r.sabotageDamage||0):0};const total=Object.values(points).reduce((a,b)=>a+b,0);const titles=[];if(v.alive)titles.push('Hayatta Kalan');if(produced>=100)titles.push('Kampın Emekçisi');if(treated>=3)titles.push('Hayat Kurtaran');if(goal)titles.push('Gizli Hedef Ustası');if(votes>=8)titles.push('Konsey Sözcüsü');if(traitor&&win)titles.push('Gölgedeki Hain');if(win)titles.push('Zafer Sahibi');return {id:v.id,username:r.players.find(x=>x.id===v.id)?.username||'Ayrılan oyuncu',total,points,win,alive:v.alive,goal,titles}}).sort((a,b)=>b.total-a.total)}
+function publicStandings(r){return standings(r).map(({id,...p})=>p)}
+module.exports={standings,publicStandings};
