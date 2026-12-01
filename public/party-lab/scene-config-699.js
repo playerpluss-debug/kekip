@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SceneConfig699=api;})(globalThis,()=>{
 const definitions=[
  {id:'arena',name:'KEKIP Arena',mapId:'arena_championship',theme:'arena',gameKey:'arena'},
- {id:'late_answer',name:'Gecikmeli Cevap',mapId:'studio',theme:'studio',gameKey:'late_answer'},
+ {id:'late_answer',name:'Gecikmeli Cevap',mapId:'late_answer_studio',theme:'studio',gameKey:'late_answer'},
  {id:'microphone',name:'Mikrofon Sende',mapId:'studio',theme:'studio',gameKey:'mikrofon_sende'},
  {id:'court',name:'KEKIP Mahkeme',mapId:'studio',theme:'council',gameKey:'mahkeme'}
 ];
