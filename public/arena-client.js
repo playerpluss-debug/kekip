@@ -1213,7 +1213,7 @@
   const placed=result.cancelled?[]:result.standings.filter(p=>!p.forfeit&&p.rank>=1&&p.rank<=3);
   podium.hidden=!placed.length;
   players.replaceChildren();
-  if(!placed.length)return;
+  if(!placed.length){window.ArenaCeremony709?.celebrate(podium,result,{live:false});return;}
   const winners=placed.filter(p=>p.rank===1);
   $('apPodiumTitle').textContent=winners.length>1?'ORTAK BİRİNCİLİK':'ARENA ŞAMPİYONU';
   const classic=placed.length===3&&placed.map(p=>p.rank).sort().join(',')==='1,2,3';
@@ -1229,6 +1229,7 @@
    const points=node('span',p.total+' puan');base.append(name,points);
    card.append(medal,portrait,base);players.append(card);
   }
+  window.ArenaCeremony709?.celebrate(podium,result,{reduced:window.matchMedia('(prefers-reduced-motion: reduce)').matches,live:current?.phase==='final'});
   window.KEKIPPortraits?.refresh?.();
  }
  function paintPremiumResults(result){
