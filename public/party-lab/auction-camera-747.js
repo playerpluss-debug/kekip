@@ -1,0 +1,10 @@
+'use strict';
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AuctionCamera747=api;})(globalThis,()=>{
+const enabled=m=>m?.id==='auction_royal_gallery',clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);},mix=(a,b,t)=>a+(b-a)*t,point=p=>({x:p.x,y:p.y-65}),zoom=v=>Number.isFinite(v)?clamp(v,.7,1.6):1;
+const blocked=(p,input,reduced,overview,hidden)=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||reduced||overview||hidden||input?.x||input?.y||input?.run||p.state?.holding||p.state?.effect||p.state?.emote;
+function create(){let shot=null,seen=false;
+function start(map,b,p,t,{reduced=false,overview=false,baseZoom=1,input=null,hidden=false}={}){if(!enabled(map)||b?.phase!=='lobby'||!Number.isFinite(t)){shot=null;return false;}if(seen)return false;seen=true;if(blocked(p,input,reduced,overview,hidden))return false;const stage=map.zones?.find(z=>z.id==='stage'),center=map.zones?.find(z=>z.id==='center');if(!stage||!center)return false;const z=zoom(baseZoom);shot={start:t,duration:2400,from:point(p),center:{x:center.x+center.w/2,y:center.y+center.h*.5},stage:{x:stage.x+stage.w/2,y:stage.y+stage.h*.46},base:z,wide:zoom(z*.75),focus:zoom(z*.92)};return true;}
+function frame(t,p,input,{reduced=false,overview=false,baseZoom=1,hidden=false}={}){if(!shot)return null;if(!Number.isFinite(t)||blocked(p,input,reduced,overview,hidden)){shot=null;return null;}const u=clamp((t-shot.start)/shot.duration,0,1);if(u>=1){shot=null;return null;}let a,b,z1,z2,k;if(u<.24){a=shot.from;b=shot.center;z1=shot.base;z2=shot.wide;k=ease(u/.24);}else if(u<.49){a=shot.center;b=shot.stage;z1=shot.wide;z2=shot.focus;k=ease((u-.24)/.25);}else if(u<.57){a=b=shot.stage;z1=z2=shot.focus;k=0;}else{a=shot.stage;b=point(p);z1=shot.focus;z2=zoom(baseZoom);k=ease((u-.57)/.43);}return {x:mix(a.x,b.x,k),y:mix(a.y,b.y,k),zoom:mix(z1,z2,k),phase:'lobby'};}
+return {start,frame,cancel(){shot=null;},reset(){shot=null;seen=false;},active:()=>!!shot};}
+return Object.freeze({enabled,create});
+});
