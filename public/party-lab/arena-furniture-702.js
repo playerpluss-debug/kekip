@@ -1,6 +1,6 @@
 'use strict';
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ArenaFurniture702=api;})(globalThis,()=>{
- const specs=Object.freeze({seat:{w:124,h:140,below:24},console:{w:116,h:140,below:24},scoreboard:{w:560,h:222,below:22},podium:{w:310,h:130,below:26},speaker:{w:84,h:154,below:18},table:{w:150,h:100,below:20},display:{w:108,h:135,below:18},arch:{w:360,h:190,below:20}});
+ const specs=Object.freeze({seat:{w:124,h:140,below:24},console:{w:116,h:140,below:24},scoreboard:{w:560,h:222,below:22},podium:{w:310,h:130,below:26},speaker:{w:84,h:154,below:18},table:{w:150,h:100,below:20},display:{w:108,h:135,below:18},arch:{w:360,h:208,below:20}});
  const decor=Object.freeze([
  {id:'arena_scoreboard',kind:'scoreboard',x:960,y:245},{id:'arena_podium',kind:'podium',x:960,y:370},
  {id:'arena_speaker_left',kind:'speaker',x:545,y:310},{id:'arena_speaker_right',kind:'speaker',x:1375,y:310},
@@ -25,10 +25,28 @@
   }else if(kind==='console'){
    ellipse(0,3,48,13,'#08071399');box(-38,-100,70,100,12,'#6f509f','#392b55','#201a34');rr(-33,-88,60,50,6,'#100e1e','#aa83ef');rr(-30,-85,54,44,4,grad(-85,44,'#232c44','#161c30'));rr(-34,-36,62,17,4,'#58407e');ellipse(-20,-27,4,3,'#79eadc');ellipse(15,-27,3,3,'#f2a6e9');ellipse(23,-27,3,3,'#f9d078');rr(-24,-13,47,5,2,'#a88cff');rr(-35,-95,64,6,2,'#b18afa');label('K',0,-6,9,'#e1cfff');
   }else if(kind==='scoreboard'){
-   ellipse(0,1,260,19,'#09071377');for(const x of [-220,220])box(x-10,-150,20,150,8,'#8270b4','#38304c','#242034');
-   rr(-265,-195,530,150,16,grad(-195,150,'#534278','#29213f'),'#ae8cf8');rr(-252,-182,504,124,10,'#101522','#7062af');rr(-244,-174,488,35,6,'#35254f');label('KEKIP  ARENA',0,-157,25,'#e8d6ff');label('NEON CHAMPIONSHIP',0,-120,17,'#a6dfe7');label('SKOR EKRANI',0,-90,13,'#a597c4');rr(-245,-66,490,4,2,'#9b73e2');
+   ellipse(0,1,260,19,'#060712aa');
+   for(const x of [-220,220]){
+    box(x-10,-150,20,150,8,'#8f86b7','#302f48','#1a1c2e');
+    rr(x-8,-52,16,48,3,grad(-52,48,'#565873','#25283d'));
+    rr(x-4,-41,8,31,3,'#74dce4');
+   }
+   poly([[-270,-185],[-253,-199],[253,-199],[270,-185],[270,-62],[253,-46],[-253,-46],[-270,-62]],grad(-199,153,'#726e9a','#272a41'),'#b3a7df');
+   rr(-258,-191,516,139,9,'#17192d','#555679');
+   rr(-252,-182,504,124,6,'#101524','#769db9');
+   rr(-243,-174,486,33,5,'#262445');
+   label('KEKIP ARENA',0,-157,24);
+   label('NEON CHAMPIONSHIP',0,-118,17,'#86e9e7');
+   for(let x=-243;x<230;x+=17)rr(x,-55,12,3,1,x%3===0?'#c498ff':'#76d6e5');
   }else if(kind==='podium'){
-   ellipse(0,2,148,17,'#09071388');for(const [x,h,n,c] of [[-137,48,'2','#9cb0d2'],[-45,78,'1','#e9c36f'],[47,36,'3','#c98c72']]){box(x,-h,86,h,12,'#8f78b5','#4b356d','#30243f');rr(x+7,-h+10,72,4,2,c);label(n,x+43,-h/2+6,25,c);}
+   ellipse(0,2,148,17,'#090712aa');
+   for(const [x,h,n,c] of [[-137,48,'2','#c2d4f0'],[-45,78,'1','#f4d48b'],[47,36,'3','#e4a486']]){
+    box(x,-h,86,h,12,'#746c9e',grad(-h,h,'#453c66','#211d36'),'#292640');
+    rr(x+4,-h+7,78,Math.max(20,h-10),4,'#24263c','#5f587b');
+    rr(x+8,-h+8,70,3,1,c);
+    rr(x+8,-6,70,2,1,'#887ca0');
+    label(n,x+44,-h/2+4,24,c);
+   }
   }else if(kind==='speaker'){
    ellipse(0,2,36,11,'#09071388');box(-27,-128,48,128,10,'#514766','#242033','#171421');rr(-23,-120,40,103,5,'#14121f','#7862aa');for(const [y,r] of [[-94,14],[-53,17]]){ellipse(-3,y,r,r,'#504363');ellipse(-3,y,r-3,r-3,'#242031');ellipse(-3,y,r*.36,r*.36,'#8070a2');}rr(-19,-12,32,4,2,'#b48bf2');
   }else if(kind==='table'){
@@ -36,7 +54,20 @@
   }else if(kind==='display'){
    ellipse(0,3,43,12,'#08071388');box(-34,-103,61,103,12,'#4c7985','#263a50','#1a2438');rr(-29,-92,51,54,4,'#121d2d','#6db9c9');for(let i=0;i<5;i++)rr(-22+i*9,-47-(i%3+1)*9,5,(i%3+1)*9,1,'#74cfda');rr(-26,-29,46,5,2,'#83d5ce');label('ARCADE',-3,-16,10,'#a8e9e4');
   }else if(kind==='arch'){
-   if(part!=='front'){ellipse(0,2,170,15,'#08071388');for(const x of [-155,135])box(x,-145,20,145,10,'#8061ad','#45315e','#27213c');}if(part!=='base'){rr(-165,-168,330,34,8,'#44305f','#ac88ef');rr(-151,-161,302,20,5,'#231a37');label('KEKIP ARENA',0,-151,17,'#d7b9ff');}
+   if(part!=='front'){
+    ellipse(0,2,170,15,'#060711aa');
+    for(const x of [-155,135]){
+     box(x,-149,20,149,10,'#7d719e',grad(-149,149,'#434866','#252638'),'#22243a');
+     rr(x+4,-125,3,113,1,'#7ee3ee');rr(x+13,-126,3,113,1,'#be91fc');
+     rr(x-1,-10,28,10,3,'#393e5a','#6d7192');
+    }
+   }
+   if(part!=='base'){
+    poly([[-169,-157],[-153,-184],[153,-184],[169,-157],[155,-138],[-155,-138]],grad(-184,46,'#5d587e','#282840'),'#ad99d9');
+    rr(-150,-176,300,30,6,'#17192d','#585582');
+    rr(-145,-176,290,2,1,'#91ecf4');rr(-145,-147,290,2,1,'#bd8df6');
+    label('NEON CHAMPIONSHIP',0,-161,17,'#e6dcff');
+   }
   }
   g.restore();return true;
  }
