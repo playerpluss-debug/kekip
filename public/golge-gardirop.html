@@ -214,6 +214,7 @@ async function api(action,body={}){
   throw error;
  }
 }
+window.getKekipWardrobeAppearance=()=>state?.collection?{...toDraft(getCombo()),character:'golge'}:null;
 function toDraft(v){if(activeChestSet)return {setId:activeChestSet};const items={};for(const [c,slot] of Object.entries(mapping)){let k=accessCats.includes(c)?v.accessories[c]:v[c];if(!permitted(c,k))throw Error('Gardırobunda olmayan model: '+k);items[slot]=k==='none'?null:item(c,k).id;}return {background:bgControl?.get()||null,items,hairColor:v.hairColor,eyeColor:v.irisColor,expressionBrows:v.browMatch};}
 function fromSaved(saved){if(!saved||saved.character!=='golge')throw Error('Gölge kombini bulunamadı.');const v=structuredClone(defaults);v.hairColor=saved.hairColor;v.irisColor=saved.eyeColor;v.browMatch=saved.expressionBrows;for(const [c,slot] of Object.entries(mapping)){const id=saved.items[slot];let k=id===null&&accessCats.includes(c)?'none':state.collection.items.find(i=>i.slot===slot&&i.id===id)?.key;if(!k)throw Error('Kayıtlı ürün bulunamadı.');if(accessCats.includes(c))v.accessories[c]=k;else v[c]=k;}return v;}
 $('import-combo').hidden=true;$('combo-file').onchange=null;$('export-combo').textContent='Kombini hesabıma kaydet';

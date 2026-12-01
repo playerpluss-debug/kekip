@@ -60,6 +60,141 @@ for(const [g,t,k] of groups){
 }
 for(const b of all){const n=names[key(b)]||[b.textContent.trim(),'grid'];label(b,n[1],n[0]);}
 const stageArea=el('div','ws-stage-area');stage.before(stageArea);stageArea.append(el('div','ws-ring'),stage,el('div','ws-plinth'));
+const motionToggle=label(el('button','ws-motion-toggle'),'spark','2.5D prova');
+motionToggle.type='button';
+motionToggle.setAttribute('aria-pressed','false');
+const motionCanvas=el('canvas','ws-motion-canvas');
+motionCanvas.width=400;
+motionCanvas.height=550;
+motionCanvas.setAttribute('aria-label','Hareketli kombin önizlemesi');
+motionCanvas.hidden=true;
+stageArea.append(motionCanvas);
+const motionControls=el('div','ws-motion-controls');
+const motionMode=el('select'),motionDir=el('select');
+motionMode.setAttribute('aria-label','Önizleme hareketi');
+motionDir.setAttribute('aria-label','Önizleme yönü');
+motionMode.append(new Option('Bekle','idle'),new Option('Yürü','walk'),new Option('Koş','run'));
+motionDir.append(new Option('Ön','front'),new Option('Sağ','right'),new Option('Arka','back'),new Option('Sol','left'));
+motionControls.append(motionMode,motionDir);
+motionControls.hidden=true;
+const motionStatus=el('p','ws-motion-status');
+motionStatus.setAttribute('role','status');
+motionStatus.hidden=true;
+const motionHost=el('div','ws-motion-host');
+motionHost.hidden=true;
+left.append(motionToggle,motionControls,motionStatus,motionHost);
+
+const motionDependencies=['catalog-561.js','kozmetik-core.js','clothing-core.js','jewelry-566.js','accessory-core.js','golge-head-567.js','cosmetic-standard-570.js','motion-store-691.js','motion-assets-691.js','party-avatar-600.js','party-game-650.js'];
+const dependencyLoads=new Map();
+function loadMotionDependency(file){
+ if(dependencyLoads.has(file))return dependencyLoads.get(file);
+ const script=el('script','');
+ script.src='/party-lab/'+file;
+ script.async=false;
+ const task=new Promise((resolve,reject)=>{
+  script.onload=resolve;
+  script.onerror=()=>{script.remove();dependencyLoads.delete(file);reject(Error('Animasyon kaynağı yüklenemedi.'));};
+ });
+ dependencyLoads.set(file,task);
+ document.head.append(script);
+ return task;
+}
+let motionRequest=null,motionAvatar=null,motionBinding=null,motionFrame=null,motionAge=0,motionPaint=-Infinity,motionLookKey='',motionDirty=true;
+function sayMotion(text){
+ motionStatus.textContent=text;
+ motionStatus.hidden=!text;
+}
+function stopMotionPreview(message=''){
+ motionRequest?.abort();
+ motionRequest=null;
+ if(motionFrame!==null)cancelAnimationFrame(motionFrame);
+ motionFrame=null;
+ motionAvatar?.dispose();
+ motionAvatar=null;
+ motionBinding=null;
+ motionCanvas.hidden=true;
+ motionControls.hidden=true;
+ stageArea.classList.remove('ws-motion-active');
+ motionToggle.setAttribute('aria-pressed','false');
+ sayMotion(message);
+}
+function queueMotion(){
+ if(motionBinding&&!document.hidden&&motionFrame===null)motionFrame=requestAnimationFrame(drawMotionPreview);
+}
+function drawMotionPreview(now){
+ motionFrame=null;
+ if(!motionBinding||document.hidden)return;
+ queueMotion();
+ if(now-motionPaint<75&&!motionDirty)return;
+ try{
+  if(motionDirty){
+   const draft=window.getKekipWardrobeAppearance?.();
+   const result=window.PartyGame650.appearance(draft);
+   if(!result)throw Error('Önce gardırop verilerinin yüklenmesini bekle.');
+   const key=JSON.stringify(result.look);
+   if(key!==motionLookKey){
+    const resolved=motionBinding.apply(result.look);
+    motionAvatar.overlays={...resolved.overlays};
+    if(character==='golge'&&resolved.native.wristStyle&&resolved.native.wristStyle!=='none')motionAvatar.overlays.wrist=resolved.native.wristStyle;
+    motionLookKey=key;
+   }
+   sayMotion(result.unsupported.length?'Bazı seçimler mevcut sahne görünümüyle gösteriliyor.':'');
+   motionDirty=false;
+  }
+  const age=Math.max(0,now-motionAge)/1000,mode=motionMode.value;
+  const state={dir:motionDir.value,mode,pose:'stand',phase:mode==='idle'?0:(age*(mode==='run'?2.1:1.25))%1,age,emote:null,emoteAge:0};
+  const image=motionBinding.render(state);
+  if(!image)return;
+  const frame=window.AccessoryCore.compose(image,state,motionAvatar.overlays,false,character);
+  const ctx=motionCanvas.getContext('2d');
+  const scale=1.2,w=frame.width*scale,h=frame.height*scale;
+  ctx.clearRect(0,0,motionCanvas.width,motionCanvas.height);
+  ctx.drawImage(frame,(motionCanvas.width-w)/2,motionCanvas.height-h+50,w,h);
+  motionPaint=now;
+  motionCanvas.hidden=false;
+  stageArea.classList.add('ws-motion-active');
+ }catch{stopMotionPreview('Kombin animasyonda gösterilemedi. Tekrar dene.');}
+}
+motionToggle.onclick=async()=>{
+ if(motionRequest){stopMotionPreview();return;}
+ if(!window.getKekipWardrobeAppearance?.()){
+  sayMotion('Önce gardırop verilerinin yüklenmesini bekle.');
+  return;
+ }
+ const request=new AbortController();
+ motionRequest=request;
+ motionToggle.setAttribute('aria-pressed','true');
+ sayMotion('2.5D önizleme yükleniyor…');
+ try{
+  for(const file of motionDependencies){
+   await loadMotionDependency(file);
+   if(request.signal.aborted)return;
+  }
+  const avatar=await window.PartyAvatar600.create(character,motionHost,{signal:request.signal});
+  if(motionRequest!==request){avatar.dispose();return;}
+  motionAvatar=avatar;
+  motionBinding=window.CosmeticStandard570.bind(character,avatar.api);
+  motionLookKey='';
+  motionAge=performance.now();
+  motionPaint=-Infinity;
+  motionDirty=true;
+  motionControls.hidden=false;
+  queueMotion();
+ }catch{
+  if(motionRequest===request)stopMotionPreview('2.5D önizleme yüklenemedi. Tekrar dene.');
+ }
+};
+for(const control of [motionMode,motionDir])control.addEventListener('change',()=>{
+ motionAge=performance.now();
+ motionPaint=-Infinity;
+ queueMotion();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&motionFrame!==null){cancelAnimationFrame(motionFrame);motionFrame=null;}
+ else queueMotion();
+});
+window.addEventListener('pagehide',()=>stopMotionPreview());
+
 const expand=label(el('button','ws-expand'),'expand','');expand.type='button';expand.setAttribute('aria-label','Karakteri büyüt');expand.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else left.requestFullscreen?.().catch(()=>{});};left.prepend(expand);
 const bottom=el('footer','ws-bottom'),actions=el('div','ws-actions'),slots=el('div','ws-slots'),slotLabel=label(el('button','ws-slot-label'),'grid','Kombinlerim (5 Slot)');slotLabel.type='button';slotLabel.onclick=()=>$('kp-slots-open')?.click();slots.append(slotLabel);bottom.append(actions,slots);main.append(bottom);
 for(const [id,k,t] of [[male?'random':'random-avatar','dice','Rastgele'],[male?'reset':'wardrobe-reset','reset','Varsayılana Dön'],[male?'export-combo':'wardrobe-check','save','Kombini Kaydet']]){const b=$(id);if(b){b.classList.add('ws-action');b.dataset.wsAction=k;label(b,k,t);actions.append(b);}}
@@ -142,7 +277,7 @@ function filtersOnly(){
  if(catalogStatus.hidden===Boolean(statusText))catalogStatus.hidden=!statusText;
  showInfo();
 }
-function sync(){const t=active(),g=group(t);remembered.set(g,t);for(const [k,b] of railButtons)b.setAttribute('aria-pressed',String(k===g));for(const b of all)b.classList.toggle('ws-other',group(b)!==g);sub.classList.toggle('ws-access',g==='access');if(g!==lastGroup){acc='all';selected=null;lastGroup=g;}if(g==='access'){const options=[['all','Tümü','grid'],['glasses','Gözlük','access'],['ear','Küpe','spark'],['neck','Kolye','hanger'],['wrist','Bileklik','access']].filter(([k])=>k==='all'||cards().some(b=>accKey(b)===k));const sig=options.map(x=>x[0]).join();if(accessTabs.dataset.sig!==sig){accessTabs.dataset.sig=sig;accessTabs.replaceChildren();for(const [k,t,ic] of options){const b=label(el('button',''),ic,t);b.type='button';b.dataset.acc=k;b.onclick=()=>{acc=k;selected=null;sync();};accessTabs.append(b);}}for(const b of accessTabs.children)b.setAttribute('aria-pressed',String(b.dataset.acc===acc));}filtersOnly();}
+function sync(){motionDirty=true;const t=active(),g=group(t);remembered.set(g,t);for(const [k,b] of railButtons)b.setAttribute('aria-pressed',String(k===g));for(const b of all)b.classList.toggle('ws-other',group(b)!==g);sub.classList.toggle('ws-access',g==='access');if(g!==lastGroup){acc='all';selected=null;lastGroup=g;}if(g==='access'){const options=[['all','Tümü','grid'],['glasses','Gözlük','access'],['ear','Küpe','spark'],['neck','Kolye','hanger'],['wrist','Bileklik','access']].filter(([k])=>k==='all'||cards().some(b=>accKey(b)===k));const sig=options.map(x=>x[0]).join();if(accessTabs.dataset.sig!==sig){accessTabs.dataset.sig=sig;accessTabs.replaceChildren();for(const [k,t,ic] of options){const b=label(el('button',''),ic,t);b.type='button';b.dataset.acc=k;b.onclick=()=>{acc=k;selected=null;sync();};accessTabs.append(b);}}for(const b of accessTabs.children)b.setAttribute('aria-pressed',String(b.dataset.acc===acc));}filtersOnly();}
 search.addEventListener('input',filtersOnly);owned.addEventListener('change',filtersOnly);rarity.addEventListener('change',filtersOnly);recent.addEventListener('change',filtersOnly);window.addEventListener('kekip:wardrobe-catalog',event=>receiveCatalog(event.detail));quick.onclick=()=>{quick.setAttribute('aria-pressed','true');detailed.setAttribute('aria-pressed','false');document.documentElement.classList.remove('ws-detailed');};detailed.onclick=()=>{quick.setAttribute('aria-pressed','false');detailed.setAttribute('aria-pressed','true');document.documentElement.classList.add('ws-detailed');};
 tabs.addEventListener('click',()=>{search.value='';selected=null;schedule();});content.addEventListener('click',e=>{const b=e.target.closest('button');if(cards().includes(b)){selected=b;schedule();}});
 let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync();});}
