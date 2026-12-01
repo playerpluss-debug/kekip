@@ -15,7 +15,7 @@
  if(standardHair&&a.hairColor&&a.hairColor!=='original'&&hairColor===undefined)unsupported.push('hairColor:'+a.hairColor);
  const selectedEye=selection.av_eye;
  const standardEye=selectedEye&&!selectedEye.startsWith(a.character+'_chest_');
- const eyeColor=standardEye&&S.supportsEyeColor(a.character,a.eyeColor)?a.eyeColor:undefined;
+ const eyeColor=standardEye&&S.supportsEyeColor(a.character,a.eyeColor,selection)?a.eyeColor:undefined;
  if(standardEye&&a.eyeColor&&a.eyeColor!=='original'&&eyeColor===undefined)unsupported.push('eyeColor:'+a.eyeColor);
  return {look:S.snapshot(a.character,selection,eyeColor,hairColor),unsupported};}
  function create(game){if(!Object.hasOwn(games,game))throw Error('Bilinmeyen oyun');const map=M.maps.find(m=>m.id===games[game].map),engine=E.create(map),meta=new Map();let self=null,closed=false;const position=(p,i,n)=>({x:clamp((Number.isFinite(p.x)?p.x:8+(i+.5)*84/n)/100,.08,.92)*map.width,y:map.height*(.35+.46*clamp(Number.isFinite(p.depth)?p.depth:.8,0,1))});
