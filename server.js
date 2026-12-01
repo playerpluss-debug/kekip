@@ -219,6 +219,7 @@ const auction = require('./acik-artirma').attachAuction(io,accounts,{isDraining:
 const minds = require('./ayni-kafadayiz').attachMinds(io,accounts,{isDraining:()=>draining});
 const secret = require('./gizli-gorev').attachSecret(io,accounts,{isDraining:()=>draining});
 const who = require('./kim-soyledi').attachWho(io,accounts,{isDraining:()=>draining});
+const interview = require('./is-gorusmesi').attachInterview(io,accounts,{isDraining:()=>draining});
 const parties = require('./party').attachParty(app,accounts,{
  battleship:(_db,members)=>reserveBattleParty(members),
  late_answer:(_db,members)=>lateAnswer.reserveParty(members),
@@ -228,7 +229,7 @@ const parties = require('./party').attachParty(app,accounts,{
  court:(_db,members)=>court.reserveParty(members),
  auction:(_db,members)=>auction.reserveParty(members),
  minds:(_db,members)=>minds.reserveParty(members),
- secret:(_db,members)=>secret.reserveParty(members),who:(_db,members)=>who.reserveParty(members)
+ secret:(_db,members)=>secret.reserveParty(members),who:(_db,members)=>who.reserveParty(members),interview:(_db,members)=>interview.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
 const motionScenes=require('./public/party-lab/scene-config-699');
@@ -242,13 +243,13 @@ function disconnectSession(token){
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
  microphone.disconnectSession(token);
- court.disconnectSession(token);auction.disconnectSession(token);minds.disconnectSession(token);secret.disconnectSession(token);who.disconnectSession(token);
+ court.disconnectSession(token);auction.disconnectSession(token);minds.disconnectSession(token);secret.disconnectSession(token);who.disconnectSession(token);interview.disconnectSession(token);
  for(const sock of [...io.sockets.sockets.values()]){
   if(accounts.sessionToken({get:k=>sock.request.headers[k.toLowerCase()]})===token)sock.disconnect(true);
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -607,8 +608,8 @@ async function startServer(){
  if(process.env.DATABASE_URL){
   try{
    checkpoints=await initRoomCheckpoint(await accounts.database(),{
-    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint(),auction:auction.checkpoint(),minds:minds.checkpoint(),secret:secret.checkpoint(),who:who.checkpoint()}),
-    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);auction.restoreCheckpoint(saved.auction);minds.restoreCheckpoint(saved.minds);secret.restoreCheckpoint(saved.secret);who.restoreCheckpoint(saved.who);}
+    capture:()=>({...battleCheckpoint(),late:lateAnswer.checkpoint(),microphone:microphone.checkpoint(),court:court.checkpoint(),auction:auction.checkpoint(),minds:minds.checkpoint(),secret:secret.checkpoint(),who:who.checkpoint(),interview:interview.checkpoint()}),
+    restore:saved=>{restoreBattle(saved.battle,saved.battleResults);lateAnswer.restoreCheckpoint(saved.late,saved.capturedAt);microphone.restoreCheckpoint(saved.microphone);court.restoreCheckpoint(saved.court);auction.restoreCheckpoint(saved.auction);minds.restoreCheckpoint(saved.minds);secret.restoreCheckpoint(saved.secret);who.restoreCheckpoint(saved.who);interview.restoreCheckpoint(saved.interview);}
    });
   }catch(e){console.warn('Room checkpoint initialization:',e.code||e.message);}
  }
