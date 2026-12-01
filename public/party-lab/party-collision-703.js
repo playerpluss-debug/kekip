@@ -16,8 +16,9 @@
  ['console',1410,610,72,16],['quiz_gate_l',744,1150,15,12],['quiz_gate_r',1016,1150,15,12]
  ].map(([id,x,y,rx,ry])=>Object.freeze({id,x,y,rx,ry})));
  const neon=Object.freeze([["mic_stage",920,320,30,10],["mic_backstage",245,370,30,10],["console",1595,280,86,17],["bench",245,770,70,17],["mic_seat_a",1595,590,70,17],["mic_seat_b",1595,790,70,17],["neon_screen_l",648,205,15,12],["neon_screen_r",1192,205,15,12],["neon_speaker_l",525,340,49,13],["neon_speaker_r",1315,340,49,13],["neon_tower_l",455,240,32,12],["neon_tower_r",1385,240,32,12],["neon_mirror",245,220,80,15],["neon_gate_l",766,1240,16,12],["neon_gate_r",1074,1240,16,12]].map(([id,x,y,rx,ry])=>Object.freeze({id,x,y,rx,ry})));
+ const court=Object.freeze([["console",960,265,151,18],["court_prosecutor",315,595,106,17],["court_defense",1605,595,106,17],["court_witness",960,580,46,13],["bench",270,1010,62,16],["court_seat_a",440,1010,62,16],["court_seat_b",440,1140,62,16],["court_archive",1535,1000,85,17],["court_scale",960,125,48,13],["court_column_l",540,220,45,13],["court_column_r",1380,220,45,13],["court_cabinet_l",1360,925,76,17],["court_cabinet_r",1710,925,76,17],["court_gate_l",799,1300,19,11],["court_gate_r",1131,1300,19,11]].map(([id,x,y,rx,ry])=>Object.freeze({id,x,y,rx,ry})));
  const none=Object.freeze([]),radius=12;
- const footprints=map=>map?.id==='arena_championship'?arena:map?.id==='late_answer_studio'?quiz:map?.id==='microphone_neon_live'?neon:none;
+ const footprints=map=>map?.id==='arena_championship'?arena:map?.id==='late_answer_studio'?quiz:map?.id==='microphone_neon_live'?neon:map?.id==='court_grand_hall'?court:none;
  const inside=(b,x,y)=>Math.abs(x-b.x)<b.rx+radius&&Math.abs(y-b.y)<b.ry+radius;
  function free(map,x,y){return !footprints(map).some(b=>inside(b,x,y));}
  function distanceToEdge(b,x,y){return Math.min(b.rx+radius-Math.abs(x-b.x),b.ry+radius-Math.abs(y-b.y));}
