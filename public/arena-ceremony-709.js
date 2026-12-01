@@ -1,0 +1,8 @@
+'use strict';
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ArenaCeremony709=api;})(globalThis,()=>{
+function placements(result){if(!result||result.cancelled||!Array.isArray(result.standings))return [];return result.standings.filter(p=>p&&!p.forfeit&&Number.isInteger(p.rank)&&p.rank>=1&&p.rank<=3&&typeof p.username==='string'&&Number.isFinite(p.total)).slice(0,8).map(p=>({name:p.username,rank:p.rank,total:p.total}));}
+const colors=['#f4d18a','#bca1ff','#80dccc','#e4a7ec'];
+function particles(n=24){return Array.from({length:n},(_,i)=>({x:((i*37+11)%97)+1,delay:(i%7)*95,duration:1200+(i%5)*170,rotate:(i*137)%360,color:colors[i%4]}));}
+function celebrate(host,result,{reduced=false,live=true}={}){if(!host)return false;host.querySelector('.ac709-confetti')?.remove();host.classList.remove('ac709-celebrate');const rows=placements(result);host.classList.toggle('ac709-stage',rows.length>0);if(!rows.length)return false;host.dataset.tied=String(rows.filter(p=>p.rank===1).length>1);if(reduced||!live)return true;host.classList.add('ac709-celebrate');const doc=host.ownerDocument,layer=doc.createElement('div');layer.className='ac709-confetti';layer.setAttribute('aria-hidden','true');for(const p of particles()){const e=doc.createElement('i');for(const [k,v] of Object.entries({'--ac-x':p.x+'%','--ac-delay':p.delay+'ms','--ac-time':p.duration+'ms','--ac-spin':p.rotate+'deg','--ac-color':p.color}))e.style.setProperty(k,v);layer.append(e);}host.append(layer);layer.addEventListener('animationend',e=>{if(e.target===layer)layer.remove();},{once:false});return true;}
+return Object.freeze({placements,particles,celebrate});
+});
