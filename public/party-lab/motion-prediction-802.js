@@ -5,11 +5,11 @@ function normalize(input){const x=finite(input?.x)?clamp(input.x,-1,1):0,y=finit
 const same=(a,b)=>a.x===b.x&&a.y===b.y&&a.run===b.run;
 function create(map,move,{maxGapMs=750,maxHistoryMs=2500}={}){
  if(!map||typeof move!=='function')throw Error('Prediction map required');
- let history=[],sentTimes=new Map(),anchor=null,acknowledged=-1,base=null,sim=null,simAt=null,resumeFloor=-Infinity;
- function reset(){history=[];sentTimes.clear();anchor=null;acknowledged=-1;base=null;sim=null;simAt=null;resumeFloor=-Infinity;}
- function record(input,t){if(!finite(t))return;const v=normalize(input),last=history[history.length-1];if(last&&t<last.t)return;if(!last||!same(last.input,v)){if(last&&t===last.t)last.input=v;else history.push({t,input:v});}while(history.length>1&&(history[1].t<t-maxHistoryMs||history.length>256))history.shift();}
- function sent(seq,t){if(!Number.isSafeInteger(seq)||!finite(t))return;sentTimes.set(seq,t);while(sentTimes.size>96)sentTimes.delete(sentTimes.keys().next().value);}
- function advance(p,input,ms){if(!input.x&&!input.y)return p;const speed=input.run?(map.runSpeed??225):(map.walkSpeed??125);for(let left=ms;left>0;){const dt=Math.min(50,left)/1000;const next=move(map,p.x,p.y,p.x+input.x*speed*dt,p.y+input.y*speed*dt);p={x:next.x,y:next.y};left-=dt*1000;}return p;}
+ let history=[],sentTimes=new Map(),anchor=null,acknowledged=-1,base=null,sim=null,simAt=null,resumeFloor=-Infinity,transition=null;
+ function reset(){history=[];sentTimes.clear();anchor=null;acknowledged=-1;base=null;sim=null;simAt=null;resumeFloor=-Infinity;transition=null;}
+ function record(input,t){if(!finite(t))return;const v=normalize(input),last=history[history.length-1];if(last&&t<last.t)return;if(!last||!same(last.input,v)){if(last||v.x||v.y)transition={t,seq:null};if(last&&t===last.t)last.input=v;else history.push({t,input:v});}while(history.length>1&&(history[1].t<t-maxHistoryMs||history.length>256))history.shift();}
+ function sent(seq,t){if(!Number.isSafeInteger(seq)||!finite(t))return;sentTimes.set(seq,t);if(transition&&transition.seq===null)transition.seq=seq;while(sentTimes.size>96)sentTimes.delete(sentTimes.keys().next().value);}
+ function advance(p,input,ms){if(!input.x&&!input.y)return p;const speed=input.run?(map.runSpeed??225):(map.walkSpeed??125);for(let left=ms;left>0;){const slice=Math.min(50,left),dt=slice/1000;const next=move(map,p.x,p.y,p.x+input.x*speed*dt,p.y+input.y*speed*dt);p={x:next.x,y:next.y};left-=slice;}return p;}
  function replay(p,from,to){if(to<=from)return p;let input=neutral(),at=from;for(const h of history){if(h.t<=from){input=h.input;continue;}if(h.t>=to)break;p=advance(p,input,h.t-at);at=h.t;input=h.input;}return advance(p,input,to-at);}
  function snapshot(actor,ack,ackAge,t,display){
   if(!actor||![actor.x,actor.y,actor.age,t].every(finite))return false;
@@ -17,7 +17,10 @@ function create(map,move,{maxGapMs=750,maxHistoryMs=2500}={}){
   const blocked=!!(actor.holding||actor.emote||actor.effect),wasBlocked=base?.blocked===true;
   if(!anchor)anchor={age:actor.age,client:t};
   if(Number.isSafeInteger(ack)&&ack>acknowledged){const sentAt=sentTimes.get(ack);if(finite(sentAt)&&finite(ackAge)&&ackAge>=0&&ackAge<=actor.age+1e-6)anchor={age:ackAge,client:sentAt};acknowledged=ack;for(const k of sentTimes.keys())if(k<=ack)sentTimes.delete(k);}
-  if(blocked||wasBlocked)resumeFloor=t;
+  if(transition&&transition.seq!==null&&acknowledged>=transition.seq)transition=null;
+  if(blocked||wasBlocked){resumeFloor=t;transition=null;}
+  if(base&&sim&&transition&&!blocked&&!wasBlocked&&t-transition.t<maxGapMs&&Math.hypot(actor.x-sim.x,actor.y-sim.y)<=160){base={x:actor.x,y:actor.y,age:actor.age,receivedAt:t,blocked:false};return true;}
+  if(transition&&t-transition.t>=maxGapMs)transition=null;
   const from=clamp(Math.max(resumeFloor,anchor.client+(actor.age-anchor.age)*1000),t-maxGapMs,t);
   base={x:actor.x,y:actor.y,age:actor.age,receivedAt:t,blocked};
   sim=blocked?{x:actor.x,y:actor.y}:replay({x:actor.x,y:actor.y},from,t);simAt=t;
