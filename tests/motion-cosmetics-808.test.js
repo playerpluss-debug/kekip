@@ -22,9 +22,22 @@ test('Golge independent iris layers accept every wardrobe color and reset when c
   }
  }
 });
-test('unsupported native eye colors remain explicit and chest or mythic palettes are not overwritten',()=>{
- const original=G.appearance({character:'golge',items:{av_eye:'golge_eyes_original'},eyeColor:'blue'});assert.equal(original.look.eyeColor,undefined);assert.ok(original.unsupported.includes('eyeColor:blue'));
+test('native eye colors are preserved and chest or mythic palettes are not overwritten',()=>{
+ const original=G.appearance({character:'golge',items:{av_eye:'golge_eyes_original'},eyeColor:'blue'});assert.equal(original.look.eyeColor,'blue');assert.equal(original.unsupported.length,0);
  const chestEye=G.appearance({character:'golge',items:{av_eye:'golge_chest_buzul_gozleri'},eyeColor:'pink'});assert.equal(chestEye.look.eyeColor,undefined);assert.equal(chestEye.unsupported.length,0);
  const mythic=G.appearance({character:'golge',setId:'golge_chest_karanlik_hukumdar_set',eyeColor:'pink'});assert.deepEqual(mythic.look.selection,{av_set:'golge_chest_karanlik_hukumdar_set'});assert.equal(mythic.look.eyeColor,undefined);
  assert.equal(S.supportsEyeColor('golge','invalid',{av_eye:'golge_eyes_round'}),false);
+});
+
+test('extended palettes map all standard iris colors to native masks or independent eye layers',()=>{
+ const colors=['gold','brown','blue','green','purple','pink','red','grey','teal','black'];
+ const gece={purple:0,blue:1,green:2,gold:3,brown:4,pink:5,red:6,grey:7,teal:8,black:9};
+ for(const ch of ['gece','golge'])for(const item of C.catalog[ch].filter(i=>i.slot==='av_eye'&&i.source==='Mağaza'))for(const color of colors){
+  const a=G.appearance({character:ch,items:{av_eye:item.id},eyeColor:color});assert.equal(a.look.eyeColor,color);assert.equal(a.unsupported.length,0);
+  let applied=null;const b=S.bind(ch,{resolve(){},apply(_,v){applied=v;},render(){},setEyeTint(){}});b.apply(a.look);
+  if(ch==='gece')assert.equal(applied.eyeColors,gece[color]);
+  else if(item.id==='golge_eyes_original')assert.equal(applied.eye,'iris_'+color);
+  else if(item.id==='golge_eyes_star')assert.equal(applied.eye,'iris_star_'+color);
+  else assert.ok(applied.eye567);
+ }
 });
