@@ -32,8 +32,8 @@ const info=el('div','ws-selection'),art=el('div','ws-art'),desc=el('div','ws-des
 right.prepend(top,frame);frame.append(work);sub.append(tabs,accessTabs);work.append(sub,filters,content,info);
 const catalogStatus=el('p','ws-catalog-status');catalogStatus.setAttribute('role','status');catalogStatus.hidden=true;content.append(catalogStatus);
 rail.setAttribute('aria-label','Gardırop kategorileri');
-const compactLayout=window.matchMedia('(max-width:1000px), (max-height:649px)');
-function arrangeCategories(){if(compactLayout.matches)frame.prepend(rail);else layout.append(rail);}
+const compactLayout=window.matchMedia('(max-width:1000px), (max-height:799px)');
+function arrangeCategories(){document.documentElement.classList.toggle('ws-flow',compactLayout.matches);if(compactLayout.matches)frame.prepend(rail);else layout.append(rail);}
 compactLayout.addEventListener('change',arrangeCategories);
 arrangeCategories();
 const remembered=new Map(),railButtons=new Map();
@@ -89,7 +89,7 @@ const dependencyLoads=new Map();
 function loadMotionDependency(file){
  if(dependencyLoads.has(file))return dependencyLoads.get(file);
  const script=el('script','');
- script.src='/party-lab/'+file+(['cosmetic-standard-570.js','motion-store-691.js','party-avatar-600.js'].includes(file)?'?v=8084':file==='party-game-650.js'?'?v=8083':file==='golge-head-567.js'?'?v=808':['jewelry-566.js','accessory-core.js'].includes(file)?'?v=805':file==='motion-assets-691.js'?'?v=803':'');
+ script.src='/party-lab/'+file+(file==='motion-store-691.js'?'?v=8085':['cosmetic-standard-570.js','party-avatar-600.js'].includes(file)?'?v=8084':file==='party-game-650.js'?'?v=8083':file==='golge-head-567.js'?'?v=808':['jewelry-566.js','accessory-core.js'].includes(file)?'?v=805':file==='motion-assets-691.js'?'?v=803':'');
  script.async=false;
  const task=new Promise((resolve,reject)=>{
   script.onload=resolve;
@@ -201,10 +201,10 @@ for(const [id,k,t] of [[male?'random':'random-avatar','dice','Rastgele'],[male?'
 const status=male?$('account-status'):$('collection-status');if(status){status.classList.add('ws-status');title.append(status);}
 const slotBtns=[];for(let i=1;i<=5;i++){const b=el('button','ws-slot','+');b.type='button';b.append(el('small','',String(i)));b.setAttribute('aria-label','Kombin slotu '+i);b.onclick=()=>$('kp-slots-open')?.click();slots.append(b);slotBtns.push(b);}
 window.addEventListener('kekip:wardrobe-slots',e=>{if(e.detail?.character!==character)return;const records=e.detail.slots||[];slotBtns.forEach((b,i)=>{const r=records.find(x=>x.slot===i+1);b.classList.toggle('ws-filled',!!r);b.replaceChildren();if(r?.image){const img=el('img');img.src=r.image;img.alt=r.name;b.append(img);}else if(r)b.append(icon('hanger'));else b.append(document.createTextNode('+'));b.append(el('small','',String(i+1)));b.title=r?.name||'Boş kombin alanı';});});
-const sel='button[data-style],button[data-product-id],button[data-eye],button[data-brow],button[data-top],button[data-bottom],button[data-shoe],button[data-access],button[data-color],button[data-iris],button[data-bg],button[data-expression],button[data-face],.outfit-grid button,.options button,.colors button';
+const sel='button[data-chest-id],button[data-neon-id],button[data-style],button[data-product-id],button[data-eye],button[data-brow],button[data-top],button[data-bottom],button[data-shoe],button[data-access],button[data-color],button[data-iris],button[data-bg],button[data-expression],button[data-face],.outfit-grid button,.options button,.colors button';
 const cardName=b=>b?.textContent.trim()||b?.title||'Ürün';
 const accKey=b=>b.dataset.accessGroup||(male?b.dataset.access:'')||'other';
-function cards(){return [...(section(active())?.querySelectorAll(sel)||[])].filter(b=>!b.hidden);}
+function cards(){return [...(section(active())?.querySelectorAll(sel)||[])].filter(b=>!b.closest('[hidden]'));}
 function accessoryRemoval(button){
  const kind=button&&accKey(button);
  if(!kind||kind==='other'||(male?button.dataset.item:button.dataset.access)==='none')return null;
@@ -279,8 +279,9 @@ function filtersOnly(){
 }
 function sync(){motionDirty=true;const t=active(),g=group(t);remembered.set(g,t);for(const [k,b] of railButtons)b.setAttribute('aria-pressed',String(k===g));for(const b of all)b.classList.toggle('ws-other',group(b)!==g);sub.classList.toggle('ws-access',g==='access');if(g!==lastGroup){acc='all';selected=null;lastGroup=g;}if(g==='access'){const options=[['all','Tümü','grid'],['glasses','Gözlük','access'],['ear','Küpe','spark'],['neck','Kolye','hanger'],['wrist','Bileklik','access']].filter(([k])=>k==='all'||cards().some(b=>accKey(b)===k));const sig=options.map(x=>x[0]).join();if(accessTabs.dataset.sig!==sig){accessTabs.dataset.sig=sig;accessTabs.replaceChildren();for(const [k,t,ic] of options){const b=label(el('button',''),ic,t);b.type='button';b.dataset.acc=k;b.onclick=()=>{acc=k;selected=null;sync();};accessTabs.append(b);}}for(const b of accessTabs.children)b.setAttribute('aria-pressed',String(b.dataset.acc===acc));}filtersOnly();}
 search.addEventListener('input',filtersOnly);owned.addEventListener('change',filtersOnly);rarity.addEventListener('change',filtersOnly);recent.addEventListener('change',filtersOnly);window.addEventListener('kekip:wardrobe-catalog',event=>receiveCatalog(event.detail));quick.onclick=()=>{quick.setAttribute('aria-pressed','true');detailed.setAttribute('aria-pressed','false');document.documentElement.classList.remove('ws-detailed');};detailed.onclick=()=>{quick.setAttribute('aria-pressed','false');detailed.setAttribute('aria-pressed','true');document.documentElement.classList.add('ws-detailed');};
-tabs.addEventListener('click',()=>{search.value='';selected=null;schedule();});content.addEventListener('click',e=>{const b=e.target.closest('button');if(cards().includes(b)){selected=b;schedule();}});
+tabs.addEventListener('click',()=>{search.value='';rarity.value='';recent.checked=false;selected=null;content.scrollTop=0;schedule();});content.addEventListener('click',e=>{const b=e.target.closest('button');if(cards().includes(b)){selected=b;schedule();}});
 let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync();});}
 new MutationObserver(schedule).observe(content,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','hidden','disabled']});new MutationObserver(schedule).observe(tabs,{subtree:true,attributes:true,attributeFilter:['aria-pressed','aria-selected']});
+const flowStyle=el('style');flowStyle.textContent="html.ws-studio.ws-flow{height:auto!important;overflow-y:auto!important;overflow-x:clip!important}\nhtml.ws-studio.ws-flow body[data-kp-layout=wardrobe],html.ws-studio.ws-flow body[data-kp-layout=wardrobe] main{height:auto!important;min-height:100svh!important;max-height:none!important;overflow:visible!important}\nhtml.ws-studio.ws-flow body[data-kp-layout=wardrobe] main>.layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;flex:0 0 auto!important;overflow:visible!important}\nhtml.ws-studio.ws-flow body[data-kp-layout=wardrobe] .layout>.panel{grid-column:auto!important;grid-row:auto!important;overflow:visible!important}\nhtml.ws-studio.ws-flow .ws-stage-area{height:clamp(180px,32svh,310px)!important;flex:0 0 auto!important}\nhtml.ws-studio.ws-flow .ws-frame,html.ws-studio.ws-flow .ws-work,html.ws-studio.ws-flow .ws-work>.category-content{flex:0 0 auto!important;height:auto!important;max-height:none!important;overflow:visible!important}\nhtml.ws-studio.ws-flow .ws-work>.category-content>:not([hidden]),html.ws-studio.ws-flow #access-section{max-height:none!important;overflow:visible!important}\nhtml.ws-studio.ws-flow .ws-rail{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));align-self:stretch;gap:4px}\nhtml.ws-studio.ws-flow .ws-rail button{min-width:0;min-height:44px;justify-content:center;padding:5px;flex-direction:column;font-size:11px}\nhtml.ws-studio.ws-flow .ws-bottom{flex-wrap:wrap;position:static!important}\nhtml.ws-studio .category-content button.ws-filtered,html.ws-studio .category-content button[hidden]{display:none!important}\nhtml.ws-studio .category-content :is(.options,.outfit-grid,.colors)>button{min-width:0;overflow-wrap:anywhere}\n";document.head.append(flowStyle);
 document.documentElement.classList.add('ws-studio');sync();receiveCatalog(window.kekipWardrobeCatalog);
 })();
