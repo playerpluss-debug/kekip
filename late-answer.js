@@ -310,6 +310,15 @@ function attachLateAnswer(io, accounts, {
         !find(room,recipient)&&!room.kicked.has(recipient)&&!members.has(recipient));
     },
     motionRoom(id){const r=members.get(id);return r&&rooms.get(r.code)===r&&require('./public/party-lab/game-motion-policy-683').phaseAllowed('late_answer',r.phase)&&find(r,id)?.online?r.code:null;},
+    // Public phase metadata only; no question decks or answer keys.
+    motionBroadcast(id){
+      const r=members.get(id);
+      if(!r||rooms.get(r.code)!==r||!find(r,id)?.online||!['lobby','turn_ready','summary'].includes(r.phase))return null;
+      const t=now(),s=game.snapshot(r,id,t);
+      return {phase:s.phase,turn:s.turn,turns:s.turns,sequence:s.sequence,contestant:s.contestant,reader:s.reader,
+        remaining:Number.isFinite(s.deadline)?Math.max(0,Math.ceil((s.deadline-t)/1000)):null,
+        correct:s.phase==='summary'&&s.last?.kind==='turn'?s.last.correct:null,cancelled:s.phase==='summary'&&s.last?.kind==='cancelled'};
+    },
     chatRoom(code,id){
       const room=rooms.get(code);
       return room&&find(room,id)?.online?room.chatId:null;
