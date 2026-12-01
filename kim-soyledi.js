@@ -32,6 +32,7 @@ function attachWho(io,accounts,{now=Date.now,schedule=setInterval,cancel=clearIn
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.','INVALID');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
  bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az dört hazır oyuncu gerekli.','DENIED');r.matchId=uuid();r.persisted=false;ok(ack);broadcast(r);},true);
  bind('answer',(d,ack,r)=>{if(!game.answer(r,a.id,d.text,d.sequence,now()))return fail(ack,'Cevap kabul edilmedi.','DENIED');ok(ack);broadcast(r);},true);
+ bind('guess',(d,ack,r)=>{if(!game.guess(r,a.id,d.choices,d.sequence,now()))return fail(ack,'Tahminler geçersiz veya kilitli.','DENIED');ok(ack);broadcast(r);},true);
  bind('rematch',(_,ack,r)=>{if(r.phase!=='final'||r.host!==a.id)return fail(ack,'İşlem yapılamıyor.','DENIED');game.reset(r);r.matchId=null;r.persisted=false;ok(ack);broadcast(r);},true);
  bind('microphone',(d,ack,r)=>{if(typeof d.enabled!=='boolean')return fail(ack,'Geçersiz mikrofon durumu.','INVALID');const p=find(r,a.id);if(p.microphone!==d.enabled){p.microphone=d.enabled;broadcast(r);}ok(ack);},true);
  bind('signal',(d,ack,r)=>{const payload=signalPayload(d),target=r.players.find(p=>p.online&&p.username===d.to&&p.id!==a.id);if(!payload||!target)return fail(ack,'Geçersiz ses bağlantısı.','INVALID');nsp.sockets.get(target.socketId)?.emit('who:signal',{from:a.username,...payload});ok(ack);},true);
