@@ -303,6 +303,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     }));
   },
   motionRoom(id){const r=membership.get(id);return r&&rooms.get(r.code)===r&&['lobby','summary'].includes(r.phase)&&r.players.some(p=>p.id===id&&p.socketId)?r.code:null;},
+  motionScoreboard(id){const r=membership.get(id);if(!r||rooms.get(r.code)!==r||!['lobby','summary'].includes(r.phase)||!r.players.some(p=>p.id===id&&p.socketId))return null;
+   const sorted=[...r.players].sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username));
+   return {phase:r.phase,round:r.number,rounds:r.settings.rounds,game:r.phase==='summary'?r.round?.game||null:null,players:sorted.map(p=>({name:p.username,rank:sorted.findIndex(other=>other.total===p.total)+1,total:p.total,last:r.phase==='summary'?p.last:0,online:!!p.socketId}))};
+  },
   voiceRoom(code,id){
    const room=membership.get(id);
    return room?.code===code&&room.phase==='lobby'&&room.players.some(p=>p.id===id&&p.socketId)?code:null;
