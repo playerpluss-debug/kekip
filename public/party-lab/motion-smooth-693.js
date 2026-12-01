@@ -7,4 +7,6 @@ if(!v||v.moving!==moving||age<v.serverAge||age-v.serverAge>.5){v={phase,age,dir:
 const nextAge=Math.max(age,Math.min(age+.10,v.age+step)),elapsed=Math.max(0,Math.min(.05,nextAge-v.age));v.age=nextAge;v.dir=a.dir;
 if(moving){v.rate+=(rate-v.rate)*(1-Math.exp(-elapsed*14));const predicted=(v.phase+elapsed*v.rate)%1,target=(phase+Math.max(0,v.age-age)*rate)%1,error=((target-predicted+1.5)%1)-.5;v.phase=(predicted+error*(1-Math.exp(-elapsed*12))+1)%1;}else{v.phase=phase;v.rate=0;}
 v.serverAge=age;return v;}
-const api={position,clock,animation};if(typeof module==='object'&&module.exports)module.exports=api;else root.MotionSmooth693=api;})(globalThis);
+// Subtle idle breathing at the fixed foot anchor; no extra sprite rendering.
+function idleScale(p,dt,reduced=false){const a=p.state,active=!reduced&&a.mode==='idle'&&!a.holding&&!a.effect&&!a.emote,step=Number.isFinite(dt)?Math.max(0,Math.min(.05,dt)):0;if(!active){p.idleWeight=0;return 1;}p.idleWeight=Math.min(1,(p.idleWeight||0)+step*2);const age=p.animation?.age??a.age??0;return 1+Math.sin(age*Math.PI*2/3.6)*.005*p.idleWeight;}
+const api={position,clock,animation,idleScale};if(typeof module==='object'&&module.exports)module.exports=api;else root.MotionSmooth693=api;})(globalThis);
