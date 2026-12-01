@@ -1,16 +1,19 @@
 'use strict';
+const {randomInt}=require('node:crypto');
+const Events=require('./kaderin-events');
 const {birth}=require('./kaderin-birth');
 const ages=[0,6,12,17,22,25,30,35,40,45,50,55,60,65,70,75,80];
 const stage=a=>a<=6?'Çocukluk':a<=17?'Okul hayatı':a<=25?'Gençlik':a<=40?'Kariyer':a<=60?'Olgunluk':'Emeklilik';
 const active=r=>r.phase==='life';
 const duration=r=>r.settings.mode==='quick'?30:60;
-function view(r,id,t){return {phase:r.phase,sequence:r.sequence||0,birth:r.births?.find(p=>p.id===id)?.birth||null,age:r.age||0,stage:stage(r.age||0),deadline:r.deadline??null,serverNow:t,completed:r.done?.length||0,canContinue:active(r)&&!r.done.includes(id),aborted:!!r.aborted}}
-function start(r,t,rng){if(r.phase!=='lobby'||r.players.length<2||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;Object.assign(r,{births:r.players.map(p=>({id:p.id,birth:birth(r.settings.mode,rng)})),phase:'life',sequence:(r.sequence||0)+1,age:0,index:0,done:[],deadline:t+duration(r)*1000,aborted:false});return true}
-function next(r,t){const timeline=r.settings.mode==='quick'?ages.filter((a,i)=>i%2===0||a===80):ages;r.sequence++;r.done=[];if(r.index>=timeline.length-1){r.phase='final';r.deadline=null;return}r.age=timeline[++r.index];for(const p of r.births)p.birth.age=r.age;r.deadline=t+duration(r)*1000}
-function proceed(r,id,seq,t){if(!active(r)||seq!==r.sequence||t>=r.deadline||r.done.includes(id)||!r.players.some(p=>p.id===id&&p.online))return false;r.done.push(id);if(r.done.length===r.players.length)next(r,t);return true}
-function advance(r,t){if(!active(r)||t<r.deadline)return false;next(r,t);return true}
-function reset(r){Object.assign(r,{phase:'lobby',sequence:r.sequence+1,births:[],done:[],age:0,index:0,deadline:null,aborted:false});for(const p of r.players)p.ready=false}
+function assign(r,rng=randomInt){r.events=r.births.map(p=>({id:p.id,event:Events.event(stage(r.age),rng)}))}
+function view(r,id,t){return {phase:r.phase,sequence:r.sequence||0,birth:r.births?.find(p=>p.id===id)?.birth||null,age:r.age||0,stage:stage(r.age||0),deadline:r.deadline??null,serverNow:t,completed:r.done?.length||0,canContinue:active(r)&&!r.done.includes(id),event:active(r)?r.events?.find(p=>p.id===id)?.event:null,lastEffects:r.effects?.find(p=>p.id===id)?.effects||null,aborted:!!r.aborted}}
+function start(r,t,rng){if(r.phase!=='lobby'||r.players.length<2||r.players.length>10||!r.players.every(p=>p.online&&p.ready))return false;Object.assign(r,{births:r.players.map(p=>({id:p.id,birth:birth(r.settings.mode,rng)})),phase:'life',sequence:(r.sequence||0)+1,age:0,index:0,done:[],deadline:t+duration(r)*1000,aborted:false,effects:[]});assign(r,rng);return true}
+function next(r,t,rng=randomInt){const timeline=r.settings.mode==='quick'?ages.filter((a,i)=>i%2===0||a===80):ages;r.sequence++;r.done=[];if(r.index>=timeline.length-1){r.phase='final';r.deadline=null;return}r.age=timeline[++r.index];for(const p of r.births)p.birth.age=r.age;r.deadline=t+duration(r)*1000;assign(r,rng)}
+function proceed(r,id,seq,t,choice,rng=randomInt){if(!active(r)||seq!==r.sequence||t>=r.deadline||r.done.includes(id)||!r.players.some(p=>p.id===id&&p.online))return false;const e=r.events?.find(p=>p.id===id)?.event,b=r.births.find(p=>p.id===id)?.birth;if(!e||!b||!Number.isInteger(choice)||choice<0||choice>=e.options.length)return false;r.effects=r.effects.filter(p=>p.id!==id);r.effects.push({id,effects:Events.apply(b,e,choice,rng)});r.done.push(id);if(r.done.length===r.players.length)next(r,t,rng);return true}
+function advance(r,t,rng=randomInt){if(!active(r)||t<r.deadline)return false;next(r,t);return true}
+function reset(r){Object.assign(r,{phase:'lobby',sequence:r.sequence+1,births:[],events:[],effects:[],done:[],age:0,index:0,deadline:null,aborted:false});for(const p of r.players)p.ready=false}
 function departed(r){if(active(r)){r.phase='final';r.aborted=true;r.deadline=null;r.sequence++}}
-function checkpoint(r){return Object.fromEntries(['phase','sequence','aborted','births','done','age','index','deadline'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]))}
-function restore(r,x,t){if(!['life','final'].includes(x.phase)||!Number.isInteger(x.sequence)||!Array.isArray(x.births)||!Array.isArray(x.done)||!Number.isInteger(x.index)||x.index<0||x.index>16||!ages.includes(x.age)||x.phase==='life'&&(!Number.isFinite(x.deadline)||x.deadline>t+60000))return false;Object.assign(r,checkpoint(x));advance(r,t);return true}
+function checkpoint(r){return Object.fromEntries(['phase','sequence','aborted','births','done','age','index','deadline','events','effects'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]))}
+function restore(r,x,t){if(!['life','final'].includes(x.phase)||!Number.isInteger(x.sequence)||!Array.isArray(x.births)||!Array.isArray(x.done)||!Number.isInteger(x.index)||x.index<0||x.index>16||!ages.includes(x.age)||x.phase==='life'&&(!Number.isFinite(x.deadline)||x.deadline>t+60000))return false;Object.assign(r,checkpoint(x));r.effects??=[];if(active(r)&&!Array.isArray(r.events))assign(r);advance(r,t);return true}
 module.exports={view,start,reset,departed,checkpoint,restore,active,advance,proceed};
