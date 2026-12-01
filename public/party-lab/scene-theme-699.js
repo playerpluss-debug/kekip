@@ -57,6 +57,8 @@ function paintPrimeTime(g,map){
  }
  line([[sx+28,sy+160],[sx+28,sy+204],[sx+68,sy+223],[sx+sw-68,sy+223],[sx+sw-28,sy+204],[sx+sw-28,sy+160]],'#96e2ff',3);
  label('YAYIN SAHNESİ',cx,stage.y+stage.h-11,16,'#e3edff');
+ for(const side of [-1,1]){const x=cx+side*stage.w*.34;for(let i=0;i<4;i++){const y=sy+45+i*25;line([[x-22,y],[x+22,y]],i%2?'#7edbff99':'#c0aaff99',3);}}
+ for(let i=0;i<3;i++)line([[sx+65+i*10,sy+stage.h-38+i*7],[sx+sw-65-i*10,sy+stage.h-38+i*7]],'#8bdcff66',2);
  for(const [x,side] of [[610,-1],[1150,1]]){
   line([[x,355],[x+side*25,385],[x+side*102,385]],'#83c8ed70',2);
   for(let d=-1;d<=1;d++)line([[x-29,355+14*d],[x+29,355+14*d]],'#b0a5fa66');
@@ -74,7 +76,9 @@ function paintPrimeTime(g,map){
   g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.strokeStyle=color;g.lineWidth=2;g.stroke();
  }
  for(let i=0;i<14;i++){const theta=i*Math.PI/7;line([[cx+158*Math.cos(theta),cy+81*Math.sin(theta)],[cx+169*Math.cos(theta),cy+88*Math.sin(theta)]],i%7?'#b8a9fa88':'#83ecfa',2);}
+ for(let i=0;i<32;i++){const a=i*Math.PI/16;line([[cx+185*Math.cos(a),cy+105*Math.sin(a)],[cx+193*Math.cos(a),cy+112*Math.sin(a)]],i%4===0?'#8aeaff':'#7588bd66',2);}
  label('CEVAP ALANI',cx,cy+12,24,'#dce7ff');
+ label('PRIME TIME',cx,cy-23,15,'#91d9ff');
  line([[cx-92,cy+111],[cx-92,entry.y-11]],'#7ec3ed76',2);
  line([[cx+92,cy+111],[cx+92,entry.y-11]],'#b59ce976',2);
  panel(audience,'#27364b','#1c2738','#88aed7');panel(control,'#293752','#202740','#a5a9f5');
@@ -85,6 +89,7 @@ function paintPrimeTime(g,map){
  for(let i=0;i<8;i++){const x=control.x+39+i*56;line([[x,control.y+157],[x,control.y+188]],'#bfd0f666',2);line([[x-6,control.y+165+i%3*7],[x+6,control.y+165+i%3*7]],'#bacfff',3);}
  panel(entry,'#293853','#1c2338','#93bdf0');
  for(const offset of [-116,116])line([[cx+offset,entry.y+entry.h-19],[cx+offset,entry.y+56],[cx+offset*.66,entry.y+24]],'#8edcff9e',3);
+ for(let i=0;i<4;i++){const y=entry.y+65+i*24;line([[cx-22,y+9],[cx,y],[cx+22,y+9]],'#8edcff88',2);}
  label('STÜDYO GİRİŞİ',cx,entry.y+30,20,'#dbeaff');
  g.restore();
 }
