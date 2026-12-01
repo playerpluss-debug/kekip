@@ -89,7 +89,7 @@ const dependencyLoads=new Map();
 function loadMotionDependency(file){
  if(dependencyLoads.has(file))return dependencyLoads.get(file);
  const script=el('script','');
- script.src='/party-lab/'+file+(['golge-head-567.js','cosmetic-standard-570.js','party-avatar-600.js','party-game-650.js'].includes(file)?'?v=808':['jewelry-566.js','accessory-core.js'].includes(file)?'?v=805':file==='motion-assets-691.js'?'?v=803':'');
+ script.src='/party-lab/'+file+(['motion-store-691.js','cosmetic-standard-570.js'].includes(file)?'?v=8082':['golge-head-567.js','party-avatar-600.js','party-game-650.js'].includes(file)?'?v=808':['jewelry-566.js','accessory-core.js'].includes(file)?'?v=805':file==='motion-assets-691.js'?'?v=803':'');
  script.async=false;
  const task=new Promise((resolve,reject)=>{
   script.onload=resolve;
