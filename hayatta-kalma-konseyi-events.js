@@ -1,5 +1,6 @@
 'use strict';
 const {randomInt}=require('node:crypto');
+const Modes=require('./hayatta-kalma-konseyi-modes');
 const Camp=require('./hayatta-kalma-konseyi-camp');
 const data={
 island:[['Tropik sağanak',{water:12,security:-5}],['Kıyıya vuran erzak',{food:12,materials:6}],['Hindistan cevizi korusu',{food:10,water:5}],['Tuzlu su sızıntısı',{water:-12}],['Yüksek dalgalar',{materials:-9,security:-5}],['Balık sürüsü',{food:15}],['Nemli hava',{food:-8}],['Kurtarma işareti',{morale:12}],['Barınak hasarı',{security:-10,materials:-4}],['Tatlı su kaynağı',{water:15}]],
@@ -14,6 +15,7 @@ const intensities=[['hafif',.65],['orta',1],['şiddetli',1.35]];
 const catalog=Object.entries(data).flatMap(([scenario,events])=>events.flatMap(([title,base],i)=>contexts.flatMap(([time,scale],j)=>intensities.map(([severity,mult],k)=>({id:scenario+'-'+i+'-'+j+'-'+k,scenario,title,time,severity,effects:Object.fromEntries(Object.entries(base).map(([key,v])=>[key,Math.sign(v)*Math.max(1,Math.round(Math.abs(v)*scale*mult))])),kind:Object.values(base).some(v=>v<0)?'crisis':'opportunity'})))));
 function byId(id){return catalog.find(e=>e.id===id)}
 function pick(r,rng=randomInt){const available=catalog.filter(e=>e.scenario===r.scenario&&!r.eventHistory.includes(e.id));const pool=available.length?available:catalog.filter(e=>e.scenario===r.scenario);const e=pool[rng(pool.length)];r.eventHistory.push(e.id);r.dailyEvent=e.id;return e}
-function apply(r){const e=byId(r.dailyEvent);if(!e||e.scenario!==r.scenario||r.lastEvent?.day===r.day)return false;const before={...r.camp.resources};if(!Camp.apply(r.camp,e.effects))return false;r.lastEvent={day:r.day,id:e.id,changes:Object.fromEntries(Camp.KEYS.map(k=>[k,r.camp.resources[k]-before[k]]))};return true}
+function current(r){const e=byId(r.dailyEvent);if(!e)return null;const m=Modes.config(r.settings?.mode);return {...e,effects:Object.fromEntries(Object.entries(e.effects).map(([k,v])=>[k,Math.round(v*(v<0?m.eventLoss:m.eventGain))]))}}
+function apply(r){const e=current(r);if(!e||e.scenario!==r.scenario||r.lastEvent?.day===r.day)return false;const before={...r.camp.resources};if(!Camp.apply(r.camp,e.effects))return false;r.lastEvent={day:r.day,id:e.id,changes:Object.fromEntries(Camp.KEYS.map(k=>[k,r.camp.resources[k]-before[k]]))};return true}
 function valid(r){const h=r.eventHistory;if(!Array.isArray(h)||h.length>10||new Set(h).size!==h.length||h.some(id=>byId(id)?.scenario!==r.scenario))return false;if(r.dailyEvent!=null&&(!h.includes(r.dailyEvent)||byId(r.dailyEvent)?.scenario!==r.scenario))return false;const e=r.lastEvent;return e==null||Number.isInteger(e.day)&&e.day>=1&&e.day<=r.day&&h.includes(e.id)&&Camp.KEYS.every(k=>Number.isInteger(e.changes?.[k])&&Math.abs(e.changes[k])<=100)}
-module.exports={catalog,byId,pick,apply,valid};
+module.exports={current,catalog,byId,pick,apply,valid};
