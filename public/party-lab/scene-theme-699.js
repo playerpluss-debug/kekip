@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SceneTheme699=api;})(globalThis,()=>{
 const themes=Object.freeze({
 arena:{name:'Neon Championship',floor:['#242039','#131421'],accent:'#a38aff',zones:{stage:['Şampiyonluk sahnesi','#7454b4'],lounge:['Dinlenme salonu','#326b98'],center:['Yarışma merkezi','#6946a4'],arcade:['Antrenman alanı','#25887f'],entry:['Arena girişi','#53467b']}},
-late_answer:{name:'Bilgi Yarışması Stüdyosu',floor:['#202a42','#141727'],accent:'#74c9ff',zones:{stage:['Soru sahnesi','#355b9c'],teamA:['Yarışmacı alanı','#357aa3'],center:['Cevap alanı','#5358a4'],teamB:['Soru okuyan alanı','#7458a0'],entry:['Stüdyo girişi','#3d5075']}},
+late_answer:{name:'Gecikmeli Cevap · Prime Time',floor:['#202a42','#141727'],accent:'#74c9ff',zones:{stage:['Soru sahnesi','#355b9c'],teamA:['Yarışmacı alanı','#357aa3'],center:['Cevap alanı','#5358a4'],teamB:['Soru okuyan alanı','#7458a0'],entry:['Stüdyo girişi','#3d5075'],audience:['Bekleyen oyuncular','#435778'],control:['Yayın kontrol odası','#394b77']}},
 microphone:{name:'Neon Müzik Stüdyosu',floor:['#39243e','#1c1529'],accent:'#ff94ce',zones:{stage:['Performans sahnesi','#a34988'],teamA:['Hazırlık alanı','#515f9d'],center:['Dans pisti','#8145a7'],teamB:['Dinleyici alanı','#955178'],entry:['Sahne girişi','#63436e']}},
 court:{name:'KEKIP Adalet Salonu',floor:['#332a39','#201923'],accent:'#e3bd84',zones:{stage:['Hakim kürsüsü','#786047'],teamA:['Savcılık alanı','#7b515a'],center:['Duruşma alanı','#68536e'],teamB:['Savunma alanı','#52677b'],entry:['Salon girişi','#6b5447']}}
 });
