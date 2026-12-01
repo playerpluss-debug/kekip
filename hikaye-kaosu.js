@@ -30,7 +30,7 @@ function attachStory(io,accounts,{now=Date.now,schedule=setInterval,cancel=clear
  bind('sync',(_,ack,r)=>ack({ok:true,state:state(r,a.id)}),true);
  bind('settings',(d,ack,r)=>{const v=settings(d);if(r.phase!=='lobby'||r.host!==a.id||!v||r.party&&v.visibility!=='private')return fail(ack,'Ayarlar değiştirilemedi.','DENIED');r.settings=v;for(const p of r.players){p.ready=false;if(!v.voice)p.microphone=false;}ok(ack);broadcast(r);},true);
  bind('ready',(d,ack,r)=>{if(r.phase!=='lobby'||typeof d.ready!=='boolean')return fail(ack,'Geçersiz hazır durumu.','INVALID');find(r,a.id).ready=d.ready;ok(ack);broadcast(r);},true);
- bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now()))return fail(ack,'En az üç hazır oyuncu gerekli.','DENIED');Object.assign(r,{matchId:uuid(),persisted:false,saving:false,saveError:false,retryAt:0,finalRows:null});ok(ack);broadcast(r)},true);
+ bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az üç hazır oyuncu gerekli.','DENIED');Object.assign(r,{matchId:uuid(),persisted:false,saving:false,saveError:false,retryAt:0,finalRows:null});ok(ack);broadcast(r)},true);
  bind('vote',(d,ack,r)=>{if(!game.vote(r,a.id,d.sequence,d.ratings,now()))return fail(ack,'Geçersiz oy.','DENIED');ok(ack);broadcast(r)},true);
  bind('submit',(d,ack,r)=>{if(!game.submit(r,a.id,d.sequence,d.text,now()))return fail(ack,'Katkı kabul edilmedi.','DENIED');ok(ack);broadcast(r)},true);
  bind('rematch',(_,ack,r)=>{if(r.host!==a.id||r.phase!=='final'||!r.persisted)return fail(ack,'İşlem yapılamıyor.','DENIED');game.reset(r);ok(ack);broadcast(r)},true);
