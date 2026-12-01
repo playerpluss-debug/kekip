@@ -24,6 +24,7 @@
   if(ch!=='golge'||!own(golgeHairColors,color))return false;
   return C.catalog.golge.some(item=>item.id===selection?.av_hair&&item.slot==='av_hair'&&item.status==='approx'&&Boolean(item.patch?.hair567));
  }
+ const customizable=id=>typeof id==='string'&&!/^(?:gece|golge)_(?:chest|retro)_/.test(id);
  const order=Object.freeze(['av_hair','av_eye','av_brow','av_expression','av_top','av_bottom','av_shoes','av_glasses','av_ear','av_neck','av_wrist','av_set']);
  const slots={gece:{av_hair:['hairStyles','hairColors'],av_eye:['eyeStyles','eyeColors'],av_brow:['browStyles'],av_expression:['faceMoods'],av_top:['topStyles','topFit','sleeveCuts','shirts','outerStyles','outerColors','zipModes'],av_bottom:['bottomStyles','bottomFit','legCuts','shorts'],av_shoes:['shoeStyles','shoeColors'],av_ear:['ear566'],av_wrist:['braceletStyles']},golge:{av_hair:['hair','hair567'],av_eye:['eye','eye567'],av_brow:['brow','brow567'],av_expression:['expression567'],av_top:['top'],av_bottom:['bottom'],av_shoes:['shoe'],av_glasses:['glasses566'],av_ear:['ear566'],av_neck:['neck566'],av_wrist:['wristStyle']}};
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));
@@ -38,8 +39,8 @@
  function resolve(ch,selection){character(ch);check(record(selection),'Kombin nesnesi geçersiz');const keys=Object.keys(selection);check(keys.every(k=>order.includes(k)),'Bilinmeyen kombin kategorisi');check(!own(selection,'av_set')||keys.length===1,'Mitik set başka ürünle birleştirilemez');const normalized={},patch={};for(const slot of order){if(!own(selection,slot))continue;const id=selection[slot];const item=C.catalog[ch].find(i=>i.id===id&&i.slot===slot&&i.status==='approx');check(item,'Geçersiz ürün: '+String(id));normalized[slot]=id;Object.assign(patch,item.patch);}return {selection:normalized,patch,overlays:Object.fromEntries(Object.entries(patch).filter(([k])=>k.endsWith('566'))),native:Object.fromEntries(Object.entries(patch).filter(([k])=>!k.endsWith('566')))};}
  function snapshot(ch,selection,eyeColor,hairColor){
   const look={schema:LOOK,character:ch,selection:resolve(ch,selection).selection};
-  if(eyeColor!==undefined){check(supportsEyeColor(ch,eyeColor,selection)&&own(selection,'av_eye')&&!selection.av_eye.startsWith(ch+'_chest_'),'Göz rengi bu kombinle kullanılamaz');look.eyeColor=eyeColor;}
-  if(hairColor!==undefined){check(supportsHairColor(ch,hairColor,selection)&&own(selection,'av_hair')&&!selection.av_hair.startsWith('gece_chest_'),'Saç rengi bu kombinle kullanılamaz');look.hairColor=hairColor;}
+  if(eyeColor!==undefined){check(supportsEyeColor(ch,eyeColor,selection)&&own(selection,'av_eye')&&customizable(selection.av_eye),'Göz rengi bu kombinle kullanılamaz');look.eyeColor=eyeColor;}
+  if(hairColor!==undefined){check(supportsHairColor(ch,hairColor,selection)&&own(selection,'av_hair')&&customizable(selection.av_hair),'Saç rengi bu kombinle kullanılamaz');look.hairColor=hairColor;}
   return look;
  }
  function readLook(data){check(record(data)&&data.schema===LOOK,'Kombin şeması geçersiz');return snapshot(data.character,data.selection,data.eyeColor,data.hairColor);}
