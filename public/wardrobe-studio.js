@@ -8,9 +8,17 @@ function icon(k){const n=document.createElementNS('http://www.w3.org/2000/svg','
 function label(n,k,t){n.replaceChildren(icon(k),el('span','',t));return n;}
 const all=[...tabs.querySelectorAll('button[data-tab],button[data-category]')].filter(b=>!b.hidden);if(!all.length)return;
 const key=b=>b.dataset.tab||b.dataset.category,active=()=>all.find(b=>b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true')||all[0];
-const group=b=>/^(hair|haircolor|eyes|eyecolor|iris|brows|brow|face|expression)$/.test(key(b))?'face':/^(tops|top|bottoms|bottom|shoes|shoe)$/.test(key(b))?'clothes':key(b)==='background'?'background':'access';
+function group(button){
+ const tab=key(button);
+ if(/^(hair|haircolor)$/.test(tab))return 'hair';
+ if(/^(eyes|eyecolor|iris|brows|brow|face|expression)$/.test(tab))return 'face';
+ if(/^(tops|top)$/.test(tab))return 'top';
+ if(/^(bottoms|bottom)$/.test(tab))return 'bottom';
+ if(/^(shoes|shoe)$/.test(tab))return 'shoes';
+ return tab==='background'?'background':'access';
+}
 const section=b=>$(key(b)+'-section')||$('category-'+key(b));
-const groups=[['face','Saç ve Yüz','hair'],['clothes','Kıyafet','shirt'],['access','Aksesuar','access'],['background','Arka Plan','image']];
+const groups=[['hair','Saç','hair'],['face','Yüz','face'],['top','Üst giyim','shirt'],['bottom','Alt giyim','shirt'],['shoes','Ayakkabı','shirt'],['access','Aksesuar','access'],['sets','Setler','spark'],['background','Arka Plan','image']];
 const names={hair:['Saç Stili','hair'],haircolor:['Saç Rengi','spark'],eyes:['Göz','eye'],eyecolor:['Göz Rengi','eye'],iris:['Göz Rengi','eye'],brows:['Kaş','brow'],brow:['Kaş','brow'],face:['Yüz','face'],expression:['Yüz','face'],top:['Üst Giyim','shirt'],tops:['Üst Giyim','shirt'],bottom:['Alt Giyim','shirt'],bottoms:['Alt Giyim','shirt'],shoe:['Ayakkabı','shirt'],shoes:['Ayakkabı','shirt'],access:['Aksesuar','access'],accessories:['Aksesuar','access'],background:['Arka Plan','image']};
 let content=right.querySelector('.category-content');if(!content){content=el('div','category-content');tabs.after(content);for(const b of all){const p=section(b);if(p)content.append(p);}}
 const intro=el('div','ws-intro'),title=el('div','ws-title'),local=el('nav','ws-local');title.append(el('h1','',name),label(el('span','ws-tag'),'spark','Karakter Stüdyosu'));
@@ -30,8 +38,26 @@ compactLayout.addEventListener('change',arrangeCategories);
 arrangeCategories();
 const remembered=new Map(),railButtons=new Map();
 let acc='all',lastGroup='',selected=null;
-function choose(g){const b=remembered.get(g)||all.find(t=>group(t)===g);if(b&&!b.disabled){acc='all';search.value='';b.click();sync();}}
-for(const [g,t,k] of groups){if(!all.some(b=>group(b)===g))continue;const b=label(el('button',''),k,t);b.type='button';b.onclick=()=>choose(g);rail.append(b);railButtons.set(g,b);}
+function choose(g){const b=remembered.get(g)||all.find(t=>group(t)===g);if(b&&!b.disabled){acc='all';search.value='';b.click();content.scrollTop=0;sync();}}
+for(const [g,t,k] of groups){
+ if(g!=='sets'&&!all.some(b=>group(b)===g))continue;
+ const b=label(el('button',''),k,t);
+ b.type='button';
+ if(g==='sets'){
+  b.setAttribute('aria-haspopup','dialog');
+  b.setAttribute('aria-controls','chest-mythic-sets');
+  b.onclick=()=>{
+   const dialog=$('chest-mythic-sets');
+   if(!dialog)return;
+   $('kp-chest-wardrobe-open')?.click();
+   if(dialog.open)dialog.addEventListener('close',()=>b.focus(),{once:true});
+  };
+ }else{
+  b.onclick=()=>choose(g);
+  railButtons.set(g,b);
+ }
+ rail.append(b);
+}
 for(const b of all){const n=names[key(b)]||[b.textContent.trim(),'grid'];label(b,n[1],n[0]);}
 const stageArea=el('div','ws-stage-area');stage.before(stageArea);stageArea.append(el('div','ws-ring'),stage,el('div','ws-plinth'));
 const expand=label(el('button','ws-expand'),'expand','');expand.type='button';expand.setAttribute('aria-label','Karakteri büyüt');expand.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else left.requestFullscreen?.().catch(()=>{});};left.prepend(expand);
@@ -44,8 +70,32 @@ const sel='button[data-style],button[data-product-id],button[data-eye],button[da
 const cardName=b=>b?.textContent.trim()||b?.title||'Ürün';
 const accKey=b=>b.dataset.accessGroup||(male?b.dataset.access:'')||'other';
 function cards(){return [...(section(active())?.querySelectorAll(sel)||[])].filter(b=>!b.hidden);}
-function showInfo(){if(!selected||!cards().includes(selected)||selected.classList.contains('ws-filtered'))selected=cards().find(b=>!b.classList.contains('ws-filtered')&&!b.disabled&&b.getAttribute('aria-pressed')==='true')||null;art.replaceChildren();if(selected){const img=selected.querySelector('img'),sw=selected.querySelector('.swatch');if(img?.src){const c=el('img');c.src=img.src;c.alt='';art.append(c);}else if(sw)art.append(sw.cloneNode());else art.append(icon('check'));itemName.textContent=cardName(selected);const used=selected.getAttribute('aria-pressed')==='true';itemStatus.textContent=selected.disabled?'Gardırobunda bulunmuyor':used?'Karakterinde kullanılıyor':'Kullanılabilir';use.disabled=selected.disabled||used;label(use,'check',used?'Kullanılıyor':'Kullan');}else{art.append(icon('hanger'));itemName.textContent='Ürün seç';itemStatus.textContent='';use.disabled=true;label(use,'check','Kullan');}}
-use.onclick=()=>{if(selected&&!selected.disabled)selected.click();};
+function accessoryRemoval(button){
+ const kind=button&&accKey(button);
+ if(!kind||kind==='other'||(male?button.dataset.item:button.dataset.access)==='none')return null;
+ return cards().find(candidate=>!candidate.disabled&&accKey(candidate)===kind&&(male?candidate.dataset.item:candidate.dataset.access)==='none')||null;
+}
+function showInfo(){
+ if(!selected||!cards().includes(selected)||selected.classList.contains('ws-filtered'))selected=cards().find(b=>!b.classList.contains('ws-filtered')&&!b.disabled&&b.getAttribute('aria-pressed')==='true')||null;
+ art.replaceChildren();
+ if(!selected){
+  art.append(icon('hanger'));
+  itemName.textContent='Ürün seç';
+  itemStatus.textContent='';
+  use.disabled=true;
+  label(use,'check','Giy');
+  return;
+ }
+ const img=selected.querySelector('img'),sw=selected.querySelector('.swatch');
+ if(img?.src){const c=el('img');c.src=img.src;c.alt='';art.append(c);}else if(sw)art.append(sw.cloneNode());else art.append(icon('check'));
+ const worn=selected.getAttribute('aria-pressed')==='true';
+ const removable=worn&&accessoryRemoval(selected);
+ itemName.textContent=cardName(selected);
+ itemStatus.textContent=selected.disabled?'Gardırobunda bulunmuyor':worn?'Karakterinde kullanılıyor':'Kullanılabilir';
+ use.disabled=selected.disabled||(worn&&!removable);
+ label(use,removable?'reset':'check',removable?'Çıkar':worn?'Giyili':(selected.matches('[data-color],[data-iris],[data-bg]')?'Uygula':'Giy'));
+}
+use.onclick=()=>{if(selected&&!selected.disabled){const target=selected.getAttribute('aria-pressed')==='true'?accessoryRemoval(selected):selected;target?.click();}};
 
 const rarityOrder=['Standart','Yaygın','Nadir','Epik','Efsanevi','Mitik'];
 const attributes={style:'av_hair',eye:'av_eye',brow:'av_brow',expression:'av_expression',top:'av_top',bottom:'av_bottom',shoe:'av_shoes'};

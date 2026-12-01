@@ -140,3 +140,11 @@ html.ws-studio .ws-catalog-status[hidden]{display:none!important}
  html.ws-studio .ws-rarity{width:100%}
  html.ws-studio .ws-recent{padding:4px 5px;font-size:12px;min-height:42px}
 }
+
+@media(min-width:1001px) and (min-height:650px){
+ html.ws-studio .layout>.ws-rail{gap:4px;padding:5px}
+ html.ws-studio .layout>.ws-rail button{min-height:clamp(36px,calc((100dvh - 350px)/8),50px);padding:7px;gap:6px}
+}
+@media(max-width:540px){
+ html.ws-studio .ws-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
