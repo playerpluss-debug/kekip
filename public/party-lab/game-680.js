@@ -18,7 +18,7 @@ function sendInput(force=false) {
   const now = performance.now();
   const key = JSON.stringify(input);
   const changed = key !== lastInputKey;
-  const idle = !input.x && !input.y && !input.run;
+  const idle = !input.x && !input.y;
   const delay = nextSend696(now - lastInputAt, changed, force, idle && pendingStopSeq === null ? 1000 : 200);
   if (delay === null) return;
   if (delay > 0) {
