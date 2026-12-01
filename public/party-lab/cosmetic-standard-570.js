@@ -3,7 +3,18 @@
  const SCHEMA='kekip.cosmetic-pack/1',LOOK='kekip.avatar-look/1';
  const directions=Object.freeze(['front','right','back','left']),motions=Object.freeze(['idle','walk','run']),poses=Object.freeze(['stand','sit','desk','rest']);
  const geceEyeColors=Object.freeze({purple:0,blue:1,green:2,gold:3});
- const geceHairColors=Object.freeze({purple:0,brown:1,platinum:2});
+ const extraGeceHairColors=Object.freeze([
+  Object.freeze(["black","Siyah","#24242a"]),
+  Object.freeze(["hazel","Kumral","#a17b52"]),
+  Object.freeze(["blonde","Sarışın","#dfbf77"]),
+  Object.freeze(["red","Kızıl","#a63c29"]),
+  Object.freeze(["burgundy","Bordo","#72233e"]),
+  Object.freeze(["pink","Pembe","#df86b1"]),
+  Object.freeze(["blue","Mavi","#4169b5"]),
+  Object.freeze(["teal","Turkuaz","#399b9c"])
+ ]);
+ const extraGeceHairStart=5;
+ const geceHairColors=Object.freeze({purple:0,brown:1,platinum:2,...Object.fromEntries(extraGeceHairColors.map(([key],i)=>[key,extraGeceHairStart+i]))});
  function supportsEyeColor(ch,color){return ch==='gece'&&typeof color==='string'&&own(geceEyeColors,color);}
  function supportsHairColor(ch,color){return ch==='gece'&&typeof color==='string'&&own(geceHairColors,color);}
  const order=Object.freeze(['av_hair','av_eye','av_brow','av_expression','av_top','av_bottom','av_shoes','av_glasses','av_ear','av_neck','av_wrist','av_set']);
@@ -28,5 +39,5 @@
  function support(ch){character(ch);return {directions:[...directions],motions:[...motions],poses:{stand:'existing',sit:'approximate',desk:'approximate',rest:'approximate'},emotes:{clap:'front-only'},quality:'approximate',notes:'Gece yan oturuşu mevcut kare; diğer pozlar ve bağlantılar yaklaşık. Görsel test gerekli.'};}
  function frameState(input){check(record(input),'Kare durumu geçersiz');check(directions.includes(input.dir)&&motions.includes(input.mode)&&poses.includes(input.pose),'Yön, hareket veya poz geçersiz');for(const key of ['phase','age','emoteAge'])check(typeof input[key]==='number'&&Number.isFinite(input[key])&&input[key]>=0,'Geçersiz zaman: '+key);check(input.phase<=1,'Faz 0–1 olmalı');check(input.emote===null||input.emote==='clap','Emote geçersiz');return {dir:input.dir,mode:input.pose==='stand'&&input.emote===null?input.mode:'idle',pose:input.pose,phase:input.pose==='stand'?input.phase:0,age:input.age,emote:input.pose==='stand'&&input.dir==='front'?input.emote:null,emoteAge:input.emoteAge};}
  function bind(ch,adapter){character(ch);check(adapter&&typeof adapter.resolve==='function'&&typeof adapter.apply==='function'&&typeof adapter.render==='function','Adaptör geçersiz');let current=null;return {apply(look){const data=readLook(look);check(data.character===ch,'Karakter uyuşmuyor');const r=resolve(ch,data.selection);if(data.eyeColor!==undefined){r.native.eyeColors=geceEyeColors[data.eyeColor];r.patch.eyeColors=r.native.eyeColors;}if(data.hairColor!==undefined){r.native.hairColors=geceHairColors[data.hairColor];r.patch.hairColors=r.native.hairColors;}adapter.resolve({},r.native);adapter.apply({},r.native);current=data;return {...r,selection:{...r.selection}};},render(input){check(current,'Önce kombin uygula');const state=frameState(input);check(state.pose==='stand','Etkileşim pozları için ayrı sahne adaptörü gerekir');return adapter.render(state);},snapshot(){return current?snapshot(ch,current.selection,current.eyeColor,current.hairColor):null;},support:()=>support(ch)};}
- return Object.freeze({SCHEMA,LOOK,directions,motions,poses,order,register,resolve,snapshot,readLook,supportsEyeColor,supportsHairColor,support,frameState,bind});
+ return Object.freeze({SCHEMA,LOOK,directions,motions,poses,order,register,resolve,snapshot,readLook,supportsEyeColor,supportsHairColor,extraGeceHairColors,extraGeceHairStart,support,frameState,bind});
 });

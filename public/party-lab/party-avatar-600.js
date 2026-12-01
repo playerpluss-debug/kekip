@@ -2,7 +2,21 @@
 window.PartyAvatar600=(()=>{
 function prepareSceneDocument(ch, source) {
   if (ch !== 'gece') return source;
+  const {extraGeceHairColors=[],extraGeceHairStart=5}=window.CosmeticStandard570??{};
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  const tone=(channels,fn)=>'#'+channels.map(c=>Math.round(fn(c)).toString(16).padStart(2,'0')).join('');
+  const entries=extraGeceHairColors.map(([,name,mid])=>{
+    const channels=rgb(mid);
+    return [name,tone(channels,c=>c*.48),mid,tone(channels,c=>c+(255-c)*.30)];
+  });
+  const emoteTones=extraGeceHairColors.map(([, ,mid])=>rgb(mid));
   return source
+    .replace(/(const hairColors=\[[^\n]+)(\];)/,(_match,existing,end)=>
+      entries.length?existing+','+entries.map(entry=>JSON.stringify(entry)).join(',')+end:_match)
+    .replace(
+      'if(cat===1&&hairStyle&&hairColor){if(hairColor===1)',
+      'if(cat===1&&hairStyle&&hairColor){if(hairColor>='+extraGeceHairStart+'){const tone='+JSON.stringify(emoteTones)+'[hairColor-'+extraGeceHairStart+'];const offset=(lum-116)*.78;blend(i,[tone[0]+offset,tone[1]+offset,tone[2]+offset],.98);}else if(hairColor===1)'
+    )
     .replace('Uint8Array.from(atob(v),c=>c.charCodeAt(0))', `(() => {
       if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(v);
       const binary = atob(v);
