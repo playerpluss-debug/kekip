@@ -49,3 +49,26 @@ test('neutral input stops movement inside the rate limit without admitting new m
  rooms.tick(.05);
  assert.ok(rooms.view('socket').players[0].x>start);
 });
+
+test('tick views share public room state and preserve player-specific fields',()=>{
+ const rooms=createRooms(E,M,{now:()=>100000,roomFor:id=>id==='outside'?'other':'party'});
+ for(const id of ['a','b','c','outside'])rooms.join(id,id,id,null);
+ rooms.input('a',{seq:7,x:0,y:0,run:false});
+ rooms.action('a',{action:'request',target:'c',kind:'highfive'});
+ const batch=new Map();
+ const a=rooms.view('a',batch),b=rooms.view('b',batch),outside=rooms.view('outside',batch);
+ assert.strictEqual(a.players,b.players);
+ assert.strictEqual(a.objects,b.objects);
+ assert.deepEqual(a,rooms.view('a'));
+ assert.deepEqual(b,rooms.view('b'));
+ assert.notStrictEqual(a.nearby,b.nearby);
+ assert.equal(a.invite?.to,'c');
+ assert.deepEqual(rooms.view('c',batch).invite,a.invite);
+ assert.equal(b.invite,null);
+ assert.equal(outside.invite,null);
+ assert.equal(a.ack,7);
+ assert.equal(b.ack,-1);
+ assert.deepEqual(outside.players.map(player=>player.id),['outside']);
+ rooms.leave('c');
+ assert.equal(rooms.view('a',new Map()).players.length,2);
+});
