@@ -50,6 +50,7 @@ async function detachedRuntime(ch,source,signal){
   if(typeof native.options!=='function'||!native.options().length||typeof native.render!=='function')throw Error('Adaptör işlevleri eksik');
   const check=native.render({dir:'front',mode:'idle',pose:'stand',phase:0,age:0,emote:null,emoteAge:0});
   if(!check||check.width!==640||check.height!==540)throw Error('Karakter karesi geçersiz');
+  const pixels=check.getContext('2d').getImageData(0,0,check.width,check.height).data;let visible=false;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>30){visible=true;break;}if(!visible)throw Error('Karakter karesi boş');
   return {native,dispose,backend:'detached'};
  }catch(error){dispose();throw error;}finally{signal?.removeEventListener('abort',onAbort);}
 }
@@ -58,7 +59,8 @@ async function legacyRuntime(ch,source,host,signal){
  signal?.addEventListener('abort',dispose,{once:true});try{cancelError(signal);frame.title=ch;host.append(frame);frame.srcdoc=source;const native=await waitReady(()=>frame.contentWindow,signal,45000);return {native,dispose,backend:'iframe'};}catch(error){dispose();throw error;}finally{signal?.removeEventListener('abort',dispose);}
 }
 async function create(ch,host,{signal,onTiming,legacy=false}={}){
- const started=onTiming?performance.now():0,doc=await window.MotionAssets691.load(ch);
+ const started=onTiming?performance.now():0,loaded=await window.MotionAssets691.load(ch),doc=loaded||window.AVATAR_DOCS?.[ch];
+ if(typeof doc!=='string')throw Error('Karakter kaynağı eksik');
  if(onTiming)onTiming('assets',performance.now()-started);cancelError(signal);
  const start=performance.now(),source=sourceFor(ch,doc);let runtime;
  if(!legacy)try{runtime=await detachedRuntime(ch,source,signal);}catch(error){cancelError(signal);console.warn('KEKIP hafif adaptör; uyumlu çizime dönülüyor:',error.message);}
