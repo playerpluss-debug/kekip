@@ -1,6 +1,46 @@
 'use strict';
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartyPose661=api;})(globalThis,()=>{
-function bounds(im){const {width:w,height:h}=im,data=im.getContext('2d').getImageData(0,0,w,h).data;let l=w,r=-1,t=h,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>30){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}return r<l?null:{l,r,t,b};}
+function bounds(im) {
+  const {width: w, height: h} = im;
+  const {data} = im.getContext('2d').getImageData(0, 0, w, h);
+  const stride = w * 4;
+  let l = w, r = -1, t = 0, b = h - 1;
+
+  // Once a row has set the horizontal limits, interior pixels cannot extend them.
+  function scanEdges(y) {
+    const row = y * stride + 3;
+    for (let x = 0; x < l; x++) {
+      if (data[row + x * 4] > 30) {
+        l = x;
+        break;
+      }
+    }
+    for (let x = w - 1; x > r && x >= l; x--) {
+      if (data[row + x * 4] > 30) {
+        r = x;
+        break;
+      }
+    }
+  }
+
+  while (t < h) {
+    scanEdges(t);
+    if (r >= 0) break;
+    t++;
+  }
+  if (t === h) return null;
+
+  // Find the last occupied row even if it lies entirely inside the known horizontal limits.
+  while (b > t) {
+    const end = (b + 1) * stride;
+    let alpha = b * stride + 3;
+    while (alpha < end && data[alpha] <= 30) alpha += 4;
+    if (alpha < end) break;
+    b--;
+  }
+  for (let y = t + 1; y <= b && (l > 0 || r < w - 1); y++) scanEdges(y);
+  return {l, r, t, b};
+}
 function seated(b,scale=1,compression=.55,anchorX=null){if(!b||!Number.isFinite(scale)||scale<=0||!Number.isFinite(compression)||compression<=0||compression>1||b.b<=b.t||b.r<b.l)return null;const h=b.b-b.t+1,w=b.r-b.l+1,top=Math.max(1,Math.min(h-1,Math.round(h*.70))),bottom=h-top;return {w,h,top,bottom,x:Number.isFinite(anchorX)?(b.l-anchorX)*scale:-w*scale/2,topY:-(top+bottom*compression)*scale,lowerY:-bottom*compression*scale,scale,compression};}
 function draw(ctx,im,b,x,y,scale,compression=.55){const p=seated(b,scale,compression,im.width/2);if(!p)return false;ctx.drawImage(im,b.l,b.t,p.w,p.top,x+p.x,y+p.topY,p.w*scale,p.top*scale);ctx.drawImage(im,b.l,b.t+p.top,p.w,p.bottom,x+p.x,y+p.lowerY,p.w*scale,p.bottom*scale*compression);return true;}
 // Blend the existing seated approximation from the standing sprite anchor.
