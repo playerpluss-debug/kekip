@@ -1,16 +1,17 @@
 'use strict';
 const {randomInt}=require('node:crypto');
+const {voiceConfig,signalPayload}=require('./late-answer');
 const game=require('./gizli-gorev-game');
 const MIN=4,MAX=10,RECONNECT=60000,CODE=/^[A-Z2-9]{5}$/,ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DEFAULT_SETTINGS=Object.freeze({minutes:10,visibility:'private'});
 const OPTIONS={minutes:[5,10,15,20],visibility:['private','public']};
 function settings(d){if(!d||Object.getPrototypeOf(d)!==Object.prototype||Object.keys(d).some(k=>!Object.hasOwn(OPTIONS,k)))return null;const v={...DEFAULT_SETTINGS,...d};return Object.keys(OPTIONS).every(k=>OPTIONS[k].includes(v[k]))?v:null;}
-function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clearInterval,rng=randomInt,isDraining=()=>false}={}){
- const nsp=io.of('/gizli-gorev'),rooms=new Map(),members=new Map();
+function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clearInterval,rng=randomInt,env=process.env,isDraining=()=>false}={}){
+ const nsp=io.of('/gizli-gorev'),rooms=new Map(),members=new Map(),voice=voiceConfig(env);
  const find=(r,id)=>r?.players.find(p=>p.id===id);
- const seat=(a,s=null)=>({id:a.id,username:a.username,online:!!s,socketId:s?.id??null,session:s?.data.session??null,ready:false,until:now()+RECONNECT});
+ const seat=(a,s=null)=>({id:a.id,username:a.username,online:!!s,socketId:s?.id??null,session:s?.data.session??null,ready:false,microphone:false,until:now()+RECONNECT});
  const ready=r=>r.phase==='lobby'&&r.players.length>=MIN&&r.players.length<=MAX&&r.players.every(p=>p.online&&p.ready);
- const state=(r,id)=>({code:r.code,...game.view(r,id,now()),host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},capacity:MAX,canStart:ready(r),players:r.players.map(({username,online,ready})=>({username,online,ready}))});
+ const state=(r,id)=>({code:r.code,...game.view(r,id,now()),host:find(r,r.host)?.username,me:find(r,id)?.username,party:r.party,settings:{...r.settings},capacity:MAX,canStart:ready(r),players:r.players.map(({username,online,ready,microphone})=>({username,online,ready,microphone:!!microphone&&online}))});
  function broadcast(r){for(const p of r.players)if(p.online)nsp.sockets.get(p.socketId)?.emit('secret:state',state(r,p.id));}
  function remove(r,id,reason){game.advance(r,now());const p=find(r,id);if(!p)return;members.delete(id);r.players=r.players.filter(x=>x!==p);nsp.sockets.get(p.socketId)?.emit('secret:left',{reason});if(!r.players.length){rooms.delete(r.code);return;}if(r.host===id)r.host=(r.players.find(x=>x.online)||r.players[0]).id;for(const x of r.players)x.ready=false;game.departed(r);broadcast(r);}
  function sweep(){const t=now();for(const r of rooms.values()){if(!game.active(r)&&t-r.touched>3600000){for(const p of [...r.players])remove(r,p.id,'Oda hareketsizlik nedeniyle kapatıldı.');continue;}for(const p of [...r.players])if(!p.online&&p.until<=t)remove(r,p.id,'Yeniden bağlanma süresi doldu.');if(rooms.has(r.code)&&game.advance(r,t)){r.touched=t;broadcast(r);}}}
@@ -20,7 +21,7 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  nsp.use(async(s,next)=>{try{s.data.account=await accounts.socketAccount(s);if(!s.data.account?.id||typeof s.data.account.username!=='string')throw Error();s.data.session=accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});next();}catch{next(Error('Önce KEKIP hesabına giriş yap.'));}});
  nsp.on('connection',s=>{const a=s.data.account;const rates=new Map();const current=()=>{const r=members.get(a.id);return find(r,a.id)?.socketId===s.id?r:null;};const fail=(ack,error,code)=>ack({ok:false,error,code});const ok=ack=>ack({ok:true});
  function bind(event,fn,roomOnly=false){s.on('secret:'+event,(d,ack)=>{if(typeof ack!=='function')return;const t=now();const k=event==='signal'?(d?.kind==='candidate'?'candidate':'description'):'game',limit=k==='candidate'?240:k==='description'?40:20;let rate=rates.get(k);if(!rate||t>=rate.until){rate={until:t+1000,count:0};rates.set(k,rate);}if(++rate.count>limit)return fail(ack,'Çok hızlı işlem.','RATE');if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.','DRAINING');if(!d||Object.getPrototypeOf(d)!==Object.prototype)return fail(ack,'Geçersiz istek.','INVALID');if(event!=='signal')sweep();const r=current();if(roomOnly&&!r)return fail(ack,'Önce odaya katıl.','NOT_MEMBER');if(r)r.touched=t;fn(d,ack,r);});}
- function enter(r,p,ack){if(!p)return fail(ack,'Oda bulunamadı.','NOT_FOUND');if(p.online&&p.socketId!==s.id)return fail(ack,'Oda başka sekmede açık.','OTHER_TAB');Object.assign(p,{online:true,socketId:s.id,session:s.data.session,until:null});r.touched=now();ack({ok:true,code:r.code,state:state(r,a.id)});broadcast(r);}
+ function enter(r,p,ack){if(!p)return fail(ack,'Oda bulunamadı.','NOT_FOUND');if(p.online&&p.socketId!==s.id)return fail(ack,'Oda başka sekmede açık.','OTHER_TAB');Object.assign(p,{online:true,socketId:s.id,session:s.data.session,until:null});r.touched=now();ack({ok:true,code:r.code,state:state(r,a.id),voice});broadcast(r);}
  bind('create',(d,ack)=>{const config=settings(d);if(!config)return fail(ack,'Geçersiz oda ayarları.','INVALID');if(members.has(a.id))return fail(ack,'Önce mevcut odandan ayrıl.','ALREADY_MEMBER');const p=seat(a,s),r=create([p],config);if(!r)return fail(ack,'Yeni oda açılamıyor.','CAPACITY');enter(r,p,ack);});
  bind('join',(d,ack)=>{const r=typeof d.code==='string'&&CODE.test(d.code)?rooms.get(d.code):null;if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');const existing=find(r,a.id);if(existing)return enter(r,existing,ack);if(members.has(a.id)||r.party||r.phase!=='lobby'||r.players.length>=MAX)return fail(ack,'Odaya katılınamıyor.','JOIN_DENIED');const p=seat(a,s);r.players.push(p);for(const x of r.players)x.ready=false;members.set(a.id,r);enter(r,p,ack);});
  bind('resume',(d,ack)=>{const r=members.get(a.id);if(!r||(d.code!==undefined&&r.code!==d.code))return fail(ack,'Oda oturumu bulunamadı.','NOT_FOUND');enter(r,find(r,a.id),ack);});
@@ -34,8 +35,10 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  bind('guess',(d,ack,r)=>{const result=game.guess(r,a.id,d.target,d.category,d.clue,d.sequence,now(),rng);if(!result)return fail(ack,'Tahmin geçersiz veya hakkın kalmadı.','DENIED');ack({ok:true,...result});broadcast(r);},true);
  bind('vote',(d,ack,r)=>{if(!game.vote(r,a.id,d.taskId,d.vote,d.sequence,now()))return fail(ack,'Oy kaydedilemedi.','DENIED');ok(ack);broadcast(r);},true);
  bind('rematch',(_,ack,r)=>{if(r.phase!=='final'||r.host!==a.id)return fail(ack,'Yalnızca oda sahibi maç sonunda lobiye dönebilir.','DENIED');game.reset(r);ok(ack);broadcast(r);},true);
+ bind('microphone',(d,ack,r)=>{if(typeof d.enabled!=='boolean')return fail(ack,'Geçersiz mikrofon durumu.','INVALID');const p=find(r,a.id);if(p.microphone!==d.enabled){p.microphone=d.enabled;broadcast(r);}ok(ack);},true);
+ bind('signal',(d,ack,r)=>{const payload=signalPayload(d),target=r.players.find(p=>p.online&&p.username===d.to&&p.id!==a.id);if(!payload||!target)return fail(ack,'Geçersiz ses bağlantısı.','INVALID');nsp.sockets.get(target.socketId)?.emit('secret:signal',{from:a.username,...payload});ok(ack);},true);
  bind('leave',(_,ack,r)=>{if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');ok(ack);remove(r,a.id,'Odadan ayrıldın.');},true);
- s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){const t=now();Object.assign(p,{online:false,socketId:null,until:t+RECONNECT});broadcast(r);}});
+ s.on('disconnect',()=>{const r=current(),p=find(r,a.id);if(p){const t=now();Object.assign(p,{online:false,socketId:null,microphone:false,until:t+RECONNECT});broadcast(r);}});
  });
  return {publicRooms,disconnectAccount(id){const r=members.get(id);if(r)remove(r,id,'Hesap erişimi kapatıldı.');for(const s of [...nsp.sockets.values()])if(s.data.account?.id===id)s.disconnect(true);},
  disconnectSession(token){if(!token)return;for(const [id,r] of [...members])if(find(r,id)?.session===token)remove(r,id,'Oturum sona erdi.');for(const s of [...nsp.sockets.values()])if(s.data.session===token)s.disconnect(true);},
