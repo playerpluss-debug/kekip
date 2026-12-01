@@ -58,7 +58,7 @@ function cancelJoin699(){joinWanted699=false;joinPending699=false;reconnecting69
 function requestJoin699(){if(!joinWanted699||joinPending699||joined||!socket.connected)return;joinPending699=true;const generation=++joinGeneration699,started=motionDebug?performance.now():0;$('join').disabled=true;socket.timeout(8000).emit('motion:join',{},(e,d)=>{if(generation!==joinGeneration699||!joinWanted699)return;joinPending699=false;if(e||d?.error||!d?.self||!Array.isArray(d.players)){cancelJoin699();socket.disconnect();reset();status(e?'Oda yanıt vermedi. Tekrar dene.':d?.error||'Sahneye bağlanılamadı.');return;}if(motionDebug)motionMetrics.joinMs=performance.now()-started;receive(d);});}
 socket.on('connect',requestJoin699);
 socket.on('motion:state',d=>{if(joinWanted699&&joined)receive(d);});
-socket.on('motion:ended',d=>{cancelJoin699();socket.disconnect();reset();status(d?.message||'Oturum sona erdi.');});
+socket.on('motion:ended',d=>{cancelJoin699();socket.disconnect();reset();releaseAvatarPool();status(d?.message||'Oturum sona erdi.');});
 socket.on('connect_error', error => {
   if (joinWanted699 && reconnecting699 && socket.active) return;
   cancelJoin699();
@@ -79,7 +79,7 @@ socket.on('disconnect', () => {
     status('Bağlantı kesildi.');
   }
 });
-$('join').onclick=()=>{if(joined||joinWanted699)return;joinWanted699=true;$('join').disabled=true;status('Sahneye bağlanılıyor…');if(socket.connected)requestJoin699();else socket.connect();};$('leave').onclick=()=>{cancelJoin699();socket.disconnect();reset();status('Odadan ayrıldın.');};window.addEventListener('pagehide',()=>{cancelJoin699();socket.disconnect();});$('world').tabIndex=0;$('world').setAttribute('aria-label','Hareket alanı; WASD veya yön tuşları ile hareket et');$('world').addEventListener('pointerdown',()=>$('world').focus());
+$('join').onclick=()=>{if(joined||joinWanted699)return;joinWanted699=true;$('join').disabled=true;status('Sahneye bağlanılıyor…');if(socket.connected)requestJoin699();else socket.connect();};$('leave').onclick=()=>{cancelJoin699();socket.disconnect();reset();releaseAvatarPool();status('Odadan ayrıldın.');};window.addEventListener('pagehide',()=>{cancelJoin699();socket.disconnect();reset();releaseAvatarPool();});$('world').tabIndex=0;$('world').setAttribute('aria-label','Hareket alanı; WASD veya yön tuşları ile hareket et');$('world').addEventListener('pointerdown',()=>$('world').focus());
 const socialNames={highfive:'Çak!',celebrate:'Birlikte kutla'};
 function updateObjects(){const me=peers.get(self)?.state,hold=objects.find(o=>o.id===me?.holding),best=nearby.find(n=>n.available),nearest=objects.find(o=>o.id===(best||nearby[0])?.id);$('objectInfo').textContent=hold?hold.name+' kullanılıyor.':nearest?nearest.name+(nearest.owner?' · Dolu':nearest.remaining>0?' · Yenileniyor':best?' · Hazır':' · Dur ve yaklaş'):'Bir nesneye yaklaş.';$('useObject').textContent=hold?'Bırak (E)':nearest&&best?'Kullan (E)':'Etkileş (E)';$('useObject').disabled=!joined||actionBusy||(!hold&&!best);const quick=$('quizQuickUse');if(quick&&['late_answer_studio','microphone_neon_live','court_grand_hall','auction_royal_gallery'].includes(map.id)){quick.hidden=false;quick.disabled=$('useObject').disabled;quick.textContent=hold?'Bırak':best?'Kullan':'Etkileş';quick.setAttribute('aria-label',hold?hold.name+' bırak':best&&nearest?nearest.name+' kullan':'Etkileş');} $('tokens').textContent='Test jetonu: '+tokens;practice706?.sync(window.ArenaPractice706.eligible(map,joined,me,objects));}
 function updateSocial(){updateObjects();const me=peers.get(self)?.state,sel=$('socialTarget'),others=[...peers.values()].map(p=>p.state).filter(a=>a.id!==self),signature=JSON.stringify(others.map(a=>[a.id,a.name]));if(signature!==rosterKey){const prev=sel.value;sel.replaceChildren(new Option('Oyuncu seç',''),...others.map(a=>new Option(a.name,a.id)));sel.value=others.some(a=>a.id===prev)?prev:others.length===1?others[0].id:'';rosterKey=signature;}const target=peers.get(sel.value)?.state,near=!!(me&&target&&Math.hypot(me.x-target.x,me.y-target.y)<=180);for(const b of document.querySelectorAll('[data-solo]')){if(b.dataset.solo==='dance'){b.hidden=map.id!=='microphone_neon_live';const z=map.zones.find(z=>z.id==='center'),inside=!!(me&&z&&me.x>=z.x&&me.x<=z.x+z.w&&me.y>=z.y&&me.y<=z.y+z.h);b.disabled=!joined||actionBusy||!me?.canAct||!!invite||!inside;}else if(b.dataset.solo==='paddle'){b.hidden=map.id!=='auction_royal_gallery';b.disabled=b.hidden||!joined||actionBusy||!me?.canAct||!!invite;}else if(b.dataset.solo==='objection'){b.hidden=map.id!=='court_grand_hall';b.disabled=b.hidden||!joined||actionBusy||!me?.canAct||!!invite;}else b.disabled=!joined||actionBusy||!me?.canAct||!!invite;}for(const b of document.querySelectorAll('[data-pair]'))b.disabled=!joined||actionBusy||!me?.canAct||!target?.canAct||!near||!!invite;$('accept').disabled=!joined||actionBusy||invite?.to!==self;$('reject').disabled=!joined||actionBusy||invite?.to!==self;$('cancel').disabled=!joined||actionBusy||(!invite&&!me?.effect);$('inviteStatus').textContent=invite?(invite.to===self?'Gelen davet: '+(peers.get(invite.from)?.state.name||'Oyuncu'):'Davet gönderildi')+' · '+socialNames[invite.kind]+' · '+Math.ceil(invite.remaining)+' sn':target?(near?'Etkileşim mesafesinde':'Oyuncuya yaklaş'):'Bekleyen davet yok.';}
@@ -156,6 +156,13 @@ function releaseRaster696(p){if(p.canvas){p.canvas.width=0;p.canvas.height=0;}p.
 function coldRaster696(p,t,local,visible){if(local||visible||!Number.isFinite(p.lastVisible)){p.lastVisible=t;return false;}return !!p.canvas&&t-p.lastVisible>=15000;}
 function sweepMemory696(t,r){const active=new Set();for(const p of peers.values()){active.add(p.state.character);if(coldRaster696(p,t,p.state.id===self,inView696(r,p.x,p.y,150,230,60)))releaseRaster696(p);}for(const [ch,v] of pool){if(active.has(ch)){v.unusedSince=null;continue;}if(v.unusedSince==null)v.unusedSince=t;if(!v.pending&&t-v.unusedSince>=30000){v.dispose?.();pool.delete(ch);}}}
 let lastSweep696=-Infinity;
+function releaseAvatarPool() {
+  for (const entry of pool.values()) {
+    entry.controller?.abort();
+    entry.dispose?.();
+  }
+  pool.clear();
+}
 function prepareAvatar(character, now) {
   let entry = pool.get(character);
   if (!entry) {
@@ -164,9 +171,14 @@ function prepareAvatar(character, now) {
   }
   if (entry.binding || entry.pending || entry.attempts >= 3 || now < entry.retryAt) return entry;
   entry.pending = true;
+  entry.controller = new AbortController();
   entry.attempts++;
   const started = motionDebug ? performance.now() : 0;
-  PartyAvatar600.create(character, $('frames')).then(avatar => {
+  PartyAvatar600.create(character, $('frames'), {signal: entry.controller.signal}).then(avatar => {
+    if (pool.get(character) !== entry) {
+      avatar.dispose();
+      return;
+    }
     try {
       entry.binding = CosmeticStandard570.bind(character, avatar.api);
       entry.dispose = avatar.dispose;
@@ -177,11 +189,13 @@ function prepareAvatar(character, now) {
       throw error;
     }
   }).catch(error => {
+    if (pool.get(character) !== entry) return;
     entry.error = error.message || 'Karakter yüklenemedi';
     entry.retryAt = performance.now() + 1000 * entry.attempts;
     console.warn('KEKIP hareketli karakter:', character, entry.error);
   }).finally(() => {
     entry.pending = false;
+    entry.controller = null;
     if (!joined && !entry.binding && pool.get(character) === entry) pool.delete(character);
   });
   return entry;
