@@ -31,6 +31,7 @@ function attachSecret(io,accounts,{now=Date.now,schedule=setInterval,cancel=clea
  bind('start',(_,ack,r)=>{if(r.host!==a.id||!game.start(r,now(),rng))return fail(ack,'En az 4 oyuncu hazır olmalı.','DENIED');ok(ack);broadcast(r);},true);
  bind('claim',(d,ack,r)=>{if(!game.mutate(r,a.id,d.taskId,d.sequence,'claim',now(),rng))return fail(ack,'Görev bildirilemedi.','DENIED');ok(ack);broadcast(r);},true);
  bind('swap',(d,ack,r)=>{if(!game.mutate(r,a.id,d.taskId,d.sequence,'swap',now(),rng))return fail(ack,'Görev değiştirilemedi.','DENIED');ok(ack);broadcast(r);},true);
+ bind('guess',(d,ack,r)=>{const result=game.guess(r,a.id,d.target,d.category,d.clue,d.sequence,now(),rng);if(!result)return fail(ack,'Tahmin geçersiz veya hakkın kalmadı.','DENIED');ack({ok:true,...result});broadcast(r);},true);
  bind('vote',(d,ack,r)=>{if(!game.vote(r,a.id,d.taskId,d.vote,d.sequence,now()))return fail(ack,'Oy kaydedilemedi.','DENIED');ok(ack);broadcast(r);},true);
  bind('rematch',(_,ack,r)=>{if(r.phase!=='final'||r.host!==a.id)return fail(ack,'Yalnızca oda sahibi maç sonunda lobiye dönebilir.','DENIED');game.reset(r);ok(ack);broadcast(r);},true);
  bind('leave',(_,ack,r)=>{if(!r)return fail(ack,'Oda bulunamadı.','NOT_FOUND');ok(ack);remove(r,a.id,'Odadan ayrıldın.');},true);
