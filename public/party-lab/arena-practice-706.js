@@ -3,7 +3,7 @@
 const modes=Object.freeze([['reflex','Refleks Testi'],['color','Renk Farkı'],['length','Hedef Boyu'],['cups','Bardak Altında'],['timing','Tam Zamanında'],['number_memory','Sayı Hafızası'],['color_conflict','Renk Çatışması'],['change_detect','Değişen Şeyi Bul'],['target_hunt','Hedef Avı']].map(([id,title])=>Object.freeze({id,title})));
 const colors=['#e45b78','#57c994','#699df0','#e7c354','#ad79ea','#ec975c'],names=['Kırmızı','Yeşil','Mavi','Sarı','Mor','Turuncu'];
 const pick=(n,r)=>Math.min(n-1,Math.floor(Math.max(0,Math.min(.999999999,r()))*n));
-function eligible(map,joined,me,objects){return map?.id==='arena_championship'&&!!joined&&!!me&&me.holding==='console'&&objects.some(o=>o.id==='console'&&o.kind==='console'&&o.owner===me.id);}
+function eligible(map,joined,me,objects){return map?.id==='arena_championship'&&!!joined&&!!me&&['console','arena_console_b'].includes(me.holding)&&objects.some(o=>o.id===me.holding&&o.kind==='console'&&o.owner===me.id);}
 function create(id,now,r=Math.random){if(!modes.some(m=>m.id===id)||!Number.isFinite(now))throw Error('Geçersiz antrenman');const q={id,started:now,phase:'answer',ready:now,end:now+10000};switch(id){
 case 'reflex':q.phase='preview';q.ready=now+1200+pick(2300,r);q.end=q.ready+3000;break;
 case 'color':{q.correct=pick(9,r);const h=pick(360,r);q.options=Array.from({length:9},(_,i)=>'hsl('+h+' 60% '+(i===q.correct?53:45)+'%)');break;}
