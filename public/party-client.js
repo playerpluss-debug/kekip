@@ -29,7 +29,7 @@
     'Tüm üyeler için aynı özel odada yer ayrılır.';
  }
  function navigate(launch){
-  if(!launch||typeof launch.id!=='string'||!/^\/(?:\?partyRoom=[A-Z2-9]{5}|(?:late-answer|arena|mikrofon-sende|mahkeme|acik-artirma|ayni-kafadayiz|gizli-gorev|kim-soyledi|is-gorusmesi|hikaye-kaosu|kaderin)\.html\?partyRoom=[A-Z2-9]{5})$/.test(launch.url))return;
+  if(!launch||typeof launch.id!=='string'||!/^\/(?:\?partyRoom=[A-Z2-9]{5}|(?:late-answer|arena|mikrofon-sende|mahkeme|acik-artirma|ayni-kafadayiz|gizli-gorev|kim-soyledi|is-gorusmesi|hikaye-kaosu|kaderin|hayatta-kalma-konseyi)\.html\?partyRoom=[A-Z2-9]{5})$/.test(launch.url))return;
   $('returnToGame').hidden=false;$('returnToGame').href=launch.url;
   const key='kekip.party.launch.'+data.username;
   try{lastLaunch=sessionStorage.getItem(key)||lastLaunch;}catch{}
