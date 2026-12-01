@@ -25,3 +25,27 @@ test('actual movement engine and existing party membership across timeout, leave
  const stopped=R.view('sa').players.find(p=>p.id==='sa');assert.equal(stopped.mode,'idle');
  t+=16000;R.tick(.05);assert.equal(R.view('sa'),null);
 });
+test('neutral input stops movement inside the rate limit without admitting new movement',()=>{
+ let t=100000;
+ const rooms=createRooms(E,M,{now:()=>t,roomFor:()=> 'room'});
+ const start=rooms.join('socket','owner','Gece',null).players[0].x;
+ const send=(seq,x,y=0,run=false)=>rooms.input('socket',{seq,x,y,run});
+
+ assert.equal(send(0,1),true);
+ t+=10;
+ assert.equal(send(1,-1),false);
+ assert.equal(send(2,0,0,true),true);
+ assert.equal(send(1,-1),false);
+ assert.equal(send(3,0),false);
+ rooms.tick(.05);
+ assert.equal(rooms.view('socket').ack,2);
+ assert.equal(rooms.view('socket').players[0].x,start);
+ assert.equal(rooms.view('socket').players[0].mode,'idle');
+
+ t+=19;
+ assert.equal(send(4,1),false);
+ t++;
+ assert.equal(send(4,1),true);
+ rooms.tick(.05);
+ assert.ok(rooms.view('socket').players[0].x>start);
+});
