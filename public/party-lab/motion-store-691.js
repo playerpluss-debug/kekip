@@ -1,5 +1,24 @@
 'use strict';
-window.MotionStore691=Object.freeze({apply(ch,doc){const window={AVATAR_DOCS:{[ch]:doc}};
+function tintHair8084(data,w,h,hex,{standalone=false,reference=null,pad=0}={}){
+ if(!/^#[0-9a-f]{6}$/i.test(hex)||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||data.length!==w*h*4)return 0;
+ const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));let top=h,bottom=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>150){top=Math.min(top,y);bottom=Math.max(bottom,y);}
+ if(bottom<=top)return 0;
+ const end=Math.min(h-1,Math.ceil(top+(bottom-top)*(standalone?.96:.355))),seedEnd=top+Math.max(2,Math.ceil((end-top)*.45)),n=w*(end+1),mask=new Uint8Array(n),queue=new Int32Array(n);
+ let head=0,tail=0;
+ const ref=reference&&reference.width+2*pad===w&&reference.height+2*pad===h?reference:null;
+ for(let y=top;y<=end;y++)for(let x=0;x<w;x++){
+  const p=y*w+x,i=p*4,r=data[i],g=data[i+1],b=data[i+2],a=data[i+3],lum=(r+g+b)/3;
+  // Conservative purple/neutral hair tones; warm skin, gold irises and white highlights excluded.
+  if(a<100||lum>180||r-g<3||b-g<4||b<r*.77||r>g*1.65+12)continue;
+  if(ref){const bx=x-pad,by=y-pad;if(bx>=0&&by>=0&&bx<ref.width&&by<ref.height){const j=(by*ref.width+bx)*4,other=ref.data;if(other[j+3]>=a-12&&Math.abs(r-other[j])+Math.abs(g-other[j+1])+Math.abs(b-other[j+2])<24)continue;}}
+  mask[p]=1;if(y<=seedEnd){mask[p]=2;queue[tail++]=p;}
+ }
+ while(head<tail){const p=queue[head++],x=p%w;for(const q of [x>0?p-1:-1,x+1<w?p+1:-1,p-w,p+w]){if(q>=0&&q<n&&mask[q]===1){mask[q]=2;queue[tail++]=q;}}}
+ for(let k=0;k<tail;k++){const i=queue[k]*4,lum=(data[i]+data[i+1]+data[i+2])/3;const factor=.55+lum/170,highlight=Math.max(0,lum-95)*.45;for(let j=0;j<3;j++)data[i+j]=Math.max(0,Math.min(255,rgb[j]*factor+highlight));}
+ return tail;
+}
+window.MotionStore691=Object.freeze({tintHair8084,apply(ch,doc){const window={AVATAR_DOCS:{[ch]:doc}};
 if(ch==='gece'){
 (()=>{
  let doc=window.AVATAR_DOCS.gece;
@@ -140,4 +159,19 @@ window.AVATAR_DOCS.gece=doc;
   replace8082("const storeVariants={","const iris8082="+JSON.stringify(Object.fromEntries(Object.entries(palette).map(([k,hex])=>[k,[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))])))+";\nconst storeVariants={");
   replace8082("C=sampleProducts.eye==='ice'?","C=typeof sampleProducts.eye==='string'&&sampleProducts.eye.startsWith('iris_')?iris8082[sampleProducts.eye.replace(/^iris_(?:star_)?/,'')].map(c=>Math.max(0,Math.min(255,c+(v-105)*.72+(sampleProducts.eye.startsWith('iris_star_')?Math.max(0,v-115)*.25:0)))):sampleProducts.eye==='ice'?");
  }
+if(ch==='golge'){
+ const change=(a,b,count=1)=>{const src=window.AVATAR_DOCS[ch];if(src.split(a).length!==count+1)throw Error('8.0.8.4 saç kaynak uyuşmazlığı: '+a.slice(0,60));window.AVATAR_DOCS[ch]=src.split(a).join(b);};
+ change("function drawSample(im,...args){ctx.drawImage(sampleImage(im),...args);}",tintHair8084.toString()+`
+ let hairTint8084=null;const tintMeta8084=new WeakMap(),tintCache8084=new Map(),referenceCache8084=new WeakMap();
+ function clearTint8084(){for(const c of tintCache8084.values()){c.width=0;c.height=0;}tintCache8084.clear();}
+ function setHairTint8084(hex){const v=typeof hex==='string'&&/^#[0-9a-f]{6}$/i.test(hex)?hex:null;if(v!==hairTint8084){hairTint8084=v;clearTint8084();}}
+ function reference8084(im){if(!im)return null;if(referenceCache8084.has(im))return referenceCache8084.get(im);const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const z=g.getImageData(0,0,c.width,c.height);c.width=c.height=0;return z;}
+ function tinted8084(im,source=im){if(!hairTint8084||!tintMeta8084.has(source))return im;if(tintCache8084.has(im))return tintCache8084.get(im);const meta=tintMeta8084.get(source),c=document.createElement('canvas');c.width=source.width;c.height=source.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(source,0,0);const mask=g.getImageData(0,0,c.width,c.height),before=new Uint8ClampedArray(mask.data),changed=tintHair8084(mask.data,c.width,c.height,hairTint8084,{standalone:meta.standalone,reference:reference8084(meta.base),pad:meta.pad||0});if(!changed){c.width=c.height=0;return im;}if(im!==source){g.clearRect(0,0,c.width,c.height);g.drawImage(im,0,0);const out=g.getImageData(0,0,c.width,c.height);for(let i=0;i<mask.data.length;i+=4)if(mask.data[i]!==before[i]||mask.data[i+1]!==before[i+1]||mask.data[i+2]!==before[i+2]){out.data[i]=mask.data[i];out.data[i+1]=mask.data[i+1];out.data[i+2]=mask.data[i+2];}g.putImageData(out,0,0);}else g.putImageData(mask,0,0);tintCache8084.set(im,c);if(tintCache8084.size>24){const old=tintCache8084.keys().next().value,entry=tintCache8084.get(old);tintCache8084.delete(old);entry.width=entry.height=0;}return c;}
+ function drawSample(im,...args){ctx.drawImage(tinted8084(sampleImage(im),im),...args);}
+ `);
+ change("ready=true;setDir('front');setHair('curtain');","for(const [k,im] of Object.entries(fittedMotionImages)){const key=k.replace(/^raven:/,'');tintMeta8084.set(im,{base:images[key],pad:fittedMotionPads[k]});}for(const im of Object.values(modernClapImages))tintMeta8084.set(im,{});for(const src of [hairImages,sideHairImages,emoteHairImages])for(const im of Object.values(src))tintMeta8084.set(im,{standalone:true});ready=true;setDir('front');setHair('curtain');");
+ change("ctx.drawImage(eh,x-w/2-40*scale","ctx.drawImage(tinted8084(eh),x-w/2-40*scale",2);
+ change("ctx.drawImage(hi,-hw*scale*.5","ctx.drawImage(tinted8084(hi),-hw*scale*.5",2);
+ change("window.avatarAdapter={get ready()","window.avatarAdapter={setHairTint:setHairTint8084,get ready()");
+}
 return window.AVATAR_DOCS[ch];}});
