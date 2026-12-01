@@ -1,0 +1,9 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),W=require('../public/party-lab/motion-wire-806');
+const view=(x=10)=>({self:'a',players:[{id:'a',name:'A',character:'gece',look:null,x,y:20,dir:'front',mode:'idle',phase:0,age:0,emote:null,emoteAge:0,effect:null,canAct:true,holding:null}],objects:[],nearby:[],invite:null,tokens:0,ack:0,ackAge:0});
+test('initial packet reliable and full',()=>{const e=W.encodeFactory(),d=W.decodeFactory(),v=view(),p=e.encode(v);assert.ok(p.reliable&&p.full);assert.equal(d.decode(p.packet).view.players[0].x,10);});
+test('compact packets survive dropped intermediate frames',()=>{const e=W.encodeFactory(),d=W.decodeFactory();d.decode(e.encode(view()).packet);e.encode(view(20));const p=e.encode(view(30));assert.equal(p.full,false);assert.equal(d.decode(p.packet).view.players[0].x,30);});
+test('old packets rejected',()=>{const e=W.encodeFactory(),d=W.decodeFactory(),p=e.encode(view()).packet;d.decode(p);assert.equal(d.decode(p).error,'stale');});
+test('missing baseline recovers with forced full packet',()=>{const e=W.encodeFactory(),d=W.decodeFactory();e.encode(view());assert.equal(d.decode(e.encode(view(20)).packet).error,'missing');e.forceFull();const p=e.encode(view(30));assert.ok(p.full&&p.reliable);assert.equal(d.decode(p.packet).view.players[0].x,30);});
+test('reconnection resets decoder sequence',()=>{const e=W.encodeFactory(),d=W.decodeFactory();d.decode(e.encode(view()).packet);d.decode(e.encode(view()).packet);d.reset();assert.equal(d.decode(W.encodeFactory().encode(view(40)).packet).view.players[0].x,40);});
+test('malformed positions rejected without losing baseline',()=>{const e=W.encodeFactory(),d=W.decodeFactory();d.decode(e.encode(view()).packet);const p=e.encode(view()).packet;p.p[0][1]=NaN;assert.equal(d.decode(p).error,'invalid');assert.equal(d.decode(e.encode(view(50)).packet).view.players[0].x,50);});
