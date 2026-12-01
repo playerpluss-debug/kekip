@@ -99,7 +99,7 @@ function loadMotionDependency(file){
  document.head.append(script);
  return task;
 }
-let motionRequest=null,motionAvatar=null,motionBinding=null,motionFrame=null,motionAge=0,motionPaint=-Infinity,motionLookKey='',motionDirty=true;
+let motionRequest=null,motionAvatar=null,motionBinding=null,motionFrame=null,motionAge=0,motionPaint=-Infinity,motionLookKey='',motionDirty=true,motionStateKey='';
 function sayMotion(text){
  motionStatus.textContent=text;
  motionStatus.hidden=!text;
@@ -143,14 +143,17 @@ function drawMotionPreview(now){
   }
   const age=Math.max(0,now-motionAge)/1000,mode=motionMode.value;
   const state={dir:motionDir.value,mode,pose:'stand',phase:mode==='idle'?0:(age*(mode==='run'?2.1:1.25))%1,age,emote:null,emoteAge:0};
+  const stateKey=JSON.stringify([motionLookKey,state.dir,state.mode]);
+  if(mode==='idle'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches&&stateKey===motionStateKey&&!motionCanvas.hidden){motionPaint=now;return;}
   const image=motionBinding.render(state);
   if(!image)return;
   const frame=window.AccessoryCore.compose(image,state,motionAvatar.overlays,false,character);
   const ctx=motionCanvas.getContext('2d');
-  const scale=1.2,w=frame.width*scale,h=frame.height*scale;
+  const scale=Math.min((motionCanvas.width-16)/frame.width,(motionCanvas.height-16)/frame.height),w=frame.width*scale,h=frame.height*scale;
   ctx.clearRect(0,0,motionCanvas.width,motionCanvas.height);
-  ctx.drawImage(frame,(motionCanvas.width-w)/2,motionCanvas.height-h+50,w,h);
+  ctx.drawImage(frame,(motionCanvas.width-w)/2,(motionCanvas.height-h)/2,w,h);
   motionPaint=now;
+  motionStateKey=stateKey;
   motionCanvas.hidden=false;
   stageArea.classList.add('ws-motion-active');
  }catch{stopMotionPreview('Kombin animasyonda gösterilemedi. Tekrar dene.');}
@@ -175,6 +178,7 @@ motionToggle.onclick=async()=>{
   motionAvatar=avatar;
   motionBinding=window.CosmeticStandard570.bind(character,avatar.api);
   motionLookKey='';
+  motionStateKey='';
   motionAge=performance.now();
   motionPaint=-Infinity;
   motionDirty=true;
