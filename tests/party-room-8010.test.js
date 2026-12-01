@@ -1,0 +1,9 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),E=require('../public/party-lab/party-engine-600'),M=require('../public/party-lab/party-map-610'),C=require('../party-motion-core');
+const setup=()=>{let t=0;const keys=new Map([[1,'room'],[2,'room'],[3,'other']]);const r=C.createRooms(E,M,{now:()=>t,roomFor:id=>keys.get(id)});return {r,keys,advance(ms){t+=ms;r.tick(.05)}};};
+test('room isolation and shared roster',()=>{const {r}=setup();r.join('a',1,'A');r.join('b',2,'B');r.join('c',3,'C');assert.equal(r.view('a').players.length,2);assert.equal(r.view('c').players.length,1);});
+test('duplicate account blocked and reconnect allowed',()=>{const {r}=setup();r.join('a',1,'A');assert.throws(()=>r.join('b',1,'A'));r.leave('a');assert.equal(r.join('b',1,'A').self,'b');});
+test('stale movement stops and expired connection removed',()=>{const {r,advance}=setup();r.join('a',1,'A');assert.equal(r.input('a',{seq:1,x:1,y:0,run:false}),true);advance(50);advance(1600);assert.equal(r.view('a').players[0].mode,'idle');advance(15000);assert.equal(r.view('a'),null);});
+test('out of order inputs rejected and immediate stop accepted',()=>{const {r}=setup();r.join('a',1,'A');assert.equal(r.input('a',{seq:2,x:1,y:0,run:false}),true);assert.equal(r.input('a',{seq:1,x:1,y:0,run:false}),false);assert.equal(r.input('a',{seq:3,x:0,y:0,run:false}),true);assert.equal(r.view('a').ack,3);});
+test('membership revocation removes actor',()=>{const {r,keys,advance}=setup();r.join('a',1,'A');keys.delete(1);advance(50);assert.equal(r.view('a'),null);});
+test('appearance updates visible to room peers',()=>{const {r}=setup();r.join('a',1,'A');r.join('b',2,'B');const look={character:'golge',selection:{}};assert.equal(r.setLook('a',look),true);assert.equal(r.view('b').players.find(p=>p.id==='a').look,look);});
