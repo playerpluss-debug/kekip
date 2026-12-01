@@ -11,10 +11,10 @@ html.ws-studio .ws-tag{display:flex;align-items:center;gap:5px;color:#d4a1f2;fon
 html.ws-studio .ws-tag svg{width:16px;height:16px}
 html.ws-studio .ws-shop,.ws-status{font-size:11px;color:#c5aedc}
 html.ws-studio .ws-local{display:flex;gap:5px;align-items:center;padding:4px;border:1px solid #54376d;background:#22172e;border-radius:17px}
-html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub,.ws-preview-tools,.ws-actions,.ws-slots,.ws-selection) :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#f4eaff;font-weight:650;border:1px solid #65468c;border-radius:13px;background:linear-gradient(145deg,#32223f,#21182f);padding:9px 12px;min-height:40px;font-size:13px}
-html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub,.ws-preview-tools) :is(button,a)[aria-pressed=true],html.ws-studio .ws-local [aria-current=page]{background:linear-gradient(145deg,#a457e4,#59279d)!important;border-color:#edb2ff!important;box-shadow:inset 0 1px 10px #e8a0ff66,0 0 12px #a64be24d!important;color:white!important}
-html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub,.ws-preview-tools,.ws-actions,.ws-slots,.ws-selection) svg{width:22px;height:22px;flex:none}
-html.ws-studio body[data-kp-layout=wardrobe] main>.layout{display:grid!important;grid-template-columns:minmax(290px,.78fr) minmax(0,1.47fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:16px!important;flex:1 1 0;min-height:0!important;height:auto!important;align-items:stretch!important}
+html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub,.ws-actions,.ws-slots,.ws-selection) :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#f4eaff;font-weight:650;border:1px solid #65468c;border-radius:13px;background:linear-gradient(145deg,#32223f,#21182f);padding:9px 12px;min-height:40px;font-size:13px}
+html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub) :is(button,a)[aria-pressed=true],html.ws-studio .ws-local [aria-current=page]{background:linear-gradient(145deg,#a457e4,#59279d)!important;border-color:#edb2ff!important;box-shadow:inset 0 1px 10px #e8a0ff66,0 0 12px #a64be24d!important;color:white!important}
+html.ws-studio :is(.ws-local,.ws-mode,.ws-rail,.ws-sub,.ws-actions,.ws-slots,.ws-selection) svg{width:22px;height:22px;flex:none}
+html.ws-studio body[data-kp-layout=wardrobe] main>.layout{display:grid!important;grid-template-columns:clamp(112px,11vw,156px) minmax(244px,.82fr) minmax(0,1.45fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:16px!important;flex:1 1 0;min-height:0!important;height:auto!important;align-items:stretch!important}
 html.ws-studio body[data-kp-layout=wardrobe] .layout>.panel{position:relative;min-width:0;min-height:0!important;max-height:none!important;height:auto!important;border:1px solid #8052ad!important;border-radius:24px!important;background:linear-gradient(150deg,#221631,#150e22 65%)!important;box-shadow:inset 0 1px #e5b1ff20,0 12px 26px #06030c44!important}
 html.ws-studio body[data-kp-layout=wardrobe] .layout>.panel:first-child{display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:14px!important;overflow:hidden;border-color:#bc76f0!important;background:radial-gradient(ellipse at 50% 43%,#51277699,transparent 70%),#171024!important}
 html.ws-studio .ws-stage-area{display:grid;place-items:center;position:relative;isolation:isolate;flex:1 1 0;min-height:0;width:100%;overflow:hidden}
@@ -23,18 +23,15 @@ html.ws-studio body[data-kp-layout=wardrobe] .layout>.panel:first-child .stage{p
 html.ws-studio .ws-plinth{position:absolute;bottom:1%;width:85%;height:9%;border:2px solid #d78aff;border-radius:50%;box-shadow:0 0 18px #c57cff,inset 0 0 15px #b45aff;pointer-events:none;z-index:2}
 html.ws-studio .ws-expand{position:absolute;z-index:10;left:15px;top:15px;border-radius:12px;padding:8px;background:#2c1e40}
 html.ws-studio .ws-expand svg{width:22px;height:22px}
-html.ws-studio .ws-preview-tools{display:flex;justify-content:center;gap:8px;flex:none;margin:9px 0 4px}
-html.ws-studio .ws-preview-tools button{min-width:42px;padding:8px}
 html.ws-studio .layout>.panel:first-child .caption{display:block!important;position:static!important;flex:none;max-width:100%;font-size:12px!important;text-align:center;margin:4px 0!important;overflow-wrap:anywhere}
 html.ws-studio body[data-kp-layout=wardrobe] .layout>.panel:nth-child(2){display:flex!important;flex-direction:column;gap:13px;padding:16px!important;overflow:hidden!important}
 html.ws-studio .ws-editor-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
-html.ws-studio .ws-mode{display:flex;gap:5px;padding:4px;background:#23172e;border:1px solid #614185;border-radius:17px;flex:1;max-width:65%}
+html.ws-studio .ws-mode{display:flex;gap:5px;padding:4px;background:#23172e;border:1px solid #614185;border-radius:17px;flex:1;max-width:none}
 html.ws-studio .ws-mode button{flex:1;white-space:nowrap;background:none;border-color:transparent}
-html.ws-studio .ws-mode-label{border:1px solid #644186;background:#352043;border-radius:22px;padding:7px 12px;font-size:11px;color:#d9b7f6}
-html.ws-studio .ws-frame{display:grid;grid-template-columns:clamp(120px,11vw,160px) minmax(0,1fr);gap:12px;flex:1 1 0;min-height:0}
+html.ws-studio .ws-frame{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
 html.ws-studio .ws-rail{display:flex;flex-direction:column;gap:6px;padding:7px;background:linear-gradient(155deg,#281936,#1c1329);border:1px solid #5d3d7c;border-radius:17px;align-self:start}
 html.ws-studio .ws-rail button{justify-content:flex-start;min-height:54px;padding:10px 8px;background:none;border-color:transparent;text-align:left}
-html.ws-studio .ws-work{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+html.ws-studio .ws-work{display:flex;flex-direction:column;gap:10px;flex:1 1 0;min-width:0;min-height:0}
 html.ws-studio .ws-sub{padding:5px;background:#271a36;border:1px solid #624187;border-radius:16px;flex:none}
 html.ws-studio .ws-sub .tabs,html.ws-studio .ws-access-tabs{display:flex!important;flex-wrap:wrap;gap:4px!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important;background:none!important}
 html.ws-studio .ws-sub .tabs button,html.ws-studio .ws-access-tabs button{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:54px;padding:6px 4px!important;font-size:11px!important;background:none;border-color:transparent;white-space:normal}
@@ -70,14 +67,22 @@ html.ws-studio .ws-slot img{width:100%;height:100%;object-fit:contain}
 html.ws-studio .ws-slot.ws-filled{border-style:solid;border-color:#d18aff;box-shadow:0 0 9px #c467ff66}
 html.ws-studio #kp-slots-open{position:absolute;left:-10000px}html.ws-studio #kp-outfit-quick{display:none}
 @media(min-width:1001px) and (min-height:650px){html.ws-studio{overflow:hidden}html.ws-studio body[data-kp-layout=wardrobe] main{height:100dvh!important;min-height:0!important;overflow:hidden!important}}
-@media(max-width:1200px){html.ws-studio .ws-mode-label{display:none}html.ws-studio .ws-mode{max-width:none}html.ws-studio .ws-slot-label span{display:none}}
-@media(max-width:1000px),(max-height:649px){html.ws-studio body[data-kp-layout=wardrobe] main{height:auto!important;min-height:100dvh!important;overflow:visible!important}html.ws-studio body[data-kp-layout=wardrobe] main>.layout{grid-template-columns:1fr!important;grid-template-rows:auto auto!important;flex:none}html.ws-studio .ws-stage-area{height:clamp(250px,49vh,500px);flex:none}html.ws-studio .ws-work>.category-content{max-height:55vh!important;min-height:180px!important}html.ws-studio .ws-bottom,html.ws-studio .ws-intro,html.ws-studio .ws-local,html.ws-studio .ws-actions,html.ws-studio .ws-slots{flex-wrap:wrap}html.ws-studio .ws-frame{grid-template-columns:115px minmax(0,1fr)}}
+@media(max-width:1200px){html.ws-studio .ws-mode{max-width:none}html.ws-studio .ws-slot-label span{display:none}}
+@media(min-width:1001px) and (min-height:650px){
+ html.ws-studio .layout>.ws-rail{grid-column:1;grid-row:1;align-self:start}
+ html.ws-studio .layout>.panel:first-child{grid-column:2;grid-row:1}
+ html.ws-studio .layout>.panel:nth-child(2){grid-column:3;grid-row:1}
+ html.ws-studio .ws-work>.category-content{overscroll-behavior-y:contain}
+ html.ws-studio .ws-work>.category-content>:not([hidden]){max-height:none!important;overflow:visible!important}
+}
 @media(max-width:600px){html.ws-studio body[data-kp-layout=wardrobe] main{padding:8px!important;gap:9px!important}html.ws-studio .ws-frame{display:flex;flex-direction:column}html.ws-studio .ws-rail{flex-direction:row;flex-wrap:wrap;align-self:stretch}html.ws-studio .ws-rail button{flex:1;min-height:39px;font-size:11px;padding:5px}html.ws-studio .ws-local a,html.ws-studio .ws-local button{font-size:11px;padding:6px}html.ws-studio .ws-selection{min-height:60px}html.ws-studio .category-content :is(.options,.outfit-grid,.colors){grid-template-columns:repeat(3,minmax(0,1fr))!important}html.ws-studio .ws-bottom{padding:9px}.ws-slots{border-left:0!important;padding-left:0!important}}
 
 /* Mobile studio uses natural document flow. Do not inherit desktop flex-height
    constraints or nested scrollers from the legacy character editors. */
-@media(max-width:1000px){
- html.ws-studio,html.ws-studio body[data-kp-layout=wardrobe]{height:auto!important;min-height:100%;max-height:none!important;overflow-y:auto!important;overflow-x:clip}
+@media(max-width:1000px),(max-height:649px){
+ html.ws-studio{height:auto!important;min-height:100%;max-height:none!important;overflow-y:auto!important;overflow-x:clip}
+ html.ws-studio body[data-kp-layout=wardrobe]{height:auto!important;min-height:100%;max-height:none!important;overflow:visible!important}
+ html.ws-studio .ws-intro{flex-wrap:wrap}
  html.ws-studio body[data-kp-layout=wardrobe] main.ws-mobile,html.ws-studio body[data-kp-layout=wardrobe] main{display:flex!important;flex-direction:column;height:auto!important;min-height:100svh!important;max-height:none!important;overflow:visible!important;gap:10px!important;padding:10px 10px calc(16px + env(safe-area-inset-bottom))!important}
  html.ws-studio body[data-kp-layout=wardrobe] main>.layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;grid-auto-rows:auto!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;align-items:start!important;gap:12px!important}
  html.ws-studio body[data-kp-layout=wardrobe] main>.layout>.panel:nth-child(2){display:flex!important;flex:0 0 auto!important;flex-direction:column;align-self:start!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;gap:10px!important;padding:10px!important}
@@ -91,10 +96,8 @@ html.ws-studio #kp-slots-open{position:absolute;left:-10000px}html.ws-studio #kp
  html.ws-studio body[data-kp-layout=wardrobe] .layout>.panel:first-child .stage{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:480/660!important;flex:none!important}
  html.ws-studio .ws-ring{width:min(73%,260px);top:10%}
  html.ws-studio .ws-plinth{width:min(85%,300px)}
- html.ws-studio .ws-preview-tools{margin:4px 0!important;gap:6px}
- html.ws-studio .ws-preview-tools button{min-width:38px;min-height:38px;padding:6px}
  html.ws-studio .layout>.panel:first-child .caption{font-size:10px!important;line-height:1.3;margin:0!important}
- html.ws-studio .ws-rail{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));align-self:stretch;gap:4px;padding:4px}
+ html.ws-studio .ws-rail{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,64px),1fr));align-self:stretch;gap:4px;padding:4px}
  html.ws-studio .ws-rail button{min-width:0;min-height:48px;flex-direction:column;justify-content:center;gap:4px;padding:5px 2px!important;font-size:10px!important;line-height:1.15;text-align:center}
  html.ws-studio .ws-rail button svg{width:19px;height:19px}
  html.ws-studio .ws-sub .tabs,html.ws-studio .ws-access-tabs{flex-wrap:wrap}
