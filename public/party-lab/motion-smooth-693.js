@@ -1,5 +1,46 @@
 'use strict';
-(function(root){function position(p,dt,local,input,map){const a=p.state,collision=root.PartyCollision703,clamp=(n,l,h)=>Math.max(l,Math.min(h,n));let tx=a.x,ty=a.y;if(local&&!a.holding&&!a.effect&&input){const length=Math.max(1,Math.hypot(input.x,input.y)),speed=input.run?225:125;tx=clamp(tx+input.x/length*speed*.06,map.margin,map.width-map.margin);ty=clamp(ty+input.y/length*speed*.06,map.margin,map.height-map.margin);if(collision){const next=collision.move(map,a.x,a.y,tx,ty);tx=next.x;ty=next.y;}}const distance=Math.hypot(tx-p.x,ty-p.y);if(distance>160||a.holding){p.x=a.x;p.y=a.y;return;}const k=1-Math.exp(-Math.min(.1,Math.max(0,dt))*(local?34:20));const nx=p.x+(tx-p.x)*k,ny=p.y+(ty-p.y)*k;if(collision&&collision.footprints(map).length){const next=collision.move(map,p.x,p.y,nx,ny);p.x=next.x;p.y=next.y;}else{p.x=nx;p.y=ny;}}
+(function(root){
+function position(p, dt, local, input, map) {
+  const a = p.state;
+  const step = Math.min(.1, Math.max(0, dt));
+  const distance = Math.hypot(a.x - p.x, a.y - p.y);
+  if (distance > 160 || a.holding) {
+    p.x = a.x;
+    p.y = a.y;
+    return;
+  }
+
+  const blend = 1 - Math.exp(-step * (local ? 34 : 20));
+  let dx = (a.x - p.x) * blend;
+  let dy = (a.y - p.y) * blend;
+  if (local && input && !a.effect && !a.emote) {
+    const length = Math.hypot(input.x, input.y);
+    if (length > 0) {
+      const x = input.x / length;
+      const y = input.y / length;
+      const speed = input.run ? (map.runSpeed ?? 225) : (map.walkSpeed ?? 125);
+      // Move on the first frame, with at most 60 ms of lead over the server.
+      const lead = (p.x - a.x) * x + (p.y - a.y) * y;
+      const remaining = speed * .06 - lead;
+      const correction = dx * x + dy * y;
+      const forward = remaining >= 0 ? Math.min(remaining, Math.max(correction, speed * step)) : correction;
+      dx += (forward - correction) * x;
+      dy += (forward - correction) * y;
+    }
+  }
+
+  const x = p.x + dx;
+  const y = p.y + dy;
+  const collision = root.PartyCollision703;
+  if (collision) {
+    const next = collision.move(map, p.x, p.y, x, y);
+    p.x = next.x;
+    p.y = next.y;
+  } else {
+    p.x = Math.max(map.margin, Math.min(map.width - map.margin, x));
+    p.y = Math.max(map.margin, Math.min(map.height - map.margin, y));
+  }
+}
 function clock(elapsed){const seconds=Math.min(.15,Math.max(0,elapsed/1000));const steps=Math.max(1,Math.ceil(seconds/.05));return Array.from({length:steps},()=>seconds/steps);}
 // Visual animation clock: server retains authority over position, direction and mode.
 function animation(p,dt){const a=p.state,phase=Number.isFinite(a.phase)?((a.phase%1)+1)%1:0,age=Number.isFinite(a.age)?a.age:0,step=Number.isFinite(dt)?Math.max(0,Math.min(.05,dt)):0,moving=!a.holding&&!a.emote&&!a.effect&&(a.mode==='walk'||a.mode==='run'),rate=moving?(a.mode==='run'?2.1:1.25):0;let v=p.animation;
