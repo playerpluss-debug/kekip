@@ -7,17 +7,24 @@ function parsePart(ch,index,text){
  const source=text.trim();if(!source.startsWith(prefix)||!source.endsWith(';'))throw Error('Karakter kaynak biçimi geçersiz');
  const value=JSON.parse(source.slice(prefix.length,-1));if(typeof value!=='string'||!value.length)throw Error('Karakter kaynağı boş');return value;
 }
-function create(root,{timeoutMs=25000}={}){
+// Patch code without repeatedly copying embedded multi-megabyte image strings.
+function transform(source,patch){
+ const payloads=[],tag='__KEKIP_ASSET_803_';if(source.includes(tag))return patch(source);
+ const compact=source.replace(/[A-Za-z0-9+/=]{1024,}/g,v=>tag+(payloads.push(v)-1)+'__');
+ const used=new Set(),result=patch(compact).replace(/__KEKIP_ASSET_803_(\d+)__/g,(_,i)=>{const index=Number(i);if(index>=payloads.length)throw Error('Karakter kaynak işareti geçersiz');used.add(index);return payloads[index];});
+ if(used.size!==payloads.length)throw Error('Karakter kaynak katmanı eksik');return result;
+}
+function create(root,{timeoutMs=45000}={}){
  const ready=new Map();
  async function download(ch){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
    const parts=await Promise.all(files[ch].map(async(file,i)=>{const response=await root.fetch('/party-lab/'+file+'?v='+versions[file],{credentials:'same-origin',signal:controller.signal});if(!response.ok)throw Error('Karakter dosyası yüklenemedi: '+file);return parsePart(ch,i,await response.text());}));
-   const doc=parts.join('');if(doc.length<1000)throw Error('Karakter kaynağı eksik');const prepared=root.MotionStore691.apply(ch,doc);root.AVATAR_DOCS??={};root.AVATAR_DOCS[ch]=prepared;return prepared;
+   const doc=parts.join('');if(doc.length<1000)throw Error('Karakter kaynağı eksik');const prepared=transform(doc,value=>root.MotionStore691.apply(ch,value));root.AVATAR_DOCS??={};root.AVATAR_DOCS[ch]=prepared;return prepared;
   }catch(e){controller.abort();throw e;}finally{clearTimeout(timer);}
  }
  function load(ch){if(!Object.hasOwn(files,ch))return Promise.reject(Error('Karakter geçersiz'));if(ready.has(ch))return ready.get(ch);const job=download(ch);ready.set(ch,job);job.catch(()=>{if(ready.get(ch)===job)ready.delete(ch);});return job;}
- return Object.freeze({load});
+ return Object.freeze({load,transform});
 }
-return Object.freeze({create,parsePart});
+return Object.freeze({create,parsePart,transform});
 });
