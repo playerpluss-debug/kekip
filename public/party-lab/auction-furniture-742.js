@@ -1,7 +1,7 @@
 'use strict';
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AuctionFurniture742=api;})(globalThis,()=>{
 const specs=Object.freeze({podium:[180,158,20],painting:[190,210,18],vitrine:[180,196,20],appraisal:[210,140,20],seat:[144,126,20],velvet:[196,126,20],statue:[128,210,18],antique:[130,176,18],gate:[430,232,20]});
-const decor=Object.freeze([{id:'auction_painting_l',kind:'painting',x:180,y:230},{id:'auction_painting_r',kind:'painting',x:490,y:230},{id:'auction_statue',kind:'statue',x:330,y:175},{id:'auction_antique_l',kind:'antique',x:1510,y:230},{id:'auction_antique_r',kind:'antique',x:1830,y:230},{id:'auction_statue_stage',kind:'statue',x:1250,y:180},{id:'auction_gate',kind:'gate',x:1000,y:1340}].map(Object.freeze));
+const decor=Object.freeze([{id:'auction_painting_l',kind:'painting',x:180,y:230},{id:'auction_painting_r',kind:'painting',x:490,y:230},{id:'auction_statue',kind:'statue',x:330,y:215},{id:'auction_antique_l',kind:'antique',x:1510,y:230},{id:'auction_antique_r',kind:'antique',x:1830,y:230},{id:'auction_statue_stage',kind:'statue',x:1250,y:220},{id:'auction_gate',kind:'gate',x:1000,y:1340}].map(Object.freeze));
 const enabled=m=>m?.id==='auction_royal_gallery';
 function objectKind(o){if(o?.kind==='seat')return o.id==='bench'?'velvet':'seat';if(o?.kind!=='console')return null;return o.id==='console'?'podium':o.id==='auction_art'?'painting':o.id==='auction_vault'?'vitrine':'appraisal';}
 function bounds(k){const s=Object.hasOwn(specs,k)?specs[k]:null;return s?{halfWidth:s[0]/2,above:s[1]-s[2],below:s[2]}:null;}
