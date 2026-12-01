@@ -22,7 +22,7 @@
   if(typeof color!=='string')return false;
   if(ch==='gece')return own(geceHairColors,color);
   if(ch!=='golge'||!own(golgeHairColors,color))return false;
-  return C.catalog.golge.some(item=>item.id===selection?.av_hair&&item.slot==='av_hair'&&item.status==='approx'&&Boolean(item.patch?.hair567));
+  return C.catalog.golge.some(item=>item.id===selection?.av_hair&&item.slot==='av_hair'&&item.status==='approx'&&(Boolean(item.patch?.hair567)||['golge_hair_original','golge_hair_short'].includes(item.id)));
  }
  const customizable=id=>typeof id==='string'&&!/^(?:gece|golge)_(?:chest|retro)_/.test(id);
  const order=Object.freeze(['av_hair','av_eye','av_brow','av_expression','av_top','av_bottom','av_shoes','av_glasses','av_ear','av_neck','av_wrist','av_set']);
