@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PartyCollision703=api;})(globalThis,()=>{
  // Ground footprints, not the full height of the artwork. The arch is passable between its posts.
  const arena=Object.freeze([
- ['seat',210,675,47,16],['console',1620,650,43,12],
+ ['seat',210,675,47,16],['console',1620,650,43,12],['arena_seat_b',390,675,47,16],['arena_seat_c',210,865,47,16],['arena_console_b',1620,850,43,12],
  ['scoreboardL',740,245,20,12],['scoreboardR',1180,245,20,12],
  ['podium',960,370,151,20],['speakerL',545,310,32,13],['speakerR',1375,310,32,13],
  ['table',345,815,62,20],['displayA',1510,570,40,12],['displayB',1745,570,40,12],
