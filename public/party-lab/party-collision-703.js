@@ -8,8 +8,15 @@
  ['table',345,815,62,20],['displayA',1510,570,40,12],['displayB',1745,570,40,12],
  ['gateL',815,1240,18,12],['gateR',1105,1240,18,12]
  ].map(([id,x,y,rx,ry])=>Object.freeze({id,x,y,rx,ry})));
+ const quiz=Object.freeze([
+ ['quiz_screen_l',655,240,13,12],['quiz_screen_r',1105,240,13,12],
+ ['quiz_clock',880,570,20,12],['quiz_lectern_a',235,565,46,15],['quiz_lectern_b',445,565,46,15],
+ ['quiz_camera_a',610,355,40,13],['quiz_camera_b',1150,355,40,13],
+ ['quiz_seat_a',170,990,63,16],['quiz_seat_b',460,990,63,16],['bench',315,990,63,16],
+ ['console',1410,610,72,16],['quiz_gate_l',744,1150,15,12],['quiz_gate_r',1016,1150,15,12]
+ ].map(([id,x,y,rx,ry])=>Object.freeze({id,x,y,rx,ry})));
  const none=Object.freeze([]),radius=12;
- const footprints=map=>map?.id==='arena_championship'?arena:none;
+ const footprints=map=>map?.id==='arena_championship'?arena:map?.id==='late_answer_studio'?quiz:none;
  const inside=(b,x,y)=>Math.abs(x-b.x)<b.rx+radius&&Math.abs(y-b.y)<b.ry+radius;
  function free(map,x,y){return !footprints(map).some(b=>inside(b,x,y));}
  function distanceToEdge(b,x,y){return Math.min(b.rx+radius-Math.abs(x-b.x),b.ry+radius-Math.abs(y-b.y));}
