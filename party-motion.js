@@ -6,8 +6,18 @@ function attach(io,accounts,parties,{namespace='/party-motion',mapId='plaza',max
  const ns=io.of(namespace),rooms=createRooms(E,M,{mapId,maxPlayers,roomFor:id=>parties.motionRoom(id),keepAlive:(id,key)=>{if(parties.motionRoom(id)===key)parties.motionRoom(id,true);}});
  function withScoreboard(s,view){if(['late_answer_studio','microphone_neon_live','court_grand_hall','auction_royal_gallery'].includes(mapId)&&typeof parties.motionBroadcast==='function')return {...view,broadcast:parties.motionBroadcast(s.data.motionAccount.id)};if(mapId!=='arena_championship'||typeof parties.motionScoreboard!=='function')return view;return {...view,scoreboard:parties.motionScoreboard(s.data.motionAccount.id)};}
  ns.use(async(s,next)=>{try{if(isDraining())throw Error();const a=await accounts.socketAccount(s);if(!a?.onboarded)throw Error();const appearance=await readAppearance(a);s.data.motionAccount=a;s.data.motionSession=accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});s.data.motionLook=G.appearance(appearance)?.look||null;next();}catch{next(Error('KEKIP hesabına giriş yap ve karakterini seç.'));}});
- ns.on('connection',s=>{s.on('motion:join',(_b,ack)=>{if(typeof ack!=='function')return;try{if(isDraining())throw Error('Sunucu yeniden başlatılıyor.');const view=rooms.join(s.id,s.data.motionAccount.id,s.data.motionAccount.username,s.data.motionLook);s.data.motionJoined=true;ack(withScoreboard(s,view));}catch(e){ack({error:e.message});}});s.on('motion:input',b=>{try{rooms.input(s.id,b);}catch{rooms.leave(s.id);}});s.on('motion:social',(b,ack)=>{if(typeof ack!=='function')return;try{ack(rooms.action(s.id,b));}catch(e){ack({error:e.message});}});s.on('motion:leave',()=>{rooms.leave(s.id);s.data.motionJoined=false;});s.on('disconnect',()=>rooms.leave(s.id));});
- let lastTick=performance.now();const timer=setInterval(()=>{const t=performance.now();for(const dt of clock(t-lastTick))rooms.tick(dt);lastTick=t;for(const s of ns.sockets.values()){const view=rooms.view(s.id);if(view)s.volatile.emit('motion:state',withScoreboard(s,view));else if(s.data.motionJoined){s.data.motionJoined=false;s.emit('motion:ended',{message:'Parti oturumu sona erdi. Yeniden bağlan.'});}}},50);timer.unref?.();
+ let tickMs=null,tickIntervalMs=null;
+ ns.on('connection',s=>{
+   let lastProbe=-Infinity;
+   s.on('motion:probe',ack=>{
+     if(typeof ack!=='function'||!s.data.motionJoined)return;
+     const now=performance.now();
+     if(now-lastProbe<3000)return;
+     lastProbe=now;
+     ack({tickMs,tickIntervalMs});
+   });
+   s.on('motion:join',(_b,ack)=>{if(typeof ack!=='function')return;try{if(isDraining())throw Error('Sunucu yeniden başlatılıyor.');const view=rooms.join(s.id,s.data.motionAccount.id,s.data.motionAccount.username,s.data.motionLook);s.data.motionJoined=true;ack(withScoreboard(s,view));}catch(e){ack({error:e.message});}});s.on('motion:input',b=>{try{rooms.input(s.id,b);}catch{rooms.leave(s.id);}});s.on('motion:social',(b,ack)=>{if(typeof ack!=='function')return;try{ack(rooms.action(s.id,b));}catch(e){ack({error:e.message});}});s.on('motion:leave',()=>{rooms.leave(s.id);s.data.motionJoined=false;});s.on('disconnect',()=>rooms.leave(s.id));});
+ let lastTick=performance.now();const timer=setInterval(()=>{const t=performance.now();tickIntervalMs=t-lastTick;for(const dt of clock(tickIntervalMs))rooms.tick(dt);lastTick=t;for(const s of ns.sockets.values()){const view=rooms.view(s.id);if(view)s.volatile.emit('motion:state',withScoreboard(s,view));else if(s.data.motionJoined){s.data.motionJoined=false;s.emit('motion:ended',{message:'Parti oturumu sona erdi. Yeniden bağlan.'});}}tickMs=performance.now()-t;},50);timer.unref?.();
  return {close(){clearInterval(timer);for(const s of ns.sockets.values())s.disconnect(true);},disconnectAccount(id){for(const s of ns.sockets.values())if(s.data.motionAccount?.id===id)s.disconnect(true);},disconnectSession(token){if(!token)return;for(const s of ns.sockets.values())if(s.data.motionSession===token)s.disconnect(false);}};
 }
 module.exports={attach};
