@@ -89,7 +89,7 @@ const dependencyLoads=new Map();
 function loadMotionDependency(file){
  if(dependencyLoads.has(file))return dependencyLoads.get(file);
  const script=el('script','');
- script.src='/party-lab/'+file+(['motion-assets-691.js','party-avatar-600.js'].includes(file)?'?v=803':'');
+ script.src='/party-lab/'+file+(['jewelry-566.js','accessory-core.js','golge-head-567.js'].includes(file)?'?v=805':['motion-assets-691.js','party-avatar-600.js'].includes(file)?'?v=803':'');
  script.async=false;
  const task=new Promise((resolve,reject)=>{
   script.onload=resolve;
