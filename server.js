@@ -230,8 +230,10 @@ const parties = require('./party').attachParty(app,accounts,{
  secret:(_db,members)=>secret.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
-const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?Object.entries({arena,late_answer:lateAnswer,microphone,court}).map(([game,service])=>require('./party-motion').attach(io,accounts,service,{namespace:'/party-motion-'+game,mapId:game==='arena'?'plaza':'studio',isDraining:()=>draining})):[];
-app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:gameMotion.length===4}));
+const motionScenes=require('./public/party-lab/scene-config-699');
+const motionServices={arena,late_answer:lateAnswer,microphone,court};
+const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.scenes.map(scene=>require('./party-motion').attach(io,accounts,motionServices[scene.id],{namespace:scene.namespace,mapId:scene.mapId,maxPlayers:scene.maxPlayers,isDraining:()=>draining})):[];
+app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:gameMotion.length===motionScenes.scenes.length}));
 function disconnectSession(token){
  if(!token)return;
  avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
