@@ -343,5 +343,69 @@ function coastalProfile(x,y){
  return null;
 }
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 17.0.6: eight individually styled front gardens. Lots and protected
+   approaches are unchanged. Only validated off-network furniture is solid. */
+const homeStyles={
+ house1:{name:'Lavanta Evi',stone:'#c9b8d6',edge:'#8b789e',fence:'#c9b8d8',species:'shrub-pink'},
+ house2:{name:'Mavi Konak',stone:'#b8cbd1',edge:'#708f9f',fence:'#c5d9de',species:'shrub-blue'},
+ house3:{name:'Gül Evi',stone:'#d9b7ae',edge:'#a97b76',fence:'#d8b8a7',species:'shrub-pink'},
+ house4:{name:'Zeytin Bahçesi',stone:'#c8ceb1',edge:'#8a9970',fence:'#c5cbaa',species:'shrub-green'},
+ house5:{name:'Altın Yaprak',stone:'#ddc69d',edge:'#b29a64',fence:'#d8bf91',species:'daisies'},
+ house6:{name:'İnci Evi',stone:'#dedbd1',edge:'#aba398',fence:'#e0d9cb',species:'daisies'},
+ house7:{name:'Orman Evi',stone:'#b8c5a5',edge:'#7f916c',fence:'#ae9b79',species:'shrub-green'},
+ house8:{name:'Menekşe Evi',stone:'#c8b9ce',edge:'#907d9e',fence:'#c6b5ce',species:'shrub-blue'}
+};
+const homeYards=[],homePavers=[],homePaverKeys=new Set(),homeReport={yards:0,pavers:0,beds:0,fences:0,mailboxes:0};
+function homeSafe(o){
+ if(!plantingSafe(o,.01)||landscapeBeds.some(b=>overlaps(b,o,.12)))return false;
+ if(gardenPaths.some(p=>intersects(footprint(o,R+.08),{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(homePavers.some(p=>intersects(footprint(o,R+.08),{x:p.x-p.w/2,y:p.y-p.h/2,w:p.w,h:p.h})))return false;
+ return true;
+}
+function homePaver(id,x,y,w,h,style,kind){
+ const key=id+':'+x.toFixed(3)+':'+y.toFixed(3);if(homePaverKeys.has(key))return;
+ const corners=[[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2],[0,0]];
+ if(corners.some(([dx,dy])=>!free(x+dx,y+dy)||isSea(x+dx,y+dy)||walkClass(x+dx,y+dy)==='road'||reserves.some(r=>inRect(x+dx,y+dy,r))))return;
+ homePaverKeys.add(key);homePavers.push({id,x,y,w,h,stone:style.stone,edge:style.edge,kind});homeReport.pavers++;
+}
+for(const p of parcels.filter(p=>p.use==='residential'&&p.front)){
+ const o=objects.find(o=>o.id===p.buildingId),style=homeStyles[o.id],[dx,dy]=facingVectors[p.front.facing],{door,road}=p.front;
+ const yard={id:o.id,name:style.name,facing:p.front.facing,beds:0,fences:0,mailboxes:0};
+ homeYards.push(yard);homeReport.yards++;
+ // A distinctive doorstep mosaic for every house; no alteration of the walk grid.
+ homePaver(o.id,door.x,door.y,.72,.72,style,'threshold');
+ const length=Math.hypot(road.x-door.x,road.y-door.y);
+ for(let t=.55;t<=length+.001;t+=.55)homePaver(o.id,door.x+dx*t,door.y+dy*t,dx?.48:.70,dy?.48:.70,style,'path');
+ // Choose garden plots only on grass, preferentially beside and behind the house.
+ const candidates=[];
+ for(let y=o.y-4.5;y<=o.y+4.5;y+=.5)for(let x=o.x-4.5;x<=o.x+4.5;x+=.5){
+  if(Math.hypot(x-o.x,y-o.y)<3.3)continue;
+  const nearest=objects.filter(a=>a.kind==='building').sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+  if(nearest?.id!==o.id)continue;
+  const score=Math.hypot(x-o.x,y-o.y)+.15*Math.abs((x-o.x)*dx+(y-o.y)*dy);
+  candidates.push({x,y,score});
+ }
+ candidates.sort((a,b)=>a.score-b.score||a.y-b.y||a.x-b.x);
+ // A compact fence segment, not a fully enclosed lot, so the yard remains accessible.
+ for(const q of candidates){
+  const horizontal=Math.abs(q.y-o.y)>Math.abs(q.x-o.x);
+  const f={id:'home-fence-'+o.id,kind:'homeFence',x:q.x,y:q.y,w:horizontal?1.25:.16,h:horizontal?.16:1.25,color:style.fence};
+  if(!homeSafe(f))continue;objects.push(f);rebuildSpatial();yard.fences++;homeReport.fences++;break;
+ }
+ for(const q of candidates){
+  const f={id:'home-mail-'+o.id,kind:'mail',x:q.x,y:q.y,w:.35,h:.35};
+  if(Math.hypot(q.x-door.x,q.y-door.y)>4.8||!homeSafe(f))continue;objects.push(f);rebuildSpatial();yard.mailboxes++;homeReport.mailboxes++;break;
+ }
+ for(const q of candidates){
+  if(yard.beds>=5)break;
+  const scale=.85+((yard.beds+1)%3)*.13;
+  const b={id:'home-bed-'+o.id+'-'+yard.beds,kind:'flowerbed',x:q.x,y:q.y,w:.3*scale,h:.3*scale,species:yard.beds%3===2?'daisies':style.species,visualScale:scale};
+  if(!homeSafe(b)||landscapeBeds.some(a=>Math.hypot(a.x-b.x,a.y-b.y)<.7))continue;
+  landscapeBeds.push(b);yard.beds++;homeReport.beds++;
+ }
+}
+rebuildSpatial();
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
