@@ -320,5 +320,28 @@ for(const [name,x,y,w,h] of [['botanic-north',77.5,83.3,8,2.5],['botanic-south',
 }
 rebuildSpatial();
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 17.0.5: waterfront additions, without changing the walking network. */
+const coastBoats=[{id:'sail',x:65.7,y:38.5,w:1.7,h:.95,color:'#937db8',sail:true},{id:'row',x:65.8,y:50.3,w:1.4,h:.78,color:'#bc8056',sail:false},{id:'blue',x:66.7,y:59.3,w:1.65,h:.9,color:'#628da9',sail:true}];
+const coastReport={landmarks:0,benches:0,boats:coastBoats.length};
+function coastSafe(o){
+ const f=footprint(o,R+.025);
+ if(blocksWalk(o)||reserves.some(r=>intersects(f,r))||gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(objects.some(a=>overlaps(a,o,.25)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.12)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.12)))return false;
+ for(const x of [f.x,f.x+f.w])for(const y of [f.y,f.y+f.h])if(surface(x,y)!=='pond-shore'||!free(x,y))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!inside(o.entry.x,o.entry.y,o,R);
+}
+for(const o of [{id:'coast-lighthouse',kind:'lighthouse',x:58.5,y:35,w:1.15,h:1.15},{id:'coast-view-bench',kind:'bench',x:58.5,y:50.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:51.5}},{id:'coast-sunset-bench',kind:'bench',x:58.5,y:60.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:61.5}}]){
+ if(!coastSafe(o))continue;objects.push(o);rebuildSpatial();coastReport[o.kind==='bench'?'benches':'landmarks']++;
+}
+function coastalProfile(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||y<32||y>=HEIGHT)return null;
+ const s=surface(x+.5,y+.5),d=shoreX(y+.5)-(x+.5);
+ if(s==='pond-shore'&&d>0&&d<=3)return {kind:'sand',band:Math.floor(d),variation:(x*7+y*11)%4};
+ if((s==='paving'||s==='cobble')&&d>3&&d<=6)return {kind:'promenade',band:Math.floor(d),variation:(x+y)%4};
+ return null;
+}
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
