@@ -1,4 +1,4 @@
-/* KEKIP CITY – 16.0.4 district and parcel master plan / indexed collision. Coordinates in world tiles, unchanged projection. */
+/* KEKIP CITY – 16.0.7 planned district landscaping / indexed collision. Coordinates in world tiles, unchanged projection. */
 (function(root){'use strict';
 const TILE=48,CHUNK=16,R=.24,SIZE=128,WIDTH=128,HEIGHT=128;
 const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
@@ -106,8 +106,6 @@ add('coast-planter-1','planter',54,47,.75,.75);add('coast-planter-2','planter',5
 add('coast-sign','sign',53,44,.45,.45,{label:'İSKELE'});
 const overlaps=(a,b,pad=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.y-b.y)<(a.h+b.h)/2+pad;
 const entryClear=(o)=>!objects.some(a=>a.entry&&Math.hypot(a.entry.x-o.x,a.entry.y-o.y)<1.5);
-// Trees are deterministic; leave roads, entry corridors and waterfront reserve open.
-for(let x=3;x<63;x+=3)for(let y=3;y<63;y+=3){if(x>=48&&y>=32)continue;if(legacySurface(x,y)!=='grass')continue;const tx=x+((x*17+y*11)%7-3)*.13,ty=y+((y*19+x*7)%7-3)*.13,o={id:'grove-'+x+'-'+y,kind:'tree',x:tx,y:ty,w:.8,h:.8};if(legacySurface(tx,ty)==='grass'&&entryClear(o)&&!objects.some(a=>overlaps(a,o,.42))&&(x*13+y*7)%5!==0)objects.push(o);}
 function inside(x,y,o,r=0){return Math.abs(x-o.x)<o.w/2+r&&Math.abs(y-o.y)<o.h/2+r}
 
 // Move obstructing objects, retaining identifiers, interaction offsets and all art.
@@ -193,5 +191,63 @@ function parcelAt(x,y){return parcels.find(p=>inRect(x,y,p))||null;}
 function parcelForBuilding(id){return parcelById.get('lot-'+id)||null;}
 function landUseAt(x,y){const p=parcelAt(x,y);return p?p.use:pedestrianAt(x,y)?'pedestrian':districtStyles[districtAt(x,y)].use;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+const treeSizes=Object.freeze({small:{scale:.70,foot:.55},medium:{scale:1,foot:.80},large:{scale:1.32,foot:1.08},landmark:{scale:1.65,foot:1.32}});
+const landscapeBeds=[],landscapeReport={trees:0,shrubs:0,flowerBeds:0,skipped:0,byDistrict:{},bySize:{}};
+const protectedApproaches=parcels.filter(p=>p.front).flatMap(p=>p.front.approach);
+const gateClear=[{x:0,y:11,w:4,h:6},{x:14,y:123,w:6,h:5},{x:91,y:123,w:6,h:5}];
+function plantingSafe(o,extra=.12){
+ const f=footprint(o,R+extra);
+ if(f.x<.5||f.y<.5||f.x+f.w>WIDTH-.5||f.y+f.h>HEIGHT-.5||blocksWalk({...o,w:o.w+extra*2,h:o.h+extra*2}))return false;
+ if(reserves.some(r=>intersects(f,r))||gateClear.some(r=>intersects(f,r)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.45)))return false;
+ if(objects.some(a=>intersects(footprint(a,a.kind==='building'?.55:.15),f)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.65)))return false;
+ for(let x=f.x;x<=f.x+f.w+.01;x+=Math.min(.25,f.w))for(let y=f.y;y<=f.y+f.h+.01;y+=Math.min(.25,f.h))if(surface(x,y)!=='grass')return false;
+ return surface(f.x+f.w,f.y+f.h)==='grass'&&surface(f.x+f.w,f.y)==='grass'&&surface(f.x,f.y+f.h)==='grass';
+}
+const speciesByDistrict={trade:['tree-green','tree-gold'],civic:['tree-cherry','tree-green'],park:['tree-cherry','tree-wisteria','tree-green','tree-maple','tree-pine'],homes:['tree-green','tree-maple','tree-gold'],pond:['tree-wisteria','tree-green'],coast:['tree-green'],'south-gardens':['tree-maple','tree-green','tree-cherry'],'south-quarter':['tree-green','tree-gold'],'south-residential':['tree-green','tree-maple'],streets:['tree-green','tree-gold'],plaza:['tree-cherry'],'south-coast':['tree-green']};
+function plantTree(x,y,species,size,group){
+ const s=treeSizes[size],district=districtAt(x,y);
+ if(!s||!speciesByDistrict[district]?.includes(species)){landscapeReport.skipped++;return false;}
+ const o={id:'landscape-tree-'+group+'-'+landscapeReport.trees,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,district,group};
+ if(!plantingSafe(o,.12)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<(a.w+o.w)*.5+1.25)){landscapeReport.skipped++;return false;}
+ objects.push(o);landscapeReport.trees++;landscapeReport.byDistrict[district]=(landscapeReport.byDistrict[district]||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;return true;
+}
+function row(group,x,y,dx,dy,count,species,size='medium'){for(let i=0;i<count;i++)plantTree(x+dx*i,y+dy*i,species,size,group);}
+function grove(group,points){for(const [x,y,species,size] of points)plantTree(x,y,species,size,group);}
+function bed(group,x,y,species,scale=.9){
+ const o={id:'landscape-bed-'+group+'-'+landscapeBeds.length,kind:'flowerbed',x,y,w:.30*scale,h:.30*scale,species,visualScale:scale};
+ if(!plantingSafe(o,.02)||landscapeBeds.some(b=>Math.hypot(x-b.x,y-b.y)<.65)){landscapeReport.skipped++;return false;}
+ landscapeBeds.push(o);landscapeReport.flowerBeds++;if(species.startsWith('shrub'))landscapeReport.shrubs++;return true;
+}
+// Civic focal points first: reserve the large silhouettes before planting rows.
+grove('landmarks',[[44,2,'tree-cherry','landmark'],[34,41.5,'tree-green','landmark'],[4,3,'tree-green','large']]);
+row('trade-north',8,2,5,0,8,'tree-green','medium');
+row('trade-side',22,3,5,0,4,'tree-gold','small');
+row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
+row('civic-edge',58,3,0,5,5,'tree-green','medium');
+// Small park planting pockets: search only within named local garden plots.
+const pockets=[['park-west',2,26,5,5],['park-middle',10,27,4,8],['park-east',21,25,2,11]];
+for(const [group,x,y,w,h] of pockets){
+ let n=0;
+ for(let py=y+.5;py<y+h&&n<3;py+=.5)for(let px=x+.5;px<x+w&&n<3;px+=.5){
+ if(districtAt(px,py)!=='park')continue;
+ if(plantTree(px,py,['tree-cherry','tree-wisteria','tree-maple'][n%3],'small',group))n++;
+ }
+}
+grove('pond-border',[[25,21,'tree-wisteria','medium'],[29,20,'tree-green','small'],[35,21,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
+row('homes-north',2.5,40,4,0,12,'tree-green','medium');
+row('homes-middle',3,46,5,0,9,'tree-maple','small');
+row('homes-south',3,57,5,0,9,'tree-gold','medium');
+row('homes-boundary',3,62,6,0,8,'tree-green','large');
+row('south-quarter-edge',43,70.5,6,0,8,'tree-gold','medium');
+row('south-residential-edge',3,125,6,0,10,'tree-green','medium');
+// Flower beds are decorative and non-solid; plant only in explicitly designated gardens.
+for(const [group,cx,cy] of [['park-west',3,29],['park-central',12,28.5],['park-east',21.5,28.5],['pond-north',30,20.5],['pond-south',33,34.5],['civic',44,19.5],['housing',10,46],['south',8,69]]){
+ for(let i=0;i<7;i++){const angle=(i-3)*.48,dist=1.2+(i%2)*.35;bed(group,cx+Math.cos(angle)*dist,cy+Math.sin(angle)*dist,['shrub-pink','daisies','shrub-green','shrub-blue'][i%4],.8+(i%3)*.15);}
+}
+for(const [group,x,y,w,h] of pockets){let n=0;for(let py=y+.4;py<y+h&&n<6;py+=.6)for(let px=x+.4;px<x+w&&n<6;px+=.6){if(districtAt(px,py)==='park'&&bed(group,px,py,['daisies','shrub-pink','shrub-blue'][n%3],.8))n++;}}
+rebuildSpatial();
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
