@@ -1,4 +1,4 @@
-/* KEKIP CITY – 16.0.3 pedestrian network / indexed collision. Coordinates in world tiles, unchanged projection. */
+/* KEKIP CITY – 16.0.4 district and parcel master plan / indexed collision. Coordinates in world tiles, unchanged projection. */
 (function(root){'use strict';
 const TILE=48,CHUNK=16,R=.24,SIZE=128,WIDTH=128,HEIGHT=128;
 const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
@@ -62,7 +62,29 @@ function surface(x,y){
  return 'grass';
 }
 
-function districtName(x,y){if(isSea(x,y)&&!onDeck(x,y))return 'KEKIP Denizi';if(y>=64){if(x>=shoreX(y)-6)return 'Güney Sahili';return expansionZones.find(r=>inRect(x,y,r))?.name||'Güney Bulvarı';}const z=[zones[0],zones[6],zones[5],zones[3],zones[2],zones[4],zones[1]].find(r=>inRect(x,y,r));return z?z.name:'Şehir Sokakları'}
+// District boundaries and visual identity are shared by the mini-map and future landscaping.
+const districtStyles=Object.freeze({
+ plaza:{name:'KEKIP Meydanı',use:'social',color:'#a5b48b',trees:'formal'},
+ trade:{name:'Ticaret ve Oyun Merkezi',use:'commercial',color:'#a1ac89',trees:'street'},
+ civic:{name:'Kültür Mahallesi',use:'civic',color:'#9eae9a',trees:'formal'},
+ park:{name:'KEKIP Parkı',use:'park',color:'#779b68',trees:'clusters'},
+ pond:{name:'Gölet ve İskele',use:'waterfront',color:'#8ca878',trees:'low'},
+ homes:{name:'Konut Mahallesi',use:'residential',color:'#9bb58c',trees:'street'},
+ coast:{name:'Sahil Bölgesi',use:'waterfront',color:'#b4ba90',trees:'open'},
+ 'south-gardens':{name:'Güney Bahçeleri',use:'park',color:'#91ad7a',trees:'clusters'},
+ 'south-quarter':{name:'Yeni Şehir Mahallesi',use:'mixed',color:'#a7b48f',trees:'street'},
+ 'south-residential':{name:'Güney Konutları',use:'residential',color:'#9cb592',trees:'street'},
+ 'future-district':{name:'Yeni Bölge Rezervi',use:'reserve',color:'#a5ba89',trees:'none'},
+ 'south-coast':{name:'Güney Sahili',use:'waterfront',color:'#b4ba90',trees:'open'},
+ sea:{name:'KEKIP Denizi',use:'water',color:'#4e9db4',trees:'none'},
+ streets:{name:'Şehir Sokakları',use:'mixed',color:'#90a77d',trees:'street'}
+});
+function districtAt(x,y){
+ if(isSea(x,y)&&!onDeck(x,y))return 'sea';
+ if(y>=64){if(x>=shoreX(y)-6)return 'south-coast';return expansionZones.find(r=>inRect(x,y,r))?.id||'streets';}
+ return [zones[0],zones[6],zones[5],zones[3],zones[2],zones[4],zones[1]].find(r=>inRect(x,y,r))?.id||'streets';
+}
+function districtName(x,y){return districtStyles[districtAt(x,y)].name;}
 const objects=[];function add(id,kind,x,y,w,h,extra={}){objects.push({id,kind,x,y,w,h,...extra});}
 function building(id,x,y,w,h,action){add(id,'building',x,y,w,h,action?{action,entry:{x,y:y+h/2+.8}}:id.startsWith('house')?{style:'house'}:{});}
 function bench(id,x,y){add(id,'bench',x,y,1.8,.7,{action:'sit',entry:{x,y:y+1}})}
@@ -129,5 +151,47 @@ function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
 function nearby(p){let best=null,d=1.3;for(const o of entryObjects){const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);if(a<d){best=o;d=a;}}return best;}
 function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(WIDTH,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(HEIGHT,Math.ceil(p.y+r))};}
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+ // Plan building plots around the existing safe footprints; facade rotation is deferred
+ // until matching artwork exists. Active shop/game entries are not changed here.
+const facingVectors={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]};
+const buildingPlan={
+ shop:['trade','commercial','south'],games:['trade','entertainment','south'],
+ atelier:['civic','workshop','east'],library:['trade','culture','south'],
+ cafe:['streets','cafe','north'],townhall:['civic','civic','west'],
+ house1:['homes','residential','east'],house2:['homes','residential','north'],
+ house3:['homes','residential','west'],house4:['homes','residential','east'],
+ house5:['homes','residential','north'],house6:['homes','residential','west'],
+ house7:['homes','residential','south'],house8:['homes','residential','north']
+};
+const reserveUses={
+ 'garden-west':['south-gardens','community-garden'],'garden-east':['south-gardens','park'],
+ 'new-quarter':['south-quarter','mixed-use'],'homes-west':['south-residential','player-homes'],
+ 'homes-east':['south-residential','player-homes'],'future-plaza':['south-residential','social-plaza'],
+ 'future-east':['future-district','expansion'],'future-coast':['future-district','harbor-services']
+};
+const parcels=[],parcelById=new Map();
+function addParcel(p){if(parcelById.has(p.id))throw Error('Duplicate parcel '+p.id);parcels.push(p);parcelById.set(p.id,p);}
+function frontage(o,facing){
+ const [dx,dy]=facingVectors[facing],distance=(dx?o.w:o.h)/2+.8;
+ const door={x:o.x+dx*distance,y:o.y+dy*distance};
+ const approach=[];
+ for(let t=0;t<=8;t+=.25){const x=door.x+dx*t,y=door.y+dy*t;
+  if(!free(x,y))return null;approach.push({x,y});
+  if(pedestrianAt(x,y))return {facing,door,road:{x,y},approach};
+ }return null;
+}
+for(const o of objects.filter(o=>o.kind==='building')){
+ const [district,use,facing]=buildingPlan[o.id]||[];
+ if(!districtStyles[district]||!facingVectors[facing])throw Error('Missing plan '+o.id);
+ const front=frontage(o,facing);if(!front)throw Error('Blocked frontage '+o.id);
+ const p={id:'lot-'+o.id,buildingId:o.id,district,use,status:'occupied',...footprint(o,.10),front};
+ addParcel(p);
+}
+for(const r of reserves){const [district,use]=reserveUses[r.id];addParcel({...r,district,use,status:'reserved'});}
+function parcelAt(x,y){return parcels.find(p=>inRect(x,y,p))||null;}
+function parcelForBuilding(id){return parcelById.get('lot-'+id)||null;}
+function landUseAt(x,y){const p=parcelAt(x,y);return p?p.use:pedestrianAt(x,y)?'pedestrian':districtStyles[districtAt(x,y)].use;}
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
