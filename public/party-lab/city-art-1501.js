@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="16.0.8";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="16.0.9";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -18,9 +18,89 @@ function validateFacadeManifest(data){
 }
 function setFacadeManifest(data,world){const valid=validateFacadeManifest(data);if(!valid)return false;facadeManifest=valid;facadeState='available';if(world)bindWorld(world);return true;}
 async function requestFacades(){if(facadeState!=='not-requested'||typeof root.fetch!=='function')return;facadeState='checking';try{const res=await root.fetch(base+'buildings/facades/manifest.json',{cache:'no-cache',credentials:'same-origin'});if(!res.ok){facadeState='missing';return;}const data=await res.json();if(!setFacadeManifest(data,root.KekipCity))facadeState='invalid';}catch(_){facadeState='unavailable';}}
-function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;return {src:path('buildings/facades',key),width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio,expectedWidth:m.width,expectedHeight:m.height,facing};}
+function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;return {src:path('buildings/facades',key),width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio,expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building};}
 function facadeReady(a,s){return !!(a?.facade&&s?.state==='ready'&&s.image.naturalWidth===a.facade.expectedWidth&&s.image.naturalHeight===a.facade.expectedHeight);}
 function facadeStatus(){return {state:facadeState,planned:[...records.values()].filter(a=>a.facade).length,ready:[...records.values()].filter(a=>facadeReady(a,sources.get(a.facade?.src))).length};}
+
+
+/* 16.0.9: bounded light masks and water-only reflections. Sprite masks are generated
+   once per decoded image, at a maximum 128 px dimension. No per-frame pixel reads. */
+const emissionCache=new WeakMap();
+let lightStats={masks:0,maskFailures:0,groundLights:0,waterStrips:0};
+const lightClamp=v=>Math.max(0,Math.min(1,v));
+function emissionPixel(r,g,b,a,u,v,arcade=false){
+ if(a<170||v<.30||v>.88||u<.035||u>.965)return 0;
+ const warm=r>=185&&g>=104&&r-g>=14&&g-b>=18&&r-b>=55?lightClamp((r-170)/85)*lightClamp((g-b-12)/65):0;
+ const neon=arcade&&((b>170&&g>130&&b-r>25)||(r>170&&b>130&&Math.min(r,b)-g>25))?.60:0;
+ return Math.round(Math.max(warm,neon)*a*.80);
+}
+function emissionMask(image,building){
+ if(emissionCache.has(image))return emissionCache.get(image);
+ let mask=null;
+ try{
+  if(!root.document||!image.naturalWidth||!image.naturalHeight)throw Error('No canvas');
+  const scale=Math.min(1,128/Math.max(image.naturalWidth,image.naturalHeight)),w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('No context');
+  ctx.drawImage(image,0,0,w,h);const data=ctx.getImageData(0,0,w,h),d=data.data;
+  let count=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=4*(y*w+x),a=emissionPixel(d[i],d[i+1],d[i+2],d[i+3],x/w,y/h,building==='games');d[i+3]=a;if(a)count++;}
+  if(count){ctx.putImageData(data,0,0);mask=cv;lightStats.masks++;}
+ }catch(_){lightStats.maskFailures++;}
+ emissionCache.set(image,mask);return mask;
+}
+function paintFacadeEmission(ctx,a,r,image){
+ if(!a.facadeBuilding||fxNight<.035)return;
+ const mask=emissionMask(image,a.facadeBuilding);if(!mask)return;
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18+.72*fxNight;ctx.drawImage(mask,r.x,r.y,r.w,r.h);ctx.restore();
+}
+function lightVisible(q,w,h,r){return q[0]>=-r&&q[0]<=w+r&&q[1]>=-r&&q[1]<=h+r;}
+function lightingBudget(level,mobile=false){const n=level===0?0:level===1?1:2;return {ground:[5,10,18][n],reflect:[5,12,mobile?18:28][n],rings:[1,2,3][n]};}
+function waterOnly(world,x,y,w,h){
+ const decks=world.objects.filter(o=>o.kind==='pier');
+ return [[0,0],[w,0],[0,h],[w,h],[w*.5,h*.5]].every(([dx,dy])=>{
+  const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=world.WIDTH||yy>=world.HEIGHT)return false;
+  if(decks.some(o=>Math.abs(xx-o.x)<=o.w/2+.07&&Math.abs(yy-o.y)<=o.h/2+.07))return false;
+  return world.isSea?.(xx,yy)||world.objects.some(o=>o.kind==='water'&&Math.abs(xx-o.x)<o.w/2-.12&&Math.abs(yy-o.y)<o.h/2-.12);
+ });
+}
+function reflectionSources(world){
+ if(world.sceneId==='forest')return [];
+ const out=[];
+ for(const o of world.objects){if(o.kind!=='lamp')continue;
+  const shore=world.shoreX?.(o.y);
+  if(Number.isFinite(shore)&&shore-o.x>=0&&shore-o.x<=7)out.push({id:o.id+'-sea',x:shore+.4,y:o.y,strength:1-(shore-o.x)/10,axis:'x'});
+  for(const p of world.objects){if(p.kind!=='water')continue;const x=Math.max(p.x-p.w/2+.4,Math.min(p.x+p.w/2-.4,o.x)),y=Math.max(p.y-p.h/2+.4,Math.min(p.y+p.h/2-.4,o.y)),d=Math.hypot(x-o.x,y-o.y);if(d>.1&&d<=5)out.push({id:o.id+'-pond',x,y,strength:1-d/7,axis:Math.abs(x-o.x)>Math.abs(y-o.y)?'x':'y',sign:Math.sign(Math.abs(x-o.x)>Math.abs(y-o.y)?x-o.x:y-o.y)||1});}
+ }return out;
+}
+function reflectionStrips(world,source,t,amount,limit,reduced=false){
+ const arr=[],seed=hash(source.id)%71;amount=lightClamp(amount)*source.strength;const step=reduced?0:t/850;
+ for(let i=0;i<Math.min(12,limit);i++){
+  const f=i/12,phase=step+i*.73+seed,w=.16+.28*(1-f),h=.045+.035*(1-f),sway=Math.sin(phase)*(.06+.19*f),along=.18+i*.17;
+  const x=source.x+(source.axis==='x'?(source.sign||1)*along:sway),y=source.y+(source.axis==='y'?(source.sign||1)*along:sway);
+  if(waterOnly(world,x,y,w,h))arr.push({x,y,w,h,alpha:Math.max(0,amount*(1-f)*(.13+.11*(.5+.5*Math.sin(phase))))});
+ }return arr;
+}
+function paintWaterReflections(t,s){
+ if(!s||W.sceneId==='forest')return;
+ const amount=lightClamp(s.lamps*.95+s.warm*.30);if(amount<.03)return;
+ const budget=lightingBudget(quality,width<600).reflect,sources=reflectionSources(W).filter(o=>lightVisible(P(o.x,o.y),width,height,180*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+ let used=0;for(const src of sources){for(const line of reflectionStrips(W,src,t,amount,Math.min(12,budget-used),fxReduced)){if(line.alpha>.005){tile(line.x,line.y,line.w,line.h,'rgba(255,217,151,'+line.alpha+')');used++;}}if(used>=budget)break;}lightStats.waterStrips=used;
+}
+function softPool(ctx,x,y,rx,ry,color,alpha){
+ if(alpha<.005||rx<=0||ry<=0)return;
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+ const gr=ctx.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba('+color+','+alpha+')');gr.addColorStop(.38,'rgba('+color+','+(alpha*.55)+')');gr.addColorStop(1,'rgba('+color+',0)');
+ ctx.fillStyle=gr;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+function paintGroundLights(t,s){
+ if(!s||s.lamps<.015)return;const budget=lightingBudget(quality,width<600);
+ const lamps=W.objects.filter(o=>o.kind==='lamp'&&lightVisible(P(o.x,o.y),width,height,110*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,budget.ground);
+ g.save();g.globalCompositeOperation='screen';
+ for(const o of lamps){const q=P(o.x,o.y),radius=(o.id.startsWith('coast')?76:65)*zoom;softPool(g,q[0],q[1],radius,radius*.48,'255,190,102',s.lamps*.31);if(budget.rings>1)softPool(g,q[0],q[1],radius*.43,radius*.22,'255,231,171',s.lamps*.15);}
+ g.restore();lightStats.groundLights=lamps.length;
+}
+function lightingStatus(){return {...lightStats};}
 
 function register(id,spec){if(!id||!spec.src||!Number.isFinite(spec.width)||spec.width<=0)throw Error('Invalid city asset');const a={anchorX:.5,anchorY:1,...spec};records.set(id,a);return a;}
 function pump(){while(active<4&&queue.length){const s=queue.shift();active++;s.state='loading';const im=new Image();let done=false;const timeout=setTimeout(()=>finish(false),15000);function finish(ok){if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;s.state=ok?'ready':'failed';s.image=ok?im:null;active--;s.resolve(ok);pump();}im.onload=()=>finish(im.naturalWidth>0&&im.naturalHeight>0);im.onerror=()=>finish(false);im.decoding='async';im.src=s.src;}}
@@ -31,7 +111,7 @@ async function load(id){const a=records.get(id);if(!a)return false;if(a.facade){
 function geometry(a,im,x,y,zoom){const w=a.width*zoom,h=w*im.naturalHeight/im.naturalWidth;const ay=a.groundDepth!=null?Math.max(.5,Math.min(.98,1-a.groundDepth*zoom/h)):a.anchorY;return {x:x-w*a.anchorX,y:y-h*ay,w,h};}
 function draw(ctx,id,x,y,zoom){const original=records.get(id);if(!original||!Number.isFinite(zoom)||zoom<=0)return false;let a=original;const vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height,w=a.width*zoom,estimateH=w*Math.max(a.ratio||2.9,a.facade?.ratio||0);
 if(x+w<-4||x-w>vw+4||y+w*.5<-4||y-estimateH>vh+4)return true;
-let s;if(original.facade){const candidate=source(original.facade.src);if(facadeReady(original,candidate)){a=original.facade;s=candidate;}}if(!s)s=source(original.src);if(s.state!=='ready')return false;const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.wind&&!fxReduced){const shear=windShear(fxTime,hash(id),a.wind);ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);paintBuildingFX(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
+let s;if(original.facade){const candidate=source(original.facade.src);if(facadeReady(original,candidate)){a=original.facade;s=candidate;}}if(!s)s=source(original.src);if(s.state!=='ready')return false;const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.wind&&!fxReduced){const shear=windShear(fxTime,hash(id),a.wind);ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
 // All positions are calibrated against the existing 8 cropped WebP designs.
 // No artificial motion of the building footprint, entrance or collision geometry.
 const buildingFX=Object.freeze({
@@ -143,11 +223,11 @@ function qualityGovernor(initial=2){let level=initial,ema=0,interval=0,count=0,b
 let governor=null,quality=2,qualityOverride=-1,qualityLabel=null,frameStamp=-1,paintCount=0;
 function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
 function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2);quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
-function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?6:3.5;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();sceneKey="";bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=W.visible(p,width,height,zoom);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrain(x,y);}
+function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?6:3.5;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();sceneKey="";bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=0;const lighting=typeof cityLight==='function'?cityLight(t):null;setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=W.visible(p,width,height,zoom);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrain(x,y);}
 paintCoast(t,b);paintParcelApproaches();paintRegionGates();
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const f of W.landscapeBeds||[]){const q=P(f.x,f.y);if(q[0]>-65&&q[0]<width+65&&q[1]>-65&&q[1]<height+65)draw(g,f.id,q[0],q[1],zoom);}
-for(const o of W.objects.filter(o=>o.kind==='water'))paintPond(o,t);for(const o of W.objects.filter(o=>o.kind==='pier')){if(o.coastal){const q=P(o.x,o.y),m=400*zoom;if(q[0]>=-m&&q[0]<=width+m&&q[1]>=-m&&q[1]<=height+m)coastalDeck(o);}else object(o);}worldShadows(t);
+for(const o of W.objects.filter(o=>o.kind==='water'))paintPond(o,t);paintWaterReflections(t,lighting);for(const o of W.objects.filter(o=>o.kind==='pier')){if(o.coastal){const q=P(o.x,o.y),m=400*zoom;if(q[0]>=-m&&q[0]<=width+m&&q[1]>=-m&&q[1]<=height+m)coastalDeck(o);}else object(o);}worldShadows(t);paintGroundLights(t,lighting);
 const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const actor={id:'@actor',x:p.x,y:p.y};const visible=W.objects.filter(o=>{if(['water','pier'].includes(o.kind))return false;const [x,y]=P(o.x,o.y),m=(o.kind==='building'?(o.w+o.h)*48+180:330)*zoom;return x>=-m&&x<=width+m&&y>=-m&&y<=height+m;});if(seat&&!visible.includes(seat))visible.push(seat);if(!seat)visible.push(actor);for(const o of cachedOrder(visible)){if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else{object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}
 ambientNature(t,visible);if(activity?.kind==='fish'){const [fx,fy]=P(p.x,p.y),spot=W.objects.find(o=>o.id===activity.id)?.cast||{x:27,y:28},[tx,ty]=P(spot.x,spot.y);g.strokeStyle='#e7d9bd';g.lineWidth=1.5;g.beginPath();g.moveTo(fx,fy-30*zoom);g.lineTo(tx,ty-12*zoom);g.lineTo(tx,ty);g.stroke();ellipse(tx,ty,3,2,'#f6a78c');}atmosphere(t);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.districtName(p.x,p.y);const near=W.nearby(p);act.disabled=!near&&!activity;act.textContent=activity?'Bitir':near?.action==='sit'?'Otur':near?.action==='fish'?'Balık tut':'Etkileşim';msg.textContent=activity?(activity.kind==='sit'?'Bankta oturuyorsun.':t-activity.start>6000?'Balık bekleniyor…':'Olta atıldı…'):t<noticeUntil?notice:near?({shop:'Mağaza girişi',games:'Oyun Merkezi girişi',sit:'Bank',fish:'Balık tutma iskelesi'}[near.action]):'Sokaklarda dolaş.';const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;governor.sample(performance.now()-start,ms);if(!document.hidden)requestAnimationFrame(root.draw);}
 
@@ -183,5 +263,5 @@ bg.fillStyle='#86a16e';bg.fillRect(0,0,baseMap.width,baseMap.height);for(let x=0
 terrain=function(x,y){const c=terrainTile(terrainType(x,y),x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const q=P(x,y);g.drawImage(c,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);};
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();return true;}
-const api={register,load,draw,status,specFor,bindWorld,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={register,load,draw,status,specFor,bindWorld,emissionPixel,lightingBudget,waterOnly,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
