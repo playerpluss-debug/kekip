@@ -278,5 +278,47 @@ function plazaTile(x,y){
  return s==='plaza'||s==='paving'||s==='cobble'||s==='park-path';
 }
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 17.0.4: public botanical garden on non-reserved land, with protected paths. */
+const gardenZones=[{id:'botanical',name:'Botanik Bahçesi',x:73,y:82,w:14,h:9},{id:'pond-garden',name:'Gölet Bahçesi',x:32,y:16,w:5,h:6},{id:'civic-garden',name:'Kültür Bahçesi',x:59,y:17,w:4,h:10}];
+const gardenPaths=[],gardenKeys=new Set(),gardenReport={paths:0,trees:0,beds:0,benches:0,features:0,rejected:0};
+function gardenPathAt(x,y){return gardenKeys.has(Math.floor(x)+':'+Math.floor(y));}
+function addGardenPath(x,y){
+ const k=x+':'+y;if(gardenKeys.has(k))return;
+ if(surface(x+.5,y+.5)!=='grass'||reserves.some(r=>rectTouch(x,y,r)))return;
+ for(const dx of [.25,.5,.75])for(const dy of [.25,.5,.75])if(!free(x+dx,y+dy))return;
+ if(landscapeBeds.some(b=>Math.floor(b.x)===x&&Math.floor(b.y)===y))return;
+ gardenKeys.add(k);gardenPaths.push({x,y});gardenReport.paths++;
+}
+for(let x=73;x<=86;x++)addGardenPath(x,86);
+for(let x=76;x<=86;x++){addGardenPath(x,82);addGardenPath(x,90);}
+for(let y=82;y<=90;y++){addGardenPath(76,y);addGardenPath(86,y);}
+function gardenSafe(o){
+ if(!plantingSafe(o,.02))return false;
+ const f=footprint(o,R+.08);
+ if(gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(landscapeBeds.some(b=>overlaps(b,o,.15)))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!reserves.some(r=>inRect(o.entry.x,o.entry.y,r));
+}
+function addGardenObject(o){
+ if(!gardenSafe(o)){gardenReport.rejected++;return false;}
+ objects.push(o);rebuildSpatial();
+ const type=o.kind==='tree'?'trees':o.kind==='bench'?'benches':'features';gardenReport[type]++;return true;
+}
+for(const [id,x,y,species,size] of [['cherry',78.5,84.5,'tree-cherry','large'],['wisteria',84.5,84.5,'tree-wisteria','medium'],['maple',78.5,88.5,'tree-maple','medium'],['pine',84.5,88.5,'tree-pine','large']]){
+ const s=treeSizes[size];addGardenObject({id:'garden-'+id,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale});
+}
+for(const [id,x,y] of [['north',81.5,84],['south',81.5,88.5],['pond',34.5,17.5],['civic',60.5,18.5]])addGardenObject({id:'garden-bench-'+id,kind:'bench',x,y,w:1.8,h:.7,action:'sit',entry:{x,y:y+1}});
+for(const [id,kind,x,y,w,h] of [['arch','arch',74.5,84.5,1.4,.55],['lamp-north','lamp',80,83.5,.28,.28],['lamp-south','lamp',83,88.5,.28,.28],['gazebo','gazebo',61,23,2.2,2.2]])addGardenObject({id:'garden-'+id,kind,x,y,w,h});
+for(const [name,x,y,w,h] of [['botanic-north',77.5,83.3,8,2.5],['botanic-south',77.5,87.4,8,2],['park-west',1,33.8,8,1.1],['park-east',20.8,28.2,2,2],['pond',32.5,17,4,4],['civic',59.5,19.5,3,6]]){
+ let n=0;const limit=name.startsWith('botanic')?12:6;
+ for(let py=y;py<y+h&&n<limit;py+=.8)for(let px=x;px<x+w&&n<limit;px+=.8){
+  const scale=.8+(n%3)*.15,o={id:'garden-bed-'+name+'-'+n,kind:'flowerbed',x:px,y:py,w:.3*scale,h:.3*scale,species:['shrub-pink','daisies','shrub-blue','shrub-green'][n%4],visualScale:scale};
+  if(!gardenSafe(o)||landscapeBeds.some(b=>Math.hypot(b.x-px,b.y-py)<.62))continue;
+  landscapeBeds.push(o);gardenReport.beds++;n++;
+ }
+}
+rebuildSpatial();
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
