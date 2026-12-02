@@ -1,0 +1,231 @@
+{
+  "schema": 1,
+  "version": "16.0.6",
+  "assets": {
+    "house-blue-south": {
+      "width": 548,
+      "height": 621,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "1af338f2521cb5548e562f176ed660721c8fe220afb6c4bc3caad013655aacf1"
+    },
+    "house-blue-east": {
+      "width": 552,
+      "height": 582,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "e1b8967c40e12748ab533ff102182456a4f352b8c5a8e479c9269af64544508f"
+    },
+    "house-blue-north": {
+      "width": 513,
+      "height": 570,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "b4fb12828a18a33e908ca9419bbc9baa21a67ee293c69a9564ab0bd99b8435e2"
+    },
+    "house-blue-west": {
+      "width": 522,
+      "height": 573,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "310ab8ec056c4e8688b03447fdd0c310a8694e1354b4fa9fbc61eb17a363f682"
+    },
+    "house-red-south": {
+      "width": 553,
+      "height": 623,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "bd8e4e717e5c272abebfe6b0afce9d08419717eb3d1a6cf74a9a8396220973e8"
+    },
+    "house-red-east": {
+      "width": 562,
+      "height": 592,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "b9b71dbe975c872db4e24adb854eafc1553ac30faad2c870cc739e733ea0a723"
+    },
+    "house-red-north": {
+      "width": 511,
+      "height": 578,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "f4be9142f0bc345245c46fd46270a5117835fab79bd422d730706b5ac622ee8c"
+    },
+    "house-red-west": {
+      "width": 520,
+      "height": 583,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "6ea0fac1bdced03c0db1e27fafebab9dca44fcbb5c2998af7157003648895af2"
+    },
+    "shop-south": {
+      "width": 525,
+      "height": 581,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "e0344659e13a8728874cba6a25a4b1b80493d7986fc2e12b70a8eac1f9e6d5c5"
+    },
+    "shop-east": {
+      "width": 523,
+      "height": 581,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "de6b14cd84a4105a654f7bccdce79f6b21a833b7b9b19d3666f448afc1a39560"
+    },
+    "shop-north": {
+      "width": 516,
+      "height": 564,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "c1e9aa10fccb4b3ca7d802882593c4fc8355b4bdf0a4ee95c1424fea43b2fe27"
+    },
+    "shop-west": {
+      "width": 514,
+      "height": 568,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "f08f9109d569df6c8a753534d266de17c18455695c62d472b53752bfcf2bac80"
+    },
+    "games-east": {
+      "width": 543,
+      "height": 428,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "3dea2900536911edbfecb87edc4f6a1106f5143a2dd9081ea5aec5672846951c"
+    },
+    "games-south": {
+      "width": 515,
+      "height": 425,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "81b8f4b7d20772e24162206fd89e367168c3bfa88d56d43560dfdce44a58337c"
+    },
+    "games-north": {
+      "width": 519,
+      "height": 448,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "f7a5e8644a5831e2b9d68e48a3d4e3b7d99c1296b414c146346edcfdf1a16208"
+    },
+    "games-west": {
+      "width": 495,
+      "height": 447,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "ac0868e5fda0245708bd38d7ee3b0726cf9cda049ee41abb698b95a45ad0d384"
+    },
+    "cafe-east": {
+      "width": 570,
+      "height": 554,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "90f761e05f7b9c1e27e0ea40fc8767c29b196e36bb304e319accda3baa8ac560"
+    },
+    "cafe-south": {
+      "width": 582,
+      "height": 554,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "007c35b4ac17e487e809e62b249d4a5e71f99172774521cf71c8fe1a8370046e"
+    },
+    "cafe-north": {
+      "width": 555,
+      "height": 565,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "dd26f0bb945335103d1e50f7652f593caa77092e29923fd8511c29b86bee27e6"
+    },
+    "cafe-west": {
+      "width": 563,
+      "height": 572,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "e0eb8a8c57e587fd7e232f84114170916ab9577fed2f5e06e6c3d66371e89ae3"
+    },
+    "atelier-east": {
+      "width": 611,
+      "height": 555,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "43f40c4a7bb5ce1b7ab9e3d8978c95f3ea737ac046b7b2d176c3be618d8217d3"
+    },
+    "atelier-south": {
+      "width": 610,
+      "height": 555,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "60fce3ec45e4ff09f5ebb129ec19afa18929e2eaa7fb52f0bc3460d4dc859148"
+    },
+    "atelier-north": {
+      "width": 579,
+      "height": 572,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "ed9615d9c8fe8c54548f1c5a182b72e7abac6951a00cdf997678e63c965a5016"
+    },
+    "atelier-west": {
+      "width": 583,
+      "height": 571,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "79c789542aa04f8b21528cef3a5221f36ae00647e263fb071c6897fdf5314b9d"
+    },
+    "library-south": {
+      "width": 591,
+      "height": 545,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "147960926d564273f0be84405d12c3d0afdcf2311f413b44da222664c7ad102d"
+    },
+    "library-east": {
+      "width": 590,
+      "height": 543,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "a2538e8ec82797baef3b77cd44925fe54cd9b3ae542aa0f49132d85b9c4ed77c"
+    },
+    "library-north": {
+      "width": 589,
+      "height": 557,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "85c9e29bac103b0de5befd8795692dc9f9f71ae85a04ee8a52d03b6a34bc99ef"
+    },
+    "library-west": {
+      "width": 589,
+      "height": 556,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "21f96a9d486b31a569004283f104e73ccb7ef6232e370236d9678319bbb91f84"
+    },
+    "townhall-east": {
+      "width": 541,
+      "height": 575,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "cfe8f327e424ea72141551607bd2d5c841bdab79e9395f5f0f3a527140bd64d4"
+    },
+    "townhall-south": {
+      "width": 540,
+      "height": 576,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "645cb59c9dad3b999ae0975d28c9795b360ca4f1a81d2d49c76bd195d06d2461"
+    },
+    "townhall-north": {
+      "width": 522,
+      "height": 589,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "0a3b6fd4497731de9fdf277c6d045d2d17e75fd4ab253fed3037e02a9bd6eab3"
+    },
+    "townhall-west": {
+      "width": 522,
+      "height": 589,
+      "anchorX": 0.5,
+      "groundRatio": 0.25,
+      "sha256": "d6f6f6fc049a867c42829363644ca63b48ff23bc774b3dff0f0ea7b3b33ee3f4"
+    }
+  },
+  "note": "Ground-plane anchors are estimated from the isometric projection; final live visual calibration pending."
+}
