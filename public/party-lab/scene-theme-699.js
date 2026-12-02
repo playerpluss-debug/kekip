@@ -197,7 +197,7 @@ function paintJusticePalace(g,map){
   for(const dx of [14,w-20])for(const dy of [14,h-20])fill(x+dx,y+dy,6,6,accent);
  };
  const carpet=(x,y,w,h)=>{
-  fill(x,y,w,h,gradient(y,h,'#644049','#51323f'));
+  fill(x,y,w,h,gradient(y,h,'#713b46','#442735'));
   g.strokeStyle='#b58c68';g.lineWidth=2;g.strokeRect(x+4,y+4,w-8,h-8);
   g.strokeStyle='#cc9d6461';g.lineWidth=1;g.strokeRect(x+10,y+10,w-20,h-20);
  };
@@ -206,11 +206,11 @@ function paintJusticePalace(g,map){
   label(text,x,y,16,'#f4dfbd');
  };
  g.save();
- fill(0,0,map.width,map.height,'#625853');
+ fill(0,0,map.width,map.height,gradient(0,map.height,'#504943','#353037'));
  for(let y=49,row=0;y<map.height-43;y+=95,row++)for(let x=48,col=0;x<map.width-43;x+=110,col++){
   const w=Math.min(108,map.width-47-x),h=Math.min(93,map.height-45-y);
   if(w<1||h<1)continue;
-  const tones=['#736961','#7a7067','#746c66','#6d645f'];
+  const tones=['#82766a','#8b7e70','#796f68','#756963'];
   fill(x,y,w,h,tones[(col+row*3)%4]);
   if((col+row)%3===0&&w>38&&h>36){
    g.beginPath();g.moveTo(x+3,y+h*.77);
@@ -222,9 +222,9 @@ function paintJusticePalace(g,map){
  for(let x=50;x<map.width-105;x+=130){fill(x,10,108,26,'#694b3f');g.strokeStyle='#b695674b';g.strokeRect(x+2,12,104,22);}
  stroke([[46,map.height-43],[46,46],[map.width-46,46],[map.width-46,map.height-43]],'#c4a875',2);
 
- border(stage,'#d6b680','#8f7b65','#776550');
+ border(stage,'#d6b680','#695044','#49382f');
  const sx=stage.x,sy=stage.y,sw=stage.w,sh=stage.h;
- for(let y=sy+23;y<sy+sh-20;y+=22)stroke([[sx+26,y],[sx+sw-26,y]],'#ddc5a139');
+ for(let y=sy+23;y<sy+sh-20;y+=22)stroke([[sx+26,y],[sx+sw-26,y]],'#ddc5a139');for(const side of [-1,1]){const x=sx+sw/2+side*sw*.36;for(let k=0;k<3;k++)stroke([[x-22+k*22,sy+30],[x-22+k*22,sy+sh-62]],'#d6b68055',2);}
  fill(sx+128,sy+149,sw-256,78,gradient(sy+149,78,'#6e4e42','#65453c'));
  for(let x=sx+156;x<sx+sw-152;x+=69)stroke([[x,sy+151],[x,sy+222]],'#b88c6639');
  for(let i=0;i<3;i++)stroke([[sx+97+i*12,sy+sh-47+i*9],[sx+sw-97-i*12,sy+sh-47+i*9]],i===2?'#ead5ac77':'#cfae795c',2);
@@ -233,7 +233,7 @@ function paintJusticePalace(g,map){
  border(center,'#bba379','#827264','#756458');
  carpet(center.x+105,center.y+22,center.w-210,center.h-44);
  const cy=center.y+center.h*.58;
- g.beginPath();g.ellipse(cx,cy,126,65,0,0,Math.PI*2);g.strokeStyle='#d5ac7e70';g.lineWidth=2;g.stroke();
+ for(const [rx,ry] of [[126,65],[111,54]]){g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.strokeStyle='#d5ac7e70';g.lineWidth=2;g.stroke();}stroke([[cx-45,cy],[cx,cy-24],[cx+45,cy],[cx,cy+24]],'#d5ac7e88',2,true);
  for(const side of [-1,1])stroke([[cx+side*129,cy],[cx+side*152,cy-13],[cx+side*175,cy],[cx+side*152,cy+13],[cx+side*129,cy]],'#d5ac7e70');
  plate('TANIK VE İFADE ALANI',cx,center.y+center.h-43,248);
  for(const [z,txt,accent] of [[teamA,'SAVCILIK','#d4a484'],[teamB,'SAVUNMA','#adbbbf']]){
@@ -256,7 +256,7 @@ function paintJusticePalace(g,map){
  plate('DELİL VE DOSYA ARŞİVİ',archive.x+archive.w/2,archive.y+archive.h-31,246);
  carpet(cx-90,center.y+center.h+12,180,entry.y-center.y-center.h-20);
  border(entry,'#c9aa77','#7c6b5b','#66554c');
- carpet(cx-143,entry.y+21,286,entry.h-24);
+ carpet(cx-143,entry.y+21,286,entry.h-24);for(const dx of [-155,155])stroke([[cx+dx,entry.y+26],[cx+dx,entry.y+entry.h-16]],'#d6b68099',2);
  plate('ADALET SARAYI GİRİŞİ',cx,entry.y-23,245);
  g.restore();
 }
