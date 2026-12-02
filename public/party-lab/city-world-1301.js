@@ -407,5 +407,28 @@ for(const p of parcels.filter(p=>p.use==='residential'&&p.front)){
 }
 rebuildSpatial();
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 17.0.7: non-walkable relief islands, protected natural water and rock gardens.
+   These are relief features, not a traversable elevation engine. */
+const natureReport={hills:0,rocks:0,springs:0,rejected:0};
+function naturalSafe(o){
+ if(!plantingSafe(o,.10))return false;
+ const f=footprint(o,R+.12);
+ if(gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1}))||homePavers.some(p=>intersects(f,{x:p.x-p.w/2,y:p.y-p.h/2,w:p.w,h:p.h})))return false;
+ if(landscapeBeds.some(b=>overlaps(b,o,.22)))return false;
+ return true;
+}
+function addNatural(o){
+ if(!naturalSafe(o)){natureReport.rejected++;return false;}
+ objects.push(o);rebuildSpatial();natureReport[o.kind==='natureHill'?'hills':o.kind==='natureSpring'?'springs':'rocks']++;return true;
+}
+for(const [id,x,y,w,h,height,style] of [['botanic-north',76,79.5,3.2,2.8,76,'moss'],['botanic-east',89.5,86.5,3.2,2.8,100,'slate'],['south-west',6,125,3.2,2.8,58,'moss'],['south-east',101,125,3.2,2.8,86,'slate'],['southern-grove',62,125,3.2,2.8,68,'gold']]){
+ addNatural({id:'natural-hill-'+id,kind:'natureHill',x,y,w,h,height,style});
+}
+addNatural({id:'natural-spring-civic',kind:'natureSpring',x:61,y:26.5,w:2.6,h:2.4,height:45,style:'moss'});
+const rockSites=[[10.5,2.5],[75,77.5],[78.5,80.5],[88,84],[90.5,87.5],[12,125.5],[24,125],[30,125],[48,125],[54,125],[65,125],[99,125.5],[103,125.5]];
+for(let i=0;i<rockSites.length;i++){const [x,y]=rockSites[i];addNatural({id:'natural-rock-'+i,kind:'natureRock',x,y,w:.85+(i%3)*.15,h:.8+(i%2)*.2,height:22+(i%4)*9,style:i%3===0?'slate':'moss'});}
+rebuildSpatial();
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
