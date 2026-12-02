@@ -249,5 +249,34 @@ for(const [group,cx,cy] of [['park-west',3,29],['park-central',12,28.5],['park-e
 for(const [group,x,y,w,h] of pockets){let n=0;for(let py=y+.4;py<y+h&&n<6;py+=.6)for(let px=x+.4;px<x+w&&n<6;px+=.6){if(districtAt(px,py)==='park'&&bed(group,px,py,['daisies','shrub-pink','shrub-blue'][n%3],.8))n++;}}
 rebuildSpatial();
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 17.0.3 – the central civic square. Forecourt is purely visual and shares
+   the existing pedestrian network. Solid furniture stays off protected paths. */
+const plazaPlan=Object.freeze({
+ bounds:{x:11,y:13,w:13,h:11},
+ original:{x:11,y:15,w:13,h:8},
+ center:{x:17,y:20},
+ palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
+ furniture:[
+  {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
+  {id:'plaza-royal-planter-east',kind:'planter',x:19,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
+  {id:'plaza-royal-bench',kind:'bench',x:16,y:17.75,w:1.8,h:.7,action:'sit',entry:{x:16,y:16.75}}
+ ]
+});
+function plazaPropSafe(o){
+ if(blocksWalk(o)||!inRect(o.x,o.y,plazaPlan.original))return false;
+ if(objects.some(a=>overlaps(a,o,.22)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.04)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.04)))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!inside(o.entry.x,o.entry.y,o,R);
+}
+const plazaReport={added:[],rejected:[]};
+for(const o of plazaPlan.furniture){if(!plazaPropSafe(o)){plazaReport.rejected.push(o.id);continue;}objects.push({...o,entry:o.entry?{...o.entry}:undefined});plazaReport.added.push(o.id);}
+rebuildSpatial();
+function plazaTile(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||!inRect(x+.5,y+.5,plazaPlan.bounds))return false;
+ const s=surface(x+.5,y+.5);
+ return s==='plaza'||s==='paving'||s==='cobble'||s==='park-path';
+}
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
