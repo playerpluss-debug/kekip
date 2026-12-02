@@ -121,7 +121,7 @@ function paintNeonLive(g,map){
   }
  };
  g.save();
- fill(0,0,map.width,map.height,gradient(0,map.height,'#200f24','#100e20'));
+ fill(0,0,map.width,map.height,gradient(0,map.height,'#24142f','#0c1425'));
  for(let y=53;y<map.height-41;y+=54)line([[44,y],[map.width-44,y]],'#b48bc815');
  for(let x=64;x<map.width-44;x+=117)line([[x,45],[x,map.height-40]],'#a78fc514');
  fill(0,0,map.width,44,'#20172b');
@@ -130,7 +130,7 @@ function paintNeonLive(g,map){
 
  room(stage,'#40203f','#321f3b','#f398db');
  const sx=stage.x,sy=stage.y,sw=stage.w,sh=stage.h;
- fill(sx+31,sy+105,sw-62,sh-138,gradient(sy+105,sh-138,'#4b2644','#39203e'));
+ fill(sx+31,sy+105,sw-62,sh-138,gradient(sy+105,sh-138,'#503052','#211d39'));for(const side of [-1,1]){const x=cx+side*sw*.29;glow([[x,sy+sh-65],[cx+side*sw*.12,sy+sh-105],[cx+side*sw*.06,sy+sh-105]],side<0?'#f398db':'#80e8e5');}
  for(let y=sy+117;y<sy+sh-33;y+=13)line([[sx+37,y],[sx+sw-37,y]],'#c881b125');
  for(const side of [-1,1]){
   const x=cx+side*312;
@@ -141,10 +141,10 @@ function paintNeonLive(g,map){
 
  room(center,'#281d3a','#21182f','#bd8ceb');
  for(let row=0;row<7;row++)for(let col=0;col<12;col++){
-  const x=560+col*60,y=500+row*60;
+  const cellW=(center.w-72)/12,cellH=(center.h-110)/7,x=center.x+36+col*cellW,y=center.y+42+row*cellH;
   const shades=['#433057','#3b2c4f','#4b2b4e','#303b4f'];
-  fill(x,y,56,56,shades[(col+row*3)%4]);
-  line([[x,y+55],[x,y],[x+55,y]],(col+row)%3?'#9f7bdc44':'#83ddeb72',1);
+  fill(x,y,cellW-4,cellH-4,shades[(col+row*3)%4]);
+  line([[x,y+cellH-5],[x,y],[x+cellW-5,y]],(col+row)%3?'#9f7bdc55':'#83ddeb92',1);if((col+row)%4===0)fill(x+5,y+5,cellW-14,2,'#f4a2dc55');
  }
  for(const x of [center.x+45,center.x+center.w-45])glow([[x,center.y+65],[x,center.y+center.h-65]],'#d18eea');
  fill(cx-135,center.y+center.h-42,270,25,'#251832d9');
@@ -167,7 +167,7 @@ function paintNeonLive(g,map){
  label('DJ KONTROL',control.x+control.w/2,control.y+control.h-35,17,'#b9ffff');
  label('VIP LOCA',lounge.x+lounge.w/2,lounge.y+lounge.h-36,18,'#f7cde1');
  label('DİNLEYİCİ LOCASI',audience.x+audience.w/2,audience.y+audience.h-32,16,'#f3c4e6');
- room(entry,'#362641','#221a30','#df9ad7');
+ room(entry,'#362641','#221a30','#df9ad7');for(let k=0;k<5;k++){const y=entry.y+65+k*(entry.h-90)/5;line([[cx-95,y],[cx+95,y]],k%2?'#80e8e533':'#f398db44',2);}
  for(const offset of [-133,133]){
   glow([[cx+offset,entry.y+entry.h-24],[cx+offset,entry.y+47],[cx+offset*.72,entry.y+18]],offset<0?'#eaa4db':'#81e3eb');
   line([[cx+offset*.72,entry.y-7],[cx+offset*.72,center.y+center.h+12]],'#d8a1e862',2);
