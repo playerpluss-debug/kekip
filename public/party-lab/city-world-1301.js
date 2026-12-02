@@ -128,7 +128,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const seed=original.id==='atelier'?{x:43,y:8}:original;
+  const frontageSeeds={atelier:{x:44,y:8},cafe:{x:5,y:19},house1:{x:11,y:43},house3:{x:23,y:43},house5:{x:44,y:42}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
