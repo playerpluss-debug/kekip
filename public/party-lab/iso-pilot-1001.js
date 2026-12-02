@@ -1,0 +1,2 @@
+'use strict';
+(function(root){const project=(x,y)=>({x:480+(x-y)*32,y:100+(x+y)*16}),unproject=(x,y)=>({x:((x-480)/32+(y-100)/16)/2,y:((y-100)/16-(x-480)/32)/2}),depth=(a,b)=>(a.x+a.y)-(b.x+b.y),clamp=v=>Math.max(.35,Math.min(9.65,v));const api={project,unproject,depth,clamp};if(typeof module==='object'&&module.exports)module.exports=api;else root.IsoPilot=api;})(globalThis);
