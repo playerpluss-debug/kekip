@@ -430,5 +430,66 @@ const rockSites=[[10.5,2.5],[75,77.5],[78.5,80.5],[88,84],[90.5,87.5],[12,125.5]
 for(let i=0;i<rockSites.length;i++){const [x,y]=rockSites[i];addNatural({id:'natural-rock-'+i,kind:'natureRock',x,y,w:.85+(i%3)*.15,h:.8+(i%2)*.2,height:22+(i%4)*9,style:i%3===0?'slate':'moss'});}
 rebuildSpatial();
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+
+/* 18.0.1: social-use master plan. Keep plots, entrances and circulation
+   intact. Bench seats face a destination, not an arbitrary sprite angle. */
+const lifePlaces=[
+ {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:17,y:20,r:6},
+ {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
+ {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
+ {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:31,y:28,r:8},
+ {id:'culture',name:'Kültür Bahçesi',purpose:'Sakin oturma alanı',x:61,y:23,r:5},
+ {id:'homes',name:'Konut Sokakları',purpose:'Mahalle yaşamı',x:22,y:46,r:7},
+ {id:'harbor',name:'Sahil Yürüyüşü',purpose:'Deniz manzarası ve balık tutma',x:59,y:44,r:10},
+ {id:'botanical',name:'Botanik Bahçesi',purpose:'Bahçede dolaşma ve dinlenme',x:81.5,y:86,r:6}
+];
+const seatTargets={
+ 'plaza-bench-west':[17,20,'square'],'plaza-bench-east':[17,20,'square'],
+ 'plaza-royal-bench':[17,20,'square'],'bench1':[17,20,'park'],'bench2':[17,20,'park'],
+ 'park-bench-3':[11.5,29,'park'],'park-bench-4':[12.5,48,'park'],'home-bench':[25,46,'home'],
+ 'civic-bench':[61,23,'square'],'coast-bench-west':[65,41,'coast'],'coast-bench-south':[65,54,'coast'],
+ 'garden-bench-north':[81.5,86,'park'],'garden-bench-south':[81.5,86,'park'],
+ 'garden-bench-pond':[34.5,28,'park'],'garden-bench-civic':[61,23,'square'],
+ 'coast-view-bench':[65,50.5,'coast'],'coast-sunset-bench':[65,60.5,'coast']
+};
+const lifeReport={places:lifePlaces.length,seats:0,moved:0,faces:{north:0,east:0,south:0,west:0},towardTarget:0,fallback:0};
+function seatVector(o){return facingVectors[o.facing]||facingVectors.south;}
+function seatCandidateSafe(o,old){
+ const f=footprint(o,R+.025);
+ if(f.x<R||f.y<R||f.x+f.w>WIDTH-R||f.y+f.h>HEIGHT-R||blocksWalk(o)||reserves.some(r=>intersects(f,r))||gateClear.some(r=>intersects(f,r)))return false;
+ if(objects.some(a=>a!==old&&(intersects(footprint(a,.04),f)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.04))))return false;
+ if(protectedApproaches.some(q=>inside(q.x,q.y,o,R+.04)))return false;
+ if(gardenPaths.some(q=>intersects(f,{x:q.x,y:q.y,w:1,h:1}))||homePavers.some(q=>intersects(f,{x:q.x-q.w/2,y:q.y-q.h/2,w:q.w,h:q.h})))return false;
+ if(landscapeBeds.some(b=>intersects(footprint(b,.04),f)))return false;
+ for(const x of [f.x,f.x+f.w])for(const y of [f.y,f.y+f.h])if(isSea(x,y))return false;
+ const e=o.entry;
+ if(!free(e.x,e.y)||inside(e.x,e.y,o,R+.02)||reserves.some(r=>inRect(e.x,e.y,r)))return false;
+ return true;
+}
+const offsets=[{x:0,y:0}];
+for(let x=-2;x<=2;x+=.5)for(let y=-2;y<=2;y+=.5)if(x||y)offsets.push({x,y});
+offsets.sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
+for(const old of objects.filter(o=>o.kind==='bench')){
+ const [tx,ty,style]=seatTargets[old.id]||[old.entry.x,old.entry.y,'park'];
+ const len=Math.hypot(tx-old.x,ty-old.y)||1;
+ const choices=Object.entries(facingVectors).sort((a,b)=>((b[1][0]-a[1][0])*(tx-old.x)+(b[1][1]-a[1][1])*(ty-old.y))/len);
+ let chosen=null;
+ // Prefer the intended view, even when a modest relocation is needed.
+ for(const [facing,[dx,dy]] of choices){
+  for(const d of offsets){
+   const x=old.x+d.x,y=old.y+d.y,o={...old,x,y,w:dx?.7:1.8,h:dx?1.8:.7,facing,seatStyle:style,entry:{x:x+dx,y:y+dy},viewTarget:{x:tx,y:ty}};
+   if(seatCandidateSafe(o,old)){chosen=o;break;}
+  }if(chosen)break;
+ }
+ if(!chosen){
+  const dx=old.entry.x-old.x,dy=old.entry.y-old.y,facing=Math.abs(dx)>Math.abs(dy)?dx>0?'east':'west':dy>0?'south':'north';
+  chosen={...old,facing,seatStyle:style,viewTarget:{x:tx,y:ty}};lifeReport.fallback++;
+ }
+ if(chosen.x!==old.x||chosen.y!==old.y)lifeReport.moved++;
+ if(chosen.facing===choices[0][0])lifeReport.towardTarget++;
+ Object.assign(old,chosen);rebuildSpatial();lifeReport.seats++;lifeReport.faces[old.facing]++;
+}
+function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
