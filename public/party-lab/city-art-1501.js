@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.11.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.11.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -277,7 +277,19 @@ function shopPerspective(o,meta){
 }
 function gamesPerspective(o,meta){
  if(o.id!=='games'||meta.width!==515||meta.height!==425)return null;
- return facadePerspective(o,meta,gamesBaseCalibration,.96);
+ // A single affine transform avoids the visible ridge kink caused by
+ // splitting the continuous curved arcade roof into two independently sheared halves.
+ const {left:L,corner:C,right:R}=gamesBaseCalibration;
+ const k=.96,tile=48,sx=(o.w+o.h)*tile*k/(R[0]-L[0]);
+ const ml=(C[1]-L[1])/(C[0]-L[0]),mr=(R[1]-C[1])/(R[0]-C[0]);
+ // Limit height growth to 14%; favor natural roof and signage over exact slope.
+ const sy=sx*Math.min(1.14,1/(ml-mr)),shear=-sy*(ml+mr)/2;
+ const tx=-(o.w+o.h)*tile*k/2-sx*L[0];
+ const ty=(o.w+o.h)*tile*k/4-shear*C[0]-sy*C[1];
+ const part={from:0,to:meta.width,sx,sy,shear,tx,ty};
+ const at=([x,y])=>[sx*x+tx,shear*x+sy*y+ty];
+ const points=[[0,0],[meta.width,0],[0,meta.height],[meta.width,meta.height]].map(at);
+ return {parts:[part],targets:[L,C,R].map(at),bounds:{l:Math.min(...points.map(p=>p[0])),r:Math.max(...points.map(p=>p[0])),t:Math.min(...points.map(p=>p[1])),b:Math.max(...points.map(p=>p[1]))}};
 }
 const cafeBaseCalibration=Object.freeze({left:[26,479],corner:[320,550],right:[546,477]});
 function cafePerspective(o,meta){
