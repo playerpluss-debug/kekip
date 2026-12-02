@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="16.0.10";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="17.0.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -18,7 +18,25 @@ function validateFacadeManifest(data){
 }
 function setFacadeManifest(data,world){const valid=validateFacadeManifest(data);if(!valid)return false;facadeManifest=valid;facadeState='available';if(world)bindWorld(world);return true;}
 async function requestFacades(){if(facadeState!=='not-requested'||typeof root.fetch!=='function')return;facadeState='checking';try{const res=await root.fetch(base+'buildings/facades/manifest.json',{cache:'no-cache',credentials:'same-origin'});if(!res.ok){facadeState='missing';return;}const data=await res.json();if(!setFacadeManifest(data,root.KekipCity))facadeState='invalid';}catch(_){facadeState='unavailable';}}
-function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;return {src:path('buildings/facades',key),width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio,expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building};}
+
+/* 17.0.1: measured alpha bounds from the original 32 verified facade WebPs.
+   Ground width is estimated from lower 30% of the sprite at alpha >=96.
+   Preserve native aspect ratios: never squash a facade to fit its lot. */
+const facadeMeasurements=Object.freeze({"house-blue-south":[0.4991,0.969,0.9855],"house-blue-east":[0.5,0.971,0.9863],"house-blue-north":[0.5,0.8869,0.9842],"house-blue-west":[0.5,0.8812,0.9843],"house-red-south":[0.4991,0.9982,0.9984],"house-red-east":[0.5,0.9964,0.9983],"house-red-north":[0.5,0.91,0.9983],"house-red-west":[0.5048,0.9135,1],"shop-south":[0.5,0.981,0.9914],"shop-east":[0.501,0.9828,0.9931],"shop-north":[0.4913,0.9671,0.9911],"shop-west":[0.5068,0.9669,0.993],"games-east":[0.5,1,1],"games-south":[0.5,1,1],"games-north":[0.5,1,1],"games-west":[0.5,1,1],"cafe-east":[0.5026,0.9702,0.9874],"cafe-south":[0.4923,0.9605,0.9874],"cafe-north":[0.5162,0.9423,0.9894],"cafe-west":[0.4964,0.968,0.9878],"atelier-east":[0.509,0.9656,0.991],"atelier-south":[0.4902,0.9672,0.991],"atelier-north":[0.5,0.9862,0.9913],"atelier-west":[0.4991,0.9846,0.993],"library-south":[0.4924,0.9475,0.9908],"library-east":[0.5076,0.9475,0.9926],"library-north":[0.4966,0.9287,0.991],"library-west":[0.5051,0.9287,0.991],"townhall-east":[0.5,0.9963,1],"townhall-south":[0.4991,0.9981,0.9983],"townhall-north":[0.501,0.9981,0.9983],"townhall-west":[0.5,1,0.9983]});
+const architectureProfiles=Object.freeze({"shop":[0.96,"commercial"],"games":[0.98,"entertainment"],"atelier":[0.92,"workshop"],"library":[0.96,"culture"],"cafe":[0.88,"cafe"],"townhall":[0.98,"landmark"],"house1":[0.9,"residential"],"house2":[0.94,"residential"],"house3":[0.86,"residential"],"house4":[0.92,"residential"],"house5":[0.88,"residential"],"house6":[0.94,"residential"],"house7":[0.87,"residential"],"house8":[0.91,"residential"]});
+function architectureFit(o,key,meta){
+ const values=facadeMeasurements[key];if(!values)return null;
+ const [anchorX,baseSpan,bottom]=values;
+ const [fill,category]=architectureProfiles[o.id]||[.9,'residential'];
+ const plotWidth=48*(o.w+o.h),baseWidth=plotWidth*fill;
+ const width=Math.min(plotWidth*1.07,baseWidth/baseSpan);
+ const groundWidth=width*baseSpan,height=width*meta.height/meta.width;
+ const anchorY=bottom-groundWidth*.25/height;
+ if(!Number.isFinite(anchorY)||anchorY<.5||anchorY>1)return null;
+ return {width,anchorX,anchorY,ratio:meta.height/meta.width,groundWidth,groundBottom:bottom,category};
+}
+
+function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;const fit=architectureFit(o,key,m);return {src:path('buildings/facades',key),...(fit||{width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio}),expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building};}
 function facadeReady(a,s){return !!(a?.facade&&s?.state==='ready'&&s.image.naturalWidth===a.facade.expectedWidth&&s.image.naturalHeight===a.facade.expectedHeight);}
 function facadeStatus(){return {state:facadeState,planned:[...records.values()].filter(a=>a.facade).length,ready:[...records.values()].filter(a=>facadeReady(a,sources.get(a.facade?.src))).length};}
 
@@ -102,6 +120,7 @@ function paintGroundLights(t,s){
 }
 function lightingStatus(){return {...lightStats};}
 
+function architectureStatus(){return [...records].filter(([id,a])=>a.facade?.category).map(([id,a])=>({id,facing:a.facade.facing,width:a.facade.width,groundWidth:a.facade.groundWidth,category:a.facade.category,anchorX:a.facade.anchorX,anchorY:a.facade.anchorY}));}
 function register(id,spec){if(!id||!spec.src||!Number.isFinite(spec.width)||spec.width<=0)throw Error('Invalid city asset');const a={anchorX:.5,anchorY:1,...spec};records.set(id,a);return a;}
 function pump(){while(active<4&&queue.length){const s=queue.shift();active++;s.state='loading';const im=new Image();let done=false;const timeout=setTimeout(()=>finish(false),15000);function finish(ok){if(done)return;done=true;clearTimeout(timeout);im.onload=im.onerror=null;s.state=ok?'ready':'failed';s.image=ok?im:null;active--;s.resolve(ok);pump();}im.onload=()=>finish(im.naturalWidth>0&&im.naturalHeight>0);im.onerror=()=>finish(false);im.decoding='async';im.src=s.src;}}
 function source(src){let s=sources.get(src);if(!s){s={src,state:'queued',image:null};s.promise=new Promise(resolve=>{s.resolve=resolve;});sources.set(src,s);queue.push(s);pump();}return s;}
@@ -109,7 +128,7 @@ function releaseStatus(){const result={version:RELEASE,requested:sources.size,re
 function retryFailed(){let n=0;for(const [src,s] of [...sources]){if(s.state==='failed'){sources.delete(src);source(src);n++;}}return n;}
 async function load(id){const a=records.get(id);if(!a)return false;if(a.facade){const candidate=source(a.facade.src);await candidate.promise;if(facadeReady(a,candidate))return true;}return source(a.src).promise;}
 function geometry(a,im,x,y,zoom){const w=a.width*zoom,h=w*im.naturalHeight/im.naturalWidth;const ay=a.groundDepth!=null?Math.max(.5,Math.min(.98,1-a.groundDepth*zoom/h)):a.anchorY;return {x:x-w*a.anchorX,y:y-h*ay,w,h};}
-function draw(ctx,id,x,y,zoom){const original=records.get(id);if(!original||!Number.isFinite(zoom)||zoom<=0)return false;let a=original;const vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height,w=a.width*zoom,estimateH=w*Math.max(a.ratio||2.9,a.facade?.ratio||0);
+function draw(ctx,id,x,y,zoom){const original=records.get(id);if(!original||!Number.isFinite(zoom)||zoom<=0)return false;let a=original;const vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height,w=Math.max(a.width,a.facade?.width||0)*zoom,estimateH=w*Math.max(a.ratio||2.9,a.facade?.ratio||0);
 if(x+w<-4||x-w>vw+4||y+w*.5<-4||y-estimateH>vh+4)return true;
 let s;if(original.facade){const candidate=source(original.facade.src);if(facadeReady(original,candidate)){a=original.facade;s=candidate;}}if(!s)s=source(original.src);if(s.state!=='ready')return false;const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.wind&&!fxReduced){const shear=windShear(fxTime,hash(id),a.wind);ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
 // All positions are calibrated against the existing 8 cropped WebP designs.
@@ -272,5 +291,5 @@ bg.fillStyle='#86a16e';bg.fillRect(0,0,baseMap.width,baseMap.height);for(let x=0
 terrain=function(x,y){const c=terrainTile(terrainType(x,y),x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const q=P(x,y);g.drawImage(c,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);};
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();return true;}
-const api={register,load,draw,status,specFor,bindWorld,cameraBounds,emissionPixel,lightingBudget,waterOnly,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={register,load,draw,status,specFor,bindWorld,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,waterOnly,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
