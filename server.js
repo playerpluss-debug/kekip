@@ -75,7 +75,7 @@ app.use(async (req,res,next)=>{
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
- const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html'];
+ const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html'];
  const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
  const loginTarget=motionLabs.includes(pathname)?'/welcome.html?next='+encodeURIComponent(pathname):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
