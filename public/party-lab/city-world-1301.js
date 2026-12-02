@@ -1,20 +1,24 @@
-/* KEKIP CITY – Premium layout 15.9 / indexed collision. Coordinates in world tiles, unchanged projection. */
+/* KEKIP CITY – 16.0.2 expanded city / indexed collision. Coordinates in world tiles, unchanged projection. */
 (function(root){'use strict';
-const TILE=48,CHUNK=16,R=.24,SIZE=64,WIDTH=80,HEIGHT=64;
+const TILE=48,CHUNK=16,R=.24,SIZE=128,WIDTH=128,HEIGHT=128;
 const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
 const inverse=(x,y)=>({x:(y*2+x)/(2*TILE),y:(y*2-x)/(2*TILE)});
 const chunk=(x,y)=>[Math.floor(x/CHUNK),Math.floor(y/CHUNK)];
 const districts=[{id:'city',x:0,y:0,w:WIDTH,h:HEIGHT}];
 const zones=[{id:'plaza',name:'KEKIP Meydanı',x:11,y:15,w:13,h:8},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
 const rect=(x,y,w,h)=>({x,y,w,h});const inRect=(x,y,r)=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;
-const roads=[rect(1,13,61,2),rect(11,15,13,8),rect(15,1,4,62),rect(1,31,61,2),rect(1,36,61,2),rect(38,13,2,49),rect(48,1,3,62),rect(1,49,61,2),rect(1,59,61,2),rect(4,23,4,2),rect(26,13,2,5),rect(53,20,2,19)];
+const expansionZones=[{id:'south-gardens',name:'Güney Bahçeleri',x:0,y:64,w:38,h:28},{id:'south-quarter',name:'Yeni Şehir Mahallesi',x:38,y:64,w:74,h:28},{id:'south-residential',name:'Güney Konutları',x:0,y:96,w:68,h:32},{id:'future-district',name:'Yeni Bölge Rezervi',x:68,y:96,w:44,h:32}];
+zones.push(...expansionZones);
+const reserves=[{id:'garden-west',x:2,y:70,w:12,h:21},{id:'garden-east',x:20,y:70,w:17,h:21},{id:'new-quarter',x:42,y:73,w:24,h:18},{id:'homes-west',x:2,y:97,w:12,h:21},{id:'homes-east',x:20,y:97,w:17,h:21},{id:'future-plaza',x:42,y:97,w:24,h:21},{id:'future-east',x:73,y:97,w:18,h:21},{id:'future-coast',x:97,y:97,w:8,h:21}];
+const plannedExits=[{id:'south-future',x:17,y:127,to:'residential',active:false},{id:'south-east-future',x:94,y:127,to:'harbor',active:false}];
+const roads=[rect(1,13,61,2),rect(11,15,13,8),rect(15,1,4,62),rect(1,31,61,2),rect(1,36,61,2),rect(38,13,2,49),rect(48,1,3,62),rect(1,49,61,2),rect(1,59,61,2),rect(4,23,4,2),rect(26,13,2,5),rect(53,20,2,19),rect(15,63,4,65),rect(38,63,3,65),rect(48,63,3,5),rect(1,65,58,3),rect(1,92,105,4),rect(1,119,105,3),rect(68,80,4,48),rect(92,90,4,38)];
 const parkPaths=[rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,2,4),rect(40,27,8,2),rect(54,38,2,20)];
 function roadAt(x,y){return roads.some(r=>inRect(x,y,r))}
 // East coastline: walkable sand and a land-to-water pier, no swimming yet.
-function shoreX(y){return y<28?64:y>=32?60:64-Math.floor(y-28);}
+function shoreX(y){if(y>=64)return Math.min(112,60+Math.floor((y-64)*2));return y<28?64:y>=32?60:64-Math.floor(y-28);}
 function isSea(x,y){return x>=shoreX(y);}
-function surface(x,y){if(isSea(x,y))return 'pond-water';if(y>=32&&x>=57)return 'pond-shore';if(y>=32&&x>=54&&x<57)return 'paving';if(inRect(x,y,zones[0]))return 'plaza';if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';if(roadAt(x,y))return y>=36&&y<38||y>=49?'cobble':'paving';if(parkPaths.some(r=>inRect(x,y,r)))return 'park-path';return 'grass';}
-function districtName(x,y){if(isSea(x,y)&&!onDeck(x,y))return 'KEKIP Denizi';const z=[zones[0],zones[6],zones[5],zones[3],zones[2],zones[4],zones[1]].find(r=>inRect(x,y,r));return z?z.name:'Şehir Sokakları'}
+function surface(x,y){if(isSea(x,y))return 'pond-water';if(y>=64){const shore=shoreX(y);if(x>=shore-3)return 'pond-shore';if(x>=shore-6)return 'paving';if(roadAt(x,y))return 'paving';return 'grass';}if(y>=32&&x>=57)return 'pond-shore';if(y>=32&&x>=54&&x<57)return 'paving';if(inRect(x,y,zones[0]))return 'plaza';if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';if(roadAt(x,y))return y>=36&&y<38||y>=49?'cobble':'paving';if(parkPaths.some(r=>inRect(x,y,r)))return 'park-path';return 'grass';}
+function districtName(x,y){if(isSea(x,y)&&!onDeck(x,y))return 'KEKIP Denizi';if(y>=64){if(x>=shoreX(y)-6)return 'Güney Sahili';return expansionZones.find(r=>inRect(x,y,r))?.name||'Güney Bulvarı';}const z=[zones[0],zones[6],zones[5],zones[3],zones[2],zones[4],zones[1]].find(r=>inRect(x,y,r));return z?z.name:'Şehir Sokakları'}
 const objects=[];function add(id,kind,x,y,w,h,extra={}){objects.push({id,kind,x,y,w,h,...extra});}
 function building(id,x,y,w,h,action){add(id,'building',x,y,w,h,action?{action,entry:{x,y:y+h/2+.8}}:id.startsWith('house')?{style:'house'}:{});}
 function bench(id,x,y){add(id,'bench',x,y,1.8,.7,{action:'sit',entry:{x,y:y+1}})}
@@ -49,5 +53,5 @@ function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
 function nearby(p){let best=null,d=1.3;for(const o of entryObjects){const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);if(a<d){best=o;d=a;}}return best;}
 function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(WIDTH,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(HEIGHT,Math.ceil(p.y+r))};}
-const api={SIZE,WIDTH,HEIGHT,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
