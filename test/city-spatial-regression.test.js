@@ -66,6 +66,18 @@ test('cached layer order follows a footprint that crosses the actor', () => {
   assert.deepEqual(art.cachedOrder([actor, prop]), [actor, prop]);
 });
 
+test('the park terrace walkway joins the east-west path on continuous paving', () => {
+  for (const x of [5.5, 6.5]) {
+    const player = { x, y: 24.5 };
+    for (let y = 24.5; y <= 26.5; y += .125) {
+      assert.equal(world.walkClass(x, y), 'path');
+      assert.equal(world.surface(x, y), 'park-path');
+      world.move(player, 0, y - player.y);
+      assert.ok(Math.abs(player.y - y) < 1e-8);
+    }
+  }
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
