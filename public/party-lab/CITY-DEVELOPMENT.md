@@ -788,3 +788,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gölet ve sahil iskelesi korkuluklarına direk tabanları, vurgulu başlıklar ve iki tonlu halatlar eklendi. Korkuluklar döşemeden ayrı derinlik katmanlarında çiziliyor. Yürünebilir alan ve balık tutma noktaları aynı.
 - Kalıcı test arka ve ön korkulukların karaktere göre çizim sırasını doğruluyor. Her iki iskele masaüstü ve mobilde kontrol edildi. Tam Chromium paketi ve 91 şehir testi geçti. Aşama 8'de 26 işten 19'u tamamlandı. Genel ilerleme yaklaşık %60,9. Render dağıtımı yapılmadı. Sırada tekne çizimleri var.
+
+## 19.0.8.20
+
+- Sahildeki iki yelkenli ve bir kürekli teknenin gövde, güverte ve donanım ayrıntıları yenilendi. Farklı renk ve donanım çizimleri önbellekleniyor. Teknelerin konumları, ölçekleri ve mevcut sallanması korundu.
+- Yelkenli ve kürekli çizimler masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 91 şehir testi geçti. Aşama 8'de 26 işten 20'si tamamlandı. Genel ilerleme yaklaşık %61,2. Render dağıtımı yapılmadı. Sırada tekne ölçekleri var.
