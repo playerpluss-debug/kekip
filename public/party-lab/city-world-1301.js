@@ -174,11 +174,16 @@ const cellKey=(x,y)=>Math.floor(x/CELL)+':'+Math.floor(y/CELL);
 let spatialRevision=0;
 function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat')continue;for(let i=Math.floor((o.x-o.w/2-R)/CELL);i<=Math.floor((o.x+o.w/2+R)/CELL);i++)for(let j=Math.floor((o.y-o.h/2-R)/CELL);j<=Math.floor((o.y+o.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
 rebuildSpatial();
-const pondContour=[
+const pondControlPoints=[
  [-.50,-.20],[-.46,-.34],[-.34,-.45],[-.15,-.49],[.05,-.47],[.24,-.49],[.40,-.39],
  [.48,-.23],[.49,-.05],[.46,.12],[.48,.25],[.39,.40],[.22,.48],[.04,.46],
  [-.15,.49],[-.32,.44],[-.43,.36],[-.49,.23],[-.50,.10]
 ];
+// Chamfer each bend once. The straight western run keeps the pier approach aligned.
+const pondContour=pondControlPoints.flatMap(([x,y],i)=>{
+ const [nx,ny]=pondControlPoints[(i+1)%pondControlPoints.length];
+ return [[x+(nx-x)*.23,y+(ny-y)*.23],[x+(nx-x)*.77,y+(ny-y)*.77]];
+});
 function pondOutline(o,margin=0){
  return pondContour.map(([x,y])=>[o.x+x*(o.w+margin*2),o.y+y*(o.h+margin*2)]);
 }
