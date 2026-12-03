@@ -758,3 +758,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şelale akışı, serpinti ve dalga halkaları farklı sürelerde yenileniyor. Yavaş faz kayması aynı görüntünün her nominal döngüde tekrarlanmasını azaltıyor. Dalga halkaları görünür hâle gelirken ve kaybolurken yumuşakça soluyor.
 - Döngü farkları kalıcı testte, köpük ve halka çizimleri ile azaltılmış hareket masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 88 şehir testi geçti. Aşama 8'de 26 işten 13'ü tamamlandı. Genel ilerleme yaklaşık %58,9. Render dağıtımı yapılmadı. Sırada deniz dalgaları ve kıyı köpüğü var.
+
+## 19.0.8.14
+
+- Düz kıyı köpüğü şeritleri farklı uzunluk ve kıvrımlara sahip dalga çizgilerine dönüştürüldü. Şeritler su içinde kalıyor ve iskeleye taşmıyor. Mevcut grafik kalite sınırları korundu. Azaltılmış harekette köpük sabit.
+- Masaüstü ve mobil Chromium'da kıyı hareketi ve azaltılmış hareket doğrulandı. Tam Chromium paketi ve 89 şehir testi geçti. Aşama 8'de 26 işten 14'ü tamamlandı. Genel ilerleme yaklaşık %59,2. Render dağıtımı yapılmadı. Sırada denizin rüzgâra tepkisi var.
