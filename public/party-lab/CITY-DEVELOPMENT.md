@@ -316,3 +316,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kuzey meydan girişine mor taş ve pirinç kenarlı KEKIP kakması eklendi. Harfler düz taş şeritleri olarak çiziliyor ve mevcut zemin karo önbelleğine giriyor. Konum, lambaların arkasında kaybolmaması için tarayıcı önizlemesinde ayarlandı.
 - Masaüstü önce/sonra ve mobil Chromium görünümleri ile çeşme yaklaşımı doğrulandı. Şehir Node testleri 40/40. Aşama 4: 14 işten 8'i tamamlandı. Genel ilerleme %26,2. Render dağıtımı yapılmadı. Sırada meydanın gündüz ve gece atmosferi var.
+
+## 19.0.4.9
+
+- Gündüz çeşme suyunda yumuşak yansıma var. Gece su ve çeşme çevresi serin tonla, KEKIP kakması sıcak tonla aydınlanıyor. Yerel ışıklar oyun saatinin gece değerine bağlı ve yalnızca ekrana yakınken çiziliyor.
+- Chromium'da aynı kadrajda 12:00 gündüz ve 00:00 gece doğrulandı. Gece örneklerinde çeşme ve kakma aydınlandı; meydan dışındaki örnek aynı kaldı. Şehir Node testleri 40/40. Aşama 4: 14 işten 9'u tamamlandı. Genel ilerleme %26,8. Render dağıtımı yapılmadı. Sırada meydan mobilyalarının görüş ve geçiş açıklığı var.
