@@ -326,3 +326,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çeşme yanındaki iki çift kollu lamba, mevcut tek kollu modelle değiştirildi. Saatin kadranı ve bankların çevresi daha açık görünüyor. Lamba, saat ve bankların konumu ve çarpışma alanı aynı; iki lamba tabanı da işaretli yaya ağının dışında.
 - Chromium'da masaüstü önce/sonra, gece ve mobil görünüm ile çeşme yaklaşımı kontrol edildi. Şehir Node testleri 41/41. Aşama 4: 14 işten 10'u tamamlandı. Genel ilerleme %27,4. Render dağıtımı yapılmadı. Sırada çeşmenin meydan ölçeği ve çevresindeki dolaşımın ölçümü var.
+
+## 19.0.4.11
+
+- 13 × 8 karoluk meydanda çeşme tabanı 2,6 × 2,6 karo. Çeşme konumu ve ölçüsü artık tek tanımdan alınıyor. 16.384 karo merkezinde yüzey, yaya sınıfı ve çarpışma; ayrıca nesne ve parsel verileri karşılaştırıldı. Harita ölçüleri aynı.
+- Çeşmenin dört yanındaki dolaşım ve kuzey yaklaşımı üç paralel çizgide, iki yönde doğrulandı. Chromium'da çevre turu ve iki bank etkileşimi çalıştı. Şehir Node testleri 42/42. Aşama 4: 14 işten 11'i tamamlandı. Genel ilerleme %28,0. Render dağıtımı yapılmadı. Sırada meydan girişlerinin ve bitişik bağlantıların toplu kontrolü var.
