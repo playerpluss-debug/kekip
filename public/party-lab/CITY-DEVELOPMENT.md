@@ -493,3 +493,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çim dokusunun doygunluk ve parlaklığı yalnızca zemin karosu önbelleğe alınırken düşürülüyor. Örnek karoda ortalama RGB renk açıklığı %24,0 azaldı; parlaklık kontrastının %95'i korundu. Taş döşeme karosu piksel karşılaştırmasında aynı kaldı.
 - Park önce/sonra görünümü, tam masaüstü ve mobil Chromium paketi ve şehir Node testleri 62/62 geçti. Aşama 6: 22 işten 8'i tamamlandı. Genel ilerleme %41,1. Render dağıtımı yapılmadı. Sırada açık ve koyu çim tonları arasında doğal geçişler var.
+
+## 19.0.6.9
+
+- Çim karoları dünya konumuna göre dokuz yakın parlaklık tonunu kullanıyor. Ton farkı mevcut karo önbelleğini kullanıyor ve komşu karolarda en fazla bir basamak. Koyu ve açık örneklerin ortalama parlaklık farkı 8,4/255.
+- Chromium yakın plan ve tam masaüstü/mobil paketi ile şehir Node testleri 63/63 geçti. Aşama 6: 22 işten 9'u tamamlandı. Genel ilerleme %41,5. Render dağıtımı yapılmadı. Sırada tekrarlanan doku hissini azaltmak var.
