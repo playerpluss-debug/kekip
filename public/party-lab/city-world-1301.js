@@ -17,7 +17,7 @@ function legacyRoadAt(x,y){return legacyRoads.some(r=>inRect(x,y,r))}
 // East coastline: walkable sand and a land-to-water pier, no swimming yet.
 function shoreX(y){if(y>=64)return Math.min(112,60+Math.floor((y-64)*2));return y<28?64:y>=32?60:64-Math.floor(y-28);}
 function isSea(x,y){return x>=shoreX(y);}
-function legacySurface(x,y){if(isSea(x,y))return 'pond-water';if(y>=64){const shore=shoreX(y);if(x>=shore-3)return 'pond-shore';if(x>=shore-6)return 'paving';if(legacyRoadAt(x,y))return 'paving';return 'grass';}if(y>=32&&x>=57)return 'pond-shore';if(y>=32&&x>=54&&x<57)return 'paving';if(inRect(x,y,zones[0]))return 'plaza';if(inRect(x,y,rect(39,4.8,2.3,6)))return 'wood-terrace';if(legacyRoadAt(x,y))return y>=36&&y<38||y>=49?'cobble':'paving';if(parkPaths.some(r=>inRect(x,y,r)))return 'park-path';return 'grass';}
+function legacySurface(x,y){if(isSea(x,y))return 'pond-water';if(y>=64){const shore=shoreX(y);if(x>=shore-3)return 'pond-shore';if(x>=shore-6)return 'paving';if(legacyRoadAt(x,y))return 'paving';return 'grass';}if(y>=32&&x>=57)return 'pond-shore';if(y>=32&&x>=54&&x<57)return 'paving';if(inRect(x,y,zones[0]))return 'plaza';if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';if(legacyRoadAt(x,y))return y>=36&&y<38||y>=49?'cobble':'paving';if(parkPaths.some(r=>inRect(x,y,r)))return 'park-path';return 'grass';}
 
 // A pedestrian network is reserved before any prop is placed. The fountain and pond
 // are fixed landmarks: paths use the plaza perimeter and bypass the water.
@@ -58,7 +58,7 @@ function surface(x,y){
  if(type==='sidewalk')return 'cobble';
  if(type==='road')return 'paving';
  if(type==='path')return 'park-path';
- if(inRect(x,y,rect(39,4.8,2.3,6)))return 'wood-terrace';
+ if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';
  return 'grass';
 }
 
@@ -92,11 +92,11 @@ building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('ate
 [[6,43],[12,55],[27,43],[34,55],[43,43],[43,55],[25,55],[6,55]].forEach(([x,y],i)=>building('house'+(i+1),x,y,5,5));
 add('city-fountain','fountain',17,20,2.6,2.6);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
-add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',29,18,2.2,1.6);add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',23,16,.5,.5);add('cafe-bike-rack','rack',44,3.8,1.8,.8);
+add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',29,18,2.2,1.6);add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',23,16,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
 for(const [i,[x,y]] of [[14,12],[20,12],[14,19],[20,19],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28);
 for(const [i,[x,y]] of [[12,16],[22,16],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
-for(const [i,[x,y]] of [[40,6],[40,9]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
-for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[46.5,4.6,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
+for(const [i,[x,y]] of [[3.4,24.3],[6.5,24.3]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
+for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[9,17,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
 for(const [i,[x,y]] of [[11,18],[23,21],[24,30],[52,16],[21,49]].entries())add('bin-'+i,'bin',x,y,.45,.45);
 for(const [i,[x,y]] of [[10,15],[28,14],[1.5,21]].entries())add('bike-'+i,'bike',x,y,1.1,.45);
 add('coast-pier','pier',60.4,44,5.6,2.2,{action:'fish',entry:{x:62.5,y:44},cast:{x:64.7,y:44},coastal:true});
@@ -128,7 +128,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:5,y:19},cafe:{x:44,y:8},house1:{x:11,y:43},house3:{x:23,y:43},house5:{x:44,y:42}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:8},cafe:{x:5,y:19},house1:{x:11,y:43},house3:{x:23,y:43},house5:{x:44,y:42}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -155,8 +155,8 @@ function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {mi
 const facingVectors={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]};
 const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
- atelier:['streets','workshop','north'],library:['trade','culture','south'],
- cafe:['civic','cafe','east'],townhall:['civic','civic','west'],
+ atelier:['civic','workshop','south'],library:['trade','culture','south'],
+ cafe:['streets','cafe','north'],townhall:['civic','civic','west'],
  house1:['homes','residential','east'],house2:['homes','residential','north'],
  house3:['homes','residential','west'],house4:['homes','residential','east'],
  house5:['homes','residential','north'],house6:['homes','residential','west'],
