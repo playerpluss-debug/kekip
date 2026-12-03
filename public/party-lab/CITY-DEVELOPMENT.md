@@ -463,3 +463,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kuzey konut sırasındaki üç yeşil ağaç küçük, büyük ve orta taç boyutuna ayrıldı. Mevcut konumlar ve türler korundu. 16.384 karo merkezinde geçilebilirlik farkı yok. Çiçek yatakları aynı.
 - Chromium önce/sonra ve büyüklük sınıfları doğrulandı. Şehir Node testleri 58/58. Aşama 6: 22 işten 2'si tamamlandı. Genel ilerleme %38,9. Render dağıtımı yapılmadı. Sırada boğucu sıralar yerine doğal ağaç kümeleri var.
+
+## 19.0.6.3
+
+- Güney konut sınırındaki sekiz ağaç, farklı boylarda yeşil ve akçaağaç türlerinden üç koru hâlinde yeniden yerleştirildi. Planlı iki çıkışın yaklaşımı ve gelişim rezervleri açık. Diğer nesneler ve çiçek yatakları aynı.
+- Chromium önce/sonra ve yol açıklığı doğrulandı. Şehir Node testleri 59/59. Aşama 6: 22 işten 3'ü tamamlandı. Genel ilerleme %39,2. Render dağıtımı yapılmadı. Sırada ağaç diplerinin toprak, kök ve yaprak ayrıntıları var.
