@@ -152,7 +152,7 @@ test('reoriented homes use the painted door facade on the adjacent pedestrian ro
   assert.equal(art.setFacadeManifest(manifest), true);
   const entrances = {
     house2: ['east', 'blue'], house3: ['east', 'red'], house5: ['east', 'red'],
-    house6: ['east', 'blue'], house8: ['south', 'blue']
+    house6: ['south', 'blue'], house8: ['south', 'blue']
   };
   for (const [id, [facing, color]] of Object.entries(entrances)) {
     const house = world.objects.find(object => object.id === id);
@@ -177,6 +177,19 @@ test('house3 east footpath connects the front door to the existing north sidewal
     assert.ok(Math.abs(player.y - next) < 1e-8);
   }
   assert.equal(world.walkClass(player.x, player.y), 'sidewalk');
+});
+
+test('residential doorstep inlays keep every threshold on its walkable entrance', () => {
+  const thresholds = world.homePavers.filter(paver => paver.kind === 'threshold');
+  assert.equal(thresholds.length, 8);
+  assert.deepEqual(new Set(thresholds.map(paver => paver.inlay)),
+    new Set(['diamond', 'cross', 'inset', 'double']));
+  for (const paver of thresholds) {
+    const { door } = world.parcelForBuilding(paver.id).front;
+    assert.deepEqual({ x: paver.x, y: paver.y }, door, paver.id);
+    assert.ok(world.free(door.x, door.y), paver.id);
+    assert.equal(paver.inlay, world.homeStyles[paver.id].inlay || 'diamond', paver.id);
+  }
 });
 
 test('window masks on placed facades fit their source image and projection plane', () => {
@@ -233,4 +246,3 @@ test('residential SVG references match their source sizes and parcel directions'
     assert.match(facade.src, /\.webp\?v=/, id);
   }
 });
-
