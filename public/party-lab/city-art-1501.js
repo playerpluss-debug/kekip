@@ -1997,7 +1997,7 @@ else if(o.kind==='bike'){category='furniture';id='bike';width=79;groundDepth=4;r
 else if(o.kind==='fountain'){category='social';id='fountain';width=48*(o.w+o.h)*(o.id==='city-fountain'?1.02:.92);groundDepth=o.id==='city-fountain'?34:30;ratio=1.05;}
 else if(o.kind==='waterfall'){category='social';id='waterfall';width=250;groundDepth=25;ratio=1;}
 else if(o.kind==='cafeTable'){category='social';id='cafe-table';width=110;groundDepth=12;ratio=1.3;}
-else if(o.kind==='gazebo'){category='social';id='gazebo';width=265;groundDepth=32;ratio=1.2;}
+else if(o.kind==='gazebo'){category='social';id='gazebo';width=48*(o.w+o.h)*.86;groundDepth=(o.w+o.h)*10.5;ratio=768/697;}
 else if(o.kind==='arch'){category='social';id='garden-arch';width=135;groundDepth=8;ratio=1.3;}
 else if(o.kind==='market'){return marketBuildingSpec(o);}
 else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth=7;ratio=1.3;}
@@ -3279,7 +3279,9 @@ function socialAwning(t,seed,weather={},reduced=false){
 }
 function landmarkScreen(v){return P(v.x,v.y,v.z||0);}
 function paintSocialGazebo(o,t){
- const [x,y]=P(o.x,o.y),s=zoom,seed=hash(o.id),l=socialLandmarkLayout(o);
+ const [x,y]=P(o.x,o.y);
+ if(draw(g,o.id,x,y,zoom))return;
+ const s=zoom,seed=hash(o.id),l=socialLandmarkLayout(o);
  const wood=['#d0a882','#a37a5f','#795743'],stone=['#ddd0b8','#b8a690','#9b897b'];
  const cloth=['#799990','#567c73','#aec0aa','#6f9387'];
  const shade=streetLampState(t,seed,fxNight,weatherFrame,fxReduced);
