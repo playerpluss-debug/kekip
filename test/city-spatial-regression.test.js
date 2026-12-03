@@ -916,3 +916,11 @@ test('authored single and double civic lamps keep their distinct artwork and emi
     }
   }
 });
+
+test('the east park street lamp sits beside the sidewalk without blocking the pedestrian grid', () => {
+  const lamp = world.objects.find(object => object.id === 'lamp5');
+  assert.equal(world.walkClass(lamp.x, lamp.y), 'none');
+  assert.equal(world.walkClass(lamp.x, lamp.y + 1), 'sidewalk');
+  assert.equal(world.blocksWalk(lamp), false);
+  assert.equal(world.free(lamp.x, lamp.y + 1), true);
+});
