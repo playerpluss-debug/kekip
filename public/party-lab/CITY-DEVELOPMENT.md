@@ -743,3 +743,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şelalenin iki yanına farklı yüksekliğe sahip beş su kenarı kayası eklendi. Kaya yüzleri ve gölgeleri, ana şelale çizimini kıyıyla birleştiriyor. Tabanlar gölet suyunda kalıyor ve iskele yaklaşımına taşmıyor.
 - Kaya çizimleri ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 86 şehir testi geçti. Aşama 8'de 26 işten 10'u tamamlandı. Genel ilerleme yaklaşık %58,0. Render dağıtımı yapılmadı. Sırada şelalenin sürekli su akışı var.
+
+## 19.0.8.11
+
+- Şelalenin üç kolunda akış çizgileri suyun aşağı doğru hızlanmasını izliyor. Çizgiler farklı aralıklarla belirip uçlarda soluyor. Azaltılmış hareket açıkken çizim sabit kalıyor.
+- Hızlanma ve solma kalıcı testte denetleniyor. Masaüstü ve mobil Chromium'da akışın çizildiği ve azaltılmış harekette durduğu doğrulandı. Tam Chromium paketi ve 87 şehir testi geçti. Aşama 8'de 26 işten 11'i tamamlandı. Genel ilerleme yaklaşık %58,3. Render dağıtımı yapılmadı. Sırada dökülme noktasındaki köpük ve serpinti var.
