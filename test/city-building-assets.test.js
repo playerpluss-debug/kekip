@@ -126,3 +126,28 @@ test('each building frontage connects to pedestrian ground with the real movemen
     }
   }
 });
+
+test('window masks on placed facades fit their source image and projection plane', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  art.setArcadeV2Available(true);
+  try {
+    for (const building of world.objects.filter(object => object.kind === 'building')) {
+      const { facade } = art.specFor(building, world);
+      const { expectedWidth, expectedHeight, rectified } = facade;
+      const windows = art.paintedLightProfile(facade, {
+        naturalWidth: expectedWidth, naturalHeight: expectedHeight
+      }).filter(([kind]) => kind === 'window');
+      assert.ok(windows.length > 0, building.id);
+      for (const [, mask] of windows) {
+        const plane = rectified.parts.find(({ from, to }) =>
+          mask.every(([x, y]) => x >= from && x <= to && y >= 0 && y <= expectedHeight));
+        assert.ok(plane, building.id);
+        const extent = mask.map(([x, y]) => plane.shear * x + plane.sy * y);
+        assert.ok(Math.max(...extent) > Math.min(...extent), building.id);
+      }
+    }
+  } finally {
+    art.setArcadeV2Available(false);
+  }
+});
+
