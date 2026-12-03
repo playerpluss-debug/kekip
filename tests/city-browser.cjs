@@ -221,8 +221,10 @@ async function checkMapEdges(browser) {
   }
 }
 
-async function checkPlazaActivity(browser) {
-  const page = await browser.newPage({ viewport: { width: 1080, height: 760 } });
+async function checkPlazaActivity(browser, viewport, touch = false) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+  const suffix = touch ? '-mobile' : '';
+  const press = control => touch ? control.tap() : control.click();
   try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -243,32 +245,47 @@ async function checkPlazaActivity(browser) {
       return W.nearby(p)?.id;
     }, id);
 
-    await settings.click();
-    await lighting.click();
+    const approaches = await page.evaluate(() => {
+      const { northSouth, eastWest } = W.plazaPlan.entrances;
+      const x = (northSouth[0] + northSouth[1]) / 2;
+      const y = (eastWest[0] + eastWest[1]) / 2;
+      return [
+        [x, 11.5, x, 16.4], [x, 25.5, x, 22.5],
+        [9.5, y, 14.5, y], [26.5, y, 22.5, y],
+      ].map(([sx, sy, tx, ty]) => {
+        const walker = { x: sx, y: sy };
+        W.move(walker, tx - sx, ty - sy);
+        return Math.hypot(walker.x - tx, walker.y - ty) < 1e-8;
+      });
+    });
+    assert.deepEqual(approaches, [true, true, true, true]);
+
+    await press(settings);
+    await press(lighting);
     await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('12:00'));
-    await settings.click();
+    await press(settings);
     assert.equal(await moveToBench('plaza-royal-bench'), 'plaza-royal-bench');
     await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
-    await action.click();
+    await press(action);
     await page.waitForFunction(() => activity?.id === 'plaza-royal-bench');
-    await page.screenshot({ path: path.join(out, 'plaza-day-seat.png') });
+    await page.screenshot({ path: path.join(out, 'plaza-day-seat' + suffix + '.png') });
 
-    await settings.click();
-    await lighting.click();
+    await press(settings);
+    await press(lighting);
     await page.waitForFunction(() => lightFrame?.transitioning && lightFrame.night > .02 && lightFrame.night < .42);
     await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('00:00') && !lightFrame?.transitioning);
-    await settings.click();
+    await press(settings);
     assert.equal(await action.textContent(), 'Bitir');
     assert.equal(await page.evaluate(() => activity?.id), 'plaza-royal-bench');
-    await action.click();
+    await press(action);
     await page.waitForFunction(() => !activity);
 
     assert.equal(await moveToBench('plaza-east-apron-bench'), 'plaza-east-apron-bench');
     await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
-    await action.click();
+    await press(action);
     await page.waitForFunction(() => activity?.id === 'plaza-east-apron-bench');
-    await page.screenshot({ path: path.join(out, 'plaza-night-seat.png') });
-    await action.click();
+    await page.screenshot({ path: path.join(out, 'plaza-night-seat' + suffix + '.png') });
+    await press(action);
     await page.waitForFunction(() => !activity);
     assert.match(await clock.textContent(), /^00:00/);
     assert.deepEqual(errors, []);
@@ -390,7 +407,8 @@ async function main() {
     }
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
-    await checkPlazaActivity(browser);
+    await checkPlazaActivity(browser, { width: 1080, height: 760 });
+    await checkPlazaActivity(browser, { width: 390, height: 844 }, true);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
