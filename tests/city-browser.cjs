@@ -137,6 +137,62 @@ async function checkBootstrap(page) {
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gölge hazır');
 }
 
+async function checkClassicFrontage(browser) {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  try {
+    let advertised = false;
+    let failed = false;
+    await page.route('**/*', async route => {
+      if (new URL(route.request().url()).pathname.endsWith('/games-south-v2.webp')) {
+        if (route.request().method() === 'HEAD') {
+          advertised = true;
+          return route.fulfill({ status: 200, contentType: 'image/webp' });
+        }
+        failed = true;
+        return route.fulfill({ status: 503 });
+      }
+      return serve(route, false);
+    });
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => window.CityArt1501?.assetDiagnostics().fallbacks.some(
+      item => item.id === 'games' && /games-south\.webp/.test(item.selected || '')
+    ));
+    assert.ok(advertised && failed, 'V2 must be advertised before its image request fails');
+    const painted = await page.evaluate(async () => {
+      const game = W.objects.find(object => object.id === 'games');
+      Object.assign(p, game.entry);
+      Object.assign(cam, W.project(p.x, p.y));
+      const approach = CityArt1501.buildingFrontagePaving(game, W.parcelForBuilding(game.id).front);
+      const corner = P(approach.path.x, approach.path.y);
+      const ctx = document.querySelector('canvas').getContext('2d');
+      const moveTo = ctx.moveTo;
+      const fill = ctx.fill;
+      let start;
+      let matched = false;
+      ctx.moveTo = function (x, y) {
+        start = [x, y];
+        return moveTo.call(this, x, y);
+      };
+      ctx.fill = function (...args) {
+        if (this.fillStyle === '#a59788' && start &&
+            Math.hypot(start[0] - corner[0], start[1] - corner[1]) < 0.5) matched = true;
+        return fill.apply(this, args);
+      };
+      try {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return matched;
+      } finally {
+        ctx.moveTo = moveTo;
+        ctx.fill = fill;
+      }
+    });
+    assert.equal(painted, true, 'classic facade should retain game center entrance paving');
+    await page.screenshot({ path: path.join(out, 'classic-frontage.png') });
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -228,6 +284,7 @@ async function main() {
       reports.push({ reference, candidate, changedPixelRatio });
       assert.ok(changedPixelRatio < .03, 'Unexpected visual difference: ' + changedPixelRatio);
     }
+    await checkClassicFrontage(browser);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
