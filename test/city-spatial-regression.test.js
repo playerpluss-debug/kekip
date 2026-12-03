@@ -1031,6 +1031,14 @@ test('the opposing botanical garden benches share an open paved approach', () =>
 
 test('the rounded pond shoreline agrees with movement and water effects', () => {
   const pond = world.objects.find(object => object.id === 'pond');
+  const outline = world.pondOutline(pond);
+  for (const [i, [x, y]] of outline.entries()) {
+    const [ax, ay] = outline[(i + outline.length - 1) % outline.length];
+    const [bx, by] = outline[(i + 1) % outline.length];
+    const cross = (x - ax) * (by - y) - (y - ay) * (bx - x);
+    const dot = (x - ax) * (bx - x) + (y - ay) * (by - y);
+    assert.ok(Math.abs(Math.atan2(cross, dot)) < Math.PI / 6);
+  }
   const corners = [[25.4, 23.4], [36.6, 23.4], [36.6, 32.6], [25.4, 32.6]];
   for (const [x, y] of corners) {
     assert.equal(world.pondContains(pond, x, y), false);
