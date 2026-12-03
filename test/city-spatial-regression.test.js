@@ -1126,3 +1126,13 @@ test('waterfall bank rocks stay in the pond and away from the pier', () => {
     assert.equal(world.pedestrianAt(x, y), false);
   }
 });
+
+test('waterfall streaks accelerate downward and fade across staggered cycles', () => {
+  const sample = t => art.waterfallFlowSample(t, 0, 0);
+  assert.equal(sample(0).alpha, 0);
+  assert.ok(sample(550).alpha > sample(1050).alpha);
+  assert.ok(sample(700).fall - sample(600).fall > sample(200).fall - sample(100).fall);
+  assert.notDeepEqual(art.waterfallFlowSample(550, 1, 0), sample(550));
+  assert.equal(sample(1100).fall, 0);
+  assert.equal(sample(1100).alpha, 0);
+});
