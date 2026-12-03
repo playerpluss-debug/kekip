@@ -547,3 +547,21 @@ test('the east market entrance joins the main road and stops at the facade footp
   world.move(player, road.x - player.x, 0);
   assert.ok(Math.abs(player.x - road.x) < 1e-8);
 });
+
+test('the market forecourt reaches the road without narrowing the pond approach', () => {
+  const market = world.objects.find(object => object.id === 'market-stall');
+  const pond = world.objects.find(object => object.id === 'pond');
+  const court = art.marketForecourt(world, market);
+  assert.deepEqual(court, { x: 36.5, y: 17.5, w: 1.5, h: 3 });
+  assert.ok(pond.y - pond.h / 2 - court.y - court.h >= 2.5);
+  for (const offset of [-1.15, 0, 1.15]) {
+    const player = { x: 38.4, y: market.y + offset };
+    world.move(player, -1.6, 0);
+    assert.ok(Math.abs(player.x - (court.x + .3)) < 1e-8);
+    world.move(player, 1.6, 0);
+    assert.ok(Math.abs(player.x - 38.4) < 1e-8);
+  }
+  const sidewalk = { x: 37.5, y: 16.5 };
+  world.move(sidewalk, 0, 5);
+  assert.ok(Math.abs(sidewalk.y - 21.5) < 1e-8);
+});
