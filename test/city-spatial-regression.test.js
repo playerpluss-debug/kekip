@@ -508,7 +508,7 @@ test('the plaza border openings align with four walkable approaches', () => {
   }
 });
 
-test('market facade projection bounds vertical stretch without moving the ground anchor', () => {
+test('market facade projection preserves source proportions and registers the east doorstep', () => {
   const market = world.objects.find(object => object.id === 'market-stall');
   const views = [
     ['east', 'front', 680, 460],
@@ -520,8 +520,30 @@ test('market facade projection bounds vertical stretch without moving the ground
     const view = { ...market, facing };
     const result = art.marketProjection(view, { naturalWidth, naturalHeight });
     assert.ok(result.sy >= result.sx && result.sy <= result.sx * 1.10, facing);
-    const ground = result.ty + result.height + Math.max(0, result.shear * naturalWidth);
-    assert.ok(Math.abs(ground - result.width / 4) < 1e-8, facing);
+    if (facing === 'east') {
+      const [u, v] = [382, 441];
+      const door = world.inverse(result.tx + result.sx * u, result.ty + result.shear * u + result.sy * v);
+      assert.ok(Math.abs(door.x - market.w / 2) < 1e-8);
+      assert.ok(Math.abs(door.y) < 1e-8);
+    } else {
+      const ground = result.ty + result.height + Math.max(0, result.shear * naturalWidth);
+      assert.ok(Math.abs(ground - result.width / 4) < 1e-8, facing);
+    }
     assert.ok(art.marketBuildingSpec(view).src.endsWith('/market-' + asset + '.webp'), facing);
   }
+});
+
+test('the east market entrance joins the main road and stops at the facade footprint', () => {
+  const market = world.objects.find(object => object.id === 'market-stall');
+  const doorstep = market.x + market.w / 2;
+  const road = { x: doorstep + 1.9, y: market.y };
+  assert.equal(world.roadRoleAt(road.x, road.y), 'main');
+  assert.equal(world.roadRoleAt(doorstep + .65, road.y), 'sidewalk');
+  const player = { ...road };
+  world.move(player, -1.6, 0);
+  assert.ok(Math.abs(player.x - doorstep - .3) < 1e-8);
+  world.move(player, -.6, 0);
+  assert.ok(player.x >= doorstep + .24);
+  world.move(player, road.x - player.x, 0);
+  assert.ok(Math.abs(player.x - road.x) < 1e-8);
 });
