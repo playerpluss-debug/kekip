@@ -127,6 +127,18 @@ test('each building frontage connects to pedestrian ground with the real movemen
   }
 });
 
+test('house2 opens its painted east door onto the adjacent pedestrian route', () => {
+  const house = world.objects.find(object => object.id === 'house2');
+  const { front } = world.parcelForBuilding(house.id);
+  assert.equal(front.facing, 'east');
+  assert.equal(front.door.y, house.y);
+  assert.ok(front.door.x > house.x + house.w / 2);
+  assert.ok(world.free(front.door.x, front.door.y));
+  assert.ok(world.pedestrianAt(front.road.x, front.road.y));
+  assert.equal(art.setFacadeManifest(manifest), true);
+  assert.match(art.specFor(house, world).facade.src, /house-blue-east\.webp\?/);
+});
+
 test('window masks on placed facades fit their source image and projection plane', () => {
   assert.equal(art.setFacadeManifest(manifest), true);
   art.setArcadeV2Available(true);
@@ -150,4 +162,3 @@ test('window masks on placed facades fit their source image and projection plane
     art.setArcadeV2Available(false);
   }
 });
-
