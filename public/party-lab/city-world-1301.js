@@ -76,6 +76,7 @@ function roadRoleAt(x,y){
  if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
  return 'local';
 }
+const cafeTerrace=rect(2,22,6.5,7);
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
  if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
@@ -84,7 +85,7 @@ function surface(x,y){
  if(type==='sidewalk')return 'cobble';
  if(type==='road')return 'paving';
  if(type==='path')return 'park-path';
- if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';
+ if(inRect(x,y,cafeTerrace))return 'wood-terrace';
  return 'grass';
 }
 
@@ -121,7 +122,7 @@ bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',1
 add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
 for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
 for(const [i,[x,y]] of [[12,16],[18.95,21.35],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
-for(const [i,[x,y]] of [[3.4,24.3],[6.5,24.3]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
+for(const [i,[x,y]] of [[2.9,25.3],[2.85,22.55]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
 for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[9,17,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
 for(const [i,[x,y]] of [[11,18],[23,21],[24,30],[52,16],[21,49]].entries())add('bin-'+i,'bin',x,y,.45,.45);
 for(const [i,[x,y]] of [[10,15],[28,14],[1.5,21]].entries())add('bike-'+i,'bike',x,y,1.1,.45);
