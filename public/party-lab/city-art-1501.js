@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.6";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -710,58 +710,89 @@ function paintedChimneyPoints(a,image){
   return [{x:p.sx*u+p.tx,y:p.shear*u+p.sy*v+p.ty+(model.textureArcade?arcadeRoofOffset(model,u,v):0),kind}];
  });
 }
-let smokeSprite=null,smokeSpriteBuilds=0,smokeDraws=0;
+/* Living architecture 03b: a continuous, tapered chimney plume.
+   A narrow connected lower stream blends into overlapping irregular wisps.
+   Three small reusable textures; no per-frame rasterization or gradients. */
+let smokeSprites=null,smokeSpriteBuilds=0,smokeDraws=0;
 function paintedSmokeSprite(){
- if(smokeSprite)return smokeSprite;if(!root.document?.createElement)return null;
+ if(smokeSprites)return smokeSprites;if(!root.document?.createElement)return null;
  try{
-  const cv=root.document.createElement('canvas');cv.width=cv.height=64;
+  const cv=root.document.createElement('canvas');cv.width=192;cv.height=64;
   const g=cv.getContext('2d');if(!g)return null;
-  // Overlapping feathered lobes give an irregular vapor contour.
-  for(const [x,y,r,a] of [[30,32,27,.82],[20,35,16,.60],[39,23,19,.68],[43,39,17,.48]]){
-   const gr=g.createRadialGradient(x,y,0,x,y,r);
-   gr.addColorStop(0,'rgba(222,222,218,'+a+')');
-   gr.addColorStop(.48,'rgba(194,199,204,'+(a*.75)+')');
-   gr.addColorStop(1,'rgba(172,180,187,0)');
-   g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);
+  const shapes=[
+   [[32,34,23,.84],[24,26,15,.58],[39,40,15,.48],[36,19,11,.38]],
+   [[26,34,21,.72],[40,29,20,.65],[32,17,12,.42],[45,43,12,.40]],
+   [[31,31,21,.64],[18,39,12,.38],[42,20,13,.38],[44,42,14,.35]]
+  ];
+  for(let i=0;i<shapes.length;i++){
+   g.save();g.beginPath();g.rect(i*64,0,64,64);g.clip();
+   for(const [x,y,r,a] of shapes[i]){
+    const X=x+i*64,gr=g.createRadialGradient(X,y,0,X,y,r);
+    const shade=[190,214,231][i];
+    gr.addColorStop(0,'rgba('+shade+','+(shade+2)+','+(shade+5)+','+a+')');
+    gr.addColorStop(.52,'rgba('+shade+','+(shade+2)+','+(shade+5)+','+(a*.61)+')');
+    gr.addColorStop(1,'rgba('+shade+','+(shade+2)+','+(shade+5)+',0)');
+    g.fillStyle=gr;g.fillRect(X-r,y-r,2*r,2*r);
+   }
+   g.restore();
   }
-  smokeSprite=cv;smokeSpriteBuilds++;return cv;
+  smokeSprites=cv;smokeSpriteBuilds++;return cv;
  }catch(_){return null;}
 }
-function paintedSmokeSample(t,seed,i,count,wind,night=0){
- const w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0)),period=4100+(seed%9)*95;
+function smokeFlow(age,t,seed,wind,kind='home'){
+ const u=Math.max(0,Math.min(1,age)),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
+ const business=kind==='business',height=business?83:67;
+ // One wind direction across the city, with a little local turbulence.
+ const dir=.66+.34*Math.sin(t/18000),gust=streetGust(t,seed,w);
+ const bend=(7+43*w)*u*u*dir+gust*8*u*u;
+ return {dx:bend+Math.sin(t/990+u*5+seed%31)*3.2*u*u,dy:-height*u*(1-.12*w*u)};
+}
+function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
+ const business=kind==='business',period=(business?3600:4200)+(seed%9)*93;
  const age=mod(t/period+i/count+(seed%103)/103,1);
- const drift=streetGust(t,seed,w),dir=.35+.65*Math.sin(t/8500+seed%17);
- const dx=(5+36*w)*age*age*dir+drift*9*age*age+3*Math.sin(age*5+i)*age;
- const dy=-(78+8*Math.sin(seed%31))*age;
- const radius=6+17*age;
- const alpha=(.78+.12*night)*Math.min(1,age*12)*Math.pow(1-age,.65);
- return {age,dx,dy,radius,alpha};
+ const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
+ const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
+ const growth=Math.pow(age,.82);
+ const rx=(business?4.8:3.6)+(business?17:13)*growth*(.86+.14*Math.sin(seed+i*2.3));
+ const ry=rx*(1.13+.12*Math.sin(age*4+i));
+ const alpha=(.76+.10*night)*Math.min(1,age*16)*Math.pow(1-age,1.04)*(business?1:.89);
+ return {age,dx:flow.dx,dy:flow.dy,radius:rx,rx,ry,alpha,shape,angle:(.12+.25*w)*Math.sin(age*3+i+seed%13)};
 }
 function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
- // Low graphics quality is not the user's accessibility motion preference.
  const reduced=options.reduced??!!reducedQuery?.matches,level=options.level??quality,t=options.t??fxTime,weather=options.weather??weatherFrame,night=options.night??fxNight,hour=options.hour??fxCityHour;
  if(z<.34)return 0;
  const points=paintedChimneyPoints(a,image);if(!points.length)return 0;
- const seed=hash(id||a.facadeBuilding),count=reduced?2:level===0?2:level===1?3:4;
+ const seed=hash(id||a.facadeBuilding),count=reduced?3:level===0?3:level===1?5:7,now=reduced?0:t;
  let draws=0;const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||Infinity,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||Infinity;
  for(let j=0;j<points.length;j++){
-  const p=points[j],X=x+p.x*z,Y=y+p.y*z;
-  if(X<-80*z||X>vw+80*z||Y<-30*z||Y>vh+100*z)continue;
-  const active=p.kind==='home'?.76+.24*Math.max(night,weather.snow||0):exteriorLightLevel(a.facadeBuilding,hour,reduced?0:t,night,seed,'window',weather,reduced);
-  const strength=p.kind==='home'?active:Math.min(1,.76+active*.5);
+  const p=points[j],X=x+p.x*z,Y=y+p.y*z,s0=seed+j*73;
+  if(X<-85*z||X>vw+85*z||Y<-30*z||Y>vh+115*z)continue;
+  const active=p.kind==='home'?.76+.24*Math.max(night,weather.snow||0):exteriorLightLevel(a.facadeBuilding,hour,now,night,seed,'window',weather,reduced);
+  const strength=(p.kind==='home'?active:Math.min(1,.76+active*.5))*(1-.35*(weather.rain||0));
   const tex=paintedSmokeSprite();if(!tex)return draws;
   ctx.save();ctx.globalCompositeOperation='source-over';
-  for(let i=0;i<count;i++){
-   const s=paintedSmokeSample(reduced?0:t,seed+j*73,i,count,weather.wind,night),rr=s.radius*z;
+  // The stationary mouth and connected narrow lower plume prevent floating puffs.
+  const base=smokeFlow(.085,now,s0,weather.wind,p.kind),base2=smokeFlow(.19,now,s0,weather.wind,p.kind);
+  for(const [f,rx,ry,opacity] of [[base2,5.8,10,.43],[base,3.6,7.5,.66],[{dx:0,dy:-2.5},2.2,3.6,.76]]){
+   ctx.globalAlpha=opacity*strength;
+   ctx.drawImage(tex,0,0,64,64,X+(f.dx-rx)*z,Y+(f.dy-ry)*z,rx*2*z,ry*2*z);draws++;smokeDraws++;
+  }
+  // Render older, lighter wisps first; younger smoke overlaps the centerline.
+  const samples=[];
+  for(let i=0;i<count;i++)samples.push(paintedSmokeSample(now,s0,i,count,weather.wind,night,p.kind));
+  samples.sort((a,b)=>b.age-a.age);
+  for(const s of samples){
    if(s.alpha<.012)continue;
-   ctx.globalAlpha=s.alpha*strength*(1-.35*(weather.rain||0));
-   ctx.drawImage(tex,X+s.dx*z-rr,Y+s.dy*z-rr,rr*2,rr*2);draws++;smokeDraws++;
+   ctx.globalAlpha=s.alpha*strength;
+   ctx.save();ctx.translate(X+s.dx*z,Y+s.dy*z);ctx.rotate(s.angle);
+   ctx.drawImage(tex,s.shape*64,0,64,64,-s.rx*z,-s.ry*z,2*s.rx*z,2*s.ry*z);
+   ctx.restore();draws++;smokeDraws++;
   }
   ctx.restore();
  }
  return draws;
 }
-function paintedSmokeStatus(){return {spriteBuilds:smokeSpriteBuilds,draws:smokeDraws};}
+function paintedSmokeStatus(){return {spriteBuilds:smokeSpriteBuilds,draws:smokeDraws,variants:smokeSprites?3:0};}
 function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  const model=a.rectified;if(!model)return false;
  const b=model.bounds,vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height;
