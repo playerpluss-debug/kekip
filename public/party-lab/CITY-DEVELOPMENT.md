@@ -733,3 +733,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Batı park patikası ile gölet iskelesi arasındaki iki çim karosu mevcut park döşemesiyle tamamlandı. Harita nesnelerinin ve iskelenin konumu aynı.
 - Parktan iskeleye yürüyüş ve balık tutma masaüstü ile mobil Chromium'da doğrulandı. Tam Chromium paketi ve 85 şehir testi geçti. Aşama 8'de 26 işten 8'i tamamlandı. Genel ilerleme yaklaşık %57,3. Render dağıtımı yapılmadı. Sırada şelalenin göletle görsel olarak bütünleşmesi var.
+
+## 19.0.8.9
+
+- Şelalenin çıkışındaki turkuaz su tonu yumuşak bir geçişle gölete yayılıyor. Geçiş mevcut önbellekli derinlik katmanına işlendi ve kıyı sınırında kesiliyor. Şelale, iskele ve kıyı konumları korundu.
+- Geçişin bir kez üretildiği ve balık tutmanın çalıştığı masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 85 şehir testi geçti. Aşama 8'de 26 işten 9'u tamamlandı. Genel ilerleme yaklaşık %57,6. Render dağıtımı yapılmadı. Sırada şelalenin kayalık çevresi var.
