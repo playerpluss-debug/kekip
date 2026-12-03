@@ -2567,7 +2567,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
 paintCoast(t,b);paintParcelApproaches();paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o,false);worldShadows(t);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
-const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seat,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));for(const o of cachedOrder(visible)){if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else{if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='arch')paintSocialArch(o,t);else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}
+const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seat,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));for(const o of cachedOrder(visible)){if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else{if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}
 ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades);paintLighthouseLight(lighting);paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=W.nearby(p);act.disabled=!near&&!activity;act.textContent=activity?'Bitir':near?.action==='sit'?'Otur':near?.action==='fish'?'Balık tut':'Etkileşim';msg.textContent=activity?(activity.kind==='sit'?'Bankta oturuyorsun.':t-activity.start>6000?'Balık bekleniyor…':'Olta atıldı…'):t<noticeUntil?notice:near?({shop:'Mağaza girişi',games:'Oyun Merkezi girişi',sit:'Bank',fish:'Balık tutma iskelesi'}[near.action]):'Sokaklarda dolaş.';const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;governor.sample(performance.now()-start,ms);}
 
 // Stage 08: compact HUD, retaining the existing controls and their event handlers.
@@ -3013,6 +3013,35 @@ function paintMarketApproach(o,forecourt){
  const r=f.path;tile(r.x,r.y,r.w,r.h,'#a79aa9');
  if(r.w>.08&&r.h>.08)tile(r.x+.035,r.y+.035,r.w-.07,r.h-.07,'#d6c9c4');
  for(const a of f.seams)tile(a.x,a.y,a.w,a.h,'#a99b9f80');
+}
+function paintMarketDisplay(o){
+ const wood=['#d0a574','#9b764e','#74573e'],dark=['#ae8559','#88613e','#674a34'];
+ const [x,y]=P(o.x,o.y),table=o.type==='table';
+ const upper=table?22:10;
+ ellipse(x,y,o.w*42,o.h*25,'#4a3c3138');
+ if(table){
+  for(const dx of [-.37,.37])for(const dy of [-.33,.33]){
+   furniturePrism({x:o.x+dx*o.w,y:o.y+dy*o.h,w:.075,h:.075,z:upper-3},0,dark);
+  }
+  furniturePrism({...o,z:upper},upper-3,wood);
+ }else if(o.type==='basket'){
+  ellipse(x,y-5*zoom,12,6.5,'#97734d');
+  ellipse(x,y-upper*zoom,13,6.5,'#ca9d65');
+  ellipse(x,y-upper*zoom,10,4.5,'#71573e');
+ }else{
+  furniturePrism({...o,z:upper},0,wood);
+  for(const z of [3,7])tile(o.x-o.w/2,o.y-o.h/2,o.w,.05,'#74573e',z);
+ }
+ const palettes=[['#a24545','#c95b46','#e28250'],['#668244','#9aa65a','#b1bb68'],['#c47a3e','#e0a45a','#efd086']];
+ for(const [index,color] of (table?[0,1,2]:[o.type==='basket'?1:2]).entries()){
+  const cx=o.x+(table?(index-1)*o.w*.30:0);
+  const width=table?o.w*.27:o.w*.82;
+  if(table)furniturePrism({x:cx,y:o.y,w:width,h:o.h*.75,z:upper+2},upper,dark);
+  for(let fruit=0;fruit<6;fruit++){
+   const q=P(cx+(fruit%3-1)*width*.28,o.y+(fruit<3?-.16:.16)*o.h,upper+3);
+   ellipse(q[0],q[1],2.6,2.2,palettes[color][fruit%3]);
+  }
+ }
 }
 function paintSocialMarket(o,t){
  const spec=marketBuildingSpec(o),candidate=sources.get(spec.src),q=P(o.x,o.y);
