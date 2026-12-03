@@ -658,3 +658,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Üç bisiklet ve kafe önündeki park demiri, mevcut ayrıntılı bisiklet ve park demiri çizimlerini kullanıyor. Görseller taban ölçülerine göre ölçekleniyor. Konumlar, temas gölgeleri ve yaya ağı korundu.
 - Bisiklet, park demiri ve kafe girişine yaklaşım masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 19'u tamamlandı. Genel ilerleme yaklaşık %52,5. Render dağıtımı yapılmadı. Sırada posta kutuları var.
+
+## 19.0.7.20
+
+- Beş konut posta kutusuna kavisli kapak, belirgin posta yuvası ve alçak kaide eklendi. Bayrak, evin renk paleti ve yerleşim konumu korundu.
+- Beş konutun giriş yaklaşımı açık. İki posta kutusu örneği masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 20'si tamamlandı. Genel ilerleme yaklaşık %52,8. Render dağıtımı yapılmadı. Sırada bahçe çitleri var.
