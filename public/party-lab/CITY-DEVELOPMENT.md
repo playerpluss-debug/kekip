@@ -185,3 +185,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Kütüphane güney cephe çatı sırtı kaynak WebP ve Chromium DPR 2 çıktısında karşılaştırıldı. Açık renkli sırt kiremitleri kaynak çizime ait ve korunuyor. Düzlemler arası geçiş eski 225 kaynak pikseli sınırı yerine kornişin üstündeki 284 piksele kadar kademeli uygulanıyor. Cephe duvarı, kaynak görsel ve 541,44 birim taban genişliği aynı kaldı.
 - Şehir Node testleri 23/23. Yeni test geçişin alt kiremit sırasına ulaştığını ve korniş ile taban bölgesinde sıfırlandığını doğruluyor. Chromium DPR 2 öncesi/sonrası görüntüleri incelendi.
 - Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada kalan özgün bina kaynaklarını ve uygulamaya hazır dış mekân işlerini kontrol etmek var.
+
+## 19.0.3.1
+
+- Kaynak çizim gerektiren Aşama 2 işleri (8/14) açık. Yol ağı çalışması bağımsız ilerliyor.
+- Park terasının önündeki sekiz döşeli hücre, doğu-batı yaya yolundan bir sıra ahşap zeminle ayrılıyordu. İki hücrelik park taşı bağlantısı eklendi. Aynı dünya veri kaynağı yeni döşemeyi yaya yolu olarak tanıyor.
+- Dört komşulu serbest yol hücresi merkezleri iki bağlı kümeden (4549 + 8) bir kümeye (4559) geçti. Chromium önce/sonra görünümü ve hareket testi doğrulandı. Nesne, peyzaj ve parsel verileri aynı kaldı.
+- Şehir Node testleri 24/24. Aşama 3: 15 işten 1'i tamamlandı (%7). Genel ilerleme %13,7. Render dağıtımı yapılmadı. Sırada ana yollar, mahalle yolları ve yaya yollarını genişlik ve kavşak davranışına göre incelemek var.
