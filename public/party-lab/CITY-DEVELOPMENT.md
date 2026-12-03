@@ -368,3 +368,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Pazarın güneyindeki boş cebe meyve tezgâhı, kasa ve sepet eklendi. Üç nesne pazar girişine, avlu döşemesine veya doğu kaldırımı ile gölet arasındaki geçişe taşmıyor. Onaylı cephe çizimi aynı.
 - Chromium önce/sonra görünümü ve doğu kapısına yaklaşım doğrulandı. Çarpışma ve gölet geçişi şehir regresyon testinde denetlendi. Şehir Node testleri 47/47. Aşama 5: 21 işten 4'ü tamamlandı. Genel ilerleme %31,4. Render dağıtımı yapılmadı. Sırada pazarın tente, bayrak ve sarmaşıklarının doğal hareketi var.
+
+## 19.0.5.5
+
+- Onaylı doğu pazar cephesindeki iki tente, çatı bayrağı ve iki sarmaşık bölgesi mevcut rüzgâr sistemine bağlandı. Hareket cepheyle aynı izdüşümü kullanıyor. Kaynak görsel, konum ve diğer üç yönün çizimi aynı.
+- Chromium Canvas kontrolünde rüzgârda üç kumaş ile iki yaprak bölgesi çizildi; azaltılmış harekette ek hareket çizimi sıfır. Şehir Node testleri 48/48. Aşama 5: 21 işten 5'i tamamlandı. Genel ilerleme %31,7. Render dağıtımı yapılmadı. Sırada pazar fenerleri ve pencerelerinin gece aydınlatması var.
