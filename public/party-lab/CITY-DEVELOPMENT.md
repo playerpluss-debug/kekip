@@ -793,3 +793,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sahildeki iki yelkenli ve bir kürekli teknenin gövde, güverte ve donanım ayrıntıları yenilendi. Farklı renk ve donanım çizimleri önbellekleniyor. Teknelerin konumları, ölçekleri ve mevcut sallanması korundu.
 - Yelkenli ve kürekli çizimler masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 91 şehir testi geçti. Aşama 8'de 26 işten 20'si tamamlandı. Genel ilerleme yaklaşık %61,2. Render dağıtımı yapılmadı. Sırada tekne ölçekleri var.
+
+## 19.0.8.21
+
+- Kürekli tekne ve iki yelkenli farklı gövde ölçüleri kullanıyor. Ekrandaki tekne ölçeği haritadaki en ve boydan hesaplanıyor. Kıyı ve iskeleye göre konumlar aynı.
+- Üç tekne ölçeği masaüstü ve mobil Chromium'da doğrulandı. Dalga hareketinde gövde alanları açık suda kalıyor. Tam Chromium paketi ve 92 şehir testi geçti. Aşama 8'de 26 işten 21'i tamamlandı. Genel ilerleme yaklaşık %61,5. Render dağıtımı yapılmadı.
