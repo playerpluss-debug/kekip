@@ -347,3 +347,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Merkez meydanı kabul senaryosu masaüstü fare ve 390 × 844 mobil dokunma ile çalışıyor. Dört giriş, iki bankta oturma ve kalkma, oturuş sırasında gündüzden geceye geçiş ve 00:00 saat göstergesi aynı oturumda doğrulandı. Oyun dosyaları aynı.
 - Tam Chromium paketi ve şehir Node testleri 43/43 geçti. Aşama 4 tamamlandı (14/14). Aşama 2 görsel kaynak işleri açık (8/14). Genel ilerleme %29,8. Render dağıtımı yapılmadı. Sırada Aşama 5 kapsamında KEKIP PAZAR'ın onaylı cephesi, ölçeği ve giriş bağlantısı var.
+
+## 19.0.5.1
+
+- Onaylı KEKIP PAZAR cephelerinin kaynak oranı korundu. Çizimdeki dikey esneme yatay ölçeğe göre en çok %10. Doğu cephesinde fark %27,1'den %10'a indi. Dört yönün kaynak dosyası, zemin ankrajı ve çarpışma alanı korundu.
+- Chromium dört kaynak görseli açtı ve doğu cephesini önce/sonra doğruladı. Doğu ana yolundan eşik önüne yürünüyor. Görselde eşik ile kısa taş döşeme arasındaki çim aralığı açık iş olarak kaydedildi. Şehir Node testleri 44/44.
+- Aşama 5: 21 işten 1'i tamamlandı. Genel ilerleme %30,2. Render dağıtımı yapılmadı. Sırada pazar eşiğinin doğu kaldırımıyla kesintisiz görsel bağlantısı var.
