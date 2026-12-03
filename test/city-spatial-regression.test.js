@@ -78,6 +78,21 @@ test('the park terrace walkway joins the east-west path on continuous paving', (
   }
 });
 
+test('the west park approach has two parallel passable rows', () => {
+  for (const y of [25.5, 26.5]) {
+    const player = { x: 5.5, y };
+    for (let x = 5.5; x <= 10.5; x += .25) {
+      assert.equal(world.roadRoleAt(x, y), 'footpath');
+      assert.equal(world.surface(x, y), 'park-path');
+      world.move(player, x - player.x, 0);
+      assert.ok(Math.abs(player.x - x) < 1e-8);
+    }
+  }
+  const bench = world.objects.find(object => object.id === 'plaza-bench-west');
+  assert.ok(world.free(bench.entry.x, bench.entry.y));
+  assert.equal(world.nearby(bench.entry)?.id, bench.id);
+});
+
 test('curbs open for head-on paths and remain next to parallel paths', () => {
   const parkCrossing = art.streetProfile(world, 23, 30, []);
   const homesCrossing = art.streetProfile(world, 26, 38, []);
