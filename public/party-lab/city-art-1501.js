@@ -2368,7 +2368,12 @@ function gardenTerrainTile(baseTile,p,x,y){
 
 /* Temporary directional bench geometry. Premium sprite families follow in
    18.0.5; four-sided geometry keeps seat and solid bounds aligned now. */
-const seatPalettes={park:['#d9b582','#aa8058','#795e49'],square:['#c8b7d2','#9585ac','#665b79'],coast:['#d5c7ae','#a99c85','#637f88'],home:['#c99c79','#9a755c','#655347']};
+const seatPalettes={
+ park:['#d9b582','#aa8058','#795e49','#f2d3a0'],
+ square:['#c8b7d2','#9585ac','#665b79','#e4d4ec'],
+ coast:['#d5c7ae','#a99c85','#637f88','#eee0c8'],
+ home:['#c99c79','#9a755c','#655347','#e2b893']
+};
 function benchParts(o){
  const [dx,dy]=({east:[1,0],west:[-1,0],north:[0,-1],south:[0,1]})[o.facing]||[0,1];
  const horizontal=dy!==0,at=(u,v)=>({x:o.x-dy*u+dx*v,y:o.y+dx*u+dy*v}),piece=(u,v,w,h,z,kind)=>({...at(u,v),w:horizontal?w:h,h:horizontal?h:w,z,kind});
@@ -2394,9 +2399,18 @@ function paintBenchParts(o,parts){
  for(const q of parts){
   if(q.kind==='metal')furniturePrism(q,q.z>20?13:0,metal);
   else if(q.kind==='armPost')furniturePrism(q,16,metal);
-  else if(q.kind==='armRail')furniturePrism(q,q.z-3,metal);
-  else {furniturePrism(q,q.z-(q.kind==='seat'?2.8:4),pal);
-   if(q.kind==='seat'){const horizontal=q.w>q.h;for(const k of [-.70,.70]){const v=P(q.x+(horizontal?k:0),q.y+(horizontal?0:k),q.z+.1);ellipse(v[0],v[1],1.05,.65,'#776d65');}}
+  else {
+   const rail=q.kind==='armRail';
+   furniturePrism(q,q.z-(rail?3:q.kind==='seat'?2.8:4),rail?metal:pal);
+   const horizontal=q.w>q.h,half=(horizontal?q.w:q.h)/2-.018;
+   const edge=(horizontal?q.h:q.w)*.31,z=q.z+.1;
+   const highlight=rail?'#b4b8bd':pal[3];
+   const end=u=>horizontal?P(q.x+u,q.y+edge,z):P(q.x+edge,q.y+u,z);
+   decorLine(end(-half),end(half),highlight,1);
+   if(!rail)for(const k of [-.70,.70]){
+    const v=P(q.x+(horizontal?k:0),q.y+(horizontal?0:k),z);
+    ellipse(v[0],v[1],1.05,.65,pal[2]);
+   }
   }
  }
 }
