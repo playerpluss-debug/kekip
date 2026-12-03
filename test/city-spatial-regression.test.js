@@ -997,3 +997,19 @@ test('street lamps retain warm bulb, volume and ground light through fog', () =>
   assert.deepEqual(fog[2], clear[2]);
   assert.deepEqual(clear[2].core, art.streetBulbPoints(spec, image, 200, 300, 1)[0]);
 });
+
+test('gazebo artwork scales to each placed footprint and shares its ground anchor', () => {
+  const gazebo = id => world.objects.find(object => object.id === id);
+  const large = art.specFor(gazebo('park-gazebo'), world);
+  const small = art.specFor(gazebo('garden-gazebo'), world);
+  assert.ok(large.width > small.width);
+  for (const [object, spec] of [[gazebo('park-gazebo'), large], [gazebo('garden-gazebo'), small]]) {
+    assert.match(spec.src, /social\/gazebo\.webp$/);
+    assert.ok(spec.width < world.TILE * (object.w + object.h));
+    assert.equal(world.blocksWalk(object), false);
+    const image = { naturalWidth: 697, naturalHeight: 768 };
+    const [x, y] = [200, 300];
+    const rect = art.geometry({ anchorX: .5, ...spec }, image, x, y, 1);
+    assert.ok(Math.abs(rect.y + rect.h - y - spec.groundDepth) < 1e-9);
+  }
+});
