@@ -3640,12 +3640,25 @@ function paintSocialArch(o,t){
 }
 function paintHomeFence(o){
  const horizontal=o.w>o.h,half=(horizontal?o.w:o.h)/2;
- const at=v=>({x:o.x+(horizontal?v:0),y:o.y+(horizontal?0:v)});
- const col=o.color||'#c8b9a6',pal=[col,'#ad9985','#857567'];
- for(const height of [11,23])furniturePrism({x:o.x,y:o.y,w:horizontal?o.w:.065,h:horizontal?.065:o.h,z:height},height-3,pal);
- for(let i=0;i<7;i++){const v=-half+.05+i*(Math.max(0,2*half-.10))/6,q=at(v),height=i===0||i===6?32:27,post=i===0||i===6?.10:.075;
- furniturePrism({x:q.x,y:q.y,w:post,h:post,z:height},0,pal);
- const top=P(q.x,q.y,height),cap=P(q.x,q.y,height+2.2);poly([cap,[top[0]+post*35*zoom,top[1]],[top[0],top[1]+post*16*zoom],[top[0]-post*35*zoom,top[1]]],col);
+ const at=(v,side=0)=>({x:o.x+(horizontal?v:side),y:o.y+(horizontal?side:v)});
+ const color=o.color||'#c8b9a6',home=W.homeStyles?.[o.id.replace(/^home-fence-/,'')];
+ const pal=[color,home?.edge||'#ad9985','#857567'];
+ const stone=[home?.stone||'#d9c7ae','#ad9985','#857567'];
+ for(const height of [11,23]){
+  furniturePrism({x:o.x,y:o.y,w:horizontal?o.w:.065,h:horizontal?.065:o.h,z:height},height-3,pal);
+  const a=at(-half+.04,.025),b=at(half-.04,.025);
+  decorLine(P(a.x,a.y,height+.1),P(b.x,b.y,height+.1),'#fff0d680',.7);
+ }
+ for(let i=0;i<7;i++){
+  const end=i===0||i===6,q=at(-half+.075+i*Math.max(0,2*half-.15)/6);
+  const height=end?32:27,post=end?.115:.075;
+  if(end)furniturePrism({...q,w:.15,h:.15,z:4},0,stone);
+  furniturePrism({...q,w:post,h:post,z:height},end?4:0,pal);
+  if(end)furniturePrism({...q,w:.15,h:.15,z:height+2},height,pal);
+  else{
+   const top=P(q.x,q.y,height),cap=P(q.x,q.y,height+2.2),s=post*zoom;
+   poly([cap,[top[0]+s*35,top[1]],[top[0],top[1]+s*16],[top[0]-s*35,top[1]]],color);
+  }
  }
 }
 
