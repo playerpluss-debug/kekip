@@ -130,7 +130,7 @@ test('each building frontage connects to pedestrian ground with the real movemen
 test('reoriented homes use the painted door facade on the adjacent pedestrian route', () => {
   assert.equal(art.setFacadeManifest(manifest), true);
   const entrances = {
-    house2: ['east', 'blue'], house5: ['east', 'red'],
+    house2: ['east', 'blue'], house3: ['east', 'red'], house5: ['east', 'red'],
     house6: ['east', 'blue'], house8: ['south', 'blue']
   };
   for (const [id, [facing, color]] of Object.entries(entrances)) {
@@ -143,7 +143,19 @@ test('reoriented homes use the painted door facade on the adjacent pedestrian ro
     assert.equal(new URL(art.specFor(house, world).facade.src, 'https://city.test').pathname.split('/').at(-1),
       'house-' + color + '-' + facing + '.webp', id);
   }
-  assert.equal(world.parcelForBuilding('house3').front.facing, 'west');
+});
+
+test('house3 east footpath connects the front door to the existing north sidewalk', () => {
+  const { door } = world.parcelForBuilding('house3').front;
+  const player = { ...door };
+  assert.equal(world.walkClass(door.x, door.y), 'path');
+  while (player.y > 38.75) {
+    const next = Math.max(38.75, player.y - .25);
+    assert.ok(world.pedestrianAt(door.x, next));
+    world.move(player, 0, next - player.y);
+    assert.ok(Math.abs(player.y - next) < 1e-8);
+  }
+  assert.equal(world.walkClass(player.x, player.y), 'sidewalk');
 });
 
 test('window masks on placed facades fit their source image and projection plane', () => {
