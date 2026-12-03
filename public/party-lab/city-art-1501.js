@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.1.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.1.7";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -16,7 +16,7 @@ function validateFacadeManifest(data){
  for(const building of facadeBuildings)for(const facing of facadeDirections){
   const key=building+'-'+facing,m=data.assets[key];
   if(!m||!Number.isInteger(m.width)||!Number.isInteger(m.height)||m.width<64||m.width>2048||m.height<64||m.height>2048||!Number.isFinite(m.anchorX)||m.anchorX<.35||m.anchorX>.65||!Number.isFinite(m.groundRatio)||m.groundRatio<.15||m.groundRatio>.35||!/^([0-9a-f]{64})$/.test(m.sha256))return null;
-  result[key]={width:m.width,height:m.height,anchorX:m.anchorX,groundRatio:m.groundRatio};
+  result[key]={width:m.width,height:m.height,anchorX:m.anchorX,groundRatio:m.groundRatio,sha256:m.sha256};
  }return result;
 }
 function setFacadeManifest(data,world){const valid=validateFacadeManifest(data);if(!valid)return false;facadeManifest=valid;facadeState='available';if(world)bindWorld(world);return true;}
@@ -1205,7 +1205,7 @@ function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  paintPaintedSmoke(ctx,a,image,x,y,z,id);
  return true;
 }
-function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;const fit=architectureFit(o,key,m);const classic={src:path('buildings/facades',key),...(fit||{width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio}),expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building,...(facing==='south'&&building==='shop'?{rectified:shopPerspective(o,m)}:facing==='south'&&building==='games'?{rectified:gamesPerspective(o,m)}:facing==='north'&&building==='cafe'?{rectified:cafePerspective(o,m)}:facing==='south'&&building==='library'?{rectified:libraryPerspective(o,m)}:facing==='east'&&building==='atelier'?{rectified:atelierPerspective(o,m)}:facing==='south'&&building==='atelier'?{rectified:atelierSouthPerspective(o,m)}:facing==='south'&&building==='townhall'?{rectified:townhallSouthPerspective(o,m)}:((facing==='north'&&building==='atelier')||(facing==='east'&&building==='cafe'))?{rectified:swappedBusinessPerspective(o,m,facing)}:residentialCalibration[key]?{rectified:residentialPerspective(o,m,key)}:{})};if(arcadeV2Available&&o.id==='games'&&facing==='south')return {...classic,src:ARCADE_V2_PATH,expectedWidth:880,expectedHeight:814,ratio:814/880,rectified:arcadeClassicEnabled()?arcadeV2Perspective(o):arcadeTexturePerspective(o),classic};return classic;}
+function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;const fit=architectureFit(o,key,m);const classic={src:path('buildings/facades',key)+'?v='+m.sha256,...(fit||{width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio}),expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building,...(facing==='south'&&building==='shop'?{rectified:shopPerspective(o,m)}:facing==='south'&&building==='games'?{rectified:gamesPerspective(o,m)}:facing==='north'&&building==='cafe'?{rectified:cafePerspective(o,m)}:facing==='south'&&building==='library'?{rectified:libraryPerspective(o,m)}:facing==='east'&&building==='atelier'?{rectified:atelierPerspective(o,m)}:facing==='south'&&building==='atelier'?{rectified:atelierSouthPerspective(o,m)}:facing==='south'&&building==='townhall'?{rectified:townhallSouthPerspective(o,m)}:((facing==='north'&&building==='atelier')||(facing==='east'&&building==='cafe'))?{rectified:swappedBusinessPerspective(o,m,facing)}:residentialCalibration[key]?{rectified:residentialPerspective(o,m,key)}:{})};if(arcadeV2Available&&o.id==='games'&&facing==='south')return {...classic,src:ARCADE_V2_PATH,expectedWidth:880,expectedHeight:814,ratio:814/880,rectified:arcadeClassicEnabled()?arcadeV2Perspective(o):arcadeTexturePerspective(o),classic};return classic;}
 function facadeReady(a,s){return !!(a?.facade&&s?.state==='ready'&&s.image.naturalWidth===a.facade.expectedWidth&&s.image.naturalHeight===a.facade.expectedHeight);}
 function facadeStatus(){return {state:facadeState,planned:[...records.values()].filter(a=>a.facade).length,ready:[...records.values()].filter(a=>facadeReady(a,sources.get(a.facade?.src))).length};}
 
@@ -1589,10 +1589,10 @@ function pump(){
   im.onload=()=>finish(im.naturalWidth>0&&im.naturalHeight>0?null:'empty-image');
   im.onerror=()=>finish('image-error');
   im.decoding='async';
-  im.src=s.src;
+  im.src=s.requestSrc;
  }
 }
-function source(src,priority=1){let s=sources.get(src);priority=Number.isFinite(priority)?Math.max(0,Math.min(4,priority)):1;if(!s){s={src,state:'queued',image:null,priority,enqueuedAt:assetDispatches,serial:assetSerial++};s.promise=new Promise(resolve=>{s.resolve=resolve;});sources.set(src,s);queue.push(s);pump();}else if(s.state==='queued')s.priority=Math.max(s.priority,priority);return s;}
+function source(src,priority=1,requestSrc=src){let s=sources.get(src);priority=Number.isFinite(priority)?Math.max(0,Math.min(4,priority)):1;if(!s){s={src,requestSrc,state:'queued',image:null,priority,enqueuedAt:assetDispatches,serial:assetSerial++};s.promise=new Promise(resolve=>{s.resolve=resolve;});sources.set(src,s);queue.push(s);pump();}else if(s.state==='queued')s.priority=Math.max(s.priority,priority);return s;}
 function releaseStatus(){const result={version:RELEASE,requested:sources.size,ready:0,failed:0,queued:0,loading:0,assetDispatches};for(const s of sources.values())result[s.state]++;return result;}
 // Inspect the sprite selection without dispatching requests or adding work to draw().
 function assetDiagnostics(){
@@ -1627,7 +1627,22 @@ function assetDiagnostics(){
  }
  return {failures,fallbacks};
 }
-function retryFailed(){let n=0;for(const [src,s] of [...sources]){if(s.state==='failed'){sources.delete(src);source(src,s.priority);n++;}}return n;}
+let retryBatch=0;
+function retryFailed(){
+ let count=0;
+ const token=Date.now()+'-'+(++retryBatch);
+ for(const [src,s] of [...sources]){
+  if(s.state!=='failed')continue;
+  // Keep the logical cache key and use a fresh URL for the HTTP retry.
+  const [url,...hash]=src.split('#');
+  const requestSrc=/^(data|blob):/i.test(src)?src:
+   url+(url.includes('?')?'&':'?')+'cityRetry='+token+(hash.length?'#'+hash.join('#'):'');
+  sources.delete(src);
+  source(src,s.priority,requestSrc);
+  count++;
+ }
+ return count;
+}
 async function load(id){const a=records.get(id);if(!a)return false;if(id==='games'&&arcadeModelEnabled()&&arcadeSprite())return true;for(const facade of [a.facade,a.facade?.classic]){if(!facade)continue;const candidate=source(facade.src);await candidate.promise;if(facadeReady({facade},candidate))return true;}return source(a.src).promise;}
 function geometry(a,im,x,y,zoom){const w=a.width*zoom,h=w*im.naturalHeight/im.naturalWidth;const ay=a.groundDepth!=null?Math.max(.5,Math.min(.98,1-a.groundDepth*zoom/h)):a.anchorY;return {x:x-w*a.anchorX,y:y-h*ay,w,h};}
 function draw(ctx,id,x,y,zoom){const original=records.get(id);if(!original||!Number.isFinite(zoom)||zoom<=0)return false;let a=original;const vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height,w=Math.max(a.width,a.facade?.width||0,a.premium?.width||0)*zoom,estimateH=w*Math.max(a.ratio||2.9,a.facade?.ratio||0,a.premium?.ratio||0);
