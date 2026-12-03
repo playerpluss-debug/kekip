@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.6";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1853,11 +1853,13 @@ function streetProfile(world,x,y,junctions){
  const district=world.districtAt?.(x+.5,y+.5);
  const nearWater=y>=32&&typeof world.shoreX==='function'&&world.shoreX(y)-(x+.5)<=7;
  const palette=type==='path'?'park':nearWater?'waterfront':district==='homes'||district==='south-residential'?'residential':'central';
- let inner=0,outer=0,linked=0;
+ let inner=0,outer=0,linked=0,wood=0,grass=0;
  for(let i=0;i<4;i++){
   const [dx,dy]=streetDirections[i],nx=x+dx+.5,ny=y+dy+.5,other=world.walkClass(nx,ny),s=world.surface(nx,ny);
   const connected=['paving','cobble','park-path','plaza','wood-terrace'].includes(s);
   if(connected)linked|=1<<i;
+  if(type==='path'&&s==='wood-terrace')wood|=1<<i;
+  if(type==='path'&&s==='grass')grass|=1<<i;
   if(type==='sidewalk'&&other==='road'&&s==='paving'){
    // Open the curb where a path approaches head-on. A single adjacent path
    // cell can be part of a parallel strip and does not establish a crossing.
@@ -1868,7 +1870,7 @@ function streetProfile(world,x,y,junctions){
   if(!connected)outer|=1<<i;
  }
  const junction=type==='road'?(junctions||streetJunctions(world)).find(j=>x>=j.x0&&x<j.x1&&y>=j.y0&&y<j.y1):null;
- return {type,palette,inner,outer,linked,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,parity:(x+y)&1};
+ return {type,palette,inner,outer,linked,wood,grass,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,parity:(x+y)&1};
 }
 function currentStreetProfile(world,x,y){
  if(world.objects!==streetWorld){resetStreetCache();streetWorld=world.objects;streetJunctionList=streetJunctions(world);}
@@ -1876,13 +1878,25 @@ function currentStreetProfile(world,x,y){
  if(!streetProfiles.has(key))boundedCacheSet(streetProfiles,key,streetProfile(world,x,y,streetJunctionList),GROUND_CACHE_LIMIT);
  return streetProfiles.get(key);
 }
-function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,+p.junction,+p.center,p.parity].join(':'):'';}
-function edgeRect(ctx,i,inset,thickness,color){
+function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,p.wood,p.grass,+p.junction,+p.center,p.parity].join(':'):'';}
+function edgeRect(ctx,i,inset,thickness,color,start=0,end=1){
  ctx.fillStyle=color;
- if(i===0)ctx.fillRect(0,inset,1,thickness);
- else if(i===1)ctx.fillRect(1-inset-thickness,0,thickness,1);
- else if(i===2)ctx.fillRect(0,1-inset-thickness,1,thickness);
- else ctx.fillRect(inset,0,thickness,1);
+ if(i===0)ctx.fillRect(start,inset,end-start,thickness);
+ else if(i===1)ctx.fillRect(1-inset-thickness,start,thickness,end-start);
+ else if(i===2)ctx.fillRect(start,1-inset-thickness,end-start,thickness);
+ else ctx.fillRect(inset,start,thickness,end-start);
+}
+function paintParkGrassEdge(ctx,i,parity){
+ ctx.globalAlpha=.36;
+ edgeRect(ctx,i,0,.043,'#746b46');
+ ctx.globalAlpha=.20;
+ edgeRect(ctx,i,.043,.032,'#9a8b62');
+ ctx.globalAlpha=.23;
+ const shift=parity?.09:0;
+ edgeRect(ctx,i,0,.064,'#82915d',.08+shift,.22+shift);
+ edgeRect(ctx,i,0,.055,'#82915d',.43-shift,.57-shift);
+ edgeRect(ctx,i,0,.072,'#82915d',.75+shift,.88+shift);
+ ctx.globalAlpha=1;
 }
 function paintStreetTile(ctx,p){
  if(!p)return;
@@ -1903,6 +1917,11 @@ function paintStreetTile(ctx,p){
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
    else{const x=i===3?.025:.875;ctx.fillRect(x,.33,.10,.012);ctx.fillRect(x,.66,.10,.012);}ctx.globalAlpha=1;
+  }else if(p.wood&(1<<i)){
+   ctx.globalAlpha=.64;edgeRect(ctx,i,0,.043,'#795c42');
+   ctx.globalAlpha=.46;edgeRect(ctx,i,.043,.025,'#d0ab78');ctx.globalAlpha=1;
+  }else if(p.grass&(1<<i)){
+   paintParkGrassEdge(ctx,i,p.parity);
   }else if(p.outer&(1<<i)){
    edgeRect(ctx,i,0,.065,pal.shade);edgeRect(ctx,i,.019,.046,pal.band);
   }
