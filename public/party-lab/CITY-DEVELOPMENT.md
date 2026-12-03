@@ -50,3 +50,9 @@
 - Görsel kaynağı başına tek kuyruk kaydı ve dört eşzamanlı yükleme sınırı korunuyor. HTTP yeniden denemesi sabit kaynak anahtarına bağlı yeni URL kullanıyor. Başarısızlık ve toparlanma aynı kaynak kimliğiyle izleniyor.
 - Node 6/6, Chromium 2/2. İki ekran boyutunda manifestli cephe isteklerinde sürüm anahtarı ve yapay 503 sonrası toparlanma doğrulandı. İki eşzamanlı yükleme, tek yeniden deneme isteği kullandı. Sabit gündüz sahnesinde piksel farkı 1280 × 800'de %0,030, 390 × 844'te %0,010.
 - Aşama 1: 11 işten 8'i tamamlandı (%73). Genel ilerleme %6,1. Aday dal Render'a dağıtılmadı. Sırada kalan çizim çakışmalarının ve tekrar eden kodun çağrı bazında incelemesi var.
+## 19.0.1.8
+
+- `city.html`, eski ve premium çizim için tek kare zamanlayıcısına sahip. Sekme gizlendiğinde bekleyen kare iptal edilir. Sekme görünür olduğunda zaman farkı sıfırlanır ve bekleyen kare varsa ikinci bir istek açılmaz.
+- Çizim çağrıları incelendi. Eski ve premium çiziciler kendi devam karelerini kaydediyordu. Görünürlük dinleyicisi de her görünürlük bildirimi için yeni kare kaydedebiliyordu. Görsel yedek işlevleri bu zamanlayıcı değişiminin dışında kaldı.
+- Node 6/6, Chromium 2/2. Yapay görünürlük değişiminde dört gizli kare boyunca sıfır çizim, arka arkaya üç görünürlük bildirimi sonrasında dört karede dört ayrı çizim. Sabit gündüz sahnesinde piksel farkı masaüstünde %0,009, dar ekranda %0,021.
+- Aşama 1: 11 işten 10'u tamamlandı (%91). Genel ilerleme %7,6. Aday dal Render'a dağıtılmadı. Kalan iş şehir motorunun bağımlılık ve çalışma sırasını tamamlayıp Aşama 1 kapanışında doğrulamak.
