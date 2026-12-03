@@ -458,3 +458,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Başlangıç sayımında 39 ağacın 23'ü aynı yeşil türü kullanıyordu. Kuzey ticaret sırasındaki altı ağaç onaylı yeşil ve altın türler arasında dönüşümlü. Üç ağaç tür değiştirdi; konum, boyut ve parseller aynı. 16.384 karo merkezinde geçilebilirlik farkı yok.
 - Chromium önce/sonra görünümü ve tür sırası doğrulandı. Şehir Node testleri 57/57. Aşama 6: 22 işten 1'i tamamlandı. Genel ilerleme %38,5. Render dağıtımı yapılmadı. Sırada yaş ve taç boyutu çeşitliliği var.
+
+## 19.0.6.2
+
+- Kuzey konut sırasındaki üç yeşil ağaç küçük, büyük ve orta taç boyutuna ayrıldı. Mevcut konumlar ve türler korundu. 16.384 karo merkezinde geçilebilirlik farkı yok. Çiçek yatakları aynı.
+- Chromium önce/sonra ve büyüklük sınıfları doğrulandı. Şehir Node testleri 58/58. Aşama 6: 22 işten 2'si tamamlandı. Genel ilerleme %38,9. Render dağıtımı yapılmadı. Sırada boğucu sıralar yerine doğal ağaç kümeleri var.
