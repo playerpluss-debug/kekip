@@ -256,7 +256,13 @@ function plantTree(x,y,species,size,group){
  if(!plantingSafe(o,.12)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<(a.w+o.w)*.5+1.25)){landscapeReport.skipped++;return false;}
  objects.push(o);landscapeReport.trees++;landscapeReport.byDistrict[district]=(landscapeReport.byDistrict[district]||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;return true;
 }
-function row(group,x,y,dx,dy,count,species,size='medium'){for(let i=0;i<count;i++)plantTree(x+dx*i,y+dy*i,species,size,group);}
+function row(group,x,y,dx,dy,count,species,size='medium'){
+ const palette=Array.isArray(species)?species:[species];
+ let planted=0;
+ for(let i=0;i<count;i++){
+  if(plantTree(x+dx*i,y+dy*i,palette[planted%palette.length],size,group))planted++;
+ }
+}
 function grove(group,points){for(const [x,y,species,size] of points)plantTree(x,y,species,size,group);}
 function bed(group,x,y,species,scale=.9){
  const o={id:'landscape-bed-'+group+'-'+landscapeBeds.length,kind:'flowerbed',x,y,w:.30*scale,h:.30*scale,species,visualScale:scale};
@@ -265,7 +271,7 @@ function bed(group,x,y,species,scale=.9){
 }
 // Civic focal points first: reserve the large silhouettes before planting rows.
 grove('landmarks',[[44,2,'tree-cherry','landmark'],[34,41.5,'tree-green','landmark'],[4,3,'tree-green','large']]);
-row('trade-north',8,2,5,0,8,'tree-green','medium');
+row('trade-north',8,2,5,0,8,['tree-green','tree-gold'],'medium');
 row('trade-side',22,3,5,0,4,'tree-gold','small');
 row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
 row('civic-edge',58,3,0,5,5,'tree-green','medium');
