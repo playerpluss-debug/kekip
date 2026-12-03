@@ -718,3 +718,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sekiz nilüfer farklı boyutlarda, küçük kümeler ve tekil örnekler hâlinde yerleştirildi. Rüzgârda farklı ritimlerle salınıyorlar. Azaltılmış harekette konumları sabit. Sürüklenme alanları kıyı ve iskele dışında kalıyor.
 - Farklı boyutlar ve iskeleden balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 83 şehir testi geçti. Aşama 8'de 26 işten 5'i tamamlandı. Genel ilerleme yaklaşık %56,4. Render dağıtımı yapılmadı. Sırada suyun derinlik ve renk geçişleri var.
+
+## 19.0.8.6
+
+- Göletin kıyısında açık yeşil, merkezinde daha koyu mavi su tonu kullanılıyor. Önbellekli derinlik katmanı kıyı çizgisini izliyor. Mevcut su dokusu, dalgacıklar ve nilüferler görünür kalıyor.
+- Sığ ve derin tonlar ile iskeleden balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 83 şehir testi geçti. Aşama 8'de 26 işten 6'sı tamamlandı. Genel ilerleme yaklaşık %56,7. Render dağıtımı yapılmadı. Sırada su yansımaları var.
