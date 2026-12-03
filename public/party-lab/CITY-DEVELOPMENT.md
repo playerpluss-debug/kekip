@@ -538,3 +538,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yeni Şehir Mahallesi kenarındaki dört ağaç altın ve yeşil türler arasında dönüşümlü. İki ağaç tür değiştirdi. Ağaçların konum ve boyutları aynı. 16.384 karo merkezinde geçilebilirlik farkı görülmedi.
 - Masaüstü ve mobil Chromium'da iki türün görselleri ve sıralaması doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 17'si tamamlandı. Genel ilerleme %44,5. Render dağıtımı yapılmadı.
+
+## 19.0.6.18
+
+- Yeni Şehir Mahallesi kenarındaki dört ağaç orta, büyük, küçük ve orta boy sırasını kullanıyor. Türler ve konumlar aynı. 16.384 karo merkezinde geçilebilirlik farkı yok. Bina girişlerinin görüş denetimi geçti.
+- Masaüstü ve mobil Chromium'da taç ölçekleri doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 18'i tamamlandı. Genel ilerleme %44,9. Render dağıtımı yapılmadı.
