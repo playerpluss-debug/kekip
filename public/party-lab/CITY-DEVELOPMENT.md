@@ -643,3 +643,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Meydanın iki çiçekliği mevcut ayrıntılı saksı görselini sabit çizim olarak kullanıyor. Diğer saksılara kaide ve üst kenar ayrıntıları eklendi. Sahil saksıları daha serin taş renkleri kullanıyor. Park ve sahildeki çiçek hareketi sürüyor. Yerleşim ve yaya ağı aynı.
 - Meydan, park ve sahil saksıları masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 16'sı tamamlandı. Genel ilerleme yaklaşık %51,6. Render dağıtımı yapılmadı. Sırada çöp kutuları var.
+
+## 19.0.7.17
+
+- Beş çöp kutusu mevcut ayrıntılı metal gövde çizimini kullanıyor. Görsel taban ölçüsüne göre ölçekleniyor ve temas gölgesi korunuyor. Görsel yüklenirken eski çizim devrede kalıyor. Yerleşim aynı.
+- Sokak ve Kültür Mahallesi örnekleri masaüstü ve mobil Chromium'da doğrulandı. Beş kutu da yaya alanı denetimini geçti. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 17'si tamamlandı. Genel ilerleme yaklaşık %51,9. Render dağıtımı yapılmadı. Sırada yön tabelaları var.
