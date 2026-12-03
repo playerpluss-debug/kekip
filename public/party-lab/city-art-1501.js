@@ -2635,22 +2635,66 @@ function socialWaterSample(t,index,weather={},night=0,reduced=false){
  return {phase,drift:streetGust(ms,i*37,clamp(weather.wind),reduced)*4,glow:.12+.36*clamp(night),spray:Math.sin(Math.PI*phase)*(1-.7*clamp(weather.snow))};
 }
 function paintCivicFountain(o,t){
- const q=P(o.x,o.y),s=zoom,rx=o.w*48*.83,ry=rx*.48,state=socialWaterSample(t,0,weatherFrame,fxNight,fxReduced);
- ellipse(q[0],q[1],rx+9,ry+6,'#33413838');
- ellipse(q[0],q[1]-5*s,rx+4,ry+2,'#9d8da8');
- ellipse(q[0],q[1]-12*s,rx+4,ry+2,'#e6d8df');
- ellipse(q[0],q[1]-13*s,rx-3,ry-3,'#b6a3bd');
- ellipse(q[0],q[1]-14*s,rx-10,ry-7,'#468ca8');
- ellipse(q[0],q[1]-15*s,rx-13,ry-9,'#78bec9');
- for(let i=0;i<12;i++){const a=i*Math.PI/6;ellipse(q[0]+Math.cos(a)*(rx-1)*s,q[1]-12*s+Math.sin(a)*ry*s,2.5,1.6,'#f9eadc');}
- furniturePrism({x:o.x,y:o.y,w:.63,h:.63,z:37},0,['#e6d8ef','#a698bf','#85739f']);
- const b=P(o.x,o.y,38),top=[b[0],b[1]-48*s],l=[b[0]-19*s,b[1]-19*s],r=[b[0]+19*s,b[1]-19*s],bottom=[b[0],b[1]+5*s];
- poly([top,l,bottom],'#cbb5ef');poly([top,bottom,r],'#9675cf');poly([top,[b[0]+6*s,b[1]-18*s],r],'#e5d4fa');
- if(fxNight>.1){g.save();g.globalCompositeOperation='screen';softPool(g,b[0],b[1]-18*s,27*s,36*s,'178,133,255',state.glow);g.restore();}
- g.save();g.lineWidth=Math.max(.7,1.25*s);g.lineCap='round';
- for(let i=0;i<8;i++){const a=i*Math.PI/4,tx=q[0]+Math.cos(a)*(rx-20)*s,ty=q[1]-15*s+Math.sin(a)*(ry-12)*s,v=socialWaterSample(t,i,weatherFrame,fxNight,fxReduced),cx=(b[0]+tx)/2+v.drift*s,cy=b[1]-22*s;
- g.strokeStyle='rgba(222,250,253,.60)';g.beginPath();g.moveTo(b[0],b[1]+4*s);g.quadraticCurveTo(cx,cy,tx,ty);g.stroke();
- if(!fxReduced&&quality>0){const f=v.phase,ix=(1-f)*(1-f)*b[0]+2*(1-f)*f*cx+f*f*tx,iy=(1-f)*(1-f)*(b[1]+4*s)+2*(1-f)*f*cy+f*f*ty;ellipse(ix,iy,2,1.5,'rgba(238,255,255,'+v.spray*.8+')');ellipse(tx,ty,3+v.phase*7,1+v.phase*3,'rgba(224,250,255,'+(.16*(1-v.phase))+')');}}
+ const [x,y]=P(o.x,o.y),s=zoom;
+ const corners=[[-1,-.68],[-.68,-1],[.68,-1],[1,-.68],[1,.68],[.68,1],[-.68,1],[-1,.68]];
+ const rim=(scale,z)=>corners.map(([dx,dy])=>P(o.x+dx*o.w*.5*scale,o.y+dy*o.h*.5*scale,z));
+ const layer=(scale,bottom,top,stone)=>{
+  const base=rim(scale,bottom),cap=rim(scale,top);
+  poly(base,stone[2]);
+  for(const i of [3,4,5]){
+   const j=(i+1)%cap.length;
+   poly([base[i],base[j],cap[j],cap[i]],stone[i===3?1:2]);
+  }
+  poly(cap,stone[0]);
+ };
+ ellipse(x,y,109,53,'#3d39443b');
+ layer(1,0,5,['#a094a3','#96899a','#766b7d']);
+ layer(.95,5,17,['#cebfbb','#aa9593','#8b777e']);
+ layer(.98,17,21,['#eee0cd','#ccbaae','#a9918f']);
+ poly(rim(.86,21),'#8a6d78');
+ poly(rim(.81,16),'#326678');
+ poly(rim(.76,16),'#4d8995');
+ poly(rim(.69,16),'#559da6');
+ const inner=rim(.86,21),outer=rim(.98,21);
+ for(let i=0;i<outer.length;i++){
+  const j=(i+1)%outer.length;
+  decorLine(inner[i],inner[j],'#bba38f',.9);
+  decorLine(inner[i],outer[i],'#9f8b88',1.4);
+ }
+ const pedestal=['#dcd0bf','#bcb0a6','#9d8a8c'];
+ layer(.29,16,25,pedestal);
+ layer(.22,25,42,pedestal);
+ layer(.30,42,48,['#dfc5a1','#af947b','#8c725f']);
+ poly(rim(.25,49),'#528a92');
+
+ const [bx,by]=P(o.x,o.y,49);
+ const cap=P(o.x,o.y,77);
+ const facetLeft=P(o.x-.17,o.y+.12,66),facetRight=P(o.x+.15,o.y-.15,66);
+ poly([cap,facetLeft,[bx,by],facetRight],'#8d6ebb');
+ poly([cap,facetLeft,[bx,by]],'#c9abe4');
+ poly([cap,[bx+3*s,by-17*s],facetRight],'#e7d4ef');
+ const state=socialWaterSample(t,0,weatherFrame,fxNight,fxReduced);
+ if(fxNight>.1){
+  g.save();g.globalCompositeOperation='screen';
+  softPool(g,bx,by-12*s,29*s,33*s,'178,133,255',state.glow);
+  g.restore();
+ }
+ g.save();g.lineWidth=Math.max(.7,1.3*s);g.lineCap='round';
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI/2;
+  const [tx,ty]=P(o.x+Math.cos(a)*o.w*.29,o.y+Math.sin(a)*o.h*.29,17);
+  const v=socialWaterSample(t,i,weatherFrame,fxNight,fxReduced);
+  const cx=(bx+tx)/2+v.drift*s,cy=by-16*s;
+  g.strokeStyle='rgba(224,250,252,.65)';g.beginPath();g.moveTo(bx,by);
+  g.quadraticCurveTo(cx,cy,tx,ty);g.stroke();
+  const f=v.phase;
+  if(!fxReduced&&quality>0){
+   const ix=(1-f)*(1-f)*bx+2*(1-f)*f*cx+f*f*tx;
+   const iy=(1-f)*(1-f)*by+2*(1-f)*f*cy+f*f*ty;
+   ellipse(ix,iy,1.8,1.45,'rgba(238,255,255,'+v.spray*.8+')');
+  }
+  ellipse(tx,ty,2+f*6,1+f*2.5,'rgba(224,250,255,'+(.28*(1-f))+')');
+ }
  g.restore();
 }
 /* 18.0.12.18: civic clock, proportional to the taller city street furniture.
