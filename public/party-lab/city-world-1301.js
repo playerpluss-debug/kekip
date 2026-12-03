@@ -291,7 +291,15 @@ row('homes-middle',3,46,5,0,9,'tree-maple','small');
 row('homes-south',3,57,5,0,9,'tree-gold','medium');
 row('homes-boundary',3,62,6,0,8,'tree-green','large');
 row('south-quarter-edge',43,70.5,6,0,8,'tree-gold','medium');
-row('south-residential-edge',3,125,6,0,10,'tree-green','medium');
+grove('south-homes-west',[
+ [2.7,124,'tree-maple','small'],[3.45,126.25,'tree-green','medium']
+]);
+grove('south-homes-central',[
+ [22.6,123.9,'tree-green','medium'],[23,126.4,'tree-maple','small'],[26.4,125.2,'tree-green','large']
+]);
+grove('south-homes-east',[
+ [45.1,123.9,'tree-maple','medium'],[45.8,126.3,'tree-green','small'],[50,125.4,'tree-green','large']
+]);
 // Flower beds are decorative and non-solid; plant only in explicitly designated gardens.
 for(const [group,cx,cy] of [['park-west',3,29],['park-central',12,28.5],['park-east',21.5,28.5],['pond-north',30,20.5],['pond-south',33,34.5],['civic',44,19.5],['housing',10,46],['south',8,69]]){
  for(let i=0;i<7;i++){const angle=(i-3)*.48,dist=1.2+(i%2)*.35;bed(group,cx+Math.cos(angle)*dist,cy+Math.sin(angle)*dist,['shrub-pink','daisies','shrub-green','shrub-blue'][i%4],.8+(i%3)*.15);}
