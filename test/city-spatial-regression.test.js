@@ -1103,3 +1103,15 @@ test('pond reflections originate at the curved shore and stay on water', () => {
     for (const { x, y, w, h } of strips) assert.ok(art.waterOnly(world, x, y, w, h), source.id);
   }
 });
+
+test('the west pond approach links the park path to the fishing deck', () => {
+  for (const x of [21, 22]) {
+    assert.equal(world.gardenPathAt(x + .5, 27.5), true);
+    assert.equal(art.groundProfile(world, x, 27).texture, 'park-path');
+  }
+  const visitor = { x: 20.5, y: 27.5 };
+  world.move(visitor, 4, 0);
+  assert.ok(Math.abs(visitor.x - 24.5) < 1e-9);
+  assert.equal(world.onDeck(visitor.x, visitor.y, false), true);
+  assert.equal(world.nearby(visitor)?.id, 'pier');
+});
