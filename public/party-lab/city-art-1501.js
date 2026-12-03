@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.8";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.9";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1815,10 +1815,13 @@ function terrainTile(type,x,y,override){const id=override||terrainId(type,x,y),s
 const streetDirections=[[0,-1],[1,0],[0,1],[-1,0]];
 const streetPalettes=Object.freeze({
  central:{tint:'#b4a89c',joint:'#796d65',curb:'#e5d9c6',shade:'#837467',band:'#d3c0a6'},
+ trade:{tint:'#bea7b1',joint:'#85707c',curb:'#e7d9d8',shade:'#877384',band:'#d5bdca'},
+ civic:{tint:'#c7cbc3',joint:'#797f79',curb:'#e9e8dd',shade:'#81877d',band:'#d9dbcc'},
  residential:{tint:'#c7af92',joint:'#8a755f',curb:'#e9ddcb',shade:'#95816e',band:'#e0cdb0'},
  waterfront:{tint:'#acb9b6',joint:'#788e8d',curb:'#e8e4d2',shade:'#849697',band:'#e5d4b0'},
  park:{tint:'#c5b18c',joint:'#8b795f',curb:'#ded1b2',shade:'#938565',band:'#d8c69c'}
 });
+const districtStreetPalettes={trade:'trade',civic:'civic',homes:'residential','south-residential':'residential'};
 function streetJunctions(world){
  if(typeof world.walkClass!=='function')return [];
  const horizontal=(world.roads||[]).filter(r=>r.w>r.h),vertical=(world.roads||[]).filter(r=>r.h>r.w);
@@ -1852,7 +1855,9 @@ function streetProfile(world,x,y,junctions){
  if(!['road','sidewalk','path'].includes(type)||!['paving','cobble','park-path'].includes(surface))return null;
  const district=world.districtAt?.(x+.5,y+.5);
  const nearWater=y>=32&&typeof world.shoreX==='function'&&world.shoreX(y)-(x+.5)<=7;
- const palette=type==='path'?'park':nearWater?'waterfront':district==='homes'||district==='south-residential'?'residential':'central';
+ const palette=type==='path'?'park':nearWater?'waterfront':
+  type==='road'&&world.roadRoleAt?.(x+.5,y+.5)==='main'?'central':
+   districtStreetPalettes[district]||'central';
  let inner=0,outer=0,linked=0,wood=0,grass=0;
  for(let i=0;i<4;i++){
   const [dx,dy]=streetDirections[i],nx=x+dx+.5,ny=y+dy+.5,other=world.walkClass(nx,ny),s=world.surface(nx,ny);
