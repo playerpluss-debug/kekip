@@ -418,3 +418,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Terastaki iki masaya porselen tabak ve kulplu kahve fincanları ile küçük çiçek vazoları çizildi. Buhar ve hafif yaprak hareketi mevcut efektlerden geliyor. Dünya nesneleri ve yürünebilir alan aynı.
 - Chromium yakın plan önce/sonra ve park yolu geçişi doğrulandı. Şehir Node testleri 53/53. Aşama 5: 21 işten 14'ü tamamlandı. Genel ilerleme %35,3. Render dağıtımı yapılmadı. Sırada şemsiyelerin ve tentelerin rüzgâr hareketi var.
+
+## 19.0.5.15
+
+- Kafe şemsiyelerinin sekiz kumaş dilimi ve saçak kenarları rüzgârda farklı hareket ediyor. Direk ve tepe sabit. Onaylı cephe tentesinin mevcut kumaş maskesi de aynı rüzgâr ve azaltılmış hareket ayarlarına uyuyor.
+- Chromium'da şemsiye hareketi ve cephe tentesi maskesi rüzgârlı ve azaltılmış hareket ayarlarında doğrulandı. Şehir Node testleri 54/54. Aşama 5: 21 işten 15'i tamamlandı. Genel ilerleme %35,7. Render dağıtımı yapılmadı. Sırada sıcak akşam teras aydınlatması var.
