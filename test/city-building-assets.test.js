@@ -77,3 +77,41 @@ test('architecture status reports the perspective model base separately from the
   const unrectified = art.architectureStatus().find(building => building.id === 'qa-unrectified');
   assert.equal(unrectified.projectedGroundWidth, unrectified.groundWidth);
 });
+
+test('preferred calibrated facade vertices stay within the building collision footprint', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  art.setArcadeV2Available(true);
+  try {
+    for (const building of world.objects.filter(object => object.kind === 'building')) {
+      const center = world.project(building.x, building.y);
+      const { facade } = art.specFor(building, world);
+      assert.equal(facade.rectified?.targets?.length, 3, building.id);
+      for (const [x, y] of facade.rectified.targets) {
+        const point = world.inverse(center.x + x, center.y + y);
+        assert.ok(Math.abs(point.x - building.x) <= building.w / 2 + 1e-8, building.id);
+        assert.ok(Math.abs(point.y - building.y) <= building.h / 2 + 1e-8, building.id);
+      }
+    }
+  } finally {
+    art.setArcadeV2Available(false);
+  }
+});
+
+test('each building frontage connects to pedestrian ground with the real movement rules', () => {
+  for (const building of world.objects.filter(object => object.kind === 'building')) {
+    const { door, road, approach } = world.parcelForBuilding(building.id).front;
+    assert.deepEqual(approach[0], door, building.id);
+    assert.deepEqual(approach.at(-1), road, building.id);
+    assert.ok(world.pedestrianAt(road.x, road.y), building.id);
+    assert.equal(world.free(building.x, building.y), false, building.id);
+    if (building.entry) assert.deepEqual(building.entry, door, building.id);
+
+    const player = { ...door };
+    assert.ok(world.free(player.x, player.y), building.id);
+    for (const step of approach.slice(1)) {
+      world.move(player, step.x - player.x, step.y - player.y);
+      assert.ok(Math.hypot(player.x - step.x, player.y - step.y) < 1e-8, building.id);
+    }
+  }
+});
+
