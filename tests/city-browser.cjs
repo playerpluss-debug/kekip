@@ -12,7 +12,12 @@ const out = path.resolve(process.argv[2] || 'city-browser-results');
 const baseline = process.argv[3] || '97a95ffd393e44ad4e8997e6d7d511d1664ab9b4';
 const origin = 'http://city.test';
 const entry = '/party-lab/city.html';
-const compared = [entry, '/party-lab/city-world-1301.js', '/party-lab/city-art-1501.js'];
+const compared = [
+  entry,
+  '/party-lab/city-world-1301.js',
+  '/party-lab/city-atmosphere-1608.js',
+  '/party-lab/city-art-1501.js'
+];
 const baselineFiles = new Map(compared.map(file => [
   file, execFileSync('git', ['show', baseline + ':public' + file], { cwd: root })
 ]));
@@ -122,4 +127,3 @@ main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
-
