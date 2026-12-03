@@ -388,3 +388,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Pazarın çizim genişliği 460,8'den 412,8 piksele indirildi (%10,4). Karşısındaki atölye ile daha dengeli görünürken güney kaidesi ile gölet bordürü arasında ölçülen açıklık yaklaşık 0,29 karo oldu. Doğu eşiği, bina çarpışması, avlu ve komşu yapılar aynı.
 - Chromium'da önce/sonra çizim, dört yön kaynağı ve doğu yolundan yaklaşım doğrulandı. Şehir Node testleri 51/51. Aşama 5: 21 işten 8'i tamamlandı. Genel ilerleme %33,0. Render dağıtımı yapılmadı. Sırada dört cephe için son geometri kontrolü var.
+
+## 19.0.5.9
+
+- Kalıcı Chromium senaryosu test oturumunda pazarı dört yöne çeviriyor. Doğru WebP kaynağının yüklendiği, kaynak ölçüleri, en çok %10 dikey esneme ve zemin ankrajı denetleniyor. Doğu cephesinde kapı eşiği ve ana yoldan yaklaşım da doğrulandı. Oyun dosyaları ve haritadaki doğu yönü aynı.
+- Üç alternatif yön mevcut çizimlerin yaklaşık izdüşümünü kullanıyor. Geçici kuzey önizlemesinde kaide gölet bordürüne yakın görünüyor. Tam Chromium paketi ve şehir Node testleri 51/51 geçti. Aşama 5: 21 işten 9'u tamamlandı. Genel ilerleme %33,3. Render dağıtımı yapılmadı. Sırada kafe terasının yerleşimi var.
