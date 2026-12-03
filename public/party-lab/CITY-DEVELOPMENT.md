@@ -253,3 +253,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Standart kesit kaldırım hariç yerel sokaklarda 2 karo, ana akslarda 2–4 karo. Meydan çevresindeki 1–4 karo, çeşme ve girişlere göre mevcut sınırlarını koruyor. Kuzey kıyısı bağlantısında promenada geçmeden önce dört kesit 1 karoya daralıyor.
 - Kumsalda döşemesi bulunmayan 15 kesit üç yol tanımından çıkarıldı. 16.384 hücrede yüzey, yol rolü, geçilebilirlik ve çizim profili aynı kaldı. Nesneler ve kavşaklar karşılaştırıldı.
 - Şehir Node testleri 34/34. Masaüstü ve mobil Chromium kontrolleri geçti. Aşama 3: 15 işten 11'i tamamlandı (%73). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %19,2. Render dağıtımı yapılmadı. Sırada meydan ve kıyı geçişlerinde görsel döşeme ile yürünebilir alanın uyumunu incelemek var.
+
+## 19.0.3.12
+
+- İç gölet iskelesinin su üzerindeki tahta döşemesinde yürünebiliyor. Oyuncu yarıçapı iskele kenarlarında korunuyor. Gölet çarpışması yalnızca iskele döşemesi içinde gevşetildi. Kıyı iskelesi, açık su ve meydan çeşmesinin sınırları korundu.
+- 0,05 karo aralıklı karşılaştırmada serbest hâle gelen 600 örneğin tamamı iç iskele sınırında. Chromium önce/sonra geçişi ve balık tutma noktasının erişimini doğruladı. Şehir Node testleri 35/35.
+- Aşama 3: 15 işten 12'si tamamlandı (%80). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %19,8. Render dağıtımı yapılmadı. Sırada bina girişlerinin kaldırımlar ve ana akslarla bağlantısını toplu doğrulamak var.
