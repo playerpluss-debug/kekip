@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.1.8";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1549,7 +1549,16 @@ function paintStreetContactShadows(t,s,lamps,actor,seated){
 }
 function lightingStatus(){return {...lightStats};}
 
-function architectureStatus(){return [...records].filter(([id,a])=>a.facade?.category).map(([id,a])=>({id,facing:a.facade.facing,width:a.facade.width,groundWidth:a.facade.groundWidth,category:a.facade.category,anchorX:a.facade.anchorX,anchorY:a.facade.anchorY}));}
+function architectureStatus(){
+ return [...records].filter(([,a])=>a.facade?.category).map(([id,{facade}])=>{
+  const {facing,width,groundWidth,category,anchorX,anchorY}=facade;
+  const targets=facade.rectified?.targets;
+  const projectedGroundWidth=targets?.length
+   ? Math.max(...targets.map(([x])=>x))-Math.min(...targets.map(([x])=>x))
+   : groundWidth;
+  return {id,facing,width,groundWidth,projectedGroundWidth,category,anchorX,anchorY};
+ });
+}
 function register(id,spec){if(!id||!spec.src||!Number.isFinite(spec.width)||spec.width<=0)throw Error('Invalid city asset');const a={anchorX:.5,anchorY:1,...spec};records.set(id,a);return a;}
 /* Roadmap 18.0.10.2: prioritize visible terrain and nearby fallback art.
    Stable FIFO within each priority; bounded aging prevents starvation. */
