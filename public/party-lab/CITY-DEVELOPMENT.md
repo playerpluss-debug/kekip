@@ -583,3 +583,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı test klasik ve botanik tek ve çift kollu WebP dosyalarının boyutlarını okuyup üç yakınlaştırma düzeyinde lamba yüksekliğini ve kaidenin yatay hizasını doğruluyor. Tek kollu model 164,0663, çift kollu model 162,2178 birim yüksekliğini koruyor.
 - Masaüstü ve mobilde oyun içi yakınlaştırma düğmeleriyle dört görsel ölçüldü. Tam Chromium paketi ve 72 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lambaların yol ve kaldırım kenarlarına yerleşimi var.
+
+## 19.0.7.5
+
+- Doğu parkındaki lamba kaldırımın dış kenarına taşındı. Yakındaki kiraz ağacının önceki konumu açıkça tanımlandı. Yerleşim karşılaştırmasında yalnızca lamba konum değiştirdi.
+- 262.144 nokta karşılaştırıldı ve tüm yaya yolları önceki geçilebilirliğini korudu. Masaüstü ve mobil Chromium'da kaldırım geçişi doğrulandı. Tam Chromium paketi ve 73 şehir testi geçti. Render dağıtımı yapılmadı.
