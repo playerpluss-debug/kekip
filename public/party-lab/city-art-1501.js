@@ -2932,7 +2932,7 @@ const MARKET_VIEWS=Object.freeze({
 });
 function marketBuildingSpec(o){
  const v=MARKET_VIEWS[o.facing]||MARKET_VIEWS.east;
- // Match the world footprint and keep every view at the same building height.
+ // Match the world footprint while retaining the artwork proportions.
  const width=(o.w+o.h)*48*.96;
  return {src:path('social',v.id),width,anchorX:v.ax,groundDepth:(o.w+o.h)*12*.96,ratio:1.02,marketBuilding:true};
 }
@@ -2942,7 +2942,9 @@ function marketBuildingSpec(o){
 function marketProjection(o,image){
  if(!image?.naturalWidth||!image?.naturalHeight)return null;
  const w=image.naturalWidth,h=image.naturalHeight,span=(o.w+o.h)*48*.96;
- const sx=span/w,sy=Math.max(sx,span*.86/h);
+ const sx=span/w;
+ // The target height is bounded by the source proportions so signs and windows stay legible.
+ const sy=Math.min(sx*1.10,Math.max(sx,span*.86/h));
  const direction=o.facing==='south'||o.facing==='west'?1:-1;
  const shear=direction*sx*.26;
  // Keep the lowest ground point near the front of the footprint.
