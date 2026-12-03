@@ -1180,3 +1180,18 @@ test('coastal wind changes ease into faster waves while preserving phase continu
   assert.ok(windy.wind > .9);
   assert.deepEqual(art.stepCoastalMotion(windy, 2350, 0, true), { ...windy, at: 2350 });
 });
+
+test('both pier railings sort around the angler without adding collision objects', () => {
+  for (const pier of world.objects.filter(object => object.kind === 'pier')) {
+    const actor = { id: '@actor', ...pier.entry };
+    const rails = art.pierDepthLayers(pier);
+    const nearby = rails.filter(rail => Math.abs(rail.x - actor.x) < .5);
+    const sorted = art.orderScene([...nearby, actor]);
+    assert.ok(sorted.slice(0, sorted.indexOf(actor)).some(rail => rail.y < actor.y));
+    assert.ok(sorted.slice(sorted.indexOf(actor) + 1).some(rail => rail.y > actor.y));
+    assert.ok(nearby.every(rail => rail.y < actor.y ? sorted.indexOf(rail) < sorted.indexOf(actor) :
+      sorted.indexOf(rail) > sorted.indexOf(actor)));
+    assert.ok(rails.every(rail => !world.objects.includes(rail)));
+    assert.equal(world.free(actor.x, actor.y), true);
+  }
+});
