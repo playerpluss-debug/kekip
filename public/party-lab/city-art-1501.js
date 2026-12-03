@@ -1965,32 +1965,55 @@ function plazaProfile(world,x,y){
 function paintPlazaTile(ctx,p,plan){
  if(!p)return;
  const b=plan.bounds,c=plan.center,pal=plan.palette;
- ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
- ctx.globalAlpha=.55;ctx.fillStyle=pal.stone;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
- // World-anchored checker and continuous inlays; adjacent tiles share coordinates.
- ctx.translate(-p.x,-p.y);
- ctx.fillStyle=(p.x+p.y)%2?'#f0dfc8':'#a98f9d';ctx.globalAlpha=.15;ctx.fillRect(p.x,p.y,1,1);ctx.globalAlpha=1;
- ctx.strokeStyle='#aa998b';ctx.lineWidth=.018;ctx.globalAlpha=.50;ctx.strokeRect(p.x+.015,p.y+.015,.97,.97);ctx.globalAlpha=1;
- // Wide inset border, interrupted only at the actual main north/south corridors.
- ctx.strokeStyle=pal.inlay;ctx.lineWidth=.11;ctx.strokeRect(b.x+.16,b.y+.16,b.w-.32,b.h-.32);
- ctx.strokeStyle=pal.gold;ctx.lineWidth=.035;ctx.strokeRect(b.x+.31,b.y+.31,b.w-.62,b.h-.62);
- // North-south avenue and two cross ribbons, below character depth.
- ctx.fillStyle='#eedec9';ctx.globalAlpha=.26;ctx.fillRect(c.x-.65,b.y,.0+1.3,b.h);ctx.fillRect(b.x,c.y-.42,b.w,.84);ctx.globalAlpha=1;
- ctx.strokeStyle=pal.gold;ctx.lineWidth=.035;for(const x of [c.x-.73,c.x+.73]){ctx.beginPath();ctx.moveTo(x,b.y);ctx.lineTo(x,b.y+b.h);ctx.stroke();}
- // A geometric civic medallion in paving around the existing crystal fountain.
- function diamond(radius){ctx.beginPath();ctx.moveTo(c.x,c.y-radius);ctx.lineTo(c.x+radius,c.y);ctx.lineTo(c.x,c.y+radius);ctx.lineTo(c.x-radius,c.y);ctx.closePath();}
- ctx.fillStyle='#a893b0';ctx.globalAlpha=.34;diamond(2.65);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=pal.inlay;ctx.lineWidth=.09;diamond(2.65);ctx.stroke();
- ctx.strokeStyle=pal.gold;ctx.lineWidth=.06;diamond(2.40);ctx.stroke();ctx.strokeStyle='#f2e4cf';ctx.lineWidth=.07;diamond(2.15);ctx.stroke();
- // Fine radial brass inlays, on the cached paving layer only.
- ctx.save();ctx.translate(c.x,c.y);
- for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.save();ctx.rotate(a);
- ctx.fillStyle=i%3===0?pal.gold:pal.rim;ctx.globalAlpha=.65;
- ctx.beginPath();ctx.moveTo(1.68,0);ctx.lineTo(1.90,-.045);ctx.lineTo(2.04,0);ctx.lineTo(1.90,.045);ctx.closePath();ctx.fill();ctx.restore();}
- ctx.restore();
- // Four accent stone rosettes at diagonal corners outside the central fountain.
- for(const [x,y] of [[12.5,16.5],[22.5,16.5],[12.5,21.5],[22.5,21.5]]){
-  ctx.beginPath();ctx.moveTo(x,y-.38);ctx.lineTo(x+.38,y);ctx.lineTo(x,y+.38);ctx.lineTo(x-.38,y);ctx.closePath();ctx.fillStyle='#c5b2c7';ctx.fill();ctx.strokeStyle=pal.gold;ctx.lineWidth=.035;ctx.stroke();
+ const limestone=[pal.stone,'#d9cbb9','#ded1bf','#d3c5b3','#e2d4c0'];
+ ctx.save();ctx.setTransform(48,24,-48,24,49,1);
+ ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();ctx.translate(-p.x,-p.y);
+ // Two staggered rows per tile. World coordinates let the joints cross tile seams.
+ ctx.fillStyle='#b1a18e';ctx.fillRect(p.x,p.y,1,1);
+ for(let row=p.y*2;row<p.y*2+2;row++){
+  const offset=(row%2)*.5;
+  for(let col=p.x-1;col<=p.x;col++){
+   const x=col+offset,y=row/2,seed=hash([col,row].join(':'));
+   ctx.fillStyle=limestone[seed%limestone.length];
+   ctx.fillRect(x+.012,y+.011,.976,.478);
+   ctx.fillStyle='#fff3da59';ctx.fillRect(x+.012,y+.012,.976,.023);
+   for(let i=0;i<5;i++){
+    const u=.07+((seed+i*49)%81)/100,v=.035+((seed+i*13)%36)/100;
+    ctx.fillStyle=i%2?'#fff3dd59':'#a897863a';
+    ctx.fillRect(x+u,y+v,.025+(i%3)*.014,.014);
+   }
+  }
  }
+ // A light approach strip joins the plaza entrances to the fountain.
+ ctx.fillStyle='#f4e5c07d';
+ ctx.fillRect(c.x-.75,b.y,1.5,b.h);
+ ctx.fillRect(b.x,c.y-.45,b.w,.9);
+ const stroke=(segments,color,width)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+  for(const [x1,y1,x2,y2] of segments){ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
+  ctx.stroke();
+ };
+ const border=inset=>{
+  const left=b.x+inset,right=b.x+b.w-inset,top=b.y+inset,bottom=b.y+b.h-inset;
+  return [
+   [c.x-1,top,left,top],[left,top,left,c.y-.62],[left,c.y+.62,left,bottom],[left,bottom,c.x-1,bottom],
+   [c.x+1,top,right,top],[right,top,right,c.y-.62],[right,c.y+.62,right,bottom],[right,bottom,c.x+1,bottom]
+  ];
+ };
+ stroke(border(.18),pal.inlay,.13);
+ stroke(border(.34),pal.gold,.042);
+
+ // The octagonal stone inlay echoes the basin and leaves the approaches visible.
+ const octagon=r=>{
+  const k=r*.53;
+  ctx.beginPath();ctx.moveTo(c.x-k,c.y-r);
+  for(const [dx,dy] of [[k,-r],[r,-k],[r,k],[k,r],[-k,r],[-r,k],[-r,-k]])ctx.lineTo(c.x+dx,c.y+dy);
+  ctx.closePath();
+ };
+ ctx.fillStyle='#a897ae95';octagon(2.15);ctx.fill();
+ ctx.strokeStyle=pal.inlay;ctx.lineWidth=.10;ctx.stroke();
+ ctx.strokeStyle=pal.gold;ctx.lineWidth=.055;octagon(1.99);ctx.stroke();
+ ctx.strokeStyle=pal.rim;ctx.lineWidth=.06;octagon(1.81);ctx.stroke();
  ctx.restore();
 }
 function plazaTerrainTile(baseTile,profile,plan){
