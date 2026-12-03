@@ -631,6 +631,57 @@ async function compareImages(browser, width, sceneMasks) {
   }
 }
 
+async function checkTreeContactShadows(browser, viewport) {
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  try {
+    await page.addInitScript(() => {
+      const stats = window.treeContactShadowTest = { builds: 0, draws: 0 };
+      const canvases = new WeakMap();
+      const stamps = new WeakSet();
+      const prototype = CanvasRenderingContext2D.prototype;
+      const { createRadialGradient, drawImage } = prototype;
+      const { addColorStop } = CanvasGradient.prototype;
+      prototype.createRadialGradient = function (...args) {
+        const gradient = createRadialGradient.apply(this, args);
+        canvases.set(gradient, this.canvas);
+        return gradient;
+      };
+      CanvasGradient.prototype.addColorStop = function (offset, color) {
+        if (offset === 0 && color === 'rgba(47,40,29,0.46)') {
+          stamps.add(canvases.get(this));
+          stats.builds++;
+        }
+        return addColorStop.call(this, offset, color);
+      };
+      prototype.drawImage = function (image, ...args) {
+        if (stamps.has(image)) stats.draws++;
+        return drawImage.call(this, image, ...args);
+      };
+    });
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.evaluate(() => {
+      Object.assign(p, { x: 45, y: 124.5 });
+      Object.assign(cam, W.project(p.x, p.y));
+      document.getElementById('lightMode').click();
+    });
+    await page.waitForFunction(() => window.treeContactShadowTest.draws > 5 &&
+      document.getElementById('cityClockLabel').textContent.startsWith('12:00'));
+    const day = await page.evaluate(() => ({ ...window.treeContactShadowTest }));
+    assert.equal(day.builds, 1);
+    await page.screenshot({ path: path.join(out, 'grove-day-' + viewport.width + '.png') });
+
+    await page.evaluate(() => document.getElementById('lightMode').click());
+    await page.waitForFunction(dayDraws => window.treeContactShadowTest.draws > dayDraws + 5 &&
+      document.getElementById('cityClockLabel').textContent.startsWith('00:00') &&
+      !lightFrame.transitioning, day.draws);
+    assert.equal(await page.evaluate(() => window.treeContactShadowTest.builds), 1);
+    await page.screenshot({ path: path.join(out, 'grove-night-' + viewport.width + '.png') });
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   await fs.mkdir(out, { recursive: true });
   const executablePath = process.env.CITY_CHROMIUM_PATH;
@@ -656,6 +707,8 @@ async function main() {
     await checkMarketCafeCycle(browser);
     await checkGrassWindQuality(browser, { width: 1080, height: 760 });
     await checkGrassWindQuality(browser, { width: 390, height: 844 }, true);
+    await checkTreeContactShadows(browser, { width: 1080, height: 760 });
+    await checkTreeContactShadows(browser, { width: 390, height: 844 });
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
