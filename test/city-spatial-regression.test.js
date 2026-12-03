@@ -455,3 +455,32 @@ test('slimmer plaza lamps leave the clock and seating clear of their bases', () 
     }
   }
 });
+
+test('the plaza fountain leaves a continuous perimeter and a clear north entrance', () => {
+  const fountain = world.objects.find(object => object.id === 'city-fountain');
+  const { center, original } = world.plazaPlan;
+  assert.deepEqual({ x: fountain.x, y: fountain.y }, center);
+  assert.ok(fountain.w < original.w / 4);
+  assert.ok(fountain.h < original.h / 2);
+
+  const lanes = [
+    [{ x: 12.5, y: 16.3 }, { x: 22.5, y: 16.3 }],
+    [{ x: 12.5, y: 22.5 }, { x: 22.5, y: 22.5 }],
+    [{ x: 12.5, y: 16.3 }, { x: 12.5, y: 22.5 }],
+    [{ x: 22.5, y: 16.3 }, { x: 22.5, y: 22.5 }],
+    [{ x: center.x, y: 16.3 }, { x: center.x, y: 18.3 }],
+  ];
+  for (const [start, end] of lanes) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    for (const offset of [-.35, 0, .35]) {
+      const origin = { x: start.x + (dy ? offset : 0), y: start.y + (dx ? offset : 0) };
+      const player = { ...origin };
+      assert.ok(world.free(player.x, player.y));
+      world.move(player, dx, dy);
+      assert.ok(Math.hypot(player.x - origin.x - dx, player.y - origin.y - dy) < 1e-8);
+      world.move(player, -dx, -dy);
+      assert.ok(Math.hypot(player.x - origin.x, player.y - origin.y) < 1e-8);
+    }
+  }
+});
