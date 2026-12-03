@@ -618,3 +618,15 @@ test('market windows follow opening hours while exterior lanterns remain on at n
   assert.ok(window.dark > .9);
   assert.ok(lamp.bright > .5);
 });
+
+test('the market plinth clears the pond rim at its calibrated south end', () => {
+  const market = world.objects.find(object => object.id === 'market-stall');
+  const pond = world.objects.find(object => object.id === 'pond');
+  const image = { naturalWidth: 680, naturalHeight: 460 };
+  const m = art.marketProjection(market, image);
+  const [u, v] = [2, 422];
+  const base = world.inverse(m.tx + m.sx * u, m.ty + m.shear * u + m.sy * v);
+  const pondRim = pond.y - pond.h / 2 - .32;
+  assert.ok(pondRim - (market.y + base.y) > .25);
+  assert.equal(art.marketBuildingSpec(market).width, m.width);
+});
