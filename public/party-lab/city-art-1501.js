@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -297,8 +297,18 @@ function gamesPerspective(o,meta){
  const sy=sx*Math.min(1.14,1/(ml-mr)),shear=-sy*(ml+mr)/2;
  const tx=-(o.w+o.h)*tile*k/2-sx*L[0];
  const ty=(o.w+o.h)*tile*k/4-shear*C[0]-sy*C[1];
- const part={from:0,to:meta.width,sx,sy,shear,tx,ty};
- const at=([x,y])=>[sx*x+tx,shear*x+sy*y+ty];
+ const initial=([x,y])=>[sx*x+tx,shear*x+sy*y+ty];
+ // Fit in world coordinates while preserving the original single-plane proportions.
+ const world=[L,C,R].map(initial).map(([x,y])=>[(y+x/2)/tile,(y-x/2)/tile]);
+ const xs=world.map(point=>point[0]),ys=world.map(point=>point[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+ const halfW=o.w*k/2,halfH=o.h*k/2;
+ const scale=Math.min(1,2*halfW/(right-left),2*halfH/(bottom-top));
+ const dx=Math.max(-halfW-left*scale,Math.min(0,halfW-right*scale));
+ const dy=Math.max(-halfH-top*scale,Math.min(0,halfH-bottom*scale));
+ const part={from:0,to:meta.width,sx:sx*scale,sy:sy*scale,shear:shear*scale,
+  tx:tx*scale+(dx-dy)*tile,ty:ty*scale+(dx+dy)*tile/2};
+ const at=([x,y])=>[part.sx*x+part.tx,part.shear*x+part.sy*y+part.ty];
  const points=[[0,0],[meta.width,0],[0,meta.height],[meta.width,meta.height]].map(at);
  return {parts:[part],targets:[L,C,R].map(at),bounds:{l:Math.min(...points.map(p=>p[0])),r:Math.max(...points.map(p=>p[0])),t:Math.min(...points.map(p=>p[1])),b:Math.max(...points.map(p=>p[1]))}};
 }
