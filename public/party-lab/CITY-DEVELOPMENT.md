@@ -383,3 +383,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Pazar için oyun içi 08:00–20:00 çalışma saatleri tanımlandı. Doğu girişindeki kepenk kapalı saatlerde görünür, pencere ışıkları söner. Dış fenerler gece ışığına bağlı kalır. Kepenk görsel bir katmandır; çarpışma, dış tezgâh ve diğer yönlerin kaynakları aynı.
 - Chromium'da 12:00 açık ve 00:00 kapalı görünüm aynı açıdan doğrulandı. Şehir Node testleri 50/50. Aşama 5: 21 işten 7'si tamamlandı. Genel ilerleme %32,5. Render dağıtımı yapılmadı. Sırada pazarın komşu bina ve göletle görsel ölçeği var.
+
+## 19.0.5.8
+
+- Pazarın çizim genişliği 460,8'den 412,8 piksele indirildi (%10,4). Karşısındaki atölye ile daha dengeli görünürken güney kaidesi ile gölet bordürü arasında ölçülen açıklık yaklaşık 0,29 karo oldu. Doğu eşiği, bina çarpışması, avlu ve komşu yapılar aynı.
+- Chromium'da önce/sonra çizim, dört yön kaynağı ve doğu yolundan yaklaşım doğrulandı. Şehir Node testleri 51/51. Aşama 5: 21 işten 8'i tamamlandı. Genel ilerleme %33,0. Render dağıtımı yapılmadı. Sırada dört cephe için son geometri kontrolü var.
