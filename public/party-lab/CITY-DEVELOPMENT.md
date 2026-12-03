@@ -513,3 +513,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Görünür uzun çim demetleri rüzgârda beş önbellekli eğim arasında değişiyor. Kısa çim ve toprak sabit. Kare başına en çok 20 demet hareketli; mobil ve orta kalite daha düşük bütçe kullanıyor. Düşük kalite ve azaltılmış hareket animasyonu kapatıyor.
 - Chromium rüzgâr örneğinde bütçe içinde üç hareketli demet çizildi; azaltılmış harekette sayı sıfır. Şehir Node testleri 66/66. Aşama 6: 22 işten 12'si tamamlandı. Genel ilerleme %42,6. Render dağıtımı yapılmadı. Sırada çimle kaldırım ve bina arasındaki zemin geçişleri var.
+
+## 19.0.6.13
+
+- Çimin kaldırım, patika ve bina tabanına değen tarafına dar bir toprak tonu geçişi eklendi. Geçiş yönüne göre önbelleklenen katman çim karosunun içinde kalıyor. Yürüyüş yüzeyi ve yerleşim aynı.
+- Chromium'da park kenarı, bitişik kaldırım ve konut tabanı örnekleri doğrulandı. Şehir Node testleri 67/67. Aşama 6: 22 işten 13'ü tamamlandı. Genel ilerleme %43,0. Render dağıtımı yapılmadı. Sırada çimin yağmur ve kar altındaki görünümü var.
