@@ -294,6 +294,66 @@ async function checkPlazaActivity(browser, viewport, touch = false) {
   }
 }
 
+async function checkMarketFacades(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 760 }, reducedMotion: 'reduce' });
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+    await page.evaluate(() => {
+      document.getElementById('lightMode').click();
+      Object.assign(p, { x: 38.4, y: 19 });
+      Object.assign(cam, W.project(35, 18));
+    });
+
+    for (const [facing, view, sourceWidth, sourceHeight] of [
+      ['east', 'front', 680, 460], ['north', 'right', 615, 480],
+      ['west', 'back', 680, 476], ['south', 'left', 596, 480],
+    ]) {
+      await page.evaluate(facing => {
+        W.objects.find(object => object.id === 'market-stall').facing = facing;
+        W.rebuildSpatial();
+      }, facing);
+      const src = '/market-' + view + '.webp';
+      await page.waitForFunction(src => CityArt1501.status().some(
+        asset => asset.id === 'market-stall' && asset.src.includes(src) && asset.state === 'ready'
+      ), src);
+      const projection = await page.evaluate(async () => {
+        const market = W.objects.find(object => object.id === 'market-stall');
+        const image = new Image();
+        const spec = CityArt1501.marketBuildingSpec(market);
+        image.src = spec.src;
+        await image.decode();
+        const m = CityArt1501.marketProjection(market, image);
+        const door = W.inverse(m.tx + m.sx * 382, m.ty + m.shear * 382 + m.sy * 441);
+        const walker = { x: 38.4, y: market.y };
+        W.move(walker, -1.6, 0);
+        return {
+          source: [image.naturalWidth, image.naturalHeight], widthMatch: spec.width === m.width,
+          stretch: m.sy / m.sx, anchorY: m.ty + m.height + Math.max(0, m.shear * m.sourceW),
+          expectedY: m.width / 4, door, walker, eastEdge: market.w / 2,
+        };
+      });
+      assert.deepEqual(projection.source, [sourceWidth, sourceHeight]);
+      assert.equal(projection.widthMatch, true);
+      assert.ok(projection.stretch >= 1 && projection.stretch <= 1.100000001, facing);
+      if (facing === 'east') {
+        assert.ok(Math.abs(projection.door.x - projection.eastEdge) < 1e-8);
+        assert.ok(Math.abs(projection.door.y) < 1e-8);
+        assert.ok(Math.abs(projection.walker.x - 36.8) < 1e-8);
+      } else {
+        assert.ok(Math.abs(projection.anchorY - projection.expectedY) < 1e-8, facing);
+      }
+      await page.screenshot({ path: path.join(out, 'market-' + facing + '.png') });
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -409,6 +469,7 @@ async function main() {
     await checkMapEdges(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
     await checkPlazaActivity(browser, { width: 390, height: 844 }, true);
+    await checkMarketFacades(browser);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
