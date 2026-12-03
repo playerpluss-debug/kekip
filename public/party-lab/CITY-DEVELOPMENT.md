@@ -106,3 +106,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Oyun Merkezi V2 varlık kontrolü başarılı olup görsel yüklemesi başarısız olduğunda, klasik cephe çizilirken giriş döşemesi de çiziliyor. Yerel Chromium testi HEAD 200 ve görsel GET 503 ile durumu üretti ve döşemenin gerçek Canvas çağrısını doğruladı.
 - Şehir Node testleri 13/13. İki Chromium görünümü ve ek klasik cephe hata senaryosu geçti. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı.
 - Sırada görünür ön cephelerin kapı ve pencere sınırlarını ölçmek ve arka girişler için kaynak görselden ayrı ölçüm almak var.
+
+## 19.0.2.6
+
+- 14 yerleşik cephenin kaynak görseli cetvelle incelendi. Dokuz görünür kapıda, seçili yakınlaştırmada (0,8364) Gece'nin yaklaşık 84,66 CSS px yüksekliğiyle karşılaştırma yapıldı. Görünür konut kapıları 0,90–0,94×, ticaret ve kamu kapıları 1,02–1,47×. Beş kuzey/batı konut görselinde kapı çizilmemiş; bu cephelere kapı yüksekliği atanmadı.
+- Merdivenlerde görünen izdüşüm aralığı kaydedildi. Bu aralık perspektif derinliğini de içerir. 70 pencere ışık maskesinin ölçüleri alındı. Maskeler pencerenin tamamını temsil etmiyor.
+- Şehir Node testleri 14/14. Yeni test pencere maskelerinin kaynak WebP sınırına ve tek projeksiyon düzlemine sığmasını doğruluyor. Çalışma zamanı bu alt sürümde değişmedi.
+- Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada konut ön cephelerinde kapı ölçeğini küçük bir görsel denemeyle doğrulamak ve kapısız arka cepheleri giriş planıyla karşılaştırmak var.
