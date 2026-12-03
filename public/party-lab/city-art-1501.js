@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.15";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.16";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1345,8 +1345,8 @@ function nightBrush(){
 /* 18.0.12.15: existing lamp art, measured feet and glass, shared light footprint.
    Only two small cached glass textures, no image readback or new network assets. */
 const streetLampProfiles=Object.freeze({
- single:{id:'lamp-single',width:44,anchorX:56/181,groundDepth:2,rx:145,offset:12,bulbs:[[.765,.223,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
- double:{id:'lamp-double',width:74,anchorX:.5,groundDepth:2,rx:165,offset:0,bulbs:[[.13,.266,.069,.035],[.87,.266,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
+ single:{id:'lamp-single',width:58,anchorX:56/181,groundDepth:2,rx:160,offset:12,bulbs:[[.765,.223,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
+ double:{id:'lamp-double',width:96,anchorX:.5,groundDepth:2,rx:190,offset:0,bulbs:[[.13,.266,.069,.035],[.87,.266,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
 });
 function streetLampProfile(o,world){
  const district=world?.districtAt?.(o.x,o.y);
