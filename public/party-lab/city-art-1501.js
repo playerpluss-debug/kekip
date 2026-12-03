@@ -1509,6 +1509,49 @@ function drawLampSprite(ctx,image,r,mirrorX){
  ctx.save();ctx.translate(r.x+r.w,r.y);ctx.scale(-1,1);
  ctx.drawImage(image,0,0,r.w,r.h);ctx.restore();
 }
+const lampVinePatches={
+ single:[[46,197,15,22],[43,109,15,18]],
+ double:[[112,116,16,22],[105,194,18,24]]
+};
+const lampVineCache=new WeakMap();
+function prepareLampVines(a,image){
+ if(lampVineCache.has(image))return lampVineCache.get(image);
+ const patches=[];
+ lampVineCache.set(image,patches);
+ const design=a.src.includes('lamp-double')?'double':'single';
+ for(const [x,y,rx,ry] of lampVinePatches[design]){
+  try{
+   const canvas=document.createElement('canvas');canvas.width=rx*2;canvas.height=ry*2;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(image,x-rx,y-ry,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
+   let leaves=0;
+   for(let j=0;j<canvas.height;j++)for(let i=0;i<canvas.width;i++){
+    const k=(j*canvas.width+i)*4,r=d[k],green=d[k+1],blue=d[k+2];
+    const edge=lightClamp((1-Math.hypot((i+.5-rx)/rx,(j+.5-ry)/ry))*2);
+    const leaf=lightClamp((green-r*.91)/24)*lightClamp((green-blue-12)/26);
+    d[k+3]=Math.round(d[k+3]*edge*leaf*.78);
+    if(d[k+3]>10)leaves++;
+   }
+   if(leaves<6)continue;
+   ctx.putImageData(pixels,0,0);
+   patches.push({canvas,x:x-rx,y:y-ry});
+  }catch(_){/* Static lamp artwork remains available. */}
+ }
+ return patches;
+}
+function paintLampVines(ctx,a,image,r,id){
+ if(fxReduced||quality===0||weatherFrame.wind<.08||!a.src.includes('-botanical'))return;
+ const patches=prepareLampVines(a,image),seed=hash(id)%31;
+ if(!patches.length)return;
+ ctx.save();ctx.translate(r.x+(a.mirrorX?r.w:0),r.y);
+ ctx.scale((a.mirrorX?-1:1)*r.w/image.naturalWidth,r.h/image.naturalHeight);
+ for(let i=0;i<patches.length&&i<(quality===1?1:2);i++){
+  const {canvas,x,y}=patches[i],d=foliageMotion(fxTime,seed+i,weatherFrame.wind,'vine',false,.8);
+  ctx.drawImage(canvas,x+2*d.dx,y+2*d.dy);
+ }
+ ctx.restore();
+}
 function paintStreetGlass(ctx,a,image,r,id){
  const {power}=streetLampState(fxTime,hash(id),streetLampDemand,weatherFrame,fxReduced);
  const lit=lightClamp((power-.12)/.78),off=1-lit*lit*(3-2*lit);
@@ -1819,7 +1862,7 @@ function paintTreeWind(ctx,image,r,species,shear){
 function draw(ctx,id,x,y,zoom){const original=records.get(id);if(!original||!Number.isFinite(zoom)||zoom<=0)return false;let a=original;const vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height,w=Math.max(a.width,a.facade?.width||0,a.premium?.width||0)*zoom,estimateH=w*Math.max(a.ratio||2.9,a.facade?.ratio||0,a.premium?.ratio||0);
 if(x+w<-4||x-w>vw+4||y+w*.5<-4||y-estimateH>vh+4)return true;
 if(id==='games'&&arcadeModelEnabled()&&paintArcadeModel(ctx,x,y,zoom))return true;
-const priority=assetPriority(x,y,vw,vh);let s;const botanical=readyBotanicalLamp(original);if(botanical){a=botanical.spec;s=botanical.candidate;}for(const facade of [original.facade,original.facade?.classic]){if(!facade)continue;const candidate=source(facade.src,priority);if(facadeReady({facade},candidate)){a=facade;s=candidate;break;}}if(!s)s=source(original.src,Math.min(4,priority+1));if(s.state!=='ready')return false;if(a.rectified)return paintRectifiedShop(ctx,a,s.image,x,y,zoom,id);const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.wind&&!fxReduced){const shear=vegetationMotion(a.vegetation||'tree-green',fxTime,hash(id),weatherFrame,fxReduced).shear;if(a.vegetation?.startsWith('tree-'))paintTreeWind(ctx,s.image,r,a.vegetation,shear);else{ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}}else if(a.mirrorX)drawLampSprite(ctx,s.image,r,true);else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);if(a.streetLamp)paintStreetGlass(ctx,a,s.image,r,id);if(a.premium){paintPremiumRoofClimate(ctx,a,r,id);paintPremiumLights(ctx,a,r,id);paintPremiumCafeMotion(ctx,a,r,id);paintPremiumAtelierMotion(ctx,a,r,id);paintPremiumLibraryMotion(ctx,a,r,id);paintPremiumTownhallMotion(ctx,a,r,id);paintPremiumHouseMotion(ctx,a,r,id);paintCottageChimes(ctx,a,r,id);}else{paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);}paintHouseSmoke(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
+const priority=assetPriority(x,y,vw,vh);let s;const botanical=readyBotanicalLamp(original);if(botanical){a=botanical.spec;s=botanical.candidate;}for(const facade of [original.facade,original.facade?.classic]){if(!facade)continue;const candidate=source(facade.src,priority);if(facadeReady({facade},candidate)){a=facade;s=candidate;break;}}if(!s)s=source(original.src,Math.min(4,priority+1));if(s.state!=='ready')return false;if(a.rectified)return paintRectifiedShop(ctx,a,s.image,x,y,zoom,id);const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.wind&&!fxReduced){const shear=vegetationMotion(a.vegetation||'tree-green',fxTime,hash(id),weatherFrame,fxReduced).shear;if(a.vegetation?.startsWith('tree-'))paintTreeWind(ctx,s.image,r,a.vegetation,shear);else{ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}}else if(a.mirrorX)drawLampSprite(ctx,s.image,r,true);else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);if(a.streetLamp){paintLampVines(ctx,a,s.image,r,id);paintStreetGlass(ctx,a,s.image,r,id);}if(a.premium){paintPremiumRoofClimate(ctx,a,r,id);paintPremiumLights(ctx,a,r,id);paintPremiumCafeMotion(ctx,a,r,id);paintPremiumAtelierMotion(ctx,a,r,id);paintPremiumLibraryMotion(ctx,a,r,id);paintPremiumTownhallMotion(ctx,a,r,id);paintPremiumHouseMotion(ctx,a,r,id);paintCottageChimes(ctx,a,r,id);}else{paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);}paintHouseSmoke(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
 // All positions are calibrated against the existing 8 cropped WebP designs.
 // No artificial motion of the building footprint, entrance or collision geometry.
 const buildingFX=Object.freeze({
