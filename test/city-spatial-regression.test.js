@@ -841,3 +841,12 @@ test('grass transitions shade only the turf next to a path or building', () => {
   assert.equal(art.grassEdgeAt(facade, 0, 0), 2);
   assert.equal(art.grassEdgeAt(facade, 1, 0), 0);
 });
+
+test('tree canopies leave building doors visible from the isometric camera', () => {
+  const maple = { x: 28, y: 46, species: 'tree-maple', visualScale: 0.7 };
+  assert.equal(world.treeClearsDoorways(maple), false);
+  assert.equal(world.treeClearsDoorways({ ...maple, x: 33 }), true);
+  for (const tree of world.objects.filter(object => object.kind === 'tree')) {
+    assert.ok(world.treeClearsDoorways(tree), tree.id);
+  }
+});
