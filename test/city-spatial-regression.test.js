@@ -806,7 +806,7 @@ test('grass accents are stable and break the base texture three-tile repeat', ()
   assert.ok(different > 200);
 });
 
-test('long grass and bare soil patches only occur away from paved edges', () => {
+test('long grass, bare soil and small plants only occur away from paved edges', () => {
   const variants = new Set();
   for (let y = 1; y < world.HEIGHT - 1; y++) {
     for (let x = 1; x < world.WIDTH - 1; x++) {
@@ -818,7 +818,7 @@ test('long grass and bare soil patches only occur away from paved edges', () => 
       }
     }
   }
-  assert.deepEqual([...variants].sort(), [5, 6, 7, 8]);
+  assert.deepEqual([...variants].sort(), [5, 6, 7, 8, 9]);
 });
 
 test('grass wind uses bounded phases and turns off at low quality or reduced motion', () => {
