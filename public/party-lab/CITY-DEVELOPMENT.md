@@ -398,3 +398,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Ahşap kafe terası binaya doğru bir karo uzatıldı. Çimde kalan masa, mevcut masayla aynı ahşap terasa alındı. Park patikası terastan kesintisiz geçiyor. Diğer nesnelerin ve bitki yataklarının konumu aynı.
 - Chromium önce/sonra ile park geçişi doğrulandı. İki masa ahşap üstünde ve işaretli yaya ağının dışında. Şehir Node testleri 52/52. Aşama 5: 21 işten 10'u tamamlandı. Genel ilerleme %33,7. Render dağıtımı yapılmadı. Sırada teras mobilyası ve şemsiyelerin perspektifi var.
+
+## 19.0.5.11
+
+- Kafe masalarının sekizgen tablası ve şemsiye dilimleri terasla aynı dünya izdüşümünde çiziliyor. Sandalye oturağı ve sırtlığı masa ve karakter ölçeğine göre ayarlandı. Konumlar ve çarpışma alanları aynı.
+- Chromium önce/sonra ve terastan park yoluna geçiş doğrulandı. Şehir Node testleri 52/52. Aşama 5: 21 işten 11'i tamamlandı. Genel ilerleme %34,1. Render dağıtımı yapılmadı. Sırada teras çevresindeki büyük gölgeliğin tasarımı var.
