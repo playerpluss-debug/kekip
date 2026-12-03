@@ -241,3 +241,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Ticaretin yerel taş ve kaldırımında hafif leylak, kültür bölgesinde soğuk kireçtaşı, konut mahallesinde sıcak taş tonları kullanılıyor. Ana akslarda ortak taş paleti, kıyı ve parkta mevcut ayrı paletler korunuyor.
 - Üç bölge Chromium DPR 2 öncesi/sonrası görüntülerinde incelendi. Değişiklik mevcut taş dokusu ve önbelleği kullanıyor. Yol sınıfı, yüzey kimliği ve çarpışma aynı kaldı. Şehir Node testleri 32/32.
 - Aşama 3: 15 işten 9'u tamamlandı (%60). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %18,1. Render dağıtımı yapılmadı. Sırada büyük boş alanları değerlendirip gelişim rezervlerini koruyan bir yerleşim düzeltmesi seçmek var.
+
+## 19.0.3.10
+
+- House3 doğu girişindeki çıkmaz yaya yolu dört karo uzatılarak güney kaldırımına bağlandı. Geçiş kuzey ve güney kaldırımları arasında iki uçlu ve rezervlerin dışında. Serbest döşeli hücre ağı 4563 → 4567. House3 kolundaki tek hücreli kopma noktaları kalktı.
+- Bina, nesne ve parsel verileri aynı kaldı. Otomatik yerleşim yalnızca House3'e bağlı dört çiçekliği yeniden konumlandırdı. Chromium önce/sonra ve kesintisiz yaya geçişi doğrulandı. Şehir Node testleri 33/33.
+- Aşama 3: 15 işten 10'u tamamlandı (%67). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %18,7. Render dağıtımı yapılmadı. Sırada yol işlevlerine göre standart kesitleri ve mevcut istisnaları incelemek var.
