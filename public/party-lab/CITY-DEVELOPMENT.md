@@ -483,3 +483,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yapraklar ve taç yaprakları türüne özgü biçim ve hızla ağaç tacından süzülüp zemine yaklaşmadan kayboluyor. Mevcut parçacık bütçesi ve görüş alanı kısıtı korundu. Azaltılmış harekette bu parçacıklar çizilmiyor.
 - Chromium'da rüzgâr ve azaltılmış hareket altında iki parçacık türü doğrulandı. Şehir Node testleri 61/61. Aşama 6: 22 işten 6'sı tamamlandı. Genel ilerleme %40,4. Render dağıtımı yapılmadı. Sırada doğal çalı ve çiçek kümeleri var.
+
+## 19.0.6.7
+
+- Batı parkındaki iki patika arasına altı alçak çalı ve çiçek yatağından oluşan iki küme eklendi. Önceki 60 bitki yatağının kimliği ve konumu aynı. Yeni çiçeklikler çim üstünde ve yaya ağının dışında.
+- Chromium önce/sonra ile geçişleri doğruladı. Şehir Node testleri 62/62. Aşama 6: 22 işten 7'si tamamlandı. Genel ilerleme %40,7. Render dağıtımı yapılmadı. Sırada çimin aşırı doygun yeşilini azaltmak var.
