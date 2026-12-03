@@ -2955,18 +2955,20 @@ const MARKET_VIEWS=Object.freeze({
  west:{id:'market-back',w:680,h:476,ax:.50},
  south:{id:'market-left',w:596,h:480,ax:.50}
 });
+// Leave a visible grass margin between the east artwork's south plinth and the pond rim.
+const marketArtworkWidth=o=>(o.w+o.h)*48*.86;
 function marketBuildingSpec(o){
  const v=MARKET_VIEWS[o.facing]||MARKET_VIEWS.east;
  // Match the world footprint while retaining the artwork proportions.
- const width=(o.w+o.h)*48*.96;
- return {src:path('social',v.id),width,anchorX:v.ax,groundDepth:(o.w+o.h)*12*.96,ratio:1.02,marketBuilding:true};
+ const width=marketArtworkWidth(o);
+ return {src:path('social',v.id),width,anchorX:v.ax,groundDepth:width/4,ratio:1.02,marketBuilding:true};
 }
 // The approved artwork has a nearly frontal baseline. Fit a single continuous
 // affine transform to the plot, retaining vertical walls and avoiding roof seams.
 // This is an approximation, not a substitute for a genuinely isometric redraw.
 function marketProjection(o,image){
  if(!image?.naturalWidth||!image?.naturalHeight)return null;
- const w=image.naturalWidth,h=image.naturalHeight,span=(o.w+o.h)*48*.96;
+ const w=image.naturalWidth,h=image.naturalHeight,span=marketArtworkWidth(o);
  const sx=span/w;
  // The target height is bounded by the source proportions so signs and windows stay legible.
  const sy=Math.min(sx*1.10,Math.max(sx,span*.86/h));
