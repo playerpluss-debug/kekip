@@ -78,6 +78,23 @@ test('the park terrace walkway joins the east-west path on continuous paving', (
   }
 });
 
+test('curbs open for head-on paths and remain next to parallel paths', () => {
+  const parkCrossing = art.streetProfile(world, 23, 30, []);
+  const homesCrossing = art.streetProfile(world, 26, 38, []);
+  const parallel = art.streetProfile(world, 19, 23, []);
+  assert.equal(parkCrossing.inner & (1 << 2), 0);
+  assert.equal(homesCrossing.inner & 1, 0);
+  assert.equal(parallel.inner & (1 << 3), 1 << 3);
+  for (const [x, y, dx, dy] of [[23, 30, 0, 1], [26, 38, 0, -1]]) {
+    const sidewalk = { x: x + .5, y: y + .5 };
+    const player = { x: sidewalk.x - dx, y: sidewalk.y - dy };
+    assert.equal(world.walkClass(player.x, player.y), 'path');
+    world.move(player, 2 * dx, 2 * dy);
+    assert.ok(Math.hypot(player.x - sidewalk.x - dx, player.y - sidewalk.y - dy) < 1e-8);
+    assert.equal(world.walkClass(player.x, player.y), 'road');
+  }
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
