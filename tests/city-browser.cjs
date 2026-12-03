@@ -580,8 +580,10 @@ async function run(browser, viewport, label, isBaseline) {
       const top = pond.y - pond.h/2 - .32, bottom = pond.y + pond.h/2 + .32;
       const pondMask = [[[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y]) => P(x,y))];
       // The shoreline and its short reeds also appear above the ground polygon.
-      for (const [dx,dy] of [[-.43,.37],[-.33,.45],[-.15,.50],[.05,.47],[.23,.49],[.39,.41]]) {
-        const [x,y] = P(pond.x+pond.w*dx,pond.y+pond.h*dy);
+      const oldReeds = [[-.43,.37],[-.33,.45],[-.15,.50],[.05,.47],[.23,.49],[.39,.41]]
+        .map(([dx,dy]) => ({ x: pond.x+pond.w*dx, y: pond.y+pond.h*dy }));
+      for (const plant of [...oldReeds, ...CityArt1501.pondShoreLayout(W,pond)]) {
+        const [x,y] = P(plant.x,plant.y);
         const rx = 28*zoom, tall = 58*zoom;
         pondMask.push([[x-rx,y-tall],[x+rx,y-tall],[x+rx,y+8*zoom],[x-rx,y+8*zoom]]);
       }
