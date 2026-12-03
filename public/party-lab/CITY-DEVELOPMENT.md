@@ -573,3 +573,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tek kollu botanik ve klasik lamba görselleri dört yol yönü için mevcut çizimden türetilen izdüşümler kullanıyor. Kuzey ve batı yönlerinde genişlik %18 daralıyor. Kaide konumu ve yükseklik aynı. Ampul, cam ve zemin ışığı izdüşümü izliyor.
 - Dört yön geometri testinde doğrulandı. Haritadaki doğu ve batı meydan örnekleri masaüstü ve mobil Chromium'da gündüz ve gece kontrol edildi. Tam Chromium paketi ve 70 şehir testi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.7.3
+
+- Kültür Mahallesi'ndeki iki çift kollu lambanın tipi yerleşim verisinde açıkça belirtildi. KEKIP Meydanı'ndaki tek kollu model ve Kültür Mahallesi'ndeki çift kollu model, bölgenin varsayılan stilinden bağımsız olarak ayrı çizimlerini ve ampul sayılarını koruyor.
+- Masaüstü ve mobil Chromium'da iki tasarımın da çizildiği doğrulandı. Tam Chromium paketi ve 71 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lamba yüksekliğinin yakınlaştırma ve farklı görsellerle doğrulanması var.
