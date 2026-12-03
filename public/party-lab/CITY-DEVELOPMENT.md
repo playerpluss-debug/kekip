@@ -342,3 +342,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Kalıcı Playwright senaryosu, gündüz batı bankına oturmayı, ara ışık seviyesinden geçerek gece yarısına gelmeyi, oturuşun korunmasını ve gece doğu bankına oturup kalkmayı birlikte doğruluyor. Oyun dosyaları aynı.
 - Eski meydanla karşılaştırmada yeni meydanın projeksiyonu eşikten çıkarıldı. Tüm görüntü farkı raporlanıyor ve meydan dışındaki fark için önceki tam kare %3 piksel bütçesi korunuyor. Tam Chromium senaryoları masaüstü ve mobilde, şehir Node testleri 43/43 geçti.
 - Aşama 4: 14 işten 13'ü tamamlandı. Genel ilerleme %29,2. Render dağıtımı yapılmadı. Sırada merkez meydanı aşamasının son kabul kontrolü var.
+
+## 19.0.4.14
+
+- Merkez meydanı kabul senaryosu masaüstü fare ve 390 × 844 mobil dokunma ile çalışıyor. Dört giriş, iki bankta oturma ve kalkma, oturuş sırasında gündüzden geceye geçiş ve 00:00 saat göstergesi aynı oturumda doğrulandı. Oyun dosyaları aynı.
+- Tam Chromium paketi ve şehir Node testleri 43/43 geçti. Aşama 4 tamamlandı (14/14). Aşama 2 görsel kaynak işleri açık (8/14). Genel ilerleme %29,8. Render dağıtımı yapılmadı. Sırada Aşama 5 kapsamında KEKIP PAZAR'ın onaylı cephesi, ölçeği ve giriş bağlantısı var.
