@@ -653,3 +653,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yedi yön tabelasının Türkçe etiketleri daha büyük yazı ve koyu, metne göre genişleyen pano kullanıyor. Oklar meydan, gölet, kafe, sahil, konutlar ve iskele hedeflerinin ekrandaki yönünü gösteriyor. Tabela ve bayrak hareketi ile yerleşim korundu.
 - Yedi etiketin pano genişliği ve ok çizimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 18'i tamamlandı. Genel ilerleme yaklaşık %52,2. Render dağıtımı yapılmadı. Sırada bisikletler ve bisiklet parkları var.
+
+## 19.0.7.19
+
+- Üç bisiklet ve kafe önündeki park demiri, mevcut ayrıntılı bisiklet ve park demiri çizimlerini kullanıyor. Görseller taban ölçülerine göre ölçekleniyor. Konumlar, temas gölgeleri ve yaya ağı korundu.
+- Bisiklet, park demiri ve kafe girişine yaklaşım masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 19'u tamamlandı. Genel ilerleme yaklaşık %52,5. Render dağıtımı yapılmadı. Sırada posta kutuları var.
