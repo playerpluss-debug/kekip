@@ -2115,10 +2115,35 @@ function paintCafeFurniture(o,t){
  for(let i=0;i<8;i++){const a=edge[i],b=edge[(i+1)%8];poly([peak,a,b],colors[i%2]);poly([a,b,[b[0],b[1]+4*z],[a[0],a[1]+4*z]],i%2?'#c8b29d':colors[0]);}
  ellipse(peak[0],peak[1],2.8,1.8,'#e9d8bb');
 }
+function paintPlazaFlowerBed(o,t){
+ const seed=hash(o.id),motion=furnitureMotion(t,seed,weatherFrame,fxReduced),s=zoom;
+ const [x,y]=P(o.x,o.y),w=o.w,h=o.h;
+ const stone=['#e2d5be','#bda997','#9f8d86'],trim=['#e9dbc5','#c5b099','#a89182'];
+ ellipse(x,y,w*54,h*25,'#40384932');
+ furniturePrism({x:o.x,y:o.y,w:w*.9,h:h*.9,z:8},0,stone);
+ furniturePrism({x:o.x,y:o.y,w,h,z:11},8,trim);
+ tile(o.x-w*.39,o.y-h*.39,w*.78,h*.78,'#5c5141',11.1);
+ const sprouts=[[-.29,-.27],[-.02,-.30],[.27,-.25],[-.22,-.02],[.17,-.02],[-.30,.24],[.02,.27],[.27,.23]];
+ const foliage=['#466d50','#65885b','#85a36a'];
+ const petals=['#e8b5d2','#c28fc9','#f3e4cd','#f6d090'];
+ for(const [i,[dx,dy]] of sprouts.entries()){
+  const [sx,sy]=P(o.x+dx*w,o.y+dy*h,11.3);
+  const height=4+(seed+i*13)%6,tx=sx+motion.leaf*s*(.42+i*.035),ty=sy-height*s;
+  decorLine([sx,sy],[tx,ty],'#516d49',.85);
+  ellipse(tx-2.1*s,sy-1.4*s,3.4,1.7,foliage[i%foliage.length]);
+  ellipse(tx+1.9*s,sy-2.4*s,2.7,1.5,foliage[(i+1)%foliage.length]);
+  if(i%4===3)continue;
+  const color=petals[(seed+i)%petals.length];
+  for(const [px,py] of [[-1.4,0],[0,-1.4],[1.4,0],[0,1.4]]){
+   ellipse(tx+px*s,ty+py*s,1.45,1.2,color);
+  }
+  ellipse(tx,ty,.8,.75,'#dcae67');
+ }
+}
 function paintLivingPlanter(o,t){
  const seed=hash(o.id),st=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),size=Math.min(.72,Math.max(.42,o.w||.6)),z=zoom;
  ellipse(q[0],q[1],size*49,size*23,'#33413832');
- const pal=o.plazaStyle==='flowers'?['#d9cddc','#b2a1bd','#8f829d']:['#dec2a8','#b79a83','#907665'];
+ const pal=['#dec2a8','#b79a83','#907665'];
  furniturePrism({x:o.x,y:o.y,w:size*.88,h:size*.88,z:13},0,pal);
  furniturePrism({x:o.x,y:o.y,w:size,h:size,z:17},13,pal);
  tile(o.x-size*.36,o.y-size*.36,size*.72,size*.72,'#726557',17.2);
