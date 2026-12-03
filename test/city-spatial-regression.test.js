@@ -733,3 +733,17 @@ test('south residential groves leave future exits and development reserves clear
     assert.equal(exit.active, false);
   }
 });
+
+test('wind shears the tree crown while the lower trunk keeps its original placement', () => {
+  const calls = [];
+  const ctx = Object.fromEntries(['save', 'translate', 'transform', 'drawImage', 'restore']
+    .map(name => [name, (...args) => calls.push([name, ...args])]));
+  const image = { naturalWidth: 200, naturalHeight: 300 };
+  const bounds = { x: 12, y: 20, w: 100, h: 150 };
+  art.paintTreeWind(ctx, image, bounds, 'tree-green', .025);
+  assert.deepEqual(calls[2], ['transform', 1, 0, .025, 1, 0, 0]);
+  assert.deepEqual(calls.at(-1), ['drawImage', image, 0, 168, 200, 132, 12, 104, 100, 66]);
+  calls.length = 0;
+  art.paintTreeWind(ctx, image, bounds, 'tree-green', 0);
+  assert.deepEqual(calls, [['drawImage', image, 12, 20, 100, 150]]);
+});
