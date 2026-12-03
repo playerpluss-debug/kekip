@@ -44,3 +44,9 @@
 - Atmosfer motorunda okunmayan `last` değişkeni kaldırıldı. Zamanın geriye gitmesini önleyen `lastT` korunuyor. Önceki ve yeni motor altı ışık modunu kapsayan 280 zaman örneğinde aynı çıktı verdi.
 - Node 6/6, Chromium 2/2. Tarayıcı kıyaslaması taban sürümün atmosfer betiğini de kullanıyor. 1280 × 800 ve 390 × 844 sabit gündüz sahnelerinde piksel farkı sırasıyla %0,007 ve %0,027. Animasyon doğrulaması Node işlev testleriyle sınırlı.
 - Aşama 1: 11 işten 6'sı tamamlandı (%55). Genel ilerleme %4,5. Aday dal Render'a dağıtılmadı. Sıradaki iş görsel yükleme, yeniden deneme ve kaynak sürümleme zincirini incelemek.
+## 19.0.1.7
+
+- Manifestte SHA-256 özeti bulunan 32 klasik cephe, özetini URL sürümü olarak kullanıyor. Manifest ve ayrı arcade V2 akışı mevcut yükleme sırasını koruyor.
+- Görsel kaynağı başına tek kuyruk kaydı ve dört eşzamanlı yükleme sınırı korunuyor. HTTP yeniden denemesi sabit kaynak anahtarına bağlı yeni URL kullanıyor. Başarısızlık ve toparlanma aynı kaynak kimliğiyle izleniyor.
+- Node 6/6, Chromium 2/2. İki ekran boyutunda manifestli cephe isteklerinde sürüm anahtarı ve yapay 503 sonrası toparlanma doğrulandı. İki eşzamanlı yükleme, tek yeniden deneme isteği kullandı. Sabit gündüz sahnesinde piksel farkı 1280 × 800'de %0,030, 390 × 844'te %0,010.
+- Aşama 1: 11 işten 8'i tamamlandı (%73). Genel ilerleme %6,1. Aday dal Render'a dağıtılmadı. Sırada kalan çizim çakışmalarının ve tekrar eden kodun çağrı bazında incelemesi var.
