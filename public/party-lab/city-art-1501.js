@@ -2866,12 +2866,33 @@ function flagShape(t,seed,wind,reduced=false){
  const pts=[];for(let i=0;i<=5;i++){const x=i*7,y=Math.sin(v-i*.78)*amp*i/5;pts.push([x,y]);}
  return pts.concat(pts.slice().reverse().map(([x,y])=>[x,y+13]));
 }
+const signPlaces={
+ 'sign-0':'civic-square','sign-1':'pond','sign-3':'civic-square','sign-4':'harbor','sign-5':'homes'
+};
+const signObjects={'sign-2':'cafe','coast-sign':'coast-pier'};
+function signBearing(o){
+ const targetId=signObjects[o.id];
+ const target=targetId?W.objects.find(item=>item.id===targetId):W.lifePlaces?.find(place=>place.id===signPlaces[o.id]);
+ if(!target)return null;
+ const here=W.project(o.x,o.y),there=W.project(target.x,target.y);
+ return Math.atan2(there.y-here.y,there.x-here.x);
+}
 function paintLivingSign(o,t){
  const q=P(o.x,o.y);if(!lightVisible(q,width,height,110*zoom))return;
  ellipse(q[0],q[1],15,7,'#34473e44');box({...o,w:.12,h:.12},70,['#d2b795','#94765b','#735b49']);
  g.save();g.translate(q[0],q[1]-59*zoom);g.rotate(signSwing(t,hash(o.id),weatherFrame.wind,fxReduced));g.scale(zoom,zoom);
- g.strokeStyle='#826f59';g.lineWidth=1.4;g.beginPath();g.moveTo(-22,-8);g.lineTo(-22,2);g.moveTo(22,-8);g.lineTo(22,2);g.stroke();
- g.fillStyle='#604e76';g.fillRect(-31,0,62,19);g.strokeStyle='#d8c4a3';g.lineWidth=1.5;g.strokeRect(-31,0,62,19);g.fillStyle='#fff3db';g.font='bold 9px system-ui';g.textAlign='center';g.fillText(o.label,0,13);g.restore();
+ const bearing=signBearing(o),arrow=bearing!==null;
+ g.font='bold 11px system-ui';
+ const board=Math.max(64,Math.ceil(g.measureText(o.label).width)+(arrow?30:16)),half=board/2;
+ g.strokeStyle='#826f59';g.lineWidth=1.4;g.beginPath();g.moveTo(-half+9,-8);g.lineTo(-half+9,2);g.moveTo(half-9,-8);g.lineTo(half-9,2);g.stroke();
+ g.fillStyle='#453653';g.fillRect(-half,0,board,22);
+ g.strokeStyle='#d8c4a3';g.lineWidth=1.5;g.strokeRect(-half,0,board,22);
+ g.fillStyle='#fff3db';g.textAlign='center';g.textBaseline='middle';g.fillText(o.label,arrow?-8:0,11);
+ if(arrow){
+  g.translate(half-11,11);g.rotate(bearing);g.strokeStyle='#e8c58d';g.lineWidth=1.35;
+  g.beginPath();g.moveTo(-4,0);g.lineTo(4,0);g.moveTo(1,-2.8);g.lineTo(4,0);g.lineTo(1,2.8);g.stroke();
+ }
+ g.restore();
  if(o.id==='sign-0'||o.id==='sign-3'||o.id==='coast-sign'){
   g.save();g.translate(q[0]+2*zoom,q[1]-72*zoom);g.scale(zoom,zoom);
   coastShape(g,flagShape(t,hash(o.id),weatherFrame.wind,fxReduced),o.id==='coast-sign'?'#87acbe':'#9979cb');
