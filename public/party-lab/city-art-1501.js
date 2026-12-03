@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.6";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.7";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -720,17 +720,17 @@ function paintedSmokeSprite(){
   const cv=root.document.createElement('canvas');cv.width=192;cv.height=64;
   const g=cv.getContext('2d');if(!g)return null;
   const shapes=[
-   [[32,34,23,.84],[24,26,15,.58],[39,40,15,.48],[36,19,11,.38]],
-   [[26,34,21,.72],[40,29,20,.65],[32,17,12,.42],[45,43,12,.40]],
-   [[31,31,21,.64],[18,39,12,.38],[42,20,13,.38],[44,42,14,.35]]
+   [[32,33,27,.89],[20,27,17,.66],[43,39,17,.56],[35,17,14,.48]],
+   [[25,33,23,.81],[41,29,22,.72],[31,16,14,.52],[45,44,15,.48]],
+   [[31,31,24,.75],[17,39,14,.46],[43,20,15,.46],[44,43,15,.43]]
   ];
   for(let i=0;i<shapes.length;i++){
    g.save();g.beginPath();g.rect(i*64,0,64,64);g.clip();
    for(const [x,y,r,a] of shapes[i]){
     const X=x+i*64,gr=g.createRadialGradient(X,y,0,X,y,r);
-    const shade=[190,214,231][i];
+    const shade=[181,207,225][i];
     gr.addColorStop(0,'rgba('+shade+','+(shade+2)+','+(shade+5)+','+a+')');
-    gr.addColorStop(.52,'rgba('+shade+','+(shade+2)+','+(shade+5)+','+(a*.61)+')');
+    gr.addColorStop(.56,'rgba('+shade+','+(shade+2)+','+(shade+5)+','+(a*.73)+')');
     gr.addColorStop(1,'rgba('+shade+','+(shade+2)+','+(shade+5)+',0)');
     g.fillStyle=gr;g.fillRect(X-r,y-r,2*r,2*r);
    }
@@ -753,9 +753,9 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
  const growth=Math.pow(age,.82);
- const rx=(business?4.8:3.6)+(business?17:13)*growth*(.86+.14*Math.sin(seed+i*2.3));
- const ry=rx*(1.13+.12*Math.sin(age*4+i));
- const alpha=(.76+.10*night)*Math.min(1,age*16)*Math.pow(1-age,1.04)*(business?1:.89);
+ const rx=(business?7.2:5.8)+(business?25:21)*growth*(.88+.12*Math.sin(seed+i*2.3));
+ const ry=rx*(.93+.11*Math.sin(age*4+i));
+ const alpha=(.91+.07*night)*Math.min(1,age*18)*Math.pow(1-age,.82)*(business?1:.95);
  return {age,dx:flow.dx,dy:flow.dy,radius:rx,rx,ry,alpha,shape,angle:(.12+.25*w)*Math.sin(age*3+i+seed%13)};
 }
 function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
@@ -766,14 +766,15 @@ function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
  let draws=0;const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||Infinity,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||Infinity;
  for(let j=0;j<points.length;j++){
   const p=points[j],X=x+p.x*z,Y=y+p.y*z,s0=seed+j*73;
-  if(X<-85*z||X>vw+85*z||Y<-30*z||Y>vh+115*z)continue;
+  if(X<-120*z||X>vw+120*z||Y<-36*z||Y>vh+125*z)continue;
   const active=p.kind==='home'?.76+.24*Math.max(night,weather.snow||0):exteriorLightLevel(a.facadeBuilding,hour,now,night,seed,'window',weather,reduced);
   const strength=(p.kind==='home'?active:Math.min(1,.76+active*.5))*(1-.35*(weather.rain||0));
   const tex=paintedSmokeSprite();if(!tex)return draws;
   ctx.save();ctx.globalCompositeOperation='source-over';
   // The stationary mouth and connected narrow lower plume prevent floating puffs.
   const base=smokeFlow(.085,now,s0,weather.wind,p.kind),base2=smokeFlow(.19,now,s0,weather.wind,p.kind);
-  for(const [f,rx,ry,opacity] of [[base2,5.8,10,.43],[base,3.6,7.5,.66],[{dx:0,dy:-2.5},2.2,3.6,.76]]){
+  const breadth=p.kind==='business'?1.16:1;
+  for(const [f,rx,ry,opacity] of [[base2,9.5*breadth,12,.62],[base,5.8*breadth,8.5,.78],[{dx:0,dy:-2.5},3.0*breadth,4.2,.84]]){
    ctx.globalAlpha=opacity*strength;
    ctx.drawImage(tex,0,0,64,64,X+(f.dx-rx)*z,Y+(f.dy-ry)*z,rx*2*z,ry*2*z);draws++;smokeDraws++;
   }
