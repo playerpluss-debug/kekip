@@ -301,3 +301,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Meydan saatinde rakam ve ana işaretlerin kontrastı artırıldı. Akrep koyu, yelkovan pirinç tonunda; gece kadranda sıcak aydınlık var. Saatin güneybatıdaki yeri ve oyun içi saat kaynağı korundu.
 - Chromium masaüstü, mobil ve 00:00 gece kadrajı kontrol edildi. Kesirli saat ve gece yarısı akrep/yelkovan açıları test edildi. Şehir Node testleri 40/40. Aşama 4: 14 işten 5'i tamamlandı. Genel ilerleme %24,4. Render dağıtımı yapılmadı. Sırada meydan peyzajı var.
+
+## 19.0.4.6
+
+- Çeşmenin iki yanındaki saksılar açık taş çerçeveli alçak çiçeklikler olarak çizildi. Küçük çiçek ve yapraklar mevcut rüzgâr ve azaltılmış hareket ayarına uyuyor. Çiçekliklerin konumu ve çarpışma alanı korundu.
+- Chromium önce/sonra yakın planda saat görüşü ve kuzey yaklaşımı doğrulandı. Her iki çiçeklik de işaretli yaya ağının dışında. Şehir Node testleri 40/40. Aşama 4: 14 işten 6'sı tamamlandı. Genel ilerleme %25,0. Render dağıtımı yapılmadı. Sırada karşılıklı oturma düzeni var.
