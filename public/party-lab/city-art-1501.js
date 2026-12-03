@@ -2000,7 +2000,7 @@ else if(o.kind==='cafeTable'){category='social';id='cafe-table';width=110;ground
 else if(o.kind==='gazebo'){category='social';id='gazebo';width=48*(o.w+o.h)*.86;groundDepth=(o.w+o.h)*10.5;ratio=768/697;}
 else if(o.kind==='arch'){category='social';id='garden-arch';width=48*(o.w+o.h)*.96;groundDepth=o.h*12;ratio=504/502;}
 else if(o.kind==='market'){return marketBuildingSpec(o);}
-else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth=7;ratio=1.3;}
+else if(o.kind==='notice'){category='furniture';id='notice';width=48*(o.w+o.h)*.92;groundDepth=o.h*12;ratio=498/512;}
 else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3;ratio=3;}
 else if(o.kind==='rack'){category='furniture';id='bike-rack';width=48*(o.w+o.h)*.90;groundDepth=o.h*12;ratio=338/512;}
 // Signs and walkable pier retain original art until aligned with the world.
@@ -3294,8 +3294,10 @@ function paintCivicClock(o){
  ellipse(x,y,2.4,2.4,'#8b7968');ellipse(x-s*.35,y-s*.4,.95,.95,'#e0cdb1');
 }
 function paintCivicNotice(o){
- const q=P(o.x,o.y),col=decorProfile(o).colors,s=zoom;
+ const q=P(o.x,o.y);
  ellipse(q[0],q[1],34,12,'#33413835');
+ if(draw(g,o.id,q[0],q[1],zoom))return;
+ const col=decorProfile(o).colors;
  for(const dx of [-.52,.52])furniturePrism({x:o.x+dx,y:o.y,w:.09,h:.09,z:53},0,col);
  const l=P(o.x-.58,o.y,22),r=P(o.x+.58,o.y,22),u=P(o.x+.58,o.y,55),v=P(o.x-.58,o.y,55);
  poly([l,r,u,v],col[2]);
