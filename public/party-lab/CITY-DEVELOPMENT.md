@@ -668,3 +668,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Altı bahçe çitine taş tabanlar, üst direk başlıkları, ray kenarları ve evin cephesine uyumlu gölge renkleri eklendi. İki çit yönü, çit tabanları ve yaklaşım konumları korundu.
 - Altı konut girişinin açıklığı ve iki çit yönü masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 21'i tamamlandı. Genel ilerleme yaklaşık %53,2. Render dağıtımı yapılmadı. Sırada duyuru panoları var.
+
+## 19.0.7.22
+
+- Kültür Mahallesi duyuru panosu ayrıntılı çerçeve, asılı kâğıt, bitki ve taş kaide çizimini kullanıyor. Görsel mevcut tabana göre ölçekleniyor. Temas gölgesi ve pano konumu korundu.
+- Masaüstü ve mobil Chromium'da pano çizimi ve yaya açıklığı doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 22'si tamamlandı. Genel ilerleme yaklaşık %53,5. Render dağıtımı yapılmadı. Sırada kafe mobilyaları var.
