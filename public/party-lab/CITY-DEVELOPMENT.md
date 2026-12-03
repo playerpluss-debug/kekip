@@ -438,3 +438,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tam Chromium paketine, park yaklaşımından iki kafe sandalyesine gitme, oturma, kalkma ve park yoluna dönme senaryosu eklendi. Masaüstü fare ve 390 × 844 mobil dokunma oturumlarında çalışıyor. Oyun dosyaları aynı.
 - Tam Chromium paketi ve şehir Node testleri 55/55 geçti. Aşama 5: 21 işten 18'i tamamlandı. Genel ilerleme %36,9. Render dağıtımı yapılmadı. Sırada pazar ve kafe çevresinin ortak gündüz-gece kontrolü var.
+
+## 19.0.5.19
+
+- Kalıcı Chromium senaryosu gündüz pazardan kafenin arka eşiğine, gece aynı rotadan pazara dönüyor. 12:00 açık pazar, 00:00 kapalı pazar ve kafe terası aydınlatması aynı oturumda kontrol edildi.
+- Arka kapının önünden yanlışlıkla sandalye seçilmesi engellendi. Sandalyeye yaklaşınca doğru etiket gösteriliyor. Tam Chromium paketi ve şehir Node testleri 55/55 geçti. Aşama 5: 21 işten 19'u tamamlandı. Genel ilerleme %37,3. Render dağıtımı yapılmadı. Sırada pazarın kuzey cephe önizlemesinde gölet bordürü açıklığı var.
