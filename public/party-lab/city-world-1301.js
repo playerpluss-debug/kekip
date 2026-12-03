@@ -366,6 +366,7 @@ function addGardenPath(x,y){
  gardenKeys.add(k);gardenPaths.push({x,y});gardenReport.paths++;
 }
 for(let x=73;x<=86;x++)addGardenPath(x,86);
+for(const y of [85,87])addGardenPath(81,y);
 for(let x=76;x<=86;x++){addGardenPath(x,82);addGardenPath(x,90);}
 for(let y=82;y<=90;y++){addGardenPath(76,y);addGardenPath(86,y);}
 function gardenSafe(o){
@@ -383,7 +384,7 @@ function addGardenObject(o){
 for(const [id,x,y,species,size] of [['cherry',78.5,84.5,'tree-cherry','large'],['wisteria',84.5,84.5,'tree-wisteria','medium'],['maple',78.5,88.5,'tree-maple','medium'],['pine',84.5,88.5,'tree-pine','large']]){
  const s=treeSizes[size];addGardenObject({id:'garden-'+id,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale});
 }
-for(const [id,x,y] of [['north',81.5,84],['south',81.5,88.5],['pond',34.5,17.5],['civic',60.5,18.5]])addGardenObject({id:'garden-bench-'+id,kind:'bench',x,y,w:1.8,h:.7,action:'sit',entry:{x,y:y+1}});
+for(const [id,x,y] of [['north',81.5,84],['south',81.5,89],['pond',34.5,17.5],['civic',60.5,18.5]])addGardenObject({id:'garden-bench-'+id,kind:'bench',x,y,w:1.8,h:.7,action:'sit',entry:{x,y:y+1}});
 for(const [id,kind,x,y,w,h] of [['arch','arch',74.5,84.5,1.4,.55],['lamp-north','lamp',80,83.5,.28,.28],['lamp-south','lamp',83,88.5,.28,.28],['gazebo','gazebo',61,23,2.2,2.2]])addGardenObject({id:'garden-'+id,kind,x,y,w,h});
 for(const [name,x,y,w,h] of [['botanic-north',77.5,83.3,8,2.5],['botanic-south',77.5,87.4,8,2],['park-west',1,33.8,8,1.1],['park-east',20.8,28.2,2,2],['pond',32.5,17,4,4],['civic',59.5,19.5,3,6]]){
  let n=0;const limit=name.startsWith('botanic')?12:6;
