@@ -70,3 +70,11 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Tam Node paketi 299/299 geçti. Mevcut soket testi için `socket.io-client@4` yerel ortamda `--no-save` ile kuruldu.
 - Chromium 2/2. Başlatma sırası, şehir bölgesi, premium çizici ve Gece → Gölge geçişi doğrulandı. Sabit gündüz referansına göre piksel farkı %0,003 (1280 × 800) ve %0,022 (390 × 844).
 - Aşama 1: 11/11 (%100). Genel ilerleme %8,3. Aday dal canlıya alınmadı. Sonraki kontrol noktası 19.0.2 altında bina görsellerinin netlik, taban, ölçek ve dört yön denetimi.
+
+## 19.0.2.1
+
+- Chromium'da 41 bina WebP dosyası açıldı: 32 yönlü cephe, 8 yedek bina ve Oyun Merkezi güney V2. Cephelerin 32/32 doğal boyutu manifestle eşleşti. Temas sayfaları şeffaf zeminde görsel olarak incelendi.
+- 14 yerleşik binanın cephe yönü parsel cephesiyle eşleşiyor. Otomatik test, yerleşik cephelerin parsel izdüşümüne sığdığını ve kaynak en/boy oranını koruduğunu da doğruluyor. Kapı ve merdiven ölçeği, fiziksel taban hizası ve SVG seçenekleri ayrı inceleme bekliyor.
+- Yakınlaştırma 1 ve DPR 1 için klasik kaynak genişliğinin üzerine çıkanlar: Mağaza 1,16× (525 → 611 px), Oyun Merkezi 1,28× (515 → 659 px), Belediye 1,13× (540 → 613 px). Oyun Merkezi güney V2 kaynağı 880 × 814 ve ayrı destekleniyor. Bu oranlar kaynak çözünürlüğü göstergesidir.
+- Tam Node paketi 302/302. 3 yeni bina testi manifest dosya özetlerini, yerleşik cephe ölçeğini ve Oyun Merkezi V2/yedek yönünü kapsıyor. Çalışma zamanındaki çizimler bu alt sürümde değişmedi.
+- Aşama 2: 14 işten 2'si tamamlandı (%14). Genel ilerleme %9,5. Aday dal Render'a dağıtılmadı. Sırada yüksek DPR'de Mağaza ve Belediye netliği ile parsel sınırı ve bina tabanının oyun içi karşılaştırması var.
