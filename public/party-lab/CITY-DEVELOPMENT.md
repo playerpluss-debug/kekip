@@ -321,3 +321,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gündüz çeşme suyunda yumuşak yansıma var. Gece su ve çeşme çevresi serin tonla, KEKIP kakması sıcak tonla aydınlanıyor. Yerel ışıklar oyun saatinin gece değerine bağlı ve yalnızca ekrana yakınken çiziliyor.
 - Chromium'da aynı kadrajda 12:00 gündüz ve 00:00 gece doğrulandı. Gece örneklerinde çeşme ve kakma aydınlandı; meydan dışındaki örnek aynı kaldı. Şehir Node testleri 40/40. Aşama 4: 14 işten 9'u tamamlandı. Genel ilerleme %26,8. Render dağıtımı yapılmadı. Sırada meydan mobilyalarının görüş ve geçiş açıklığı var.
+
+## 19.0.4.10
+
+- Çeşme yanındaki iki çift kollu lamba, mevcut tek kollu modelle değiştirildi. Saatin kadranı ve bankların çevresi daha açık görünüyor. Lamba, saat ve bankların konumu ve çarpışma alanı aynı; iki lamba tabanı da işaretli yaya ağının dışında.
+- Chromium'da masaüstü önce/sonra, gece ve mobil görünüm ile çeşme yaklaşımı kontrol edildi. Şehir Node testleri 41/41. Aşama 4: 14 işten 10'u tamamlandı. Genel ilerleme %27,4. Render dağıtımı yapılmadı. Sırada çeşmenin meydan ölçeği ve çevresindeki dolaşımın ölçümü var.
