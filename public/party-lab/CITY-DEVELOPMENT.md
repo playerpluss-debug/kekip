@@ -113,3 +113,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Merdivenlerde görünen izdüşüm aralığı kaydedildi. Bu aralık perspektif derinliğini de içerir. 70 pencere ışık maskesinin ölçüleri alındı. Maskeler pencerenin tamamını temsil etmiyor.
 - Şehir Node testleri 14/14. Yeni test pencere maskelerinin kaynak WebP sınırına ve tek projeksiyon düzlemine sığmasını doğruluyor. Çalışma zamanı bu alt sürümde değişmedi.
 - Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada konut ön cephelerinde kapı ölçeğini küçük bir görsel denemeyle doğrulamak ve kapısız arka cepheleri giriş planıyla karşılaştırmak var.
+
+## 19.0.2.7
+
+- House1 doğu cephesinde kapı ölçeği denendi. 0,9792 yakınlaştırmada mevcut açıklık yaklaşık 90,81 CSS px, Gece 99,11 px. Eşik sabitken 1,10× karakter yüksekliği (109,02 px) için sundurma altında yaklaşık 0,70 px kalıyor. Görsel ölçüm yaklaşık olduğundan bu büyütme uygulanmadı.
+- Kapısız kuzey/batı cephesi seçilen beş konutun görünür doğu/güney yol bağlantıları tarandı. House2 için doğu girişi seçildi; kapılı `house-blue-east.webp` yaya yoluna açılıyor. Aynı Chromium kadrajındaki önce/sonra görselleri doğrulandı. Bina ve çevre nesnelerinin dünya verileri, peyzaj ve diğer parseller karşılaştırmada aynı kaldı.
+- Şehir Node testleri 15/15. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada kalan konutların cephe/yol bağlantılarını tek tek görsel olarak değerlendirmek ve dar sundurmalı kapılar için kaynak çizim seçeneklerini incelemek var.
