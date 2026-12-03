@@ -518,3 +518,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çimin kaldırım, patika ve bina tabanına değen tarafına dar bir toprak tonu geçişi eklendi. Geçiş yönüne göre önbelleklenen katman çim karosunun içinde kalıyor. Yürüyüş yüzeyi ve yerleşim aynı.
 - Chromium'da park kenarı, bitişik kaldırım ve konut tabanı örnekleri doğrulandı. Şehir Node testleri 67/67. Aşama 6: 22 işten 13'ü tamamlandı. Genel ilerleme %43,0. Render dağıtımı yapılmadı. Sırada çimin yağmur ve kar altındaki görünümü var.
+
+## 19.0.6.14
+
+- Islak çim zeytin tonunda koyulaşıyor. Kar çim dokusunun mevcut piksellerine göre birikiyor ve ince zemin ayrıntılarını kademeli olarak örtüyor. Harita dışındaki çim de hava durumuyla aynı tona uyarlanıyor. Çarpışma ve taş zemin hava efektleri aynı.
+- Chromium'da kuru, yağmurlu ve karlı görüntü aynı kadrajda doğrulandı. Örnek çim karosunun ortalama parlaklığı sırasıyla 112,0, 96,8 ve 180,0/255. Şehir Node testleri 67/67. Aşama 6: 22 işten 14'ü tamamlandı. Genel ilerleme %43,4. Render dağıtımı yapılmadı. Sırada çim rüzgârının grafik kalite ayarlarıyla kalıcı tarayıcı doğrulaması var.
