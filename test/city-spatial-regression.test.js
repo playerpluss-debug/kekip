@@ -710,3 +710,10 @@ test('the north trade trees alternate two approved species off the walking netwo
     assert.equal(world.blocksWalk(tree), false);
   }
 });
+
+test('the north residential row mixes young and mature sizes clear of paths', () => {
+  const row = world.objects.filter(object => object.group === 'homes-north');
+  assert.deepEqual(row.map(tree => tree.sizeClass), ['small', 'large', 'medium']);
+  assert.deepEqual(row.map(tree => tree.visualScale), [.70, 1.32, 1]);
+  for (const tree of row) assert.equal(world.blocksWalk(tree), false);
+});
