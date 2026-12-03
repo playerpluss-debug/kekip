@@ -473,3 +473,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Görünür ağaçların dibine toprak, ince kök izleri ve türüne göre yaprak döküntüsü çizildi. Ayrıntı yalnızca çevresinde çim bulunan ağaçlarda ve zemin katmanında uygulanıyor. Dünya nesneleri ve geçilebilir alan aynı.
 - Chromium'da güney korusunun yakın plan önce/sonra görünümü incelendi. Şehir Node testleri 59/59. Aşama 6: 22 işten 4'ü tamamlandı. Genel ilerleme %39,6. Render dağıtımı yapılmadı. Sırada ağaç yapraklarının rüzgâr hareketi var.
+
+## 19.0.6.5
+
+- Ağaç çiziminde türe göre belirlenen üst taç bölümü rüzgârla hafifçe esniyor. Gövdenin altı ve kökler özgün izdüşümde. Azaltılmış hareket tüm ağacı sabit çiziyor. Çarpışma verisi aynı.
+- Chromium Canvas karşılaştırmasında yeşil ağaç tacında 52.549 piksel değişti; alt gövde ve azaltılmış hareket karşılaştırmasında fark sıfır. Şehir Node testleri 60/60. Aşama 6: 22 işten 5'i tamamlandı. Genel ilerleme %40,0. Render dağıtımı yapılmadı. Sırada düşen yaprak ve taç yaprakçıkları var.
