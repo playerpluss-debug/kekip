@@ -197,3 +197,19 @@ test('house8 south facade has its own source-matched window and lamp masks', () 
       mask.every(([x, y]) => x >= from && x <= to && y >= 0 && y <= facade.expectedHeight)));
   }
 });
+
+test('residential SVG references match their source sizes and parcel directions', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  for (const id of ['house1', 'house4', 'house7']) {
+    const building = world.objects.find(object => object.id === id);
+    const { facade, premium } = art.specFor(building, world);
+    const vector = readFileSync(path.join(facadeDir, '..', 'premium', path.basename(premium.src)), 'utf8');
+    const [, width, height] = vector.match(/^<svg\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
+    assert.equal(Number(width), premium.expectedWidth, id);
+    assert.equal(Number(height), premium.expectedHeight, id);
+    assert.equal(premium.facing, facade.facing, id);
+    assert.equal(premium.groundWidth, world.TILE * (building.w + building.h), id);
+    assert.match(facade.src, /\.webp\?v=/, id);
+  }
+});
+
