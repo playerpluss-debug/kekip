@@ -393,3 +393,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı Chromium senaryosu test oturumunda pazarı dört yöne çeviriyor. Doğru WebP kaynağının yüklendiği, kaynak ölçüleri, en çok %10 dikey esneme ve zemin ankrajı denetleniyor. Doğu cephesinde kapı eşiği ve ana yoldan yaklaşım da doğrulandı. Oyun dosyaları ve haritadaki doğu yönü aynı.
 - Üç alternatif yön mevcut çizimlerin yaklaşık izdüşümünü kullanıyor. Geçici kuzey önizlemesinde kaide gölet bordürüne yakın görünüyor. Tam Chromium paketi ve şehir Node testleri 51/51 geçti. Aşama 5: 21 işten 9'u tamamlandı. Genel ilerleme %33,3. Render dağıtımı yapılmadı. Sırada kafe terasının yerleşimi var.
+
+## 19.0.5.10
+
+- Ahşap kafe terası binaya doğru bir karo uzatıldı. Çimde kalan masa, mevcut masayla aynı ahşap terasa alındı. Park patikası terastan kesintisiz geçiyor. Diğer nesnelerin ve bitki yataklarının konumu aynı.
+- Chromium önce/sonra ile park geçişi doğrulandı. İki masa ahşap üstünde ve işaretli yaya ağının dışında. Şehir Node testleri 52/52. Aşama 5: 21 işten 10'u tamamlandı. Genel ilerleme %33,7. Render dağıtımı yapılmadı. Sırada teras mobilyası ve şemsiyelerin perspektifi var.
