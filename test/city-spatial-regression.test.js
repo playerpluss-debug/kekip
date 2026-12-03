@@ -595,3 +595,12 @@ test('the approved east market image carries source-sized fabric and foliage mas
   }
   assert.deepEqual(art.paintedFabricPatches(spec, { ...image, naturalWidth: 679 }), []);
 });
+
+test('market windows and lanterns are mapped to the approved east image', () => {
+  const spec = { facadeBuilding: 'market', facing: 'east' };
+  const image = { naturalWidth: 680, naturalHeight: 460 };
+  assert.deepEqual(art.paintedLightProfile(spec, image).map(([kind]) => kind),
+    ['window', 'window', 'window', 'lamp', 'lamp']);
+  assert.equal(art.paintedLightState('market', 12, 0, {}, 0, 0, 'lamp').bright, 0);
+  assert.ok(art.paintedLightState('market', 0, 1, {}, 0, 0, 'lamp').bright > 0);
+});
