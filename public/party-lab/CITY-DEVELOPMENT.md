@@ -443,3 +443,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı Chromium senaryosu gündüz pazardan kafenin arka eşiğine, gece aynı rotadan pazara dönüyor. 12:00 açık pazar, 00:00 kapalı pazar ve kafe terası aydınlatması aynı oturumda kontrol edildi.
 - Arka kapının önünden yanlışlıkla sandalye seçilmesi engellendi. Sandalyeye yaklaşınca doğru etiket gösteriliyor. Tam Chromium paketi ve şehir Node testleri 55/55 geçti. Aşama 5: 21 işten 19'u tamamlandı. Genel ilerleme %37,3. Render dağıtımı yapılmadı. Sırada pazarın kuzey cephe önizlemesinde gölet bordürü açıklığı var.
+
+## 19.0.5.20
+
+- Kuzeye bakan pazar önizlemesinin çizimi 0,68 karo kuzeye alındı. Kaidenin gölete yakın ucunda ölçülen bordür açıklığı çeyrek karoyu geçiyor. Doğu eşiği, haritanın aktif doğu yönü ve çarpışma verisi aynı.
+- Dört cephe Chromium senaryosu geçti. Şehir Node testleri 56/56. Aşama 5: 21 işten 20'si tamamlandı. Genel ilerleme %37,7. Render dağıtımı yapılmadı. Sırada Pazar ve kafe aşamasının son kabulü var.
