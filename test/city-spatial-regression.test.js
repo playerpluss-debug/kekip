@@ -717,3 +717,19 @@ test('the north residential row mixes young and mature sizes clear of paths', ()
   assert.deepEqual(row.map(tree => tree.visualScale), [.70, 1.32, 1]);
   for (const tree of row) assert.equal(world.blocksWalk(tree), false);
 });
+
+test('south residential groves leave future exits and development reserves clear', () => {
+  const trees = world.objects.filter(object => object.group?.startsWith('south-homes-'));
+  const groups = ['south-homes-west', 'south-homes-central', 'south-homes-east'];
+  assert.deepEqual(groups.map(group => trees.filter(tree => tree.group === group).length), [2, 3, 3]);
+  for (const tree of trees) {
+    assert.equal(world.blocksWalk(tree), false);
+    assert.notEqual(world.parcelAt(tree.x, tree.y)?.status, 'reserved');
+  }
+  for (const exit of world.plannedExits) {
+    const walker = { x: exit.x, y: 122.5 };
+    world.move(walker, 0, 4.5);
+    assert.ok(Math.abs(walker.y - exit.y) < 1e-8);
+    assert.equal(exit.active, false);
+  }
+});
