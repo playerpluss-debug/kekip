@@ -688,3 +688,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Botanik Bahçesi'nde birbirine bakan iki bankın yaklaşımı, ana patikaya bağlanan iki döşeme karosuyla birleştirildi. Güney bankı döşemenin önünü açmak için yarım karo geriye taşındı. Diğer nesnelerin konumu aynı.
 - Kalıcı dünya testi bankların yönünü ve iki bank arasındaki yürüyüşü doğruluyor. İki bankta oturma ve kalkma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 79 şehir testi geçti. Aşama 7'de 26 işten 25'i tamamlandı. Genel ilerleme yaklaşık %54,4. Render dağıtımı yapılmadı.
+
+## 19.0.7.26
+
+- Kalıcı masaüstü ve mobil Chromium senaryosu çardak, kemer, çiçeklik, çöp kutusu, bisiklet, bisiklet parkı ve duyuru panosunun ayrıntılı çizimlerini doğruluyor. Test görsellerin oranını, taban ölçeğini ve nesnelerin yaya ağı dışında kaldığını denetliyor.
+- Tam Chromium paketi ve 79 şehir testi geçti. Aşama 7 tamamlandı (26/26). Genel ilerleme yaklaşık %54,8. Render dağıtımı yapılmadı. Aşama 8 göletin doğal kıyı formuyla başlayacak.
