@@ -3089,11 +3089,20 @@ function decorLine(a,b,color,weight){
 function paintStreetMailbox(o,t){
  const q=P(o.x,o.y),d=decorProfile(o),home=W.homeStyles?.[o.id.replace(/^home-mail-/,'')],col=home?[home.stone,home.edge,d.colors[2],d.colors[3]]:d.colors;
  ellipse(q[0],q[1],12,6,'#33413835');
- furniturePrism({x:o.x,y:o.y,w:.11,h:.11,z:26},0,['#c6b49f','#907b68','#69594f']);
- furniturePrism({x:o.x,y:o.y,w:.32,h:.29,z:39},24,col);
- furniturePrism({x:o.x,y:o.y,w:.36,h:.32,z:41},39,col);
- const a=P(o.x-.10,o.y+.148,34),b=P(o.x+.10,o.y+.148,34);
+ furniturePrism({x:o.x,y:o.y,w:.19,h:.19,z:4},0,col);
+ furniturePrism({x:o.x,y:o.y,w:.11,h:.11,z:26},4,['#c6b49f','#907b68','#69594f']);
+ furniturePrism({x:o.x,y:o.y,w:.32,h:.29,z:36},24,col);
+ const roof=[[-.17,36],[-.12,40],[-.06,42],[.06,42],[.12,40],[.17,36]];
+ const front=roof.map(([dx,z])=>P(o.x+dx,o.y+.145,z));
+ const back=roof.map(([dx,z])=>P(o.x+dx,o.y-.145,z));
+ for(let i=0;i<roof.length-1;i++){
+  poly([back[i],back[i+1],front[i+1],front[i]],col[i<2?0:1]);
+ }
+ poly(front,col[0]);
+ for(let i=1;i<front.length;i++)decorLine(front[i-1],front[i],col[3],.75);
+ const a=P(o.x-.10,o.y+.15,34),b=P(o.x+.10,o.y+.15,34);
  decorLine(a,b,'#514653',1.8);
+ decorLine(P(o.x-.10,o.y+.15,32.6),P(o.x+.10,o.y+.15,32.6),col[3],.65);
  const f=P(o.x+.165,o.y-.045,36);
  decorLine(f,[f[0],f[1]-7*zoom],'#88586a',1.4);
  const flag=P(o.x+.165,o.y-.045,43);poly([flag,[flag[0]+5*zoom,flag[1]+2*zoom],[flag[0],flag[1]+4*zoom]],'#bf7985');
