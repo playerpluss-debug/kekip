@@ -125,3 +125,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - House3, House5, House6 ve House8'in giriş seçenekleri 8 Chromium kareyle karşılaştırıldı. House5 ve House6 mevcut kapılı doğu cephelerini seçiyor ve kapılar hemen yanı başındaki yaya zeminine bağlanıyor. Bina konumu ve geometrik çarpışma tabanı aynı. House5 parselinde otomatik yerleşim bir posta kutusu ve dört peyzaj yatağı ekledi; diğer parseller ve nesneler aynı kaldı.
 - House3'ün doğusunda uygun bağlantı bulunamadı, güney yaklaşımı engelli. House8'de güney yaya zemini uygun ancak mevcut mavi güney görselinin taban düzeltmesi ve pencere maskeleri eksik. İki ev mevcut cephe yönünü koruyor.
 - Şehir Node testleri 15/15. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada mavi güney cepheyi kalibre ederek House8 için görsel deneme yapmak var.
+
+## 19.0.2.9
+
+- Mevcut 548 × 621 mavi güney cepheye üç taban noktası ve dört pencere/iki fener maskesi eklendi. House8'in kapılı güney cephesi mevcut yaya yoluna açılıyor. Çizilen taban genişliği 436,8 birim ve üç ölçüm noktası çarpışma tabanının içinde.
+- Chromium'da kuzey/güney önce-sonra ve güney gece çekimi doğrulandı. Bina konumu ve fiziksel taban değişmedi. House8 parselinde otomatik yerleşim bir posta kutusu ve bir peyzaj yatağı ekledi.
+- Şehir Node testleri 16/16. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Kalan konut yönü sorunu House3'ün batı parseli. Sırada House3 için mevcut yaya yoluna uygun çözüm ve dar kapılarda kaynak çizim seçeneği var.
