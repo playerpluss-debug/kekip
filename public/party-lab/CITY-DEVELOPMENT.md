@@ -663,3 +663,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Beş konut posta kutusuna kavisli kapak, belirgin posta yuvası ve alçak kaide eklendi. Bayrak, evin renk paleti ve yerleşim konumu korundu.
 - Beş konutun giriş yaklaşımı açık. İki posta kutusu örneği masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 20'si tamamlandı. Genel ilerleme yaklaşık %52,8. Render dağıtımı yapılmadı. Sırada bahçe çitleri var.
+
+## 19.0.7.21
+
+- Altı bahçe çitine taş tabanlar, üst direk başlıkları, ray kenarları ve evin cephesine uyumlu gölge renkleri eklendi. İki çit yönü, çit tabanları ve yaklaşım konumları korundu.
+- Altı konut girişinin açıklığı ve iki çit yönü masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 21'i tamamlandı. Genel ilerleme yaklaşık %53,2. Render dağıtımı yapılmadı. Sırada duyuru panoları var.
