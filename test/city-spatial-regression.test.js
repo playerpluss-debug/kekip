@@ -156,6 +156,24 @@ test('park paths identify wood and grass transitions separately from shared pavi
   assert.equal(pavement.wood | pavement.grass, 0);
 });
 
+test('final scenery footprints leave the marked walking network open', () => {
+  const blockers = world.objects.filter(object => object.kind !== 'pier' && world.blocksWalk(object));
+  assert.deepEqual(blockers.map(object => object.id), []);
+  for (const object of world.objects.filter(object => object.entry)) {
+    assert.ok(world.free(object.entry.x, object.entry.y), object.id);
+  }
+});
+
+test('the placement report includes final bench coordinates after orientation', () => {
+  const byId = new Map(world.objects.map(object => [object.id, object]));
+  assert.ok(world.placementReport.moved.some(({ id }) => id === 'coast-bench-west'));
+  for (const { id, from, to } of world.placementReport.moved) {
+    const object = byId.get(id);
+    assert.deepEqual(to, { x: object.x, y: object.y }, id);
+    assert.notDeepEqual(from, to, id);
+  }
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
