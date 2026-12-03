@@ -329,3 +329,41 @@ test('all building frontages are reachable from the main road over the pedestria
     }
   }
 });
+
+test('road edits preserve approved positions of landmarks and interaction objects', () => {
+  const approvedPositions = {
+    shop: [8, 8.5],
+    games: [26, 8.5],
+    'city-fountain': [17, 20],
+    pond: [31, 28],
+    'pond-waterfall': [31, 24.4],
+    pier: [24.5, 28],
+    'plaza-bench-west': [9.5, 24],
+    'plaza-bench-east': [26, 20.5],
+    bench1: [12.5, 25],
+    bench2: [22.5, 25],
+    'park-bench-3': [6.5, 28.5],
+    'park-bench-4': [12.5, 29],
+    'home-bench': [22, 46.5],
+    'civic-bench': [58, 25],
+    'coast-pier': [60.4, 44],
+    'coast-bench-west': [58.5, 40],
+    'coast-bench-south': [58.5, 53],
+    'plaza-royal-bench': [16, 17.75],
+    'garden-bench-north': [81.5, 84],
+    'garden-bench-south': [81.5, 88.5],
+    'garden-bench-civic': [60.5, 18.5],
+    'coast-view-bench': [58.5, 49.5],
+    'coast-sunset-bench': [58.5, 59.5],
+  };
+  const byId = new Map(world.objects.map(object => [object.id, object]));
+  for (const [id, position] of Object.entries(approvedPositions)) {
+    const object = byId.get(id);
+    assert.ok(object, id);
+    assert.deepEqual([object.x, object.y], position, id);
+    if (object.entry) {
+      assert.ok(world.free(object.entry.x, object.entry.y), id + ' entry');
+      assert.equal(world.nearby(object.entry)?.id, id, id + ' interaction');
+    }
+  }
+});
