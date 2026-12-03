@@ -2655,6 +2655,28 @@ function paintCivicFountain(o,t){
  poly(rim(.81,16),'#326678');
  poly(rim(.76,16),'#4d8995');
  poly(rim(.69,16),'#559da6');
+ // Keep surface ripples in the basin and under the stone pedestal.
+ const spills=[[1,0],[.71,.71],[0,1]].map(([dx,dy],i)=>{
+  const from=P(o.x+dx*o.w*.125,o.y+dy*o.h*.125,48);
+  const to=P(o.x+dx*o.w*.25,o.y+dy*o.h*.25,17);
+  const state=socialWaterSample(t,i+1,weatherFrame,fxNight,fxReduced);
+  return {from,to,state};
+ });
+ const surface=rim(.80,16);
+ g.save();
+ g.beginPath();g.moveTo(...surface[0]);
+ for(const point of surface.slice(1))g.lineTo(...point);
+ g.closePath();g.clip();
+ for(const {to:[tx,ty],state:{phase}} of spills){
+  const ring=di=>{const k=(phase+di)%1;return {radius:6+k*20,alpha:.38*(1-k)};};
+  for(const shift of (quality>0?[0,.49]:[0])){
+   const {radius,alpha}=ring(shift);
+   g.strokeStyle='rgba(206,251,248,'+alpha+')';
+   g.lineWidth=Math.max(.65,.9*s);g.beginPath();
+   g.ellipse(tx,ty,radius*s,radius*.36*s,0,0,Math.PI*2);g.stroke();
+  }
+ }
+ g.restore();
  const inner=rim(.86,21),outer=rim(.98,21);
  for(let i=0;i<outer.length;i++){
   const j=(i+1)%outer.length;
@@ -2679,21 +2701,33 @@ function paintCivicFountain(o,t){
   softPool(g,bx,by-12*s,29*s,33*s,'178,133,255',state.glow);
   g.restore();
  }
- g.save();g.lineWidth=Math.max(.7,1.3*s);g.lineCap='round';
- for(let i=0;i<4;i++){
-  const a=i*Math.PI/2;
-  const [tx,ty]=P(o.x+Math.cos(a)*o.w*.29,o.y+Math.sin(a)*o.h*.29,17);
-  const v=socialWaterSample(t,i,weatherFrame,fxNight,fxReduced);
-  const cx=(bx+tx)/2+v.drift*s,cy=by-16*s;
-  g.strokeStyle='rgba(224,250,252,.65)';g.beginPath();g.moveTo(bx,by);
-  g.quadraticCurveTo(cx,cy,tx,ty);g.stroke();
-  const f=v.phase;
+ g.save();g.lineCap='round';
+ for(const {from:[sx,sy],to:[tx,ty],state:v} of spills){
+  const cx=(sx+tx)/2+v.drift*s,cy=sy+2*s;
+  const curve=(f,offset=0)=>{
+   const a=1-f;
+   return [a*a*sx+2*a*f*cx+f*f*tx+offset*s,a*a*sy+2*a*f*cy+f*f*ty];
+  };
+  const stream=(width,color,offset)=>{
+   g.lineWidth=width*s;g.strokeStyle=color;g.beginPath();
+   g.moveTo(sx+offset*s,sy);g.quadraticCurveTo(cx+offset*s,cy,tx+offset*s,ty);g.stroke();
+  };
+  stream(4,'rgba(51,137,154,.65)',0);
+  stream(2.6,'rgba(166,231,230,.78)',0);
+  stream(.9,'rgba(234,255,252,.82)',-.65);
   if(!fxReduced&&quality>0){
-   const ix=(1-f)*(1-f)*bx+2*(1-f)*f*cx+f*f*tx;
-   const iy=(1-f)*(1-f)*by+2*(1-f)*f*cy+f*f*ty;
-   ellipse(ix,iy,1.8,1.45,'rgba(238,255,255,'+v.spray*.8+')');
+   for(const offset of [0,.42]){
+    const phase=(v.phase+offset)%1;
+    const [ix,iy]=curve(.34*phase+.66*phase*phase);
+    ellipse(ix,iy,1.3,1,'rgba(240,255,253,.85)');
+   }
   }
-  ellipse(tx,ty,2+f*6,1+f*2.5,'rgba(224,250,255,'+(.28*(1-f))+')');
+  ellipse(tx,ty,5.4,2.15,'rgba(190,240,233,.54)');
+  if(quality>0)for(let j=0;j<5;j++){
+   const a=j*Math.PI*2/5+(fxReduced?0:v.phase*.7);
+   const distance=2+j%3*(1+v.spray);
+   ellipse(tx+Math.cos(a)*distance*s,ty+Math.sin(a)*distance*.43*s,1.25,.72,'rgba(235,255,250,.78)');
+  }
  }
  g.restore();
 }
