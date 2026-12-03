@@ -158,7 +158,7 @@ const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
  cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
- house1:['homes','residential','east'],house2:['homes','residential','north'],
+ house1:['homes','residential','east'],house2:['homes','residential','east'],
  house3:['homes','residential','west'],house4:['homes','residential','east'],
  house5:['homes','residential','north'],house6:['homes','residential','west'],
  house7:['homes','residential','south'],house8:['homes','residential','north']
