@@ -27,7 +27,9 @@ const roads=[rect(0,13,62,2),rect(15,1,4,14),rect(15,23,4,105),
  rect(38,13,2,50),rect(38,63,3,65),rect(48,1,3,67),
  rect(1,49,61,2),rect(1,59,61,2),rect(26,13,2,5),rect(53,20,2,19),
  rect(1,65,58,3),rect(1,92,105,4),rect(1,119,105,3),rect(68,80,4,48),rect(92,90,4,38)];
-const footpaths=[rect(4,23,4,2),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2)];
+const footpaths=[rect(4,23,4,2),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
+ // East entrance of house3 to the sidewalk along the north side of its block.
+ rect(26,39,1,5)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -159,7 +161,7 @@ const buildingPlan={
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
  cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
  house1:['homes','residential','east'],house2:['homes','residential','east'],
- house3:['homes','residential','west'],house4:['homes','residential','east'],
+ house3:['homes','residential','east'],house4:['homes','residential','east'],
  house5:['homes','residential','east'],house6:['homes','residential','east'],
  house7:['homes','residential','south'],house8:['homes','residential','south']
 };
