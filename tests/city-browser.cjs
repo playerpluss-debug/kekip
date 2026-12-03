@@ -328,12 +328,16 @@ async function checkMarketFacades(browser) {
         await image.decode();
         const m = CityArt1501.marketProjection(market, image);
         const door = W.inverse(m.tx + m.sx * 382, m.ty + m.shear * 382 + m.sy * 441);
+        const [u,v]=[8,463];
+        const base=W.inverse(m.tx+m.sx*u,m.ty+m.shear*u+m.sy*v);
+        const pond=W.objects.find(object=>object.id==='pond');
+        const pondClearance=pond.y-pond.h/2-.32-(market.y+base.y);
         const walker = { x: 38.4, y: market.y };
         W.move(walker, -1.6, 0);
         return {
           source: [image.naturalWidth, image.naturalHeight], widthMatch: spec.width === m.width,
           stretch: m.sy / m.sx, anchorY: m.ty + m.height + Math.max(0, m.shear * m.sourceW),
-          expectedY: m.width / 4, door, walker, eastEdge: market.w / 2,
+          expectedY: m.width / 4, door, walker, pondClearance, eastEdge: market.w / 2,
         };
       });
       assert.deepEqual(projection.source, [sourceWidth, sourceHeight]);
@@ -343,6 +347,8 @@ async function checkMarketFacades(browser) {
         assert.ok(Math.abs(projection.door.x - projection.eastEdge) < 1e-8);
         assert.ok(Math.abs(projection.door.y) < 1e-8);
         assert.ok(Math.abs(projection.walker.x - 36.8) < 1e-8);
+      } else if (facing === 'north') {
+        assert.ok(projection.pondClearance > .25, 'north market plinth clears the pond rim');
       } else {
         assert.ok(Math.abs(projection.anchorY - projection.expectedY) < 1e-8, facing);
       }
