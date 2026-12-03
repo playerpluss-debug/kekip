@@ -575,6 +575,11 @@ function clipArcadeRoof(ctx,a,image){
    vector shapes. Interior masks keep the original silhouette and attachment
    points intact. Only a small source rectangle is sampled per patch per frame. */
 const paintedFabric=Object.freeze({
+ 'market-east-680x460':[
+  {kind:'awning',poly:[[57,266],[218,249],[245,268],[224,297],[68,311]]},
+  {kind:'awning',poly:[[526,247],[602,252],[632,277],[540,269]]},
+  {kind:'banner',poly:[[182,17],[217,26],[227,25],[205,41],[181,41]]}
+ ],
  'shop-south-525x581':[
   {kind:'awning',poly:[[69,343],[248,371],[248,381],[231,388],[75,358]]}
  ],
@@ -630,6 +635,10 @@ function paintPaintedFabric(ctx,a,image,x,y,z,options={}){
    Do not move a whole painted vine or planter. Only isolated, inward-masked
    leaf tips are allowed to shift, with a stationary feathered border. */
 const paintedFoliage=Object.freeze({
+ 'market-east-680x460':[
+  {kind:'vine',x:283,y:88,rx:11,ry:10,flex:.82},
+  {kind:'vine',x:490,y:110,rx:10,ry:9,flex:.72}
+ ],
  'shop-south-525x581':[
   {kind:'vine',x:70,y:302,rx:9,ry:10,flex:.65},
   {kind:'vine',x:88,y:276,rx:7,ry:8,flex:.38}
@@ -2958,10 +2967,22 @@ function marketProjection(o,image){
  }
  return {sx,sy,shear,tx,ty,width:span,height:sy*h,sourceW:w,sourceH:h};
 }
-function paintMarketSprite(ctx,o,image,x,y,z){
- const m=marketProjection(o,image);if(!m)return false;
+const marketPaintModels=new WeakMap();
+function paintMarketSprite(ctx,o,image,x,y,z,t){
+ let model=marketPaintModels.get(o);
+ if(!model||model.image!==image||model.facing!==o.facing||model.w!==o.w||model.h!==o.h){
+  const projection=marketProjection(o,image);
+  if(!projection)return false;
+  model={facadeBuilding:'market',facing:o.facing||'east',image,w:o.w,h:o.h,
+   rectified:{parts:[{...projection,from:0,to:projection.sourceW}]}};
+  marketPaintModels.set(o,model);
+ }
+ const m=model.rectified.parts[0];
  ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.transform(m.sx,m.shear,0,m.sy,m.tx,m.ty);
- ctx.drawImage(image,0,0);ctx.restore();return true;
+ ctx.drawImage(image,0,0);ctx.restore();
+ paintPaintedFabric(ctx,model,image,x,y,z,{t});
+ paintPaintedFoliage(ctx,model,image,x,y,z,{t});
+ return true;
 }
 const marketRequests=new Set();
 function requestMarketArt(o){
@@ -3048,7 +3069,7 @@ function paintSocialMarket(o,t){
  if(candidate?.state==='ready'){
   const current=records.get(o.id);
   if(current?.src!==spec.src)register(o.id,spec);
-  if(paintMarketSprite(g,o,candidate.image,q[0],q[1],zoom))return;
+  if(paintMarketSprite(g,o,candidate.image,q[0],q[1],zoom,t))return;
  }else requestMarketArt(o);
  paintMarketFallback(o,t);
 }
