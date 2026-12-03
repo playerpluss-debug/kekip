@@ -763,3 +763,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Düz kıyı köpüğü şeritleri farklı uzunluk ve kıvrımlara sahip dalga çizgilerine dönüştürüldü. Şeritler su içinde kalıyor ve iskeleye taşmıyor. Mevcut grafik kalite sınırları korundu. Azaltılmış harekette köpük sabit.
 - Masaüstü ve mobil Chromium'da kıyı hareketi ve azaltılmış hareket doğrulandı. Tam Chromium paketi ve 89 şehir testi geçti. Aşama 8'de 26 işten 14'ü tamamlandı. Genel ilerleme yaklaşık %59,2. Render dağıtımı yapılmadı. Sırada denizin rüzgâra tepkisi var.
+
+## 19.0.8.15
+
+- Deniz dalgaları ve yüzey parıltıları rüzgâr güçlendikçe hız ve genlik kazanıyor. Rüzgâr etkisi yumuşakça değişiyor ve dalga konumu hava değişiminde sıçramıyor. Azaltılmış hareket açıkken dalgalar mevcut konumlarında sabitleniyor.
+- Açık havadan rüzgârlı havaya geçiş ve azaltılmış hareket masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 15'i tamamlandı. Genel ilerleme yaklaşık %59,6. Render dağıtımı yapılmadı. Sırada su ile kara arasındaki sert renk geçişi var.
