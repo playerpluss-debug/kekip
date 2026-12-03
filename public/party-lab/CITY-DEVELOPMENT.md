@@ -92,3 +92,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Tercih edilen cephelerin kalibre edilmiş üç taban noktası 14/14 binada geometrik çarpışma tabanı içinde. Oyun Merkezi güney V2 kaynağı tarayıcı görüntüsünde kullanıldı. Eski güney yedeğinin tek düzlemli dönüşümünde bir köşe Y yönünde 0,94 karo dışarı çıkıyor. Yedek model için yeni hizalama ve görsel regresyon doğrulaması bekliyor.
 - Kapı, pencere ve merdivenlerin karakter ölçeği, bütün cephelerde ayrı görsel ölçüm gerektiriyor. Bu alt sürümde oyun çizimleri ve yerleşim değişmedi.
 - Şehir Node testleri 12/12. Aşama 2: 14 işten 5'i tamamlandı (%36). Genel ilerleme %11,3. Aday dal Render'a dağıtılmadı. Sırada kapı ve merdiven ölçeği ile Oyun Merkezi yedeğinin taban uyumu var.
+
+## 19.0.2.4
+
+- Oyun Merkezi güney klasik yedeğinin üç taban noktası dünya koordinatlarında çarpışma alanına sığdırıldı. Tek parçalı çizim ve mevcut oranlar korunuyor. Model yaklaşık %9 eşit ölçeklendi. Taban genişliği 645,12 → 586,46 birim. V2 ve fiziksel çarpışma alanı değişmedi.
+- Yerel Chromium'da V2 isteği 404 ile engellendi ve eski/yeni klasik yedek aynı görüşte doğrulandı. V2 açık kontrolü de kaydedildi. Girişteki Gece karakteri kapı ve merdiven karşılaştırması için görüntülendi. Bu tek bina görüntüsü, tüm aileler için ölçek denetiminin yerine geçmez.
+- Şehir Node testleri 13/13. Yeni test eski dönüşümde taban sınırında başarısız oldu ve düzeltmeden sonra geçti.
+- Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada kapı, pencere ve merdiven ölçümlerini diğer bina ailelerine genişletmek var.
