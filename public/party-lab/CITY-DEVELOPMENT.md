@@ -773,3 +773,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Islak kumla sığ su arasına yumuşak renk geçişi eklendi. Düz ve basamaklı kıyılar, yönlerine göre önbelleklenen dokuları kullanıyor. İskele ve yaya yüzeylerine geçiş dokusu uygulanmıyor.
 - Düz sahil, güneydeki basamaklı kıyı ve sahil iskelesine erişim masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 16'sı tamamlandı. Genel ilerleme yaklaşık %59,9. Render dağıtımı yapılmadı. Sırada kum, taş ve ıslak kıyı ayrıntıları var.
+
+## 19.0.8.17
+
+- Islak kum koyulaştı ve suyun bıraktığı ince izler eklendi. Kuru ve ıslak kumdaki yuvarlak taşlar farklı boyut ve tonlarda. Ayrıntılar mevcut kıyı karosu önbelleğinde ve kum sınırı içinde çiziliyor.
+- Kuru kum, ıslak kum, taşlar ve sahil iskelesi erişimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 17'si tamamlandı. Genel ilerleme yaklaşık %60,2. Render dağıtımı yapılmadı. Sırada balık tutma iskeleleri var.
