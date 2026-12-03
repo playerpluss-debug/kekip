@@ -294,3 +294,22 @@ test('residential SVG references match their source sizes and parcel directions'
     assert.match(facade.src, /\.webp\?v=/, id);
   }
 });
+
+test('classic and botanical lamps preserve the approved heights at every zoom', () => {
+  const furnitureDir = path.join(facadeDir, '../../furniture');
+  for (const [id, height] of [['lamp2', 164.0663], ['lamp3', 164.0663], ['lamp10', 162.2178]]) {
+    const lamp = world.objects.find(object => object.id === id);
+    const classic = art.specFor(lamp, world);
+    for (const design of [classic, art.botanicalLampSpec(classic)]) {
+      const filename = design.src.split('/').at(-1);
+      const bytes = readFileSync(path.join(furnitureDir, filename));
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', filename);
+      const image = { naturalWidth: bytes.readUIntLE(24, 3) + 1, naturalHeight: bytes.readUIntLE(27, 3) + 1 };
+      for (const zoom of [.65, 1, 1.4]) {
+        const rect = art.geometry(design, image, 200, 300, zoom);
+        assert.ok(Math.abs(rect.h / zoom - height) < .001, filename);
+        assert.ok(Math.abs(rect.x + rect.w * design.anchorX - 200) < .001, filename);
+      }
+    }
+  }
+});
