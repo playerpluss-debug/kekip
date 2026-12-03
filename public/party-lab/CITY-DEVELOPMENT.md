@@ -468,3 +468,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Güney konut sınırındaki sekiz ağaç, farklı boylarda yeşil ve akçaağaç türlerinden üç koru hâlinde yeniden yerleştirildi. Planlı iki çıkışın yaklaşımı ve gelişim rezervleri açık. Diğer nesneler ve çiçek yatakları aynı.
 - Chromium önce/sonra ve yol açıklığı doğrulandı. Şehir Node testleri 59/59. Aşama 6: 22 işten 3'ü tamamlandı. Genel ilerleme %39,2. Render dağıtımı yapılmadı. Sırada ağaç diplerinin toprak, kök ve yaprak ayrıntıları var.
+
+## 19.0.6.4
+
+- Görünür ağaçların dibine toprak, ince kök izleri ve türüne göre yaprak döküntüsü çizildi. Ayrıntı yalnızca çevresinde çim bulunan ağaçlarda ve zemin katmanında uygulanıyor. Dünya nesneleri ve geçilebilir alan aynı.
+- Chromium'da güney korusunun yakın plan önce/sonra görünümü incelendi. Şehir Node testleri 59/59. Aşama 6: 22 işten 4'ü tamamlandı. Genel ilerleme %39,6. Render dağıtımı yapılmadı. Sırada ağaç yapraklarının rüzgâr hareketi var.
