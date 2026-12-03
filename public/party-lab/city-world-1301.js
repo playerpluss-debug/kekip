@@ -21,12 +21,13 @@ function legacySurface(x,y){if(isSea(x,y))return 'pond-water';if(y>=64){const sh
 
 // A pedestrian network is reserved before any prop is placed. The fountain and pond
 // are fixed landmarks: paths use the plaza perimeter and bypass the water.
-const roads=[rect(0,13,62,2),rect(15,1,4,14),rect(15,23,4,105),
- rect(11,15,13,2),rect(11,17,3,5),rect(20,17,4,5),rect(11,22,13,1),
- rect(1,31,23,2),rect(38,31,24,2),rect(22,33,2,3),rect(1,36,61,2),
- rect(38,13,2,50),rect(38,63,3,65),rect(48,1,3,67),
- rect(1,49,61,2),rect(1,59,61,2),rect(26,13,2,5),rect(53,20,2,19),
- rect(1,65,58,3),rect(1,92,105,4),rect(1,119,105,3),rect(68,80,4,48),rect(92,90,4,38)];
+const road=(role,x,y,w,h)=>({...rect(x,y,w,h),role});
+const roads=[road('main',0,13,62,2),road('main',15,1,4,14),road('main',15,23,4,105),
+ road('plaza-edge',11,15,13,2),road('plaza-edge',11,17,3,5),road('plaza-edge',20,17,4,5),road('plaza-edge',11,22,13,1),
+ road('local',1,31,23,2),road('local',38,31,24,2),road('local',22,33,2,3),road('main',1,36,61,2),
+ road('main',38,13,2,50),road('main',38,63,3,65),road('main',48,1,3,67),
+ road('local',1,49,61,2),road('local',1,59,61,2),road('local',26,13,2,5),road('local',53,20,2,19),
+ road('main',1,65,58,3),road('main',1,92,105,4),road('main',1,119,105,3),road('main',68,80,4,48),road('main',92,90,4,38)];
 const footpaths=[rect(4,23,4,2),rect(5,25,2,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 to the sidewalk along the north side of its block.
  rect(26,39,1,5)];
@@ -52,6 +53,17 @@ for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
 function walkClass(x,y){return ['none','road','sidewalk','path'][gridAt(Math.floor(x),Math.floor(y))]||'none';}
 function roadAt(x,y){return walkClass(x,y)==='road';}
 function pedestrianAt(x,y){return walkClass(x,y)!=='none';}
+function roadRoleAt(x,y){
+ const ix=Math.floor(x),iy=Math.floor(y),type=gridAt(ix,iy);
+ if(type===2)return 'sidewalk';
+ if(type===3)return 'footpath';
+ if(type!==1)return null;
+ if(promenadeTile(ix,iy))return 'promenade';
+ const cx=ix+.5,cy=iy+.5;
+ if(roads.some(r=>r.role==='plaza-edge'&&inRect(cx,cy,r)))return 'plaza-edge';
+ if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
+ return 'local';
+}
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
  if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
@@ -495,5 +507,5 @@ for(const old of objects.filter(o=>o.kind==='bench')){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
