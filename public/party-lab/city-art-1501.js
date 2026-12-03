@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.17";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1847,7 +1847,13 @@ function streetProfile(world,x,y,junctions){
   const [dx,dy]=streetDirections[i],nx=x+dx+.5,ny=y+dy+.5,other=world.walkClass(nx,ny),s=world.surface(nx,ny);
   const connected=['paving','cobble','park-path','plaza','wood-terrace'].includes(s);
   if(connected)linked|=1<<i;
-  if(type==='sidewalk'&&other==='road'&&s==='paving')inner|=1<<i;
+  if(type==='sidewalk'&&other==='road'&&s==='paving'){
+   // Open the curb where a path approaches head-on. A single adjacent path
+   // cell can be part of a parallel strip and does not establish a crossing.
+   const approaches=world.walkClass(x-dx+.5,y-dy+.5)==='path'&&
+    world.walkClass(x-2*dx+.5,y-2*dy+.5)==='path';
+   if(!approaches)inner|=1<<i;
+  }
   if(!connected)outer|=1<<i;
  }
  const junction=type==='road'?(junctions||streetJunctions(world)).find(j=>x>=j.x0&&x<j.x1&&y>=j.y0&&y<j.y1):null;
