@@ -119,3 +119,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - House1 doğu cephesinde kapı ölçeği denendi. 0,9792 yakınlaştırmada mevcut açıklık yaklaşık 90,81 CSS px, Gece 99,11 px. Eşik sabitken 1,10× karakter yüksekliği (109,02 px) için sundurma altında yaklaşık 0,70 px kalıyor. Görsel ölçüm yaklaşık olduğundan bu büyütme uygulanmadı.
 - Kapısız kuzey/batı cephesi seçilen beş konutun görünür doğu/güney yol bağlantıları tarandı. House2 için doğu girişi seçildi; kapılı `house-blue-east.webp` yaya yoluna açılıyor. Aynı Chromium kadrajındaki önce/sonra görselleri doğrulandı. Bina ve çevre nesnelerinin dünya verileri, peyzaj ve diğer parseller karşılaştırmada aynı kaldı.
 - Şehir Node testleri 15/15. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada kalan konutların cephe/yol bağlantılarını tek tek görsel olarak değerlendirmek ve dar sundurmalı kapılar için kaynak çizim seçeneklerini incelemek var.
+
+## 19.0.2.8
+
+- House3, House5, House6 ve House8'in giriş seçenekleri 8 Chromium kareyle karşılaştırıldı. House5 ve House6 mevcut kapılı doğu cephelerini seçiyor ve kapılar hemen yanı başındaki yaya zeminine bağlanıyor. Bina konumu ve geometrik çarpışma tabanı aynı. House5 parselinde otomatik yerleşim bir posta kutusu ve dört peyzaj yatağı ekledi; diğer parseller ve nesneler aynı kaldı.
+- House3'ün doğusunda uygun bağlantı bulunamadı, güney yaklaşımı engelli. House8'de güney yaya zemini uygun ancak mevcut mavi güney görselinin taban düzeltmesi ve pencere maskeleri eksik. İki ev mevcut cephe yönünü koruyor.
+- Şehir Node testleri 15/15. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada mavi güney cepheyi kalibre ederek House8 için görsel deneme yapmak var.
