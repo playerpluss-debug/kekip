@@ -408,3 +408,13 @@ test('the plaza seating frames an open north approach to the fountain', () => {
   assert.ok(Math.abs(player.y - 18.3) < 1e-8);
   assert.equal(world.free(center.x, center.y), false);
 });
+
+test('fountain cascades are staggered and freeze with reduced motion', () => {
+  const first = art.socialWaterSample(100, 1, { wind: .4 }, 0);
+  const east = art.socialWaterSample(100, 2, { wind: .4 }, 0);
+  assert.notEqual(first.phase, east.phase);
+  assert.notEqual(first.phase, art.socialWaterSample(550, 1, { wind: .4 }, 0).phase);
+  const still = art.socialWaterSample(100, 1, { wind: .4 }, 0, true);
+  assert.equal(still.drift, 0);
+  assert.deepEqual(still, art.socialWaterSample(550, 2, { wind: .4 }, 0, true));
+});
