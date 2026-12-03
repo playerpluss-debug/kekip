@@ -2619,7 +2619,8 @@ function cameraBounds(world,camera,w,h,z){
 }
 const mapEdgePatterns=new Map();
 function mapEdgePattern(id){
- if(mapEdgePatterns.has(id))return mapEdgePatterns.get(id);
+ const key=id==='grass'?id+':'+weatherGroundKey(weatherFrame,id).join(':'):id;
+ if(mapEdgePatterns.has(key))return mapEdgePatterns.get(key);
  const span=id==='grass'?3:4,tileSize=W.TILE;
  if(!terrainTile('grass',0,0,id))return null;
  const canvas=document.createElement('canvas');
@@ -2627,10 +2628,11 @@ function mapEdgePattern(id){
  const ctx=canvas.getContext('2d');
  for(let x=-1;x<=2*span;x++)for(let y=-span-1;y<=span;y++){
   const point=W.project(x,y);
-  ctx.drawImage(terrainTile('grass',x,y,id),point.x-49,point.y-1);
+  const base=terrainTile('grass',x,y,id);
+  ctx.drawImage(id==='grass'?weatherGround(base,weatherFrame,id):base,point.x-49,point.y-1);
  }
  const pattern=g.createPattern(canvas,'repeat');
- if(pattern)mapEdgePatterns.set(id,pattern);
+ if(pattern)boundedCacheSet(mapEdgePatterns,key,pattern,8);
  return pattern;
 }
 function traceGroundBoundary(points){
@@ -2697,8 +2699,27 @@ function weatherGround(baseTile,s,id){
  let variants=weatherTiles.get(baseTile);if(!variants){variants=new Map();weatherTiles.set(baseTile,variants);}const key=id+':'+wet+':'+snow;if(variants.has(key))return variants.get(key);
  const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;const ctx=cv.getContext('2d');if(!ctx)return baseTile;
  ctx.drawImage(baseTile,0,0);ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
- if(wet){ctx.fillStyle='rgba(39,65,80,'+(wet*.065)+')';ctx.fillRect(0,0,1,1);if(id!=='grass'){ctx.fillStyle='rgba(181,217,229,'+(wet*.035)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();}}
- if(snow){ctx.fillStyle='rgba(224,238,242,'+(snow*(id==='grass'?.19:.15))+')';ctx.fillRect(0,0,1,1);}
+ if(id==='grass'){
+  // Work on the existing texels so wetting and snow retain the original tile alpha.
+  const pixels=ctx.getImageData(0,0,cv.width,cv.height),data=pixels.data;
+  const wetAmount=wet*.085;
+  for(let i=0;i<data.length;i+=4){
+   if(!data[i+3])continue;
+   const brightness=(data[i]+data[i+1]*2+data[i+2])/4;
+   const cover=snow*.15*(.69+Math.min(1,brightness/175)*.38);
+   for(let channel=0;channel<3;channel++){
+    const damp=data[i+channel]*(1-wetAmount)+[38,58,36][channel]*wetAmount;
+    data[i+channel]=damp*(1-cover)+[231,242,244][channel]*cover;
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+ }else{
+  if(wet){
+   ctx.fillStyle='rgba(39,65,80,'+(wet*.065)+')';ctx.fillRect(0,0,1,1);
+   ctx.fillStyle='rgba(181,217,229,'+(wet*.035)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
+  }
+  if(snow){ctx.fillStyle='rgba(224,238,242,'+(snow*.15)+')';ctx.fillRect(0,0,1,1);}
+ }
  ctx.restore();variants.set(key,cv);if(variants.size>4)variants.delete(variants.keys().next().value);return cv;
 }
 function paintWeatherScreen(ctx,s,t,w,h,level,mobile,reduced,night=0){
@@ -3531,17 +3552,21 @@ const mapCanvas=document.getElementById('mini'),mc=mapCanvas.getContext('2d'),ba
 bg.fillStyle='#86a16e';bg.fillRect(0,0,baseMap.width,baseMap.height);for(let x=0;x<(W.WIDTH||W.SIZE);x++)for(let y=0;y<(W.HEIGHT||W.SIZE);y++){const id=W.surface(x,y);if(id==='grass'&&W.districtStyles){bg.fillStyle=W.districtStyles[W.districtAt(x+.5,y+.5)]?.color||'#86a16e';bg.fillRect(x*scale,y*scaleY,scale+.1,scaleY+.1);}else if(id!=='grass'){bg.fillStyle=id==='pond-water'?'#4e9db4':id==='pond-shore'?'#e0c699':mapRoadColors[W.roadRoleAt?.(x,y)]||(id==='plaza'?'#e3c8ad':id==='park-path'?'#c6b58c':'#cbbfae');bg.fillRect(x*scale,y*scaleY,scale+.1,scaleY+.1);}}for(const gp of W.gardenPaths||[]){bg.fillStyle='#d5c6a1';bg.fillRect(gp.x*scale,gp.y*scaleY,scale+.1,scaleY+.1);}for(const parcel of W.parcels||[]){bg.fillStyle=parcel.status==='reserved'?'#b8c79d':parcel.use==='residential'?'#c3b49c':'#c7b8d3';bg.fillRect(parcel.x*scale,parcel.y*scaleY,parcel.w*scale,parcel.h*scaleY);if(parcel.status==='reserved'){bg.strokeStyle='#778e65';bg.lineWidth=.6;bg.strokeRect(parcel.x*scale,parcel.y*scaleY,parcel.w*scale,parcel.h*scaleY);}}for(const o of W.objects){if(o.kind==='cafeSeat')continue;bg.fillStyle=o.kind==='tree'?'#47764b':o.kind==='pier'?'#b58c60':o.kind==='water'?'#629eb9':o.kind==='building'?'#70558d':o.kind==='natureHill'?'#7f926b':o.kind==='natureRock'?'#8f9289':o.kind==='natureSpring'?'#639da7':o.kind==='fountain'?'#bc91ed':'#4b7751';bg.fillRect((o.x-o.w/2)*scale,(o.y-o.h/2)*scaleY,Math.max(1,o.w*scale),Math.max(1,o.h*scaleY));}for(const gate of W.gates||[]){bg.fillStyle='#b980ef';bg.fillRect(gate.x*scale,gate.y*scaleY,Math.max(3,gate.w*scale),Math.max(3,gate.h*scaleY));}mapAt=-Infinity;};rebuildRegionMap();miniMap=function(t){if(t-mapAt<120)return;mapAt=t;mc.clearRect(0,0,mapCanvas.width,mapCanvas.height);mc.drawImage(baseMap,0,0);mc.beginPath();mc.arc(p.x*scale,p.y*scaleY,3,0,Math.PI*2);mc.fillStyle='#fff';mc.fill();mc.strokeStyle='#6338a0';mc.lineWidth=1.5;mc.stroke();document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);};
 }
 terrain=function(x,y){const {type,id,plaza,garden,coast,street,texture,grassAccent,grassEdge}=groundProfile(W,x,y),baseTile=terrainTile(type,x,y,texture,texture==='grass'?grassTone(x,y):0),c=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y),coast,x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const q=P(x,y),wc=weatherGround(c,weatherFrame,texture);g.drawImage(wc,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);
- if(grassEdge&&weatherFrame.cover<.42){
+ const detailAlpha=Math.max(0,Math.min(1,(.67-weatherFrame.cover)/.40));
+ if(!(grassEdge||grassAccent)||!detailAlpha)return;
+ const previousAlpha=g.globalAlpha;g.globalAlpha=previousAlpha*detailAlpha;
+ if(grassEdge){
   const edge=grassEdgeTile(grassEdge);
   if(edge)g.drawImage(edge,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);
  }
- if(grassAccent&&weatherFrame.cover<.42){
+ if(grassAccent){
   const phase=grassAccent>=5&&grassAccent<=7&&grassWindDraws<grassWindLimit
    ?grassWindPhase(fxTime,x,y,weatherFrame.wind):0;
   if(phase)grassWindDraws++;
   const accent=grassAccentTile(grassAccent,phase);
   if(accent)g.drawImage(accent,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);
  }
+ g.globalAlpha=previousAlpha;
 };
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();requestBotanicalLamps();return true;}
