@@ -556,7 +556,22 @@ async function run(browser, viewport, label, isBaseline) {
           grassMask.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(([cx,cy])=>P(cx,cy)));
         }
       }
-      return {plazaMask,grassMask};
+      const lampMask = W.objects.filter(object => object.kind === 'lamp').map(lamp => {
+        const spec = CityArt1501.specFor(lamp,W);
+        const botanical = CityArt1501.botanicalLampSpec(spec);
+        const double = spec.src.includes('lamp-double');
+        const [lx,ly] = P(lamp.x,lamp.y);
+        const classicImage = {naturalWidth:double?303:181,naturalHeight:512};
+        const botanicalImage = {naturalWidth:double?197:135,naturalHeight:384};
+        const classicBounds = CityArt1501.geometry(spec,classicImage,lx,ly,zoom);
+        const botanicalBounds = CityArt1501.geometry(botanical,botanicalImage,lx,ly,zoom);
+        const left = Math.min(classicBounds.x,botanicalBounds.x)-4*zoom;
+        const top = Math.min(classicBounds.y,botanicalBounds.y)-4*zoom;
+        const right = Math.max(classicBounds.x+classicBounds.w,botanicalBounds.x+botanicalBounds.w)+4*zoom;
+        const bottom = ly+4*zoom;
+        return [[left,top],[right,top],[right,bottom],[left,bottom]];
+      });
+      return {plazaMask,grassMask,lampMask};
     });
     await page.screenshot({ path: path.join(out, name + '.png') });
     if (!isBaseline) {
@@ -591,7 +606,7 @@ async function compareImages(browser, width, sceneMasks) {
       }
       const [a, b] = await Promise.all([pixels(reference), pixels(candidate)]);
       if (a.width !== b.width || a.height !== b.height) throw new Error('Screenshot size mismatch');
-      const { plazaMask, grassMask } = sceneMasks;
+      const { plazaMask, grassMask, lampMask } = sceneMasks;
       const maskPixels = polygons => {
         const ctx = new OffscreenCanvas(a.width, a.height).getContext('2d');
         ctx.beginPath();
@@ -603,9 +618,9 @@ async function compareImages(browser, width, sceneMasks) {
         ctx.fill();
         return ctx.getImageData(0, 0, a.width, a.height).data;
       };
-      const plaza = maskPixels([plazaMask]), grass = maskPixels(grassMask);
+      const plaza = maskPixels([plazaMask]), grass = maskPixels(grassMask), lamps = maskPixels(lampMask);
       const isGreen = (data, i) => data[i+1] > data[i]+5 && data[i+1] > data[i+2]+8;
-      let changed = 0, changedOutsidePlaza = 0, changedGrass = 0, comparable = 0;
+      let changed = 0, changedOutsidePlaza = 0, changedGrass = 0, changedLamps = 0, comparable = 0;
       for (let i = 0; i < a.data.length; i += 4) {
         const red = Math.abs(a.data[i] - b.data[i]);
         const green = Math.abs(a.data[i + 1] - b.data[i + 1]);
@@ -614,17 +629,20 @@ async function compareImages(browser, width, sceneMasks) {
         if (differs) changed++;
         if (!plaza[i + 3]) {
           const turf = grass[i+3] && isGreen(a.data,i) && isGreen(b.data,i);
-          if (!turf) comparable++;
+          const lamp = lamps[i+3] && !turf;
+          if (!turf && !lamp) comparable++;
           if (differs) {
             changedOutsidePlaza++;
             if (turf) changedGrass++;
+            if (lamp) changedLamps++;
           }
         }
       }
       if (!comparable) throw new Error('There are no remaining pixels to compare');
       const total = a.width * a.height;
       return { changedPixelRatio: changed / total, changedOutsidePlazaRatio: changedOutsidePlaza / total,
-        changedGrassPixelRatio: changedGrass / total, changedOtherPixelRatio: (changedOutsidePlaza-changedGrass) / total };
+        changedGrassPixelRatio: changedGrass / total, changedLampPixelRatio: changedLamps / total,
+        changedOtherPixelRatio: (changedOutsidePlaza-changedGrass-changedLamps) / total };
     }, { images, sceneMasks });
   } finally {
     await page.close();
@@ -694,7 +712,7 @@ async function main() {
       assert.notEqual(candidate.release, reference.release, 'expected different engine releases');
       const ratios = await compareImages(browser, viewport.width, sceneMasks);
       reports.push({ reference, candidate, ...ratios });
-      // Preserve the full-frame budget outside the redesigned plaza and grass surfaces.
+      // Preserve the full-frame budget outside the redesigned plaza, grass surfaces and lamp sprites.
       assert.ok(ratios.changedOtherPixelRatio < .03, 'Unexpected visual difference outside planned art changes: ' + ratios.changedOtherPixelRatio);
     }
     await checkClassicFrontage(browser);
