@@ -805,3 +805,18 @@ test('grass accents are stable and break the base texture three-tile repeat', ()
   assert.ok(accents > 150 && accents < 270);
   assert.ok(different > 200);
 });
+
+test('long grass and bare soil patches only occur away from paved edges', () => {
+  const variants = new Set();
+  for (let y = 1; y < world.HEIGHT - 1; y++) {
+    for (let x = 1; x < world.WIDTH - 1; x++) {
+      const cover = art.grassCoverAt(world, x, y, art.grassAccentAt(x, y));
+      if (!cover) continue;
+      variants.add(cover);
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        assert.equal(world.surface(x + dx, y + dy), 'grass');
+      }
+    }
+  }
+  assert.deepEqual([...variants].sort(), [5, 6, 7, 8]);
+});
