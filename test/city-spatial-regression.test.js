@@ -261,3 +261,28 @@ test('street sections retain their role widths and end on usable pavement', () =
   }
   assert.deepEqual(shoreTaper, [[38, 31, 19, 1], [38, 31, 20, 1], [38, 31, 21, 1], [38, 31, 22, 1]]);
 });
+
+test('the pond pier supports movement on its planks while water blocks its sides and tip', () => {
+  const pier = world.objects.find(object => object.id === 'pier');
+  const deck = art.pierLayout(pier);
+  const player = { ...pier.entry };
+  world.move(player, 1.2, 0);
+  assert.ok(Math.abs(player.x - 25.7) < 1e-8);
+  assert.ok(player.x < deck.l + deck.w);
+  assert.equal(world.nearby(player)?.id, pier.id);
+
+  const atTip = { ...player };
+  world.move(atTip, 1, 0);
+  assert.ok(atTip.x >= 25.7 && atTip.x < deck.l + deck.w);
+  for (const dy of [-1, 1]) {
+    const atRail = { ...player };
+    world.move(atRail, 0, dy * 2);
+    assert.ok(Math.abs(atRail.y - pier.y) > .5);
+    assert.ok(atRail.y > deck.u && atRail.y < deck.u + deck.h);
+  }
+  assert.equal(world.free(26.01, 28), false);
+  assert.equal(world.free(25.7, 29.01), false);
+  assert.equal(world.free(17, 20), false);
+  assert.equal(world.free(62.5, 44), true);
+  assert.equal(world.free(63.3, 44), false);
+});
