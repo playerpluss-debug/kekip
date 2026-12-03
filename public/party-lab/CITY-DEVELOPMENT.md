@@ -543,3 +543,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yeni Şehir Mahallesi kenarındaki dört ağaç orta, büyük, küçük ve orta boy sırasını kullanıyor. Türler ve konumlar aynı. 16.384 karo merkezinde geçilebilirlik farkı yok. Bina girişlerinin görüş denetimi geçti.
 - Masaüstü ve mobil Chromium'da taç ölçekleri doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 18'i tamamlandı. Genel ilerleme %44,9. Render dağıtımı yapılmadı.
+
+## 19.0.6.19
+
+- Yeni Şehir Mahallesi kenarındaki dört ağaç iki küçük kümeye ayrıldı. İki ağacın konumu değişti ve kümeler arasındaki geçiş açık kaldı. 262.144 örnek noktasında geçilebilirlik farkı yalnızca ağaç ayak izlerinin çevresindeki 104 çim noktasında görüldü. Yaya yolları ve bina girişlerinin görüşü açık.
+- Masaüstü ve mobil Chromium'da ağaç yerleşimi ve görselleri doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 19'u tamamlandı. Genel ilerleme %45,3. Render dağıtımı yapılmadı.
