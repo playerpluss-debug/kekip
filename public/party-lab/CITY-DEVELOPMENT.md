@@ -56,3 +56,17 @@
 - Çizim çağrıları incelendi. Eski ve premium çiziciler kendi devam karelerini kaydediyordu. Görünürlük dinleyicisi de her görünürlük bildirimi için yeni kare kaydedebiliyordu. Görsel yedek işlevleri bu zamanlayıcı değişiminin dışında kaldı.
 - Node 6/6, Chromium 2/2. Yapay görünürlük değişiminde dört gizli kare boyunca sıfır çizim, arka arkaya üç görünürlük bildirimi sonrasında dört karede dört ayrı çizim. Sabit gündüz sahnesinde piksel farkı masaüstünde %0,009, dar ekranda %0,021.
 - Aşama 1: 11 işten 10'u tamamlandı (%91). Genel ilerleme %7,6. Aday dal Render'a dağıtılmadı. Kalan iş şehir motorunun bağımlılık ve çalışma sırasını tamamlayıp Aşama 1 kapanışında doğrulamak.
+
+## Aşama 1 kapanışı · 19.0.1.9
+
+Tarayıcıda bağımlılık ve çalışma sırası:
+
+1. Katalog, kıyafet ve aksesuar çekirdekleri görünüm verisini sağlar. Kozmetik standardı bunları avatar arayüzüne bağlar. Hareket deposu ve hareket dosyaları avatarın animasyonlarını sağlar.
+2. `city-world-1301.js` dünya verisi, 2:1 izdüşüm, hareket ve çarpışma indeksini oluşturur. `city-regions-1601.js` aktif bölgenin dünya arayüzünü sunar ve geçitleri doğrular.
+3. `city-assets-1306.js` eski bina görsellerini, `city-atmosphere-1608.js` saat ve aydınlatma örneklerini, `city-scene-order.js` katman sırasını ve sıralama önbelleğini sağlar.
+4. `city.html` Canvas, kamera, giriş ve ilk avatar yüklemesini kurar. `city-art-1501.js`, DOM hazır olduğunda dünyayı bağlar, premium çiziciyi kurar ve sprite isteklerini başlatır. Kare istekleri HTML'deki tek zamanlayıcıdan gelir.
+5. Her karede hareket ve varsa bölge geçişi işlenir. Ardından kamera, mekânsal görünürlük, zemin ve katman sırası hesaplanır. Karakter, atmosfer ve HUD aynı kare içinde çizilir. Bölge değişince ilgili çizim önbellekleri temizlenir.
+
+- Tam Node paketi 299/299 geçti. Mevcut soket testi için `socket.io-client@4` yerel ortamda `--no-save` ile kuruldu.
+- Chromium 2/2. Başlatma sırası, şehir bölgesi, premium çizici ve Gece → Gölge geçişi doğrulandı. Sabit gündüz referansına göre piksel farkı %0,003 (1280 × 800) ve %0,022 (390 × 844).
+- Aşama 1: 11/11 (%100). Genel ilerleme %8,3. Aday dal canlıya alınmadı. Sonraki kontrol noktası 19.0.2 altında bina görsellerinin netlik, taban, ölçek ve dört yön denetimi.
