@@ -588,3 +588,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Doğu parkındaki lamba kaldırımın dış kenarına taşındı. Yakındaki kiraz ağacının önceki konumu açıkça tanımlandı. Yerleşim karşılaştırmasında yalnızca lamba konum değiştirdi.
 - 262.144 nokta karşılaştırıldı ve tüm yaya yolları önceki geçilebilirliğini korudu. Masaüstü ve mobil Chromium'da kaldırım geçişi doğrulandı. Tam Chromium paketi ve 73 şehir testi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.7.6
+
+- Sahil yürüyüş yolundaki üç lamba sekiz karo arayla hizalandı. Ortadaki lamba aynı konumda kaldı. Yalnızca uçlardaki iki lamba birer karo taşındı. Saksılar ve diğer donatılar yerinde kaldı.
+- 262.144 noktalık karşılaştırmada yaya yollarının geçilebilirliği korundu. Masaüstü ve mobil Chromium'da sahil geçişi doğrulandı. Tam Chromium paketi ve 74 şehir testi geçti. Render dağıtımı yapılmadı.
