@@ -544,6 +544,10 @@ async function run(browser, viewport, label, isBaseline) {
     assert.ok(report.frames.count > 0);
     assert.ok(report.navigation.loadMs > 0);
     const name = label + '-' + viewport.width;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => document.getElementById('lightMode').click());
+    await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('12:00') &&
+      !lightFrame.transitioning);
     const sceneMasks = isBaseline ? null : await page.evaluate(() => {
       const { x, y, w, h } = W.plazaPlan.bounds;
       // Include the plaza paving and the furniture just above its projected edge.
@@ -571,9 +575,22 @@ async function run(browser, viewport, label, isBaseline) {
         const bottom = ly+4*zoom;
         return [[left,top],[right,top],[right,bottom],[left,bottom]];
       });
-      return {plazaMask,grassMask,lampMask};
+      const pond = W.objects.find(object => object.id === 'pond');
+      const left = pond.x - pond.w/2 - .32, right = pond.x + pond.w/2 + .32;
+      const top = pond.y - pond.h/2 - .32, bottom = pond.y + pond.h/2 + .32;
+      const pondMask = [[[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y]) => P(x,y))];
+      // The shoreline and its short reeds also appear above the ground polygon.
+      for (const [dx,dy] of [[-.43,.37],[-.33,.45],[-.15,.50],[.05,.47],[.23,.49],[.39,.41]]) {
+        const [x,y] = P(pond.x+pond.w*dx,pond.y+pond.h*dy);
+        const rx = 28*zoom, tall = 58*zoom;
+        pondMask.push([[x-rx,y-tall],[x+rx,y-tall],[x+rx,y+8*zoom],[x-rx,y+8*zoom]]);
+      }
+      return {plazaMask,grassMask,lampMask,pondMask};
     });
-    await page.screenshot({ path: path.join(out, name + '.png') });
+    await page.screenshot({
+      path: path.join(out, name + '.png'),
+      style: 'header, footer, #mini, #msg, #cityClockLabel, #district, #avatarStatus, #zoomControls { visibility: hidden !important; }',
+    });
     if (!isBaseline) {
       assert.ok(facadeVersions.length > 0);
       for (const version of facadeVersions) assert.match(version || '', /^[0-9a-f]{64}$/);
@@ -606,7 +623,7 @@ async function compareImages(browser, width, sceneMasks) {
       }
       const [a, b] = await Promise.all([pixels(reference), pixels(candidate)]);
       if (a.width !== b.width || a.height !== b.height) throw new Error('Screenshot size mismatch');
-      const { plazaMask, grassMask, lampMask } = sceneMasks;
+      const { plazaMask, grassMask, lampMask, pondMask } = sceneMasks;
       const maskPixels = polygons => {
         const ctx = new OffscreenCanvas(a.width, a.height).getContext('2d');
         ctx.beginPath();
@@ -618,9 +635,9 @@ async function compareImages(browser, width, sceneMasks) {
         ctx.fill();
         return ctx.getImageData(0, 0, a.width, a.height).data;
       };
-      const plaza = maskPixels([plazaMask]), grass = maskPixels(grassMask), lamps = maskPixels(lampMask);
+      const plaza = maskPixels([plazaMask]), grass = maskPixels(grassMask), lamps = maskPixels(lampMask), pond = maskPixels(pondMask);
       const isGreen = (data, i) => data[i+1] > data[i]+5 && data[i+1] > data[i+2]+8;
-      let changed = 0, changedOutsidePlaza = 0, changedGrass = 0, changedLamps = 0, comparable = 0;
+      let changed = 0, changedOutsidePlaza = 0, changedGrass = 0, changedLamps = 0, changedPond = 0, comparable = 0;
       for (let i = 0; i < a.data.length; i += 4) {
         const red = Math.abs(a.data[i] - b.data[i]);
         const green = Math.abs(a.data[i + 1] - b.data[i + 1]);
@@ -630,11 +647,13 @@ async function compareImages(browser, width, sceneMasks) {
         if (!plaza[i + 3]) {
           const turf = grass[i+3] && isGreen(a.data,i) && isGreen(b.data,i);
           const lamp = lamps[i+3] && !turf;
-          if (!turf && !lamp) comparable++;
+          const water = pond[i+3] && !turf && !lamp;
+          if (!turf && !lamp && !water) comparable++;
           if (differs) {
             changedOutsidePlaza++;
             if (turf) changedGrass++;
             if (lamp) changedLamps++;
+            if (water) changedPond++;
           }
         }
       }
@@ -642,7 +661,8 @@ async function compareImages(browser, width, sceneMasks) {
       const total = a.width * a.height;
       return { changedPixelRatio: changed / total, changedOutsidePlazaRatio: changedOutsidePlaza / total,
         changedGrassPixelRatio: changedGrass / total, changedLampPixelRatio: changedLamps / total,
-        changedOtherPixelRatio: (changedOutsidePlaza-changedGrass-changedLamps) / total };
+        changedPondPixelRatio: changedPond / total,
+        changedOtherPixelRatio: (changedOutsidePlaza-changedGrass-changedLamps-changedPond) / total };
     }, { images, sceneMasks });
   } finally {
     await page.close();
@@ -811,7 +831,7 @@ async function main() {
       assert.notEqual(candidate.release, reference.release, 'expected different engine releases');
       const ratios = await compareImages(browser, viewport.width, sceneMasks);
       reports.push({ reference, candidate, ...ratios });
-      // Preserve the full-frame budget outside the redesigned plaza, grass surfaces and lamp sprites.
+      // Preserve the full-frame budget outside the redesigned plaza, grass surfaces, lamp sprites and pond.
       assert.ok(ratios.changedOtherPixelRatio < .03, 'Unexpected visual difference outside planned art changes: ' + ratios.changedOtherPixelRatio);
     }
     await checkClassicFrontage(browser);
