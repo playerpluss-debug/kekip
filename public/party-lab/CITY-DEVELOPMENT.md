@@ -311,3 +311,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kuzey meydanındaki iki bank birbirine bakıyor. Banklara yer açmak için yanlarındaki iki lamba .75 karo güneye alındı. Meydan saati, çiçeklikler ve yaya ağı korundu.
 - Chromium'da kuzey yaklaşımı ile iki bankta oturma ve kalkma çalıştı. Şehir Node testleri 40/40. Aşama 4: 14 işten 7'si tamamlandı. Genel ilerleme %25,6. Render dağıtımı yapılmadı. Sırada meydana özgü KEKIP ayrıntıları var.
+
+## 19.0.4.8
+
+- Kuzey meydan girişine mor taş ve pirinç kenarlı KEKIP kakması eklendi. Harfler düz taş şeritleri olarak çiziliyor ve mevcut zemin karo önbelleğine giriyor. Konum, lambaların arkasında kaybolmaması için tarayıcı önizlemesinde ayarlandı.
+- Masaüstü önce/sonra ve mobil Chromium görünümleri ile çeşme yaklaşımı doğrulandı. Şehir Node testleri 40/40. Aşama 4: 14 işten 8'i tamamlandı. Genel ilerleme %26,2. Render dağıtımı yapılmadı. Sırada meydanın gündüz ve gece atmosferi var.
