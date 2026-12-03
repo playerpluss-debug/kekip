@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -608,75 +608,83 @@ function paintPaintedFabric(ctx,a,image,x,y,z,options={}){
  }
  return count;
 }
-/* Living architecture 02: local, rooted motion of original painted foliage.
-   Keep the silhouette fixed and use the already calibrated facade planes. */
+/* Living architecture 02b: leaf-tip micro motion.
+   Do not move a whole painted vine or planter. Only isolated, inward-masked
+   leaf tips are allowed to shift, with a stationary feathered border. */
 const paintedFoliage=Object.freeze({
  'shop-south-525x581':[
-  {kind:'vine',poly:[[49,255],[75,245],[96,263],[95,295],[73,315],[48,305]]},
-  {kind:'flowers',poly:[[29,444],[53,433],[87,443],[96,464],[83,481],[34,477]]}
+  {kind:'vine',x:70,y:302,rx:9,ry:10,flex:.65},
+  {kind:'vine',x:88,y:276,rx:7,ry:8,flex:.38}
  ],
  'games-south-880x814':[
-  {kind:'vine',poly:[[23,269],[53,254],[94,256],[132,276],[116,302],[70,319],[43,345],[26,333]]},
-  {kind:'flowers',poly:[[40,559],[66,544],[92,546],[118,570],[113,598],[85,611],[50,597]]}
+  {kind:'vine',x:43,y:339,rx:9,ry:12,flex:.95},
+  {kind:'vine',x:28,y:421,rx:6,ry:9,flex:.8},
+  {kind:'vine',x:540,y:539,rx:8,ry:11,flex:.9}
  ],
  'library-south-591x545':[
-  {kind:'vine',poly:[[24,207],[44,190],[69,185],[90,202],[79,224],[56,246],[34,265],[27,248]]},
-  {kind:'vine',poly:[[382,217],[414,187],[451,186],[488,206],[487,241],[456,272],[433,280],[404,263],[384,250]]}
+  {kind:'vine',x:35,y:265,rx:6,ry:9,flex:.9},
+  {kind:'vine',x:452,y:287,rx:9,ry:10,flex:.8},
+  {kind:'vine',x:398,y:285,rx:7,ry:9,flex:.65}
  ],
  'atelier-south-610x555':[
-  {kind:'vine',poly:[[358,154],[385,145],[426,150],[464,166],[460,188],[429,206],[420,237],[397,254],[384,231],[375,203],[355,190]]},
-  {kind:'flowers',poly:[[22,386],[40,376],[66,383],[74,408],[62,427],[29,423]]}
+  {kind:'vine',x:404,y:233,rx:7,ry:10,flex:.85},
+  {kind:'vine',x:444,y:201,rx:8,ry:8,flex:.55}
  ],
  'cafe-north-555x565':[
-  {kind:'vine',poly:[[217,278],[241,269],[271,276],[286,294],[274,321],[260,347],[240,352],[221,332]]},
-  {kind:'flowers',poly:[[431,446],[450,437],[479,430],[497,435],[505,451],[480,468],[449,479],[428,470]]}
- ],
- 'townhall-south-540x576':[
-  {kind:'flowers',poly:[[29,417],[49,410],[73,420],[82,437],[68,450],[38,449]]},
-  {kind:'flowers',poly:[[285,491],[306,480],[330,488],[330,510],[315,523],[301,523]]}
- ],
- 'house-red-east-562x592':[{kind:'flowers',poly:[[98,284],[121,274],[151,283],[163,300],[153,316],[117,314],[96,303]]}],
- 'house-blue-east-552x582':[{kind:'flowers',poly:[[94,275],[120,264],[148,275],[160,294],[147,307],[114,306],[95,292]]}],
- 'house-red-south-553x623':[{kind:'flowers',poly:[[128,307],[151,298],[187,307],[204,320],[193,338],[150,338],[129,325]]}],
- 'house-red-north-511x578':[{kind:'vine',poly:[[282,330],[300,320],[319,334],[315,367],[301,395],[290,402],[282,383]]}],
- 'house-blue-north-513x570':[{kind:'vine',poly:[[283,335],[303,320],[319,335],[315,354],[303,370],[290,378],[282,354]]}],
- 'house-red-west-520x583':[{kind:'vine',poly:[[189,338],[207,322],[224,336],[220,367],[208,396],[193,400],[185,378]]}],
- 'house-blue-west-522x573':[{kind:'vine',poly:[[184,332],[204,320],[223,334],[220,369],[206,395],[190,398],[183,376]]}]
+  {kind:'vine',x:252,y:373,rx:8,ry:9,flex:.5},
+  {kind:'vine',x:305,y:439,rx:6,ry:8,flex:.42}
+ ]
 });
 function paintedFoliagePatches(a,image){return paintedFoliage[a.facadeBuilding+'-'+a.facing+'-'+image.naturalWidth+'x'+image.naturalHeight]||[];}
-function foliageMotion(t,i,wind,kind,reduced=false){
- if(reduced)return {dx:0,dy:0};
- const w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0)),phase=t/690+i*1.913;
- const breeze=(.28+1.95*w)*(.72+.28*Math.sin(t/2250+i*.8));
- return {dx:breeze*Math.sin(phase)*(kind==='vine'?1:.75),dy:breeze*Math.sin(phase*.77+1.1)*.32};
+function foliageMotion(t,i,wind,kind,reduced=false,flex=1){
+ if(reduced||kind!=='vine')return {dx:0,dy:0};
+ const w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0)),f=Math.max(0,Math.min(1,flex));
+ const p=i*2.399963,slow=t/2100+p,fast=t/590+p*.73;
+ const gust=Math.max(0,.52+.29*Math.sin(slow)+.19*Math.sin(t/4800+p));
+ const amp=w*f*(.22+.78*gust);
+ return {dx:amp*(.62*Math.sin(t/810+p)+.23*Math.sin(fast)+.15*Math.sin(t/330+p*1.3)),dy:amp*.29*Math.sin(t/1100+p+1.2)};
 }
 const foliagePatchCache=new WeakMap();
 function preparedFoliage(model,patches,image){
- let q=foliagePatchCache.get(model);if(q)return q;
- q=[];
+ let perImage=foliagePatchCache.get(image);if(!perImage){perImage=new WeakMap();foliagePatchCache.set(image,perImage);}
+ if(perImage.has(model))return perImage.get(model);
+ const q=[];perImage.set(model,q);
+ if(!root.document?.createElement)return q;
  for(const patch of patches){
-  const v=patch.poly,lo=Math.min(...v.map(p=>p[0])),hi=Math.max(...v.map(p=>p[0])),top=Math.min(...v.map(p=>p[1])),bottom=Math.max(...v.map(p=>p[1]));
-  const p=model.parts.find(p=>lo>=p.from&&hi<=p.to);if(!p||bottom-top<8)continue;
+  const {x,y,rx,ry}=patch,lo=x-rx,hi=x+rx,top=y-ry,bottom=y+ry;
+  const p=model.parts.find(p=>lo>=p.from&&hi<=p.to);if(!p||lo<2||top<2||hi>image.naturalWidth-2||bottom>image.naturalHeight-2)continue;
   if(model.textureArcade&&top<(model.roofSmoothing?.cutoff??330)&&Math.min(Math.abs(lo-model.parts[0].to),Math.abs(hi-model.parts[0].to))<(model.roofSmoothing?.radius??64))continue;
-  const sx=Math.max(0,Math.floor(lo-5)),sy=Math.max(0,Math.floor(top-5)),sw=Math.min(image.naturalWidth-sx,Math.ceil(hi+5-sx)),sh=Math.min(image.naturalHeight-sy,Math.ceil(bottom+5-sy));
-  q.push({v,p,top,bottom,h:bottom-top,sx,sy,sw,sh,kind:patch.kind});
+  try{
+   // Cache only a tiny transparent leaf patch. Alpha follows actual green
+   // pixels, so flowers, stones, mortar, and the stationary branch stay still.
+   const cv=root.document.createElement('canvas');cv.width=rx*2;cv.height=ry*2;
+   const g=cv.getContext('2d',{willReadFrequently:true});
+   g.drawImage(image,lo,top,cv.width,cv.height,0,0,cv.width,cv.height);
+   const pixels=g.getImageData(0,0,cv.width,cv.height),d=pixels.data;let active=0;
+   for(let j=0;j<cv.height;j++)for(let i=0;i<cv.width;i++){
+    const k=(j*cv.width+i)*4,r=d[k],green=d[k+1],b=d[k+2];
+    const radius=Math.hypot((i+.5-rx)/rx,(j+.5-ry)/ry);
+    const feather=Math.max(0,Math.min(1,(1-radius)/.48));
+    const leaf=Math.max(0,Math.min(1,(green-r*.91)/24))*Math.max(0,Math.min(1,(green-b-12)/26));
+    d[k+3]=Math.round(d[k+3]*feather*leaf*.86);if(d[k+3]>10)active++;
+   }
+   if(active<6)continue;g.putImageData(pixels,0,0);
+   q.push({cv,p,x:lo,y:top,flex:patch.flex});
+  }catch(_){/* Failed leaf extraction must not affect static artwork. */}
  }
- foliagePatchCache.set(model,q);return q;
+ return q;
 }
 function paintPaintedFoliage(ctx,a,image,x,y,z,options={}){
  const reduced=options.reduced??fxReduced,level=options.level??quality,t=options.t??fxTime,wind=options.wind??weatherFrame.wind;
- if(reduced||level===0||z<.55||!a.rectified)return 0;
+ if(reduced||level===0||z<.72||!a.rectified||wind<.08)return 0;
  const patches=paintedFoliagePatches(a,image);if(!patches.length)return 0;
  const ready=preparedFoliage(a.rectified,patches,image),limit=level===1?1:2;
  let count=0;
  for(let i=0;i<ready.length&&count<limit;i++){
-  const q=ready[i],p=q.p,d=foliageMotion(t,i+hash(a.facadeBuilding)%31,wind,q.kind);
-  if(Math.abs(d.dx)+Math.abs(d.dy)<.04)continue;
-  const pivot=q.kind==='vine'?q.top:q.bottom,sign=q.kind==='vine'?1:-1;
+  const q=ready[i],p=q.p,d=foliageMotion(t,i+hash(a.facadeBuilding)%31,wind,'vine',false,q.flex);
+  if(Math.abs(d.dx)+Math.abs(d.dy)<.025)continue;
   ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.transform(p.sx,p.shear,0,p.sy,p.tx,p.ty);
-  ctx.beginPath();q.v.forEach(([u,v],j)=>j?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
-  ctx.translate(0,pivot);ctx.transform(1,0,sign*d.dx/q.h,1+sign*d.dy/q.h,0,0);ctx.translate(0,-pivot);
-  ctx.drawImage(image,q.sx,q.sy,q.sw,q.sh,q.sx,q.sy,q.sw,q.sh);ctx.restore();count++;
+  ctx.drawImage(q.cv,q.x+d.dx,q.y+d.dy);ctx.restore();count++;
  }
  return count;
 }
