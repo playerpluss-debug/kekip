@@ -64,3 +64,16 @@ test('southern game center keeps its larger facade and the directional fallback'
   }
 });
 
+test('architecture status reports the perspective model base separately from the sprite fit', () => {
+  assert.equal(art.setFacadeManifest(manifest, world), true);
+  const report = art.architectureStatus();
+  const shop = report.find(building => building.id === 'shop');
+  const townhall = report.find(building => building.id === 'townhall');
+  assert.ok(Math.abs(shop.projectedGroundWidth - 599.04) < 1e-8);
+  assert.ok(Math.abs(townhall.projectedGroundWidth - 586.56) < 1e-8);
+  assert.ok(townhall.projectedGroundWidth < townhall.groundWidth);
+  art.register('qa-unrectified', { src: 'fallback.webp', width: 90,
+    facade: { category: 'residential', groundWidth: 80 } });
+  const unrectified = art.architectureStatus().find(building => building.id === 'qa-unrectified');
+  assert.equal(unrectified.projectedGroundWidth, unrectified.groundWidth);
+});
