@@ -23,10 +23,10 @@ const fields=['night','warm','cool','lift','lamps','shadowX','shadowY','shadowSt
 function phaseAt(hour){const v=wrap(hour);return v>=6&&v<9?'Sabah':v>=9&&v<16?'Gündüz':v>=16&&v<19?'Altın saat':v>=19&&v<21?'Gün batımı':'Gece';}
 function sample(hour){hour=wrap(Number.isFinite(hour)?hour:START_HOUR);let i=0;while(i<keys.length-2&&hour>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1],v=smooth(clamp((hour-a[0])/(b[0]-a[0]),0,1));const state={hour,phase:phaseAt(hour)};for(let j=0;j<fields.length;j++)state[fields[j]]=a[j+1]+(b[j+1]-a[j+1])*v;return state;}
 function format(hour){const mins=Math.floor(wrap(Number.isFinite(hour)?hour:START_HOUR)*60+1e-7)%1440;return String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');}
-function create(options={}){const dayMs=Number.isFinite(options.dayMs)&&options.dayMs>=60000?options.dayMs:DAY_MS;let mode=0,origin=null,transition=null,last=null,lastT=0;
+function create(options={}){const dayMs=Number.isFinite(options.dayMs)&&options.dayMs>=60000?options.dayMs:DAY_MS;let mode=0,origin=null,transition=null,lastT=0;
  function auto(t){if(origin===null)origin=t;return wrap(START_HOUR+Math.max(0,t-origin)*24/dayMs);}
  function target(t){return sample(MODES[mode].hour??auto(t));}
- function read(t){t=Number.isFinite(t)?Math.max(lastT,t):lastT;lastT=t;const dest=target(t);if(transition){const f=smooth(clamp((t-transition.at)/TRANSITION_MS,0,1));if(f>=1)transition=null;else{const delta=wrap(dest.hour-transition.from.hour+12)-12;const hour=wrap(transition.from.hour+delta*f);const s={hour,phase:phaseAt(hour)};for(const key of fields)s[key]=transition.from[key]+(dest[key]-transition.from[key])*f;last=s;return {...s,mode,transitioning:true};}}last=dest;return {...dest,mode,transitioning:false};}
+ function read(t){t=Number.isFinite(t)?Math.max(lastT,t):lastT;lastT=t;const dest=target(t);if(transition){const f=smooth(clamp((t-transition.at)/TRANSITION_MS,0,1));if(f>=1)transition=null;else{const delta=wrap(dest.hour-transition.from.hour+12)-12;const hour=wrap(transition.from.hour+delta*f);const s={hour,phase:phaseAt(hour)};for(const key of fields)s[key]=transition.from[key]+(dest[key]-transition.from[key])*f;return {...s,mode,transitioning:true};}}return {...dest,mode,transitioning:false};}
  function setMode(next,t,instant=false){if(!Number.isInteger(next)||!MODES[next])return false;t=Number.isFinite(t)?Math.max(lastT,t):lastT;const from=read(t);if(next===mode)return true;mode=next;transition=instant?null:{from,at:t};return true;}
  return {read,setMode,get mode(){return mode;},dayMs};
 }
