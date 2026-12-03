@@ -369,7 +369,9 @@ test('road edits preserve approved positions of landmarks and interaction object
     'coast-pier': [60.4, 44],
     'coast-bench-west': [58.5, 40],
     'coast-bench-south': [58.5, 53],
-    'plaza-royal-bench': [16, 17.75],
+    'plaza-royal-bench': [15.5, 17.65],
+    'plaza-east-apron-bench': [18.5, 17.65],
+    'plaza-clock': [15.05, 21.35],
     'garden-bench-north': [81.5, 84],
     'garden-bench-south': [81.5, 88.5],
     'garden-bench-civic': [60.5, 18.5],
@@ -386,4 +388,23 @@ test('road edits preserve approved positions of landmarks and interaction object
       assert.equal(world.nearby(object.entry)?.id, id, id + ' interaction');
     }
   }
+});
+
+test('the plaza seating frames an open north approach to the fountain', () => {
+  const { center } = world.plazaPlan;
+  const west = world.objects.find(object => object.id === 'plaza-royal-bench');
+  const east = world.objects.find(object => object.id === 'plaza-east-apron-bench');
+  assert.equal(west.x + east.x, center.x * 2);
+  assert.equal(west.y, east.y);
+  assert.deepEqual(world.plazaReport.rejected, []);
+  for (const seat of [west, east]) {
+    assert.deepEqual(seat.viewTarget, center);
+    assert.ok(world.pedestrianAt(seat.entry.x, seat.entry.y));
+    assert.equal(world.nearby(seat.entry)?.id, seat.id);
+  }
+
+  const player = { x: center.x, y: 15.5 };
+  world.move(player, 0, 2.8);
+  assert.ok(Math.abs(player.y - 18.3) < 1e-8);
+  assert.equal(world.free(center.x, center.y), false);
 });
