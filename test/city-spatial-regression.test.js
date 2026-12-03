@@ -239,3 +239,25 @@ test('day-to-night lighting and lamps transition continuously', () => {
   assert.equal(night.transitioning, false);
   assert.equal(night.hour, 0);
 });
+
+test('street sections retain their role widths and end on usable pavement', () => {
+  const shoreTaper = [];
+  for (const { x, y, w, h, role } of world.roads) {
+    const horizontal = w > h;
+    const width = horizontal ? h : w;
+    const length = horizontal ? w : h;
+    if (role === 'local') assert.equal(width, 2);
+    if (role === 'main') assert.ok(width >= 2 && width <= 4);
+    for (let along = 0; along < length; along++) {
+      let usable = 0;
+      for (let across = 0; across < width; across++) {
+        const cx = x + (horizontal ? along : across) + .5;
+        const cy = y + (horizontal ? across : along) + .5;
+        if (world.roadAt(cx, cy) && world.free(cx, cy)) usable++;
+      }
+      assert.ok(usable > 0, `${role} section at ${x},${y}, offset ${along}`);
+      if (usable < width) shoreTaper.push([x, y, along, usable]);
+    }
+  }
+  assert.deepEqual(shoreTaper, [[38, 31, 19, 1], [38, 31, 20, 1], [38, 31, 21, 1], [38, 31, 22, 1]]);
+});
