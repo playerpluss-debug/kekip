@@ -221,6 +221,62 @@ async function checkMapEdges(browser) {
   }
 }
 
+async function checkPlazaActivity(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 760 } });
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+
+    const settings = page.getByRole('button', { name: 'Ayarlar' });
+    const lighting = page.getByRole('button', { name: 'Şehir ışık modu' });
+    const action = page.locator('#act');
+    const clock = page.locator('#cityClockLabel');
+    const moveToBench = id => page.evaluate(id => {
+      const bench = W.objects.find(object => object.id === id);
+      const startingPoint = { x: bench.entry.x, y: 16.5 };
+      Object.assign(p, startingPoint);
+      W.move(p, 0, bench.entry.y - startingPoint.y);
+      Object.assign(cam, W.project(17, 19.2));
+      return W.nearby(p)?.id;
+    }, id);
+
+    await settings.click();
+    await lighting.click();
+    await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('12:00'));
+    await settings.click();
+    assert.equal(await moveToBench('plaza-royal-bench'), 'plaza-royal-bench');
+    await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
+    await action.click();
+    await page.waitForFunction(() => activity?.id === 'plaza-royal-bench');
+    await page.screenshot({ path: path.join(out, 'plaza-day-seat.png') });
+
+    await settings.click();
+    await lighting.click();
+    await page.waitForFunction(() => lightFrame?.transitioning && lightFrame.night > .02 && lightFrame.night < .42);
+    await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('00:00') && !lightFrame?.transitioning);
+    await settings.click();
+    assert.equal(await action.textContent(), 'Bitir');
+    assert.equal(await page.evaluate(() => activity?.id), 'plaza-royal-bench');
+    await action.click();
+    await page.waitForFunction(() => !activity);
+
+    assert.equal(await moveToBench('plaza-east-apron-bench'), 'plaza-east-apron-bench');
+    await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
+    await action.click();
+    await page.waitForFunction(() => activity?.id === 'plaza-east-apron-bench');
+    await page.screenshot({ path: path.join(out, 'plaza-night-seat.png') });
+    await action.click();
+    await page.waitForFunction(() => !activity);
+    assert.match(await clock.textContent(), /^00:00/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -251,6 +307,11 @@ async function run(browser, viewport, label, isBaseline) {
     assert.ok(report.frames.count > 0);
     assert.ok(report.navigation.loadMs > 0);
     const name = label + '-' + viewport.width;
+    const plazaMask = isBaseline ? null : await page.evaluate(() => {
+      const { x, y, w, h } = W.plazaPlan.bounds;
+      // Include the plaza paving and the furniture just above its projected edge.
+      return [[x-1,y-1],[x+w+1,y-1],[x+w+1,y+h+1],[x-1,y+h+1]].map(([cx,cy]) => P(cx,cy));
+    });
     await page.screenshot({ path: path.join(out, name + '.png') });
     if (!isBaseline) {
       assert.ok(facadeVersions.length > 0);
@@ -260,20 +321,20 @@ async function run(browser, viewport, label, isBaseline) {
       await checkBootstrap(page);
       assert.equal(errors.length, 0, errors.join('\n'));
     }
-    return report;
+    return { report, plazaMask };
   } finally {
     await page.close();
   }
 }
 
-async function compareImages(browser, width) {
+async function compareImages(browser, width, plazaMask) {
   const page = await browser.newPage();
   try {
     const images = await Promise.all(['baseline', 'candidate'].map(async label => {
       const file = path.join(out, label + '-' + width + '.png');
       return (await fs.readFile(file)).toString('base64');
     }));
-    return await page.evaluate(async ([reference, candidate]) => {
+    return await page.evaluate(async ({ images: [reference, candidate], plazaMask }) => {
       async function pixels(encoded) {
         const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
         const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -284,15 +345,29 @@ async function compareImages(browser, width) {
       }
       const [a, b] = await Promise.all([pixels(reference), pixels(candidate)]);
       if (a.width !== b.width || a.height !== b.height) throw new Error('Screenshot size mismatch');
-      let changed = 0;
+      const mask = new OffscreenCanvas(a.width, a.height).getContext('2d');
+      mask.beginPath();
+      mask.moveTo(...plazaMask[0]);
+      for (const point of plazaMask.slice(1)) mask.lineTo(...point);
+      mask.closePath();
+      mask.fill();
+      const excluded = mask.getImageData(0, 0, a.width, a.height).data;
+      let changed = 0, changedOutsidePlaza = 0, outsidePlaza = 0;
       for (let i = 0; i < a.data.length; i += 4) {
         const red = Math.abs(a.data[i] - b.data[i]);
         const green = Math.abs(a.data[i + 1] - b.data[i + 1]);
         const blue = Math.abs(a.data[i + 2] - b.data[i + 2]);
-        if (Math.max(red, green, blue) > 28) changed++;
+        const differs = Math.max(red, green, blue) > 28;
+        if (differs) changed++;
+        if (!excluded[i + 3]) {
+          outsidePlaza++;
+          if (differs) changedOutsidePlaza++;
+        }
       }
-      return changed / (a.width * a.height);
-    }, images);
+      if (!outsidePlaza) throw new Error('Plaza mask covers the entire viewport');
+      const total = a.width * a.height;
+      return { changedPixelRatio: changed / total, changedOutsidePlazaRatio: changedOutsidePlaza / total };
+    }, { images, plazaMask });
   } finally {
     await page.close();
   }
@@ -305,15 +380,17 @@ async function main() {
   try {
     const reports = [];
     for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
-      const reference = await run(browser, viewport, 'baseline', true);
-      const candidate = await run(browser, viewport, 'candidate', false);
+      const { report: reference } = await run(browser, viewport, 'baseline', true);
+      const { report: candidate, plazaMask } = await run(browser, viewport, 'candidate', false);
       assert.notEqual(candidate.release, reference.release, 'expected different engine releases');
-      const changedPixelRatio = await compareImages(browser, viewport.width);
-      reports.push({ reference, candidate, changedPixelRatio });
-      assert.ok(changedPixelRatio < .03, 'Unexpected visual difference: ' + changedPixelRatio);
+      const ratios = await compareImages(browser, viewport.width, plazaMask);
+      reports.push({ reference, candidate, ...ratios });
+      // Preserve the original full-frame pixel budget for changes outside the plaza.
+      assert.ok(ratios.changedOutsidePlazaRatio < .03, 'Unexpected visual difference outside the plaza: ' + ratios.changedOutsidePlazaRatio);
     }
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
+    await checkPlazaActivity(browser);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
