@@ -1028,3 +1028,18 @@ test('the opposing botanical garden benches share an open paved approach', () =>
   world.move(visitor, 0, south.entry.y - north.entry.y);
   assert.equal(world.nearby(visitor)?.id, south.id);
 });
+
+test('the rounded pond shoreline agrees with movement and water effects', () => {
+  const pond = world.objects.find(object => object.id === 'pond');
+  const corners = [[25.4, 23.4], [36.6, 23.4], [36.6, 32.6], [25.4, 32.6]];
+  for (const [x, y] of corners) {
+    assert.equal(world.pondContains(pond, x, y), false);
+    assert.equal(world.free(x, y), true);
+    assert.equal(art.waterOnly(world, x, y, .1, .1), false);
+  }
+  assert.equal(world.pondContains(pond, pond.x, pond.y), true);
+  assert.equal(world.free(pond.x, pond.y), false);
+  assert.equal(art.waterOnly(world, pond.x, pond.y, .1, .1), true);
+  assert.equal(world.free(25.7, 28), true);
+  assert.equal(art.waterOnly(world, 25.7, 28, .1, .1), false);
+});
