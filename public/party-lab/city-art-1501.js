@@ -2166,22 +2166,39 @@ function paintCafeFurniture(o,t){
  ellipse(q[0],q[1],37,16,'#3b34433b');
  const chairs=[[-.47,0],[.47,0],[0,-.47],[0,.47]].map(([dx,dy])=>({x:o.x+dx,y:o.y+dy,dx,dy})).sort((a,b)=>a.x+a.y-b.x-b.y);
  const wood=['#d5b18e','#9a765d','#765748'],iron=['#a29a97','#70656a','#50484d'];
+ const ring=(radius,height)=>Array.from({length:8},(_,i)=>{
+  const a=(i+.5)*Math.PI/4;
+  return P(o.x+Math.cos(a)*radius,o.y+Math.sin(a)*radius,height);
+ });
  function chair(a){
-  for(const dx of [-.105,.105])for(const dy of [-.105,.105])furniturePrism({x:a.x+dx,y:a.y+dy,w:.055,h:.055,z:13},0,iron);
-  furniturePrism({x:a.x,y:a.y,w:.30,h:.30,z:15},12,wood);
+  for(const dx of [-.105,.105])for(const dy of [-.105,.105])furniturePrism({x:a.x+dx,y:a.y+dy,w:.055,h:.055,z:16},0,iron);
+  furniturePrism({x:a.x,y:a.y,w:.32,h:.32,z:18},15,wood);
   const x=a.x+a.dx*.27,y=a.y+a.dy*.27;
-  furniturePrism({x,y,w:a.dx?.055:.29,h:a.dy?.055:.29,z:29},19,wood);
+  furniturePrism({x,y,w:a.dx?.055:.29,h:a.dy?.055:.29,z:33},21,wood);
  }
  for(const a of chairs.filter(a=>a.x+a.y<o.x+o.y))chair(a);
  furniturePrism({x:o.x,y:o.y,w:.12,h:.12,z:33},0,iron);
- const v=P(o.x,o.y,35);ellipse(v[0],v[1]+3*z,23,11,'#92705c');ellipse(v[0],v[1],23,11,'#f3d9ba');
- for(const dx of [-.17,.17]){const cup=P(o.x+dx,o.y,36);ellipse(cup[0],cup[1],4,2,'#c5a99a');ellipse(cup[0],cup[1]-3*z,3.1,2,'#fff3df');ellipse(cup[0],cup[1]-3*z,1.8,1,'#9a6950');
+ const table=ring(.35,36),underside=ring(.35,32);
+ poly(underside,'#92705c');
+ for(let i=0;i<table.length;i++){
+  const j=(i+1)%table.length;
+  poly([underside[i],underside[j],table[j],table[i]],i<4?'#b68f70':'#9b745c');
+ }
+ poly(table,'#f3d9ba');
+ for(const dx of [-.17,.17]){const cup=P(o.x+dx,o.y,37);ellipse(cup[0],cup[1],4,2,'#c5a99a');ellipse(cup[0],cup[1]-3*z,3.1,2,'#fff3df');ellipse(cup[0],cup[1]-3*z,1.8,1,'#9a6950');
  if(state.steam&&quality>0){g.save();g.strokeStyle='rgba(247,239,224,.32)';g.lineWidth=z;g.beginPath();g.moveTo(cup[0],cup[1]-5*z);g.quadraticCurveTo(cup[0]+Math.sin(t/700+seed%11)*3*z,cup[1]-9*z,cup[0]+state.leaf*z,cup[1]-13*z);g.stroke();g.restore();}}
  for(const a of chairs.filter(a=>a.x+a.y>=o.x+o.y))chair(a);
  furniturePrism({x:o.x,y:o.y,w:.045,h:.045,z:89},35,iron);
- const peak=P(o.x,o.y,100),rim=P(o.x,o.y,78),colors=seed%2?['#b49ad0','#f3e0cf']:['#7d9d87','#f3e0cf'];
- const edge=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;edge.push([rim[0]+Math.cos(a)*37*z,rim[1]+Math.sin(a)*17*z+state.canopy*z*Math.cos(a)]);}
- for(let i=0;i<8;i++){const a=edge[i],b=edge[(i+1)%8];poly([peak,a,b],colors[i%2]);poly([a,b,[b[0],b[1]+4*z],[a[0],a[1]+4*z]],i%2?'#c8b29d':colors[0]);}
+ const peak=P(o.x,o.y,100),colors=seed%2?['#ad90ca','#f2e1ce']:['#739786','#f2e1ce'];
+ const shade=seed%2?['#8d73ad','#d9c7b7']:['#5b7d6e','#d9c7b7'];
+ const edge=ring(.62,79).map(([x,y],i)=>[x,y+state.canopy*z*Math.cos((i+.5)*Math.PI/4)]);
+ const panels=edge.map((a,i)=>({a,b:edge[(i+1)%edge.length],i}));
+ panels.sort((a,b)=>a.a[1]+a.b[1]-b.a[1]-b.b[1]);
+ for(const {a,b,i} of panels){
+  poly([peak,a,b],i>=2&&i<=5?colors[i%2]:shade[i%2]);
+  poly([a,b,[b[0],b[1]+3.4*z],[a[0],a[1]+3.4*z]],shade[i%2]);
+  decorLine(peak,a,'#eee0d04d',.7);
+ }
  ellipse(peak[0],peak[1],2.8,1.8,'#e9d8bb');
 }
 function paintPlazaFlowerBed(o,t){
