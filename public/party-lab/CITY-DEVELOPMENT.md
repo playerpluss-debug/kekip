@@ -211,3 +211,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Döşeli ve serbest hücre merkezleri, komşuya gerçek hareketle geçilebildiğinde bağlandı. Ana yollarda ağ ayıran tek hücre bulunmadı. Parkın batı yaklaşımında dört hücreden birinin kapanması 12–15 hücreyi ayırabiliyordu. Dört döşeme hücresi eklendi ve bu dört dar nokta kalktı. Ağ 4559 → 4563 bağlı hücre. House3'ün tek bina kolu ayrı bir dar geçit olarak kalıyor.
 - Batı park bankı otomatik yerleşimde 0,5 karo geri çekildi ve oturma noktası erişilebilir kaldı. Diğer nesne ve parseller değişmedi. İki yürünebilir sıra ve önce/sonra görünüm Chromium'da doğrulandı. Şehir Node testleri 27/27.
 - Aşama 3: 15 işten 4'ü tamamlandı (%27). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %15,3. Render dağıtımı yapılmadı. Sırada kavşak biçimlerini ve zemin geçişlerini görünür saha örnekleriyle incelemek var.
+
+## 19.0.3.5
+
+- Kavşak çizicisi dik açıyla birleşen yol parçalarını ortak kenar üzerinden de tanıyor. Birleşimin iki yanında gerçek taş döşeme bulunması gerekiyor. Önceden tanınan üst üste binen kavşak kuralları korunuyor.
+- Park bağlantısının iki ucunda mevcut kavşak taşı çiziliyor. Dünya yüzeyi, su sınırı, yürünebilirlik ve çarpışma değişmedi. İki uç Chromium DPR 2 öncesi/sonrası görüntülerinde incelendi. Şehir Node testleri 28/28.
+- Aşama 3: 15 işten 5'i tamamlandı (%33). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %15,9. Render dağıtımı yapılmadı. Sırada park taşı, ahşap teras ve çim arasındaki zemin geçişleri var.
