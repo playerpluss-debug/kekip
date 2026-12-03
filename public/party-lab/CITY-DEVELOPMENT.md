@@ -488,3 +488,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Batı parkındaki iki patika arasına altı alçak çalı ve çiçek yatağından oluşan iki küme eklendi. Önceki 60 bitki yatağının kimliği ve konumu aynı. Yeni çiçeklikler çim üstünde ve yaya ağının dışında.
 - Chromium önce/sonra ile geçişleri doğruladı. Şehir Node testleri 62/62. Aşama 6: 22 işten 7'si tamamlandı. Genel ilerleme %40,7. Render dağıtımı yapılmadı. Sırada çimin aşırı doygun yeşilini azaltmak var.
+
+## 19.0.6.8
+
+- Çim dokusunun doygunluk ve parlaklığı yalnızca zemin karosu önbelleğe alınırken düşürülüyor. Örnek karoda ortalama RGB renk açıklığı %24,0 azaldı; parlaklık kontrastının %95'i korundu. Taş döşeme karosu piksel karşılaştırmasında aynı kaldı.
+- Park önce/sonra görünümü, tam masaüstü ve mobil Chromium paketi ve şehir Node testleri 62/62 geçti. Aşama 6: 22 işten 8'i tamamlandı. Genel ilerleme %41,1. Render dağıtımı yapılmadı. Sırada açık ve koyu çim tonları arasında doğal geçişler var.
