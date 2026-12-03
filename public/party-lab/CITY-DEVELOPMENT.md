@@ -603,3 +603,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Klasik ve botanik tek ve çift kollu lambaların kaidesi, WebP üzerinde ölçülen son opak piksel satırına göre zemine hizalandı. Onaylı yükseklikler ve yatay merkezler korundu. Kalıcı test üç yakınlaştırma düzeyinde dikey teması doğruluyor.
 - Chromium piksel denetiminde dört görselin kaidesi de zemin koordinatına oturdu. Tam kare görsel karşılaştırmada lamba bölgeleri ayrıca raporlanıyor ve sahnenin geri kalanında %3 eşiği korunuyor. Tam Chromium paketi ve 75 şehir testi geçti. Render dağıtımı yapılmadı. Sırada ampul koordinatları var.
+
+## 19.0.7.9
+
+- Klasik ve botanik tek ve çift kollu lamba çizimlerindeki altı ışık merkezi, cam içindeki parlak piksellerden ölçülerek kalibre edildi. Aynalama ve perspektif dönüşümleri bu koordinatlara da uygulanıyor.
+- Masaüstü ve mobil Chromium'da meydan lambaları gündüz ve gece doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 9'u tamamlandı. Genel ilerleme yaklaşık %49,3. Render dağıtımı yapılmadı. Sırada lambaların gündüz sönük ve gece doğal görünmesi var.
