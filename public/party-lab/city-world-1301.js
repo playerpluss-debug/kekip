@@ -301,7 +301,10 @@ row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
 row('homes-middle',3,46,5,0,9,'tree-maple','small');
 row('homes-south',3,57,5,0,9,'tree-gold','medium');
 row('homes-boundary',3,62,6,0,8,'tree-green','large');
-row('south-quarter-edge',43,70.5,6,0,8,['tree-gold','tree-green'],['medium','large','small','medium']);
+grove('south-quarter-edge',[
+ [43,70.5,'tree-gold','medium'],[46.25,71.3,'tree-green','large'],
+ [57.5,71.25,'tree-gold','small'],[61,70.5,'tree-green','medium']
+]);
 grove('south-homes-west',[
  [2.7,124,'tree-maple','small'],[3.45,126.25,'tree-green','medium']
 ]);
