@@ -3111,6 +3111,11 @@ function marketProjection(o,image){
   const doorU=w*382/680,doorV=h*441/460;
   tx=o.w*24-sx*doorU;
   ty=o.w*12-shear*doorU-sy*doorV;
+ }else if(o.facing==='north'){
+  // The left end of the painted plinth needs room above the pond edging.
+  const northInset=.68;
+  tx+=northInset*48;
+  ty-=northInset*24;
  }
  return {sx,sy,shear,tx,ty,width:span,height:sy*h,sourceW:w,sourceH:h};
 }
