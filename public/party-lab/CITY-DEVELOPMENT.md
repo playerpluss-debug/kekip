@@ -593,3 +593,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sahil yürüyüş yolundaki üç lamba sekiz karo arayla hizalandı. Ortadaki lamba aynı konumda kaldı. Yalnızca uçlardaki iki lamba birer karo taşındı. Saksılar ve diğer donatılar yerinde kaldı.
 - 262.144 noktalık karşılaştırmada yaya yollarının geçilebilirliği korundu. Masaüstü ve mobil Chromium'da sahil geçişi doğrulandı. Tam Chromium paketi ve 74 şehir testi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.7.7
+
+- Kalıcı harita testi 23 lamba kaidesinin diğer nesnelerle yerleşim açıklığını ve etkileşim noktalarına mesafesini denetliyor. Banklar, meydan saati ve saksılar da kapsanıyor. Mevcut yerleşim denetimi geçti.
+- Tam masaüstü ve mobil Chromium paketi ile 75 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lamba kaidelerinin zemine oturuşu var.
