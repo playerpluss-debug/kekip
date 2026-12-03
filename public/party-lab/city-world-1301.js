@@ -156,7 +156,7 @@ const facingVectors={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]};
 const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
- cafe:['streets','cafe','north'],townhall:['civic','civic','west'],
+ cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
  house1:['homes','residential','east'],house2:['homes','residential','north'],
  house3:['homes','residential','west'],house4:['homes','residential','east'],
  house5:['homes','residential','north'],house6:['homes','residential','west'],
