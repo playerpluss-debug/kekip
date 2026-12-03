@@ -223,3 +223,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Park taşının ahşaba ve çime bakan kenarları artık ayrı. Ahşap birleşiminde ince sıcak tonlu derz, çim birleşiminde yarı saydam ve kesintili yumuşak kenar var. Çizim mevcut karo önbelleğine işleniyor. Yol genişliği, dünya yüzeyi ve çarpışma değişmedi.
 - Teras ve çim örnekleri Chromium DPR 2 öncesi/sonrası görüntülerinde doğrulandı. Şehir Node testleri 29/29.
 - Aşama 3: 15 işten 6'sı tamamlandı (%40). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %16,4. Render dağıtımı yapılmadı. Sırada yol ve kaldırım üzerindeki dekorların gerçek geçiş alanıyla çakışmalarını denetlemek var.
+
+## 19.0.3.7
+
+- 168 nesnenin çarpışma ayak izi ve 20 mevcut etkileşim noktası kontrol edildi. İşaretli yürüyüş alanına değen tek nesne, yürünmesi amaçlanan gölet iskelesi. Bank, lamba, çiçeklik ve diğer dekorların katı tabanı yolu kapatmıyor. Bütün mevcut etkileşim noktaları serbest.
+- Yerleşim raporu artık bankların son yönlendirme adımından sonraki konumu gösteriyor. Önceki raporda bazı banklarda ara konumlar kalmıştı. Gerçek nesneler, parseller ve peyzaj bu adımda değişmedi.
+- Chromium'da batı park bankında oturma ve gölet iskelesinde balık tutma başlatılıp bitirildi. Şehir Node testleri 31/31. Aşama 3: 15 işten 7'si tamamlandı (%47). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %17,0. Render dağıtımı yapılmadı. Sırada bölgelerin zemin karakteri ve harita kenarındaki düz boşluklar var.
