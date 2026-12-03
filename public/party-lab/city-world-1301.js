@@ -92,7 +92,7 @@ building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('ate
 [[6,43],[12,55],[27,43],[34,55],[43,43],[43,55],[25,55],[6,55]].forEach(([x,y],i)=>building('house'+(i+1),x,y,5,5));
 add('city-fountain','fountain',17,20,2.6,2.6);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
-add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',29,18,2.2,1.6);add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',23,16,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
+add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34.5,20,4,4,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',23,16,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
 for(const [i,[x,y]] of [[14,12],[20,12],[14,19],[20,19],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28);
 for(const [i,[x,y]] of [[12,16],[22,16],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
 for(const [i,[x,y]] of [[3.4,24.3],[6.5,24.3]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
