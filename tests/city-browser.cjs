@@ -470,6 +470,50 @@ async function checkMarketCafeCycle(browser) {
   }
 }
 
+async function checkGrassWindQuality(browser, viewport, touch = false) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+  const press = control => touch ? control.tap() : control.click();
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+    await page.evaluate(() => {
+      Object.assign(p, { x: 24, y: 123.5 });
+      Object.assign(cam, W.project(p.x, p.y));
+    });
+
+    await press(page.getByRole('button', { name: 'Ayarlar' }));
+    const weather = page.getByRole('button', { name: 'Hava durumunu değiştir' });
+    const quality = page.getByRole('button', { name: 'Grafik kalitesi' });
+    for (let i = 0; i < 5; i++) await press(weather);
+    await page.waitForFunction(() => document.querySelector('[aria-label="Hava durumunu değiştir"]')?.textContent.includes('Rüzgârlı'));
+
+    const verify = (level, limit) => page.waitForFunction(({ level, limit }) => {
+      const art = CityArt1501;
+      const stats = art.optimizationStatus();
+      return art.perfStatus().level === level && stats.grassWindLimit === limit &&
+        (limit ? stats.grassWindDraws > 0 && stats.grassWindDraws <= limit : stats.grassWindDraws === 0);
+    }, { level, limit });
+
+    await press(quality);
+    await verify(2, touch ? 12 : 20);
+    await press(quality);
+    await verify(1, 8);
+    await press(quality);
+    await verify(0, 0);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await press(quality);
+    await press(quality);
+    await verify(2, 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -500,10 +544,19 @@ async function run(browser, viewport, label, isBaseline) {
     assert.ok(report.frames.count > 0);
     assert.ok(report.navigation.loadMs > 0);
     const name = label + '-' + viewport.width;
-    const plazaMask = isBaseline ? null : await page.evaluate(() => {
+    const sceneMasks = isBaseline ? null : await page.evaluate(() => {
       const { x, y, w, h } = W.plazaPlan.bounds;
       // Include the plaza paving and the furniture just above its projected edge.
-      return [[x-1,y-1],[x+w+1,y-1],[x+w+1,y+h+1],[x-1,y+h+1]].map(([cx,cy]) => P(cx,cy));
+      const plazaMask = [[x-1,y-1],[x+w+1,y-1],[x+w+1,y+h+1],[x-1,y+h+1]].map(([cx,cy]) => P(cx,cy));
+      const bounds = W.visible(p,width,height,zoom);
+      const grassMask = [];
+      for(let ty=bounds.minY;ty<bounds.maxY;ty++){
+        for(let tx=bounds.minX;tx<bounds.maxX;tx++){
+          if(CityArt1501.groundProfile(W,tx,ty).texture!=='grass')continue;
+          grassMask.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(([cx,cy])=>P(cx,cy)));
+        }
+      }
+      return {plazaMask,grassMask};
     });
     await page.screenshot({ path: path.join(out, name + '.png') });
     if (!isBaseline) {
@@ -514,20 +567,20 @@ async function run(browser, viewport, label, isBaseline) {
       await checkBootstrap(page);
       assert.equal(errors.length, 0, errors.join('\n'));
     }
-    return { report, plazaMask };
+    return { report, sceneMasks };
   } finally {
     await page.close();
   }
 }
 
-async function compareImages(browser, width, plazaMask) {
+async function compareImages(browser, width, sceneMasks) {
   const page = await browser.newPage();
   try {
     const images = await Promise.all(['baseline', 'candidate'].map(async label => {
       const file = path.join(out, label + '-' + width + '.png');
       return (await fs.readFile(file)).toString('base64');
     }));
-    return await page.evaluate(async ({ images: [reference, candidate], plazaMask }) => {
+    return await page.evaluate(async ({ images: [reference, candidate], sceneMasks }) => {
       async function pixels(encoded) {
         const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
         const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -538,29 +591,41 @@ async function compareImages(browser, width, plazaMask) {
       }
       const [a, b] = await Promise.all([pixels(reference), pixels(candidate)]);
       if (a.width !== b.width || a.height !== b.height) throw new Error('Screenshot size mismatch');
-      const mask = new OffscreenCanvas(a.width, a.height).getContext('2d');
-      mask.beginPath();
-      mask.moveTo(...plazaMask[0]);
-      for (const point of plazaMask.slice(1)) mask.lineTo(...point);
-      mask.closePath();
-      mask.fill();
-      const excluded = mask.getImageData(0, 0, a.width, a.height).data;
-      let changed = 0, changedOutsidePlaza = 0, outsidePlaza = 0;
+      const { plazaMask, grassMask } = sceneMasks;
+      const maskPixels = polygons => {
+        const ctx = new OffscreenCanvas(a.width, a.height).getContext('2d');
+        ctx.beginPath();
+        for (const polygon of polygons) {
+          ctx.moveTo(...polygon[0]);
+          for (const point of polygon.slice(1)) ctx.lineTo(...point);
+          ctx.closePath();
+        }
+        ctx.fill();
+        return ctx.getImageData(0, 0, a.width, a.height).data;
+      };
+      const plaza = maskPixels([plazaMask]), grass = maskPixels(grassMask);
+      const isGreen = (data, i) => data[i+1] > data[i]+5 && data[i+1] > data[i+2]+8;
+      let changed = 0, changedOutsidePlaza = 0, changedGrass = 0, comparable = 0;
       for (let i = 0; i < a.data.length; i += 4) {
         const red = Math.abs(a.data[i] - b.data[i]);
         const green = Math.abs(a.data[i + 1] - b.data[i + 1]);
         const blue = Math.abs(a.data[i + 2] - b.data[i + 2]);
         const differs = Math.max(red, green, blue) > 28;
         if (differs) changed++;
-        if (!excluded[i + 3]) {
-          outsidePlaza++;
-          if (differs) changedOutsidePlaza++;
+        if (!plaza[i + 3]) {
+          const turf = grass[i+3] && isGreen(a.data,i) && isGreen(b.data,i);
+          if (!turf) comparable++;
+          if (differs) {
+            changedOutsidePlaza++;
+            if (turf) changedGrass++;
+          }
         }
       }
-      if (!outsidePlaza) throw new Error('Plaza mask covers the entire viewport');
+      if (!comparable) throw new Error('There are no remaining pixels to compare');
       const total = a.width * a.height;
-      return { changedPixelRatio: changed / total, changedOutsidePlazaRatio: changedOutsidePlaza / total };
-    }, { images, plazaMask });
+      return { changedPixelRatio: changed / total, changedOutsidePlazaRatio: changedOutsidePlaza / total,
+        changedGrassPixelRatio: changedGrass / total, changedOtherPixelRatio: (changedOutsidePlaza-changedGrass) / total };
+    }, { images, sceneMasks });
   } finally {
     await page.close();
   }
@@ -574,12 +639,12 @@ async function main() {
     const reports = [];
     for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       const { report: reference } = await run(browser, viewport, 'baseline', true);
-      const { report: candidate, plazaMask } = await run(browser, viewport, 'candidate', false);
+      const { report: candidate, sceneMasks } = await run(browser, viewport, 'candidate', false);
       assert.notEqual(candidate.release, reference.release, 'expected different engine releases');
-      const ratios = await compareImages(browser, viewport.width, plazaMask);
+      const ratios = await compareImages(browser, viewport.width, sceneMasks);
       reports.push({ reference, candidate, ...ratios });
-      // Preserve the original full-frame pixel budget for changes outside the plaza.
-      assert.ok(ratios.changedOutsidePlazaRatio < .03, 'Unexpected visual difference outside the plaza: ' + ratios.changedOutsidePlazaRatio);
+      // Preserve the full-frame budget outside the redesigned plaza and grass surfaces.
+      assert.ok(ratios.changedOtherPixelRatio < .03, 'Unexpected visual difference outside planned art changes: ' + ratios.changedOtherPixelRatio);
     }
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
@@ -589,6 +654,8 @@ async function main() {
     await checkCafeSeating(browser, { width: 1080, height: 760 });
     await checkCafeSeating(browser, { width: 390, height: 844 }, true);
     await checkMarketCafeCycle(browser);
+    await checkGrassWindQuality(browser, { width: 1080, height: 760 });
+    await checkGrassWindQuality(browser, { width: 390, height: 844 }, true);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
