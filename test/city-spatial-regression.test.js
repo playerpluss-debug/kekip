@@ -630,3 +630,19 @@ test('the market plinth clears the pond rim at its calibrated south end', () => 
   assert.ok(pondRim - (market.y + base.y) > .25);
   assert.equal(art.marketBuildingSpec(market).width, m.width);
 });
+
+test('both cafe tables sit on the timber terrace clear of the park path', () => {
+  const tables = world.objects.filter(object => object.kind === 'cafeTable');
+  assert.equal(tables.length, 2);
+  for (const table of tables) {
+    assert.equal(world.surface(table.x, table.y), 'wood-terrace');
+    assert.equal(world.blocksWalk(table), false);
+  }
+  const walker = { x: 5.5, y: 23.5 };
+  world.move(walker, 0, 3);
+  assert.ok(Math.abs(walker.y - 26.5) < 1e-8);
+  world.move(walker, 0, -3);
+  assert.ok(Math.abs(walker.y - 23.5) < 1e-8);
+  const cafe = world.parcelForBuilding('cafe');
+  assert.ok(world.free(cafe.front.door.x, cafe.front.door.y));
+});
