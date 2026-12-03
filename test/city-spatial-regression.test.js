@@ -440,3 +440,18 @@ test('the plaza clock tracks fractional city hours and wraps at midnight', () =>
   assert.equal(atmosphere.format(night.hour), '00:00');
   check(night.hour, 270, 270);
 });
+
+test('slimmer plaza lamps leave the clock and seating clear of their bases', () => {
+  const clock = world.objects.find(object => object.id === 'plaza-clock');
+  const neighbors = world.objects.filter(object => ['plaza-royal-bench', 'plaza-east-apron-bench'].includes(object.id));
+  for (const id of ['lamp2', 'lamp3']) {
+    const lamp = world.objects.find(object => object.id === id);
+    assert.equal(art.streetLampProfile(lamp, world).id, 'lamp-single');
+    assert.equal(world.blocksWalk(lamp), false);
+    for (const object of [clock, ...neighbors]) {
+      const gapX = Math.abs(object.x - lamp.x) - (object.w + lamp.w) / 2;
+      const gapY = Math.abs(object.y - lamp.y) - (object.h + lamp.h) / 2;
+      assert.ok(Math.max(gapX, gapY) >= .5, id + ' clearance to ' + object.id);
+    }
+  }
+});
