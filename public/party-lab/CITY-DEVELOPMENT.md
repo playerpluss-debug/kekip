@@ -291,3 +291,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Üst kaseden üç su akışı alt hazneye dökülüyor; temas noktalarında köpük ve su yüzeyine kırpılan halkalar çiziliyor. Azaltılmış hareket tercihinde damlalar kaldırılıyor ve halkalar sabitleniyor. Çeşme ve yürüyüş sınırı aynı.
 - Chromium'da önce/sonra ve azaltılmış hareket görünümü kontrol edildi. Şehir Node testleri 39/39. Aşama 4: 14 işten 3'ü tamamlandı. Genel ilerleme %23,2. Render dağıtımı yapılmadı. Sırada meydan taşlarının deseni ve renkleri var.
+
+## 19.0.4.4
+
+- Meydana şaşırtmalı açık taş döşeme, dört yönde açıklıklı mor ve pirinç bordür ve çeşmeyi çevreleyen sekizgen kakma eklendi. Çizim mevcut meydan karo önbelleğini kullanıyor. Yürüyüş ağı ve meydan nesneleri aynı.
+- Chromium masaüstü önce/sonra ve mobil görünümü ile çeşmeye yaklaşım doğrulandı. Şehir Node testleri 39/39. Aşama 4: 14 işten 4'ü tamamlandı. Genel ilerleme %23,8. Render dağıtımı yapılmadı. Sırada meydan saatinin görüşünü, zaman bağlantısını ve kent mobilyalarıyla açıklığını doğrulamak var.
