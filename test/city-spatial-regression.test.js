@@ -604,3 +604,17 @@ test('market windows and lanterns are mapped to the approved east image', () => 
   assert.equal(art.paintedLightState('market', 12, 0, {}, 0, 0, 'lamp').bright, 0);
   assert.ok(art.paintedLightState('market', 0, 1, {}, 0, 0, 'lamp').bright > 0);
 });
+
+test('market windows follow opening hours while exterior lanterns remain on at night', () => {
+  for (const hour of [8.5, 12, 19.5]) assert.equal(art.paintedBusinessActivity('market', hour), 1);
+  for (const hour of [0, 7, 21, 23]) assert.equal(art.paintedBusinessActivity('market', hour), 0);
+  for (const hour of [8, 20]) {
+    const transition = art.paintedBusinessActivity('market', hour);
+    assert.ok(transition > 0 && transition < 1);
+  }
+  const window = art.paintedLightState('market', 0, 1, {}, 0, 0, 'window');
+  const lamp = art.paintedLightState('market', 0, 1, {}, 0, 0, 'lamp');
+  assert.equal(window.bright, 0);
+  assert.ok(window.dark > .9);
+  assert.ok(lamp.bright > .5);
+});
