@@ -45,7 +45,8 @@ const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),re
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
-const fixedGround=[rect(25,23,12,10),rect(15.7,18.7,2.6,2.6)];
+const fountain={x:17,y:20,w:2.6,h:2.6};
+const fixedGround=[rect(25,23,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
 const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
 function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
 function beachTile(x,y){return y>=32&&x>=shoreX(y)-3;}
@@ -115,7 +116,7 @@ function building(id,x,y,w,h,action){add(id,'building',x,y,w,h,action?{action,en
 function bench(id,x,y){add(id,'bench',x,y,1.8,.7,{action:'sit',entry:{x,y:y+1}})}
 building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('atelier',18,7,5,5);building('library',36,9,6,6);building('cafe',5,20,5,5);building('townhall',56,9,7,6);
 [[6,43],[12,55],[27,43],[34,55],[43,43],[43,55],[25,55],[6,55]].forEach(([x,y],i)=>building('house'+(i+1),x,y,5,5));
-add('city-fountain','fountain',17,20,2.6,2.6);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
+add('city-fountain','fountain',fountain.x,fountain.y,fountain.w,fountain.h);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
 add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
 for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
@@ -282,7 +283,7 @@ rebuildSpatial();
 const plazaPlan=Object.freeze({
  bounds:{x:11,y:13,w:13,h:11},
  original:{x:11,y:15,w:13,h:8},
- center:{x:17,y:20},
+ center:{x:fountain.x,y:fountain.y},
  palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
  furniture:[
   {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
