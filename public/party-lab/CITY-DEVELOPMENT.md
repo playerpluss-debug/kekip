@@ -478,3 +478,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Ağaç çiziminde türe göre belirlenen üst taç bölümü rüzgârla hafifçe esniyor. Gövdenin altı ve kökler özgün izdüşümde. Azaltılmış hareket tüm ağacı sabit çiziyor. Çarpışma verisi aynı.
 - Chromium Canvas karşılaştırmasında yeşil ağaç tacında 52.549 piksel değişti; alt gövde ve azaltılmış hareket karşılaştırmasında fark sıfır. Şehir Node testleri 60/60. Aşama 6: 22 işten 5'i tamamlandı. Genel ilerleme %40,0. Render dağıtımı yapılmadı. Sırada düşen yaprak ve taç yaprakçıkları var.
+
+## 19.0.6.6
+
+- Yapraklar ve taç yaprakları türüne özgü biçim ve hızla ağaç tacından süzülüp zemine yaklaşmadan kayboluyor. Mevcut parçacık bütçesi ve görüş alanı kısıtı korundu. Azaltılmış harekette bu parçacıklar çizilmiyor.
+- Chromium'da rüzgâr ve azaltılmış hareket altında iki parçacık türü doğrulandı. Şehir Node testleri 61/61. Aşama 6: 22 işten 6'sı tamamlandı. Genel ilerleme %40,4. Render dağıtımı yapılmadı. Sırada doğal çalı ve çiçek kümeleri var.
