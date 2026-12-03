@@ -174,7 +174,29 @@ const cellKey=(x,y)=>Math.floor(x/CELL)+':'+Math.floor(y/CELL);
 let spatialRevision=0;
 function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat')continue;for(let i=Math.floor((o.x-o.w/2-R)/CELL);i<=Math.floor((o.x+o.w/2+R)/CELL);i++)for(let j=Math.floor((o.y-o.h/2-R)/CELL);j<=Math.floor((o.y+o.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
 rebuildSpatial();
-function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>inside(x,y,o,R)&&(o.id!=='pond'||!onDeck(x,y,false)));}
+const pondContour=[
+ [-.50,-.20],[-.46,-.34],[-.34,-.45],[-.15,-.49],[.05,-.47],[.24,-.49],[.40,-.39],
+ [.48,-.23],[.49,-.05],[.46,.12],[.48,.25],[.39,.40],[.22,.48],[.04,.46],
+ [-.15,.49],[-.32,.44],[-.43,.36],[-.49,.23],[-.50,.10]
+];
+function pondOutline(o,margin=0){
+ return pondContour.map(([x,y])=>[o.x+x*(o.w+margin*2),o.y+y*(o.h+margin*2)]);
+}
+function pondContains(o,x,y,margin=0){
+ if(Math.abs(x-o.x)>o.w/2+margin||Math.abs(y-o.y)>o.h/2+margin)return false;
+ let inside=false;
+ for(let i=0,j=pondContour.length-1;i<pondContour.length;j=i++){
+  const [au,av]=pondContour[i],[bu,bv]=pondContour[j];
+  const ax=o.x+au*o.w,ay=o.y+av*o.h,bx=o.x+bu*o.w,by=o.y+bv*o.h;
+  if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+  if(margin>0){
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+   if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=margin)return true;
+  }
+ }
+ return inside;
+}
+function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>(o.id==='pond'?pondContains(o,x,y,R)&&!onDeck(x,y,false):inside(x,y,o,R)));}
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
 function nearby(p){
  let best=null,d=1.3;
@@ -605,5 +627,5 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
