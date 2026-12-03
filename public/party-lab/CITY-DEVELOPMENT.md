@@ -179,3 +179,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Konut kaynak çizimi listesi: kırmızı doğu ve güney, mavi doğu kapılarında kapı kemeri/sundurma/eşik/merdiven birlikte ele alınmalı. Mavi güney için House6 ve House8 ölçeğinde kapı boşluğu ayrı ölçülmeli. Oyun Merkezi kuzey ve batı için kesilmemiş kaynak bulunamadı.
 - Denetim komutu: `node scripts/city-facade-resolution-audit.cjs`. Canvas DPR 2 ve mevcut cephe seçimi Kütüphane, Kafe ve House6'da Chromium ile doğrulandı. Şehir Node testleri 22/22. Çalışma zamanı değişmedi.
 - Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada Kütüphane çatısındaki iki düzlem birleşimini yüksek DPR'de incelemek ve güvenli bir düzeltme varsa test etmek var.
+
+## 19.0.2.17
+
+- Kütüphane güney cephe çatı sırtı kaynak WebP ve Chromium DPR 2 çıktısında karşılaştırıldı. Açık renkli sırt kiremitleri kaynak çizime ait ve korunuyor. Düzlemler arası geçiş eski 225 kaynak pikseli sınırı yerine kornişin üstündeki 284 piksele kadar kademeli uygulanıyor. Cephe duvarı, kaynak görsel ve 541,44 birim taban genişliği aynı kaldı.
+- Şehir Node testleri 23/23. Yeni test geçişin alt kiremit sırasına ulaştığını ve korniş ile taban bölgesinde sıfırlandığını doğruluyor. Chromium DPR 2 öncesi/sonrası görüntüleri incelendi.
+- Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada kalan özgün bina kaynaklarını ve uygulamaya hazır dış mekân işlerini kontrol etmek var.
