@@ -753,3 +753,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şelalenin döküldüğü noktaya yayılan üç dalga halkası, dipte köpük ve kısa süreli su serpintisi eklendi. Parçacıklar düşüş noktasına yakın kalıp soluyor. Azaltılmış hareket açıkken hareketli efektler kapalı.
 - Masaüstü ve mobil Chromium'da köpük, dalga ve azaltılmış hareket denetlendi. Tam Chromium paketi ve 88 şehir testi geçti. Aşama 8'de 26 işten 12'si tamamlandı. Genel ilerleme yaklaşık %58,6. Render dağıtımı yapılmadı. Sırada şelale animasyonlarının tekrar hissini azaltmak var.
+
+## 19.0.8.13
+
+- Şelale akışı, serpinti ve dalga halkaları farklı sürelerde yenileniyor. Yavaş faz kayması aynı görüntünün her nominal döngüde tekrarlanmasını azaltıyor. Dalga halkaları görünür hâle gelirken ve kaybolurken yumuşakça soluyor.
+- Döngü farkları kalıcı testte, köpük ve halka çizimleri ile azaltılmış hareket masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 88 şehir testi geçti. Aşama 8'de 26 işten 13'ü tamamlandı. Genel ilerleme yaklaşık %58,9. Render dağıtımı yapılmadı. Sırada deniz dalgaları ve kıyı köpüğü var.
