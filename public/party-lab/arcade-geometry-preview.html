@@ -1,0 +1,79 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP City | Oyun Merkezi geometrisi</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#171425;color:#ece5f5;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:20px}h1{font-size:22px;margin:0 0 8px}p{color:#c8bcd4;margin:8px 0 16px;line-height:1.5}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,a{font:inherit;color:#f4edff;border:1px solid #66547e;background:#322645;padding:9px 14px;border-radius:8px;text-decoration:none;cursor:pointer}button[aria-pressed=true]{background:#7751ad;border-color:#bb9be1}canvas{display:block;width:100%;aspect-ratio:1.45;background:#2b3440;border-radius:14px;border:1px solid #51465f}.meta{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.meta span{padding:6px 10px;border:1px solid #51465f;border-radius:6px;color:#d9c9ed}</style></head><body><main><h1>KEKIP City · Oyun Merkezi / Geometri 01</h1><p>Yeni binanın 8 × 6 parsel üzerinde oluşturulan üç boyutlu oran ve perspektif denemesi. Bu sayfa canlı şehri değiştirmez.</p><div class="bar"><button id="solid" aria-pressed="true">Katı model</button><button id="wire" aria-pressed="false">Geometrik iskelet</button><button id="grid" aria-pressed="true">Yol eksenleri</button><a href="city.html">Mevcut şehir</a></div><canvas id="view" width="1100" height="760" aria-label="Yola paralel Oyun Merkezi modeli"></canvas><div class="meta"><span>Parsel: 8 × 6</span><span>Yol ekseni: ±26,565°</span><span>Kapı: 105 px / 2,19 birim</span><span>Dikey esnetme: yok</span></div><p>Bu model doku ve süsleme çalışmasından önceki geometrik iskelettir. Son görünüm değildir.</p></main><script>
+'use strict';
+const W=8,H=6,T=48,bodyW=7.68,bodyH=5.76,wall=3.45,rise=1.18;
+function project(x,y,z=0){return [(x-y)*T,(x+y)*T/2-z*T]}
+function p3(x,y,z=0){return [x,y,z]}
+function makeModel(){
+ const faces=[],edges=[];
+ function face(v,fill,stroke='#342740',line=.8){faces.push({v,fill,stroke,line});}
+ function box(x0,y0,z0,x1,y1,z1,colors){
+  const a=p3(x0,y0,z0),b=p3(x1,y0,z0),c=p3(x1,y1,z0),d=p3(x0,y1,z0),A=p3(x0,y0,z1),B=p3(x1,y0,z1),C=p3(x1,y1,z1),D=p3(x0,y1,z1);
+  face([b,c,C,B],colors[1]);face([d,c,C,D],colors[0]);face([A,B,C,D],colors[2]); 
+ }
+ const x=bodyW/2,y=bodyH/2,stone=['#d4bda7','#a58a89','#ead7bf'],purple=['#634384','#47335f','#8e6ab0'];
+ box(-x,-y,0,x,y,.27,stone);
+ box(-x+.13,-y+.13,.27,x-.13,y-.13,wall,purple);
+ const f=y-.12,s=x-.12;
+ function front(x0,z0,x1,z1,color,offset=.018){const d=f+offset;face([p3(x0,d,z0),p3(x1,d,z0),p3(x1,d,z1),p3(x0,d,z1)],color,'#4c354f');}
+ function side(y0,z0,y1,z1,color,offset=.018){const d=s+offset;face([p3(d,y0,z0),p3(d,y1,z0),p3(d,y1,z1),p3(d,y0,z1)],color,'#493454');}
+ // Real front and side openings with matching stone surrounds.
+ for(const [a,b] of [[-3.2,-1.15],[1.15,3.2]]){
+ front(a,.53,b,2.55,'#dfc5b0');front(a+.12,.65,b-.12,2.43,'#38264c',.027);front(a+.22,.75,b-.22,2.33,'#a66c8b',.04);
+ for(const q of [a+.42,a+1.1])front(q,.75,q+.045,2.33,'#5a3b67',.052);
+ front(a+.22,1.46,b-.22,1.51,'#5a3b67',.052);}
+ front(-1.05,.27,1.05,2.62,'#d9b99f');front(-.95,.27,.95,.27+105/48,'#31213e',.045);
+ front(-.85,.39,-.08,2.33,'#a9638c',.058);front(.08,.39,.85,2.33,'#a9638c',.058);
+ front(-.052,.29,.052,2.45,'#574065',.072);
+ for(const q of [-.20,.16])front(q,1.1,q+.045,1.36,'#ffda8b',.085);
+ for(const [a,b] of [[-2.35,-.85],[-.65,.85],[1.05,2.35]]){
+ side(a,.53,b,2.55,'#c4a9a1');side(a+.11,.64,b-.11,2.44,'#3b2a54',.028);side(a+.21,.75,b-.21,2.33,'#986b9f',.043);side((a+b)/2-.027,.75,(a+b)/2+.027,2.33,'#604775',.055);}
+ // Cornice, vertical piers and plinth are actual prisms.
+ for(const [px,py] of [[-x+.16,y-.16],[x-.16,y-.16],[x-.16,-y+.16]]){
+ box(px-.14,py-.14,.27,px+.14,py+.14,wall-.05,stone);
+ box(px-.21,py-.21,.27,px+.21,py+.21,.54,stone);
+ box(px-.22,py-.22,wall-.27,px+.22,py+.22,wall+.01,stone);}
+ box(-x,-y,wall-.08,x,y,wall+.08,stone);
+ // Barrel roof is an actual semicircular cross-section extruded along depth.
+ const n=20,roof=[];for(let i=0;i<=n;i++){const u=-1+2*i/n;roof.push([x*u,wall+.08+rise*Math.sqrt(Math.max(0,1-u*u))]);}
+ for(let i=0;i<n;i++){const [a,z0]=roof[i],[b,z1]=roof[i+1];const tint=i<n/2?'#72509a':'#583d80';face([p3(a,-y,z0),p3(b,-y,z1),p3(b,y,z1),p3(a,y,z0)],tint,'#49305f',.7);}
+ const arch=[p3(-x,y+.022,wall+.08),...roof.map(([a,z])=>p3(a,y+.022,z)),p3(x,y+.022,wall+.08)];
+ face(arch,'#563574','#cfb6a6',2);
+ // The front arch and lettering guide sit on the same projected plane.
+ const archBorder=roof.map(([a,z])=>p3(a,y+.042,z-.07));edges.push({v:archBorder,color:'#c79af8',width:3});
+ for(const x1 of [-2.45,2.45]){const z=wall+.08+rise*Math.sqrt(1-(x1/x)**2);edges.push({v:[p3(x1,-y,z+.025),p3(x1,y,z+.025)],color:'#c5a078',width:2});}
+ // Skylight on the curved roof, integrated into the roof plane.
+ const sky0=.43,sky1=2.8;function rz(u){return wall+.08+rise*Math.sqrt(Math.max(0,1-(u/x)**2))+.035}
+ for(let i=0;i<8;i++){const a=sky0+(sky1-sky0)*i/8,b=sky0+(sky1-sky0)*(i+1)/8;face([p3(a,-2.1,rz(a)),p3(b,-2.1,rz(b)),p3(b,1.15,rz(b)),p3(a,1.15,rz(a))],i%2?'#7ab8d0':'#98c7db','#5e739b',.7);}
+ for(const yy of [-2.1,-1,.1,1.15]){const v=[];for(let i=0;i<=12;i++){const u=sky0+(sky1-sky0)*i/12;v.push(p3(u,yy,rz(u)+.018));}edges.push({v,color:'#d5b88f',width:2});}
+ // A low ventilation box and wide entrance steps.
+ box(-1.45,-1.95,wall+rise*.93,-.3,-.85,wall+rise+.39,['#ae9eac','#786981','#cbbac4']);
+ box(-1.28,y-.01,0,1.28,y+.095,.18,stone);
+ box(-1.12,y-.01,.18,1.12,y+.08,.27,stone);
+ return {faces,edges,footprint:[p3(-W/2,-H/2),p3(W/2,-H/2),p3(W/2,H/2),p3(-W/2,H/2)]};
+}
+const model=makeModel();let wire=false,grid=true;
+const cv=document.getElementById('view'),ctx=cv.getContext('2d');
+function render(){
+ const d=Math.min(2,window.devicePixelRatio||1),ww=Math.max(320,cv.clientWidth||1100),hh=ww/1.45;
+ cv.width=Math.round(ww*d);cv.height=Math.round(hh*d);ctx.setTransform(d,0,0,d,0,0);
+ const sc=Math.min(ww/1110,hh/770),ox=ww*.5,oy=hh*.64;
+ function screen(v){const p=project(...v);return [ox+p[0]*sc,oy+p[1]*sc]}
+ function polygon(v,fill,stroke,width=1){ctx.beginPath();v.forEach((q,i)=>{const p=screen(q);i?ctx.lineTo(...p):ctx.moveTo(...p)});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+ function line(v,color,width=1){ctx.beginPath();v.forEach((q,i)=>{const p=screen(q);i?ctx.lineTo(...p):ctx.moveTo(...p)});ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ ctx.fillStyle='#304238';ctx.fillRect(0,0,ww,hh);
+ for(let y=-6;y<7;y++)for(let x=-7;x<8;x++){const road=y>=3||x>=4;polygon([[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]],road?((x+y)%2?'#c8b9a2':'#d4c4aa'):((x+y)%2?'#708d60':'#779766'),grid?(road?'#a18f7b':'#637b57'):null,.6)}
+ polygon(model.footprint,null,'#f1cf86',1.4);
+ if(grid){line([[-5,3,0],[6,3,0]],'#ffe49a',2);line([[4,-4,0],[4,6,0]],'#ffe49a',2);}
+ for(const f of model.faces)polygon(f.v,wire?'rgba(113,76,164,.07)':f.fill,wire?'#e8d4ff':f.stroke,wire?.9:f.line);
+ for(const e of model.edges)line(e.v,e.color,e.width);
+ if(!wire){
+ // The front sign is a projected plane, not a screen-horizontal label.
+ const a=screen([-1.9,bodyH/2+.055,wall+.16]),b=screen([1.9,bodyH/2+.055,wall+.16]);
+ ctx.save();ctx.translate(...a);ctx.transform(1,.5,0,1,0,0);ctx.fillStyle='#f5dcff';ctx.font='bold '+Math.round(30*sc)+'px system-ui';ctx.textAlign='center';ctx.fillText('KEKIP',(b[0]-a[0])/2,0);ctx.font='bold '+Math.round(13*sc)+'px system-ui';ctx.fillText('OYUN MERKEZİ',(b[0]-a[0])/2,17*sc);ctx.restore();}
+ // Human scale reference: fixed height, not a resized building texture.
+ const p=screen([-2.2,4.2,0]);ctx.strokeStyle='#413452';ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0],p[1]-35*sc);ctx.stroke();ctx.fillStyle='#d9c5e8';ctx.beginPath();ctx.arc(p[0],p[1]-42*sc,6*sc,0,Math.PI*2);ctx.fill();
+}
+function setWire(v){wire=v;document.getElementById('wire').setAttribute('aria-pressed',String(v));document.getElementById('solid').setAttribute('aria-pressed',String(!v));render()}
+document.getElementById('wire').onclick=()=>setWire(true);document.getElementById('solid').onclick=()=>setWire(false);document.getElementById('grid').onclick=()=>{grid=!grid;document.getElementById('grid').setAttribute('aria-pressed',String(grid));render()};window.addEventListener('resize',render);render();
+</script></body></html>
