@@ -286,3 +286,46 @@ test('the pond pier supports movement on its planks while water blocks its sides
   assert.equal(world.free(62.5, 44), true);
   assert.equal(world.free(63.3, 44), false);
 });
+
+test('all building frontages are reachable from the main road over the pedestrian network', () => {
+  const reaches = (from, to) => {
+    const player = { ...from };
+    world.move(player, to.x - from.x, to.y - from.y);
+    return Math.hypot(player.x - to.x, player.y - to.y) < 1e-8;
+  };
+  const key = ({ x, y }) => Math.floor(y) * world.WIDTH + Math.floor(x);
+  const start = { x: 8.5, y: 13.5 };
+  assert.equal(world.roadRoleAt(start.x, start.y), 'main');
+  assert.ok(world.free(start.x, start.y));
+
+  const connected = new Set([key(start)]);
+  const queue = [start];
+  const offsets = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  for (let index = 0; index < queue.length; index++) {
+    const current = queue[index];
+    for (const [dx, dy] of offsets) {
+      const next = { x: current.x + dx, y: current.y + dy };
+      if (!world.pedestrianAt(next.x, next.y) || connected.has(key(next))) continue;
+      if (!reaches(current, next) || !reaches(next, current)) continue;
+      connected.add(key(next));
+      queue.push(next);
+    }
+  }
+
+  for (const building of world.objects.filter(object => object.kind === 'building')) {
+    const front = world.parcelForBuilding(building.id)?.front;
+    assert.ok(front, building.id);
+    const center = { x: Math.floor(front.road.x) + .5, y: Math.floor(front.road.y) + .5 };
+    assert.ok(connected.has(key(center)), building.id + ' road connection');
+    const route = [...front.approach, center];
+    assert.ok(world.free(front.door.x, front.door.y), building.id + ' door');
+    for (let index = 1; index < route.length; index++) {
+      assert.ok(reaches(route[index - 1], route[index]), building.id + ' outbound');
+      assert.ok(reaches(route[index], route[index - 1]), building.id + ' inbound');
+    }
+    if (building.entry) {
+      assert.ok(reaches(front.door, building.entry), building.id + ' active entry');
+      assert.equal(world.nearby(building.entry)?.id, building.id);
+    }
+  }
+});
