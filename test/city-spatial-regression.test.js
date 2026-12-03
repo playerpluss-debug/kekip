@@ -565,3 +565,19 @@ test('the market forecourt reaches the road without narrowing the pond approach'
   world.move(sidewalk, 0, 5);
   assert.ok(Math.abs(sidewalk.y - 21.5) < 1e-8);
 });
+
+test('market produce displays keep the entrance, sidewalk and pond approach clear', () => {
+  const displays = world.objects.filter(object => object.kind === 'marketDisplay');
+  assert.deepEqual(displays.map(object => object.type), ['table', 'crate', 'basket']);
+  const pond = world.objects.find(object => object.id === 'pond');
+  for (const display of displays) {
+    assert.equal(world.blocksWalk(display), false);
+    assert.equal(world.free(display.x, display.y), false);
+    assert.ok(display.y + display.h / 2 < pond.y - pond.h / 2);
+  }
+  const walker = { x: 37.5, y: 17.5 };
+  world.move(walker, 0, 6);
+  assert.ok(Math.abs(walker.y - 23.5) < 1e-8);
+  world.move(walker, 0, -6);
+  assert.ok(Math.abs(walker.y - 17.5) < 1e-8);
+});
