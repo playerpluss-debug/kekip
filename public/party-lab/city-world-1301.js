@@ -118,7 +118,7 @@ building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('ate
 add('city-fountain','fountain',17,20,2.6,2.6);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
 add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
-for(const [i,[x,y]] of [[14,12],[20,12],[14,19],[20,19],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28);
+for(const [i,[x,y]] of [[14,12],[20,12],[14.5,19.75],[19.5,19.75],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14],[53,14],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28);
 for(const [i,[x,y]] of [[12,16],[18.95,21.35],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
 for(const [i,[x,y]] of [[3.4,24.3],[6.5,24.3]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
 for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[9,17,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
@@ -287,8 +287,8 @@ const plazaPlan=Object.freeze({
  furniture:[
   {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
   {id:'plaza-royal-planter-east',kind:'planter',x:19,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
-  {id:'plaza-royal-bench',kind:'bench',x:15.5,y:17.65,w:1.8,h:.7,action:'sit',entry:{x:15.5,y:16.65}},
-  {id:'plaza-east-apron-bench',kind:'bench',x:18.5,y:17.65,w:1.8,h:.7,action:'sit',entry:{x:18.5,y:16.65}}
+  {id:'plaza-royal-bench',kind:'bench',x:14.65,y:18.2,w:.7,h:1.8,action:'sit',entry:{x:15.65,y:18.2}},
+  {id:'plaza-east-apron-bench',kind:'bench',x:19.35,y:18.2,w:.7,h:1.8,action:'sit',entry:{x:18.35,y:18.2}}
  ]
 });
 function plazaPropSafe(o){
@@ -474,7 +474,7 @@ const lifePlaces=[
 ];
 const seatTargets={
  'plaza-bench-west':[17,20,'square'],'plaza-bench-east':[17,20,'square'],
- 'plaza-royal-bench':[17,20,'square'],'plaza-east-apron-bench':[17,20,'square'],'bench1':[17,20,'park'],'bench2':[17,20,'park'],
+ 'plaza-royal-bench':[17,18.2,'square'],'plaza-east-apron-bench':[17,18.2,'square'],'bench1':[17,20,'park'],'bench2':[17,20,'park'],
  'park-bench-3':[11.5,29,'park'],'park-bench-4':[12.5,48,'park'],'home-bench':[25,46,'home'],
  'civic-bench':[61,23,'square'],'coast-bench-west':[65,41,'coast'],'coast-bench-south':[65,54,'coast'],
  'garden-bench-north':[81.5,86,'park'],'garden-bench-south':[81.5,86,'park'],
