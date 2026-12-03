@@ -700,6 +700,54 @@ async function checkTreeContactShadows(browser, viewport) {
   }
 }
 
+async function checkDirectionalBenches(browser, viewport, touch = false) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+  const action = page.locator('#act');
+  const interact = () => touch ? action.tap() : action.click();
+  const benches = [
+    ['bench1', 'north'],
+    ['coast-bench-west', 'east'],
+    ['home-bench', 'south'],
+    ['plaza-east-apron-bench', 'west'],
+  ];
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+    for (const [id, facing] of benches) {
+      const layout = await page.evaluate(id => {
+        const bench = W.objects.find(object => object.id === id);
+        Object.assign(p, bench.entry);
+        Object.assign(cam, W.project(bench.x, bench.y));
+        const { anchor, foreground, arms } = CityArt1501.benchParts(bench);
+        const [dx, dy] = W.seatVector(bench);
+        return {
+          nearby: W.nearby(p)?.id,
+          facing: bench.facing,
+          foreground,
+          orderedArms: arms[0].depth < arms[1].depth,
+          anchorError: Math.hypot(anchor.x - bench.x - dx * .10, anchor.y - bench.y - dy * .10),
+        };
+      }, id);
+      assert.equal(layout.nearby, id);
+      assert.equal(layout.facing, facing);
+      assert.equal(layout.foreground, facing === 'north' || facing === 'west');
+      assert.ok(layout.orderedArms && layout.anchorError < 1e-9, id);
+      await page.waitForFunction(() => document.getElementById('act').textContent === 'Otur');
+      await interact();
+      await page.waitForFunction(id => activity?.kind === 'sit' && activity.id === id, id);
+      await page.screenshot({ path: path.join(out, 'bench-' + facing + '-' + viewport.width + '.png') });
+      await interact();
+      await page.waitForFunction(() => !activity);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   await fs.mkdir(out, { recursive: true });
   const executablePath = process.env.CITY_CHROMIUM_PATH;
@@ -727,6 +775,8 @@ async function main() {
     await checkGrassWindQuality(browser, { width: 390, height: 844 }, true);
     await checkTreeContactShadows(browser, { width: 1080, height: 760 });
     await checkTreeContactShadows(browser, { width: 390, height: 844 });
+    await checkDirectionalBenches(browser, { width: 1080, height: 760 });
+    await checkDirectionalBenches(browser, { width: 390, height: 844 }, true);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
