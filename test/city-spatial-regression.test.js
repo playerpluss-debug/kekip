@@ -700,3 +700,13 @@ test('the north market plinth leaves a visible buffer at the pond rim', () => {
     assert.ok(rim - (stall.y + ground.y) > .25, 'north plinth clearance');
   }
 });
+
+test('the north trade trees alternate two approved species off the walking network', () => {
+  const row = world.objects.filter(object => object.group === 'trade-north');
+  assert.deepEqual(row.map(tree => tree.species),
+    ['tree-green', 'tree-gold', 'tree-green', 'tree-gold', 'tree-green', 'tree-gold']);
+  for (const tree of row) {
+    assert.equal(tree.sizeClass, 'medium');
+    assert.equal(world.blocksWalk(tree), false);
+  }
+});
