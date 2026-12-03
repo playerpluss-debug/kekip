@@ -1438,18 +1438,21 @@ const botanicalLampProfiles=Object.freeze({
  single:{id:'lamp-single-botanical',width:164.0663*135/384,anchorX:.293,groundDepth:2,ratio:384/135,rx:160,offset:12,bulbs:[[.764,.296,.115,.039]],glass:[[[.606,.246],[.929,.246],[.843,.341],[.657,.341]]]},
  double:{id:'lamp-double-botanical',width:162.2178*197/384,anchorX:.5,groundDepth:2,ratio:384/197,rx:190,offset:0,bulbs:[[.164,.336,.073,.040],[.839,.336,.073,.040]],glass:[[[.047,.284],[.280,.284],[.235,.376],[.091,.376]],[[.718,.284],[.954,.284],[.906,.376],[.763,.376]]]}
 });
-function streetLampMirrored(o,world){
- if(streetLampProfile(o,world)===streetLampProfiles.double)return false;
+const lampDirections=[
+ ['east',1,0],['north',0,-1],['west',-1,0],['south',0,1]
+];
+function streetLampFacing(o,world){
+ if(streetLampProfile(o,world)===streetLampProfiles.double)return null;
  if(o.lampStyle==='single'&&world?.plazaPlan&&world.districtAt?.(o.x,o.y)==='plaza')
-  return o.x>world.plazaPlan.center.x;
- const directions=[[1,0],[0,-1],[-1,0],[0,1]];
+  return o.x>world.plazaPlan.center.x?'west':'east';
  for(let distance=.5;distance<=2.5;distance+=.5){
-  const roads=directions.filter(([dx,dy])=>world?.roadAt?.(o.x+dx*distance,o.y+dy*distance));
-  if(roads.length!==1){if(roads.length>1)return false;continue;}
-  const [[dx,dy]]=roads;
-  return dx-dy<0;
+  const roads=lampDirections.filter(([,dx,dy])=>world?.roadAt?.(o.x+dx*distance,o.y+dy*distance));
+  if(roads.length)return roads.length===1?roads[0][0]:null;
  }
- return false;
+ return null;
+}
+function streetLampOrientation(facing){
+ return {facing,mirrorX:facing==='south'||facing==='west',projectionWidth:(facing==='north'||facing==='west') ? .82 : 1};
 }
 function lampAssetProfile(a){
  const key=a?.src?.includes('lamp-double')?'double':'single';
@@ -1478,7 +1481,8 @@ async function requestBotanicalLamps(){
 }
 function streetGroundFootprint(o,world,project,z,state,asset=null){
  const profile=asset?lampAssetProfile(asset):streetLampProfile(o,world),[x,y]=project(o.x,o.y),radius=profile.rx*z*state.spread;
- return {x:x+profile.offset*z*((asset?asset.mirrorX:streetLampMirrored(o,world))?-1:1),y:y+5*z,rx:radius,ry:radius*.52};
+ const orientation=asset||streetLampOrientation(streetLampFacing(o,world));
+ return {x:x+profile.offset*z*(orientation.mirrorX?-1:1)*(orientation.projectionWidth??1),y:y+5*z,rx:radius,ry:radius*.52};
 }
 function streetBulbPoints(a,image,x,y,z){
  if(!a||!image||!image.naturalWidth||!image.naturalHeight)return [];
@@ -1795,7 +1799,7 @@ function retryFailed(){
  return count;
 }
 async function load(id){const a=records.get(id);if(!a)return false;if(id==='games'&&arcadeModelEnabled()&&arcadeSprite())return true;for(const facade of [a.facade,a.facade?.classic]){if(!facade)continue;const candidate=source(facade.src);await candidate.promise;if(facadeReady({facade},candidate))return true;}return source(a.src).promise;}
-function geometry(a,im,x,y,zoom){const w=a.width*zoom,h=w*im.naturalHeight/im.naturalWidth;const ay=a.groundDepth!=null?Math.max(.5,Math.min(.98,1-a.groundDepth*zoom/h)):a.anchorY;return {x:x-w*a.anchorX,y:y-h*ay,w,h};}
+function geometry(a,im,x,y,zoom){const width=a.width*zoom,w=width*(a.projectionWidth??1),h=width*im.naturalHeight/im.naturalWidth;const ay=a.groundDepth!=null?Math.max(.5,Math.min(.98,1-a.groundDepth*zoom/h)):a.anchorY;return {x:x-w*a.anchorX,y:y-h*ay,w,h};}
 const treeCrownDepth=Object.freeze({
  'tree-green':.56,'tree-gold':.56,'tree-maple':.58,'tree-cherry':.54,
  'tree-wisteria':.60,'tree-pine':.68
@@ -1956,7 +1960,7 @@ else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth
 else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3;ratio=3;}
 else if(o.kind==='rack'){category='furniture';id='bike-rack';width=123;groundDepth=10;ratio=1;}
 // Signs and walkable pier retain original art until aligned with the world.
-if(!id)return null;const anchor=category==='buildings'?buildingAnchors[id]:null,mirrorX=o.kind==='lamp'&&streetLampMirrored(o,world);return {src:path(category,id),width,groundDepth,ratio,...(category==='buildings'?{buildingFX:id,entry:o.entry,facade:facadeSpec(o,id,width,world),premium:premiumSpec(o,world)}:{}),...(waterFX[id]?{waterFX:id}:{}),...(o.kind==='tree'?{wind:true,vegetation:id,petals:id==='tree-cherry'||id==='tree-wisteria'}:{}),...(o.kind==='lamp'?{streetLamp:true,mirrorX,anchorX:mirrorX?1-streetLampProfile(o,world).anchorX:streetLampProfile(o,world).anchorX}:{}),...(anchor?{anchorX:anchor[0],anchorY:anchor[1]}:{})};}
+if(!id)return null;const anchor=category==='buildings'?buildingAnchors[id]:null,orientation=o.kind==='lamp'?streetLampOrientation(streetLampFacing(o,world)):null;return {src:path(category,id),width,groundDepth,ratio,...(category==='buildings'?{buildingFX:id,entry:o.entry,facade:facadeSpec(o,id,width,world),premium:premiumSpec(o,world)}:{}),...(waterFX[id]?{waterFX:id}:{}),...(o.kind==='tree'?{wind:true,vegetation:id,petals:id==='tree-cherry'||id==='tree-wisteria'}:{}),...(o.kind==='lamp'?{streetLamp:true,...orientation,anchorX:orientation.mirrorX?1-streetLampProfile(o,world).anchorX:streetLampProfile(o,world).anchorX}:{}),...(anchor?{anchorX:anchor[0],anchorY:anchor[1]}:{})};}
 function bindWorld(world){let count=0;for(const o of world.objects){const a=specFor(o,world);if(a){register(o.id,a);count++;}}for(const b of world.landscapeBeds||[])register(b.id,{src:path('nature',b.species),width:42*(b.visualScale||1),anchorY:.88,ratio:1,wind:true,vegetation:b.species});for(const id of flowersList)register('flora:'+id,{src:path('nature',id),width:31,anchorY:.88,ratio:1,wind:true,vegetation:id});register('water:lilies',{src:path('nature','water-lilies'),width:48,anchorY:.55,ratio:1});register('water:reeds',{src:path('nature','rocks-reeds'),width:53,anchorY:.90,ratio:1.3});return count;}
 const surfaceCache=new Map();
 function boundedCacheSet(cache,key,value,limit){if(cache.has(key))cache.delete(key);cache.set(key,value);while(cache.size>limit)cache.delete(cache.keys().next().value);return value;}
