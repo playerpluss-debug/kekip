@@ -1195,3 +1195,15 @@ test('both pier railings sort around the angler without adding collision objects
     assert.equal(world.free(actor.x, actor.y), true);
   }
 });
+
+test('coastal boat hulls follow their authored dimensions and fit offshore', () => {
+  const [sail, row, blue] = world.coastBoats;
+  assert.ok(art.coastBoatScale(row) < art.coastBoatScale(blue));
+  assert.ok(art.coastBoatScale(blue) < art.coastBoatScale(sail));
+  for (const boat of world.coastBoats) {
+    const hullWidth = 82 * art.coastBoatScale(boat);
+    assert.ok(hullWidth < world.TILE * (boat.w + boat.h));
+    const { x, y } = art.coastBoatPose(boat, 1700, false, { wind: 1 });
+    assert.ok(art.waterOnly(world, x - boat.w / 2, y - boat.h / 2, boat.w, boat.h));
+  }
+});
