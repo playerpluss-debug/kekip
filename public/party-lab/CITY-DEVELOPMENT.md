@@ -276,3 +276,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - 4.567 işaretli yaya karosunun tamamı gerçek hareket kurallarıyla iki yönlü tek ağa bağlanıyor. Döşemeler yol işleviyle uyumlu, deniz ve gelişim rezervlerinin dışında. İki planlı güney çıkışı pasif. Parktaki tek dar uç bir terminal karosuna hizmet ediyor ve geçiş güzergâhını bölmüyor. Harita düzenlenmedi.
 - Şehir Node testleri 37/37. Masaüstü ve mobil Chromium kontrolleri geçti. Depo genelinde 329/330 test geçti. Yerel Socket.IO testi bu oturumda WebSocket bağlantı hatası verdi.
 - Aşama 3 tamamlandı (15/15). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %21,4. Render dağıtımı yapılmadı. Sırada Aşama 4 kapsamında merkez meydanı yerleşimi var.
+
+## 19.0.4.1
+
+- Meydanın kuzey girişinde iki bank çeşme ekseninin iki yanına yerleştirildi. Saat güneybatı köşesine, mevcut saksı güneydoğu köşesine taşındı. Çeşme, yollar ve meydan dışındaki nesneler korundu. Bank girişleri kuzey döşemesinden erişilebilir.
+- Chromium önce/sonra karşılaştırmasında merkez yaklaşımı artık bankta kesilmiyor. Şehir Node testleri 38/38. Aşama 4: 14 işten 1'i tamamlandı. Genel ilerleme %22,0. Render dağıtımı yapılmadı. Sırada çeşme tasarımı var.
