@@ -678,3 +678,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kafe sandalyelerine renkli minderler ve sırtlık ayrıntıları, masalara ince kenar çizgisi, şemsiyelere kumaş biyesi eklendi. Ayrı çizim katmanları, oturma noktaları ve şemsiye hareketi korundu.
 - Masaüstü ve mobil Chromium'da kafe sandalyelerine oturma ve kalkma doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 23'ü tamamlandı. Genel ilerleme yaklaşık %53,8. Render dağıtımı yapılmadı.
+
+## 19.0.7.24
+
+- Dört yönlü bankların kalıcı Chromium senaryosu eklendi. Test oturma noktasının bank yönüne göre belirlenmesini, kolçakların derinlik sırasını ve sırtlığın ön katman seçimini denetliyor. Masaüstünde tıklama ve mobilde dokunmayla oturma ve kalkma deneniyor.
+- Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 24'ü tamamlandı. Genel ilerleme yaklaşık %54,1. Render dağıtımı yapılmadı. Sırada karşılıklı oturma alanları var.
