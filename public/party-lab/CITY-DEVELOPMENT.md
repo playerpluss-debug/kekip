@@ -37,3 +37,10 @@
 - Çizim entegrasyonu incelendi. Premium kurulum `city.html` içindeki çizim işlevlerini bilinçli olarak devralıyor ve nesne, zemin ve çiçek çiziminde eski işlevleri gerektiğinde çağırıyor. Aynı isimli iki `status` işlevi ayrı kapsamda. Biri sprite, diğeri ortam sesi durumu.
 - Node 3/3 ve Chromium 2/2 geçti. Chromium karşılaştırması 18.0.12.22 tabanına karşı 1280 × 800 ve 390 × 844 ölçülerinde sabit gündüz sahnesiyle sınırlı. Piksel oranları: 1280 %0,018, 390 %0,011.
 - Aşama 1: 11 işten 5'i tamamlandı (%45). Genel ilerleme %3,8. Aday dal Render'a dağıtılmadı. Sırada çizim kesişimlerinin ve kullanılmayan kodun çağrı bazında incelemesi ile animasyon senaryolarının tamamlanması var.
+
+## 19.0.1.6
+
+- Ortak Node testlerine su animasyonu döngüsü, rüzgârın kumaş ve bitki hareketine etkisi, azaltılmış hareket ve kesintisiz gündüz/gece ışık geçişi eklendi.
+- Atmosfer motorunda okunmayan `last` değişkeni kaldırıldı. Zamanın geriye gitmesini önleyen `lastT` korunuyor. Önceki ve yeni motor altı ışık modunu kapsayan 280 zaman örneğinde aynı çıktı verdi.
+- Node 6/6, Chromium 2/2. Tarayıcı kıyaslaması taban sürümün atmosfer betiğini de kullanıyor. 1280 × 800 ve 390 × 844 sabit gündüz sahnelerinde piksel farkı sırasıyla %0,007 ve %0,027. Animasyon doğrulaması Node işlev testleriyle sınırlı.
+- Aşama 1: 11 işten 6'sı tamamlandı (%55). Genel ilerleme %4,5. Aday dal Render'a dağıtılmadı. Sıradaki iş görsel yükleme, yeniden deneme ve kaynak sürümleme zincirini incelemek.
