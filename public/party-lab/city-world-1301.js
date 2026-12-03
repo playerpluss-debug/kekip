@@ -162,7 +162,7 @@ const buildingPlan={
  cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
  house1:['homes','residential','east'],house2:['homes','residential','east'],
  house3:['homes','residential','east'],house4:['homes','residential','east'],
- house5:['homes','residential','east'],house6:['homes','residential','east'],
+ house5:['homes','residential','east'],house6:['homes','residential','south'],
  house7:['homes','residential','south'],house8:['homes','residential','south']
 };
 const reserveUses={
@@ -352,12 +352,12 @@ function coastalProfile(x,y){
 const homeStyles={
  house1:{name:'Lavanta Evi',stone:'#c9b8d6',edge:'#8b789e',fence:'#c9b8d8',species:'shrub-pink'},
  house2:{name:'Mavi Konak',stone:'#b8cbd1',edge:'#708f9f',fence:'#c5d9de',species:'shrub-blue'},
- house3:{name:'Gül Evi',stone:'#d9b7ae',edge:'#a97b76',fence:'#d8b8a7',species:'shrub-pink'},
- house4:{name:'Zeytin Bahçesi',stone:'#c8ceb1',edge:'#8a9970',fence:'#c5cbaa',species:'shrub-green'},
- house5:{name:'Altın Yaprak',stone:'#ddc69d',edge:'#b29a64',fence:'#d8bf91',species:'daisies'},
- house6:{name:'İnci Evi',stone:'#dedbd1',edge:'#aba398',fence:'#e0d9cb',species:'daisies'},
- house7:{name:'Orman Evi',stone:'#b8c5a5',edge:'#7f916c',fence:'#ae9b79',species:'shrub-green'},
- house8:{name:'Menekşe Evi',stone:'#c8b9ce',edge:'#907d9e',fence:'#c6b5ce',species:'shrub-blue'}
+ house3:{name:'Gül Evi',stone:'#d9b7ae',edge:'#a97b76',fence:'#d8b8a7',species:'shrub-pink',inlay:'cross'},
+ house4:{name:'Zeytin Bahçesi',stone:'#c8ceb1',edge:'#8a9970',fence:'#c5cbaa',species:'shrub-green',inlay:'inset'},
+ house5:{name:'Altın Yaprak',stone:'#ddc69d',edge:'#b29a64',fence:'#d8bf91',species:'daisies',inlay:'inset'},
+ house6:{name:'İnci Evi',stone:'#dedbd1',edge:'#aba398',fence:'#e0d9cb',species:'daisies',inlay:'double'},
+ house7:{name:'Orman Evi',stone:'#b8c5a5',edge:'#7f916c',fence:'#ae9b79',species:'shrub-green',inlay:'double'},
+ house8:{name:'Menekşe Evi',stone:'#c8b9ce',edge:'#907d9e',fence:'#c6b5ce',species:'shrub-blue',inlay:'cross'}
 };
 const homeYards=[],homePavers=[],homePaverKeys=new Set(),homeReport={yards:0,pavers:0,beds:0,fences:0,mailboxes:0};
 function homeSafe(o){
@@ -370,7 +370,8 @@ function homePaver(id,x,y,w,h,style,kind){
  const key=id+':'+x.toFixed(3)+':'+y.toFixed(3);if(homePaverKeys.has(key))return;
  const corners=[[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2],[0,0]];
  if(corners.some(([dx,dy])=>!free(x+dx,y+dy)||isSea(x+dx,y+dy)||walkClass(x+dx,y+dy)==='road'||reserves.some(r=>inRect(x+dx,y+dy,r))))return;
- homePaverKeys.add(key);homePavers.push({id,x,y,w,h,stone:style.stone,edge:style.edge,kind});homeReport.pavers++;
+ homePaverKeys.add(key);homePavers.push({id,x,y,w,h,stone:style.stone,edge:style.edge,kind,
+  ...(kind==='threshold'?{inlay:style.inlay||'diamond'}:{})});homeReport.pavers++;
 }
 for(const p of parcels.filter(p=>p.use==='residential'&&p.front)){
  const o=objects.find(o=>o.id===p.buildingId),style=homeStyles[o.id],[dx,dy]=facingVectors[p.front.facing],{door,road}=p.front;
