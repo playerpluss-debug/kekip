@@ -1166,3 +1166,17 @@ test('coastal foam crests vary along the shore and hold still under reduced moti
     assert.ok(band.offset > .06 && band.alpha > 0);
   }
 });
+
+test('coastal wind changes ease into faster waves while preserving phase continuity', () => {
+  const initial = art.stepCoastalMotion(null, 1000, 0);
+  const calm = art.stepCoastalMotion(initial, 1050, 0);
+  const switchWind = art.stepCoastalMotion(calm, 1050, 1);
+  assert.deepEqual(switchWind, calm);
+  const firstWind = art.stepCoastalMotion(switchWind, 1100, 1);
+  assert.ok(firstWind.wind > 0 && firstWind.wind < .2);
+  assert.ok(firstWind.phase - calm.phase > calm.phase - initial.phase);
+  let windy = firstWind;
+  for (let t = 1150; t <= 2300; t += 50) windy = art.stepCoastalMotion(windy, t, 1);
+  assert.ok(windy.wind > .9);
+  assert.deepEqual(art.stepCoastalMotion(windy, 2350, 0, true), { ...windy, at: 2350 });
+});
