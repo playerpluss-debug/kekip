@@ -768,3 +768,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Deniz dalgaları ve yüzey parıltıları rüzgâr güçlendikçe hız ve genlik kazanıyor. Rüzgâr etkisi yumuşakça değişiyor ve dalga konumu hava değişiminde sıçramıyor. Azaltılmış hareket açıkken dalgalar mevcut konumlarında sabitleniyor.
 - Açık havadan rüzgârlı havaya geçiş ve azaltılmış hareket masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 15'i tamamlandı. Genel ilerleme yaklaşık %59,6. Render dağıtımı yapılmadı. Sırada su ile kara arasındaki sert renk geçişi var.
+
+## 19.0.8.16
+
+- Islak kumla sığ su arasına yumuşak renk geçişi eklendi. Düz ve basamaklı kıyılar, yönlerine göre önbelleklenen dokuları kullanıyor. İskele ve yaya yüzeylerine geçiş dokusu uygulanmıyor.
+- Düz sahil, güneydeki basamaklı kıyı ve sahil iskelesine erişim masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 16'sı tamamlandı. Genel ilerleme yaklaşık %59,9. Render dağıtımı yapılmadı. Sırada kum, taş ve ıslak kıyı ayrıntıları var.
