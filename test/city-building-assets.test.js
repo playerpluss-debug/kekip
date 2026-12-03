@@ -1,0 +1,66 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const world = require('../public/party-lab/city-world-1301.js');
+const art = require('../public/party-lab/city-art-1501.js');
+
+const facadeDir = path.join(__dirname, '../public/party-lab/city-art/buildings/facades');
+const manifest = require(path.join(facadeDir, 'manifest.json'));
+
+test('each of the 32 directional facade files matches the manifest digest', () => {
+  assert.ok(art.validateFacadeManifest(manifest));
+  assert.equal(Object.keys(manifest.assets).length, 32);
+  for (const [name, asset] of Object.entries(manifest.assets)) {
+    const bytes = readFileSync(path.join(facadeDir, name + '.webp'));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256, name);
+  }
+});
+
+test('each placed building uses its parcel facing and a footprint-scaled facade', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  for (const building of world.objects.filter(object => object.kind === 'building')) {
+    const parcel = world.parcelForBuilding(building.id);
+    assert.ok(parcel?.front?.facing, building.id);
+    const facade = art.specFor(building, world).facade;
+    assert.ok(facade, building.id);
+    assert.equal(facade.facing, parcel.front.facing, building.id);
+    const source = new URL(facade.src, 'https://city.test');
+    const filename = source.pathname.split('/').at(-1).replace(/\.webp$/, '');
+    assert.ok(filename.endsWith('-' + facade.facing), building.id);
+    const asset = manifest.assets[filename];
+    assert.ok(asset, filename);
+    assert.equal(facade.expectedWidth, asset.width, filename);
+    assert.equal(facade.expectedHeight, asset.height, filename);
+
+    const left = world.project(building.x - building.w / 2, building.y + building.h / 2);
+    const right = world.project(building.x + building.w / 2, building.y - building.h / 2);
+    const footprint = right.x - left.x;
+    assert.ok(facade.groundWidth > 0 && facade.groundWidth <= footprint, building.id);
+    assert.ok(facade.anchorY >= 0.5 && facade.anchorY <= 1, building.id);
+    const geometry = art.geometry(facade, {
+      naturalWidth: asset.width, naturalHeight: asset.height
+    }, 0, 0, 1);
+    assert.ok(Math.abs(geometry.h / geometry.w - asset.height / asset.width) < 1e-12, building.id);
+  }
+});
+
+test('southern game center keeps its larger facade and the directional fallback', () => {
+  const building = world.objects.find(object => object.id === 'games');
+  assert.equal(art.setFacadeManifest(manifest), true);
+  art.setArcadeV2Available(true);
+  try {
+    const { facade } = art.specFor(building, world);
+    assert.equal(facade.facing, 'south');
+    assert.match(facade.src, /games-south-v2\.webp$/);
+    assert.deepEqual([facade.expectedWidth, facade.expectedHeight], [880, 814]);
+    assert.equal(facade.classic.expectedWidth, manifest.assets['games-south'].width);
+    assert.equal(facade.classic.facing, 'south');
+  } finally {
+    art.setArcadeV2Available(false);
+  }
+});
+
