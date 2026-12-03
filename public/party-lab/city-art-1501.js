@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.14";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.15";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -522,7 +522,7 @@ function atelierSouthPerspective(o,meta){
    determine the footprint. Smooth the dome/roof join above the facade. */
 function townhallSouthPerspective(o,meta){
  if(o.id!=='townhall'||meta.width!==540||meta.height!==576)return null;
- return {...facadePerspective(o,meta,{left:[1,473],corner:[340,563],right:[539,480]},.94),textureArcade:true,roofSmoothing:{radius:55,cutoff:310,fade:110}};
+ return {...facadePerspective(o,meta,{left:[1,473],corner:[340,563],right:[539,480]},.94,true),textureArcade:true,roofSmoothing:{radius:55,cutoff:310,fade:110}};
 }
 /* 18.0.11.19: individually measured residential ground landmarks.
    Keep each original WebP, plot orientation, door access and profile fill.
@@ -547,10 +547,13 @@ function cafePerspective(o,meta){
  if(o.id!=='cafe'||meta.width!==555||meta.height!==565)return null;
  return facadePerspective(o,meta,cafeBaseCalibration,.90);
 }
-function facadePerspective(o,meta,calibration,k){
+function facadePerspective(o,meta,calibration,k,balanceVertical=false){
  const {left:L,corner:C,right:R}=calibration,tile=48;
  const targets=[[-(o.w+o.h)*tile*k/2,(o.h-o.w)*tile*k/4],[(o.w-o.h)*tile*k/2,(o.w+o.h)*tile*k/4],[(o.w+o.h)*tile*k/2,(o.w-o.h)*tile*k/4]];
- const sy=(o.w+o.h)*tile*k/(R[0]-L[0]);
+ const leftScale=(targets[1][0]-targets[0][0])/(C[0]-L[0]);
+ const rightScale=(targets[2][0]-targets[1][0])/(R[0]-C[0]);
+ // The geometric mean balances opposite stretch ratios while keeping the two planes joined.
+ const sy=balanceVertical?Math.sqrt(leftScale*rightScale):(o.w+o.h)*tile*k/(R[0]-L[0]);
  const segments=[[L,C,targets[0],targets[1],0,C[0]],[C,R,targets[1],targets[2],C[0],meta.width]];
  const parts=segments.map(([a,b,u,v,from,to])=>{
   const sx=(v[0]-u[0])/(b[0]-a[0]),shear=(v[1]-u[1]-sy*(b[1]-a[1]))/(b[0]-a[0]);
