@@ -2939,19 +2939,63 @@ function socialAwning(t,seed,weather={},reduced=false){
 }
 function landmarkScreen(v){return P(v.x,v.y,v.z||0);}
 function paintSocialGazebo(o,t){
- const q=P(o.x,o.y),s=zoom,d=decorProfile(o),col=d.colors,l=socialLandmarkLayout(o),wood=['#e2cfb1','#ad987e','#786c62'],shade=streetLampState(t,d.seed,fxNight,weatherFrame,fxReduced);
- ellipse(q[0],q[1],o.w*44,o.h*22,'#34473e38');
- furniturePrism({x:o.x,y:o.y,w:o.w*.94,h:o.h*.94,z:5},0,['#d8cbb7','#aa9a87','#85766c']);
- for(const a of l.corners.slice(0,3))if(a!==l.corners[2])furniturePrism({...a,w:.105,h:.105,z:80},5,wood);
- // Two low seats within the existing structure.
- for(const v of [-.30,.30]){const y=o.y+v*o.h;for(const u of [-.28,.28])furniturePrism({x:o.x+u*o.w,y,w:.085,h:.085,z:18},5,col);furniturePrism({x:o.x,y,w:o.w*.64,h:.24,z:21},18,wood);}
- for(const a of [l.corners[3],l.corners[2]])furniturePrism({...a,w:.105,h:.105,z:80},5,wood);
- const rim=l.roof.map(landmarkScreen),peak=landmarkScreen(l.peak);
- for(const i of [0,3,1,2]){const a=rim[i],b=rim[(i+1)%4];poly([peak,a,b],i%2?col[1]:col[0]);poly([a,b,[b[0],b[1]+5*s],[a[0],a[1]+5*s]],col[2]);}
- for(const a of rim)decorLine(peak,a,col[2],1);
- ellipse(peak[0],peak[1],3,2,col[3]);
- const lantern=P(o.x,o.y+.25*o.h,71);ellipse(lantern[0],lantern[1],4,5,'#a18669');ellipse(lantern[0],lantern[1],2.5,3.5,'#f3d8a4');
- if(shade.power>.02){g.save();g.globalCompositeOperation='screen';softPool(g,lantern[0],lantern[1],17*s,21*s,'255,213,153',shade.power*.36);g.restore();}
+ const [x,y]=P(o.x,o.y),s=zoom,seed=hash(o.id),l=socialLandmarkLayout(o);
+ const wood=['#d0a882','#a37a5f','#795743'],stone=['#ddd0b8','#b8a690','#9b897b'];
+ const cloth=['#799990','#567c73','#aec0aa','#6f9387'];
+ const shade=streetLampState(t,seed,fxNight,weatherFrame,fxReduced);
+ const {sway}=socialAwning(t,seed,weatherFrame,fxReduced);
+ const post=p=>{
+  furniturePrism({...p,w:.24,h:.24,z:10},5,stone);
+  furniturePrism({...p,w:.13,h:.13,z:79},10,wood);
+  furniturePrism({...p,w:.19,h:.19,z:79},74,wood);
+ };
+ ellipse(x,y,o.w*44,o.h*22,'#34473e38');
+ furniturePrism({x:o.x,y:o.y,w:o.w*.94,h:o.h*.94,z:5},0,stone);
+ for(let row=0;row<7;row++){
+  const py=o.y-o.h*.44+(row+.5)*o.h*.88/7;
+  tile(o.x-o.w*.44,py,o.w*.88,.012,'#b4a18c',5.1);
+ }
+ for(const i of [0,1])post(l.corners[i]);
+ for(const v of [-.28,.28]){
+  const y=o.y+v*o.h;
+  for(const u of [-.27,.27])furniturePrism({x:o.x+u*o.w,y,w:.095,h:.1,z:20},5,wood);
+  furniturePrism({x:o.x,y,w:o.w*.62,h:.26,z:23},20,wood);
+ }
+ for(const i of [3,2])post(l.corners[i]);
+
+ const rim=l.roof.map(landmarkScreen);
+ const ridge=[P(o.x-o.w*.24,o.y,102),P(o.x+o.w*.24,o.y,102)];
+ const ridgeEnds=[[0,1],[1,1],[1,0],[0,0]];
+ const point=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
+ for(const i of [0,3,1,2]){
+  const j=(i+1)%4,frameA=l.corners[i],frameB=l.corners[j];
+  const frame={x:(frameA.x+frameB.x)/2,y:(frameA.y+frameB.y)/2,z:78};
+  furniturePrism({...frame,w:i%2?.12:o.w*.84,h:i%2?o.h*.84:.12},73,wood);
+  const brace=P(frameA.x,frameA.y,63),target=point(P(frameA.x,frameA.y,73),P(frameB.x,frameB.y,73),.18);
+  decorLine(brace,target,'#816047',2.5);
+ }
+ const lantern=P(o.x,o.y+.25*o.h,70);
+ ellipse(lantern[0],lantern[1],4.6,6,'#806044');
+ ellipse(lantern[0],lantern[1],2.7,3.8,'#f2cf97');
+ if(shade.power>.02){
+  g.save();g.globalCompositeOperation='screen';
+  softPool(g,lantern[0],lantern[1],17*s,21*s,'255,213,153',shade.power*.36);
+  g.restore();
+ }
+ for(const i of [0,3,1,2]){
+  const j=(i+1)%4,a=rim[i],b=rim[j];
+  const [m,n]=ridgeEnds[i].map(k=>ridge[k]);
+  for(let panel=0;panel<5;panel++){
+   const u=panel/5,v=(panel+1)/5;
+   const p=point(a,b,u),q=point(a,b,v),r=point(m,n,v),k=point(m,n,u);
+   poly([p,q,r,k],panel%2?i<2?'#8caa9e':'#9bb4a5':cloth[i]);
+   decorLine(p,k,'#e5d6b777',.67);
+   const lip=(v,i)=>[v[0],v[1]+(5+Math.sin(i*1.7)*sway)*s];
+   poly([p,q,lip(q,panel+1),lip(p,panel)],panel%2?'#e5d7bc':'#647d70');
+  }
+ }
+ decorLine(ridge[0],ridge[1],'#d8c8a9',2);
+
 }
 /* 18.0.12.20: botanical market stall. Original collision footprint, taller
    open counter and a shallow cloth canopy. All details are bounded. */
