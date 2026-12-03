@@ -523,3 +523,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Islak çim zeytin tonunda koyulaşıyor. Kar çim dokusunun mevcut piksellerine göre birikiyor ve ince zemin ayrıntılarını kademeli olarak örtüyor. Harita dışındaki çim de hava durumuyla aynı tona uyarlanıyor. Çarpışma ve taş zemin hava efektleri aynı.
 - Chromium'da kuru, yağmurlu ve karlı görüntü aynı kadrajda doğrulandı. Örnek çim karosunun ortalama parlaklığı sırasıyla 112,0, 96,8 ve 180,0/255. Şehir Node testleri 67/67. Aşama 6: 22 işten 14'ü tamamlandı. Genel ilerleme %43,4. Render dağıtımı yapılmadı. Sırada çim rüzgârının grafik kalite ayarlarıyla kalıcı tarayıcı doğrulaması var.
+
+## 19.0.6.15
+
+- Kalıcı Chromium senaryosu rüzgârlı havada masaüstü ve mobil yüksek, orta ve düşük grafik kalite sınırlarını denetliyor. Azaltılmış harekette, yüksek kalite seçiliyken de çim hareketi sıfır.
+- Eski görsel referansa göre çimdeki değişim ayrı ölçülüyor. Meydan ve çim dışındaki alanlar için tam kare %3 piksel eşiği korunuyor. Tam Chromium paketi geçti. Şehir Node testleri 67/67. Aşama 6: 22 işten 15'i tamamlandı. Genel ilerleme %43,8. Render dağıtımı yapılmadı. Sırada ağaçların bina girişleri ve görüş çizgileri üzerindeki etkisi var.
