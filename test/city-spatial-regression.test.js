@@ -581,3 +581,17 @@ test('market produce displays keep the entrance, sidewalk and pond approach clea
   world.move(walker, 0, -6);
   assert.ok(Math.abs(walker.y - 17.5) < 1e-8);
 });
+
+test('the approved east market image carries source-sized fabric and foliage masks', () => {
+  const spec = { facadeBuilding: 'market', facing: 'east' };
+  const image = { naturalWidth: 680, naturalHeight: 460 };
+  const fabric = art.paintedFabricPatches(spec, image);
+  const foliage = art.paintedFoliagePatches(spec, image);
+  assert.deepEqual(fabric.map(patch => patch.kind), ['awning', 'awning', 'banner']);
+  assert.equal(foliage.length, 2);
+  for (const patch of foliage) {
+    assert.ok(patch.x - patch.rx > 0 && patch.x + patch.rx < image.naturalWidth);
+    assert.ok(patch.y - patch.ry > 0 && patch.y + patch.ry < image.naturalHeight);
+  }
+  assert.deepEqual(art.paintedFabricPatches(spec, { ...image, naturalWidth: 679 }), []);
+});
