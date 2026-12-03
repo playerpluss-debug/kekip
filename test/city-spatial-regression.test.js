@@ -895,3 +895,24 @@ test('all four road directions keep lamp height and base alignment', () => {
     assert.equal(bulb.x < 200, mirrorX);
   }
 });
+
+test('authored single and double civic lamps keep their distinct artwork and emitters', () => {
+  for (const [id, style, emitters] of [['lamp2', 'single', 1], ['lamp10', 'double', 2]]) {
+    const lamp = world.objects.find(object => object.id === id);
+    assert.equal(lamp.lampStyle, style);
+    const otherDistrict = { districtAt: () => style === 'single' ? 'civic' : 'trade' };
+    const classic = art.specFor(lamp, otherDistrict);
+    const botanical = art.botanicalLampSpec(classic);
+    assert.ok(classic.src.endsWith('/lamp-' + style + '.webp'));
+    assert.ok(botanical.src.endsWith('/lamp-' + style + '-botanical.webp'));
+    for (const design of [classic, botanical]) {
+      const image = { naturalWidth: 197, naturalHeight: 384 };
+      const bulbs = art.streetBulbPoints(design, image, 0, 0, 1);
+      assert.equal(bulbs.length, emitters);
+      if (emitters === 2) {
+        assert.equal(design.mirrorX, false);
+        assert.ok(bulbs[0].x < 0 && bulbs[1].x > 0);
+      }
+    }
+  }
+});
