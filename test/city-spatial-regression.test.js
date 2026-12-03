@@ -1092,3 +1092,14 @@ test('pond lilies have distinct sizes and keep their full drift clear of the sho
     }
   }
 });
+
+test('pond reflections originate at the curved shore and stay on water', () => {
+  const sources = art.reflectionSources(world).filter(source => source.id.endsWith('-pond'));
+  assert.ok(sources.some(source => source.tree));
+  assert.ok(sources.some(source => !source.tree));
+  for (const source of sources) {
+    const strips = art.reflectionStrips(world, source, 1700, .7, 6);
+    assert.ok(strips.length > 0, source.id);
+    for (const { x, y, w, h } of strips) assert.ok(art.waterOnly(world, x, y, w, h), source.id);
+  }
+});
