@@ -1998,7 +1998,7 @@ else if(o.kind==='fountain'){category='social';id='fountain';width=48*(o.w+o.h)*
 else if(o.kind==='waterfall'){category='social';id='waterfall';width=250;groundDepth=25;ratio=1;}
 else if(o.kind==='cafeTable'){category='social';id='cafe-table';width=110;groundDepth=12;ratio=1.3;}
 else if(o.kind==='gazebo'){category='social';id='gazebo';width=48*(o.w+o.h)*.86;groundDepth=(o.w+o.h)*10.5;ratio=768/697;}
-else if(o.kind==='arch'){category='social';id='garden-arch';width=135;groundDepth=8;ratio=1.3;}
+else if(o.kind==='arch'){category='social';id='garden-arch';width=48*(o.w+o.h)*.96;groundDepth=o.h*12;ratio=504/502;}
 else if(o.kind==='market'){return marketBuildingSpec(o);}
 else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth=7;ratio=1.3;}
 else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3;ratio=3;}
@@ -3587,7 +3587,9 @@ function paintMarketFallback(o,t){
  }
 }
 function paintSocialArch(o,t){
- const q=P(o.x,o.y),l=socialLandmarkLayout(o),s=zoom,d=decorProfile(o),a=socialAwning(t,d.seed,weatherFrame,fxReduced),pal=['#d7c9b8','#a99c89','#7d766e'];
+ const q=P(o.x,o.y);
+ if(draw(g,o.id,q[0],q[1],zoom))return;
+ const l=socialLandmarkLayout(o),s=zoom,d=decorProfile(o),a=socialAwning(t,d.seed,weatherFrame,fxReduced),pal=['#d7c9b8','#a99c89','#7d766e'];
  ellipse(q[0],q[1],o.w*36,11,'#33413828');
  for(const p of l.arch){furniturePrism({...p,w:.15,h:.15,z:67},0,pal);furniturePrism({...p,w:.23,h:.23,z:7},0,pal);}
  const top=l.archTop.map(landmarkScreen);
