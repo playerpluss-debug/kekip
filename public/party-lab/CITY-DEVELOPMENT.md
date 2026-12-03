@@ -783,3 +783,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gölet ve sahil iskelelerinin döşemelerine ahşap yan yüz, farklı tahta tonları, damar çizgileri ve bağlantı başları eklendi. Islak ve karlı döşeme tonları, balık tutma işareti ve yürünebilir alan korundu.
 - Her iki iskelede döşeme ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 18'i tamamlandı. Genel ilerleme yaklaşık %60,5. Render dağıtımı yapılmadı. Sırada iskele korkulukları ve çizim katmanları var.
+
+## 19.0.8.19
+
+- Gölet ve sahil iskelesi korkuluklarına direk tabanları, vurgulu başlıklar ve iki tonlu halatlar eklendi. Korkuluklar döşemeden ayrı derinlik katmanlarında çiziliyor. Yürünebilir alan ve balık tutma noktaları aynı.
+- Kalıcı test arka ve ön korkulukların karaktere göre çizim sırasını doğruluyor. Her iki iskele masaüstü ve mobilde kontrol edildi. Tam Chromium paketi ve 91 şehir testi geçti. Aşama 8'de 26 işten 19'u tamamlandı. Genel ilerleme yaklaşık %60,9. Render dağıtımı yapılmadı. Sırada tekne çizimleri var.
