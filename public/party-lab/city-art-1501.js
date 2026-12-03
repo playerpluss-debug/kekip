@@ -2661,6 +2661,17 @@ function pondDepthOverlay(world,pond){
  }
  fill(edge,'rgba(157,208,170,.30)');
  for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(21,58,91,.034)');
+ const waterfall=world.objects.find(o=>o.kind==='waterfall'&&world.pondContains(pond,o.x,o.y));
+ if(waterfall){
+  // The painted catch basin ends below the sprite anchor; blend that outlet into the pond.
+  const outlet=world.project(waterfall.x+.65,waterfall.y+.68);
+  ctx.save();ctx.translate(outlet.x,outlet.y);ctx.scale(63,34);
+  const merge=ctx.createRadialGradient(0,-.28,.04,0,0,1);
+  merge.addColorStop(0,'rgba(111,207,219,.42)');
+  merge.addColorStop(.50,'rgba(111,207,219,.20)');
+  merge.addColorStop(1,'rgba(111,207,219,0)');
+  ctx.fillStyle=merge;ctx.fillRect(-1,-1,2,2);ctx.restore();
+ }
  const layer={canvas,x:left-center.x,y:top-center.y};
  pondDepthCache.set(pond,layer);
  return layer;
