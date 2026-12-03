@@ -646,3 +646,18 @@ test('both cafe tables sit on the timber terrace clear of the park path', () => 
   const cafe = world.parcelForBuilding('cafe');
   assert.ok(world.free(cafe.front.door.x, cafe.front.door.y));
 });
+
+test('the rear cafe threshold reaches the timber deck from the park path', () => {
+  const cafe = world.objects.find(object => object.id === 'cafe');
+  const deckLink = art.cafeTerraceLanding(cafe);
+  const x = deckLink.x + deckLink.w / 2;
+  const player = { x, y: 24.5 };
+  assert.equal(world.walkClass(x, player.y), 'path');
+  assert.equal(world.surface(x, deckLink.y + deckLink.h - .01), 'wood-terrace');
+  world.move(player, 0, -2.7);
+  assert.ok(Math.abs(player.y - 21.8) < 1e-8);
+  world.move(player, 0, -.5);
+  assert.ok(player.y >= cafe.y + cafe.h / 2 + .24);
+  world.move(player, 0, 24.5 - player.y);
+  assert.ok(Math.abs(player.y - 24.5) < 1e-8);
+});
