@@ -73,6 +73,40 @@ async function checkRecovery(page) {
   assert.match(requests[1].searchParams.get('cityRetry') || '', /^\d+-\d+$/);
 }
 
+async function checkFrameScheduling(page) {
+  const result = await page.evaluate(async () => {
+    const draw = window.draw;
+    const frames = [];
+    const nextFrames = async () => {
+      for (let i = 0; i < 4; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+    };
+    const visibility = hidden => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    window.draw = time => {
+      frames.push(time);
+      return draw(time);
+    };
+    try {
+      visibility(true);
+      await nextFrames();
+      const suspended = frames.length;
+      visibility(false);
+      visibility(false);
+      visibility(false);
+      await nextFrames();
+      return { suspended, resumed: frames.length - suspended, distinct: new Set(frames).size };
+    } finally {
+      delete document.hidden;
+      window.draw = draw;
+    }
+  });
+  assert.equal(result.suspended, 0, 'hidden city should stop drawing');
+  assert.equal(result.resumed, 4, 'visible city should resume one draw per frame');
+  assert.equal(result.distinct, result.resumed, 'multiple visibility events must not queue duplicate draws');
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -108,6 +142,7 @@ async function run(browser, viewport, label, isBaseline) {
       assert.ok(facadeVersions.length > 0);
       for (const version of facadeVersions) assert.match(version || '', /^[0-9a-f]{64}$/);
       await checkRecovery(page);
+      await checkFrameScheduling(page);
     }
     return report;
   } finally {
