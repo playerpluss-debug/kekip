@@ -871,3 +871,27 @@ test('roadside lamps mirror the sprite, bulb and ground light together', () => {
     assert.equal(foot.x, -12);
   }
 });
+
+test('all four road directions keep lamp height and base alignment', () => {
+  const lamp = { id: 'orientation-fixture', kind: 'lamp', x: 10, y: 10 };
+  const image = { naturalWidth: 135, naturalHeight: 384 };
+  const profiles = [
+    ['east', 1, 0, false, 1],
+    ['north', 0, -1, false, .82],
+    ['west', -1, 0, true, .82],
+    ['south', 0, 1, true, 1],
+  ];
+  for (const [facing, dx, dy, mirrorX, projectionWidth] of profiles) {
+    const road = { roadAt: (x, y) => x === 10 + dx && y === 10 + dy };
+    const spec = art.botanicalLampSpec(art.specFor(lamp, road));
+    assert.equal(spec.facing, facing);
+    assert.equal(spec.mirrorX, mirrorX);
+    assert.equal(spec.projectionWidth, projectionWidth);
+    const rect = art.geometry(spec, image, 200, 300, 1);
+    assert.ok(Math.abs(rect.x + rect.w * spec.anchorX - 200) < 1e-9);
+    assert.ok(Math.abs(rect.h - 164.0663) < 1e-9);
+    assert.equal(rect.w, spec.width * projectionWidth);
+    const [bulb] = art.streetBulbPoints(spec, image, 200, 300, 1);
+    assert.equal(bulb.x < 200, mirrorX);
+  }
+});
