@@ -8,3 +8,10 @@
 - Node VM kontrolleri: sözdizimi, yükleme hatası, klasik cepheye dönüş, yeniden deneme, boyut farkı, zaman aşımı ve boş görsel.
 - Kontrol noktası: Aşama 1 için 11 kalemin 1'i tamamlandı (%9). Aşamalara eşit ağırlıkla genel ilerleme %0,8.
 - Sıradaki kontrol noktası: tarayıcıda yükleme ve kare süresi başlangıç ölçümleri, bellek ölçümü ve görsel regresyon temeli. Aday dalın birleştirilmesi için tarayıcı doğrulaması bekliyor.
+
+## 19.0.1.2
+
+- 3 Aralık 2026, canlı 18.0.12.22, uygulama içi tarayıcı, 319 × 942 CSS piksel. Alışveriş Sokağı'nda karakter sabitken yaklaşık 550 ms arayla sekiz gösterge okuması: 165, 165, 165, 165, 159, 159, 161, 165 FPS. Ayarlar 31/31 görsel gösterdi. Bu örnek kısa bir sahne gözlemidir.
+- `scripts/city-browser-profile.js` içeriğini şehir açıkken geliştirici konsolunda çalıştır. Sekmeyi ve sahneyi beş saniye sabit tut. JSON çıktısında kare aralığı, motor çizim süresi, navigasyon ve desteklenen tarayıcılarda JS heap ayrı raporlanır. Tekrarlarda aynı cihaz, görünüm, kalite ve önbellek koşullarını kaydet.
+- Node VM kontrolleri geçti: kare örneklemesi, navigasyon, bellek desteği olmayan tarayıcı, arka plana alınan sekme ve dinleyici temizliği. Gerçek tarayıcıda FPS göstergesi okundu ve şehir görünümü incelendi. Konsol örnekleyicisinin tarayıcı çıktısı, bellek ve yükleme başlangıç değerleri ile otomatik görsel referanslar bekliyor.
+- Kontrol noktası: Aşama 1 %9, genel %0,8. Performans ölçümü kalemi kısmen tamamlandı. Aday dal ve canlı sürüm ayrı. Sıradaki iş aynı sahnede aday sürüm ile canlı sürümün tarayıcı ölçümünü ve görsel karşılaştırmasını almak.
