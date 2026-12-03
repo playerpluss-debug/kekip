@@ -608,3 +608,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Klasik ve botanik tek ve çift kollu lamba çizimlerindeki altı ışık merkezi, cam içindeki parlak piksellerden ölçülerek kalibre edildi. Aynalama ve perspektif dönüşümleri bu koordinatlara da uygulanıyor.
 - Masaüstü ve mobil Chromium'da meydan lambaları gündüz ve gece doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 9'u tamamlandı. Genel ilerleme yaklaşık %49,3. Render dağıtımı yapılmadı. Sırada lambaların gündüz sönük ve gece doğal görünmesi var.
+
+## 19.0.7.10
+
+- Sokak lambalarının camı gündüz daha nötr ve sönük görünüyor. Alacakaranlıkta cam katmanı yumuşak bir eğriyle azalıyor ve gece ampul camı görünür hâle geliyor. Sıcak ışığın zemin yayılımı ve hava durumuna tepkisi korundu.
+- Masaüstü ve mobil Chromium'da gündüz, ara geçiş ve tam gece cam çizimleri doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 10'u tamamlandı. Genel ilerleme yaklaşık %49,6. Render dağıtımı yapılmadı. Sırada botanik lambalardaki bitki ve sarmaşık hareketi var.
