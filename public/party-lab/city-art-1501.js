@@ -874,6 +874,11 @@ function paintPaintedCurtains(ctx,a,image,x,y,z,id='',options={}){
    painted window texture remains visible; only its warm emissive pixels
    change luminance. No whole-facade overlay and no per-frame pixel reads. */
 const paintedLightRegions=Object.freeze({
+ 'market-east-680x460':[
+  ['window',[[114,147],[131,137],[153,147],[150,195],[118,199]]],
+  ['window',[[358,76],[380,59],[402,59],[425,77],[421,109],[360,108]]],
+  ['window',[[504,170],[523,158],[543,166],[543,193],[507,199]]]
+ ],
  'shop-south-525x581':[
   ['window',[[146,405],[159,393],[171,399],[171,450],[146,445]]],
   ['window',[[182,403],[199,410],[209,421],[209,459],[182,451]]],
@@ -975,6 +980,10 @@ const paintedLightRegions=Object.freeze({
    Preserve the original metal, lower tip and baked wall shadow at all hours.
    Town hall has no matching wall lantern in its south-facing painted artwork. */
 const paintedLampRegions=Object.freeze({
+ 'market-east-680x460':[
+  [[281,260],[299,260],[296,277],[288,282],[282,276]],
+  [[488,260],[506,260],[502,278],[496,282],[490,277]]
+ ],
  'shop-south-525x581':[
   [[84,392],[94,395],[103,391],[101,404],[95,410],[87,406]],
   [[235,415],[244,418],[253,414],[251,430],[245,435],[237,431]]
@@ -1189,6 +1198,12 @@ function paintBuildingGroundSpill(ctx,facades,project,z,night,weather={},level=1
 function visiblePaintedGroundFacades(objects){
  const out=[];
  for(const o of objects){
+  if(o.kind==='market'){
+   const source=sources.get(marketBuildingSpec(o).src);
+   const a=source?.state==='ready'?marketPaintModel(o,source.image):null;
+   if(a&&paintedLampProfile(a,source.image).length)out.push({o,a,image:source.image});
+   continue;
+  }
   if(o.kind!=='building')continue;
   const spec=records.get(o.id);
   for(const a of [spec?.facade,spec?.facade?.classic]){
@@ -2968,20 +2983,29 @@ function marketProjection(o,image){
  return {sx,sy,shear,tx,ty,width:span,height:sy*h,sourceW:w,sourceH:h};
 }
 const marketPaintModels=new WeakMap();
-function paintMarketSprite(ctx,o,image,x,y,z,t){
+function marketPaintModel(o,image){
  let model=marketPaintModels.get(o);
  if(!model||model.image!==image||model.facing!==o.facing||model.w!==o.w||model.h!==o.h){
   const projection=marketProjection(o,image);
-  if(!projection)return false;
+  if(!projection)return null;
+  const {sx,sy,shear,tx,ty,sourceW,sourceH}=projection;
+  const doorstep=sy*sourceH*441/460+ty;
+  const targets=[[tx,doorstep],[tx+sx*sourceW,doorstep+shear*sourceW]];
   model={facadeBuilding:'market',facing:o.facing||'east',image,w:o.w,h:o.h,
-   rectified:{parts:[{...projection,from:0,to:projection.sourceW}]}};
+   rectified:{parts:[{...projection,from:0,to:sourceW}],targets}};
   marketPaintModels.set(o,model);
  }
+ return model;
+}
+function paintMarketSprite(ctx,o,image,x,y,z,t){
+ const model=marketPaintModel(o,image);
+ if(!model)return false;
  const m=model.rectified.parts[0];
  ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.transform(m.sx,m.shear,0,m.sy,m.tx,m.ty);
  ctx.drawImage(image,0,0);ctx.restore();
  paintPaintedFabric(ctx,model,image,x,y,z,{t});
  paintPaintedFoliage(ctx,model,image,x,y,z,{t});
+ paintPaintedLights(ctx,model,image,x,y,z,o.id);
  return true;
 }
 const marketRequests=new Set();
