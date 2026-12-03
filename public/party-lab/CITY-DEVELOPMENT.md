@@ -428,3 +428,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kafe masalarına küçük fenerler eklendi. Gece iki masa ve arka kapının taş sahanlığı sıcak ışık alıyor. Masaların ışığı mevcut gece aydınlatma katmanına dahil ve ekran dışında çizilmiyor.
 - Chromium'da aynı kadrajda 12:00, 00:00 önce ve 00:00 sonra görünümleri ile park yolu kontrol edildi. Şehir Node testleri 54/54. Aşama 5: 21 işten 16'sı tamamlandı. Genel ilerleme %36,1. Render dağıtımı yapılmadı. Sırada teras sandalyelerinin oturma etkileşimi var.
+
+## 19.0.5.17
+
+- Her teras masasının park yoluna bakan bir sandalyesine oturma etkileşimi eklendi. Oyuncu açık taraftan Otur düğmesini kullanıyor ve Bitir ile kalkıyor. Masa ve sandalye çizim noktaları ortak yerleşimden geliyor. Ek çarpışma oluşturulmadı.
+- İki sandalyede oturup kalkma Chromium'da fare ve dokunmayla doğrulandı. Şehir Node testleri 55/55. Aşama 5: 21 işten 17'si tamamlandı. Genel ilerleme %36,5. Render dağıtımı yapılmadı. Sırada kafe terası etkileşimlerinin kalıcı tarayıcı testi var.
