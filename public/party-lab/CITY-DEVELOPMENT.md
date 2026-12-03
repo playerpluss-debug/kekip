@@ -378,3 +378,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Onaylı doğu pazar cephesinde üç pencere ve iki fener mevcut cephe ışığı sistemine bağlandı. Fenerler avlu zeminine de sıcak ışık yayıyor. Diğer yönlerin kaynak çizimleri ve çarpışma verileri aynı.
 - Chromium'da aynı kadrajda öğle ve gece yarısı karşılaştırıldı. Canvas doğrulamasında beş ışık bölgesi ve iki ışık kaynağı çizildi. Şehir Node testleri 49/49. Aşama 5: 21 işten 6'sı tamamlandı. Genel ilerleme %32,1. Render dağıtımı yapılmadı. Sırada pazarın açık ve kapalı saat görünümü var.
+
+## 19.0.5.7
+
+- Pazar için oyun içi 08:00–20:00 çalışma saatleri tanımlandı. Doğu girişindeki kepenk kapalı saatlerde görünür, pencere ışıkları söner. Dış fenerler gece ışığına bağlı kalır. Kepenk görsel bir katmandır; çarpışma, dış tezgâh ve diğer yönlerin kaynakları aynı.
+- Chromium'da 12:00 açık ve 00:00 kapalı görünüm aynı açıdan doğrulandı. Şehir Node testleri 50/50. Aşama 5: 21 işten 7'si tamamlandı. Genel ilerleme %32,5. Render dağıtımı yapılmadı. Sırada pazarın komşu bina ve göletle görsel ölçeği var.
