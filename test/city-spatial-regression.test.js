@@ -1152,3 +1152,17 @@ test('waterfall spray rises, falls and fades within a bounded fan', () => {
     assert.ok(Math.abs(sample.dx) <= .14 && sample.rise <= .065);
   }
 });
+
+test('coastal foam crests vary along the shore and hold still under reduced motion', () => {
+  const calm = art.coastalFoamBand(0, 41, 0, {});
+  const next = art.coastalFoamBand(0, 42, 0, {});
+  assert.notEqual(calm.span, next.span);
+  assert.notEqual(calm.bow, next.bow);
+  assert.notDeepEqual(art.coastalFoamBand(1800, 41, 0, {}), calm);
+  assert.deepEqual(art.coastalFoamBand(1800, 41, 0, {}, true), calm);
+  for (let y = 36; y <= 59; y++) {
+    const band = art.coastalFoamBand(2300, y, 0, { wind: 1 });
+    assert.ok(band.start + band.span < 1);
+    assert.ok(band.offset > .06 && band.alpha > 0);
+  }
+});
