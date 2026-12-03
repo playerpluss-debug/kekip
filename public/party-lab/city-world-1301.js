@@ -182,6 +182,7 @@ function nearby(p){
   const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);
   if(a>=d)continue;
   if(o.kind==='cafeSeat'){
+   if(a>.85)continue;
    const probe={x:p.x,y:p.y};
    move(probe,o.entry.x-p.x,o.entry.y-p.y);
    if(Math.hypot(probe.x-o.entry.x,probe.y-o.entry.y)>1e-8)continue;
