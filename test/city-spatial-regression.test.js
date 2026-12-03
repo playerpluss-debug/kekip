@@ -1115,3 +1115,14 @@ test('the west pond approach links the park path to the fishing deck', () => {
   assert.equal(world.onDeck(visitor.x, visitor.y, false), true);
   assert.equal(world.nearby(visitor)?.id, 'pier');
 });
+
+test('waterfall bank rocks stay in the pond and away from the pier', () => {
+  const waterfall = world.objects.find(object => object.id === 'pond-waterfall');
+  const rocks = art.waterfallBankRocks(waterfall);
+  assert.equal(rocks.length, 5);
+  assert.ok(new Set(rocks.map(rock => rock.height)).size >= 3);
+  for (const { x, y, radius } of rocks) {
+    assert.ok(art.waterOnly(world, x - radius, y - radius, radius * 2, radius * 2));
+    assert.equal(world.pedestrianAt(x, y), false);
+  }
+});
