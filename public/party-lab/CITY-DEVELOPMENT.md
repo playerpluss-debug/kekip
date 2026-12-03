@@ -578,3 +578,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kültür Mahallesi'ndeki iki çift kollu lambanın tipi yerleşim verisinde açıkça belirtildi. KEKIP Meydanı'ndaki tek kollu model ve Kültür Mahallesi'ndeki çift kollu model, bölgenin varsayılan stilinden bağımsız olarak ayrı çizimlerini ve ampul sayılarını koruyor.
 - Masaüstü ve mobil Chromium'da iki tasarımın da çizildiği doğrulandı. Tam Chromium paketi ve 71 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lamba yüksekliğinin yakınlaştırma ve farklı görsellerle doğrulanması var.
+
+## 19.0.7.4
+
+- Kalıcı test klasik ve botanik tek ve çift kollu WebP dosyalarının boyutlarını okuyup üç yakınlaştırma düzeyinde lamba yüksekliğini ve kaidenin yatay hizasını doğruluyor. Tek kollu model 164,0663, çift kollu model 162,2178 birim yüksekliğini koruyor.
+- Masaüstü ve mobilde oyun içi yakınlaştırma düğmeleriyle dört görsel ölçüldü. Tam Chromium paketi ve 72 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lambaların yol ve kaldırım kenarlarına yerleşimi var.
