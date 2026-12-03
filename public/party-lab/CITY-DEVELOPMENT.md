@@ -192,3 +192,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Park terasının önündeki sekiz döşeli hücre, doğu-batı yaya yolundan bir sıra ahşap zeminle ayrılıyordu. İki hücrelik park taşı bağlantısı eklendi. Aynı dünya veri kaynağı yeni döşemeyi yaya yolu olarak tanıyor.
 - Dört komşulu serbest yol hücresi merkezleri iki bağlı kümeden (4549 + 8) bir kümeye (4559) geçti. Chromium önce/sonra görünümü ve hareket testi doğrulandı. Nesne, peyzaj ve parsel verileri aynı kaldı.
 - Şehir Node testleri 24/24. Aşama 3: 15 işten 1'i tamamlandı (%7). Genel ilerleme %13,7. Render dağıtımı yapılmadı. Sırada ana yollar, mahalle yolları ve yaya yollarını genişlik ve kavşak davranışına göre incelemek var.
+
+## 19.0.3.2
+
+- Yol planı dikdörtgenlerinin kısa kenarı sayıldı: 23 taşıt/yol bölümü, 1–4 karo; yaya yolları 8 bölüm, 1–2 karo. Bir karo genişlikli yol kaydı meydan çevresindeki kenar parçası. Gerçek kesitler birleşimlerde dikdörtgenlerin üst üste binmesiyle değişiyor.
+- Park (23,30) ve konut (26,38) bağlantılarında kaldırıma dik olarak gelen yaya yolu önünde iç bordür açıldı. Yola paralel yürüyüş şeridinde bordür korunuyor. Yol sınıfı, çarpışma ve nesne yerleşimi değiştirilmedi.
+- Şehir Node testleri 25/25. İki kavşak Chromium DPR 2 öncesi/sonrası ile doğrulandı. Aşama 3: 15 işten 2'si tamamlandı (%13). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %14,2. Render dağıtımı yapılmadı. Sırada yol hiyerarşisini ana rota, mahalle bağlantısı, meydan kenarı ve yaya yolu olarak netleştirmek var.
