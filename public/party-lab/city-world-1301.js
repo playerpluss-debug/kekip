@@ -124,7 +124,7 @@ function inside(x,y,o,r=0){return Math.abs(x-o.x)<o.w/2+r&&Math.abs(y-o.y)<o.h/2
 
 // Move obstructing objects, retaining identifiers, interaction offsets and all art.
 const fixedIds=new Set(['city-fountain','pond','pond-waterfall','pier','coast-pier']);
-const placementReport={moved:[],unchanged:0};
+const placementOrigins=new Map();
 function footprint(o,pad=0){return {x:o.x-o.w/2-pad,y:o.y-o.h/2-pad,w:o.w+2*pad,h:o.h+2*pad};}
 function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
 function blocksWalk(o){const f=footprint(o,R+.02);for(let y=Math.floor(f.y);y<Math.ceil(f.y+f.h);y++)for(let x=Math.floor(f.x);x<Math.ceil(f.x+f.w);x++)if(gridAt(x,y)&&rectTouch(x,y,f))return true;return false;}
@@ -146,8 +146,7 @@ function placeProps(){
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
-  if(found.x!==original.x||found.y!==original.y)placementReport.moved.push({id:original.id,from:{x:original.x,y:original.y},to:{x:found.x,y:found.y}});
-  else placementReport.unchanged++;
+  placementOrigins.set(original,{x:original.x,y:original.y});
   Object.assign(original,found);placed.push(original);
  }
 }
@@ -504,6 +503,13 @@ for(const old of objects.filter(o=>o.kind==='bench')){
  if(chosen.x!==old.x||chosen.y!==old.y)lifeReport.moved++;
  if(chosen.facing===choices[0][0])lifeReport.towardTarget++;
  Object.assign(old,chosen);rebuildSpatial();lifeReport.seats++;lifeReport.faces[old.facing]++;
+}
+// Report the final world placement, including the bench orientation pass.
+const placementReport={moved:[],unchanged:0};
+for(const [object,from] of placementOrigins){
+ const {id,x,y}=object;
+ if(x===from.x&&y===from.y)placementReport.unchanged++;
+ else placementReport.moved.push({id,from,to:{x,y}});
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
