@@ -160,7 +160,7 @@ const buildingPlan={
  cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
  house1:['homes','residential','east'],house2:['homes','residential','east'],
  house3:['homes','residential','west'],house4:['homes','residential','east'],
- house5:['homes','residential','north'],house6:['homes','residential','west'],
+ house5:['homes','residential','east'],house6:['homes','residential','east'],
  house7:['homes','residential','south'],house8:['homes','residential','north']
 };
 const reserveUses={
