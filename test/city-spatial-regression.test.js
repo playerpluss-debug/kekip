@@ -156,6 +156,17 @@ test('park paths identify wood and grass transitions separately from shared pavi
   assert.equal(pavement.wood | pavement.grass, 0);
 });
 
+test('local paving reflects district character while main roads retain central stone', () => {
+  for (const [x, y, palette] of [[8, 12, 'trade'], [44, 12, 'civic'], [5, 38, 'residential'],
+    [5, 49, 'residential'], [53, 21, 'civic'], [9, 28, 'park'], [56, 36, 'waterfront']]) {
+    assert.equal(art.streetProfile(world, x, y, []).palette, palette, [x, y].join(','));
+  }
+  for (const [x, y] of [[8, 13], [44, 13], [18, 43]]) {
+    assert.equal(world.roadRoleAt(x + .5, y + .5), 'main');
+    assert.equal(art.streetProfile(world, x, y, []).palette, 'central');
+  }
+});
+
 test('final scenery footprints leave the marked walking network open', () => {
   const blockers = world.objects.filter(object => object.kind !== 'pier' && world.blocksWalk(object));
   assert.deepEqual(blockers.map(object => object.id), []);
