@@ -247,3 +247,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - House3 doğu girişindeki çıkmaz yaya yolu dört karo uzatılarak güney kaldırımına bağlandı. Geçiş kuzey ve güney kaldırımları arasında iki uçlu ve rezervlerin dışında. Serbest döşeli hücre ağı 4563 → 4567. House3 kolundaki tek hücreli kopma noktaları kalktı.
 - Bina, nesne ve parsel verileri aynı kaldı. Otomatik yerleşim yalnızca House3'e bağlı dört çiçekliği yeniden konumlandırdı. Chromium önce/sonra ve kesintisiz yaya geçişi doğrulandı. Şehir Node testleri 33/33.
 - Aşama 3: 15 işten 10'u tamamlandı (%67). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %18,7. Render dağıtımı yapılmadı. Sırada yol işlevlerine göre standart kesitleri ve mevcut istisnaları incelemek var.
+
+## 19.0.3.11
+
+- Standart kesit kaldırım hariç yerel sokaklarda 2 karo, ana akslarda 2–4 karo. Meydan çevresindeki 1–4 karo, çeşme ve girişlere göre mevcut sınırlarını koruyor. Kuzey kıyısı bağlantısında promenada geçmeden önce dört kesit 1 karoya daralıyor.
+- Kumsalda döşemesi bulunmayan 15 kesit üç yol tanımından çıkarıldı. 16.384 hücrede yüzey, yol rolü, geçilebilirlik ve çizim profili aynı kaldı. Nesneler ve kavşaklar karşılaştırıldı.
+- Şehir Node testleri 34/34. Masaüstü ve mobil Chromium kontrolleri geçti. Aşama 3: 15 işten 11'i tamamlandı (%73). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %19,2. Render dağıtımı yapılmadı. Sırada meydan ve kıyı geçişlerinde görsel döşeme ile yürünebilir alanın uyumunu incelemek var.
