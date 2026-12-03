@@ -107,6 +107,36 @@ async function checkFrameScheduling(page) {
   assert.equal(result.distinct, result.resumed, 'multiple visibility events must not queue duplicate draws');
 }
 
+async function checkBootstrap(page) {
+  const boot = await page.evaluate(() => ({
+    scripts: [...document.scripts].filter(script => script.src)
+      .map(script => new URL(script.src).pathname.split('/').pop()),
+    scene: window.CityRegions1601?.current,
+    world: window.KekipCity?.sceneId,
+    ordering: typeof window.CitySceneOrder?.orderScene,
+    atmosphere: typeof window.CityAtmosphere1608?.create,
+    fallbackArt: typeof window.CityAssets1306?.draw,
+    scheduled: typeof window.draw === 'function' && window.draw.name === 'renderFrame'
+  }));
+  const dependencies = [
+    'cosmetic-standard-570.js', 'motion-store-691.js', 'motion-assets-691.js',
+    'party-avatar-600.js', 'city-world-1301.js', 'city-regions-1601.js',
+    'city-assets-1306.js', 'city-atmosphere-1608.js', 'city-scene-order.js',
+    'city-art-1501.js'
+  ];
+  assert.deepEqual(boot.scripts.filter(script => dependencies.includes(script)), dependencies);
+  assert.equal(boot.scene, 'city');
+  assert.equal(boot.world, 'city');
+  assert.equal(boot.ordering, 'function');
+  assert.equal(boot.atmosphere, 'function');
+  assert.equal(boot.fallbackArt, 'function');
+  assert.equal(boot.scheduled, true);
+  await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+  await page.getByRole('button', { name: 'Ayarlar' }).click();
+  await page.locator('#character').click();
+  await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gölge hazır');
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -143,6 +173,8 @@ async function run(browser, viewport, label, isBaseline) {
       for (const version of facadeVersions) assert.match(version || '', /^[0-9a-f]{64}$/);
       await checkRecovery(page);
       await checkFrameScheduling(page);
+      await checkBootstrap(page);
+      assert.equal(errors.length, 0, errors.join('\n'));
     }
     return report;
   } finally {
