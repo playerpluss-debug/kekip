@@ -924,3 +924,14 @@ test('the east park street lamp sits beside the sidewalk without blocking the pe
   assert.equal(world.blocksWalk(lamp), false);
   assert.equal(world.free(lamp.x, lamp.y + 1), true);
 });
+
+test('coastal promenade lamps stay equally spaced along the outer edge', () => {
+  const lamps = world.objects.filter(object => object.id.startsWith('coast-lamp-'));
+  assert.equal(lamps.length, 3);
+  for (const [index, lamp] of lamps.entries()) {
+    assert.equal(lamp.x, lamps[0].x);
+    assert.equal(lamp.y, lamps[0].y + index * 8);
+    assert.equal(world.roadRoleAt(lamp.x - 1, lamp.y), 'promenade');
+    assert.equal(world.blocksWalk(lamp), false);
+  }
+});
