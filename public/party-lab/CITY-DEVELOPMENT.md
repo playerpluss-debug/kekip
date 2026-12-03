@@ -533,3 +533,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Ağaç yerleşimi yürüyüş alanının yanında izometrik görünümde kapının önünde kalan taç alanını da denetliyor. Görüşü kesen konut mahallesi akçaağacı yerleşimden çıkarıldı. Kural ana peyzaj ve bahçe ağaçlarına uygulanıyor.
 - Haritadaki 38 ağaç giriş görüşü denetiminden geçti. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 16'sı tamamlandı. Genel ilerleme %44,2. Render dağıtımı yapılmadı.
+
+## 19.0.6.17
+
+- Yeni Şehir Mahallesi kenarındaki dört ağaç altın ve yeşil türler arasında dönüşümlü. İki ağaç tür değiştirdi. Ağaçların konum ve boyutları aynı. 16.384 karo merkezinde geçilebilirlik farkı görülmedi.
+- Masaüstü ve mobil Chromium'da iki türün görselleri ve sıralaması doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 17'si tamamlandı. Genel ilerleme %44,5. Render dağıtımı yapılmadı.
