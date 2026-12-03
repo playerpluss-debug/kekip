@@ -618,3 +618,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tek ve çift kollu botanik lambaların sarmaşık yaprakları rüzgârda hafifçe hareket ediyor. Hareket önbellekli yaprak parçalarıyla sınırlı. Direk, cam, kaide ve ışık koordinatları sabit. Düşük kalite ve azaltılmış hareket animasyonu kapatıyor.
 - Masaüstü ve mobil Chromium'da iki modelin yaprak hareketi, önbellek kullanımı ve azaltılmış harekette durması doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 11'i tamamlandı. Genel ilerleme yaklaşık %50. Render dağıtımı yapılmadı. Sırada sıcak ışık sisteminin korunmasının doğrulanması var.
+
+## 19.0.7.12
+
+- Sıcak lamba ışığının ampul, çevre ve zemin katmanlarını koruduğunu denetleyen kalıcı test eklendi. Açık gündüzde ışık kaynakları kapalı. Sis, zemindeki ışık yarıçapını %18 genişletiyor ve ampul merkezini değiştirmiyor.
+- Masaüstü ve mobil Chromium'da açık öğlen ve sisli gece ışıkları doğrulandı. Tam Chromium paketi ve 77 şehir testi geçti. Aşama 7'de 26 işten 12'si tamamlandı. Genel ilerleme yaklaşık %50,3. Render dağıtımı yapılmadı. Sırada banklar ve diğer şehir mobilyaları var.
