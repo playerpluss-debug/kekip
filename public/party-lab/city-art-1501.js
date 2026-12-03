@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.9";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.14";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2453,14 +2453,25 @@ function paintRelief(o,t){
  }
 }
 
+const homeInlays={
+ diamond:{field:[[0,-.19],[.19,0],[0,.19],[-.19,0]],mark:[[0,-.085],[.085,0],[0,.085],[-.085,0]]},
+ cross:{field:[[-.065,-.22],[.065,-.22],[.065,-.065],[.22,-.065],[.22,.065],[.065,.065],
+  [.065,.22],[-.065,.22],[-.065,.065],[-.22,.065],[-.22,-.065],[-.065,-.065]],
+  mark:[[0,-.08],[.08,0],[0,.08],[-.08,0]]},
+ inset:{field:[[-.18,-.18],[.18,-.18],[.18,.18],[-.18,.18]],
+  mark:[[-.10,-.10],[.10,-.10],[.10,.10],[-.10,.10]]},
+ double:{field:[[0,-.25],[.13,-.12],[.13,.12],[0,.25],[-.13,.12],[-.13,-.12]],
+  mark:[[0,-.18],[.075,0],[0,.18],[-.075,0]]}
+};
 function paintHomePavers(){
  for(const o of W.homePavers||[]){
   const q=P(o.x,o.y);if(!lightVisible(q,width,height,65*zoom))continue;
   const l=o.x-o.w/2,u=o.y-o.h/2;
   tile(l,u,o.w,o.h,o.edge);tile(l+.035,u+.035,o.w-.07,o.h-.07,o.stone);
   if(o.kind==='threshold'){
-   const c=o.x,d=o.y,k=.19;poly([P(c,d-k),P(c+k,d),P(c,d+k),P(c-k,d)],'#f1e8d6');
-   const j=.085;poly([P(c,d-j),P(c+j,d),P(c,d+j),P(c-j,d)],o.edge);
+   const {field,mark}=homeInlays[o.inlay]||homeInlays.diamond;
+   poly(field.map(([x,y])=>P(o.x+x,o.y+y)),'#f1e8d6');
+   poly(mark.map(([x,y])=>P(o.x+x,o.y+y)),o.edge);
   }else tile(l+.07,u+o.h*.45,o.w-.14,.018,'#efe4d2aa');
  }
 }
