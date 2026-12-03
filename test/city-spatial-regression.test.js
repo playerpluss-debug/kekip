@@ -674,6 +674,7 @@ test('cafe parasol panels ripple separately and stop with reduced motion', () =>
 });
 
 test('each cafe table has one accessible seat aligned with its rendered chair', () => {
+  assert.notEqual(world.nearby({ x: 4.6, y: 21.8 })?.kind, 'cafeSeat');
   const seats = world.objects.filter(object => object.kind === 'cafeSeat');
   assert.equal(seats.length, 2);
   for (const seat of seats) {
