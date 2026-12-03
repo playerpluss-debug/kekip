@@ -165,3 +165,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - House6, House4'ten farklı bir cephe görünümü için onaylı mavi güney görselini kullanıyor. Güney kapısı mevcut yaya yoluna açılıyor. Bina ve çevre nesnelerinin konumu, çarpışma alanı ve diğer parseller aynı kaldı.
 - Sekiz konutun mevcut taş ve kenar renkleri korunarak dört eşik deseni kullanıldı. Romb, haç, çerçeveli karo ve uzun baklava örnekleri gerçek Chromium görüntüsünde incelendi. Desenler mevcut eşik taşlarının üstünde çiziliyor.
 - Şehir Node testleri 20/20. House6 doğu/güney karşılaştırması ve dört desenin yakın görünümü doğrulandı. Aşama 2: 14 işten 7'si tamamlandı (%50). Genel ilerleme %12,5. Aday dal Render'a dağıtılmadı. Sırada cephelerin 2:1 perspektifi ve aşırı esneme denetiminin tüm bina ailelerinde tamamlanması var.
+
+## 19.0.2.15
+
+- Tercih edilen 14 yerleşik cephede taban kenarı eğimleri +0,5 ve −0,5. İki çizim düzlemi tabandan çatıya ortak sınırda birleşiyor. Ölçümler Oyun Merkezi'nin varsayılan V2 cephesini içeriyor; eski güney yedeği tek düzlemli ve ayrı test ediliyor.
+- Belediye'de iki cephenin yatay ölçekleri aynı kaldı. Ortak dikey ölçek geometrik ortalamayla dengelendi. En büyük yatay/dikey ölçek farkı 1,248× → 1,208×. Üç ölçüm noktası, 586,56 birim taban genişliği ve fiziksel çarpışma alanı korunuyor. Önce/sonra Chromium görüntüleri incelendi.
+- Şehir Node testleri 22/22. Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada kalan bina görsellerinde kaynak çözünürlüğü ve yeni konut çizimi gerektiren öğeleri ele almak var.
