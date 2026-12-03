@@ -760,3 +760,17 @@ test('falling leaves and petals descend within the tree and honor motion budgets
   assert.equal(art.landscapeLifeBudget(2, false, true).foliage, 0);
   assert.ok(art.landscapeLifeBudget(2, true).foliage < art.landscapeLifeBudget(2, false).foliage);
 });
+
+test('park drifts form two flowering clusters in the grass between the paths', () => {
+  const drifts = world.landscapeBeds.filter(bed => bed.id.includes('-drift-'));
+  assert.equal(drifts.length, 6);
+  for (const bed of drifts) {
+    assert.equal(world.surface(bed.x, bed.y), 'grass');
+    assert.equal(world.blocksWalk(bed), false);
+  }
+  for (const y of [33.5, 35.5]) {
+    const walker = { x: 3.5, y };
+    world.move(walker, 9, 0);
+    assert.ok(Math.abs(walker.x - 12.5) < 1e-8);
+  }
+});
