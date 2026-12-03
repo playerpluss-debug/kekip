@@ -952,3 +952,25 @@ test('lamp bases leave the placement buffer and interaction points clear', () =>
     }
   }
 });
+
+test('lamp emitters follow the measured glass centers after projection', () => {
+  const image = { naturalWidth: 135, naturalHeight: 384 };
+  for (const [id, classicCenters, botanicalCenters] of [
+    ['lamp2', [[.760, .212]], [[.757, .289]]],
+    ['lamp3', [[.760, .212]], [[.757, .289]]],
+    ['lamp10', [[.131, .269], [.870, .269]], [[.164, .329], [.834, .329]]],
+  ]) {
+    const lamp = world.objects.find(object => object.id === id);
+    const classic = art.specFor(lamp, world);
+    for (const [design, centers] of [[classic, classicCenters], [art.botanicalLampSpec(classic), botanicalCenters]]) {
+      const rect = art.geometry(design, image, 200, 300, 1.3);
+      const bulbs = art.streetBulbPoints(design, image, 200, 300, 1.3);
+      assert.equal(bulbs.length, centers.length);
+      for (const [index, [u, v]] of centers.entries()) {
+        const x = rect.x + rect.w * (design.mirrorX ? 1 - u : u);
+        const y = rect.y + rect.h * v;
+        assert.ok(Math.hypot(bulbs[index].x - x, bulbs[index].y - y) < 1e-9, id);
+      }
+    }
+  }
+});
