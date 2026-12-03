@@ -137,3 +137,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - House3 kapılı kırmızı doğu cephesini kullanıyor. Bir karo genişliğinde beş karoluk yeni yaya yolu, doğu kapısını bloğun kuzeyindeki mevcut kaldırıma bağlıyor. Node ve Chromium hareket kontrolleri doğu kapısından kuzey kaldırımına kesintisiz ilerliyor.
 - Önce/sonra Chromium görüntüleri incelendi. Bina konumu, çarpışma alanı ve diğer parseller aynı kaldı. Otomatik yerleşim House3'e bağlı bir posta kutusu ve beş çiçekliği yeniden konumlandırdı.
 - Şehir Node testleri 17/17. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Dar konut kapıları için kaynak görsel düzeltmeleri bekliyor. Sıradaki iş mevcut vektör ve raster seçeneklerinin karakter ölçeğini, cephe karakterini ve sundurma boşluğunu karşılaştırmak. Aday dal Render'a dağıtılmadı.
+
+## 19.0.2.11
+
+- House1 doğu, House4 doğu ve House7 güney cepheleri mevcut WebP ve eşleşen SVG ile aynı Chromium görüşünde, aynı karakter ve 0,918 yakınlaştırmayla karşılaştırıldı. Üç SVG'nin metadata taban genişliği 480 ve yönü parsel ile aynı. SVG'ler yalnızca yerel doğrulama oturumunda kayıt değiştirilerek görüntülendi.
+- SVG seçenekleri düz çatı/duvar grafikleri ve ayrı mimari oranlar taşıyor. Üçünde de görünür kapı Gece'den kısa ve WebP'deki dar açıklık sorununa çözüm sunmuyor. Mevcut onaylı WebP çizimleri oyunda korunuyor. Kapı eşiği, sundurma ve merdivenleri birlikte uyarlayan kaynak çizim gerekiyor.
+- Şehir Node testleri 18/18. Yeni test SVG kaynak boyutu, parsel yönü ve metadata taban genişliğini doğruluyor. Çalışma zamanı değişmedi.
+- Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada onaylı WebP'lerde şeffaf kenar ve kesim denetimi, ayrıca yeni konut çizimi gerektiren kapı/merdiven noktalarının kaydı var.
