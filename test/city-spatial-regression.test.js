@@ -418,3 +418,21 @@ test('fountain cascades are staggered and freeze with reduced motion', () => {
   assert.equal(still.drift, 0);
   assert.deepEqual(still, art.socialWaterSample(550, 2, { wind: .4 }, 0, true));
 });
+
+test('the plaza clock tracks fractional city hours and wraps at midnight', () => {
+  const check = (time, hourDegrees, minuteDegrees) => {
+    const angles = art.civicClockAngles(time);
+    const degrees = angle => ((angle * 180 / Math.PI) % 360 + 360) % 360;
+    assert.ok(Math.abs(degrees(angles.hour) - hourDegrees) < 1e-8);
+    assert.ok(Math.abs(degrees(angles.minute) - minuteDegrees) < 1e-8);
+  };
+  check(6.5, 105, 90);
+  check(12, 270, 270);
+  check(24, 270, 270);
+  check(23.5, 255, 90);
+  const clock = atmosphere.create();
+  clock.setMode(2, 0, true);
+  const night = clock.read(0);
+  assert.equal(atmosphere.format(night.hour), '00:00');
+  check(night.hour, 270, 270);
+});
