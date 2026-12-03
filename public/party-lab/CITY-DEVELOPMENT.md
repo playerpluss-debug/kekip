@@ -673,3 +673,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kültür Mahallesi duyuru panosu ayrıntılı çerçeve, asılı kâğıt, bitki ve taş kaide çizimini kullanıyor. Görsel mevcut tabana göre ölçekleniyor. Temas gölgesi ve pano konumu korundu.
 - Masaüstü ve mobil Chromium'da pano çizimi ve yaya açıklığı doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 22'si tamamlandı. Genel ilerleme yaklaşık %53,5. Render dağıtımı yapılmadı. Sırada kafe mobilyaları var.
+
+## 19.0.7.23
+
+- Kafe sandalyelerine renkli minderler ve sırtlık ayrıntıları, masalara ince kenar çizgisi, şemsiyelere kumaş biyesi eklendi. Ayrı çizim katmanları, oturma noktaları ve şemsiye hareketi korundu.
+- Masaüstü ve mobil Chromium'da kafe sandalyelerine oturma ve kalkma doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 23'ü tamamlandı. Genel ilerleme yaklaşık %53,8. Render dağıtımı yapılmadı.
