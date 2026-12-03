@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.11.7";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.11.8";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -301,11 +301,13 @@ function gamesPerspective(o,meta){
 }
 /* New high-resolution arcade art: measured ground anchors on the clean,
    cropped 880x814 transparent WebP. One continuous transform preserves roof.
-   Keep natural proportions rather than force a strongly distorted exact angle. */
+   Exact road-axis calibration: equal absolute slopes, one continuous affine transform. */
 function arcadeV2Perspective(o){
  const L=[3.9,699.28],C=[494.27,806.98],R=[873.75,650.89],k=.96,tile=48;
- const sx=(o.w+o.h)*tile*k/(R[0]-L[0]),sy=sx*1.14;
- const ml=(C[1]-L[1])/(C[0]-L[0]),mr=(R[1]-C[1])/(R[0]-C[0]),shear=-sy*(ml+mr)/2;
+ const sx=(o.w+o.h)*tile*k/(R[0]-L[0]);
+ const ml=(C[1]-L[1])/(C[0]-L[0]),mr=(R[1]-C[1])/(R[0]-C[0]);
+ // Solve both base-edge slopes exactly (+.5 and -.5), without a roof seam.
+ const sy=sx/(ml-mr),shear=-sy*(ml+mr)/2;
  const tx=-(o.w+o.h)*tile*k/2-sx*L[0],ty=(o.w+o.h)*tile*k/4-shear*C[0]-sy*C[1];
  const part={from:0,to:880,sx,sy,shear,tx,ty},at=([x,y])=>[sx*x+tx,shear*x+sy*y+ty];
  const points=[[0,0],[880,0],[0,814],[880,814]].map(at);
