@@ -154,6 +154,18 @@ test('town hall balances opposing stretch ratios without moving base landmarks',
   }
 });
 
+test('library ridge smoothing covers the lower roof tiles and stops at the cornice', () => {
+  const building = world.objects.find(object => object.id === 'library');
+  const model = art.libraryPerspective(building, manifest.assets['library-south']);
+  const join = model.parts[0].to;
+  const upper = Math.abs(art.arcadeRoofOffset(model, join, 200));
+  const lower = Math.abs(art.arcadeRoofOffset(model, join, 250));
+  assert.ok(lower > 0 && lower < upper);
+  assert.equal(art.arcadeRoofOffset(model, join, 284), 0);
+  assert.equal(art.arcadeRoofOffset(model, join, 453), 0);
+  assert.equal(art.arcadeRoofOffset(model, join + 44, 200), 0);
+});
+
 test('classic arcade fallback fits the collision footprint with one affine plane', () => {
   const building = world.objects.find(object => object.id === 'games');
   const center = world.project(building.x, building.y);
