@@ -623,3 +623,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sıcak lamba ışığının ampul, çevre ve zemin katmanlarını koruduğunu denetleyen kalıcı test eklendi. Açık gündüzde ışık kaynakları kapalı. Sis, zemindeki ışık yarıçapını %18 genişletiyor ve ampul merkezini değiştirmiyor.
 - Masaüstü ve mobil Chromium'da açık öğlen ve sisli gece ışıkları doğrulandı. Tam Chromium paketi ve 77 şehir testi geçti. Aşama 7'de 26 işten 12'si tamamlandı. Genel ilerleme yaklaşık %50,3. Render dağıtımı yapılmadı. Sırada banklar ve diğer şehir mobilyaları var.
+
+## 19.0.7.13
+
+- Yönlü bankların oturak ve sırtlık çıtalarına malzemeye uygun kenar ve bağlantı ayrıntıları, metal kolçaklarına ince yansımalar eklendi. Park, meydan, sahil ve konut paletleri ayrı kaldı. Oturma koordinatları ve çizim katmanları korundu.
+- Dört yönün oturma ve kalkma etkileşimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 77 şehir testi geçti. Aşama 7'de 26 işten 13'ü tamamlandı. Genel ilerleme yaklaşık %50,6. Render dağıtımı yapılmadı. Sırada çardaklar var.
