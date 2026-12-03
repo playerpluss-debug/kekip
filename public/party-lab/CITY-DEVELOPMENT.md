@@ -264,3 +264,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - 14 bina cephesi ticaret ana aksından başlayarak kesintisiz yaya ağı üzerinden doğrulandı. Test, ağdaki komşu karoları ve kapı yaklaşımlarını gerçek hareket ve çarpışma kurallarıyla iki yönde geçiyor. Dükkan ve oyun merkezinin aktif etkileşim noktalarını da denetliyor.
 - Haritada düzenleme gerekmedi. Şehir Node testleri 36/36. Aşama 3: 15 işten 13'ü tamamlandı (%87). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %20,3. Render dağıtımı yapılmadı. Sırada otomatik yerleşimin yol çalışmaları sırasında ilgisiz nesneleri oynatma riskini denetlemek var.
+
+## 19.0.3.14
+
+- Aşama 3 öncesi yerleşimle 168 nesne, 60 bitki yatağı, parseller ve sekiz konut giriş döşemesi karşılaştırıldı. Parkta genişletilen yola taşan batı meydan bankı yarım karo kaymış; House3 bağlantısı dört çiçek yatağını yeniden sıralamış. Bunlar dışında yerleşim farkı bulunmadı.
+- 23 sabit anıt ve etkileşimli nesnenin kabul edilen konumu, erişim noktası ve etkileşim kimliği regresyon testinde denetleniyor. Bu sürümde harita düzenlenmedi. Şehir Node testleri 37/37.
+- Aşama 3: 15 işten 14'ü tamamlandı (%93). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %20,9. Render dağıtımı yapılmadı. Sırada yol ağının bütününü ve korunan sınırları birlikte doğrulamak var.
