@@ -1307,14 +1307,34 @@ function waterOnly(world,x,y,w,h){
   return world.isSea?.(xx,yy)||ponds.some(o=>world.pondContains?.(o,xx,yy)??(Math.abs(xx-o.x)<o.w/2-.12&&Math.abs(yy-o.y)<o.h/2-.12));
  });
 }
+function pondReflectionSource(world,pond,rim,o){
+ if(Math.abs(o.x-pond.x)>pond.w/2+5||Math.abs(o.y-pond.y)>pond.h/2+5||world.pondContains(pond,o.x,o.y))return null;
+ let x=0,y=0,distance=Infinity;
+ for(let i=0;i<rim.length;i++){
+  const [ax,ay]=rim[i],[bx,by]=rim[(i+1)%rim.length],dx=bx-ax,dy=by-ay;
+  const t=lightClamp(((o.x-ax)*dx+(o.y-ay)*dy)/(dx*dx+dy*dy));
+  const px=ax+t*dx,py=ay+t*dy,d=Math.hypot(o.x-px,o.y-py);
+  if(d<distance){x=px;y=py;distance=d;}
+ }
+ const tree=o.kind==='tree';
+ if(distance>(tree?4:5))return null;
+ const dx=pond.x-x,dy=pond.y-y,length=Math.hypot(dx,dy)||1,axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+ return {id:o.id+'-pond',x:x+.28*dx/length,y:y+.28*dy/length,axis,sign:Math.sign(axis==='x'?dx:dy)||1,
+  strength:1-distance/7,tree,color:tree?(o.species==='tree-wisteria'?'157,166,185':'89,138,101'):'255,217,151'};
+}
 function reflectionSources(world){
  if(world.sceneId==='forest')return [];
  const out=[];
- for(const o of world.objects){if(o.kind!=='lamp')continue;
-  const shore=world.shoreX?.(o.y);
-  if(Number.isFinite(shore)&&shore-o.x>=0&&shore-o.x<=7)out.push({id:o.id+'-sea',x:shore+.4,y:o.y,strength:1-(shore-o.x)/10,axis:'x'});
-  for(const p of waterGeometry(world).ponds){const x=Math.max(p.x-p.w/2+.4,Math.min(p.x+p.w/2-.4,o.x)),y=Math.max(p.y-p.h/2+.4,Math.min(p.y+p.h/2-.4,o.y)),d=Math.hypot(x-o.x,y-o.y);if(d>.1&&d<=5)out.push({id:o.id+'-pond',x,y,strength:1-d/7,axis:Math.abs(x-o.x)>Math.abs(y-o.y)?'x':'y',sign:Math.sign(Math.abs(x-o.x)>Math.abs(y-o.y)?x-o.x:y-o.y)||1});}
- }return out;
+ const ponds=world.pondOutline?waterGeometry(world).ponds.map(pond=>({pond,rim:world.pondOutline(pond)})):[];
+ for(const o of world.objects){
+  if(o.kind!=='lamp'&&o.kind!=='tree')continue;
+  if(o.kind==='lamp'){
+   const shore=world.shoreX?.(o.y);
+   if(Number.isFinite(shore)&&shore-o.x>=0&&shore-o.x<=7)out.push({id:o.id+'-sea',x:shore+.4,y:o.y,strength:1-(shore-o.x)/10,axis:'x'});
+  }
+  for(const {pond,rim} of ponds){const source=pondReflectionSource(world,pond,rim,o);if(source)out.push(source);}
+ }
+ return out;
 }
 function reflectionStrips(world,source,t,amount,limit,reduced=false){
  const arr=[],seed=hash(source.id)%71;amount=lightClamp(amount)*source.strength;const step=reduced?0:t/850;
@@ -1326,9 +1346,25 @@ function reflectionStrips(world,source,t,amount,limit,reduced=false){
 }
 function paintWaterReflections(t,s){
  if(!s||W.sceneId==='forest')return;
- const amount=lightClamp(streetLampState(t,0,s.lamps,weatherFrame,fxReduced).power*.95+s.warm*.30);if(amount<.03)return;
+ const amount=lightClamp(streetLampState(t,0,s.lamps,weatherFrame,fxReduced).power*.95+s.warm*.30);
+ const treeAmount=.56*(1-lightClamp(s.night/.44)*.72);
  const budget=lightingBudget(quality,width<600).reflect,sources=cachedReflectionSources(W).filter(o=>lightVisible(P(o.x,o.y),width,height,180*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
- let used=0;for(const src of sources){for(const line of reflectionStrips(W,src,t,amount,Math.min(12,budget-used),fxReduced)){if(line.alpha>.005){tile(line.x,line.y,line.w,line.h,'rgba(255,217,151,'+line.alpha+')');used++;}}if(used>=budget)break;}lightStats.waterStrips=used;
+ let used=0,usedTrees=0;
+ const treeBudget=Math.floor(budget/3);
+ for(const src of sources){
+  const strength=src.tree?treeAmount:amount;
+  const limit=src.tree?Math.min(6,treeBudget-usedTrees,budget-used):Math.min(12,budget-used);
+  if(strength<.03||limit<=0)continue;
+  for(const line of reflectionStrips(W,src,t,strength,limit,fxReduced)){
+   if(line.alpha>.005){
+    tile(line.x,line.y,line.w,line.h,'rgba('+(src.color||'255,217,151')+','+line.alpha+')');
+    used++;
+    if(src.tree)usedTrees++;
+   }
+  }
+  if(used>=budget)break;
+ }
+ lightStats.waterStrips=used;
 }
 function softPool(ctx,x,y,rx,ry,color,alpha){
  if(alpha<.005||rx<=0||ry<=0)return;
