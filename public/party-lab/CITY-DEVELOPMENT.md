@@ -281,3 +281,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Meydanın kuzey girişinde iki bank çeşme ekseninin iki yanına yerleştirildi. Saat güneybatı köşesine, mevcut saksı güneydoğu köşesine taşındı. Çeşme, yollar ve meydan dışındaki nesneler korundu. Bank girişleri kuzey döşemesinden erişilebilir.
 - Chromium önce/sonra karşılaştırmasında merkez yaklaşımı artık bankta kesilmiyor. Şehir Node testleri 38/38. Aşama 4: 14 işten 1'i tamamlandı. Genel ilerleme %22,0. Render dağıtımı yapılmadı. Sırada çeşme tasarımı var.
+
+## 19.0.4.2
+
+- Çeşme sekizgen taş hazne, derzli açık renk bordür, ikinci bir su kasesi ve daha küçük mor kristalle yeniden çizildi. Taban mevcut çarpışma alanı üzerinden hesaplanıyor. Çeşmenin konumu ve kuzey yaklaşımı korundu.
+- Chromium önce/sonra görünümü ve giriş geçişi doğrulandı. Şehir Node testleri 38/38. Aşama 4: 14 işten 2'si tamamlandı. Genel ilerleme %22,6. Render dağıtımı yapılmadı. Sırada suyun kademeler arasındaki akışı, köpük ve dalgalar var.
