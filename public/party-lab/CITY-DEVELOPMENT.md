@@ -15,3 +15,10 @@
 - `scripts/city-browser-profile.js` içeriğini şehir açıkken geliştirici konsolunda çalıştır. Sekmeyi ve sahneyi beş saniye sabit tut. JSON çıktısında kare aralığı, motor çizim süresi, navigasyon ve desteklenen tarayıcılarda JS heap ayrı raporlanır. Tekrarlarda aynı cihaz, görünüm, kalite ve önbellek koşullarını kaydet.
 - Node VM kontrolleri geçti: kare örneklemesi, navigasyon, bellek desteği olmayan tarayıcı, arka plana alınan sekme ve dinleyici temizliği. Gerçek tarayıcıda FPS göstergesi okundu ve şehir görünümü incelendi. Konsol örnekleyicisinin tarayıcı çıktısı, bellek ve yükleme başlangıç değerleri ile otomatik görsel referanslar bekliyor.
 - Kontrol noktası: Aşama 1 %9, genel %0,8. Performans ölçümü kalemi kısmen tamamlandı. Aday dal ve canlı sürüm ayrı. Sıradaki iş aynı sahnede aday sürüm ile canlı sürümün tarayıcı ölçümünü ve görsel karşılaştırmasını almak.
+
+## 19.0.1.3
+
+- Bir nesne aynı dizi içinde taşındığında `world.rebuildSpatial()` çarpışma ve etkileşim indekslerini günceller. Motorun görünürlük indeksi artık aynı yeniden kurma sayacını izler ve eski konumu kullanmayı bırakır.
+- `node --test test/city-spatial-regression.test.js` geçti (3/3). Testler 2:1 izdüşümü, taşınan nesnenin çarpışması ve görünürlüğü, karakterin önüne ve arkasına geçen nesnenin katman sırasını doğrular.
+- Sürüm ve betik önbellek anahtarları 19.0.1.3'e güncellendi. Aday dalda tarayıcı ölçümü, otomatik görsel karşılaştırma ve animasyon testleri bekliyor.
+- Kontrol noktası: Aşama 1'de 11 iş kaleminden 2'si tamamlandı (%18). Aşamalara eşit ağırlık verildiğinde genel ilerleme %1,5.
