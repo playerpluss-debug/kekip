@@ -363,3 +363,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Doğu kapısıyla ana yol arasına 1,5 × 3 karoluk şaşırtmalı taş avlu eklendi. Döşeme göletin kuzey sınırından 2,5 karo önce bitiyor. Pazarın ve göletin konumu, yaya ağı ve çarpışma verileri aynı.
 - Avludan yola gidiş dönüş, doğu kaldırımında kesintisiz geçiş ve gölet açıklığı test edildi. Chromium önce/sonra görünümü doğrulandı. Şehir Node testleri 46/46. Aşama 5: 21 işten 3'ü tamamlandı. Genel ilerleme %31,0. Render dağıtımı yapılmadı. Sırada yaya geçişi açık kalacak şekilde dış tezgâh ve kasa yerleşimi var.
+
+## 19.0.5.4
+
+- Pazarın güneyindeki boş cebe meyve tezgâhı, kasa ve sepet eklendi. Üç nesne pazar girişine, avlu döşemesine veya doğu kaldırımı ile gölet arasındaki geçişe taşmıyor. Onaylı cephe çizimi aynı.
+- Chromium önce/sonra görünümü ve doğu kapısına yaklaşım doğrulandı. Çarpışma ve gölet geçişi şehir regresyon testinde denetlendi. Şehir Node testleri 47/47. Aşama 5: 21 işten 4'ü tamamlandı. Genel ilerleme %31,4. Render dağıtımı yapılmadı. Sırada pazarın tente, bayrak ve sarmaşıklarının doğal hareketi var.
