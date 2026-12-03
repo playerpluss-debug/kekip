@@ -613,3 +613,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sokak lambalarının camı gündüz daha nötr ve sönük görünüyor. Alacakaranlıkta cam katmanı yumuşak bir eğriyle azalıyor ve gece ampul camı görünür hâle geliyor. Sıcak ışığın zemin yayılımı ve hava durumuna tepkisi korundu.
 - Masaüstü ve mobil Chromium'da gündüz, ara geçiş ve tam gece cam çizimleri doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 10'u tamamlandı. Genel ilerleme yaklaşık %49,6. Render dağıtımı yapılmadı. Sırada botanik lambalardaki bitki ve sarmaşık hareketi var.
+
+## 19.0.7.11
+
+- Tek ve çift kollu botanik lambaların sarmaşık yaprakları rüzgârda hafifçe hareket ediyor. Hareket önbellekli yaprak parçalarıyla sınırlı. Direk, cam, kaide ve ışık koordinatları sabit. Düşük kalite ve azaltılmış hareket animasyonu kapatıyor.
+- Masaüstü ve mobil Chromium'da iki modelin yaprak hareketi, önbellek kullanımı ve azaltılmış harekette durması doğrulandı. Tam Chromium paketi ve 76 şehir testi geçti. Aşama 7'de 26 işten 11'i tamamlandı. Genel ilerleme yaklaşık %50. Render dağıtımı yapılmadı. Sırada sıcak ışık sisteminin korunmasının doğrulanması var.
