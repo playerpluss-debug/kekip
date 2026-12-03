@@ -598,3 +598,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı harita testi 23 lamba kaidesinin diğer nesnelerle yerleşim açıklığını ve etkileşim noktalarına mesafesini denetliyor. Banklar, meydan saati ve saksılar da kapsanıyor. Mevcut yerleşim denetimi geçti.
 - Tam masaüstü ve mobil Chromium paketi ile 75 şehir testi geçti. Render dağıtımı yapılmadı. Sırada lamba kaidelerinin zemine oturuşu var.
+
+## 19.0.7.8
+
+- Klasik ve botanik tek ve çift kollu lambaların kaidesi, WebP üzerinde ölçülen son opak piksel satırına göre zemine hizalandı. Onaylı yükseklikler ve yatay merkezler korundu. Kalıcı test üç yakınlaştırma düzeyinde dikey teması doğruluyor.
+- Chromium piksel denetiminde dört görselin kaidesi de zemin koordinatına oturdu. Tam kare görsel karşılaştırmada lamba bölgeleri ayrıca raporlanıyor ve sahnenin geri kalanında %3 eşiği korunuyor. Tam Chromium paketi ve 75 şehir testi geçti. Render dağıtımı yapılmadı. Sırada ampul koordinatları var.
