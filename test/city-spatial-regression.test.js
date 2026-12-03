@@ -373,7 +373,7 @@ test('road edits preserve approved positions of landmarks and interaction object
     'plaza-east-apron-bench': [19.35, 18.2],
     'plaza-clock': [15.05, 21.35],
     'garden-bench-north': [81.5, 84],
-    'garden-bench-south': [81.5, 88.5],
+    'garden-bench-south': [81.5, 89],
     'garden-bench-civic': [60.5, 18.5],
     'coast-view-bench': [58.5, 49.5],
     'coast-sunset-bench': [58.5, 59.5],
@@ -1012,4 +1012,19 @@ test('gazebo artwork scales to each placed footprint and shares its ground ancho
     const rect = art.geometry({ anchorX: .5, ...spec }, image, x, y, 1);
     assert.ok(Math.abs(rect.y + rect.h - y - spec.groundDepth) < 1e-9);
   }
+});
+
+test('the opposing botanical garden benches share an open paved approach', () => {
+  const north = world.objects.find(object => object.id === 'garden-bench-north');
+  const south = world.objects.find(object => object.id === 'garden-bench-south');
+  assert.equal(north.facing, 'south');
+  assert.equal(south.facing, 'north');
+  assert.equal(north.entry.x, south.entry.x);
+  for (let y = north.entry.y; y < south.entry.y; y += .25) {
+    assert.equal(world.gardenPathAt(north.entry.x, y), true);
+    assert.equal(world.free(north.entry.x, y), true);
+  }
+  const visitor = { ...north.entry };
+  world.move(visitor, 0, south.entry.y - north.entry.y);
+  assert.equal(world.nearby(visitor)?.id, south.id);
 });
