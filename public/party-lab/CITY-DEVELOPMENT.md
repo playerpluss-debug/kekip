@@ -528,3 +528,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı Chromium senaryosu rüzgârlı havada masaüstü ve mobil yüksek, orta ve düşük grafik kalite sınırlarını denetliyor. Azaltılmış harekette, yüksek kalite seçiliyken de çim hareketi sıfır.
 - Eski görsel referansa göre çimdeki değişim ayrı ölçülüyor. Meydan ve çim dışındaki alanlar için tam kare %3 piksel eşiği korunuyor. Tam Chromium paketi geçti. Şehir Node testleri 67/67. Aşama 6: 22 işten 15'i tamamlandı. Genel ilerleme %43,8. Render dağıtımı yapılmadı. Sırada ağaçların bina girişleri ve görüş çizgileri üzerindeki etkisi var.
+
+## 19.0.6.16
+
+- Ağaç yerleşimi yürüyüş alanının yanında izometrik görünümde kapının önünde kalan taç alanını da denetliyor. Görüşü kesen konut mahallesi akçaağacı yerleşimden çıkarıldı. Kural ana peyzaj ve bahçe ağaçlarına uygulanıyor.
+- Haritadaki 38 ağaç giriş görüşü denetiminden geçti. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 16'sı tamamlandı. Genel ilerleme %44,2. Render dağıtımı yapılmadı.
