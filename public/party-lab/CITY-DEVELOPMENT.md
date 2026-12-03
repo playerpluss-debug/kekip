@@ -22,3 +22,11 @@
 - `node --test test/city-spatial-regression.test.js` geçti (3/3). Testler 2:1 izdüşümü, taşınan nesnenin çarpışması ve görünürlüğü, karakterin önüne ve arkasına geçen nesnenin katman sırasını doğrular.
 - Sürüm ve betik önbellek anahtarları 19.0.1.3'e güncellendi. Aday dalda tarayıcı ölçümü, otomatik görsel karşılaştırma ve animasyon testleri bekliyor.
 - Kontrol noktası: Aşama 1'de 11 iş kaleminden 2'si tamamlandı (%18). Aşamalara eşit ağırlık verildiğinde genel ilerleme %1,5.
+
+## 19.0.1.4
+
+- 3 Aralık 2026, yerel Chromium Headless 159, DPR 1. Sabit gündüz başlangıç sahnesinde 18.0.12.22 ile 19.0.1.3 aynı görsellerle karşılaştırıldı. İki ekran boyutunda sayfa hatası ve motor görsel yükleme hatası: 0.
+- 1280 × 800, taban → aday: 20,53 → 20,93 FPS, p95 kare aralığı 50,1 → 50,0 ms, yükleme 1540 → 1778 ms, ölçüm sonu JS heap 212 → 188 MB. RGB kanallarından en az birinde 28 birimi aşan fark görülen piksel oranı %0,044.
+- 390 × 844, taban → aday: 45,25 → 47,44 FPS, p95 33,3 → 16,8 ms, yükleme 1291 → 1270 ms, ölçüm sonu JS heap 188 → 188 MB. Aynı piksel farkı ölçütüyle fark %0,017. Tek kısa yerel ölçüm, üretim performansı veya bellek sızıntısı testi sayılmaz.
+- Tarayıcı kontrolü: Playwright ve Chromium kurulu ortamda `node tests/city-browser.cjs <çıktı-dizini> [taban-commit]`. Taban commit yerel Git geçmişinde bulunmalı. İsteğe bağlı `CITY_PLAYWRIGHT_MODULE` ve `CITY_CHROMIUM_PATH` dışarıdan sağlanan araçların yolunu alır. Test mevcut betikleri ve görselleri yerel olarak sunar, ölçüm JSON'u ve dört PNG üretir.
+- Aşama 1: 11 işten 4'ü tamamlandı (%36). Aşamalara eşit ağırlıkla genel ilerleme %3,0. Aday dal Render'a dağıtılmadı. Sıradaki iş çizim fonksiyonlarının çakışmalarını ve güvenli modül sınırlarını mevcut testlerle incelemek.
