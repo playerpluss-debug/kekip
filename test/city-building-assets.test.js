@@ -97,6 +97,18 @@ test('preferred calibrated facade vertices stay within the building collision fo
   }
 });
 
+test('classic arcade fallback fits the collision footprint with one affine plane', () => {
+  const building = world.objects.find(object => object.id === 'games');
+  const center = world.project(building.x, building.y);
+  const model = art.gamesPerspective(building, manifest.assets['games-south']);
+  assert.equal(model.parts.length, 1);
+  for (const [x, y] of model.targets) {
+    const point = world.inverse(center.x + x, center.y + y);
+    assert.ok(Math.abs(point.x - building.x) <= building.w / 2);
+    assert.ok(Math.abs(point.y - building.y) <= building.h / 2);
+  }
+});
+
 test('each building frontage connects to pedestrian ground with the real movement rules', () => {
   for (const building of world.objects.filter(object => object.kind === 'building')) {
     const { door, road, approach } = world.parcelForBuilding(building.id).front;
@@ -114,4 +126,3 @@ test('each building frontage connects to pedestrian ground with the real movemen
     }
   }
 });
-
