@@ -525,7 +525,7 @@ test('market facade projection preserves source proportions and registers the ea
       const door = world.inverse(result.tx + result.sx * u, result.ty + result.shear * u + result.sy * v);
       assert.ok(Math.abs(door.x - market.w / 2) < 1e-8);
       assert.ok(Math.abs(door.y) < 1e-8);
-    } else {
+    } else if (facing !== 'north') {
       const ground = result.ty + result.height + Math.max(0, result.shear * naturalWidth);
       assert.ok(Math.abs(ground - result.width / 4) < 1e-8, facing);
     }
@@ -687,5 +687,16 @@ test('each cafe table has one accessible seat aligned with its rendered chair', 
     const walker = { x: 5.5, y: seat.entry.y };
     world.move(walker, seat.entry.x - walker.x, 0);
     assert.ok(Math.abs(walker.x - seat.entry.x) < 1e-8);
+  }
+});
+
+test('the north market plinth leaves a visible buffer at the pond rim', () => {
+  const stall = world.objects.find(object => object.id === 'market-stall');
+  const pond = world.objects.find(object => object.id === 'pond');
+  const north = art.marketProjection({ ...stall, facing: 'north' }, { naturalWidth: 615, naturalHeight: 480 });
+  const rim = pond.y - pond.h / 2 - .32;
+  for (const [u, v] of [[3, 451], [8, 463], [30, 472], [60, 475]]) {
+    const ground = world.inverse(north.tx + north.sx * u, north.ty + north.shear * u + north.sy * v);
+    assert.ok(rim - (stall.y + ground.y) > .25, 'north plinth clearance');
   }
 });
