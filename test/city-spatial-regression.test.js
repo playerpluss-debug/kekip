@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const world = require('../public/party-lab/city-world-1301.js');
 const art = require('../public/party-lab/city-art-1501.js');
+const atmosphere = require('../public/party-lab/city-atmosphere-1608.js');
 
 test('world projection has a 2:1 tile ratio and round-trips coordinates', () => {
   const west = world.project(0, 1);
@@ -63,4 +64,45 @@ test('cached layer order follows a footprint that crosses the actor', () => {
   assert.deepEqual(art.cachedOrder([actor, prop]), [prop, actor]);
   Object.assign(prop, { x: 9, y: 9 });
   assert.deepEqual(art.cachedOrder([actor, prop]), [actor, prop]);
+});
+
+test('water motion loops and freezes under reduced motion', () => {
+  const phase = art.waterPhase(275, 3);
+  assert.ok(phase >= 0 && phase < 1);
+  assert.notEqual(art.waterPhase(575, 3), phase);
+  assert.ok(Math.abs(art.waterPhase(2075, 3) - phase) < 1e-12);
+  assert.equal(art.waterPhase(575, 3, true), 0);
+});
+
+test('wind changes fabric and foliage motion while reduced motion freezes both', () => {
+  const fabric = wind => art.fabricMotion(750, 2, wind, 'awning');
+  const still = fabric(0);
+  const windy = fabric(1);
+  assert.ok(Math.hypot(windy.dx, windy.dy) > Math.hypot(still.dx, still.dy));
+  assert.deepEqual(art.fabricMotion(750, 2, 1, 'awning', true), { dx: 0, dy: 0 });
+
+  const dry = art.vegetationMotion('tree-cherry', 750, 19, { wind: .8 });
+  const rainy = art.vegetationMotion('tree-cherry', 750, 19, { wind: .8, rain: 1 });
+  assert.notEqual(dry.shear, 0);
+  assert.ok(rainy.density < dry.density);
+  const reduced = art.vegetationMotion('tree-cherry', 750, 19, { wind: .8 }, true);
+  assert.equal(reduced.shear, 0);
+  assert.equal(reduced.density, 0);
+});
+
+test('day-to-night lighting and lamps transition continuously', () => {
+  const clock = atmosphere.create();
+  assert.equal(clock.setMode(1, 0, true), true);
+  const day = clock.read(0);
+  assert.equal(clock.setMode(2, 100), true);
+  const start = clock.read(100);
+  const middle = clock.read(100 + atmosphere.TRANSITION_MS / 2);
+  const night = clock.read(100 + atmosphere.TRANSITION_MS);
+  assert.equal(start.night, day.night);
+  assert.equal(start.lamps, day.lamps);
+  assert.equal(middle.transitioning, true);
+  assert.ok(middle.night > day.night && middle.night < night.night);
+  assert.ok(middle.lamps > day.lamps && middle.lamps < night.lamps);
+  assert.equal(night.transitioning, false);
+  assert.equal(night.hour, 0);
 });
