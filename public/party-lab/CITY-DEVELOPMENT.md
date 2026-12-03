@@ -748,3 +748,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şelalenin üç kolunda akış çizgileri suyun aşağı doğru hızlanmasını izliyor. Çizgiler farklı aralıklarla belirip uçlarda soluyor. Azaltılmış hareket açıkken çizim sabit kalıyor.
 - Hızlanma ve solma kalıcı testte denetleniyor. Masaüstü ve mobil Chromium'da akışın çizildiği ve azaltılmış harekette durduğu doğrulandı. Tam Chromium paketi ve 87 şehir testi geçti. Aşama 8'de 26 işten 11'i tamamlandı. Genel ilerleme yaklaşık %58,3. Render dağıtımı yapılmadı. Sırada dökülme noktasındaki köpük ve serpinti var.
+
+## 19.0.8.12
+
+- Şelalenin döküldüğü noktaya yayılan üç dalga halkası, dipte köpük ve kısa süreli su serpintisi eklendi. Parçacıklar düşüş noktasına yakın kalıp soluyor. Azaltılmış hareket açıkken hareketli efektler kapalı.
+- Masaüstü ve mobil Chromium'da köpük, dalga ve azaltılmış hareket denetlendi. Tam Chromium paketi ve 88 şehir testi geçti. Aşama 8'de 26 işten 12'si tamamlandı. Genel ilerleme yaklaşık %58,6. Render dağıtımı yapılmadı. Sırada şelale animasyonlarının tekrar hissini azaltmak var.
