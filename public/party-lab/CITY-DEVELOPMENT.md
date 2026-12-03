@@ -235,3 +235,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Sınır dışındaki tek renk alan, mevcut çim veya su dokusuyla çiziliyor. Desen ilk kullanımda önbelleğe alınıyor ve dünya sınırı dışına kırpılıyor. Dünya içinde yeni zemin döşemesi, nesne veya geçilebilir hücre eklenmedi.
 - Chromium'da kuzey kara kenarı ve kıyı önce/sonra incelendi. Aynı 20 × 20 örneklerde tek renk yerine sırasıyla 267 ve 192 farklı RGB değeri ölçüldü. Örnekler yürünebilir alanın dışında. Tarayıcı testine iki örnek eklendi.
 - Şehir Node testleri 31/31. Chromium karşılaştırması iki ekran boyutu ve kenar kontrolleriyle geçti. Aşama 3: 15 işten 8'i tamamlandı (%53). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %17,5. Render dağıtımı yapılmadı. Sırada mahalle, ticaret ve kültür bölgelerindeki zemin karakterini geliştirmek var.
+
+## 19.0.3.9
+
+- Ticaretin yerel taş ve kaldırımında hafif leylak, kültür bölgesinde soğuk kireçtaşı, konut mahallesinde sıcak taş tonları kullanılıyor. Ana akslarda ortak taş paleti, kıyı ve parkta mevcut ayrı paletler korunuyor.
+- Üç bölge Chromium DPR 2 öncesi/sonrası görüntülerinde incelendi. Değişiklik mevcut taş dokusu ve önbelleği kullanıyor. Yol sınıfı, yüzey kimliği ve çarpışma aynı kaldı. Şehir Node testleri 32/32.
+- Aşama 3: 15 işten 9'u tamamlandı (%60). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %18,1. Render dağıtımı yapılmadı. Sırada büyük boş alanları değerlendirip gelişim rezervlerini koruyan bir yerleşim düzeltmesi seçmek var.
