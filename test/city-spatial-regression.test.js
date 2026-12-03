@@ -95,6 +95,24 @@ test('curbs open for head-on paths and remain next to parallel paths', () => {
   }
 });
 
+test('map road roles preserve the underlying walk class and surface', () => {
+  const cases = [
+    [16.5, 31.5, 'main', 'road', 'paving'],
+    [5.5, 49.5, 'local', 'road', 'paving'],
+    [12.5, 16.5, 'plaza-edge', 'road', 'plaza'],
+    [5.5, 25.5, 'footpath', 'path', 'park-path'],
+    [26.5, 38.5, 'sidewalk', 'sidewalk', 'cobble'],
+    [56.5, 36.5, 'promenade', 'road', 'paving']
+  ];
+  for (const [x, y, role, walk, surface] of cases) {
+    assert.equal(world.roadRoleAt(x, y), role);
+    assert.equal(world.walkClass(x, y), walk);
+    assert.equal(world.surface(x, y), surface);
+  }
+  assert.equal(world.roadRoleAt(32.5, 25.5), null);
+  assert.equal(world.roadRoleAt(64.5, 22.5), null);
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
