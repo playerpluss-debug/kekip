@@ -28,7 +28,7 @@ const roads=[road('main',0,13,62,2),road('main',15,1,4,14),road('main',15,23,4,1
  road('main',38,13,2,50),road('main',38,63,3,65),road('main',48,1,3,67),
  road('local',1,49,61,2),road('local',1,59,61,2),road('local',26,13,2,5),road('local',53,20,2,19),
  road('main',1,65,58,3),road('main',1,92,105,4),road('main',1,119,105,3),road('main',68,80,4,48),road('main',92,90,4,38)];
-const footpaths=[rect(4,23,4,2),rect(5,25,2,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
+const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 to the sidewalk along the north side of its block.
  rect(26,39,1,5)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
