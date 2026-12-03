@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.15";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.17";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -494,7 +494,8 @@ function arcadeTextureSprite(model,image){
 const libraryBaseCalibration=Object.freeze({left:[10,453],corner:[335,539],right:[571,435]});
 function libraryPerspective(o,meta){
  if(o.id!=='library'||meta.width!==591||meta.height!==545)return null;
- return {...facadePerspective(o,meta,libraryBaseCalibration,.94),textureArcade:true,roofSmoothing:{radius:43,cutoff:225,fade:80}};
+ // The green tiles meet at the ridge below the glass cupola and end above the stone cornice.
+ return {...facadePerspective(o,meta,libraryBaseCalibration,.94),textureArcade:true,roofSmoothing:{radius:43,cutoff:284,fade:96}};
 }
 /* East-facing atelier: preserve the original painted pink facade and its
    right-hand entrance. The chamfered plinth's virtual corner is estimated
