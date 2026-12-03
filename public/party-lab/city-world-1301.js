@@ -425,7 +425,11 @@ rebuildSpatial();
 
 
 /* 17.0.5: waterfront additions, without changing the walking network. */
-const coastBoats=[{id:'sail',x:65.7,y:38.5,w:1.7,h:.95,color:'#937db8',sail:true},{id:'row',x:65.8,y:50.3,w:1.4,h:.78,color:'#bc8056',sail:false},{id:'blue',x:66.7,y:59.3,w:1.65,h:.9,color:'#628da9',sail:true}];
+const coastBoats=[
+ {id:'sail',x:65.7,y:38.5,w:2.10,h:1.03,color:'#937db8',sail:true},
+ {id:'row',x:65.8,y:50.3,w:1.35,h:.65,color:'#bc8056',sail:false},
+ {id:'blue',x:66.7,y:59.3,w:1.83,h:.87,color:'#628da9',sail:true}
+];
 const coastReport={landmarks:0,benches:0,boats:coastBoats.length};
 function coastSafe(o){
  const f=footprint(o,R+.025);
