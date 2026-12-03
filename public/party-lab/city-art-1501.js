@@ -2776,17 +2776,27 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  }}
 // Water is a cached ground texture; only visible shoreline foam and glints animate.
 /* Roadmap 18.0.8: wave bands, weather-dependent sea motion and bounded foam. */
-function coastalWave(t,y,weather={},reduced=false){
+function stepCoastalMotion(previous,t,wind,reduced=false){
+ const target=lightClamp(Number.isFinite(wind)?wind:0);
+ if(!previous)return {at:t,wind:target,phase:0};
+ if(reduced)return {...previous,at:t};
+ const dt=Math.max(0,Math.min(100,t-previous.at));
+ const eased=previous.wind+(target-previous.wind)*(1-Math.exp(-dt/520));
+ const speed=1700-850*(previous.wind+eased)*.5;
+ return {at:t,wind:eased,phase:mod(previous.phase+dt/speed,Math.PI*2)};
+}
+let coastMotion=null;
+function coastalWave(t,y,weather={},reduced=false,elapsedPhase){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const wind=clamp(weather.wind),rain=clamp(weather.rain),fog=clamp(weather.fog);
- const phase=(reduced?0:(Number.isFinite(t)?t:0)/(1700-850*wind))+(Number.isFinite(y)?y:0)*.57;
+ const phase=(elapsedPhase??(reduced?0:(Number.isFinite(t)?t:0)/(1700-850*wind)))+(Number.isFinite(y)?y:0)*.57;
  return {swell:.11+(.045+.115*wind)*(.5+.5*Math.sin(phase)),foam:(.24+.38*wind+.12*rain)*(1-.45*fog),phase,drift:.12+.35*wind};
 }
 function coastalBudget(level,mobile,reduced=false){
  return {bands:level>=2&&!mobile?3:level>=1?2:1,glints:reduced?0:level>=2?mobile?36:68:level>=1?24:8};
 }
-function coastalFoamBand(t,y,index,weather,reduced=false){
- const wave=coastalWave(t,y,weather,reduced);
+function coastalFoamBand(t,y,index,weather,reduced=false,elapsedPhase){
+ const wave=coastalWave(t,y,weather,reduced,elapsedPhase);
  const crest=.5+.5*Math.sin(wave.phase+y*.19-index*.94);
  const breakUp=.5+.5*Math.sin(y*1.67+index*2.41);
  return {offset:.06+wave.swell+index*(.24+wave.drift*.16),
@@ -2795,13 +2805,15 @@ function coastalFoamBand(t,y,index,weather,reduced=false){
 }
 function paintCoast(t,b){
  if(W.sceneId==="forest"||!W.isSea)return;
+ coastMotion=stepCoastalMotion(coastMotion,t,weatherFrame.wind,fxReduced);
+ const seaWeather={...weatherFrame,wind:coastMotion.wind};
  const budget=coastalBudget(quality,width<600,fxReduced),lo=Math.max(0,b.minY),hi=Math.min(W.HEIGHT,b.maxY);
  for(let y=lo;y<hi;y++){
   const edge=W.shoreX(y+.5),q=P(edge,y);if(!lightVisible(q,width,height,240*zoom))continue;
   // Wet sand and foam hug the local shoreline, never cross onto pier decking.
   if(W.surface?.(edge-.08,y+.5)==='pond-shore'&&!W.onDeck?.(edge-.08,y+.5))tile(edge-.12,y,.12,.97,'rgba(106,152,153,.18)');
   for(let i=0;i<budget.bands;i++){
-   const band=coastalFoamBand(t,y,i,weatherFrame,fxReduced),x=edge+band.offset,from=y+band.start;
+   const band=coastalFoamBand(t,y,i,seaWeather,fxReduced,coastMotion.phase),x=edge+band.offset,from=y+band.start;
    if(!waterOnly(W,x-.025,from,band.bow+.08,band.span))continue;
    const a=P(x,from),mid=P(x+band.bow,from+band.span*.55),end=P(x+.025,from+band.span);
    g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...mid,...end);
@@ -2811,7 +2823,7 @@ function paintCoast(t,b){
  let used=0;const step=quality===0?5:3;
  for(let x=b.minX;x<b.maxX&&used<budget.glints;x+=step)for(let y=lo;y<hi&&used<budget.glints;y+=step){
   if(!W.isSea(x+.3,y+.3))continue;const q=P(x,y);if(!lightVisible(q,width,height,100*zoom))continue;
-  const v=coastalWave(t,y+x*.41,weatherFrame,fxReduced),f=.5+.5*Math.sin(v.phase+x*.5),w=.25+.57*f;
+  const v=coastalWave(t,y+x*.41,seaWeather,fxReduced,coastMotion.phase),f=.5+.5*Math.sin(v.phase+x*.5),w=.25+(.57+.20*seaWeather.wind)*f;
   if(!waterOnly(W,x+.14,y+.24,w,.045))continue;
   tile(x+.14,y+.24,w,.045,'rgba(217,251,248,'+((.06+.19*f)*(1-(weatherFrame.fog||0)*.6))+')');used++;
  }
@@ -3954,5 +3966,5 @@ terrain=function(x,y){const {type,id,plaza,garden,coast,street,texture,grassAcce
 };
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();requestBotanicalLamps();return true;}
-const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,paintPaintedFabric,paintedFoliagePatches,foliageMotion,paintPaintedFoliage,paintedChimneyPoints,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,coastBoatPose,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,paintPaintedFabric,paintedFoliagePatches,foliageMotion,paintPaintedFoliage,paintedChimneyPoints,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,stepCoastalMotion,coastBoatPose,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
