@@ -774,3 +774,16 @@ test('park drifts form two flowering clusters in the grass between the paths', (
     assert.ok(Math.abs(walker.x - 12.5) < 1e-8);
   }
 });
+
+test('grass tones vary across terrain without abrupt shifts between adjacent tiles', () => {
+  const tones = new Set();
+  for (let y = 0; y < world.HEIGHT; y++) {
+    for (let x = 0; x < world.WIDTH; x++) {
+      const tone = art.grassTone(x, y);
+      tones.add(tone);
+      assert.ok(Math.abs(tone - art.grassTone(x + 1, y)) <= 1);
+      assert.ok(Math.abs(tone - art.grassTone(x, y + 1)) <= 1);
+    }
+  }
+  assert.deepEqual([...tones].sort((a, b) => a - b), [-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+});
