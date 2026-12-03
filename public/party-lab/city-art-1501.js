@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.9";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -534,6 +534,7 @@ const residentialCalibration=Object.freeze({
  'house-blue-east':{w:552,h:582,left:[9,475],corner:[258,574],right:[541,477]},
  'house-red-north':{w:511,h:578,left:[24,498],corner:[268,577],right:[489,471]},
  'house-blue-west':{w:522,h:573,left:[31,480],corner:[243,563],right:[490,474]},
+ 'house-blue-south':{w:548,h:621,left:[9,517],corner:[307,609],right:[537,506]},
  'house-red-south':{w:553,h:623,left:[1,531],corner:[303,622],right:[551,547]}
 });
 function residentialPerspective(o,meta,key){
@@ -912,6 +913,12 @@ const paintedLightRegions=Object.freeze({
   ['window',[[354,226],[368,214],[390,209],[395,223],[395,252],[354,266]]],
   ['window',[[369,395],[382,379],[399,375],[402,413],[369,425]]]
  ],
+ 'house-blue-south-548x621':[
+  ['window',[[164,253],[175,242],[202,255],[204,294],[164,285]]],
+  ['window',[[399,272],[415,253],[437,250],[438,299],[399,317]]],
+  ['window',[[328,438],[341,420],[359,414],[360,462],[328,479]]],
+  ['window',[[408,404],[423,387],[449,379],[451,427],[408,448]]]
+ ],
  'house-red-south-553x623':[
   ['window',[[154,263],[169,253],[191,268],[191,301],[154,291]]],
   ['window',[[394,272],[407,257],[427,251],[430,290],[394,303]]],
@@ -981,6 +988,10 @@ const paintedLampRegions=Object.freeze({
  'house-blue-east-552x582':[
   [[320,405],[328,407],[336,403],[334,416],[328,420],[322,417]],
   [[450,371],[458,373],[465,369],[463,383],[458,387],[452,384]]
+ ],
+ 'house-blue-south-548x621':[
+  [[96,406],[105,410],[114,405],[112,421],[105,426],[98,421]],
+  [[226,437],[234,441],[243,436],[241,453],[234,457],[228,453]]
  ],
  'house-red-south-553x623':[
   [[85,413],[94,415],[102,411],[100,425],[94,429],[87,426]],
