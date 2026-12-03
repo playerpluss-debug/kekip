@@ -193,6 +193,34 @@ async function checkClassicFrontage(browser) {
   }
 }
 
+async function checkMapEdges(browser) {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 680 } });
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+    for (const [position, probe] of [[{ x: 12, y: 1.5 }, [12, -2]], [{ x: 60, y: 1.5 }, [66, -2]]]) {
+      const sample = await page.evaluate(async ({ position, probe }) => {
+        Object.assign(p, position);
+        Object.assign(cam, W.project(p.x, p.y));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const [x, y] = P(...probe);
+        const pixels = g.getImageData(Math.round(x * dpr) - 10, Math.round(y * dpr) - 10, 20, 20).data;
+        const colors = new Set();
+        for (let i = 0; i < pixels.length; i += 4) colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]);
+        return { colors: colors.size, passable: W.free(...probe) };
+      }, { position, probe });
+      assert.ok(sample.colors > 8, 'expected textured surroundings outside the map');
+      assert.equal(sample.passable, false, 'visual surroundings must remain outside the walkable world');
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -285,6 +313,7 @@ async function main() {
       assert.ok(changedPixelRatio < .03, 'Unexpected visual difference: ' + changedPixelRatio);
     }
     await checkClassicFrontage(browser);
+    await checkMapEdges(browser);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
