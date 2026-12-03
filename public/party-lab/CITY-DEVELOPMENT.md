@@ -498,3 +498,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çim karoları dünya konumuna göre dokuz yakın parlaklık tonunu kullanıyor. Ton farkı mevcut karo önbelleğini kullanıyor ve komşu karolarda en fazla bir basamak. Koyu ve açık örneklerin ortalama parlaklık farkı 8,4/255.
 - Chromium yakın plan ve tam masaüstü/mobil paketi ile şehir Node testleri 63/63 geçti. Aşama 6: 22 işten 9'u tamamlandı. Genel ilerleme %41,5. Render dağıtımı yapılmadı. Sırada tekrarlanan doku hissini azaltmak var.
+
+## 19.0.6.10
+
+- Seçili çim karolarına üç önbellekli, hafif doku deseni eklendi. Dağılım dünya koordinatına bağlı ve taban dokunun üç karoluk tekrarından bağımsız. Ayrıntılar karo içlerinde kalıyor ve kar örtüsü belirginleştiğinde çizilmiyor.
+- Chromium güney korusunda 29 çim karosunda ayrıntı seçildiğini ve temel açık/koyu tonların aynı kaldığını doğruladı. Şehir Node testleri 64/64. Aşama 6: 22 işten 10'u tamamlandı. Genel ilerleme %41,9. Render dağıtımı yapılmadı. Sırada kısa çim, uzun çim ve toprak geçişleri var.
