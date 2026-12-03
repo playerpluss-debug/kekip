@@ -64,6 +64,27 @@ test('southern game center keeps its larger facade and the directional fallback'
   }
 });
 
+test('game center keeps directional WebPs and only uses the V2 override on the south', () => {
+  const building = world.objects.find(object => object.id === 'games');
+  assert.equal(art.setFacadeManifest(manifest), true);
+  art.setArcadeV2Available(true);
+  try {
+    for (const facing of ['north', 'east', 'south', 'west']) {
+      const testWorld = { parcelForBuilding: () => ({ front: { facing } }) };
+      const { facade, premium } = art.specFor(building, testWorld);
+      const classic = facade.classic || facade;
+      assert.equal(facade.facing, facing);
+      assert.equal(premium.facing, facing);
+      assert.equal(new URL(classic.src, 'https://city.test').pathname.split('/').at(-1),
+        'games-' + facing + '.webp');
+      assert.match(premium.src, new RegExp('games-' + facing + '\\.svg$'));
+      assert.equal(Boolean(facade.classic), facing === 'south');
+    }
+  } finally {
+    art.setArcadeV2Available(false);
+  }
+});
+
 test('architecture status reports the perspective model base separately from the sprite fit', () => {
   assert.equal(art.setFacadeManifest(manifest, world), true);
   const report = art.architectureStatus();
