@@ -30,3 +30,10 @@
 - 390 × 844, taban → aday: 45,25 → 47,44 FPS, p95 33,3 → 16,8 ms, yükleme 1291 → 1270 ms, ölçüm sonu JS heap 188 → 188 MB. Aynı piksel farkı ölçütüyle fark %0,017. Tek kısa yerel ölçüm, üretim performansı veya bellek sızıntısı testi sayılmaz.
 - Tarayıcı kontrolü: Playwright ve Chromium kurulu ortamda `node tests/city-browser.cjs <çıktı-dizini> [taban-commit]`. Taban commit yerel Git geçmişinde bulunmalı. İsteğe bağlı `CITY_PLAYWRIGHT_MODULE` ve `CITY_CHROMIUM_PATH` dışarıdan sağlanan araçların yolunu alır. Test mevcut betikleri ve görselleri yerel olarak sunar, ölçüm JSON'u ve dört PNG üretir.
 - Aşama 1: 11 işten 4'ü tamamlandı (%36). Aşamalara eşit ağırlıkla genel ilerleme %3,0. Aday dal Render'a dağıtılmadı. Sıradaki iş çizim fonksiyonlarının çakışmalarını ve güvenli modül sınırlarını mevcut testlerle incelemek.
+
+## 19.0.1.5
+
+- Katman sıralaması ve önbelleği `city-scene-order.js` dosyasına taşındı. Tarayıcı betiği motor öncesinde yüklenir. CommonJS ve mevcut motor API'si aynı işlevleri kullanır. Bölge geçişi önbelleği temizlemeye devam eder.
+- Çizim entegrasyonu incelendi. Premium kurulum `city.html` içindeki çizim işlevlerini bilinçli olarak devralıyor ve nesne, zemin ve çiçek çiziminde eski işlevleri gerektiğinde çağırıyor. Aynı isimli iki `status` işlevi ayrı kapsamda. Biri sprite, diğeri ortam sesi durumu.
+- Node 3/3 ve Chromium 2/2 geçti. Chromium karşılaştırması 18.0.12.22 tabanına karşı 1280 × 800 ve 390 × 844 ölçülerinde sabit gündüz sahnesiyle sınırlı. Piksel oranları: 1280 %0,018, 390 %0,011.
+- Aşama 1: 11 işten 5'i tamamlandı (%45). Genel ilerleme %3,8. Aday dal Render'a dağıtılmadı. Sırada çizim kesişimlerinin ve kullanılmayan kodun çağrı bazında incelemesi ile animasyon senaryolarının tamamlanması var.
