@@ -830,3 +830,14 @@ test('grass wind uses bounded phases and turns off at low quality or reduced mot
   assert.equal(art.grassWindBudget(2, false, true), 0);
   assert.ok(art.grassWindBudget(2, true, false) < art.grassWindBudget(2, false, false));
 });
+
+test('grass transitions shade only the turf next to a path or building', () => {
+  assert.equal(art.grassEdgeAt(world, 3, 34), 5);
+  assert.equal(art.grassEdgeAt(world, 3, 33), 0);
+  const facade = {
+    surface: () => 'grass',
+    parcelAt: (x, y) => x === 1.5 && y === .5 ? { status: 'occupied' } : null,
+  };
+  assert.equal(art.grassEdgeAt(facade, 0, 0), 2);
+  assert.equal(art.grassEdgeAt(facade, 1, 0), 0);
+});
