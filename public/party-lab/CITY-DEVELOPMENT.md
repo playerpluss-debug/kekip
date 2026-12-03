@@ -353,3 +353,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Onaylı KEKIP PAZAR cephelerinin kaynak oranı korundu. Çizimdeki dikey esneme yatay ölçeğe göre en çok %10. Doğu cephesinde fark %27,1'den %10'a indi. Dört yönün kaynak dosyası, zemin ankrajı ve çarpışma alanı korundu.
 - Chromium dört kaynak görseli açtı ve doğu cephesini önce/sonra doğruladı. Doğu ana yolundan eşik önüne yürünüyor. Görselde eşik ile kısa taş döşeme arasındaki çim aralığı açık iş olarak kaydedildi. Şehir Node testleri 44/44.
 - Aşama 5: 21 işten 1'i tamamlandı. Genel ilerleme %30,2. Render dağıtımı yapılmadı. Sırada pazar eşiğinin doğu kaldırımıyla kesintisiz görsel bağlantısı var.
+
+## 19.0.5.2
+
+- Doğu cephe çizimi, görseldeki kapı eşiği bina sınırına oturacak şekilde hizalandı. Eşikle kaldırım arasındaki çim boşluğu kalktı; bağlantı taşı kaldırım paletine uyarlandı. Kaynak resim, bina ve yol çarpışmaları korundu.
+- Chromium'da önce/sonra görünümü, dört yön kaynağı ve doğu ana yolundan eşiğe yaklaşım doğrulandı. Şehir Node testleri 45/45. Aşama 5: 21 işten 2'si tamamlandı. Genel ilerleme %30,6. Render dağıtımı yapılmadı. Sırada açık alışveriş alanı ve göletle arasındaki açıklık var.
