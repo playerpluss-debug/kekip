@@ -258,9 +258,10 @@ function plantTree(x,y,species,size,group){
 }
 function row(group,x,y,dx,dy,count,species,size='medium'){
  const palette=Array.isArray(species)?species:[species];
+ const sizes=Array.isArray(size)?size:[size];
  let planted=0;
  for(let i=0;i<count;i++){
-  if(plantTree(x+dx*i,y+dy*i,palette[planted%palette.length],size,group))planted++;
+  if(plantTree(x+dx*i,y+dy*i,palette[planted%palette.length],sizes[planted%sizes.length],group))planted++;
  }
 }
 function grove(group,points){for(const [x,y,species,size] of points)plantTree(x,y,species,size,group);}
@@ -285,7 +286,7 @@ for(const [group,x,y,w,h] of pockets){
  }
 }
 grove('pond-border',[[25,21,'tree-wisteria','medium'],[29,20,'tree-green','small'],[35,21,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
-row('homes-north',2.5,40,4,0,12,'tree-green','medium');
+row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
 row('homes-middle',3,46,5,0,9,'tree-maple','small');
 row('homes-south',3,57,5,0,9,'tree-gold','medium');
 row('homes-boundary',3,62,6,0,8,'tree-green','large');
