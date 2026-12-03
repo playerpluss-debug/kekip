@@ -2948,7 +2948,13 @@ function marketProjection(o,image){
  const direction=o.facing==='south'||o.facing==='west'?1:-1;
  const shear=direction*sx*.26;
  // Keep the lowest ground point near the front of the footprint.
- const tx=-span/2,ty=span/4-sy*h-Math.max(0,shear*w);
+ let tx=-span/2,ty=span/4-sy*h-Math.max(0,shear*w);
+ if((o.facing||'east')==='east'){
+  // Register the front artwork by the middle of its bottom doorstep.
+  const doorU=w*382/680,doorV=h*441/460;
+  tx=o.w*24-sx*doorU;
+  ty=o.w*12-shear*doorU-sy*doorV;
+ }
  return {sx,sy,shear,tx,ty,width:span,height:sy*h,sourceW:w,sourceH:h};
 }
 function paintMarketSprite(ctx,o,image,x,y,z){
