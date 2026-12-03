@@ -128,6 +128,21 @@ test('map road roles preserve the underlying walk class and surface', () => {
   assert.equal(world.roadRoleAt(64.5, 22.5), null);
 });
 
+test('perpendicular road ends form junctions only where the paving connects', () => {
+  const junctions = art.streetJunctions(world);
+  for (const [x, y] of [[23, 32], [23, 33], [23, 35], [23, 36]]) {
+    const profile = art.streetProfile(world, x, y, junctions);
+    assert.equal(profile.junction, true, [x, y].join(','));
+  }
+  assert.equal(art.streetProfile(world, 22, 34, junctions).junction, false);
+  const gap = {
+    roads: [{ x: 0, y: 0, w: 5, h: 2 }, { x: 2, y: 2, w: 1, h: 3 }],
+    walkClass: () => 'road',
+    surface: (_, y) => y < 2 ? 'paving' : 'grass'
+  };
+  assert.deepEqual(art.streetJunctions(gap), []);
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
