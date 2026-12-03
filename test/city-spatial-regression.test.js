@@ -1136,3 +1136,17 @@ test('waterfall streaks accelerate downward and fade across staggered cycles', (
   assert.equal(sample(1100).fall, 0);
   assert.equal(sample(1100).alpha, 0);
 });
+
+test('waterfall spray rises, falls and fades within a bounded fan', () => {
+  const start = art.waterfallImpactSample(0, 0, 0);
+  const peak = art.waterfallImpactSample(380, 0, 0);
+  const landing = art.waterfallImpactSample(690, 0, 0);
+  assert.equal(start.rise, 0);
+  assert.equal(start.alpha, 0);
+  assert.ok(peak.rise > landing.rise);
+  assert.ok(peak.alpha > landing.alpha);
+  for (let i = 0; i < 10; i++) {
+    const sample = art.waterfallImpactSample(1500, i, 12);
+    assert.ok(Math.abs(sample.dx) <= .14 && sample.rise <= .065);
+  }
+});
