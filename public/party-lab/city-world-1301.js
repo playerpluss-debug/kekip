@@ -172,11 +172,24 @@ function onDeck(x,y,coastal=true){
 const CELL=4,solidCells=new Map(),entryObjects=objects.filter(o=>o.entry),decks=objects.filter(o=>o.kind==='pier');
 const cellKey=(x,y)=>Math.floor(x/CELL)+':'+Math.floor(y/CELL);
 let spatialRevision=0;
-function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier')continue;for(let i=Math.floor((o.x-o.w/2-R)/CELL);i<=Math.floor((o.x+o.w/2+R)/CELL);i++)for(let j=Math.floor((o.y-o.h/2-R)/CELL);j<=Math.floor((o.y+o.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
+function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat')continue;for(let i=Math.floor((o.x-o.w/2-R)/CELL);i<=Math.floor((o.x+o.w/2+R)/CELL);i++)for(let j=Math.floor((o.y-o.h/2-R)/CELL);j<=Math.floor((o.y+o.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
 rebuildSpatial();
 function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>inside(x,y,o,R)&&(o.id!=='pond'||!onDeck(x,y,false)));}
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
-function nearby(p){let best=null,d=1.3;for(const o of entryObjects){const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);if(a<d){best=o;d=a;}}return best;}
+function nearby(p){
+ let best=null,d=1.3;
+ for(const o of entryObjects){
+  const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);
+  if(a>=d)continue;
+  if(o.kind==='cafeSeat'){
+   const probe={x:p.x,y:p.y};
+   move(probe,o.entry.x-p.x,o.entry.y-p.y);
+   if(Math.hypot(probe.x-o.entry.x,probe.y-o.entry.y)>1e-8)continue;
+  }
+  best=o;d=a;
+ }
+ return best;
+}
 function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(WIDTH,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(HEIGHT,Math.ceil(p.y+r))};}
 
  // Plan building plots around the existing safe footprints; facade rotation is deferred
@@ -533,6 +546,15 @@ for(const display of marketDisplays){
  objects.push(display);
 }
 rebuildSpatial();
+function cafeChairLayout(table){
+ return [[-.47,0],[.47,0],[0,-.47],[0,.47]].map(([dx,dy])=>({x:table.x+dx,y:table.y+dy,dx,dy}));
+}
+for(const table of objects.filter(o=>o.kind==='cafeTable')){
+ const chair=cafeChairLayout(table).find(({dx})=>dx>0);
+ const entry={x:table.x+table.w/2+R+.1,y:table.y};
+ if(free(entry.x,entry.y))objects.push({id:table.id+'-seat-east',tableId:table.id,kind:'cafeSeat',action:'sit',x:chair.x,y:chair.y,w:.32,h:.32,entry});
+}
+rebuildSpatial();
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
@@ -542,5 +564,5 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
