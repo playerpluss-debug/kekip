@@ -2026,10 +2026,11 @@ function paintPlazaTile(ctx,p,plan){
    }
   }
  }
- // A light approach strip joins the plaza entrances to the fountain.
+ // Trace the paths that meet the adjacent road and sidewalks.
+ const [west,east]=plan.entrances.northSouth,[north,south]=plan.entrances.eastWest;
  ctx.fillStyle='#f4e5c07d';
  ctx.fillRect(c.x-.75,b.y,1.5,b.h);
- ctx.fillRect(b.x,c.y-.45,b.w,.9);
+ ctx.fillRect(b.x,north+.15,b.w,south-north-.3);
  const stroke=(segments,color,width)=>{
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
   for(const [x1,y1,x2,y2] of segments){ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
@@ -2038,8 +2039,8 @@ function paintPlazaTile(ctx,p,plan){
  const border=inset=>{
   const left=b.x+inset,right=b.x+b.w-inset,top=b.y+inset,bottom=b.y+b.h-inset;
   return [
-   [c.x-1,top,left,top],[left,top,left,c.y-.62],[left,c.y+.62,left,bottom],[left,bottom,c.x-1,bottom],
-   [c.x+1,top,right,top],[right,top,right,c.y-.62],[right,c.y+.62,right,bottom],[right,bottom,c.x+1,bottom]
+   [west,top,left,top],[left,top,left,north],[left,south,left,bottom],[left,bottom,west,bottom],
+   [east,top,right,top],[right,top,right,north],[right,south,right,bottom],[right,bottom,east,bottom]
   ];
  };
  stroke(border(.18),pal.inlay,.13);
