@@ -553,3 +553,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çim alanların içindeki 15 karoya alçak, üç yapraklı bitki kümeleri eklendi. Bitkiler çevresi çim olan karolarda mevcut doku katmanının tek bir önbellekli desenini kullanıyor. Yürüyüş yüzeyi ve çim rüzgârı aynı.
 - Masaüstü ve mobil Chromium'da desenin dokuz yaprakla bir kez üretildiği doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 20'si tamamlandı. Genel ilerleme %45,7. Render dağıtımı yapılmadı.
+
+## 19.0.6.21
+
+- Çim üzerindeki ağaçların köklerine yumuşak kenarlı temas gölgesi eklendi. Tek bir önbellekli doku, ağaç tabanının boyutuna ve kamera yakınlığına göre ölçekleniyor.
+- Chromium'da gölge dokusunun bir kez üretildiği ve gündüz ile gece tekrar kullanıldığı doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 21'i tamamlandı. Genel ilerleme %46,0. Render dağıtımı yapılmadı.
