@@ -284,6 +284,7 @@ const plazaPlan=Object.freeze({
  bounds:{x:11,y:13,w:13,h:11},
  original:{x:11,y:15,w:13,h:8},
  center:{x:fountain.x,y:fountain.y},
+ entrances:{northSouth:[15,19],eastWest:[15,16.2]},
  palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
  furniture:[
   {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
