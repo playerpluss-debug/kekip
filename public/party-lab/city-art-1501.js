@@ -1992,7 +1992,7 @@ else if(o.kind==='tree'){category='nature';id=trees.includes(o.species)?o.specie
 else if(o.kind==='bench'){category='furniture';id=o.id.startsWith('plaza')?'bench-modern':'bench-classic';width=102;groundDepth=10;ratio=.75;}
 else if(o.kind==='lamp'){const profile=streetLampProfile(o,world);category='furniture';id=profile.id;width=profile.width;ratio=3;}
 else if(o.kind==='planter'){category='furniture';id='planter';width=o.plazaStyle==='flowers'?52:Math.max(49,(o.w+o.h)*37);groundDepth=7;ratio=295/512;}
-else if(o.kind==='bin'){category='furniture';id='bin';width=30;groundDepth=3;ratio=1.7;}
+else if(o.kind==='bin'){category='furniture';id='bin';width=48*(o.w+o.h)*.72;groundDepth=3;ratio=512/309;}
 else if(o.kind==='bike'){category='furniture';id='bike';width=79;groundDepth=4;ratio=1;}
 else if(o.kind==='fountain'){category='social';id='fountain';width=48*(o.w+o.h)*(o.id==='city-fountain'?1.02:.92);groundDepth=o.id==='city-fountain'?34:30;ratio=1.05;}
 else if(o.kind==='waterfall'){category='social';id='waterfall';width=250;groundDepth=25;ratio=1;}
@@ -3079,8 +3079,10 @@ function paintStreetMailbox(o,t){
  if(quality>0){const label=P(o.x,o.y+.15,29);ellipse(label[0],label[1],2.1,1.3,col[3]);}
 }
 function paintStreetBin(o){
- const q=P(o.x,o.y),d=decorProfile(o),col=d.colors;
+ const q=P(o.x,o.y);
  ellipse(q[0],q[1],13,6,'#33413835');
+ if(draw(g,o.id,q[0],q[1],zoom))return;
+ const col=decorProfile(o).colors;
  furniturePrism({x:o.x,y:o.y,w:.36,h:.36,z:25},0,col);
  furniturePrism({x:o.x,y:o.y,w:.42,h:.42,z:28},25,col);
  tile(o.x-.10,o.y-.075,.20,.15,'#504e58',28.1);
