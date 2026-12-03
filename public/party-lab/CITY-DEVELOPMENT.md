@@ -628,3 +628,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yönlü bankların oturak ve sırtlık çıtalarına malzemeye uygun kenar ve bağlantı ayrıntıları, metal kolçaklarına ince yansımalar eklendi. Park, meydan, sahil ve konut paletleri ayrı kaldı. Oturma koordinatları ve çizim katmanları korundu.
 - Dört yönün oturma ve kalkma etkileşimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 77 şehir testi geçti. Aşama 7'de 26 işten 13'ü tamamlandı. Genel ilerleme yaklaşık %50,6. Render dağıtımı yapılmadı. Sırada çardaklar var.
+
+## 19.0.7.14
+
+- Park ve bahçe çardakları, oyun dosyalarındaki ayrıntılı çatı, ahşap dikme, taş kaide ve bitkilerden oluşan çardak çizimini kullanıyor. Çizim her çardağın mevcut taban ölçüsüne göre ölçekleniyor ve yüklenirken önceki çizim devrede kalıyor. Yerleşim ve yaya ağı aynı.
+- İki çardak boyutu masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 14'ü tamamlandı. Genel ilerleme yaklaşık %50,9. Render dağıtımı yapılmadı. Sırada bahçe kemerleri var.
