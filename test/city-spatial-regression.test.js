@@ -820,3 +820,13 @@ test('long grass and bare soil patches only occur away from paved edges', () => 
   }
   assert.deepEqual([...variants].sort(), [5, 6, 7, 8]);
 });
+
+test('grass wind uses bounded phases and turns off at low quality or reduced motion', () => {
+  const phases = new Set();
+  for (let t = 0; t <= 5000; t += 100) phases.add(art.grassWindPhase(t, 5, 9, 1));
+  assert.deepEqual([...phases].sort((a, b) => a - b), [-2, -1, 0, 1, 2]);
+  assert.equal(art.grassWindPhase(1000, 5, 9, 0), 0);
+  assert.equal(art.grassWindBudget(0, false, false), 0);
+  assert.equal(art.grassWindBudget(2, false, true), 0);
+  assert.ok(art.grassWindBudget(2, true, false) < art.grassWindBudget(2, false, false));
+});
