@@ -661,3 +661,14 @@ test('the rear cafe threshold reaches the timber deck from the park path', () =>
   world.move(player, 0, 24.5 - player.y);
   assert.ok(Math.abs(player.y - 24.5) < 1e-8);
 });
+
+test('cafe parasol panels ripple separately and stop with reduced motion', () => {
+  const first = art.cafeCanopyOffsets(500, 35, .9);
+  const later = art.cafeCanopyOffsets(1100, 35, .9);
+  assert.equal(first.length, 8);
+  assert.notDeepEqual(first, later);
+  assert.ok(new Set(first.map(panel => panel.hem)).size > 1);
+  assert.ok(first.every(({ dx, dy, hem }) => Math.abs(dx) <= 1.4 && Math.abs(dy) <= 3.05 && hem >= 2.5 && hem <= 4.3));
+  assert.ok(art.cafeCanopyOffsets(500, 35, .9, true).every(
+    ({ dx, dy, hem }) => dx === 0 && dy === 0 && hem === 3.4));
+});
