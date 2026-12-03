@@ -520,6 +520,18 @@ for(const old of objects.filter(o=>o.kind==='bench')){
  if(chosen.facing===choices[0][0])lifeReport.towardTarget++;
  Object.assign(old,chosen);rebuildSpatial();lifeReport.seats++;lifeReport.faces[old.facing]++;
 }
+// Outdoor stock sits on the south side of the market, behind the main entrance line.
+const marketDisplays=[
+ {id:'market-produce-table',kind:'marketDisplay',type:'table',x:35.65,y:22.23,w:.92,h:.42},
+ {id:'market-fruit-crate',kind:'marketDisplay',type:'crate',x:34.55,y:22.23,w:.42,h:.40},
+ {id:'market-produce-basket',kind:'marketDisplay',type:'basket',x:36.65,y:22.47,w:.36,h:.36}
+];
+for(const display of marketDisplays){
+ const clearance=footprint(display,R+.02);
+ if(blocksWalk(display)||objects.some(o=>intersects(clearance,footprint(o,.04))))continue;
+ objects.push(display);
+}
+rebuildSpatial();
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
