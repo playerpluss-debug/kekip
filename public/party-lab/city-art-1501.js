@@ -1397,8 +1397,8 @@ function nightBrush(){
 /* 18.0.12.15: existing lamp art, measured feet and glass, shared light footprint.
    Only two small cached glass textures, no image readback or new network assets. */
 const streetLampProfiles=Object.freeze({
- single:{id:'lamp-single',width:58,anchorX:56/181,groundDepth:2,rx:160,offset:12,bulbs:[[.765,.223,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
- double:{id:'lamp-double',width:96,anchorX:.5,groundDepth:2,rx:190,offset:0,bulbs:[[.13,.266,.069,.035],[.87,.266,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
+ single:{id:'lamp-single',width:58,anchorX:56/181,anchorY:1,rx:160,offset:12,bulbs:[[.765,.223,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
+ double:{id:'lamp-double',width:96,anchorX:.5,anchorY:1,rx:190,offset:0,bulbs:[[.13,.266,.069,.035],[.87,.266,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
 });
 /* 18.0.12.17: warm, texture-preserving local illumination. The ambient
    multiplier moves toward a warm bounded color rather than toward white.
@@ -1435,8 +1435,8 @@ function streetLampProfile(o,world){
 /* Botanical artwork uses the approved height and the original lighting reach.
    Optional assets activate only after a successful load; older art is the safe fallback. */
 const botanicalLampProfiles=Object.freeze({
- single:{id:'lamp-single-botanical',width:164.0663*135/384,anchorX:.293,groundDepth:2,ratio:384/135,rx:160,offset:12,bulbs:[[.764,.296,.115,.039]],glass:[[[.606,.246],[.929,.246],[.843,.341],[.657,.341]]]},
- double:{id:'lamp-double-botanical',width:162.2178*197/384,anchorX:.5,groundDepth:2,ratio:384/197,rx:190,offset:0,bulbs:[[.164,.336,.073,.040],[.839,.336,.073,.040]],glass:[[[.047,.284],[.280,.284],[.235,.376],[.091,.376]],[[.718,.284],[.954,.284],[.906,.376],[.763,.376]]]}
+ single:{id:'lamp-single-botanical',width:164.0663*135/384,anchorX:.293,anchorY:382/384,ratio:384/135,rx:160,offset:12,bulbs:[[.764,.296,.115,.039]],glass:[[[.606,.246],[.929,.246],[.843,.341],[.657,.341]]]},
+ double:{id:'lamp-double-botanical',width:162.2178*197/384,anchorX:.5,anchorY:382/384,ratio:384/197,rx:190,offset:0,bulbs:[[.164,.336,.073,.040],[.839,.336,.073,.040]],glass:[[[.047,.284],[.280,.284],[.235,.376],[.091,.376]],[[.718,.284],[.954,.284],[.906,.376],[.763,.376]]]}
 });
 const lampDirections=[
  ['east',1,0],['north',0,-1],['west',-1,0],['south',0,1]
@@ -1460,7 +1460,7 @@ function lampAssetProfile(a){
 }
 function botanicalLampSpec(a){
  const p=botanicalLampProfiles[a.src.includes('lamp-double')?'double':'single'];
- return {...a,src:path('furniture',p.id),width:p.width,anchorX:a.mirrorX?1-p.anchorX:p.anchorX,groundDepth:p.groundDepth,ratio:p.ratio};
+ return {...a,src:path('furniture',p.id),width:p.width,anchorX:a.mirrorX?1-p.anchorX:p.anchorX,anchorY:p.anchorY,ratio:p.ratio};
 }
 function readyBotanicalLamp(a){
  if(!a?.streetLamp)return null;
@@ -1946,7 +1946,7 @@ function specFor(o,world=root.KekipCity){const n=hash(o.id);let category,id,widt
 if(o.kind==='building'){category='buildings';id=['shop','games','cafe','atelier','library','townhall'].includes(o.id)?o.id:o.style==='house'||/^house/.test(o.id)?(n%2?'house-blue':'house-red'):null;width=48*(o.w+o.h)*.88;ratio=1.1;}
 else if(o.kind==='tree'){category='nature';id=trees.includes(o.species)?o.species:trees[n%trees.length];const scale=o.visualScale||1;width=(id==='tree-pine'?90:142)*scale;groundDepth=(id==='tree-cherry'||id==='tree-wisteria'?12:3)*scale;ratio=1.6;}
 else if(o.kind==='bench'){category='furniture';id=o.id.startsWith('plaza')?'bench-modern':'bench-classic';width=102;groundDepth=10;ratio=.75;}
-else if(o.kind==='lamp'){const profile=streetLampProfile(o,world);category='furniture';id=profile.id;width=profile.width;groundDepth=profile.groundDepth;ratio=3;}
+else if(o.kind==='lamp'){const profile=streetLampProfile(o,world);category='furniture';id=profile.id;width=profile.width;ratio=3;}
 else if(o.kind==='planter'){category='furniture';id='planter';width=o.plazaStyle==='flowers'?68:Math.max(49,(o.w+o.h)*37);groundDepth=7;ratio=.7;}
 else if(o.kind==='bin'){category='furniture';id='bin';width=30;groundDepth=3;ratio=1.7;}
 else if(o.kind==='bike'){category='furniture';id='bike';width=79;groundDepth=4;ratio=1;}
@@ -1960,7 +1960,7 @@ else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth
 else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3;ratio=3;}
 else if(o.kind==='rack'){category='furniture';id='bike-rack';width=123;groundDepth=10;ratio=1;}
 // Signs and walkable pier retain original art until aligned with the world.
-if(!id)return null;const anchor=category==='buildings'?buildingAnchors[id]:null,orientation=o.kind==='lamp'?streetLampOrientation(streetLampFacing(o,world)):null;return {src:path(category,id),width,groundDepth,ratio,...(category==='buildings'?{buildingFX:id,entry:o.entry,facade:facadeSpec(o,id,width,world),premium:premiumSpec(o,world)}:{}),...(waterFX[id]?{waterFX:id}:{}),...(o.kind==='tree'?{wind:true,vegetation:id,petals:id==='tree-cherry'||id==='tree-wisteria'}:{}),...(o.kind==='lamp'?{streetLamp:true,...orientation,anchorX:orientation.mirrorX?1-streetLampProfile(o,world).anchorX:streetLampProfile(o,world).anchorX}:{}),...(anchor?{anchorX:anchor[0],anchorY:anchor[1]}:{})};}
+if(!id)return null;const anchor=category==='buildings'?buildingAnchors[id]:null,orientation=o.kind==='lamp'?streetLampOrientation(streetLampFacing(o,world)):null;return {src:path(category,id),width,groundDepth,ratio,...(category==='buildings'?{buildingFX:id,entry:o.entry,facade:facadeSpec(o,id,width,world),premium:premiumSpec(o,world)}:{}),...(waterFX[id]?{waterFX:id}:{}),...(o.kind==='tree'?{wind:true,vegetation:id,petals:id==='tree-cherry'||id==='tree-wisteria'}:{}),...(o.kind==='lamp'?{streetLamp:true,...orientation,anchorY:streetLampProfile(o,world).anchorY,anchorX:orientation.mirrorX?1-streetLampProfile(o,world).anchorX:streetLampProfile(o,world).anchorX}:{}),...(anchor?{anchorX:anchor[0],anchorY:anchor[1]}:{})};}
 function bindWorld(world){let count=0;for(const o of world.objects){const a=specFor(o,world);if(a){register(o.id,a);count++;}}for(const b of world.landscapeBeds||[])register(b.id,{src:path('nature',b.species),width:42*(b.visualScale||1),anchorY:.88,ratio:1,wind:true,vegetation:b.species});for(const id of flowersList)register('flora:'+id,{src:path('nature',id),width:31,anchorY:.88,ratio:1,wind:true,vegetation:id});register('water:lilies',{src:path('nature','water-lilies'),width:48,anchorY:.55,ratio:1});register('water:reeds',{src:path('nature','rocks-reeds'),width:53,anchorY:.90,ratio:1.3});return count;}
 const surfaceCache=new Map();
 function boundedCacheSet(cache,key,value,limit){if(cache.has(key))cache.delete(key);cache.set(key,value);while(cache.size>limit)cache.delete(cache.keys().next().value);return value;}
