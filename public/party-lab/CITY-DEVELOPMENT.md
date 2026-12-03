@@ -331,3 +331,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - 13 × 8 karoluk meydanda çeşme tabanı 2,6 × 2,6 karo. Çeşme konumu ve ölçüsü artık tek tanımdan alınıyor. 16.384 karo merkezinde yüzey, yaya sınıfı ve çarpışma; ayrıca nesne ve parsel verileri karşılaştırıldı. Harita ölçüleri aynı.
 - Çeşmenin dört yanındaki dolaşım ve kuzey yaklaşımı üç paralel çizgide, iki yönde doğrulandı. Chromium'da çevre turu ve iki bank etkileşimi çalıştı. Şehir Node testleri 42/42. Aşama 4: 14 işten 11'i tamamlandı. Genel ilerleme %28,0. Render dağıtımı yapılmadı. Sırada meydan girişlerinin ve bitişik bağlantıların toplu kontrolü var.
+
+## 19.0.4.12
+
+- Meydan bordürü, kuzey ve güneyde ana yolun dört karoluk genişliğine göre açılıyor. Doğu ve batı açıklıkları kafe kaldırımı ile doğu ara sokağının mevcut bağlantılarına hizalandı. Açık renk taş şerit bu iki girişi birleştiriyor. Çarpışma ve nesne yerleşimleri aynı.
+- Dört giriş, gerçek hareket kurallarıyla iki yönde test edildi. Chromium'da masaüstü önce/sonra ve mobil görünüm ile yan geçişler doğrulandı. Şehir Node testleri 43/43. Aşama 4: 14 işten 12'si tamamlandı. Genel ilerleme %28,6. Render dağıtımı yapılmadı. Sırada meydanın etkileşimleri ve gün döngüsü birlikte doğrulanacak.
