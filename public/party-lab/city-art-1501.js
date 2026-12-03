@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.3.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1821,13 +1821,24 @@ const streetPalettes=Object.freeze({
 });
 function streetJunctions(world){
  if(typeof world.walkClass!=='function')return [];
- const horizontal=(world.roads||[]).filter(r=>r.w>=r.h*2),vertical=(world.roads||[]).filter(r=>r.h>=r.w*2);
+ const horizontal=(world.roads||[]).filter(r=>r.w>r.h),vertical=(world.roads||[]).filter(r=>r.h>r.w);
+ const paved=(x,y)=>world.walkClass(x+.5,y+.5)==='road'&&world.surface(x+.5,y+.5)==='paving';
  const out=[];
  for(const a of horizontal)for(const b of vertical){
-  const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y),x1=Math.min(a.x+a.w,b.x+b.w),y1=Math.min(a.y+a.h,b.y+b.h);
+  let x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y),x1=Math.min(a.x+a.w,b.x+b.w),y1=Math.min(a.y+a.h,b.y+b.h);
+  // A perpendicular approach can end at the edge of a road without overlapping it.
+  if(y0===y1&&x1-x0>=1){
+   const x=Math.floor((x0+x1)/2);
+   if(!paved(x,y0-1)||!paved(x,y0))continue;
+   y0--;y1++;
+  }else if(x0===x1&&y1-y0>=1){
+   const y=Math.floor((y0+y1)/2);
+   if(!paved(x0-1,y)||!paved(x0,y))continue;
+   x0--;x1++;
+  }else if(a.w<a.h*2||b.h<b.w*2)continue;
   if(x1-x0<1||y1-y0<1)continue;
   const x=Math.floor((x0+x1)/2),y=Math.floor((y0+y1)/2);
-  if(world.walkClass(x+.5,y+.5)!=='road'||world.surface(x+.5,y+.5)!=='paving')continue;
+  if(!paved(x,y))continue;
   if(out.some(j=>Math.hypot(j.x-x,j.y-y)<3))continue;
   out.push({x,y,x0,y0,x1,y1});
  }
