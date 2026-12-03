@@ -708,3 +708,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Göletin kıyısına dokuz taş ve bitki kümesi yerleştirildi. Sazlık, papatya, mavi ve pembe çalılar farklı ölçülerde kullanılıyor. Önbellekli yerleşim, suyu, yaya ağını ve iskele yaklaşımını açık tutuyor.
 - Dört bitki görseli ve iskelede balık tutma masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 81 şehir testi geçti. Aşama 8'de 26 işten 3'ü tamamlandı. Genel ilerleme yaklaşık %55,7. Render dağıtımı yapılmadı. Sırada gölet yüzeyindeki sakin su hareketi var.
+
+## 19.0.8.4
+
+- Gölet yüzeyindeki düz çizgiler, yavaşça sürüklenen ve parlaklığı yumuşakça değişen kavisli dalgacıklarla değiştirildi. Dalgacıklar kıyı içinde çiziliyor. Grafik kalite sınırları korundu, azaltılmış harekette dalgacıklar sabit kalıyor.
+- Masaüstü ve mobil Chromium'da hareket ve azaltılmış hareket doğrulandı. Tam Chromium paketi ve 82 şehir testi geçti. Aşama 8'de 26 işten 4'ü tamamlandı. Genel ilerleme yaklaşık %56,0. Render dağıtımı yapılmadı. Sırada nilüfer çeşitliliği var.
