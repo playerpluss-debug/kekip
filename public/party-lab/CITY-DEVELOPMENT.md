@@ -198,3 +198,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Yol planı dikdörtgenlerinin kısa kenarı sayıldı: 23 taşıt/yol bölümü, 1–4 karo; yaya yolları 8 bölüm, 1–2 karo. Bir karo genişlikli yol kaydı meydan çevresindeki kenar parçası. Gerçek kesitler birleşimlerde dikdörtgenlerin üst üste binmesiyle değişiyor.
 - Park (23,30) ve konut (26,38) bağlantılarında kaldırıma dik olarak gelen yaya yolu önünde iç bordür açıldı. Yola paralel yürüyüş şeridinde bordür korunuyor. Yol sınıfı, çarpışma ve nesne yerleşimi değiştirilmedi.
 - Şehir Node testleri 25/25. İki kavşak Chromium DPR 2 öncesi/sonrası ile doğrulandı. Aşama 3: 15 işten 2'si tamamlandı (%13). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %14,2. Render dağıtımı yapılmadı. Sırada yol hiyerarşisini ana rota, mahalle bağlantısı, meydan kenarı ve yaya yolu olarak netleştirmek var.
+
+## 19.0.3.3
+
+- Dünya verisi ana yol, mahalle bağlantısı, meydan kenarı, kıyı yolu, yürüyüş yolu ve kaldırım işlevlerini `roadRoleAt(x,y)` ile sunuyor. Mini harita bu rolleri ayrı renklerle gösteriyor.
+- Tüm 16.384 hücre merkezinde önce/sonra yüzey, yürüyüş sınıfı ve çarpışma sonucu aynıydı. Nesne, peyzaj ve parsel verileri de aynı kaldı. Chromium mini haritasında altı rolün rengi doğrulandı.
+- Şehir Node testleri 26/26. Aşama 3: 15 işten 3'ü tamamlandı (%20). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %14,8. Render dağıtımı yapılmadı. Sırada genişlikleri rol bazında karşılaştırmak ve gerçek darboğazları tespit etmek var.
