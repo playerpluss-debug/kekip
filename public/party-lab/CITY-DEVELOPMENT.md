@@ -229,3 +229,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - 168 nesnenin çarpışma ayak izi ve 20 mevcut etkileşim noktası kontrol edildi. İşaretli yürüyüş alanına değen tek nesne, yürünmesi amaçlanan gölet iskelesi. Bank, lamba, çiçeklik ve diğer dekorların katı tabanı yolu kapatmıyor. Bütün mevcut etkileşim noktaları serbest.
 - Yerleşim raporu artık bankların son yönlendirme adımından sonraki konumu gösteriyor. Önceki raporda bazı banklarda ara konumlar kalmıştı. Gerçek nesneler, parseller ve peyzaj bu adımda değişmedi.
 - Chromium'da batı park bankında oturma ve gölet iskelesinde balık tutma başlatılıp bitirildi. Şehir Node testleri 31/31. Aşama 3: 15 işten 7'si tamamlandı (%47). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %17,0. Render dağıtımı yapılmadı. Sırada bölgelerin zemin karakteri ve harita kenarındaki düz boşluklar var.
+
+## 19.0.3.8
+
+- Sınır dışındaki tek renk alan, mevcut çim veya su dokusuyla çiziliyor. Desen ilk kullanımda önbelleğe alınıyor ve dünya sınırı dışına kırpılıyor. Dünya içinde yeni zemin döşemesi, nesne veya geçilebilir hücre eklenmedi.
+- Chromium'da kuzey kara kenarı ve kıyı önce/sonra incelendi. Aynı 20 × 20 örneklerde tek renk yerine sırasıyla 267 ve 192 farklı RGB değeri ölçüldü. Örnekler yürünebilir alanın dışında. Tarayıcı testine iki örnek eklendi.
+- Şehir Node testleri 31/31. Chromium karşılaştırması iki ekran boyutu ve kenar kontrolleriyle geçti. Aşama 3: 15 işten 8'i tamamlandı (%53). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %17,5. Render dağıtımı yapılmadı. Sırada mahalle, ticaret ve kültür bölgelerindeki zemin karakterini geliştirmek var.
