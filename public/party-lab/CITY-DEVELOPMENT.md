@@ -159,3 +159,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Dört yönün klasik WebP ve mevcut Art Deco SVG seçenekleri Chromium'da aynı kadrajda çizildi. SVG geometrik tasarımı, mevcut neon Oyun Merkezi'nin mimarisini ve görsel ayrıntılarını taşımadığından çalışma zamanında seçilmedi. Kuzey/batı için kesilmemiş eşdeğer kaynak hâlâ gerekli.
 - Şehir Node testleri 19/19. Yeni test dört yönün kendi WebP/SVG seçeneklerini ve V2'nin güneyle sınırlı kalmasını doğruluyor. Çalışma zamanı bu adımda değişmedi.
 - Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada konut çeşitliliği için mevcut onaylı görsellerin, bahçe ve mimari seçeneklerle kullanımını değerlendirmek var.
+
+## 19.0.2.14
+
+- House6, House4'ten farklı bir cephe görünümü için onaylı mavi güney görselini kullanıyor. Güney kapısı mevcut yaya yoluna açılıyor. Bina ve çevre nesnelerinin konumu, çarpışma alanı ve diğer parseller aynı kaldı.
+- Sekiz konutun mevcut taş ve kenar renkleri korunarak dört eşik deseni kullanıldı. Romb, haç, çerçeveli karo ve uzun baklava örnekleri gerçek Chromium görüntüsünde incelendi. Desenler mevcut eşik taşlarının üstünde çiziliyor.
+- Şehir Node testleri 20/20. House6 doğu/güney karşılaştırması ve dört desenin yakın görünümü doğrulandı. Aşama 2: 14 işten 7'si tamamlandı (%50). Genel ilerleme %12,5. Aday dal Render'a dağıtılmadı. Sırada cephelerin 2:1 perspektifi ve aşırı esneme denetiminin tüm bina ailelerinde tamamlanması var.
