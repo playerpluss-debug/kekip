@@ -1051,3 +1051,18 @@ test('the rounded pond shoreline agrees with movement and water effects', () => 
   assert.equal(world.free(25.7, 28), true);
   assert.equal(art.waterOnly(world, 25.7, 28, .1, .1), false);
 });
+
+test('pond shore clusters vary in type and leave the pier and paths clear', () => {
+  const pond = world.objects.find(object => object.id === 'pond');
+  const pier = world.objects.find(object => object.id === 'pier');
+  const plants = art.pondShoreLayout(world, pond);
+  assert.equal(plants.length, 9);
+  assert.equal(new Set(plants.map(plant => plant.id)).size, 4);
+  assert.equal(art.pondShoreLayout(world, pond), plants);
+  for (const { x, y } of plants) {
+    assert.equal(world.pondContains(pond, x, y), false);
+    assert.equal(world.free(x, y), true);
+    assert.equal(world.pedestrianAt(x, y), false);
+    assert.ok(Math.hypot(x - pier.entry.x, y - pier.entry.y) > 2);
+  }
+});
