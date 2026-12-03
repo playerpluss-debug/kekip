@@ -403,3 +403,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kafe masalarının sekizgen tablası ve şemsiye dilimleri terasla aynı dünya izdüşümünde çiziliyor. Sandalye oturağı ve sırtlığı masa ve karakter ölçeğine göre ayarlandı. Konumlar ve çarpışma alanları aynı.
 - Chromium önce/sonra ve terastan park yoluna geçiş doğrulandı. Şehir Node testleri 52/52. Aşama 5: 21 işten 11'i tamamlandı. Genel ilerleme %34,1. Render dağıtımı yapılmadı. Sırada teras çevresindeki büyük gölgeliğin tasarımı var.
+
+## 19.0.5.12
+
+- Kafe terası yanındaki park gölgeliği, mahyalı kumaş çatı, çizgili saçak, ahşap kiriş ve taş ayaklarla yeniden çizildi. Kumaşın kenarı mevcut rüzgâr ve azaltılmış hareket ayarını kullanıyor. Gölgelik tabanı ve çarpışma aynı.
+- Chromium önce/sonra görünümü ve terastan park yoluna geçiş doğrulandı. Şehir Node testleri 52/52. Aşama 5: 21 işten 12'si tamamlandı. Genel ilerleme %34,5. Render dağıtımı yapılmadı. Sırada teras zemininden kafe eşiğine bağlantı var.
