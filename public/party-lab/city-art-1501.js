@@ -1500,7 +1500,7 @@ function streetGlassOff(a,image){
   const c=cv.getContext('2d');c.save();c.beginPath();
   for(const poly of profile.glass){poly.forEach(([u,v],i)=>i?c.lineTo(u*w,v*h):c.moveTo(u*w,v*h));c.closePath();}
   c.clip();c.drawImage(image,0,0,w,h);
-  c.globalCompositeOperation='source-atop';c.fillStyle='rgba(106,102,100,.73)';c.fillRect(0,0,w,ch);c.restore();
+  c.globalCompositeOperation='source-atop';c.fillStyle='rgba(105,110,116,.87)';c.fillRect(0,0,w,ch);c.restore();
   streetGlassCache.set(image,cv);return cv;
  }catch(_){return null;}
 }
@@ -1510,7 +1510,8 @@ function drawLampSprite(ctx,image,r,mirrorX){
  ctx.drawImage(image,0,0,r.w,r.h);ctx.restore();
 }
 function paintStreetGlass(ctx,a,image,r,id){
- const state=streetLampState(fxTime,hash(id),streetLampDemand,weatherFrame,fxReduced),off=1-state.power;
+ const {power}=streetLampState(fxTime,hash(id),streetLampDemand,weatherFrame,fxReduced);
+ const lit=lightClamp((power-.12)/.78),off=1-lit*lit*(3-2*lit);
  if(off<.03)return;
  const patch=streetGlassOff(a,image);if(!patch)return;
  ctx.save();ctx.globalAlpha=off;drawLampSprite(ctx,patch,{...r,h:r.h*patch.height/image.naturalHeight},a.mirrorX);ctx.restore();
