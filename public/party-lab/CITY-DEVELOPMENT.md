@@ -698,3 +698,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Göletin dikdörtgen su alanı düzensiz kıyı çizgisiyle değiştirildi. Su çizimi, yansımaların su denetimi, oyuncu sınırı ve mini harita aynı kıyıyı kullanıyor. İskele konumu ve balık tutma etkileşimi korundu.
 - Masaüstü ve mobilde kıyı çizimi ile iskeleden balık tutma doğrulandı. Görsel karşılaştırma kareleri aynı öğlen ışığında ve arayüz katmanı kapalı alınıyor. Gölet alanındaki fark ayrı raporlanıyor ve sahnenin geri kalanında %3 eşiği korunuyor. Tam Chromium paketi ve 80 şehir testi geçti. Aşama 8'de 26 işten 1'i tamamlandı. Genel ilerleme yaklaşık %55,1. Render dağıtımı yapılmadı.
+
+## 19.0.8.2
+
+- Göletin kıyı dönüşleri yumuşatıldı. En keskin dönüş yaklaşık 46 dereceden 27 dereceye indi. Su çizimi, mini harita ve oyuncu sınırı aynı kıyı hattını kullanıyor. İskeleye uzanan batı kıyısı hizası korundu.
+- Masaüstü ve mobilde yeni kıyı çizimi ve iskeleden balık tutma doğrulandı. Tam Chromium paketi ve 80 şehir testi geçti. Aşama 8'de 26 işten 2'si tamamlandı. Genel ilerleme yaklaşık %55,4. Render dağıtımı yapılmadı. Sırada kıyı taşları ve bitkileri var.
