@@ -144,3 +144,11 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - SVG seçenekleri düz çatı/duvar grafikleri ve ayrı mimari oranlar taşıyor. Üçünde de görünür kapı Gece'den kısa ve WebP'deki dar açıklık sorununa çözüm sunmuyor. Mevcut onaylı WebP çizimleri oyunda korunuyor. Kapı eşiği, sundurma ve merdivenleri birlikte uyarlayan kaynak çizim gerekiyor.
 - Şehir Node testleri 18/18. Yeni test SVG kaynak boyutu, parsel yönü ve metadata taban genişliğini doğruluyor. Çalışma zamanı değişmedi.
 - Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada onaylı WebP'lerde şeffaf kenar ve kesim denetimi, ayrıca yeni konut çizimi gerektiren kapı/merdiven noktalarının kaydı var.
+
+## 19.0.2.12
+
+- Chromium'da 41 bina WebP'si şeffaf kenar ve kesim bakımından tarandı. Açık ve koyu zeminde belirgin beyaz saçak görülmedi. Belediye yedeğinde eşik ölçütünü karşılayan bir açık renk kenar pikseli vardı. Çizimde görünür bir saçak oluşturmadı.
+- Klasik Oyun Merkezi görselleri yeniden kesim adayları. En uzun bitişik opak sınır kuzeyde 88 px, batıda 31 px, doğuda 23 px, güneyde 17 px. Güney V2 opak sınır teması göstermedi. Eski Mağaza yedeğinde iki piksellik tepe teması var. Sınır teması tek başına eksik çizimi kanıtlamaz. Mevcut kaynakların pikselleri değiştirilmedi.
+- Kaynak çizim sırası: klasik Oyun Merkezi kuzey/batı için kesilmemiş kaynak; yüksek DPR için Mağaza ve Belediye güney; dar konut kapıları için kırmızı doğu/güney ile mavi doğu çiziminde kapı, sundurma ve merdivenin birlikte uyarlanması. Diğer yönlerde yeni kapı ölçümü tamamlanmalı.
+- Tekrarlanabilir denetim: Playwright ve Chromium ile `node scripts/city-asset-edge-audit.cjs <çıktı-dizini>`. Denetim 41 dosyada çalıştı. Araç JSON ve açık/koyu zemin karşılaştırmaları üretir. Eşik değerleri bir inceleme işareti olarak raporlanır.
+- Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada dört yönlü Oyun Merkezi için mevcut kaynak seçeneklerini incelemek ve kesilmemiş kaynak varsa ilk yedek cepheyi doğrulamak var.
