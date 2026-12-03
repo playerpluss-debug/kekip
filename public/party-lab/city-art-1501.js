@@ -2606,6 +2606,29 @@ function pondLilyPoses(pond,t,wind,reduced=false){
    bob:reduced?0:Math.sin(phase)*(1+i%3*.24),scale,pulse:waterPhase(t,i,reduced)};
  });
 }
+const pondDepthCache=new WeakMap();
+function pondDepthOverlay(world,pond){
+ if(pondDepthCache.has(pond))return pondDepthCache.get(pond);
+ const center=world.project(pond.x,pond.y);
+ const outline=margin=>world.pondOutline(pond,margin).map(([x,y])=>world.project(x,y));
+ const edge=outline(0);
+ const left=Math.floor(Math.min(...edge.map(p=>p.x)))-2,top=Math.floor(Math.min(...edge.map(p=>p.y)))-2;
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.ceil(Math.max(...edge.map(p=>p.x)))-left+2;
+ canvas.height=Math.ceil(Math.max(...edge.map(p=>p.y)))-top+2;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ ctx.translate(-left,-top);
+ function fill(points,color){
+  ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+ }
+ fill(edge,'rgba(157,208,170,.30)');
+ for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(21,58,91,.034)');
+ const layer={canvas,x:left-center.x,y:top-center.y};
+ pondDepthCache.set(pond,layer);
+ return layer;
+}
 function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if(center[0]<-o.w*96*zoom-100||center[0]>width+o.w*96*zoom+100||center[1]<-o.h*72*zoom-100||center[1]>height+o.h*72*zoom+100)return;
  const outline=margin=>W.pondOutline(o,margin).map(([x,y])=>P(x,y));
  poly(outline(.32),'#a9a487');poly(outline(.18),'#d9c9a5');
@@ -2613,6 +2636,8 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  poly(water,'#5799ad');
  g.save();g.beginPath();g.moveTo(...water[0]);for(let i=1;i<water.length;i++)g.lineTo(...water[i]);g.closePath();g.clip();
  for(let x=l;x<l+o.w;x++)for(let y=u;y<u+o.h;y++){const q=P(x,y);if(q[0]<-110||q[0]>width+110||q[1]<-60||q[1]>height+60)continue;const c=terrainTile('grass',x,y,'pond-water');if(c)g.drawImage(c,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);}
+ const depth=pondDepthOverlay(W,o);
+ if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
  g.lineWidth=Math.max(.65,zoom);
  const rippleCount=quality===0?10:quality===1?18:30;
  for(let i=0;i<rippleCount;i++){
