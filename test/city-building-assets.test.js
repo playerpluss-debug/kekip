@@ -130,7 +130,8 @@ test('each building frontage connects to pedestrian ground with the real movemen
 test('reoriented homes use the painted door facade on the adjacent pedestrian route', () => {
   assert.equal(art.setFacadeManifest(manifest), true);
   const entrances = {
-    house2: ['east', 'blue'], house5: ['east', 'red'], house6: ['east', 'blue']
+    house2: ['east', 'blue'], house5: ['east', 'red'],
+    house6: ['east', 'blue'], house8: ['south', 'blue']
   };
   for (const [id, [facing, color]] of Object.entries(entrances)) {
     const house = world.objects.find(object => object.id === id);
@@ -143,7 +144,6 @@ test('reoriented homes use the painted door facade on the adjacent pedestrian ro
       'house-' + color + '-' + facing + '.webp', id);
   }
   assert.equal(world.parcelForBuilding('house3').front.facing, 'west');
-  assert.equal(world.parcelForBuilding('house8').front.facing, 'north');
 });
 
 test('window masks on placed facades fit their source image and projection plane', () => {
@@ -167,5 +167,21 @@ test('window masks on placed facades fit their source image and projection plane
     }
   } finally {
     art.setArcadeV2Available(false);
+  }
+});
+
+test('house8 south facade has its own source-matched window and lamp masks', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  const house = world.objects.find(object => object.id === 'house8');
+  const { facade } = art.specFor(house, world);
+  const masks = art.paintedLightProfile(facade, {
+    naturalWidth: facade.expectedWidth, naturalHeight: facade.expectedHeight
+  });
+  assert.equal(masks.filter(([kind]) => kind === 'window').length, 4);
+  const lamps = masks.filter(([kind]) => kind === 'lamp').map(([, mask]) => mask);
+  assert.equal(lamps.length, 2);
+  for (const mask of lamps) {
+    assert.ok(facade.rectified.parts.some(({ from, to }) =>
+      mask.every(([x, y]) => x >= from && x <= to && y >= 0 && y <= facade.expectedHeight)));
   }
 });
