@@ -672,3 +672,19 @@ test('cafe parasol panels ripple separately and stop with reduced motion', () =>
   assert.ok(art.cafeCanopyOffsets(500, 35, .9, true).every(
     ({ dx, dy, hem }) => dx === 0 && dy === 0 && hem === 3.4));
 });
+
+test('each cafe table has one accessible seat aligned with its rendered chair', () => {
+  const seats = world.objects.filter(object => object.kind === 'cafeSeat');
+  assert.equal(seats.length, 2);
+  for (const seat of seats) {
+    const table = world.objects.find(object => object.id === seat.tableId);
+    const chair = world.cafeChairLayout(table).find(({ dx }) => dx > 0);
+    assert.deepEqual([seat.x, seat.y], [chair.x, chair.y]);
+    assert.equal(seat.action, 'sit');
+    assert.equal(world.free(seat.entry.x, seat.entry.y), true);
+    assert.equal(world.nearby(seat.entry)?.id, seat.id);
+    const walker = { x: 5.5, y: seat.entry.y };
+    world.move(walker, seat.entry.x - walker.x, 0);
+    assert.ok(Math.abs(walker.x - seat.entry.x) < 1e-8);
+  }
+});
