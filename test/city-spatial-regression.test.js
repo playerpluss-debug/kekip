@@ -484,3 +484,26 @@ test('the plaza fountain leaves a continuous perimeter and a clear north entranc
     }
   }
 });
+
+test('the plaza border openings align with four walkable approaches', () => {
+  const { northSouth, eastWest } = world.plazaPlan.entrances;
+  const x = (northSouth[0] + northSouth[1]) / 2;
+  const y = (eastWest[0] + eastWest[1]) / 2;
+  const approaches = [
+    [{ x, y: 11.5 }, { x, y: 16.4 }, 'main'],
+    [{ x, y: 25.5 }, { x, y: 22.5 }, 'main'],
+    [{ x: 9.5, y }, { x: 14.5, y }, 'sidewalk'],
+    [{ x: 26.5, y }, { x: 22.5, y }, 'local'],
+  ];
+  const reaches = (from, to) => {
+    const player = { ...from };
+    world.move(player, to.x - from.x, to.y - from.y);
+    return Math.hypot(player.x - to.x, player.y - to.y) < 1e-8;
+  };
+  for (const [outside, inside, role] of approaches) {
+    assert.equal(world.roadRoleAt(outside.x, outside.y), role);
+    assert.equal(world.roadRoleAt(inside.x, inside.y), 'plaza-edge');
+    assert.ok(reaches(outside, inside), role + ' inbound');
+    assert.ok(reaches(inside, outside), role + ' outbound');
+  }
+});
