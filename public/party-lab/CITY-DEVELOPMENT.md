@@ -408,3 +408,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kafe terası yanındaki park gölgeliği, mahyalı kumaş çatı, çizgili saçak, ahşap kiriş ve taş ayaklarla yeniden çizildi. Kumaşın kenarı mevcut rüzgâr ve azaltılmış hareket ayarını kullanıyor. Gölgelik tabanı ve çarpışma aynı.
 - Chromium önce/sonra görünümü ve terastan park yoluna geçiş doğrulandı. Şehir Node testleri 52/52. Aşama 5: 21 işten 12'si tamamlandı. Genel ilerleme %34,5. Render dağıtımı yapılmadı. Sırada teras zemininden kafe eşiğine bağlantı var.
+
+## 19.0.5.13
+
+- Kafenin terasa bakan kapısının altına ahşap döşemeye değen taş sahanlık çizildi. Kapı eşiğiyle teras arasındaki çim şerit kapandı. Kuzey giriş planı ve bina çarpışması aynı; bağlantı dış mekânda.
+- Chromium önce/sonra görünümü doğrulandı. Park patikasından eşik önüne yürüyüş ve dönüş şehir testinde geçti. Şehir Node testleri 53/53. Aşama 5: 21 işten 13'ü tamamlandı. Genel ilerleme %34,9. Render dağıtımı yapılmadı. Sırada masaların üzerindeki servis ve bitki ayrıntıları var.
