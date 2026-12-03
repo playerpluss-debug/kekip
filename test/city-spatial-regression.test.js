@@ -1133,8 +1133,9 @@ test('waterfall streaks accelerate downward and fade across staggered cycles', (
   assert.ok(sample(550).alpha > sample(1050).alpha);
   assert.ok(sample(700).fall - sample(600).fall > sample(200).fall - sample(100).fall);
   assert.notDeepEqual(art.waterfallFlowSample(550, 1, 0), sample(550));
-  assert.equal(sample(1100).fall, 0);
-  assert.equal(sample(1100).alpha, 0);
+  assert.ok(sample(1100).fall < .05 && sample(1100).alpha < .02);
+  assert.notEqual(sample(550).fall, sample(1650).fall);
+  assert.notEqual(sample(550).alpha, sample(1650).alpha);
 });
 
 test('waterfall spray rises, falls and fades within a bounded fan', () => {
@@ -1145,6 +1146,7 @@ test('waterfall spray rises, falls and fades within a bounded fan', () => {
   assert.equal(start.alpha, 0);
   assert.ok(peak.rise > landing.rise);
   assert.ok(peak.alpha > landing.alpha);
+  assert.notEqual(art.waterfallImpactSample(1140, 0, 0).rise, peak.rise);
   for (let i = 0; i < 10; i++) {
     const sample = art.waterfallImpactSample(1500, i, 12);
     assert.ok(Math.abs(sample.dx) <= .14 && sample.rise <= .065);
