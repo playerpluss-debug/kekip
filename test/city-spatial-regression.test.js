@@ -850,3 +850,24 @@ test('tree canopies leave building doors visible from the isometric camera', () 
     assert.ok(world.treeClearsDoorways(tree), tree.id);
   }
 });
+
+test('roadside lamps mirror the sprite, bulb and ground light together', () => {
+  const lamp = id => world.objects.find(object => object.id === id);
+  const near = art.specFor(lamp('lamp0'), world);
+  const far = art.specFor(lamp('lamp1'), world);
+  assert.equal(near.mirrorX, false);
+  assert.equal(far.mirrorX, true);
+  assert.equal(art.specFor(lamp('lamp2'), world).mirrorX, false);
+  assert.equal(art.specFor(lamp('lamp3'), world).mirrorX, true);
+  assert.equal(art.specFor(lamp('lamp11'), world).mirrorX, false);
+
+  for (const [left, right] of [[near, far], [art.botanicalLampSpec(near), art.botanicalLampSpec(far)]]) {
+    const image = { naturalWidth: 135, naturalHeight: 384 };
+    const [a] = art.streetBulbPoints(left, image, 0, 0, 1);
+    const [b] = art.streetBulbPoints(right, image, 0, 0, 1);
+    assert.ok(Math.abs(a.x + b.x) < 1e-9);
+    assert.equal(a.y, b.y);
+    const foot = art.streetGroundFootprint(lamp('lamp1'), world, () => [0, 0], 1, { spread: 1 }, right);
+    assert.equal(foot.x, -12);
+  }
+});
