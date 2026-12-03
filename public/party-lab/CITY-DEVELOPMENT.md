@@ -633,3 +633,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Park ve bahçe çardakları, oyun dosyalarındaki ayrıntılı çatı, ahşap dikme, taş kaide ve bitkilerden oluşan çardak çizimini kullanıyor. Çizim her çardağın mevcut taban ölçüsüne göre ölçekleniyor ve yüklenirken önceki çizim devrede kalıyor. Yerleşim ve yaya ağı aynı.
 - İki çardak boyutu masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 14'ü tamamlandı. Genel ilerleme yaklaşık %50,9. Render dağıtımı yapılmadı. Sırada bahçe kemerleri var.
+
+## 19.0.7.15
+
+- Park ve bahçe kemerleri taş, sarmaşık ve çiçek ayrıntılarını içeren mevcut kemer çizimini kullanıyor. İki boyut kendi taban ölçüsüne göre ölçekleniyor. Görsel yüklenirken önceki çizim devrede kalıyor. Kemerlerin konumu ve geçilebilir alan aynı.
+- İki kemer boyutu masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 15'i tamamlandı. Genel ilerleme yaklaşık %51,2. Render dağıtımı yapılmadı. Sırada saksılar ve çiçeklikler var.
