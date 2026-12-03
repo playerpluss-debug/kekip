@@ -648,3 +648,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Beş çöp kutusu mevcut ayrıntılı metal gövde çizimini kullanıyor. Görsel taban ölçüsüne göre ölçekleniyor ve temas gölgesi korunuyor. Görsel yüklenirken eski çizim devrede kalıyor. Yerleşim aynı.
 - Sokak ve Kültür Mahallesi örnekleri masaüstü ve mobil Chromium'da doğrulandı. Beş kutu da yaya alanı denetimini geçti. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 17'si tamamlandı. Genel ilerleme yaklaşık %51,9. Render dağıtımı yapılmadı. Sırada yön tabelaları var.
+
+## 19.0.7.18
+
+- Yedi yön tabelasının Türkçe etiketleri daha büyük yazı ve koyu, metne göre genişleyen pano kullanıyor. Oklar meydan, gölet, kafe, sahil, konutlar ve iskele hedeflerinin ekrandaki yönünü gösteriyor. Tabela ve bayrak hareketi ile yerleşim korundu.
+- Yedi etiketin pano genişliği ve ok çizimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 18'i tamamlandı. Genel ilerleme yaklaşık %52,2. Render dağıtımı yapılmadı. Sırada bisikletler ve bisiklet parkları var.
