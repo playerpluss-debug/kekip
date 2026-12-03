@@ -85,3 +85,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - İnceleme görüntülerinde sarı parsel, pembe çarpışmanın geometrik tabanı, turkuaz cephe modelinin ön tabanı. Her iki bina için çarpışma tabanının izdüşüm genişliği 624 birim. Cephe modeli Mağaza'da 599,04 (%96), Belediye'de 586,56 (%94). Bu ölçüm oyuncu yarıçapı ve merdiven temas noktası denetiminin yerine geçmez.
 - `architectureStatus()`, yaklaşık `groundWidth` ile perspektif modelinin `projectedGroundWidth` değerini ayrı sunuyor. Belediye'nin eski tahmini 611,52 idi. Çizim ve çarpışma geometrisi değiştirilmedi.
 - Şehir Node testleri 10/10. Her iki bina ve DPR için dört tarayıcı gözlemi tamamlandı. Aşama 2: 14 işten 3'ü tamamlandı (%21). Genel ilerleme %10,1. Aday dal Render'a dağıtılmadı. Sırada taban, merdiven ve giriş hizasını diğer bina ailelerine genişletmek var.
+
+## 19.0.2.3
+
+- DPR 1 Chromium'da 14 bina oyun içinde görüntülendi. Sarı parseli, pembe geometrik çarpışma tabanını, turkuaz cephe tabanını ve turuncu giriş yaklaşımını gösterir. Mevcut giriş noktaları gerçek hareket kurallarıyla yürünebilir zemine bağlanıyor. Atölye dört adım içeriyor; diğer kapı noktaları doğrudan yaya zemini üzerinde.
+- Tercih edilen cephelerin kalibre edilmiş üç taban noktası 14/14 binada geometrik çarpışma tabanı içinde. Oyun Merkezi güney V2 kaynağı tarayıcı görüntüsünde kullanıldı. Eski güney yedeğinin tek düzlemli dönüşümünde bir köşe Y yönünde 0,94 karo dışarı çıkıyor. Yedek model için yeni hizalama ve görsel regresyon doğrulaması bekliyor.
+- Kapı, pencere ve merdivenlerin karakter ölçeği, bütün cephelerde ayrı görsel ölçüm gerektiriyor. Bu alt sürümde oyun çizimleri ve yerleşim değişmedi.
+- Şehir Node testleri 12/12. Aşama 2: 14 işten 5'i tamamlandı (%36). Genel ilerleme %11,3. Aday dal Render'a dağıtılmadı. Sırada kapı ve merdiven ölçeği ile Oyun Merkezi yedeğinin taban uyumu var.
