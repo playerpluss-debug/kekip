@@ -507,3 +507,21 @@ test('the plaza border openings align with four walkable approaches', () => {
     assert.ok(reaches(inside, outside), role + ' outbound');
   }
 });
+
+test('market facade projection bounds vertical stretch without moving the ground anchor', () => {
+  const market = world.objects.find(object => object.id === 'market-stall');
+  const views = [
+    ['east', 'front', 680, 460],
+    ['north', 'right', 615, 480],
+    ['west', 'back', 680, 476],
+    ['south', 'left', 596, 480],
+  ];
+  for (const [facing, asset, naturalWidth, naturalHeight] of views) {
+    const view = { ...market, facing };
+    const result = art.marketProjection(view, { naturalWidth, naturalHeight });
+    assert.ok(result.sy >= result.sx && result.sy <= result.sx * 1.10, facing);
+    const ground = result.ty + result.height + Math.max(0, result.shear * naturalWidth);
+    assert.ok(Math.abs(ground - result.width / 4) < 1e-8, facing);
+    assert.ok(art.marketBuildingSpec(view).src.endsWith('/market-' + asset + '.webp'), facing);
+  }
+});
