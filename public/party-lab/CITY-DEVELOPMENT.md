@@ -723,3 +723,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Göletin kıyısında açık yeşil, merkezinde daha koyu mavi su tonu kullanılıyor. Önbellekli derinlik katmanı kıyı çizgisini izliyor. Mevcut su dokusu, dalgacıklar ve nilüferler görünür kalıyor.
 - Sığ ve derin tonlar ile iskeleden balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 83 şehir testi geçti. Aşama 8'de 26 işten 6'sı tamamlandı. Genel ilerleme yaklaşık %56,7. Render dağıtımı yapılmadı. Sırada su yansımaları var.
+
+## 19.0.8.7
+
+- Göletteki lamba yansımaları gerçek kıyı halkasından başlıyor. Yakın ağaçların yeşil yansıma şeritleri eklendi. Şeritler su içinde kalıyor, iskeleye taşmıyor. Ağaç yansımaları mevcut çizim bütçesinin en fazla üçte birini kullanıyor.
+- Gündüz ağaç, gece lamba yansımaları ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 84 şehir testi geçti. Aşama 8'de 26 işten 7'si tamamlandı. Genel ilerleme yaklaşık %57,0. Render dağıtımı yapılmadı. Sırada gölet çevresindeki yürüyüş alanları var.
