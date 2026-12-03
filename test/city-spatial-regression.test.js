@@ -143,6 +143,19 @@ test('perpendicular road ends form junctions only where the paving connects', ()
   assert.deepEqual(art.streetJunctions(gap), []);
 });
 
+test('park paths identify wood and grass transitions separately from shared paving', () => {
+  const terrace = art.streetProfile(world, 4, 24, []);
+  assert.equal(terrace.wood, (1 << 2) | (1 << 3));
+  assert.equal(terrace.grass, 0);
+  assert.equal(terrace.linked & terrace.wood, terrace.wood);
+  const lawn = art.streetProfile(world, 10, 25, []);
+  assert.equal(lawn.wood, 0);
+  assert.equal(lawn.grass, 3);
+  assert.equal(lawn.linked & lawn.grass, 0);
+  const pavement = art.streetProfile(world, 16, 32, []);
+  assert.equal(pavement.wood | pavement.grass, 0);
+});
+
 test('water motion loops and freezes under reduced motion', () => {
   const phase = art.waterPhase(275, 3);
   assert.ok(phase >= 0 && phase < 1);
