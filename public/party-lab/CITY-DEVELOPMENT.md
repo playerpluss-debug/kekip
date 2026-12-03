@@ -373,3 +373,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Onaylı doğu pazar cephesindeki iki tente, çatı bayrağı ve iki sarmaşık bölgesi mevcut rüzgâr sistemine bağlandı. Hareket cepheyle aynı izdüşümü kullanıyor. Kaynak görsel, konum ve diğer üç yönün çizimi aynı.
 - Chromium Canvas kontrolünde rüzgârda üç kumaş ile iki yaprak bölgesi çizildi; azaltılmış harekette ek hareket çizimi sıfır. Şehir Node testleri 48/48. Aşama 5: 21 işten 5'i tamamlandı. Genel ilerleme %31,7. Render dağıtımı yapılmadı. Sırada pazar fenerleri ve pencerelerinin gece aydınlatması var.
+
+## 19.0.5.6
+
+- Onaylı doğu pazar cephesinde üç pencere ve iki fener mevcut cephe ışığı sistemine bağlandı. Fenerler avlu zeminine de sıcak ışık yayıyor. Diğer yönlerin kaynak çizimleri ve çarpışma verileri aynı.
+- Chromium'da aynı kadrajda öğle ve gece yarısı karşılaştırıldı. Canvas doğrulamasında beş ışık bölgesi ve iki ışık kaynağı çizildi. Şehir Node testleri 49/49. Aşama 5: 21 işten 6'sı tamamlandı. Genel ilerleme %32,1. Render dağıtımı yapılmadı. Sırada pazarın açık ve kapalı saat görünümü var.
