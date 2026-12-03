@@ -287,7 +287,7 @@ test('the pond pier supports movement on its planks while water blocks its sides
   assert.equal(world.free(63.3, 44), false);
 });
 
-test('all building frontages are reachable from the main road over the pedestrian network', () => {
+test('the full pedestrian network and all building frontages connect to the main road', () => {
   const reaches = (from, to) => {
     const player = { ...from };
     world.move(player, to.x - from.x, to.y - from.y);
@@ -311,6 +311,26 @@ test('all building frontages are reachable from the main road over the pedestria
       queue.push(next);
     }
   }
+
+  const surfaceByRole = {
+    main: 'paving',
+    local: 'paving',
+    'plaza-edge': 'plaza',
+    promenade: 'paving',
+    sidewalk: 'cobble',
+    footpath: 'park-path',
+  };
+  for (let y = .5; y < world.HEIGHT; y++) {
+    for (let x = .5; x < world.WIDTH; x++) {
+      if (!world.pedestrianAt(x, y)) continue;
+      const tile = x + ',' + y;
+      assert.ok(connected.has(key({ x, y })), 'disconnected paving at ' + tile);
+      assert.notEqual(world.parcelAt(x, y)?.status, 'reserved', tile);
+      assert.equal(world.isSea(x, y), false, tile);
+      assert.equal(world.surface(x, y), surfaceByRole[world.roadRoleAt(x, y)], tile);
+    }
+  }
+  assert.ok(world.plannedExits.every(exit => exit.active === false));
 
   for (const building of world.objects.filter(object => object.kind === 'building')) {
     const front = world.parcelForBuilding(building.id)?.front;
