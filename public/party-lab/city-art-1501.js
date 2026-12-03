@@ -1932,9 +1932,13 @@ const waterFX=Object.freeze({
  waterfall:{flows:[[.44,.23,.15,.29],[.55,.36,.13,.36],[.34,.58,.10,.14]],pool:[.51,.82,.18,.045]}
 });
 function waterPhase(t,seed=0,reduced=false){return reduced?0:mod(t/1800+seed*.173,1);}
+function waterfallCycle(t,interval,offset){
+ const drift=.09*Math.sin(t/(interval*3.83)+offset*3.1);
+ return mod(t/interval+offset+drift,1);
+}
 function waterfallFlowSample(t,index,seed){
  const duration=1100+index%4*190;
- const phase=mod(t/duration+index*.143+seed*.037,1);
+ const phase=waterfallCycle(t,duration,index*.143+seed*.037);
  return {fall:phase*(.68+.32*phase),span:.09+.10*phase,
   sway:.035*Math.sin(t/850+index*1.7),alpha:Math.sin(Math.PI*phase)*(.12+.03*(index%3))};
 }
@@ -1952,16 +1956,16 @@ function paintWaterfallFlow(ctx,x,y,w,h,seed){
 }
 function waterfallImpactSample(t,index,seed){
  const interval=760+index%4*137;
- const age=mod(t/interval+index*.173+seed*.027,1);
+ const age=waterfallCycle(t,interval,index*.173+seed*.027);
  const fan=2*mod(index*.618034+seed*.021,1)-1;
  return {dx:fan*(.025+.115*age),rise:.065*4*age*(1-age),
   alpha:.37*Math.sin(Math.PI*age)*(1-.38*age),size:.003+.004*(1-age)};
 }
-function paintWaterfallImpact(ctx,t,seed,phase,[x,y,rx,ry]){
+function paintWaterfallImpact(ctx,t,seed,[x,y,rx,ry]){
  for(let i=0;i<3;i++){
-  const f=mod(phase+i/3,1);
+  const f=waterfallCycle(t,1500+i*263,i/3+seed*.019);
   ctx.beginPath();ctx.ellipse(x,y+.037*f,rx*(.31+.69*f),ry*(.28+.72*f),0,.04,Math.PI-.04);
-  ctx.lineWidth=.0024;ctx.strokeStyle='rgba(190,246,251,'+(.23*(1-f))+')';ctx.stroke();
+  ctx.lineWidth=.0024;ctx.strokeStyle='rgba(190,246,251,'+(.24*Math.sin(Math.PI*f)*(1-.4*f))+')';ctx.stroke();
  }
  const count=quality===1?6:10;
  for(let i=0;i<count;i++){
@@ -1974,7 +1978,7 @@ function paintWaterfallImpact(ctx,t,seed,phase,[x,y,rx,ry]){
 }
 function paintWaterFX(ctx,id,a,r){const cfg=waterFX[a.waterFX];if(!cfg||fxReduced)return;const phase=waterPhase(fxTime,hash(id)%19);ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.w,r.h);ctx.globalCompositeOperation='screen';
  for(const [x,y,w,h] of cfg.flows){ctx.save();ctx.beginPath();ctx.rect(x-w/2,y,w,h);ctx.clip();if(a.waterFX==='waterfall')paintWaterfallFlow(ctx,x,y,w,h,hash(id+x)%31);else for(let i=0;i<5;i++){const f=mod(phase+i*.2,1),u=x-w*.35+(i%3)*w*.33,v=y+h*f;ctx.strokeStyle=`rgba(210,250,255,${.16*Math.sin(Math.PI*f)})`;ctx.lineWidth=.0025;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+w*.06,v+h*.15);ctx.stroke();}ctx.restore();}
- if(a.waterFX==='waterfall')paintWaterfallImpact(ctx,fxTime,hash(id)%31,phase,cfg.pool);
+ if(a.waterFX==='waterfall')paintWaterfallImpact(ctx,fxTime,hash(id)%31,cfg.pool);
  else {
   const [x,y,rx,ry]=cfg.pool;
   for(let i=0;i<2;i++){const f=mod(phase+i*.5,1);ctx.beginPath();ctx.ellipse(x,y,rx*(.3+.7*f),ry*(.3+.7*f),0,0,Math.PI*2);ctx.lineWidth=.002;ctx.strokeStyle=`rgba(189,247,255,${.15*(1-f)})`;ctx.stroke();}
