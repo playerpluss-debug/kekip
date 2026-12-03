@@ -747,3 +747,16 @@ test('wind shears the tree crown while the lower trunk keeps its original placem
   art.paintTreeWind(ctx, image, bounds, 'tree-green', 0);
   assert.deepEqual(calls, [['drawImage', image, 12, 20, 100, 150]]);
 });
+
+test('falling leaves and petals descend within the tree and honor motion budgets', () => {
+  for (const kind of ['leaf', 'petal']) {
+    const samples = [0, 500, 1000, 1500].map(t => art.treeFallSample(t, 'tree', 0, kind));
+    assert.ok(samples.every(({ x, y, alpha }) => Math.abs(x) <= .3 && y >= .18 && y <= .96 && alpha >= 0 && alpha <= 1));
+    assert.ok(new Set(samples.map(point => point.y)).size > 1);
+    const still = art.treeFallSample(1500, 'tree', 0, kind, true);
+    assert.equal(still.alpha, 0);
+    assert.equal(still.travel, 0);
+  }
+  assert.equal(art.landscapeLifeBudget(2, false, true).foliage, 0);
+  assert.ok(art.landscapeLifeBudget(2, true).foliage < art.landscapeLifeBudget(2, false).foliage);
+});
