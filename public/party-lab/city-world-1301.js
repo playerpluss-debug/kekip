@@ -238,6 +238,17 @@ function landUseAt(x,y){const p=parcelAt(x,y);return p?p.use:pedestrianAt(x,y)?'
 const treeSizes=Object.freeze({small:{scale:.70,foot:.55},medium:{scale:1,foot:.80},large:{scale:1.32,foot:1.08},landmark:{scale:1.65,foot:1.32}});
 const landscapeBeds=[],landscapeReport={trees:0,shrubs:0,flowerBeds:0,skipped:0,byDistrict:{},bySize:{}};
 const protectedApproaches=parcels.filter(p=>p.front).flatMap(p=>p.front.approach);
+// Reserve space for the visible doorway as well as the walkable ground.
+const doorwayViews=objects.filter(o=>o.kind==='building').flatMap(o=>
+ [parcelForBuilding(o.id).front.door,o.entry].filter(Boolean).map(p=>project(p.x,p.y)));
+function treeClearsDoorways(o){
+ const foot=project(o.x,o.y),scale=o.visualScale||1;
+ const width=(o.species==='tree-pine'?90:142)*scale;
+ return doorwayViews.every(door=>{
+  const depth=foot.y-door.y;
+  return depth<=0||depth>width*1.35||Math.abs(foot.x-door.x)>=width/2+TILE/2;
+ });
+}
 const gateClear=[{x:0,y:11,w:4,h:6},{x:14,y:123,w:6,h:5},{x:91,y:123,w:6,h:5}];
 function plantingSafe(o,extra=.12){
  const f=footprint(o,R+extra);
@@ -253,7 +264,7 @@ function plantTree(x,y,species,size,group){
  const s=treeSizes[size],district=districtAt(x,y);
  if(!s||!speciesByDistrict[district]?.includes(species)){landscapeReport.skipped++;return false;}
  const o={id:'landscape-tree-'+group+'-'+landscapeReport.trees,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,district,group};
- if(!plantingSafe(o,.12)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<(a.w+o.w)*.5+1.25)){landscapeReport.skipped++;return false;}
+ if(!treeClearsDoorways(o)||!plantingSafe(o,.12)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<(a.w+o.w)*.5+1.25)){landscapeReport.skipped++;return false;}
  objects.push(o);landscapeReport.trees++;landscapeReport.byDistrict[district]=(landscapeReport.byDistrict[district]||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;return true;
 }
 function row(group,x,y,dx,dy,count,species,size='medium'){
@@ -361,7 +372,7 @@ function gardenSafe(o){
  return !o.entry||free(o.entry.x,o.entry.y)&&!reserves.some(r=>inRect(o.entry.x,o.entry.y,r));
 }
 function addGardenObject(o){
- if(!gardenSafe(o)){gardenReport.rejected++;return false;}
+ if(!gardenSafe(o)||(o.kind==='tree'&&!treeClearsDoorways(o))){gardenReport.rejected++;return false;}
  objects.push(o);rebuildSpatial();
  const type=o.kind==='tree'?'trees':o.kind==='bench'?'benches':'features';gardenReport[type]++;return true;
 }
@@ -589,5 +600,5 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
