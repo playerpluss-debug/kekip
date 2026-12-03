@@ -558,3 +558,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çim üzerindeki ağaçların köklerine yumuşak kenarlı temas gölgesi eklendi. Tek bir önbellekli doku, ağaç tabanının boyutuna ve kamera yakınlığına göre ölçekleniyor.
 - Chromium'da gölge dokusunun bir kez üretildiği ve gündüz ile gece tekrar kullanıldığı doğrulandı. Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 21'i tamamlandı. Genel ilerleme %46,0. Render dağıtımı yapılmadı.
+
+## 19.0.6.22
+
+- Güney korusu için kalıcı masaüstü ve mobil Chromium senaryosu eklendi. Test öğlen ve gece gölgelerin çizildiğini, gölge dokusunun yalnızca bir kez üretildiğini doğruluyor ve dört ekran görüntüsü kaydediyor.
+- Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 22'si tamamlandı. Genel ilerleme %46,4. Render dağıtımı yapılmadı. Aşama 7 yol yönüne göre sokak lambalarının yönlendirilmesiyle başlayacak.
