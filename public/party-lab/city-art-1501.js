@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.13";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.14";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1089,7 +1089,7 @@ function prepareWallSpill(a,image){
  const result=[];models.set(model,result);
  if(!root.document?.createElement)return result;
  for(const e of paintedLampEmitters(a,image)){
-  const rx=83*e.scale,ry=125*e.scale,cy=e.v+14*e.scale;
+  const rx=98*e.scale,ry=140*e.scale,cy=e.v+16*e.scale;
   const l=Math.max(0,Math.ceil(e.p.from),Math.floor(e.u-rx)),r=Math.min(image.naturalWidth,Math.floor(e.p.to),Math.ceil(e.u+rx));
   const t=Math.max(0,Math.floor(cy-ry*.48)),b=Math.min(image.naturalHeight,Math.ceil(cy+ry));
   const w=r-l,h=b-t;if(w<2||h<2)continue;
@@ -1116,7 +1116,7 @@ function paintWallSpill(ctx,a,image,x,y,z,night,weather={}){
  const patches=prepareWallSpill(a,image);let n=0;
  for(const q of patches){
   ctx.save();portalTransform(ctx,q.p,x,y,z);
-  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.92;
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.72;
   ctx.drawImage(q.cv,q.l,q.t,q.w,q.h);ctx.restore();n++;
  }
  wallSpillStats.wallDraws+=n;return n;
@@ -1129,7 +1129,7 @@ function paintedGroundTexture(){
   const cv=root.document.createElement('canvas');cv.width=128;cv.height=64;
   const g=cv.getContext('2d');g.save();g.translate(64,32);g.scale(64,32);
   const gr=g.createRadialGradient(0,0,0,0,0,1);
-  for(const [s,col] of [[0,'rgba(255,207,126,.82)'],[.28,'rgba(255,195,102,.67)'],[.60,'rgba(255,173,78,.30)'],[1,'rgba(255,159,65,0)']])gr.addColorStop(s,col);
+  for(const [s,col] of [[0,'rgba(255,216,161,.72)'],[.22,'rgba(255,209,151,.49)'],[.50,'rgba(255,201,137,.21)'],[.76,'rgba(255,194,129,.055)'],[1,'rgba(255,194,129,0)']])gr.addColorStop(s,col);
   g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();lampGroundSprite=cv;return cv;
  }catch(_){return null;}
 }
@@ -1138,11 +1138,11 @@ function paintBuildingGroundSpill(ctx,facades,project,z,night,weather={},level=1
  const tex=paintedGroundTexture();if(!tex)return 0;
  const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||Infinity,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||Infinity;
  const budget=level===0?6:level===1?12:18;let n=0;
- ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.94;
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.58;
  for(const {o,a,image} of facades){
   const [x,y]=project(o.x,o.y);
   for(const q of paintedLampEmitters(a,image)){
-   const rx=96*q.scale*z,ry=43*q.scale*z,X=x+q.groundX*z,Y=y+q.groundY*z;
+   const rx=126*q.scale*z,ry=61*q.scale*z,X=x+q.groundX*z,Y=y+q.groundY*z;
    if(X+rx<0||X-rx>vw||Y+ry<0||Y-ry>vh)continue;
    ctx.drawImage(tex,X-rx,Y-ry,rx*2,ry*2);n++;if(n>=budget){ctx.restore();wallSpillStats.groundDraws+=n;return n;}
   }
@@ -1304,14 +1304,14 @@ function streetGust(t,seed,wind,reduced=false){
    Screen-space washes preserve the source textures and HUD contrast. */
 function cityColorGrade(light={},weather={}){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
- const night=Math.min(.68,clamp(light.night)*(.68/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
+ const night=Math.min(.60,clamp(light.night)*(.60/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
  const warm=clamp(light.warm)*(1-.48*cloud),cool=clamp(light.cool)*(1-.24*fog);
  return [
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
   {rgb:'255,189,133',alpha:Math.min(.12,warm*.65)},
   {rgb:'111,125,192',alpha:Math.min(.12,cool*.7)},
-  {rgb:'19,23,52',alpha:night},
-  {rgb:'77,91,143',alpha:.022*night/.68}
+  {rgb:'16,26,51',alpha:night},
+  {rgb:'66,85,127',alpha:.015*night/.60}
  ];
 }
 function cityLampPalette(district){
@@ -1328,10 +1328,9 @@ function paintCityGrade(ctx,light,weather,w,h){
 function visibleCityLamps(){
  return sceneView(W).lamps.filter(o=>lightVisible(P(o.x,o.y),width,height,135*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,lightingBudget(quality,width<600).ground);
 }
-/* 18.0.12.13: local illumination survives the night grade.
-   One reusable low-resolution ambient layer. Soft holes reveal the lit
-   scene underneath; no readback, no new full-size sprite processing.
-   The actual ground/wall light is still painted in normal depth order. */
+/* 18.0.12.14: natural moonlit ambient and bounded local light.
+   Reuse a low-resolution multiplicative light map; avoid exposing daylight
+   colors underneath bright lamps. Ground and wall spill retain depth order. */
 let nightLightCanvas=null,nightLightBrush=null,nightLightStats={frames:0,holes:0,allocations:0,streetCores:0};
 function nightBrush(){
  if(nightLightBrush)return nightLightBrush;
@@ -1339,7 +1338,7 @@ function nightBrush(){
  try{
   const cv=root.document.createElement('canvas');cv.width=cv.height=128;
   const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
-  for(const [s,a] of [[0,1],[.25,.96],[.54,.72],[.78,.29],[1,0]])gr.addColorStop(s,'rgba(255,255,255,'+a+')');
+  for(const [s,a] of [[0,1],[.16,.83],[.36,.52],[.60,.22],[.82,.055],[1,0]])gr.addColorStop(s,'rgba(255,255,255,'+a+')');
   g.fillStyle=gr;g.fillRect(0,0,128,128);nightLightBrush=cv;return cv;
  }catch(_){return null;}
 }
@@ -1356,38 +1355,45 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
   for(const e of paintedLampEmitters(a,image)){
    if(n>=maxBuildings)break;
    if(power>.025){
-    result.push({x:x+e.X*z,y:y+(e.Y+23*e.scale)*z,rx:80*e.scale*z,ry:100*e.scale*z,power:power*.88,kind:'wall'});
-    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:101*e.scale*z,ry:47*e.scale*z,power:power*.95,kind:'ground'});
+    result.push({x:x+e.X*z,y:y+(e.Y+23*e.scale)*z,rx:111*e.scale*z,ry:137*e.scale*z,power:power*.42,kind:'wall'});
+    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:132*e.scale*z,ry:65*e.scale*z,power:power*.46,kind:'ground'});
     n++;
    }
   }
  }
  for(const {o,a,image,state} of streets){
   const [x,y]=project(o.x,o.y),p=state.power;if(p<.025)continue;
-  const radius=(o.y>=15&&o.y<=22?128:108)*z*state.spread;
-  result.push({x,y:y+8*z,rx:radius,ry:radius*.49,power:p*.98,kind:'ground'});
-  for(const q of streetBulbPoints(a,image,x,y,z))result.push({x:q.x,y:q.y,rx:40*z,ry:49*z,power:p*.94,kind:'bulb',core:q});
+  const radius=(o.y>=15&&o.y<=22?165:145)*z*state.spread;
+  result.push({x,y:y+5*z,rx:radius,ry:radius*.52,power:p*.50,kind:'ground'});
+  result.push({x,y:y-30*z,rx:radius*.62,ry:radius*.55,power:p*.22,kind:'nearby'});
+  for(const q of streetBulbPoints(a,image,x,y,z))result.push({x:q.x,y:q.y,rx:25*z,ry:31*z,power:p*.82,kind:'bulb',core:q});
  }
  return result;
 }
 function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
  const brush=nightBrush();
- if(!brush||!root.document?.createElement||!(light.night>.02)||!lights.length)return paintCityGrade(ctx,light,weather,w,h);
+ if(!brush||!root.document?.createElement||!(light.night>.002)||!(w>0&&h>0))return paintCityGrade(ctx,light,weather,w,h);
  const scale=Math.min(level===0?.34:.50,960/w,540/h),cw=Math.max(1,Math.ceil(w*scale)),ch=Math.max(1,Math.ceil(h*scale));
  try{
   if(!nightLightCanvas){nightLightCanvas=root.document.createElement('canvas');nightLightStats.allocations++;}
   if(nightLightCanvas.width!==cw)nightLightCanvas.width=cw;if(nightLightCanvas.height!==ch)nightLightCanvas.height=ch;
   const g=nightLightCanvas.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(cw/w,0,0,ch/h,0,0);
-  paintCityGrade(g,light,weather,w,h);
-  g.globalCompositeOperation='destination-out';
+  // Use a multiplicative ambient light map, not transparent holes in a dark overlay.
+  // Night remains blue even inside illuminated areas. No pixel readback per frame.
+  const n=Math.max(0,Math.min(1,light.night/.44));
+  const fog=Math.max(0,Math.min(1,weather?.fog||0));
+  const tone=[Math.round(255-n*(168-14*fog)),Math.round(255-n*(150-9*fog)),Math.round(255-n*(104-4*fog))];
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+tone.join(',')+')';g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='screen';
   let count=0;
   for(const q of lights){
    if(q.x+q.rx<0||q.x-q.rx>w||q.y+q.ry<0||q.y-q.ry>h)continue;
-   g.globalAlpha=Math.max(0,Math.min(1,q.power));
+   g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.19:.36,q.power*.65))*n;
    g.drawImage(brush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);count++;
   }
   g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(nightLightCanvas,0,0,w,h);ctx.restore();
+  paintCityGrade(ctx,{...light,night:0},weather,w,h);
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=1;ctx.drawImage(nightLightCanvas,0,0,w,h);ctx.restore();
   nightLightStats.frames++;nightLightStats.holes+=count;return count;
  }catch(_){return paintCityGrade(ctx,light,weather,w,h);}
 }
@@ -1402,8 +1408,8 @@ function paintStreetBulbCores(ctx,lights,z){
  for(const q of lights){
   if(q.kind!=='bulb'||!q.core)continue;
   const p=q.core;
-  softPool(ctx,p.x,p.y,26*z,31*z,'255,190,91',q.power*.42);
-  softPool(ctx,p.x,p.y,p.rx*1.6,p.ry*1.3,'255,241,186',q.power*.96);
+  softPool(ctx,p.x,p.y,16*z,20*z,'255,192,125',q.power*.24);
+  softPool(ctx,p.x,p.y,p.rx*1.2,p.ry*1.05,'255,238,195',q.power*.97);
   count++;
  }
  ctx.restore();nightLightStats.streetCores+=count;return count;
@@ -1418,7 +1424,7 @@ function paintUnifiedAtmosphere(t,s,lamps,facades=[]){
 function paintGroundLights(t,s,lamps=visibleCityLamps()){
  if(!s||streetLampState(t,0,s.lamps,weatherFrame,fxReduced).power<.015)return;const budget=lightingBudget(quality,width<600);
  g.save();g.globalCompositeOperation='screen';
- for(const o of lamps){const q=P(o.x,o.y),st=streetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),radius=(o.y>=15&&o.y<=22?128:108)*zoom*st.spread,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,q[0],q[1],radius,radius*.49,pal.pool,st.power*.78);if(budget.rings>1)softPool(g,q[0],q[1],radius*.47,radius*.25,pal.core,st.power*.34);if(quality>0&&st.glint>.02){for(const [dx,dy] of [[.48,0],[0,.48],[-.48,0],[0,-.48]]){const x=o.x+dx,y=o.y+dy;if(!['paving','cobble','plaza','park-path','wood-terrace'].includes(W.surface?.(x,y))||!W.free?.(x,y))continue;const v=P(x,y);softPool(g,v[0],v[1],radius*.33,radius*.085,pal.halo,st.glint);lightStats.wetGlints++;break;}}}
+ for(const o of lamps){const q=P(o.x,o.y),st=streetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),radius=(o.y>=15&&o.y<=22?165:145)*zoom*st.spread,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,q[0],q[1],radius,radius*.52,pal.pool,st.power*.37);if(budget.rings>1)softPool(g,q[0],q[1],radius*.37,radius*.19,pal.core,st.power*.09);if(quality>0&&st.glint>.02){for(const [dx,dy] of [[.48,0],[0,.48],[-.48,0],[0,-.48]]){const x=o.x+dx,y=o.y+dy;if(!['paving','cobble','plaza','park-path','wood-terrace'].includes(W.surface?.(x,y))||!W.free?.(x,y))continue;const v=P(x,y);softPool(g,v[0],v[1],radius*.33,radius*.085,pal.halo,st.glint);lightStats.wetGlints++;break;}}}
  g.restore();lightStats.groundLights=lamps.length;
 }
 function lightingStatus(){return {...lightStats};}
