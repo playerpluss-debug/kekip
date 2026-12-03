@@ -369,8 +369,8 @@ test('road edits preserve approved positions of landmarks and interaction object
     'coast-pier': [60.4, 44],
     'coast-bench-west': [58.5, 40],
     'coast-bench-south': [58.5, 53],
-    'plaza-royal-bench': [15.5, 17.65],
-    'plaza-east-apron-bench': [18.5, 17.65],
+    'plaza-royal-bench': [14.65, 18.2],
+    'plaza-east-apron-bench': [19.35, 18.2],
     'plaza-clock': [15.05, 21.35],
     'garden-bench-north': [81.5, 84],
     'garden-bench-south': [81.5, 88.5],
@@ -397,9 +397,13 @@ test('the plaza seating frames an open north approach to the fountain', () => {
   assert.equal(west.x + east.x, center.x * 2);
   assert.equal(west.y, east.y);
   assert.deepEqual(world.plazaReport.rejected, []);
+  assert.deepEqual([west.facing, east.facing], ['east', 'west']);
   for (const seat of [west, east]) {
-    assert.deepEqual(seat.viewTarget, center);
-    assert.ok(world.pedestrianAt(seat.entry.x, seat.entry.y));
+    assert.deepEqual(seat.viewTarget, { x: center.x, y: west.y });
+    const approach = { x: seat.entry.x, y: 16.5 };
+    assert.ok(world.pedestrianAt(approach.x, approach.y));
+    world.move(approach, 0, seat.entry.y - approach.y);
+    assert.ok(Math.abs(approach.y - seat.entry.y) < 1e-8);
     assert.equal(world.nearby(seat.entry)?.id, seat.id);
   }
 
