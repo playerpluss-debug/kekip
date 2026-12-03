@@ -1404,6 +1404,7 @@ function streetActorShadow(foot,x,y,z,power){
  return {x:x+u*len*.55,y:y+v*len*.31,rx:len,ry:8*z,angle:Math.atan2(v*.58,u),alpha:Math.min(.31,power*fade*.50)};
 }
 function streetLampProfile(o,world){
+ if(o.lampStyle==='single')return streetLampProfiles.single;
  const district=world?.districtAt?.(o.x,o.y);
  return district==='plaza'||district==='civic'||(!district&&o.y>=15&&o.y<=22)?streetLampProfiles.double:streetLampProfiles.single;
 }
