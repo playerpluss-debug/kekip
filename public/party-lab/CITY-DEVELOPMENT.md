@@ -453,3 +453,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Son kabul koşusunda pazarın dört cephesi, kuzey kaidesinin gölet açıklığı, 12:00 açık ve 00:00 kapalı görünüm, kafe terası ışığı ve iki sandalyenin fare/dokunma etkileşimi geçti. Pazar ve kafe arasındaki güzergâh iki yönde açık.
 - Aşama başıyla karşılaştırmada 4.567 işaretli yaya karosu ve parseller aynı. Tam Chromium paketi ve şehir Node testleri 56/56 geçti. Aşama 5 tamamlandı (21/21). Aşama 2 görsel kaynak işleri açık (8/14). Genel ilerleme %38,1. Render dağıtımı yapılmadı. Sırada Aşama 6 kapsamında ağaç çeşitliliği ve doğal çevre var.
+
+## 19.0.6.1
+
+- Başlangıç sayımında 39 ağacın 23'ü aynı yeşil türü kullanıyordu. Kuzey ticaret sırasındaki altı ağaç onaylı yeşil ve altın türler arasında dönüşümlü. Üç ağaç tür değiştirdi; konum, boyut ve parseller aynı. 16.384 karo merkezinde geçilebilirlik farkı yok.
+- Chromium önce/sonra görünümü ve tür sırası doğrulandı. Şehir Node testleri 57/57. Aşama 6: 22 işten 1'i tamamlandı. Genel ilerleme %38,5. Render dağıtımı yapılmadı. Sırada yaş ve taç boyutu çeşitliliği var.
