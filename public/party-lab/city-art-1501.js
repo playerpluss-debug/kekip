@@ -2803,6 +2803,32 @@ function coastalFoamBand(t,y,index,weather,reduced=false,elapsedPhase){
   start:.07+.13*breakUp,span:.43+.34*crest,bow:.035+.08*breakUp,
   alpha:wave.foam*(.42+.58*crest)/(index+1)};
 }
+const coastTransitionStamps=new Map();
+function coastTransitionStamp(axis){
+ if(coastTransitionStamps.has(axis))return coastTransitionStamps.get(axis);
+ const transform=axis==='east'?[48,24,-48,24]:axis==='north'?[48,-24,48,24]:[-48,24,48,24];
+ const [a,b,c,d]=transform;
+ const corners=[[-.65,0],[.75,0],[-.65,1],[.75,1]].map(([u,v])=>[a*u+c*v,b*u+d*v]);
+ const left=Math.floor(Math.min(...corners.map(p=>p[0]))),top=Math.floor(Math.min(...corners.map(p=>p[1])));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.ceil(Math.max(...corners.map(p=>p[0])))-left;
+ canvas.height=Math.ceil(Math.max(...corners.map(p=>p[1])))-top;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ ctx.setTransform(...transform,-left,-top);
+ const shade=ctx.createLinearGradient(-.65,0,.75,0);
+ shade.addColorStop(0,'rgba(123,157,141,0)');
+ shade.addColorStop(.32,'rgba(119,157,142,.21)');
+ shade.addColorStop(.46,'rgba(117,169,156,.58)');
+ shade.addColorStop(.62,'rgba(126,192,178,.34)');
+ shade.addColorStop(1,'rgba(126,192,178,0)');
+ ctx.fillStyle=shade;ctx.fillRect(-.65,0,1.4,1);
+ const stamp={canvas,left,top};coastTransitionStamps.set(axis,stamp);return stamp;
+}
+function paintCoastTransition(axis,x,y){
+ const stamp=coastTransitionStamp(axis);if(!stamp)return;
+ const [sx,sy]=P(x,y);
+ g.drawImage(stamp.canvas,sx+stamp.left*zoom,sy+stamp.top*zoom,stamp.canvas.width*zoom,stamp.canvas.height*zoom);
+}
 function paintCoast(t,b){
  if(W.sceneId==="forest"||!W.isSea)return;
  coastMotion=stepCoastalMotion(coastMotion,t,weatherFrame.wind,fxReduced);
@@ -2810,8 +2836,15 @@ function paintCoast(t,b){
  const budget=coastalBudget(quality,width<600,fxReduced),lo=Math.max(0,b.minY),hi=Math.min(W.HEIGHT,b.maxY);
  for(let y=lo;y<hi;y++){
   const edge=W.shoreX(y+.5),q=P(edge,y);if(!lightVisible(q,width,height,240*zoom))continue;
-  // Wet sand and foam hug the local shoreline, never cross onto pier decking.
-  if(W.surface?.(edge-.08,y+.5)==='pond-shore'&&!W.onDeck?.(edge-.08,y+.5))tile(edge-.12,y,.12,.97,'rgba(106,152,153,.18)');
+  // Keep shore tint under the wave crests and away from pier decking.
+  if(W.surface?.(edge-.08,y+.5)==='pond-shore'&&!W.onDeck?.(edge-.08,y+.5)&&waterOnly(W,edge+.01,y+.04,.73,.92))
+   paintCoastTransition('east',edge,y);
+  const previous=W.shoreX(y-.5);
+  for(let x=Math.min(edge,previous);y>0&&x<Math.max(edge,previous);x++){
+   const north=edge>previous,landY=y+(north?.08:-.08),waterY=y+(north?-.74:.01);
+   if(W.surface?.(x+.5,landY)==='pond-shore'&&!W.onDeck?.(x+.5,landY)&&waterOnly(W,x+.04,waterY,.92,.73))
+    paintCoastTransition(north?'north':'south',x,y);
+  }
   for(let i=0;i<budget.bands;i++){
    const band=coastalFoamBand(t,y,i,seaWeather,fxReduced,coastMotion.phase),x=edge+band.offset,from=y+band.start;
    if(!waterOnly(W,x-.025,from,band.bow+.08,band.span))continue;
