@@ -787,3 +787,21 @@ test('grass tones vary across terrain without abrupt shifts between adjacent til
   }
   assert.deepEqual([...tones].sort((a, b) => a - b), [-4, -3, -2, -1, 0, 1, 2, 3, 4]);
 });
+
+test('grass accents are stable and break the base texture three-tile repeat', () => {
+  const types = new Set();
+  let accents = 0;
+  let different = 0;
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const accent = art.grassAccentAt(x, y);
+      assert.equal(art.grassAccentAt(x, y), accent);
+      types.add(accent);
+      if (accent) accents++;
+      if (accent !== art.grassAccentAt(x + 3, y)) different++;
+    }
+  }
+  assert.deepEqual([...types].sort(), [0, 1, 2, 3]);
+  assert.ok(accents > 150 && accents < 270);
+  assert.ok(different > 200);
+});
