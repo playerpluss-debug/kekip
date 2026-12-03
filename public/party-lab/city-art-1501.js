@@ -2900,12 +2900,39 @@ function coastEllipse(ctx,x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry
 function drawBoat(ctx,o){
  coastEllipse(ctx,0,5,42,13,'#466e8655');
  coastShape(ctx,[[-42,-6],[-30,4],[23,13],[40,0],[32,10],[22,21],[-31,12]],'#635147');
+ coastShape(ctx,[[-31,9],[23,17],[34,8],[32,12],[22,21],[-31,12]],'#473c37');
  coastShape(ctx,[[-42,-6],[-20,-18],[40,0],[23,13],[-30,4]],o.color);
  coastShape(ctx,[[-32,-5],[-18,-12],[30,1],[20,7],[-25,0]],'#e5c79b');
- ctx.strokeStyle='#7b6356';ctx.lineWidth=2;for(const v of [-18,0,17]){ctx.beginPath();ctx.moveTo(v-7,-7+v*.22);ctx.lineTo(v+3,3+v*.22);ctx.stroke();}
- if(o.sail){ctx.strokeStyle='#7b6653';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(0,-69);ctx.stroke();coastShape(ctx,[[1,-64],[1,-10],[32,-7]],'#fff1d6');coastShape(ctx,[[-3,-57],[-3,-13],[-23,-17]],'#e2d7e2');}
+ coastShape(ctx,[[-32,-5],[-18,-12],[30,1],[29,2],[-18,-10]],'#f5ddad');
+ ctx.strokeStyle='#7b6356';ctx.lineWidth=1.7;
+ for(const v of [-18,0,17]){ctx.beginPath();ctx.moveTo(v-7,-7+v*.22);ctx.lineTo(v+3,3+v*.22);ctx.stroke();}
+ if(o.sail){
+  ctx.strokeStyle='#7b6653';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(0,-69);ctx.stroke();
+  coastShape(ctx,[[1,-64],[1,-10],[13,-10],[32,-7],[20,-20],[11,-43]],'#fff1d6');
+  coastShape(ctx,[[1,-64],[1,-10],[8,-10],[8,-45]],'#e8cfac');
+  coastShape(ctx,[[-3,-57],[-3,-13],[-23,-17],[-16,-31]],'#e2d7e2');
+  coastShape(ctx,[[-3,-57],[-3,-13],[-8,-14],[-8,-45]],'#c6bacb');
+ }else{
+  coastShape(ctx,[[-17,-5],[-14,-7],[15,9],[18,13],[13,14]],'#8b5c42');
+  coastShape(ctx,[[15,9],[21,11],[24,15],[18,17],[13,14]],'#b98a5b');
+ }
 }
-function paintCoastBoat(o,t){const b=coastBoatPose(o,t,fxReduced,weatherFrame),q=P(b.x,b.y);if(!lightVisible(q,width,height,130*zoom))return;g.save();g.translate(q[0],q[1]-b.bob*zoom);g.scale(zoom,zoom);g.rotate(b.roll);drawBoat(g,o);g.restore();}
+const boatArtCache=new Map();
+function boatArtwork(o){
+ const key=o.color+':'+Boolean(o.sail);
+ if(boatArtCache.has(key))return boatArtCache.get(key);
+ const canvas=document.createElement('canvas');canvas.width=92;canvas.height=98;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ ctx.translate(46,72);drawBoat(ctx,o);
+ boundedCacheSet(boatArtCache,key,canvas,16);return canvas;
+}
+function paintCoastBoat(o,t){
+ const b=coastBoatPose(o,t,fxReduced,weatherFrame),q=P(b.x,b.y);if(!lightVisible(q,width,height,130*zoom))return;
+ g.save();g.translate(q[0],q[1]-b.bob*zoom);g.scale(zoom,zoom);g.rotate(b.roll);
+ const art=boatArtwork(o);
+ if(art)g.drawImage(art,-46,-72);else drawBoat(g,o);
+ g.restore();
+}
 function drawLighthouse(ctx){
  coastEllipse(ctx,0,3,32,15,'#504f4b33');coastEllipse(ctx,0,0,29,13,'#a49a8d');coastEllipse(ctx,0,-5,29,13,'#e5d7bc');
  const bands=[[-9,24,-35,22,'#e6d9c5','#b7a99a'],[-35,22,-60,19,'#b76c65','#884d4c'],[-60,19,-85,17,'#f1e3ce','#c4b4a1'],[-85,17,-107,15,'#b76c65','#884d4c'],[-107,15,-123,14,'#f1e3ce','#c4b4a1']];
