@@ -1078,3 +1078,17 @@ test('pond ripples drift continuously within a calm range and freeze under reduc
     assert.ok(ripple.alpha >= .045 && ripple.alpha <= .151);
   }
 });
+
+test('pond lilies have distinct sizes and keep their full drift clear of the shore and pier', () => {
+  const pond = world.objects.find(object => object.id === 'pond');
+  const still = art.pondLilyPoses(pond, 0, 0, true);
+  assert.equal(still.length, 8);
+  assert.ok(new Set(still.map(lily => lily.scale)).size >= 4);
+  assert.deepEqual(art.pondLilyPoses(pond, 4500, 1, true), still);
+  assert.notDeepEqual(art.pondLilyPoses(pond, 4500, 1), still);
+  for (let time = 0; time <= 12000; time += 500) {
+    for (const { x, y } of art.pondLilyPoses(pond, time, 1)) {
+      assert.ok(art.waterOnly(world, x - .32, y - .32, .64, .64));
+    }
+  }
+});
