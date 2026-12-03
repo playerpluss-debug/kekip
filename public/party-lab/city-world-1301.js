@@ -623,6 +623,8 @@ for(const [group,x,y,species,scale] of [
  ['park-central-drift',11.93,34.54,'shrub-blue',1.0],
  ['park-central-drift',12.66,34.46,'daisies',.84]
 ])bed(group,x,y,species,scale);
+// Pave the clear approach from the park path to the western fishing deck.
+for(const x of [21,22])addGardenPath(x,27);
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
