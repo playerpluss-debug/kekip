@@ -306,3 +306,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çeşmenin iki yanındaki saksılar açık taş çerçeveli alçak çiçeklikler olarak çizildi. Küçük çiçek ve yapraklar mevcut rüzgâr ve azaltılmış hareket ayarına uyuyor. Çiçekliklerin konumu ve çarpışma alanı korundu.
 - Chromium önce/sonra yakın planda saat görüşü ve kuzey yaklaşımı doğrulandı. Her iki çiçeklik de işaretli yaya ağının dışında. Şehir Node testleri 40/40. Aşama 4: 14 işten 6'sı tamamlandı. Genel ilerleme %25,0. Render dağıtımı yapılmadı. Sırada karşılıklı oturma düzeni var.
+
+## 19.0.4.7
+
+- Kuzey meydanındaki iki bank birbirine bakıyor. Banklara yer açmak için yanlarındaki iki lamba .75 karo güneye alındı. Meydan saati, çiçeklikler ve yaya ağı korundu.
+- Chromium'da kuzey yaklaşımı ile iki bankta oturma ve kalkma çalıştı. Şehir Node testleri 40/40. Aşama 4: 14 işten 7'si tamamlandı. Genel ilerleme %25,6. Render dağıtımı yapılmadı. Sırada meydana özgü KEKIP ayrıntıları var.
