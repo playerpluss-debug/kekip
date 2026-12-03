@@ -152,3 +152,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Kaynak çizim sırası: klasik Oyun Merkezi kuzey/batı için kesilmemiş kaynak; yüksek DPR için Mağaza ve Belediye güney; dar konut kapıları için kırmızı doğu/güney ile mavi doğu çiziminde kapı, sundurma ve merdivenin birlikte uyarlanması. Diğer yönlerde yeni kapı ölçümü tamamlanmalı.
 - Tekrarlanabilir denetim: Playwright ve Chromium ile `node scripts/city-asset-edge-audit.cjs <çıktı-dizini>`. Denetim 41 dosyada çalıştı. Araç JSON ve açık/koyu zemin karşılaştırmaları üretir. Eşik değerleri bir inceleme işareti olarak raporlanır.
 - Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada dört yönlü Oyun Merkezi için mevcut kaynak seçeneklerini incelemek ve kesilmemiş kaynak varsa ilk yedek cepheyi doğrulamak var.
+
+## 19.0.2.13
+
+- Dört klasik Oyun Merkezi WebP dosyasının SHA-256 özeti, ilk facade manifest commit'i 500ba1ae728ddbe3453551ffa1ed7d27c48b20ee ile eşleşiyor. İlk eklemede ayrı kesilmemiş ana kaynak bulunmadı. Güney V2 daha büyük ve farklı cephe yönündeki klasik dosyaların yerine kullanılamıyor. Genel `games.webp` yedeği de yönlü kuzey çizimiyle aynı kaynak değil.
+- Dört yönün klasik WebP ve mevcut Art Deco SVG seçenekleri Chromium'da aynı kadrajda çizildi. SVG geometrik tasarımı, mevcut neon Oyun Merkezi'nin mimarisini ve görsel ayrıntılarını taşımadığından çalışma zamanında seçilmedi. Kuzey/batı için kesilmemiş eşdeğer kaynak hâlâ gerekli.
+- Şehir Node testleri 19/19. Yeni test dört yönün kendi WebP/SVG seçeneklerini ve V2'nin güneyle sınırlı kalmasını doğruluyor. Çalışma zamanı bu adımda değişmedi.
+- Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Render dağıtımı yapılmadı. Sırada konut çeşitliliği için mevcut onaylı görsellerin, bahçe ve mimari seçeneklerle kullanımını değerlendirmek var.
