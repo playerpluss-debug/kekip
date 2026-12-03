@@ -568,3 +568,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tek kollu sokak lambaları, en yakın belirgin yol tarafı mevcut görselin tersinde kaldığında aynalanıyor. Meydandaki tek kollu çift içeriye bakıyor. Gövde görseli, sönük cam, ampul koordinatı ve zemin ışığı birlikte yön değiştiriyor. Çift kollu tasarım, kaideler ve yükseklikler aynı.
 - Dokuz lamba aynalı yönü kullanıyor. Masaüstü ve mobil Chromium'da meydan çifti gündüz ve gece doğrulandı. Tam Chromium paketi ve 69 şehir testi geçti. Aşama 7 başladı. Render dağıtımı yapılmadı. Sırada dört yönlü lamba görsellerinin değerlendirilmesi var.
+
+## 19.0.7.2
+
+- Tek kollu botanik ve klasik lamba görselleri dört yol yönü için mevcut çizimden türetilen izdüşümler kullanıyor. Kuzey ve batı yönlerinde genişlik %18 daralıyor. Kaide konumu ve yükseklik aynı. Ampul, cam ve zemin ışığı izdüşümü izliyor.
+- Dört yön geometri testinde doğrulandı. Haritadaki doğu ve batı meydan örnekleri masaüstü ve mobil Chromium'da gündüz ve gece kontrol edildi. Tam Chromium paketi ve 70 şehir testi geçti. Render dağıtımı yapılmadı.
