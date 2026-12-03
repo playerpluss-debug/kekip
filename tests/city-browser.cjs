@@ -748,6 +748,57 @@ async function checkDirectionalBenches(browser, viewport, touch = false) {
   }
 }
 
+async function checkFurnitureArtwork(browser, viewport) {
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  const furniture = [
+    ['park-gazebo', 'social/gazebo.webp'],
+    ['garden-arch', 'social/garden-arch.webp'],
+    ['plaza-royal-planter-west', 'furniture/planter.webp'],
+    ['bin-3', 'furniture/bin.webp'],
+    ['bike-0', 'furniture/bike.webp'],
+    ['cafe-bike-rack', 'furniture/bike-rack.webp'],
+    ['civic-notice', 'furniture/notice.webp'],
+  ];
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      const draws = window.furnitureArtworkDraws = new Map();
+      const prototype = CanvasRenderingContext2D.prototype;
+      const { drawImage } = prototype;
+      prototype.drawImage = function (image, ...args) {
+        if (args.length === 4 && image instanceof HTMLImageElement && this.canvas === document.querySelector('canvas')) {
+          const key = new URL(image.src).pathname.split('/').slice(-2).join('/');
+          draws.set(key, { width: args[2], height: args[3], ratio: image.naturalHeight / image.naturalWidth });
+        }
+        return drawImage.call(this, image, ...args);
+      };
+    });
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    for (const [id, asset] of furniture) {
+      const expected = await page.evaluate(id => {
+        const prop = W.objects.find(object => object.id === id);
+        const spec = CityArt1501.specFor(prop, W);
+        Object.assign(p, { x: prop.x - 1.1, y: prop.y - 1.1 });
+        Object.assign(cam, W.project(p.x, p.y));
+        window.furnitureArtworkDraws.clear();
+        return { width: spec.width * zoom, footprint: W.TILE * (prop.w + prop.h), scale: zoom, blocksWalk: W.blocksWalk(prop) };
+      }, id);
+      assert.equal(expected.blocksWalk, false, id);
+      assert.ok(expected.width <= (expected.footprint + 4) * expected.scale, id);
+      await page.waitForFunction(({ asset, width }) => {
+        const draw = window.furnitureArtworkDraws.get(asset);
+        return draw && Math.abs(draw.width - width) < 1e-6 &&
+          Math.abs(draw.height / draw.width - draw.ratio) < 1e-6;
+      }, { asset, width: expected.width });
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   await fs.mkdir(out, { recursive: true });
   const executablePath = process.env.CITY_CHROMIUM_PATH;
@@ -777,6 +828,8 @@ async function main() {
     await checkTreeContactShadows(browser, { width: 390, height: 844 });
     await checkDirectionalBenches(browser, { width: 1080, height: 760 });
     await checkDirectionalBenches(browser, { width: 390, height: 844 }, true);
+    await checkFurnitureArtwork(browser, { width: 1080, height: 760 });
+    await checkFurnitureArtwork(browser, { width: 390, height: 844 });
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
