@@ -433,3 +433,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Her teras masasının park yoluna bakan bir sandalyesine oturma etkileşimi eklendi. Oyuncu açık taraftan Otur düğmesini kullanıyor ve Bitir ile kalkıyor. Masa ve sandalye çizim noktaları ortak yerleşimden geliyor. Ek çarpışma oluşturulmadı.
 - İki sandalyede oturup kalkma Chromium'da fare ve dokunmayla doğrulandı. Şehir Node testleri 55/55. Aşama 5: 21 işten 17'si tamamlandı. Genel ilerleme %36,5. Render dağıtımı yapılmadı. Sırada kafe terası etkileşimlerinin kalıcı tarayıcı testi var.
+
+## 19.0.5.18
+
+- Tam Chromium paketine, park yaklaşımından iki kafe sandalyesine gitme, oturma, kalkma ve park yoluna dönme senaryosu eklendi. Masaüstü fare ve 390 × 844 mobil dokunma oturumlarında çalışıyor. Oyun dosyaları aynı.
+- Tam Chromium paketi ve şehir Node testleri 55/55 geçti. Aşama 5: 21 işten 18'i tamamlandı. Genel ilerleme %36,9. Render dağıtımı yapılmadı. Sırada pazar ve kafe çevresinin ortak gündüz-gece kontrolü var.
