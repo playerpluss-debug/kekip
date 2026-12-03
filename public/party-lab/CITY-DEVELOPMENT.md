@@ -713,3 +713,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gölet yüzeyindeki düz çizgiler, yavaşça sürüklenen ve parlaklığı yumuşakça değişen kavisli dalgacıklarla değiştirildi. Dalgacıklar kıyı içinde çiziliyor. Grafik kalite sınırları korundu, azaltılmış harekette dalgacıklar sabit kalıyor.
 - Masaüstü ve mobil Chromium'da hareket ve azaltılmış hareket doğrulandı. Tam Chromium paketi ve 82 şehir testi geçti. Aşama 8'de 26 işten 4'ü tamamlandı. Genel ilerleme yaklaşık %56,0. Render dağıtımı yapılmadı. Sırada nilüfer çeşitliliği var.
+
+## 19.0.8.5
+
+- Sekiz nilüfer farklı boyutlarda, küçük kümeler ve tekil örnekler hâlinde yerleştirildi. Rüzgârda farklı ritimlerle salınıyorlar. Azaltılmış harekette konumları sabit. Sürüklenme alanları kıyı ve iskele dışında kalıyor.
+- Farklı boyutlar ve iskeleden balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 83 şehir testi geçti. Aşama 8'de 26 işten 5'i tamamlandı. Genel ilerleme yaklaşık %56,4. Render dağıtımı yapılmadı. Sırada suyun derinlik ve renk geçişleri var.
