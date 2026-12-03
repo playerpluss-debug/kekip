@@ -703,3 +703,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Göletin kıyı dönüşleri yumuşatıldı. En keskin dönüş yaklaşık 46 dereceden 27 dereceye indi. Su çizimi, mini harita ve oyuncu sınırı aynı kıyı hattını kullanıyor. İskeleye uzanan batı kıyısı hizası korundu.
 - Masaüstü ve mobilde yeni kıyı çizimi ve iskeleden balık tutma doğrulandı. Tam Chromium paketi ve 80 şehir testi geçti. Aşama 8'de 26 işten 2'si tamamlandı. Genel ilerleme yaklaşık %55,4. Render dağıtımı yapılmadı. Sırada kıyı taşları ve bitkileri var.
+
+## 19.0.8.3
+
+- Göletin kıyısına dokuz taş ve bitki kümesi yerleştirildi. Sazlık, papatya, mavi ve pembe çalılar farklı ölçülerde kullanılıyor. Önbellekli yerleşim, suyu, yaya ağını ve iskele yaklaşımını açık tutuyor.
+- Dört bitki görseli ve iskelede balık tutma masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 81 şehir testi geçti. Aşama 8'de 26 işten 3'ü tamamlandı. Genel ilerleme yaklaşık %55,7. Render dağıtımı yapılmadı. Sırada gölet yüzeyindeki sakin su hareketi var.
