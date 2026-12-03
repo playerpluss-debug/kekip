@@ -1397,8 +1397,8 @@ function nightBrush(){
 /* 18.0.12.15: existing lamp art, measured feet and glass, shared light footprint.
    Only two small cached glass textures, no image readback or new network assets. */
 const streetLampProfiles=Object.freeze({
- single:{id:'lamp-single',width:58,anchorX:56/181,anchorY:1,rx:160,offset:12,bulbs:[[.765,.223,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
- double:{id:'lamp-double',width:96,anchorX:.5,anchorY:1,rx:190,offset:0,bulbs:[[.13,.266,.069,.035],[.87,.266,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
+ single:{id:'lamp-single',width:58,anchorX:56/181,anchorY:1,rx:160,offset:12,bulbs:[[.760,.212,.116,.038]],glass:[[[.625,.175],[.904,.178],[.844,.254],[.685,.254]]]},
+ double:{id:'lamp-double',width:96,anchorX:.5,anchorY:1,rx:190,offset:0,bulbs:[[.131,.269,.069,.035],[.870,.269,.069,.035]],glass:[[[.034,.23],[.222,.23],[.188,.309],[.075,.309]],[[.778,.23],[.966,.23],[.925,.309],[.812,.309]]]}
 });
 /* 18.0.12.17: warm, texture-preserving local illumination. The ambient
    multiplier moves toward a warm bounded color rather than toward white.
@@ -1435,8 +1435,8 @@ function streetLampProfile(o,world){
 /* Botanical artwork uses the approved height and the original lighting reach.
    Optional assets activate only after a successful load; older art is the safe fallback. */
 const botanicalLampProfiles=Object.freeze({
- single:{id:'lamp-single-botanical',width:164.0663*135/384,anchorX:.293,anchorY:382/384,ratio:384/135,rx:160,offset:12,bulbs:[[.764,.296,.115,.039]],glass:[[[.606,.246],[.929,.246],[.843,.341],[.657,.341]]]},
- double:{id:'lamp-double-botanical',width:162.2178*197/384,anchorX:.5,anchorY:382/384,ratio:384/197,rx:190,offset:0,bulbs:[[.164,.336,.073,.040],[.839,.336,.073,.040]],glass:[[[.047,.284],[.280,.284],[.235,.376],[.091,.376]],[[.718,.284],[.954,.284],[.906,.376],[.763,.376]]]}
+ single:{id:'lamp-single-botanical',width:164.0663*135/384,anchorX:.293,anchorY:382/384,ratio:384/135,rx:160,offset:12,bulbs:[[.757,.289,.115,.039]],glass:[[[.606,.246],[.929,.246],[.843,.341],[.657,.341]]]},
+ double:{id:'lamp-double-botanical',width:162.2178*197/384,anchorX:.5,anchorY:382/384,ratio:384/197,rx:190,offset:0,bulbs:[[.164,.329,.073,.040],[.834,.329,.073,.040]],glass:[[[.047,.284],[.280,.284],[.235,.376],[.091,.376]],[[.718,.284],[.954,.284],[.906,.376],[.763,.376]]]}
 });
 const lampDirections=[
  ['east',1,0],['north',0,-1],['west',-1,0],['south',0,1]
