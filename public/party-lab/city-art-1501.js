@@ -75,7 +75,7 @@ function premiumLightLevel(t,night,seed,kind,reduced=false){
 }
 /* 18.0.4: distinct visual opening hours and weather-aware exterior lights.
    Visual only; does not restrict access, collision or gameplay. */
-const businessLightHours=Object.freeze({shop:[9,21],games:[11,26],cafe:[7,23],atelier:[9,20],library:[8,19],townhall:[8,18]});
+const businessLightHours=Object.freeze({shop:[9,21],games:[11,26],cafe:[7,23],market:[8,20],atelier:[9,20],library:[8,19],townhall:[8,18]});
 function exteriorLightLevel(building,hour,t,night,seed,kind,weather={},reduced=false){
  const clamp=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
  const hours=businessLightHours[building];
@@ -2997,6 +2997,25 @@ function marketPaintModel(o,image){
  }
  return model;
 }
+function paintMarketShutter(ctx,model,image,x,y,z,hour){
+ if(model.facing!=='east'||image.naturalWidth!==680||image.naturalHeight!==460)return;
+ const closed=1-paintedBusinessActivity('market',hour);
+ if(closed<.025)return;
+ const opening=[[310,399],[311,280],[317,263],[334,250],[357,245],[404,245],[429,253],[444,271],[448,286],[449,403],[431,412],[331,412]];
+ ctx.save();portalTransform(ctx,model.rectified.parts[0],x,y,z);
+ portalClip(ctx,opening);
+ ctx.globalAlpha=closed;
+ ctx.fillStyle='#594746';ctx.fillRect(309,245,141,169);
+ for(let y=246;y<413;y+=10){
+  ctx.fillStyle='#6e5750';ctx.fillRect(309,y,141,7);
+  ctx.fillStyle='#81685c';ctx.fillRect(309,y+1,141,1.5);
+  ctx.fillStyle='#46373d';ctx.fillRect(309,y+7,141,1.5);
+ }
+ ctx.fillStyle='#423741';ctx.fillRect(318,247,5,165);ctx.fillRect(438,247,5,165);
+ ctx.fillStyle='#312a32';ctx.fillRect(322,400,118,10);
+ ctx.fillStyle='#ac8d69';ctx.fillRect(372,382,15,3);
+ ctx.restore();
+}
 function paintMarketSprite(ctx,o,image,x,y,z,t){
  const model=marketPaintModel(o,image);
  if(!model)return false;
@@ -3006,6 +3025,7 @@ function paintMarketSprite(ctx,o,image,x,y,z,t){
  paintPaintedFabric(ctx,model,image,x,y,z,{t});
  paintPaintedFoliage(ctx,model,image,x,y,z,{t});
  paintPaintedLights(ctx,model,image,x,y,z,o.id);
+ paintMarketShutter(ctx,model,image,x,y,z,fxCityHour);
  return true;
 }
 const marketRequests=new Set();
