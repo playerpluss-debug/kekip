@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.2.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2796,7 +2796,11 @@ function buildingFrontagePaving(o,front){
 function paintParcelApproaches(){
  for(const parcel of W.parcels||[]){
   const o=W.objects.find(o=>o.id===parcel.buildingId);if(!o||!parcel.front)continue;
-  const a=records.get(o.id);if(!a||(!(o.id==='games'&&arcadeModelEnabled()&&arcadeSprite())&&!facadeReady(a,sources.get(a.facade?.src))))continue;
+  const a=records.get(o.id);if(!a)continue;
+  const classic=a.facade?.classic;
+  const hasFacade=facadeReady(a,sources.get(a.facade?.src))||
+   (classic&&facadeReady({facade:classic},sources.get(classic.src)));
+  if(!hasFacade&&!(o.id==='games'&&arcadeModelEnabled()&&arcadeSprite()))continue;
   const q=P(o.x,o.y);if(!lightVisible(q,width,height,420*zoom))continue;
   const f=buildingFrontagePaving(o,parcel.front);if(!f)continue;
   const edgeColor=parcel.use==='residential'?W.homeStyles?.[o.id]?.edge||'#9c8a78':'#a59788';
