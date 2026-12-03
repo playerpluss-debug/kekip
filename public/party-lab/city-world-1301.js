@@ -120,7 +120,7 @@ building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('ate
 add('city-fountain','fountain',fountain.x,fountain.y,fountain.w,fountain.h);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
 add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
-for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[20,25],[14,34],[20,34],[28,35],[42,34],[47,14,'double'],[53,14,'double'],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
+for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[21.5,29.5],[14,34],[20,34],[28,35],[42,34],[47,14,'double'],[53,14,'double'],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
 for(const [i,[x,y]] of [[12,16],[18.95,21.35],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
 for(const [i,[x,y]] of [[2.9,25.3],[2.85,22.55]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
 for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[9,17,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
@@ -288,7 +288,7 @@ row('trade-side',22,3,5,0,4,'tree-gold','small');
 row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
 row('civic-edge',58,3,0,5,5,'tree-green','medium');
 // Small park planting pockets: search only within named local garden plots.
-const pockets=[['park-west',2,26,5,5],['park-middle',10,27,4,8],['park-east',21,25,2,11]];
+const pockets=[['park-west',2,26,5,5],['park-middle',10,27,4,8]];
 for(const [group,x,y,w,h] of pockets){
  let n=0;
  for(let py=y+.5;py<y+h&&n<3;py+=.5)for(let px=x+.5;px<x+w&&n<3;px+=.5){
@@ -296,6 +296,7 @@ for(const [group,x,y,w,h] of pockets){
  if(plantTree(px,py,['tree-cherry','tree-wisteria','tree-maple'][n%3],'small',group))n++;
  }
 }
+grove('park-east',[[22,28.5,'tree-cherry','small']]);
 grove('pond-border',[[25,21,'tree-wisteria','medium'],[29,20,'tree-green','small'],[35,21,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
 row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
 row('homes-middle',3,46,5,0,9,'tree-maple','small');
