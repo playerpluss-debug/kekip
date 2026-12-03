@@ -99,3 +99,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Yerel Chromium'da V2 isteği 404 ile engellendi ve eski/yeni klasik yedek aynı görüşte doğrulandı. V2 açık kontrolü de kaydedildi. Girişteki Gece karakteri kapı ve merdiven karşılaştırması için görüntülendi. Bu tek bina görüntüsü, tüm aileler için ölçek denetiminin yerine geçmez.
 - Şehir Node testleri 13/13. Yeni test eski dönüşümde taban sınırında başarısız oldu ve düzeltmeden sonra geçti.
 - Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Sırada kapı, pencere ve merdiven ölçümlerini diğer bina ailelerine genişletmek var.
+
+## 19.0.2.5
+
+- Gece, aynı ölçekle 14 bina girişinde görüntülendi. Şeffaf karakter karesinde görünür yükseklik yaklaşık 85 CSS px (yakınlaştırma 0,8364 ve DPR 1). Sekiz girişte karakter ve görünür cephe doğrudan kıyaslanabiliyor. Kuzey ve batıya bakan diğer altı girişte karakter, sabit izometrik kameradan bina arkasında kalıyor. Kapı/pencere/merdiven ölçülerini standartlaştırma kalemi açık.
+- Oyun Merkezi V2 varlık kontrolü başarılı olup görsel yüklemesi başarısız olduğunda, klasik cephe çizilirken giriş döşemesi de çiziliyor. Yerel Chromium testi HEAD 200 ve görsel GET 503 ile durumu üretti ve döşemenin gerçek Canvas çağrısını doğruladı.
+- Şehir Node testleri 13/13. İki Chromium görünümü ve ek klasik cephe hata senaryosu geçti. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı.
+- Sırada görünür ön cephelerin kapı ve pencere sınırlarını ölçmek ve arka girişler için kaynak görselden ayrı ölçüm almak var.
