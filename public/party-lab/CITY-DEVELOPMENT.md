@@ -259,3 +259,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - İç gölet iskelesinin su üzerindeki tahta döşemesinde yürünebiliyor. Oyuncu yarıçapı iskele kenarlarında korunuyor. Gölet çarpışması yalnızca iskele döşemesi içinde gevşetildi. Kıyı iskelesi, açık su ve meydan çeşmesinin sınırları korundu.
 - 0,05 karo aralıklı karşılaştırmada serbest hâle gelen 600 örneğin tamamı iç iskele sınırında. Chromium önce/sonra geçişi ve balık tutma noktasının erişimini doğruladı. Şehir Node testleri 35/35.
 - Aşama 3: 15 işten 12'si tamamlandı (%80). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %19,8. Render dağıtımı yapılmadı. Sırada bina girişlerinin kaldırımlar ve ana akslarla bağlantısını toplu doğrulamak var.
+
+## 19.0.3.13
+
+- 14 bina cephesi ticaret ana aksından başlayarak kesintisiz yaya ağı üzerinden doğrulandı. Test, ağdaki komşu karoları ve kapı yaklaşımlarını gerçek hareket ve çarpışma kurallarıyla iki yönde geçiyor. Dükkan ve oyun merkezinin aktif etkileşim noktalarını da denetliyor.
+- Haritada düzenleme gerekmedi. Şehir Node testleri 36/36. Aşama 3: 15 işten 13'ü tamamlandı (%87). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %20,3. Render dağıtımı yapılmadı. Sırada otomatik yerleşimin yol çalışmaları sırasında ilgisiz nesneleri oynatma riskini denetlemek var.
