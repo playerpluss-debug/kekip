@@ -448,3 +448,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kuzeye bakan pazar önizlemesinin çizimi 0,68 karo kuzeye alındı. Kaidenin gölete yakın ucunda ölçülen bordür açıklığı çeyrek karoyu geçiyor. Doğu eşiği, haritanın aktif doğu yönü ve çarpışma verisi aynı.
 - Dört cephe Chromium senaryosu geçti. Şehir Node testleri 56/56. Aşama 5: 21 işten 20'si tamamlandı. Genel ilerleme %37,7. Render dağıtımı yapılmadı. Sırada Pazar ve kafe aşamasının son kabulü var.
+
+## 19.0.5.21
+
+- Son kabul koşusunda pazarın dört cephesi, kuzey kaidesinin gölet açıklığı, 12:00 açık ve 00:00 kapalı görünüm, kafe terası ışığı ve iki sandalyenin fare/dokunma etkileşimi geçti. Pazar ve kafe arasındaki güzergâh iki yönde açık.
+- Aşama başıyla karşılaştırmada 4.567 işaretli yaya karosu ve parseller aynı. Tam Chromium paketi ve şehir Node testleri 56/56 geçti. Aşama 5 tamamlandı (21/21). Aşama 2 görsel kaynak işleri açık (8/14). Genel ilerleme %38,1. Render dağıtımı yapılmadı. Sırada Aşama 6 kapsamında ağaç çeşitliliği ve doğal çevre var.
