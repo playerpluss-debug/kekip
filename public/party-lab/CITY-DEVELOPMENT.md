@@ -217,3 +217,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Kavşak çizicisi dik açıyla birleşen yol parçalarını ortak kenar üzerinden de tanıyor. Birleşimin iki yanında gerçek taş döşeme bulunması gerekiyor. Önceden tanınan üst üste binen kavşak kuralları korunuyor.
 - Park bağlantısının iki ucunda mevcut kavşak taşı çiziliyor. Dünya yüzeyi, su sınırı, yürünebilirlik ve çarpışma değişmedi. İki uç Chromium DPR 2 öncesi/sonrası görüntülerinde incelendi. Şehir Node testleri 28/28.
 - Aşama 3: 15 işten 5'i tamamlandı (%33). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %15,9. Render dağıtımı yapılmadı. Sırada park taşı, ahşap teras ve çim arasındaki zemin geçişleri var.
+
+## 19.0.3.6
+
+- Park taşının ahşaba ve çime bakan kenarları artık ayrı. Ahşap birleşiminde ince sıcak tonlu derz, çim birleşiminde yarı saydam ve kesintili yumuşak kenar var. Çizim mevcut karo önbelleğine işleniyor. Yol genişliği, dünya yüzeyi ve çarpışma değişmedi.
+- Teras ve çim örnekleri Chromium DPR 2 öncesi/sonrası görüntülerinde doğrulandı. Şehir Node testleri 29/29.
+- Aşama 3: 15 işten 6'sı tamamlandı (%40). Aşama 2 kaynak işleri açık (8/14). Genel ilerleme %16,4. Render dağıtımı yapılmadı. Sırada yol ve kaldırım üzerindeki dekorların gerçek geçiş alanıyla çakışmalarını denetlemek var.
