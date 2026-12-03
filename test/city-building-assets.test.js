@@ -118,6 +118,42 @@ test('preferred calibrated facade vertices stay within the building collision fo
   }
 });
 
+test('placed facade bases follow the 2:1 terrain and share a continuous plane join', () => {
+  assert.equal(art.setFacadeManifest(manifest), true);
+  art.setArcadeV2Available(true);
+  try {
+    for (const building of world.objects.filter(object => object.kind === 'building')) {
+      const { rectified } = art.specFor(building, world).facade;
+      const [[lx, ly], [cx, cy], [rx, ry]] = rectified.targets;
+      assert.ok(Math.abs((cy - ly) / (cx - lx) - .5) < 1e-10, building.id);
+      assert.ok(Math.abs((ry - cy) / (rx - cx) + .5) < 1e-10, building.id);
+      const [left, right] = rectified.parts;
+      assert.equal(left.to, right.from, building.id);
+      assert.equal(left.sy, right.sy, building.id);
+      const x = left.to;
+      assert.ok(Math.abs(left.sx * x + left.tx - (right.sx * x + right.tx)) < 1e-10, building.id);
+      assert.ok(Math.abs(left.shear * x + left.ty - (right.shear * x + right.ty)) < 1e-10, building.id);
+    }
+  } finally {
+    art.setArcadeV2Available(false);
+  }
+});
+
+test('town hall balances opposing stretch ratios without moving base landmarks', () => {
+  const building = world.objects.find(object => object.id === 'townhall');
+  const model = art.townhallSouthPerspective(building, manifest.assets['townhall-south']);
+  const [left, right] = model.parts;
+  assert.ok(Math.abs(left.sy / left.sx - right.sx / right.sy) < 1e-10);
+  const priorVertical = (model.targets[2][0] - model.targets[0][0]) / (539 - 1);
+  assert.ok(Math.max(left.sy / left.sx, right.sx / right.sy) <
+    Math.max(priorVertical / left.sx, right.sx / priorVertical));
+  for (const [index, x, y] of [[0, 1, 473], [1, 340, 563], [2, 539, 480]]) {
+    const p = index < 2 ? left : right;
+    assert.ok(Math.hypot(p.sx * x + p.tx - model.targets[index][0],
+      p.shear * x + p.sy * y + p.ty - model.targets[index][1]) < 1e-10);
+  }
+});
+
 test('classic arcade fallback fits the collision footprint with one affine plane', () => {
   const building = world.objects.find(object => object.id === 'games');
   const center = world.project(building.x, building.y);
