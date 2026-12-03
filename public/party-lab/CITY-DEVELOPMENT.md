@@ -286,3 +286,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Çeşme sekizgen taş hazne, derzli açık renk bordür, ikinci bir su kasesi ve daha küçük mor kristalle yeniden çizildi. Taban mevcut çarpışma alanı üzerinden hesaplanıyor. Çeşmenin konumu ve kuzey yaklaşımı korundu.
 - Chromium önce/sonra görünümü ve giriş geçişi doğrulandı. Şehir Node testleri 38/38. Aşama 4: 14 işten 2'si tamamlandı. Genel ilerleme %22,6. Render dağıtımı yapılmadı. Sırada suyun kademeler arasındaki akışı, köpük ve dalgalar var.
+
+## 19.0.4.3
+
+- Üst kaseden üç su akışı alt hazneye dökülüyor; temas noktalarında köpük ve su yüzeyine kırpılan halkalar çiziliyor. Azaltılmış hareket tercihinde damlalar kaldırılıyor ve halkalar sabitleniyor. Çeşme ve yürüyüş sınırı aynı.
+- Chromium'da önce/sonra ve azaltılmış hareket görünümü kontrol edildi. Şehir Node testleri 39/39. Aşama 4: 14 işten 3'ü tamamlandı. Genel ilerleme %23,2. Render dağıtımı yapılmadı. Sırada meydan taşlarının deseni ve renkleri var.
