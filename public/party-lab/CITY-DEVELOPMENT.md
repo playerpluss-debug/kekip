@@ -693,3 +693,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı masaüstü ve mobil Chromium senaryosu çardak, kemer, çiçeklik, çöp kutusu, bisiklet, bisiklet parkı ve duyuru panosunun ayrıntılı çizimlerini doğruluyor. Test görsellerin oranını, taban ölçeğini ve nesnelerin yaya ağı dışında kaldığını denetliyor.
 - Tam Chromium paketi ve 79 şehir testi geçti. Aşama 7 tamamlandı (26/26). Genel ilerleme yaklaşık %54,8. Render dağıtımı yapılmadı. Aşama 8 göletin doğal kıyı formuyla başlayacak.
+
+## 19.0.8.1
+
+- Göletin dikdörtgen su alanı düzensiz kıyı çizgisiyle değiştirildi. Su çizimi, yansımaların su denetimi, oyuncu sınırı ve mini harita aynı kıyıyı kullanıyor. İskele konumu ve balık tutma etkileşimi korundu.
+- Masaüstü ve mobilde kıyı çizimi ile iskeleden balık tutma doğrulandı. Görsel karşılaştırma kareleri aynı öğlen ışığında ve arayüz katmanı kapalı alınıyor. Gölet alanındaki fark ayrı raporlanıyor ve sahnenin geri kalanında %3 eşiği korunuyor. Tam Chromium paketi ve 80 şehir testi geçti. Aşama 8'de 26 işten 1'i tamamlandı. Genel ilerleme yaklaşık %55,1. Render dağıtımı yapılmadı.
