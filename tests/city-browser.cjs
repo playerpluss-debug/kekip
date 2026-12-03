@@ -40,11 +40,52 @@ async function serve(route, isBaseline) {
   }
 }
 
+async function checkRecovery(page) {
+  const asset = '/party-lab/city-art/terrain/grass.webp';
+  const requests = [];
+  await page.route(url => url.pathname === asset && url.searchParams.has('qaAsset'), async route => {
+    const url = new URL(route.request().url());
+    requests.push(url);
+    if (requests.length === 1) return route.fulfill({ status: 503 });
+    return serve(route, false);
+  });
+  const result = await page.evaluate(async src => {
+    const art = window.CityArt1501;
+    const id = 'qa-retry';
+    art.register(id, { src, width: 48 });
+    const first = await art.load(id);
+    const failure = art.assetDiagnostics().failures.find(item => item.src === src);
+    const retries = art.retryFailed();
+    const [second, concurrent] = await Promise.all([art.load(id), art.load(id)]);
+    return { first, failure, retries, second, concurrent, final: art.releaseStatus().failed };
+  }, asset + '?qaAsset=1');
+  assert.deepEqual(result, {
+    first: false,
+    failure: { src: asset + '?qaAsset=1', reason: 'image-error' },
+    retries: 1,
+    second: true,
+    concurrent: true,
+    final: 0
+  });
+  assert.equal(requests.length, 2, 'concurrent requests must share the same retry');
+  assert.equal(requests[0].searchParams.has('cityRetry'), false);
+  assert.equal(requests[1].searchParams.get('qaAsset'), '1');
+  assert.match(requests[1].searchParams.get('cityRetry') || '', /^\d+-\d+$/);
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
     const errors = [];
+    const facadeVersions = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.pathname.includes('/buildings/facades/') && url.pathname.endsWith('.webp') &&
+          !url.pathname.endsWith('/games-south-v2.webp')) {
+        facadeVersions.push(url.searchParams.get('v'));
+      }
+    });
     await page.route('**/*', route => serve(route, isBaseline));
     await page.goto(origin + entry);
     await page.waitForFunction(() => {
@@ -63,6 +104,11 @@ async function run(browser, viewport, label, isBaseline) {
     assert.ok(report.navigation.loadMs > 0);
     const name = label + '-' + viewport.width;
     await page.screenshot({ path: path.join(out, name + '.png') });
+    if (!isBaseline) {
+      assert.ok(facadeVersions.length > 0);
+      for (const version of facadeVersions) assert.match(version || '', /^[0-9a-f]{64}$/);
+      await checkRecovery(page);
+    }
     return report;
   } finally {
     await page.close();
