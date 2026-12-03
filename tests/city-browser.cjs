@@ -354,6 +354,53 @@ async function checkMarketFacades(browser) {
   }
 }
 
+async function checkCafeSeating(browser, viewport, touch = false) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+  const press = control => touch ? control.tap() : control.click();
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+
+    const action = page.locator('#act');
+    for (const id of ['cafe-table-0-seat-east', 'cafe-table-1-seat-east']) {
+      const nearest = await page.evaluate(id => {
+        const seat = W.objects.find(object => object.id === id);
+        Object.assign(p, { x: 5.5, y: seat.entry.y });
+        W.move(p, seat.entry.x - p.x, 0);
+        Object.assign(cam, W.project(4.2, 23.8));
+        return W.nearby(p)?.id;
+      }, id);
+      assert.equal(nearest, id);
+
+      await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
+      await press(action);
+      await page.waitForFunction(id => activity?.id === id &&
+        document.getElementById('msg')?.textContent === 'Sandalyede oturuyorsun.', id);
+      if (id === 'cafe-table-1-seat-east') {
+        await page.screenshot({ path: path.join(out, touch ? 'cafe-seat-mobile.png' : 'cafe-seat.png') });
+      }
+      await press(action);
+      await page.waitForFunction(() => !activity);
+      assert.ok(await page.evaluate(() => W.free(p.x, p.y)));
+    }
+
+    const exit = await page.evaluate(() => {
+      const start = { ...p };
+      W.move(p, 5.5 - p.x, 0);
+      W.move(p, 0, 26.5 - p.y);
+      return { x: p.x, y: p.y, path: W.pedestrianAt(p.x, p.y), moved: p.y > start.y };
+    });
+    assert.ok(Math.abs(exit.x - 5.5) < 1e-8 && Math.abs(exit.y - 26.5) < 1e-8);
+    assert.ok(exit.path && exit.moved);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -470,6 +517,8 @@ async function main() {
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
     await checkPlazaActivity(browser, { width: 390, height: 844 }, true);
     await checkMarketFacades(browser);
+    await checkCafeSeating(browser, { width: 1080, height: 760 });
+    await checkCafeSeating(browser, { width: 390, height: 844 }, true);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
