@@ -508,3 +508,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Açık çim alanlarına uzun çim demetleri ve yumuşak kenarlı toprak lekeleri eklendi. Bu ayrıntılar, dört komşusu da çim olan karolarda mevcut önbellekli doku katmanını kullanıyor. Yüzey türü ve yaya ağı aynı.
 - Chromium'da güney korusu önce/sonra karşılaştırıldı; örnekte altı uzun çim ve bir toprak karosu tespit edildi. Şehir Node testleri 65/65. Aşama 6: 22 işten 11'i tamamlandı. Genel ilerleme %42,3. Render dağıtımı yapılmadı. Sırada çimde hafif rüzgâr dalgalanması var.
+
+## 19.0.6.12
+
+- Görünür uzun çim demetleri rüzgârda beş önbellekli eğim arasında değişiyor. Kısa çim ve toprak sabit. Kare başına en çok 20 demet hareketli; mobil ve orta kalite daha düşük bütçe kullanıyor. Düşük kalite ve azaltılmış hareket animasyonu kapatıyor.
+- Chromium rüzgâr örneğinde bütçe içinde üç hareketli demet çizildi; azaltılmış harekette sayı sıfır. Şehir Node testleri 66/66. Aşama 6: 22 işten 12'si tamamlandı. Genel ilerleme %42,6. Render dağıtımı yapılmadı. Sırada çimle kaldırım ve bina arasındaki zemin geçişleri var.
