@@ -935,3 +935,20 @@ test('coastal promenade lamps stay equally spaced along the outer edge', () => {
     assert.equal(world.blocksWalk(lamp), false);
   }
 });
+
+test('lamp bases leave the placement buffer and interaction points clear', () => {
+  const lamps = world.objects.filter(object => object.kind === 'lamp');
+  assert.ok(lamps.length > 0);
+  for (const lamp of lamps) {
+    for (const object of world.objects) {
+      if (object === lamp) continue;
+      const gapX = Math.abs(object.x - lamp.x) - (object.w + lamp.w) / 2;
+      const gapY = Math.abs(object.y - lamp.y) - (object.h + lamp.h) / 2;
+      assert.ok(Math.max(gapX, gapY) >= .2, lamp.id + ' placement buffer to ' + object.id);
+      if (object.entry) {
+        assert.ok(Math.hypot(object.entry.x - lamp.x, object.entry.y - lamp.y) >= 1.5,
+          lamp.id + ' clearance to ' + object.id + ' entry');
+      }
+    }
+  }
+});
