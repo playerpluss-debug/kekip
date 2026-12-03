@@ -1,0 +1,125 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require(process.env.CITY_PLAYWRIGHT_MODULE || 'playwright');
+
+const root = path.resolve(__dirname, '..');
+const publicDir = path.join(root, 'public');
+const out = path.resolve(process.argv[2] || 'city-browser-results');
+const baseline = process.argv[3] || '97a95ffd393e44ad4e8997e6d7d511d1664ab9b4';
+const origin = 'http://city.test';
+const entry = '/party-lab/city.html';
+const compared = [entry, '/party-lab/city-world-1301.js', '/party-lab/city-art-1501.js'];
+const baselineFiles = new Map(compared.map(file => [
+  file, execFileSync('git', ['show', baseline + ':public' + file], { cwd: root })
+]));
+const mime = {
+  '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css'
+};
+
+async function serve(route, isBaseline) {
+  const url = new URL(route.request().url());
+  if (url.origin !== origin) return route.abort();
+  const filename = path.resolve(publicDir, '.' + decodeURIComponent(url.pathname));
+  if (!filename.startsWith(publicDir + path.sep)) return route.fulfill({ status: 404 });
+  try {
+    const body = (isBaseline && baselineFiles.get(url.pathname)) || await fs.readFile(filename);
+    return route.fulfill({ body, contentType: mime[path.extname(filename)] || 'application/octet-stream' });
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return route.fulfill({ status: 404 });
+  }
+}
+
+async function run(browser, viewport, label, isBaseline) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, isBaseline));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => {
+      const status = window.CityArt1501?.releaseStatus();
+      return status?.ready > 0 && status.queued === 0 && status.loading === 0;
+    });
+    const profile = page.waitForEvent('console', {
+      predicate: message => message.text().startsWith('{\n  "release":')
+    });
+    const sampler = await fs.readFile(path.join(root, 'scripts/city-browser-profile.js'), 'utf8');
+    const [message] = await Promise.all([profile, page.evaluate(sampler)]);
+    const report = JSON.parse(message.text());
+    assert.equal(errors.length, 0, errors.join('\n'));
+    assert.equal(report.engine.assets.failed, 0);
+    assert.ok(report.frames.count > 0);
+    assert.ok(report.navigation.loadMs > 0);
+    const name = label + '-' + viewport.width;
+    await page.screenshot({ path: path.join(out, name + '.png') });
+    return report;
+  } finally {
+    await page.close();
+  }
+}
+
+async function compareImages(browser, width) {
+  const page = await browser.newPage();
+  try {
+    const images = await Promise.all(['baseline', 'candidate'].map(async label => {
+      const file = path.join(out, label + '-' + width + '.png');
+      return (await fs.readFile(file)).toString('base64');
+    }));
+    return await page.evaluate(async ([reference, candidate]) => {
+      async function pixels(encoded) {
+        const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        return ctx.getImageData(0, 0, image.width, image.height);
+      }
+      const [a, b] = await Promise.all([pixels(reference), pixels(candidate)]);
+      if (a.width !== b.width || a.height !== b.height) throw new Error('Screenshot size mismatch');
+      let changed = 0;
+      for (let i = 0; i < a.data.length; i += 4) {
+        const red = Math.abs(a.data[i] - b.data[i]);
+        const green = Math.abs(a.data[i + 1] - b.data[i + 1]);
+        const blue = Math.abs(a.data[i + 2] - b.data[i + 2]);
+        if (Math.max(red, green, blue) > 28) changed++;
+      }
+      return changed / (a.width * a.height);
+    }, images);
+  } finally {
+    await page.close();
+  }
+}
+
+async function main() {
+  await fs.mkdir(out, { recursive: true });
+  const executablePath = process.env.CITY_CHROMIUM_PATH;
+  const browser = await chromium.launch({ headless: true, executablePath });
+  try {
+    const reports = [];
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      const reference = await run(browser, viewport, 'baseline', true);
+      const candidate = await run(browser, viewport, 'candidate', false);
+      assert.notEqual(candidate.release, reference.release, 'expected different engine releases');
+      const changedPixelRatio = await compareImages(browser, viewport.width);
+      reports.push({ reference, candidate, changedPixelRatio });
+      assert.ok(changedPixelRatio < .03, 'Unexpected visual difference: ' + changedPixelRatio);
+    }
+    const data = { browser: browser.version(), baseline, reports };
+    await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
+    console.log(JSON.stringify(data, null, 2));
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
