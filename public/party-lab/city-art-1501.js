@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -710,18 +710,18 @@ function paintedChimneyPoints(a,image){
   return [{x:p.sx*u+p.tx,y:p.shear*u+p.sy*v+p.ty+(model.textureArcade?arcadeRoofOffset(model,u,v):0),kind}];
  });
 }
-let smokeSprite=null,smokeSpriteBuilds=0;
+let smokeSprite=null,smokeSpriteBuilds=0,smokeDraws=0;
 function paintedSmokeSprite(){
  if(smokeSprite)return smokeSprite;if(!root.document?.createElement)return null;
  try{
   const cv=root.document.createElement('canvas');cv.width=cv.height=64;
   const g=cv.getContext('2d');if(!g)return null;
   // Overlapping feathered lobes give an irregular vapor contour.
-  for(const [x,y,r,a] of [[30,32,27,.54],[20,35,16,.36],[39,23,19,.4],[43,39,17,.30]]){
+  for(const [x,y,r,a] of [[30,32,27,.82],[20,35,16,.60],[39,23,19,.68],[43,39,17,.48]]){
    const gr=g.createRadialGradient(x,y,0,x,y,r);
-   gr.addColorStop(0,'rgba(224,228,235,'+a+')');
-   gr.addColorStop(.48,'rgba(224,228,235,'+(a*.56)+')');
-   gr.addColorStop(1,'rgba(224,228,235,0)');
+   gr.addColorStop(0,'rgba(222,222,218,'+a+')');
+   gr.addColorStop(.48,'rgba(194,199,204,'+(a*.75)+')');
+   gr.addColorStop(1,'rgba(172,180,187,0)');
    g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);
   }
   smokeSprite=cv;smokeSpriteBuilds++;return cv;
@@ -732,35 +732,36 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0){
  const age=mod(t/period+i/count+(seed%103)/103,1);
  const drift=streetGust(t,seed,w),dir=.35+.65*Math.sin(t/8500+seed%17);
  const dx=(5+36*w)*age*age*dir+drift*9*age*age+3*Math.sin(age*5+i)*age;
- const dy=-(64+8*Math.sin(seed%31))*age;
- const radius=5+15*age;
- const alpha=(.30+.10*night)*Math.sin(Math.PI*age)*Math.pow(1-age,.45);
+ const dy=-(78+8*Math.sin(seed%31))*age;
+ const radius=6+17*age;
+ const alpha=(.78+.12*night)*Math.min(1,age*12)*Math.pow(1-age,.65);
  return {age,dx,dy,radius,alpha};
 }
 function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
- const reduced=options.reduced??fxReduced,level=options.level??quality,t=options.t??fxTime,weather=options.weather??weatherFrame,night=options.night??fxNight,hour=options.hour??fxCityHour;
- if(reduced||level===0||z<.50||(weather.rain||0)>.65)return 0;
+ // Low graphics quality is not the user's accessibility motion preference.
+ const reduced=options.reduced??!!reducedQuery?.matches,level=options.level??quality,t=options.t??fxTime,weather=options.weather??weatherFrame,night=options.night??fxNight,hour=options.hour??fxCityHour;
+ if(z<.34)return 0;
  const points=paintedChimneyPoints(a,image);if(!points.length)return 0;
- const seed=hash(id||a.facadeBuilding),count=level===1?2:4;
+ const seed=hash(id||a.facadeBuilding),count=reduced?2:level===0?2:level===1?3:4;
  let draws=0;const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||Infinity,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||Infinity;
- for(let j=0;j<Math.min(points.length,level===1?1:2);j++){
+ for(let j=0;j<points.length;j++){
   const p=points[j],X=x+p.x*z,Y=y+p.y*z;
   if(X<-80*z||X>vw+80*z||Y<-30*z||Y>vh+100*z)continue;
-  const active=p.kind==='home'?.42+.58*Math.max(night,weather.snow||0):exteriorLightLevel(a.facadeBuilding,hour,t,night,seed,'window',weather,false);
-  const strength=p.kind==='home'?active:Math.min(1,.25+active*1.5);
+  const active=p.kind==='home'?.76+.24*Math.max(night,weather.snow||0):exteriorLightLevel(a.facadeBuilding,hour,reduced?0:t,night,seed,'window',weather,reduced);
+  const strength=p.kind==='home'?active:Math.min(1,.76+active*.5);
   const tex=paintedSmokeSprite();if(!tex)return draws;
   ctx.save();ctx.globalCompositeOperation='source-over';
   for(let i=0;i<count;i++){
-   const s=paintedSmokeSample(t,seed+j*73,i,count,weather.wind,night),rr=s.radius*z;
+   const s=paintedSmokeSample(reduced?0:t,seed+j*73,i,count,weather.wind,night),rr=s.radius*z;
    if(s.alpha<.012)continue;
-   ctx.globalAlpha=s.alpha*strength*(1-.4*(weather.rain||0));
-   ctx.drawImage(tex,X+s.dx*z-rr,Y+s.dy*z-rr,rr*2,rr*2);draws++;
+   ctx.globalAlpha=s.alpha*strength*(1-.35*(weather.rain||0));
+   ctx.drawImage(tex,X+s.dx*z-rr,Y+s.dy*z-rr,rr*2,rr*2);draws++;smokeDraws++;
   }
   ctx.restore();
  }
  return draws;
 }
-function paintedSmokeStatus(){return {spriteBuilds:smokeSpriteBuilds};}
+function paintedSmokeStatus(){return {spriteBuilds:smokeSpriteBuilds,draws:smokeDraws};}
 function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  const model=a.rectified;if(!model)return false;
  const b=model.bounds,vw=ctx.canvas.clientWidth||ctx.canvas.width,vh=ctx.canvas.clientHeight||ctx.canvas.height;
@@ -1500,7 +1501,7 @@ function paintFishingLine(t,activity){
 const qualityNames=['Düşük','Dengeli','Yüksek'];
 function qualityGovernor(initial=2){let level=initial,ema=0,interval=0,count=0,bad=0,good=0;return {sample(work,ms){if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250)return level;ema=count?ema*.95+work*.05:work;interval=count?interval*.95+ms*.05:ms;count++;if(count<60)return level;const slow=ema>17||interval>25,fast=ema<9&&interval<19;bad=slow?bad+1:0;good=fast?good+1:0;if(bad>=60&&level>0){level--;bad=good=count=0;}else if(good>=240&&level<2){level++;bad=good=count=0;}return level;},get level(){return level;},get work(){return ema;},get interval(){return interval;}};}
 let governor=null,quality=2,qualityOverride=-1,qualityLabel=null,frameStamp=-1,paintCount=0;
-function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
+function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
 function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2);quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
 
 function cameraBounds(world,camera,w,h,z){
