@@ -131,3 +131,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Mevcut 548 × 621 mavi güney cepheye üç taban noktası ve dört pencere/iki fener maskesi eklendi. House8'in kapılı güney cephesi mevcut yaya yoluna açılıyor. Çizilen taban genişliği 436,8 birim ve üç ölçüm noktası çarpışma tabanının içinde.
 - Chromium'da kuzey/güney önce-sonra ve güney gece çekimi doğrulandı. Bina konumu ve fiziksel taban değişmedi. House8 parselinde otomatik yerleşim bir posta kutusu ve bir peyzaj yatağı ekledi.
 - Şehir Node testleri 16/16. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Aday dal Render'a dağıtılmadı. Kalan konut yönü sorunu House3'ün batı parseli. Sırada House3 için mevcut yaya yoluna uygun çözüm ve dar kapılarda kaynak çizim seçeneği var.
+
+## 19.0.2.10
+
+- House3 kapılı kırmızı doğu cephesini kullanıyor. Bir karo genişliğinde beş karoluk yeni yaya yolu, doğu kapısını bloğun kuzeyindeki mevcut kaldırıma bağlıyor. Node ve Chromium hareket kontrolleri doğu kapısından kuzey kaldırımına kesintisiz ilerliyor.
+- Önce/sonra Chromium görüntüleri incelendi. Bina konumu, çarpışma alanı ve diğer parseller aynı kaldı. Otomatik yerleşim House3'e bağlı bir posta kutusu ve beş çiçekliği yeniden konumlandırdı.
+- Şehir Node testleri 17/17. Aşama 2: 14 işten 6'sı tamamlandı (%43). Genel ilerleme %11,9. Dar konut kapıları için kaynak görsel düzeltmeleri bekliyor. Sıradaki iş mevcut vektör ve raster seçeneklerinin karakter ölçeğini, cephe karakterini ve sundurma boşluğunu karşılaştırmak. Aday dal Render'a dağıtılmadı.
