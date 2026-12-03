@@ -171,3 +171,11 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Tercih edilen 14 yerleşik cephede taban kenarı eğimleri +0,5 ve −0,5. İki çizim düzlemi tabandan çatıya ortak sınırda birleşiyor. Ölçümler Oyun Merkezi'nin varsayılan V2 cephesini içeriyor; eski güney yedeği tek düzlemli ve ayrı test ediliyor.
 - Belediye'de iki cephenin yatay ölçekleri aynı kaldı. Ortak dikey ölçek geometrik ortalamayla dengelendi. En büyük yatay/dikey ölçek farkı 1,248× → 1,208×. Üç ölçüm noktası, 586,56 birim taban genişliği ve fiziksel çarpışma alanı korunuyor. Önce/sonra Chromium görüntüleri incelendi.
 - Şehir Node testleri 22/22. Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada kalan bina görsellerinde kaynak çözünürlüğü ve yeni konut çizimi gerektiren öğeleri ele almak var.
+
+## 19.0.2.16
+
+- Beş görünüm profili için 14 yerleşik cephe ve Oyun Merkezi klasik yedeğinin kaynak pikseli büyütmesi ölçüldü. Varsayılan masaüstü yakınlaştırması ve DPR 2'de en yüksek yerel büyütme: Belediye 2,867×, Mağaza 2,780×, klasik Oyun Merkezi yedeği 2,744×, Kütüphane 2,399×. Varsayılan Oyun Merkezi V2 1,756×.
+- DPR 2 için yaklaşık kaynak hedefleri, aynı kırpım ve oran varsayımıyla: Belediye güney 1548 × 1652, Mağaza güney 1460 × 1616, Kütüphane güney 1418 × 1308. Bunlar yüksek çözünürlüklü çizim hedefleri; mevcut dosyaların yeniden örneklenmesiyle yeni ayrıntı oluşmaz.
+- Konut kaynak çizimi listesi: kırmızı doğu ve güney, mavi doğu kapılarında kapı kemeri/sundurma/eşik/merdiven birlikte ele alınmalı. Mavi güney için House6 ve House8 ölçeğinde kapı boşluğu ayrı ölçülmeli. Oyun Merkezi kuzey ve batı için kesilmemiş kaynak bulunamadı.
+- Denetim komutu: `node scripts/city-facade-resolution-audit.cjs`. Canvas DPR 2 ve mevcut cephe seçimi Kütüphane, Kafe ve House6'da Chromium ile doğrulandı. Şehir Node testleri 22/22. Çalışma zamanı değişmedi.
+- Aşama 2: 14 işten 8'i tamamlandı (%57). Genel ilerleme %13,1. Render dağıtımı yapılmadı. Sırada Kütüphane çatısındaki iki düzlem birleşimini yüksek DPR'de incelemek ve güvenli bir düzeltme varsa test etmek var.
