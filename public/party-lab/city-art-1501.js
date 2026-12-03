@@ -1569,9 +1569,13 @@ function paintStreetBulbCores(ctx,lights,z){
  ctx.restore();nightLightStats.streetCores+=count;return count;
 }
 function nightLightingStatus(){return {...nightLightStats,buffer:nightLightCanvas?[nightLightCanvas.width,nightLightCanvas.height]:null};}
-function paintUnifiedAtmosphere(t,s,lamps,facades=[]){
+function paintUnifiedAtmosphere(t,s,lamps,facades,view){
  if(!s)return;
  const lights=nightLightSources(facades,streetLightEntries(lamps,t,s),P,zoom,fxNight,weatherFrame,quality);
+ if(s.night>.02)for(const table of view.cafeTables){
+  const [x,y]=P(table.x,table.y,24);
+  if(lightVisible([x,y],width,height,83*zoom))lights.push({x,y,rx:74*zoom,ry:46*zoom,power:s.night*.76,kind:'ground',warm:true});
+ }
  paintLocalNightGrade(g,s,weatherFrame,width,height,lights,quality);
  paintStreetBulbCores(g,lights,zoom);
 }
@@ -1587,6 +1591,23 @@ function paintPlazaNightGround(lighting){
  }
  if(lightVisible([ix,iy],width,height,131*s)){
   softPool(g,ix,iy,126*s,33*s,'255,213,154',night*.34);
+ }
+ g.restore();
+}
+function paintCafeNightGround(cafe,tables,lighting){
+ const night=lighting?.night||0;
+ if(!cafe||night<.02)return;
+ const landing=cafeTerraceLanding(cafe);
+ const [doorX,doorY]=P(landing.x+landing.w/2,landing.y+landing.h/2);
+ const s=zoom;
+ g.save();g.globalCompositeOperation='screen';
+ if(lightVisible([doorX,doorY],width,height,106*s)){
+  softPool(g,doorX,doorY+7*s,96*s,42*s,'255,207,138',night*.65);
+ }
+ for(const table of tables){
+  const [x,y]=P(table.x,table.y);
+  if(!lightVisible([x,y],width,height,77*s))continue;
+  softPool(g,x,y,73*s,34*s,'255,192,119',night*.58);
  }
  g.restore();
 }
@@ -2221,6 +2242,15 @@ function paintCafeFurniture(o,t){
   ellipse(tip[0],tip[1],2.15,1.55,color);
   ellipse(tip[0],tip[1],.65,.62,'#f5dcab');
  }
+ const [lx,ly]=P(o.x+.14,o.y-.11,37);
+ ellipse(lx,ly,3.7,1.8,'#78634e');
+ ellipse(lx,ly-3*z,2.6,3.2,'#d9ac6d');
+ if(fxNight>.08){
+  g.save();g.globalCompositeOperation='screen';
+  softPool(g,lx,ly-3*z,17*z,13*z,'255,209,141',fxNight*.46);
+  g.restore();
+  ellipse(lx,ly-3.3*z,1.25,1.7,'#ffe8b7');
+ }
  for(const a of chairs.filter(a=>a.x+a.y>=o.x+o.y))chair(a);
  furniturePrism({x:o.x,y:o.y,w:.045,h:.045,z:89},35,iron);
  const peak=P(o.x,o.y,100),colors=seed%2?['#ad90ca','#f2e1ce']:['#739786','#f2e1ce'];
@@ -2630,7 +2660,7 @@ function sceneView(world){
   viewKey=world.objects;viewBedsKey=world.landscapeBeds;viewRevision=world.spatialRevision;
   const market=world.objects.find(o=>o.id==='market-stall');
   const cafe=world.objects.find(o=>o.id==='cafe');
-  viewIndex={market,cafe,marketCourt:marketForecourt(world,market),objects:buildViewIndex(world,world.objects.filter(o=>o.kind!=='water'&&o.kind!=='pier'),objectMargin),beds:buildViewIndex(world,world.landscapeBeds||[],()=>145),ponds:world.objects.filter(o=>o.kind==='water'),piers:world.objects.filter(o=>o.kind==='pier'),lamps:world.objects.filter(o=>o.kind==='lamp')};
+  viewIndex={market,cafe,cafeTables:world.objects.filter(o=>o.kind==='cafeTable'),marketCourt:marketForecourt(world,market),objects:buildViewIndex(world,world.objects.filter(o=>o.kind!=='water'&&o.kind!=='pier'),objectMargin),beds:buildViewIndex(world,world.landscapeBeds||[],()=>145),ponds:world.objects.filter(o=>o.kind==='water'),piers:world.objects.filter(o=>o.kind==='pier'),lamps:world.objects.filter(o=>o.kind==='lamp')};
  }return viewIndex;
 }
 function groundProfile(world,x,y){
@@ -2645,9 +2675,9 @@ function optimizationStatus(){return {...viewStats,groundProfiles:groundProfiles
 function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?6:3.5;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom),bedQuery=queryView(view.beds,cam,width,height,zoom);viewStats={objectVisits:objQuery.visits,bedVisits:bedQuery.visits,objectTotal:view.objects.total,bedTotal:view.beds.total};paintMapEdge(b);terrainVisits=terrainDraws=0;for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y);}
 paintCoast(t,b);paintParcelApproaches();paintCafeTerraceLanding(view.cafe);paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
-for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o,false);worldShadows(t);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
+for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o,false);worldShadows(t);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);paintCafeNightGround(view.cafe,view.cafeTables,lighting);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
 const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seat,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));for(const o of cachedOrder(visible)){if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else{if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}
-ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades);paintLighthouseLight(lighting);paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=W.nearby(p);act.disabled=!near&&!activity;act.textContent=activity?'Bitir':near?.action==='sit'?'Otur':near?.action==='fish'?'Balık tut':'Etkileşim';msg.textContent=activity?(activity.kind==='sit'?'Bankta oturuyorsun.':t-activity.start>6000?'Balık bekleniyor…':'Olta atıldı…'):t<noticeUntil?notice:near?({shop:'Mağaza girişi',games:'Oyun Merkezi girişi',sit:'Bank',fish:'Balık tutma iskelesi'}[near.action]):'Sokaklarda dolaş.';const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;governor.sample(performance.now()-start,ms);}
+ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades,view);paintLighthouseLight(lighting);paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=W.nearby(p);act.disabled=!near&&!activity;act.textContent=activity?'Bitir':near?.action==='sit'?'Otur':near?.action==='fish'?'Balık tut':'Etkileşim';msg.textContent=activity?(activity.kind==='sit'?'Bankta oturuyorsun.':t-activity.start>6000?'Balık bekleniyor…':'Olta atıldı…'):t<noticeUntil?notice:near?({shop:'Mağaza girişi',games:'Oyun Merkezi girişi',sit:'Bank',fish:'Balık tutma iskelesi'}[near.action]):'Sokaklarda dolaş.';const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;governor.sample(performance.now()-start,ms);}
 
 // Stage 08: compact HUD, retaining the existing controls and their event handlers.
 let hud=null,diagnosticLabel=null,diagnosticRetry=null,diagnosticAt=-Infinity;
