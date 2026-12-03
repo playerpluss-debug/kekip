@@ -728,3 +728,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Göletteki lamba yansımaları gerçek kıyı halkasından başlıyor. Yakın ağaçların yeşil yansıma şeritleri eklendi. Şeritler su içinde kalıyor, iskeleye taşmıyor. Ağaç yansımaları mevcut çizim bütçesinin en fazla üçte birini kullanıyor.
 - Gündüz ağaç, gece lamba yansımaları ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 84 şehir testi geçti. Aşama 8'de 26 işten 7'si tamamlandı. Genel ilerleme yaklaşık %57,0. Render dağıtımı yapılmadı. Sırada gölet çevresindeki yürüyüş alanları var.
+
+## 19.0.8.8
+
+- Batı park patikası ile gölet iskelesi arasındaki iki çim karosu mevcut park döşemesiyle tamamlandı. Harita nesnelerinin ve iskelenin konumu aynı.
+- Parktan iskeleye yürüyüş ve balık tutma masaüstü ile mobil Chromium'da doğrulandı. Tam Chromium paketi ve 85 şehir testi geçti. Aşama 8'de 26 işten 8'i tamamlandı. Genel ilerleme yaklaşık %57,3. Render dağıtımı yapılmadı. Sırada şelalenin göletle görsel olarak bütünleşmesi var.
