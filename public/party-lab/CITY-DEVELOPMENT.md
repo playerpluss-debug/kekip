@@ -503,3 +503,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Seçili çim karolarına üç önbellekli, hafif doku deseni eklendi. Dağılım dünya koordinatına bağlı ve taban dokunun üç karoluk tekrarından bağımsız. Ayrıntılar karo içlerinde kalıyor ve kar örtüsü belirginleştiğinde çizilmiyor.
 - Chromium güney korusunda 29 çim karosunda ayrıntı seçildiğini ve temel açık/koyu tonların aynı kaldığını doğruladı. Şehir Node testleri 64/64. Aşama 6: 22 işten 10'u tamamlandı. Genel ilerleme %41,9. Render dağıtımı yapılmadı. Sırada kısa çim, uzun çim ve toprak geçişleri var.
+
+## 19.0.6.11
+
+- Açık çim alanlarına uzun çim demetleri ve yumuşak kenarlı toprak lekeleri eklendi. Bu ayrıntılar, dört komşusu da çim olan karolarda mevcut önbellekli doku katmanını kullanıyor. Yüzey türü ve yaya ağı aynı.
+- Chromium'da güney korusu önce/sonra karşılaştırıldı; örnekte altı uzun çim ve bir toprak karosu tespit edildi. Şehir Node testleri 65/65. Aşama 6: 22 işten 11'i tamamlandı. Genel ilerleme %42,3. Render dağıtımı yapılmadı. Sırada çimde hafif rüzgâr dalgalanması var.
