@@ -1066,3 +1066,15 @@ test('pond shore clusters vary in type and leave the pier and paths clear', () =
     assert.ok(Math.hypot(x - pier.entry.x, y - pier.entry.y) > 2);
   }
 });
+
+test('pond ripples drift continuously within a calm range and freeze under reduced motion', () => {
+  const initial = art.pondRipple(0, 4, .6);
+  assert.notDeepEqual(art.pondRipple(1800, 4, .6), initial);
+  assert.deepEqual(art.pondRipple(1800, 4, .6, true), initial);
+  for (let t = 0; t < 12000; t += 250) {
+    const ripple = art.pondRipple(t, 4, 1);
+    assert.ok(Math.abs(ripple.dx) <= .24 && Math.abs(ripple.dy) <= .085);
+    assert.ok(ripple.span >= .34 && ripple.span <= .6);
+    assert.ok(ripple.alpha >= .045 && ripple.alpha <= .151);
+  }
+});
