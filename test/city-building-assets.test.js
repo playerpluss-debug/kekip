@@ -127,16 +127,23 @@ test('each building frontage connects to pedestrian ground with the real movemen
   }
 });
 
-test('house2 opens its painted east door onto the adjacent pedestrian route', () => {
-  const house = world.objects.find(object => object.id === 'house2');
-  const { front } = world.parcelForBuilding(house.id);
-  assert.equal(front.facing, 'east');
-  assert.equal(front.door.y, house.y);
-  assert.ok(front.door.x > house.x + house.w / 2);
-  assert.ok(world.free(front.door.x, front.door.y));
-  assert.ok(world.pedestrianAt(front.road.x, front.road.y));
+test('reoriented homes use the painted door facade on the adjacent pedestrian route', () => {
   assert.equal(art.setFacadeManifest(manifest), true);
-  assert.match(art.specFor(house, world).facade.src, /house-blue-east\.webp\?/);
+  const entrances = {
+    house2: ['east', 'blue'], house5: ['east', 'red'], house6: ['east', 'blue']
+  };
+  for (const [id, [facing, color]] of Object.entries(entrances)) {
+    const house = world.objects.find(object => object.id === id);
+    const { front } = world.parcelForBuilding(id);
+    assert.equal(front.facing, facing, id);
+    assert.ok(world.free(front.door.x, front.door.y), id);
+    assert.deepEqual(front.door, front.road, id);
+    assert.ok(world.pedestrianAt(front.road.x, front.road.y), id);
+    assert.equal(new URL(art.specFor(house, world).facade.src, 'https://city.test').pathname.split('/').at(-1),
+      'house-' + color + '-' + facing + '.webp', id);
+  }
+  assert.equal(world.parcelForBuilding('house3').front.facing, 'west');
+  assert.equal(world.parcelForBuilding('house8').front.facing, 'north');
 });
 
 test('window masks on placed facades fit their source image and projection plane', () => {
