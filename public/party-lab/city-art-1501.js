@@ -1974,6 +1974,7 @@ function grassCoverAt(world,x,y,accent){
  const tone=grassTone(x,y);
  if(tone<=-1)return 4+accent;
  if(tone>=2&&accent===3)return 8;
+ if(tone===0&&accent===2&&hash('grass-plants:'+x+':'+y)%3===0)return 9;
  return 0;
 }
 function grassWindBudget(level,mobile,reduced){
@@ -2003,6 +2004,17 @@ function grassAccentTile(variant,phase=0){
    const lean=phase*.023;
    h.beginPath();h.moveTo(x,y);h.quadraticCurveTo(x-.015+lean*.45,y-.06,x+.025+lean,y-.135);h.stroke();
    h.beginPath();h.moveTo(x,y);h.quadraticCurveTo(x+.025+lean*.45,y-.043,x+.075+lean,y-.089);h.stroke();
+  }
+ }
+ if(variant===9){
+  for(const [x,y,angle] of [[.30,.45,.5],[.63,.57,1.8],[.52,.76,2.6]]){
+   for(let leaf=0;leaf<3;leaf++){
+    const direction=angle+leaf*2*Math.PI/3;
+    h.fillStyle=leaf===0?'#a7b878b8':'#637f52c0';
+    h.beginPath();
+    h.ellipse(x+.05*Math.cos(direction),y+.05*Math.sin(direction),.072,.030,direction,0,Math.PI*2);
+    h.fill();
+   }
   }
  }
  for(let i=0;i<8;i++){
