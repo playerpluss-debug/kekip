@@ -1,7 +1,7 @@
 /* KEKIP City Premium integration 10 – release diagnostics and recovery; compatible with city.html 15.2.
    Art only: world coordinates, collision, game/account systems remain untouched. */
 (function(root){'use strict';
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.20";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="18.0.12.21";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1684,7 +1684,7 @@ else if(o.kind==='waterfall'){category='social';id='waterfall';width=250;groundD
 else if(o.kind==='cafeTable'){category='social';id='cafe-table';width=110;groundDepth=12;ratio=1.3;}
 else if(o.kind==='gazebo'){category='social';id='gazebo';width=265;groundDepth=32;ratio=1.2;}
 else if(o.kind==='arch'){category='social';id='garden-arch';width=135;groundDepth=8;ratio=1.3;}
-else if(o.kind==='market'){category='social';id='market-stall';width=155;groundDepth=12;ratio=1.3;}
+else if(o.kind==='market'){return marketBuildingSpec(o);}
 else if(o.kind==='notice'){category='furniture';id='notice';width=88;groundDepth=7;ratio=1.3;}
 else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3;ratio=3;}
 else if(o.kind==='rack'){category='furniture';id='bike-rack';width=123;groundDepth=10;ratio=1;}
@@ -2267,7 +2267,7 @@ function queryView(index,camera,w,h,z){
  }
  found.sort((a,b)=>a.i-b.i);return {items:found.map(q=>q.o),visits};
 }
-function objectMargin(o){return o.kind==='building'?(o.w+o.h)*48+180:o.kind==='flowerbed'?145:330;}
+function objectMargin(o){return (o.kind==='building'||o.kind==='market')?(o.w+o.h)*48+180:o.kind==='flowerbed'?145:330;}
 let viewKey=null,viewBedsKey=null,viewIndex=null,viewStats={objectVisits:0,bedVisits:0,objectTotal:0,bedTotal:0},groundProfiles=new Map(),groundWorld=null,groundProfileHits=0,groundProfileMisses=0;
 function sceneView(world){
  if(viewKey!==world.objects||viewBedsKey!==world.landscapeBeds){
@@ -2285,7 +2285,7 @@ function groundProfile(world,x,y){
 function optimizationStatus(){return {...viewStats,groundProfiles:groundProfiles.size,groundProfileHits,groundProfileMisses,groundCacheLimit:GROUND_CACHE_LIMIT,surfaceCache:surfaceCache.size,waterGeometryBuilds};}
 
 function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?6:3.5;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;sceneKey="";sceneOrder=[];proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom),bedQuery=queryView(view.beds,cam,width,height,zoom);viewStats={objectVisits:objQuery.visits,bedVisits:bedQuery.visits,objectTotal:view.objects.total,bedTotal:view.beds.total};terrainVisits=terrainDraws=0;for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y);}
-paintCoast(t,b);paintParcelApproaches();paintHomePavers();paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
+paintCoast(t,b);paintParcelApproaches();paintMarketApproach();paintHomePavers();paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o,false);worldShadows(t);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
 const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seat,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));for(const o of cachedOrder(visible)){if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else{if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='arch')paintSocialArch(o,t);else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}
@@ -2548,7 +2548,58 @@ function marketStallLayout(o){
  trays:[-.28,0,.28].map(u=>({...at(u,.24,49),w:w*.24,h:h*.24})),
  ridge:119,eave:99,roofHalf:.48};
 }
+/* 18.0.12.21: four independently cropped market views.
+   The approved front view faces the east road in the initial placement.
+   Original procedural art remains the fallback until the new sprite loads. */
+const MARKET_VIEWS=Object.freeze({
+ east:{id:'market-front',w:680,h:460,ax:.50},
+ north:{id:'market-right',w:615,h:480,ax:.50},
+ west:{id:'market-back',w:680,h:476,ax:.50},
+ south:{id:'market-left',w:596,h:480,ax:.50}
+});
+function marketBuildingSpec(o){
+ const v=MARKET_VIEWS[o.facing]||MARKET_VIEWS.east;
+ // Match the world footprint and keep every view at the same building height.
+ const height=(o.w+o.h)*30;
+ return {src:path('social',v.id),width:height*v.w/v.h,anchorX:v.ax,groundDepth:(o.w+o.h)*12,ratio:v.h/v.w,marketBuilding:true};
+}
+const marketRequests=new Set();
+function requestMarketArt(o){
+ const spec=marketBuildingSpec(o),src=spec.src;
+ if(marketRequests.has(src)||typeof root.fetch!=='function')return;
+ marketRequests.add(src);
+ root.fetch(src,{method:'HEAD',cache:'no-cache',credentials:'same-origin'}).then(res=>{
+  if(res.ok&&/^(image\/webp|application\/octet-stream)(;|$)/i.test(res.headers.get('content-type')||''))source(src,3);
+ }).catch(()=>{});
+}
+function paintMarketApproach(){
+ const o=W.objects.find(o=>o.id==='market-stall');
+ if(!o||!lightVisible(P(o.x,o.y),width,height,420*zoom))return;
+ const vectors={east:[1,0],west:[-1,0],north:[0,-1],south:[0,1]},[dx,dy]=vectors[o.facing]||vectors.east;
+ const edgeX=o.x+dx*o.w/2,edgeY=o.y+dy*o.h/2;
+ let distance=0;
+ for(let d=.3;d<=4;d+=.1){
+  const x=edgeX+dx*d,y=edgeY+dy*d;
+  if(!W.free(x,y))return;
+  if(W.pedestrianAt?.(x,y)||W.roadAt(x,y)){distance=d;break;}
+ }
+ if(!distance)return;
+ const f=buildingFrontagePaving(o,{facing:o.facing||'east',door:{x:edgeX,y:edgeY},road:{x:edgeX+dx*distance,y:edgeY+dy*distance}});
+ if(!f)return;
+ const r=f.path;tile(r.x,r.y,r.w,r.h,'#a79aa9');
+ if(r.w>.08&&r.h>.08)tile(r.x+.035,r.y+.035,r.w-.07,r.h-.07,'#d6c9c4');
+ for(const a of f.seams)tile(a.x,a.y,a.w,a.h,'#a99b9f80');
+}
 function paintSocialMarket(o,t){
+ const spec=marketBuildingSpec(o),candidate=sources.get(spec.src),q=P(o.x,o.y);
+ if(candidate?.state==='ready'){
+  const current=records.get(o.id);
+  if(current?.src!==spec.src)register(o.id,spec);
+  if(draw(g,o.id,q[0],q[1],zoom))return;
+ }else requestMarketArt(o);
+ paintMarketFallback(o,t);
+}
+function paintMarketFallback(o,t){
  const l=marketStallLayout(o),q=P(o.x,o.y),s=zoom,seed=hash(o.id),a=socialAwning(t,seed,weatherFrame,fxReduced);
  const wood=['#d6b89b','#a88876','#796359'],frame=['#a998b0','#756780','#554a62'],stone=['#d5c7c2','#ab9ba4','#85788c'],trim=['#ebdfc7','#b9a58f','#927f74'];
  const at=(u,v,z)=>P(o.x+u*l.w,o.y+v*l.h,z),pr=(p,w,h,z,b,pal)=>furniturePrism({...p,w,h,z},b,pal);
@@ -2663,5 +2714,5 @@ bg.fillStyle='#86a16e';bg.fillRect(0,0,baseMap.width,baseMap.height);for(let x=0
 terrain=function(x,y){const {type,id,plaza,garden,coast,street,texture}=groundProfile(W,x,y),baseTile=terrainTile(type,x,y,texture),c=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y),coast,x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const q=P(x,y),wc=weatherGround(c,weatherFrame,texture);g.drawImage(wc,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);};
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();requestBotanicalLamps();return true;}
-const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,paintPaintedFabric,paintedFoliagePatches,foliageMotion,paintPaintedFoliage,paintedChimneyPoints,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,paintedBusinessActivity,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,buildViewIndex,queryView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastBoatPose,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,vegetationMotion,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,paintPaintedFabric,paintedFoliagePatches,foliageMotion,paintPaintedFoliage,paintedChimneyPoints,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,paintedBusinessActivity,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,buildViewIndex,queryView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastBoatPose,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,windShear,natureSample,vegetationMotion,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
