@@ -1962,6 +1962,31 @@ function plazaProfile(world,x,y){
  const edge=x===b.x||x===b.x+b.w-1||y===b.y||y===b.y+b.h-1;
  return {x,y,dx,dy,edge,axis:(Math.abs(dx)<1||Math.abs(dy)<.55),center:Math.hypot(dx,dy)<2.9};
 }
+function paintPlazaInscription(ctx,plan,y){
+ const {center,palette}=plan;
+ ctx.save();ctx.translate(center.x,y);ctx.rotate(-Math.PI/4);
+ ctx.beginPath();
+ ctx.moveTo(-1.14,-.36);ctx.lineTo(1.14,-.36);ctx.lineTo(1.35,0);
+ ctx.lineTo(1.14,.36);ctx.lineTo(-1.14,.36);ctx.lineTo(-1.35,0);ctx.closePath();
+ ctx.fillStyle='#71617b';ctx.fill();
+ ctx.strokeStyle=palette.gold;ctx.lineWidth=.047;ctx.stroke();
+
+ // Lettering is cut from straight stone inlays, so it stays consistent across tiles.
+ const k=[[0,0,0,.40],[0,.22,.27,0],[.10,.14,.28,.40]];
+ const e=[[0,0,0,.40],[0,0,.27,0],[0,.19,.22,.19],[0,.40,.27,.40]];
+ const i=[[.02,0,.26,0],[.14,0,.14,.40],[.02,.40,.26,.40]];
+ const p=[[0,0,0,.40],[0,0,.24,0],[.24,0,.29,.06],[.29,.06,.29,.15],[.29,.15,.24,.20],[.24,.20,0,.20]];
+ ctx.beginPath();
+ for(const [index,glyph] of [k,e,k,i,p].entries()){
+  const x=-.99+index*.425;
+  for(const [x1,y1,x2,y2] of glyph){
+   ctx.moveTo(x+x1,y1-.2);ctx.lineTo(x+x2,y2-.2);
+  }
+ }
+ ctx.strokeStyle='#f3e2bc';ctx.lineWidth=.056;
+ ctx.lineCap='square';ctx.lineJoin='bevel';ctx.stroke();
+ ctx.restore();
+}
 function paintPlazaTile(ctx,p,plan){
  if(!p)return;
  const b=plan.bounds,c=plan.center,pal=plan.palette;
@@ -2014,6 +2039,8 @@ function paintPlazaTile(ctx,p,plan){
  ctx.strokeStyle=pal.inlay;ctx.lineWidth=.10;ctx.stroke();
  ctx.strokeStyle=pal.gold;ctx.lineWidth=.055;octagon(1.99);ctx.stroke();
  ctx.strokeStyle=pal.rim;ctx.lineWidth=.06;octagon(1.81);ctx.stroke();
+ const inscriptionY=plan.original.y+.2;
+ if(Math.abs(p.x+.5-c.x)<1.8&&Math.abs(p.y+.5-inscriptionY)<1.8)paintPlazaInscription(ctx,plan,inscriptionY);
  ctx.restore();
 }
 function plazaTerrainTile(baseTile,profile,plan){
