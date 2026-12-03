@@ -563,3 +563,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Güney korusu için kalıcı masaüstü ve mobil Chromium senaryosu eklendi. Test öğlen ve gece gölgelerin çizildiğini, gölge dokusunun yalnızca bir kez üretildiğini doğruluyor ve dört ekran görüntüsü kaydediyor.
 - Tam Chromium paketi ve 68 şehir testi geçti. Aşama 6: 22 işten 22'si tamamlandı. Genel ilerleme %46,4. Render dağıtımı yapılmadı. Aşama 7 yol yönüne göre sokak lambalarının yönlendirilmesiyle başlayacak.
+
+## 19.0.7.1
+
+- Tek kollu sokak lambaları, en yakın belirgin yol tarafı mevcut görselin tersinde kaldığında aynalanıyor. Meydandaki tek kollu çift içeriye bakıyor. Gövde görseli, sönük cam, ampul koordinatı ve zemin ışığı birlikte yön değiştiriyor. Çift kollu tasarım, kaideler ve yükseklikler aynı.
+- Dokuz lamba aynalı yönü kullanıyor. Masaüstü ve mobil Chromium'da meydan çifti gündüz ve gece doğrulandı. Tam Chromium paketi ve 69 şehir testi geçti. Aşama 7 başladı. Render dağıtımı yapılmadı. Sırada dört yönlü lamba görsellerinin değerlendirilmesi var.
