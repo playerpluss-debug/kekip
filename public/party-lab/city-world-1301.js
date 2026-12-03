@@ -128,7 +128,7 @@ for(const [i,[x,y]] of [[11,18],[23,21],[24,30],[52,16],[21,49]].entries())add('
 for(const [i,[x,y]] of [[10,15],[28,14],[1.5,21]].entries())add('bike-'+i,'bike',x,y,1.1,.45);
 add('coast-pier','pier',60.4,44,5.6,2.2,{action:'fish',entry:{x:62.5,y:44},cast:{x:64.7,y:44},coastal:true});
 bench('coast-bench-west',54,41);bench('coast-bench-south',54,54);
-add('coast-lamp-1','lamp',56.4,39,.28,.28);add('coast-lamp-2','lamp',56.4,48,.28,.28);add('coast-lamp-3','lamp',56.4,55,.28,.28);
+for(let i=0;i<3;i++)add('coast-lamp-'+(i+1),'lamp',56.4,40+i*8,.28,.28);
 add('coast-planter-1','planter',54,47,.75,.75);add('coast-planter-2','planter',54,57,.75,.75);
 add('coast-sign','sign',53,44,.45,.45,{label:'İSKELE'});
 const overlaps=(a,b,pad=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.y-b.y)<(a.h+b.h)/2+pad;
