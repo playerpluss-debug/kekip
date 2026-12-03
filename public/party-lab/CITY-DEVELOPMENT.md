@@ -358,3 +358,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Doğu cephe çizimi, görseldeki kapı eşiği bina sınırına oturacak şekilde hizalandı. Eşikle kaldırım arasındaki çim boşluğu kalktı; bağlantı taşı kaldırım paletine uyarlandı. Kaynak resim, bina ve yol çarpışmaları korundu.
 - Chromium'da önce/sonra görünümü, dört yön kaynağı ve doğu ana yolundan eşiğe yaklaşım doğrulandı. Şehir Node testleri 45/45. Aşama 5: 21 işten 2'si tamamlandı. Genel ilerleme %30,6. Render dağıtımı yapılmadı. Sırada açık alışveriş alanı ve göletle arasındaki açıklık var.
+
+## 19.0.5.3
+
+- Doğu kapısıyla ana yol arasına 1,5 × 3 karoluk şaşırtmalı taş avlu eklendi. Döşeme göletin kuzey sınırından 2,5 karo önce bitiyor. Pazarın ve göletin konumu, yaya ağı ve çarpışma verileri aynı.
+- Avludan yola gidiş dönüş, doğu kaldırımında kesintisiz geçiş ve gölet açıklığı test edildi. Chromium önce/sonra görünümü doğrulandı. Şehir Node testleri 46/46. Aşama 5: 21 işten 3'ü tamamlandı. Genel ilerleme %31,0. Render dağıtımı yapılmadı. Sırada yaya geçişi açık kalacak şekilde dış tezgâh ve kasa yerleşimi var.
