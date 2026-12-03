@@ -375,7 +375,7 @@ async function checkCafeSeating(browser, viewport, touch = false) {
       }, id);
       assert.equal(nearest, id);
 
-      await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur');
+      await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur' && document.getElementById('msg')?.textContent === 'Sandalye');
       await press(action);
       await page.waitForFunction(id => activity?.id === id &&
         document.getElementById('msg')?.textContent === 'Sandalyede oturuyorsun.', id);
@@ -395,6 +395,69 @@ async function checkCafeSeating(browser, viewport, touch = false) {
     });
     assert.ok(Math.abs(exit.x - 5.5) < 1e-8 && Math.abs(exit.y - 26.5) < 1e-8);
     assert.ok(exit.path && exit.moved);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkMarketCafeCycle(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 760 }, reducedMotion: 'reduce' });
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+
+    const market = [38.5, 19], cafe = [4.6, 21.8];
+    const route = [
+      market, [38.5, 13.5], [17.5, 13.5], [17.5, 16.3], [12.5, 16.3], [12.5, 22.5],
+      [17.5, 22.5], [17.5, 26.5], [5.5, 26.5], [5.5, 24.5], [4.6, 24.5], cafe,
+    ];
+    const walk = async points => {
+      const missed = await page.evaluate(points => {
+        const failures = [];
+        for (const [x,y] of points) {
+          W.move(p,x-p.x,y-p.y);
+          if (Math.hypot(p.x-x,p.y-y)>1e-8 || !W.free(p.x,p.y)) failures.push([x,y]);
+        }
+        return failures;
+      }, points);
+      assert.deepEqual(missed, []);
+    };
+    const setLight = async expected => {
+      const settings = page.getByRole('button', { name: 'Ayarlar' });
+      await settings.click();
+      await page.getByRole('button', { name: 'Şehir ışık modu' }).click();
+      await page.waitForFunction(expected => document.getElementById('cityClockLabel')?.textContent.startsWith(expected), expected);
+      await settings.click();
+    };
+    const capture = async (x,y,name) => {
+      await page.evaluate(async ([x,y]) => {
+        Object.assign(cam,W.project(x,y));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, [x,y]);
+      await page.screenshot({ path: path.join(out,name+'.png') });
+    };
+    const readMarketActivity = () => page.evaluate(() =>
+      CityArt1501.paintedBusinessActivity('market', cityLight(performance.now()).hour)
+    );
+
+    await page.evaluate(([x,y]) => Object.assign(p,{x,y}), market);
+    await setLight('12:00');
+    assert.equal(await readMarketActivity(),1);
+    await capture(35,18,'market-cycle-day');
+    await walk(route.slice(1));
+    assert.notEqual(await page.evaluate(() => W.nearby(p)?.kind), 'cafeSeat');
+    await capture(4.8,22.8,'cafe-cycle-day');
+
+    await setLight('00:00');
+    assert.equal(await readMarketActivity(),0);
+    assert.ok(await page.evaluate(() => cityLight(performance.now()).night > .4));
+    await capture(4.8,22.8,'cafe-cycle-night');
+    await walk(route.slice(0,-1).reverse());
+    await capture(35,18,'market-cycle-night');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -519,6 +582,7 @@ async function main() {
     await checkMarketFacades(browser);
     await checkCafeSeating(browser, { width: 1080, height: 760 });
     await checkCafeSeating(browser, { width: 390, height: 844 }, true);
+    await checkMarketCafeCycle(browser);
     const data = { browser: browser.version(), baseline, reports };
     await fs.writeFile(path.join(out, 'measurements.json'), JSON.stringify(data, null, 2));
     console.log(JSON.stringify(data, null, 2));
