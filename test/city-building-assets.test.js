@@ -309,6 +309,8 @@ test('classic and botanical lamps preserve the approved heights at every zoom', 
         const rect = art.geometry(design, image, 200, 300, zoom);
         assert.ok(Math.abs(rect.h / zoom - height) < .001, filename);
         assert.ok(Math.abs(rect.x + rect.w * design.anchorX - 200) < .001, filename);
+        const contactRow = image.naturalHeight - (filename.includes('-botanical') ? 2 : 0);
+        assert.ok(Math.abs(rect.y + rect.h * contactRow / image.naturalHeight - 300) < .001, filename);
       }
     }
   }
