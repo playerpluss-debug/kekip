@@ -423,3 +423,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kafe şemsiyelerinin sekiz kumaş dilimi ve saçak kenarları rüzgârda farklı hareket ediyor. Direk ve tepe sabit. Onaylı cephe tentesinin mevcut kumaş maskesi de aynı rüzgâr ve azaltılmış hareket ayarlarına uyuyor.
 - Chromium'da şemsiye hareketi ve cephe tentesi maskesi rüzgârlı ve azaltılmış hareket ayarlarında doğrulandı. Şehir Node testleri 54/54. Aşama 5: 21 işten 15'i tamamlandı. Genel ilerleme %35,7. Render dağıtımı yapılmadı. Sırada sıcak akşam teras aydınlatması var.
+
+## 19.0.5.16
+
+- Kafe masalarına küçük fenerler eklendi. Gece iki masa ve arka kapının taş sahanlığı sıcak ışık alıyor. Masaların ışığı mevcut gece aydınlatma katmanına dahil ve ekran dışında çizilmiyor.
+- Chromium'da aynı kadrajda 12:00, 00:00 önce ve 00:00 sonra görünümleri ile park yolu kontrol edildi. Şehir Node testleri 54/54. Aşama 5: 21 işten 16'sı tamamlandı. Genel ilerleme %36,1. Render dağıtımı yapılmadı. Sırada teras sandalyelerinin oturma etkileşimi var.
