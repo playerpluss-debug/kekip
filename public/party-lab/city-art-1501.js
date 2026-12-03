@@ -1579,6 +1579,17 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view){
  paintLocalNightGrade(g,s,weatherFrame,width,height,lights,quality);
  paintStreetBulbCores(g,lights,zoom);
 }
+let treeContactShadow=null;
+function paintTreeContactShadow(x,y,r){
+ if(!treeContactShadow){
+  const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;
+  const ctx=stamp.getContext('2d');if(!ctx)return;
+  softPool(ctx,32,32,32,32,'47,40,29',.46);
+  treeContactShadow=stamp;
+ }
+ const rx=r*57*zoom,ry=r*23*zoom;
+ g.drawImage(treeContactShadow,x-rx,y-ry,rx*2,ry*2);
+}
 function paintTreeGround(objects){
  for(const tree of objects){
   if(tree.kind!=='tree')continue;
@@ -1593,7 +1604,7 @@ function paintTreeGround(objects){
    return at(Math.cos(a)*k,Math.sin(a)*k);
   });
   poly(soil,'#76683b9e');
-  ellipse(center[0],center[1],r*38,r*17,'#52433555');
+  paintTreeContactShadow(center[0],center[1],r);
   for(const [dx,dy] of [[.65,.15],[-.50,.48],[.12,-.57]]){
    decorLine(at(dx*r*.26,dy*r*.26),at(dx*r,dy*r),'#78563fb3',1.7);
   }
