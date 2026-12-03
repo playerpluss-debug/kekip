@@ -78,3 +78,10 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Yakınlaştırma 1 ve DPR 1 için klasik kaynak genişliğinin üzerine çıkanlar: Mağaza 1,16× (525 → 611 px), Oyun Merkezi 1,28× (515 → 659 px), Belediye 1,13× (540 → 613 px). Oyun Merkezi güney V2 kaynağı 880 × 814 ve ayrı destekleniyor. Bu oranlar kaynak çözünürlüğü göstergesidir.
 - Tam Node paketi 302/302. 3 yeni bina testi manifest dosya özetlerini, yerleşik cephe ölçeğini ve Oyun Merkezi V2/yedek yönünü kapsıyor. Çalışma zamanındaki çizimler bu alt sürümde değişmedi.
 - Aşama 2: 14 işten 2'si tamamlandı (%14). Genel ilerleme %9,5. Aday dal Render'a dağıtılmadı. Sırada yüksek DPR'de Mağaza ve Belediye netliği ile parsel sınırı ve bina tabanının oyun içi karşılaştırması var.
+
+## 19.0.2.2
+
+- Mağaza ve Belediye yerel Chromium'da 1100 × 750 CSS piksel, 1,02 yakınlaştırma ve DPR 1/2 ile incelendi. Canvas arka tamponu her iki DPR'yi doğru uyguladı. Yumuşatma açık, Chromium kalite ayarı `low`. DPR 2'de yatay kaynak pikseli büyütme oranı Mağaza'da 2,27–2,51, Belediye'de 1,90–2,78. Kaynak çözünürlüğü yüksek DPR'deki netliği sınırlıyor.
+- İnceleme görüntülerinde sarı parsel, pembe çarpışmanın geometrik tabanı, turkuaz cephe modelinin ön tabanı. Her iki bina için çarpışma tabanının izdüşüm genişliği 624 birim. Cephe modeli Mağaza'da 599,04 (%96), Belediye'de 586,56 (%94). Bu ölçüm oyuncu yarıçapı ve merdiven temas noktası denetiminin yerine geçmez.
+- `architectureStatus()`, yaklaşık `groundWidth` ile perspektif modelinin `projectedGroundWidth` değerini ayrı sunuyor. Belediye'nin eski tahmini 611,52 idi. Çizim ve çarpışma geometrisi değiştirilmedi.
+- Şehir Node testleri 10/10. Her iki bina ve DPR için dört tarayıcı gözlemi tamamlandı. Aşama 2: 14 işten 3'ü tamamlandı (%21). Genel ilerleme %10,1. Aday dal Render'a dağıtılmadı. Sırada taban, merdiven ve giriş hizasını diğer bina ailelerine genişletmek var.
