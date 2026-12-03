@@ -571,6 +571,15 @@ for(const table of objects.filter(o=>o.kind==='cafeTable')){
  if(free(entry.x,entry.y))objects.push({id:table.id+'-seat-east',tableId:table.id,kind:'cafeSeat',action:'sit',x:chair.x,y:chair.y,w:.32,h:.32,entry});
 }
 rebuildSpatial();
+// Low drifts in the narrow grass strip between the two west park lanes.
+for(const [group,x,y,species,scale] of [
+ ['park-west-drift',3.0,34.47,'shrub-green',1.10],
+ ['park-west-drift',3.73,34.54,'daisies',.9],
+ ['park-west-drift',4.46,34.46,'shrub-pink',1.02],
+ ['park-central-drift',11.20,34.47,'shrub-green',1.14],
+ ['park-central-drift',11.93,34.54,'shrub-blue',1.0],
+ ['park-central-drift',12.66,34.46,'daisies',.84]
+])bed(group,x,y,species,scale);
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
