@@ -93,6 +93,20 @@ test('the west park approach has two parallel passable rows', () => {
   assert.equal(world.nearby(bench.entry)?.id, bench.id);
 });
 
+test('the house3 walk connects both block sidewalks outside development parcels', () => {
+  const player = { x: 26.5, y: 38.75 };
+  assert.equal(world.walkClass(player.x, player.y), 'sidewalk');
+  for (let y = 39; y < 48; y += .25) {
+    assert.equal(world.roadRoleAt(player.x, y), 'footpath');
+    assert.equal(world.parcelAt(player.x, y), null);
+    world.move(player, 0, y - player.y);
+    assert.ok(Math.abs(player.y - y) < 1e-8);
+  }
+  world.move(player, 0, .5);
+  assert.equal(world.walkClass(player.x, player.y), 'sidewalk');
+  assert.ok(Math.abs(player.y - 48.25) < 1e-8);
+});
+
 test('curbs open for head-on paths and remain next to parallel paths', () => {
   const parkCrossing = art.streetProfile(world, 23, 30, []);
   const homesCrossing = art.streetProfile(world, 26, 38, []);
