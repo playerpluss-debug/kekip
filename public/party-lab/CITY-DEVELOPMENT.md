@@ -778,3 +778,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Islak kum koyulaştı ve suyun bıraktığı ince izler eklendi. Kuru ve ıslak kumdaki yuvarlak taşlar farklı boyut ve tonlarda. Ayrıntılar mevcut kıyı karosu önbelleğinde ve kum sınırı içinde çiziliyor.
 - Kuru kum, ıslak kum, taşlar ve sahil iskelesi erişimi masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 17'si tamamlandı. Genel ilerleme yaklaşık %60,2. Render dağıtımı yapılmadı. Sırada balık tutma iskeleleri var.
+
+## 19.0.8.18
+
+- Gölet ve sahil iskelelerinin döşemelerine ahşap yan yüz, farklı tahta tonları, damar çizgileri ve bağlantı başları eklendi. Islak ve karlı döşeme tonları, balık tutma işareti ve yürünebilir alan korundu.
+- Her iki iskelede döşeme ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 90 şehir testi geçti. Aşama 8'de 26 işten 18'i tamamlandı. Genel ilerleme yaklaşık %60,5. Render dağıtımı yapılmadı. Sırada iskele korkulukları ve çizim katmanları var.
