@@ -683,3 +683,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Dört yönlü bankların kalıcı Chromium senaryosu eklendi. Test oturma noktasının bank yönüne göre belirlenmesini, kolçakların derinlik sırasını ve sırtlığın ön katman seçimini denetliyor. Masaüstünde tıklama ve mobilde dokunmayla oturma ve kalkma deneniyor.
 - Tam Chromium paketi ve 78 şehir testi geçti. Aşama 7'de 26 işten 24'ü tamamlandı. Genel ilerleme yaklaşık %54,1. Render dağıtımı yapılmadı. Sırada karşılıklı oturma alanları var.
+
+## 19.0.7.25
+
+- Botanik Bahçesi'nde birbirine bakan iki bankın yaklaşımı, ana patikaya bağlanan iki döşeme karosuyla birleştirildi. Güney bankı döşemenin önünü açmak için yarım karo geriye taşındı. Diğer nesnelerin konumu aynı.
+- Kalıcı dünya testi bankların yönünü ve iki bank arasındaki yürüyüşü doğruluyor. İki bankta oturma ve kalkma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 79 şehir testi geçti. Aşama 7'de 26 işten 25'i tamamlandı. Genel ilerleme yaklaşık %54,4. Render dağıtımı yapılmadı.
