@@ -974,3 +974,26 @@ test('lamp emitters follow the measured glass centers after projection', () => {
     }
   }
 });
+
+test('street lamps retain warm bulb, volume and ground light through fog', () => {
+  const lamp = world.objects.find(object => object.id === 'lamp3');
+  const spec = art.botanicalLampSpec(art.specFor(lamp, world));
+  const image = { naturalWidth: 135, naturalHeight: 384 };
+  const project = () => [200, 300];
+  const sources = (lamps, weather) => {
+    const state = art.streetLampState(0, 0, lamps, weather, true);
+    return art.nightLightSources([], [{ o: lamp, a: spec, image, state }], project, 1, .44, weather);
+  };
+  assert.deepEqual(sources(0, {}), []);
+  const clear = sources(1, {});
+  const fog = sources(1, { fog: 1 });
+  assert.deepEqual(clear.map(light => light.kind), ['streetGround', 'streetVolume', 'bulb']);
+  assert.ok([...clear, ...fog].every(light => light.warm && light.power > 0));
+
+  assert.equal(clear[0].rx, 160);
+  assert.ok(Math.abs(fog[0].rx / clear[0].rx - 1.18) < 1e-9);
+  assert.ok(fog[1].rx > clear[1].rx);
+  assert.ok(clear[0].x < 200);
+  assert.deepEqual(fog[2], clear[2]);
+  assert.deepEqual(clear[2].core, art.streetBulbPoints(spec, image, 200, 300, 1)[0]);
+});
