@@ -738,3 +738,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şelalenin çıkışındaki turkuaz su tonu yumuşak bir geçişle gölete yayılıyor. Geçiş mevcut önbellekli derinlik katmanına işlendi ve kıyı sınırında kesiliyor. Şelale, iskele ve kıyı konumları korundu.
 - Geçişin bir kez üretildiği ve balık tutmanın çalıştığı masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 85 şehir testi geçti. Aşama 8'de 26 işten 9'u tamamlandı. Genel ilerleme yaklaşık %57,6. Render dağıtımı yapılmadı. Sırada şelalenin kayalık çevresi var.
+
+## 19.0.8.10
+
+- Şelalenin iki yanına farklı yüksekliğe sahip beş su kenarı kayası eklendi. Kaya yüzleri ve gölgeleri, ana şelale çizimini kıyıyla birleştiriyor. Tabanlar gölet suyunda kalıyor ve iskele yaklaşımına taşmıyor.
+- Kaya çizimleri ve balık tutma masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 86 şehir testi geçti. Aşama 8'de 26 işten 10'u tamamlandı. Genel ilerleme yaklaşık %58,0. Render dağıtımı yapılmadı. Sırada şelalenin sürekli su akışı var.
