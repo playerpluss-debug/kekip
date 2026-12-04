@@ -1211,3 +1211,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Görünür cephelerin yükleme kuyruğunda kalibre edilmiş ana görsele öncelik verilir. Klasik ve temel yedekler, görüntü hazır olduğunda kullanılmaya devam eder. Yükleme eşzamanlılığı ve bekleyen isteklerin zamanla öncelik kazanması korunur.
 - Dört yükleme yuvası doluyken yakın ve uzak cephelerin dağıtım sırası doğrulandı. 105 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.16
+
+- Geliştirici teşhislerinde boyutu beklenen değerlerle uyuşmayan cephe görselleri yeniden denenebilir. Hatalı sürüm yenilenirken hazır yedek cephe kullanılmaya devam eder. Başka bir kayıt tarafından geçerli biçimde kullanılan ortak görsel yeniden yüklenmez.
+- Chromium’da yanlış boyutlu cephe, tekrar sırasında yedek çizim, düzeltilmiş cepheye geçiş ve aynı anda ikinci istek açılmaması doğrulandı. Mevcut HTTP hata kurtarma kontrolü ve 105 şehir testi geçti.
