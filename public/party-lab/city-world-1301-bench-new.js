@@ -1,0 +1,661 @@
+/* KEKIP CITY – 16.0.7 planned district landscaping / indexed collision. Coordinates in world tiles, unchanged projection. */
+(function(root){'use strict';
+const TILE=48,CHUNK=16,R=.24,SIZE=128,WIDTH=128,HEIGHT=128;
+const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
+const inverse=(x,y)=>({x:(y*2+x)/(2*TILE),y:(y*2-x)/(2*TILE)});
+const chunk=(x,y)=>[Math.floor(x/CHUNK),Math.floor(y/CHUNK)];
+const districts=[{id:'city',x:0,y:0,w:WIDTH,h:HEIGHT}];
+const zones=[{id:'plaza',name:'KEKIP Meydanı',x:11,y:15,w:13,h:8},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
+const rect=(x,y,w,h)=>({x,y,w,h});const inRect=(x,y,r)=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;
+const expansionZones=[{id:'south-gardens',name:'Güney Bahçeleri',x:0,y:64,w:38,h:28},{id:'south-quarter',name:'Yeni Şehir Mahallesi',x:38,y:64,w:74,h:28},{id:'south-residential',name:'Güney Konutları',x:0,y:96,w:68,h:32},{id:'future-district',name:'Yeni Bölge Rezervi',x:68,y:96,w:44,h:32}];
+zones.push(...expansionZones);
+const reserves=[{id:'garden-west',x:2,y:70,w:12,h:21},{id:'garden-east',x:20,y:70,w:17,h:21},{id:'new-quarter',x:42,y:73,w:24,h:18},{id:'homes-west',x:2,y:97,w:12,h:21},{id:'homes-east',x:20,y:97,w:17,h:21},{id:'future-plaza',x:42,y:97,w:24,h:21},{id:'future-east',x:73,y:97,w:18,h:21},{id:'future-coast',x:97,y:97,w:8,h:21}];
+const plannedExits=[{id:'south-future',x:17,y:127,to:'residential',active:false},{id:'south-east-future',x:94,y:127,to:'harbor',active:false}];
+const legacyRoads=[rect(1,13,61,2),rect(11,15,13,8),rect(15,1,4,62),rect(1,31,61,2),rect(1,36,61,2),rect(38,13,2,49),rect(48,1,3,62),rect(1,49,61,2),rect(1,59,61,2),rect(4,23,4,2),rect(26,13,2,5),rect(53,20,2,19),rect(15,63,4,65),rect(38,63,3,65),rect(48,63,3,5),rect(1,65,58,3),rect(1,92,105,4),rect(1,119,105,3),rect(68,80,4,48),rect(92,90,4,38)];
+const parkPaths=[rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,2,4),rect(40,27,8,2),rect(54,38,2,20)];
+function legacyRoadAt(x,y){return legacyRoads.some(r=>inRect(x,y,r))}
+// East coastline: walkable sand and a land-to-water pier, no swimming yet.
+function shoreX(y){if(y>=64)return Math.min(112,60+Math.floor((y-64)*2));return y<28?64:y>=32?60:64-Math.floor(y-28);}
+function isSea(x,y){return x>=shoreX(y);}
+function legacySurface(x,y){if(isSea(x,y))return 'pond-water';if(y>=64){const shore=shoreX(y);if(x>=shore-3)return 'pond-shore';if(x>=shore-6)return 'paving';if(legacyRoadAt(x,y))return 'paving';return 'grass';}if(y>=32&&x>=57)return 'pond-shore';if(y>=32&&x>=54&&x<57)return 'paving';if(inRect(x,y,zones[0]))return 'plaza';if(inRect(x,y,rect(2,23,6.5,6)))return 'wood-terrace';if(legacyRoadAt(x,y))return y>=36&&y<38||y>=49?'cobble':'paving';if(parkPaths.some(r=>inRect(x,y,r)))return 'park-path';return 'grass';}
+
+// A pedestrian network is reserved before any prop is placed. The fountain and pond
+// are fixed landmarks: paths use the plaza perimeter and bypass the water.
+// Cross-sections are measured in tiles, excluding the sidewalks.
+const eastWest=(role,x,y,length,width)=>({...rect(x,y,length,width),role});
+const northSouth=(role,x,y,length,width)=>({...rect(x,y,width,length),role});
+const localEastWest=(x,y,length)=>eastWest('local',x,y,length,2);
+const localNorthSouth=(x,y,length)=>northSouth('local',x,y,length,2);
+const roads=[
+ eastWest('main',0,13,62,2),northSouth('main',15,1,14,4),northSouth('main',15,23,105,4),
+ // The fountain and plaza entrances determine the perimeter widths.
+ eastWest('plaza-edge',11,15,13,2),northSouth('plaza-edge',11,17,5,3),
+ northSouth('plaza-edge',20,17,5,4),eastWest('plaza-edge',11,22,13,1),
+ // The northern shore approach tapers into the promenade as the coastline bends.
+ localEastWest(1,31,23),localEastWest(38,31,23),localNorthSouth(22,33,3),
+ eastWest('main',1,36,56,2),northSouth('main',38,13,50,2),northSouth('main',38,63,65,3),
+ northSouth('main',48,1,67,3),
+ localEastWest(1,49,56),localEastWest(1,59,56),localNorthSouth(26,13,5),localNorthSouth(53,20,19),
+ eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
+ northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
+];
+const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
+ // East entrance of house3 and a through path between the block's sidewalks.
+ rect(26,39,1,9)];
+const walkGrid=new Uint8Array(WIDTH*HEIGHT);
+const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
+function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
+const fountain={x:17,y:20,w:2.6,h:2.6};
+const fixedGround=[rect(25,23,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
+const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
+function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
+function beachTile(x,y){return y>=32&&x>=shoreX(y)-3;}
+function fixedTile(x,y){return fixedGround.some(r=>rectTouch(x,y,r,.24));}
+function promenadeTile(x,y){return y>=32&&x>=shoreX(y)-6&&x<shoreX(y)-3;}
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ if(!landTile(x,y)||beachTile(x,y)||fixedTile(x,y)||reservedTile(x,y))continue;
+ const cx=x+.5,cy=y+.5;
+ if(roads.some(r=>inRect(cx,cy,r))||promenadeTile(x,y))walkGrid[y*WIDTH+x]=1;
+ else if(footpaths.some(r=>inRect(cx,cy,r)))walkGrid[y*WIDTH+x]=3;
+}
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ if(gridAt(x,y)||!landTile(x,y)||beachTile(x,y)||fixedTile(x,y)||reservedTile(x,y)||inRect(x+.5,y+.5,zones[0]))continue;
+ if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>gridAt(x+dx,y+dy)===1))walkGrid[y*WIDTH+x]=2;
+}
+function walkClass(x,y){return ['none','road','sidewalk','path'][gridAt(Math.floor(x),Math.floor(y))]||'none';}
+function roadAt(x,y){return walkClass(x,y)==='road';}
+function pedestrianAt(x,y){return walkClass(x,y)!=='none';}
+function roadRoleAt(x,y){
+ const ix=Math.floor(x),iy=Math.floor(y),type=gridAt(ix,iy);
+ if(type===2)return 'sidewalk';
+ if(type===3)return 'footpath';
+ if(type!==1)return null;
+ if(promenadeTile(ix,iy))return 'promenade';
+ const cx=ix+.5,cy=iy+.5;
+ if(roads.some(r=>r.role==='plaza-edge'&&inRect(cx,cy,r)))return 'plaza-edge';
+ if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
+ return 'local';
+}
+const cafeTerrace=rect(2,22,6.5,7);
+function surface(x,y){
+ if(isSea(x,y))return 'pond-water';
+ if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
+ if(inRect(x,y,zones[0]))return 'plaza';
+ const type=walkClass(x,y);
+ if(type==='sidewalk')return 'cobble';
+ if(type==='road')return 'paving';
+ if(type==='path')return 'park-path';
+ if(inRect(x,y,cafeTerrace))return 'wood-terrace';
+ return 'grass';
+}
+
+// District boundaries and visual identity are shared by the mini-map and future landscaping.
+const districtStyles=Object.freeze({
+ plaza:{name:'KEKIP Meydanı',use:'social',color:'#a5b48b',trees:'formal'},
+ trade:{name:'Ticaret ve Oyun Merkezi',use:'commercial',color:'#a1ac89',trees:'street'},
+ civic:{name:'Kültür Mahallesi',use:'civic',color:'#9eae9a',trees:'formal'},
+ park:{name:'KEKIP Parkı',use:'park',color:'#779b68',trees:'clusters'},
+ pond:{name:'Gölet ve İskele',use:'waterfront',color:'#8ca878',trees:'low'},
+ homes:{name:'Konut Mahallesi',use:'residential',color:'#9bb58c',trees:'street'},
+ coast:{name:'Sahil Bölgesi',use:'waterfront',color:'#b4ba90',trees:'open'},
+ 'south-gardens':{name:'Güney Bahçeleri',use:'park',color:'#91ad7a',trees:'clusters'},
+ 'south-quarter':{name:'Yeni Şehir Mahallesi',use:'mixed',color:'#a7b48f',trees:'street'},
+ 'south-residential':{name:'Güney Konutları',use:'residential',color:'#9cb592',trees:'street'},
+ 'future-district':{name:'Yeni Bölge Rezervi',use:'reserve',color:'#a5ba89',trees:'none'},
+ 'south-coast':{name:'Güney Sahili',use:'waterfront',color:'#b4ba90',trees:'open'},
+ sea:{name:'KEKIP Denizi',use:'water',color:'#4e9db4',trees:'none'},
+ streets:{name:'Şehir Sokakları',use:'mixed',color:'#90a77d',trees:'street'}
+});
+function districtAt(x,y){
+ if(isSea(x,y)&&!onDeck(x,y))return 'sea';
+ if(y>=64){if(x>=shoreX(y)-6)return 'south-coast';return expansionZones.find(r=>inRect(x,y,r))?.id||'streets';}
+ return [zones[0],zones[6],zones[5],zones[3],zones[2],zones[4],zones[1]].find(r=>inRect(x,y,r))?.id||'streets';
+}
+function districtName(x,y){return districtStyles[districtAt(x,y)].name;}
+const objects=[];function add(id,kind,x,y,w,h,extra={}){objects.push({id,kind,x,y,w,h,...extra});}
+function building(id,x,y,w,h,action){add(id,'building',x,y,w,h,action?{action,entry:{x,y:y+h/2+.8}}:id.startsWith('house')?{style:'house'}:{});}
+function bench(id,x,y){add(id,'bench',x,y,1.8,.7,{action:'sit',entry:{x,y:y+1}})}
+building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('atelier',18,7,5,5);building('library',36,9,6,6);building('cafe',5,20,5,5);building('townhall',56,9,7,6);
+[[6,43],[12,55],[27,43],[34,55],[43,43],[43,55],[25,55],[6,55]].forEach(([x,y],i)=>building('house'+(i+1),x,y,5,5));
+add('city-fountain','fountain',fountain.x,fountain.y,fountain.w,fountain.h);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
+bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
+add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
+for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[21.5,29.5],[14,34],[20,34],[28,35],[42,34],[47,14,'double'],[53,14,'double'],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
+for(const [i,[x,y]] of [[12,16],[18.95,21.35],[9,20],[9,22],[16,28],[22,34],[40,22],[40,30],[8,24],[2,29],[8,26],[52,12.7],[60,12.7],[27,17],[31,17],[24,46]].entries())add('planter-'+i,'planter',x,y,.75,.75);
+for(const [i,[x,y]] of [[2.9,25.3],[2.85,22.55]].entries())add('cafe-table-'+i,'cafeTable',x,y,1.4,1.4);
+for(const [i,[x,y,label]] of [[13,14,'MEYDAN'],[23,24,'GÖLET'],[9,17,'KAFE'],[30,14,'MERKEZ'],[47,32,'SAHİL'],[21,38,'KONUTLAR']].entries())add('sign-'+i,'sign',x,y,.45,.45,{label});
+for(const [i,[x,y]] of [[11,18],[23,21],[24,30],[52,16],[21,49]].entries())add('bin-'+i,'bin',x,y,.45,.45);
+for(const [i,[x,y]] of [[10,15],[28,14],[1.5,21]].entries())add('bike-'+i,'bike',x,y,1.1,.45);
+add('coast-pier','pier',60.4,44,5.6,2.2,{action:'fish',entry:{x:62.5,y:44},cast:{x:64.7,y:44},coastal:true});
+bench('coast-bench-west',54,41);bench('coast-bench-south',54,54);
+for(let i=0;i<3;i++)add('coast-lamp-'+(i+1),'lamp',56.4,40+i*8,.28,.28);
+add('coast-planter-1','planter',54,47,.75,.75);add('coast-planter-2','planter',54,57,.75,.75);
+add('coast-sign','sign',53,44,.45,.45,{label:'İSKELE'});
+const overlaps=(a,b,pad=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+pad&&Math.abs(a.y-b.y)<(a.h+b.h)/2+pad;
+const entryClear=(o)=>!objects.some(a=>a.entry&&Math.hypot(a.entry.x-o.x,a.entry.y-o.y)<1.5);
+function inside(x,y,o,r=0){return Math.abs(x-o.x)<o.w/2+r&&Math.abs(y-o.y)<o.h/2+r}
+
+// Move obstructing objects, retaining identifiers, interaction offsets and all art.
+const fixedIds=new Set(['city-fountain','pond','pond-waterfall','pier','coast-pier']);
+const placementOrigins=new Map();
+function footprint(o,pad=0){return {x:o.x-o.w/2-pad,y:o.y-o.h/2-pad,w:o.w+2*pad,h:o.h+2*pad};}
+function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function blocksWalk(o){const f=footprint(o,R+.02);for(let y=Math.floor(f.y);y<Math.ceil(f.y+f.h);y++)for(let x=Math.floor(f.x);x<Math.ceil(f.x+f.w);x++)if(gridAt(x,y)&&rectTouch(x,y,f))return true;return false;}
+function placeProps(){
+ const placed=objects.filter(o=>fixedIds.has(o.id)), movable=objects.filter(o=>!fixedIds.has(o.id)).sort((a,b)=>(a.kind==='building'?0:a.entry?1:a.kind==='tree'?3:2)-(b.kind==='building'?0:b.entry?1:b.kind==='tree'?3:2));
+ const inLand=(x,y)=>x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&!isSea(x+R,y-R)&&!isSea(x+R,y+R);
+ const offsets=[{x:0,y:0}];for(let dx=-16;dx<=16;dx+=.5)for(let dy=-16;dy<=16;dy+=.5)if(dx||dy)offsets.push({x:dx,y:dy});
+ offsets.sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
+ function valid(o){
+  const f=footprint(o,R+.02);
+  if(f.x<R||f.y<R||f.x+f.w>WIDTH-R||f.y+f.h>HEIGHT-R||blocksWalk(o)||reserves.some(r=>intersects(f,r)))return false;
+  for(let y=Math.floor(f.y);y<=Math.ceil(f.y+f.h);y++)if(isSea(f.x+f.w,Math.min(HEIGHT-.01,y)))return false;
+  if(placed.some(a=>intersects(footprint(o,.10),footprint(a,.10))||a.entry&&inside(a.entry.x,a.entry.y,o,R)))return false;
+  if(o.entry&&(!inLand(o.entry.x,o.entry.y)||placed.some(a=>a.kind!=='pier'&&inside(o.entry.x,o.entry.y,a,R))))return false;
+  return true;
+ }
+ for(const original of movable){
+  const frontageSeeds={atelier:{x:44,y:8},cafe:{x:5,y:19},house1:{x:11,y:43},house3:{x:23,y:43},house5:{x:44,y:42}};const seed=frontageSeeds[original.id]||original;
+  let found=null;
+  for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
+  if(!found)throw Error('No planned placement: '+original.id);
+  placementOrigins.set(original,{x:original.x,y:original.y});
+  Object.assign(original,found);placed.push(original);
+ }
+}
+placeProps();
+
+function onDeck(x,y,coastal=true){
+ return decks.some(o=>Boolean(o.coastal)===coastal&&Math.abs(x-o.x)<=o.w/2-R&&Math.abs(y-o.y)<=o.h/2-R);
+}
+// Static world footprints indexed by 4x4 cells, expanded by player radius.
+const CELL=4,solidCells=new Map(),entryObjects=objects.filter(o=>o.entry),decks=objects.filter(o=>o.kind==='pier');
+const cellKey=(x,y)=>Math.floor(x/CELL)+':'+Math.floor(y/CELL);
+let spatialRevision=0;
+function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat')continue;for(let i=Math.floor((o.x-o.w/2-R)/CELL);i<=Math.floor((o.x+o.w/2+R)/CELL);i++)for(let j=Math.floor((o.y-o.h/2-R)/CELL);j<=Math.floor((o.y+o.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
+rebuildSpatial();
+const pondControlPoints=[
+ [-.50,-.20],[-.46,-.34],[-.34,-.45],[-.15,-.49],[.05,-.47],[.24,-.49],[.40,-.39],
+ [.48,-.23],[.49,-.05],[.46,.12],[.48,.25],[.39,.40],[.22,.48],[.04,.46],
+ [-.15,.49],[-.32,.44],[-.43,.36],[-.49,.23],[-.50,.10]
+];
+// Chamfer each bend once. The straight western run keeps the pier approach aligned.
+const pondContour=pondControlPoints.flatMap(([x,y],i)=>{
+ const [nx,ny]=pondControlPoints[(i+1)%pondControlPoints.length];
+ return [[x+(nx-x)*.23,y+(ny-y)*.23],[x+(nx-x)*.77,y+(ny-y)*.77]];
+});
+function pondOutline(o,margin=0){
+ return pondContour.map(([x,y])=>[o.x+x*(o.w+margin*2),o.y+y*(o.h+margin*2)]);
+}
+function pondContains(o,x,y,margin=0){
+ if(Math.abs(x-o.x)>o.w/2+margin||Math.abs(y-o.y)>o.h/2+margin)return false;
+ let inside=false;
+ for(let i=0,j=pondContour.length-1;i<pondContour.length;j=i++){
+  const [au,av]=pondContour[i],[bu,bv]=pondContour[j];
+  const ax=o.x+au*o.w,ay=o.y+av*o.h,bx=o.x+bu*o.w,by=o.y+bv*o.h;
+  if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+  if(margin>0){
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+   if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=margin)return true;
+  }
+ }
+ return inside;
+}
+function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>(o.id==='pond'?pondContains(o,x,y,R)&&!onDeck(x,y,false):inside(x,y,o,R)));}
+function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
+function interactionApproach(p,target,walk=move,canStand=free){
+ const {entry}=target;
+ if(!canStand(entry.x,entry.y))return null;
+ const probe={x:p.x,y:p.y};
+ walk(probe,entry.x-probe.x,entry.y-probe.y);
+ return Math.hypot(probe.x-entry.x,probe.y-entry.y)<=1e-6?entry:null;
+}
+function nearestInteraction(p,entries,walk=move,canStand=free){
+ let best=null,d=1.3;
+ for(const o of entries){
+  const distance=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);
+  const reach=o.kind==='cafeSeat'?.85:o.action==='rest'?1.1:1.3;
+  if(distance>=d||distance>reach||!interactionApproach(p,o,walk,canStand))continue;
+  best=o;d=distance;
+ }
+ return best;
+}
+function nearby(p){return nearestInteraction(p,entryObjects);}
+function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(WIDTH,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(HEIGHT,Math.ceil(p.y+r))};}
+
+ // Plan building plots around the existing safe footprints; facade rotation is deferred
+ // until matching artwork exists. Active shop/game entries are not changed here.
+const facingVectors={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]};
+const buildingPlan={
+ shop:['trade','commercial','south'],games:['trade','entertainment','south'],
+ atelier:['civic','workshop','south'],library:['trade','culture','south'],
+ cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
+ house1:['homes','residential','east'],house2:['homes','residential','east'],
+ house3:['homes','residential','east'],house4:['homes','residential','east'],
+ house5:['homes','residential','east'],house6:['homes','residential','south'],
+ house7:['homes','residential','south'],house8:['homes','residential','south']
+};
+const reserveUses={
+ 'garden-west':['south-gardens','community-garden'],'garden-east':['south-gardens','park'],
+ 'new-quarter':['south-quarter','mixed-use'],'homes-west':['south-residential','player-homes'],
+ 'homes-east':['south-residential','player-homes'],'future-plaza':['south-residential','social-plaza'],
+ 'future-east':['future-district','expansion'],'future-coast':['future-district','harbor-services']
+};
+const parcels=[],parcelById=new Map();
+function addParcel(p){if(parcelById.has(p.id))throw Error('Duplicate parcel '+p.id);parcels.push(p);parcelById.set(p.id,p);}
+function frontage(o,facing){
+ const [dx,dy]=facingVectors[facing],distance=(dx?o.w:o.h)/2+.8;
+ const door={x:o.x+dx*distance,y:o.y+dy*distance};
+ const approach=[];
+ for(let t=0;t<=8;t+=.25){const x=door.x+dx*t,y=door.y+dy*t;
+  if(!free(x,y))return null;approach.push({x,y});
+  if(pedestrianAt(x,y))return {facing,door,road:{x,y},approach};
+ }return null;
+}
+for(const o of objects.filter(o=>o.kind==='building')){
+ const [district,use,facing]=buildingPlan[o.id]||[];
+ if(!districtStyles[district]||!facingVectors[facing])throw Error('Missing plan '+o.id);
+ const front=frontage(o,facing);if(!front)throw Error('Blocked frontage '+o.id);
+ const p={id:'lot-'+o.id,buildingId:o.id,district,use,status:'occupied',...footprint(o,.10),front};
+ addParcel(p);
+}
+for(const r of reserves){const [district,use]=reserveUses[r.id];addParcel({...r,district,use,status:'reserved'});}
+function parcelAt(x,y){return parcels.find(p=>inRect(x,y,p))||null;}
+function parcelForBuilding(id){return parcelById.get('lot-'+id)||null;}
+function landUseAt(x,y){const p=parcelAt(x,y);return p?p.use:pedestrianAt(x,y)?'pedestrian':districtStyles[districtAt(x,y)].use;}
+
+
+const treeSizes=Object.freeze({small:{scale:.70,foot:.55},medium:{scale:1,foot:.80},large:{scale:1.32,foot:1.08},landmark:{scale:1.65,foot:1.32}});
+const landscapeBeds=[],landscapeReport={trees:0,shrubs:0,flowerBeds:0,skipped:0,byDistrict:{},bySize:{}};
+const protectedApproaches=parcels.filter(p=>p.front).flatMap(p=>p.front.approach);
+// Reserve space for the visible doorway as well as the walkable ground.
+const doorwayViews=objects.filter(o=>o.kind==='building').flatMap(o=>
+ [parcelForBuilding(o.id).front.door,o.entry].filter(Boolean).map(p=>project(p.x,p.y)));
+function treeClearsDoorways(o){
+ const foot=project(o.x,o.y),scale=o.visualScale||1;
+ const width=(o.species==='tree-pine'?90:142)*scale;
+ return doorwayViews.every(door=>{
+  const depth=foot.y-door.y;
+  return depth<=0||depth>width*1.35||Math.abs(foot.x-door.x)>=width/2+TILE/2;
+ });
+}
+const gateClear=[{x:0,y:11,w:4,h:6},{x:14,y:123,w:6,h:5},{x:91,y:123,w:6,h:5}];
+function plantingSafe(o,extra=.12){
+ const f=footprint(o,R+extra);
+ if(f.x<.5||f.y<.5||f.x+f.w>WIDTH-.5||f.y+f.h>HEIGHT-.5||blocksWalk({...o,w:o.w+extra*2,h:o.h+extra*2}))return false;
+ if(reserves.some(r=>intersects(f,r))||gateClear.some(r=>intersects(f,r)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.45)))return false;
+ if(objects.some(a=>intersects(footprint(a,a.kind==='building'?.55:.15),f)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.65)))return false;
+ for(let x=f.x;x<=f.x+f.w+.01;x+=Math.min(.25,f.w))for(let y=f.y;y<=f.y+f.h+.01;y+=Math.min(.25,f.h))if(surface(x,y)!=='grass')return false;
+ return surface(f.x+f.w,f.y+f.h)==='grass'&&surface(f.x+f.w,f.y)==='grass'&&surface(f.x,f.y+f.h)==='grass';
+}
+const speciesByDistrict={trade:['tree-green','tree-gold'],civic:['tree-cherry','tree-green'],park:['tree-cherry','tree-wisteria','tree-green','tree-maple','tree-pine'],homes:['tree-green','tree-maple','tree-gold'],pond:['tree-wisteria','tree-green'],coast:['tree-green'],'south-gardens':['tree-maple','tree-green','tree-cherry'],'south-quarter':['tree-green','tree-gold'],'south-residential':['tree-green','tree-maple'],streets:['tree-green','tree-gold'],plaza:['tree-cherry'],'south-coast':['tree-green']};
+function plantTree(x,y,species,size,group){
+ const s=treeSizes[size],district=districtAt(x,y);
+ if(!s||!speciesByDistrict[district]?.includes(species)){landscapeReport.skipped++;return false;}
+ const o={id:'landscape-tree-'+group+'-'+landscapeReport.trees,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,district,group};
+ if(!treeClearsDoorways(o)||!plantingSafe(o,.12)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<(a.w+o.w)*.5+1.25)){landscapeReport.skipped++;return false;}
+ objects.push(o);landscapeReport.trees++;landscapeReport.byDistrict[district]=(landscapeReport.byDistrict[district]||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;return true;
+}
+function row(group,x,y,dx,dy,count,species,size='medium'){
+ const palette=Array.isArray(species)?species:[species];
+ const sizes=Array.isArray(size)?size:[size];
+ let planted=0;
+ for(let i=0;i<count;i++){
+  if(plantTree(x+dx*i,y+dy*i,palette[planted%palette.length],sizes[planted%sizes.length],group))planted++;
+ }
+}
+function grove(group,points){for(const [x,y,species,size] of points)plantTree(x,y,species,size,group);}
+function bed(group,x,y,species,scale=.9){
+ const o={id:'landscape-bed-'+group+'-'+landscapeBeds.length,kind:'flowerbed',x,y,w:.30*scale,h:.30*scale,species,visualScale:scale};
+ if(!plantingSafe(o,.02)||landscapeBeds.some(b=>Math.hypot(x-b.x,y-b.y)<.65)){landscapeReport.skipped++;return false;}
+ landscapeBeds.push(o);landscapeReport.flowerBeds++;if(species.startsWith('shrub'))landscapeReport.shrubs++;return true;
+}
+// Civic focal points first: reserve the large silhouettes before planting rows.
+grove('landmarks',[[44,2,'tree-cherry','landmark'],[34,41.5,'tree-green','landmark'],[4,3,'tree-green','large']]);
+row('trade-north',8,2,5,0,8,['tree-green','tree-gold'],'medium');
+row('trade-side',22,3,5,0,4,'tree-gold','small');
+row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
+row('civic-edge',58,3,0,5,5,'tree-green','medium');
+// Small park planting pockets: search only within named local garden plots.
+const pockets=[['park-west',2,26,5,5],['park-middle',10,27,4,8]];
+for(const [group,x,y,w,h] of pockets){
+ let n=0;
+ for(let py=y+.5;py<y+h&&n<3;py+=.5)for(let px=x+.5;px<x+w&&n<3;px+=.5){
+ if(districtAt(px,py)!=='park')continue;
+ if(plantTree(px,py,['tree-cherry','tree-wisteria','tree-maple'][n%3],'small',group))n++;
+ }
+}
+grove('park-east',[[22,28.5,'tree-cherry','small']]);
+grove('pond-border',[[25,21,'tree-wisteria','medium'],[29,20,'tree-green','small'],[35,21,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
+row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
+row('homes-middle',3,46,5,0,9,'tree-maple','small');
+row('homes-south',3,57,5,0,9,'tree-gold','medium');
+row('homes-boundary',3,62,6,0,8,'tree-green','large');
+grove('south-quarter-edge',[
+ [43,70.5,'tree-gold','medium'],[46.25,71.3,'tree-green','large'],
+ [57.5,71.25,'tree-gold','small'],[61,70.5,'tree-green','medium']
+]);
+grove('south-homes-west',[
+ [2.7,124,'tree-maple','small'],[3.45,126.25,'tree-green','medium']
+]);
+grove('south-homes-central',[
+ [22.6,123.9,'tree-green','medium'],[23,126.4,'tree-maple','small'],[26.4,125.2,'tree-green','large']
+]);
+grove('south-homes-east',[
+ [45.1,123.9,'tree-maple','medium'],[45.8,126.3,'tree-green','small'],[50,125.4,'tree-green','large']
+]);
+// Flower beds are decorative and non-solid; plant only in explicitly designated gardens.
+for(const [group,cx,cy] of [['park-west',3,29],['park-central',12,28.5],['park-east',21.5,28.5],['pond-north',30,20.5],['pond-south',33,34.5],['civic',44,19.5],['housing',10,46],['south',8,69]]){
+ for(let i=0;i<7;i++){const angle=(i-3)*.48,dist=1.2+(i%2)*.35;bed(group,cx+Math.cos(angle)*dist,cy+Math.sin(angle)*dist,['shrub-pink','daisies','shrub-green','shrub-blue'][i%4],.8+(i%3)*.15);}
+}
+for(const [group,x,y,w,h] of pockets){let n=0;for(let py=y+.4;py<y+h&&n<6;py+=.6)for(let px=x+.4;px<x+w&&n<6;px+=.6){if(districtAt(px,py)==='park'&&bed(group,px,py,['daisies','shrub-pink','shrub-blue'][n%3],.8))n++;}}
+rebuildSpatial();
+
+
+/* 17.0.3 – the central civic square. Forecourt is purely visual and shares
+   the existing pedestrian network. Solid furniture stays off protected paths. */
+const plazaPlan=Object.freeze({
+ bounds:{x:11,y:13,w:13,h:11},
+ original:{x:11,y:15,w:13,h:8},
+ center:{x:fountain.x,y:fountain.y},
+ entrances:{northSouth:[15,19],eastWest:[15,16.2]},
+ palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
+ furniture:[
+  {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
+  {id:'plaza-royal-planter-east',kind:'planter',x:19,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
+  {id:'plaza-royal-bench',kind:'bench',x:14.65,y:18.2,w:.7,h:1.8,action:'sit',entry:{x:15.65,y:18.2}},
+  {id:'plaza-east-apron-bench',kind:'bench',x:19.35,y:18.2,w:.7,h:1.8,action:'sit',entry:{x:18.35,y:18.2}}
+ ]
+});
+function plazaPropSafe(o){
+ if(blocksWalk(o)||!inRect(o.x,o.y,plazaPlan.original))return false;
+ if(objects.some(a=>overlaps(a,o,.22)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.04)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.04)))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!inside(o.entry.x,o.entry.y,o,R);
+}
+const plazaReport={added:[],rejected:[]};
+for(const o of plazaPlan.furniture){if(!plazaPropSafe(o)){plazaReport.rejected.push(o.id);continue;}objects.push({...o,entry:o.entry?{...o.entry}:undefined});plazaReport.added.push(o.id);}
+rebuildSpatial();
+function plazaTile(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||!inRect(x+.5,y+.5,plazaPlan.bounds))return false;
+ const s=surface(x+.5,y+.5);
+ return s==='plaza'||s==='paving'||s==='cobble'||s==='park-path';
+}
+
+
+/* 17.0.4: public botanical garden on non-reserved land, with protected paths. */
+const gardenZones=[{id:'botanical',name:'Botanik Bahçesi',x:73,y:82,w:14,h:9},{id:'pond-garden',name:'Gölet Bahçesi',x:32,y:16,w:5,h:6},{id:'civic-garden',name:'Kültür Bahçesi',x:59,y:17,w:4,h:10}];
+const gardenPaths=[],gardenKeys=new Set(),gardenReport={paths:0,trees:0,beds:0,benches:0,features:0,rejected:0};
+function gardenPathAt(x,y){return gardenKeys.has(Math.floor(x)+':'+Math.floor(y));}
+function addGardenPath(x,y){
+ const k=x+':'+y;if(gardenKeys.has(k))return;
+ if(surface(x+.5,y+.5)!=='grass'||reserves.some(r=>rectTouch(x,y,r)))return;
+ for(const dx of [.25,.5,.75])for(const dy of [.25,.5,.75])if(!free(x+dx,y+dy))return;
+ if(landscapeBeds.some(b=>Math.floor(b.x)===x&&Math.floor(b.y)===y))return;
+ gardenKeys.add(k);gardenPaths.push({x,y});gardenReport.paths++;
+}
+for(let x=73;x<=86;x++)addGardenPath(x,86);
+for(const y of [85,87])addGardenPath(81,y);
+for(let x=76;x<=86;x++){addGardenPath(x,82);addGardenPath(x,90);}
+for(let y=82;y<=90;y++){addGardenPath(76,y);addGardenPath(86,y);}
+function gardenSafe(o){
+ if(!plantingSafe(o,.02))return false;
+ const f=footprint(o,R+.08);
+ if(gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(landscapeBeds.some(b=>overlaps(b,o,.15)))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!reserves.some(r=>inRect(o.entry.x,o.entry.y,r));
+}
+function addGardenObject(o){
+ if(!gardenSafe(o)||(o.kind==='tree'&&!treeClearsDoorways(o))){gardenReport.rejected++;return false;}
+ objects.push(o);rebuildSpatial();
+ const type=o.kind==='tree'?'trees':o.kind==='bench'?'benches':'features';gardenReport[type]++;return true;
+}
+for(const [id,x,y,species,size] of [['cherry',78.5,84.5,'tree-cherry','large'],['wisteria',84.5,84.5,'tree-wisteria','medium'],['maple',78.5,88.5,'tree-maple','medium'],['pine',84.5,88.5,'tree-pine','large']]){
+ const s=treeSizes[size];addGardenObject({id:'garden-'+id,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale});
+}
+for(const [id,x,y] of [['north',81.5,84],['south',81.5,89],['pond',34.5,17.5],['civic',60.5,18.5]])addGardenObject({id:'garden-bench-'+id,kind:'bench',x,y,w:1.8,h:.7,action:'sit',entry:{x,y:y+1}});
+for(const [id,kind,x,y,w,h] of [['arch','arch',74.5,84.5,1.4,.55],['lamp-north','lamp',80,83.5,.28,.28],['lamp-south','lamp',83,88.5,.28,.28],['gazebo','gazebo',61,23,2.2,2.2]])addGardenObject({id:'garden-'+id,kind,x,y,w,h});
+for(const [name,x,y,w,h] of [['botanic-north',77.5,83.3,8,2.5],['botanic-south',77.5,87.4,8,2],['park-west',1,33.8,8,1.1],['park-east',20.8,28.2,2,2],['pond',32.5,17,4,4],['civic',59.5,19.5,3,6]]){
+ let n=0;const limit=name.startsWith('botanic')?12:6;
+ for(let py=y;py<y+h&&n<limit;py+=.8)for(let px=x;px<x+w&&n<limit;px+=.8){
+  const scale=.8+(n%3)*.15,o={id:'garden-bed-'+name+'-'+n,kind:'flowerbed',x:px,y:py,w:.3*scale,h:.3*scale,species:['shrub-pink','daisies','shrub-blue','shrub-green'][n%4],visualScale:scale};
+  if(!gardenSafe(o)||landscapeBeds.some(b=>Math.hypot(b.x-px,b.y-py)<.62))continue;
+  landscapeBeds.push(o);gardenReport.beds++;n++;
+ }
+}
+rebuildSpatial();
+
+
+/* 17.0.5: waterfront additions, without changing the walking network. */
+const coastBoats=[
+ {id:'sail',x:65.7,y:38.5,w:2.10,h:1.03,color:'#937db8',sail:true},
+ {id:'row',x:65.8,y:50.3,w:1.35,h:.65,color:'#bc8056',sail:false},
+ {id:'blue',x:66.7,y:59.3,w:1.83,h:.87,color:'#628da9',sail:true}
+];
+const coastReport={landmarks:0,benches:0,boats:coastBoats.length};
+function coastSafe(o){
+ const f=footprint(o,R+.025);
+ if(blocksWalk(o)||reserves.some(r=>intersects(f,r))||gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(objects.some(a=>overlaps(a,o,.25)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.12)))return false;
+ if(protectedApproaches.some(p=>inside(p.x,p.y,o,R+.12)))return false;
+ for(const x of [f.x,f.x+f.w])for(const y of [f.y,f.y+f.h])if(surface(x,y)!=='pond-shore'||!free(x,y))return false;
+ return !o.entry||free(o.entry.x,o.entry.y)&&!inside(o.entry.x,o.entry.y,o,R);
+}
+for(const o of [{id:'coast-lighthouse',kind:'lighthouse',x:shoreX(35)-1.15,y:35,w:1.15,h:1.15},{id:'coast-view-bench',kind:'bench',x:58.5,y:50.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:51.5}},{id:'coast-sunset-bench',kind:'bench',x:58.5,y:60.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:61.5}}]){
+ if(!coastSafe(o))continue;objects.push(o);rebuildSpatial();coastReport[o.kind==='bench'?'benches':'landmarks']++;
+}
+function coastalProfile(x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||y<32||y>=HEIGHT)return null;
+ const s=surface(x+.5,y+.5),d=shoreX(y+.5)-(x+.5);
+ if(s==='pond-shore'&&d>0&&d<=3)return {kind:'sand',band:Math.floor(d),variation:(x*7+y*11)%4};
+ if((s==='paving'||s==='cobble')&&d>3&&d<=6)return {kind:'promenade',band:Math.floor(d),variation:(x+y)%4};
+ return null;
+}
+
+
+/* 17.0.6: eight individually styled front gardens. Lots and protected
+   approaches are unchanged. Only validated off-network furniture is solid. */
+const homeStyles={
+ house1:{name:'Lavanta Evi',stone:'#c9b8d6',edge:'#8b789e',fence:'#c9b8d8',species:'shrub-pink'},
+ house2:{name:'Mavi Konak',stone:'#b8cbd1',edge:'#708f9f',fence:'#c5d9de',species:'shrub-blue'},
+ house3:{name:'Gül Evi',stone:'#d9b7ae',edge:'#a97b76',fence:'#d8b8a7',species:'shrub-pink',inlay:'cross'},
+ house4:{name:'Zeytin Bahçesi',stone:'#c8ceb1',edge:'#8a9970',fence:'#c5cbaa',species:'shrub-green',inlay:'inset'},
+ house5:{name:'Altın Yaprak',stone:'#ddc69d',edge:'#b29a64',fence:'#d8bf91',species:'daisies',inlay:'inset'},
+ house6:{name:'İnci Evi',stone:'#dedbd1',edge:'#aba398',fence:'#e0d9cb',species:'daisies',inlay:'double'},
+ house7:{name:'Orman Evi',stone:'#b8c5a5',edge:'#7f916c',fence:'#ae9b79',species:'shrub-green',inlay:'double'},
+ house8:{name:'Menekşe Evi',stone:'#c8b9ce',edge:'#907d9e',fence:'#c6b5ce',species:'shrub-blue',inlay:'cross'}
+};
+const homeYards=[],homePavers=[],homePaverKeys=new Set(),homeReport={yards:0,pavers:0,beds:0,fences:0,mailboxes:0};
+function homeSafe(o){
+ if(!plantingSafe(o,.01)||landscapeBeds.some(b=>overlaps(b,o,.12)))return false;
+ if(gardenPaths.some(p=>intersects(footprint(o,R+.08),{x:p.x,y:p.y,w:1,h:1})))return false;
+ if(homePavers.some(p=>intersects(footprint(o,R+.08),{x:p.x-p.w/2,y:p.y-p.h/2,w:p.w,h:p.h})))return false;
+ return true;
+}
+function homePaver(id,x,y,w,h,style,kind){
+ const key=id+':'+x.toFixed(3)+':'+y.toFixed(3);if(homePaverKeys.has(key))return;
+ const corners=[[-w/2,-h/2],[w/2,-h/2],[-w/2,h/2],[w/2,h/2],[0,0]];
+ if(corners.some(([dx,dy])=>!free(x+dx,y+dy)||isSea(x+dx,y+dy)||walkClass(x+dx,y+dy)==='road'||reserves.some(r=>inRect(x+dx,y+dy,r))))return;
+ homePaverKeys.add(key);homePavers.push({id,x,y,w,h,stone:style.stone,edge:style.edge,kind,
+  ...(kind==='threshold'?{inlay:style.inlay||'diamond'}:{})});homeReport.pavers++;
+}
+for(const p of parcels.filter(p=>p.use==='residential'&&p.front)){
+ const o=objects.find(o=>o.id===p.buildingId),style=homeStyles[o.id],[dx,dy]=facingVectors[p.front.facing],{door,road}=p.front;
+ const yard={id:o.id,name:style.name,facing:p.front.facing,beds:0,fences:0,mailboxes:0};
+ homeYards.push(yard);homeReport.yards++;
+ // A distinctive doorstep mosaic for every house; no alteration of the walk grid.
+ homePaver(o.id,door.x,door.y,.72,.72,style,'threshold');
+ const length=Math.hypot(road.x-door.x,road.y-door.y);
+ for(let t=.55;t<=length+.001;t+=.55)homePaver(o.id,door.x+dx*t,door.y+dy*t,dx?.48:.70,dy?.48:.70,style,'path');
+ // Choose garden plots only on grass, preferentially beside and behind the house.
+ const candidates=[];
+ for(let y=o.y-4.5;y<=o.y+4.5;y+=.5)for(let x=o.x-4.5;x<=o.x+4.5;x+=.5){
+  if(Math.hypot(x-o.x,y-o.y)<3.3)continue;
+  const nearest=objects.filter(a=>a.kind==='building').sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+  if(nearest?.id!==o.id)continue;
+  const score=Math.hypot(x-o.x,y-o.y)+.15*Math.abs((x-o.x)*dx+(y-o.y)*dy);
+  candidates.push({x,y,score});
+ }
+ candidates.sort((a,b)=>a.score-b.score||a.y-b.y||a.x-b.x);
+ // A compact fence segment, not a fully enclosed lot, so the yard remains accessible.
+ for(const q of candidates){
+  const horizontal=Math.abs(q.y-o.y)>Math.abs(q.x-o.x);
+  const f={id:'home-fence-'+o.id,kind:'homeFence',x:q.x,y:q.y,w:horizontal?1.25:.16,h:horizontal?.16:1.25,color:style.fence};
+  if(!homeSafe(f))continue;objects.push(f);rebuildSpatial();yard.fences++;homeReport.fences++;break;
+ }
+ for(const q of candidates){
+  const f={id:'home-mail-'+o.id,kind:'mail',x:q.x,y:q.y,w:.35,h:.35};
+  if(Math.hypot(q.x-door.x,q.y-door.y)>4.8||!homeSafe(f))continue;objects.push(f);rebuildSpatial();yard.mailboxes++;homeReport.mailboxes++;break;
+ }
+ for(const q of candidates){
+  if(yard.beds>=5)break;
+  const scale=.85+((yard.beds+1)%3)*.13;
+  const b={id:'home-bed-'+o.id+'-'+yard.beds,kind:'flowerbed',x:q.x,y:q.y,w:.3*scale,h:.3*scale,species:yard.beds%3===2?'daisies':style.species,visualScale:scale};
+  if(!homeSafe(b)||landscapeBeds.some(a=>Math.hypot(a.x-b.x,a.y-b.y)<.7))continue;
+  landscapeBeds.push(b);yard.beds++;homeReport.beds++;
+ }
+}
+rebuildSpatial();
+
+
+/* 17.0.7: non-walkable relief islands, protected natural water and rock gardens.
+   These are relief features, not a traversable elevation engine. */
+const natureReport={hills:0,rocks:0,springs:0,rejected:0};
+function naturalSafe(o){
+ if(!plantingSafe(o,.10))return false;
+ const f=footprint(o,R+.12);
+ if(gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1}))||homePavers.some(p=>intersects(f,{x:p.x-p.w/2,y:p.y-p.h/2,w:p.w,h:p.h})))return false;
+ if(landscapeBeds.some(b=>overlaps(b,o,.22)))return false;
+ return true;
+}
+function addNatural(o){
+ if(!naturalSafe(o)){natureReport.rejected++;return false;}
+ objects.push(o);rebuildSpatial();natureReport[o.kind==='natureHill'?'hills':o.kind==='natureSpring'?'springs':'rocks']++;return true;
+}
+for(const [id,x,y,w,h,height,style] of [['botanic-north',76,79.5,3.2,2.8,76,'moss'],['botanic-east',89.5,86.5,3.2,2.8,100,'slate'],['south-west',6,125,3.2,2.8,58,'moss'],['south-east',101,125,3.2,2.8,86,'slate'],['southern-grove',62,125,3.2,2.8,68,'gold']]){
+ addNatural({id:'natural-hill-'+id,kind:'natureHill',x,y,w,h,height,style});
+}
+addNatural({id:'natural-spring-civic',kind:'natureSpring',x:61,y:26.5,w:2.6,h:2.4,height:45,style:'moss'});
+const rockSites=[[10.5,2.5],[75,77.5],[78.5,80.5],[88,84],[90.5,87.5],[12,125.5],[24,125],[30,125],[48,125],[54,125],[65,125],[99,125.5],[103,125.5]];
+for(let i=0;i<rockSites.length;i++){const [x,y]=rockSites[i];addNatural({id:'natural-rock-'+i,kind:'natureRock',x,y,w:.85+(i%3)*.15,h:.8+(i%2)*.2,height:22+(i%4)*9,style:i%3===0?'slate':'moss'});}
+rebuildSpatial();
+
+
+/* 18.0.1: social-use master plan. Keep plots, entrances and circulation
+   intact. Bench seats face a destination, not an arbitrary sprite angle. */
+const lifePlaces=[
+ {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:17,y:20,r:6},
+ {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
+ {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
+ {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:31,y:28,r:8},
+ {id:'culture',name:'Kültür Bahçesi',purpose:'Sakin oturma alanı',x:61,y:23,r:5},
+ {id:'homes',name:'Konut Sokakları',purpose:'Mahalle yaşamı',x:22,y:46,r:7},
+ {id:'harbor',name:'Sahil Yürüyüşü',purpose:'Deniz manzarası ve balık tutma',x:59,y:44,r:10},
+ {id:'botanical',name:'Botanik Bahçesi',purpose:'Bahçede dolaşma ve dinlenme',x:81.5,y:86,r:6}
+];
+const seatTargets={
+ 'plaza-bench-west':[17,20,'square'],'plaza-bench-east':[17,20,'square'],
+ 'plaza-royal-bench':[17,18.2,'square'],'plaza-east-apron-bench':[17,18.2,'square'],'bench1':[17,20,'park'],'bench2':[17,20,'park'],
+ 'park-bench-3':[11.5,29,'park'],'park-bench-4':[12.5,48,'park'],'home-bench':[25,46,'home'],
+ 'civic-bench':[61,23,'square'],'coast-bench-west':[65,41,'coast'],'coast-bench-south':[65,54,'coast'],
+ 'garden-bench-north':[81.5,86,'park'],'garden-bench-south':[81.5,86,'park'],
+ 'garden-bench-pond':[34.5,28,'park'],'garden-bench-civic':[61,23,'square'],
+ 'coast-view-bench':[65,50.5,'coast'],'coast-sunset-bench':[65,60.5,'coast']
+};
+const lifeReport={places:lifePlaces.length,seats:0,moved:0,faces:{north:0,east:0,south:0,west:0},towardTarget:0,fallback:0};
+function seatVector(o){return facingVectors[o.facing]||facingVectors.south;}
+function seatCandidateSafe(o,old){
+ const f=footprint(o,R+.025);
+ if(f.x<R||f.y<R||f.x+f.w>WIDTH-R||f.y+f.h>HEIGHT-R||blocksWalk(o)||reserves.some(r=>intersects(f,r))||gateClear.some(r=>intersects(f,r)))return false;
+ if(objects.some(a=>a!==old&&(intersects(footprint(a,.04),f)||a.entry&&inside(a.entry.x,a.entry.y,o,R+.04))))return false;
+ if(protectedApproaches.some(q=>inside(q.x,q.y,o,R+.04)))return false;
+ if(gardenPaths.some(q=>intersects(f,{x:q.x,y:q.y,w:1,h:1}))||homePavers.some(q=>intersects(f,{x:q.x-q.w/2,y:q.y-q.h/2,w:q.w,h:q.h})))return false;
+ if(landscapeBeds.some(b=>intersects(footprint(b,.04),f)))return false;
+ for(const x of [f.x,f.x+f.w])for(const y of [f.y,f.y+f.h])if(isSea(x,y))return false;
+ const e=o.entry;
+ if(!free(e.x,e.y)||inside(e.x,e.y,o,R+.02)||reserves.some(r=>inRect(e.x,e.y,r)))return false;
+ return true;
+}
+const offsets=[{x:0,y:0}];
+for(let x=-2;x<=2;x+=.5)for(let y=-2;y<=2;y+=.5)if(x||y)offsets.push({x,y});
+offsets.sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
+for(const old of objects.filter(o=>o.kind==='bench')){
+ const [tx,ty,style]=seatTargets[old.id]||[old.entry.x,old.entry.y,'park'];
+ const len=Math.hypot(tx-old.x,ty-old.y)||1;
+ const choices=Object.entries(facingVectors).sort((a,b)=>((b[1][0]-a[1][0])*(tx-old.x)+(b[1][1]-a[1][1])*(ty-old.y))/len);
+ let chosen=null;
+ // Prefer the intended view, even when a modest relocation is needed.
+ for(const [facing,[dx,dy]] of choices){
+  for(const d of offsets){
+   const x=old.x+d.x,y=old.y+d.y,o={...old,x,y,w:dx?.7:1.8,h:dx?1.8:.7,facing,seatStyle:style,entry:{x:x+dx,y:y+dy},viewTarget:{x:tx,y:ty}};
+   if(seatCandidateSafe(o,old)){chosen=o;break;}
+  }if(chosen)break;
+ }
+ if(!chosen){
+  const dx=old.entry.x-old.x,dy=old.entry.y-old.y,facing=Math.abs(dx)>Math.abs(dy)?dx>0?'east':'west':dy>0?'south':'north';
+  chosen={...old,facing,seatStyle:style,viewTarget:{x:tx,y:ty}};lifeReport.fallback++;
+ }
+ if(chosen.x!==old.x||chosen.y!==old.y)lifeReport.moved++;
+ if(chosen.facing===choices[0][0])lifeReport.towardTarget++;
+ Object.assign(old,chosen);rebuildSpatial();lifeReport.seats++;lifeReport.faces[old.facing]++;
+}
+// Outdoor stock sits on the south side of the market, behind the main entrance line.
+const marketDisplays=[
+ {id:'market-produce-table',kind:'marketDisplay',type:'table',x:35.65,y:22.23,w:.92,h:.42},
+ {id:'market-fruit-crate',kind:'marketDisplay',type:'crate',x:34.55,y:22.23,w:.42,h:.40},
+ {id:'market-produce-basket',kind:'marketDisplay',type:'basket',x:36.65,y:22.47,w:.36,h:.36}
+];
+for(const display of marketDisplays){
+ const clearance=footprint(display,R+.02);
+ if(blocksWalk(display)||objects.some(o=>intersects(clearance,footprint(o,.04))))continue;
+ objects.push(display);
+}
+rebuildSpatial();
+function cafeChairLayout(table){
+ return [[-.47,0],[.47,0],[0,-.47],[0,.47]].map(([dx,dy])=>({x:table.x+dx,y:table.y+dy,dx,dy}));
+}
+for(const table of objects.filter(o=>o.kind==='cafeTable')){
+ const chair=cafeChairLayout(table).find(({dx})=>dx>0);
+ const entry={x:table.x+table.w/2+R+.1,y:table.y};
+ if(free(entry.x,entry.y))objects.push({id:table.id+'-seat-east',tableId:table.id,kind:'cafeSeat',action:'sit',x:chair.x,y:chair.y,w:.32,h:.32,entry});
+}
+rebuildSpatial();
+// Low drifts in the narrow grass strip between the two west park lanes.
+for(const [group,x,y,species,scale] of [
+ ['park-west-drift',3.0,34.47,'shrub-green',1.10],
+ ['park-west-drift',3.73,34.54,'daisies',.9],
+ ['park-west-drift',4.46,34.46,'shrub-pink',1.02],
+ ['park-central-drift',11.20,34.47,'shrub-green',1.14],
+ ['park-central-drift',11.93,34.54,'shrub-blue',1.0],
+ ['park-central-drift',12.66,34.46,'daisies',.84]
+])bed(group,x,y,species,scale);
+// Pave the clear approach from the park path to the western fishing deck.
+for(const x of [21,22])addGardenPath(x,27);
+for(const gazebo of objects.filter(o=>o.kind==='gazebo')){
+ const entry={x:gazebo.x,y:gazebo.y+gazebo.h/2+.7};
+ if(free(entry.x,entry.y)&&!nearby(entry))Object.assign(gazebo,{action:'rest',entry});
+}
+rebuildSpatial();
+function marketDoorPoint(object){
+ const [dx,dy]=facingVectors[object.facing]||facingVectors.east;
+ return {x:object.x+dx*object.w/2,y:object.y+dy*object.h/2};
+}
+const marketEntryObject=objects.find(object=>object.id==='market-stall');
+if(marketEntryObject){
+ const door=marketDoorPoint(marketEntryObject),[dx,dy]=facingVectors[marketEntryObject.facing]||facingVectors.east;
+ const entry={x:door.x+dx*.4,y:door.y+dy*.4};
+ if(free(entry.x,entry.y))Object.assign(marketEntryObject,{action:'market',entry});
+ rebuildSpatial();
+}
+// Report the final world placement, including the bench orientation pass.
+const placementReport={moved:[],unchanged:0};
+for(const [object,from] of placementOrigins){
+ const {id,x,y}=object;
+ if(x===from.x&&y===from.y)placementReport.unchanged++;
+ else placementReport.moved.push({id,from,to:{x,y}});
+}
+function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
+
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+})(globalThis);
