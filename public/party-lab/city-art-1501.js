@@ -3083,25 +3083,32 @@ function paintTerraceLoungeChair(c){
  }
 }
 /* Near-side lounge seats: rear upholstery and wicker shell follow the actual seat direction. */
+/* Rounded woven lounge shell, actual world-facing geometry. */
 function paintRearLounge(c,actor){
- const wicker=['#c69866','#a67549','#795337'],cream=['#f0dec1','#d6bea0','#a88c70'];
- for(const dx of [-.20,.20])for(const dy of [-.20,.20])furniturePrism({x:c.x+dx,y:c.y+dy,w:.075,h:.075,z:8},0,wicker);
- furniturePrism({x:c.x,y:c.y,w:.60,h:.60,z:15},7,wicker);
- furniturePrism({x:c.x,y:c.y,w:.50,h:.50,z:22},15,cream);
+ const z=zoom,pt=(u,v,h)=>P(c.x+c.dx*u+c.dy*v,c.y+c.dy*u+c.dx*v,h);
+ const wicker=['#c69866','#a67549','#795337'];
+ const contour=[[-.29,-.22],[-.22,-.30],[.18,-.30],[.29,-.23],[.31,.23],[.20,.30],[-.22,.30],[-.29,.22]];
+ for(const u of [-.20,.20])for(const v of [-.21,.21]){
+ const p=pt(u,v,0),q=pt(u,v,10);decorLine(p,q,'#765033',3.1);decorLine(p,q,'#c19767',1.1);}
+ function slab(bottom,top,pal){const lo=contour.map(([u,v])=>pt(u,v,bottom)),hi=contour.map(([u,v])=>pt(u,v,top));const sides=lo.map((p,i)=>({i,j:(i+1)%lo.length})).sort((a,b)=>lo[a.i][1]+lo[a.j][1]-lo[b.i][1]-lo[b.j][1]);for(const {i,j} of sides)poly([lo[i],lo[j],hi[j],hi[i]],pal[i%2+1]);poly(hi,pal[0]);}
+ slab(8,16,wicker);slab(16,22,['#f4e4ca','#dfc8a8','#b59b7e']);
  if(actor)actor();
- for(const d of [-.27,.27]){
- const x=c.x+c.dy*d,y=c.y+c.dx*d;
- furniturePrism({x,y,w:c.dx?.57:.115,h:c.dy?.57:.115,z:30},15,wicker);
- furniturePrism({x,y,w:c.dx?.55:.12,h:c.dy?.55:.12,z:33},29,cream);
+ // Rounded side arms taper into the back rather than forming rectangular blocks.
+ for(const side of [-1,1]){
+ const v=side*.27,inner=side*.20;
+ const arm=[pt(-.25,v,20),pt(-.24,v,28),pt(-.12,v,33),pt(.22,v,35),pt(.29,v,27),pt(.25,v,18)];
+ poly(arm,'#a7774d');poly([pt(-.24,v,28),pt(-.12,v,33),pt(.22,v,35),pt(.22,inner,35),pt(-.12,inner,33),pt(-.24,inner,28)],'#ecd9ba');
+ for(let k=0;k<5;k++){const u=-.18+k*.095;decorLine(pt(u,v,20),pt(u,v,29),'#d5a673',.75);}
  }
- const x=c.x+c.dx*.25,y=c.y+c.dy*.25;
- furniturePrism({x,y,w:c.dx?.15:.61,h:c.dy?.15:.61,z:42},14,wicker);
- furniturePrism({x,y,w:c.dx?.17:.64,h:c.dy?.17:.64,z:44},41,cream);
- for(let i=-2;i<=2;i++){
- const d=i*.09,xx=x+c.dx*.076+c.dy*d,yy=y+c.dy*.076+c.dx*d;
- decorLine(P(xx,yy,18),P(xx,yy,40),'#d9aa76',.7);
- }
- for(let z=19;z<41;z+=4)decorLine(P(x+c.dx*.077-c.dy*.27,y+c.dy*.077-c.dx*.27,z),P(x+c.dx*.077+c.dy*.27,y+c.dy*.077+c.dx*.27,z),'#95653e',.65);
+ const profile=[[-.30,18],[-.32,29],[-.28,38],[-.20,43],[.20,43],[.28,38],[.32,29],[.30,18],[.22,13],[-.22,13]];
+ const back=profile.map(([v,h])=>pt(.29,v,h));
+ poly(back,'#aa7749');
+ g.save();g.beginPath();g.moveTo(...back[0]);for(const p of back.slice(1))g.lineTo(...p);g.closePath();g.clip();
+ for(let row=0;row<12;row++){const hh=14+row*2.55;decorLine(pt(.291,-.34,hh),pt(.291,.34,hh),'#79502f',.65);decorLine(pt(.292,-.34,hh+.9),pt(.292,.34,hh+.9),'#ddb07a',.7);
+ for(let col=0;col<9;col++){const v=-.32+col*.08+(row%2)*.04;decorLine(pt(.293,v,hh),pt(.293,v+.012,hh+2.45),'#e3b786',.55);}}
+ g.restore();
+ const rim=back.slice(0,8);for(let k=1;k<rim.length;k++){decorLine(rim[k-1],rim[k],'#734b2e',2.5);decorLine(rim[k-1],rim[k],'#dfb482',1.1);}
+ const cushion=[pt(.24,-.23,38),pt(.23,-.17,42),pt(.23,.17,42),pt(.24,.23,38),pt(.29,.23,38),pt(.29,.17,43),pt(.29,-.17,43),pt(.29,-.23,38)];poly(cushion,'#f2dfc2');
 }
 function paintPremiumTerraceFurniture(o,t,seat,dt){
  const z=zoom,seed=hash(o.id),q=P(o.x,o.y),state=furnitureMotion(t,seed,weatherFrame,fxReduced);
@@ -3172,7 +3179,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110824';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110825';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
