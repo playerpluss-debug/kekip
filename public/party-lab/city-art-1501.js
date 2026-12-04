@@ -797,10 +797,12 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const age=mod(t/period+i/count+(seed%103)/103,1);
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
- const growth=Math.pow(age,.82);
- const rx=(business?7.2:5.8)+(business?25:21)*growth*(.88+.12*Math.sin(seed+i*2.3));
- const ry=rx*(.93+.11*Math.sin(age*4+i));
- const alpha=(.91+.07*night)*Math.min(1,age*18)*Math.pow(1-age,.82)*(business?1:.95);
+ const growth=age*(2-age),variation=.88+.12*Math.sin(seed+i*2.3);
+ const rx=(business?6.4:5.2)+(business?25:21)*growth*variation;
+ const ry=rx*(1.24-.56*growth+.08*Math.sin(age*4+i));
+ const rise=lightClamp(age/.14),linger=1-age;
+ const fade=linger*linger*(1+2*age);
+ const alpha=(.84+.08*night)*rise*rise*(3-2*rise)*fade*(business?1:.91);
  return {age,dx:flow.dx,dy:flow.dy,radius:rx,rx,ry,alpha,shape,angle:(.12+.25*w)*Math.sin(age*3+i+seed%13)};
 }
 function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
@@ -817,9 +819,9 @@ function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
   const tex=paintedSmokeSprite();if(!tex)return draws;
   ctx.save();ctx.globalCompositeOperation='source-over';
   // The stationary mouth and connected narrow lower plume prevent floating puffs.
-  const base=smokeFlow(.085,now,s0,weather.wind,p.kind),base2=smokeFlow(.19,now,s0,weather.wind,p.kind);
+  const base=smokeFlow(.08,now,s0,weather.wind,p.kind),base2=smokeFlow(.18,now,s0,weather.wind,p.kind);
   const breadth=p.kind==='business'?1.16:1;
-  for(const [f,rx,ry,opacity] of [[base2,9.5*breadth,12,.62],[base,5.8*breadth,8.5,.78],[{dx:0,dy:-2.5},3.0*breadth,4.2,.84]]){
+  for(const [f,rx,ry,opacity] of [[base2,8.5*breadth,13,.54],[base,5.1*breadth,9.3,.72],[{dx:0,dy:-2.5},2.8*breadth,4.7,.88]]){
    ctx.globalAlpha=opacity*strength;
    ctx.drawImage(tex,0,0,64,64,X+(f.dx-rx)*z,Y+(f.dy-ry)*z,rx*2*z,ry*2*z);draws++;smokeDraws++;
   }
