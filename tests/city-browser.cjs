@@ -2052,12 +2052,31 @@ async function checkRegionSoak(browser, cycles) {
 async function main() {
   await fs.mkdir(out, { recursive: true });
   const executablePath = process.env.CITY_CHROMIUM_PATH;
-  const browser = await chromium.launch({ headless: true, executablePath });
+  const useGpu = process.env.CITY_BROWSER_GPU === '1';
+  const browser = await chromium.launch({ headless: true, executablePath, args: useGpu ? ['--enable-gpu'] : [] });
   try {
     const profileRepeats = Number(process.env.CITY_BROWSER_PROFILE_REPEATS || 0);
     if (profileRepeats) {
       assert.ok(Number.isSafeInteger(profileRepeats) && profileRepeats > 0, 'expected a positive profile repeat count');
+      let hardware = null;
+      if (useGpu) {
+        const cdp = await browser.newBrowserCDPSession();
+        try {
+          const { gpu } = await cdp.send('SystemInfo.getInfo');
+          hardware = {
+            renderer: gpu.auxAttributes?.glRenderer,
+            canvas: gpu.featureStatus?.['2d_canvas'],
+            compositor: gpu.featureStatus?.gpu_compositing,
+            raster: gpu.featureStatus?.rasterization
+          };
+          assert.equal(hardware.canvas, 'enabled', 'hardware Canvas 2D is required for this profile');
+          assert.equal(hardware.compositor, 'enabled', 'hardware compositing is required for this profile');
+        } finally {
+          await cdp.detach();
+        }
+      }
       const data = await compareCityProfiles(browser, profileRepeats, process.env.CITY_BROWSER_TRACE === '1');
+      if (hardware) data.hardware = hardware;
       await fs.writeFile(path.join(out, 'performance-comparison.json'), JSON.stringify(data, null, 2));
       console.log(JSON.stringify(data.samples.map(({ revision, repeat, viewport, frames, engine }) => ({
         revision, repeat, viewport, drawnFps: frames.drawnFps, p95IntervalMs: frames.p95IntervalMs, workMs: engine.workMs
