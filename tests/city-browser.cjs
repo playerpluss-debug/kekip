@@ -1232,6 +1232,106 @@ async function checkMarketCafeCycle(browser) {
   }
 }
 
+async function checkLightingWeatherMatrix(browser) {
+  await fs.mkdir(out, { recursive: true });
+  for (const width of [390, 1080]) {
+    const touch = width < 600;
+    const page = await browser.newPage({ viewport: { width, height: 760 }, hasTouch: touch, isMobile: touch });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => window.CityArt1501?.perfStatus().paintCount > 0);
+      await page.evaluate(() => {
+        Object.assign(p, { x: 17.5, y: 16.3 });
+        Object.assign(cam, W.project(p.x, p.y));
+        window.weatherPaints = { rain: 0, snow: 0, fog: 0 };
+        const stroke = g.stroke.bind(g), fill = g.fill.bind(g), gradient = g.createLinearGradient.bind(g);
+        g.stroke = (...args) => {
+          if (/^rgba\(206,\s*230,\s*244,/.test(g.strokeStyle)) window.weatherPaints.rain++;
+          return stroke(...args);
+        };
+        g.fill = (...args) => {
+          if (/^rgba\(246,\s*249,\s*250,/.test(g.fillStyle)) window.weatherPaints.snow++;
+          return fill(...args);
+        };
+        g.createLinearGradient = (x0, y0, x1, y1) => {
+          const paint = gradient(x0, y0, x1, y1);
+          if (x0 === 0 && y0 === 0 && x1 === 0 && y1 === c.clientHeight) {
+            const stop = paint.addColorStop.bind(paint);
+            paint.addColorStop = (offset, color) => {
+              if (offset === 0 && parseFloat(color.split(',').at(-1)) > .27) window.weatherPaints.fog++;
+              return stop(offset, color);
+            };
+          }
+          return paint;
+        };
+      });
+      const press = locator => touch ? locator.tap() : locator.click();
+      const settings = page.getByRole('button', { name: 'Ayarlar', exact: true });
+      const light = page.getByRole('button', { name: 'Şehir ışık modu' });
+      const weather = page.getByRole('button', { name: 'Hava durumunu değiştir' });
+      const capture = async label => {
+        await page.screenshot({ path: path.join(out, 'weather-' + width + '-' + label + '.png') });
+        return page.evaluate(() => {
+          const pixels = g.getImageData(0, 0, c.width, c.height).data;
+          let sum = 0, count = 0;
+          for (let i = 0; i < pixels.length; i += 4 * 157) {
+            sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+            count++;
+          }
+          return sum / count;
+        });
+      };
+      const verifyMovement = async () => {
+        await page.keyboard.down('ArrowRight');
+        try {
+          await page.waitForFunction(() => p.x > 17.58, null, { timeout: 3000 });
+        } finally {
+          await page.keyboard.up('ArrowRight');
+        }
+        assert.ok(await page.evaluate(() => W.free(p.x, p.y)));
+        await page.evaluate(() => {
+          Object.assign(p, { x: 17.5, y: 16.3 });
+          Object.assign(cam, W.project(p.x, p.y));
+        });
+      };
+
+      await press(settings);
+      await press(weather);
+      await press(light);
+      await press(settings);
+      await page.waitForFunction(() => cityLight(performance.now()).hour === 12 && cityLight(performance.now()).night < .02);
+      const day = await capture('day-clear');
+      await verifyMovement();
+
+      await press(settings);
+      await press(light);
+      await press(settings);
+      await page.waitForFunction(() => cityLight(performance.now()).night > .40);
+      const night = await capture('night-clear');
+      assert.ok(day - night > 10, 'clear night canvas should be darker than day');
+      await verifyMovement();
+
+      for (const [mode, label] of [['rain', 'Yağmur'], ['snow', 'Kar'], ['fog', 'Sis']]) {
+        await press(settings);
+        await press(weather);
+        await page.waitForFunction(label => document.querySelector('[aria-label="Hava durumunu değiştir"]').textContent === 'Hava: ' + label, label);
+        await press(settings);
+        const before = await page.evaluate(mode => ({ draws: window.weatherPaints[mode], time: performance.now() }), mode);
+        await page.waitForFunction(({ mode, before }) =>
+          performance.now() - before.time >= 2500 && window.weatherPaints[mode] >= before.draws + 8, { mode, before });
+        await capture('night-' + mode);
+        await verifyMovement();
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkGrassWindQuality(browser, viewport, touch = false) {
   const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
   const press = control => touch ? control.tap() : control.click();
@@ -1702,6 +1802,7 @@ async function main() {
     await checkCafeSeating(browser, { width: 1080, height: 760 });
     await checkCafeSeating(browser, { width: 390, height: 844 }, true);
     await checkMarketCafeCycle(browser);
+    await checkLightingWeatherMatrix(browser);
     await checkGrassWindQuality(browser, { width: 1080, height: 760 });
     await checkGrassWindQuality(browser, { width: 390, height: 844 }, true);
     await checkTreeContactShadows(browser, { width: 1080, height: 760 });
