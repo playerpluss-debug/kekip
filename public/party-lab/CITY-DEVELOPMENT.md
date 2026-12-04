@@ -863,3 +863,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Karakter karesine en güçlü sokak lambasının yönünden gelen, mesafeye göre azalan sıcak ışık eklendi. Işık yalnızca avatarın görünür piksellerine uygulanıyor ve üst bölümden aşağıya doğru yumuşuyor.
 - Yön, menzil ve gündüz/gece geçişi masaüstü ve mobilde kontrol edildi. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.9
+
+- Avatarın saç, yüz ve kıyafet bölgelerine ton ve yoğunluğu farklı üç yumuşak lamba ışığı eklendi. Bölgeler ortak avatar karesinin konumlarına dayanıyor ve kaynağın yönüne doğru kayıyor. Etki görünür avatar pikselleriyle sınırlı.
+- Üç bölgenin gece devreye girdiği masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
