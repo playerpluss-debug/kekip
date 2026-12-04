@@ -968,3 +968,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Uygun yol döşemelerinde sabit konumlu küçük su birikintileri oluşuyor. Islaklık arttıkça belirginleşiyor ve kar örtüsünde zayıflıyor. Yakındaki lambaların yansıması birikinti sınırları içinde çiziliyor.
 - Kuru ve yağmurlu durum ile dengeli grafik ayarında birikinti yansıması masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.10
+
+- Yağmur damlaları çatı tahliye noktaları ve tente kenarlarından aralıklı olarak çıkıyor. Düşerken hızlanıyor, uzuyor ve rüzgârla hafifçe yana kayıyor. Hareket azaltma ayarında animasyon kapalı.
+- Düşüş eğrisi, damla aralıkları ve tente çıkış noktaları doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
