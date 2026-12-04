@@ -1156,3 +1156,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Birincil işaretçisi dokunmatik olan cihazlarda otomatik kalite en fazla Dengeli olur. Tarayıcı en fazla 2 GB bellek veya en fazla dört mantıksal işlemci bildirirse sınır Düşük olur. Kapasite bilgisi yoksa Dengeli üst sınırı kullanılır.
 - Masaüstünde otomatik Yüksek seviyesi ve elle seçilen tüm seviyeler kullanılabilir. Otomatik toparlanma cihazın sınırını aşmaz.
 - 104 şehir testi, mobil ve masaüstü kalite profilleri ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.7 — Bellek ve bölge geçişi stres testi
+
+- Tekrarlanabilir Chromium denetimi için `CITY_BROWSER_SOAK_CYCLES` değişkenini ayarla ve `node tests/city-browser.cjs <çıktı-klasörü>` çalıştır. Bu kip şehir–orman kapılarını, büyük haritayı ve yer seçimini tekrarlar. Her dört çevrimde zorunlu çöp toplamadan sonra JavaScript heap, DOM, olay dinleyicisi ve sahne önbelleği ölçümlerini `soak-measurements.json` dosyasına kaydeder.
+- 390 × 760 mobil emülasyonda ana koşu 259 saniye sürdü. 128 çevrim, 256 gerçek bölge geçişi ve 256 harita açılışı tamamlandı. JavaScript heap 56,44–59,57 MiB aralığında kaldı ve 59,13 MiB ile tamamlandı. Belge ve olay dinleyicisi sayaçları sırasıyla 6 ve 333 olarak sabit kaldı. Yüklü görsel sayısı 41 ve örneklenen zemin profili sayısı 702 idi.
+- Tarayıcı hedefindeki toplam DOM düğümü 2047’den 2283’e çıktı. Artışın büyük bölümü 52–56. çevrimlerde gerçekleşti ve sonraki örneklerde değer yaklaşık 2280–2283 aralığında kaldı. 123 saniyelik takip koşusunda hedef sayacı yeniden yükselirken ana belgeye bağlı düğüm sayısı tüm ölçümlerde 154 kaldı. Ayrışmanın kaynağı belirlenmedi.
+- 104 şehir testi geçti. Ölçümler tek bir yerel Chromium mobil emülasyonuna aittir. GPU belleği ve fiziksel telefon ölçümleri kapsam dışındadır.
