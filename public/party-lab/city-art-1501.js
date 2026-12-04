@@ -1125,7 +1125,8 @@ function paintedLampEmitters(a,image){
   const groundY=L&&R?L[1]+(R[1]-L[1])*f:model.bounds.b*.65;
   const side=model.parts.length===1?0:k===0?-1:1;
   const scale=Math.max(.65,Math.min(1.5,(b.r-b.l)/19));
-  return [{u,v,p,poly,X,Y,groundX:X+side*29*scale,groundY:groundY+32*scale,scale}];
+  return [{u,v,p,poly,X,Y,groundX:X+side*29*scale,groundY:groundY+32*scale,scale,
+   groundEdge:L&&R&&L[0]!==R[0]?[L,R]:null}];
  });
 }
 function prepareWallSpill(a,image){
@@ -1179,6 +1180,23 @@ function paintedGroundTexture(){
   g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();lampGroundSprite=cv;return cv;
  }catch(_){return null;}
 }
+function facadeGroundBoundary(emitter,x,y,z){
+ if(!emitter.groundEdge)return null;
+ const [left,right]=emitter.groundEdge;
+ return {x:x+left[0]*z,y:y+left[1]*z,slope:(right[1]-left[1])/(right[0]-left[0])};
+}
+function drawGroundLight(ctx,texture,x,y,rx,ry,boundary){
+ const left=x-rx,right=x+rx;
+ if(boundary){
+  const y1=boundary.y+(left-boundary.x)*boundary.slope;
+  const y2=boundary.y+(right-boundary.x)*boundary.slope;
+  const bottom=Math.max(y1,y2,y+ry)+1;
+  ctx.save();ctx.beginPath();ctx.moveTo(left,y1);ctx.lineTo(right,y2);
+  ctx.lineTo(right,bottom);ctx.lineTo(left,bottom);ctx.closePath();ctx.clip();
+ }
+ ctx.drawImage(texture,left,y-ry,2*rx,2*ry);
+ if(boundary)ctx.restore();
+}
 function paintBuildingGroundSpill(ctx,facades,project,z,night,weather={},level=1){
  const power=paintedLampPower(night,weather);if(power<.025||z<.30)return 0;
  const tex=paintedGroundTexture();if(!tex)return 0;
@@ -1190,7 +1208,7 @@ function paintBuildingGroundSpill(ctx,facades,project,z,night,weather={},level=1
   for(const q of paintedLampEmitters(a,image)){
    const rx=126*q.scale*z,ry=61*q.scale*z,X=x+q.groundX*z,Y=y+q.groundY*z;
    if(X+rx<0||X-rx>vw||Y+ry<0||Y-ry>vh)continue;
-   ctx.drawImage(tex,X-rx,Y-ry,rx*2,ry*2);n++;if(n>=budget){ctx.restore();wallSpillStats.groundDraws+=n;return n;}
+   drawGroundLight(ctx,tex,X,Y,rx,ry,facadeGroundBoundary(q,x,y,z));n++;if(n>=budget){ctx.restore();wallSpillStats.groundDraws+=n;return n;}
   }
  }
  ctx.restore();wallSpillStats.groundDraws+=n;return n;
@@ -1637,7 +1655,7 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
    if(n>=maxBuildings)break;
    if(power>.025){
     result.push({x:x+e.X*z,y:y+(e.Y+23*e.scale)*z,rx:111*e.scale*z,ry:137*e.scale*z,power:power*.42,kind:'wall'});
-    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:132*e.scale*z,ry:65*e.scale*z,power:power*.46,kind:'ground'});
+    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:132*e.scale*z,ry:65*e.scale*z,power:power*.46,kind:'ground',boundary:facadeGroundBoundary(e,x,y,z)});
     n++;
    }
   }
@@ -1702,7 +1720,7 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
    }else{
     g.globalCompositeOperation='screen';
     g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.19:.36,q.power*.65))*n;
-    g.drawImage(q.cool?(nightBrush(true)||brush):brush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
+    drawGroundLight(g,q.cool?(nightBrush(true)||brush):brush,q.x,q.y,q.rx,q.ry,q.boundary);
    }
    count++;
   }
