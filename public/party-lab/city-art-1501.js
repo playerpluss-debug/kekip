@@ -2652,7 +2652,7 @@ const streetPalettes=Object.freeze({
  central:{tint:'#b4a89c',joint:'#796d65',curb:'#e5d9c6',shade:'#837467',band:'#d3c0a6'},
  trade:{tint:'#bea7b1',joint:'#85707c',curb:'#e7d9d8',shade:'#877384',band:'#d5bdca'},
  civic:{tint:'#c7cbc3',joint:'#797f79',curb:'#e9e8dd',shade:'#81877d',band:'#d9dbcc'},
- residential:{tint:'#c7af92',joint:'#8a755f',curb:'#e9ddcb',shade:'#95816e',band:'#e0cdb0'},
+ residential:{tint:'#b79a80',joint:'#756452',curb:'#d9c6ae',shade:'#88745e',band:'#d5bea0'},
  waterfront:{tint:'#acb9b6',joint:'#788e8d',curb:'#e8e4d2',shade:'#849697',band:'#e5d4b0'},
  park:{tint:'#c5b18c',joint:'#8b795f',curb:'#ded1b2',shade:'#938565',band:'#d8c69c'}
 });
@@ -2690,7 +2690,8 @@ function streetProfile(world,x,y,junctions){
  if(!['road','sidewalk','path'].includes(type)||!['paving','cobble','park-path'].includes(surface))return null;
  const district=world.districtAt?.(x+.5,y+.5);
  const nearWater=y>=32&&typeof world.shoreX==='function'&&world.shoreX(y)-(x+.5)<=7;
- const palette=type==='path'?'park':nearWater?'waterfront':
+ const role=world.roadRoleAt?.(x+.5,y+.5);
+ const palette=type==='path'?'park':nearWater?'waterfront':type==='road'&&role==='local'?'residential':
   type==='road'&&world.roadRoleAt?.(x+.5,y+.5)==='main'?'central':
    districtStreetPalettes[district]||'central';
  let inner=0,outer=0,linked=0,wood=0,grass=0;
@@ -2743,12 +2744,16 @@ function paintStreetTile(ctx,p){
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=p.type==='sidewalk'?.29:p.junction?.25:.13;ctx.fillStyle=pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=p.type==='sidewalk'?.29:p.palette==='residential'?.32:p.type==='path'?.20:p.junction?.25:.13;ctx.fillStyle=pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
- const rows=p.type==='sidewalk'?3:p.type==='path'?2:2;
+ const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}ctx.stroke();ctx.globalAlpha=1;
+ for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type!=='path')ctx.stroke();ctx.globalAlpha=1;
+ if(p.type==='path'){
+  for(let i=0;i<9;i++){const u=((i*37+p.parity*19)%91+4)/100,v=((i*61+p.parity*11)%91+4)/100;ctx.globalAlpha=.13;ctx.fillStyle=i%2?'#f0e2bb':'#8d805d';ctx.fillRect(u,v,.025+(i%3)*.012,.017);}
+  ctx.globalAlpha=1;
+ }
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    edgeRect(ctx,i,0,.14,pal.shade);edgeRect(ctx,i,.025,.10,pal.curb);
@@ -4191,7 +4196,7 @@ function groundProfile(world,x,y){
  const id=world.surface(x,y),type=id==='pond-water'||id==='pond-shore'?'grass':id==='plaza'?'plaza':['paving','cobble','wood-terrace','park-path'].includes(id)?'street':'grass';
  const plaza=plazaProfile(world,x,y),garden=gardenProfile(world,x,y),coast=world.coastalProfile?.(x,y);
  const accent=id==='grass'&&!garden?grassAccentAt(x,y):0;
- const value={id,type,plaza,garden,coast,grassAccent:grassCoverAt(world,x,y,accent)||accent,grassEdge:id==='grass'&&!garden?grassEdgeAt(world,x,y):0,street:plaza||garden?null:currentStreetProfile(world,x,y),texture:plaza?'plaza':garden?'park-path':id};boundedCacheSet(groundProfiles,key,value,GROUND_CACHE_LIMIT);groundProfileMisses++;return value;
+ const value={id,type,plaza,garden,coast,grassAccent:grassCoverAt(world,x,y,accent)||accent,grassEdge:id==='grass'&&!garden?grassEdgeAt(world,x,y):0,street:plaza||garden?null:currentStreetProfile(world,x,y),texture:plaza?'plaza':garden?'park-path':id==='paving'&&world.roadRoleAt?.(x+.5,y+.5)==='local'?'cobble':id};boundedCacheSet(groundProfiles,key,value,GROUND_CACHE_LIMIT);groundProfileMisses++;return value;
 }
 // A cell retains only its latest resolved raster. All cells of the same
 // material share a quantized weather/light key for the current frame.
