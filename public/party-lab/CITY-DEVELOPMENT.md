@@ -1033,3 +1033,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Karakter bina, ağaç, bank ve benzer nesnelerin köşelerinden geçerken çizim sırası kameraya göre en yakın ön kenardan hesaplanıyor. Katman önbelleği güncel nesnelerle çalışıyor.
 - Dükkân, ağaç ve meydan bankı geçişleri masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.7
+
+- Gece’nin mevcut yan oturma karesi korunuyor. Şehirde daha önce ayakta çizilen Gölge, artık ortak PartyPose661 oturma yaklaşımını kullanıyor. Yaklaşım çizilmiş avatar ve kozmetik katmanlarına uygulanıyor.
+- Her iki avatarın bank ve kafe koltuğu pozları masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
