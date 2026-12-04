@@ -828,3 +828,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gece ortam tonunda serin gölgeler korunuyor. Alacakaranlıkta kırmızı ve yeşil kanalları daha yumuşak azalıyor. Sis ortamı açarken yoğun bulut örtüsü mavi tonu bastırıyor. Yerel sıcak aydınlatma aynı.
 - Tam masaüstü ve mobil Chromium paketi ile 97 şehir testi geçti. Aşama 9 başladı. Render dağıtımı yapılmadı.
+
+## 19.0.9.2
+
+- Gölet çevresine suya bağlı, serin renkli bir gece ortam ışığı eklendi. Işık kıyıya doğru yumuşakça soluyor ve siste zayıflıyor. Sokak lambalarının sıcak ışığı korunuyor. Serin ışık dokusu önbellekten kullanılıyor.
+- Göletin gece görünümü ve balık tutma masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 97 şehir testi geçti. Render dağıtımı yapılmadı.
