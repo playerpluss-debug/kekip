@@ -1504,6 +1504,12 @@ for(const y of [31,32])for(const x of [13,14]){
  if(!landTile(x,y)||!free(x+.5,y+.5)||gridAt(x,y)===1)continue;
  const k=pathKey(x,y);cafeEntranceCells.add(k);clearGardenTile(x,y);walkGrid[y*WIDTH+x]=3;cafeTerraceReport.entranceTiles++;
 }
+// 19.1.8.16: side passage from the cafe frontage to the terrace.
+for(const y of [28,29,30])for(const x of [11,12]){
+ if(!landTile(x,y)||!free(x+.5,y+.5)||gridAt(x,y)===1||gridAt(x,y)===2)continue;
+ const k=pathKey(x,y);expandedCafeCells.delete(k);cafeEntranceCells.add(k);clearGardenTile(x,y);walkGrid[y*WIDTH+x]=3;
+}
+cafeTerraceReport.area=expandedCafeCells.size;cafeTerraceReport.entranceTiles=cafeEntranceCells.size;
 for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
 gardenReport.paths=gardenPaths.length;
 const expandedCafeBase=surface;
