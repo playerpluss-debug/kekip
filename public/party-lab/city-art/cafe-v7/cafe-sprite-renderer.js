@@ -32,7 +32,10 @@ function create(manifest,images,umbrella){
  if(o.kind==='cafeLanternVisual'){
   if(!ready('lantern-post-day')||!ready('lantern-post-night'))return false;
   contact(ctx,x,y,9,4,zoom);draw(ctx,'lantern-post-day',x,y,30,zoom);
-  if(n>.01){ctx.save();ctx.globalAlpha=n;draw(ctx,'lantern-post-night',x,y,30,zoom);ctx.restore();}
+  // Neutral tinted glass masks the residual baked warm glow in the day sprite.
+  const spec=specs['lantern-post-day'],w=30*zoom,hh=w*spec.pixels[1]/spec.pixels[0],lx=x,ly=y-hh*spec.anchor[1]+hh*.34;
+  if(n<.99){ctx.save();ctx.globalAlpha=(1-n)*.72;ctx.fillStyle='#77796e';ctx.beginPath();ctx.ellipse(lx,ly,3.4*zoom,5.0*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+  if(n>.01){ctx.save();ctx.globalAlpha=n;draw(ctx,'lantern-post-night',x,y,30,zoom);ctx.globalAlpha=1;ctx.globalCompositeOperation='screen';const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,22*zoom);glow.addColorStop(0,'rgba(255,202,111,'+n*.55+')');glow.addColorStop(1,'rgba(255,202,111,0)');ctx.fillStyle=glow;ctx.fillRect(lx-22*zoom,ly-22*zoom,44*zoom,44*zoom);ctx.restore();}
   return true;
  }
  if(o.kind!=='cafeRailVisual')return false;
