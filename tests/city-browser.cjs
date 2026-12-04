@@ -327,6 +327,77 @@ async function checkAvatarSeating(page, character) {
   }
 }
 
+async function checkAvatarCosmetics(page, character) {
+  const result = await page.evaluate(() => {
+    const ch = avatar.ch, binding = avatar.binding, originalLook = binding.snapshot();
+    const saved = { activity, running, phase, dir, frame, frameAt, frameKey, frameFoot };
+    const originalExtras = avatar.extras;
+    const selection = ch === 'gece'
+      ? { av_hair: 'gece_hair_pony', av_top: 'gece_top_hoodie', av_shoes: 'gece_shoe_purple', av_ear: 'gece_ear_hoop' }
+      : { av_hair: 'golge_hair_side', av_top: 'golge_top_hoodie', av_shoes: 'golge_shoes_chunky', av_glasses: 'golge_glasses_shade' };
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 135;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const draw = (dx, dy, step, t) => {
+      phase = step;
+      frameKey = '';
+      const image = cityFrame(t, dx, dy, 0);
+      if (!image) throw Error('Missing cosmetic frame');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    };
+    const difference = (a, b) => {
+      const result = { upper: 0, lower: 0 };
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) continue;
+        const row = Math.floor(i / (4 * canvas.width));
+        if (row < 76) result.upper++; else result.lower++;
+      }
+      return result;
+    };
+    try {
+      activity = null;
+      const testLook = CosmeticStandard570.snapshot(ch, selection);
+      const overlays = binding.apply(testLook).overlays;
+      const cases = [];
+      for (const [facing, dx, dy] of [['front', 1, 1], ['back', -1, -1], ['left', -1, 1], ['right', 1, -1]]) {
+        for (const [run, step] of [[false, .18], [true, .62]]) {
+          running = run;
+          const t = 1500 + 200 * step;
+          binding.apply(originalLook);
+          avatar.extras = {};
+          const base = draw(dx, dy, step, t);
+          binding.apply(testLook);
+          const outfit = draw(dx, dy, step, t);
+          avatar.extras = overlays;
+          const decorated = draw(dx, dy, step, t);
+          cases.push({ facing, run, native: difference(base, outfit), overlay: difference(outfit, decorated) });
+        }
+      }
+      return cases;
+    } finally {
+      binding.apply(originalLook);
+      avatar.extras = originalExtras;
+      ({ activity, running, phase, dir, frame, frameAt, frameKey, frameFoot } = saved);
+    }
+  });
+  assert.equal(result.length, 8);
+  for (const row of result) {
+    assert.ok(row.native.upper > 10 && row.native.lower > 10,
+      character + ' ' + row.facing + ' ' + (row.run ? 'run' : 'walk') + ' keeps the selected outfit');
+    if (character === 'Gölge') {
+      assert.equal(row.overlay.upper > 0, row.facing !== 'back', 'glasses follow visible face');
+      assert.equal(row.overlay.lower, 0, 'glasses stay on the head');
+    }
+  }
+  if (character === 'Gece') {
+    assert.ok(result.some(row => row.facing !== 'back' && row.overlay.upper > 0), 'visible earring must draw');
+    assert.ok(result.every(row => row.overlay.lower === 0), 'earring stays on the head');
+  }
+}
+
 async function checkBootstrap(page) {
   const boot = await page.evaluate(() => ({
     scripts: [...document.scripts].filter(script => script.src)
@@ -354,11 +425,13 @@ async function checkBootstrap(page) {
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
   await checkAvatarLocomotion(page, 'Gece');
   await checkAvatarSeating(page, 'Gece');
+  await checkAvatarCosmetics(page, 'Gece');
   await page.getByRole('button', { name: 'Ayarlar' }).click();
   await page.locator('#character').click();
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gölge hazır');
   await checkAvatarLocomotion(page, 'Gölge');
   await checkAvatarSeating(page, 'Gölge');
+  await checkAvatarCosmetics(page, 'Gölge');
 }
 
 async function checkClassicFrontage(browser) {
