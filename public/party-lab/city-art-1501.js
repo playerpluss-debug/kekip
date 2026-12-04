@@ -4035,7 +4035,8 @@ function installCityMap(world){
  const ctx=canvas.getContext('2d'),base=document.createElement('canvas');
  base.width=canvas.width;base.height=canvas.height;
  const bg=base.getContext('2d'),markerScale=1.75;
- let layout=null,highlight=null;
+ let layout=null,highlight=null,selectedButton=null,dirty=true;
+ let paintedX,paintedY,paintedDirection;
  function refresh(){
   if(!dialog.open)return;
   if(!layout){
@@ -4045,19 +4046,23 @@ function installCityMap(world){
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.textContent=marker.name;button.setAttribute('aria-pressed','false');
     button.onclick=()=>{
-     highlight=marker;
-     for(const control of list.querySelectorAll('button'))control.setAttribute('aria-pressed',String(control===button));
+     if(selectedButton===button)return;
+     selectedButton?.setAttribute('aria-pressed','false');
+     selectedButton=button;button.setAttribute('aria-pressed','true');
+     highlight=marker;dirty=true;
      refresh();
     };
     item.append(button);list.append(item);
    }
   }
+  if(!dirty&&p.x===paintedX&&p.y===paintedY&&dir===paintedDirection)return;
   ctx.drawImage(base,0,0);
   if(highlight){
    ctx.beginPath();ctx.arc(highlight.x,highlight.y,15,0,Math.PI*2);
    ctx.lineWidth=2.4;ctx.strokeStyle='#9ff4da';ctx.stroke();
   }
   paintMiniMapPlayer(ctx,p,layout);
+  paintedX=p.x;paintedY=p.y;paintedDirection=dir;dirty=false;
  }
  open.onclick=()=>{keys.clear();resetJoy();dialog.showModal();refresh();};
  document.getElementById('closeCityMap').onclick=()=>dialog.close();
@@ -4065,7 +4070,7 @@ function installCityMap(world){
  dialog.addEventListener('keydown',event=>{
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e'].includes(event.key.toLowerCase()))event.stopPropagation();
  });
- return {refresh,invalidate(){layout=null;highlight=null;refresh();}};
+ return {refresh,invalidate(){layout=null;highlight=null;selectedButton=null;dirty=true;refresh();}};
 }
 // Convert the avatar's isometric facings to top-down map angles.
 const mapPlayerAngles={front:Math.PI/4,back:-3*Math.PI/4,left:3*Math.PI/4,right:-Math.PI/4};
