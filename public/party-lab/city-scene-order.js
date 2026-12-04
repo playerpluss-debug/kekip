@@ -11,13 +11,25 @@
     return { left: object.x - w, right: object.x + w, top: object.y - h, bottom: object.y + h };
   }
 
+  const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo']);
+
+  function actorFlankOrder(actor, object, box) {
+    if (actor.id !== '@actor' || !actorOccluders.has(object.kind)) return 0;
+    // Use the nearest edge along the camera ray instead of the far front corner.
+    const lateral = Math.max(box.left - box.bottom, Math.min(box.right - box.top, actor.x - actor.y));
+    const front = Math.min(2 * box.right - lateral, 2 * box.bottom + lateral);
+    const difference = actor.x + actor.y - front;
+    return Math.abs(difference) <= 1e-6 ? 0 : Math.sign(difference);
+  }
+
   function relative(a, b) {
     const first = bounds(a);
     const second = bounds(b);
     const epsilon = 1e-6;
     const before = first.right <= second.left + epsilon || first.bottom <= second.top + epsilon;
     const after = second.right <= first.left + epsilon || second.bottom <= first.top + epsilon;
-    if (before === after) return 0;
+    if (before && after) return actorFlankOrder(a, b, second) || -actorFlankOrder(b, a, first) || 0;
+    if (!before && !after) return 0;
     return before ? -1 : 1;
   }
 
@@ -71,7 +83,7 @@
       const actor = items.find(object => object.id === '@actor');
       const staticItems = items.filter(object => object !== actor);
       const layout = staticItems.map(object =>
-        `${object.id},${object.x},${object.y},${object.w || 0},${object.h || 0}`).join('|');
+        `${object.id},${object.kind || ''},${object.x},${object.y},${object.w || 0},${object.h || 0}`).join('|');
       const actorKey = actor ? staticItems.map(object => {
         const reach = ((object.w || 0) + (object.h || 0)) / 2 + 2;
         const distance = Math.abs((actor.x - actor.y) - (object.x - object.y));
@@ -82,9 +94,10 @@
       const key = layout + '@' + actorKey;
       if (key !== sceneKey) {
         sceneKey = key;
-        sceneOrder = orderScene(items).map(object => object.id === '@actor' ? null : object);
+        const indices = new Map(staticItems.map((object, index) => [object, index]));
+        sceneOrder = orderScene(items).map(object => object === actor ? -1 : indices.get(object));
       }
-      return sceneOrder.map(object => object === null ? actor : object);
+      return sceneOrder.map(index => index === -1 ? actor : staticItems[index]);
     }
 
     return { order, clear };
