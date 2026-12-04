@@ -939,5 +939,40 @@ for(const lamp of lamps){
  placedLamps.push(lamp);lightingLayoutReport.byArea[area]=(lightingLayoutReport.byArea[area]||0)+1;
 }
 rebuildSpatial();
-const api={lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.5.2 — clearly defined public lawns and roomier residential planting. */
+const clarityReport={lawnTiles:0,homeBeds:0,homes:0};
+const publicLawns=[{id:'west-social-lawn',x:19,y:40,w:4,h:6},{id:'neighborhood-lawn',...neighborhoodGreen}];
+const originalSurface=surface;
+const lawnMask=new Set();
+for(const r of publicLawns)for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){
+ if(originalSurface(x+.5,y+.5)!=='park-path'||pedestrianAt(x+.5,y+.5)||gardenPathAt(x+.5,y+.5))continue;
+ if(objects.some(o=>intersects(rect(x,y,1,1),footprint(o,.12)))||assignedSites.some(o=>intersects(rect(x,y,1,1),footprint(o,.12))))continue;
+ lawnMask.add(x+':'+y);clarityReport.lawnTiles++;
+}
+surface=function(x,y){return lawnMask.has(Math.floor(x)+':'+Math.floor(y))?'grass':originalSurface(x,y);};
+for(const yard of homeYards){
+ const o=objects.find(a=>a.id===yard.id),style=homeStyles[yard.id];
+ const candidates=[];
+ for(let y=o.y-5.5;y<=o.y+5.5;y+=.5)for(let x=o.x-5.5;x<=o.x+5.5;x+=.5){
+  const d=Math.hypot(x-o.x,y-o.y);
+  if(d<3.8||d>5.8)continue;
+  if(objects.some(a=>a.kind==='building'&&a!==o&&Math.hypot(a.x-x,a.y-y)<d+.6))continue;
+  candidates.push({x,y,d});
+ }
+ candidates.sort((a,b)=>a.d-b.d);
+ let n=0;
+ for(const {x,y} of candidates){
+  if(n>=3)break;
+  const b={id:'wide-yard-'+yard.id+'-'+n,kind:'flowerbed',x,y,w:.32,h:.32,species:n===1?'daisies':style.species,visualScale:.9+n*.08};
+  if(!homeSafe(b)||!corePlantSafe(b)||landscapeBeds.some(a=>Math.hypot(a.x-x,a.y-y)<.85))continue;
+  landscapeBeds.push(b);yard.beds++;homeReport.beds++;clarityReport.homeBeds++;n++;
+ }
+ if(n)clarityReport.homes++;
+}
+const cafeSite=objects.find(o=>o.id==='cafe');
+lifePlaces.push({id:'cafe-terrace',name:'Kafe Terası',purpose:'Açık havada sohbet',x:cafeTerrace.x+cafeTerrace.w/2,y:cafeTerrace.y+cafeTerrace.h/2,r:4});
+lifePlaces.push({id:'west-social-lawn',name:'Meydan Bahçesi',purpose:'Açık yeşil dinlenme alanı',x:21,y:43,r:3});
+lifeReport.places=lifePlaces.length;
+rebuildSpatial();
+const api={clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
