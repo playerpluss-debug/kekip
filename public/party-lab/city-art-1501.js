@@ -2048,7 +2048,7 @@ function paintCafeSunShadows(tables,lighting){
   const [x,y]=P(o.x,o.y);if(!lightVisible([x,y],width,height,300*z))continue;
   if(o.canopy){shadow(x,y,58,25,94,.53);shadow(x,y,54,22,94,.38);}
   shadow(x,y,25,12,27,.42);
-  for(const c of cachedCafeChairs(o)){const [cx,cy]=P(c.x,c.y);shadow(cx,cy,14,7,19,.4);}
+  if(quality>0)for(const c of cachedCafeChairs(o)){const [cx,cy]=P(c.x,c.y);shadow(cx,cy,14,7,19,.4);}
  }
  g.restore();
 }
@@ -3136,8 +3136,9 @@ function paintRearLounge(c,actor){
  const back=profile.map(([v,h])=>pt(.29,v,h));
  poly(back,'#aa7749');
  g.save();g.beginPath();g.moveTo(...back[0]);for(const p of back.slice(1))g.lineTo(...p);g.closePath();g.clip();
- for(let row=0;row<12;row++){const hh=14+row*2.55;decorLine(pt(.291,-.34,hh),pt(.291,.34,hh),'#79502f',.65);decorLine(pt(.292,-.34,hh+.9),pt(.292,.34,hh+.9),'#ddb07a',.7);
- for(let col=0;col<9;col++){const v=-.32+col*.08+(row%2)*.04;decorLine(pt(.293,v,hh),pt(.293,v+.012,hh+2.45),'#e3b786',.55);}}
+ const weaveStep=quality===0?3:quality===1?2:1;
+ for(let row=0;row<12;row+=weaveStep){const hh=14+row*2.55;decorLine(pt(.291,-.34,hh),pt(.291,.34,hh),'#79502f',.65);decorLine(pt(.292,-.34,hh+.9),pt(.292,.34,hh+.9),'#ddb07a',.7);
+ for(let col=0;col<9;col+=weaveStep){const v=-.32+col*.08+(row%2)*.04;decorLine(pt(.293,v,hh),pt(.293,v+.012,hh+2.45),'#e3b786',.55);}}
  g.restore();
  const rim=back.slice(0,8);for(let k=1;k<rim.length;k++){decorLine(rim[k-1],rim[k],'#734b2e',2.5);decorLine(rim[k-1],rim[k],'#dfb482',1.1);}
  const cushion=[pt(.24,-.23,38),pt(.23,-.17,42),pt(.23,.17,42),pt(.24,.23,38),pt(.29,.23,38),pt(.29,.17,43),pt(.29,-.17,43),pt(.29,-.23,38)];poly(cushion,'#f2dfc2');
@@ -3211,7 +3212,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110830';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110831';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3904,7 +3905,7 @@ function paintCafePot(o,t){
  const rim=P(o.x,o.y,18);
  ellipse(rim[0],rim[1],19,9,'#9c623f');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e0ab7d');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
  const plants=profile.leaves,base=P(o.x,o.y,19);
- for(const l of plants){const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
+ for(let li=0;li<plants.length;li++){const l=plants[li];if(quality===0&&!l.flower&&li%2)continue;const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
  decorLine(base,p,'#52724a',.65);
  const angle=l.a*.7,rx=l.size*1.55,ry=l.size*.72;
  g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#47774c':'#749b59';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#a6b77a';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
