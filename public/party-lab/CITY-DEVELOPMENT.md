@@ -1003,3 +1003,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Ortam sesi rüzgâr, yağmur ve su için ayrı ses katmanlarına ayrıldı. Gölet daha hafif, deniz kıyısı daha belirgin duyuluyor. Sis ve kar ortamı yumuşatıyor, karanlık ve yoğun hava kuş seslerini azaltıyor.
 - Ses katmanlarının geçişi, sekme görünürlüğü ve kullanıcı tarafından açılıp kapatılması doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.1
+
+- Aşama 11 başladı. Gece ve Gölge için dört yönlü yürüme ve koşma, kullanılan şehir çizim yolunda dört animasyon evresiyle kontrol edildi. Kalıcı Chromium regresyon testi doğru yön ve hareket kipinin iletildiğini, karelerin boş olmadığını ve animasyon boyunca değiştiğini denetliyor.
+- Masaüstü ve mobil Chromium paketi ile 97 şehir testi geçti. Render dağıtımı yapılmadı.
