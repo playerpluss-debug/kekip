@@ -410,7 +410,7 @@ async function checkBootstrap(page) {
     scheduled: typeof window.draw === 'function' && window.draw.name === 'renderFrame'
   }));
   const dependencies = [
-    'cosmetic-standard-570.js', 'motion-store-691.js', 'motion-assets-691.js',
+    'cosmetic-standard-570.js', 'party-game-650.js', 'motion-store-691.js', 'motion-assets-691.js',
     'party-avatar-600.js', 'party-pose-661.js', 'city-world-1301.js', 'city-regions-1601.js',
     'city-assets-1306.js', 'city-atmosphere-1608.js', 'city-scene-order.js',
     'city-art-1501.js'
@@ -432,6 +432,61 @@ async function checkBootstrap(page) {
   await checkAvatarLocomotion(page, 'Gölge');
   await checkAvatarSeating(page, 'Gölge');
   await checkAvatarCosmetics(page, 'Gölge');
+}
+
+async function checkAccountAvatar(browser) {
+  const appearance = {
+    character: 'golge',
+    items: { av_hair: 'golge_hair_side', av_top: 'golge_top_hoodie', av_glasses: 'golge_glasses_shade', av_shoes: 'unsupported-id' }
+  };
+  for (const viewport of [{ width: 1080, height: 760 }, { width: 390, height: 760 }]) {
+    const page = await browser.newPage({ viewport });
+    try {
+      let requests = 0;
+      await page.route('**/*', route => serve(route, false));
+      await page.route('**/api/account/avatar', route => {
+        requests++;
+        assert.equal(route.request().method(), 'POST');
+        assert.deepEqual(route.request().postDataJSON(), {});
+        return route.fulfill({ status: 200, json: { appearance } });
+      });
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => avatar?.ch === 'golge' && avatar.extras.glasses566 === 'shade');
+      assert.deepEqual(await page.evaluate(() => avatar.binding.snapshot().selection), {
+        av_hair: 'golge_hair_side', av_top: 'golge_top_hoodie', av_glasses: 'golge_glasses_shade'
+      });
+      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await page.locator('#character').click();
+      await page.waitForFunction(() => avatar?.ch === 'gece');
+      assert.deepEqual(await page.evaluate(() => avatar.binding.snapshot().selection), {});
+      await page.locator('#character').click();
+      await page.waitForFunction(() => avatar?.ch === 'golge' && avatar.extras.glasses566 === 'shade');
+      assert.equal(requests, 1);
+      await page.route('**/api/account/avatar', route => route.fulfill({ status: 401, json: { error: 'signed out' } }));
+      await page.reload();
+      await page.waitForFunction(() => avatar?.ch === 'gece');
+      assert.deepEqual(await page.evaluate(() => avatar.binding.snapshot().selection), {});
+
+      let release, received;
+      const pending = new Promise(resolve => { release = resolve; });
+      const requestArrived = new Promise(resolve => { received = resolve; });
+      await page.route('**/api/account/avatar', async route => {
+        received();
+        await pending;
+        return route.fulfill({ status: 200, json: { appearance: { character: 'gece', items: {} } } });
+      });
+      await page.reload();
+      await requestArrived;
+      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await page.locator('#character').click();
+      await page.waitForFunction(() => avatar?.ch === 'golge');
+      release();
+      await page.waitForFunction(() => cityAccountLook?.character === 'gece');
+      assert.equal(await page.evaluate(() => avatar.ch), 'golge');
+    } finally {
+      await page.close();
+    }
+  }
 }
 
 async function checkClassicFrontage(browser) {
@@ -1134,6 +1189,7 @@ async function main() {
       // Preserve the full-frame budget outside the redesigned plaza, grass surfaces, lamp sprites and pond.
       assert.ok(ratios.changedOtherPixelRatio < .03, 'Unexpected visual difference outside planned art changes: ' + ratios.changedOtherPixelRatio);
     }
+    await checkAccountAvatar(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
