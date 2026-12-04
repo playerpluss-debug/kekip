@@ -888,3 +888,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Birbirinin kapsama alanına giren sokak lambalarının sıcak gece ışığı, örtüşme oranına ve komşu lambanın gücüne göre azaltılıyor. Aynı lambanın zemin ve hacim katkıları birlikte dengeleniyor.
 - Tek kaynak, ayrık kaynaklar ve tamamen çakışan iki kaynak masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.14
+
+- Cephe fenerlerinin zemine yayılan ışığı, ilgili cephenin izdüşümündeki taban çizgisiyle sınırlandı. Sınır hem doğrudan zemin ışığında hem gece ışık haritasında kullanılıyor.
+- İki cephe eğimi masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. Ön taraftaki aydınlatma korunurken arka tarafta gece ortam tonu korundu. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
