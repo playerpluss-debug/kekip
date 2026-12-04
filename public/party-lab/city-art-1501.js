@@ -267,7 +267,18 @@ function roofMask(meta,mode){
  const cv=root.document.createElement('canvas'),scale=384/Math.max(meta.w,meta.h);cv.width=Math.round(meta.w*scale);cv.height=Math.round(meta.h*scale);
  const c=cv.getContext('2d');if(!c)return null;
  c.save();c.setTransform(cv.width/meta.w,0,0,cv.height/meta.h,0,0);
- for(const [on,shade,poly] of meta.ops){c.globalCompositeOperation=on?'source-over':'destination-out';c.fillStyle=on?(mode==='snow'?(shade?'#d7e5ec':'#f1f5f1'):(shade?'#23394b':'#344b5d')):'#000';c.beginPath();poly.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();}
+ for(const [on,shade,poly] of meta.ops){
+  c.globalCompositeOperation=on?'source-over':'destination-out';
+  if(on&&mode==='snow'){
+   const levels=poly.map(([,y])=>y),top=Math.min(...levels),bottom=Math.max(...levels);
+   const snow=c.createLinearGradient(0,top,0,Math.max(top+1,bottom));
+   const color=shade?'215,229,236':'241,245,241';
+   snow.addColorStop(0,'rgba('+color+','+(shade?.84:.68)+')');
+   snow.addColorStop(1,'rgba('+color+','+(shade?1:.88)+')');
+   c.fillStyle=snow;
+  }else c.fillStyle=on?(shade?'#23394b':'#344b5d'):'#000';
+  c.beginPath();poly.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();
+ }
  c.restore();variants.set(key,cv);buildingClimateStats.masks++;return cv;
 }
 function roofDrip(t,seed,index,wind,reduced=false){
@@ -3544,16 +3555,21 @@ let cityWeather=createWeather(),weatherFrame=weatherAuto(0),weatherButton=null;
 function weatherBudget(level,mobile,reduced){if(reduced)return {rain:0,snow:0,ripples:0};const k=Math.max(0,Math.min(2,Math.floor(level)||0));return {rain:[44,96,mobile?130:200][k],snow:[24,58,mobile?84:132][k],ripples:[3,8,mobile?10:16][k]};}
 function weatherParticle(kind,index,t,w,h,wind){const seed=hash(kind+':'+index),u=(seed%1009)/1009,v=((seed>>>8)%997)/997,rain=kind==='rain',speed=rain?480+seed%230:28+seed%38,phase=t/1000,wrap=(a,m)=>((a%m)+m)%m;return {x:wrap(u*(w+80)+phase*wind*(rain?155:45)+(rain?0:12*Math.sin(phase*.9+v*6.28)),w+80)-40,y:wrap(v*(h+80)+phase*speed,h+80)-40,length:rain?12+seed%13:0,radius:rain?0:1+seed%17/10};}
 const wetRoadSurfaces=new Set(['paving','cobble','plaza','park-path','wood-terrace']);
+const groundSnowMaterials={
+ grass:[6,.60],paving:[4,.25],cobble:[4,.34],plaza:[4,.30],'park-path':[4,.42],'wood-terrace':[3,.20]
+};
 function weatherGroundKey(s,id){
  if(id==='pond-water'||id==='pond-shore')return [0,0];
  const steps=wetRoadSurfaces.has(id)?6:3;
- return [Math.round(weatherClamp(s.wet)*steps),id==='wood-terrace'?0:Math.round(s.cover*(id==='grass'?4:2))];
+ const [snowSteps]=groundSnowMaterials[id]||[4,.30];
+ return [Math.round(weatherClamp(s.wet)*steps),Math.round(weatherClamp(s.cover)*snowSteps)];
 }
 let weatherTiles=new WeakMap();
 function weatherGround(baseTile,s,id){
  if(!baseTile)return baseTile;const [wet,snow]=weatherGroundKey(s,id);if(!wet&&!snow)return baseTile;
  let variants=weatherTiles.get(baseTile);if(!variants){variants=new Map();weatherTiles.set(baseTile,variants);}const key=id+':'+wet+':'+snow;if(variants.has(key))return variants.get(key);
  const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;const ctx=cv.getContext('2d');if(!ctx)return baseTile;
+ const [snowSteps,snowRetention]=groundSnowMaterials[id]||[4,.30],snowAmount=snow/snowSteps*snowRetention;
  ctx.drawImage(baseTile,0,0);ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  if(id==='grass'){
   // Work on the existing texels so wetting and snow retain the original tile alpha.
@@ -3562,7 +3578,7 @@ function weatherGround(baseTile,s,id){
   for(let i=0;i<data.length;i+=4){
    if(!data[i+3])continue;
    const brightness=(data[i]+data[i+1]*2+data[i+2])/4;
-   const cover=snow*.15*(.69+Math.min(1,brightness/175)*.38);
+   const cover=snowAmount*(.69+Math.min(1,brightness/175)*.38);
    for(let channel=0;channel<3;channel++){
     const damp=data[i+channel]*(1-wetAmount)+[38,58,36][channel]*wetAmount;
     data[i+channel]=damp*(1-cover)+[231,242,244][channel]*cover;
@@ -3575,7 +3591,7 @@ function weatherGround(baseTile,s,id){
    ctx.fillStyle='rgba(39,65,80,'+(wetAmount*.195)+')';ctx.fillRect(0,0,1,1);
    ctx.fillStyle='rgba(181,217,229,'+(wetAmount*.105)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
   }
-  if(snow){ctx.fillStyle='rgba(224,238,242,'+(snow*.15)+')';ctx.fillRect(0,0,1,1);}
+  if(snow){ctx.fillStyle='rgba(224,238,242,'+snowAmount+')';ctx.fillRect(0,0,1,1);}
  }
  ctx.restore();variants.set(key,cv);if(variants.size>4)variants.delete(variants.keys().next().value);return cv;
 }
