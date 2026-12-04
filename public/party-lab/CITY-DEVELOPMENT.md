@@ -933,3 +933,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Belediye ve yön tabelası bayrakları aynı rüzgâr modelini kullanıyor. Direğe bağlı kenar sabit, dalgalanma serbest uca doğru artıyor. Tabela bayrağının süs çizgisi kumaşla beraber hareket ediyor.
 - İki bayrak tipinde bağlantı uçları, rüzgârsız durum ve hareket azaltma ayarı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.3
+
+- Pazarın doğu cephesindeki otomatik kepenk, açılırken çıta aralıklarını koruyarak üst kasanın arkasına kayıyor. Hareket kapı açıklığının içinde çiziliyor ve çalışma saatlerine bağlı.
+- Kapalı, yarı açık ve açık durumlar masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
