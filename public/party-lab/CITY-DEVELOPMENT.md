@@ -1206,3 +1206,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Yerel TCP erişimi sağlandıktan sonra `node --test` koşusu 397/397 geçti. Önceki koşuda ortamın TCP erişim engeline takılan `tests/party-motion-socket.test.js` de geçti.
 - Test, geçici `127.0.0.1` sunucusunda gerçek WebSocket taşımasıyla yetkisiz bağlantının reddedildiğini, iki test hesabının aynı odada buluştuğunu, hareketin diğer hesaba ulaştığını, farklı odaların yalıtıldığını ve üyelik kaldırıldığında bağlantı durumunun güncellendiğini doğruladı.
 - Bu test mevcut parti hareket servisini kapsar ve yerel test hesapları kullanır. Şehir çok oyunculu entegrasyonu, canlı dağıtım ve fiziksel cihaz ölçümü bu koşunun kapsamında değildir.
+
+## 19.0.12.15
+
+- Görünür cephelerin yükleme kuyruğunda kalibre edilmiş ana görsele öncelik verilir. Klasik ve temel yedekler, görüntü hazır olduğunda kullanılmaya devam eder. Yükleme eşzamanlılığı ve bekleyen isteklerin zamanla öncelik kazanması korunur.
+- Dört yükleme yuvası doluyken yakın ve uzak cephelerin dağıtım sırası doğrulandı. 105 şehir testi ve tam Chromium regresyon paketi geçti.
