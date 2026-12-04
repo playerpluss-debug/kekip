@@ -35,7 +35,7 @@ const roads=[
  eastWest('main',1,68,58,2),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
  northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
 ];
-const footpaths=[rect(11,26,4,1),rect(11,27,1,4),rect(10,34,5,1),rect(24,27,1,6),rect(29,33,2,3),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(18,38,6,1),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
+const footpaths=[rect(11,26,4,1),rect(11,27,1,4),rect(10,34,5,1),rect(24,27,1,6),rect(29,33,2,3),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(18,38,6,1),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22),rect(23,23,1,4),rect(49,76,19,1),rect(67,76,1,5),rect(12,20,3,1)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -230,9 +230,9 @@ const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
  cafe:['park','cafe','east'],townhall:['civic','civic','south'],
- house1:['homes','residential','north'],house2:['homes','residential','north'],
+ house1:['homes','residential','east'],house2:['homes','residential','south'],
  house3:['homes','residential','south'],house4:['homes','residential','south'],
- house5:['homes','residential','east'],house6:['south-quarter','residential','west'],
+ house5:['homes','residential','east'],house6:['south-quarter','residential','east'],
  house7:['south-quarter','residential','south'],house8:['south-quarter','residential','south']
 };
 const reserveUses={
