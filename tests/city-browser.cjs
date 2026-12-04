@@ -549,6 +549,56 @@ async function checkCityActivities(browser) {
   }
 }
 
+async function checkMobileControls(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
+  try {
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => typeof joy !== 'undefined');
+    const client = await page.context().newCDPSession(page);
+    const bounds = await page.locator('#joystick').boundingBox();
+    const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+    const touch = (type, dx) => client.send('Input.dispatchTouchEvent', {
+      type, touchPoints: dx === undefined ? [] : [{ x: x + dx, y }]
+    });
+    await touch('touchStart', 3);
+    assert.equal(await page.evaluate(() => joyX), 0);
+    await touch('touchMove', 28);
+    await page.waitForFunction(() => joyX > .5);
+    await touch('touchCancel');
+    await page.waitForFunction(() => joyX === 0 && joyY === 0);
+    await touch('touchStart', 28);
+    await page.waitForFunction(() => joyX > .5);
+    await touch('touchEnd');
+    await page.waitForFunction(() => joyX === 0 && joyY === 0);
+
+    const run = page.getByRole('button', { name: 'Koş', exact: true });
+    const idleColor = await run.evaluate(button => getComputedStyle(button).backgroundColor);
+    assert.ok((await run.boundingBox()).height >= 52);
+    await run.tap();
+    assert.equal(await run.getAttribute('aria-pressed'), 'true');
+    assert.notEqual(await run.evaluate(button => getComputedStyle(button).backgroundColor), idleColor);
+    assert.equal(await page.evaluate(() => running), true);
+    await run.tap();
+    assert.equal(await run.getAttribute('aria-pressed'), 'false');
+
+    const benchId = await page.evaluate(() => {
+      const bench = W.objects.find(item => item.kind === 'bench' && W.nearby(item.entry)?.id === item.id);
+      Object.assign(p, bench.entry);
+      return bench.id;
+    });
+    const sit = page.getByRole('button', { name: 'Otur', exact: true });
+    await sit.waitFor();
+    assert.ok((await sit.boundingBox()).height >= 52);
+    await sit.tap();
+    await page.waitForFunction(id => activity?.id === id, benchId);
+    await page.getByRole('button', { name: 'Kalk', exact: true }).tap();
+    await page.waitForFunction(() => !activity);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkMarketEntry(browser) {
   for (const width of [390, 1080]) {
     const page = await browser.newPage({ viewport: { width, height: 760 } });
@@ -1372,6 +1422,7 @@ async function main() {
     }
     await checkAccountAvatar(browser);
     await checkCityActivities(browser);
+    await checkMobileControls(browser);
     await checkMarketEntry(browser);
     await checkMiniMap(browser);
     await checkClassicFrontage(browser);
