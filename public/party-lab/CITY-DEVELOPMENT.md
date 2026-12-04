@@ -928,3 +928,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Aşama 10 başladı. Cephe tenteleri ve tente saçakları rüzgâr yokken duruyor, rüzgâr arttıkça kumaşın serbest kenarı hareket ediyor. Boyalı tenteler ve kumaş panoları eğimli bağlantı çizgileri boyunca sabitleniyor.
 - 13 kumaş parçasının bağlantı çizgisi, rüzgâr tepkisi ve hareket azaltma ayarı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.2
+
+- Belediye ve yön tabelası bayrakları aynı rüzgâr modelini kullanıyor. Direğe bağlı kenar sabit, dalgalanma serbest uca doğru artıyor. Tabela bayrağının süs çizgisi kumaşla beraber hareket ediyor.
+- İki bayrak tipinde bağlantı uçları, rüzgârsız durum ve hareket azaltma ayarı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
