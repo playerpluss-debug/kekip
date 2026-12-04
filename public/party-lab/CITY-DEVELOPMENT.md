@@ -983,3 +983,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kar birikimi zemin malzemesine göre değişiyor. Çim ve park yolları daha fazla kar tutarken sert döşeme ve ahşapta örtü daha ince kalıyor. Desteklenen çatılarda kar yoğunluğu yüzeyin eğimine göre değişiyor ve çatı sınırlarına uyuyor.
 - Zemin ve çatı kar seviyeleri masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.13
+
+- Sis ekranın üstündeki uzak görünümde daha yoğun, yakın zeminde daha hafif görünüyor. Sis rengi gündüz açık, gece koyu maviye yakın bir tona geçiyor.
+- Dört ekran yüksekliğinde gündüz, gece, hafif sis ve açık hava masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
