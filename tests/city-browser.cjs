@@ -549,6 +549,31 @@ async function checkCityActivities(browser) {
   }
 }
 
+async function checkDeveloperDiagnostics(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 760 } });
+  try {
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    const settings = page.getByRole('button', { name: 'Ayarlar', exact: true });
+    await settings.click();
+    assert.equal(await page.locator('#fps').isVisible(), false);
+    assert.equal(await page.locator('#cityDiagnostics').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Görselleri yeniden yükle' }).count(), 0);
+
+    await page.goto(origin + entry + '?cityDebug=1');
+    await settings.click();
+    const diagnostics = page.locator('#cityDiagnostics');
+    assert.equal(await page.locator('#fps').isVisible(), false);
+    await diagnostics.getByText('Geliştirici teşhisleri', { exact: true }).click();
+    await diagnostics.locator('#fps').waitFor({ state: 'visible' });
+    await diagnostics.getByText(/^Görseller: \d+\/\d+/).waitFor();
+    await diagnostics.getByText('Geliştirici teşhisleri', { exact: true }).click();
+    assert.equal(await page.locator('#fps').isVisible(), false);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkSettingsPanel(browser) {
   for (const viewport of [{ width: 390, height: 360 }, { width: 1080, height: 760 }]) {
     const page = await browser.newPage({ viewport });
@@ -1456,6 +1481,7 @@ async function main() {
     await checkCityActivities(browser);
     await checkMobileControls(browser);
     await checkSettingsPanel(browser);
+    await checkDeveloperDiagnostics(browser);
     await checkMarketEntry(browser);
     await checkMiniMap(browser);
     await checkClassicFrontage(browser);
