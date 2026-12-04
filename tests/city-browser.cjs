@@ -598,6 +598,24 @@ async function checkMiniMap(browser) {
         const pixel = ctx.getImageData(Math.round(left + p.x * scale), Math.round(top + p.y * scale), 1, 1).data;
         return pixel[0] > 240 && pixel[1] > 240 && pixel[2] > 240;
       });
+      const directionIsPainted = ({ canvasId, dx, dy }) => {
+        const canvas = document.getElementById(canvasId), ctx = canvas.getContext('2d');
+        const { left, top, scale } = CityArt1501.miniMapLayout(W, canvas.width, canvas.height);
+        const x = left + p.x * scale, y = top + p.y * scale;
+        const isCyan = (offsetX, offsetY) => {
+          const [r, g, b] = ctx.getImageData(Math.floor(x + offsetX), Math.floor(y + offsetY), 1, 1).data;
+          return r >= 100 && r <= 135 && g >= 210 && b >= 225;
+        };
+        return isCyan(dx, dy) && !isCyan(-dx, -dy);
+      };
+      await page.waitForFunction(directionIsPainted, { canvasId: 'mini', dx: 8, dy: 8 });
+      await page.keyboard.down('ArrowRight');
+      try {
+        await page.waitForFunction(() => dir === 'right');
+      } finally {
+        await page.keyboard.up('ArrowRight');
+      }
+      await page.waitForFunction(directionIsPainted, { canvasId: 'mini', dx: 8, dy: -8 });
       const map = await page.evaluate(() => {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 192;
@@ -637,6 +655,7 @@ async function checkMiniMap(browser) {
       const dialog = page.getByRole('dialog', { name: 'Şehir haritası' });
       assert.equal(await dialog.isVisible(), true);
       assert.equal(await dialog.getByRole('img', { name: 'Büyük şehir haritası' }).isVisible(), true);
+      await page.waitForFunction(directionIsPainted, { canvasId: 'cityMapCanvas', dx: 8, dy: -8 });
       const market = dialog.getByRole('button', { name: 'KEKIP Pazarı' });
       await market.click();
       assert.equal(await market.getAttribute('aria-pressed'), 'true');
