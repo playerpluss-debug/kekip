@@ -549,6 +549,38 @@ async function checkCityActivities(browser) {
   }
 }
 
+async function checkSettingsPanel(browser) {
+  for (const viewport of [{ width: 390, height: 360 }, { width: 1080, height: 760 }]) {
+    const page = await browser.newPage({ viewport });
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      const trigger = page.getByRole('button', { name: 'Ayarlar', exact: true });
+      const panel = page.getByRole('region', { name: 'Şehir ayarları' });
+      await trigger.click();
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'city-settings-title');
+      const graphics = panel.getByRole('group', { name: 'Görünüm' });
+      await graphics.getByRole('button', { name: 'Grafik kalitesi' }).click();
+      await panel.getByRole('group', { name: 'Ses' }).waitFor();
+      await panel.getByRole('group', { name: 'Karakter' }).getByRole('button').waitFor();
+      const bounds = await panel.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= viewport.width);
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= viewport.height);
+      if (viewport.height === 360) assert.ok(await panel.evaluate(node => node.scrollHeight > node.clientHeight));
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
+      await trigger.click();
+      await panel.getByRole('button', { name: 'Kapat', exact: true }).click();
+      await panel.waitFor({ state: 'hidden' });
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkMobileControls(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
   try {
@@ -1423,6 +1455,7 @@ async function main() {
     await checkAccountAvatar(browser);
     await checkCityActivities(browser);
     await checkMobileControls(browser);
+    await checkSettingsPanel(browser);
     await checkMarketEntry(browser);
     await checkMiniMap(browser);
     await checkClassicFrontage(browser);
