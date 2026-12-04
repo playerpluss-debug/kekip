@@ -1043,3 +1043,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kalıcı Chromium testi, Gece ve Gölge’nin seçili saç, üst giysi ve ayakkabılarının dört yönlü yürüme ve koşma karelerinde korunmasını denetliyor. Gece’nin küpesi ve Gölge’nin görünür yüze göre çizilen gözlüğü ayrı piksel karşılaştırmalarıyla doğrulanıyor.
 - 98 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.9
+
+- Şehir, mevcut oturumun kayıtlı avatar görünümünü hesap uç noktasından okuyor. Desteklenen kombin parçaları ortak görünüm dönüştürücüsüyle uygulanıyor. Oturum veya görünüm yoksa varsayılan avatar açılıyor ve geç gelen yanıt son karakter seçimini değiştirmiyor.
+- Kayıtlı kombin, desteklenmeyen parça, oturum kapalı durumu ve geciken yanıt masaüstü ve mobilde simüle edilmiş hesap yanıtlarıyla doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
