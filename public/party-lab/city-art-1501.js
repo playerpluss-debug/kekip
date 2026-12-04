@@ -2203,12 +2203,27 @@ function assetDiagnostics(){
  }
  return {failures,fallbacks};
 }
+function retryableDimensionSources(){
+ const mismatches=new Set(),usable=new Set();
+ for(const a of records.values()){
+  for(const spec of [a.streetLamp&&botanicalLampSpec(a),a.facade,a.facade?.classic,a]){
+   if(!spec)continue;
+   const source=sources.get(spec.src);
+   if(source?.state!=='ready')continue;
+   if(spec===a||spec.expectedWidth==null||facadeReady({facade:spec},source))usable.add(spec.src);
+   else mismatches.add(spec.src);
+  }
+ }
+ for(const src of usable)mismatches.delete(src);
+ return mismatches;
+}
 let retryBatch=0;
 function retryFailed(){
+ const mismatches=retryableDimensionSources();
  let count=0;
  const token=Date.now()+'-'+(++retryBatch);
  for(const [src,s] of [...sources]){
-  if(s.state!=='failed')continue;
+  if(s.state!=='failed'&&!mismatches.has(src))continue;
   // Keep the logical cache key and use a fresh URL for the HTTP retry.
   const [url,...hash]=src.split('#');
   const requestSrc=/^(data|blob):/i.test(src)?src:
@@ -3977,7 +3992,7 @@ function installHUD(){
  settings.addEventListener('click',()=>setPanel(panel.hidden));mapButton.addEventListener('click',()=>{const show=mini.hidden;mini.hidden=zooms.hidden=!show;mapButton.setAttribute('aria-expanded',String(show));});doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){setPanel(false,true);}});doc.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!settings.contains(e.target))setPanel(false);});
  message.setAttribute('role','status');hud={message,status};return true;
 }
-function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();if(diagnosticLabel&&now-diagnosticAt>=1000){diagnosticAt=now;const s=releaseStatus();diagnosticLabel.textContent='Görseller: '+s.ready+'/'+s.requested+(s.failed?' · '+s.failed+' hata':'')+(s.loading+s.queued?' · yükleniyor':'');diagnosticRetry.hidden=s.failed===0;}const state=hudState(near,activity,noticeActive);if(hud.message.hidden===state.message)hud.message.hidden=!state.message;const ready=/^(Gece|Gölge) hazır$/.test(hud.status.textContent.trim());if(hud.status.hidden!==ready)hud.status.hidden=ready;}
+function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();if(diagnosticLabel&&now-diagnosticAt>=1000){diagnosticAt=now;const s=releaseStatus(),mismatches=retryableDimensionSources().size;diagnosticLabel.textContent='Görseller: '+s.ready+'/'+s.requested+(s.failed?' · '+s.failed+' hata':'')+(mismatches?' · '+mismatches+' boyut uyuşmazlığı':'')+(s.loading+s.queued?' · yükleniyor':'');diagnosticRetry.hidden=s.failed+mismatches===0;}const state=hudState(near,activity,noticeActive);if(hud.message.hidden===state.message)hud.message.hidden=!state.message;const ready=/^(Gece|Gölge) hazır$/.test(hud.status.textContent.trim());if(hud.status.hidden!==ready)hud.status.hidden=ready;}
 
 const mapRoadColors={main:'#f1d4a2',local:'#d8bf95','plaza-edge':'#d6af83',footpath:'#9fae83',promenade:'#d2b486',sidewalk:'#a8aa95'};
 function miniMapLayout(world,width,height){
