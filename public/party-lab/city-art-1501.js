@@ -3086,7 +3086,9 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
   furniturePrism({x:bx-c.dx*.055,y:by-c.dy*.055,w:c.dx?.08:.37,h:c.dy?.08:.37,z:34},25,cushion);
   decorLine(P(bx-c.dy*.19,by-c.dx*.19,36.2),P(bx+c.dy*.19,by+c.dx*.19,36.2),'#e1b68b',.85);
  }
- for(const c of chairs.filter(c=>c.x+c.y<o.x+o.y))chair(c);
+ const isOccupied=c=>seat&&Math.hypot(seat.x-c.x,seat.y-c.y)<.02;
+ const paintOccupied=c=>{chair(c);if(isOccupied(c))paintActor(t,0,0,dt,seat);};
+ for(const c of chairs.filter(c=>c.x+c.y<o.x+o.y))paintOccupied(c);
  for(const dx of [-.29,.29])for(const dy of [-.29,.29])furniturePrism({x:o.x+dx,y:o.y+dy,w:.085,h:.085,z:35},0,metal);
  const top=ring(.53,39),bottom=ring(.53,34);
  for(let i=0;i<top.length;i++){const j=(i+1)%top.length;poly([bottom[i],bottom[j],top[j],top[i]],i<12?'#99613e':'#73482f');}
@@ -3111,8 +3113,7 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
   g.restore();
   ellipse(lx,ly-5*z,1.7,2.9,'#fff1c4');
  }
- for(const c of chairs.filter(c=>c.x+c.y>=o.x+o.y))chair(c);
- if(seat)paintActor(t,0,0,dt,seat);
+ for(const c of chairs.filter(c=>c.x+c.y>=o.x+o.y))paintOccupied(c);
  if(o.canopy){
   furniturePrism({x:o.x,y:o.y,w:.055,h:.055,z:105},39,metal);
   const peak=P(o.x,o.y,113),off=cafeCanopyOffsets(t,seed,weatherFrame.wind,fxReduced),edge=Array.from({length:8},(_,i)=>{const a=(i+.5)*Math.PI/4,p=P(o.x+Math.cos(a)*.94,o.y+Math.sin(a)*.94,91);return [p[0]+off[i].dx*z,p[1]+off[i].dy*z];});
@@ -3315,7 +3316,7 @@ function displayActorFrame(image,displayWidth,pixelRatio,revision){
   actorDisplayImage=image;actorDisplayKey=key;actorDisplayPerf.builds++;actorDisplayPerf.pixels+=size.w*size.h;return cv;
  }catch(_){actorDisplayImage=null;actorDisplayKey=null;actorDisplayPerf.failures++;return image;}
 }
-function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){[x,y]=P(seat.x,seat.y,3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
+function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?8:9):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
 const pondShoreCache=new WeakMap();
 function pondShoreLayout(world,pond){
  const cached=pondShoreCache.get(pond);
