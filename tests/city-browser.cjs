@@ -295,6 +295,38 @@ async function checkAvatarRecovery(page) {
   }
 }
 
+async function checkAvatarSeating(page, character) {
+  const results = await page.evaluate(() => {
+    const previous = { activity, frame, frameAt, frameKey, frameFoot, phase, dir, running };
+    const samples = [];
+    try {
+      for (const kind of ['bench', 'cafeSeat']) {
+        const seat = W.objects.find(object => object.kind === kind);
+        if (!seat) throw Error('Missing seat fixture');
+        activity = null;
+        dir = seat.facing === 'south' || seat.facing === 'west' ? 'left' : 'right';
+        frameKey = '';
+        const standing = PartyPose661.bounds(cityFrame(performance.now(), 0, 0, 0));
+        activity = { kind: 'sit', id: seat.id };
+        frameKey = '';
+        const image = cityFrame(performance.now(), 0, 0, 0);
+        const seated = PartyPose661.bounds(image);
+        samples.push({ kind, standing, seated, approximated: image === citySeatCanvas, foot: frameFoot });
+      }
+      return samples;
+    } finally {
+      ({ activity, frame, frameAt, frameKey, frameFoot, phase, dir, running } = previous);
+    }
+  });
+  for (const result of results) {
+    const label = character + ' ' + result.kind;
+    assert.ok(result.standing && result.seated, label + ' occupies visible pixels');
+    assert.ok(result.seated.t > result.standing.t + 12, label + ' lowers the standing silhouette');
+    assert.equal(result.approximated, character === 'Gölge', label + ' uses the expected pose source');
+    assert.equal(result.foot, 460);
+  }
+}
+
 async function checkBootstrap(page) {
   const boot = await page.evaluate(() => ({
     scripts: [...document.scripts].filter(script => script.src)
@@ -308,7 +340,7 @@ async function checkBootstrap(page) {
   }));
   const dependencies = [
     'cosmetic-standard-570.js', 'motion-store-691.js', 'motion-assets-691.js',
-    'party-avatar-600.js', 'city-world-1301.js', 'city-regions-1601.js',
+    'party-avatar-600.js', 'party-pose-661.js', 'city-world-1301.js', 'city-regions-1601.js',
     'city-assets-1306.js', 'city-atmosphere-1608.js', 'city-scene-order.js',
     'city-art-1501.js'
   ];
@@ -321,10 +353,12 @@ async function checkBootstrap(page) {
   assert.equal(boot.scheduled, true);
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
   await checkAvatarLocomotion(page, 'Gece');
+  await checkAvatarSeating(page, 'Gece');
   await page.getByRole('button', { name: 'Ayarlar' }).click();
   await page.locator('#character').click();
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gölge hazır');
   await checkAvatarLocomotion(page, 'Gölge');
+  await checkAvatarSeating(page, 'Gölge');
 }
 
 async function checkClassicFrontage(browser) {
