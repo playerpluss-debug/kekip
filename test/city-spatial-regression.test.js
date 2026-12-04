@@ -4,6 +4,30 @@ const world = require('../public/party-lab/city-world-1301.js');
 const art = require('../public/party-lab/city-art-1501.js');
 const atmosphere = require('../public/party-lab/city-atmosphere-1608.js');
 
+test('automatic quality lowers after consecutive slow frames and recovers gradually', () => {
+  const governor = art.qualityGovernor();
+  for (let i = 0; i < 30; i++) governor.sample(5, 16);
+  assert.equal(governor.sample(5, 100), 2);
+  assert.equal(governor.sample(5, 16), 2);
+  for (let i = 0; i < 7; i++) assert.equal(governor.sample(5, 41), 2);
+  assert.equal(governor.sample(5, 41), 1);
+
+  for (let i = 0; i < 238; i++) assert.equal(governor.sample(5, 16), 1);
+  for (let i = 0; i < 100; i++) governor.sample(5, 16);
+  assert.equal(governor.level, 2);
+});
+
+test('automatic quality ignores interrupted spikes and gives each level time to settle', () => {
+  const governor = art.qualityGovernor();
+  for (let i = 0; i < 30; i++) assert.equal(governor.sample(26, 16), 2);
+  for (let i = 0; i < 7; i++) assert.equal(governor.sample(26, 16), 2);
+  assert.equal(governor.sample(5, 1000), 2);
+  for (let i = 0; i < 7; i++) assert.equal(governor.sample(26, 16), 2);
+  assert.equal(governor.sample(26, 16), 1);
+  for (let i = 0; i < 37; i++) assert.equal(governor.sample(26, 16), 1);
+  assert.equal(governor.sample(26, 16), 0);
+});
+
 test('view queries reuse frame results without retaining stale objects or changing world order', () => {
   const objects = [{ x: 425, y: 0 }, { x: -425, y: 0 }, { x: 60, y: 0 }];
   const index = art.buildViewIndex({ project: (x, y) => ({ x, y }) }, objects, () => 10);
