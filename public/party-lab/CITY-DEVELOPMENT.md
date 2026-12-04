@@ -893,3 +893,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Cephe fenerlerinin zemine yayılan ışığı, ilgili cephenin izdüşümündeki taban çizgisiyle sınırlandı. Sınır hem doğrudan zemin ışığında hem gece ışık haritasında kullanılıyor.
 - İki cephe eğimi masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. Ön taraftaki aydınlatma korunurken arka tarafta gece ortam tonu korundu. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.15
+
+- Banklar, saksılar, çöp kutuları ve bisikletler mevcut sokak ışığına bağlandı. Gece vurgusu en güçlü lambanın tarafında beliriyor, mesafeyle azalıyor ve kalite düzeyine göre sınırlanıyor.
+- Bank, saksı ve çöp kutusu harita üzerinde, bisiklet ışığı kontrollü bir örnekte doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
