@@ -112,11 +112,15 @@ async function checkAvatarLocomotion(page, character) {
     const directions = [
       ['front', 1, 1], ['back', -1, -1], ['right', 1, -1], ['left', -1, 1]
     ];
-    const original = { phase, dir, running, frame, frameAt, frameKey };
+    const original = { phase, dir, running, frame, frameAt, frameKey, frameFoot };
     const canvas = document.createElement('canvas');
     canvas.width = 64;
     canvas.height = 54;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const sole = document.createElement('canvas');
+    sole.width = 320;
+    sole.height = 100;
+    const soleCtx = sole.getContext('2d', { willReadFrequently: true });
     const frames = [];
     const binding = avatar.binding;
     const render = binding.render;
@@ -131,6 +135,7 @@ async function checkAvatarLocomotion(page, character) {
         for (const [expectedDirection, dx, dy] of directions) {
           const hashes = [];
           const states = [];
+          const footGaps = [];
           for (const step of [.06, .29, .55, .8]) {
             phase = step;
             frameKey = '';
@@ -148,8 +153,20 @@ async function checkAvatarLocomotion(page, character) {
             let hash = 2166136261;
             for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
             hashes.push(hash >>> 0);
+            soleCtx.clearRect(0, 0, sole.width, sole.height);
+            soleCtx.drawImage(image, 160, 415, sole.width, sole.height, 0, 0, sole.width, sole.height);
+            const solePixels = soleCtx.getImageData(0, 0, sole.width, sole.height).data;
+            for (let row = sole.height - 1; row >= 0; row--) {
+              let opaque = 0;
+              for (let column = 0; column < sole.width; column++) {
+                if (solePixels[(row * sole.width + column) * 4 + 3] > 155) opaque++;
+              }
+              if (opaque < 3) continue;
+              footGaps.push(frameFoot - (416 + row));
+              break;
+            }
           }
-          frames.push({ expectedDirection, mode, states, hashes });
+          frames.push({ expectedDirection, mode, states, hashes, footGaps });
         }
       }
       const measure = (distance, run) => {
@@ -195,7 +212,7 @@ async function checkAvatarLocomotion(page, character) {
       return { samples: frames, cadence, refresh };
     } finally {
       binding.render = render;
-      ({ phase, dir, running, frame, frameAt, frameKey } = original);
+      ({ phase, dir, running, frame, frameAt, frameKey, frameFoot } = original);
     }
   });
   assert.equal(samples.length, 8);
@@ -209,10 +226,12 @@ async function checkAvatarLocomotion(page, character) {
   assert.equal(refresh.high.length, 11);
   assert.equal(refresh.idle.length, 5);
   assert.equal(refresh.directionChanged, 'left');
-  for (const { expectedDirection, mode, states, hashes } of samples) {
+  for (const { expectedDirection, mode, states, hashes, footGaps } of samples) {
     const label = character + ' ' + mode + ' ' + expectedDirection;
     assert.ok(states.every(([dir, actualMode]) => dir === expectedDirection && actualMode === mode), label);
     assert.ok(new Set(hashes).size > 1, label + ' must animate');
+    assert.equal(footGaps.length, 4, label + ' foot samples');
+    assert.ok(Math.min(...footGaps) >= -2 && Math.min(...footGaps) <= 6, label + ' ground contact ' + footGaps);
   }
 }
 
