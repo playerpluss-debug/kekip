@@ -5,7 +5,7 @@ const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
 const inverse=(x,y)=>({x:(y*2+x)/(2*TILE),y:(y*2-x)/(2*TILE)});
 const chunk=(x,y)=>[Math.floor(x/CHUNK),Math.floor(y/CHUNK)];
 const districts=[{id:'city',x:0,y:0,w:WIDTH,h:HEIGHT}];
-const zones=[{id:'plaza',name:'KEKIP Meydanı',x:11,y:15,w:13,h:8},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
+const zones=[{id:'plaza',name:'KEKIP Meydanı',x:10,y:15,w:15,h:9},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
 const rect=(x,y,w,h)=>({x,y,w,h});const inRect=(x,y,r)=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;
 const expansionZones=[{id:'south-gardens',name:'Güney Bahçeleri',x:0,y:64,w:38,h:28},{id:'south-quarter',name:'Yeni Şehir Mahallesi',x:38,y:64,w:74,h:28},{id:'south-residential',name:'Güney Konutları',x:0,y:96,w:68,h:32},{id:'future-district',name:'Yeni Bölge Rezervi',x:68,y:96,w:44,h:32}];
 zones.push(...expansionZones);
@@ -29,8 +29,8 @@ const localNorthSouth=(x,y,length)=>northSouth('local',x,y,length,2);
 const roads=[
  eastWest('main',0,12,62,3),northSouth('main',15,1,14,4),northSouth('main',15,23,105,4),
  // The fountain and plaza entrances determine the perimeter widths.
- eastWest('plaza-edge',11,15,13,2),northSouth('plaza-edge',11,17,5,3),
- northSouth('plaza-edge',20,17,5,4),eastWest('plaza-edge',11,22,13,1),
+ eastWest('plaza-edge',10,15,15,2),northSouth('plaza-edge',10,17,6,3),
+ northSouth('plaza-edge',21,17,6,4),eastWest('plaza-edge',10,23,15,1),
  // The northern shore approach tapers into the promenade as the coastline bends.
  localEastWest(1,31,23),localEastWest(38,31,22),localNorthSouth(22,33,3),
  eastWest('main',1,36,56,3),northSouth('main',38,13,50,2),northSouth('main',38,63,65,3),
@@ -45,7 +45,7 @@ const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),re
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
-const fountain={x:17,y:20,w:2.6,h:2.6};
+const fountain={x:17.5,y:19.5,w:2.6,h:2.6};
 const fixedGround=[rect(25,23,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
 const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
 function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
@@ -155,7 +155,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:44,y:8},cafe:{x:5,y:19},house1:{x:11,y:43},house3:{x:23,y:43},house5:{x:44,y:42}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:11,y:43},house2:{x:11,y:55},house3:{x:23,y:43},house4:{x:34,y:55},house5:{x:44,y:43},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:6,y:55}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -356,8 +356,8 @@ rebuildSpatial();
 /* 17.0.3 – the central civic square. Forecourt is purely visual and shares
    the existing pedestrian network. Solid furniture stays off protected paths. */
 const plazaPlan=Object.freeze({
- bounds:{x:11,y:13,w:13,h:11},
- original:{x:11,y:15,w:13,h:8},
+ bounds:{x:10,y:12,w:15,h:12},
+ original:{x:10,y:15,w:15,h:9},
  center:{x:fountain.x,y:fountain.y},
  entrances:{northSouth:[15,19],eastWest:[15,16.2]},
  palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
@@ -545,7 +545,7 @@ rebuildSpatial();
 /* 18.0.1: social-use master plan. Keep plots, entrances and circulation
    intact. Bench seats face a destination, not an arbitrary sprite angle. */
 const lifePlaces=[
- {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:17,y:20,r:6},
+ {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:17.5,y:19.5,r:7},
  {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
  {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
  {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:31,y:28,r:8},
@@ -671,6 +671,8 @@ for(let i=objects.length-1;i>=0;i--){
 }
 for(const boat of coastBoats)redesignSites.push({...boat,kind:'boat',status:'reserved-for-redesign'});
 coastBoats.length=0;
+// Retain redesign requests even when the new street layout rejects an old placement.
+for(const site of [{"id":"plaza-royal-planter-west","kind":"planter","x":15,"y":20.5,"w":0.5,"h":0.5,"status":"needs-new-site"},{"id":"plaza-royal-planter-east","kind":"planter","x":19,"y":20.5,"w":0.5,"h":0.5,"status":"needs-new-site"},{"id":"plaza-royal-bench","kind":"bench","x":14.65,"y":18.2,"w":0.7,"h":1.8,"status":"needs-new-site"},{"id":"plaza-east-apron-bench","kind":"bench","x":19.35,"y":18.2,"w":0.7,"h":1.8,"status":"needs-new-site"},{"id":"cafe-table-1-seat-east","kind":"cafeSeat","x":3.3200000000000003,"y":22.55,"w":0.32,"h":0.32,"status":"needs-new-site"}])if(!redesignSites.some(o=>o.id===site.id))redesignSites.push(site);
 natureReport.springs=0;
 coastReport.boats=0;coastReport.benches=0;coastReport.landmarks=0;
 lifeReport.seats=0;lifeReport.moved=0;lifeReport.towardTarget=0;lifeReport.fallback=0;
