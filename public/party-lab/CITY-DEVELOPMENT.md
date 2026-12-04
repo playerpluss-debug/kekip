@@ -1145,3 +1145,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Büyük harita, oyuncunun konumu veya yönü, seçili yer ya da bölge değiştiğinde yeniden çizilir. Aynı yer yeniden seçildiğinde çizim tekrarlanmaz. Yer seçiminde yalnızca önceki ve yeni düğmenin durumu güncellenir.
 - 101 şehir testi ve 390/1080 piksel genişliklerde Chromium harita kontrolleri geçti. Mini harita güncellenirken sabit büyük haritanın yeniden çizilmediği, konum ve yön değişiklikleri ile yeni yer seçimlerinin çizimi tetiklediği doğrulandı.
+
+## 19.0.12.5
+
+- Otomatik grafik kalitesi, 30 geçerli karelik alışma süresinden sonra art arda sekiz ağır karede bir kademe düşer. Ağır kare, 40 ms veya daha uzun kare aralığı ya da en az 24 ms çizim süresi olarak ölçülür. Geçersiz ve 250 ms üzerindeki aralıklar hızlı düşüş serisini keser.
+- Önceki yavaş ortalama ve kademeli toparlanma kuralları ile elle seçilen grafik kalitesi korunur. 103 şehir testi ve tam Chromium regresyon paketi geçti.
