@@ -495,6 +495,21 @@ async function checkCityActivities(browser) {
     try {
       await page.route('**/*', route => serve(route, false));
       await page.goto(origin + entry);
+      const blocked = await page.evaluate(() => {
+        const bench = W.objects.find(o => o.id === 'plaza-royal-bench');
+        const point = { x: 15.42, y: 19.36 };
+        Object.assign(p, point);
+        Object.assign(cam, W.project(p.x, p.y));
+        return { free: W.free(point.x, point.y), distance: Math.hypot(point.x - bench.entry.x, point.y - bench.entry.y),
+          approach: W.interactionApproach(point, bench), nearby: W.nearby(point)?.id };
+      });
+      assert.ok(blocked.free && blocked.distance < 1.3);
+      assert.equal(blocked.approach, null);
+      assert.equal(blocked.nearby, undefined);
+      await page.locator('#act').waitFor({ state: 'hidden' });
+      await page.keyboard.press('e');
+      assert.equal(await page.evaluate(() => activity), null);
+
       const cases = [
         ['bench', 'sit', 'Otur', 'Kalk', 'Bankta oturuyorsun.'],
         ['cafeSeat', 'sit', 'Otur', 'Kalk', 'Sandalyede oturuyorsun.'],
@@ -520,6 +535,10 @@ async function checkCityActivities(browser) {
           document.getElementById('msg').textContent === message, { ...expected, message });
         if (kind === 'cafeSeat') assert.equal(expected.direction, 'left');
         if (kind === 'pier') assert.equal(expected.direction, 'right');
+        if (kind === 'gazebo') {
+          await page.evaluate(() => { Object.assign(p, { x: 15.42, y: 19.36 }); });
+          assert.equal(await page.getByRole('button', { name: stop, exact: true }).isVisible(), true);
+        }
         await page.getByRole('button', { name: stop, exact: true }).click();
         await page.waitForFunction(() => !activity);
         assert.ok(await page.evaluate(() => W.free(p.x, p.y)));
