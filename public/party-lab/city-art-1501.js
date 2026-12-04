@@ -3212,7 +3212,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110903';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110904';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -5459,7 +5459,13 @@ function cafeTerraceLanding(cafe){
  return {x:x-.70,y:y-.05,w:1.4,h:.66};
 }
 // Cinema massing preview; final painted exterior assets will replace this model.
+let cinemaExteriorSprite=null;
 function paintCinemaExterior(o){
+ if(!cinemaExteriorSprite&&typeof Image!=='undefined'){cinemaExteriorSprite=new Image();cinemaExteriorSprite.src='city-art/cinema-exterior-v1.svg?v=19110904';}
+ if(cinemaExteriorSprite?.complete&&cinemaExteriorSprite.naturalWidth>0){const q=P(o.x,o.y);g.drawImage(cinemaExteriorSprite,q[0]-480*zoom,q[1]-410*zoom,960*zoom,660*zoom);return;}
+ paintCinemaFallback(o);
+}
+function paintCinemaFallback(o){
  const x=o.x,y=o.y,w=o.w,h=o.h,front=y+h/2,east=x+w/2;
  const stone=['#e9d2b8','#bf9b87','#977986'],plum=['#89759d','#67517b','#4e405e'],gold=['#e8c78c','#b98e56','#86633f'];
  const block=(xx,yy,ww,hh,lo,hi,pal)=>furniturePrism({x:xx,y:yy,w:ww,h:hh,z:hi},lo,pal);
