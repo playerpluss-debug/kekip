@@ -165,11 +165,19 @@ function townhallHands(hour){
  const hand=(angle,r)=>[Math.sin(angle)*r,-Math.cos(angle)*r];
  return {hour:hand(h/12*Math.PI*2,11.5),minute:hand((h%1)*Math.PI*2,16.5)};
 }
-function civicFlag(t,i,wind,reduced=false){
- const w=Math.max(0,Math.min(1,wind)),amp=reduced?0:1+3.2*w,phase=t/280+i*1.8;
+function pinnedFlag(t,seed,wind,reduced,length,period,amplitude){
+ const strength=reduced?0:lightClamp(wind||0),gust=streetGust(t,seed,strength,reduced);
+ const phase=t/period+seed%61;
  const top=[];
- for(let k=0;k<=5;k++){const x=k*5.2;top.push([x,reduced?0:Math.sin(phase-k*.65)*amp*k/5]);}
+ for(let k=0;k<=5;k++){
+  const u=k/5;
+  const wave=(Math.sin(phase-u*3.6)*amplitude+gust*.7)*strength;
+  top.push([length*u,u===0||!strength?0:wave*u*u]);
+ }
  return top.concat(top.slice().reverse().map(([x,y])=>[x,y+13]));
+}
+function civicFlag(t,i,wind,reduced=false){
+ return pinnedFlag(t,i*17,wind,reduced,26,280,4.2);
 }
 function paintPremiumTownhallMotion(ctx,a,r,id){
  if(!a.clocks)return;const scale=r.w/a.expectedWidth,st=townhallHands(fxCityHour);
@@ -3514,9 +3522,7 @@ function paintHouseSmoke(ctx,id,a,r){
 }
 function signSwing(t,seed,wind,reduced=false){return reduced?0:Math.sin(t/620+seed%97)*(.018+.065*wind)+streetGust(t,seed,wind)*.045;}
 function flagShape(t,seed,wind,reduced=false){
- const v=reduced?0:t/220+seed%61,amp=reduced?0:1.1+3.6*wind+.8*streetGust(t,seed,wind);
- const pts=[];for(let i=0;i<=5;i++){const x=i*7,y=Math.sin(v-i*.78)*amp*i/5;pts.push([x,y]);}
- return pts.concat(pts.slice().reverse().map(([x,y])=>[x,y+13]));
+ return pinnedFlag(t,seed,wind,reduced,35,220,4.7);
 }
 const signPlaces={
  'sign-0':'civic-square','sign-1':'pond','sign-3':'civic-square','sign-4':'harbor','sign-5':'homes'
@@ -3547,8 +3553,12 @@ function paintLivingSign(o,t){
  g.restore();
  if(o.id==='sign-0'||o.id==='sign-3'||o.id==='coast-sign'){
   g.save();g.translate(q[0]+2*zoom,q[1]-72*zoom);g.scale(zoom,zoom);
-  coastShape(g,flagShape(t,hash(o.id),weatherFrame.wind,fxReduced),o.id==='coast-sign'?'#87acbe':'#9979cb');
-  g.strokeStyle='#e8d9bd';g.lineWidth=1;g.beginPath();g.moveTo(3,5);g.lineTo(20,5);g.stroke();g.restore();
+  const flag=flagShape(t,hash(o.id),weatherFrame.wind,fxReduced);
+  coastShape(g,flag,o.id==='coast-sign'?'#87acbe':'#9979cb');
+  g.strokeStyle='#e8d9bd';g.lineWidth=1;g.beginPath();
+  g.moveTo(3,5+flag[1][1]*3/flag[1][0]);
+  for(const [x,y] of flag.slice(1,4))g.lineTo(x,y+5);
+  g.stroke();g.restore();
  }
 }
 function lifeAllowed(weather,night){return {butterflies:weather.rain<.24&&weather.snow<.20&&weather.wind<.72&&night<.28,birds:weather.rain<.6&&weather.snow<.6&&weather.fog<.58};}
