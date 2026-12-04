@@ -1272,3 +1272,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Masaüstünde çizim işi son EMA medyanı 4,04 → 6,06 ms oldu. Sabit sahnede ölçülen 60 FPS, bu hareketli senaryoda her koşuda korunmadı. Mobil profil aynı masaüstü GPU’sunda emüle edildi.
 - 105 şehir testi, 12 hareketli performans koşusu ve varsayılan sabit senaryoda dört doğrulama koşusu geçti.
+
+## 19.0.12.24 — Islak zemindeki su birikintileri
+
+- Yol birikintilerinin geometrisi ilk ıslak çizimde mevcut zemin önbelleğine alınır. Dolgu ve kenar renkleri, ıslaklık değişene kadar kareler arasında paylaşılır. Lamba yansımaları aynı kare ıslaklık değerini kullanır.
+- Altı hava durumu ve 200 karo örneğiyle oluşturulan çizim komutları önceki sürümle birebir eşleşti. Geometri hesaplaması sayısı 800’den 200’e düştü.
+- RTX 3070, 1280 × 800, Dengeli kalite ve hareketli gece yağmuru senaryosunda önceki adayla eşleştirilmiş üçer koşuda medyan çizim hızı 58,81 → 59,01 FPS, çizim işi son EMA medyanı 5,95 → 5,60 ms oldu. FPS farkı 0,20 ile küçük kaldı.
+- 105 şehir testi ve Chromium ışık-hava matrisi geçti.
