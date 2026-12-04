@@ -1064,5 +1064,54 @@ for(const d of housingDistricts)for(const id of d.homes){
  }
 }
 rebuildSpatial();
-const api={distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.6.4: prune ornamental paths that do not connect meaningful destinations. */
+const pathCleanupReport={removed:0,grid:0,garden:0,isolatedGround:0};
+const pathCells=new Map(),pathKey=(x,y)=>x+':'+y;
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ if(surface(x+.5,y+.5)==='park-path'||gardenPathAt(x+.5,y+.5))pathCells.set(pathKey(x,y),{x,y});
+}
+const pathNeighbors=(p)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:p.x+dx,y:p.y+dy}));
+const doorCells=new Set();
+for(const p of parcels.filter(p=>p.front))for(const q of p.front.approach)doorCells.add(pathKey(Math.floor(q.x),Math.floor(q.y)));
+for(const o of objects.filter(o=>o.entry))doorCells.add(pathKey(Math.floor(o.entry.x),Math.floor(o.entry.y)));
+const pathAnchors=new Set();
+for(const [k,p] of pathCells){
+ if(doorCells.has(k)||pathNeighbors(p).some(q=>{
+ const s=surface(q.x+.5,q.y+.5);
+ return s==='paving'||s==='cobble'||s==='wood-terrace';
+ }))pathAnchors.add(k);
+}
+const visitedPaths=new Set(),keepPaths=new Set();
+for(const [k,p] of pathCells){
+ if(visitedPaths.has(k))continue;
+ const group=[k];visitedPaths.add(k);
+ for(let i=0;i<group.length;i++)for(const q of pathNeighbors(pathCells.get(group[i]))){
+  const n=pathKey(q.x,q.y);if(pathCells.has(n)&&!visitedPaths.has(n)){visitedPaths.add(n);group.push(n);}
+ }
+ // Keep routes between real connections; peel off branches ending in empty lawn.
+ const anchors=group.filter(n=>pathAnchors.has(n));
+ const live=new Set(group);
+ if(anchors.length<2&&!group.some(n=>doorCells.has(n)))continue;
+ let changed=true;
+ while(changed){changed=false;for(const n of Array.from(live)){
+  if(pathAnchors.has(n))continue;
+  if(pathNeighbors(pathCells.get(n)).filter(q=>live.has(pathKey(q.x,q.y))).length<=1){live.delete(n);changed=true;}
+ }}
+ // Single pavement edge touching an otherwise empty patch is not a destination.
+ for(const n of live)keepPaths.add(n);
+}
+const cleanedGround=new Set();
+for(const [k,p] of pathCells){
+ if(keepPaths.has(k))continue;
+ if(gridAt(p.x,p.y)===3){walkGrid[p.y*WIDTH+p.x]=0;pathCleanupReport.grid++;}
+ if(gardenKeys.delete(k))pathCleanupReport.garden++;
+ if(surface(p.x+.5,p.y+.5)==='park-path'){cleanedGround.add(k);pathCleanupReport.isolatedGround++;}
+ pathCleanupReport.removed++;
+}
+for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
+gardenReport.paths=gardenPaths.length;
+const beforePathCleanupSurface=surface;
+surface=function(x,y){return cleanedGround.has(pathKey(Math.floor(x),Math.floor(y)))?'grass':beforePathCleanupSurface(x,y);};
+rebuildSpatial();
+const api={pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
