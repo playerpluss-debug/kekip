@@ -1,0 +1,580 @@
+{
+  "version": "19.1.8.12",
+  "units": "screen pixels at zoom 1; provisional",
+  "sprites": {
+    "cafe-sign": {
+      "file": "cafe-sign.png",
+      "pixels": [
+        142,
+        157
+      ],
+      "worldRenderWidth": 36,
+      "anchor": [
+        0.5,
+        0.9745
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "chair-back": {
+      "file": "chair-back.png",
+      "pixels": [
+        133,
+        153
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9739
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "chair-front-alt": {
+      "file": "chair-front-alt.png",
+      "pixels": [
+        128,
+        169
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9763
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "chair-front": {
+      "file": "chair-front.png",
+      "pixels": [
+        144,
+        179
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9777
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "chair-side": {
+      "file": "chair-side.png",
+      "pixels": [
+        122,
+        171
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9766
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "coffee-table": {
+      "file": "coffee-table.png",
+      "pixels": [
+        130,
+        113
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.9646
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lantern-post": {
+      "file": "lantern-post.png",
+      "pixels": [
+        87,
+        195
+      ],
+      "worldRenderWidth": 25,
+      "anchor": [
+        0.5,
+        0.9795
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lounge-chair": {
+      "file": "lounge-chair.png",
+      "pixels": [
+        179,
+        169
+      ],
+      "worldRenderWidth": 52,
+      "anchor": [
+        0.5,
+        0.9763
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lounge-corner": {
+      "file": "lounge-corner.png",
+      "pixels": [
+        287,
+        167
+      ],
+      "worldRenderWidth": 104,
+      "anchor": [
+        0.5,
+        0.976
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "railing-lit": {
+      "file": "railing-lit.png",
+      "pixels": [
+        232,
+        135
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9704
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "railing": {
+      "file": "railing.png",
+      "pixels": [
+        170,
+        122
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9672
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "table-empty": {
+      "file": "table-empty.png",
+      "pixels": [
+        182,
+        160
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.975
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "table-flowers": {
+      "file": "table-flowers.png",
+      "pixels": [
+        179,
+        218
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.9817
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "table-lantern": {
+      "file": "table-lantern.png",
+      "pixels": [
+        182,
+        209
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.9809
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "table-tea": {
+      "file": "table-tea.png",
+      "pixels": [
+        179,
+        183
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.9781
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-large": {
+      "file": "umbrella-large.png",
+      "pixels": [
+        275,
+        237
+      ],
+      "worldRenderWidth": 110,
+      "anchor": [
+        0.5,
+        0.9831
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-small": {
+      "file": "umbrella-small.png",
+      "pixels": [
+        195,
+        190
+      ],
+      "worldRenderWidth": 85,
+      "anchor": [
+        0.5,
+        0.9789
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "chair-back-mirror": {
+      "file": "chair-back-mirror.png",
+      "pixels": [
+        133,
+        153
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9739
+      ],
+      "status": "provisional-visual-calibration",
+      "mirroredFrom": "chair-back"
+    },
+    "chair-front-mirror": {
+      "file": "chair-front-mirror.png",
+      "pixels": [
+        144,
+        179
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9777
+      ],
+      "status": "provisional-visual-calibration",
+      "mirroredFrom": "chair-front"
+    },
+    "chair-side-mirror": {
+      "file": "chair-side-mirror.png",
+      "pixels": [
+        122,
+        171
+      ],
+      "worldRenderWidth": 39,
+      "anchor": [
+        0.5,
+        0.9766
+      ],
+      "status": "provisional-visual-calibration",
+      "mirroredFrom": "chair-side"
+    },
+    "lounge-chair-mirror": {
+      "file": "lounge-chair-mirror.png",
+      "pixels": [
+        179,
+        169
+      ],
+      "worldRenderWidth": 52,
+      "anchor": [
+        0.5,
+        0.9763
+      ],
+      "status": "provisional-visual-calibration",
+      "mirroredFrom": "lounge-chair"
+    },
+    "railing-east": {
+      "file": "railing-east.png",
+      "pixels": [
+        170,
+        207
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9806763285024155
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lantern-post-day": {
+      "file": "lantern-post-day.png",
+      "pixels": [
+        87,
+        195
+      ],
+      "worldRenderWidth": 25,
+      "anchor": [
+        0.5,
+        0.9794871794871794
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-large-cloth": {
+      "file": "umbrella-large-cloth.png",
+      "pixels": [
+        275,
+        237
+      ],
+      "worldRenderWidth": 60,
+      "anchor": [
+        0.5,
+        0.9831223628691983
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-large-pole": {
+      "file": "umbrella-large-pole.png",
+      "pixels": [
+        275,
+        237
+      ],
+      "worldRenderWidth": 60,
+      "anchor": [
+        0.5,
+        0.9831223628691983
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "coffee-table-mirror": {
+      "file": "coffee-table-mirror.png",
+      "pixels": [
+        130,
+        113
+      ],
+      "worldRenderWidth": 55,
+      "anchor": [
+        0.5,
+        0.9646017699115044
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "railing-lit-south": {
+      "file": "railing-lit-south.png",
+      "pixels": [
+        232,
+        251
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9840637450199203
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "railing-south": {
+      "file": "railing-south.png",
+      "pixels": [
+        170,
+        207
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9806763285024155
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-small-pole": {
+      "file": "umbrella-small-pole.png",
+      "pixels": [
+        195,
+        190
+      ],
+      "worldRenderWidth": 60,
+      "anchor": [
+        0.5,
+        0.9789473684210527
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lounge-corner-mirror": {
+      "file": "lounge-corner-mirror.png",
+      "pixels": [
+        287,
+        167
+      ],
+      "worldRenderWidth": 104,
+      "anchor": [
+        0.5,
+        0.9760479041916168
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "lantern-post-night": {
+      "file": "lantern-post-night.png",
+      "pixels": [
+        87,
+        195
+      ],
+      "worldRenderWidth": 25,
+      "anchor": [
+        0.5,
+        0.9794871794871794
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "umbrella-small-cloth": {
+      "file": "umbrella-small-cloth.png",
+      "pixels": [
+        195,
+        190
+      ],
+      "worldRenderWidth": 60,
+      "anchor": [
+        0.5,
+        0.9789473684210527
+      ],
+      "status": "provisional-visual-calibration"
+    },
+    "railing-lit-east": {
+      "file": "railing-lit-east.png",
+      "pixels": [
+        232,
+        251
+      ],
+      "worldRenderWidth": 72,
+      "anchor": [
+        0.5,
+        0.9840637450199203
+      ],
+      "status": "provisional-visual-calibration"
+    }
+  },
+  "chairDirections": {
+    "west": "chair-front",
+    "north": "chair-front-mirror",
+    "east": "chair-back",
+    "south": "chair-back-mirror"
+  },
+  "seatOffsets": {
+    "chair": {
+      "worldDistance": 0.77,
+      "entryDistance": 1.25,
+      "height": 9
+    },
+    "lounge": {
+      "worldDistance": 0.77,
+      "entryDistance": 1.25,
+      "height": 8
+    }
+  },
+  "notes": [
+    "Directional mapping and anchor heights require actual browser verification.",
+    "Umbrella and lantern sprites contain baked illumination; day/night separation pending.",
+    "Do not replace live assets yet.",
+    "Staged renderer prepared; no live activation. Lounge rear-facing seats temporarily use wicker chair artwork until dedicated rear lounge sprites are made."
+  ],
+  "umbrellaLayers": {
+    "umbrella-large": {
+      "cloth": "umbrella-large-cloth.png",
+      "pole": "umbrella-large-pole.png",
+      "canvas": [
+        275,
+        237
+      ],
+      "pivot": [
+        143,
+        127
+      ],
+      "bulbs": [
+        [
+          13,
+          115
+        ],
+        [
+          28,
+          126
+        ],
+        [
+          56,
+          137
+        ],
+        [
+          93,
+          145
+        ],
+        [
+          132,
+          148
+        ],
+        [
+          169,
+          145
+        ],
+        [
+          207,
+          138
+        ],
+        [
+          238,
+          126
+        ],
+        [
+          263,
+          111
+        ]
+      ],
+      "status": "draft-mask-needs-in-game-visual-check"
+    },
+    "umbrella-small": {
+      "cloth": "umbrella-small-cloth.png",
+      "pole": "umbrella-small-pole.png",
+      "canvas": [
+        195,
+        190
+      ],
+      "pivot": [
+        99,
+        102
+      ],
+      "bulbs": [
+        [
+          159,
+          100
+        ],
+        [
+          174,
+          91
+        ],
+        [
+          185,
+          82
+        ]
+      ],
+      "status": "draft-mask-needs-in-game-visual-check"
+    }
+  },
+  "terraceDetails": {
+    "lantern": {
+      "day": "lantern-post-day.png",
+      "night": "lantern-post-night.png",
+      "width": 25,
+      "lightAnchor": [
+        0.5,
+        0.34
+      ]
+    },
+    "railing": {
+      "east": [
+        "railing-east.png",
+        "railing-lit-east.png"
+      ],
+      "south": [
+        "railing-south.png",
+        "railing-lit-south.png"
+      ],
+      "status": "draft-shear-not-final-perspective"
+    },
+    "lounge": {
+      "chair": [
+        "lounge-chair.png",
+        "lounge-chair-mirror.png"
+      ],
+      "corner": [
+        "lounge-corner.png",
+        "lounge-corner-mirror.png"
+      ],
+      "table": [
+        "coffee-table.png",
+        "coffee-table-mirror.png"
+      ],
+      "status": "layout-and-seating-calibration-pending"
+    }
+  }
+}

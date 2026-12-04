@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict'),r=require('./cafe-sprite-renderer.js'),m=require('./manifest.json');
+const table={id:'terrace-premium-0',x:7,y:32,canopy:true},chairs=[[-1,0],[1,0],[0,-1],[0,1]].map(([dx,dy])=>({x:7+dx*.77,y:32+dy*.77,dx,dy}));
+const images=Object.fromEntries(Object.entries(m.sprites).map(([k,s])=>[k,{width:s.pixels[0],height:s.pixels[1],key:k}]));
+let draws=[];const ctx={drawImage(im,...args){draws.push(im.key);assert(args.every(Number.isFinite));}};const umbrella={paint(){draws.push('umbrella');return true;}};const renderer=r.create(m,images,umbrella),env={project:(x,y)=>[(x-y)*48,(x+y)*24],zoom:1,actor:()=>draws.push('actor')};
+for(const c of chairs){draws=[];assert(renderer.paint(ctx,table,chairs,c,env));assert.equal(draws.filter(k=>k==='actor').length,1);assert.equal(draws.at(-1),'umbrella');assert.equal(draws.length,7);assert.equal(draws.indexOf('actor')<draws.indexOf('table-flowers'),c.x+c.y<table.x+table.y);}
+assert.equal(new Set(chairs.map(c=>r.chairKey(c,false,m))).size,4);delete images['chair-back'];draws=[];assert.equal(renderer.paint(ctx,table,chairs,null,env),false);assert.equal(draws.length,0);console.log('PASS: 4 seat directions, depth ordering, canopy order, missing asset atomic fallback.');
