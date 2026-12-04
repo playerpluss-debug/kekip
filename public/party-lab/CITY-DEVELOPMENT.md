@@ -818,3 +818,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Deniz feneri suya 0,35 karo yaklaştırıldı. Kule kıyı çizgisinden 1,15 karo içeride, yürüyüş yolunun dışında duruyor. Diğer nesnelerin konumu korundu.
 - Sahil geçişi masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 95 şehir testi geçti. Aşama 8'de 26 işten 25'i tamamlandı. Genel ilerleme yaklaşık %62,8. Render dağıtımı yapılmadı. Sırada döner ışık ve deniz yansıması var.
+
+## 19.0.8.26
+
+- Deniz feneri geceleri dönen bir huzme çiziyor. Sıcak su yansıması huzmenin yönünü izliyor ve iskeleye taşmıyor. Azaltılmış harekette huzme denize dönük sabit kalıyor.
+- Masaüstü ve mobil Chromium paketi ile 96 şehir testi geçti. Aşama 8 tamamlandı (26/26). Genel ilerleme yaklaşık %63,1. Render dağıtımı yapılmadı. Sırada gece atmosferi ve aydınlatma var.
