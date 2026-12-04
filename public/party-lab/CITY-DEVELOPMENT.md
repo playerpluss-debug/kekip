@@ -1058,3 +1058,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Bank, kafe sandalyesi, çardak ve iskele etkileşimleri başlarken karakter çarpışma denetiminden geçen yaklaşım noktasına hizalanıyor. Kafe sandalyesi masaya, balık tutma oltanın hedef noktasına göre yön alıyor. İskeledeki olta hedefi iki çizim yolunda da aynı.
 - Dört etkileşim için konum, yön ve çıkış masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.12
+
+- Etkileşim düğmesi yalnızca uygun mesafedeki ulaşılabilir hedeflerde gösteriliyor. Düğme ve klavye kısayolu şehir ve ormanda aynı yaklaşım denetimini kullanıyor. Başlamış etkinliklerin bitirme düğmesi erişilebilir kalıyor.
+- Engelli yaklaşım, klavye kısayolu ve etkinlikten çıkış masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
