@@ -41,7 +41,7 @@ const roads=[
 ];
 const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 and a through path between the block's sidewalks.
- rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1),rect(5,29,15,1),rect(5,27,1,4),rect(20,29,4,1),rect(24,20,13,1),rect(24,21,1,6)];
+ rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1),rect(5,29,15,1),rect(5,27,1,4),rect(20,29,4,1),rect(24,20,13,1),rect(24,21,1,6),rect(51,43,6,2),rect(51,54,6,2),rect(53,38,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -51,7 +51,7 @@ const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
 function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
 function beachTile(x,y){return y>=32&&x>=shoreX(y)-3;}
 function fixedTile(x,y){return fixedGround.some(r=>rectTouch(x,y,r,.24));}
-function promenadeTile(x,y){return y>=32&&x>=shoreX(y)-6&&x<shoreX(y)-3;}
+function promenadeTile(x,y){return y>=32&&x>=shoreX(y)-7&&x<shoreX(y)-3;}
 for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
  if(!landTile(x,y)||beachTile(x,y)||fixedTile(x,y)||reservedTile(x,y))continue;
  const cx=x+.5,cy=y+.5;
@@ -449,7 +449,7 @@ function coastalProfile(x,y){
  if(!Number.isInteger(x)||!Number.isInteger(y)||y<32||y>=HEIGHT)return null;
  const s=surface(x+.5,y+.5),d=shoreX(y+.5)-(x+.5);
  if(s==='pond-shore'&&d>0&&d<=3)return {kind:'sand',band:Math.floor(d),variation:(x*7+y*11)%4};
- if((s==='paving'||s==='cobble')&&d>3&&d<=6)return {kind:'promenade',band:Math.floor(d),variation:(x+y)%4};
+ if((s==='paving'||s==='cobble')&&d>3&&d<=7)return {kind:'promenade',band:Math.floor(d),variation:(x+y)%4};
  return null;
 }
 
@@ -685,5 +685,14 @@ placementReport.moved=placementReport.moved.filter(p=>objects.some(o=>o.id===p.i
 placementReport.unchanged=Array.from(placementOrigins).filter(([o,p])=>o.x===p.x&&o.y===p.y).length;
 rebuildSpatial();
 
-const api={redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+// Waterfront sites are planning-only, never rendered as old artwork.
+const waterfrontPlan=Object.freeze([
+ {id:'lighthouse-site',use:'lighthouse',x:58.5,y:35,w:1.6,h:1.6},
+ {id:'pier-forecourt',use:'public-space',x:54,y:42,w:3,h:4},
+ {id:'sunset-rest',use:'seating',x:57.5,y:54,w:2,h:3},
+ {id:'sail-mooring',use:'boat',x:65.7,y:38.5,w:2.4,h:1.4},
+ {id:'row-mooring',use:'boat',x:65.8,y:50.3,w:1.8,h:1.2},
+ {id:'blue-mooring',use:'boat',x:66.7,y:59.3,w:2.2,h:1.4}
+]);
+const api={waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
