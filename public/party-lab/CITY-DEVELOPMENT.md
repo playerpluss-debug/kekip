@@ -1187,3 +1187,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Chromium’da 14 ana bina için yaya yolundan kapıya ulaşılabildiği ve binanın katı taban alanına girilemediği doğrulandı. Her kapının ekrana gerçekten çizildiği eşik dolgusu üzerinden sınandı. Eşik izometrik çizgilerinin eğimleri 0,5 ve −0,5, cephe yönü de parsel yönüyle uyumluydu.
 - Ayrı pazar girişinde etkileşim ve dört cephe yönü sınandı. Oyun Merkezi’nin yeni görseli yüklenemediğinde klasik cepheyle giriş döşemesi doğrulandı.
 - 104 şehir testi ve hedefli Chromium bina, pazar ve klasik cephe kontrolleri geçti. Bina girişleri kontrolü tarayıcı regresyon paketine eklendi.
+
+## 19.0.12.12 — Diğer KEKIP oyunları regresyonu
+
+- GitHub karşılaştırmasında ana dal `97a95ffd393e44ad4e8997e6d7d511d1664ab9b4` ile aday `300cd303a6d6b842d75ddc7bd9e809683cca6c02` arasında 13 dosya değişti. Farklar şehir kodu, şehir araçları, şehir testleri ve bu kayıtta yer alır. Oyun sunucuları, oyun istemcileri, ortak hareket modülleri ve dağıtım yapılandırmaları değişiklik listesinde yer almaz.
+- Arena, Açık Artırma, Aynı Kafadayız, Gizli Görev, Geç Cevap, Mahkeme, Mikrofon Sende ve hareketli oyun istemcisi dahil 200 hedefli oyun testi geçti.
+- Tüm yerel Node paketinde 397 testten 396’sı geçti. Gerçek Socket.IO taşıma testi, bu ortamın daha önce doğrulanan yerel TCP erişim engeli nedeniyle `websocket error` verdi. Bu koşu dış ağda veya canlı oyun odasında gerçek katılımı doğrulamaz.
+- Şehir için tam Chromium regresyon paketi, son eklenen ekran, hava, oyuncu akışı ve bina girişi kontrolleri dahil olmak üzere geçti.
