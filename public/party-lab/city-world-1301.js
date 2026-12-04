@@ -1491,5 +1491,26 @@ for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
  }
  if(queue.length>1)finalGroundReport.connectedComponents++;
 }
-const api={landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.8.1: enlarge the cafe terrace, leaving all furnishing to the design phase. */
+const expandedCafeTerrace=rect(1,30,12,8);
+const cafeTerraceReport={previousArea:cleanLayoutReport.terraceArea,area:0,entranceTiles:0};
+const expandedCafeCells=new Set(),cafeEntranceCells=new Set();
+for(let y=30;y<38;y++)for(let x=1;x<13;x++){
+ if(!landTile(x,y)||!free(x+.5,y+.5)||gridAt(x,y)===1||gridAt(x,y)===2)continue;
+ const k=pathKey(x,y);expandedCafeCells.add(k);clearGardenTile(x,y);walkGrid[y*WIDTH+x]=0;cafeTerraceReport.area++;
+}
+// A short two-tile-wide entrance joins the terrace to the main street.
+for(const y of [31,32])for(const x of [13,14]){
+ if(!landTile(x,y)||!free(x+.5,y+.5)||gridAt(x,y)===1)continue;
+ const k=pathKey(x,y);cafeEntranceCells.add(k);clearGardenTile(x,y);walkGrid[y*WIDTH+x]=3;cafeTerraceReport.entranceTiles++;
+}
+for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
+gardenReport.paths=gardenPaths.length;
+const expandedCafeBase=surface;
+surface=function(x,y){const k=pathKey(Math.floor(x),Math.floor(y));if(expandedCafeCells.has(k))return 'wood-terrace';if(cafeEntranceCells.has(k))return 'paving';return expandedCafeBase(x,y);};
+cleanLayoutReport.terraceArea=cafeTerraceReport.area;
+const expandedCafePlace=lifePlaces.find(p=>p.id==='cafe-terrace');
+if(expandedCafePlace)Object.assign(expandedCafePlace,{x:7,y:34,r:6});
+rebuildSpatial();
+const api={expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
