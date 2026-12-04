@@ -3212,7 +3212,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110901';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110902';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -5460,17 +5460,42 @@ function cafeTerraceLanding(cafe){
 }
 // Cinema massing preview; final painted exterior assets will replace this model.
 function paintCinemaExterior(o){
- const body=['#e4c7af','#b78e80','#826779'],roof=['#76618c','#5d4a76','#44364f'];
- furniturePrism({...o,z:112},0,body);
- furniturePrism({...o,w:o.w+.20,h:o.h+.20,z:126},112,roof);
- furniturePrism({...o,x:o.x,y:o.y,w:o.w-.7,h:o.h-.7,z:132},126,['#8e79a4','#65537e','#4b3b62']);
- // Public entrance faces the northern approach. Side elevations retain articulated pilasters.
- for(const u of [-4,-2,0,2,4]){
- furniturePrism({x:o.x+u,y:o.y+o.h/2+.03,w:.17,h:.18,z:112},0,['#ead2b9','#b99a88','#8d6e63']);
- if(u!==0){const pts=[P(o.x+u-.56,o.y+o.h/2+.05,35),P(o.x+u+.56,o.y+o.h/2+.05,35),P(o.x+u+.56,o.y+o.h/2+.05,78),P(o.x+u-.56,o.y+o.h/2+.05,78)];poly(pts,'#51435e');}
+ const x=o.x,y=o.y,w=o.w,h=o.h,front=y+h/2,east=x+w/2;
+ const stone=['#e9d2b8','#bf9b87','#977986'],plum=['#89759d','#67517b','#4e405e'],gold=['#e8c78c','#b98e56','#86633f'];
+ const block=(xx,yy,ww,hh,lo,hi,pal)=>furniturePrism({x:xx,y:yy,w:ww,h:hh,z:hi},lo,pal);
+ const wall=(side,u0,u1,z0,z1,color,offset=.035)=>{const at=(u,z)=>side==='south'?P(x+u,front+offset,z):P(east+offset,y+u,z);poly([at(u0,z0),at(u1,z0),at(u1,z1),at(u0,z1)],color);};
+ block(x,y,w+.16,h+.16,0,13,['#c5b1a5','#a18b81','#786b70']);
+ block(x,y,w,h,13,112,stone);
+ for(const [lo,hi] of [[14,18],[85,89],[104,108]])block(x,y,w+.09,h+.09,lo,hi,gold);
+ for(const side of ['south','east']){
+ const span=side==='south'?w:h;
+ for(let u=-span/2+.35;u<span/2;u+=.55)wall(side,u,u+.025,19,84,'#b69b8e');
+ for(let u=-span/2+.8;u<span/2-.45;u+=2){
+  wall(side,u-.64,u+.64,29,79,'#8b6d5e',.04);wall(side,u-.55,u+.55,33,75,'#d9b483',.05);
+  wall(side,u-.47,u+.47,36,72,'#453b55',.06);
+  wall(side,u-.41,u+.41,39,69,'#75658b',.07);
+  wall(side,u-.35,u+.35,42,65,side==='south'?'#b78b73':'#62818b',.08);
+  wall(side,u-.31,u+.31,49,51,'#e7c798',.09);
+  wall(side,u-.025,u+.025,40,70,'#d4ba90',.10);
  }
- for(const u of [-3,-1,1,3]){const q=[P(o.x+o.w/2+.025,o.y+u-.55,32),P(o.x+o.w/2+.025,o.y+u+.55,32),P(o.x+o.w/2+.025,o.y+u+.55,82),P(o.x+o.w/2+.025,o.y+u-.55,82)];poly(q,'#594660');}
- const q=P(o.x,o.y+o.h/2+.12,100);g.save();g.font='bold '+Math.round(21*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#f7e1bc';g.fillText('KEKIP SİNEMA',q[0],q[1]);g.restore();
+ }
+ for(const u of [-4.8,-2.5,0,2.5,4.8]){block(x+u,front+.035,.22,.20,13,105,stone);block(x+u,front+.035,.34,.27,96,106,gold);}
+ for(const u of [-3.8,-1.8,1.8,3.8]){block(east+.035,y+u,.20,.22,13,105,stone);block(east+.035,y+u,.27,.34,96,106,gold);}
+ block(x,y,w+.30,h+.30,108,123,plum);
+ block(x,y,w+.12,h+.12,123,126,gold);
+ block(x,y,w-.50,h-.50,126,134,plum);
+ // Stepped art-deco roof crown and inset roof panels.
+ block(x,y,w-1.5,h-1.5,134,141,['#9b85aa','#79618a','#51465f']);
+ block(x,y,3.1,2.7,141,168,plum);block(x,y,3.3,2.9,168,173,gold);
+ block(x,y,2.2,1.8,173,180,plum);
+ for(const u of [-3.3,3.3]){block(x+u,y,1.2,3.2,141,147,plum);block(x+u,y,1.0,2.8,147,149,gold);}
+ // Visible marquee is a cinema identity sign; public approach remains north.
+ block(x,front+.06,4.9,.25,79,103,plum);
+ block(x,front+.10,5.15,.34,78,82,gold);block(x,front+.10,5.15,.34,102,106,gold);
+ const q=P(x,front+.26,91);g.save();g.translate(q[0],q[1]);g.transform(1,.5,0,1,0,0);
+ g.font='bold '+Math.round(23*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#f8e4b5';g.fillText('KEKIP SİNEMA',0,0);g.restore();
+ // Film-reel emblem on the stepped tower.
+ const e=P(x,y+1.36,156);g.save();g.fillStyle='#dcb77a';g.beginPath();g.ellipse(e[0],e[1],13*zoom,15*zoom,0,0,Math.PI*2);g.fill();g.fillStyle='#665075';for(let k=0;k<5;k++){const ang=k*Math.PI*2/5;g.beginPath();g.ellipse(e[0]+Math.cos(ang)*7*zoom,e[1]+Math.sin(ang)*8*zoom,3*zoom,3*zoom,0,0,Math.PI*2);g.fill();}g.restore();
 }
 function paintCafeTerraceLanding(cafe,landing){
  if(!landing||!lightVisible(P(cafe.x,cafe.y),width,height,650*zoom))return;
