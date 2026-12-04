@@ -1226,3 +1226,15 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Islaklık ve kar için çim dokusu üretilirken renk dizileri piksel başına oluşturulmaz. Islaklık tonu doku varyantı başına hazırlanır ve kar rengi paylaşılır. Mevcut doku başına dört varyant sınırı korunur.
 - Dört ıslaklık ve yedi kar adımından oluşan 28 çim varyantının RGBA çıktısı önceki sürümle bayt bayt eşleşti. Doku yeniden kullanımı ve beşinci varyantta önbellekten çıkarma doğrulandı. 105 şehir testi ve masaüstü ile mobil Chromium ışık/hava matrisi geçti.
+
+## 19.0.12.19 — Tekrarlı performans karşılaştırması
+
+- `CITY_BROWSER_PROFILE_REPEATS=3` ile `node tests/city-browser.cjs <çıktı-klasörü>` komutu tekrarlanabilir karşılaştırma kipini çalıştırır. Başsız Chromium 159.0.8154.6, piksel oranı 1, aynı kamera konumu, açık hava, öğle ışığı, Dengeli kalite ve yükleme sonrası 5 saniyelik örnekler kullanıldı. Her profil ve sürüm üç kez çalıştırıldı. Çizilen kare sayısı, tarayıcının animasyon geri çağrılarından ayrı kaydedildi.
+- Referans, canlı commit `97a95ffd393e44ad4e8997e6d7d511d1664ab9b4` yerel kopyasıdır. Aday çizim sürümü 19.0.12.18’dir. Medyanlar:
+
+| Profil | Referans çizim FPS | Aday çizim FPS | p95 kare aralığı, referans → aday | Çizim işi EMA, referans → aday |
+| --- | ---: | ---: | ---: | ---: |
+| Masaüstü 1280 × 800 | 40,07 | 35,56 | 33,4 → 33,4 ms | 4,59 → 5,27 ms |
+| Dokunmatik 390 × 844 | 59,80 | 58,01 | 16,7 → 16,8 ms | 3,96 → 4,54 ms |
+
+- Masaüstü çizim hızı bu ortamda referanstan yaklaşık %11 düşük ve 60 FPS hedefinin altında kaldı. Mobil emülasyon 30–60 FPS aralığına girdi. Bu örnekler fiziksel cihaz performansı veya internet üzerinden yükleme ölçümü değildir. 105 şehir testi ve 12 performans koşusu tamamlandı.
