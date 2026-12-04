@@ -1053,3 +1053,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Bank, kafe sandalyesi ve balık tutma etkileşimleri kendi başlatma ve bitirme etiketlerini kullanıyor. Çardakların yürünebilir yaklaşımına dinlenme etkileşimi eklendi. Aynı etkileşim metinleri şehir çizicisi ve yedek çizim yolunda kullanılıyor.
 - Dört etkinliğin başlatılması ve bitirilmesi masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.11
+
+- Bank, kafe sandalyesi, çardak ve iskele etkileşimleri başlarken karakter çarpışma denetiminden geçen yaklaşım noktasına hizalanıyor. Kafe sandalyesi masaya, balık tutma oltanın hedef noktasına göre yön alıyor. İskeledeki olta hedefi iki çizim yolunda da aynı.
+- Dört etkileşim için konum, yön ve çıkış masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
