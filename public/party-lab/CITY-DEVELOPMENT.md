@@ -1221,3 +1221,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Katman grafiği kurulurken nesne taban sınırları ve yanal konumları nesne başına bir kez hesaplanır. Karakterin sınırı, yanal konumu ve derinliği sıralama önbelleği karşılaştırmasında yeniden kullanılır.
 - Altı kamera konumu ve 600 karakter konumunda önceki ve yeni katman sıralaması birebir eşleşti. Bu örnekte sınır hesaplaması sayısı 204.560’tan 21.884’e düştü. 105 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.18
+
+- Islaklık ve kar için çim dokusu üretilirken renk dizileri piksel başına oluşturulmaz. Islaklık tonu doku varyantı başına hazırlanır ve kar rengi paylaşılır. Mevcut doku başına dört varyant sınırı korunur.
+- Dört ıslaklık ve yedi kar adımından oluşan 28 çim varyantının RGBA çıktısı önceki sürümle bayt bayt eşleşti. Doku yeniden kullanımı ve beşinci varyantta önbellekten çıkarma doğrulandı. 105 şehir testi ve masaüstü ile mobil Chromium ışık/hava matrisi geçti.
