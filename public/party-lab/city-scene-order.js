@@ -22,9 +22,7 @@
     return Math.abs(difference) <= 1e-6 ? 0 : Math.sign(difference);
   }
 
-  function relative(a, b) {
-    const first = bounds(a);
-    const second = bounds(b);
+  function relativeBounds(a, b, first, second) {
     const epsilon = 1e-6;
     const before = first.right <= second.left + epsilon || first.bottom <= second.top + epsilon;
     const after = second.right <= first.left + epsilon || second.bottom <= first.top + epsilon;
@@ -33,10 +31,16 @@
     return before ? -1 : 1;
   }
 
+  function relative(a, b) {
+    return relativeBounds(a, b, bounds(a), bounds(b));
+  }
+
   function orderScene(items) {
     const list = items.slice().sort((a, b) =>
       depth(a) - depth(b) || String(a.id || '').localeCompare(String(b.id || '')));
     const count = list.length;
+    const footprints = list.map(bounds);
+    const laterals = list.map(object => object.x - object.y);
     const edges = Array.from({ length: count }, () => []);
     const incoming = new Uint16Array(count);
     const used = new Uint8Array(count);
@@ -44,12 +48,12 @@
 
     // Only footprints with overlapping horizontal projections can obscure one another.
     for (let i = 0; i < count; i++) {
+      const a = list[i];
       for (let j = i + 1; j < count; j++) {
-        const a = list[i];
         const b = list[j];
         const reach = ((a.w || 0) + (a.h || 0) + (b.w || 0) + (b.h || 0)) / 2 + 2;
-        if (Math.abs((a.x - a.y) - (b.x - b.y)) > reach) continue;
-        const relation = relative(a, b);
+        if (Math.abs(laterals[i] - laterals[j]) > reach) continue;
+        const relation = relativeBounds(a, b, footprints[i], footprints[j]);
         if (!relation) continue;
         const from = relation < 0 ? i : j;
         const to = relation < 0 ? j : i;
@@ -84,13 +88,17 @@
       const staticItems = items.filter(object => object !== actor);
       const layout = staticItems.map(object =>
         `${object.id},${object.kind || ''},${object.x},${object.y},${object.w || 0},${object.h || 0}`).join('|');
-      const actorKey = actor ? staticItems.map(object => {
-        const reach = ((object.w || 0) + (object.h || 0)) / 2 + 2;
-        const distance = Math.abs((actor.x - actor.y) - (object.x - object.y));
-        const relation = distance > reach ? 0 : relative(actor, object);
-        const rank = depth(actor) - depth(object) || actor.id.localeCompare(object.id);
-        return (rank < 0 ? 'a' : 'b') + (relation + 1);
-      }).join('') : 'seat';
+      let actorKey = 'seat';
+      if (actor) {
+        const footprint = bounds(actor), lateral = actor.x - actor.y, actorDepth = depth(actor);
+        actorKey = staticItems.map(object => {
+          const reach = ((object.w || 0) + (object.h || 0)) / 2 + 2;
+          const distance = Math.abs(lateral - (object.x - object.y));
+          const relation = distance > reach ? 0 : relativeBounds(actor, object, footprint, bounds(object));
+          const rank = actorDepth - depth(object) || actor.id.localeCompare(object.id);
+          return (rank < 0 ? 'a' : 'b') + (relation + 1);
+        }).join('');
+      }
       const key = layout + '@' + actorKey;
       if (key !== sceneKey) {
         sceneKey = key;
