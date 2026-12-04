@@ -2036,7 +2036,7 @@ function paintCafeNightGround(landing,tables,lighting){
  for(const table of tables){
   const [x,y]=P(table.x,table.y);
   if(!lightVisible([x,y],width,height,77*s))continue;
-  softPool(g,x,y,73*s,34*s,'255,192,119',night*.58);
+  softPool(g,x,y,(table.lounge?92:78)*s,(table.lounge?43:36)*s,'255,192,119',night*.68);
  }
  g.restore();
 }
@@ -3041,6 +3041,19 @@ function cafeCanopyOffsets(t,seed,wind,reduced=false){
   return {dx:gust*1.4*Math.sin(a),dy:gust*2.6*Math.cos(a)+ripple*.45,hem:3.4+ripple*.85};
  });
 }
+function paintTerraceLoungeChair(c){
+ const wood=['#b98050','#815332','#62442e'],fabric=['#e5d3b7','#bca88b','#95816c'],teal=['#76aaa5','#4d817c','#36635d'];
+ const bx=c.x+c.dx*.23,by=c.y+c.dy*.23;
+ for(const dx of [-.17,.17])for(const dy of [-.17,.17])furniturePrism({x:c.x+dx,y:c.y+dy,w:.085,h:.085,z:8},0,wood);
+ furniturePrism({x:c.x,y:c.y,w:.54,h:.54,z:15},7,wood);
+ furniturePrism({x:c.x,y:c.y,w:.49,h:.49,z:21},15,fabric);
+ furniturePrism({x:bx,y:by,w:c.dx?.15:.54,h:c.dy?.15:.54,z:36},14,teal);
+ for(const d of [-.245,.245]){
+  const x=c.x+c.dy*d,y=c.y+c.dx*d;
+  furniturePrism({x,y,w:c.dx?.5:.095,h:c.dy?.5:.095,z:27},14,teal);
+ }
+ decorLine(P(bx-c.dy*.21,by-c.dx*.21,36.2),P(bx+c.dy*.21,by+c.dx*.21,36.2),'#a9cbc0',.9);
+}
 function paintPremiumTerraceFurniture(o,t,seat,dt){
  const z=zoom,seed=hash(o.id),q=P(o.x,o.y),state=furnitureMotion(t,seed,weatherFrame,fxReduced);
  const timber=['#b98050','#825232','#603d2c'],metal=['#54615b','#34443e','#26362f'],cushion=['#72b4ad','#438985','#316a66'];
@@ -3048,6 +3061,7 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
  ellipse(q[0],q[1],57,25,'#47352635');
  const chairs=W.cafeChairLayout(o).sort((a,b)=>a.x+a.y-b.x-b.y);
  function chair(c){
+  if(o.lounge)return paintTerraceLoungeChair(c);
   for(const dx of [-.16,.16])for(const dy of [-.16,.16])furniturePrism({x:c.x+dx,y:c.y+dy,w:.065,h:.065,z:17},0,metal);
   furniturePrism({x:c.x,y:c.y,w:.46,h:.46,z:18},15,timber);
   furniturePrism({x:c.x,y:c.y,w:.42,h:.42,z:22},18,cushion);
@@ -3066,6 +3080,16 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
  for(const dx of [-.24,.24]){
   const [cx,cy]=P(o.x+dx,o.y+.08,39);ellipse(cx,cy,7,3.3,'#f8e9d0');ellipse(cx,cy-3*z,4.2,2.6,'#e2d2b7');ellipse(cx,cy-5*z,3.7,1.8,'#fff4e0');ellipse(cx,cy-5*z,2.5,1.15,'#75492e');ellipse(cx+4*z,cy-3*z,1.5,1.2,'#e2d2b7');
   if(state.steam&&quality>0){g.save();g.strokeStyle='rgba(255,250,239,.4)';g.lineWidth=z;g.beginPath();g.moveTo(cx,cy-8*z);g.quadraticCurveTo(cx+state.leaf*z,cy-13*z,cx,cy-17*z);g.stroke();g.restore();}
+ }
+ const [lx,ly]=P(o.x,o.y-.22,39);
+ ellipse(lx,ly,5,2.2,'#785b3f');
+ ellipse(lx,ly-4*z,3.6,4.6,'#d7ac69');
+ ellipse(lx,ly-7*z,2.5,1.1,'#f5d5a0');
+ if(fxNight>.02){
+  g.save();g.globalCompositeOperation='screen';
+  softPool(g,lx,ly-5*z,26*z,20*z,'255,198,105',fxNight*.65);
+  g.restore();
+  ellipse(lx,ly-5*z,1.7,2.9,'#fff1c4');
  }
  for(const c of chairs.filter(c=>c.x+c.y>=o.x+o.y))chair(c);
  if(seat)paintActor(t,0,0,dt,seat);
@@ -5264,7 +5288,12 @@ function cafeTerraceLanding(cafe){
  return {x:x-.70,y:y-.05,w:1.4,h:.66};
 }
 function paintCafeTerraceLanding(cafe,landing){
- if(!landing||!lightVisible(P(cafe.x,cafe.y),width,height,360*zoom))return;
+ if(!landing||!lightVisible(P(cafe.x,cafe.y),width,height,650*zoom))return;
+ for(const e of W.cafeTerraceEdges||[]){
+  tile(e.x,e.y,e.w,e.h,'#815738');
+  if(e.w>e.h)tile(e.x,e.y+.015,e.w,.025,'#e0ad7c');
+  else tile(e.x+.015,e.y,.025,e.h,'#e0ad7c');
+ }
  const {x,y,w,h}=landing;
  tile(x,y,w,h,'#9d8673');
  tile(x+.035,y+.025,w-.07,h-.07,'#d8c3a9');
