@@ -549,6 +549,36 @@ async function checkCityActivities(browser) {
   }
 }
 
+async function checkMobileQualityCeiling(browser) {
+  for (const { hasTouch, width, memory, cores, ceiling } of [
+    { hasTouch: true, width: 820, memory: 2, cores: 8, ceiling: 0 },
+    { hasTouch: true, width: 390, memory: undefined, cores: 4, ceiling: 0 },
+    { hasTouch: true, width: 390, memory: undefined, cores: undefined, ceiling: 1 },
+    { hasTouch: false, width: 1080, memory: 2, cores: 4, ceiling: 2 }
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 760 }, hasTouch, isMobile: hasTouch });
+    try {
+      await page.addInitScript(({ memory, cores }) => {
+        Object.defineProperty(navigator, 'deviceMemory', { value: memory });
+        Object.defineProperty(navigator, 'hardwareConcurrency', { value: cores });
+      }, { memory, cores });
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => window.CityArt1501?.perfStatus().paintCount > 0);
+      const mode = await page.evaluate(() => CityArt1501.perfStatus());
+      assert.equal(mode.autoCeiling, ceiling);
+      assert.ok(mode.level <= ceiling);
+      if (hasTouch && ceiling === 0) {
+        await page.getByRole('button', { name: 'Ayarlar', exact: true }).tap();
+        await page.getByRole('button', { name: 'Grafik kalitesi' }).tap();
+        await page.waitForFunction(() => CityArt1501.perfStatus().level === 2);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkDeveloperDiagnostics(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 760 } });
   try {
@@ -1501,6 +1531,7 @@ async function main() {
     await checkMobileControls(browser);
     await checkSettingsPanel(browser);
     await checkDeveloperDiagnostics(browser);
+    await checkMobileQualityCeiling(browser);
     await checkMarketEntry(browser);
     await checkMiniMap(browser);
     await checkClassicFrontage(browser);
