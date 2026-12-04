@@ -66,6 +66,22 @@ test('cached layer order follows a footprint that crosses the actor', () => {
   assert.deepEqual(art.cachedOrder([actor, prop]), [actor, prop]);
 });
 
+test('the actor crosses the projected corner of buildings, trees and benches', () => {
+  for (const kind of ['building', 'tree', 'bench']) {
+    const object = { id: kind, kind, x: 5, y: 5, w: 4, h: 6 };
+    const actor = { id: '@actor', x: 7.1, y: 1.5 };
+    assert.deepEqual(art.cachedOrder([actor, object]), [actor, object]);
+    const replacement = { ...object, label: 'current frame' };
+    assert.strictEqual(art.cachedOrder([replacement, actor])[1], replacement);
+    actor.x = 7.55;
+    actor.y = 1.65;
+    assert.deepEqual(art.cachedOrder([replacement, actor]), [replacement, actor]);
+    actor.x = 2.65;
+    actor.y = 8.55;
+    assert.deepEqual(art.cachedOrder([actor, replacement]), [replacement, actor]);
+  }
+});
+
 test('the park terrace walkway joins the east-west path on continuous paving', () => {
   for (const x of [5.5, 6.5]) {
     const player = { x, y: 24.5 };
