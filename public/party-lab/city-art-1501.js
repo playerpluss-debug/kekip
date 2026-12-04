@@ -3170,7 +3170,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110822';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110823';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3370,7 +3370,7 @@ function displayActorFrame(image,displayWidth,pixelRatio,revision){
   actorDisplayImage=image;actorDisplayKey=key;actorDisplayPerf.builds++;actorDisplayPerf.pixels+=size.w*size.h;return cv;
  }catch(_){actorDisplayImage=null;actorDisplayKey=null;actorDisplayPerf.failures++;return image;}
 }
-function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?8:9):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
+function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?12:14):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
 const pondShoreCache=new WeakMap();
 function pondShoreLayout(world,pond){
  const cached=pondShoreCache.get(pond);
