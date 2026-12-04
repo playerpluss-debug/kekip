@@ -1101,3 +1101,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Şehir ayarları Görünüm, Ses ve Karakter gruplarına ayrıldı. Aydınlatma ve grafik kalitesi ayrı etiketlendi.
 - Panel kısa ekranlarda kaydırılabilir. Kapat düğmesi ve Escape odağı Ayarlar düğmesine döndürür.
 - 98 şehir testi, kısa mobil ve masaüstü ayar kontrolleri ve Chromium regresyon paketi geçti.
+
+## 19.0.11.20
+
+- Normal ayarlarda FPS ve görsel yükleme teşhisleri gösterilmez. Geliştirici görünümü `/party-lab/city.html?cityDebug=1` adresinde Ayarlar → Geliştirici teşhisleri yoluyla açılır.
+- Teşhis bölümünde FPS, görsel yükleme durumu ve hata varsa görselleri yeniden yükleme düğmesi bulunur. Oyuncuya yönelik avatar kurtarma akışı kendi yerinde kalır.
+- 98 şehir testi ve normal/geliştirici görünümleri için Chromium ayar kontrolleri geçti.
