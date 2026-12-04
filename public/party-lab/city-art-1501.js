@@ -1449,7 +1449,14 @@ function warmStreetBrush(){
  try{
   const cv=root.document.createElement('canvas');cv.width=cv.height=128;
   const c=cv.getContext('2d'),gr=c.createRadialGradient(64,64,0,64,64,64);
-  for(const [d,a] of [[0,1],[.18,.91],[.4,.62],[.65,.26],[.83,.07],[1,0]])gr.addColorStop(d,'rgba(244,215,165,'+a+')');
+  // Sample a smooth falloff so the footprint fades into the ambient grade.
+  const intervals=32;
+  for(let i=0;i<=intervals;i++){
+   const distance=i/intervals;
+   const remaining=1-distance;
+   const alpha=remaining*remaining*(1+2*distance);
+   gr.addColorStop(distance,'rgba(244,215,165,'+alpha+')');
+  }
   c.fillStyle=gr;c.fillRect(0,0,128,128);streetWarmBrush=cv;return cv;
  }catch(_){return null;}
 }
