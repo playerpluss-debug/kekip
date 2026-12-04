@@ -2967,12 +2967,34 @@ function drawLighthouse(ctx){
  coastEllipse(ctx,0,3,32,15,'#504f4b33');coastEllipse(ctx,0,0,29,13,'#a49a8d');coastEllipse(ctx,0,-5,29,13,'#e5d7bc');
  const bands=[[-9,24,-35,22,'#e6d9c5','#b7a99a'],[-35,22,-60,19,'#b76c65','#884d4c'],[-60,19,-85,17,'#f1e3ce','#c4b4a1'],[-85,17,-107,15,'#b76c65','#884d4c'],[-107,15,-123,14,'#f1e3ce','#c4b4a1']];
  for(const [bottom,br,top,tr,col,shade] of bands){coastShape(ctx,[[-br,bottom],[-tr,top],[tr,top],[br,bottom]],col);coastShape(ctx,[[0,bottom],[0,top],[tr,top],[br,bottom]],shade);coastEllipse(ctx,0,top,tr,5,col);}
+ for(const [y,w] of [[-18,23],[-42,21],[-68,18],[-93,16],[-115,14]]){
+  ctx.beginPath();ctx.moveTo(-w+2,y);ctx.quadraticCurveTo(0,y+5,w-2,y);
+  ctx.strokeStyle='#55444045';ctx.lineWidth=.85;ctx.stroke();
+ }
+ coastShape(ctx,[[-5,-61],[-5,-72],[1,-74],[5,-71],[5,-61]],'#534550');
+ coastShape(ctx,[[-3,-63],[-3,-71],[2,-71],[2,-63]],'#a9c2bd');
  coastShape(ctx,[[-9,-8],[-9,-28],[-5,-33],[4,-33],[9,-28],[9,-8]],'#64564f');coastShape(ctx,[[-6,-10],[-6,-26],[5,-26],[5,-10]],'#92775e');
  coastEllipse(ctx,0,-122,24,8,'#62596c');coastEllipse(ctx,0,-126,24,8,'#e0c69b');coastShape(ctx,[[-16,-128],[-16,-151],[16,-151],[16,-128]],'#45495a');
  coastShape(ctx,[[-12,-130],[-12,-148],[-2,-148],[-2,-130]],'#ffe7a4');coastShape(ctx,[[2,-130],[2,-148],[12,-148],[12,-130]],'#e1b66b');
+ ctx.beginPath();ctx.moveTo(-23,-128);ctx.quadraticCurveTo(0,-118,23,-128);
+ ctx.strokeStyle='#493d4e';ctx.lineWidth=2;ctx.stroke();
+ for(const x of [-19,-10,0,10,19]){
+  const y=-125+4*(1-Math.abs(x)/23);
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-6);ctx.stroke();
+ }
  coastShape(ctx,[[-22,-151],[0,-169],[22,-151],[0,-145]],'#665778');coastShape(ctx,[[0,-169],[22,-151],[0,-145]],'#50445e');coastEllipse(ctx,0,-169,2.4,3,'#ddc29a');
 }
-function paintLighthouse(o){const q=P(o.x,o.y);g.save();g.translate(q[0],q[1]);g.scale(zoom,zoom);drawLighthouse(g);g.restore();}
+let lighthouseArtwork=null;
+function paintLighthouse(o){
+ const [x,y]=P(o.x,o.y);
+ if(!lighthouseArtwork){
+  const stamp=document.createElement('canvas');stamp.width=72;stamp.height=192;
+  const ctx=stamp.getContext('2d');
+  if(ctx){ctx.translate(36,174);drawLighthouse(ctx);lighthouseArtwork=stamp;}
+ }
+ if(lighthouseArtwork)g.drawImage(lighthouseArtwork,x-36*zoom,y-174*zoom,72*zoom,192*zoom);
+ else {g.save();g.translate(x,y);g.scale(zoom,zoom);drawLighthouse(g);g.restore();}
+}
 function paintLighthouseLight(s){if(!s)return;const state=streetLampState(fxTime,831,s.lamps,weatherFrame,fxReduced);if(state.power<.02)return;const o=W.objects.find(o=>o.kind==='lighthouse');if(!o)return;const q=P(o.x,o.y,139);if(!lightVisible(q,width,height,105*zoom))return;g.save();g.globalCompositeOperation='screen';softPool(g,q[0],q[1],54*zoom*state.spread,33*zoom*state.spread,'255,219,136',state.power*.55);softPool(g,q[0],q[1],17*zoom,12*zoom,'255,244,191',state.power*.70);g.restore();}
 
 /* Roadmap 18.0.8.2: shared pier geometry, no collision or fishing-rule edits. */
