@@ -1063,3 +1063,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Etkileşim düğmesi yalnızca uygun mesafedeki ulaşılabilir hedeflerde gösteriliyor. Düğme ve klavye kısayolu şehir ve ormanda aynı yaklaşım denetimini kullanıyor. Başlamış etkinliklerin bitirme düğmesi erişilebilir kalıyor.
 - Engelli yaklaşım, klavye kısayolu ve etkinlikten çıkış masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.13
+
+- Pazarın doğu kapısına yürünebilir bir giriş noktası eklendi. Pazar açıkken etkileşim karakteri kapıya hizalıyor. Kapalıyken mevcut çalışma saatleri gösteriliyor. İç mekân geçişi eklenmedi.
+- Giriş mesafesi, yönü, açık ve kapalı durumlar masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
