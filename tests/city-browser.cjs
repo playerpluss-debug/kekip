@@ -763,10 +763,29 @@ async function checkMiniMap(browser) {
       assert.equal(await dialog.isVisible(), true);
       assert.equal(await dialog.getByRole('img', { name: 'Büyük şehir haritası' }).isVisible(), true);
       await page.waitForFunction(directionIsPainted, { canvasId: 'cityMapCanvas', dx: 8, dy: -8 });
+      await page.evaluate(() => {
+        window.mapDraws = { mini: 0, cityMapCanvas: 0 };
+        for (const id of Object.keys(window.mapDraws)) {
+          const ctx = document.getElementById(id).getContext('2d');
+          const drawImage = ctx.drawImage.bind(ctx);
+          ctx.drawImage = (...args) => { window.mapDraws[id]++; return drawImage(...args); };
+        }
+      });
+      await page.waitForFunction(() => window.mapDraws.mini >= 2);
+      assert.equal(await page.evaluate(() => window.mapDraws.cityMapCanvas), 0);
+      await page.evaluate(() => { dir = 'left'; });
+      await page.waitForFunction(directionIsPainted, { canvasId: 'cityMapCanvas', dx: -8, dy: 8 });
+      assert.equal(await page.evaluate(() => window.mapDraws.cityMapCanvas), 1);
+      await page.evaluate(() => { p.x += .5; });
+      await page.waitForFunction(() => window.mapDraws.cityMapCanvas === 2);
       const market = dialog.getByRole('button', { name: 'KEKIP Pazarı' });
       await market.click();
       assert.equal(await market.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => window.mapDraws.cityMapCanvas), 3);
+      await market.click();
+      assert.equal(await page.evaluate(() => window.mapDraws.cityMapCanvas), 3);
       await dialog.getByRole('button', { name: 'Gölet' }).click();
+      assert.equal(await page.evaluate(() => window.mapDraws.cityMapCanvas), 4);
       assert.equal(await market.getAttribute('aria-pressed'), 'false');
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });
