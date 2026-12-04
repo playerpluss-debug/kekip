@@ -1252,3 +1252,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - 1280 × 800, Dengeli kalite ve açık öğle sahnesinde sürüm başına iki beş saniyelik iz alındı. Ana iş parçacığı beklenirken atlanan kareler referansta 103–104, adayda 131–136 oldu. Animasyon geri çağrılarındaki toplam iz süresi, çizilen kare başına 4,80–4,82 ms’den 5,69–5,89 ms’ye çıktı. Kompozitörün sunum başına çizim ve takas süresi 1,35–1,37 ms’den 1,45–1,58 ms’ye çıktı.
 - İzde `SoftwareRenderer::DoDrawQuad` görüldü. Bu koşu başsız Chromium’un yazılım kompozitörünü ölçtü. Fiziksel GPU darboğazı veya donanım hızlandırmalı oturum performansı belirlenmedi.
 - Yeni iz seçeneği masaüstü ve mobil emülasyonda dört çıktı üreterek doğrulandı. 105 şehir testi geçti.
+
+## 19.0.12.22 — Donanım hızlandırmalı performans doğrulaması
+
+- `CITY_BROWSER_GPU=1` ve `CITY_BROWSER_PROFILE_REPEATS=3` ile mevcut performans komutu, donanım hızlandırmalı kipte yeniden çalıştırılabilir. Ölçüm, Canvas 2D ve GPU kompozitörü etkin değilse hata verir. Renderer ve rasterleştirme durumu JSON raporuna yazılır.
+- Aynı Windows sisteminde varsayılan başsız Chromium SwiftShader kullanırken bu kip NVIDIA GeForce RTX 3070 ve Direct3D11 kullandı. Canvas 2D, kompozitör ve rasterleştirme etkin olarak raporlandı.
+- Açık öğle sahnesi, sabit kamera, Dengeli kalite ve piksel oranı 1 ile 12 beş saniyelik koşu gerçekleştirildi. Referans ve adayın tüm koşuları hem 1280 × 800 hem 390 × 844 görünümde 60,00 çizim FPS verdi. Masaüstü p95 kare aralığı iki sürümde de 16,7 ms medyandaydı. Masaüstü çizim işi son EMA medyanı referansta 4,10 ms ve adayda 4,62 ms idi.
+- 105 şehir testi geçti. Bu ölçüm tek bir donanım hızlandırmalı masaüstü sistemi ve sabit sahneye aittir. 390 × 844 profil fiziksel telefon yerine aynı GPU’daki mobil emülasyondur. Önceki yazılım kompozitörü ölçümleri ayrı değerlendirilir.
