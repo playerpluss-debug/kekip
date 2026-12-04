@@ -1284,5 +1284,45 @@ for(const plan of socialGardenPlans){
  socialLandscapeReport.groups.push(group);
 }
 rebuildSpatial();
-const api={socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.7.2: residential gardens and park canopy, preserve clear streets and open lawns. */
+const residentialLandscapeReport={trees:0,beds:0,groups:[]};
+const residentialGardenPlans=[
+ {id:'north-homes',homes:['house1','house2'],palette:['tree-maple','tree-cherry','tree-green']},
+ {id:'central-homes',homes:['house3','house4','house5'],palette:['tree-green','tree-gold','tree-maple']},
+ {id:'south-homes',homes:['house6','house7','house8'],palette:['tree-green','tree-maple','tree-cherry']}
+];
+function residentialPlant(id,x,y,species,size,group){
+ const t=treeSizes[size],o={id,kind:'tree',x,y,w:t.foot,h:t.foot,species,sizeClass:size,visualScale:t.scale,district:districtAt(x,y),group:group.id};
+ if(!plantingSafe(o)||!treeClearsDoorways(o)||redesignSites.some(a=>intersects(footprint(a,.25),footprint(o,.2)))||landscapeBeds.some(a=>intersects(footprint(a,.25),footprint(o,.2)))||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<2.8))return false;
+ objects.push(o);group.trees++;residentialLandscapeReport.trees++;
+ for(const [dx,dy,sp,scale] of [[-.85,.65,'shrub-green',.85],[.25,1.05,'daisies',.75],[.95,.5,'shrub-pink',.9]]){
+  const b={id:id+'-bed-'+group.beds,kind:'flowerbed',x:x+dx,y:y+dy,w:.3*scale,h:.3*scale,species:sp,visualScale:scale};
+  if(!plantingSafe(b,.02)||redesignSites.some(a=>intersects(footprint(a,.15),footprint(b,.1)))||landscapeBeds.some(a=>Math.hypot(a.x-b.x,a.y-b.y)<.65))continue;
+  landscapeBeds.push(b);group.beds++;residentialLandscapeReport.beds++;
+ }
+ return true;
+}
+for(const plan of residentialGardenPlans){
+ const group={id:plan.id,trees:0,beds:0};
+ for(const [i,id] of plan.homes.entries()){
+  const house=objects.find(o=>o.id===id),front=parcelForBuilding(id).front, candidates=[];
+  for(const radius of [4.5,5,5.5])for(let n=0;n<16;n++){
+   const angle=n*Math.PI/8,x=house.x+Math.cos(angle)*radius,y=house.y+Math.sin(angle)*radius;
+   const doorDist=Math.hypot(x-front.door.x,y-front.door.y);
+   if(doorDist<3.5||objects.some(o=>o.kind==='building'&&o!==house&&Math.hypot(o.x-x,o.y-y)<radius))continue;
+   candidates.push({x,y,score:Math.abs(radius-4.5)+Math.abs(doorDist-6)*.18});
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  for(const c of candidates)if(residentialPlant('residential-garden-'+id,c.x,c.y,plan.palette[i%3],i%3===0?'medium':'small',group))break;
+ }
+ residentialLandscapeReport.groups.push(group);
+}
+// Loose tree groups on the park perimeter; the middle of each lawn stays open.
+const parkGroup={id:'park-perimeter',trees:0,beds:0};
+for(const [i,[x,y,species,size]] of [[3,41,'tree-cherry','medium'],[5,42,'tree-green','small'],[12,43,'tree-maple','large'],[20,43,'tree-green','medium'],[35,45,'tree-gold','small'],[4,34,'tree-green','medium'],[12,24,'tree-maple','small']].entries()){
+ residentialPlant('park-perimeter-'+i,x,y,species,size,parkGroup);
+}
+residentialLandscapeReport.groups.push(parkGroup);
+rebuildSpatial();
+const api={residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
