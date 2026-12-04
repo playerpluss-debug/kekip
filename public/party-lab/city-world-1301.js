@@ -1250,10 +1250,7 @@ function linkPondTile(x,y){
 // Two-tile approach from the street through an explicit opening in the curb.
 for(let y=30;y<=31;y++)for(let x=18;x<=21;x++)linkPondTile(x,y);
 pondLinkReport.curbOpenings=2;
-// L-shaped residential footpath, joined to the fishing approach.
-for(let y=23;y<=25;y++)for(let x=22;x<=23;x++)linkPondTile(x,y);
-for(let y=25;y<=26;y++)for(let x=20;x<=23;x++)linkPondTile(x,y);
-for(let y=27;y<=31;y++)for(let x=20;x<=21;x++)linkPondTile(x,y);
+// 19.1.6.10: keep only the main-street-to-pier connection; retain the house's original doorstep.
 for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
 gardenReport.paths=gardenPaths.length;
 const pondLinkBase=surface;
