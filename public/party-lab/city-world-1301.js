@@ -806,6 +806,8 @@ for(const s of [...redesignSites].sort((a,b)=>(priority[a.kind]??9)-(priority[b.
  let found=findSite(s,region,center,regionName==='cafe'||(regionName==='square'&&s.kind==='planter'));
  if(!found&&s.kind==='gazebo'&&regionName==='park')found=findSite(s,region,center,false,{w:2,h:2});
  if(!found&&regionName==='square'&&s.kind==='planter')found=findSite(s,region,center,true,{w:.35,h:.35});
+ if(!found&&s.id==='park-arch')found=findSite(s,region,center,true,{w:1.2,h:.45})||findSite(s,rect(1,24,23,13),center,true,{w:.45,h:1.2});
+ if(!found&&s.id==='cafe-bike-rack')found=findSite(s,rect(.5,16,10,10),{x:2,y:23},true,{w:1.2,h:.45})||findSite(s,rect(.5,16,10,10),{x:2,y:23},true,{w:.45,h:1.2});
  if(found)recordSite(s,found,regionName||districtAt(found.x,found.y));
  else{s.status='needs-new-site';redesignReport.pending.push(s.id);}
 }
