@@ -833,3 +833,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gölet çevresine suya bağlı, serin renkli bir gece ortam ışığı eklendi. Işık kıyıya doğru yumuşakça soluyor ve siste zayıflıyor. Sokak lambalarının sıcak ışığı korunuyor. Serin ışık dokusu önbellekten kullanılıyor.
 - Göletin gece görünümü ve balık tutma masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 97 şehir testi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.3
+
+- Sokak lambalarının sıcak ışığı, merkezden dış kenara doğru eğimi yumuşayan bir dağılımla gece ortam tonuna karışıyor. Mevcut ışık erişimi, renk ve önbellek korunuyor.
+- İki kalite seviyesinde ve masaüstü ile mobil genişliklerinde ışık şiddetinin kademeli olarak azaldığı, dış kenarın da ortam tonuyla birleştiği ölçüldü. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
