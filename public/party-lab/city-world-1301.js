@@ -203,21 +203,24 @@ function pondContains(o,x,y,margin=0){
 }
 function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>(o.id==='pond'?pondContains(o,x,y,R)&&!onDeck(x,y,false):inside(x,y,o,R)));}
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
-function nearby(p){
+function interactionApproach(p,target,walk=move,canStand=free){
+ const {entry}=target;
+ if(!canStand(entry.x,entry.y))return null;
+ const probe={x:p.x,y:p.y};
+ walk(probe,entry.x-probe.x,entry.y-probe.y);
+ return Math.hypot(probe.x-entry.x,probe.y-entry.y)<=1e-6?entry:null;
+}
+function nearestInteraction(p,entries,walk=move,canStand=free){
  let best=null,d=1.3;
- for(const o of entryObjects){
-  const a=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);
-  if(a>=d)continue;
-  if(o.kind==='cafeSeat'){
-   if(a>.85)continue;
-   const probe={x:p.x,y:p.y};
-   move(probe,o.entry.x-p.x,o.entry.y-p.y);
-   if(Math.hypot(probe.x-o.entry.x,probe.y-o.entry.y)>1e-8)continue;
-  }
-  best=o;d=a;
+ for(const o of entries){
+  const distance=Math.hypot(p.x-o.entry.x,p.y-o.entry.y);
+  const reach=o.kind==='cafeSeat'?.85:o.action==='rest'?1.1:1.3;
+  if(distance>=d||distance>reach||!interactionApproach(p,o,walk,canStand))continue;
+  best=o;d=distance;
  }
  return best;
 }
+function nearby(p){return nearestInteraction(p,entryObjects);}
 function visible(p,w,h,zoom=1){const r=Math.ceil((w+h)/(TILE*zoom))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(WIDTH,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(HEIGHT,Math.ceil(p.y+r))};}
 
  // Plan building plots around the existing safe footprints; facade rotation is deferred
@@ -643,5 +646,5 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
