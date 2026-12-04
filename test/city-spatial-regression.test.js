@@ -22,6 +22,27 @@ test('view queries reuse frame results without retaining stale objects or changi
   assert.deepEqual(result, { items: [], visits: 0 });
 });
 
+test('parcel approach queries preserve the previous camera envelope and parcel draw order', () => {
+  const index = art.sceneView(world).approaches;
+  assert.ok(index.total > 0);
+  for (const location of [[0, 0], [17, 19], [34, 42], [65, 80]]) {
+    const camera = world.project(...location);
+    for (const [width, height, zoom] of [[390, 760, .72], [1280, 800, 1.02], [390, 760, 1.6]]) {
+      const previous = world.parcels.filter(parcel => {
+        const building = world.objects.find(object => object.id === parcel.buildingId);
+        if (!building || !parcel.front) return false;
+        const point = world.project(building.x, building.y), margin = 420 * zoom;
+        const x = (point.x - camera.x) * zoom + width / 2;
+        const y = (point.y - camera.y) * zoom + height * .53;
+        return x >= -margin && x <= width + margin && y >= -margin && y <= height + margin;
+      });
+      const visible = art.queryView(index, camera, width, height, zoom);
+      assert.deepEqual(visible.items.map(item => item.parcel), previous);
+    }
+  }
+  assert.equal(art.queryView(index, world.project(120, 120), 390, 760, .72).visits, 0);
+});
+
 test('world projection has a 2:1 tile ratio and round-trips coordinates', () => {
   const west = world.project(0, 1);
   const east = world.project(1, 0);
