@@ -657,5 +657,29 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.1.1 — clear rejected city artwork before the new master plan.
+   Keep the actual water, piers, buildings and circulation. Reserved sites are
+   planning metadata only: they do not render or block movement. */
+const retiredKinds=new Set(['fountain','clock','bench','cafeTable','cafeSeat','waterfall','market','marketDisplay','lighthouse','bin','planter','sign','gazebo','arch','notice']);
+const redesignSites=[];
+for(let i=objects.length-1;i>=0;i--){
+ const o=objects[i];
+ if(!retiredKinds.has(o.kind))continue;
+ redesignSites.unshift({id:o.id,kind:o.kind,x:o.x,y:o.y,w:o.w,h:o.h,status:'reserved-for-redesign'});
+ placementOrigins.delete(o);
+ objects.splice(i,1);
+}
+for(const boat of coastBoats)redesignSites.push({...boat,kind:'boat',status:'reserved-for-redesign'});
+coastBoats.length=0;
+coastReport.boats=0;coastReport.benches=0;coastReport.landmarks=0;
+lifeReport.seats=0;lifeReport.moved=0;lifeReport.towardTarget=0;lifeReport.fallback=0;
+for(const key of Object.keys(lifeReport.faces))lifeReport.faces[key]=0;
+gardenReport.benches=0;gardenReport.features=objects.filter(o=>o.id.startsWith('garden-')&&o.kind!=='tree').length;
+plazaReport.added.length=0;
+plazaPlan.furniture.length=0;
+placementReport.moved=placementReport.moved.filter(p=>objects.some(o=>o.id===p.id));
+placementReport.unchanged=Array.from(placementOrigins).filter(([o,p])=>o.x===p.x&&o.y===p.y).length;
+rebuildSpatial();
+
+const api={redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
