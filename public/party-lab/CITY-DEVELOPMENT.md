@@ -878,3 +878,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Karakterin saç, yüz ve kıyafet ışıkları merkeze ve gölge sınırına yaklaştıkça daha yavaş değişen bir eğriyle çiziliyor. Lamba menzilinin kenarındaki zayıf ışık sıfıra kadar azalmaya devam ediyor.
 - Yüz ışığı eğrisindeki dokuz örnek masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.12
+
+- Ayaktaki karakterin gölgesi lambadan uzağa uzanıyor ve mesafeye göre biçim değiştiriyor. İki güçlü lamba etkili olduğunda iki gölge katkısı ortak koyuluk sınırı içinde çiziliyor.
+- Gölge yönü, uzunluğu, menzil sönümü ve koyuluk sınırı doğrulandı. Gündüz ve gece davranışı masaüstü ve mobilde kontrol edildi. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
