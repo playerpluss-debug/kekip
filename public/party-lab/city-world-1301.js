@@ -850,5 +850,28 @@ for(const [x,y,dx,dy,n] of [[7.5,27.8,1,0,6],[19.7,22.8,0,1,6],[23.3,23,0,1,6],[
  }
 }
 rebuildSpatial();
-const api={coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.3.4: continuous doorstep approaches, no isolated decorative paving. */
+const frontagePathReport={tiles:0,buildings:0};
+for(const p of parcels.filter(p=>p.front)){
+ let added=0;
+ for(const point of p.front.approach){
+  const x=Math.floor(point.x),y=Math.floor(point.y),key=x+':'+y;
+  if(gardenKeys.has(key)||pedestrianAt(x+.5,y+.5)||surface(x+.5,y+.5)!=='grass')continue;
+  if(![.25,.5,.75].every(dx=>[.25,.5,.75].every(dy=>free(x+dx,y+dy))))continue;
+  if(assignedSites.some(s=>intersects(rect(x,y,1,1),footprint(s,.12))))continue;
+  gardenKeys.add(key);gardenPaths.push({x,y});gardenReport.paths++;frontagePathReport.tiles++;added++;
+ }
+ if(added)frontagePathReport.buildings++;
+}
+// Remove orphan sidewalk tiles and close tiny one-cell grass gaps at major junctions.
+const junctionChanges=[];
+for(let y=1;y<64;y++)for(let x=1;x<WIDTH-1;x++){
+ const v=gridAt(x,y),neighbors=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>gridAt(x+dx,y+dy));
+ if(v===2&&!neighbors.includes(1))junctionChanges.push([x,y,0]);
+ if(v!==0||neighbors.filter(n=>n===1||n===2).length!==4||surface(x+.5,y+.5)!=='grass'||fixedTile(x,y)||reservedTile(x,y))continue;
+ if(objects.some(o=>intersects(rect(x,y,1,1),footprint(o,.1)))||assignedSites.some(o=>intersects(rect(x,y,1,1),footprint(o,.1)))||landscapeBeds.some(o=>intersects(rect(x,y,1,1),footprint(o,.1))))continue;
+ junctionChanges.push([x,y,2]);
+}
+for(const [x,y,v] of junctionChanges)walkGrid[y*WIDTH+x]=v;
+const api={frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
