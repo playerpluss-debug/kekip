@@ -27,13 +27,13 @@ const northSouth=(role,x,y,length,width)=>({...rect(x,y,width,length),role});
 const localEastWest=(x,y,length)=>eastWest('local',x,y,length,2);
 const localNorthSouth=(x,y,length)=>northSouth('local',x,y,length,2);
 const roads=[
- eastWest('main',0,13,62,2),northSouth('main',15,1,14,4),northSouth('main',15,23,105,4),
+ eastWest('main',0,12,62,3),northSouth('main',15,1,14,4),northSouth('main',15,23,105,4),
  // The fountain and plaza entrances determine the perimeter widths.
  eastWest('plaza-edge',11,15,13,2),northSouth('plaza-edge',11,17,5,3),
  northSouth('plaza-edge',20,17,5,4),eastWest('plaza-edge',11,22,13,1),
  // The northern shore approach tapers into the promenade as the coastline bends.
- localEastWest(1,31,23),localEastWest(38,31,23),localNorthSouth(22,33,3),
- eastWest('main',1,36,56,2),northSouth('main',38,13,50,2),northSouth('main',38,63,65,3),
+ localEastWest(1,31,23),localEastWest(38,31,22),localNorthSouth(22,33,3),
+ eastWest('main',1,36,56,3),northSouth('main',38,13,50,2),northSouth('main',38,63,65,3),
  northSouth('main',48,1,67,3),
  localEastWest(1,49,56),localEastWest(1,59,56),localNorthSouth(26,13,5),localNorthSouth(53,20,19),
  eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
@@ -41,7 +41,7 @@ const roads=[
 ];
 const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 and a through path between the block's sidewalks.
- rect(26,39,1,9)];
+ rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
