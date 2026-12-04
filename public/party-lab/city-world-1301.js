@@ -1516,7 +1516,7 @@ rebuildSpatial();
 const cafeCollectionReport={tables:0,seats:0};
 const baseCafeChairLayout=cafeChairLayout;
 cafeChairLayout=function(table){if(table.collection!=='terrace-premium')return baseCafeChairLayout(table);return [[-.77,0],[.77,0],[0,-.77],[0,.77]].map(([dx,dy])=>({x:table.x+dx,y:table.y+dy,dx:Math.sign(dx),dy:Math.sign(dy)}));};
-for(const [i,[x,y]] of [[3.2,32],[7,32],[10.7,32],[3.2,36],[7,36],[10.7,36]].entries()){
+for(const [i,[x,y]] of [[3.1,32],[7.1,31.65],[10.65,32.1],[3.55,36.15],[7.15,36.35],[10.7,35.85]].entries()){
  const table={id:'terrace-premium-'+i,kind:'cafeTable',collection:'terrace-premium',x,y,w:1.08,h:1.08,canopy:i%3!==1};
  objects.push(table);cafeCollectionReport.tables++;
 }
