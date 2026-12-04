@@ -660,7 +660,7 @@ function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){co
 /* 19.1.1.1 — clear rejected city artwork before the new master plan.
    Keep the actual water, piers, buildings and circulation. Reserved sites are
    planning metadata only: they do not render or block movement. */
-const retiredKinds=new Set(['fountain','clock','bench','cafeTable','cafeSeat','waterfall','market','marketDisplay','lighthouse','bin','planter','sign','gazebo','arch','notice']);
+const retiredKinds=new Set(['fountain','clock','bench','cafeTable','cafeSeat','waterfall','market','marketDisplay','lighthouse','bin','planter','sign','gazebo','arch','notice','natureSpring','rack']);
 const redesignSites=[];
 for(let i=objects.length-1;i>=0;i--){
  const o=objects[i];
@@ -671,6 +671,7 @@ for(let i=objects.length-1;i>=0;i--){
 }
 for(const boat of coastBoats)redesignSites.push({...boat,kind:'boat',status:'reserved-for-redesign'});
 coastBoats.length=0;
+natureReport.springs=0;
 coastReport.boats=0;coastReport.benches=0;coastReport.landmarks=0;
 lifeReport.seats=0;lifeReport.moved=0;lifeReport.towardTarget=0;lifeReport.fallback=0;
 for(const key of Object.keys(lifeReport.faces))lifeReport.faces[key]=0;
