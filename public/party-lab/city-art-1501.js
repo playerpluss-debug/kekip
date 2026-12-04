@@ -3212,7 +3212,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110902';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110903';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -5494,6 +5494,20 @@ function paintCinemaExterior(o){
  block(x,front+.10,5.15,.34,78,82,gold);block(x,front+.10,5.15,.34,102,106,gold);
  const q=P(x,front+.26,91);g.save();g.translate(q[0],q[1]);g.transform(1,.5,0,1,0,0);
  g.font='bold '+Math.round(23*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#f8e4b5';g.fillText('KEKIP SİNEMA',0,0);g.restore();
+ // Individually painted poster panels, recessed frames and reflective glass.
+ for(const u of [-3.65,3.65]){
+  wall('south',u-.67,u+.67,20,78,'#584252',.12);
+  wall('south',u-.60,u+.60,23,75,'#d7b47b',.13);
+  wall('south',u-.52,u+.52,26,72,'#332b4c',.14);
+  const at=(v,z)=>P(x+u+v,front+.15,z);
+  poly([at(-.49,27),at(.49,27),at(.49,49),at(-.49,63)],u<0?'#a65575':'#477c8c');
+  const c=at(0,55);g.save();g.fillStyle='#efcb92';g.beginPath();g.ellipse(c[0],c[1],9*zoom,11*zoom,0,0,Math.PI*2);g.fill();g.restore();
+  poly([at(-.47,29),at(.46,29),at(.46,35),at(-.47,35)],'#e7c59b');
+  decorLine(at(-.39,69),at(.39,69),'#f4e6c5',1.3);
+ }
+ // Narrow bronze roof seams and corner crown details.
+ for(const u of [-3,-2,-1,1,2,3])decorLine(P(x+u,y-2.8,141.2),P(x+u,y+2.8,141.2),'#b19bb7',1);
+ for(const u of [-1.35,1.35]){block(x+u,y+1.36,.12,.13,143,166,gold);}
  // Film-reel emblem on the stepped tower.
  const e=P(x,y+1.36,156);g.save();g.fillStyle='#dcb77a';g.beginPath();g.ellipse(e[0],e[1],13*zoom,15*zoom,0,0,Math.PI*2);g.fill();g.fillStyle='#665075';for(let k=0;k<5;k++){const ang=k*Math.PI*2/5;g.beginPath();g.ellipse(e[0]+Math.cos(ang)*7*zoom,e[1]+Math.sin(ang)*8*zoom,3*zoom,3*zoom,0,0,Math.PI*2);g.fill();}g.restore();
 }
