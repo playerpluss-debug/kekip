@@ -1565,7 +1565,7 @@ const cinemaPlot=expansionBuildingPlan.find(p=>p.id==='future-plaza');
 const cinemaSite={id:'cinema',kind:'building',style:'cinema',x:54,y:105,w:10,h:8,facing:'north'};
 objects.push(cinemaSite);
 const cinemaPaving=new Set();
-for(let yy=99;yy<=100;yy++)for(let xx=51;xx<=56;xx++){const key=pathKey(xx,yy);cinemaPaving.add(key);walkGrid[yy*WIDTH+xx]=3;}
+for(let yy=99;yy<=100;yy++)for(let xx=49;xx<=58;xx++){const key=pathKey(xx,yy);cinemaPaving.add(key);walkGrid[yy*WIDTH+xx]=3;}
 const cinemaSurfaceBase=surface;
 surface=function(x,y){return cinemaPaving.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':cinemaSurfaceBase(x,y);};
 cinemaPlot.status='exterior-in-development';cinemaPlot.buildingId='cinema';
