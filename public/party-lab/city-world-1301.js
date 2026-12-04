@@ -439,7 +439,7 @@ function coastSafe(o){
  for(const x of [f.x,f.x+f.w])for(const y of [f.y,f.y+f.h])if(surface(x,y)!=='pond-shore'||!free(x,y))return false;
  return !o.entry||free(o.entry.x,o.entry.y)&&!inside(o.entry.x,o.entry.y,o,R);
 }
-for(const o of [{id:'coast-lighthouse',kind:'lighthouse',x:58.5,y:35,w:1.15,h:1.15},{id:'coast-view-bench',kind:'bench',x:58.5,y:50.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:51.5}},{id:'coast-sunset-bench',kind:'bench',x:58.5,y:60.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:61.5}}]){
+for(const o of [{id:'coast-lighthouse',kind:'lighthouse',x:shoreX(35)-1.15,y:35,w:1.15,h:1.15},{id:'coast-view-bench',kind:'bench',x:58.5,y:50.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:51.5}},{id:'coast-sunset-bench',kind:'bench',x:58.5,y:60.5,w:1.8,h:.7,action:'sit',entry:{x:58.5,y:61.5}}]){
  if(!coastSafe(o))continue;objects.push(o);rebuildSpatial();coastReport[o.kind==='bench'?'benches':'landmarks']++;
 }
 function coastalProfile(x,y){
