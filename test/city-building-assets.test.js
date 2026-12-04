@@ -5,11 +5,46 @@ const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const { createRequire } = require('node:module');
+const { runInNewContext } = require('node:vm');
 const world = require('../public/party-lab/city-world-1301.js');
 const art = require('../public/party-lab/city-art-1501.js');
 
 const facadeDir = path.join(__dirname, '../public/party-lab/city-art/buildings/facades');
 const manifest = require(path.join(facadeDir, 'manifest.json'));
+
+test('the image queue loads visible preferred facades before their provisional artwork', () => {
+  const filename = require.resolve('../public/party-lab/city-art-1501.js');
+  const dispatched = [], pending = [];
+  class ImageStub {
+    set src(value) {
+      dispatched.push(value);
+      pending.push(this);
+    }
+  }
+  const harness = { module: { exports: {} }, require: createRequire(filename), Image: ImageStub,
+    setTimeout: () => 0, clearTimeout() {} };
+  runInNewContext(readFileSync(filename, 'utf8'), harness, { filename });
+  const renderer = harness.module.exports;
+  for (let i = 0; i < 4; i++) {
+    renderer.register('block-' + i, { src: 'block-' + i, width: 30 });
+    renderer.load('block-' + i);
+  }
+  for (const id of ['far', 'near']) {
+    renderer.register(id, { src: id + '-base', width: 300, facade: {
+      src: id + '-preferred', width: 300,
+      classic: { src: id + '-classic', width: 300 }
+    } });
+  }
+  const context = { canvas: { width: 1000, height: 800 } };
+  renderer.draw(context, 'far', 1200, 650, 1);
+  renderer.draw(context, 'near', 500, 424, 1);
+  assert.equal(dispatched.length, 4);
+  while (pending.length) pending.shift().onerror();
+  assert.deepEqual(dispatched.slice(4), [
+    'near-preferred', 'near-classic', 'far-preferred', 'near-base', 'far-classic', 'far-base'
+  ]);
+});
 
 test('each of the 32 directional facade files matches the manifest digest', () => {
   assert.ok(art.validateFacadeManifest(manifest));
