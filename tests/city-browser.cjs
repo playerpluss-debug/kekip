@@ -489,6 +489,39 @@ async function checkAccountAvatar(browser) {
   }
 }
 
+async function checkCityActivities(browser) {
+  for (const width of [390, 1080]) {
+    const page = await browser.newPage({ viewport: { width, height: 760 } });
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      const cases = [
+        ['bench', 'sit', 'Otur', 'Kalk', 'Bankta oturuyorsun.'],
+        ['cafeSeat', 'sit', 'Otur', 'Kalk', 'Sandalyede oturuyorsun.'],
+        ['gazebo', 'rest', 'Dinlen', 'Dinlenmeyi bitir', 'Çardak yanında dinleniyorsun.'],
+        ['pier', 'fish', 'Balık tut', 'Oltayı topla', 'Olta atıldı…']
+      ];
+      for (const [kind, action, start, stop, message] of cases) {
+        const id = await page.evaluate(({ kind, action }) => {
+          const item = W.objects.find(o => o.kind === kind && o.action === action &&
+            W.free(o.entry.x, o.entry.y) && W.nearby(o.entry)?.id === o.id);
+          if (!item) throw Error('Missing walkable activity ' + kind);
+          Object.assign(p, item.entry);
+          Object.assign(cam, W.project(p.x, p.y));
+          return item.id;
+        }, { kind, action });
+        await page.getByRole('button', { name: start, exact: true }).click();
+        await page.waitForFunction(({ id, message }) => activity?.id === id &&
+          document.getElementById('msg').textContent === message, { id, message });
+        await page.getByRole('button', { name: stop, exact: true }).click();
+        await page.waitForFunction(() => !activity);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkClassicFrontage(browser) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   try {
@@ -627,7 +660,7 @@ async function checkPlazaActivity(browser, viewport, touch = false) {
     await page.waitForFunction(() => lightFrame?.transitioning && lightFrame.night > .02 && lightFrame.night < .42);
     await page.waitForFunction(() => document.getElementById('cityClockLabel')?.textContent.startsWith('00:00') && !lightFrame?.transitioning);
     await press(settings);
-    assert.equal(await action.textContent(), 'Bitir');
+    assert.equal(await action.textContent(), 'Kalk');
     assert.equal(await page.evaluate(() => activity?.id), 'plaza-royal-bench');
     await press(action);
     await page.waitForFunction(() => !activity);
@@ -733,7 +766,7 @@ async function checkCafeSeating(browser, viewport, touch = false) {
       }, id);
       assert.equal(nearest, id);
 
-      await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur' && document.getElementById('msg')?.textContent === 'Sandalye');
+      await page.waitForFunction(() => document.getElementById('act')?.textContent === 'Otur' && document.getElementById('msg')?.textContent === 'Kafe sandalyesi');
       await press(action);
       await page.waitForFunction(id => activity?.id === id &&
         document.getElementById('msg')?.textContent === 'Sandalyede oturuyorsun.', id);
@@ -1190,6 +1223,7 @@ async function main() {
       assert.ok(ratios.changedOtherPixelRatio < .03, 'Unexpected visual difference outside planned art changes: ' + ratios.changedOtherPixelRatio);
     }
     await checkAccountAvatar(browser);
+    await checkCityActivities(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
