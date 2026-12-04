@@ -1073,3 +1073,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Mini harita daha büyük ve daha yüksek çözünürlükte çiziliyor. Ana yollar, kıyı ve su farklı tonlarla gösteriliyor. Oyuncu işareti kontrastlı bir halka kullanıyor ve bölge oranı korunuyor.
 - Yol ve su renkleri, oyuncu işareti, farklı bölge oranları ve harita düğmesi masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.15
+
+- Mini haritaya önemli binalar ve bölgeler için simgeler eklendi. Binalar kare, bölgeler yuvarlak işaret kullanıyor. Birbirine çok yakın simgeler ayrıştırılıyor ve oyuncu işareti üst katmanda kalıyor.
+- Pazar ve gölet dahil simgelerin görünürlüğü ve aralıkları masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
