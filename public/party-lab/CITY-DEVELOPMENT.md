@@ -1216,3 +1216,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Geliştirici teşhislerinde boyutu beklenen değerlerle uyuşmayan cephe görselleri yeniden denenebilir. Hatalı sürüm yenilenirken hazır yedek cephe kullanılmaya devam eder. Başka bir kayıt tarafından geçerli biçimde kullanılan ortak görsel yeniden yüklenmez.
 - Chromium’da yanlış boyutlu cephe, tekrar sırasında yedek çizim, düzeltilmiş cepheye geçiş ve aynı anda ikinci istek açılmaması doğrulandı. Mevcut HTTP hata kurtarma kontrolü ve 105 şehir testi geçti.
+
+## 19.0.12.17
+
+- Katman grafiği kurulurken nesne taban sınırları ve yanal konumları nesne başına bir kez hesaplanır. Karakterin sınırı, yanal konumu ve derinliği sıralama önbelleği karşılaştırmasında yeniden kullanılır.
+- Altı kamera konumu ve 600 karakter konumunda önceki ve yeni katman sıralaması birebir eşleşti. Bu örnekte sınır hesaplaması sayısı 204.560’tan 21.884’e düştü. 105 şehir testi ve tam Chromium regresyon paketi geçti.
