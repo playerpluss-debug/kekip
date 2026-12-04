@@ -17,6 +17,18 @@ test('automatic quality lowers after consecutive slow frames and recovers gradua
   assert.equal(governor.level, 2);
 });
 
+test('automatic quality respects a device ceiling during startup and recovery', () => {
+  const balanced = art.qualityGovernor(2, 1);
+  assert.equal(balanced.level, 1);
+  for (let i = 0; i < 38; i++) balanced.sample(26, 40);
+  assert.equal(balanced.level, 0);
+  for (let i = 0; i < 650; i++) balanced.sample(5, 16);
+  assert.equal(balanced.level, 1);
+
+  const low = art.qualityGovernor(2, 0);
+  for (let i = 0; i < 350; i++) assert.equal(low.sample(5, 16), 0);
+});
+
 test('automatic quality ignores interrupted spikes and gives each level time to settle', () => {
   const governor = art.qualityGovernor();
   for (let i = 0; i < 30; i++) assert.equal(governor.sample(26, 16), 2);
