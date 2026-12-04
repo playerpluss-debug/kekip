@@ -108,7 +108,7 @@ async function checkFrameScheduling(page) {
 }
 
 async function checkAvatarLocomotion(page, character) {
-  const { samples, cadence } = await page.evaluate(() => {
+  const { samples, cadence, refresh } = await page.evaluate(() => {
     const directions = [
       ['front', 1, 1], ['back', -1, -1], ['right', 1, -1], ['left', -1, 1]
     ];
@@ -170,7 +170,29 @@ async function checkAvatarLocomotion(page, character) {
         fullRun: measure(speed.run * .1, true).phase,
         stopped: measure(blocked.x - blockedX, true)
       };
-      return { samples: frames, cadence };
+      const schedule = (mode, detail) => {
+        const ticks = [];
+        running = mode === 'run';
+        frameKey = '';
+        for (let tick = 0; tick <= 480; tick += 16) {
+          renderedState = null;
+          cityFrame(1000 + tick, mode === 'idle' ? 0 : .05, 0, .016, detail);
+          if (renderedState) ticks.push(tick);
+        }
+        return ticks;
+      };
+      const refresh = {
+        low: schedule('walk', 0),
+        balanced: schedule('walk', 1),
+        high: schedule('walk', 2),
+        idle: schedule('idle', 2)
+      };
+      frameKey = '';
+      cityFrame(2000, .05, 0, .016, 2);
+      renderedState = null;
+      cityFrame(2001, -.05, .05, .001, 2);
+      refresh.directionChanged = renderedState?.dir;
+      return { samples: frames, cadence, refresh };
     } finally {
       binding.render = render;
       ({ phase, dir, running, frame, frameAt, frameKey } = original);
@@ -182,6 +204,11 @@ async function checkAvatarLocomotion(page, character) {
   assert.ok(Math.abs(cadence.fullRun - .21) < 1e-9);
   assert.equal(cadence.stopped.mode, 'idle');
   assert.equal(cadence.stopped.phase, 0);
+  assert.deepEqual(refresh.low, [0, 80, 160, 240, 320, 400, 480]);
+  assert.equal(refresh.balanced.length, 8);
+  assert.equal(refresh.high.length, 11);
+  assert.equal(refresh.idle.length, 5);
+  assert.equal(refresh.directionChanged, 'left');
   for (const { expectedDirection, mode, states, hashes } of samples) {
     const label = character + ' ' + mode + ' ' + expectedDirection;
     assert.ok(states.every(([dir, actualMode]) => dir === expectedDirection && actualMode === mode), label);
