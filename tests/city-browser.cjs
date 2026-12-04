@@ -882,6 +882,79 @@ async function checkClassicFrontage(browser) {
   }
 }
 
+async function checkViewportZoomMatrix(browser) {
+  const profiles = [
+    { width: 320, height: 568, touch: true, dpr: 2 },
+    { width: 390, height: 844, touch: true, dpr: 3 },
+    { width: 667, height: 320, touch: true, dpr: 2 },
+    { width: 768, height: 1024, touch: true, dpr: 2 },
+    { width: 1440, height: 900, touch: false, dpr: 1 }
+  ];
+  for (const { width, height, touch, dpr } of profiles) {
+    const page = await browser.newPage({
+      viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: dpr
+    });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => window.CityArt1501?.perfStatus().paintCount > 0);
+      const press = locator => touch ? locator.tap() : locator.click();
+      const checkBounds = async locator => {
+        const bounds = await locator.boundingBox();
+        const viewport = page.viewportSize();
+        assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 &&
+          bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
+        'control should fit within ' + JSON.stringify(viewport) + ': ' + JSON.stringify(bounds));
+      };
+      const verifyZoom = async factor => {
+        const actual = await page.evaluate(() => {
+          const tileWidth = P(p.x + 1, p.y)[0] - P(p.x, p.y)[0];
+          return { factor: zoomFactor, ratio: zoom / (innerWidth < 600 ? CITY_SCALE.mobileZoom : CITY_SCALE.desktopZoom),
+            projectedScale: tileWidth / W.TILE, zoom, canvasPixels: c.width, expectedPixels: Math.round(c.clientWidth * dpr) };
+        });
+        assert.ok(Math.abs(actual.factor - factor) < 1e-6 && Math.abs(actual.ratio - factor) < 1e-6);
+        assert.ok(Math.abs(actual.zoom - actual.projectedScale) < 1e-6);
+        assert.equal(actual.canvasPixels, actual.expectedPixels);
+      };
+      const plus = page.getByRole('button', { name: 'Yakınlaştır', exact: true });
+      const minus = page.getByRole('button', { name: 'Uzaklaştır', exact: true });
+      const expand = page.getByRole('button', { name: 'Büyük haritayı aç' });
+      const joystick = page.locator('#joystick');
+      await checkBounds(plus);
+      await checkBounds(minus);
+      await checkBounds(expand);
+      await checkBounds(page.getByRole('button', { name: 'Koş', exact: true }));
+      if (touch) await checkBounds(joystick);
+      else assert.equal(await joystick.isVisible(), false);
+      await verifyZoom(1);
+      for (let i = 0; i < 5; i++) await press(plus);
+      await verifyZoom(1.6);
+      for (let i = 0; i < 8; i++) await press(minus);
+      await verifyZoom(.65);
+      await press(plus);
+      await verifyZoom(.8);
+
+      if (width === 667) {
+        await page.setViewportSize({ width: 320, height: 667 });
+        await page.waitForFunction(() => window.innerWidth === 320 && c.clientWidth === 320 && Math.abs(zoom - CITY_SCALE.mobileZoom * zoomFactor) < 1e-6);
+        await verifyZoom(.8);
+        await checkBounds(joystick);
+        await checkBounds(expand);
+      }
+      await press(expand);
+      const dialog = page.getByRole('dialog', { name: 'Şehir haritası' });
+      await checkBounds(dialog);
+      await press(dialog.getByRole('button', { name: 'Kapat', exact: true }));
+      await dialog.waitFor({ state: 'hidden' });
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkMapEdges(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 680 } });
   try {
@@ -1622,6 +1695,7 @@ async function main() {
     await checkMiniMap(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
+    await checkViewportZoomMatrix(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
     await checkPlazaActivity(browser, { width: 390, height: 844 }, true);
     await checkMarketFacades(browser);
