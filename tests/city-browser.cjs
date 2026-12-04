@@ -586,6 +586,50 @@ async function checkMarketEntry(browser) {
   }
 }
 
+async function checkMiniMap(browser) {
+  for (const width of [390, 1080]) {
+    const page = await browser.newPage({ viewport: { width, height: 760 } });
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => {
+        const mini = document.getElementById('mini'), ctx = mini.getContext('2d');
+        const { left, top, scale } = CityArt1501.miniMapLayout(W, mini.width, mini.height);
+        const pixel = ctx.getImageData(Math.round(left + p.x * scale), Math.round(top + p.y * scale), 1, 1).data;
+        return pixel[0] > 240 && pixel[1] > 240 && pixel[2] > 240;
+      });
+      const map = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        const layout = CityArt1501.paintRegionMap(ctx, W, 192, 192);
+        const { left, top, scale } = layout;
+        const sample = (x, y) => [...ctx.getImageData(Math.floor(left + x * scale),
+          Math.floor(top + y * scale), 1, 1).data].slice(0, 3);
+        const pond = W.objects.find(o => o.kind === 'water');
+        let roadPixels = 0;
+        for (let x = 0; x < W.WIDTH; x++) {
+          for (let y = 0; y < W.HEIGHT; y++) {
+            if (W.roadRoleAt(x+.5,y+.5) === 'main' && sample(x+.5,y+.5).join(',') === '241,212,162') roadPixels++;
+          }
+        }
+        return { layout, roadPixels, water: sample(pond.x, pond.y),
+          forestLayout: CityArt1501.miniMapLayout({ WIDTH: 32, HEIGHT: 24 }, 192, 192) };
+      });
+      assert.deepEqual(map.water, [56, 127, 157]);
+      assert.ok(map.roadPixels > 20, 'primary roads retain their high-contrast color');
+      assert.ok(map.forestLayout.top > map.forestLayout.left);
+      const toggle = page.getByRole('button', { name: 'Harita', exact: true });
+      await toggle.click();
+      assert.equal(await page.locator('#mini').isVisible(), false);
+      await toggle.click();
+      assert.equal(await page.locator('#mini').isVisible(), true);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkClassicFrontage(browser) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   try {
@@ -1289,6 +1333,7 @@ async function main() {
     await checkAccountAvatar(browser);
     await checkCityActivities(browser);
     await checkMarketEntry(browser);
+    await checkMiniMap(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
