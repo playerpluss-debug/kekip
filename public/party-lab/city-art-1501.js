@@ -81,11 +81,9 @@ function exteriorLightLevel(building,hour,t,night,seed,kind,weather={},reduced=f
  const hours=businessLightHours[building];
  const base=premiumLightLevel(Number.isFinite(t)?t:0,clamp(night),Number.isFinite(seed)?seed:0,kind,reduced);
  if(!hours)return base;
- const h=Number.isFinite(hour)?((hour%24)+24)%24:12;
- const smooth=x=>{const v=clamp(x);return v*v*(3-2*v);};
- const [open,close]=hours;
- const active=Math.max(...[-24,0,24].map(offset=>smooth((h+offset-open+.45)/.9)*(1-smooth((h+offset-close+.45)/.9))));
- const dim=kind==='lamp'?.56:kind==='neon'||kind==='marquee'?.16:.12;
+ const glass=kind==='window'||kind==='door';
+ const active=paintedBusinessActivity(building,hour,glass?.7:.9);
+ const dim=glass?0:kind==='lamp'?.56:kind==='neon'||kind==='marquee'?.16:.12;
  const demand=Math.max(clamp(weather?.rain)*.65,clamp(weather?.fog)*.8,clamp(weather?.snow)*.35);
  const extra=(kind==='lamp'?.13:kind==='neon'||kind==='marquee'?.04:.12)*demand;
  return Math.min(.72,(base+extra)*(dim+(1-dim)*active));
@@ -1038,11 +1036,12 @@ function lampEdgeFeather(poly,x,y){
 }
 const paintedLightCache=new WeakMap(),paintedLightStats={builds:0,regions:0,draws:0,failures:0};
 function paintedLightProfile(a,image){return [...(paintedLightRegions[portalKey(a,image)]||[]),...paintedLampProfile(a,image).map(poly=>['lamp',poly])];}
-function paintedBusinessActivity(building,hour){
+function paintedBusinessActivity(building,hour,transition=.7){
  const hours=businessLightHours[building];if(!hours)return 1;
  const h=((Number.isFinite(hour)?hour:12)%24+24)%24,[open,close]=hours;
  const ease=v=>{const u=Math.max(0,Math.min(1,v));return u*u*(3-2*u);};
- return Math.max(...[-24,0,24].map(n=>ease((h+n-open+.35)/.7)*(1-ease((h+n-close+.35)/.7))));
+ const half=transition/2;
+ return Math.max(...[-24,0,24].map(n=>ease((h+n-open+half)/transition)*(1-ease((h+n-close+half)/transition))));
 }
 function paintedLightState(building,hour,night,weather={},seed=0,index=0,kind='window'){
  const n=Math.max(0,Math.min(1,night||0)),home=building.startsWith('house-');
