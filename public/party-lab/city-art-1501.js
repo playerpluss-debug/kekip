@@ -3476,7 +3476,30 @@ function paintFishingLine(t,activity){
 }
 
 const qualityNames=['Düşük','Dengeli','Yüksek'];
-function qualityGovernor(initial=2){let level=initial,ema=0,interval=0,count=0,bad=0,good=0;return {sample(work,ms){if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250)return level;ema=count?ema*.95+work*.05:work;interval=count?interval*.95+ms*.05:ms;count++;if(count<60)return level;const slow=ema>17||interval>25,fast=ema<9&&interval<19;bad=slow?bad+1:0;good=fast?good+1:0;if(bad>=60&&level>0){level--;bad=good=count=0;}else if(good>=240&&level<2){level++;bad=good=count=0;}return level;},get level(){return level;},get work(){return ema;},get interval(){return interval;}};}
+function qualityGovernor(initial=2){
+ let level=initial,ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0;
+ return {
+  sample(work,ms){
+   if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250){slowStreak=0;return level;}
+   ema=count?ema*.95+work*.05:work;
+   interval=count?interval*.95+ms*.05:ms;
+   count++;
+   // Leave room for initial rendering or a recent quality change to settle.
+   if(count>30)slowStreak=work>=24||ms>=40?slowStreak+1:0;
+   if(count>=60){
+    bad=ema>17||interval>25?bad+1:0;
+    good=ema<9&&interval<19?good+1:0;
+   }
+   if((slowStreak>=8||bad>=60)&&level>0){
+    level--;slowStreak=bad=good=count=0;
+   }else if(good>=240&&level<2){
+    level++;slowStreak=bad=good=count=0;
+   }
+   return level;
+  },
+  get level(){return level;},get work(){return ema;},get interval(){return interval;}
+ };
+}
 let governor=null,quality=2,qualityOverride=-1,qualityLabel=null,frameStamp=-1,paintCount=0;
 function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),paintedLights:paintedLightingStatus(),wallLighting:paintedWallLightingStatus(),nightLighting:nightLightingStatus(),tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
 function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2);quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
