@@ -1008,3 +1008,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Aşama 11 başladı. Gece ve Gölge için dört yönlü yürüme ve koşma, kullanılan şehir çizim yolunda dört animasyon evresiyle kontrol edildi. Kalıcı Chromium regresyon testi doğru yön ve hareket kipinin iletildiğini, karelerin boş olmadığını ve animasyon boyunca değiştiğini denetliyor.
 - Masaüstü ve mobil Chromium paketi ile 97 şehir testi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.2
+
+- Gece ve Gölge için adım evresi kare süresi yerine zeminde kat edilen mesafeyle ilerliyor. Tam hızdaki yürüme ve koşma ritmi korunuyor, kısmi harekette adımlar yavaşlıyor. Duvar hareketi engellediğinde karakter bekleme animasyonuna dönüyor.
+- Kalıcı Chromium testi tam ve yarı yürüme, koşma ve duvar engelini iki avatar için doğruluyor. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
