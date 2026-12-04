@@ -1028,3 +1028,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gece ve Gölge’nin zemin hizası karaktere, yöne ve hareket kipine göre kalibre edildi. Sabit temas yüksekliği koşudaki havada kalma karelerini koruyor.
 - Kalıcı Chromium testi iki avatarın dört yönlü yürüme ve koşma karelerinde ayakların temas çizgisine yaklaşmasını denetliyor. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.6
+
+- Karakter bina, ağaç, bank ve benzer nesnelerin köşelerinden geçerken çizim sırası kameraya göre en yakın ön kenardan hesaplanıyor. Katman önbelleği güncel nesnelerle çalışıyor.
+- Dükkân, ağaç ve meydan bankı geçişleri masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
