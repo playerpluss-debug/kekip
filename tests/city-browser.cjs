@@ -686,6 +686,89 @@ async function checkMobileControls(browser) {
   }
 }
 
+async function checkCityPlayerJourney(browser) {
+  for (const touch of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: touch ? 390 : 1080, height: 760 }, hasTouch: touch, isMobile: touch });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      await page.waitForFunction(() => document.getElementById('avatarStatus').textContent === 'Gece hazır');
+      const press = locator => touch ? locator.tap() : locator.click();
+      const client = touch ? await page.context().newCDPSession(page) : null;
+      const moveUntil = async (direction, predicate, value) => {
+        const key = direction > 0 ? 'ArrowRight' : 'ArrowLeft';
+        if (client) {
+          const pad = await page.locator('#joystick').boundingBox();
+          const x = pad.x + pad.width / 2 + direction * 36, y = pad.y + pad.height / 2;
+          await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        } else await page.keyboard.down(key);
+        try {
+          await page.waitForFunction(predicate, value, { timeout: 5000 });
+        } finally {
+          if (client) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          else await page.keyboard.up(key);
+        }
+        assert.ok(await page.evaluate(() => W.free(p.x, p.y)));
+      };
+      const setPosition = (x, y) => page.evaluate(({ x, y }) => {
+        Object.assign(p, { x, y });
+        Object.assign(cam, W.project(x, y));
+      }, { x, y });
+
+      const run = page.getByRole('button', { name: 'Koş', exact: true });
+      for (const mode of ['walk', 'run']) {
+        await setPosition(17.5, 16.3);
+        if (mode === 'run') await press(run);
+        await moveUntil(1, mode => p.x > 17.65 && frameKey.includes(':' + mode + ':'), mode);
+      }
+      await press(run);
+
+      for (const [kind, action, start, stop] of [
+        ['bench', 'sit', 'Otur', 'Kalk'],
+        ['pier', 'fish', 'Balık tut', 'Oltayı topla']
+      ]) {
+        const expected = await page.evaluate(({ kind, action }) => {
+          const target = W.objects.find(object => object.kind === kind && object.action === action &&
+            W.free(object.entry.x, object.entry.y) && W.nearby(object.entry)?.id === object.id);
+          Object.assign(p, target.entry);
+          Object.assign(cam, W.project(p.x, p.y));
+          return { id: target.id, action, entry: target.entry, direction: interactionDirection(target) };
+        }, { kind, action });
+        const startButton = page.getByRole('button', { name: start, exact: true });
+        await startButton.waitFor();
+        if (touch) await startButton.tap();
+        else await page.keyboard.press('e');
+        await page.waitForFunction(({ id, action, entry, direction }) =>
+          activity?.id === id && activity.kind === action && p.x === entry.x && p.y === entry.y &&
+          dir === direction && frameKey.endsWith(':' + action), expected);
+        const stopButton = page.getByRole('button', { name: stop, exact: true });
+        await stopButton.waitFor();
+        if (touch) await stopButton.tap();
+        else await page.keyboard.press('e');
+        await page.waitForFunction(() => !activity);
+      }
+
+      for (const [direction, target] of [[-1, 'forest'], [1, 'city']]) {
+        await page.waitForFunction(() => performance.now() >= CityRegions1601.arrivalAt + 910);
+        const gate = await page.evaluate(() => W.gates[0]);
+        await setPosition(direction < 0 ? gate.x + gate.w + .12 : gate.x - .12, gate.y + gate.h / 2);
+        await moveUntil(direction, scene => W.sceneId === scene, target);
+        const arrival = await page.evaluate(() => ({ x: p.x, y: p.y }));
+        assert.ok(Math.hypot(arrival.x - gate.spawn.x, arrival.y - gate.spawn.y) < .5);
+        await press(page.getByRole('button', { name: 'Büyük haritayı aç' }));
+        const dialog = page.getByRole('dialog', { name: 'Şehir haritası' });
+        assert.equal(await dialog.getByRole('button', { name: 'KEKIP Pazarı' }).count(), target === 'city' ? 1 : 0);
+        await press(dialog.getByRole('button', { name: 'Kapat', exact: true }));
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkMarketEntry(browser) {
   for (const width of [390, 1080]) {
     const page = await browser.newPage({ viewport: { width, height: 760 } });
@@ -1788,6 +1871,7 @@ async function main() {
     await checkAccountAvatar(browser);
     await checkCityActivities(browser);
     await checkMobileControls(browser);
+    await checkCityPlayerJourney(browser);
     await checkSettingsPanel(browser);
     await checkDeveloperDiagnostics(browser);
     await checkMobileQualityCeiling(browser);
