@@ -1245,3 +1245,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Çizim motoru aynı zemin izdüşümünü yeniden kullanır ve tamamen ekran dışında kalan zemin dokularını ve üst dokularını tuvale kopyalamaz. Eşleştirilmiş testte 20 animasyon geri çağrısı başına doku boyutundaki kopyalar 14.060’tan 11.960’a düştü. Tamamen ekran dışı kopya sayısı 2.240’tan 140’a indi.
 - Önceki ve yeni adayın aynı oturumdaki üçer koşusunda masaüstü medyanı sırasıyla 33,38 ve 33,29 FPS idi. Ölçülebilir FPS artışı görülmedi. Canlı referansla tekrar karşılaştırmada medyanlar masaüstünde 39,07 → 33,78, mobil emülasyonda 60,00 → 59,40 FPS idi.
 - 105 şehir testi ile Chromium harita kenarı ve masaüstü/mobil ışık-hava kontrolleri geçti. Masaüstü performans farkı bu ortamda açık.
+
+## 19.0.12.21 — Chromium kare sunum izi
+
+- Performans karşılaştırmasına isteğe bağlı iz kaydı eklendi. `CITY_BROWSER_PROFILE_REPEATS=2` ve `CITY_BROWSER_TRACE=1` ile çalıştırıldığında her örnek için Chrome DevTools veya Perfetto’da açılabilen bir `.trace.json` dosyası üretilir. İzsiz çalıştırma varsayılandır.
+- 1280 × 800, Dengeli kalite ve açık öğle sahnesinde sürüm başına iki beş saniyelik iz alındı. Ana iş parçacığı beklenirken atlanan kareler referansta 103–104, adayda 131–136 oldu. Animasyon geri çağrılarındaki toplam iz süresi, çizilen kare başına 4,80–4,82 ms’den 5,69–5,89 ms’ye çıktı. Kompozitörün sunum başına çizim ve takas süresi 1,35–1,37 ms’den 1,45–1,58 ms’ye çıktı.
+- İzde `SoftwareRenderer::DoDrawQuad` görüldü. Bu koşu başsız Chromium’un yazılım kompozitörünü ölçtü. Fiziksel GPU darboğazı veya donanım hızlandırmalı oturum performansı belirlenmedi.
+- Yeni iz seçeneği masaüstü ve mobil emülasyonda dört çıktı üreterek doğrulandı. 105 şehir testi geçti.
