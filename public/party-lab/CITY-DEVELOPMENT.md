@@ -1048,3 +1048,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Şehir, mevcut oturumun kayıtlı avatar görünümünü hesap uç noktasından okuyor. Desteklenen kombin parçaları ortak görünüm dönüştürücüsüyle uygulanıyor. Oturum veya görünüm yoksa varsayılan avatar açılıyor ve geç gelen yanıt son karakter seçimini değiştirmiyor.
 - Kayıtlı kombin, desteklenmeyen parça, oturum kapalı durumu ve geciken yanıt masaüstü ve mobilde simüle edilmiş hesap yanıtlarıyla doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.10
+
+- Bank, kafe sandalyesi ve balık tutma etkileşimleri kendi başlatma ve bitirme etiketlerini kullanıyor. Çardakların yürünebilir yaklaşımına dinlenme etkileşimi eklendi. Aynı etkileşim metinleri şehir çizicisi ve yedek çizim yolunda kullanılıyor.
+- Dört etkinliğin başlatılması ve bitirilmesi masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
