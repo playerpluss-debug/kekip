@@ -873,3 +873,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Karakterin aydınlanan tarafı, kapsama alanları kesişen sokak lambaları arasında kademeli olarak değişiyor. Işık yönü yakın kaynakların gücüne göre harmanlanıyor. Parlaklık en güçlü kaynağın seviyesinde tutuluyor.
 - İki lamba arasındaki yedi konum, tek lamba ve menzil dışındaki karakter örneği doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.11
+
+- Karakterin saç, yüz ve kıyafet ışıkları merkeze ve gölge sınırına yaklaştıkça daha yavaş değişen bir eğriyle çiziliyor. Lamba menzilinin kenarındaki zayıf ışık sıfıra kadar azalmaya devam ediyor.
+- Yüz ışığı eğrisindeki dokuz örnek masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
