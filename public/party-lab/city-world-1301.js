@@ -1113,5 +1113,54 @@ gardenReport.paths=gardenPaths.length;
 const beforePathCleanupSurface=surface;
 surface=function(x,y){return cleanedGround.has(pathKey(Math.floor(x),Math.floor(y)))?'grass':beforePathCleanupSurface(x,y);};
 rebuildSpatial();
-const api={pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.6.5: continuous sidewalks; hide empty market hardscape until its objects return. */
+const roadFinishReport={sidewalks:0,marketLawn:0,obsoletePaths:0,stoneConnectors:0};
+const roadFinishBase=surface,roadFinishGrass=new Set(),stoneConnectors=new Set();
+function clearGardenTile(x,y){gardenKeys.delete(pathKey(x,y));}
+function mainRoadNeighbor(x,y){return pathNeighbors({x,y}).some(q=>gridAt(q.x,q.y)===1&&roads.some(r=>r.role==='main'&&inRect(q.x+.5,q.y+.5,r)));}
+function realApproachTile(x,y){return doorCells.has(pathKey(x,y));}
+for(let y=15;y<20;y++)for(let x=28;x<=36;x++){
+ const k=pathKey(x,y),inMarket=inRect(x+.5,y+.5,marketSquare);
+ if(!inMarket&&gridAt(x,y)!==3)continue;
+ if(realApproachTile(x,y))continue;
+ if(mainRoadNeighbor(x,y)){walkGrid[y*WIDTH+x]=2;clearGardenTile(x,y);roadFinishReport.sidewalks++;continue;}
+ if(inMarket){roadFinishGrass.add(k);roadFinishReport.marketLawn++;}
+ else{roadFinishGrass.add(k);roadFinishReport.obsoletePaths++;}
+ if(gridAt(x,y)===3)walkGrid[y*WIDTH+x]=0;
+ clearGardenTile(x,y);
+}
+// Keep one direct terrace connection, remove the redundant lower spur.
+for(let x=10;x<=14;x++){
+ const y=34,k=pathKey(x,y);
+ if(gridAt(x,y)!==3||realApproachTile(x,y))continue;
+ if(mainRoadNeighbor(x,y)){walkGrid[y*WIDTH+x]=2;roadFinishReport.sidewalks++;}
+ else{walkGrid[y*WIDTH+x]=0;roadFinishGrass.add(k);roadFinishReport.obsoletePaths++;}
+ clearGardenTile(x,y);
+}
+// Paths must not replace the continuous sidewalk strip or its stone texture.
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ const k=pathKey(x,y);
+ if(gridAt(x,y)!==3&&!gardenKeys.has(k))continue;
+ if(!mainRoadNeighbor(x,y))continue;
+ walkGrid[y*WIDTH+x]=2;clearGardenTile(x,y);roadFinishGrass.delete(k);roadFinishReport.sidewalks++;
+}
+// Use matching small stone pavers for the cafe approach and house access lanes.
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ const k=pathKey(x,y);
+ if(gridAt(x,y)!==3)continue;
+ if(realApproachTile(x,y)||inRect(x+.5,y+.5,rect(11,26,4,4))){
+  stoneConnectors.add(k);roadFinishReport.stoneConnectors++;
+ }
+}
+for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
+gardenReport.paths=gardenPaths.length;
+surface=function(x,y){
+ const ix=Math.floor(x),iy=Math.floor(y),k=pathKey(ix,iy);
+ if(gridAt(ix,iy)===2&&mainRoadNeighbor(ix,iy))return 'cobble';
+ if(roadFinishGrass.has(k))return 'grass';
+ if(stoneConnectors.has(k))return 'cobble';
+ return roadFinishBase(x,y);
+};
+rebuildSpatial();
+const api={roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
