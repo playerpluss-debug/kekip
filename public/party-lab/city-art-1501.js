@@ -3476,8 +3476,8 @@ function paintFishingLine(t,activity){
 }
 
 const qualityNames=['Düşük','Dengeli','Yüksek'];
-function qualityGovernor(initial=2){
- let level=initial,ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0;
+function qualityGovernor(initial=2,ceiling=2){
+ let level=Math.min(initial,ceiling),ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0;
  return {
   sample(work,ms){
    if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250){slowStreak=0;return level;}
@@ -3492,17 +3492,22 @@ function qualityGovernor(initial=2){
    }
    if((slowStreak>=8||bad>=60)&&level>0){
     level--;slowStreak=bad=good=count=0;
-   }else if(good>=240&&level<2){
+   }else if(good>=240&&level<ceiling){
     level++;slowStreak=bad=good=count=0;
    }
    return level;
   },
-  get level(){return level;},get work(){return ema;},get interval(){return interval;}
+  get level(){return level;},get ceiling(){return ceiling;},get work(){return ema;},get interval(){return interval;}
  };
 }
+function automaticQualityCeiling(){
+ if(!root.matchMedia?.('(pointer: coarse)').matches)return 2;
+ const {deviceMemory,hardwareConcurrency}=root.navigator;
+ return (deviceMemory>0&&deviceMemory<=2)||(hardwareConcurrency>0&&hardwareConcurrency<=4)?0:1;
+}
 let governor=null,quality=2,qualityOverride=-1,qualityLabel=null,frameStamp=-1,paintCount=0;
-function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),paintedLights:paintedLightingStatus(),wallLighting:paintedWallLightingStatus(),nightLighting:nightLightingStatus(),tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
-function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2);quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
+function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,autoCeiling:governor?.ceiling??2,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),paintedLights:paintedLightingStatus(),wallLighting:paintedWallLightingStatus(),nightLighting:nightLightingStatus(),tiles:tiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
+function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2,automaticQualityCeiling());quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
 
 function cameraBounds(world,camera,w,h,z){
  if(!Number.isFinite(z)||z<=0||!Number.isFinite(w)||!Number.isFinite(h)||!Number.isFinite(camera.x)||!Number.isFinite(camera.y))return world.visible({x:0,y:0},0,0,1);
