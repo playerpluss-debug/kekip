@@ -813,3 +813,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Deniz fenerinin kulesine taş derzleri, pencere ve galeri korkuluğu eklendi. Kule çizimi bir kez üretilip önbellekten çiziliyor. Harita konumu ve fener ışığının bağlantı noktası korundu.
 - Masaüstü ve mobil Chromium paketi ile 94 şehir testi geçti. Aşama 8'de 26 işten 24'ü tamamlandı. Genel ilerleme yaklaşık %62,5. Render dağıtımı yapılmadı. Sırada fenerin kıyı konumu var.
+
+## 19.0.8.25
+
+- Deniz feneri suya 0,35 karo yaklaştırıldı. Kule kıyı çizgisinden 1,15 karo içeride, yürüyüş yolunun dışında duruyor. Diğer nesnelerin konumu korundu.
+- Sahil geçişi masaüstü ve mobilde doğrulandı. Tam Chromium paketi ve 95 şehir testi geçti. Aşama 8'de 26 işten 25'i tamamlandı. Genel ilerleme yaklaşık %62,8. Render dağıtımı yapılmadı. Sırada döner ışık ve deniz yansıması var.
