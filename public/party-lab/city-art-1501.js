@@ -1984,18 +1984,25 @@ function roadPuddleProfile(x,y,id){
 function puddleWaterAmount(weather){
  return lightClamp((weather.wet-.32)/.52)*(1-lightClamp(weather.cover||0));
 }
-function traceRoadPuddle(ctx,puddle,project,z){
- const [x,y]=project(puddle.x,puddle.y);
- ctx.beginPath();ctx.ellipse(x,y,puddle.rx*z,puddle.ry*z,puddle.angle,0,Math.PI*2);
- return [x,y];
-}
-function paintRoadPuddle(ctx,x,y,id,weather,project,z){
+let framePuddleStyle=null;
+function roadPuddleStyle(weather){
  const amount=puddleWaterAmount(weather);
- const puddle=amount>.02?roadPuddleProfile(x,y,id):null;
- if(!puddle)return;
- traceRoadPuddle(ctx,puddle,project,z);
- ctx.fillStyle='rgba(47,66,79,'+(amount*.31)+')';ctx.fill();
- ctx.strokeStyle='rgba(167,190,199,'+(amount*.24)+')';ctx.lineWidth=.65*z;ctx.stroke();
+ if(amount<=.02)return null;
+ if(framePuddleStyle?.amount===amount)return framePuddleStyle;
+ return {amount,fill:'rgba(47,66,79,'+(amount*.31)+')',stroke:'rgba(167,190,199,'+(amount*.24)+')'};
+}
+function traceRoadPuddle(ctx,puddle,project,z){
+ const point=project(puddle.x,puddle.y);
+ ctx.beginPath();ctx.ellipse(point[0],point[1],puddle.rx*z,puddle.ry*z,puddle.angle,0,Math.PI*2);
+ return point;
+}
+function paintRoadPuddle(ctx,x,y,profile,style,project,z){
+ if(!style)return;
+ if(profile.puddle===undefined)profile.puddle=roadPuddleProfile(x,y,profile.texture);
+ if(!profile.puddle)return;
+ traceRoadPuddle(ctx,profile.puddle,project,z);
+ ctx.fillStyle=style.fill;ctx.fill();
+ ctx.strokeStyle=style.stroke;ctx.lineWidth=.65*z;ctx.stroke();
 }
 function closestLampPuddle(world,lamp,foot,project){
  let best=null,closest=(foot.rx*.55)**2;
@@ -2015,8 +2022,8 @@ function paintGroundLights(t,s,lamps=visibleCityLamps()){
  for(const o of lamps){const st=streetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),foot=streetGroundFootprint(o,W,P,zoom,st),radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.43);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,radius*.24,pal.core,st.power*.10);if(quality>0&&st.glint>.02){
   const point=wetRoadGlintPoint(W,o,foot,P);
   if(point){softPool(g,point[0],point[1],radius*.33,radius*.085,pal.halo,st.glint);lightStats.wetGlints++;}
-  const amount=puddleWaterAmount(weatherFrame);
-  const puddle=amount>.02?closestLampPuddle(W,o,foot,P):null;
+  const amount=framePuddleStyle?.amount||0;
+  const puddle=framePuddleStyle?closestLampPuddle(W,o,foot,P):null;
   if(puddle){
    g.save();const [px,py]=traceRoadPuddle(g,puddle,P,zoom);g.clip();
    softPool(g,px,py,puddle.rx*zoom,puddle.ry*zoom,pal.halo,Math.min(.48,st.glint*2)*amount);
@@ -3932,7 +3939,7 @@ function groundProfile(world,x,y){
 }
 function optimizationStatus(){return {...viewStats,groundProfiles:groundProfiles.size,groundProfileHits,groundProfileMisses,groundCacheLimit:GROUND_CACHE_LIMIT,surfaceCache:surfaceCache.size,waterGeometryBuilds,grassWindDraws,grassWindLimit};}
 
-function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y,v);}
+function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);framePuddleStyle=roadPuddleStyle(weatherFrame);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y,v);}
 paintCoast(t,b);paintParcelApproaches(view.approaches);paintCafeTerraceLanding(view.cafe,view.cafeLanding);paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintTreeGround(objQuery.items);paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);paintWaterRainRings(t,b,weatherFrame);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o);paintSunShadows(g,objQuery.items,{kind:'actor',x:p.x,y:p.y},lighting,P,zoom);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);paintCafeNightGround(view.cafeLanding,view.cafeTables,lighting);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
@@ -4897,10 +4904,10 @@ miniMap=function(t){
  document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);
 };
 }
-terrain=function(x,y,q=P(x,y)){const {type,id,plaza,garden,coast,street,texture,grassAccent,grassEdge}=groundProfile(W,x,y),baseTile=terrainTile(type,x,y,texture,texture==='grass'?grassTone(x,y):0,texture==='grass'?Math.round(lightClamp(fxNight)*4)/4:0),c=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y),coast,x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const left=q[0]-49*zoom,top=q[1]-zoom,tileWidth=98*zoom,tileHeight=50*zoom;
+terrain=function(x,y,q=P(x,y)){const profile=groundProfile(W,x,y),{type,id,plaza,garden,coast,street,texture,grassAccent,grassEdge}=profile,baseTile=terrainTile(type,x,y,texture,texture==='grass'?grassTone(x,y):0,texture==='grass'?Math.round(lightClamp(fxNight)*4)/4:0),c=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y),coast,x,y);if(!c){const id=W.surface?.(x,y);if(id==='pond-water'||id==='pond-shore'){tile(x,y,1,1,id==='pond-water'?'#4a9cb2':'#d9c39b');return;}return oldTerrain(x,y);}const left=q[0]-49*zoom,top=q[1]-zoom,tileWidth=98*zoom,tileHeight=50*zoom;
  const visible=left<=width&&left+tileWidth>=0&&top<=height&&top+tileHeight>=0;
  if(visible)g.drawImage(weatherGround(c,weatherFrame,texture),left,top,tileWidth,tileHeight);
- paintRoadPuddle(g,x,y,texture,weatherFrame,P,zoom);
+ paintRoadPuddle(g,x,y,profile,framePuddleStyle,P,zoom);
  const detailAlpha=Math.max(0,Math.min(1,(.67-weatherFrame.cover)/.40));
  if(!(grassEdge||grassAccent)||!detailAlpha)return;
  const previousAlpha=g.globalAlpha;g.globalAlpha=previousAlpha*detailAlpha;
