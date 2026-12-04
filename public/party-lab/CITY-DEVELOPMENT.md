@@ -1163,3 +1163,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - 390 × 760 mobil emülasyonda ana koşu 259 saniye sürdü. 128 çevrim, 256 gerçek bölge geçişi ve 256 harita açılışı tamamlandı. JavaScript heap 56,44–59,57 MiB aralığında kaldı ve 59,13 MiB ile tamamlandı. Belge ve olay dinleyicisi sayaçları sırasıyla 6 ve 333 olarak sabit kaldı. Yüklü görsel sayısı 41 ve örneklenen zemin profili sayısı 702 idi.
 - Tarayıcı hedefindeki toplam DOM düğümü 2047’den 2283’e çıktı. Artışın büyük bölümü 52–56. çevrimlerde gerçekleşti ve sonraki örneklerde değer yaklaşık 2280–2283 aralığında kaldı. 123 saniyelik takip koşusunda hedef sayacı yeniden yükselirken ana belgeye bağlı düğüm sayısı tüm ölçümlerde 154 kaldı. Ayrışmanın kaynağı belirlenmedi.
 - 104 şehir testi geçti. Ölçümler tek bir yerel Chromium mobil emülasyonuna aittir. GPU belleği ve fiziksel telefon ölçümleri kapsam dışındadır.
+
+## 19.0.12.8 — Ekran ve yakınlaştırma doğrulaması
+
+- Chromium’da 320 × 568 ve 390 × 844 telefon, 667 × 320 yatay telefon, 768 × 1024 tablet ve 1440 × 900 masaüstü profilleri sınandı. Cihaz piksel oranları 1, 2 ve 3 olarak örneklendi.
+- Her profilde yakınlaştırma çarpanının 0,65–1,60 aralığında sınırlandığı, izometrik izdüşümün ve tuval piksel genişliğinin ölçekle eşleştiği doğrulandı. Yataydan dikeye geçişte etkin 0,80 çarpanı korundu. Yakınlaştırma, koşma, dokunmatik joystick ve büyük harita kontrolleri sınanan ekranlara sığdı.
+- 104 şehir testi ve beş Chromium profili geçti. Ekran matrisi tarayıcı regresyon paketine eklendi.
