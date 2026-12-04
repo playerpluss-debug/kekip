@@ -549,6 +549,43 @@ async function checkCityActivities(browser) {
   }
 }
 
+async function checkMarketEntry(browser) {
+  for (const width of [390, 1080]) {
+    const page = await browser.newPage({ viewport: { width, height: 760 } });
+    try {
+      await page.route('**/*', route => serve(route, false));
+      await page.goto(origin + entry);
+      const point = await page.evaluate(() => {
+        const market = W.objects.find(o => o.id === 'market-stall');
+        const door = W.marketDoorPoint(market);
+        Object.assign(p, { x: market.entry.x + 1.6, y: market.entry.y });
+        Object.assign(cam, W.project(p.x, p.y));
+        return { entry: market.entry, door, solid: !W.free(market.x, market.y) };
+      });
+      assert.equal(point.solid, true);
+      assert.ok(point.entry.x > point.door.x);
+      const action = page.getByRole('button', { name: 'Pazar girişi', exact: true });
+      await action.waitFor({ state: 'hidden' });
+      await page.evaluate(() => {
+        const market = W.objects.find(o => o.id === 'market-stall');
+        W.move(p, market.entry.x + .6 - p.x, 0);
+        document.getElementById('lightMode').click();
+      });
+      await page.waitForFunction(() => cityLight(performance.now()).hour === 12);
+      await action.click();
+      await page.waitForFunction(() => document.getElementById('msg').textContent === 'Pazar girişindesin.');
+      assert.deepEqual(await page.evaluate(() => ({ x: p.x, y: p.y, dir })), { ...point.entry, dir: 'left' });
+      await page.evaluate(() => document.getElementById('lightMode').click());
+      await page.waitForFunction(() => cityLight(performance.now()).hour === 0);
+      await action.click();
+      await page.waitForFunction(() => document.getElementById('msg').textContent === 'Pazar kapalı. Çalışma saatleri 08.00–20.00.');
+      assert.equal(await page.evaluate(() => activity), null);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function checkClassicFrontage(browser) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   try {
@@ -1251,6 +1288,7 @@ async function main() {
     }
     await checkAccountAvatar(browser);
     await checkCityActivities(browser);
+    await checkMarketEntry(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
