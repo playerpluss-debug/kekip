@@ -3598,7 +3598,15 @@ function weatherGround(baseTile,s,id){
 function paintWeatherScreen(ctx,s,t,w,h,level,mobile,reduced,night=0){
  if(w<=0||h<=0)return {rain:0,snow:0};ctx.save();
  if(s.cloud>.01){ctx.fillStyle='rgba(68,82,105,'+(s.cloud*.15)+')';ctx.fillRect(0,0,w,h);}
- if(s.fog>.01){const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'rgba(191,207,213,'+(s.fog*.48)+')');grad.addColorStop(.55,'rgba(204,218,222,'+(s.fog*.19)+')');grad.addColorStop(1,'rgba(196,212,219,'+(s.fog*.31)+')');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);}
+ if(s.fog>.01){
+  const fog=lightClamp(s.fog),dark=lightClamp(night/.44);
+  const color=[201-105*dark,216-103*dark,222-77*dark].map(Math.round).join(',');
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  for(const [height,density] of [[0,.57],[.30,.44],[.62,.24],[1,.10]]){
+   grad.addColorStop(height,'rgba('+color+','+fog*density*(1-.16*dark)+')');
+  }
+  ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+ }
  const b=weatherBudget(level,mobile,reduced),rain=Math.round(b.rain*s.rain),snow=Math.round(b.snow*s.snow);
  if(rain){ctx.beginPath();ctx.strokeStyle='rgba(206,230,244,'+(.42+night*.20)+')';ctx.lineWidth=1.05;for(let i=0;i<rain;i++){const p=weatherParticle('rain',i,t,w,h,s.wind);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.length*(.16+s.wind*.55),p.y-p.length);}ctx.stroke();}
  if(snow){ctx.beginPath();ctx.fillStyle='rgba(246,249,250,.78)';for(let i=0;i<snow;i++){const p=weatherParticle('snow',i,t,w,h,s.wind);ctx.moveTo(p.x+p.radius,p.y);ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);}ctx.fill();}
