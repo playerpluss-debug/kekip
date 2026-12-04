@@ -993,3 +993,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Duman, tente ve yaprak uçları, ağaç tepeleri, yağış ve bayrakların yatay rüzgâr tepkisi ortak bir yönü izliyor. Yağış parçacıkları yön değişiminde aynı konumdan ilerlemeyi sürdürüyor. Bayrak bağlantıları sabit.
 - Farklı zamanlarda yön değişimi, yağış sürüklenmesi ve bağlantı noktaları doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.15
+
+- Yağmur ve kar parçacıklarının yatay hareketi kareler arasında birikiyor. Hava modu veya rüzgâr şiddeti değiştiğinde önceki konum korunuyor. Yağış yoğunluğu değişirken en son parçacık kademeli olarak belirip soluyor.
+- Yarıda kesilen hava geçişi, parçacık konumu ve kısmi görünürlük doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
