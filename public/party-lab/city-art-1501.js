@@ -3875,6 +3875,7 @@ function miniMapLayout(world,width,height){
  return {columns,rows,scale,left:(width-columns*scale)/2,top:(height-rows*scale)/2};
 }
 const miniMapBuildingIcons={shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
+const miniMapBuildingNames={shop:'Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
 const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
  shop:[[[-4,0],[-3,-4],[3,-4],[4,0],[-4,0]],[[-3,0],[-3,4],[3,4],[3,0]]],
@@ -3887,23 +3888,24 @@ const miniMapGlyphs={
  water:[[[-4,-1],[-2,-2],[0,-1],[2,-2],[4,-1]],[[-4,2],[-2,1],[0,2],[2,1],[4,2]]],
  home:[[[-4,0],[0,-4],[4,0]],[[3,-1],[3,4],[-3,4],[-3,-1]],[[0,4],[0,1]]]
 };
-function miniMapLocations(world,layout){
+function miniMapLocations(world,layout,markerScale=1){
  const {left,top,scale}=layout,locations=[];
  const add=(item,icons,region)=>{
   const icon=icons[item.id];
   if(!icon)return;
   const x=left+item.x*scale,y=top+item.y*scale;
-  if(locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<13.2**2))return;
-  locations.push({id:item.id,icon,x,y,region});
+  if(locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
+  const name=region?item.name:miniMapBuildingNames[item.id];
+  locations.push({id:item.id,name,icon,x,y,region});
  };
  for(const item of world.objects)add(item,miniMapBuildingIcons,false);
  for(const item of world.lifePlaces||[])add(item,miniMapRegionIcons,true);
  return locations;
 }
-function paintMiniMapLocations(ctx,locations){
+function paintMiniMapLocations(ctx,locations,markerScale){
  ctx.save();ctx.lineWidth=1.12;ctx.lineCap='round';ctx.lineJoin='round';
  for(const {icon,x,y,region} of locations){
-  ctx.save();ctx.translate(x,y);
+  ctx.save();ctx.translate(x,y);ctx.scale(markerScale,markerScale);
   ctx.beginPath();
   if(region)ctx.arc(0,0,6,0,Math.PI*2);
   else ctx.roundRect(-6,-6,12,12,2.7);
@@ -3915,7 +3917,7 @@ function paintMiniMapLocations(ctx,locations){
  }
  ctx.restore();
 }
-function paintRegionMap(ctx,world,width,height){
+function paintRegionMap(ctx,world,width,height,markerScale=1){
  const layout=miniMapLayout(world,width,height),{columns,rows,scale,left,top}=layout;
  ctx.save();ctx.fillStyle='#1b2932';ctx.fillRect(0,0,width,height);
  ctx.translate(left,top);ctx.scale(scale,scale);
@@ -3946,8 +3948,46 @@ function paintRegionMap(ctx,world,width,height){
   ctx.fillStyle='#c59eeb';ctx.fillRect(gate.x,gate.y,Math.max(2/scale,gate.w),Math.max(2/scale,gate.h));
  }
  ctx.restore();
- paintMiniMapLocations(ctx,miniMapLocations(world,layout));
+ paintMiniMapLocations(ctx,miniMapLocations(world,layout,markerScale),markerScale);
  return layout;
+}
+function installCityMap(world){
+ const dialog=document.getElementById('cityMapDialog'),open=document.getElementById('expandCityMap');
+ const canvas=document.getElementById('cityMapCanvas'),list=document.getElementById('cityMapPlaces');
+ const ctx=canvas.getContext('2d'),base=document.createElement('canvas');
+ base.width=canvas.width;base.height=canvas.height;
+ const bg=base.getContext('2d'),markerScale=1.75;
+ let layout=null,highlight=null;
+ function refresh(){
+  if(!dialog.open)return;
+  if(!layout){
+   layout=paintRegionMap(bg,world,base.width,base.height,markerScale);
+   list.replaceChildren();
+   for(const marker of miniMapLocations(world,layout,markerScale)){
+    const item=document.createElement('li'),button=document.createElement('button');
+    button.type='button';button.textContent=marker.name;button.setAttribute('aria-pressed','false');
+    button.onclick=()=>{
+     highlight=marker;
+     for(const control of list.querySelectorAll('button'))control.setAttribute('aria-pressed',String(control===button));
+     refresh();
+    };
+    item.append(button);list.append(item);
+   }
+  }
+  ctx.drawImage(base,0,0);
+  if(highlight){
+   ctx.beginPath();ctx.arc(highlight.x,highlight.y,15,0,Math.PI*2);
+   ctx.lineWidth=2.4;ctx.strokeStyle='#9ff4da';ctx.stroke();
+  }
+  paintMiniMapPlayer(ctx,p,layout);
+ }
+ open.onclick=()=>{keys.clear();dialog.showModal();refresh();};
+ document.getElementById('closeCityMap').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>open.focus());
+ dialog.addEventListener('keydown',event=>{
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e'].includes(event.key.toLowerCase()))event.stopPropagation();
+ });
+ return {refresh,invalidate(){layout=null;highlight=null;refresh();}};
 }
 function paintMiniMapPlayer(ctx,player,layout){
  const x=layout.left+player.x*layout.scale,y=layout.top+player.y*layout.scale;
@@ -4705,14 +4745,14 @@ if(W.surface){roadAt=(x,y)=>W.roadAt(x,y);terrainType=function(x,y){const id=W.s
 const decorKinds=new Set(['gazebo','arch','market','notice','clock','rack','waterfall']);object=function(o){if(!decorKinds.has(o.kind))return oldObject(o);const q=P(o.x,o.y);if(!draw(g,o.id,q[0],q[1],zoom))box(o,20,['#d3c1aa','#a59383','#827369']);};
 const mapCanvas=document.getElementById('mini'),mc=mapCanvas.getContext('2d'),baseMap=document.createElement('canvas');
 baseMap.width=mapCanvas.width;baseMap.height=mapCanvas.height;
-const bg=baseMap.getContext('2d');
+const bg=baseMap.getContext('2d'),fullCityMap=installCityMap(W);
 let mapLayout,mapAt=-Infinity;
-rebuildRegionMap=()=>{mapLayout=paintRegionMap(bg,W,baseMap.width,baseMap.height);mapAt=-Infinity;};
+rebuildRegionMap=()=>{mapLayout=paintRegionMap(bg,W,baseMap.width,baseMap.height);fullCityMap.invalidate();mapAt=-Infinity;};
 rebuildRegionMap();
 miniMap=function(t){
  if(t-mapAt<120)return;
  mapAt=t;
- mc.drawImage(baseMap,0,0);paintMiniMapPlayer(mc,p,mapLayout);
+ mc.drawImage(baseMap,0,0);paintMiniMapPlayer(mc,p,mapLayout);fullCityMap.refresh();
  document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);
 };
 }
