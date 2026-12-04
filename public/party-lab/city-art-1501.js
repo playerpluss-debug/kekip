@@ -1420,14 +1420,18 @@ function visibleCityLamps(){
    Reuse a low-resolution multiplicative light map; avoid exposing daylight
    colors underneath bright lamps. Ground and wall spill retain depth order. */
 let nightLightCanvas=null,nightLightBrush=null,streetWarmBrush=null,nightLightStats={frames:0,holes:0,allocations:0,streetCores:0};
-function nightBrush(){
- if(nightLightBrush)return nightLightBrush;
+let pondNightBrush=null;
+function nightBrush(cool=false){
+ const cached=cool?pondNightBrush:nightLightBrush;
+ if(cached)return cached;
  if(!root.document?.createElement)return null;
  try{
   const cv=root.document.createElement('canvas');cv.width=cv.height=128;
   const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
-  for(const [s,a] of [[0,1],[.16,.83],[.36,.52],[.60,.22],[.82,.055],[1,0]])gr.addColorStop(s,'rgba(255,255,255,'+a+')');
-  g.fillStyle=gr;g.fillRect(0,0,128,128);nightLightBrush=cv;return cv;
+  for(const [s,a] of [[0,1],[.16,.83],[.36,.52],[.60,.22],[.82,.055],[1,0]])gr.addColorStop(s,'rgba('+(cool?'132,179,220':'255,255,255')+','+a+')');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+  if(cool)pondNightBrush=cv;else nightLightBrush=cv;
+  return cv;
  }catch(_){return null;}
 }
 /* 18.0.12.15: existing lamp art, measured feet and glass, shared light footprint.
@@ -1649,7 +1653,7 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
    }else{
     g.globalCompositeOperation='screen';
     g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.19:.36,q.power*.65))*n;
-    g.drawImage(brush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
+    g.drawImage(q.cool?(nightBrush(true)||brush):brush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
    }
    count++;
   }
@@ -1680,6 +1684,11 @@ function nightLightingStatus(){return {...nightLightStats,buffer:nightLightCanva
 function paintUnifiedAtmosphere(t,s,lamps,facades,view){
  if(!s)return;
  const lights=nightLightSources(facades,streetLightEntries(lamps,t,s),P,zoom,fxNight,weatherFrame,quality);
+ if(s.night>.02)for(const pond of view.ponds){
+  const [x,y]=P(pond.x,pond.y),rx=(pond.w+pond.h)*W.TILE*.34*zoom;
+  if(lightVisible([x,y],width,height,rx))lights.unshift({x,y,rx,ry:rx*.48,
+   power:s.night*.92*(1-.45*(weatherFrame.fog||0)),kind:'pondAmbient',cool:true});
+ }
  if(s.night>.02)for(const table of view.cafeTables){
   const [x,y]=P(table.x,table.y,24);
   if(lightVisible([x,y],width,height,83*zoom))lights.push({x,y,rx:74*zoom,ry:46*zoom,power:s.night*.76,kind:'ground',warm:true});
