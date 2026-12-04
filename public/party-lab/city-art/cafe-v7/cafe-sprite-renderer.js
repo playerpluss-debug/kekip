@@ -2,13 +2,13 @@
 (function(root){'use strict';
 const widths={chair:43,lounge:50,table:62,umbrella:124};
 function direction(c){return c.dx<0?'west':c.dx>0?'east':c.dy<0?'north':'south';}
-function chairKey(c,lounge,manifest){const d=direction(c);if(lounge&&(d==='west'||d==='north'))return d==='west'?'lounge-chair':'lounge-chair-mirror';return manifest.chairDirections[d];}
+function chairKey(c,lounge,manifest){const d=direction(c);if(lounge)return (d==='west'||d==='south')?'lounge-chair':'lounge-chair-mirror';return manifest.chairDirections[d];}
 function drawOrder(table,chairs){const rear=[],front=[];for(const c of chairs)(c.x+c.y<table.x+table.y?rear:front).push(c);const sort=(a,b)=>a.x+a.y-b.x-b.y||a.x-b.x;return [...rear.sort(sort).map(c=>({kind:'chair',chair:c})),{kind:'table'},...front.sort(sort).map(c=>({kind:'chair',chair:c})),...(table.canopy?[{kind:'umbrella'}]:[])];}
 function occupied(c,seat){return !!seat&&Math.hypot(c.x-seat.x,c.y-seat.y)<.02;}
 function create(manifest,images,umbrella){
  const specs=manifest.sprites;function ready(k){const im=images[k];return !!(specs[k]&&im&&im.complete!==false&&(im.naturalWidth||im.width)>0);}
  function draw(ctx,k,x,y,width,zoom){const im=images[k],spec=specs[k],w=width*zoom,h=w*spec.pixels[1]/spec.pixels[0];ctx.drawImage(im,x-w*spec.anchor[0],y-h*spec.anchor[1],w,h);}
- function plan(table,chairs){const tableKey=table.lounge?'table-tea':(Number(table.id?.split('-').pop())%2===0?'table-flowers':'table-tea');return {tableKey,required:[tableKey,...chairs.map(c=>chairKey(c,table.lounge,manifest)),...(table.canopy?['umbrella-large-cloth','umbrella-large-pole']:[])]};}
+ function plan(table,chairs){const tableKey=table.lounge?'coffee-table':(Number(table.id?.split('-').pop())%2===0?'table-flowers':'table-tea');return {tableKey,required:[tableKey,...chairs.map(c=>chairKey(c,table.lounge,manifest)),...(table.canopy?['umbrella-large-cloth','umbrella-large-pole']:[])]};}
  function paint(ctx,table,chairs,seat,env){const p=plan(table,chairs);if(!p.required.every(ready)||table.canopy&&!umbrella?.paint)return false;const {project,zoom,t=0,wind=0,night=0,reduced=false,actor}=env;if(!(zoom>0)||typeof project!=='function'||seat&&typeof actor!=='function')return false;
   const [x,y]=project(table.x,table.y);ctx.save();ctx.fillStyle='rgba(55,35,21,.15)';ctx.beginPath();ctx.ellipse(x,y,38*zoom,15*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();for(const layer of drawOrder(table,chairs)){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=chairKey(c,table.lounge,manifest);draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else if(layer.kind==='table')draw(ctx,p.tableKey,x,y,widths.table,zoom);else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
   return true;
