@@ -963,3 +963,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yol döşemesi, kaldırım taşı, meydan, park yolu ve ahşap teras yüzeylerinin ıslaklık geçişi altı adıma çıkarıldı. Yüzeyler yağmur başlarken kademeli olarak koyulaşıyor ve yağmur durduğunda daha yavaş kuruyor. Mevcut doku önbelleği kullanılıyor.
 - Islanma, kuruma ve doku önbelleği masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.9
+
+- Uygun yol döşemelerinde sabit konumlu küçük su birikintileri oluşuyor. Islaklık arttıkça belirginleşiyor ve kar örtüsünde zayıflıyor. Yakındaki lambaların yansıması birikinti sınırları içinde çiziliyor.
+- Kuru ve yağmurlu durum ile dengeli grafik ayarında birikinti yansıması masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
