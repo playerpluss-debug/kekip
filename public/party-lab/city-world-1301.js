@@ -41,7 +41,7 @@ const roads=[
 ];
 const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 and a through path between the block's sidewalks.
- rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1),rect(5,29,15,1),rect(5,27,1,4),rect(20,29,4,1),rect(24,20,13,1),rect(24,21,1,6),rect(51,43,6,2),rect(51,54,6,2),rect(53,38,1,22),rect(28,15,1,5),rect(36,15,1,5)];
+ rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1),rect(5,29,15,1),rect(5,27,1,4),rect(20,29,4,1),rect(24,20,13,1),rect(24,21,1,6),rect(51,43,6,2),rect(51,54,6,2),rect(53,38,1,22),rect(28,15,1,5),rect(36,15,1,5),rect(19,40,1,9),rect(29,39,1,10),rect(29,51,1,8),rect(19,51,1,8),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -78,11 +78,13 @@ function roadRoleAt(x,y){
 }
 const cafeTerrace=rect(2,22,7,4);
 const marketSquare=rect(29,16,7,4);
+const neighborhoodGreen=rect(30,41,5,5);
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
  if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
  if(inRect(x,y,zones[0]))return 'plaza';
  if(inRect(x,y,marketSquare))return 'paving';
+ if(inRect(x,y,neighborhoodGreen)&&!pedestrianAt(x,y))return 'park-path';
  const type=walkClass(x,y);
  if(type==='sidewalk')return 'cobble';
  if(type==='road')return 'paving';
@@ -700,5 +702,6 @@ const waterfrontPlan=Object.freeze([
 ]);
 const commercePlan=Object.freeze({square:marketSquare,market:{x:32.5,y:17.5,w:5,h:2.5},eventSpace:{x:29,y:19,w:7,h:1},access:[{x:28.5,y:17},{x:36.5,y:17}]});
 for(const site of redesignSites){if(site.id==='market-stall')Object.assign(site,{...commercePlan.market,status:'reserved-for-redesign'});else if(site.kind==='marketDisplay')Object.assign(site,{x:32.5+(site.id==='market-fruit-crate'?-1.3:site.id==='market-produce-basket'?1.3:0),y:19,status:'reserved-for-redesign'});}
-const api={commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const residentialPlan=Object.freeze({communityCourt:neighborhoodGreen,expansionLots:reserves.filter(r=>['homes-west','homes-east','future-plaza'].includes(r.id)).map(r=>({...r}))});
+const api={residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
