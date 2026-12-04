@@ -918,3 +918,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gölet ve denizdeki gece yansımaları ilgili sokak lambasının rengine ve parlaklığına bağlandı. Su üzerindeki kırılma rüzgârla artıyor. Hareket azaltma ayarında yansıma sabit kalıyor.
 - Islak yol parıltısının merkezi, lambanın ışık merkezine en yakın uygun döşemeye yerleşiyor. İki gölet ve üç deniz kaynağı ile yol yüzeyi seçimi doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.20
+
+- Bina gölgeleri zemindeki bina izinden güneşin ters yönüne uzanıyor. Ağaç ve karakter gölgeleri güneş konumuna göre dönüp uzuyor. Gölgeler yakınlaştırma oranına uyuyor.
+- Sabah, öğle, akşam ve yakınlaştırma senaryoları doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
