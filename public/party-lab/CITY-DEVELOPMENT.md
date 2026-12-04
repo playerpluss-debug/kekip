@@ -808,3 +808,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tekneler deniz dalgalarının fazını izleyerek sallanıyor. Gövde çevresine kısa su izleri eklendi. İzler kıyıya ve iskeleye taşmıyor. Azaltılmış harekette sallanma ve su izleri duruyor.
 - Masaüstü ve mobil Chromium ile 94 şehir testi geçti. Aşama 8'de 26 işten 23'ü tamamlandı. Genel ilerleme yaklaşık %62,1. Render dağıtımı yapılmadı. Sırada deniz feneri var.
+
+## 19.0.8.24
+
+- Deniz fenerinin kulesine taş derzleri, pencere ve galeri korkuluğu eklendi. Kule çizimi bir kez üretilip önbellekten çiziliyor. Harita konumu ve fener ışığının bağlantı noktası korundu.
+- Masaüstü ve mobil Chromium paketi ile 94 şehir testi geçti. Aşama 8'de 26 işten 24'ü tamamlandı. Genel ilerleme yaklaşık %62,5. Render dağıtımı yapılmadı. Sırada fenerin kıyı konumu var.
