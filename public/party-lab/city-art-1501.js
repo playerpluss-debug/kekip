@@ -3809,18 +3809,44 @@ const cityAmbience=createAmbience(audioCtor?()=>new audioCtor():null);
    Exact legacy visibility envelope is retained; no visual LOD deletion. */
 const VIEW_CELL=384;
 function buildViewIndex(world,list,margin){
- const buckets=new Map();let maximum=0;
- list.forEach((o,i)=>{const q=world.project(o.x,o.y),r=margin(o);maximum=Math.max(maximum,r);const key=Math.floor(q.x/VIEW_CELL)+':'+Math.floor(q.y/VIEW_CELL);let b=buckets.get(key);if(!b)buckets.set(key,b=[]);b.push({o,i,x:q.x,y:q.y,r});});
- return {buckets,maximum,total:list.length};
+ const columns=new Map();let maximum=0;
+ list.forEach((o,i)=>{
+  const q=world.project(o.x,o.y),r=margin(o);
+  maximum=Math.max(maximum,r);
+  const x=Math.floor(q.x/VIEW_CELL),y=Math.floor(q.y/VIEW_CELL);
+  let column=columns.get(x);
+  if(!column)columns.set(x,column=new Map());
+  let bucket=column.get(y);
+  if(!bucket)column.set(y,bucket=[]);
+  bucket.push({o,i,x:q.x,y:q.y,r});
+ });
+ return {columns,maximum,total:list.length};
 }
-function queryView(index,camera,w,h,z){
- if(!Number.isFinite(z)||z<=0)return {items:[],visits:0};
- const l=camera.x-w/2/z,r=camera.x+w/2/z,t=camera.y-h*.53/z,b=camera.y+h*.47/z,m=index.maximum,found=[];let visits=0;
- for(let x=Math.floor((l-m)/VIEW_CELL);x<=Math.floor((r+m)/VIEW_CELL);x++)for(let y=Math.floor((t-m)/VIEW_CELL);y<=Math.floor((b+m)/VIEW_CELL);y++){
-  for(const q of index.buckets.get(x+':'+y)||[]){visits++;if(q.x>=l-q.r&&q.x<=r+q.r&&q.y>=t-q.r&&q.y<=b+q.r)found.push(q);}
+function queryView(index,camera,w,h,z,result={items:[],visits:0},matches=[]){
+ result.items.length=0;result.visits=0;
+ if(!Number.isFinite(z)||z<=0)return result;
+ const l=camera.x-w/2/z,r=camera.x+w/2/z,t=camera.y-h*.53/z,b=camera.y+h*.47/z,m=index.maximum;
+ const firstX=Math.floor((l-m)/VIEW_CELL),lastX=Math.floor((r+m)/VIEW_CELL);
+ const firstY=Math.floor((t-m)/VIEW_CELL),lastY=Math.floor((b+m)/VIEW_CELL);
+ let visits=0;
+ for(let x=firstX;x<=lastX;x++){
+  const column=index.columns.get(x);
+  if(!column)continue;
+  for(let y=firstY;y<=lastY;y++){
+   const bucket=column.get(y);
+   if(!bucket)continue;
+   for(const q of bucket){
+    visits++;
+    if(q.x>=l-q.r&&q.x<=r+q.r&&q.y>=t-q.r&&q.y<=b+q.r)matches.push(q);
+   }
+  }
  }
- found.sort((a,b)=>a.i-b.i);return {items:found.map(q=>q.o),visits};
+ matches.sort((a,b)=>a.i-b.i);
+ for(const match of matches)result.items.push(match.o);
+ matches.length=0;result.visits=visits;
+ return result;
 }
+const frameObjects={items:[],visits:0},frameBeds={items:[],visits:0},viewMatches=[];
 function objectMargin(o){return (o.kind==='building'||o.kind==='market')?(o.w+o.h)*48+180:o.kind==='flowerbed'?145:330;}
 let viewKey=null,viewBedsKey=null,viewRevision,viewIndex=null,viewStats={objectVisits:0,bedVisits:0,objectTotal:0,bedTotal:0},groundProfiles=new Map(),groundWorld=null,groundProfileHits=0,groundProfileMisses=0;
 function sceneView(world){
@@ -3841,7 +3867,7 @@ function groundProfile(world,x,y){
 }
 function optimizationStatus(){return {...viewStats,groundProfiles:groundProfiles.size,groundProfileHits,groundProfileMisses,groundCacheLimit:GROUND_CACHE_LIMIT,surfaceCache:surfaceCache.size,waterGeometryBuilds,grassWindDraws,grassWindLimit};}
 
-function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom),bedQuery=queryView(view.beds,cam,width,height,zoom);viewStats={objectVisits:objQuery.visits,bedVisits:bedQuery.visits,objectTotal:view.objects.total,bedTotal:view.beds.total};paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y);}
+function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now();const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const change=root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrainDraws++;terrain(x,y);}
 paintCoast(t,b);paintParcelApproaches();paintCafeTerraceLanding(view.cafe);paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintTreeGround(objQuery.items);paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);paintWaterRainRings(t,b,weatherFrame);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o);paintSunShadows(g,objQuery.items,{kind:'actor',x:p.x,y:p.y},lighting,P,zoom);const frameLamps=lighting&&streetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);paintCafeNightGround(view.cafe,view.cafeTables,lighting);if(frameFacades.length)paintBuildingGroundSpill(g,frameFacades,P,zoom,fxNight,weatherFrame,quality);
