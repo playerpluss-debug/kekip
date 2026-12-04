@@ -2731,12 +2731,13 @@ function litActorFrame(image){
  ctx.globalCompositeOperation='source-over';
  ctx.clearRect(0,0,w,h);ctx.drawImage(image,0,0);
  const {side,power}=actorLamplight;
- const gradient=ctx.createLinearGradient(w*(.5+side*.43),h*.22,w*(.5-side*.36),h*.76);
- gradient.addColorStop(0,'rgba(255,203,145,'+(power*.29)+')');
- gradient.addColorStop(.55,'rgba(255,203,145,'+(power*.12)+')');
- gradient.addColorStop(1,'rgba(255,203,145,0)');
+ const x=w*(.5+side*.09);
  ctx.globalCompositeOperation='source-atop';
- ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+ // The shared avatar frame leaves space above the head and below the feet.
+ // Overlapping soft pools blend the hair, face and clothing highlights.
+ softPool(ctx,x,h*.29,w*.13,h*.20,'255,193,126',power*.18);
+ softPool(ctx,x,h*.39,w*.105,h*.145,'255,216,164',power*.23);
+ softPool(ctx,x,h*.59,w*.16,h*.28,'255,199,136',power*.15);
  return canvas;
 }
 function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){[x,y]=P(seat.x,seat.y,3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;g.drawImage(litActorFrame(im),x-w/2,y-h*CITY_SCALE.foot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
