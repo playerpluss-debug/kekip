@@ -858,3 +858,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sokak lambası menzilindeki ağaç ve çiçek tarhlarına sıcak bir ışık eklendi. Vurgu en güçlü kaynağın yönüne kayıyor ve kaynaktan uzaklaştıkça azalıyor. Görünen bitki vurgularının sayısı kalite seviyesine bağlı.
 - Yön, menzil, üst üste gelen ışıklar ve kalite sınırları doğrulandı. Ağaç ve çiçek tarhları masaüstü ve mobilde kontrol edildi. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.8
+
+- Karakter karesine en güçlü sokak lambasının yönünden gelen, mesafeye göre azalan sıcak ışık eklendi. Işık yalnızca avatarın görünür piksellerine uygulanıyor ve üst bölümden aşağıya doğru yumuşuyor.
+- Yön, menzil ve gündüz/gece geçişi masaüstü ve mobilde kontrol edildi. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
