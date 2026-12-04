@@ -1250,3 +1250,13 @@ test('lighthouse sweep completes one rotation and stays fixed with reduced motio
   assert.ok(art.lighthouseSweep(6000).dx < -.99);
   assert.deepEqual(art.lighthouseSweep(6000, true), { dx: 1, dy: 0 });
 });
+
+test('night ambient tone retains detail and responds to fog and cloud cover', () => {
+  assert.deepEqual(art.nightAmbientTone(0), [255, 255, 255]);
+  const clear = art.nightAmbientTone(.44);
+  const cloudy = art.nightAmbientTone(.44, { cloud: 1 });
+  const foggy = art.nightAmbientTone(.44, { fog: 1 });
+  assert.ok(clear[0] < clear[1] && clear[1] < clear[2]);
+  assert.ok(foggy[0] > clear[0] && cloudy[2] < clear[2]);
+  assert.ok(art.nightAmbientTone(.22).every((channel, i) => channel > clear[i] && channel < 255));
+});
