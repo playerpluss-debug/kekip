@@ -216,6 +216,66 @@ async function checkAvatarLocomotion(page, character) {
   }
 }
 
+async function checkAvatarRecovery(page) {
+  await page.waitForFunction(() => avatar?.ch === 'gece');
+  await page.evaluate(() => {
+    const create = PartyAvatar600.create;
+    window.avatarRecovery = { create, fail: true, hold: false, disposed: 0 };
+    PartyAvatar600.create = (ch, ...args) => {
+      const state = window.avatarRecovery;
+      if (ch === 'golge' && state.fail) {
+        state.fail = false;
+        return Promise.reject(Error('Simulated avatar load failure'));
+      }
+      if (ch === 'gece' && state.hold) {
+        state.hold = false;
+        return new Promise(resolve => {
+          state.release = () => resolve({ dispose() { state.disposed++; } });
+        });
+      }
+      return create(ch, ...args);
+    };
+  });
+  const settings = page.getByRole('button', { name: 'Ayarlar' });
+  await settings.click();
+  try {
+    const character = page.locator('#character');
+    const retry = page.locator('#avatarRetry');
+    await character.click();
+    await page.waitForFunction(() => avatarStatus.textContent === 'Karakter yüklenemedi.');
+    assert.equal(await page.evaluate(() => avatar?.ch), 'gece');
+    await retry.click();
+    await page.waitForFunction(() => avatarStatus.textContent === 'Gölge hazır');
+    assert.equal(await retry.isVisible(), false);
+
+    await page.evaluate(() => {
+      avatar.binding.render = () => { throw Error('Simulated avatar draw failure'); };
+      frameKey = '';
+    });
+    await page.waitForFunction(() => avatarStatus.textContent === 'Karakter çizilemedi.');
+    await retry.click();
+    await page.waitForFunction(() => avatarStatus.textContent === 'Gölge hazır');
+
+    if (await settings.getAttribute('aria-expanded') === 'false') await settings.click();
+    await page.evaluate(() => { window.avatarRecovery.hold = true; });
+    await character.click();
+    await page.waitForFunction(() => typeof window.avatarRecovery.release === 'function');
+    await character.click();
+    await page.waitForFunction(() => avatarStatus.textContent === 'Gölge hazır');
+    await page.evaluate(() => window.avatarRecovery.release());
+    await page.waitForFunction(() => window.avatarRecovery.disposed === 1);
+    assert.equal(await page.evaluate(() => avatar?.ch), 'golge');
+    await character.click();
+    await page.waitForFunction(() => avatarStatus.textContent === 'Gece hazır');
+  } finally {
+    await page.evaluate(() => {
+      PartyAvatar600.create = window.avatarRecovery.create;
+      delete window.avatarRecovery;
+    });
+    if (await settings.getAttribute('aria-expanded') === 'true') await settings.click();
+  }
+}
+
 async function checkBootstrap(page) {
   const boot = await page.evaluate(() => ({
     scripts: [...document.scripts].filter(script => script.src)
@@ -709,6 +769,7 @@ async function run(browser, viewport, label, isBaseline) {
       for (const version of facadeVersions) assert.match(version || '', /^[0-9a-f]{64}$/);
       await checkRecovery(page);
       await checkFrameScheduling(page);
+      await checkAvatarRecovery(page);
       await checkBootstrap(page);
       assert.equal(errors.length, 0, errors.join('\n'));
     }
