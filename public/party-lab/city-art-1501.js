@@ -3139,7 +3139,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110815';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110816';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3812,7 +3812,7 @@ function paintPierDepthLayer(o){
 /* 19.1.8.15 terrace-only depth-sorted rails and lanterns. */
 const cafeEdgeVisuals=(()=>{
  const out=[];let id=0;
- for(const [axis,fixed,start,end] of [['x',30.12,1.15,5.65],['x',30.12,10.65,12.8],['x',37.8,1.15,12.8],['y',1.15,30.12,37.8],['y',12.8,33.3,37.8]]){
+ for(const [axis,fixed,start,end] of [['x',30.12,1.15,5.65],['x',30.12,10.65,10.95],['x',37.8,1.15,12.8],['y',1.15,30.12,37.8],['y',12.8,33.3,37.8]]){
   const count=Math.ceil((end-start)/1.5);
   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count,mid=(lo+hi)/2;out.push({id:'cafe-rail-'+id++,kind:'cafeRailVisual',x:axis==='x'?mid:fixed,y:axis==='x'?fixed:mid,w:axis==='x'?hi-lo:.12,h:axis==='y'?hi-lo:.12,axis,lo,hi,fixed});}
  }
@@ -5371,6 +5371,12 @@ function paintCafeTerraceLanding(cafe,landing){
   if(e.w>e.h)tile(e.x,e.y+.015,e.w,.025,'#e0ad7c');
   else tile(e.x+.015,e.y,.025,e.h,'#e0ad7c');
  }
+ // Bridge the narrow grass seam behind the cafe with a flush timber threshold.
+ tile(5.65,29.55,5.0,.46,'#98683f');
+ tile(5.65,29.58,5.0,.08,'#d2a16f');
+ for(let i=0;i<10;i++)tile(5.65+i*.5,29.67,.018,.33,'#795235');
+ tile(11.02,30.86,1.94,.10,'#b28b60');
+ tile(11.02,30.96,1.94,.05,'#e0bc8c');
  const {x,y,w,h}=landing;
  tile(x,y,w,h,'#9d8673');
  tile(x+.035,y+.025,w-.07,h-.07,'#d8c3a9');
