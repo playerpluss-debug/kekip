@@ -1261,5 +1261,28 @@ for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i
 gardenReport.paths=gardenPaths.length;
 const pondLinkBase=surface;
 surface=function(x,y){return pondLinks.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':pondLinkBase(x,y);};
-const api={pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.7.1: first landscape pass, deliberately composed social gardens. */
+const socialLandscapeReport={trees:0,beds:0,groups:[]};
+const socialGardenPlans=[
+ {id:'cafe-edge',trees:[[3,23,'tree-green','medium'],[2,26,'tree-cherry','small']]},
+ {id:'cafe-lawn',trees:[[3,38,'tree-green','large'],[7,38,'tree-maple','medium'],[11,39,'tree-green','small']]},
+ {id:'pond-upper',trees:[[32,24,'tree-green','medium'],[35,25,'tree-wisteria','small']]},
+ {id:'pond-meadow-edge',trees:[[34,38,'tree-wisteria','medium'],[26,39,'tree-green','small'],[34,42,'tree-green','large']]}
+];
+for(const plan of socialGardenPlans){
+ const group={id:plan.id,trees:0,beds:0};
+ for(const [x,y,species,size] of plan.trees){
+  const s=treeSizes[size],o={id:'social-garden-'+plan.id+'-'+group.trees,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,district:districtAt(x,y),group:plan.id};
+  if(!plantingSafe(o)||!treeClearsDoorways(o)||redesignSites.some(a=>intersects(footprint(a,.15),footprint(o,.2))))continue;
+  objects.push(o);group.trees++;socialLandscapeReport.trees++;
+  for(const [dx,dy,species,scale] of [[-.85,.9,'shrub-green',.9],[.2,1.15,'daisies',.75],[.95,.65,'shrub-pink',.85]]){
+   const b={id:'social-bed-'+plan.id+'-'+group.beds,kind:'flowerbed',x:x+dx,y:y+dy,w:.3*scale,h:.3*scale,species,visualScale:scale};
+   if(!plantingSafe(b,.02)||redesignSites.some(a=>intersects(footprint(a,.1),footprint(b,.1)))||landscapeBeds.some(a=>Math.hypot(a.x-b.x,a.y-b.y)<.6))continue;
+   landscapeBeds.push(b);group.beds++;socialLandscapeReport.beds++;
+  }
+ }
+ socialLandscapeReport.groups.push(group);
+}
+rebuildSpatial();
+const api={socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
