@@ -1279,3 +1279,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Altı hava durumu ve 200 karo örneğiyle oluşturulan çizim komutları önceki sürümle birebir eşleşti. Geometri hesaplaması sayısı 800’den 200’e düştü.
 - RTX 3070, 1280 × 800, Dengeli kalite ve hareketli gece yağmuru senaryosunda önceki adayla eşleştirilmiş üçer koşuda medyan çizim hızı 58,81 → 59,01 FPS, çizim işi son EMA medyanı 5,95 → 5,60 ms oldu. FPS farkı 0,20 ile küçük kaldı.
 - 105 şehir testi ve Chromium ışık-hava matrisi geçti.
+
+## 19.0.12.24 — Yayın öncesi son regresyon
+
+- Test edilen aday commit `051c09ba39f4564565c911f098458aeb9c70b4de` idi. Yerel çalışma kopyasındaki şehir çalışma zamanı, tarayıcı çalıştırıcısı ve Node şehir testleri, satır sonları normalleştirilerek aday kopyayla karşılaştırıldı. Adayın iki görsel denetim aracı GitHub’dan alınan aynı commit sürümleriyle ayrıca çalıştırıldı.
+- Tam Node paketi 398/398 geçti. Yerel gerçek Socket.IO taşıma testi dahildir. Tam Chromium şehir regresyonu geçti.
+- Fiziksel telefon adımı bekliyor. Bu oturumda erişilebilir test telefonu görülmedi. Mobil Chromium emülasyonu ve önceki donanım hızlandırmalı ölçümler ayrı kayıtlardır.
+- Bu kayıt aday dalda tutulur. Canlıya dağıtım ve dal birleştirme yapılmadı.
