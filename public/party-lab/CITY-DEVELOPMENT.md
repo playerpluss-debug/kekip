@@ -903,3 +903,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Cephe fenerlerinin görsele işlenmiş parlak camı gündüz mat bir cam tonuna dönüyor. Camın rengi, mevcut gece ve hava durumu talebine bağlı olarak sıcak ışığa geçiyor. Metal çerçeve gündüz cam düzeltmesinin dışında kalıyor.
 - Pazar cephesi gündüz, alacakaranlık ve gece değerlerinde masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.17
+
+- Vektör ve boyalı cephelerdeki pencere, vitrin ve cam kapı ışıkları aynı işletme saatlerini ve açılış/kapanış geçişlerini kullanıyor. İşletme kapandığında cam aydınlatması sönüyor.
+- Yedi işletmenin saatleri, gece yarısını geçen oyun merkezi vardiyası ve kapalıyken sis davranışı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
