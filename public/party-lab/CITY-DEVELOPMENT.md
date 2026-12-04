@@ -1169,3 +1169,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Chromium’da 320 × 568 ve 390 × 844 telefon, 667 × 320 yatay telefon, 768 × 1024 tablet ve 1440 × 900 masaüstü profilleri sınandı. Cihaz piksel oranları 1, 2 ve 3 olarak örneklendi.
 - Her profilde yakınlaştırma çarpanının 0,65–1,60 aralığında sınırlandığı, izometrik izdüşümün ve tuval piksel genişliğinin ölçekle eşleştiği doğrulandı. Yataydan dikeye geçişte etkin 0,80 çarpanı korundu. Yakınlaştırma, koşma, dokunmatik joystick ve büyük harita kontrolleri sınanan ekranlara sığdı.
 - 104 şehir testi ve beş Chromium profili geçti. Ekran matrisi tarayıcı regresyon paketine eklendi.
+
+## 19.0.12.9 — Işık ve hava doğrulaması
+
+- 390 × 760 dokunmatik emülasyonda ve 1080 × 760 masaüstü Chromium’da açık gündüz, açık gece, gece yağmur, gece kar ve gece sis ayarları sınandı.
+- Açık gecede sahnenin gündüzden koyu olduğu piksel örnekleriyle doğrulandı. Yağmur çizgileri, kar parçacıkları ve sis katmanının tuvale çizildiği test edildi. Ekran görüntüleri hava geçişi tamamlandıktan sonra alındı.
+- Oyuncu her koşulda klavye girdisiyle ilerledi ve yürünebilir zeminde kaldı. 10 tarayıcı senaryosu ve 104 şehir testi geçti.
