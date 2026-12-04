@@ -11,7 +11,9 @@ function create(city){
  const forest={SIZE:32,WIDTH:32,HEIGHT:24,TILE:city.TILE,CHUNK:city.CHUNK,project:city.project,inverse:city.inverse,chunk:city.chunk,objects:forestObjects,roads:[road],zones:[{id:'forest',name:'Orman · deneme bölgesi',x:0,y:0,w:32,h:24}],districts:[{id:'forest',x:0,y:0,w:32,h:24}],isSea:()=>false,onDeck:()=>false,roadAt:(x,y)=>bounds(x,y,road),surface:(x,y)=>bounds(x,y,road)?'park-path':'grass',districtName:()=> 'Orman · deneme bölgesi'};
  forest.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=32-R&&y<=24-R&&!forestObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
  forest.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(forest.free(p.x+dx/n,p.y))p.x+=dx/n;if(forest.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
- forest.nearby=p=>forestObjects.filter(o=>o.entry&&Math.hypot(p.x-o.entry.x,p.y-o.entry.y)<1.3)[0]||null;
+ const entries=forestObjects.filter(o=>o.entry);
+ forest.interactionApproach=(p,target)=>city.interactionApproach(p,target,forest.move,forest.free);
+ forest.nearby=p=>city.nearestInteraction(p,entries,forest.move,forest.free);
  forest.visible=(p,w,h,z=1)=>{const r=Math.ceil((w+h)/(city.TILE*z))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(32,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(24,Math.ceil(p.y+r))};};
  register({id:'city',name:'KEKIP CITY',world:city,gates:[{id:'city-west',label:'Orman',x:.24,y:13,w:1.16,h:2,to:'forest',spawn:{x:28.5,y:12.5}}]});
  register({id:'forest',name:'Orman',world:forest,gates:[{id:'forest-east',label:'Şehir',x:30.6,y:11,w:1.16,h:3,to:'city',spawn:{x:3,y:14}}]});
