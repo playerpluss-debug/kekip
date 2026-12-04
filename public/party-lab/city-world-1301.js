@@ -36,7 +36,7 @@ const roads=[
  eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
  northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
 ];
-const footpaths=[rect(5,26,10,1),rect(24,28,1,5),rect(25,33,13,1),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(26,44,1,5),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
+const footpaths=[rect(5,26,10,1),rect(24,27,1,6),rect(25,33,13,2),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(26,44,1,5),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -55,7 +55,7 @@ for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
 }
 for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
  if(gridAt(x,y)||!landTile(x,y)||beachTile(x,y)||fixedTile(x,y)||reservedTile(x,y)||inRect(x+.5,y+.5,zones[0]))continue;
- if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>gridAt(x+dx,y+dy)===1))walkGrid[y*WIDTH+x]=2;
+ if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>gridAt(x+dx,y+dy)===1&&roads.some(r=>r.role==='main'&&inRect(x+dx+.5,y+dy+.5,r))))walkGrid[y*WIDTH+x]=2;
 }
 function walkClass(x,y){return ['none','road','sidewalk','path'][gridAt(Math.floor(x),Math.floor(y))]||'none';}
 function roadAt(x,y){return walkClass(x,y)==='road';}
@@ -155,7 +155,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:11,y:43},house2:{x:11,y:55},house3:{x:23,y:43},house4:{x:34,y:55},house5:{x:44,y:43},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:6,y:55}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:9,y:46},house2:{x:10,y:55},house3:{x:29,y:46},house4:{x:34,y:55},house5:{x:44,y:46},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:6,y:55}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -359,7 +359,7 @@ const plazaPlan=Object.freeze({
  bounds:{x:13,y:32,w:12,h:10},
  original:{x:13,y:32,w:12,h:10},
  center:{x:fountain.x,y:fountain.y},
- entrances:{northSouth:[15,19],eastWest:[15,16.2]},
+ entrances:{northSouth:[15,18],eastWest:[33,35]},
  palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
  furniture:[
   {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
