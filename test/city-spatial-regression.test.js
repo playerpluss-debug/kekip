@@ -43,6 +43,25 @@ test('parcel approach queries preserve the previous camera envelope and parcel d
   assert.equal(art.queryView(index, world.project(120, 120), 390, 760, .72).visits, 0);
 });
 
+test('static approach geometry is reused and refreshed with the spatial revision', () => {
+  const cafe = { id: 'cafe', x: 10, y: 10, w: 4, h: 4 };
+  const parcel = { buildingId: cafe.id, front: { door: { x: 12, y: 10 }, road: { x: 14, y: 10 }, facing: 'east' } };
+  const fixture = { objects: [cafe], parcels: [parcel], project: (x, y) => ({ x, y }), spatialRevision: 1 };
+  const inspect = view => art.queryView(view.approaches, { x: 10, y: 10 }, 390, 760, 1).items[0].paving;
+  const before = art.sceneView(fixture);
+  const paving = inspect(before);
+  assert.deepEqual(paving, art.buildingFrontagePaving(cafe, parcel.front));
+  assert.strictEqual(inspect(art.sceneView(fixture)), paving);
+  assert.strictEqual(art.sceneView(fixture).cafeLanding, before.cafeLanding);
+
+  cafe.x += 1;
+  fixture.spatialRevision++;
+  const after = art.sceneView(fixture);
+  assert.deepEqual(inspect(after), art.buildingFrontagePaving(cafe, parcel.front));
+  assert.notDeepEqual(inspect(after), paving);
+  assert.equal(after.cafeLanding.x, before.cafeLanding.x + 1);
+});
+
 test('world projection has a 2:1 tile ratio and round-trips coordinates', () => {
   const west = world.project(0, 1);
   const east = world.project(1, 0);
