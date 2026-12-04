@@ -1243,3 +1243,10 @@ test('the lighthouse stands on shore without blocking the promenade', () => {
   world.move(visitor, 0, 3);
   assert.ok(Math.abs(visitor.y - 37) < 1e-9);
 });
+
+test('lighthouse sweep completes one rotation and stays fixed with reduced motion', () => {
+  assert.deepEqual(art.lighthouseSweep(12000), { dx: 1, dy: 0 });
+  assert.ok(art.lighthouseSweep(3000).dy > .99);
+  assert.ok(art.lighthouseSweep(6000).dx < -.99);
+  assert.deepEqual(art.lighthouseSweep(6000, true), { dx: 1, dy: 0 });
+});
