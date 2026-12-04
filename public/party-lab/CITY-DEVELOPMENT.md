@@ -998,3 +998,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yağmur ve kar parçacıklarının yatay hareketi kareler arasında birikiyor. Hava modu veya rüzgâr şiddeti değiştiğinde önceki konum korunuyor. Yağış yoğunluğu değişirken en son parçacık kademeli olarak belirip soluyor.
 - Yarıda kesilen hava geçişi, parçacık konumu ve kısmi görünürlük doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.16
+
+- Ortam sesi rüzgâr, yağmur ve su için ayrı ses katmanlarına ayrıldı. Gölet daha hafif, deniz kıyısı daha belirgin duyuluyor. Sis ve kar ortamı yumuşatıyor, karanlık ve yoğun hava kuş seslerini azaltıyor.
+- Ses katmanlarının geçişi, sekme görünürlüğü ve kullanıcı tarafından açılıp kapatılması doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
