@@ -898,3 +898,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Banklar, saksılar, çöp kutuları ve bisikletler mevcut sokak ışığına bağlandı. Gece vurgusu en güçlü lambanın tarafında beliriyor, mesafeyle azalıyor ve kalite düzeyine göre sınırlanıyor.
 - Bank, saksı ve çöp kutusu harita üzerinde, bisiklet ışığı kontrollü bir örnekte doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.16
+
+- Cephe fenerlerinin görsele işlenmiş parlak camı gündüz mat bir cam tonuna dönüyor. Camın rengi, mevcut gece ve hava durumu talebine bağlı olarak sıcak ışığa geçiyor. Metal çerçeve gündüz cam düzeltmesinin dışında kalıyor.
+- Pazar cephesi gündüz, alacakaranlık ve gece değerlerinde masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
