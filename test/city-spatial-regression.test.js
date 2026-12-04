@@ -1232,3 +1232,14 @@ test('boat motion follows the sea phase and wakes stay clear of land and decks',
       { x: boat.x, y: boat.y, bob: 0, roll: 0 });
   }
 });
+
+test('the lighthouse stands on shore without blocking the promenade', () => {
+  const tower = world.objects.find(object => object.kind === 'lighthouse');
+  assert.ok(tower);
+  assert.equal(world.surface(tower.x, tower.y), 'pond-shore');
+  assert.ok(Math.abs(world.shoreX(tower.y) - tower.x - 1.15) < 1e-9);
+  assert.equal(world.blocksWalk(tower), false);
+  const visitor = { x: 55.5, y: 34 };
+  world.move(visitor, 0, 3);
+  assert.ok(Math.abs(visitor.y - 37) < 1e-9);
+});
