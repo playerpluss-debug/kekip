@@ -1048,7 +1048,10 @@ function paintedLightState(building,hour,night,weather={},seed=0,index=0,kind='w
  const n=Math.max(0,Math.min(1,night||0)),home=building.startsWith('house-');
  const demand=Math.max((weather.rain||0)*.64,(weather.fog||0)*.77,(weather.snow||0)*.34);
  const active=home?residenceLight(hour,seed,index):paintedBusinessActivity(building,hour);
- if(kind==='lamp')return {dark:0,bright:.92*paintedLampPower(n,weather)};
+ if(kind==='lamp'){
+  const power=paintedLampPower(n,weather);
+  return {dark:.94*(1-power),bright:.92*power};
+ }
  // Bright source pixels are baked into the original art. Closed rooms
  // are darkened, not merely deprived of an extra additive glow.
  return {dark:Math.max(0,Math.min(.94,(1-active)*(home?.88:.94))),bright:Math.min(.62,active*(.10+.52*Math.max(n,demand)))};
@@ -1084,7 +1087,13 @@ function preparePaintedLights(a,image){
     const i=(y*w+x)*4,k=(y*w*2+x)*4,K=k+w*4,r=src[i],green=src[i+1],blue=src[i+2];
     const alpha=kind==='lamp'?Math.round(paintedLampPixel(r,green,blue,src[i+3])*lampEdgeFeather(poly,b.l+x+.5,b.t+y+.5)):paintedLightPixel(r,green,blue,src[i+3]);
     if(alpha<4)continue;
-    if(kind!=='lamp'){d[k]=Math.round(r*.22+8);d[k+1]=Math.round(green*.25+10);d[k+2]=Math.round(blue*.30+16);d[k+3]=alpha;}
+    if(kind==='lamp'){
+     const gray=.2126*r+.7152*green+.0722*blue;
+     d[k]=Math.round(gray*.31+12);d[k+1]=Math.round(gray*.30+10);d[k+2]=Math.round(gray*.28+11);
+    }else{
+     d[k]=Math.round(r*.22+8);d[k+1]=Math.round(green*.25+10);d[k+2]=Math.round(blue*.30+16);
+    }
+    d[k+3]=alpha;
     d[K]=Math.min(255,r+25);d[K+1]=Math.min(255,green+12);d[K+2]=blue;d[K+3]=alpha;count++;
    }
    if(!count)continue;g.putImageData(out,0,0);result.push({cv,p,b,w,h,kind,index});paintedLightStats.regions++;
