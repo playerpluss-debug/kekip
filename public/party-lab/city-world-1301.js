@@ -703,5 +703,45 @@ const waterfrontPlan=Object.freeze([
 const commercePlan=Object.freeze({square:marketSquare,market:{x:32.5,y:17.5,w:5,h:2.5},eventSpace:{x:29,y:19,w:7,h:1},access:[{x:28.5,y:17},{x:36.5,y:17}]});
 for(const site of redesignSites){if(site.id==='market-stall')Object.assign(site,{...commercePlan.market,status:'reserved-for-redesign'});else if(site.kind==='marketDisplay')Object.assign(site,{x:32.5+(site.id==='market-fruit-crate'?-1.3:site.id==='market-produce-basket'?1.3:0),y:19,status:'reserved-for-redesign'});}
 const residentialPlan=Object.freeze({communityCourt:neighborhoodGreen,expansionLots:reserves.filter(r=>['homes-west','homes-east','future-plaza'].includes(r.id)).map(r=>({...r}))});
-const api={residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.2.7 — public gardens on land already earmarked for gardens.
+   Keep future building lots untouched; reuse existing vegetation art. */
+const publicGardenLots=reserves.filter(r=>r.id==='garden-west'||r.id==='garden-east');
+const publicGardenReport={paths:0,trees:0,beds:0};
+function addPublicGardenPath(x,y){
+ const key=x+':'+y;
+ if(gardenKeys.has(key)||!publicGardenLots.some(r=>inRect(x+.5,y+.5,r)))return;
+ for(const dx of [.25,.5,.75])for(const dy of [.25,.5,.75])if(!free(x+dx,y+dy))return;
+ gardenKeys.add(key);gardenPaths.push({x,y});gardenReport.paths++;publicGardenReport.paths++;
+}
+for(const r of publicGardenLots){
+ const mx=Math.floor(r.x+r.w/2),my=Math.floor(r.y+r.h/2);
+ for(let y=r.y;y<r.y+r.h;y++)addPublicGardenPath(mx,y);
+ for(let x=r.x;x<r.x+r.w;x++)addPublicGardenPath(x,my);
+ for(const x of [r.x+2,r.x+r.w-3])for(let y=r.y+3;y<r.y+r.h-3;y++)addPublicGardenPath(x,y);
+ for(const y of [r.y+3,r.y+r.h-4])for(let x=r.x+2;x<=r.x+r.w-3;x++)addPublicGardenPath(x,y);
+ // Connect the garden spine to the public avenue across its verge.
+ for(const y of [r.y-1,r.y+r.h]){const key=mx+':'+y;if(!gardenKeys.has(key)&&surface(mx+.5,y+.5)==='grass'&&free(mx+.5,y+.5)){gardenKeys.add(key);gardenPaths.push({x:mx,y});gardenReport.paths++;publicGardenReport.paths++;}}
+}
+function publicGardenSafe(o){
+ const f=footprint(o,R+.18);
+ if(!publicGardenLots.some(r=>f.x>=r.x&&f.y>=r.y&&f.x+f.w<=r.x+r.w&&f.y+f.h<=r.y+r.h))return false;
+ if(gardenPaths.some(p=>intersects(f,{x:p.x,y:p.y,w:1,h:1}))||objects.some(a=>intersects(f,footprint(a,.35)))||landscapeBeds.some(b=>overlaps(b,o,.45)))return false;
+ return [f.x,f.x+f.w].every(x=>[f.y,f.y+f.h].every(y=>surface(x,y)==='grass'&&free(x,y)));
+}
+for(const r of publicGardenLots){
+ let n=0;
+ for(let y=r.y+1.3;y<r.y+r.h-1;y+=2.6)for(let x=r.x+1.3;x<r.x+r.w-1;x+=2.6){
+  const species=['tree-green','tree-maple','tree-cherry'][n%3],size=n%4===0?'large':'medium',s=treeSizes[size];
+  const o={id:'public-garden-tree-'+r.id+'-'+n,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,district:'south-gardens',group:r.id};
+  if(!publicGardenSafe(o)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<2.4))continue;
+  objects.push(o);n++;publicGardenReport.trees++;landscapeReport.trees++;landscapeReport.byDistrict['south-gardens']=(landscapeReport.byDistrict['south-gardens']||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;
+ }
+ for(let y=r.y+1;y<r.y+r.h-1;y+=2)for(let x=r.x+1;x<r.x+r.w-1;x+=2){
+  const o={id:'public-garden-bed-'+r.id+'-'+publicGardenReport.beds,kind:'flowerbed',x,y,w:.3,h:.3,species:['daisies','shrub-pink','shrub-green'][publicGardenReport.beds%3],visualScale:.85};
+  if(!publicGardenSafe(o))continue;
+  landscapeBeds.push(o);publicGardenReport.beds++;landscapeReport.flowerBeds++;if(o.species.startsWith('shrub'))landscapeReport.shrubs++;
+ }
+}
+rebuildSpatial();
+const api={publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
