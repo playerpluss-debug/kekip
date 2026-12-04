@@ -838,3 +838,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sokak lambalarının sıcak ışığı, merkezden dış kenara doğru eğimi yumuşayan bir dağılımla gece ortam tonuna karışıyor. Mevcut ışık erişimi, renk ve önbellek korunuyor.
 - İki kalite seviyesinde ve masaüstü ile mobil genişliklerinde ışık şiddetinin kademeli olarak azaldığı, dış kenarın da ortam tonuyla birleştiği ölçüldü. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.4
+
+- Sokak lambalarının sarı ve amber ışık dağılımında güç yükseldikçe parlaklık artışı yumuşatıldı. Zemin ve çevre ışığı ile ampul çevresinin parlaklığı ayrı eğrilerle dengeleniyor.
+- Beş güç düzeyinde piksel ölçümleri masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
