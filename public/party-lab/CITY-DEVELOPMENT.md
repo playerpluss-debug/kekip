@@ -1194,3 +1194,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Arena, Açık Artırma, Aynı Kafadayız, Gizli Görev, Geç Cevap, Mahkeme, Mikrofon Sende ve hareketli oyun istemcisi dahil 200 hedefli oyun testi geçti.
 - Tüm yerel Node paketinde 397 testten 396’sı geçti. Gerçek Socket.IO taşıma testi, bu ortamın daha önce doğrulanan yerel TCP erişim engeli nedeniyle `websocket error` verdi. Bu koşu dış ağda veya canlı oyun odasında gerçek katılımı doğrulamaz.
 - Şehir için tam Chromium regresyon paketi, son eklenen ekran, hava, oyuncu akışı ve bina girişi kontrolleri dahil olmak üzere geçti.
+
+## 19.0.12.13 — GitHub ve Render dağıtım durumu
+
+- 4 Aralık 2026’da kontrol edilen GitHub aday dalı `city-19.0.1.1`, `0f789f52d1a5250f25ea03aa8ec2b63b2a515041` commit’indeydi. `main` ucu `97a95ffd393e44ad4e8997f6d7d511d1664ab9b4` idi. Aday commit için GitHub birleşik durum kaydı veya push iş akışı bulunmadı. Yerel test sonuçları 19.0.12.12 kaydında yer alır.
+- Render `kekipgames` hizmeti `main` dalına bağlı. Canlı dağıtım `dep-dc8nm4vb6p0c73eu7kj0` ve kaynak commit `97a95ffd393e44ad4e8997f6d7d511d1664ab9b4` (18.0.12.22). Son dağıtım listesindeki diğer kayıtlar devre dışı. Ayrı test hizmeti `party-motion-670-test` dalına bağlı.
+- Tarayıcıda [sağlık uç noktası](https://kekipgames.onrender.com/health) başarı yanıtı verdi ve [canlı şehir sayfası](https://kekipgames.onrender.com/party-lab/city.html) açıldı. Bu kontrol salt okunurdu. Dağıtım veya birleştirme yapılmadı.
