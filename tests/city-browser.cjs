@@ -502,19 +502,27 @@ async function checkCityActivities(browser) {
         ['pier', 'fish', 'Balık tut', 'Oltayı topla', 'Olta atıldı…']
       ];
       for (const [kind, action, start, stop, message] of cases) {
-        const id = await page.evaluate(({ kind, action }) => {
+        const expected = await page.evaluate(({ kind, action }) => {
           const item = W.objects.find(o => o.kind === kind && o.action === action &&
             W.free(o.entry.x, o.entry.y) && W.nearby(o.entry)?.id === o.id);
           if (!item) throw Error('Missing walkable activity ' + kind);
-          Object.assign(p, item.entry);
+          const offset = [[.12, 0], [-.12, 0], [0, .12], [0, -.12]]
+            .map(([dx, dy]) => ({ x: item.entry.x + dx, y: item.entry.y + dy }))
+            .find(position => W.free(position.x, position.y) && W.nearby(position)?.id === item.id);
+          if (!offset) throw Error('Missing approach position ' + kind);
+          Object.assign(p, offset);
           Object.assign(cam, W.project(p.x, p.y));
-          return item.id;
+          return { id: item.id, x: item.entry.x, y: item.entry.y, direction: interactionDirection(item) };
         }, { kind, action });
         await page.getByRole('button', { name: start, exact: true }).click();
-        await page.waitForFunction(({ id, message }) => activity?.id === id &&
-          document.getElementById('msg').textContent === message, { id, message });
+        await page.waitForFunction(({ id, x, y, direction, message }) => activity?.id === id &&
+          p.x === x && p.y === y && dir === direction &&
+          document.getElementById('msg').textContent === message, { ...expected, message });
+        if (kind === 'cafeSeat') assert.equal(expected.direction, 'left');
+        if (kind === 'pier') assert.equal(expected.direction, 'right');
         await page.getByRole('button', { name: stop, exact: true }).click();
         await page.waitForFunction(() => !activity);
+        assert.ok(await page.evaluate(() => W.free(p.x, p.y)));
       }
     } finally {
       await page.close();
