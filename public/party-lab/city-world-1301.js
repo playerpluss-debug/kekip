@@ -629,6 +629,11 @@ for(const [group,x,y,species,scale] of [
 ])bed(group,x,y,species,scale);
 // Pave the clear approach from the park path to the western fishing deck.
 for(const x of [21,22])addGardenPath(x,27);
+for(const gazebo of objects.filter(o=>o.kind==='gazebo')){
+ const entry={x:gazebo.x,y:gazebo.y+gazebo.h/2+.7};
+ if(free(entry.x,entry.y)&&!nearby(entry))Object.assign(gazebo,{action:'rest',entry});
+}
+rebuildSpatial();
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
