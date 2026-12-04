@@ -1288,3 +1288,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Bu kayıt aday dalda tutulur. Canlıya dağıtım ve dal birleştirme yapılmadı.
 
 - Fiziksel iPhone Safari testi kullanıcının isteğiyle ertelendi. Adayın yerel ağ önizlemesinde karakter ve büyük harita Chromium üzerinden doğrulandı. Fiziksel cihaz sonucu bulunmuyor. Geçici önizleme dinleyicisi kapalı ve canlı dağıtım yapılmadı.
+
+## 19.0.12.24 — Canlı yayın
+
+- Kullanıcı, fiziksel iPhone testi ertelenmişken canlı dağıtımı onayladı. [PR #36](https://github.com/playerpluss-debug/kekip/pull/36) ile `city-19.0.1.1` adayının test edilmiş çalışma zamanı `main` dalına alındı. Yayın commit’i `f08dcd3c64928499c19ae0b11032150cd2a041fd`.
+- Render `kekipgames` otomatik dağıtımı `dep-dc9cg4ec6qcc73e1k4g0` 4 Aralık 2026 saat 17.03’te (TRT) canlı duruma geçti. Sağlık uç noktası başarı yanıtı verdi. Canlı şehirde büyük harita açıldı ve Gölet seçimi doğrulandı.
