@@ -988,3 +988,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sis ekranın üstündeki uzak görünümde daha yoğun, yakın zeminde daha hafif görünüyor. Sis rengi gündüz açık, gece koyu maviye yakın bir tona geçiyor.
 - Dört ekran yüksekliğinde gündüz, gece, hafif sis ve açık hava masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.14
+
+- Duman, tente ve yaprak uçları, ağaç tepeleri, yağış ve bayrakların yatay rüzgâr tepkisi ortak bir yönü izliyor. Yağış parçacıkları yön değişiminde aynı konumdan ilerlemeyi sürdürüyor. Bayrak bağlantıları sabit.
+- Farklı zamanlarda yön değişimi, yağış sürüklenmesi ve bağlantı noktaları doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
