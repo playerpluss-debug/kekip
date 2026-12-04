@@ -3543,12 +3543,14 @@ function weatherState(values){const s={};for(let i=0;i<weatherFields.length;i++)
 function weatherAuto(t){const p=((t%WEATHER_CYCLE)+WEATHER_CYCLE)%WEATHER_CYCLE/WEATHER_CYCLE;let i=0;while(i<weatherKeys.length-2&&p>=weatherKeys[i+1][0])i++;const a=weatherKeys[i],b=weatherKeys[i+1],f=weatherSmooth((p-a[0])/(b[0]-a[0]));return weatherState(weatherFields.map((_,i)=>a[i+1]+(b[i+1]-a[i+1])*f));}
 function weatherName(s){return s.rain>.18?'Yağmur':s.snow>.18?'Kar':s.fog>.26?'Sis':s.wind>.58?'Rüzgârlı':'Açık';}
 function createWeather(){
- let origin=null,last=0,mode=0,transition=null;
+ let origin=null,last=0,mode=0,transition=null,travel=0,previousWind=null;
  function read(t){
-  t=Number.isFinite(t)?Math.max(last,t):last;last=t;if(origin===null)origin=t;
+  t=Number.isFinite(t)?Math.max(last,t):last;if(origin===null)origin=t;
   const s=mode?weatherState(weatherPresets[mode-1]):weatherAuto(t-origin);
   if(transition){const elapsed=t-transition.at;for(const k of weatherFields){const duration=k==='wet'||k==='cover'?(transition.from[k]>s[k]?20000:8000):WEATHER_FADE;const f=weatherSmooth(weatherClamp(elapsed/duration));s[k]=transition.from[k]+(s[k]-transition.from[k])*f;}if(elapsed>=20000)transition=null;}
-  return {...s,mode,name:weatherName(s),transitioning:!!transition};
+  if(previousWind!==null)travel+=(windTravel(t,1)-windTravel(last,1))*(previousWind+s.wind)*.5;
+  last=t;previousWind=s.wind;
+  return {...s,windTravel:travel,mode,name:weatherName(s),transitioning:!!transition};
  }
  function setMode(next,t,instant=false){if(!Number.isInteger(next)||next<0||next>=WEATHER_MODES.length)return false;t=Number.isFinite(t)?Math.max(last,t):last;const from=read(t);if(next===mode)return true;mode=next;transition=instant?null:{at:t,from};return true;}
  return {read,setMode,get mode(){return mode;}};
@@ -3606,6 +3608,26 @@ function weatherGround(baseTile,s,id){
  }
  ctx.restore();variants.set(key,cv);if(variants.size>4)variants.delete(variants.keys().next().value);return cv;
 }
+function paintWeatherParticles(ctx,kind,amount,t,w,h,wind,travel,slant){
+ const count=Math.floor(amount),fraction=amount-count;
+ if(amount<=0)return 0;
+ const rain=kind==='rain';
+ const append=index=>{
+  const p=weatherParticle(kind,index,t,w,h,wind,travel);
+  if(rain){ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.length*slant,p.y-p.length);}
+  else{ctx.moveTo(p.x+p.radius,p.y);ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);}
+ };
+ if(count){
+  ctx.beginPath();for(let i=0;i<count;i++)append(i);
+  if(rain)ctx.stroke();else ctx.fill();
+ }
+ if(fraction){
+  ctx.save();ctx.globalAlpha*=fraction;ctx.beginPath();append(count);
+  if(rain)ctx.stroke();else ctx.fill();
+  ctx.restore();
+ }
+ return Math.ceil(amount);
+}
 function paintWeatherScreen(ctx,s,t,w,h,level,mobile,reduced,night=0){
  if(w<=0||h<=0)return {rain:0,snow:0};ctx.save();
  if(s.cloud>.01){ctx.fillStyle='rgba(68,82,105,'+(s.cloud*.15)+')';ctx.fillRect(0,0,w,h);}
@@ -3618,10 +3640,12 @@ function paintWeatherScreen(ctx,s,t,w,h,level,mobile,reduced,night=0){
   }
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
  }
- const b=weatherBudget(level,mobile,reduced),rain=Math.round(b.rain*s.rain),snow=Math.round(b.snow*s.snow);
- const travel=rain||snow?windTravel(t,s.wind):0,slant=.62*chimneyWind(t,s.wind);
- if(rain){ctx.beginPath();ctx.strokeStyle='rgba(206,230,244,'+(.42+night*.20)+')';ctx.lineWidth=1.05;for(let i=0;i<rain;i++){const p=weatherParticle('rain',i,t,w,h,s.wind,travel);ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.length*slant,p.y-p.length);}ctx.stroke();}
- if(snow){ctx.beginPath();ctx.fillStyle='rgba(246,249,250,.78)';for(let i=0;i<snow;i++){const p=weatherParticle('snow',i,t,w,h,s.wind,travel);ctx.moveTo(p.x+p.radius,p.y);ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);}ctx.fill();}
+ const b=weatherBudget(level,mobile,reduced);
+ const travel=s.windTravel??windTravel(t,s.wind),slant=.62*chimneyWind(t,s.wind);
+ ctx.strokeStyle='rgba(206,230,244,'+(.42+night*.20)+')';ctx.lineWidth=1.05;
+ const rain=paintWeatherParticles(ctx,'rain',b.rain*lightClamp(s.rain||0),t,w,h,s.wind,travel,slant);
+ ctx.fillStyle='rgba(246,249,250,.78)';
+ const snow=paintWeatherParticles(ctx,'snow',b.snow*lightClamp(s.snow||0),t,w,h,s.wind,travel,slant);
  ctx.restore();return {rain,snow};
 }
 function waterRainRings(world,b,t,rain,limit,reduced=false){
