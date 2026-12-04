@@ -1078,3 +1078,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Mini haritaya önemli binalar ve bölgeler için simgeler eklendi. Binalar kare, bölgeler yuvarlak işaret kullanıyor. Birbirine çok yakın simgeler ayrıştırılıyor ve oyuncu işareti üst katmanda kalıyor.
 - Pazar ve gölet dahil simgelerin görünürlüğü ve aralıkları masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.16
+
+- Added a large city map that uses the same layout and markers as the minimap. The dialog lists named landmarks and highlights the selected location.
+- Verified desktop and mobile map interactions, including Escape and return focus. All 98 city Node tests and the full Chromium regression suite passed locally.
