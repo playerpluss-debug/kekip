@@ -883,3 +883,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Ayaktaki karakterin gölgesi lambadan uzağa uzanıyor ve mesafeye göre biçim değiştiriyor. İki güçlü lamba etkili olduğunda iki gölge katkısı ortak koyuluk sınırı içinde çiziliyor.
 - Gölge yönü, uzunluğu, menzil sönümü ve koyuluk sınırı doğrulandı. Gündüz ve gece davranışı masaüstü ve mobilde kontrol edildi. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.13
+
+- Birbirinin kapsama alanına giren sokak lambalarının sıcak gece ışığı, örtüşme oranına ve komşu lambanın gücüne göre azaltılıyor. Aynı lambanın zemin ve hacim katkıları birlikte dengeleniyor.
+- Tek kaynak, ayrık kaynaklar ve tamamen çakışan iki kaynak masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
