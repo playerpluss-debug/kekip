@@ -1123,3 +1123,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 İlk entegrasyonun kabul ölçütü, aynı partideki iki test hesabının birbirini aynı bölgede görmesi, hareketin çarpışmalarla tutarlı olması, ayrılan oyuncunun kaldırılması ve farklı odaların birbirlerinin durumunu almamasıdır. Oturma doluluğu, balık tutma, yakınlık sohbeti ve ortak hava bundan sonra aynı oda modeline eklenebilir.
 
 Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut gerçek Socket.IO testi bu ortamda bağlantı kuramadı. Aynı süreçteki bir HTTP döngü bağlantısı da `127.0.0.1` için `EACCES` verdi. Gerçek soket doğrulaması, yerel TCP bağlantısına izin verilen ortamda açık.
+
+## 19.0.12.1
+
+- Görünür nesne ve çiçeklik sorguları sayısal hücre anahtarları ve kareler arasında yeniden kullanılan sonuç dizileri kullanır. Boş hücre için geçici dizi oluşturulmaz. Görünürlük payları ve çizim sırası korunur.
+- İki ekran genişliği, beş yakınlaştırma seviyesi ve 100 kamera konumundan oluşan 1.000 sorguda nesne kimlikleri, sıralama ve ziyaret sayıları önceki sorguyla eşleşti. 99 şehir testi ve tam Chromium regresyon paketi geçti.
