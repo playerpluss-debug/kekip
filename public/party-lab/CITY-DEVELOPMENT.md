@@ -1140,3 +1140,8 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Parsel yaklaşım yollarının eşik, şerit ve derz geometrisi sahne indeksinde saklanır. Kafe eşiği aynı önbellekten gündüz çizimi ve gece aydınlatması için kullanılır.
 - Sahnenin mekânsal revizyonu değiştiğinde geometri yenilenir. Cephe görsellerinin hazır olma koşulları çizim sırasında değerlendirilir.
 - 101 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.4
+
+- Büyük harita, oyuncunun konumu veya yönü, seçili yer ya da bölge değiştiğinde yeniden çizilir. Aynı yer yeniden seçildiğinde çizim tekrarlanmaz. Yer seçiminde yalnızca önceki ve yeni düğmenin durumu güncellenir.
+- 101 şehir testi ve 390/1080 piksel genişliklerde Chromium harita kontrolleri geçti. Mini harita güncellenirken sabit büyük haritanın yeniden çizilmediği, konum ve yön değişiklikleri ile yeni yer seçimlerinin çizimi tetiklediği doğrulandı.
