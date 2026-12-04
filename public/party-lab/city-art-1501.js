@@ -3463,7 +3463,7 @@ function sceneVisualLayers(objects,beds,piers,actor,seat,visible=()=>true){
  return out;
 }
 function paintFishingLine(t,activity){
- const o=W.objects.find(o=>o.id===activity.id),spot=o?.cast||{x:27,y:28},v=fishingFloatPose(t,activity.id,weatherFrame,fxReduced);
+ const o=W.objects.find(o=>o.id===activity.id),spot=fishingCast(o),v=fishingFloatPose(t,activity.id,weatherFrame,fxReduced);
  const [fx,fy]=P(p.x,p.y),[tx,ty]=P(spot.x,spot.y),bx=tx+v.sway*zoom,by=ty+v.bob*zoom;
  g.save();g.strokeStyle='#e7d9bd';g.lineWidth=1.35;g.beginPath();g.moveTo(fx,fy-30*zoom);g.quadraticCurveTo((fx+bx)/2,Math.min(fy-24*zoom,by-15*zoom),bx,by);g.stroke();
  if(!fxReduced&&quality>0){g.beginPath();g.ellipse(tx,ty,(5+v.ripple*8)*zoom,(2+v.ripple*3)*zoom,0,0,Math.PI*2);g.strokeStyle='rgba(217,249,247,'+(.32*(1-v.ripple))+')';g.lineWidth=.8;g.stroke();}
