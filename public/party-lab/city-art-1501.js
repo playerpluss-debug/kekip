@@ -3621,13 +3621,14 @@ function weatherParticle(kind,index,t,w,h,wind,travel=windTravel(t,wind)){
  return {x:mod(x,w+80)-40,y:mod(v*(h+80)+phase*speed,h+80)-40,length:rain?12+seed%13:0,radius:rain?0:1+seed%17/10};
 }
 const wetRoadSurfaces=new Set(['paving','cobble','plaza','park-path','wood-terrace']);
+const defaultSnowMaterial=[4,.30],wetGrassColor=[38,58,36],snowGrassColor=[231,242,244];
 const groundSnowMaterials={
  grass:[6,.60],paving:[4,.25],cobble:[4,.34],plaza:[4,.30],'park-path':[4,.42],'wood-terrace':[3,.20]
 };
 function weatherGroundKey(s,id){
  if(id==='pond-water'||id==='pond-shore')return [0,0];
  const steps=wetRoadSurfaces.has(id)?6:3;
- const [snowSteps]=groundSnowMaterials[id]||[4,.30];
+ const [snowSteps]=groundSnowMaterials[id]||defaultSnowMaterial;
  return [Math.round(weatherClamp(s.wet)*steps),Math.round(weatherClamp(s.cover)*snowSteps)];
 }
 let weatherTiles=new WeakMap();
@@ -3635,19 +3636,20 @@ function weatherGround(baseTile,s,id){
  if(!baseTile)return baseTile;const [wet,snow]=weatherGroundKey(s,id);if(!wet&&!snow)return baseTile;
  let variants=weatherTiles.get(baseTile);if(!variants){variants=new Map();weatherTiles.set(baseTile,variants);}const key=id+':'+wet+':'+snow;if(variants.has(key))return variants.get(key);
  const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;const ctx=cv.getContext('2d');if(!ctx)return baseTile;
- const [snowSteps,snowRetention]=groundSnowMaterials[id]||[4,.30],snowAmount=snow/snowSteps*snowRetention;
+ const [snowSteps,snowRetention]=groundSnowMaterials[id]||defaultSnowMaterial,snowAmount=snow/snowSteps*snowRetention;
  ctx.drawImage(baseTile,0,0);ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  if(id==='grass'){
   // Work on the existing texels so wetting and snow retain the original tile alpha.
   const pixels=ctx.getImageData(0,0,cv.width,cv.height),data=pixels.data;
-  const wetAmount=wet*.085;
+  const wetAmount=wet*.085,dryAmount=1-wetAmount;
+  const wetTint=wetGrassColor.map(channel=>channel*wetAmount);
   for(let i=0;i<data.length;i+=4){
    if(!data[i+3])continue;
    const brightness=(data[i]+data[i+1]*2+data[i+2])/4;
-   const cover=snowAmount*(.69+Math.min(1,brightness/175)*.38);
+   const cover=snowAmount*(.69+Math.min(1,brightness/175)*.38),uncovered=1-cover;
    for(let channel=0;channel<3;channel++){
-    const damp=data[i+channel]*(1-wetAmount)+[38,58,36][channel]*wetAmount;
-    data[i+channel]=damp*(1-cover)+[231,242,244][channel]*cover;
+    const damp=data[i+channel]*dryAmount+wetTint[channel];
+    data[i+channel]=damp*uncovered+snowGrassColor[channel]*cover;
    }
   }
   ctx.putImageData(pixels,0,0);
