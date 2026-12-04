@@ -1219,3 +1219,16 @@ test('coastal boat projection distinguishes beam from length at the same overall
     assert.ok(scale.x > 0 && scale.y > 0);
   }
 });
+
+test('boat motion follows the sea phase and wakes stay clear of land and decks', () => {
+  for (const boat of world.coastBoats) {
+    const pose = art.coastBoatPose(boat, 1000, false, { wind: .8 }, 2);
+    assert.deepEqual(art.coastBoatPose(boat, 4000, false, { wind: .8 }, 2), pose);
+    assert.notEqual(art.coastBoatPose(boat, 1000, false, { wind: .8 }, 3).bob, pose.bob);
+    const strips = art.boatWake(world, boat, pose, 2, 3);
+    assert.equal(strips.length, 3);
+    for (const strip of strips) assert.ok(art.waterOnly(world, strip.x, strip.y, strip.w, strip.h));
+    assert.deepEqual(art.coastBoatPose(boat, 4000, true, { wind: 1 }, 3),
+      { x: boat.x, y: boat.y, bob: 0, roll: 0 });
+  }
+});
