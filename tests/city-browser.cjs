@@ -1596,7 +1596,35 @@ async function sampleCity(page) {
   return JSON.parse(message.text());
 }
 
-async function compareCityProfiles(browser, repeats) {
+async function sampleCityTrace(page, filename) {
+  const client = await page.context().newCDPSession(page);
+  try {
+    const completed = new Promise(resolve => client.once('Tracing.tracingComplete', resolve));
+    await client.send('Tracing.start', {
+      categories: 'devtools.timeline,cc,viz,gpu,disabled-by-default-devtools.timeline.frame',
+      transferMode: 'ReturnAsStream'
+    });
+    const report = await sampleCity(page);
+    await client.send('Tracing.end');
+    const { stream } = await completed;
+    const destination = await fs.open(path.join(out, filename), 'w');
+    try {
+      while (true) {
+        const chunk = await client.send('IO.read', { handle: stream, size: 1048576 });
+        if (chunk.data) await destination.write(chunk.base64Encoded ? Buffer.from(chunk.data, 'base64') : chunk.data);
+        if (chunk.eof) break;
+      }
+    } finally {
+      await destination.close();
+      await client.send('IO.close', { handle: stream });
+    }
+    return report;
+  } finally {
+    await client.detach();
+  }
+}
+
+async function compareCityProfiles(browser, repeats, trace) {
   const samples = [];
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     for (let repeat = 0; repeat < repeats; repeat++) {
@@ -1626,12 +1654,14 @@ async function compareCityProfiles(browser, repeats) {
               assets.ready > 0 && assets.queued + assets.loading === 0 &&
               document.getElementById('cityClockLabel').textContent.startsWith('12:00');
           }, settledAt);
-          const report = await sampleCity(page);
+          const revision = isBaseline ? 'baseline' : 'candidate';
+          const traceFile = trace ? revision + '-' + viewport.width + '-' + (repeat + 1) + '.trace.json' : null;
+          const report = traceFile ? await sampleCityTrace(page, traceFile) : await sampleCity(page);
           assert.equal(report.engine.quality, 'Dengeli');
           assert.equal(report.engine.assets.failed, 0);
           assert.ok(report.frames.drawn > 0);
           assert.deepEqual(errors, []);
-          samples.push({ revision: isBaseline ? 'baseline' : 'candidate', repeat: repeat + 1, ...report });
+          samples.push({ revision, repeat: repeat + 1, traceFile, ...report });
         } finally {
           await page.close();
         }
@@ -2027,7 +2057,7 @@ async function main() {
     const profileRepeats = Number(process.env.CITY_BROWSER_PROFILE_REPEATS || 0);
     if (profileRepeats) {
       assert.ok(Number.isSafeInteger(profileRepeats) && profileRepeats > 0, 'expected a positive profile repeat count');
-      const data = await compareCityProfiles(browser, profileRepeats);
+      const data = await compareCityProfiles(browser, profileRepeats, process.env.CITY_BROWSER_TRACE === '1');
       await fs.writeFile(path.join(out, 'performance-comparison.json'), JSON.stringify(data, null, 2));
       console.log(JSON.stringify(data.samples.map(({ revision, repeat, viewport, frames, engine }) => ({
         revision, repeat, viewport, drawnFps: frames.drawnFps, p95IntervalMs: frames.p95IntervalMs, workMs: engine.workMs
