@@ -923,3 +923,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Bina gölgeleri zemindeki bina izinden güneşin ters yönüne uzanıyor. Ağaç ve karakter gölgeleri güneş konumuna göre dönüp uzuyor. Gölgeler yakınlaştırma oranına uyuyor.
 - Sabah, öğle, akşam ve yakınlaştırma senaryoları doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.1
+
+- Aşama 10 başladı. Cephe tenteleri ve tente saçakları rüzgâr yokken duruyor, rüzgâr arttıkça kumaşın serbest kenarı hareket ediyor. Boyalı tenteler ve kumaş panoları eğimli bağlantı çizgileri boyunca sabitleniyor.
+- 13 kumaş parçasının bağlantı çizgisi, rüzgâr tepkisi ve hareket azaltma ayarı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
