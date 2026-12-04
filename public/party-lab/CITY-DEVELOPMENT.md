@@ -1083,3 +1083,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Added a large city map that uses the same layout and markers as the minimap. The dialog lists named landmarks and highlights the selected location.
 - Verified desktop and mobile map interactions, including Escape and return focus. All 98 city Node tests and the full Chromium regression suite passed locally.
+
+## 19.0.11.17
+
+- Added an arrow to the player marker on both city maps. It uses the avatar's current facing and retains that direction when the player stops.
+- Passed all 98 city Node tests and the focused desktop and mobile Chromium map checks.
