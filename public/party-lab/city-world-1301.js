@@ -36,7 +36,7 @@ const roads=[
  eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
  northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
 ];
-const footpaths=[rect(5,26,10,1),rect(24,27,1,6),rect(25,33,13,4),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(30,43,1,7),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
+const footpaths=[rect(11,26,4,1),rect(11,27,1,4),rect(10,34,3,1),rect(24,27,1,6),rect(25,33,13,4),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(30,43,1,7),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -71,7 +71,7 @@ function roadRoleAt(x,y){
  if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
  return 'local';
 }
-const cafeTerrace=rect(2,22,8,4);
+const cafeTerrace=rect(4,30,8,4);
 const marketSquare=rect(29,16,7,4);
 const neighborhoodGreen=rect(32,44,4,5);
 const centralLawns=[rect(7,27,7,5),rect(19,22,5,8)];
@@ -156,7 +156,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:8,y:47},house2:{x:11,y:55},house3:{x:25,y:47},house4:{x:34,y:55},house5:{x:44,y:47},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:5,y:55}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:8,y:27},house1:{x:8,y:47},house2:{x:11,y:55},house3:{x:25,y:47},house4:{x:34,y:55},house5:{x:44,y:47},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:5,y:55}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -230,7 +230,7 @@ const facingVectors={south:[0,1],north:[0,-1],east:[1,0],west:[-1,0]};
 const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
- cafe:['streets','cafe','north'],townhall:['civic','civic','south'],
+ cafe:['park','cafe','east'],townhall:['civic','civic','south'],
  house1:['homes','residential','east'],house2:['homes','residential','east'],
  house3:['homes','residential','east'],house4:['homes','residential','east'],
  house5:['homes','residential','east'],house6:['homes','residential','south'],
@@ -743,7 +743,7 @@ rebuildSpatial();
 /* 19.1.2.8 — future artwork sites; metadata only, never live props. */
 const redesignReport={assigned:0,pending:[],byKind:{}};
 const assignedSites=[];
-const planRegions={square:rect(13,32,12,10),cafe:rect(1,22,9,4),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
+const planRegions={square:rect(13,32,12,10),cafe:rect(3,29,10,6),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
 function redesignRegion(s){
  if(s.id.startsWith('plaza-')||['bench1','city-fountain','planter-0','planter-1','planter-2'].includes(s.id))return 'square';
  if(s.kind==='cafeTable'||s.kind==='cafeSeat'||['cafe-bike-rack','planter-3','planter-8','planter-9','planter-10'].includes(s.id))return 'cafe';
@@ -799,12 +799,12 @@ for(const s of [...redesignSites].sort((a,b)=>(priority[a.kind]??9)-(priority[b.
   if(table){recordSite(s,{x:table.x+.47,y:table.y,tableId:table.id},'cafe');continue;}
  }
  const regionName=redesignRegion(s),region=regionName?planRegions[regionName]:null;
- const center=s.kind==='cafeTable'?{x:s.id.endsWith('0')?4:7,y:24}:s.kind==='lighthouse'?{x:58.5,y:35}:s.kind==='clock'?{x:16,y:37}:s;
+ const center=s.kind==='cafeTable'?{x:s.id.endsWith('0')?6:9,y:32}:s.kind==='lighthouse'?{x:58.5,y:35}:s.kind==='clock'?{x:16,y:37}:s;
  let found=findSite(s,region,center,regionName==='cafe'||(regionName==='square'&&s.kind==='planter'));
  if(!found&&s.kind==='gazebo'&&regionName==='park')found=findSite(s,region,center,false,{w:2,h:2});
  if(!found&&regionName==='square'&&s.kind==='planter')found=findSite(s,region,center,true,{w:.35,h:.35});
  if(!found&&s.id==='park-arch')found=findSite(s,region,center,true,{w:1.2,h:.45})||findSite(s,rect(1,24,23,13),center,true,{w:.45,h:1.2});
- if(!found&&s.id==='cafe-bike-rack')found=findSite(s,rect(.5,16,10,10),{x:2,y:23},true,{w:1.2,h:.45})||findSite(s,rect(.5,16,10,10),{x:2,y:23},true,{w:.45,h:1.2});
+ if(!found&&s.id==='cafe-bike-rack')found=findSite(s,rect(2,24,11,11),{x:3,y:30},true,{w:1.2,h:.45})||findSite(s,rect(2,24,11,11),{x:3,y:30},true,{w:.45,h:1.2});
  if(found)recordSite(s,found,regionName||districtAt(found.x,found.y));
  else{s.status='needs-new-site';redesignReport.pending.push(s.id);}
 }
