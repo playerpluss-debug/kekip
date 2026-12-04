@@ -3127,8 +3127,30 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
   ellipse(peak[0],peak[1],3,2,'#b08a59');
  }
 }
+/* 19.1.8.12: opt-in sprite pilot; no world or collision changes until visual approval. */
+let cafeSpritePilot=null,cafeSpritePilotState='waiting';
+async function prepareCafeSpritePilot(){
+ if(cafeSpritePilotState!=='waiting')return;
+ cafeSpritePilotState='loading';
+ const base='city-art/cafe-v7/';
+ try{
+  const response=await fetch(base+'manifest.json',{cache:'no-cache'});
+  if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
+  const manifest=await response.json();
+  if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110812';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
+  const renderer=await root.KekipCafeSprites.load(base);
+  const tables=W.objects.filter(o=>o.collection==='terrace-premium');
+  if(!tables.length||!tables.every(o=>renderer.plan(o,W.cafeChairLayout(o)).required.every(renderer.ready)))throw Error('incomplete cafe assets');
+  cafeSpritePilot=renderer;cafeSpritePilotState='ready';
+ }catch(error){cafeSpritePilot=null;cafeSpritePilotState='fallback';}
+}
 function paintCafeFurniture(o,t,seat,dt){
- if(o.collection==='terrace-premium')return paintPremiumTerraceFurniture(o,t,seat,dt);
+ if(o.collection==='terrace-premium'){
+  if(cafeSpritePilot&&cafeSpritePilot.paint(g,o,W.cafeChairLayout(o),seat,{project:P,zoom,t,wind:weatherFrame.wind,night:fxNight,reduced:fxReduced,actor:s=>paintActor(t,0,0,dt,s)}))return;
+  return paintPremiumTerraceFurniture(o,t,seat,dt);
+ }
  const seed=hash(o.id),state=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),z=zoom;
  ellipse(q[0],q[1],37,16,'#3b34433b');
  const chairs=W.cafeChairLayout(o).sort((a,b)=>a.x+a.y-b.x-b.y);
@@ -5343,7 +5365,7 @@ function paintParcelApproaches(index){
  }
 }
 
-function install(){if(installed)return true;if(typeof W==='undefined'||typeof terrain!=='function'||typeof flowers!=='function'||typeof P!=='function'||typeof g==='undefined')return false;bindWorld(W);const oldTerrain=terrain,oldFlowers=flowers,oldObject=object;
+function install(){if(installed)return true;if(typeof W==='undefined'||typeof terrain!=='function'||typeof flowers!=='function'||typeof P!=='function'||typeof g==='undefined')return false;bindWorld(W);prepareCafeSpritePilot();const oldTerrain=terrain,oldFlowers=flowers,oldObject=object;
 if(W.surface){roadAt=(x,y)=>W.roadAt(x,y);terrainType=function(x,y){const id=W.surface(x,y);return id==='pond-water'||id==='pond-shore'?'grass':id==='plaza'?'plaza':['paving','cobble','wood-terrace','park-path'].includes(id)?'street':'grass';};
 const decorKinds=new Set(['gazebo','arch','market','notice','clock','rack','waterfall']);object=function(o){if(!decorKinds.has(o.kind))return oldObject(o);const q=P(o.x,o.y);if(!draw(g,o.id,q[0],q[1],zoom))box(o,20,['#d3c1aa','#a59383','#827369']);};
 const mapCanvas=document.getElementById('mini'),mc=mapCanvas.getContext('2d'),baseMap=document.createElement('canvas');
