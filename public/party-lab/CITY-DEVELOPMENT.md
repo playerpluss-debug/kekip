@@ -1150,3 +1150,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Otomatik grafik kalitesi, 30 geçerli karelik alışma süresinden sonra art arda sekiz ağır karede bir kademe düşer. Ağır kare, 40 ms veya daha uzun kare aralığı ya da en az 24 ms çizim süresi olarak ölçülür. Geçersiz ve 250 ms üzerindeki aralıklar hızlı düşüş serisini keser.
 - Önceki yavaş ortalama ve kademeli toparlanma kuralları ile elle seçilen grafik kalitesi korunur. 103 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.6
+
+- Birincil işaretçisi dokunmatik olan cihazlarda otomatik kalite en fazla Dengeli olur. Tarayıcı en fazla 2 GB bellek veya en fazla dört mantıksal işlemci bildirirse sınır Düşük olur. Kapasite bilgisi yoksa Dengeli üst sınırı kullanılır.
+- Masaüstünde otomatik Yüksek seviyesi ve elle seçilen tüm seviyeler kullanılabilir. Otomatik toparlanma cihazın sınırını aşmaz.
+- 104 şehir testi, mobil ve masaüstü kalite profilleri ve tam Chromium regresyon paketi geçti.
