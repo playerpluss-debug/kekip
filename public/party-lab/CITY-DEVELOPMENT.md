@@ -908,3 +908,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Vektör ve boyalı cephelerdeki pencere, vitrin ve cam kapı ışıkları aynı işletme saatlerini ve açılış/kapanış geçişlerini kullanıyor. İşletme kapandığında cam aydınlatması sönüyor.
 - Yedi işletmenin saatleri, gece yarısını geçen oyun merkezi vardiyası ve kapalıyken sis davranışı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.18
+
+- Gün doğumu, altın saat ve gün batımı sonrası için 06.15, 18.15 ve 20.15 ara ışık değerleri eklendi. Ortam rengi, lamba şiddeti ve gölgeler bu değerlere kademeli olarak geçiyor.
+- Dokuz saat örneği masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
