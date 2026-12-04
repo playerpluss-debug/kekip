@@ -1624,7 +1624,7 @@ async function sampleCityTrace(page, filename) {
   }
 }
 
-async function compareCityProfiles(browser, repeats, trace) {
+async function compareCityProfiles(browser, repeats, trace, moving) {
   const samples = [];
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     for (let repeat = 0; repeat < repeats; repeat++) {
@@ -1637,23 +1637,33 @@ async function compareCityProfiles(browser, repeats, trace) {
           await page.route('**/*', route => serve(route, isBaseline));
           await page.goto(origin + entry);
           await page.waitForFunction(() => CityArt1501.perfStatus().paintCount > 0);
-          const settledAt = await page.evaluate(() => {
+          const setup = await page.evaluate(moving => {
             const quality = document.querySelector('[aria-label="Grafik kalitesi"]');
             quality.click();
             quality.click();
-            document.getElementById('lightMode').click();
-            document.querySelector('[aria-label="Hava durumunu değiştir"]').click();
-            Object.assign(p, { x: 17.5, y: 16.3 });
+            const light = document.getElementById('lightMode');
+            const weather = document.querySelector('[aria-label="Hava durumunu değiştir"]');
+            light.click();
+            weather.click();
+            if (moving) { light.click(); weather.click(); }
+            Object.assign(p, moving ? { x: 10.5, y: 13.5 } : { x: 17.5, y: 16.3 });
+            if (moving) {
+              for (let x = p.x; x <= p.x + 19; x += .25) {
+                if (!W.pedestrianAt(x, p.y) || !W.free(x, p.y)) throw Error('Blocked performance route at ' + x);
+              }
+            }
             Object.assign(cam, W.project(p.x, p.y));
-            return performance.now();
-          });
-          await page.waitForFunction(time => {
+            return { time: performance.now(), x: p.x, moving };
+          }, moving);
+          await page.waitForFunction(({ time, moving }) => {
             const engine = CityArt1501.perfStatus();
             const assets = CityArt1501.releaseStatus();
-            return performance.now() - time >= 2600 && engine.override === 1 && engine.level === 1 &&
+            return performance.now() - time >= (moving ? 8200 : 2600) && engine.override === 1 && engine.level === 1 &&
               assets.ready > 0 && assets.queued + assets.loading === 0 &&
-              document.getElementById('cityClockLabel').textContent.startsWith('12:00');
-          }, settledAt);
+              document.getElementById('cityClockLabel').textContent.startsWith(moving ? '00:00' : '12:00') &&
+              document.querySelector('[aria-label="Hava durumunu değiştir"]').textContent === (moving ? 'Hava: Yağmur' : 'Hava: Açık');
+          }, setup);
+          if (moving) await page.evaluate(() => { joyX = joyY = Math.SQRT1_2; });
           const revision = isBaseline ? 'baseline' : 'candidate';
           const traceFile = trace ? revision + '-' + viewport.width + '-' + (repeat + 1) + '.trace.json' : null;
           const report = traceFile ? await sampleCityTrace(page, traceFile) : await sampleCity(page);
@@ -1661,14 +1671,23 @@ async function compareCityProfiles(browser, repeats, trace) {
           assert.equal(report.engine.assets.failed, 0);
           assert.ok(report.frames.drawn > 0);
           assert.deepEqual(errors, []);
-          samples.push({ revision, repeat: repeat + 1, traceFile, ...report });
+          let travel = null;
+          if (moving) {
+            travel = await page.evaluate(start => {
+              joyX = joyY = 0;
+              return { tiles: p.x - start, y: p.y, walkable: W.free(p.x, p.y) };
+            }, setup.x);
+            assert.ok(travel.tiles >= 12 && travel.walkable && Math.abs(travel.y - 13.5) < .001,
+              'the player should traverse the main road during sampling');
+          }
+          samples.push({ revision, repeat: repeat + 1, traceFile, travel, ...report });
         } finally {
           await page.close();
         }
       }
     }
   }
-  return { browser: browser.version(), baseline, repeats, samples };
+  return { browser: browser.version(), baseline, repeats, scenario: moving ? 'night-rain-walk' : 'clear-day-stationary', samples };
 }
 
 async function run(browser, viewport, label, isBaseline) {
@@ -2075,7 +2094,8 @@ async function main() {
           await cdp.detach();
         }
       }
-      const data = await compareCityProfiles(browser, profileRepeats, process.env.CITY_BROWSER_TRACE === '1');
+      const data = await compareCityProfiles(browser, profileRepeats,
+        process.env.CITY_BROWSER_TRACE === '1', process.env.CITY_BROWSER_PROFILE_MOVING === '1');
       if (hardware) data.hardware = hardware;
       await fs.writeFile(path.join(out, 'performance-comparison.json'), JSON.stringify(data, null, 2));
       console.log(JSON.stringify(data.samples.map(({ revision, repeat, viewport, frames, engine }) => ({
