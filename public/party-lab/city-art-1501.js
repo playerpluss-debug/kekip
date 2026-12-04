@@ -2034,6 +2034,8 @@ function paintCafeWetGround(tables){
  g.globalCompositeOperation='screen';softPool(g,x,y+9*zoom,37*zoom,10*zoom,'174,190,201',strength*.22);g.globalCompositeOperation='source-over';
  }g.restore();
 }
+let cafeLanternRevision=-1,cafeLanternWorld=null,cafeLanternCache=[];
+function cafeNightLanterns(){if(cafeLanternWorld!==W||cafeLanternRevision!==W.spatialRevision){cafeLanternWorld=W;cafeLanternRevision=W.spatialRevision;cafeLanternCache=W.objects.filter(o=>o.kind==='cafeLanternVisual');}return cafeLanternCache;}
 function paintCafeNightGround(landing,tables,lighting){
  const night=lighting?.night||0;
  if(!landing||night<.02)return;
@@ -2043,7 +2045,7 @@ function paintCafeNightGround(landing,tables,lighting){
  if(lightVisible([doorX,doorY],width,height,106*s)){
   softPool(g,doorX,doorY+7*s,96*s,42*s,'255,207,138',night*.65);
  }
- for(const o of W.objects){if(o.kind!=='cafeLanternVisual')continue;const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.78);}
+ for(const o of cafeNightLanterns()){const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.78);}
  for(const table of tables){
   const [x,y]=P(table.x,table.y);
   if(!lightVisible([x,y],width,height,77*s))continue;
@@ -3170,7 +3172,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110823';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110824';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3178,9 +3180,15 @@ async function prepareCafeSpritePilot(){
   cafeSpritePilot=renderer;cafeSpritePilotState='ready';
  }catch(error){cafeSpritePilot=null;cafeSpritePilotState='fallback';}
 }
+const cafeChairCache=new WeakMap();
+function cachedCafeChairs(o){
+ const prior=cafeChairCache.get(o);
+ if(prior&&prior.revision===W.spatialRevision&&prior.x===o.x&&prior.y===o.y)return prior.chairs;
+ const chairs=W.cafeChairLayout(o);cafeChairCache.set(o,{revision:W.spatialRevision,x:o.x,y:o.y,chairs});return chairs;
+}
 function paintCafeFurniture(o,t,seat,dt){
  if(o.collection==='terrace-premium'){
-  if(cafeSpritePilot&&cafeSpritePilot.paint(g,o,W.cafeChairLayout(o),seat,{project:P,zoom,t,wind:weatherFrame.wind,night:fxNight,rain:weatherFrame.rain,wet:weatherFrame.wet,quality,reduced:fxReduced,rearLounge:paintRearLounge,actor:s=>paintActor(t,0,0,dt,s)}))return;
+  if(cafeSpritePilot&&cafeSpritePilot.paint(g,o,cachedCafeChairs(o),seat,{project:P,zoom,t,wind:weatherFrame.wind,night:fxNight,rain:weatherFrame.rain,wet:weatherFrame.wet,quality,reduced:fxReduced,rearLounge:paintRearLounge,actor:s=>paintActor(t,0,0,dt,s)}))return;
   return paintPremiumTerraceFurniture(o,t,seat,dt);
  }
  const seed=hash(o.id),state=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),z=zoom;
