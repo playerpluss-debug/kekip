@@ -909,6 +909,68 @@ async function checkMiniMap(browser) {
   }
 }
 
+async function checkBuildingEntrances(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 760 }, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => CityArt1501.perfStatus().paintCount > 0);
+    const ids = await page.evaluate(() => W.objects.filter(object => object.kind === 'building').map(object => object.id));
+    assert.equal(ids.length, 14);
+    await page.evaluate(() => {
+      const moveTo = g.moveTo.bind(g), fill = g.fill.bind(g);
+      let start;
+      g.moveTo = (x, y) => { start = { x, y }; return moveTo(x, y); };
+      g.fill = (...args) => {
+        const target = window.frontageProbe;
+        if (target && start && g.fillStyle === target.color) {
+          const [x, y] = P(target.threshold.x, target.threshold.y);
+          if (Math.hypot(start.x - x, start.y - y) < .5) target.painted = true;
+        }
+        return fill(...args);
+      };
+    });
+    for (const id of ids) {
+      const result = await page.evaluate(async id => {
+        const building = W.objects.find(object => object.id === id);
+        const parcel = W.parcelForBuilding(id), { front } = parcel;
+        await CityArt1501.load(id);
+        const { facade } = CityArt1501.specFor(building, W);
+        const paving = CityArt1501.buildingFrontagePaving(building, front);
+        Object.assign(p, front.road);
+        let reachable = W.pedestrianAt(p.x, p.y);
+        for (const point of [...front.approach].reverse()) {
+          W.move(p, point.x - p.x, point.y - p.y);
+          reachable &&= Math.hypot(p.x - point.x, p.y - point.y) < 1e-6 && W.free(p.x, p.y);
+        }
+        W.move(p, building.x - p.x, building.y - p.y);
+        const blocked = !W.free(building.x, building.y) && W.free(p.x, p.y) &&
+          (Math.abs(p.x - building.x) >= building.w / 2 || Math.abs(p.y - building.y) >= building.h / 2);
+        Object.assign(p, front.door);
+        Object.assign(cam, W.project(p.x, p.y));
+        const { x, y, w, h } = paving.threshold;
+        const [ax, ay] = P(x, y), [bx, by] = P(x + w, y), [cx, cy] = P(x, y + h);
+        window.frontageProbe = {
+          threshold: paving.threshold, painted: false,
+          color: parcel.use === 'residential' ? W.homeStyles?.[id]?.edge || '#9c8a78' : '#a59788'
+        };
+        return { reachable, blocked, facing: front.facing, facadeFacing: facade.facing,
+          slopes: [(by - ay) / (bx - ax), (cy - ay) / (cx - ax)] };
+      }, id);
+      assert.equal(result.reachable, true, id + ' pedestrian approach');
+      assert.equal(result.blocked, true, id + ' solid footprint');
+      assert.equal(result.facing, result.facadeFacing, id + ' facade direction');
+      assert.ok(Math.abs(result.slopes[0] - .5) < 1e-8 && Math.abs(result.slopes[1] + .5) < 1e-8, id + ' threshold projection');
+      await page.waitForFunction(() => window.frontageProbe.painted, null, { timeout: 5000 });
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkClassicFrontage(browser) {
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   try {
@@ -1877,6 +1939,7 @@ async function main() {
     await checkMobileQualityCeiling(browser);
     await checkMarketEntry(browser);
     await checkMiniMap(browser);
+    await checkBuildingEntrances(browser);
     await checkClassicFrontage(browser);
     await checkMapEdges(browser);
     await checkViewportZoomMatrix(browser);
