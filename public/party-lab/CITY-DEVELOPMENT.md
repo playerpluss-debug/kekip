@@ -1238,3 +1238,10 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 | Dokunmatik 390 × 844 | 59,80 | 58,01 | 16,7 → 16,8 ms | 3,96 → 4,54 ms |
 
 - Masaüstü çizim hızı bu ortamda referanstan yaklaşık %11 düşük ve 60 FPS hedefinin altında kaldı. Mobil emülasyon 30–60 FPS aralığına girdi. Bu örnekler fiziksel cihaz performansı veya internet üzerinden yükleme ölçümü değildir. 105 şehir testi ve 12 performans koşusu tamamlandı.
+
+## 19.0.12.20 — Masaüstü CPU profili ve ekran dışı zemin
+
+- Açık öğle sahnesinde 1280 × 800 ve Dengeli kalitede sürüm başına iki Chromium CPU profili örneklendi. Canlı referanstan güncel adaya geçildiğinde örneklenen `drawImage` süresi çizilen kare başına yaklaşık 1,63 ms’den 2,09 ms’ye çıktı. Zemin çizimindeki pay 1,22 ms’den 1,52 ms’ye yükseldi. Profillerde JavaScript işlevine atfedilemeyen tarayıcı süresi de arttı. Tek bir neden saptanmadı.
+- Çizim motoru aynı zemin izdüşümünü yeniden kullanır ve tamamen ekran dışında kalan zemin dokularını ve üst dokularını tuvale kopyalamaz. Eşleştirilmiş testte 20 animasyon geri çağrısı başına doku boyutundaki kopyalar 14.060’tan 11.960’a düştü. Tamamen ekran dışı kopya sayısı 2.240’tan 140’a indi.
+- Önceki ve yeni adayın aynı oturumdaki üçer koşusunda masaüstü medyanı sırasıyla 33,38 ve 33,29 FPS idi. Ölçülebilir FPS artışı görülmedi. Canlı referansla tekrar karşılaştırmada medyanlar masaüstünde 39,07 → 33,78, mobil emülasyonda 60,00 → 59,40 FPS idi.
+- 105 şehir testi ile Chromium harita kenarı ve masaüstü/mobil ışık-hava kontrolleri geçti. Masaüstü performans farkı bu ortamda açık.
