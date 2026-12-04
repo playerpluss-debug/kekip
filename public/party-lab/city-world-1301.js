@@ -30,13 +30,13 @@ const roads=[
  eastWest('main',1,12,61,3),northSouth('main',15,1,14,3),northSouth('main',15,15,17,3),
  eastWest('plaza-edge',13,32,12,1),eastWest('plaza-edge',13,41,12,1),
  northSouth('plaza-edge',13,33,8,1),northSouth('plaza-edge',24,33,8,1),
- eastWest('main',1,42,56,2),northSouth('main',38,13,50,2),
- northSouth('main',48,1,67,3),localEastWest(1,49,56),localEastWest(1,59,56),
+ eastWest('main',1,41,56,2),northSouth('main',38,13,50,2),
+ northSouth('main',48,1,67,3),localEastWest(1,50,56),localEastWest(1,59,56),
  northSouth('main',15,44,84,3),northSouth('main',38,63,65,3),
  eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
  northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
 ];
-const footpaths=[rect(5,26,10,1),rect(24,27,1,6),rect(25,33,13,2),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(26,44,1,5),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
+const footpaths=[rect(5,26,10,1),rect(24,27,1,6),rect(25,33,13,4),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(30,43,1,7),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -73,7 +73,7 @@ function roadRoleAt(x,y){
 }
 const cafeTerrace=rect(2,22,8,4);
 const marketSquare=rect(29,16,7,4);
-const neighborhoodGreen=rect(30,41,5,5);
+const neighborhoodGreen=rect(32,44,4,5);
 const centralLawns=[rect(7,27,7,5),rect(19,22,5,8)];
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
@@ -156,7 +156,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:9,y:46},house2:{x:10,y:55},house3:{x:29,y:46},house4:{x:34,y:55},house5:{x:44,y:46},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:6,y:55}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:5,y:19},house1:{x:8,y:47},house2:{x:11,y:55},house3:{x:25,y:47},house4:{x:34,y:55},house5:{x:44,y:47},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:5,y:55}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -828,7 +828,7 @@ for(const r of publicGardenLots){
  const x=Math.floor(r.x+r.w/2)+.5,y=Math.floor(r.y+r.h/2)+.5;
  lifePlaces.push({id:r.id,name:r.id==='garden-west'?'Batı Bahçesi':'Doğu Bahçesi',purpose:'Yürüyüş ve dinlenme',x,y,r:Math.min(r.w,r.h)/2});
 }
-lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:32.5,y:43.5,r:3});
+lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:34,y:46.5,r:3});
 lifeReport.places=lifePlaces.length;
 rebuildSpatial();
 /* 19.1.3.3: landscape pockets around the social core. Preserve open lawn centers and reserved art sites. */
