@@ -75,9 +75,10 @@ app.use(async (req,res,next)=>{
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
- const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/arcade-geometry-preview.html'];
+ const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1'];
  const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
- const loginTarget=motionLabs.includes(pathname)?'/welcome.html?next='+encodeURIComponent(pathname):'/welcome.html';
+ const requestedLab=(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
+ const loginTarget=motionLabs.includes(requestedLab)?'/welcome.html?next='+encodeURIComponent(requestedLab):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
  res.set('Cache-Control','no-store');
  if(!accounts.sessionToken(req))return welcome?next():res.redirect(302,loginTarget);
