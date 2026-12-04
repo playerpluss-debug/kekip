@@ -1511,11 +1511,97 @@ async function checkFurnitureArtwork(browser, viewport) {
   }
 }
 
+async function checkRegionSoak(browser, cycles) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.route('**/*', route => serve(route, false));
+    await page.goto(origin + entry);
+    await page.waitForFunction(() => CityArt1501.perfStatus().paintCount > 0);
+    const client = await page.context().newCDPSession(page);
+    const expand = page.getByRole('button', { name: 'Büyük haritayı aç' });
+    const dialog = page.getByRole('dialog', { name: 'Şehir haritası' });
+    const locations = [[17, 19], [24, 24], [38, 35], [58, 54]];
+    const samples = [], started = performance.now();
+    const visit = (x, y) => page.evaluate(async ({ x, y }) => {
+      Object.assign(p, { x, y });
+      Object.assign(cam, W.project(x, y));
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+    }, { x, y });
+    const cross = async target => {
+      await page.waitForFunction(() => performance.now() >= CityRegions1601.arrivalAt + 910);
+      await page.evaluate(() => {
+        const gate = W.gates[0];
+        Object.assign(p, { x: gate.x + gate.w / 2, y: gate.y + gate.h / 2 });
+        keys.add('right');
+      });
+      try {
+        await page.waitForFunction(scene => W.sceneId === scene, target);
+      } finally {
+        await page.evaluate(() => keys.clear());
+      }
+    };
+
+    for (let cycle = 1; cycle <= cycles; cycle++) {
+      await cross('forest');
+      await visit(19, 12.5);
+      await expand.tap();
+      await dialog.getByRole('button', { name: 'Kapat' }).tap();
+      await cross('city');
+      await visit(...locations[(cycle - 1) % locations.length]);
+      await expand.tap();
+      await dialog.getByRole('button', { name: 'Gölet', exact: true }).tap();
+      await dialog.getByRole('button', { name: 'Kapat' }).tap();
+
+      if (cycle % 4 === 0 || cycle === cycles) {
+        await page.waitForFunction(() => {
+          const assets = CityArt1501.releaseStatus();
+          return assets.loading + assets.queued === 0;
+        });
+        await client.send('HeapProfiler.collectGarbage');
+        const heap = await client.send('Runtime.getHeapUsage');
+        const dom = await client.send('Memory.getDOMCounters');
+        const renderer = await page.evaluate(() => ({
+          ...CityArt1501.optimizationStatus(), assets: CityArt1501.releaseStatus()
+        }));
+        const pageNodes = await page.evaluate(() => {
+          const walker = document.createTreeWalker(document, NodeFilter.SHOW_ALL);
+          let count = 1;
+          while (walker.nextNode()) count++;
+          return count;
+        });
+        assert.ok(renderer.groundProfiles <= renderer.groundCacheLimit);
+        samples.push({ cycle, heap, dom, pageNodes, renderer });
+      }
+    }
+    assert.deepEqual(errors, []);
+    return {
+      browser: browser.version(), viewport: page.viewportSize(), cycles,
+      crossings: cycles * 2, mapOpens: cycles * 2,
+      durationSeconds: Math.round((performance.now() - started) / 1000), samples
+    };
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   await fs.mkdir(out, { recursive: true });
   const executablePath = process.env.CITY_CHROMIUM_PATH;
   const browser = await chromium.launch({ headless: true, executablePath });
   try {
+    const soakCycles = Number(process.env.CITY_BROWSER_SOAK_CYCLES || 0);
+    if (soakCycles) {
+      assert.ok(Number.isSafeInteger(soakCycles) && soakCycles > 0, 'expected a positive soak cycle count');
+      const data = await checkRegionSoak(browser, soakCycles);
+      await fs.writeFile(path.join(out, 'soak-measurements.json'), JSON.stringify(data, null, 2));
+      console.log(JSON.stringify(data.samples.map(({ cycle, heap, dom, renderer }) => ({
+        cycle, jsHeapMiB: (heap.usedSize / 1048576).toFixed(2), nodes: dom.nodes,
+        listeners: dom.jsEventListeners, groundProfiles: renderer.groundProfiles, assets: renderer.assets.ready
+      })), null, 2));
+      return;
+    }
     const reports = [];
     for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
       const { report: reference } = await run(browser, viewport, 'baseline', true);
