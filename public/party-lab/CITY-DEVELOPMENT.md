@@ -1181,3 +1181,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Masaüstünde klavye, 390 × 760 mobil emülasyonda dokunmatik joystick ve düğmeler kullanıldı. Her iki akış yürüyüş ve koşu animasyonlarıyla hareketi, banka oturup kalkmayı ve iskelede balık tutmayı başlatıp bitirmeyi doğruladı.
 - Şehirden ormana ve ormandan şehre kapıya yürünerek geçildi. Varış konumları geçitlerin hedefleriyle uyumluydu. Büyük harita ormanda şehirdeki pazar işaretini gizledi ve şehre dönüldüğünde yeniden gösterdi.
 - 104 şehir testi ve iki uçtan uca Chromium oyuncu akışı geçti. Oyuncu akışları tarayıcı regresyon paketine eklendi.
+
+## 19.0.12.11 — Bina girişleri ve cephe doğrulaması
+
+- Chromium’da 14 ana bina için yaya yolundan kapıya ulaşılabildiği ve binanın katı taban alanına girilemediği doğrulandı. Her kapının ekrana gerçekten çizildiği eşik dolgusu üzerinden sınandı. Eşik izometrik çizgilerinin eğimleri 0,5 ve −0,5, cephe yönü de parsel yönüyle uyumluydu.
+- Ayrı pazar girişinde etkileşim ve dört cephe yönü sınandı. Oyun Merkezi’nin yeni görseli yüklenemediğinde klasik cepheyle giriş döşemesi doğrulandı.
+- 104 şehir testi ve hedefli Chromium bina, pazar ve klasik cephe kontrolleri geçti. Bina girişleri kontrolü tarayıcı regresyon paketine eklendi.
