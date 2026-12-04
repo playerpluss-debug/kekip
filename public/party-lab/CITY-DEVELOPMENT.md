@@ -803,3 +803,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Tekne çizimi yatay ve dikey ölçekleri ayrı hesaplıyor. Aynı izdüşüm genişliğindeki dar ve geniş tekneler farklı siluetler kullanıyor. Mevcut tekne konumları aynı.
 - Üç teknenin iki eksendeki çizim ölçeği masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 93 şehir testi geçti. Aşama 8'de 26 işten 22'si tamamlandı. Genel ilerleme yaklaşık %61,8. Render dağıtımı yapılmadı. Sırada tekne sallanması ve su izleri var.
+
+## 19.0.8.23
+
+- Tekneler deniz dalgalarının fazını izleyerek sallanıyor. Gövde çevresine kısa su izleri eklendi. İzler kıyıya ve iskeleye taşmıyor. Azaltılmış harekette sallanma ve su izleri duruyor.
+- Masaüstü ve mobil Chromium ile 94 şehir testi geçti. Aşama 8'de 26 işten 23'ü tamamlandı. Genel ilerleme yaklaşık %62,1. Render dağıtımı yapılmadı. Sırada deniz feneri var.
