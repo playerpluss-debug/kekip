@@ -637,6 +637,17 @@ for(const gazebo of objects.filter(o=>o.kind==='gazebo')){
  if(free(entry.x,entry.y)&&!nearby(entry))Object.assign(gazebo,{action:'rest',entry});
 }
 rebuildSpatial();
+function marketDoorPoint(object){
+ const [dx,dy]=facingVectors[object.facing]||facingVectors.east;
+ return {x:object.x+dx*object.w/2,y:object.y+dy*object.h/2};
+}
+const marketEntryObject=objects.find(object=>object.id==='market-stall');
+if(marketEntryObject){
+ const door=marketDoorPoint(marketEntryObject),[dx,dy]=facingVectors[marketEntryObject.facing]||facingVectors.east;
+ const entry={x:door.x+dx*.4,y:door.y+dy*.4};
+ if(free(entry.x,entry.y))Object.assign(marketEntryObject,{action:'market',entry});
+ rebuildSpatial();
+}
 // Report the final world placement, including the bench orientation pass.
 const placementReport={moved:[],unchanged:0};
 for(const [object,from] of placementOrigins){
@@ -646,5 +657,5 @@ for(const [object,from] of placementOrigins){
 }
 function lifePlaceAt(x,y){let best=null,d=Infinity;for(const q of lifePlaces){const v=Math.hypot(x-q.x,y-q.y);if(v<=q.r&&v<d){best=q;d=v;}}return best;}
 
-const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
