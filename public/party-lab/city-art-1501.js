@@ -2033,7 +2033,7 @@ function paintCafeNightGround(landing,tables,lighting){
  if(lightVisible([doorX,doorY],width,height,106*s)){
   softPool(g,doorX,doorY+7*s,96*s,42*s,'255,207,138',night*.65);
  }
- for(const o of cafeEdgeVisuals){if(o.kind!=='cafeLanternVisual')continue;const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.55);}
+ for(const o of W.objects){if(o.kind!=='cafeLanternVisual')continue;const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.55);}
  for(const table of tables){
   const [x,y]=P(table.x,table.y);
   if(!lightVisible([x,y],width,height,77*s))continue;
@@ -3139,7 +3139,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110816';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110817';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3810,15 +3810,6 @@ function paintPierDepthLayer(o){
  g.strokeStyle='#a28e74';g.lineWidth=1.05*zoom;g.stroke();g.restore();
 }
 /* 19.1.8.15 terrace-only depth-sorted rails and lanterns. */
-const cafeEdgeVisuals=(()=>{
- const out=[];let id=0;
- for(const [axis,fixed,start,end] of [['x',30.12,1.15,5.65],['x',30.12,10.65,10.95],['x',37.8,1.15,12.8],['y',1.15,30.12,37.8],['y',12.8,33.3,37.8]]){
-  const count=Math.ceil((end-start)/1.5);
-  for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count,mid=(lo+hi)/2;out.push({id:'cafe-rail-'+id++,kind:'cafeRailVisual',x:axis==='x'?mid:fixed,y:axis==='x'?fixed:mid,w:axis==='x'?hi-lo:.12,h:axis==='y'?hi-lo:.12,axis,lo,hi,fixed});}
- }
- for(const [x,y] of [[1.15,30.12],[1.15,37.8],[12.8,37.8],[12.8,33.3]])out.push({id:'cafe-lantern-'+id++,kind:'cafeLanternVisual',x,y,w:.14,h:.14});
- return out;
-})();
 function paintCafeEdgeVisual(o){
  const timber=['#c08d58','#976437','#69462e'];
  if(o.kind==='cafeRailVisual'){
@@ -3841,7 +3832,7 @@ function sceneVisualLayers(objects,beds,piers,actor,seat,visible=()=>true){
  function add(o){if(!o||ids.has(o.id))return;ids.add(o.id);out.push(o);}
  for(const f of beds)if(visible(f))add(f);
  for(const o of piers)for(const layer of pierDepthLayers(o))if(visible(layer))add(layer);
- for(const o of cafeEdgeVisuals)if(visible(o))add(o);
+ 
  if(seat)add(seat);else add(actor);
  return out;
 }
