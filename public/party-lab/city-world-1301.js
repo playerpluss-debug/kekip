@@ -1560,6 +1560,15 @@ const cafeEdgeVisuals=(()=>{
  return out;
 })();
 
+/* 19.1.9.1: cinema exterior site, first southern social building. */
+const cinemaPlot=expansionBuildingPlan.find(p=>p.id==='future-plaza');
+const cinemaSite={id:'cinema',kind:'building',style:'cinema',x:54,y:105,w:10,h:8,facing:'north'};
+objects.push(cinemaSite);
+const cinemaPaving=new Set();
+for(let yy=99;yy<=100;yy++)for(let xx=51;xx<=56;xx++){const key=pathKey(xx,yy);cinemaPaving.add(key);walkGrid[yy*WIDTH+xx]=3;}
+const cinemaSurfaceBase=surface;
+surface=function(x,y){return cinemaPaving.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':cinemaSurfaceBase(x,y);};
+cinemaPlot.status='exterior-in-development';cinemaPlot.buildingId='cinema';
 objects.push(...cafeEdgeVisuals);
 objects.push(...[{"id":"cafe-terrace-pot-1","kind":"cafePotVisual","x":1.65,"y":35.5,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-2","kind":"cafePotVisual","x":5.3,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-3","kind":"cafePotVisual","x":9.2,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-4","kind":"cafePotVisual","x":5.25,"y":30.65,"w":0.38,"h":0.38}]);
 rebuildSpatial();
