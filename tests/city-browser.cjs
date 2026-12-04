@@ -73,6 +73,72 @@ async function checkRecovery(page) {
   assert.match(requests[1].searchParams.get('cityRetry') || '', /^\d+-\d+$/);
 }
 
+async function checkFacadeDimensionRecovery(browser) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 760 } });
+  const requests = [];
+  let release;
+  const allowRetry = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route('**/*', route => serve(route, false));
+    await page.route('**/qa-frontage.svg?*', async route => {
+      const url = new URL(route.request().url());
+      const preferred = url.searchParams.get('type') === 'preferred';
+      const retry = url.searchParams.has('cityRetry');
+      if (preferred) requests.push(retry);
+      if (retry) await allowRetry;
+      const width = preferred && !retry ? 16 : 32;
+      const body = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width +
+        '" height="24"><rect width="100%" height="100%" fill="red"/></svg>';
+      await route.fulfill({ contentType: 'image/svg+xml', body });
+    });
+    await page.goto(origin + entry + '?cityDebug=1');
+    const initial = await page.evaluate(async () => {
+      const renderer = CityArt1501;
+      const src = '/party-lab/qa-frontage.svg?type=preferred';
+      renderer.register('qa-dimension', { src: '/party-lab/qa-frontage.svg?type=fallback', width: 48,
+        facade: { src, expectedWidth: 32, expectedHeight: 24, width: 48, anchorX: .5, anchorY: 1 } });
+      await renderer.load('qa-dimension');
+      return renderer.assetDiagnostics().fallbacks.find(item => item.id === 'qa-dimension');
+    });
+    assert.equal(initial.selected, '/party-lab/qa-frontage.svg?type=fallback');
+    assert.equal(initial.rejected[0].reason, 'dimension-mismatch');
+
+    const painted = () => page.evaluate(() => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      let imageUrl = '';
+      const drawImage = ctx.drawImage.bind(ctx);
+      ctx.drawImage = (image, ...args) => { imageUrl = image.src; return drawImage(image, ...args); };
+      CityArt1501.draw(ctx, 'qa-dimension', 150, 75, 1);
+      return new URL(imageUrl).searchParams.get('type');
+    });
+    await page.getByRole('button', { name: 'Ayarlar', exact: true }).click();
+    await page.getByText('Geliştirici teşhisleri', { exact: true }).click();
+    await page.getByText(/1 boyut uyuşmazlığı/).waitFor();
+    const retry = page.getByRole('button', { name: 'Görselleri yeniden yükle' });
+    await retry.click();
+    assert.equal(await page.evaluate(() => CityArt1501.retryFailed()), 0);
+    assert.equal(await painted(), 'fallback');
+    release();
+    await page.waitForFunction(() => {
+      const stats = CityArt1501.releaseStatus();
+      return stats.loading + stats.queued === 0;
+    });
+    assert.equal(await painted(), 'preferred');
+    assert.deepEqual(requests, [false, true]);
+    await retry.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => {
+      const renderer = CityArt1501;
+      renderer.register('qa-shared-dimension', { src: '/party-lab/qa-frontage.svg?type=fallback', width: 48,
+        facade: { src: '/party-lab/qa-frontage.svg?type=preferred', expectedWidth: 16, expectedHeight: 24, width: 48 } });
+      return renderer.retryFailed();
+    }), 0);
+    assert.equal(await painted(), 'preferred');
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 async function checkFrameScheduling(page) {
   const result = await page.evaluate(async () => {
     const draw = window.draw;
@@ -1941,6 +2007,7 @@ async function main() {
     await checkMiniMap(browser);
     await checkBuildingEntrances(browser);
     await checkClassicFrontage(browser);
+    await checkFacadeDimensionRecovery(browser);
     await checkMapEdges(browser);
     await checkViewportZoomMatrix(browser);
     await checkPlazaActivity(browser, { width: 1080, height: 760 });
