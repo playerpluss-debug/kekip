@@ -5,7 +5,7 @@ const project=(x,y)=>({x:(x-y)*TILE,y:(x+y)*TILE/2});
 const inverse=(x,y)=>({x:(y*2+x)/(2*TILE),y:(y*2-x)/(2*TILE)});
 const chunk=(x,y)=>[Math.floor(x/CHUNK),Math.floor(y/CHUNK)];
 const districts=[{id:'city',x:0,y:0,w:WIDTH,h:HEIGHT}];
-const zones=[{id:'plaza',name:'KEKIP Meydanı',x:13,y:32,w:12,h:10},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
+const zones=[{id:'plaza',name:'KEKIP Meydanı',x:24,y:36,w:12,h:10},{id:'trade',name:'Ticaret Bölgesi',x:0,y:0,w:48,h:15},{id:'park',name:'KEKIP Parkı',x:0,y:25,w:24,h:13},{id:'pond',name:'Gölet ve İskele',x:24,y:22,w:16,h:13},{id:'civic',name:'Belediye ve Kültür',x:42,y:0,w:22,h:28},{id:'homes',name:'Konut Mahallesi',x:0,y:38,w:48,h:26},{id:'coast',name:'Sahil Bölgesi',x:48,y:32,w:32,h:32}];
 const rect=(x,y,w,h)=>({x,y,w,h});const inRect=(x,y,r)=>x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;
 const expansionZones=[{id:'south-gardens',name:'Güney Bahçeleri',x:0,y:64,w:38,h:28},{id:'south-quarter',name:'Yeni Şehir Mahallesi',x:38,y:64,w:74,h:28},{id:'south-residential',name:'Güney Konutları',x:0,y:96,w:68,h:32},{id:'future-district',name:'Yeni Bölge Rezervi',x:68,y:96,w:44,h:32}];
 zones.push(...expansionZones);
@@ -28,19 +28,19 @@ const localEastWest=(x,y,length)=>eastWest('local',x,y,length,2);
 const localNorthSouth=(x,y,length)=>northSouth('local',x,y,length,2);
 const roads=[
  eastWest('main',1,12,61,3),northSouth('main',15,1,14,3),northSouth('main',15,15,17,3),
- eastWest('plaza-edge',13,32,12,1),eastWest('plaza-edge',13,41,12,1),
- northSouth('plaza-edge',13,33,8,1),northSouth('plaza-edge',24,33,8,1),
- eastWest('main',1,41,56,2),northSouth('main',38,13,50,2),
- northSouth('main',48,1,67,3),localEastWest(1,50,56),localEastWest(1,59,56),
- northSouth('main',15,44,84,3),northSouth('main',38,63,65,3),
- eastWest('main',1,65,58,3),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
+ eastWest('plaza-edge',24,36,12,1),eastWest('plaza-edge',24,45,12,1),
+ northSouth('plaza-edge',24,37,8,1),northSouth('plaza-edge',35,37,8,1),
+ eastWest('main',1,47,56,2),northSouth('main',38,13,50,2),
+ northSouth('main',48,1,67,3),localEastWest(1,59,56),
+ northSouth('main',15,32,96,3),northSouth('main',38,63,65,3),
+ eastWest('main',1,68,58,2),eastWest('main',1,92,105,4),eastWest('main',1,119,105,3),
  northSouth('main',68,80,48,4),northSouth('main',92,90,38,4)
 ];
-const footpaths=[rect(11,26,4,1),rect(11,27,1,4),rect(10,34,3,1),rect(24,27,1,6),rect(25,33,13,4),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(30,43,1,7),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
+const footpaths=[rect(11,26,4,1),rect(11,27,1,4),rect(10,34,5,1),rect(24,27,1,6),rect(29,33,2,3),rect(23,31,2,2),rect(28,15,1,5),rect(36,15,1,5),rect(40,27,8,1),rect(51,43,6,1),rect(51,54,6,1),rect(18,38,6,2),rect(1,69,1,23),rect(19,69,1,23),rect(37,69,1,23),rect(19,97,1,22),rect(37,97,1,22),rect(67,97,1,22)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
-const fountain={x:19,y:37,w:2.6,h:2.6};
+const fountain={x:30,y:41,w:2.6,h:2.6};
 const fixedGround=[rect(25,23,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
 const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
 function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
@@ -73,7 +73,7 @@ function roadRoleAt(x,y){
 }
 const cafeTerrace=rect(4,30,8,4);
 const marketSquare=rect(29,16,7,4);
-const neighborhoodGreen=rect(32,44,4,5);
+const neighborhoodGreen=rect(19,51,4,5);
 const centralLawns=[rect(7,27,7,5),rect(19,22,5,8)];
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
@@ -156,7 +156,7 @@ function placeProps(){
   return true;
  }
  for(const original of movable){
-  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:8,y:27},house1:{x:8,y:47},house2:{x:11,y:55},house3:{x:25,y:47},house4:{x:34,y:55},house5:{x:44,y:47},house6:{x:44,y:55},house7:{x:25,y:55},house8:{x:5,y:55}};const seed=frontageSeeds[original.id]||original;
+  const frontageSeeds={atelier:{x:44,y:7.5},cafe:{x:8,y:27},house1:{x:7,y:54},house2:{x:7,y:64},house3:{x:25,y:54},house4:{x:34,y:54},house5:{x:44,y:40},house6:{x:44,y:54},house7:{x:25,y:64},house8:{x:44,y:64}};const seed=frontageSeeds[original.id]||original;
   let found=null;
   for(const off of offsets){const p={x:seed.x+off.x,y:seed.y+off.y},dx=p.x-original.x,dy=p.y-original.y,o={...original,x:p.x,y:p.y,...(original.entry?{entry:{x:original.entry.x+dx,y:original.entry.y+dy}}:{})};if(valid(o)){found=o;break;}}
   if(!found)throw Error('No planned placement: '+original.id);
@@ -231,8 +231,8 @@ const buildingPlan={
  shop:['trade','commercial','south'],games:['trade','entertainment','south'],
  atelier:['civic','workshop','south'],library:['trade','culture','south'],
  cafe:['park','cafe','east'],townhall:['civic','civic','south'],
- house1:['homes','residential','east'],house2:['homes','residential','east'],
- house3:['homes','residential','east'],house4:['homes','residential','east'],
+ house1:['homes','residential','south'],house2:['homes','residential','south'],
+ house3:['homes','residential','south'],house4:['homes','residential','south'],
  house5:['homes','residential','east'],house6:['homes','residential','south'],
  house7:['homes','residential','south'],house8:['homes','residential','south']
 };
@@ -357,10 +357,10 @@ rebuildSpatial();
 /* 17.0.3 – the central civic square. Forecourt is purely visual and shares
    the existing pedestrian network. Solid furniture stays off protected paths. */
 const plazaPlan=Object.freeze({
- bounds:{x:13,y:32,w:12,h:10},
- original:{x:13,y:32,w:12,h:10},
+ bounds:{x:24,y:36,w:12,h:10},
+ original:{x:24,y:36,w:12,h:10},
  center:{x:fountain.x,y:fountain.y},
- entrances:{northSouth:[15,18],eastWest:[33,35]},
+ entrances:{northSouth:[26,29],eastWest:[37,39]},
  palette:{stone:'#d6c7b6',inlay:'#887397',gold:'#c6a46b',rim:'#eee2cb'},
  furniture:[
   {id:'plaza-royal-planter-west',kind:'planter',x:15,y:20.5,w:.5,h:.5,plazaStyle:'flowers'},
@@ -546,7 +546,7 @@ rebuildSpatial();
 /* 18.0.1: social-use master plan. Keep plots, entrances and circulation
    intact. Bench seats face a destination, not an arbitrary sprite angle. */
 const lifePlaces=[
- {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:19,y:37,r:7},
+ {id:'civic-square',name:'Merkez Meydanı',purpose:'Buluşma ve sohbet',x:30,y:41,r:7},
  {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
  {id:'market-square',name:'Pazar ve Etkinlik Meydanı',purpose:'Gelecekteki pazar ve sosyal etkinlikler',x:32.5,y:18,r:3.5},
  {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
@@ -743,7 +743,7 @@ rebuildSpatial();
 /* 19.1.2.8 — future artwork sites; metadata only, never live props. */
 const redesignReport={assigned:0,pending:[],byKind:{}};
 const assignedSites=[];
-const planRegions={square:rect(13,32,12,10),cafe:rect(3,29,10,6),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
+const planRegions={square:rect(24,36,12,10),cafe:rect(3,29,10,6),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
 function redesignRegion(s){
  if(s.id.startsWith('plaza-')||['bench1','city-fountain','planter-0','planter-1','planter-2'].includes(s.id))return 'square';
  if(s.kind==='cafeTable'||s.kind==='cafeSeat'||['cafe-bike-rack','planter-3','planter-8','planter-9','planter-10'].includes(s.id))return 'cafe';
@@ -799,7 +799,7 @@ for(const s of [...redesignSites].sort((a,b)=>(priority[a.kind]??9)-(priority[b.
   if(table){recordSite(s,{x:table.x+.47,y:table.y,tableId:table.id},'cafe');continue;}
  }
  const regionName=redesignRegion(s),region=regionName?planRegions[regionName]:null;
- const center=s.kind==='cafeTable'?{x:s.id.endsWith('0')?6:9,y:32}:s.kind==='lighthouse'?{x:58.5,y:35}:s.kind==='clock'?{x:16,y:37}:s;
+ const center=s.kind==='cafeTable'?{x:s.id.endsWith('0')?6:9,y:32}:s.kind==='lighthouse'?{x:58.5,y:35}:s.kind==='clock'?{x:27,y:41}:s;
  let found=findSite(s,region,center,regionName==='cafe'||(regionName==='square'&&s.kind==='planter'));
  if(!found&&s.kind==='gazebo'&&regionName==='park')found=findSite(s,region,center,false,{w:2,h:2});
  if(!found&&regionName==='square'&&s.kind==='planter')found=findSite(s,region,center,true,{w:.35,h:.35});
@@ -828,7 +828,7 @@ for(const r of publicGardenLots){
  const x=Math.floor(r.x+r.w/2)+.5,y=Math.floor(r.y+r.h/2)+.5;
  lifePlaces.push({id:r.id,name:r.id==='garden-west'?'Batı Bahçesi':'Doğu Bahçesi',purpose:'Yürüyüş ve dinlenme',x,y,r:Math.min(r.w,r.h)/2});
 }
-lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:34,y:46.5,r:3});
+lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:21,y:53.5,r:3});
 lifeReport.places=lifePlaces.length;
 rebuildSpatial();
 /* 19.1.3.3: landscape pockets around the social core. Preserve open lawn centers and reserved art sites. */
@@ -909,8 +909,8 @@ rebuildSpatial();
 /* 19.1.4.5 — place existing lamps on verges and plaza perimeter, never in walking lanes. */
 const lightingLayoutReport={moved:0,unchanged:0,byArea:{}};
 const lampTargets=[
- [7,16,'trade'],[24,16,'trade'],[13,31,'square'],[24,31,'square'],
- [12,26,'cafe'],[21,29,'park'],[13,40,'square'],[24,40,'square'],
+ [7,16,'trade'],[24,16,'trade'],[24,35,'square'],[35,35,'square'],
+ [12,26,'cafe'],[21,29,'park'],[24,44,'square'],[35,44,'square'],
  [28,37.5,'pond'],[36,37.5,'pond'],[46.5,16.5,'civic'],[54.5,16.5,'civic'],
  [46,49,'homes'],[52.5,43,'homes'],[20,49,'homes'],[20,58.5,'homes'],[36.5,58.5,'homes'],[52.5,58.5,'homes']
 ];
