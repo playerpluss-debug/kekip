@@ -1023,3 +1023,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Avatar yükleme veya çizim hatasından sonra seçili karakter için doğrudan yeniden deneme düğmesi eklendi. Karakter değişirken son çalışan avatar, yeni avatar hazır olana kadar görünür kalıyor. Geciken eski yüklemeler son seçimin üzerine yazamıyor.
 - Yükleme ve çizim hataları, hızlı seçim değişimi ve mobilde düğmenin erişilebilirliği doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.5
+
+- Gece ve Gölge’nin zemin hizası karaktere, yöne ve hareket kipine göre kalibre edildi. Sabit temas yüksekliği koşudaki havada kalma karelerini koruyor.
+- Kalıcı Chromium testi iki avatarın dört yönlü yürüme ve koşma karelerinde ayakların temas çizgisine yaklaşmasını denetliyor. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
