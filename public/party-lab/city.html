@@ -68,13 +68,20 @@ async function selectAvatar(ch){
   if(id!==serial){next.dispose();return;}
   const candidate={...next,binding:CosmeticStandard570.bind(ch,next.api),ch};
   applyCityAvatarLook(candidate);
+  // Validate the actual dressed frame before replacing the last working avatar.
+  const initialState={dir:'front',mode:'idle',pose:'stand',phase:0,age:0,emote:null,emoteAge:0};
+  const initialImage=candidate.binding.render(initialState);
+  if(!initialImage||!initialImage.width||!initialImage.height)throw Error('Karakter karesi oluşturulamadı');
+  const initialFrame=AccessoryCore.compose(initialImage,initialState,candidate.extras,false,ch);
+  if(!initialFrame||!initialFrame.width||!initialFrame.height)throw Error('Karakter görünümü oluşturulamadı');
   avatar?.dispose();
   avatar=candidate;
-  frame=null;frameAt=-Infinity;frameKey='';
+  frame=initialFrame;frameAt=-Infinity;frameKey='';
+  cityAvatarRevision++;
   avatarStatus.textContent=ch==='gece'?'Gece hazır':'Gölge hazır';
  }catch(e){
   next?.dispose();
-  if(id===serial)showAvatarFailure('Karakter yüklenemedi.');
+  if(id===serial){console.warn('KEKIP şehir karakteri:',e);showAvatarFailure('Karakter yüklenemedi.');}
  }finally{
   if(loading===request)loading=null;
  }
