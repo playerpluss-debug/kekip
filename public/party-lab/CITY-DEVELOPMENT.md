@@ -1018,3 +1018,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Karakter animasyonu yenileme aralığı grafik kalitesine ve hareket kipine bağlandı. Düşük kalitede hareket için 80 ms korunuyor. Dengeli ve yüksek kalitede yürüyüş ve koşu kareleri daha sık, bekleme kareleri daha seyrek yenileniyor. Yön veya hareket kipi değişince kare hemen çiziliyor.
 - İki avatarın kalite seviyelerine göre kare yenilemesi ve yön değişimi masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.4
+
+- Avatar yükleme veya çizim hatasından sonra seçili karakter için doğrudan yeniden deneme düğmesi eklendi. Karakter değişirken son çalışan avatar, yeni avatar hazır olana kadar görünür kalıyor. Geciken eski yüklemeler son seçimin üzerine yazamıyor.
+- Yükleme ve çizim hataları, hızlı seçim değişimi ve mobilde düğmenin erişilebilirliği doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
