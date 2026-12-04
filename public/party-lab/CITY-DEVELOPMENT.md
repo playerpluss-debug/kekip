@@ -868,3 +868,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Avatarın saç, yüz ve kıyafet bölgelerine ton ve yoğunluğu farklı üç yumuşak lamba ışığı eklendi. Bölgeler ortak avatar karesinin konumlarına dayanıyor ve kaynağın yönüne doğru kayıyor. Etki görünür avatar pikselleriyle sınırlı.
 - Üç bölgenin gece devreye girdiği masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.10
+
+- Karakterin aydınlanan tarafı, kapsama alanları kesişen sokak lambaları arasında kademeli olarak değişiyor. Işık yönü yakın kaynakların gücüne göre harmanlanıyor. Parlaklık en güçlü kaynağın seviyesinde tutuluyor.
+- İki lamba arasındaki yedi konum, tek lamba ve menzil dışındaki karakter örneği doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
