@@ -798,3 +798,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Kürekli tekne ve iki yelkenli farklı gövde ölçüleri kullanıyor. Ekrandaki tekne ölçeği haritadaki en ve boydan hesaplanıyor. Kıyı ve iskeleye göre konumlar aynı.
 - Üç tekne ölçeği masaüstü ve mobil Chromium'da doğrulandı. Dalga hareketinde gövde alanları açık suda kalıyor. Tam Chromium paketi ve 92 şehir testi geçti. Aşama 8'de 26 işten 21'i tamamlandı. Genel ilerleme yaklaşık %61,5. Render dağıtımı yapılmadı.
+
+## 19.0.8.22
+
+- Tekne çizimi yatay ve dikey ölçekleri ayrı hesaplıyor. Aynı izdüşüm genişliğindeki dar ve geniş tekneler farklı siluetler kullanıyor. Mevcut tekne konumları aynı.
+- Üç teknenin iki eksendeki çizim ölçeği masaüstü ve mobil Chromium'da doğrulandı. Tam Chromium paketi ve 93 şehir testi geçti. Aşama 8'de 26 işten 22'si tamamlandı. Genel ilerleme yaklaşık %61,8. Render dağıtımı yapılmadı. Sırada tekne sallanması ve su izleri var.
