@@ -958,3 +958,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Konut perdelerinin alt kenarı rüzgârla hafifçe salınıyor. Cephe ve lamba sarmaşıklarının üst kenarı sabit kalırken yaprak uçları hareket ediyor.
 - Perde hareketi, sarmaşık bağlantısı ve hareket azaltma ayarı doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.8
+
+- Yol döşemesi, kaldırım taşı, meydan, park yolu ve ahşap teras yüzeylerinin ıslaklık geçişi altı adıma çıkarıldı. Yüzeyler yağmur başlarken kademeli olarak koyulaşıyor ve yağmur durduğunda daha yavaş kuruyor. Mevcut doku önbelleği kullanılıyor.
+- Islanma, kuruma ve doku önbelleği masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
