@@ -40,7 +40,7 @@ const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
 const fountain={x:30,y:41,w:2.6,h:2.6};
-const fixedGround=[rect(25,23,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
+const fixedGround=[rect(26,21,12,10),rect(fountain.x-fountain.w/2,fountain.y-fountain.h/2,fountain.w,fountain.h)];
 const reservedTile=(x,y)=>reserves.some(r=>rectTouch(x,y,r));
 function landTile(x,y){return x>=0&&y>=0&&x<WIDTH&&y<HEIGHT&&!isSea(x+.99,y+.01)&&!isSea(x+.99,y+.99);}
 function beachTile(x,y){return y>=32&&x>=shoreX(y)-3;}
@@ -70,7 +70,7 @@ function roadRoleAt(x,y){
  if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
  return 'local';
 }
-const cafeTerrace=rect(4,30,8,4);
+const cafeTerrace=rect(2,30,10,6);
 const marketSquare=rect(29,16,7,4);
 const neighborhoodGreen=rect(19,51,4,5);
 const centralLawns=[rect(7,27,7,5),rect(19,22,5,8)];
@@ -117,7 +117,7 @@ function building(id,x,y,w,h,action){add(id,'building',x,y,w,h,action?{action,en
 function bench(id,x,y){add(id,'bench',x,y,1.8,.7,{action:'sit',entry:{x,y:y+1}})}
 building('shop',8,9,7,6,'shop');building('games',26,9,8,6,'games');building('atelier',18,7,5,5);building('library',36,9,6,6);building('cafe',5,20,5,5);building('townhall',56,9,7,6);
 [[6,43],[12,55],[27,43],[34,55],[43,43],[43,55],[25,55],[6,55]].forEach(([x,y],i)=>building('house'+(i+1),x,y,5,5));
-add('city-fountain','fountain',fountain.x,fountain.y,fountain.w,fountain.h);add('pond','water',31,28,12,10);add('pond-waterfall','waterfall',31,24.4,3.6,2.2);add('pier','pier',24.5,28,3,2,{action:'fish',entry:{x:24.5,y:28}});
+add('city-fountain','fountain',fountain.x,fountain.y,fountain.w,fountain.h);add('pond','water',32,26,12,10);add('pond-waterfall','waterfall',32,22.4,3.6,2.2);add('pier','pier',25.5,26,3,2,{action:'fish',entry:{x:25.5,y:26}});
 bench('plaza-bench-west',12,19);bench('plaza-bench-east',22,19);bench('bench1',13,23);bench('bench2',19,29);bench('park-bench-3',7,29);bench('park-bench-4',13,35);bench('home-bench',22,46);bench('civic-bench',57,25);
 add('park-gazebo','gazebo',5,34,3,3);add('park-arch','arch',10,34,2,.8);add('market-stall','market',34,19,5,5,{facing:'east',label:'KEKIP PAZAR'});add('civic-notice','notice',53,16,1.4,.6);add('plaza-clock','clock',15.05,21.35,.5,.5);add('cafe-bike-rack','rack',1.4,24,1.8,.8);
 for(const [i,[x,y,lampStyle]] of [[14,12],[20,12],[14.5,19.75,'single'],[19.5,19.75,'single'],[14,25],[21.5,29.5],[14,34],[20,34],[28,35],[42,34],[47,14,'double'],[53,14,'double'],[47,49],[53,49],[20,49],[20,59],[38,59],[53,59]].entries())add('lamp'+i,'lamp',x,y,.28,.28,lampStyle?{lampStyle}:undefined);
@@ -550,7 +550,7 @@ const lifePlaces=[
  {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
  {id:'market-square',name:'Pazar ve Etkinlik Meydanı',purpose:'Gelecekteki pazar ve sosyal etkinlikler',x:32.5,y:18,r:3.5},
  {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
- {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:31,y:28,r:8},
+ {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:32,y:26,r:8},
  {id:'culture',name:'Kültür Bahçesi',purpose:'Sakin oturma alanı',x:61,y:23,r:5},
  {id:'homes',name:'Konut Sokakları',purpose:'Mahalle yaşamı',x:22,y:46,r:7},
  {id:'harbor',name:'Sahil Yürüyüşü',purpose:'Deniz manzarası ve balık tutma',x:59,y:44,r:10},
@@ -743,7 +743,7 @@ rebuildSpatial();
 /* 19.1.2.8 — future artwork sites; metadata only, never live props. */
 const redesignReport={assigned:0,pending:[],byKind:{}};
 const assignedSites=[];
-const planRegions={square:rect(24,36,12,10),cafe:rect(3,29,10,6),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
+const planRegions={square:rect(24,36,12,10),cafe:rect(2,29,11,7),park:rect(1,25,23,11),pond:rect(24,20,14,16),civic:rect(40,15,23,14),homes:rect(1,39,47,23),coast:rect(53,33,7,30),botanical:rect(73,82,14,9),trade:rect(1,1,61,14)};
 function redesignRegion(s){
  if(s.id.startsWith('plaza-')||['bench1','city-fountain','planter-0','planter-1','planter-2'].includes(s.id))return 'square';
  if(s.kind==='cafeTable'||s.kind==='cafeSeat'||['cafe-bike-rack','planter-3','planter-8','planter-9','planter-10'].includes(s.id))return 'cafe';
@@ -1162,5 +1162,24 @@ surface=function(x,y){
  return roadFinishBase(x,y);
 };
 rebuildSpatial();
-const api={roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.6.6: temporary clean planning view, with reversible decoration inventory. */
+const planningDecor={objects:objects.filter(o=>!['building','water','pier'].includes(o.kind)),beds:landscapeBeds.slice()};
+for(let i=objects.length-1;i>=0;i--)if(!['building','water','pier'].includes(objects[i].kind))objects.splice(i,1);
+landscapeBeds.length=0;
+const cleanLayoutReport={hiddenObjects:planningDecor.objects.length,hiddenBeds:planningDecor.beds.length,sidewalks:0,terraceArea:cafeTerrace.w*cafeTerrace.h};
+rebuildSpatial();
+for(let y=0;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){
+ if(!mainRoadNeighbor(x,y)||gridAt(x,y)===1||!landTile(x,y)||beachTile(x,y)||reservedTile(x,y)||inRect(x+.5,y+.5,cafeTerrace))continue;
+ const f=rect(x,y,1,1);
+ if(objects.some(o=>intersects(f,footprint(o,R))))continue;
+ if(gridAt(x,y)!==2){walkGrid[y*WIDTH+x]=2;clearGardenTile(x,y);roadFinishGrass.delete(pathKey(x,y));cleanLayoutReport.sidewalks++;}
+}
+for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
+gardenReport.paths=gardenPaths.length;
+const cleanBaseSurface=surface;
+surface=function(x,y){const ix=Math.floor(x),iy=Math.floor(y);if(gridAt(ix,iy)===2&&mainRoadNeighbor(ix,iy))return 'cobble';return cleanBaseSurface(x,y);};
+rebuildSpatial();
+redesignSites.push({"id":"market-produce-basket","kind":"marketDisplay","x":33.75,"y":18.75,"w":0.36,"h":0.36,"status":"reserved-for-redesign","region":"market"});redesignReport.byKind["marketDisplay"]=(redesignReport.byKind["marketDisplay"]||0)+1;
+redesignReport.assigned++;
+const api={cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
