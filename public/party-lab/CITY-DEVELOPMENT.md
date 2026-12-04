@@ -1134,3 +1134,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Parsel yaklaşım yolları, sahne görünürlük indeksine eklendi. Kamera dışındaki girişler için binalar veya cephe görselleri kare başına taranmaz. Önceki 420 birim görünürlük payı ve parsel sırası korunur.
 - 390 × 760 görünümde ve 0,72 yakınlaştırmada meydan kamerası 14 girişten 3 adayı inceler. İki giriş çizim sınırına girer. Uzak harita köşesinde aday sayısı sıfırdır.
 - 100 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.3
+
+- Parsel yaklaşım yollarının eşik, şerit ve derz geometrisi sahne indeksinde saklanır. Kafe eşiği aynı önbellekten gündüz çizimi ve gece aydınlatması için kullanılır.
+- Sahnenin mekânsal revizyonu değiştiğinde geometri yenilenir. Cephe görsellerinin hazır olma koşulları çizim sırasında değerlendirilir.
+- 101 şehir testi ve tam Chromium regresyon paketi geçti.
