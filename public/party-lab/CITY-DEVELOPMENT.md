@@ -1286,3 +1286,5 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Tam Node paketi 398/398 geçti. Yerel gerçek Socket.IO taşıma testi dahildir. Tam Chromium şehir regresyonu geçti.
 - Fiziksel telefon adımı bekliyor. Bu oturumda erişilebilir test telefonu görülmedi. Mobil Chromium emülasyonu ve önceki donanım hızlandırmalı ölçümler ayrı kayıtlardır.
 - Bu kayıt aday dalda tutulur. Canlıya dağıtım ve dal birleştirme yapılmadı.
+
+- Fiziksel iPhone Safari testi kullanıcının isteğiyle ertelendi. Adayın yerel ağ önizlemesinde karakter ve büyük harita Chromium üzerinden doğrulandı. Fiziksel cihaz sonucu bulunmuyor. Geçici önizleme dinleyicisi kapalı ve canlı dağıtım yapılmadı.
