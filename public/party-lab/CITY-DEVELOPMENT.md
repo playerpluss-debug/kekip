@@ -1038,3 +1038,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gece’nin mevcut yan oturma karesi korunuyor. Şehirde daha önce ayakta çizilen Gölge, artık ortak PartyPose661 oturma yaklaşımını kullanıyor. Yaklaşım çizilmiş avatar ve kozmetik katmanlarına uygulanıyor.
 - Her iki avatarın bank ve kafe koltuğu pozları masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.8
+
+- Kalıcı Chromium testi, Gece ve Gölge’nin seçili saç, üst giysi ve ayakkabılarının dört yönlü yürüme ve koşma karelerinde korunmasını denetliyor. Gece’nin küpesi ve Gölge’nin görünür yüze göre çizilen gözlüğü ayrı piksel karşılaştırmalarıyla doğrulanıyor.
+- 98 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
