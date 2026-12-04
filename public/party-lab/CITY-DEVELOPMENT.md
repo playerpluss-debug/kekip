@@ -1128,3 +1128,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 
 - Görünür nesne ve çiçeklik sorguları sayısal hücre anahtarları ve kareler arasında yeniden kullanılan sonuç dizileri kullanır. Boş hücre için geçici dizi oluşturulmaz. Görünürlük payları ve çizim sırası korunur.
 - İki ekran genişliği, beş yakınlaştırma seviyesi ve 100 kamera konumundan oluşan 1.000 sorguda nesne kimlikleri, sıralama ve ziyaret sayıları önceki sorguyla eşleşti. 99 şehir testi ve tam Chromium regresyon paketi geçti.
+
+## 19.0.12.2
+
+- Parsel yaklaşım yolları, sahne görünürlük indeksine eklendi. Kamera dışındaki girişler için binalar veya cephe görselleri kare başına taranmaz. Önceki 420 birim görünürlük payı ve parsel sırası korunur.
+- 390 × 760 görünümde ve 0,72 yakınlaştırmada meydan kamerası 14 girişten 3 adayı inceler. İki giriş çizim sınırına girer. Uzak harita köşesinde aday sayısı sıfırdır.
+- 100 şehir testi ve tam Chromium regresyon paketi geçti.
