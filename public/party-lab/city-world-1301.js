@@ -906,5 +906,38 @@ for(const g of grovePlans){
  naturalLandscapeReport.groves.push(report);
 }
 rebuildSpatial();
-const api={naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.4.5 — place existing lamps on verges and plaza perimeter, never in walking lanes. */
+const lightingLayoutReport={moved:0,unchanged:0,byArea:{}};
+const lampTargets=[
+ [7,16,'trade'],[24,16,'trade'],[13,31,'square'],[24,31,'square'],
+ [12,26,'cafe'],[21,29,'park'],[13,40,'square'],[24,40,'square'],
+ [28,37.5,'pond'],[36,37.5,'pond'],[46.5,16.5,'civic'],[54.5,16.5,'civic'],
+ [46,49,'homes'],[52.5,43,'homes'],[20,49,'homes'],[20,58.5,'homes'],[36.5,58.5,'homes'],[52.5,58.5,'homes']
+];
+const lamps=objects.filter(o=>o.kind==='lamp'),placedLamps=[];
+function lampSiteSafe(o,area){
+ const f=footprint(o,R+.08);
+ if(f.x<R||f.y<R||f.x+f.w>WIDTH-R||f.y+f.h>HEIGHT-R||isSea(o.x,o.y)||reservedTile(Math.floor(o.x),Math.floor(o.y)))return false;
+ if(objects.some(a=>a.kind!=='lamp'&&intersects(f,footprint(a,.18)))||placedLamps.some(a=>Math.hypot(a.x-o.x,a.y-o.y)<3.5)||assignedSites.some(a=>intersects(f,footprint(a,.2)))||landscapeBeds.some(b=>intersects(f,footprint(b,.1)))||protectedApproaches.some(p=>inside(p.x,p.y,o,R+.45)))return false;
+ if(gardenPaths.some(p=>intersects(f,rect(p.x,p.y,1,1)))||homePavers.some(p=>intersects(f,rect(p.x-p.w/2,p.y-p.h/2,p.w,p.h))))return false;
+ const surfaceId=surface(o.x,o.y);
+ if(surfaceId==='plaza'){
+  const b=plazaPlan.bounds;
+  if(area!=='square'||Math.min(o.x-b.x,b.x+b.w-o.x,o.y-b.y,b.y+b.h-o.y)>.65)return false;
+ }else if(blocksWalk(o)||!['grass','pond-shore'].includes(surfaceId))return false;
+ return true;
+}
+for(const lamp of lamps){
+ const match=/^lamp(\d+)$/.exec(lamp.id),t=match?lampTargets[Number(match[1])]:[lamp.x,lamp.y,lamp.id.startsWith('coast')?'coast':'garden'];
+ if(!t)continue;
+ const [tx,ty,area]=t,choices=[];
+ for(let dy=-2;dy<=2;dy+=.25)for(let dx=-2;dx<=2;dx+=.25)choices.push({x:tx+dx,y:ty+dy,d:Math.hypot(dx,dy)});
+ choices.sort((a,b)=>a.d-b.d);
+ const p=choices.find(q=>lampSiteSafe({...lamp,x:q.x,y:q.y},area));
+ if(p){if(lamp.x!==p.x||lamp.y!==p.y)lightingLayoutReport.moved++;else lightingLayoutReport.unchanged++;Object.assign(lamp,{x:p.x,y:p.y});}
+ else {lightingLayoutReport.unchanged++;}
+ placedLamps.push(lamp);lightingLayoutReport.byArea[area]=(lightingLayoutReport.byArea[area]||0)+1;
+}
+rebuildSpatial();
+const api={lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
