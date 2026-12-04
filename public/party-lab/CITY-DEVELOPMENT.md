@@ -823,3 +823,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Deniz feneri geceleri dönen bir huzme çiziyor. Sıcak su yansıması huzmenin yönünü izliyor ve iskeleye taşmıyor. Azaltılmış harekette huzme denize dönük sabit kalıyor.
 - Masaüstü ve mobil Chromium paketi ile 96 şehir testi geçti. Aşama 8 tamamlandı (26/26). Genel ilerleme yaklaşık %63,1. Render dağıtımı yapılmadı. Sırada gece atmosferi ve aydınlatma var.
+
+## 19.0.9.1
+
+- Gece ortam tonunda serin gölgeler korunuyor. Alacakaranlıkta kırmızı ve yeşil kanalları daha yumuşak azalıyor. Sis ortamı açarken yoğun bulut örtüsü mavi tonu bastırıyor. Yerel sıcak aydınlatma aynı.
+- Tam masaüstü ve mobil Chromium paketi ile 97 şehir testi geçti. Aşama 9 başladı. Render dağıtımı yapılmadı.
