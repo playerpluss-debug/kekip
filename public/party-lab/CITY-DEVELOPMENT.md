@@ -1259,3 +1259,16 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - Aynı Windows sisteminde varsayılan başsız Chromium SwiftShader kullanırken bu kip NVIDIA GeForce RTX 3070 ve Direct3D11 kullandı. Canvas 2D, kompozitör ve rasterleştirme etkin olarak raporlandı.
 - Açık öğle sahnesi, sabit kamera, Dengeli kalite ve piksel oranı 1 ile 12 beş saniyelik koşu gerçekleştirildi. Referans ve adayın tüm koşuları hem 1280 × 800 hem 390 × 844 görünümde 60,00 çizim FPS verdi. Masaüstü p95 kare aralığı iki sürümde de 16,7 ms medyandaydı. Masaüstü çizim işi son EMA medyanı referansta 4,10 ms ve adayda 4,62 ms idi.
 - 105 şehir testi geçti. Bu ölçüm tek bir donanım hızlandırmalı masaüstü sistemi ve sabit sahneye aittir. 390 × 844 profil fiziksel telefon yerine aynı GPU’daki mobil emülasyondur. Önceki yazılım kompozitörü ölçümleri ayrı değerlendirilir.
+
+## 19.0.12.23 — Gece yağmurunda hareketli kamera
+
+- `CITY_BROWSER_PROFILE_MOVING=1` performans ölçümünde gece ve yağmuru seçer, zemin ıslandıktan sonra normal hareket yoluyla ana caddede yürüme başlatır ve kat edilen mesafeyi kaydeder. Önceki sabit gündüz senaryosu varsayılan olarak devam eder.
+- RTX 3070, Dengeli kalite, DPR 1 ve beş saniyelik örneklerle sürüm ve görünüm başına üçer koşu yapıldı. Aday her koşuda yavaşlama veya çarpışma nedeniyle rotada takılmadan 16,45–17,56 karo ilerledi. Sonuçlar:
+
+| Profil | Referans medyan çizim FPS | Aday medyan çizim FPS | Aday aralığı | p95 kare aralığı, referans → aday |
+| --- | ---: | ---: | ---: | ---: |
+| Masaüstü 1280 × 800 | 59,20 | 58,81 | 54,42–59,21 | 16,7 → 16,8 ms |
+| Mobil emülasyon 390 × 844 | 59,01 | 59,01 | 58,81–59,01 | 16,8 → 16,8 ms |
+
+- Masaüstünde çizim işi son EMA medyanı 4,04 → 6,06 ms oldu. Sabit sahnede ölçülen 60 FPS, bu hareketli senaryoda her koşuda korunmadı. Mobil profil aynı masaüstü GPU’sunda emüle edildi.
+- 105 şehir testi, 12 hareketli performans koşusu ve varsayılan sabit senaryoda dört doğrulama koşusu geçti.
