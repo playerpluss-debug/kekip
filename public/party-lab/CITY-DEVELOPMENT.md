@@ -978,3 +978,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Yağmurda gölet ve deniz yüzeylerinde büyüyüp solan halkalar oluşuyor. Su sınırı denetimi halkaları kıyı ve iskele dışında tutuyor. Hareket azaltma ayarında animasyon kapalı.
 - Gölet ve deniz dağılımı, su sınırları, animasyon evresi ve hareket azaltma doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.12
+
+- Kar birikimi zemin malzemesine göre değişiyor. Çim ve park yolları daha fazla kar tutarken sert döşeme ve ahşapta örtü daha ince kalıyor. Desteklenen çatılarda kar yoğunluğu yüzeyin eğimine göre değişiyor ve çatı sınırlarına uyuyor.
+- Zemin ve çatı kar seviyeleri masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
