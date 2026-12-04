@@ -71,9 +71,10 @@ function roadRoleAt(x,y){
  if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
  return 'local';
 }
-const cafeTerrace=rect(2,22,7,4);
+const cafeTerrace=rect(2,22,8,4);
 const marketSquare=rect(29,16,7,4);
 const neighborhoodGreen=rect(30,41,5,5);
+const centralLawns=[rect(7,27,7,5),rect(19,22,5,8)];
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
  if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
@@ -318,7 +319,7 @@ row('trade-side',22,3,5,0,4,'tree-gold','small');
 row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
 row('civic-edge',58,3,0,5,5,'tree-green','medium');
 // Small park planting pockets: search only within named local garden plots.
-const pockets=[['park-west',2,27,3,4],['park-middle',11,30,3,5],['park-east-lawn',21,30,2,3]];
+const pockets=[['park-west',2,27,4,4],['park-middle',8,28,4,4],['park-east-lawn',20,26,3,4]];
 for(const [group,x,y,w,h] of pockets){
  let n=0;
  for(let py=y+.5;py<y+h&&n<3;py+=.5)for(let px=x+.5;px<x+w&&n<3;px+=.5){
@@ -326,7 +327,7 @@ for(const [group,x,y,w,h] of pockets){
  if(plantTree(px,py,['tree-cherry','tree-wisteria','tree-maple'][n%3],'small',group))n++;
  }
 }
-grove('park-east',[[22,28.5,'tree-cherry','small']]);
+grove('park-east',[[22,28.5,'tree-cherry','small'],[20,27,'tree-green','medium']]);
 grove('pond-border',[[27,22,'tree-wisteria','medium'],[30,22,'tree-green','small'],[35,22,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
 row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
 row('homes-middle',3,46,5,0,9,'tree-maple','small');
@@ -830,5 +831,24 @@ for(const r of publicGardenLots){
 lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:32.5,y:43.5,r:3});
 lifeReport.places=lifePlaces.length;
 rebuildSpatial();
-const api={redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.1.3.3: landscape pockets around the social core. Preserve open lawn centers and reserved art sites. */
+const coreLandscapeReport={trees:0,beds:0};
+function corePlantSafe(o){
+ const f=footprint(o,R+.15);
+ return plantingSafe(o,.15)&&!assignedSites.some(s=>intersects(f,footprint(s,.3)))&&!centralLawns.some(r=>inRect(o.x,o.y,rect(r.x+1,r.y+1,r.w-2,r.h-2)))&&!gardenPaths.some(p=>intersects(f,rect(p.x,p.y,1,1)))&&!homePavers.some(p=>intersects(f,rect(p.x-p.w/2,p.y-p.h/2,p.w,p.h)))&&!landscapeBeds.some(b=>intersects(f,footprint(b,.15)));
+}
+for(const [x,y,species,size] of [[7.5,29.5,'tree-cherry','medium'],[12.5,29.5,'tree-green','medium'],[20,23,'tree-green','medium'],[23,23,'tree-gold','small'],[19.5,29.5,'tree-green','small'],[10.5,24,'tree-green','small'],[10.5,17,'tree-cherry','small'],[11,34,'tree-green','small']]){
+ const s=treeSizes[size],o={id:'core-tree-'+coreLandscapeReport.trees,kind:'tree',x,y,w:s.foot,h:s.foot,species,sizeClass:size,visualScale:s.scale,group:'social-core'};
+ if(!corePlantSafe(o)||!treeClearsDoorways(o)||objects.some(a=>a.kind==='tree'&&Math.hypot(a.x-x,a.y-y)<2.5))continue;
+ objects.push(o);coreLandscapeReport.trees++;landscapeReport.trees++;
+ const d=districtAt(x,y);landscapeReport.byDistrict[d]=(landscapeReport.byDistrict[d]||0)+1;landscapeReport.bySize[size]=(landscapeReport.bySize[size]||0)+1;
+}
+for(const [x,y,dx,dy,n] of [[7.5,27.8,1,0,6],[19.7,22.8,0,1,6],[23.3,23,0,1,6],[10.8,22.5,0,.8,4],[12,33.2,0,1,5]]){
+ for(let i=0;i<n;i++){
+ const o={id:'core-bed-'+coreLandscapeReport.beds,kind:'flowerbed',x:x+i*dx,y:y+i*dy,w:.32,h:.32,species:['shrub-green','daisies','shrub-pink'][i%3],visualScale:.85};
+ if(!corePlantSafe(o))continue;landscapeBeds.push(o);coreLandscapeReport.beds++;landscapeReport.flowerBeds++;if(o.species.startsWith('shrub'))landscapeReport.shrubs++;
+ }
+}
+rebuildSpatial();
+const api={coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
