@@ -1248,7 +1248,13 @@ function linkPondTile(x,y){
  walkGrid[y*WIDTH+x]=3;clearGardenTile(x,y);pondLinks.add(k);pondLinkReport.tiles++;
 }
 // Two-tile approach from the street through an explicit opening in the curb.
-for(let y=30;y<=31;y++)for(let x=18;x<=21;x++)linkPondTile(x,y);
+// 19.1.6.11: exact two-tile centerline and a half-tile overlap under the wooden deck.
+const pierCenterY=31, pierAlignDy=pierCenterY-movedPier.y;
+movedPier.y=pierCenterY;
+movedPier.entry.y+=pierAlignDy;
+movedPier.cast.y+=pierAlignDy;
+rebuildSpatial();
+for(let y=30;y<=31;y++)for(let x=18;x<=20;x++)linkPondTile(x,y);
 pondLinkReport.curbOpenings=2;
 // 19.1.6.10: keep only the main-street-to-pier connection; retain the house's original doorstep.
 for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
