@@ -1068,3 +1068,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Pazarın doğu kapısına yürünebilir bir giriş noktası eklendi. Pazar açıkken etkileşim karakteri kapıya hizalıyor. Kapalıyken mevcut çalışma saatleri gösteriliyor. İç mekân geçişi eklenmedi.
 - Giriş mesafesi, yönü, açık ve kapalı durumlar masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.11.14
+
+- Mini harita daha büyük ve daha yüksek çözünürlükte çiziliyor. Ana yollar, kıyı ve su farklı tonlarla gösteriliyor. Oyuncu işareti kontrastlı bir halka kullanıyor ve bölge oranı korunuyor.
+- Yol ve su renkleri, oyuncu işareti, farklı bölge oranları ve harita düğmesi masaüstü ve mobilde doğrulandı. 98 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
