@@ -632,6 +632,19 @@ async function checkMiniMap(browser) {
       assert.equal(await page.locator('#mini').isVisible(), false);
       await toggle.click();
       assert.equal(await page.locator('#mini').isVisible(), true);
+      const expand = page.getByRole('button', { name: 'Büyük haritayı aç' });
+      await expand.click();
+      const dialog = page.getByRole('dialog', { name: 'Şehir haritası' });
+      assert.equal(await dialog.isVisible(), true);
+      assert.equal(await dialog.getByRole('img', { name: 'Büyük şehir haritası' }).isVisible(), true);
+      const market = dialog.getByRole('button', { name: 'KEKIP Pazarı' });
+      await market.click();
+      assert.equal(await market.getAttribute('aria-pressed'), 'true');
+      await dialog.getByRole('button', { name: 'Gölet' }).click();
+      assert.equal(await market.getAttribute('aria-pressed'), 'false');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => document.activeElement?.id === 'expandCityMap');
     } finally {
       await page.close();
     }
