@@ -843,3 +843,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Sokak lambalarının sarı ve amber ışık dağılımında güç yükseldikçe parlaklık artışı yumuşatıldı. Zemin ve çevre ışığı ile ampul çevresinin parlaklığı ayrı eğrilerle dengeleniyor.
 - Beş güç düzeyinde piksel ölçümleri masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.5
+
+- Gece koyulaştıkça çim dokusunun doygunluğu ve parlaklığı azaltılıyor. Gün ışığındaki çim tonu korunuyor. Gece tonu mevcut doku önbelleğinde dört kademede saklanıyor.
+- Lamba altında üç gece seviyesi masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
