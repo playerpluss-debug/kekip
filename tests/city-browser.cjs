@@ -108,7 +108,7 @@ async function checkFrameScheduling(page) {
 }
 
 async function checkAvatarLocomotion(page, character) {
-  const samples = await page.evaluate(() => {
+  const { samples, cadence } = await page.evaluate(() => {
     const directions = [
       ['front', 1, 1], ['back', -1, -1], ['right', 1, -1], ['left', -1, 1]
     ];
@@ -152,13 +152,36 @@ async function checkAvatarLocomotion(page, character) {
           frames.push({ expectedDirection, mode, states, hashes });
         }
       }
-      return frames;
+      const measure = (distance, run) => {
+        phase = 0;
+        return motion(distance, 0, run);
+      };
+      const speed = CITY_MOVE_SPEED;
+      const building = W.objects.find(object => object.kind === 'building');
+      const edge = building.x + building.w / 2;
+      const blockedX = Array.from({ length: 81 }, (_, i) => edge + i * .025)
+        .find(x => W.free(x, building.y) && !W.free(x - .05, building.y));
+      if (blockedX === undefined) throw Error('Missing wall for movement check');
+      const blocked = { x: blockedX, y: building.y };
+      W.move(blocked, -.05, 0);
+      const cadence = {
+        fullWalk: measure(speed.walk * .1, false).phase,
+        slowWalk: measure(speed.walk * .05, false).phase,
+        fullRun: measure(speed.run * .1, true).phase,
+        stopped: measure(blocked.x - blockedX, true)
+      };
+      return { samples: frames, cadence };
     } finally {
       binding.render = render;
       ({ phase, dir, running, frame, frameAt, frameKey } = original);
     }
   });
   assert.equal(samples.length, 8);
+  assert.ok(Math.abs(cadence.fullWalk - .135) < 1e-9);
+  assert.ok(Math.abs(cadence.slowWalk * 2 - cadence.fullWalk) < 1e-9);
+  assert.ok(Math.abs(cadence.fullRun - .21) < 1e-9);
+  assert.equal(cadence.stopped.mode, 'idle');
+  assert.equal(cadence.stopped.phase, 0);
   for (const { expectedDirection, mode, states, hashes } of samples) {
     const label = character + ' ' + mode + ' ' + expectedDirection;
     assert.ok(states.every(([dir, actualMode]) => dir === expectedDirection && actualMode === mode), label);
