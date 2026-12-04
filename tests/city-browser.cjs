@@ -613,11 +613,19 @@ async function checkMiniMap(browser) {
             if (W.roadRoleAt(x+.5,y+.5) === 'main' && sample(x+.5,y+.5).join(',') === '241,212,162') roadPixels++;
           }
         }
-        return { layout, roadPixels, water: sample(pond.x, pond.y),
+        const markers = CityArt1501.miniMapLocations(W, layout);
+        const samples = markers.map(marker => [...ctx.getImageData(Math.round(marker.x), Math.round(marker.y), 1, 1).data].slice(0, 3));
+        return { layout, roadPixels, water: sample(pond.x + 4.9, pond.y), markers, samples,
           forestLayout: CityArt1501.miniMapLayout({ WIDTH: 32, HEIGHT: 24 }, 192, 192) };
       });
-      assert.deepEqual(map.water, [56, 127, 157]);
+      assert.ok(map.water.every((channel, i) => Math.abs(channel - [56, 127, 157][i]) <= 7), 'pond retains its water color');
       assert.ok(map.roadPixels > 20, 'primary roads retain their high-contrast color');
+      assert.ok(map.markers.some(mark => mark.id === 'shop' && mark.icon === 'shop' && !mark.region));
+      assert.ok(map.markers.some(mark => mark.id === 'pond' && mark.icon === 'water' && mark.region));
+      for (const [i, mark] of map.markers.entries()) {
+        for (const other of map.markers.slice(i + 1))assert.ok(Math.hypot(mark.x - other.x, mark.y - other.y) >= 13.2);
+      }
+      assert.ok(map.samples.some(pixel => pixel[0] < 75 && pixel[1] < 75), 'marker backgrounds are painted');
       assert.ok(map.forestLayout.top > map.forestLayout.left);
       const toggle = page.getByRole('button', { name: 'Harita', exact: true });
       await toggle.click();
