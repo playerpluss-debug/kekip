@@ -1175,3 +1175,9 @@ Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut ge
 - 390 × 760 dokunmatik emülasyonda ve 1080 × 760 masaüstü Chromium’da açık gündüz, açık gece, gece yağmur, gece kar ve gece sis ayarları sınandı.
 - Açık gecede sahnenin gündüzden koyu olduğu piksel örnekleriyle doğrulandı. Yağmur çizgileri, kar parçacıkları ve sis katmanının tuvale çizildiği test edildi. Ekran görüntüleri hava geçişi tamamlandıktan sonra alındı.
 - Oyuncu her koşulda klavye girdisiyle ilerledi ve yürünebilir zeminde kaldı. 10 tarayıcı senaryosu ve 104 şehir testi geçti.
+
+## 19.0.12.10 — Oyuncu akışı doğrulaması
+
+- Masaüstünde klavye, 390 × 760 mobil emülasyonda dokunmatik joystick ve düğmeler kullanıldı. Her iki akış yürüyüş ve koşu animasyonlarıyla hareketi, banka oturup kalkmayı ve iskelede balık tutmayı başlatıp bitirmeyi doğruladı.
+- Şehirden ormana ve ormandan şehre kapıya yürünerek geçildi. Varış konumları geçitlerin hedefleriyle uyumluydu. Büyük harita ormanda şehirdeki pazar işaretini gizledi ve şehre dönüldüğünde yeniden gösterdi.
+- 104 şehir testi ve iki uçtan uca Chromium oyuncu akışı geçti. Oyuncu akışları tarayıcı regresyon paketine eklendi.
