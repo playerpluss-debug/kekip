@@ -107,6 +107,65 @@ async function checkFrameScheduling(page) {
   assert.equal(result.distinct, result.resumed, 'multiple visibility events must not queue duplicate draws');
 }
 
+async function checkAvatarLocomotion(page, character) {
+  const samples = await page.evaluate(() => {
+    const directions = [
+      ['front', 1, 1], ['back', -1, -1], ['right', 1, -1], ['left', -1, 1]
+    ];
+    const original = { phase, dir, running, frame, frameAt, frameKey };
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 54;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const frames = [];
+    const binding = avatar.binding;
+    const render = binding.render;
+    let renderedState;
+    binding.render = state => {
+      renderedState = state;
+      return render.call(binding, state);
+    };
+    try {
+      for (const mode of ['walk', 'run']) {
+        running = mode === 'run';
+        for (const [expectedDirection, dx, dy] of directions) {
+          const hashes = [];
+          const states = [];
+          for (const step of [.06, .29, .55, .8]) {
+            phase = step;
+            frameKey = '';
+            frame = null;
+            renderedState = null;
+            const image = cityFrame(performance.now(), dx, dy, 0);
+            if (!image || !renderedState) throw Error('Missing locomotion frame');
+            states.push([renderedState.dir, renderedState.mode]);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) {
+              throw Error('Empty locomotion frame');
+            }
+            let hash = 2166136261;
+            for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+            hashes.push(hash >>> 0);
+          }
+          frames.push({ expectedDirection, mode, states, hashes });
+        }
+      }
+      return frames;
+    } finally {
+      binding.render = render;
+      ({ phase, dir, running, frame, frameAt, frameKey } = original);
+    }
+  });
+  assert.equal(samples.length, 8);
+  for (const { expectedDirection, mode, states, hashes } of samples) {
+    const label = character + ' ' + mode + ' ' + expectedDirection;
+    assert.ok(states.every(([dir, actualMode]) => dir === expectedDirection && actualMode === mode), label);
+    assert.ok(new Set(hashes).size > 1, label + ' must animate');
+  }
+}
+
 async function checkBootstrap(page) {
   const boot = await page.evaluate(() => ({
     scripts: [...document.scripts].filter(script => script.src)
@@ -132,9 +191,11 @@ async function checkBootstrap(page) {
   assert.equal(boot.fallbackArt, 'function');
   assert.equal(boot.scheduled, true);
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gece hazır');
+  await checkAvatarLocomotion(page, 'Gece');
   await page.getByRole('button', { name: 'Ayarlar' }).click();
   await page.locator('#character').click();
   await page.waitForFunction(() => document.getElementById('avatarStatus')?.textContent === 'Gölge hazır');
+  await checkAvatarLocomotion(page, 'Gölge');
 }
 
 async function checkClassicFrontage(browser) {
