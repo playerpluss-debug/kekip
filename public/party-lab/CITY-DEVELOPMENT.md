@@ -848,3 +848,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Gece koyulaştıkça çim dokusunun doygunluğu ve parlaklığı azaltılıyor. Gün ışığındaki çim tonu korunuyor. Gece tonu mevcut doku önbelleğinde dört kademede saklanıyor.
 - Lamba altında üç gece seviyesi masaüstü ve mobilde piksel ölçümleriyle karşılaştırıldı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.9.6
+
+- Sokak lambalarının dış halesi daraltıldı ve parlaklığı azaltıldı. Ampul merkezi sıcak altın tonuyla karıştırılıyor, böylece ampul parlaması daha kontrollü kalıyor.
+- Üst üste gelen ampul merkezleri ve hale geçişi masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
