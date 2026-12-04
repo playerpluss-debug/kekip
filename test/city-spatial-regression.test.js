@@ -1207,3 +1207,15 @@ test('coastal boat hulls follow their authored dimensions and fit offshore', () 
     assert.ok(art.waterOnly(world, x - boat.w / 2, y - boat.h / 2, boat.w, boat.h));
   }
 });
+
+test('coastal boat projection distinguishes beam from length at the same overall span', () => {
+  const slender = art.coastBoatProjection({ w: 2.2, h: .8 });
+  const broad = art.coastBoatProjection({ w: 1.9, h: 1.1 });
+  assert.ok(Math.abs(slender.x - broad.x) < 1e-9);
+  assert.ok(slender.y < broad.y);
+  assert.deepEqual(art.coastBoatProjection({}), { x: 1, y: 1 });
+  for (const boat of world.coastBoats) {
+    const scale = art.coastBoatProjection(boat);
+    assert.ok(scale.x > 0 && scale.y > 0);
+  }
+});
