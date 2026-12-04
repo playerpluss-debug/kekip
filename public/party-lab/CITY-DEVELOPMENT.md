@@ -948,3 +948,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Konut ve işletme bacalarındaki duman bacaya yakınken dar ve yoğun, yükseldikçe daha geniş ve seyrek çiziliyor. Duman parçalarının belirmesi ve dağılması yumuşatıldı. Mevcut duman dokuları yeniden kullanılıyor.
 - İki baca tipinde altı yükselme noktası doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.6
+
+- Konut ve işletme bacalarının dumanı zamanla değişen ortak yatay rüzgâr yönünü izliyor. Sakin havada duman dik yükseliyor. Rüzgâr arttıkça dumanın yatay sapması artıyor ve baca ağzı sabit kalıyor.
+- Yön değişimi, rüzgâr kuvveti ve sakin hava doğrulandı. 97 şehir testi ve masaüstü ile mobil tam Chromium paketi geçti. Render dağıtımı yapılmadı.
