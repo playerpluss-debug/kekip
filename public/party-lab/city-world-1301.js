@@ -811,5 +811,28 @@ for(const s of [...redesignSites].sort((a,b)=>(priority[a.kind]??9)-(priority[b.
  if(found)recordSite(s,found,regionName||districtAt(found.x,found.y));
  else{s.status='needs-new-site';redesignReport.pending.push(s.id);}
 }
+/* 19.1.2.9 — final master-plan alignment, without restoring any retired art. */
+const marketBike=objects.find(o=>o.id==='bike-1');
+if(marketBike){
+ const candidates=[];
+ for(let y=2.5;y<35;y+=.5)for(let x=1.5;x<48;x+=.5)candidates.push({x,y,d:Math.hypot(x-28,y-18)});
+ candidates.sort((a,b)=>a.d-b.d);
+ for(const {x,y} of candidates){
+  const o={...marketBike,x,y},f=footprint(o,R+.1);
+  if(intersects(f,marketSquare)||blocksWalk(o)||reserves.some(r=>intersects(f,r))||objects.some(a=>a!==marketBike&&intersects(f,footprint(a,.15)))||assignedSites.some(a=>intersects(f,footprint(a,.12)))||landscapeBeds.some(b=>intersects(f,footprint(b,.1)))||protectedApproaches.some(p=>inside(p.x,p.y,o,R+.25)))continue;
+  if(![f.x,f.x+f.w].every(a=>[f.y,f.y+f.h].every(b=>surface(a,b)==='grass'&&free(a,b))))continue;
+  Object.assign(marketBike,{x,y});break;
+ }
+}
+const finalMarket=redesignSites.find(s=>s.id==='market-stall');
+if(finalMarket)Object.assign(commercePlan.market,{x:finalMarket.x,y:finalMarket.y,w:finalMarket.w,h:finalMarket.h});
+for(const r of publicGardenLots){
+ const p=parcelById.get(r.id);if(p)Object.assign(p,{status:'public-garden',use:'park'});
+ const x=Math.floor(r.x+r.w/2)+.5,y=Math.floor(r.y+r.h/2)+.5;
+ lifePlaces.push({id:r.id,name:r.id==='garden-west'?'Batı Bahçesi':'Doğu Bahçesi',purpose:'Yürüyüş ve dinlenme',x,y,r:Math.min(r.w,r.h)/2});
+}
+lifePlaces.push({id:'neighborhood-court',name:'Mahalle Meydanı',purpose:'Buluşma ve sohbet',x:32.5,y:43.5,r:3});
+lifeReport.places=lifePlaces.length;
+rebuildSpatial();
 const api={redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
