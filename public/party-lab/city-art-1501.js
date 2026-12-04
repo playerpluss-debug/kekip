@@ -3179,7 +3179,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110826';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110827';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3856,16 +3856,28 @@ function paintPierDepthLayer(o){
  g.strokeStyle='#a28e74';g.lineWidth=1.05*zoom;g.stroke();g.restore();
 }
 /* 19.1.8.15 terrace-only depth-sorted rails and lanterns. */
+/* 19.1.8.27: tapered ceramic pots and layered botanical clusters. */
+const cafePotProfiles=new Map();
+function cafePotProfile(id){
+ if(cafePotProfiles.has(id))return cafePotProfiles.get(id);
+ const seed=hash(id),leaves=Array.from({length:19},(_,i)=>{const a=i*2.399963+seed%13,r=.065+.095*((i*7%11)/10);return {u:Math.cos(a)*r,v:Math.sin(a)*r,h:22+(i*11%15),a,flower:i%3===0,size:2.4+(i%4)*.32};}).sort((a,b)=>a.u+a.v-b.u-b.v);
+ const value={seed,leaves,palette:seed%2?['#f1d0a0','#f8e6c5','#dfad99']:['#e3a9b5','#f7d7dc','#fff0d7']};cafePotProfiles.set(id,value);return value;
+}
 function paintCafePot(o,t){
- const q=P(o.x,o.y),z=zoom,st=furnitureMotion(t,hash(o.id),weatherFrame,fxReduced);
- ellipse(q[0],q[1],15,7,'#44331e40');
- furniturePrism({...o,w:.34,h:.34,z:17},0,['#c99b76','#9f6c46','#744b35']);
- furniturePrism({...o,w:.40,h:.40,z:19},15,['#e1bd93','#b58860','#956443']);
- tile(o.x-.15,o.y-.15,.30,.30,'#65523d',19.1);
- const colors=['#e7b4bd','#ffdfab','#f8eee0'];
- for(let i=0;i<9;i++){const angle=i*2.399,rad=.12+(i%3)*.035,p=P(o.x+Math.cos(angle)*rad,o.y+Math.sin(angle)*rad,22+(i%4)*3),dx=st.leaf*z*.35;
- ellipse(p[0]+dx,p[1],5.4,3.8,i%2?'#49794d':'#68965a');
- if(i%2===0){ellipse(p[0]+dx,p[1]-3*z,3.3,2.7,colors[i%3]);ellipse(p[0]+dx,p[1]-3*z,.9,.8,'#d9aa59');}}
+ const q=P(o.x,o.y),z=zoom,profile=cafePotProfile(o.id),st=furnitureMotion(t,profile.seed,weatherFrame,fxReduced);
+ ellipse(q[0],q[1],13,6,'#44331e45');
+ const ring=(r,h)=>Array.from({length:16},(_,i)=>P(o.x+Math.cos(i*Math.PI/8)*r,o.y+Math.sin(i*Math.PI/8)*r,h));
+ const lo=ring(.115,1),mid=ring(.17,10),top=ring(.195,18);
+ for(let i=0;i<16;i++){const j=(i+1)%16; if((lo[i][1]+lo[j][1])/2<q[1])continue;const pal=['#a66a43','#bd8055','#d69b6b','#c18a60'];poly([lo[i],lo[j],mid[j],mid[i]],pal[Math.floor(i/2)%4]);poly([mid[i],mid[j],top[j],top[i]],pal[(Math.floor(i/2)+1)%4]);}
+ const rim=P(o.x,o.y,18);
+ ellipse(rim[0],rim[1],19,9,'#9c623f');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e0ab7d');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
+ const plants=profile.leaves,base=P(o.x,o.y,19);
+ for(const l of plants){const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
+ decorLine(base,p,'#52724a',.65);
+ const angle=l.a*.7,rx=l.size*1.55,ry=l.size*.72;
+ g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#47774c':'#749b59';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#a6b77a';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
+ if(l.flower){const fy=p[1]-2.4*z,r=2.3+(l.h%3)*.35;for(let k=0;k<5;k++){const a=k*Math.PI*2/5;ellipse(p[0]+Math.cos(a)*r*z,fy+Math.sin(a)*r*z,1.9,1.65,profile.palette[(l.h+k)%3]);}ellipse(p[0],fy,1.4,1.2,'#c89b4d');ellipse(p[0]-.3*z,fy-.3*z,.65,.55,'#fbe0a0');}
+ }
 }
 function paintCafeEdgeVisual(o){
  if(cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))return;
