@@ -938,3 +938,8 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Pazarın doğu cephesindeki otomatik kepenk, açılırken çıta aralıklarını koruyarak üst kasanın arkasına kayıyor. Hareket kapı açıklığının içinde çiziliyor ve çalışma saatlerine bağlı.
 - Kapalı, yarı açık ve açık durumlar masaüstü ve mobilde piksel ölçümleriyle doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
+
+## 19.0.10.4
+
+- Pazarın doğu girişindeki cam kapı panelleri, işletme açıkken karakterin yaklaşmasıyla yana kayıyor ve karakter uzaklaşınca yavaşça kapanıyor. Animasyon kapı açıklığıyla sınırlı ve hareket azaltma ayarında anlık geçiş kullanıyor.
+- Yaklaşma ve uzaklaşma ara pozları masaüstü ve mobilde doğrulandı. 97 şehir testi ve tam Chromium paketi geçti. Render dağıtımı yapılmadı.
