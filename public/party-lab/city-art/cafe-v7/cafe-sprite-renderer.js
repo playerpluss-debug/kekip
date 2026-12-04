@@ -28,7 +28,7 @@ function create(manifest,images,umbrella){
  }
  function paintEdge(ctx,o,project,zoom,night=0){
  const [x,y]=project(o.x,o.y),n=Math.max(0,Math.min(1,Number(night)||0));
- if(o.kind==='cafeMenuVisual'){if(!ready('cafe-sign'))return false;contact(ctx,x,y,10,4,zoom);draw(ctx,'cafe-sign',x,y,36,zoom);return true;}
+ if(o.kind==='cafeMenuVisual'){if(!ready('cafe-sign'))return false;contact(ctx,x,y,10,4,zoom);draw(ctx,'cafe-sign',x,y,46,zoom);return true;}
  if(o.kind==='cafeLanternVisual'){
   if(!ready('lantern-post-day')||!ready('lantern-post-night'))return false;
   contact(ctx,x,y,9,4,zoom);draw(ctx,'lantern-post-day',x,y,30,zoom);
