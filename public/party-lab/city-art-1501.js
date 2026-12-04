@@ -3211,7 +3211,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110829';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110830';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -5459,6 +5459,16 @@ function cafeTerraceLanding(cafe){
 }
 function paintCafeTerraceLanding(cafe,landing){
  if(!landing||!lightVisible(P(cafe.x,cafe.y),width,height,650*zoom))return;
+ // Recessed perimeter fascia: no raised collision or change to walkable height.
+ for(const [x1,y1,x2,y2] of [[1,38,13,38],[13,30,13,31],[13,33,13,38]]){
+  const A=P(x1,y1),B=P(x2,y2),drop=5*zoom;
+  poly([A,B,[B[0],B[1]+drop],[A[0],A[1]+drop]],'#765134');
+  decorLine(A,B,'#d7ad79',1.5);
+  decorLine([A[0],A[1]+drop],[B[0],B[1]+drop],'#4c3828',.9);
+ }
+ // Inlaid perimeter boards and small end-grain seams on timber only.
+ for(const [x,y,ww,hh] of [[1.13,30.14,9.78,.13],[1.13,37.72,11.72,.13],[1.13,30.27,.13,7.45],[12.72,33.32,.13,4.4]])tile(x,y,ww,hh,'#c59a6e');
+ for(let x=1.5;x<13;x+=.75)tile(x,37.72,.018,.13,'#795536');
  for(const e of W.cafeTerraceEdges||[]){
   tile(e.x,e.y,e.w,e.h,'#815738');
   if(e.w>e.h)tile(e.x,e.y+.015,e.w,.025,'#e0ad7c');
