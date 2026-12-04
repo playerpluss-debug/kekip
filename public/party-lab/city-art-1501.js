@@ -3160,7 +3160,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110819';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110820';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3832,6 +3832,7 @@ function paintPierDepthLayer(o){
 }
 /* 19.1.8.15 terrace-only depth-sorted rails and lanterns. */
 function paintCafeEdgeVisual(o){
+ if(cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))return;
  const timber=['#c08d58','#976437','#69462e'];
  if(o.kind==='cafeRailVisual'){
   const pt=(v,z)=>o.axis==='x'?P(v,o.fixed,z):P(o.fixed,v,z);
