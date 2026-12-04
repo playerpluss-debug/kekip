@@ -1107,3 +1107,19 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 - Normal ayarlarda FPS ve görsel yükleme teşhisleri gösterilmez. Geliştirici görünümü `/party-lab/city.html?cityDebug=1` adresinde Ayarlar → Geliştirici teşhisleri yoluyla açılır.
 - Teşhis bölümünde FPS, görsel yükleme durumu ve hata varsa görselleri yeniden yükleme düğmesi bulunur. Oyuncuya yönelik avatar kurtarma akışı kendi yerinde kalır.
 - 98 şehir testi ve normal/geliştirici görünümleri için Chromium ayar kontrolleri geçti.
+
+## 19.0.11.21 — Çok oyunculu altyapı incelemesi
+
+Şehir için entegrasyon noktası mevcut Socket.IO hareket servisi ve oda çekirdeğidir. Bu adım mimari inceleme ve doğrulama kaydıdır.
+
+| Alan | Mevcut altyapı | Şehir için entegrasyon |
+| --- | --- | --- |
+| Hesap, oda ve bağlantı yaşam döngüsü | `party-motion.js` hesap oturumunu ve gardırop görünümünü yükler. `party-motion-core.js` oda üyeliğini, yinelenen hesap bağlantısını, hareketsizlik süresini ve ayrılmayı yönetir. | İlk denemeyi mevcut parti üyeliğiyle sınırla. Şehir sahnesini mevcut servis yapılandırmasına ekle. Oyuncu kimliğini, görünen adını ve görünümünü sunucu oturumundan al. |
+| Hareket ve bölge geçişi | Sunucu 50 ms aralıklarla oda durumunu yayımlar. İstemci sıralı girdi gönderir. `motion-wire-806.js`, `motion-prediction-802.js` ve `motion-smooth-693.js` sırasıyla paketleme, uzlaştırma ve görüntü yumuşatmasını sağlar. | Sunucudaki şehir hareketi `city-world-1301.js` içindeki karo tabanlı `free` ve `move` kurallarını kullanmalı. Parti motorunun dikdörtgen sahne koordinatlarını şehre doğrudan aktarma. Girdi yönünü tek yerde izometrik ekran yönünden dünya yönüne çevir. Şehir ve orman geçişini oyuncu başına sunucuda doğrula. Mevcut `CityRegions1601` örneği tek bir etkin bölge tuttuğu için ortak oda durumu olarak paylaşılmamalı. Bölge değişiminde eski konum tahminini temizle ve yeni bölgenin tam durumuyla başla. |
+| Adlar, avatarlar ve çizim | Oda paketinde kimlik, ad, görünüm, konum, yön ve animasyon bilgileri bulunur. | Uzak oyuncuların çiziminde `PartyAvatar600` ve şehir sahnesinin nesne/karakter sıralamasını kullan. Oyuncu ayrıldığında görünüm kaynaklarını serbest bırak. |
+| Oturma, balık tutma, emote ve sohbet | `motion:social` emote ve nesne etkileşimlerini oda içinde doğrular. `party.js` parti sohbetini ve mesaj hız sınırını yönetir. | Şehir etkileşimlerinde hedefi, yaklaşma noktasını ve koltuk doluluğunu sunucuda doğrula. Yakınlık sohbetinde teslim alacak kişileri sunucu, güncel bölge ve mesafeye göre seçmeli. Mevcut parti sohbeti oda genelindedir. |
+| Ortak zaman ve hava | Şehir saati ve hava geçişleri şu anda istemcide çalışır. | Ortak saat başlangıcını, hava türünü ve geçiş zamanını oda durumu ile gönder. Yerel ışık ayarını görüntü tercihi olarak tut. Pazar saatleri gibi oynanışı etkileyen kararları ortak saatten hesapla. |
+
+İlk entegrasyonun kabul ölçütü, aynı partideki iki test hesabının birbirini aynı bölgede görmesi, hareketin çarpışmalarla tutarlı olması, ayrılan oyuncunun kaldırılması ve farklı odaların birbirlerinin durumunu almamasıdır. Oturma doluluğu, balık tutma, yakınlık sohbeti ve ortak hava bundan sonra aynı oda modeline eklenebilir.
+
+Yerel kontrollerde 98 şehir testi ve 11 parti/motor/oda testi geçti. Mevcut gerçek Socket.IO testi bu ortamda bağlantı kuramadı. Aynı süreçteki bir HTTP döngü bağlantısı da `127.0.0.1` için `EACCES` verdi. Gerçek soket doğrulaması, yerel TCP bağlantısına izin verilen ortamda açık.
