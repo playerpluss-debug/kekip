@@ -15,7 +15,24 @@ function create(manifest,images,umbrella){
   const [x,y]=project(table.x,table.y);ctx.save();ctx.fillStyle='rgba(55,35,21,.15)';ctx.beginPath();ctx.ellipse(x,y,38*zoom,15*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();for(const layer of drawOrder(table,chairs)){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=chairKey(c,table.lounge,manifest);contact(ctx,cx,cy,12,5,zoom);if(k){draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else{rearLounge(c,occupied(c,seat)?()=>actor(seat):null);}}else if(layer.kind==='table'){contact(ctx,x,y,20,8,zoom);if(table.canopy)pole(ctx,x,y,zoom);draw(ctx,p.tableKey,x,y,widths.table,zoom);}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
   return true;
  }
- return {paint,plan,ready};
+ function paintEdge(ctx,o,project,zoom,night=0){
+ const [x,y]=project(o.x,o.y),n=Math.max(0,Math.min(1,Number(night)||0));
+ if(o.kind==='cafeLanternVisual'){
+  if(!ready('lantern-post-day')||!ready('lantern-post-night'))return false;
+  contact(ctx,x,y,9,4,zoom);draw(ctx,'lantern-post-day',x,y,30,zoom);
+  if(n>.01){ctx.save();ctx.globalAlpha=n;draw(ctx,'lantern-post-night',x,y,30,zoom);ctx.restore();}
+  return true;
+ }
+ if(o.kind!=='cafeRailVisual')return false;
+ const k=o.axis==='x'?'railing-east':'railing-south';
+ if(!ready(k))return false;
+ const A=o.axis==='x'?project(o.lo,o.fixed):project(o.fixed,o.lo),B=o.axis==='x'?project(o.hi,o.fixed):project(o.fixed,o.hi);
+ const im=images[k],w=Math.abs(B[0]-A[0])+3*zoom,h=Math.abs(B[1]-A[1])+31*zoom;
+ if(!(w>0&&h>0))return false;
+ ctx.drawImage(im,Math.min(A[0],B[0])-1.5*zoom,Math.min(A[1],B[1])-31*zoom,w,h);
+ return true;
+ }
+ return {paint,plan,ready,paintEdge};
 }
 async function load(base='city-art/cafe-v7/',fetcher=fetch,ImageType=Image){const response=await fetcher(base+'manifest.json');if(!response.ok)throw Error('Cafe manifest HTTP '+response.status);const manifest=await response.json(),images={};await Promise.all(Object.entries(manifest.sprites).map(([k,s])=>new Promise(resolve=>{const im=new ImageType();im.onload=()=>{images[k]=im;resolve();};im.onerror=()=>resolve();im.src=base+s.file;})));return create(manifest,images,root.KekipCafeUmbrella);}
 const api={create,load,drawOrder,chairKey,direction,occupied,widths};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeSprites=api;
