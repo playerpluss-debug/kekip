@@ -4,6 +4,24 @@ const world = require('../public/party-lab/city-world-1301.js');
 const art = require('../public/party-lab/city-art-1501.js');
 const atmosphere = require('../public/party-lab/city-atmosphere-1608.js');
 
+test('view queries reuse frame results without retaining stale objects or changing world order', () => {
+  const objects = [{ x: 425, y: 0 }, { x: -425, y: 0 }, { x: 60, y: 0 }];
+  const index = art.buildViewIndex({ project: (x, y) => ({ x, y }) }, objects, () => 10);
+  const result = { items: [], visits: 0 };
+  const matches = [];
+  const camera = { x: 0, y: 0 };
+  assert.strictEqual(art.queryView(index, camera, 1000, 200, 1, result, matches), result);
+  assert.deepEqual(result, { items: objects, visits: 3 });
+  assert.equal(matches.length, 0);
+
+  const independent = art.queryView(index, camera, 1000, 200, 1);
+  art.queryView(index, { x: -425, y: 0 }, 50, 100, 1, result, matches);
+  assert.deepEqual(result, { items: [objects[1]], visits: 1 });
+  assert.deepEqual(independent.items, objects);
+  art.queryView(index, camera, 1000, 200, 0, result, matches);
+  assert.deepEqual(result, { items: [], visits: 0 });
+});
+
 test('world projection has a 2:1 tile ratio and round-trips coordinates', () => {
   const west = world.project(0, 1);
   const east = world.project(1, 0);
