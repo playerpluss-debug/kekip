@@ -1680,12 +1680,15 @@ function streetLightEntries(lamps,t,s){
  });
 }
 function paintStreetBulbCores(ctx,lights,z){
- let count=0;ctx.save();ctx.globalCompositeOperation='screen';
+ let count=0;ctx.save();
  for(const q of lights){
   if(q.kind!=='bulb'||!q.core)continue;
   const p=q.core;
-  softPool(ctx,p.x,p.y,p.rx*4.1,p.ry*3.8,'255,190,108',q.power*.24);
-  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,238,195',q.power*.94);
+  ctx.globalCompositeOperation='screen';
+  softPool(ctx,p.x,p.y,p.rx*3.6,p.ry*3.4,'255,181,103',q.power*.17);
+  // Blend the compact emitter toward a warm color without adding a second glare layer.
+  ctx.globalCompositeOperation='source-over';
+  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'250,216,160',q.power*.78);
   count++;
  }
  ctx.restore();nightLightStats.streetCores+=count;return count;
