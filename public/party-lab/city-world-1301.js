@@ -41,7 +41,7 @@ const roads=[
 ];
 const footpaths=[rect(4,23,4,2),rect(5,25,6,1),rect(4,26,19,1),rect(9,27,1,9),rect(20,23,1,8),rect(23,26,1,4),rect(40,27,8,2),
  // East entrance of house3 and a through path between the block's sidewalks.
- rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1)];
+ rect(26,39,1,9),rect(40,30,8,1),rect(21,24,3,1),rect(5,29,15,1),rect(5,27,1,4),rect(20,29,4,1),rect(24,20,13,1),rect(24,21,1,6)];
 const walkGrid=new Uint8Array(WIDTH*HEIGHT);
 const gridAt=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?walkGrid[y*WIDTH+x]:0;
 function rectTouch(x,y,r,pad=0){return x<r.x+r.w+pad&&x+1>r.x-pad&&y<r.y+r.h+pad&&y+1>r.y-pad;}
@@ -76,7 +76,7 @@ function roadRoleAt(x,y){
  if(roads.some(r=>r.role==='main'&&inRect(cx,cy,r)))return 'main';
  return 'local';
 }
-const cafeTerrace=rect(2,22,6.5,7);
+const cafeTerrace=rect(2,22,7,4);
 function surface(x,y){
  if(isSea(x,y))return 'pond-water';
  if(y>=32&&x>=shoreX(y)-3)return 'pond-shore';
@@ -318,7 +318,7 @@ row('trade-side',22,3,5,0,4,'tree-gold','small');
 row('civic-avenue',45,3,0,5,5,'tree-cherry','medium');
 row('civic-edge',58,3,0,5,5,'tree-green','medium');
 // Small park planting pockets: search only within named local garden plots.
-const pockets=[['park-west',2,26,5,5],['park-middle',10,27,4,8]];
+const pockets=[['park-west',2,27,3,4],['park-middle',11,30,3,5],['park-east-lawn',21,30,2,3]];
 for(const [group,x,y,w,h] of pockets){
  let n=0;
  for(let py=y+.5;py<y+h&&n<3;py+=.5)for(let px=x+.5;px<x+w&&n<3;px+=.5){
@@ -327,7 +327,7 @@ for(const [group,x,y,w,h] of pockets){
  }
 }
 grove('park-east',[[22,28.5,'tree-cherry','small']]);
-grove('pond-border',[[25,21,'tree-wisteria','medium'],[29,20,'tree-green','small'],[35,21,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
+grove('pond-border',[[27,22,'tree-wisteria','medium'],[30,22,'tree-green','small'],[35,22,'tree-wisteria','medium'],[36,34,'tree-green','small'],[25,34,'tree-green','small']]);
 row('homes-north',2.5,40,4,0,12,'tree-green',['small','large','medium']);
 row('homes-middle',3,46,5,0,9,'tree-maple','small');
 row('homes-south',3,57,5,0,9,'tree-gold','medium');
@@ -671,6 +671,7 @@ for(let i=objects.length-1;i>=0;i--){
 }
 for(const boat of coastBoats)redesignSites.push({...boat,kind:'boat',status:'reserved-for-redesign'});
 coastBoats.length=0;
+for(const site of [{"id":"market-produce-table","kind":"marketDisplay","x":35.65,"y":22.23,"w":0.92,"h":0.42,"status":"needs-new-site"},{"id":"market-fruit-crate","kind":"marketDisplay","x":34.55,"y":22.23,"w":0.42,"h":0.4,"status":"needs-new-site"},{"id":"cafe-table-0-seat-east","kind":"cafeSeat","x":3.37,"y":25.3,"w":0.32,"h":0.32,"status":"needs-new-site"}])if(!redesignSites.some(o=>o.id===site.id))redesignSites.push(site);
 // Retain redesign requests even when the new street layout rejects an old placement.
 for(const site of [{"id":"plaza-royal-planter-west","kind":"planter","x":15,"y":20.5,"w":0.5,"h":0.5,"status":"needs-new-site"},{"id":"plaza-royal-planter-east","kind":"planter","x":19,"y":20.5,"w":0.5,"h":0.5,"status":"needs-new-site"},{"id":"plaza-royal-bench","kind":"bench","x":14.65,"y":18.2,"w":0.7,"h":1.8,"status":"needs-new-site"},{"id":"plaza-east-apron-bench","kind":"bench","x":19.35,"y":18.2,"w":0.7,"h":1.8,"status":"needs-new-site"},{"id":"cafe-table-1-seat-east","kind":"cafeSeat","x":3.3200000000000003,"y":22.55,"w":0.32,"h":0.32,"status":"needs-new-site"}])if(!redesignSites.some(o=>o.id===site.id))redesignSites.push(site);
 natureReport.springs=0;
