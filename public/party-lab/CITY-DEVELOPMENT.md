@@ -1088,3 +1088,9 @@ Tarayıcıda bağımlılık ve çalışma sırası:
 
 - Added an arrow to the player marker on both city maps. It uses the avatar's current facing and retains that direction when the player stops.
 - Passed all 98 city Node tests and the focused desktop and mobile Chromium map checks.
+
+## 19.0.11.18
+
+- Mobil joystick merkezine ölü bölge eklendi. Dokunuş sona erdiğinde, iptal edildiğinde, sayfa odağı kaybettiğinde veya büyük harita açıldığında hareket girdisi sıfırlanır.
+- Koş düğmesi etkin durumu görsel ve erişilebilir olarak bildirir. Koşma ve etkileşim düğmeleri 52 CSS piksel yüksekliğe çıkarıldı.
+- 98 şehir testi ile Chromium dokunmatik kontrol, şehir etkileşimi ve harita kontrolleri geçti.
