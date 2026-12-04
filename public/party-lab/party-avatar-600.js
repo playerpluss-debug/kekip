@@ -32,7 +32,7 @@ function splitSource(source){
  return {markup:markup.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,''),code:scripts.join('\n')};
 }
 function cancelError(signal){signal?.throwIfAborted();}
-async function waitReady(read,signal,timeoutMs){const start=performance.now();while(true){cancelError(signal);const w=read();if(w?.avatarError)throw Error('Karakter görseli çözülemedi');if(w?.avatarAdapter?.ready)return w.avatarAdapter;if(performance.now()-start>timeoutMs)throw Error('Adaptör yükleme zaman aşımı');await new Promise(r=>setTimeout(r,40));}}
+async function waitReady(read,signal,timeoutMs){const start=performance.now();while(true){cancelError(signal);const w=read();if(w?.avatarError)throw Error('Karakter görseli çözülemedi: '+(w.avatarError.message||String(w.avatarError)));if(w?.avatarAdapter?.ready)return w.avatarAdapter;if(performance.now()-start>timeoutMs)throw Error('Adaptör yükleme zaman aşımı');await new Promise(r=>setTimeout(r,40));}}
 async function detachedRuntime(ch,source,signal,readbackHint){
  const {markup,code}=splitSource(source),doc=new DOMParser().parseFromString(markup,'text/html'),win={addEventListener(){},removeEventListener(){}},storage={getItem(){return null;},setItem(){},removeItem(){}};
  const stage=doc.querySelector(ch==='gece'?'#scene':'#stage');if(!stage||typeof stage.getContext!=='function')throw Error('Karakter tuvali bulunamadı');
@@ -66,7 +66,7 @@ async function create(ch,host,{signal,onTiming,legacy=false,readbackHint}={}){
  const started=onTiming?performance.now():0,loaded=await window.MotionAssets691.load(ch),doc=loaded||window.AVATAR_DOCS?.[ch];
  if(typeof doc!=='string')throw Error('Karakter kaynağı eksik');
  if(onTiming)onTiming('assets',performance.now()-started);cancelError(signal);
- const start=performance.now(),source=sourceFor(ch,doc);let runtime;
+ const start=performance.now(),source=sourceFor(ch,doc).replaceAll(".catch(()=>state.textContent='Görsel yüklenemedi');",".catch(e=>{state.textContent='Görsel yüklenemedi';window.avatarError=e||true;});").replaceAll(".catch(()=>status.textContent='Görsel yüklenemedi.');",".catch(e=>{status.textContent='Görsel yüklenemedi.';window.avatarError=e||true;});");let runtime;
  if(!legacy)try{runtime=await detachedRuntime(ch,source,signal,readbackHint);}catch(error){cancelError(signal);console.warn('KEKIP hafif adaptör; uyumlu çizime dönülüyor:',error.message);}
  if(!runtime)runtime=await legacyRuntime(ch,source,host,signal);
  const {native,dispose,backend}=runtime;
