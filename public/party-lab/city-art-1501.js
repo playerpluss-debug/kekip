@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.12.25";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.0.12.26";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1906,31 +1906,33 @@ function paintTreeContactShadow(x,y,r){
  const rx=r*57*zoom,ry=r*23*zoom;
  g.drawImage(treeContactShadow,x-rx,y-ry,rx*2,ry*2);
 }
+const treeGroundLayouts=new WeakMap();
+function treeGroundLayout(world,tree){
+ const revision=world.spatialRevision??0,cached=treeGroundLayouts.get(tree);
+ if(cached&&cached.revision===revision&&cached.world===world&&cached.x===tree.x&&cached.y===tree.y&&cached.w===tree.w&&cached.species===tree.species)return cached;
+ const r=Math.min(.76,tree.w*.72),clear=[-r,0,r].every(dx=>[-r,0,r].every(dy=>world.surface(tree.x+dx,tree.y+dy)==='grass'));
+ const result={revision,world,x:tree.x,y:tree.y,w:tree.w,species:tree.species,r,clear,soil:[],roots:[],leaves:[]};
+ if(clear){
+  const seed=hash(tree.id),warm=tree.species==='tree-maple'||tree.species==='tree-gold';
+  const colors=warm?['#b96e3f','#d29b52','#a47a48']:['#918953','#a69b67','#666940'];
+  for(let i=0;i<9;i++){const a=i*Math.PI*2/9,k=r*(.80+((seed+i*13)%19)/100);result.soil.push([Math.cos(a)*k,Math.sin(a)*k]);}
+  for(const [dx,dy] of [[.65,.15],[-.50,.48],[.12,-.57]])result.roots.push([[dx*r*.26,dy*r*.26],[dx*r,dy*r]]);
+  for(let i=0;i<6;i++){const a=seed%53+i*2.4,k=r*(.55+(i%3)*.14);result.leaves.push([Math.cos(a)*k,Math.sin(a)*k,1.7+(i%2)*.65,colors[i%colors.length]]);}
+ }
+ treeGroundLayouts.set(tree,result);return result;
+}
 function paintTreeGround(objects){
  for(const tree of objects){
   if(tree.kind!=='tree')continue;
   const center=P(tree.x,tree.y);
   if(!lightVisible(center,width,height,80*zoom))continue;
-  const r=Math.min(.76,tree.w*.72);
-  const clear=[-r,0,r].every(dx=>[-r,0,r].every(dy=>W.surface(tree.x+dx,tree.y+dy)==='grass'));
-  if(!clear)continue;
-  const seed=hash(tree.id),at=(x,y)=>P(tree.x+x,tree.y+y);
-  const soil=Array.from({length:9},(_,i)=>{
-   const a=i*Math.PI*2/9,k=r*(.80+((seed+i*13)%19)/100);
-   return at(Math.cos(a)*k,Math.sin(a)*k);
-  });
-  poly(soil,'#76683b9e');
-  paintTreeContactShadow(center[0],center[1],r);
-  for(const [dx,dy] of [[.65,.15],[-.50,.48],[.12,-.57]]){
-   decorLine(at(dx*r*.26,dy*r*.26),at(dx*r,dy*r),'#78563fb3',1.7);
-  }
-  const warm=tree.species==='tree-maple'||tree.species==='tree-gold';
-  const leaves=warm?['#b96e3f','#d29b52','#a47a48']:['#918953','#a69b67','#666940'];
-  for(let i=0;i<6;i++){
-   const a=(seed%53+i*2.4),k=r*(.55+(i%3)*.14);
-   const [x,y]=at(Math.cos(a)*k,Math.sin(a)*k);
-   ellipse(x,y,1.7+(i%2)*.65,.8,leaves[i%leaves.length]);
-  }
+  const layout=treeGroundLayout(W,tree);
+  if(!layout.clear)continue;
+  const at=([x,y])=>P(tree.x+x,tree.y+y);
+  poly(layout.soil.map(at),'#76683b9e');
+  paintTreeContactShadow(center[0],center[1],layout.r);
+  for(const [a,b] of layout.roots)decorLine(at(a),at(b),'#78563fb3',1.7);
+  for(const leaf of layout.leaves){const [x,y]=at(leaf);ellipse(x,y,leaf[2],.8,leaf[3]);}
  }
 }
 function paintPlazaNightGround(lighting){
@@ -3514,23 +3516,24 @@ function paintFishingLine(t,activity){
 
 const qualityNames=['Düşük','Dengeli','Yüksek'];
 function qualityGovernor(initial=2,ceiling=2){
- let level=Math.min(initial,ceiling),ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0;
+ let level=Math.min(initial,ceiling),ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0,slowRatio=0;
  return {
   sample(work,ms){
-   if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250){slowStreak=0;return level;}
+   if(!Number.isFinite(work)||!Number.isFinite(ms)||ms<=0||ms>250){slowStreak=0;slowRatio=0;return level;}
    ema=count?ema*.95+work*.05:work;
    interval=count?interval*.95+ms*.05:ms;
    count++;
+   slowRatio=slowRatio*.95+(ms>25||work>19?.05:0);
    // Leave room for initial rendering or a recent quality change to settle.
    if(count>30)slowStreak=work>=24||ms>=40?slowStreak+1:0;
    if(count>=60){
-    bad=ema>17||interval>25?bad+1:0;
-    good=ema<9&&interval<19?good+1:0;
+    bad=ema>17||interval>25||(slowRatio>.30&&interval>19)?bad+1:0;
+    good=ema<9&&interval<19&&slowRatio<.05?good+1:0;
    }
    if((slowStreak>=8||bad>=60)&&level>0){
-    level--;slowStreak=bad=good=count=0;
+    level--;slowStreak=bad=good=count=slowRatio=0;
    }else if(good>=240&&level<ceiling){
-    level++;slowStreak=bad=good=count=0;
+    level++;slowStreak=bad=good=count=slowRatio=0;
    }
    return level;
   },
@@ -3559,8 +3562,14 @@ function frameTimingStatus(){
  const pct=(a,p)=>a[Math.ceil(n*p)-1];
  return {samples:n,fps:1000*n/intervals.reduce((a,b)=>a+b,0),medianMs:pct(intervals,.5),p95Ms:pct(intervals,.95),p99Ms:pct(intervals,.99),worstMs:intervals[n-1],workP95Ms:pct(work,.95),over33ms:intervals.filter(v=>v>33.4).length,over50ms:intervals.filter(v=>v>50).length};
 }
-function perfStatus(){return {level:quality,mode:qualityNames[quality],override:qualityOverride,autoCeiling:governor?.ceiling??2,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,frameTiming:frameTimingStatus(),terrainCache:terrainTileCacheStatus(),terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),paintedLights:paintedLightingStatus(),wallLighting:paintedWallLightingStatus(),nightLighting:nightLightingStatus(),tiles:tiles.size+grassTiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
-function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2,automaticQualityCeiling());quality=qualityOverride<0?governor.level:qualityOverride;const next=Math.min(root.devicePixelRatio||1,[1,1.5,2][quality]);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
+function perfStatus(){return {renderDpr:typeof dpr==='number'?dpr:null,level:quality,mode:qualityNames[quality],override:qualityOverride,autoCeiling:governor?.ceiling??2,workMs:governor?.work||0,intervalMs:governor?.interval||0,paintCount,frameTiming:frameTimingStatus(),terrainCache:terrainTileCacheStatus(),terrainVisits,terrainDraws,street:streetStatus(),plaza:plazaStatus(),optimization:optimizationStatus(),facadeRaster:facadeRasterStatus(),smoke:paintedSmokeStatus(),paintedLights:paintedLightingStatus(),wallLighting:paintedWallLightingStatus(),nightLighting:nightLightingStatus(),tiles:tiles.size+grassTiles.size,images:[...sources.values()].filter(s=>s.state==='ready').length};}
+function cityRenderDpr(w,h,device,level,automatic){
+ const desired=Math.min(device||1,[1,1.5,2][level]);
+ if(!automatic||!(w>0&&h>0))return desired;
+ const budget=[2073600,3000000,4200000][level];
+ return Math.min(desired,Math.max(.75,Math.floor(Math.sqrt(budget/(w*h))*20)/20));
+}
+function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?1:2,automaticQualityCeiling());quality=qualityOverride<0?governor.level:qualityOverride;const next=cityRenderDpr(width,height,root.devicePixelRatio||1,quality,qualityOverride<0);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
 
 function cameraBounds(world,camera,w,h,z){
  if(!Number.isFinite(z)||z<=0||!Number.isFinite(w)||!Number.isFinite(h)||!Number.isFinite(camera.x)||!Number.isFinite(camera.y))return world.visible({x:0,y:0},0,0,1);
@@ -3973,7 +3982,7 @@ const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;con
 ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades,view,visible);paintLighthouseLight(lighting);paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=W.nearby(p);updateCityInteraction(t,near);const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;const work=performance.now()-start;recordFrameTiming(ms,work);governor.sample(work,ms);}
 
 // Stage 08: compact HUD, retaining the existing controls and their event handlers.
-let hud=null,diagnosticLabel=null,diagnosticRetry=null,diagnosticAt=-Infinity;
+let hud=null,diagnosticLabel=null,diagnosticRetry=null,diagnosticAt=-Infinity,performanceOverlay=null,performanceOverlayAt=-Infinity;
 function hudState(near,activity,noticeActive){return {action:!!(near||activity),message:!!(near||activity||noticeActive)};}
 function installHUD(){
  const doc=root.document, header=doc.querySelector('header'), footer=doc.querySelector('footer'), mini=doc.getElementById('mini'), zooms=doc.getElementById('zoomControls'), district=doc.getElementById('district'), joystick=doc.getElementById('joystick'), run=doc.getElementById('run'), action=doc.getElementById('act'), message=doc.getElementById('msg'), status=doc.getElementById('avatarStatus'), fps=doc.getElementById('fps'), light=doc.getElementById('lightMode'), character=doc.getElementById('character');
@@ -3981,6 +3990,8 @@ function installHUD(){
  const style=doc.createElement('style');style.id='city-hud-08-style';style.textContent=`
  body.city-hud-08{overflow:hidden;--hud-bg:rgba(26,21,40,.78);--hud-border:rgba(221,204,255,.23);--hud-top:max(10px,env(safe-area-inset-top));--hud-right:max(12px,env(safe-area-inset-right));--hud-left:max(12px,env(safe-area-inset-left));--hud-bottom:max(14px,env(safe-area-inset-bottom));}
  .city-hud-08 [hidden]{display:none!important}.city-hud-08 header{top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);justify-content:space-between;flex-wrap:nowrap;gap:6px;z-index:5}.city-hud-08 header>span:first-child{font-size:13px;font-weight:750;letter-spacing:.05em;padding:9px 12px;white-space:nowrap}.city-hud-08 header span,.city-hud-08 button,.city-hud-08 #district,.city-hud-08 #msg,.city-hud-08 #avatarStatus{background:var(--hud-bg);border:1px solid var(--hud-border);border-radius:12px;color:#fff;box-shadow:0 2px 10px #16102325}.city-hud-08 button{min-width:44px;min-height:44px;font-size:13px;padding:8px 12px;touch-action:manipulation}.city-hud-08 button:focus-visible{outline:2px solid #e4c8ff;outline-offset:2px}.city-hud-08 .hud-tools{display:flex;gap:6px;pointer-events:auto}.city-hud-08 .hud-panel{position:fixed;top:calc(var(--hud-top) + 52px);right:var(--hud-right);width:min(340px,calc(100vw - var(--hud-left) - var(--hud-right)));display:grid;gap:12px;padding:14px;background:#231c36; border:1px solid var(--hud-border);border-radius:16px;z-index:10;box-shadow:0 8px 26px #17112055;max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 52px);overflow:auto;overscroll-behavior:contain}.hud-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.hud-panel-heading h2{font-size:16px;margin:0}.hud-panel fieldset{min-width:0;margin:0;padding:8px;border:1px solid var(--hud-border);border-radius:12px}.hud-panel legend{font-size:12px;font-weight:650;color:#e3d6f7;padding:0 4px}.hud-setting-controls{display:grid;gap:6px}.hud-setting-controls button{text-align:left;width:100%}.hud-setting-row{display:grid;grid-template-columns:minmax(98px,1fr) minmax(0,1.7fr);gap:8px;align-items:center}.hud-setting-row span{font-size:12px;color:#ede3f8}#cityDiagnostics{border-top:1px solid var(--hud-border);padding-top:8px}#cityDiagnostics summary{cursor:pointer;padding:8px 0;font-size:13px}#cityDiagnostics span{display:block;font-size:12px;color:#d9c9ed;padding:5px 0}.city-hud-08 #district{top:calc(var(--hud-top) + 52px);left:var(--hud-left);padding:6px 9px;font-size:12px;max-width:calc(100vw - 136px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.city-hud-08 #mini{right:var(--hud-right);top:calc(var(--hud-top) + 52px);width:128px;height:128px;border:1px solid var(--hud-border);border-radius:12px;box-shadow:0 2px 10px #16102330}.city-hud-08 #zoomControls{right:var(--hud-right);top:calc(var(--hud-top) + 186px);gap:5px}.city-hud-08 #zoomControls button{min-width:44px;min-height:44px;padding:4px} .city-hud-08 #cityClockLabel{background:var(--hud-bg);border:1px solid var(--hud-border);border-radius:10px;color:#fff}.city-hud-08 #avatarStatus{top:calc(var(--hud-top) + 116px)!important;left:var(--hud-left)!important;max-width:calc(100vw - 136px);font-size:11px;padding:5px 8px!important;pointer-events:none}.city-hud-08 footer{left:var(--hud-left);right:var(--hud-right);bottom:var(--hud-bottom);display:flex;justify-content:flex-end;gap:8px;align-items:flex-end;z-index:4}.city-hud-08 #joystick{margin-right:auto;width:104px;height:104px;flex:0 0 104px;background:#231c364d;border:1px solid #e2d4fa60;box-shadow:inset 0 0 0 5px #ffffff08;touch-action:none}.city-hud-08 #stick{background:#d4baf7b8;box-shadow:0 2px 8px #20153540}.city-hud-08 #act{background:#6946a7ed;border-color:#d6bbff90;font-weight:650}.city-hud-08 footer button{min-height:52px}.city-hud-08 #run{min-width:72px}.city-hud-08 #run[aria-pressed="true"]{background:#7958a5;border-color:#e8d7ff}.city-hud-08 #msg{bottom:calc(var(--hud-bottom) + 116px);max-width:min(360px,calc(100vw - 32px));white-space:normal;text-align:center;font-size:12px;padding:7px 10px;pointer-events:none;z-index:3}
+ #cityPerformanceOverlay{position:fixed;left:var(--hud-left);bottom:calc(var(--hud-bottom) + 112px);z-index:6;pointer-events:none;padding:7px 10px;background:#20192ce8;color:#fff;border:1px solid #a58acb80;border-radius:9px;font:600 12px/1.45 system-ui;white-space:pre-line;font-variant-numeric:tabular-nums;max-width:calc(100vw - 24px)}
+ @media(hover:hover) and (pointer:fine){#cityPerformanceOverlay{bottom:var(--hud-bottom)}}
  @media(hover:hover) and (pointer:fine){.city-hud-08 #joystick{display:none}.city-hud-08 #msg{bottom:calc(var(--hud-bottom) + 58px)}}
  @media(max-width:600px){.city-hud-08 #mini{width:104px;height:104px}.city-hud-08 #zoomControls{top:calc(var(--hud-top) + 162px)}.city-hud-08 header>span:first-child{font-size:12px;padding:9px}.city-hud-08 .hud-tools button{padding:6px 9px}.city-hud-08 #district{max-width:calc(100vw - 116px)}}
  @media(max-height:450px){.city-hud-08 #mini{width:84px;height:84px}.city-hud-08 #zoomControls{top:calc(var(--hud-top) + 142px)}.city-hud-08 .hud-panel{max-height:calc(100dvh - 75px);overflow:auto}.city-hud-08 #msg{bottom:calc(var(--hud-bottom) + 52px)}}
@@ -3998,6 +4009,16 @@ function installHUD(){
   return controls;
  }
  const visuals=settingsGroup('Görünüm'),sound=settingsGroup('Ses'),avatarSettings=settingsGroup('Karakter');
+ const showPerformance=doc.createElement('button');showPerformance.type='button';
+ performanceOverlay=doc.createElement('output');performanceOverlay.id='cityPerformanceOverlay';
+ performanceOverlay.hidden=new URLSearchParams(root.location.search).get('cityDebug')!=='1';
+ performanceOverlay.textContent='FPS ölçülüyor…';doc.body.append(performanceOverlay);
+ function updatePerformanceButton(){
+  showPerformance.textContent='FPS göstergesi: '+(performanceOverlay.hidden?'Kapalı':'Açık');
+  showPerformance.setAttribute('aria-pressed',String(!performanceOverlay.hidden));
+ }
+ showPerformance.onclick=()=>{performanceOverlay.hidden=!performanceOverlay.hidden;performanceOverlayAt=-Infinity;updatePerformanceButton();};
+ updatePerformanceButton();visuals.append(showPerformance);
  function appendSettingLabel(container,label,control){
   const row=doc.createElement('div'),caption=doc.createElement('span');
   row.className='hud-setting-row';
@@ -4027,7 +4048,13 @@ function installHUD(){
  settings.addEventListener('click',()=>setPanel(panel.hidden));mapButton.addEventListener('click',()=>{const show=mini.hidden;mini.hidden=zooms.hidden=!show;mapButton.setAttribute('aria-expanded',String(show));});doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){setPanel(false,true);}});doc.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!settings.contains(e.target))setPanel(false);});
  message.setAttribute('role','status');hud={message,status};return true;
 }
-function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();if(diagnosticLabel&&now-diagnosticAt>=1000){diagnosticAt=now;const s=releaseStatus(),mismatches=retryableDimensionSources().size;diagnosticLabel.textContent='Görseller: '+s.ready+'/'+s.requested+(s.failed?' · '+s.failed+' hata':'')+(mismatches?' · '+mismatches+' boyut uyuşmazlığı':'')+(s.loading+s.queued?' · yükleniyor':'');diagnosticRetry.hidden=s.failed+mismatches===0;}const state=hudState(near,activity,noticeActive);if(hud.message.hidden===state.message)hud.message.hidden=!state.message;const ready=/^(Gece|Gölge) hazır$/.test(hud.status.textContent.trim());if(hud.status.hidden!==ready)hud.status.hidden=ready;}
+function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();
+ if(performanceOverlay&&!performanceOverlay.hidden&&now-performanceOverlayAt>=1000){
+  performanceOverlayAt=now;const f=frameTimingStatus();
+  performanceOverlay.textContent=f.samples?
+   Math.round(f.fps)+' FPS · 1% düşük: '+Math.round(1000/f.p99Ms)+'\nP95: '+f.p95Ms.toFixed(1)+' ms · En kötü: '+f.worstMs.toFixed(0)+' ms\n'+(qualityOverride<0?'Oto · ':'')+qualityNames[quality]+' · DPR '+dpr.toFixed(2)+' · >33 ms: '+f.over33ms+'/'+f.samples
+   :'FPS ölçülüyor…';
+ }if(diagnosticLabel&&now-diagnosticAt>=1000){diagnosticAt=now;const s=releaseStatus(),mismatches=retryableDimensionSources().size;diagnosticLabel.textContent='Görseller: '+s.ready+'/'+s.requested+(s.failed?' · '+s.failed+' hata':'')+(mismatches?' · '+mismatches+' boyut uyuşmazlığı':'')+(s.loading+s.queued?' · yükleniyor':'');diagnosticRetry.hidden=s.failed+mismatches===0;}const state=hudState(near,activity,noticeActive);if(hud.message.hidden===state.message)hud.message.hidden=!state.message;const ready=/^(Gece|Gölge) hazır$/.test(hud.status.textContent.trim());if(hud.status.hidden!==ready)hud.status.hidden=ready;}
 
 const mapRoadColors={main:'#f1d4a2',local:'#d8bf95','plaza-edge':'#d6af83',footpath:'#9fae83',promenade:'#d2b486',sidewalk:'#a8aa95'};
 function miniMapLayout(world,width,height){
@@ -4954,5 +4981,5 @@ terrain=function(x,y,q=P(x,y)){if(!terrainTileVisible(q,width,height,zoom))retur
 };
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();requestBotanicalLamps();return true;}
-const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,fabricDeformation,paintPaintedFabric,paintedFoliagePatches,foliageMotion,drawPinnedFoliage,paintPaintedFoliage,paintedChimneyPoints,cityWindDirection,chimneyWind,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,sunShadowGeometry,blendActorShadows,actorLampSample,blendActorLamplight,streetOverlapScales,nightAmbientTone,foliageLightSources,furnitureLightSources,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,marketVisit,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintAwningRunoff,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketDoorProgress,paintMarketGlass,paintMarketShutter,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,waterRainRings,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,stepCoastalMotion,coastBoatPose,boatWake,coastBoatScale,coastBoatProjection,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,lighthouseSweep,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,wetRoadGlintPoint,roadPuddleProfile,puddleWaterAmount,closestLampPuddle,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,terrainTileVisible,terrainTileCacheStatus,frameTimingStatus,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,miniMapLayout,miniMapLocations,paintRegionMap,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,facadeRasterStatus,paintedFabricPatches,fabricMotion,fabricDeformation,paintPaintedFabric,paintedFoliagePatches,foliageMotion,drawPinnedFoliage,paintPaintedFoliage,paintedChimneyPoints,cityWindDirection,chimneyWind,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,sunShadowGeometry,blendActorShadows,actorLampSample,blendActorLamplight,streetOverlapScales,nightAmbientTone,foliageLightSources,furnitureLightSources,paintLocalNightGrade,paintStreetBulbCores,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,marketVisit,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintAwningRunoff,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketDoorProgress,paintMarketGlass,paintMarketShutter,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,waterRainRings,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,stepCoastalMotion,coastBoatPose,boatWake,coastBoatScale,coastBoatProjection,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,lighthouseSweep,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,wetRoadGlintPoint,roadPuddleProfile,puddleWaterAmount,closestLampPuddle,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,terrainTileVisible,terrainTileCacheStatus,frameTimingStatus,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,miniMapLayout,miniMapLocations,paintRegionMap,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,cityRenderDpr,treeGroundLayout,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
