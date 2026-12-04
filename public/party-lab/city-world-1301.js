@@ -1522,7 +1522,7 @@ rebuildSpatial();
 const cafeCollectionReport={tables:0,seats:0};
 const baseCafeChairLayout=cafeChairLayout;
 cafeChairLayout=function(table){if(table.collection!=='terrace-premium')return baseCafeChairLayout(table);return [[-.77,0],[.77,0],[0,-.77],[0,.77]].map(([dx,dy])=>({x:table.x+dx,y:table.y+dy,dx:Math.sign(dx),dy:Math.sign(dy)}));};
-for(const [i,[x,y]] of [[3.1,32],[7.1,31.65],[10.65,32.1],[3.55,36.15],[7.15,36.35],[10.7,35.85]].entries()){
+for(const [i,[x,y]] of [[3.1,32],[7.1,31.65],[10.65,32.1],[3.55,36.15],[7.15,36.05],[10.7,35.85]].entries()){
  const table={id:'terrace-premium-'+i,kind:'cafeTable',collection:'terrace-premium',x,y,w:1.08,h:1.08,canopy:i%3!==1};
  objects.push(table);cafeCollectionReport.tables++;
 }
@@ -1550,6 +1550,17 @@ const cafeTerraceEdges=[
  {x:12.885,y:33,w:.075,h:4.885}
 ];
 cafeLoungeReport.edgeTiles=cafeTerraceEdges.length;
+const cafeEdgeVisuals=(()=>{
+ const out=[];let id=0;
+ for(const [axis,fixed,start,end] of [['x',30.12,1.15,5.65],['x',30.12,10.65,10.95],['x',37.8,1.15,12.8],['y',1.15,30.12,37.8],['y',12.8,33.3,37.8]]){
+  const count=Math.ceil((end-start)/1.5);
+  for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count,mid=(lo+hi)/2;out.push({id:'cafe-rail-'+id++,kind:'cafeRailVisual',x:axis==='x'?mid:fixed,y:axis==='x'?fixed:mid,w:axis==='x'?hi-lo:.12,h:axis==='y'?hi-lo:.12,axis,lo,hi,fixed});}
+ }
+ for(const [x,y] of [[1.15,30.12],[1.15,37.8],[12.8,37.8],[12.8,33.3]])out.push({id:'cafe-lantern-'+id++,kind:'cafeLanternVisual',x,y,w:.14,h:.14});
+ return out;
+})();
+
+objects.push(...cafeEdgeVisuals);
 rebuildSpatial();
 const api={cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
