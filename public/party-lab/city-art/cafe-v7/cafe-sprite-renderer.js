@@ -39,9 +39,16 @@ function create(manifest,images,umbrella){
  const k=o.axis==='x'?'railing-east':'railing-south';
  if(!ready(k))return false;
  const A=o.axis==='x'?project(o.lo,o.fixed):project(o.fixed,o.lo),B=o.axis==='x'?project(o.hi,o.fixed):project(o.fixed,o.hi);
- const im=images[k],w=Math.abs(B[0]-A[0])+3*zoom,h=Math.abs(B[1]-A[1])+31*zoom;
- if(!(w>0&&h>0))return false;
- ctx.drawImage(im,Math.min(A[0],B[0])-1.5*zoom,Math.min(A[1],B[1])-31*zoom,w,h);
+ const im=images[k],span=Math.abs(B[0]-A[0]),rise=Math.abs(B[1]-A[1]),cap=3.5*zoom;
+ if(!(span>0&&zoom>0))return false;
+ // Maintain the projected baseline and consistent post height at every segment length.
+ const w=span+2*cap,h=rise+33*zoom+cap;
+ ctx.drawImage(im,Math.min(A[0],B[0])-cap,Math.max(A[1],B[1])+cap-h,w,h);
+ // Short joining posts conceal alpha gaps without stretching decorative end caps.
+ const joint=B;
+ ctx.save();ctx.lineCap='round';ctx.strokeStyle='#805435';ctx.lineWidth=5*zoom;
+ ctx.beginPath();ctx.moveTo(joint[0],joint[1]);ctx.lineTo(joint[0],joint[1]-29*zoom);ctx.stroke();
+ ctx.strokeStyle='#d3a16d';ctx.lineWidth=1.7*zoom;ctx.beginPath();ctx.moveTo(joint[0]-.9*zoom,joint[1]-1*zoom);ctx.lineTo(joint[0]-.9*zoom,joint[1]-29*zoom);ctx.stroke();ctx.restore();
  return true;
  }
  return {paint,plan,ready,paintEdge,stats:()=>({planBuilds,planHits})};
