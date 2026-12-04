@@ -3989,9 +3989,19 @@ function installCityMap(world){
  });
  return {refresh,invalidate(){layout=null;highlight=null;refresh();}};
 }
+// Convert the avatar's isometric facings to top-down map angles.
+const mapPlayerAngles={front:Math.PI/4,back:-3*Math.PI/4,left:3*Math.PI/4,right:-Math.PI/4};
 function paintMiniMapPlayer(ctx,player,layout){
  const x=layout.left+player.x*layout.scale,y=layout.top+player.y*layout.scale;
  ctx.save();
+ ctx.translate(x,y);
+ ctx.save();
+ ctx.rotate(mapPlayerAngles[dir]??mapPlayerAngles.front);
+ ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(6,-4);ctx.lineTo(6,4);ctx.closePath();
+ ctx.fillStyle='#77deec';ctx.strokeStyle='#162d44';ctx.lineWidth=2;ctx.lineJoin='round';
+ ctx.stroke();ctx.fill();
+ ctx.restore();
+ ctx.translate(-x,-y);
  ctx.beginPath();ctx.arc(x,y,7.4,0,Math.PI*2);
  ctx.strokeStyle='#77deec';ctx.lineWidth=1.5;ctx.stroke();
  ctx.beginPath();ctx.arc(x,y,4.8,0,Math.PI*2);
