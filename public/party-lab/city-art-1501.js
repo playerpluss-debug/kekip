@@ -1655,7 +1655,10 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
    if(q.x+q.rx<0||q.x-q.rx>w||q.y+q.ry<0||q.y-q.ry>h)continue;
    if(q.warm&&warmBrush){
     g.globalCompositeOperation='source-over';
-    g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.26:.68,q.power*.86))*n;
+    const power=lightClamp(q.power);
+    // Keep the bulb distinct while easing the warm spill at higher power.
+    const alpha=q.kind==='bulb'?.26*power*(2-power):power*(.86-.20*power);
+    g.globalAlpha=alpha*n;
     g.drawImage(warmBrush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
    }else{
     g.globalCompositeOperation='screen';
