@@ -3070,6 +3070,27 @@ function paintTerraceLoungeChair(c){
   decorLine(P(bx-c.dx*.083+c.dy*d,by-c.dy*.083+c.dx*d,26),P(bx-c.dx*.083+c.dy*d,by-c.dy*.083+c.dx*d,34.7),'#527e79',.7);
  }
 }
+/* Near-side lounge seats: rear upholstery and wicker shell follow the actual seat direction. */
+function paintRearLounge(c,actor){
+ const wicker=['#c69866','#a67549','#795337'],cream=['#f0dec1','#d6bea0','#a88c70'];
+ for(const dx of [-.20,.20])for(const dy of [-.20,.20])furniturePrism({x:c.x+dx,y:c.y+dy,w:.075,h:.075,z:8},0,wicker);
+ furniturePrism({x:c.x,y:c.y,w:.60,h:.60,z:15},7,wicker);
+ furniturePrism({x:c.x,y:c.y,w:.50,h:.50,z:22},15,cream);
+ if(actor)actor();
+ for(const d of [-.27,.27]){
+ const x=c.x+c.dy*d,y=c.y+c.dx*d;
+ furniturePrism({x,y,w:c.dx?.57:.115,h:c.dy?.57:.115,z:30},15,wicker);
+ furniturePrism({x,y,w:c.dx?.55:.12,h:c.dy?.55:.12,z:33},29,cream);
+ }
+ const x=c.x+c.dx*.25,y=c.y+c.dy*.25;
+ furniturePrism({x,y,w:c.dx?.15:.61,h:c.dy?.15:.61,z:42},14,wicker);
+ furniturePrism({x,y,w:c.dx?.17:.64,h:c.dy?.17:.64,z:44},41,cream);
+ for(let i=-2;i<=2;i++){
+ const d=i*.09,xx=x+c.dx*.076+c.dy*d,yy=y+c.dy*.076+c.dx*d;
+ decorLine(P(xx,yy,18),P(xx,yy,40),'#d9aa76',.7);
+ }
+ for(let z=19;z<41;z+=4)decorLine(P(x+c.dx*.077-c.dy*.27,y+c.dy*.077-c.dx*.27,z),P(x+c.dx*.077+c.dy*.27,y+c.dy*.077+c.dx*.27,z),'#95653e',.65);
+}
 function paintPremiumTerraceFurniture(o,t,seat,dt){
  const z=zoom,seed=hash(o.id),q=P(o.x,o.y),state=furnitureMotion(t,seed,weatherFrame,fxReduced);
  const timber=['#b98050','#825232','#603d2c'],metal=['#54615b','#34443e','#26362f'],cushion=['#72b4ad','#438985','#316a66'];
@@ -3139,7 +3160,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110818';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19110819';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -3149,7 +3170,7 @@ async function prepareCafeSpritePilot(){
 }
 function paintCafeFurniture(o,t,seat,dt){
  if(o.collection==='terrace-premium'){
-  if(cafeSpritePilot&&cafeSpritePilot.paint(g,o,W.cafeChairLayout(o),seat,{project:P,zoom,t,wind:weatherFrame.wind,night:fxNight,reduced:fxReduced,actor:s=>paintActor(t,0,0,dt,s)}))return;
+  if(cafeSpritePilot&&cafeSpritePilot.paint(g,o,W.cafeChairLayout(o),seat,{project:P,zoom,t,wind:weatherFrame.wind,night:fxNight,reduced:fxReduced,rearLounge:paintRearLounge,actor:s=>paintActor(t,0,0,dt,s)}))return;
   return paintPremiumTerraceFurniture(o,t,seat,dt);
  }
  const seed=hash(o.id),state=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),z=zoom;
