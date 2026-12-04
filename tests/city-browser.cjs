@@ -1587,6 +1587,60 @@ async function checkGrassWindQuality(browser, viewport, touch = false) {
   }
 }
 
+async function sampleCity(page) {
+  const profile = page.waitForEvent('console', {
+    predicate: message => message.text().startsWith('{\n  "release":')
+  });
+  const sampler = await fs.readFile(path.join(root, 'scripts/city-browser-profile.js'), 'utf8');
+  const [message] = await Promise.all([profile, page.evaluate(sampler)]);
+  return JSON.parse(message.text());
+}
+
+async function compareCityProfiles(browser, repeats) {
+  const samples = [];
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    for (let repeat = 0; repeat < repeats; repeat++) {
+      for (const isBaseline of (repeat % 2 ? [false, true] : [true, false])) {
+        const touch = viewport.width < 600;
+        const page = await browser.newPage({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        try {
+          await page.route('**/*', route => serve(route, isBaseline));
+          await page.goto(origin + entry);
+          await page.waitForFunction(() => CityArt1501.perfStatus().paintCount > 0);
+          const settledAt = await page.evaluate(() => {
+            const quality = document.querySelector('[aria-label="Grafik kalitesi"]');
+            quality.click();
+            quality.click();
+            document.getElementById('lightMode').click();
+            document.querySelector('[aria-label="Hava durumunu değiştir"]').click();
+            Object.assign(p, { x: 17.5, y: 16.3 });
+            Object.assign(cam, W.project(p.x, p.y));
+            return performance.now();
+          });
+          await page.waitForFunction(time => {
+            const engine = CityArt1501.perfStatus();
+            const assets = CityArt1501.releaseStatus();
+            return performance.now() - time >= 2600 && engine.override === 1 && engine.level === 1 &&
+              assets.ready > 0 && assets.queued + assets.loading === 0 &&
+              document.getElementById('cityClockLabel').textContent.startsWith('12:00');
+          }, settledAt);
+          const report = await sampleCity(page);
+          assert.equal(report.engine.quality, 'Dengeli');
+          assert.equal(report.engine.assets.failed, 0);
+          assert.ok(report.frames.drawn > 0);
+          assert.deepEqual(errors, []);
+          samples.push({ revision: isBaseline ? 'baseline' : 'candidate', repeat: repeat + 1, ...report });
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+  return { browser: browser.version(), baseline, repeats, samples };
+}
+
 async function run(browser, viewport, label, isBaseline) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   try {
@@ -1606,12 +1660,7 @@ async function run(browser, viewport, label, isBaseline) {
       const status = window.CityArt1501?.releaseStatus();
       return status?.ready > 0 && status.queued === 0 && status.loading === 0;
     });
-    const profile = page.waitForEvent('console', {
-      predicate: message => message.text().startsWith('{\n  "release":')
-    });
-    const sampler = await fs.readFile(path.join(root, 'scripts/city-browser-profile.js'), 'utf8');
-    const [message] = await Promise.all([profile, page.evaluate(sampler)]);
-    const report = JSON.parse(message.text());
+    const report = await sampleCity(page);
     assert.equal(errors.length, 0, errors.join('\n'));
     assert.equal(report.engine.assets.failed, 0);
     assert.ok(report.frames.count > 0);
@@ -1975,6 +2024,16 @@ async function main() {
   const executablePath = process.env.CITY_CHROMIUM_PATH;
   const browser = await chromium.launch({ headless: true, executablePath });
   try {
+    const profileRepeats = Number(process.env.CITY_BROWSER_PROFILE_REPEATS || 0);
+    if (profileRepeats) {
+      assert.ok(Number.isSafeInteger(profileRepeats) && profileRepeats > 0, 'expected a positive profile repeat count');
+      const data = await compareCityProfiles(browser, profileRepeats);
+      await fs.writeFile(path.join(out, 'performance-comparison.json'), JSON.stringify(data, null, 2));
+      console.log(JSON.stringify(data.samples.map(({ revision, repeat, viewport, frames, engine }) => ({
+        revision, repeat, viewport, drawnFps: frames.drawnFps, p95IntervalMs: frames.p95IntervalMs, workMs: engine.workMs
+      })), null, 2));
+      return;
+    }
     const soakCycles = Number(process.env.CITY_BROWSER_SOAK_CYCLES || 0);
     if (soakCycles) {
       assert.ok(Number.isSafeInteger(soakCycles) && soakCycles > 0, 'expected a positive soak cycle count');
