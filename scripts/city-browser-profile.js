@@ -11,6 +11,7 @@
   const startHeapBytes = heapBytes();
   const sampleMs = 5000;
   const intervals = [];
+  let firstPaintCount;
 
   await new Promise((resolve, reject) => {
     let start;
@@ -26,7 +27,10 @@
       reject(new Error('The city tab became hidden. Repeat the sample in the foreground.'));
     }
     function sample(now) {
-      start ??= now;
+      if (start == null) {
+        start = now;
+        firstPaintCount = city.perfStatus().paintCount;
+      }
       if (previous != null) intervals.push(now - previous);
       previous = now;
       if (now - start < sampleMs) {
@@ -46,6 +50,8 @@
   const percentile = p => round(intervals[Math.ceil(p * intervals.length) - 1]);
   const engine = city.perfStatus();
   const release = city.releaseStatus();
+  const drawn = Number.isFinite(firstPaintCount) && Number.isFinite(engine.paintCount)
+    ? engine.paintCount - firstPaintCount : null;
   const endHeapBytes = heapBytes();
   console.log(JSON.stringify({
     release: release.version,
@@ -60,6 +66,8 @@
     heap: { startBytes: startHeapBytes, endBytes: endHeapBytes },
     frames: {
       count: intervals.length,
+      drawn,
+      drawnFps: drawn == null ? null : round(1000 * drawn / elapsed),
       sampleMs: round(elapsed),
       fps: round(1000 * intervals.length / elapsed),
       meanIntervalMs: round(elapsed / intervals.length),
