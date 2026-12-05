@@ -83,5 +83,56 @@ function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
  }
  }finally{ctx.restore()}return true;
 }
-const api=Object.freeze({version:'19.2.5',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+// Deterministic, time-based particles: no unbounded emitter arrays or world objects.
+const shedProfiles=Object.freeze({
+ 'tree-green':['leaf',.35,'#92b76c'],'tree-gold':['leaf',.72,'#edbf65'],'tree-maple':['leaf',.85,'#d98b53'],
+ 'tree-cherry':['petal',.95,'#f4c2d7'],'tree-wisteria':['petal',.8,'#cbb1ed'],
+ 'tree-birch':['leaf',.5,'#b4c77b'],'tree-willow':['leaf',.45,'#9bbc72'],
+ 'tree-palm':['leaf',.08,'#94b875'],'tree-purple':['petal',.7,'#bc9cde'],
+ 'tree-flower-white':['petal',.8,'#fff5dc'],'tree-flower-pink':['petal',.85,'#f2b9d1'],
+ 'shrub-pink':['petal',.28,'#e7a5c4'],'shrub-blue':['petal',.24,'#bcb0e8'],
+ daisies:['petal',.12,'#f5ead2'],vine:['leaf',.22,'#91b471']
+});
+function random01(seed,index,cycle,salt){
+ let n=(Math.imul(seed|0,374761393)^Math.imul(index+1,668265263)^Math.imul(cycle|0,1274126177)^Math.imul(salt+1,2246822519))>>>0;
+ n=Math.imul(n^(n>>>15),2246822519)>>>0;n=Math.imul(n^(n>>>13),3266489917)>>>0;return ((n^(n>>>16))>>>0)/4294967296;
+}
+function particleBudget(quality=2,mobile=false,reduced=false){
+ return reduced||quality<=0?0:quality===1?(mobile?8:12):(mobile?20:36);
+}
+function sheddingSample(id,t,seed=0,weather={},quality=2,reduced=false,limit=6){
+ const p=Object.prototype.hasOwnProperty.call(shedProfiles,id)?shedProfiles[id]:null;
+ if(!p||reduced||quality<=0||!Number.isFinite(limit)||limit<=0)return [];
+ const ms=Number.isFinite(t)?Math.max(0,t):0,field=windField(ms,weather,weather.x,weather.y);
+ const wind=clamp(weather.wind),rain=field.rain,snow=field.snow;
+ const density=clamp(p[1]*(p[0]==='petal'?.45+.55*wind:.12+.88*wind)*(1-.8*snow)*(1-.35*rain));
+ const count=Math.min(quality===1?3:6,Math.floor(limit)),result=[];
+ const low=id.startsWith('shrub')||id==='daisies';
+ for(let i=0;i<count;i++){
+  const period=3800+random01(seed,i,0,0)*2400,shift=random01(seed,i,0,1)*period,clock=ms+shift,cycle=Math.floor(clock/period),age=(clock%period)/period;
+  if(random01(seed,i,cycle,2)>density)continue;
+  const life=.72+random01(seed,i,cycle,3)*.19;
+  if(age>=life)continue;
+  const f=age/life,ox=(random01(seed,i,cycle,4)-.5)*.62,oy=low?.26+random01(seed,i,cycle,5)*.12:.56+random01(seed,i,cycle,5)*.30;
+  const fall=Math.min(1,f/.78),land=f>=.78,flutter=Math.sin(fall*10+random01(seed,i,cycle,6)*6.283)*.045*Math.sin(fall*Math.PI);
+  const travel=(.10+.44*wind)*fall;
+  const x=ox+field.screenX*travel+flutter,y=-oy*(1-fall)+field.screenY*travel*.24;
+  const alpha=clamp(Math.min(f*14,1,(1-f)*7))*(land?.72:1);
+  result.push({kind:p[0],color:p[2],x,y,alpha,land,angle:random01(seed,i,cycle,7)*6.283+fall*(p[0]==='leaf'?4.5:2.1),size:.019+random01(seed,i,cycle,8)*.014});
+ }
+ return result;
+}
+function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limit=6){
+ const particles=sheddingSample(id,t,seed,weather,quality,reduced,limit);
+ for(const p of particles){
+  const size=Math.max(1.1,w*p.size);ctx.save();try{
+   ctx.translate(x+p.x*w,y+p.y*h);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();
+   if(p.kind==='leaf'){ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,-size*.8,size,0);ctx.quadraticCurveTo(0,size*.7,-size,0);ctx.closePath();}
+   else ctx.ellipse(0,0,size,size*.62,0,0,Math.PI*2);
+   ctx.fill();
+  }finally{ctx.restore();}
+ }
+ return particles.length;
+}
+const api=Object.freeze({version:'19.2.6',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
