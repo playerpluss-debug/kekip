@@ -1,4 +1,4 @@
-/* 19.2.4 — isolated articulated vegetation motion prototype. */
+/* 19.2.5 — articulated vegetation with shared directional weather field. */
 (function(root){'use strict';
 const profiles=Object.freeze({
  'tree-green':[1,.78,1,5,'round','#527e48','#8db76a'],
@@ -20,20 +20,33 @@ const profiles=Object.freeze({
  vine:[.45,1.1,1.6,5,'hanging','#497649','#94b66e']
 });
 const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+// Shared travelling gust field. Direction is the direction of travel in world degrees.
+// Project the wind vector onto the city's isometric screen axes.
+function windField(t,weather={},x=0,y=0){
+ const ms=Number.isFinite(t)?t:0,angle=Number.isFinite(weather.direction)?weather.direction*Math.PI/180:0;
+ const ux=Math.cos(angle),uy=Math.sin(angle),wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
+ x=Number.isFinite(x)?x:0;y=Number.isFinite(y)?y:0;
+ const travel=x*ux+y*uy,phase=ms/1250-travel*.52;
+ const wave=.65+.23*Math.sin(phase)+.12*Math.sin(phase*1.7);
+ const intensity=clamp(wind*wave*(1+.16*rain)*(1-.32*snow));
+ return {ux,uy,screenX:(ux-uy)/Math.SQRT2,screenY:(ux+uy)/(2*Math.SQRT2),wave,intensity,rain,snow};
+}
 function sample(id,t,seed=0,weather={},quality=2,reduced=false){
- const p=profiles[id];if(!p)return null;
- const ms=Number.isFinite(t)?t:0,phase=(Number.isFinite(seed)?seed:0)*.618,wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
- const strength=reduced||quality<=0?0:(.11+.89*wind)*(1-.45*snow)*(1+.12*rain);
- const gust=Math.sin(ms/1450+phase*.16)*.65+Math.sin(ms/610+phase*.23)*.35;
- const trunk=gust*.025*p[0]*strength;
+ const p=Object.prototype.hasOwnProperty.call(profiles,id)?profiles[id]:null;if(!p)return null;
+ const ms=Number.isFinite(t)?t:0,phase=(Number.isFinite(seed)?seed:0)*.618;
+ const field=windField(ms,weather,weather.x,weather.y),active=reduced||quality<=0?0:1;
+ const strength=active*(.035+.965*field.intensity)*(1-.40*field.snow)*(quality===1?.7:1);
+ const local=Math.sin(ms/1450+phase*.16)*.65+Math.sin(ms/610+phase*.23)*.35;
+ const sway=field.screenX*(.35+.65*field.wave)+local*.22;
+ const trunk=sway*.025*p[0]*strength;
  const branches=Array.from({length:p[3]},(_,i)=>{
-  const a=phase+i*2.399,base=gust*.085*p[1]*strength;
+  const a=phase+i*2.399,base=sway*.085*p[1]*strength;
   const bend=base+Math.sin(ms/1050+a)*.043*p[1]*strength;
   const crown=bend+Math.sin(ms/720+a+1.2)*.035*p[2]*strength;
   const tips=quality>=2?crown+Math.sin(ms/400+a)*.055*p[2]*strength:crown;
   return {bend,crown,tips};
  });
- return {trunk,branches,shape:p[4],dark:p[5],light:p[6]};
+ return {trunk,branches,shape:p[4],dark:p[5],light:p[6],field};
 }
 function line(ctx,x1,y1,x2,y2,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function oval(ctx,x,y,rx,ry,color,angle=0){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill()}
@@ -70,5 +83,5 @@ function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
  }
  }finally{ctx.restore()}return true;
 }
-const api=Object.freeze({version:'19.2.4',ids:Object.freeze(Object.keys(profiles)),sample,draw});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+const api=Object.freeze({version:'19.2.5',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
