@@ -4439,7 +4439,7 @@ function signBearing(o){
  return Math.atan2(there.y-here.y,there.x-here.x);
 }
 // 19.3.5: neutral street plaque with live destination bearing; fixed-arrow art is not used for navigation.
-const paintedSignModels=Object.freeze({wood:'sign-wood-painted-v1',royal:'sign-royal-painted-v1',street:'sign-street-painted-v1',neon:'sign-neon-painted-v1'});
+const paintedSignModels=Object.freeze({wood:'sign-wood-painted-v2',royal:'sign-royal-painted-v2',street:'sign-street-painted-v2',park:'sign-park-painted-v1'});
 function signLabel(value){return typeof value==='string'?Array.from(value.trim()).slice(0,48).join(''):'';}
 function signDirectionVector(angle){return Number.isFinite(angle)?[Math.cos(angle),Math.sin(angle)]:null;}
 function paintNewStreetSign(o,t,q){
@@ -4447,15 +4447,15 @@ function paintNewStreetSign(o,t,q){
  if(o.kind!=='sign'||o.signModel&&o.signModel!=='street')return false;
  const label=signLabel(o.label);if(!label)return false;
  const candidate=source(path('furniture',paintedSignModels.street),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
- const image=candidate.image,r=geometry({width:72,anchorX:.28,anchorY:.96},image,q[0],q[1],zoom);
+ const image=candidate.image,r=geometry({width:72,anchorX:.23,anchorY:.98},image,q[0],q[1],zoom);
  const bearing=signBearing(o),v=signDirectionVector(bearing);
  g.drawImage(image,r.x,r.y,r.w,r.h);
  // Label on blank plaque; arrow is rendered separately so the direction can change.
  g.save();try{
  g.font='600 '+Math.max(7,8.5*zoom)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff1d7';
- const cx=r.x+r.w*.65,cy=r.y+r.h*.43;
- g.fillText(label,cx,cy,Math.max(8,r.w*.47));
- if(v){const x=cx,y=cy+12*zoom;g.translate(x,y);g.rotate(bearing);g.strokeStyle='#f4d49d';g.lineWidth=1.3*zoom;g.beginPath();g.moveTo(-4*zoom,0);g.lineTo(4*zoom,0);g.moveTo(1*zoom,-3*zoom);g.lineTo(4*zoom,0);g.lineTo(1*zoom,3*zoom);g.stroke();}
+ const cx=r.x+r.w*.64,cy=r.y+r.h*.40;
+ g.fillText(label,cx,cy,Math.max(8,r.w*.49));
+ if(v){const x=cx,y=cy+6*zoom;g.translate(x,y);g.rotate(bearing);g.strokeStyle='#f4d49d';g.lineWidth=1.3*zoom;g.beginPath();g.moveTo(-4*zoom,0);g.lineTo(4*zoom,0);g.moveTo(1*zoom,-3*zoom);g.lineTo(4*zoom,0);g.lineTo(1*zoom,3*zoom);g.stroke();}
  }finally{g.restore();}
  return true;
 }
