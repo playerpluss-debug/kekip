@@ -3130,6 +3130,19 @@ function paintUnoccupiedPaintedBench(o){
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
 const paintedSeatCalibration=Object.freeze({classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
 function paintedSeatAnchor(profile,r){const uv=paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'];if(!uv)return null;return [r.x+r.w*(profile.mirror?1-uv[0]:uv[0]),r.y+r.h*uv[1]];}
+const paintedSeatMasks=Object.freeze({
+ classic:{front:[[[.11,.59],[.28,.65],[.27,.87],[.10,.87]]],rear:[[[.15,.38],[.83,.23],[.87,.56],[.23,.75]]]},
+ royal:{front:[[[.10,.56],[.30,.64],[.29,.87],[.10,.87]]],rear:[[[.15,.38],[.77,.24],[.83,.58],[.22,.75]]]},
+ modern:{front:[],rear:[]},
+ curved:{front:[[[.12,.61],[.25,.65],[.25,.87],[.12,.87]]],rear:[[[.10,.43],[.32,.55],[.64,.54],[.89,.39],[.89,.83],[.65,.91],[.31,.91],[.10,.79]]]}
+});
+function paintedSeatMask(profile,r){return (paintedSeatMasks[profile.model]?.[profile.rear?'rear':'front']||[]).map(poly=>poly.map(([u,v])=>[r.x+r.w*(profile.mirror?1-u:u),r.y+r.h*v]));}
+const socialSeatTemplates=Object.freeze({
+ pergola:[[.36,.72,'right'],[.66,.72,'left']],
+ 'tree-ring':[[.23,.77,'left'],[.39,.83,'left'],[.61,.83,'right'],[.77,.77,'right'],[.29,.56,'right'],[.71,.56,'left']],
+ picnic:[[.29,.69,'right'],[.43,.73,'right'],[.61,.79,'left'],[.75,.74,'left']]
+});
+function socialSeatSlots(model,id,r,mirror=false){return (socialSeatTemplates[model]||[]).map(([u,v,dir],i)=>({id:id+':seat:'+i,x:r.x+r.w*(mirror?1-u:u),y:r.y+r.h*v,dir:mirror?(dir==='left'?'right':'left'):dir}));}
 function paintedSeatPilot(){return root.location?.search&&new URLSearchParams(root.location.search).get('paintedSeats')==='1';}
 function paintOccupiedPaintedBench(o,t){
  if(!paintedSeatPilot())return false;
@@ -3138,10 +3151,9 @@ function paintOccupiedPaintedBench(o,t){
  const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
  drawLampSprite(g,candidate.image,r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
- // Provisional rear occlusion: clip to seatback band, preserve transparent sprite pixels.
- if(profile.rear&&profile.model!=='modern'){
-  g.save();try{g.beginPath();g.rect(r.x,r.y+r.h*.30,r.w,r.h*.46);g.clip();drawLampSprite(g,candidate.image,r,profile.mirror);}finally{g.restore();}
- }
+ // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
+ const mask=paintedSeatMask(profile,r);
+ if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,candidate.image,r,profile.mirror);}finally{g.restore();}}
  return true;
 }
 function paintDirectionalBench(o,t,seated){
