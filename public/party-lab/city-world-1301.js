@@ -1562,13 +1562,21 @@ const cafeEdgeVisuals=(()=>{
 
 /* 19.1.9.1: cinema exterior site, first southern social building. */
 const cinemaPlot=expansionBuildingPlan.find(p=>p.id==='future-plaza');
-const cinemaSite={id:'cinema',kind:'building',style:'cinema',x:54,y:105,w:10,h:8,facing:'north'};
+const cinemaSite={id:'cinema',kind:'building',style:'cinema',x:54,y:105,w:10,h:8,facing:'south'};
 objects.push(cinemaSite);
 const cinemaPaving=new Set();
 for(let yy=99;yy<=100;yy++)for(let xx=49;xx<=58;xx++){const key=pathKey(xx,yy);cinemaPaving.add(key);walkGrid[yy*WIDTH+xx]=3;}
+// South-facing artwork: flush entrance apron and centered link to the existing avenue.
+for(let yy=109;yy<=117;yy++){
+ const from=yy<=110?49:52,to=yy<=110?58:55;
+ for(let xx=from;xx<=to;xx++){
+  if(!landTile(xx,yy)||!free(xx+.5,yy+.5)||gridAt(xx,yy)===1||gridAt(xx,yy)===2)continue;
+  cinemaPaving.add(pathKey(xx,yy));clearGardenTile(xx,yy);walkGrid[yy*WIDTH+xx]=3;
+ }
+}
 const cinemaSurfaceBase=surface;
 surface=function(x,y){return cinemaPaving.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':cinemaSurfaceBase(x,y);};
-cinemaPlot.status='exterior-in-development';cinemaPlot.buildingId='cinema';
+cinemaPlot.status='painted-exterior-prepared';cinemaPlot.buildingId='cinema';
 objects.push(...cafeEdgeVisuals);
 objects.push(...[{"id":"cafe-terrace-pot-1","kind":"cafePotVisual","x":1.65,"y":35.5,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-2","kind":"cafePotVisual","x":5.3,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-3","kind":"cafePotVisual","x":9.2,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-4","kind":"cafePotVisual","x":5.25,"y":30.65,"w":0.38,"h":0.38}]);
 rebuildSpatial();
