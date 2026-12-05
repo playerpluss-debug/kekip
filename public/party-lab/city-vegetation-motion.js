@@ -1,4 +1,4 @@
-/* 19.2.5 — articulated vegetation with shared directional weather field. */
+/* 19.2.7 — articulated vegetation and small-plant silhouettes. */
 (function(root){'use strict';
 const profiles=Object.freeze({
  'tree-green':[1,.78,1,5,'round','#527e48','#8db76a'],
@@ -17,7 +17,19 @@ const profiles=Object.freeze({
  'shrub-pink':[.5,1.1,1.4,4,'shrub','#648452','#e4a8c6'],
  'shrub-blue':[.5,1.1,1.4,4,'shrub','#65865c','#b2a8e7'],
  daisies:[.45,1.25,1.6,5,'flower','#588749','#f5eccc'],
- vine:[.45,1.1,1.6,5,'hanging','#497649','#94b66e']
+ vine:[.45,1.1,1.6,5,'hanging','#497649','#94b66e'],
+ "lavender":[0.32,1.3,1.5,7,"spike","#527b55","#b49bdf"],
+ "tulip":[0.35,1.15,1.3,5,"cup","#568451","#ec7792"],
+ "rose":[0.3,0.9,1.1,5,"rose","#486b45","#c95272"],
+ "sunflower":[0.55,1.15,1.5,3,"sun","#63854b","#f2c448"],
+ "fern":[0.25,1.3,1.7,7,"fern","#3f784e","#99c277"],
+ "ornamental-grass":[0.18,1.55,1.8,9,"grass","#648444","#b2c77a"],
+ "reeds":[0.45,1.45,1.6,7,"reed","#668653","#a48350"],
+ "hydrangea":[0.35,0.8,1.1,5,"cluster","#54784b","#a9b7e7"],
+ "ivy":[0.24,1.1,1.55,6,"creeper","#426e40","#8db26c"],
+ "water-lily":[0.12,0.45,0.6,3,"lily","#477c55","#f1b5cf"],
+ "succulent":[0.15,0.35,0.45,7,"rosette","#548976","#a5c7a4"],
+ "boxwood":[0.2,0.45,0.65,5,"hedge","#385f3e","#7aab60"]
 });
 const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
 // Shared travelling gust field. Direction is the direction of travel in world degrees.
@@ -50,10 +62,46 @@ function sample(id,t,seed=0,weather={},quality=2,reduced=false){
 }
 function line(ctx,x1,y1,x2,y2,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function oval(ctx,x,y,rx,ry,color,angle=0){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill()}
+// Small plants use distinct silhouettes and root-pinned flexible stems.
+const smallShapes=new Set(['spike','cup','rose','sun','fern','grass','reed','cluster','creeper','lily','rosette','hedge']);
+function smallPlant(ctx,m,id){
+ const n=m.branches.length,shape=m.shape;
+ for(let i=0;i<n;i++){
+  const b=m.branches[i],u=n===1?0:i/(n-1)*2-1,base=u*27;
+  const tall=shape==='reed'||shape==='sun'?68:shape==='spike'?54:shape==='grass'||shape==='fern'?44:shape==='rosette'||shape==='lily'||shape==='hedge'?15:38;
+  const length=tall*(.78+.22*(1-Math.abs(u)))+(i%2)*5;
+  const ex=base+u*12+Math.sin(b.bend)*length,ey=-length;
+  ctx.save();try{
+   if(shape==='lily'||shape==='rosette'||shape==='hedge'){
+    oval(ctx,base,-5,14,6,m.dark,u*.3+b.crown*.2);
+    if(shape==='lily'){if(i===1){for(let j=0;j<7;j++){const a=j*Math.PI*2/7;oval(ctx,base+Math.cos(a)*5,-10+Math.sin(a)*3,5,2.7,m.light,a+b.tips*.1);}oval(ctx,base,-10,2.5,2,'#eac76d');}}
+    else if(shape==='rosette'){for(let j=0;j<5;j++){const a=j*1.26+i;oval(ctx,base+Math.cos(a)*7,-8+Math.sin(a)*4,7,3,m.light,a+b.crown*.2);}}
+    else{oval(ctx,base,-13,15,14,m.dark);oval(ctx,base-3,-17,11,9,m.light,b.crown*.4);}
+    continue;
+   }
+   ctx.strokeStyle=m.dark;ctx.lineWidth=shape==='grass'?2.5:2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(base,0);ctx.quadraticCurveTo(base+u*5,ey*.55,ex,ey);ctx.stroke();
+   if(shape==='grass'){oval(ctx,ex,ey+6,2,8,m.light,u*.3+b.tips);continue;}
+   if(shape==='fern'||shape==='creeper'){
+    for(let j=1;j<=5;j++){const f=j/6,cx=base+(ex-base)*f,cy=ey*f,side=j%2?1:-1;oval(ctx,cx+side*7,cy,9*(1-f*.45),3,m.light,side*.55+b.tips);}
+    continue;
+   }
+   oval(ctx,base-5,ey*.42,9,3,m.dark,-.6+b.bend);
+   oval(ctx,base+5,ey*.63,8,3,m.light,.65+b.bend);
+   ctx.translate(ex,ey);ctx.rotate(b.crown);
+   if(shape==='spike'){for(let j=0;j<5;j++)oval(ctx,(j%2?1:-1)*2,-j*3,4-j*.35,2.8,m.light,b.tips);}
+   else if(shape==='reed'){oval(ctx,0,-4,3.1,8,m.light,b.tips*.3);}
+   else if(shape==='cup'){oval(ctx,0,-3,7,7,m.light);oval(ctx,-4,-6,3,5,'#f3abbc',-.2);oval(ctx,4,-6,3,5,m.light,.2);}
+   else if(shape==='sun'){for(let j=0;j<9;j++){const a=j*Math.PI*2/9;oval(ctx,Math.cos(a)*8,Math.sin(a)*8,5,2.5,m.light,a+b.tips*.1);}oval(ctx,0,0,6,6,'#775234');}
+   else if(shape==='rose'){oval(ctx,0,0,8,6,m.light);oval(ctx,-2,-2,5,3,'#ef9aaf');oval(ctx,1,-1,2.5,2,'#a53d61');}
+   else if(shape==='cluster'){for(let j=0;j<6;j++){const a=j*1.9;oval(ctx,Math.cos(a)*6,Math.sin(a)*5,4,4,m.light,a+b.tips*.2);}}
+  }finally{ctx.restore();}
+ }
+}
 function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
  const m=sample(id,t,seed,weather,quality,reduced);if(!m||width<=0||height<=0)return false;
  ctx.save();try{
- ctx.translate(x,y);ctx.scale(width/100,height/140);
+ ctx.translate(x,y);ctx.scale(width/100,height/(smallShapes.has(m.shape)?80:140));
+ if(smallShapes.has(m.shape)){smallPlant(ctx,m,id);return true;}
  const low=m.shape==='shrub'||m.shape==='flower',top=low?-32:-94,tx=Math.sin(m.trunk)*Math.abs(top);
  const bark=id==='tree-birch'?'#ded9cd':'#876041';
  // The root stays at (0,0); every branch is attached to the current trunk.
@@ -91,7 +139,7 @@ const shedProfiles=Object.freeze({
  'tree-palm':['leaf',.08,'#94b875'],'tree-purple':['petal',.7,'#bc9cde'],
  'tree-flower-white':['petal',.8,'#fff5dc'],'tree-flower-pink':['petal',.85,'#f2b9d1'],
  'shrub-pink':['petal',.28,'#e7a5c4'],'shrub-blue':['petal',.24,'#bcb0e8'],
- daisies:['petal',.12,'#f5ead2'],vine:['leaf',.22,'#91b471']
+ daisies:['petal',.12,'#f5ead2'],vine:['leaf',.22,'#91b471'],lavender:['petal',.22,'#b49bdf'],tulip:['petal',.30,'#ec7792'],rose:['petal',.35,'#c95272'],sunflower:['petal',.12,'#f2c448'],hydrangea:['petal',.3,'#a9b7e7'],ivy:['leaf',.18,'#8db26c']
 });
 function random01(seed,index,cycle,salt){
  let n=(Math.imul(seed|0,374761393)^Math.imul(index+1,668265263)^Math.imul(cycle|0,1274126177)^Math.imul(salt+1,2246822519))>>>0;
@@ -107,7 +155,7 @@ function sheddingSample(id,t,seed=0,weather={},quality=2,reduced=false,limit=6){
  const wind=clamp(weather.wind),rain=field.rain,snow=field.snow;
  const density=clamp(p[1]*(p[0]==='petal'?.45+.55*wind:.12+.88*wind)*(1-.8*snow)*(1-.35*rain));
  const count=Math.min(quality===1?3:6,Math.floor(limit)),result=[];
- const low=id.startsWith('shrub')||id==='daisies';
+ const low=id.startsWith('shrub')||id==='daisies'||smallShapes.has(profiles[id]?.[4]);
  for(let i=0;i<count;i++){
   const period=3800+random01(seed,i,0,0)*2400,shift=random01(seed,i,0,1)*period,clock=ms+shift,cycle=Math.floor(clock/period),age=(clock%period)/period;
   if(random01(seed,i,cycle,2)>density)continue;
@@ -134,5 +182,5 @@ function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limi
  }
  return particles.length;
 }
-const api=Object.freeze({version:'19.2.6',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+const api=Object.freeze({version:'19.2.7',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
