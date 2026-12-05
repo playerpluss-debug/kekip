@@ -1,0 +1,2276 @@
+{
+  "schema": "kekip-city-furniture-profiles",
+  "version": 1,
+  "projection": {
+    "tileHalfWidthPx": 48,
+    "tileHalfHeightPx": 24
+  },
+  "note": "Draft defaults, not measured per sprite. Portal posts, corners and platforms require geometry review before activation.",
+  "profiles": [
+    {
+      "asset": "arch-floral-painted-v1.webp",
+      "kind": "portal",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "posts",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "banner-royal-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-classic-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-classic-rear-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-curved-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-curved-rear-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-modern-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-modern-rear-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-royal-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bench-royal-rear-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bicycle-parking-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bin-neon-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bin-park-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bin-recycling-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "bin-royal-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-bench-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-cherry-tree-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-closed-umbrella-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-double-lamp-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-fire-pit-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-floral-arch-painted-v1.webp",
+      "kind": "portal",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "posts",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-flower-divider-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-fountain-painted-v1.webp",
+      "kind": "water",
+      "renderWidthPxAtZoom1": 150,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-ground-lantern-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-hanging-basket-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-hedge-divider-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-hydrangea-pot-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-lavender-pot-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-lounge-table-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-menu-board-painted-v1.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-patio-heater-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-pergola-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-planter-box-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-service-cart-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-square-table-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-stepping-stones-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-string-lights-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-umbrella-table-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "cafe-wisteria-pot-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "clock-classic-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-depth-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "segment-y",
+        "widthTiles": 0.18,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-end-post-painted-v1.webp",
+      "kind": "post",
+      "renderWidthPxAtZoom1": 85,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.28,
+        "depthTiles": 0.28
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-horizontal-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "segment-x",
+        "widthTiles": 2,
+        "depthTiles": 0.18
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-inner-corner-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "corner",
+        "widthTiles": 1,
+        "depthTiles": 1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-middle-post-painted-v1.webp",
+      "kind": "post",
+      "renderWidthPxAtZoom1": 85,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.28,
+        "depthTiles": 0.28
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-outer-corner-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "corner",
+        "widthTiles": 1,
+        "depthTiles": 1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-repeat-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "segment-x",
+        "widthTiles": 2,
+        "depthTiles": 0.18
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-short-painted-v1.webp",
+      "kind": "fence",
+      "renderWidthPxAtZoom1": 115,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "segment-x",
+        "widthTiles": 2,
+        "depthTiles": 0.18
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fence-start-post-painted-v1.webp",
+      "kind": "post",
+      "renderWidthPxAtZoom1": 85,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.28,
+        "depthTiles": 0.28
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-arch-painted-v1.webp",
+      "kind": "portal",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "posts",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-barrel-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-basket-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-bench-painted-v1.webp",
+      "kind": "bench",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.45,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-bucket-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-crate-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-flag-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-lantern-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-lilies-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-net-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-pier-large-painted-v1.webp",
+      "kind": "pier",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "platform-review",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-pier-module-painted-v1.webp",
+      "kind": "pier",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "platform-review",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-pier-small-painted-v1.webp",
+      "kind": "pier",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "platform-review",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-pond-painted-v1.webp",
+      "kind": "water",
+      "renderWidthPxAtZoom1": 150,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-reeds-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-rock-flowers-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-rod-rack-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-rope-fence-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-sign-painted-v1.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-statue-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-table-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fishing-tackle-box-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fountain-park-painted-v1.webp",
+      "kind": "water",
+      "renderWidthPxAtZoom1": 150,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "fountain-royal-painted-v1.webp",
+      "kind": "water",
+      "renderWidthPxAtZoom1": 150,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "gate-royal-closed-painted-v1.webp",
+      "kind": "portal",
+      "renderWidthPxAtZoom1": 180,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "posts",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "hedge-flowering-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "hedge-trimmed-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lamp-cherry-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lamp-double-flower-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lamp-neon-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lamp-royal-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-bridge-rail-painted-v1.webp",
+      "kind": "divider",
+      "renderWidthPxAtZoom1": 100,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 1.5,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-butterfly-jar-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-column-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-garden-pillar-painted-v1.webp",
+      "kind": "tall",
+      "renderWidthPxAtZoom1": 123,
+      "anchorX": 0.5,
+      "anchorY": 0.96,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.35,
+        "depthTiles": 0.35
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-arrow-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-bollard-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-crystal-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-flower-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-mushroom-painted-v1.webp",
+      "kind": "prop",
+      "renderWidthPxAtZoom1": 58,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.45,
+        "depthTiles": 0.45
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-round-gold-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-round-purple-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-ground-square-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-hanging-crystal-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-hanging-moon-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-hanging-star-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-paper-lantern-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "lighting-star-lantern-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "nature-log-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "nature-mushrooms-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "nature-stump-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-daisy-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-grass-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-green-hosta-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-iris-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-lavender-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-lotus-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-magenta-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-purple-hosta-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "plant-violet-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-ceramic-painted-v2.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-fence-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-hanging-painted-v1.webp",
+      "kind": "hanging",
+      "renderWidthPxAtZoom1": 55,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-hydrangea-painted-v2.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-stone-oval-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-stone-rose-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "planter-wisteria-painted-v2.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-cluster-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-crystal-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-emblem-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-flat-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-floral-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-medallion-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-moss-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-path-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-stepping-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "rock-terraced-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "seating-cherry-ring-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "seating-pergola-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "seating-picnic-painted-v1.webp",
+      "kind": "large",
+      "renderWidthPxAtZoom1": 170,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2.4,
+        "depthTiles": 2.1
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "shrub-azalea-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "shrub-daisy-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "shrub-groundcover-painted-v1.webp",
+      "kind": "ground",
+      "renderWidthPxAtZoom1": 42,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "none",
+        "widthTiles": 0,
+        "depthTiles": 0
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "shrub-hydrangea-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "shrub-purple-leaf-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "sign-park-painted-v1.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "sign-royal-painted-v2.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "sign-street-painted-v2.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "sign-wood-painted-v2.webp",
+      "kind": "sign",
+      "renderWidthPxAtZoom1": 72,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.3,
+        "depthTiles": 0.3
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "statue-lotus-painted-v1.webp",
+      "kind": "decor",
+      "renderWidthPxAtZoom1": 75,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 0.65,
+        "depthTiles": 0.65
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-cherry-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-cypress-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-floral-dwarf-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-green-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-hydrangea-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-lantern-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-maple-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-orange-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-pine-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-willow-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "tree-wisteria-painted-v1.webp",
+      "kind": "tree",
+      "renderWidthPxAtZoom1": 220,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "trunk",
+        "widthTiles": 0.55,
+        "depthTiles": 0.55
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    },
+    {
+      "asset": "waterfall-natural-painted-v1.webp",
+      "kind": "water",
+      "renderWidthPxAtZoom1": 150,
+      "anchorX": 0.5,
+      "anchorY": 1,
+      "collision": {
+        "shape": "rect",
+        "widthTiles": 2,
+        "depthTiles": 2
+      },
+      "status": "draft",
+      "placementAllowed": false,
+      "requiresReview": true
+    }
+  ]
+}
