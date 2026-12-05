@@ -3112,7 +3112,24 @@ function paintPierRaster(ctx,o,world){
 }
 function pierRaster(o,world){const r=o.kind==='pierPostVisual'?12:Math.ceil(Math.abs(o.b-o.a)*48/2)+8;return staticPropRaster(propRasterKey(o),{l:-r,t:-r-32,w:r*2,h:r*2+40},ctx=>paintPierRaster(ctx,o,world));}
 function drawPropRaster(r,o){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.l*zoom,q[1]+r.t*zoom,r.w*zoom,r.h*zoom);}
+// 19.3.2: painted bench selection, retaining layered geometry while occupied.
+function paintedBenchProfile(o,world){
+ const district=world?.districtAt?.(o.x,o.y);
+ const model=o.benchModel|| (o.seatStyle==='modern'||district==='trade'?'modern':district==='plaza'||district==='civic'?'royal':district==='park'||district==='pond'?'curved':'classic');
+ if(!['classic','royal','modern','curved'].includes(model))return null;
+ const facing=o.facing||'south',rear=facing==='north'||facing==='west',mirror=facing==='east'||facing==='west';
+ return {model,rear,mirror,src:path('furniture','bench-'+model+(rear?'-rear':'')+'-painted-v1'),width:model==='curved'?136:model==='royal'?128:106,anchorY:.93};
+}
+function paintUnoccupiedPaintedBench(o){
+ const profile=paintedBenchProfile(o,W);if(!profile)return false;
+ const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));
+ if(candidate.state!=='ready')return false;
+ const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
+ drawLampSprite(g,candidate.image,r,profile.mirror);return true;
+}
 function paintDirectionalBench(o,t,seated){
+ // Keep proven avatar occlusion path until painted foreground masks are calibrated.
+ if(!seated&&paintUnoccupiedPaintedBench(o))return;
  if(!seated){const all=benchRaster(o,'all',W);if(all){drawPropRaster(all,o);return;}}
  else{const back=benchRaster(o,'back',W),front=benchRaster(o,'front',W);if(back&&front){drawPropRaster(back,o);paintActor(t,0,0,0,o);drawPropRaster(front,o);return;}}
 
