@@ -4438,8 +4438,30 @@ function signBearing(o){
  const here=W.project(o.x,o.y),there=W.project(target.x,target.y);
  return Math.atan2(there.y-here.y,there.x-here.x);
 }
+// 19.3.5: neutral street plaque with live destination bearing; fixed-arrow art is not used for navigation.
+const paintedSignModels=Object.freeze({wood:'sign-wood-painted-v1',royal:'sign-royal-painted-v1',street:'sign-street-painted-v1',neon:'sign-neon-painted-v1'});
+function signLabel(value){return typeof value==='string'?Array.from(value.trim()).slice(0,48).join(''):'';}
+function signDirectionVector(angle){return Number.isFinite(angle)?[Math.cos(angle),Math.sin(angle)]:null;}
+function paintNewStreetSign(o,t,q){
+ // Only the blank street plaque is safe for arbitrary destinations. Other artwork has baked arrows.
+ if(o.kind!=='sign'||o.signModel&&o.signModel!=='street')return false;
+ const label=signLabel(o.label);if(!label)return false;
+ const candidate=source(path('furniture',paintedSignModels.street),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
+ const image=candidate.image,r=geometry({width:72,anchorX:.28,anchorY:.96},image,q[0],q[1],zoom);
+ const bearing=signBearing(o),v=signDirectionVector(bearing);
+ g.drawImage(image,r.x,r.y,r.w,r.h);
+ // Label on blank plaque; arrow is rendered separately so the direction can change.
+ g.save();try{
+ g.font='600 '+Math.max(7,8.5*zoom)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff1d7';
+ const cx=r.x+r.w*.65,cy=r.y+r.h*.43;
+ g.fillText(label,cx,cy,Math.max(8,r.w*.47));
+ if(v){const x=cx,y=cy+12*zoom;g.translate(x,y);g.rotate(bearing);g.strokeStyle='#f4d49d';g.lineWidth=1.3*zoom;g.beginPath();g.moveTo(-4*zoom,0);g.lineTo(4*zoom,0);g.moveTo(1*zoom,-3*zoom);g.lineTo(4*zoom,0);g.lineTo(1*zoom,3*zoom);g.stroke();}
+ }finally{g.restore();}
+ return true;
+}
 function paintLivingSign(o,t){
  const q=P(o.x,o.y);if(!lightVisible(q,width,height,110*zoom))return;
+ if(paintNewStreetSign(o,t,q))return;
  ellipse(q[0],q[1],15,7,'#34473e44');box({...o,w:.12,h:.12},70,['#d2b795','#94765b','#735b49']);
  g.save();g.translate(q[0],q[1]-59*zoom);g.rotate(signSwing(t,hash(o.id),weatherFrame.wind,fxReduced));g.scale(zoom,zoom);
  const bearing=signBearing(o),arrow=bearing!==null;
