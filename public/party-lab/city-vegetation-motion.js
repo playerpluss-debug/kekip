@@ -1,4 +1,4 @@
-/* 19.2.9 — seasonal vegetation, projected shadows and local lighting. */
+/* 19.2.10 — bounded vegetation frame scheduling and performance controls. */
 (function(root){'use strict';
 const profiles=Object.freeze({
  'tree-green':[1,.78,1,5,'round','#527e48','#8db76a'],
@@ -241,10 +241,10 @@ function sheddingSample(id,t,seed=0,weather={},quality=2,reduced=false,limit=6){
  return result;
 }
 function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limit=6){
- const particles=sheddingSample(id,t,seed,weather,quality,reduced,limit);
+ const particles=sheddingSample(id,t,seed,weather,quality,reduced,limit);if(!particles.length)return 0;const lighting=lightingProfile(weather);
  for(const p of particles){
   const size=Math.max(1.1,w*p.size);ctx.save();try{
-   ctx.translate(x+p.x*w,y+p.y*h);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=shadeColor(p.color,lightingProfile(weather),true);ctx.beginPath();
+   ctx.translate(x+p.x*w,y+p.y*h);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=shadeColor(p.color,lighting,true);ctx.beginPath();
    if(p.kind==='leaf'){ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,-size*.8,size,0);ctx.quadraticCurveTo(0,size*.7,-size,0);ctx.closePath();}
    else ctx.ellipse(0,0,size,size*.62,0,0,Math.PI*2);
    ctx.fill();
@@ -252,5 +252,21 @@ function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limi
  }
  return particles.length;
 }
-const api=Object.freeze({version:'19.2.9',lightingProfile,shadeColor,drawGroundLight,seasons,seasonProfile,windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+// Workshop performance policy: bounded draw cadence and hysteretic quality adaptation.
+function framePolicy(requested=2,mobile=false,visible=0,reduced=false,adaptive=2){
+ const q=reduced?0:Math.max(0,Math.min(2,Math.floor(Number.isFinite(requested)?requested:2),Math.floor(Number.isFinite(adaptive)?adaptive:2)));
+ const count=Math.max(0,Math.floor(Number.isFinite(visible)?visible:0));
+ const fps=q===0?0:q===1?20:mobile||count>10?30:45;
+ return {quality:q,fps,interval:fps?1000/fps:Infinity,dpr:mobile?1.25:q===1?1.5:2,budget:particleBudget(q,mobile,reduced),active:fps>0&&count>0};
+}
+function createQualityController(){
+ let tier=2,slow=0,fast=0;
+ return {get tier(){return tier;},reset(){tier=2;slow=fast=0;},observe(workMs){
+  if(!Number.isFinite(workMs)||workMs<0)return tier;
+  if(workMs>12){slow++;fast=0;}else if(workMs<5){fast++;slow=0;}else{slow=fast=0;}
+  if(slow>=8&&tier>1){tier--;slow=fast=0;}else if(fast>=120&&tier<2){tier++;slow=fast=0;}
+  return tier;
+ }};
+}
+const api=Object.freeze({version:'19.2.10',framePolicy,createQualityController,lightingProfile,shadeColor,drawGroundLight,seasons,seasonProfile,windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
