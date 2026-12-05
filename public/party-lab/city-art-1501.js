@@ -1774,7 +1774,38 @@ const lampVinePatches={
  double:[[112,116,16,22],[105,194,18,24]]
 };
 const lampVineCache=new WeakMap();
+// Painted lamp accents: cache small, colour-gated overlays; never move the metal sprite.
+const paintedLampAccents=Object.freeze({
+ royal:[[.65,.61,.13,.15,'leaf'],[.39,.46,.095,.13,'fabric']],
+ double:[[.36,.50,.14,.15,'flower'],[.63,.50,.14,.15,'flower']],
+ neon:[[.40,.45,.095,.13,'fabric'],[.34,.79,.13,.08,'leaf']],
+ cherry:[[.38,.18,.17,.13,'flower'],[.35,.43,.13,.15,'flower']]
+});
+function lampAccentAlpha(r,g,b,kind){
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ if(kind==='leaf')return clamp((g-r*.91)/24)*clamp((g-b-12)/26);
+ if(kind==='flower')return clamp((r-g-24)/45)*clamp((b-g-15)/40)*clamp((Math.min(r,b)-75)/65);
+ if(kind==='fabric')return clamp((b-g-22)/38)*clamp((b-r-8)/35)*clamp((r-35)/45);
+ return 0;
+}
+function preparePaintedLampAccents(a,image){
+ if(lampVineCache.has(image))return lampVineCache.get(image);
+ const patches=[];lampVineCache.set(image,patches);
+ for(const [u,v,ru,rv,kind] of paintedLampAccents[a.paintedStreet]||[]){
+  try{
+   const w=image.naturalWidth,h=image.naturalHeight,x=Math.round((u-ru)*w),y=Math.round((v-rv)*h),cw=Math.round(2*ru*w),ch=Math.round(2*rv*h);
+   if(x<0||y<0||x+cw>w||y+ch>h||cw<2||ch<2)continue;
+   const canvas=root.document.createElement('canvas');canvas.width=cw;canvas.height=ch;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,x,y,cw,ch,0,0,cw,ch);
+   const pixels=ctx.getImageData(0,0,cw,ch),d=pixels.data;let active=0;
+   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const k=(j*cw+i)*4,edge=Math.max(0,Math.min(1,(1-Math.hypot((i+.5-cw/2)/(cw/2),(j+.5-ch/2)/(ch/2)))*3));d[k+3]=Math.round(d[k+3]*edge*lampAccentAlpha(d[k],d[k+1],d[k+2],kind)*.72);if(d[k+3]>12)active++;}
+   if(active<12)continue;ctx.putImageData(pixels,0,0);patches.push({canvas,x,y,kind});
+  }catch(_){/* retain unmodified lamp if canvas read fails */}
+ }
+ return patches;
+}
 function prepareLampVines(a,image){
+ if(a.src.includes('-painted-v1'))return preparePaintedLampAccents(a,image);
  if(lampVineCache.has(image))return lampVineCache.get(image);
  const patches=[];
  lampVineCache.set(image,patches);
@@ -1801,14 +1832,14 @@ function prepareLampVines(a,image){
  return patches;
 }
 function paintLampVines(ctx,a,image,r,id){
- if(fxReduced||quality===0||weatherFrame.wind<.08||!a.src.includes('-botanical'))return;
+ if(fxReduced||quality===0||weatherFrame.wind<.08||(!a.src.includes('-botanical')&&!a.src.includes('-painted-v1')))return;
  const patches=prepareLampVines(a,image),seed=hash(id)%31;
  if(!patches.length)return;
  ctx.save();ctx.translate(r.x+(a.mirrorX?r.w:0),r.y);
  ctx.scale((a.mirrorX?-1:1)*r.w/image.naturalWidth,r.h/image.naturalHeight);
  for(let i=0;i<patches.length&&i<(quality===1?1:2);i++){
-  const {canvas,x,y}=patches[i],d=foliageMotion(fxTime,seed+i,weatherFrame.wind,'vine',false,.8);
-  drawPinnedFoliage(ctx,canvas,x,y,2*d.dx,2*d.dy);
+  const {canvas,x,y,kind}=patches[i],d=foliageMotion(fxTime,seed+i,weatherFrame.wind,'vine',false,kind==='fabric'?1:.8);
+  const amp=kind==='fabric'?3:kind==='flower'?2.5:2;drawPinnedFoliage(ctx,canvas,x,y,amp*d.dx,amp*d.dy);
  }
  ctx.restore();
 }
