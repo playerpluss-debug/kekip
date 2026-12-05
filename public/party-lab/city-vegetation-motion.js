@@ -1,4 +1,4 @@
-/* 19.2.8 — seasonal vegetation states and snow cover. */
+/* 19.2.9 — seasonal vegetation, projected shadows and local lighting. */
 (function(root){'use strict';
 const profiles=Object.freeze({
  'tree-green':[1,.78,1,5,'round','#527e48','#8db76a'],
@@ -68,6 +68,45 @@ function seasonProfile(id,season='summer',snow=0){
  }
  return {season,dark,light,foliage,bloom,leafFall,petalFall,snowCover:clamp(snow)*(season==='winter'?1:.55),evergreen:keep};
 }
+// Pure lighting calibration for the workshop; no changes to the live city renderer.
+function lightingProfile(weather={}){
+ const hour=Number.isFinite(weather.hour)?((weather.hour%24)+24)%24:12;
+ const elevation=Math.max(0,Math.sin((hour-6)*Math.PI/12));
+ const daylight=clamp((elevation+.12)/.65),night=1-daylight;
+ const cloud=clamp(Math.max(clamp(weather.rain)*.8,clamp(weather.snow)*.55));
+ const az=(hour-6)*Math.PI/12,ux=Math.cos(az),uy=Math.sin(az);
+ const dx=-(ux-uy)/Math.SQRT2,dy=-(ux+uy)/(2*Math.SQRT2);
+ const lamp=clamp(weather.lamp),distance=Number.isFinite(weather.lampDistance)?Math.max(0,weather.lampDistance):2;
+ const warm=lamp*night/(1+distance*distance*.22);
+ return {hour,night,daylight,cloud,warm,dx,dy,shadowLength:Math.min(1.15,.25+.85*(1-elevation)),shadowAlpha:daylight*(1-cloud*.75)*.30,contactAlpha:.18+night*.09};
+}
+function shadeColor(color,l,highlight=false){
+ if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return color;
+ const c=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)),base=1-.49*l.night-.10*l.cloud;
+ const k=highlight?1.2:1;
+ const channels=c.map((v,i)=>Math.max(0,Math.min(255,Math.round(v*base+[0,5,24][i]*l.night+[65,37,9][i]*l.warm*k))));
+ return '#'+channels.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function drawGroundLight(ctx,id,x,y,w,h,weather={},quality=2){
+ if(!(w>0&&h>0)||!Object.prototype.hasOwnProperty.call(profiles,id))return false;
+ const l=lightingProfile(weather),p=seasonProfile(id,weather.season,weather.snow);
+ const tree=id.startsWith('tree-'),r=Math.max(1,w*(tree?.19:.26));
+ ctx.save();try{
+  // Fixed contact shadow, and a projected, elongated canopy shadow opposite the sun.
+  ctx.globalAlpha=l.contactAlpha;oval(ctx,x,y,r,r*.38,'#151c22');
+  if(quality>0&&l.shadowAlpha>.005){
+   const len=Math.min(h*.8,h*l.shadowLength),ox=l.dx*len,oy=l.dy*len;
+   const alpha=l.shadowAlpha*(.3+.7*p.foliage);
+   ctx.globalAlpha=alpha;oval(ctx,x+ox*.55,y+oy*.55,Math.max(r,Math.hypot(ox,oy)*.58),r*.42,'#16251d',Math.atan2(oy,ox));
+   if(quality>1){ctx.globalAlpha=alpha*.55;oval(ctx,x+ox,y+oy,w*.34,w*.13,'#16251d',Math.atan2(oy,ox));}
+  }
+  if(l.warm>.015&&quality>0){
+   ctx.globalAlpha=l.warm*.23;oval(ctx,x-w*.24,y,w*.72,w*.27,'#ffcc80');
+   if(quality>1){ctx.globalAlpha=l.warm*.13;oval(ctx,x-w*.24,y,w*.94,w*.34,'#ffd997');}
+  }
+ }finally{ctx.restore();}
+ return true;
+}
 function sample(id,t,seed=0,weather={},quality=2,reduced=false){
  const p=Object.prototype.hasOwnProperty.call(profiles,id)?profiles[id]:null;if(!p)return null;
  const ms=Number.isFinite(t)?t:0,phase=(Number.isFinite(seed)?seed:0)*.618;
@@ -83,13 +122,13 @@ function sample(id,t,seed=0,weather={},quality=2,reduced=false){
   const tips=quality>=2?crown+Math.sin(ms/400+a)*.055*p[2]*strength:crown;
   return {bend,crown,tips};
  });
- const seasonal=seasonProfile(id,weather.season,field.snow);return {trunk,branches,shape:p[4],dark:seasonal.dark,light:seasonal.light,field,seasonal};
+ const seasonal=seasonProfile(id,weather.season,field.snow),lighting=lightingProfile(weather);return {trunk,branches,shape:p[4],dark:shadeColor(seasonal.dark,lighting),light:shadeColor(seasonal.light,lighting,true),field,seasonal,lighting};
 }
 function line(ctx,x1,y1,x2,y2,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function oval(ctx,x,y,rx,ry,color,angle=0){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill()}
 // Small plants use distinct silhouettes and root-pinned flexible stems.
 const smallShapes=new Set(['spike','cup','rose','sun','fern','grass','reed','cluster','creeper','lily','rosette','hedge']);
-function snowPatch(ctx,m,x,y,rx,ry){if(m.seasonal.snowCover>.02){ctx.save();try{ctx.globalAlpha=m.seasonal.snowCover*.86;oval(ctx,x,y,rx,ry,'#edf5fa');}finally{ctx.restore();}}}
+function snowPatch(ctx,m,x,y,rx,ry){if(m.seasonal.snowCover>.02){ctx.save();try{ctx.globalAlpha=m.seasonal.snowCover*.86;oval(ctx,x,y,rx,ry,shadeColor('#edf5fa',m.lighting,true));}finally{ctx.restore();}}}
 function smallPlant(ctx,m,id){
  const n=m.branches.length,shape=m.shape;
  for(let i=0;i<n;i++){
@@ -131,7 +170,7 @@ function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
  ctx.translate(x,y);ctx.scale(width/100,height/(smallShapes.has(m.shape)?80:140));
  if(smallShapes.has(m.shape)){smallPlant(ctx,m,id);return true;}
  const low=m.shape==='shrub'||m.shape==='flower',top=low?-32:-94,tx=Math.sin(m.trunk)*Math.abs(top);
- const bark=id==='tree-birch'?'#ded9cd':'#876041';
+ const bark=shadeColor(id==='tree-birch'?'#ded9cd':'#876041',m.lighting);
  // The root stays at (0,0); every branch is attached to the current trunk.
  line(ctx,0,0,tx,top,low?3:7,bark);
  const n=m.branches.length;
@@ -205,7 +244,7 @@ function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limi
  const particles=sheddingSample(id,t,seed,weather,quality,reduced,limit);
  for(const p of particles){
   const size=Math.max(1.1,w*p.size);ctx.save();try{
-   ctx.translate(x+p.x*w,y+p.y*h);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.beginPath();
+   ctx.translate(x+p.x*w,y+p.y*h);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=shadeColor(p.color,lightingProfile(weather),true);ctx.beginPath();
    if(p.kind==='leaf'){ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,-size*.8,size,0);ctx.quadraticCurveTo(0,size*.7,-size,0);ctx.closePath();}
    else ctx.ellipse(0,0,size,size*.62,0,0,Math.PI*2);
    ctx.fill();
@@ -213,5 +252,5 @@ function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limi
  }
  return particles.length;
 }
-const api=Object.freeze({version:'19.2.8',seasons,seasonProfile,windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+const api=Object.freeze({version:'19.2.9',lightingProfile,shadeColor,drawGroundLight,seasons,seasonProfile,windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
