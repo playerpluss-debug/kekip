@@ -1,4 +1,4 @@
-/* 19.2.7 — articulated vegetation and small-plant silhouettes. */
+/* 19.2.8 — seasonal vegetation states and snow cover. */
 (function(root){'use strict';
 const profiles=Object.freeze({
  'tree-green':[1,.78,1,5,'round','#527e48','#8db76a'],
@@ -43,6 +43,31 @@ function windField(t,weather={},x=0,y=0){
  const intensity=clamp(wind*wave*(1+.16*rain)*(1-.32*snow));
  return {ux,uy,screenX:(ux-uy)/Math.SQRT2,screenY:(ux+uy)/(2*Math.SQRT2),wave,intensity,rain,snow};
 }
+// Seasonal game-art profiles: stable branch selection, not real-time calendar/weather.
+const seasons=Object.freeze(['spring','summer','autumn','winter']);
+const evergreen=new Set(['tree-pine','tree-palm','shrub-green','boxwood','ivy','succulent']);
+const blossomTrees=new Set(['tree-cherry','tree-wisteria','tree-purple','tree-flower-white','tree-flower-pink']);
+const bloomWindows=Object.freeze({tulip:['spring'],daisies:['spring','summer'],lavender:['summer'],rose:['spring','summer'],sunflower:['summer','autumn'],hydrangea:['summer'], 'shrub-pink':['spring','summer'],'shrub-blue':['spring','summer'],'water-lily':['summer']});
+function seasonProfile(id,season='summer',snow=0){
+ const p=Object.prototype.hasOwnProperty.call(profiles,id)?profiles[id]:null;if(!p)return null;
+ if(!seasons.includes(season))season='summer';
+ const tree=id.startsWith('tree-'),keep=evergreen.has(id),flower=blossomTrees.has(id),window=Object.prototype.hasOwnProperty.call(bloomWindows,id)?bloomWindows[id]:null;
+ let dark=p[5],light=p[6],foliage=1,bloom=1,leafFall=.35,petalFall=1;
+ if(flower){bloom=season==='spring'?1:0;if(!bloom){dark='#527746';light='#8eb168';}petalFall=bloom;}
+ if(window){bloom=window.includes(season)?1:0;if(!bloom){dark='#58774a';light='#87a567';}petalFall=bloom;}
+ if(season==='spring'){foliage=tree&&!keep?.85:1;leafFall=.15;}
+ if(season==='summer'){leafFall=.3;}
+ if(season==='autumn'){
+  leafFall=keep?.25:1.4;foliage=keep?1:tree?.72:.65;
+  if(!keep){dark='#9b703c';light=id==='tree-maple'?'#e68c4c':'#dfb16a';if(window&&bloom){light=p[6];}}
+ }
+ if(season==='winter'){
+  leafFall=.1;foliage=keep?1:tree?.08:id==='reeds'||id==='ornamental-grass'?.65:.24;
+  if(!keep){dark='#826f51';light='#b5a488';}
+  bloom=0;petalFall=0;
+ }
+ return {season,dark,light,foliage,bloom,leafFall,petalFall,snowCover:clamp(snow)*(season==='winter'?1:.55),evergreen:keep};
+}
 function sample(id,t,seed=0,weather={},quality=2,reduced=false){
  const p=Object.prototype.hasOwnProperty.call(profiles,id)?profiles[id]:null;if(!p)return null;
  const ms=Number.isFinite(t)?t:0,phase=(Number.isFinite(seed)?seed:0)*.618;
@@ -58,12 +83,13 @@ function sample(id,t,seed=0,weather={},quality=2,reduced=false){
   const tips=quality>=2?crown+Math.sin(ms/400+a)*.055*p[2]*strength:crown;
   return {bend,crown,tips};
  });
- return {trunk,branches,shape:p[4],dark:p[5],light:p[6],field};
+ const seasonal=seasonProfile(id,weather.season,field.snow);return {trunk,branches,shape:p[4],dark:seasonal.dark,light:seasonal.light,field,seasonal};
 }
 function line(ctx,x1,y1,x2,y2,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function oval(ctx,x,y,rx,ry,color,angle=0){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,Math.PI*2);ctx.fill()}
 // Small plants use distinct silhouettes and root-pinned flexible stems.
 const smallShapes=new Set(['spike','cup','rose','sun','fern','grass','reed','cluster','creeper','lily','rosette','hedge']);
+function snowPatch(ctx,m,x,y,rx,ry){if(m.seasonal.snowCover>.02){ctx.save();try{ctx.globalAlpha=m.seasonal.snowCover*.86;oval(ctx,x,y,rx,ry,'#edf5fa');}finally{ctx.restore();}}}
 function smallPlant(ctx,m,id){
  const n=m.branches.length,shape=m.shape;
  for(let i=0;i<n;i++){
@@ -74,10 +100,10 @@ function smallPlant(ctx,m,id){
   ctx.save();try{
    if(shape==='lily'||shape==='rosette'||shape==='hedge'){
     oval(ctx,base,-5,14,6,m.dark,u*.3+b.crown*.2);
-    if(shape==='lily'){if(i===1){for(let j=0;j<7;j++){const a=j*Math.PI*2/7;oval(ctx,base+Math.cos(a)*5,-10+Math.sin(a)*3,5,2.7,m.light,a+b.tips*.1);}oval(ctx,base,-10,2.5,2,'#eac76d');}}
+    if(shape==='lily'){if(i===1&&m.seasonal.bloom){for(let j=0;j<7;j++){const a=j*Math.PI*2/7;oval(ctx,base+Math.cos(a)*5,-10+Math.sin(a)*3,5,2.7,m.light,a+b.tips*.1);}oval(ctx,base,-10,2.5,2,'#eac76d');}}
     else if(shape==='rosette'){for(let j=0;j<5;j++){const a=j*1.26+i;oval(ctx,base+Math.cos(a)*7,-8+Math.sin(a)*4,7,3,m.light,a+b.crown*.2);}}
     else{oval(ctx,base,-13,15,14,m.dark);oval(ctx,base-3,-17,11,9,m.light,b.crown*.4);}
-    continue;
+    snowPatch(ctx,m,base,-12,10,3);continue;
    }
    ctx.strokeStyle=m.dark;ctx.lineWidth=shape==='grass'?2.5:2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(base,0);ctx.quadraticCurveTo(base+u*5,ey*.55,ex,ey);ctx.stroke();
    if(shape==='grass'){oval(ctx,ex,ey+6,2,8,m.light,u*.3+b.tips);continue;}
@@ -88,12 +114,14 @@ function smallPlant(ctx,m,id){
    oval(ctx,base-5,ey*.42,9,3,m.dark,-.6+b.bend);
    oval(ctx,base+5,ey*.63,8,3,m.light,.65+b.bend);
    ctx.translate(ex,ey);ctx.rotate(b.crown);
+   if(!m.seasonal.bloom&&['spike','cup','sun','rose','cluster'].includes(shape)){oval(ctx,0,0,3,5,m.dark);snowPatch(ctx,m,0,-2,3,1.4);continue;}
    if(shape==='spike'){for(let j=0;j<5;j++)oval(ctx,(j%2?1:-1)*2,-j*3,4-j*.35,2.8,m.light,b.tips);}
    else if(shape==='reed'){oval(ctx,0,-4,3.1,8,m.light,b.tips*.3);}
    else if(shape==='cup'){oval(ctx,0,-3,7,7,m.light);oval(ctx,-4,-6,3,5,'#f3abbc',-.2);oval(ctx,4,-6,3,5,m.light,.2);}
    else if(shape==='sun'){for(let j=0;j<9;j++){const a=j*Math.PI*2/9;oval(ctx,Math.cos(a)*8,Math.sin(a)*8,5,2.5,m.light,a+b.tips*.1);}oval(ctx,0,0,6,6,'#775234');}
    else if(shape==='rose'){oval(ctx,0,0,8,6,m.light);oval(ctx,-2,-2,5,3,'#ef9aaf');oval(ctx,1,-1,2.5,2,'#a53d61');}
    else if(shape==='cluster'){for(let j=0;j<6;j++){const a=j*1.9;oval(ctx,Math.cos(a)*6,Math.sin(a)*5,4,4,m.light,a+b.tips*.2);}}
+   snowPatch(ctx,m,0,-5,4,1.8);
   }finally{ctx.restore();}
  }
 }
@@ -112,6 +140,8 @@ function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
   const a=side*(.68+k*.12)+b.bend,L=m.shape==='palm'?43:low?22:36-k*3;
   const ex=startX+Math.sin(a)*L,ey=startY-Math.cos(a)*L;
   line(ctx,startX,startY,ex,ey,low?2:3.8,bark);
+  // Stable per-branch visibility keeps leafless silhouettes from flickering.
+  if(m.seasonal.foliage<1&&(i+.5)/n>m.seasonal.foliage){snowPatch(ctx,m,ex,ey,4,1.5);continue;}
   ctx.save();ctx.translate(ex,ey);ctx.rotate(b.crown);
   if(m.shape==='palm'){
    ctx.strokeStyle=m.dark;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(side*18,-22,side*34,8+b.tips*30);ctx.stroke();
@@ -127,6 +157,7 @@ function draw(ctx,id,x,y,width,height,t,seed,weather,quality=2,reduced=false){
    oval(ctx,0,0,low?13:20,low?11:17,m.dark);oval(ctx,-5,-5,low?10:15,low?8:12,m.light);
    for(let j=0;j<3;j++){const q=j*2.1+b.tips*3;oval(ctx,Math.cos(q)*12,Math.sin(q)*10,5,3,m.light,q);}
   }
+  snowPatch(ctx,m,0,m.shape==='pine'?-9:-13,m.shape==='pine'?10:13,4);
   ctx.restore();
  }
  }finally{ctx.restore()}return true;
@@ -153,7 +184,7 @@ function sheddingSample(id,t,seed=0,weather={},quality=2,reduced=false,limit=6){
  if(!p||reduced||quality<=0||!Number.isFinite(limit)||limit<=0)return [];
  const ms=Number.isFinite(t)?Math.max(0,t):0,field=windField(ms,weather,weather.x,weather.y);
  const wind=clamp(weather.wind),rain=field.rain,snow=field.snow;
- const density=clamp(p[1]*(p[0]==='petal'?.45+.55*wind:.12+.88*wind)*(1-.8*snow)*(1-.35*rain));
+ const seasonal=seasonProfile(id,weather.season,snow);const kind=p[0]==='petal'&&seasonal.season==='autumn'&&id.startsWith('tree-')?'leaf':p[0];const density=clamp(p[1]*(kind==='petal'?(.45+.55*wind)*seasonal.petalFall:(.12+.88*wind)*seasonal.leafFall)*(1-.8*snow)*(1-.35*rain));
  const count=Math.min(quality===1?3:6,Math.floor(limit)),result=[];
  const low=id.startsWith('shrub')||id==='daisies'||smallShapes.has(profiles[id]?.[4]);
  for(let i=0;i<count;i++){
@@ -166,7 +197,7 @@ function sheddingSample(id,t,seed=0,weather={},quality=2,reduced=false,limit=6){
   const travel=(.10+.44*wind)*fall;
   const x=ox+field.screenX*travel+flutter,y=-oy*(1-fall)+field.screenY*travel*.24;
   const alpha=clamp(Math.min(f*14,1,(1-f)*7))*(land?.72:1);
-  result.push({kind:p[0],color:p[2],x,y,alpha,land,angle:random01(seed,i,cycle,7)*6.283+fall*(p[0]==='leaf'?4.5:2.1),size:.019+random01(seed,i,cycle,8)*.014});
+  result.push({kind,color:kind==='leaf'&&seasonal.season==='autumn'?seasonal.light:p[2],x,y,alpha,land,angle:random01(seed,i,cycle,7)*6.283+fall*(p[0]==='leaf'?4.5:2.1),size:.019+random01(seed,i,cycle,8)*.014});
  }
  return result;
 }
@@ -182,5 +213,5 @@ function drawShedding(ctx,id,x,y,w,h,t,seed,weather,quality=2,reduced=false,limi
  }
  return particles.length;
 }
-const api=Object.freeze({version:'19.2.7',windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
+const api=Object.freeze({version:'19.2.8',seasons,seasonProfile,windField,ids:Object.freeze(Object.keys(profiles)),sample,draw,particleBudget,sheddingSample,drawShedding});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationMotion=api;
 })(globalThis);
