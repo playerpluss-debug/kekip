@@ -5022,9 +5022,21 @@ function paintStreetMailbox(o,t){
  const flag=P(o.x+.165,o.y-.045,43);poly([flag,[flag[0]+5*zoom,flag[1]+2*zoom],[flag[0],flag[1]+4*zoom]],'#bf7985');
  if(quality>0){const label=P(o.x,o.y+.15,29);ellipse(label[0],label[1],2.1,1.3,col[3]);}
 }
+const paintedBinModels=Object.freeze({classic:'bin-classic-painted-v1',recycle:'bin-recycle-painted-v1',royal:'bin-royal-painted-v1',neon:'bin-neon-painted-v1'});
+function paintedBinChoice(o,world,seed){if(Object.hasOwn(paintedBinModels,o.binModel))return o.binModel;const district=world?.districtAt?.(o.x,o.y);return district==='trade'?'neon':district==='plaza'||district==='civic'?'royal':['park','pond','south-gardens'].includes(district)?'classic':Math.abs(seed)%3===0?'recycle':'royal';}
+function paintNewBin(o,q){
+ const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
+ const image=candidate.image,r=geometry({width:Math.max(25,Math.min(40,48*((o.w||.4)+(o.h||.4))*.72)),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
+ g.drawImage(image,r.x,r.y,r.w,r.h);
+ if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
+ if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
+ plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx,d.dy);}}finally{g.restore();}
+ }return true;
+}
 function paintStreetBin(o){
  const q=P(o.x,o.y);
  ellipse(q[0],q[1],13,6,'#33413835');
+ if(paintNewBin(o,q))return;
  if(draw(g,o.id,q[0],q[1],zoom))return;
  const col=decorProfile(o).colors;
  furniturePrism({x:o.x,y:o.y,w:.36,h:.36,z:25},0,col);
