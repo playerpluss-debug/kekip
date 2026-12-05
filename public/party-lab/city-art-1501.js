@@ -3460,14 +3460,35 @@ function planterChoice(o,seed){
  const variants=planterCatalog[type];return {type,src:variants[Math.abs(seed)%variants.length],width:type==='oval'||type==='rose'||type==='hydrangea'?86:49};
 }
 function planterSway(t,seed,wind,reduced){return reduced?0:Math.max(0,Math.min(1,wind||0))*Math.sin(t/1350+seed)*.025;}
+// 19.3.3: mounted baskets use a fixed hook, never a ground anchor.
+function planterBasketAngle(t,seed,wind,reduced){if(reduced)return 0;const w=Number.isFinite(wind)?Math.max(0,Math.min(1,wind)):0;return w*(.018*Math.sin(t/1450+seed)+.007*Math.sin(t/810+seed*.7));}
+function planterLightStrength(night){const v=Number.isFinite(night)?Math.max(0,Math.min(1,night)):0;return v*v*(3-2*v);}
+const planterEmitters=Object.freeze({hydrangea:[[.09,.77,.017,.065],[.26,.85,.018,.06],[.91,.73,.018,.06]],oval:[[.12,.80,.028,.025],[.30,.85,.028,.025],[.73,.85,.028,.025],[.89,.80,.028,.025]],rose:[[.50,.87,.30,.012]]});
+function paintPlanterLight(ctx,profile,r,t,seed){
+ const power=planterLightStrength(fxNight);if(power<.025)return;
+ const warm=profile.type==='oval',color=warm?'255,186,89':'201,90,255';
+ ctx.save();try{ctx.globalCompositeOperation='screen';for(const [u,v,rx,ry] of planterEmitters[profile.type]||[]){softPool(ctx,r.x+r.w*u,r.y+r.h*v,Math.max(2,r.w*rx*2),Math.max(2,r.h*ry*2),color,power*.42);}}finally{ctx.restore();}
+}
+function paintMountedBasket(ctx,image,x,y,z,t,seed,wind,reduced){
+ const size=49*z,angle=planterBasketAngle(t,seed,wind,reduced),w=image.naturalWidth,h=image.naturalHeight;
+ if(!w||!h)return false;
+ // The bracket is static. Lower section rotates around its upper edge; source is a single raster.
+ const cut=Math.round(h*.27),scale=size/w,px=x+size*.54,py=y+cut*scale;
+ ctx.drawImage(image,0,0,w,cut,x,y,size,cut*scale);
+ ctx.save();try{ctx.translate(px,py);ctx.rotate(angle);ctx.drawImage(image,0,cut,w,h-cut,x-px,0,size,(h-cut)*scale);}finally{ctx.restore();}
+ return true;
+}
 function paintPaintedPlanter(o,t,q,z){
  const profile=planterChoice(o,hash(o.id));
- // Hanging basket needs a wall mounting point: never place it on the ground.
- if(profile.type==='hanging')return false;
+ // A hanging basket requires explicit, trusted world mounting coordinates.
+ if(profile.type==='hanging'&&(!Number.isFinite(o.mountHeight)||o.mountHeight<20))return false;
  const candidate=source(path('furniture',profile.src),assetPriority(q[0],q[1],width,height));
  if(candidate.state!=='ready')return false;
- const image=candidate.image,r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
+ const image=candidate.image;
+ if(profile.type==='hanging'){const mount=P(o.x,o.y,o.mountHeight);return paintMountedBasket(g,image,mount[0]-24.5*z,mount[1],z,t,hash(o.id)%31,weatherFrame.wind,fxReduced||quality===0);}
+ const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
  g.drawImage(image,r.x,r.y,r.w,r.h);
+ paintPlanterLight(g,profile,r,t,hash(o.id));
  // Reuse cached foliage patches; colour mask excludes the rigid container.
  if(!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
   plantFrameBudget--;
