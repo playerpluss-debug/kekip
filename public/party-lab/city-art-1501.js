@@ -3127,7 +3127,25 @@ function paintUnoccupiedPaintedBench(o){
  const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
  drawLampSprite(g,candidate.image,r,profile.mirror);return true;
 }
+// 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
+const paintedSeatCalibration=Object.freeze({classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
+function paintedSeatAnchor(profile,r){const uv=paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'];if(!uv)return null;return [r.x+r.w*(profile.mirror?1-uv[0]:uv[0]),r.y+r.h*uv[1]];}
+function paintedSeatPilot(){return root.location?.search&&new URLSearchParams(root.location.search).get('paintedSeats')==='1';}
+function paintOccupiedPaintedBench(o,t){
+ if(!paintedSeatPilot())return false;
+ const profile=paintedBenchProfile(o,W);if(!profile)return false;
+ const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
+ const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
+ drawLampSprite(g,candidate.image,r,profile.mirror);
+ paintActor(t,0,0,0,o,anchor);
+ // Provisional rear occlusion: clip to seatback band, preserve transparent sprite pixels.
+ if(profile.rear&&profile.model!=='modern'){
+  g.save();try{g.beginPath();g.rect(r.x,r.y+r.h*.30,r.w,r.h*.46);g.clip();drawLampSprite(g,candidate.image,r,profile.mirror);}finally{g.restore();}
+ }
+ return true;
+}
 function paintDirectionalBench(o,t,seated){
+ if(seated&&paintOccupiedPaintedBench(o,t))return;
  // Keep proven avatar occlusion path until painted foreground masks are calibrated.
  if(!seated&&paintUnoccupiedPaintedBench(o))return;
  if(!seated){const all=benchRaster(o,'all',W);if(all){drawPropRaster(all,o);return;}}
@@ -3489,7 +3507,7 @@ function displayActorFrame(image,displayWidth,pixelRatio,revision){
   actorDisplayImage=image;actorDisplayKey=key;actorDisplayPerf.builds++;actorDisplayPerf.pixels+=size.w*size.h;return cv;
  }catch(_){actorDisplayImage=null;actorDisplayKey=null;actorDisplayPerf.failures++;return image;}
 }
-function paintActor(t,dx,dy,dt,seat){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?12:14):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
+function paintActor(t,dx,dy,dt,seat,paintedAnchor=null){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?12:14):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');if(paintedAnchor)[x,y]=paintedAnchor;const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
 const pondShoreCache=new WeakMap();
 function pondShoreLayout(world,pond){
  const cached=pondShoreCache.get(pond);
