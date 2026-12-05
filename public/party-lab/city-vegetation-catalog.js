@@ -2,12 +2,14 @@
 (function(root){'use strict';
 const sizes=Object.freeze({small:Object.freeze({label:'Küçük',scale:.70,foot:.55}),medium:Object.freeze({label:'Orta',scale:1,foot:.80}),large:Object.freeze({label:'Büyük',scale:1.32,foot:1.08}),landmark:Object.freeze({label:'Anıt',scale:1.65,foot:1.32})});
 const species=Object.freeze([["tree-green","Geniş yapraklı yeşil",142,1.6,3,"tree-green",1],["tree-cherry","Kiraz çiçeği",142,1.6,12,"tree-cherry",1],["tree-wisteria","Mor salkım",142,1.6,12,"tree-wisteria",1],["tree-gold","Altın yapraklı",142,1.6,3,"tree-gold",1],["tree-maple","Akçaağaç",142,1.6,3,"tree-maple",1],["tree-pine","Çam",90,2,3,"tree-pine",0.9],["tree-birch","Huş",110,1.85,3,null,0.85],["tree-willow","Söğüt",160,1.45,6,null,1.2],["tree-palm","Palmiye",105,2.1,3,null,0.85],["tree-purple","Mor çiçekli",142,1.6,3,null,1],["tree-flower-white","Beyaz çiçekli",142,1.6,3,null,1],["tree-flower-pink","Pembe çiçekli",132,1.6,3,null,0.95]].map(([id,name,width,ratio,groundDepth,legacy,footScale])=>Object.freeze({id,name,width,ratio,groundDepth,legacy,footScale,artStatus:'pending-production-art'})));
+const smallPlants=Object.freeze([["shrub-green","Yeşil çalı",62,0.75,"shrub-green",0.55],["shrub-pink","Pembe çalı",62,0.78,"shrub-pink",0.55],["shrub-blue","Mor çalı",62,0.78,"shrub-blue",0.55],["daisies","Papatya",38,0.85,"daisies",0.28],["vine","Sarmaşık",52,1.45,null,0.2],["lavender","Lavanta",43,1.05,null,0.32],["tulip","Lale",40,0.95,null,0.28],["rose","Gül",48,0.92,null,0.36],["sunflower","Ayçiçeği",48,1.5,null,0.3],["fern","Eğrelti otu",58,0.8,null,0.48],["ornamental-grass","Süs otu",46,1.02,null,0.32],["reeds","Sazlık",48,1.55,null,0.36],["hydrangea","Ortanca",65,0.85,null,0.55],["ivy","Duvar sarmaşığı",58,0.95,null,0.18],["water-lily","Nilüfer",50,0.32,null,0],["succulent","Sukulent",36,0.55,null,0.28],["boxwood","Şimşir",64,0.8,null,0.58]].map(([id,name,width,ratio,legacy,footScale])=>Object.freeze({id,name,width,ratio,groundDepth:2,legacy,footScale,category:id==='water-lily'?'aquatic':id==='ivy'||id==='vine'?'climber':'small',artStatus:'pending-production-art'})));
+const allPlants=Object.freeze([...species,...smallPlants]);
 function profile(id,size='medium'){
- const p=species.find(p=>p.id===id);
+ const p=allPlants.find(p=>p.id===id);
  if(!p||!Object.prototype.hasOwnProperty.call(sizes,size))return null;
  const s=sizes[size],width=p.width*s.scale,estimatedHeight=width*p.ratio,groundDepth=p.groundDepth*s.scale;
  return Object.freeze({id:p.id,size,width,estimatedHeight,groundDepth,anchorX:.5,anchorY:Math.max(.5,Math.min(.98,1-groundDepth/estimatedHeight)),footprint:s.foot*p.footScale,scale:s.scale,legacySrc:p.legacy?'city-art/nature/'+p.legacy+'.webp':null,artStatus:p.artStatus});
 }
-const api=Object.freeze({version:'19.2.3',sizes,species,profile});
+const api=Object.freeze({version:'19.2.7',sizes,species,smallPlants,allPlants,profile});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityVegetationCatalog=api;
 })(globalThis);
