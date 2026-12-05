@@ -3446,9 +3446,55 @@ function paintPlazaFlowerBed(o,t){
   ellipse(tx,ty,.8,.75,'#dcae67');
  }
 }
+// 19.3.3: painted planter catalog, optional assets and bounded colour-gated foliage.
+const planterCatalog=Object.freeze({
+ wisteria:['planter-wisteria-painted-v1','planter-wisteria-painted-v2'],
+ ceramic:['planter-ceramic-painted-v1','planter-ceramic-painted-v2'],
+ hydrangea:['planter-hydrangea-painted-v1','planter-hydrangea-painted-v2'],
+ oval:['planter-stone-oval-painted-v1'],
+ rose:['planter-stone-rose-painted-v1'],
+ hanging:['planter-hanging-painted-v1']
+});
+function planterChoice(o,seed){
+ const type=Object.hasOwn(planterCatalog,o.planterModel)?o.planterModel:o.plazaStyle==='flowers'?'oval':(o.w||.6)>1?'hydrangea':['wisteria','ceramic','rose'][Math.abs(seed)%3];
+ const variants=planterCatalog[type];return {type,src:variants[Math.abs(seed)%variants.length],width:type==='oval'||type==='rose'||type==='hydrangea'?86:49};
+}
+function planterSway(t,seed,wind,reduced){return reduced?0:Math.max(0,Math.min(1,wind||0))*Math.sin(t/1350+seed)*.025;}
+function paintPaintedPlanter(o,t,q,z){
+ const profile=planterChoice(o,hash(o.id));
+ // Hanging basket needs a wall mounting point: never place it on the ground.
+ if(profile.type==='hanging')return false;
+ const candidate=source(path('furniture',profile.src),assetPriority(q[0],q[1],width,height));
+ if(candidate.state!=='ready')return false;
+ const image=candidate.image,r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
+ g.drawImage(image,r.x,r.y,r.w,r.h);
+ // Reuse cached foliage patches; colour mask excludes the rigid container.
+ if(!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
+  plantFrameBudget--;
+  const patches=preparePlanterAccents(image);
+  g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);
+   for(const p of patches.slice(0,quality===1?1:2)){const d=foliageMotion(t,hash(o.id)%31,weatherFrame.wind,'vine',false,.7);drawPinnedFoliage(g,p.canvas,p.x,p.y,2*d.dx,2*d.dy);}
+  }finally{g.restore();}
+ }
+ return true;
+}
+const planterAccentCache=new WeakMap();
+function preparePlanterAccents(image){
+ if(planterAccentCache.has(image))return planterAccentCache.get(image);
+ const out=[];planterAccentCache.set(image,out);
+ if(!root.document?.createElement)return out;
+ for(const u of [.32,.68])try{
+  const w=image.naturalWidth,h=image.naturalHeight,x=Math.round(w*(u-.17)),y=Math.round(h*.12),cw=Math.round(w*.34),ch=Math.round(h*.46);
+  const canvas=root.document.createElement('canvas');canvas.width=cw;canvas.height=ch;const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,x,y,cw,ch,0,0,cw,ch);const p=c.getImageData(0,0,cw,ch),d=p.data;
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const k=(j*cw+i)*4,edge=Math.max(0,Math.min(1,(1-Math.hypot((i+.5-cw/2)/(cw/2),(j+.5-ch/2)/(ch/2)))*3));d[k+3]=Math.round(d[k+3]*edge*Math.max(lampAccentAlpha(d[k],d[k+1],d[k+2],'leaf'),lampAccentAlpha(d[k],d[k+1],d[k+2],'flower'))*.65);}
+  c.putImageData(p,0,0);out.push({canvas,x,y});
+ }catch(_){}
+ return out;
+}
 function paintLivingPlanter(o,t){
  const seed=hash(o.id),st=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),size=Math.min(.72,Math.max(.42,o.w||.6)),z=zoom;
  ellipse(q[0],q[1],size*49,size*23,'#33413832');
+ if(paintPaintedPlanter(o,t,q,z))return;
  if(o.plazaStyle==='flowers'&&draw(g,o.id,q[0],q[1],z))return;
  const pal=o.id.startsWith('coast-')?['#c3c9c0','#a4aea4','#778b86']:['#dec2a8','#b79a83','#907665'];
  furniturePrism({x:o.x,y:o.y,w:size*.88,h:size*.88,z:13},0,pal);
