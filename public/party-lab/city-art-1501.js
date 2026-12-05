@@ -4604,10 +4604,11 @@ function miniMapLayout(world,width,height){
  const scale=Math.min((width-8)/columns,(height-8)/rows);
  return {columns,rows,scale,left:(width-columns*scale)/2,top:(height-rows*scale)/2};
 }
-const miniMapBuildingIcons={shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
-const miniMapBuildingNames={shop:'Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
+const miniMapBuildingIcons={cinema:'cinema',shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
+const miniMapBuildingNames={cinema:'KEKIP Sinema',shop:'Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
 const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
+ cinema:[[[-4,-3],[4,-3],[4,3],[-4,3],[-4,-3]],[[-2,-3],[-2,3]],[[2,-3],[2,3]],[[-4,0],[-2,0]],[[2,0],[4,0]]],
  shop:[[[-4,0],[-3,-4],[3,-4],[4,0],[-4,0]],[[-3,0],[-3,4],[3,4],[3,0]]],
  game:[[[-4,2],[-4,-2],[-2,-3],[2,-3],[4,-2],[4,2],[2,3],[0,1],[-2,3],[-4,2]],[[-3,-1],[-1,-1]],[[-2,-2],[-2,0]],[[2,-1],[3,-1]]],
  book:[[[-4,-3],[0,-2],[4,-3],[4,3],[0,4],[-4,3],[-4,-3]],[[0,-2],[0,4]]],
@@ -5468,7 +5469,21 @@ function cinemaLayer(name,draw){
  catch(error){cinemaFailedLayers.add(name);console.error('[KEKIP Cinema] '+name,error);return false;}
  finally{g.restore();}
 }
+let cinemaPaintedSprite=null;
+function paintCinemaPainted(o){
+ if(!cinemaPaintedSprite&&typeof Image!=='undefined'){
+  cinemaPaintedSprite=new Image();cinemaPaintedSprite.src='city-art/cinema-painted-v2.webp?v=19110911';
+ }
+ if(!cinemaPaintedSprite?.complete||cinemaPaintedSprite.naturalWidth!==940||cinemaPaintedSprite.naturalHeight!==760)return false;
+ const q=P(o.x,o.y);
+ g.drawImage(cinemaPaintedSprite,q[0]-470*zoom,q[1]-460*zoom,940*zoom,760*zoom);
+ return true;
+}
 function paintCinemaSafe(o){
+ let painted=false;
+ cinemaLayer('painted-exterior',()=>{painted=paintCinemaPainted(o);});
+ if(painted)return;
+
  if(!cinemaLayer('exterior',()=>paintCinemaExterior(o))){
   if(!cinemaLayer('fallback',()=>paintCinemaFallback(o))){
    cinemaLayer('basic',()=>{
@@ -5542,14 +5557,9 @@ function paintCinemaFallback(o){
 }
 /* Cinema forecourt, flush with pedestrian collision plane. */
 function paintCinemaForecourt(){
- if(!lightVisible(P(54,100),width,height,440*zoom))return;
- tile(49,99,10,2,'#a89a96');
- tile(49.07,99.07,9.86,1.86,'#d6c4b8');
- for(let x=49.5;x<59;x+=.5)tile(x,99.09,.018,1.82,'#b3a29a');
- for(let y=99.5;y<101;y+=.5)tile(49.09,y,9.82,.018,'#b3a29a');
- tile(52.72,99.05,2.56,1.90,'#80708e');
- tile(52.80,99.09,2.40,1.82,'#a596b2');
- for(const x of [52.87,55.08])tile(x,99.12,.045,1.76,'#e4c38e');
+ const o=W.objects.find(o=>o.id==='cinema');
+ if(!o||!lightVisible(P(o.x,o.y+o.h/2+1),width,height,440*zoom))return;
+ // Existing paving terrain supplies the road surface. The painted building includes its own threshold.
 }
 // Roof accents stay in the building depth layer and require no new world objects.
 function paintCinemaRoof(o){
