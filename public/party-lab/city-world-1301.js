@@ -1839,5 +1839,32 @@ for(const o of waterLandmarkPlans){
  objects.push(o);rebuildSpatial();
  integratedWaterLandmarkReport.placed.push(o.id);integratedWaterLandmarkReport.counts[o.kind]=(integratedWaterLandmarkReport.counts[o.kind]||0)+1;
 }
-const api={integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.4.3.6 — Offshore landmark and decorative craft, entirely outside walkable routes. */
+const coastBuoys=[];
+const integratedCoastReport={version:'19.4.3.6',lighthouse:false,boats:[],buoys:[],skipped:[]};
+const offshorePlaced=[];
+function offshoreClear(o,pad=.35){
+ const b={...o,w:o.w+2*pad,h:o.h+2*pad},x0=b.x-b.w/2,x1=b.x+b.w/2,y0=b.y-b.h/2,y1=b.y+b.h/2;
+ if(x0<0||x1>=WIDTH||y0<0||y1>=HEIGHT)return false;
+ for(let y=y0;y<=y1+.001;y+=.15)if(!isSea(x0,Math.min(y,y1)))return false;
+ if(!isSea(x0,y1))return false;
+ if(objects.some(a=>decorRectOverlap(b,a))||offshorePlaced.some(a=>decorRectOverlap(b,a)))return false;
+ if(objects.some(a=>a.kind==='pier'&&[a.entry,a.cast].filter(Boolean).some(q=>Math.abs(q.x-b.x)<b.w/2+1&&Math.abs(q.y-b.y)<b.h/2+1)))return false;
+ return true;
+}
+const offshoreLighthouse={id:'coast-lighthouse',kind:'lighthouse',x:63,y:34.5,w:2.1,h:2.1,offshore:true};
+if(offshoreClear(offshoreLighthouse)){objects.push(offshoreLighthouse);integratedCoastReport.lighthouse=true;rebuildSpatial();}else integratedCoastReport.skipped.push(offshoreLighthouse.id);
+const offshoreFleet=redesignSites.filter(o=>o.kind==='boat').map(({status,region,kind,...o})=>o).concat([{id:'fishing-craft',x:68,y:30.5,w:2.9,h:1.45,color:'#79599f',sail:false,vessel:'fishing'}]);
+for(const o of offshoreFleet){
+ if(!offshoreClear(o,.55)){integratedCoastReport.skipped.push(o.id);continue;}
+ coastBoats.push(o);offshorePlaced.push({...o,w:o.w+.55,h:o.h+.55});integratedCoastReport.boats.push(o.id);
+}
+for(const o of [{id:'coast-buoy-1',x:61.4,y:37,w:.35,h:.35,color:'#b79ac9'},{id:'coast-buoy-2',x:62,y:47.2,w:.35,h:.35,color:'#d7ad69'},{id:'coast-buoy-3',x:61.4,y:55.5,w:.35,h:.35,color:'#b79ac9'}]){
+ if(!offshoreClear(o,.4)){integratedCoastReport.skipped.push(o.id);continue;}
+ coastBuoys.push(o);offshorePlaced.push({...o,w:o.w+.4,h:o.h+.4});integratedCoastReport.buoys.push(o.id);
+}
+coastReport.landmarks=objects.filter(o=>o.kind==='lighthouse').length;
+coastReport.boats=coastBoats.length;
+coastReport.benches=objects.filter(o=>o.kind==='bench'&&o.seatStyle==='coast').length;
+const api={integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
