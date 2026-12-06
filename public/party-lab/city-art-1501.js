@@ -1711,7 +1711,7 @@ const paintedStreetProfiles=Object.freeze({
  neon:{id:'lamp-neon-painted-v1',width:123,anchorX:.51,anchorY:.96,ratio:4/3,rx:160,offset:0,bulbs:[[.52,.15,.075,.022]],glass:[[[.308,.11],[.69,.11],[.69,.183],[.308,.183]],[[.48,.375],[.55,.375],[.55,.49],[.48,.49]],[[.48,.65],[.55,.65],[.55,.70],[.48,.70]],[[.44,.746],[.48,.746],[.43,.89],[.36,.913],[.31,.902]],[[.53,.746],[.57,.746],[.64,.899],[.60,.913]]]},
  cherry:{id:'lamp-cherry-painted-v1',width:123,anchorX:.44,anchorY:.96,ratio:4/3,rx:155,offset:18,bulbs:[[.674,.324,.063,.042]],glass:[[[.596,.28],[.752,.28],[.725,.359],[.624,.359]]]}
 });
-function paintedStreetChoice(o,world){const d=world?.districtAt?.(o.x,o.y);return streetLampProfile(o,world)===streetLampProfiles.double?'double':['park','pond','south-gardens'].includes(d)?'cherry':d==='trade'?'neon':'royal';}
+function paintedStreetChoice(o,world){if(Object.prototype.hasOwnProperty.call(paintedStreetProfiles,o.lampModel))return o.lampModel;const d=world?.districtAt?.(o.x,o.y);return streetLampProfile(o,world)===streetLampProfiles.double?'double':['park','pond','south-gardens'].includes(d)?'cherry':d==='trade'?'neon':'royal';}
 function lampAssetProfile(a){
  if(a?.src?.includes('-painted-v1')&&a.paintedStreet&&paintedStreetProfiles[a.paintedStreet])return paintedStreetProfiles[a.paintedStreet];
  const key=a?.src?.includes('lamp-double')?'double':'single';
@@ -1740,7 +1740,7 @@ async function requestBotanicalLamps(){
  }));
 }
 function streetGroundFootprint(o,world,project,z,state,asset=null){
- const profile=asset?lampAssetProfile(asset):streetLampProfile(o,world),[x,y]=project(o.x,o.y),radius=profile.rx*z*state.spread;
+ const profile=asset?lampAssetProfile(asset):paintedStreetProfiles[o.lampModel]||streetLampProfile(o,world),[x,y]=project(o.x,o.y),radius=profile.rx*z*state.spread;
  const orientation=asset||streetLampOrientation(streetLampFacing(o,world));
  return {x:x+profile.offset*z*(orientation.mirrorX?-1:1)*(orientation.projectionWidth??1),y:y+5*z,rx:radius,ry:radius*.52};
 }
