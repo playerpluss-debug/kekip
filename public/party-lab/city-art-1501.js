@@ -3191,6 +3191,7 @@ function pierRaster(o,world){const r=o.kind==='pierPostVisual'?12:Math.ceil(Math
 function drawPropRaster(r,o){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.l*zoom,q[1]+r.t*zoom,r.w*zoom,r.h*zoom);}
 // 19.3.2: painted bench selection, retaining layered geometry while occupied.
 function paintedBenchProfile(o,world){
+ if(o.id?.startsWith('aligned-bench-coast-')&&o.facing==='east')return {model:'coast',rear:false,mirror:false,src:path('furniture','bench-coast-east-painted-v1'),width:150,anchorY:.80,anchorX:.52};
  const district=world?.districtAt?.(o.x,o.y);
  const model=o.benchModel|| (o.seatStyle==='modern'||district==='trade'?'modern':district==='plaza'||district==='civic'?'royal':district==='park'||district==='pond'?'curved':'classic');
  if(!['classic','royal','modern','curved'].includes(model))return null;
@@ -3201,13 +3202,14 @@ function paintUnoccupiedPaintedBench(o){
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));
  if(candidate.state!=='ready')return false;
- const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
+ const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
  drawLampSprite(g,candidate.image,r,profile.mirror);return true;
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
-const paintedSeatCalibration=Object.freeze({classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
+const paintedSeatCalibration=Object.freeze({coast:{front:[.57,.67]},classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
 function paintedSeatAnchor(profile,r){const uv=paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'];if(!uv)return null;return [r.x+r.w*(profile.mirror?1-uv[0]:uv[0]),r.y+r.h*uv[1]];}
 const paintedSeatMasks=Object.freeze({
+ coast:{front:[[[.28,.64],[.36,.62],[.43,.69],[.45,.92],[.35,.96],[.32,.78]]]},
  classic:{front:[[[.11,.59],[.28,.65],[.27,.87],[.10,.87]]],rear:[[[.15,.38],[.83,.23],[.87,.56],[.23,.75]]]},
  royal:{front:[[[.10,.56],[.30,.64],[.29,.87],[.10,.87]]],rear:[[[.15,.38],[.77,.24],[.83,.58],[.22,.75]]]},
  modern:{front:[],rear:[]},
@@ -3225,7 +3227,7 @@ function paintOccupiedPaintedBench(o,t){
  if(!o.id?.startsWith('aligned-bench-')&&!paintedSeatPilot())return false;
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
- const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
+ const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
  drawLampSprite(g,candidate.image,r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
  // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
