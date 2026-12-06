@@ -5965,7 +5965,12 @@ function paintIntegratedVegetation(o,t){
    }
   }else if(plantFrameBudget>0){
    plantFrameBudget--;paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
-  }else g.drawImage(image,r.x,r.y,r.w,r.h);
+  }else{
+   // 19.7.21: low-cost rooted flower/grass motion, even after the detailed budget is spent.
+   // Match the direction and amplitude of the detailed renderer at the canopy tip.
+   const base=r.y+r.h*.96;
+   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear/.96,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+  }
  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
