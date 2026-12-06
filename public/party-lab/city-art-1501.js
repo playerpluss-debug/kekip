@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3760,17 +3760,17 @@ function pondShoreLayout(world,pond){
  if(cached&&cached.world===world&&cached.revision===world.spatialRevision)return cached.plants;
  const rim=world.pondOutline(pond,.84),plants=[];
  const safe=(x,y)=>[[-.22,0],[.22,0],[0,-.22],[0,.22],[0,0]].every(([dx,dy])=>world.free(x+dx,y+dy)&&!world.pedestrianAt(x+dx,y+dy)&&world.surface(x+dx,y+dy)==='grass')&&!world.objects.some(o=>o!==pond&&Math.abs(o.x-x)<(o.w||.5)/2+.32&&Math.abs(o.y-y)<(o.h||.5)/2+.32);
+ const add=(x,y,id,scale)=>{if(plants.length>=36||!safe(x,y)||plants.some(p=>Math.hypot(p.x-x,p.y-y)<.32))return false;plants.push({x,y,id,scale});return true;};
  for(const [index,id,scale] of [[3,'water:reeds',.74],[7,'flora:shrub-blue',.90],[13,'water:reeds',.92],[17,'flora:daisies',.84],[21,'water:reeds',.75],[24,'flora:shrub-pink',.92],[27,'water:reeds',1],[30,'flora:daisies',.75],[33,'water:reeds',.79]]){
   if(!rim[index])continue;
   const [x,y]=rim[index];
-  if(!safe(x,y))continue;
-  plants.push({x,y,id,scale});
-  if(id==='water:reeds')continue;
+  if(!add(x,y,id,scale))continue;
   const dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1;
   for(const sign of [-1,1]){
-   const u=x-dy/len*.43*sign+dx/len*.18,v=y+dx/len*.43*sign+dy/len*.18;
-   if(safe(u,v)&&plants.every(p=>Math.hypot(p.x-u,p.y-v)>.30))plants.push({x:u,y:v,id:sign<0?'flora:shrub-pink':'flora:shrub-blue',scale:.57});
+   const u=x-dy/len*.46*sign+dx/len*.18,v=y+dx/len*.46*sign+dy/len*.18;
+   add(u,v,id==='water:reeds'?'water:reeds':sign<0?'flora:shrub-pink':'flora:shrub-blue',id==='water:reeds'?.53:.66);
   }
+  if(id!=='water:reeds')add(x+dx/len*.55,y+dy/len*.55,'flora:daisies',.58);
  }
  plants.sort((a,b)=>a.x+a.y-b.x-b.y);
  pondShoreCache.set(pond,{world,revision:world.spatialRevision,plants});
