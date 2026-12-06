@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.13";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.14";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2425,7 +2425,7 @@ const treeCrownDepth=Object.freeze({
  'tree-wisteria':.60,'tree-pine':.68
 });
 let plantFrameBudget=0;
-function plantMotionBudget(q,mobile,reduced){return reduced||q<=0?0:q===1?(mobile?6:10):(mobile?20:36);}
+function plantMotionBudget(q,mobile,reduced){return reduced?0:q<=0?(mobile?6:10):q===1?(mobile?12:20):(mobile?24:48);}
 function paintRootedPlant(ctx,image,r,t,phase,shear,bands=6,hanging=false){
  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)return false;
  const offset=v=>{const a=Math.max(0,(.76-v)/.76);return r.h*(shear*a*a+Math.abs(shear)*.23*a*a*Math.sin(t/480+phase+v*8)+(hanging?Math.abs(shear)*.22*a*a*Math.sin(t/370+phase-v*12):0));};
@@ -3241,12 +3241,12 @@ function furnitureMotion(t,seed,weather={},reduced=false){
  return {canopy:gust*3.2,leaf:gust*2.8,steam:rain<.55&&!reduced,wet:rain};
 }
 function cafeCanopyOffsets(t,seed,wind,reduced=false){
- const strength=reduced?0:Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
+ const strength=reduced?0:.18+.82*Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const gust=streetGust(t,seed,strength,reduced);
  return Array.from({length:8},(_,i)=>{
   const a=(i+.5)*Math.PI/4;
   const ripple=strength*Math.sin(t/440+seed%11+a*2);
-  return {dx:gust*1.4*Math.sin(a),dy:gust*2.6*Math.cos(a)+ripple*.45,hem:3.4+ripple*.85};
+  return {dx:gust*1.4*Math.sin(a),dy:gust*3.2*Math.cos(a)+ripple*.85,hem:3.4+ripple*1.2};
  });
 }
 function terraceBulbLight(night,t,seed,reduced=false){
@@ -4732,7 +4732,7 @@ function objectMargin(o){
  return 330;
 }
 function vegetationScreenVisible(r,w,h,pad=0){return r.x+r.w+pad>=0&&r.x-pad<=w&&r.y+r.h+pad>=0&&r.y-pad<=h;}
-function integratedPlantBands(q,pixels){return q===1||pixels<55?3:5;}
+function integratedPlantBands(q,pixels){return q<=0?2:q===1||pixels<55?3:5;}
 const PARCEL_APPROACH_MARGIN=420;
 function buildParcelApproachIndex(world){
  const parcels=world.parcels;
@@ -5941,8 +5941,8 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
  const gust=streetGust(t,seed,wind,false);
  const local=windShear(Number.isFinite(t)?t:0,Number.isFinite(seed)?seed:0,flex,false);
  // The same signed displacement is used for both the rooted plant and tree crown.
- const shear=(gust*flex*(1+.2*rain)+local*.16*(1-wind))*(1-.45*snow);
- return Math.max(-.025,Math.min(.025,shear));
+ const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.55*wind))*(1-.45*snow);
+ return Math.max(-.065,Math.min(.065,shear));
 }
 
 // 19.4.2 — Native city projection, shared image loader and existing vegetation budget.
@@ -5951,10 +5951,10 @@ function paintIntegratedVegetation(o,t){
  if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.035))return true;
- if(!fxReduced&&quality>0&&plantFrameBudget>0&&(isTree||r.h>=18)){
+ if(!fxReduced&&plantFrameBudget>0&&(isTree||r.h>=18)){
   const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame);
   // Imperceptible displacement needs only a single static sprite draw.
-  if(Math.abs(shear)*r.h<.22){g.drawImage(image,r.x,r.y,r.w,r.h);return true;}
+  if(Math.abs(shear)*r.h<.12){g.drawImage(image,r.x,r.y,r.w,r.h);return true;}
   plantFrameBudget--;
   if(isTree)paintTreeWind(g,image,r,o.species,-shear);
   else paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
