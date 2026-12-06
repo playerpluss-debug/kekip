@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2065,6 +2065,8 @@ function paintTreeGround(objects){
   if(!lightVisible(center,width,height,80*zoom))continue;
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
+  const model=tree.decorAsset&&premiumTreeModel(tree),premium=model&&sources.get('city-art/premium/trees/'+model+'.webp')?.state==='ready';
+  if(premium){paintTreeContactShadow(center[0],center[1],Math.max(layout.r,Math.min(1.15,tree.decorWidth*1.18/150)));continue;}
   const at=([x,y])=>P(tree.x+x,tree.y+y);
   poly(layout.soil.map(at),'#68516f9e');
   paintTreeContactShadow(center[0],center[1],layout.r);
@@ -2632,6 +2634,8 @@ const integratedNatureProfiles=Object.freeze({
 function ambientTreeProfile(o,registered){
  if(o.kind!=='tree')return null;
  if(o.decorAsset){
+  const model=premiumTreeModel(o),url=model?'city-art/premium/trees/'+model+'.webp':null;
+  if(url&&sources.get(url)?.state==='ready')return {species:model.includes('wisteria')?'tree-wisteria':'tree-cherry',src:url,width:o.decorWidth*1.18,anchorX:.5,anchorY:.90,premiumModel:model};
   const key=o.decorAsset.replace(/-painted-v1\.webp$/,'');
   return {species:integratedNatureProfiles[key]||o.species||'tree-green',
    src:'city-art/furniture/'+o.decorAsset,width:o.decorWidth,anchorX:.5,anchorY:.96};
@@ -2678,7 +2682,7 @@ for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,record
   if(!lightVisible([x,y],width,height,0)||n.alpha<=0)continue;
   used++;
   g.save();g.translate(x,y);g.rotate(n.rotation);g.globalAlpha=.76*n.alpha*motion.density;
-  g.scale(zoom,zoom);g.fillStyle=motion.color;g.beginPath();
+  g.scale(zoom,zoom);g.fillStyle=a.premiumModel?(a.premiumModel==='pink-bloom-v1'?'#f6a6db':a.premiumModel==='lilac-wisteria-v1'?'#dfb9f4':'#bd85ed'):motion.color;g.beginPath();
   if(motion.particle==='leaf'){
    g.moveTo(-3.9,0);g.quadraticCurveTo(0,-3.2,4,0);
    g.quadraticCurveTo(0,2.1,-3.9,0);g.closePath();
