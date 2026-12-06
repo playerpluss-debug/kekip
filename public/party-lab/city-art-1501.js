@@ -3960,11 +3960,31 @@ function coastTerrainTile(baseTile,p,x,y){
    }
   }
  }else{
-  ctx.globalAlpha=.28;ctx.fillStyle='#d8dfd9';ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;ctx.strokeStyle='#9aa9a3';ctx.lineWidth=.018;ctx.strokeRect(.02,.02,.96,.96);
-  if(p.band===3){edgeRect(ctx,1,0,.12,'#9f9787');edgeRect(ctx,1,.02,.075,'#f2e6c8');}
-  if(p.band===4){ctx.fillStyle='#7eaaa9';ctx.globalAlpha=.4;ctx.fillRect(.44,0,.12,1);ctx.globalAlpha=1;ctx.fillStyle='#e4d9bf';ctx.fillRect(.42,0,.024,1);ctx.fillRect(.56,0,.024,1);}
-  if(p.band===5){ctx.fillStyle='#f0e4cb';ctx.globalAlpha=.62;ctx.fillRect(.075,0,.035,1);ctx.globalAlpha=1;}
-  if(p.band===3){for(let i=0;i<3;i++){ctx.fillStyle='#81969a55';ctx.fillRect(.21,.17+i*.30,.18,.018);}}
+  // 19.7.24B.3: flat, connected lavender stone slabs on the waterfront.
+  // World-axis seams meet exactly at tile boundaries; no raised sprite edges.
+  const shade=['#b6a2cc','#baa8d1','#b19dc7','#c0add4'][p.variation&3];
+  ctx.globalAlpha=.91;ctx.fillStyle=shade;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+  for(let row=0;row<2;row++){
+   const y0=row*.5,offset=((y*2+row)&1)*.5;
+   for(let k=-1;k<2;k++){
+    const x0=k+offset;
+    ctx.fillStyle=(k+row+p.variation)%2===0?'#ffffff0b':'#513d6810';
+    ctx.fillRect(x0+.025,y0+.025,.95,.45);
+    ctx.fillStyle='#e5d5f150';ctx.fillRect(x0+.02,y0+.018,.96,.018);
+    ctx.fillStyle='#74618465';ctx.fillRect(x0,y0,.018,.5);
+   }
+   ctx.fillStyle='#74618480';ctx.fillRect(0,y0,1,.018);
+  }
+  if(p.band===3){
+   edgeRect(ctx,1,0,.14,'#756383');edgeRect(ctx,1,.018,.10,'#d4c3e5');
+   edgeRect(ctx,1,.122,.015,'#ad78d5');edgeRect(ctx,1,.138,.007,'#e1c4ff');
+   for(const v of [.25,.75]){ctx.fillStyle='#877396';ctx.fillRect(.89,v,.10,.012);}
+  }
+  if(p.band===4){
+   ctx.fillStyle='#8e77a4';ctx.globalAlpha=.65;ctx.fillRect(.46,0,.08,1);ctx.globalAlpha=1;
+   ctx.fillStyle='#d9c7ea';ctx.fillRect(.445,0,.015,1);ctx.fillRect(.54,0,.015,1);
+  }
+  if(p.band===5)edgeRect(ctx,3,.075,.025,'#e0d1ed');
  }
  ctx.restore();coastTiles.set(key,cv);if(coastTiles.size>128)coastTiles.delete(coastTiles.keys().next().value);return cv;
 }
