@@ -32,11 +32,24 @@ test('city: all current interaction entrances can be reached from spawn', () => 
 test('city: unique object IDs and open modular garden access',()=>{
  const all=[...world.objects,...world.landscapeBeds];
  assert.equal(new Set(all.map(o=>o.id)).size,all.length);
- for(const g of world.modularFenceReport.groups){
-  assert.ok(world.free(g.probe.x,g.probe.y),g.id+' blocked garden access');
-  const parts=world.objects.filter(o=>o.id.startsWith('garden-fence-'+g.id+'-'));
-  assert.equal(parts.filter(o=>o.kind==='gardenFenceRail').length,2);
-  assert.equal(parts.filter(o=>o.kind==='gardenFencePost').length,3);
+ const groups=world.alignedDecorReport.groups.filter(g=>g.id.startsWith('garden-boundary-'));
+ assert.equal(groups.length,2);
+ for(const g of groups){
+  const parts=g.ids.map(id=>world.objects.find(o=>o.id===id));
+  assert.ok(parts.every(Boolean));
+  const rails=parts.filter(o=>o.kind==='gardenFenceRail'),posts=parts.filter(o=>o.kind==='gardenFencePost');
+  assert.equal(rails.length,2);assert.equal(posts.length,4);
+  assert.equal(rails[0].y,rails[1].y);
+  const x=(rails[0].x+rails[1].x)/2,y=rails[0].y;
+  for(let dy=-1;dy<=1;dy+=.25)assert.ok(world.free(x,y+dy),g.id+' blocked center');
+ }
+ assert.ok(!world.objects.some(o=>o.kind==='market'||o.kind==='marketDisplay'));
+ for(const group of world.avenueLampReport.pairs){
+  const [a,b]=group.ids.map(id=>world.objects.find(o=>o.id===id));
+  const road=world.landscapeBlueprint.avenues.find(r=>r.id===group.avenue);
+  assert.ok(a&&b&&road);
+  if(road.axis==='x'){assert.equal(a.x,b.x);assert.equal(a.y+b.y,2*road.y+road.h);}
+  else{assert.equal(a.y,b.y);assert.equal(a.x+b.x,2*road.x+road.w);}
  }
 });
 
