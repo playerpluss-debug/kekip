@@ -1480,7 +1480,7 @@ function pondReflectionSource(world,pond,rim,o){
  if(distance>(tree?4:5))return null;
  const dx=pond.x-x,dy=pond.y-y,length=Math.hypot(dx,dy)||1,axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
  return {id:o.id+'-pond',x:x+.28*dx/length,y:y+.28*dy/length,axis,sign:Math.sign(axis==='x'?dx:dy)||1,
-  strength:1-distance/7,tree,lampId:tree?null:o.id,color:tree?(o.species==='tree-wisteria'?'157,166,185':'89,138,101'):cityLampPalette(world.districtAt?.(o.x,o.y)).halo};
+  strength:1-distance/7,tree,lampId:tree?null:o.id,color:tree?(o.species==='tree-wisteria'?'173,151,196':'133,100,172'):cityLampPalette(world.districtAt?.(o.x,o.y)).halo};
 }
 function reflectionSources(world){
  if(world.sceneId==='forest')return [];
@@ -1509,10 +1509,13 @@ function paintWaterReflections(t,s){
  if(!s||W.sceneId==='forest')return;
  const sunsetGlow=s.warm*.30;
  const treeAmount=.56*(1-lightClamp(s.night/.44)*.72);
- const budget=lightingBudget(quality,width<600).reflect,sources=cachedReflectionSources(W).filter(o=>lightVisible(P(o.x,o.y),width,height,180*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+ const budget=lightingBudget(quality,width<600).reflect,sources=[];
+ for(const o of cachedReflectionSources(W)){if(!lightVisible(P(o.x,o.y),width,height,180*zoom))continue;const dx=o.x-p.x,dy=o.y-p.y;sources.push({o,distance:dx*dx+dy*dy});}
+ sources.sort((a,b)=>a.distance-b.distance);
  let used=0,usedTrees=0;
  const treeBudget=Math.floor(budget/3);
- for(const src of sources){
+ for(const entry of sources){
+  const src=entry.o;
   const strength=src.tree?treeAmount:lightClamp(cachedStreetLampState(t,hash(src.lampId||src.id),s.lamps,weatherFrame,fxReduced).power*.95+sunsetGlow);
   const limit=src.tree?Math.min(6,treeBudget-usedTrees,budget-used):Math.min(12,budget-used);
   if(strength<.03||limit<=0)continue;
@@ -3835,6 +3838,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
   const ripple=pondRipple(t,i,weatherFrame.wind,fxReduced,weatherFrame);
   const x=l+.45+(i*1.73)%(o.w-.9)+ripple.dx,y=u+.45+(i*2.31)%(o.h-.9)+ripple.dy;
   const start=P(x-ripple.span/2,y),middle=P(x,y-ripple.bow),end=P(x+ripple.span/2,y);
+  if((start[0]<-2&&middle[0]<-2&&end[0]<-2)||(start[0]>width+2&&middle[0]>width+2&&end[0]>width+2)||(start[1]<-2&&middle[1]<-2&&end[1]<-2)||(start[1]>height+2&&middle[1]>height+2&&end[1]>height+2))continue;
   g.beginPath();g.moveTo(...start);g.quadraticCurveTo(...middle,...end);
   g.strokeStyle='rgba(200,239,240,'+ripple.alpha+')';g.stroke();
  }
@@ -4581,7 +4585,7 @@ function paintWaterRainRings(t,b,weather){
 }
 function paintWeatherRipples(s,t,b){if(s.rain<.08||fxReduced)return;g.save();const max=weatherBudget(quality,width<600,false).ripples;let used=0;
  for(let i=0;i<max*3&&used<max;i++){const n=hash('rain-ripple:'+i),x=b.minX+n%Math.max(1,b.maxX-b.minX)+.5,y=b.minY+(n>>>8)%Math.max(1,b.maxY-b.minY)+.5;
- if(!['paving','cobble','plaza','park-path'].includes(W.surface(x,y))||!W.free(x,y))continue;const q=P(x,y);if(!lightVisible(q,width,height,15))continue;const f=(t/900+(n%100)/100)%1;g.beginPath();g.ellipse(q[0],q[1],(2+f*9)*zoom,(1+f*4)*zoom,0,0,Math.PI*2);g.strokeStyle='rgba(209,231,239,'+(s.rain*.32*(1-f))+')';g.lineWidth=.8;g.stroke();used++;}g.restore();
+ const q=P(x,y);if(!lightVisible(q,width,height,15))continue;if(!['paving','cobble','plaza','park-path'].includes(W.surface(x,y))||!W.free(x,y))continue;const f=(t/900+(n%100)/100)%1;g.beginPath();g.ellipse(q[0],q[1],(2+f*9)*zoom,(1+f*4)*zoom,0,0,Math.PI*2);g.strokeStyle='rgba(209,231,239,'+(s.rain*.32*(1-f))+')';g.lineWidth=.8;g.stroke();used++;}g.restore();
 }
 
 
