@@ -236,13 +236,15 @@ const parties = require('./party').attachParty(app,accounts,{
  secret:(_db,members)=>secret.reserveParty(members),who:(_db,members)=>who.reserveParty(members),interview:(_db,members)=>interview.reserveParty(members),story:(_db,members)=>story.reserveParty(members),life:(_db,members)=>life.reserveParty(members),survival:(_db,members)=>survival.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
+const cityMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./city-motion').attachCityMotion(io,accounts,parties,{isDraining:()=>draining}):null;
+app.get('/api/city-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:!!cityMotion,version:1}));
 const motionScenes=require('./public/party-lab/scene-config-699');
 const motionServices={arena,late_answer:lateAnswer,microphone,court,auction};
 const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.scenes.map(scene=>require('./party-motion').attach(io,accounts,motionServices[scene.id],{namespace:scene.namespace,mapId:scene.mapId,maxPlayers:scene.maxPlayers,isDraining:()=>draining})):[];
 app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:gameMotion.length===motionScenes.scenes.length}));
 function disconnectSession(token){
  if(!token)return;
- avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
+ avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);cityMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
  lateAnswer.disconnectSession(token);
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
@@ -253,7 +255,7 @@ function disconnectSession(token){
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);cityMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
