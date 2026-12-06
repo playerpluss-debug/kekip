@@ -1581,8 +1581,8 @@ objects.push(...cafeEdgeVisuals);
 objects.push(...[{"id":"cafe-terrace-pot-1","kind":"cafePotVisual","x":1.65,"y":35.5,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-2","kind":"cafePotVisual","x":5.3,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-3","kind":"cafePotVisual","x":9.2,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-4","kind":"cafePotVisual","x":5.25,"y":30.65,"w":0.38,"h":0.38}]);
 rebuildSpatial();
 /* 19.3.11: compact fishing shop outside the existing coastal promenade. */
-const fishingShopSite={id:'fishing-shop',kind:'building',style:'fishing-shop',x:58,y:27,w:5,h:6,facing:'south'};
-const fishingShopDoor={x:58,y:30.6};
+const fishingShopSite={id:'fishing-shop',kind:'building',style:'fishing-shop',x:55.5,y:24.25,w:5,h:6,facing:'south'};
+const fishingShopDoor={x:55.5,y:27.85};
 function fishingShopSiteClear(){
  for(let x=fishingShopSite.x-fishingShopSite.w/2-R;x<=fishingShopSite.x+fishingShopSite.w/2+R;x+=.1)
   for(let y=fishingShopSite.y-fishingShopSite.h/2-R;y<=fishingShopSite.y+fishingShopSite.h/2+R;y+=.1)
@@ -1594,7 +1594,7 @@ const fishingShopPaving=new Set();
 if(fishingShopSiteClear()){
  objects.push(fishingShopSite);fishingShopReport.placed=true;rebuildSpatial();
  // South-facing entrance connects to the existing waterfront promenade, without changing roads.
- for(let yy=30;yy<=33;yy++)for(let xx=56;xx<=58;xx++){
+ for(let yy=27;yy<=33;yy++)for(let xx=55;xx<=56;xx++){
   if(!landTile(xx,yy)||!free(xx+.5,yy+.5)||roadAt(xx+.5,yy+.5))continue;
   fishingShopPaving.add(pathKey(xx,yy));clearGardenTile(xx,yy);walkGrid[yy*WIDTH+xx]=3;
  }
