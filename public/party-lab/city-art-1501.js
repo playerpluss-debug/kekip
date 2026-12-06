@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.6";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6235,6 +6235,11 @@ function paintPremiumPlant(o,t){
  if(!candidate)return false;
  const r=geometry({width:o.decorWidth*1.10,anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.05))return true;
+ // Subtle ground contact beneath the existing painted foliage, using shared cached brushes.
+ if(quality>0&&r.w>=14){
+  const rx=Math.min(r.w*.38,25*zoom),ry=Math.max(2*zoom,rx*.40);
+  softPool(g,x,y+zoom,rx,ry,'48,29,66',.28+Math.max(0,Math.min(1,fxNight||0))*.12);
+ }
  const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0){
   plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
