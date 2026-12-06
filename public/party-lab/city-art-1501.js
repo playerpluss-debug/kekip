@@ -2744,7 +2744,7 @@ function grassEdgeTile(mask){
   if(!(mask&(1<<i)))continue;
   const x=.5+dx*.5,y=.5+dy*.5;
   const fade=ctx.createLinearGradient(x,y,x-dx*.23,y-dy*.23);
-  fade.addColorStop(0,'#8b795d79');fade.addColorStop(.42,'#98876043');fade.addColorStop(1,'#98876000');
+  fade.addColorStop(0,'#74608079');fade.addColorStop(.42,'#9378ab43');fade.addColorStop(1,'#9378ab00');
   ctx.fillStyle=fade;
   if(dx)ctx.fillRect(dx>0?.77:0,0,.23,1);
   else ctx.fillRect(0,dy>0?.77:0,1,.23);
@@ -2777,13 +2777,13 @@ function grassAccentTile(variant,phase=0){
  h.setTransform(48,24,-48,24,49,1);
  if(variant===8){
   const shade=h.createRadialGradient(.5,.53,.03,.5,.53,.38);
-  shade.addColorStop(0,'#a28b61b8');shade.addColorStop(.55,'#937c557c');shade.addColorStop(1,'#937c5500');
+  shade.addColorStop(0,'#9474aeb8');shade.addColorStop(.55,'#7155837c');shade.addColorStop(1,'#71558300');
   h.fillStyle=shade;h.fillRect(.10,.13,.80,.80);
  }
  if(variant>=5&&variant<=7){
   for(let i=0;i<7;i++){
    const seed=hash('grass-blade:'+variant+':'+i),x=.21+(seed%53)/100,y=.27+(Math.floor(seed/53)%46)/100;
-   h.strokeStyle=i%2?'#a1ac6ca0':'#4c6d429e';h.lineWidth=.018;
+   h.strokeStyle=i%2?'#c59be2a0':'#68408d9e';h.lineWidth=.018;
    const lean=phase*.023;
    h.beginPath();h.moveTo(x,y);h.quadraticCurveTo(x-.015+lean*.45,y-.06,x+.025+lean,y-.135);h.stroke();
    h.beginPath();h.moveTo(x,y);h.quadraticCurveTo(x+.025+lean*.45,y-.043,x+.075+lean,y-.089);h.stroke();
@@ -2793,7 +2793,7 @@ function grassAccentTile(variant,phase=0){
   for(const [x,y,angle] of [[.30,.45,.5],[.63,.57,1.8],[.52,.76,2.6]]){
    for(let leaf=0;leaf<3;leaf++){
     const direction=angle+leaf*2*Math.PI/3;
-    h.fillStyle=leaf===0?'#a7b878b8':'#637f52c0';
+    h.fillStyle=leaf===0?'#ba91dbb8':'#795399c0';
     h.beginPath();
     h.ellipse(x+.05*Math.cos(direction),y+.05*Math.sin(direction),.072,.030,direction,0,Math.PI*2);
     h.fill();
@@ -2804,7 +2804,7 @@ function grassAccentTile(variant,phase=0){
   const seed=hash('grass-accent:'+variant+':'+i);
   const x=.19+(seed%57)/100,y=.19+(Math.floor(seed/57)%60)/100;
   const radius=.026+(seed%3)*.013;
-  h.fillStyle=i%3===0?'#b9c07b50':i%3===1?'#597b4e72':'#8d9f5d63';
+  h.fillStyle=i%3===0?'#d7b1ee50':i%3===1?'#67428b72':'#a37bc663';
   h.beginPath();h.ellipse(x,y,radius,radius*.52,seed%6,0,Math.PI*2);h.fill();
  }
  grassAccentTiles.set(key,c);return c;
@@ -2819,7 +2819,7 @@ function terrainTileVisible(q,w,h,z){
 function terrainTile(type,x,y,override,tone=0,grassNight=0){const id=override||terrainId(type,x,y),span=id==='plaza'?4:id==='grass'?3:4;const s=source(path('terrain',id),4);if(s.state!=='ready')return null;const u=mod(x,span),v=mod(y,span),key=id+':'+u+':'+v+(id==='grass'?':'+tone+':'+grassNight:'');const grass=id==='grass',cache=grass?grassTiles:tiles,limit=grass?GRASS_TILE_LIMIT:TERRAIN_TILE_LIMIT;
 if(cache.has(key)){const c=cache.get(key);cache.delete(key);cache.set(key,c);terrainCacheStats.hits++;if(grass)terrainCacheStats.grassHits++;return c;}
 terrainCacheStats.misses++;if(grass)terrainCacheStats.grassMisses++;
-const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getContext('2d');h.setTransform(48,24,-48,24,49,1);const im=s.image,sw=im.naturalWidth/span,sh=im.naturalHeight/span;if(id==='grass')h.filter='saturate('+(0.79-.20*grassNight).toFixed(2)+') brightness('+(0.96+tone*.009-.05*grassNight).toFixed(3)+')';h.drawImage(im,u*sw,v*sh,sw,sh,0,0,1,1);cache.set(key,c);if(cache.size>limit){cache.delete(cache.keys().next().value);terrainCacheStats.evictions++;if(grass)terrainCacheStats.grassEvictions++;}return c;}
+const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getContext('2d');h.setTransform(48,24,-48,24,49,1);const im=s.image,sw=im.naturalWidth/span,sh=im.naturalHeight/span;if(id==='grass')h.filter='hue-rotate(165deg) saturate('+(0.92-.20*grassNight).toFixed(2)+') brightness('+(0.96+tone*.012-.05*grassNight).toFixed(3)+')';h.drawImage(im,u*sw,v*sh,sw,sh,0,0,1,1);if(id==='grass'){h.filter='none';h.globalCompositeOperation='source-atop';h.globalAlpha=.23;h.fillStyle='#8051a5';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}cache.set(key,c);if(cache.size>limit){cache.delete(cache.keys().next().value);terrainCacheStats.evictions++;if(grass)terrainCacheStats.grassEvictions++;}return c;}
 
 
 /* 17.0.2 – connected stone streets. Visual only; the walk grid remains authoritative.
@@ -2906,14 +2906,14 @@ function edgeRect(ctx,i,inset,thickness,color,start=0,end=1){
 }
 function paintParkGrassEdge(ctx,i,parity){
  ctx.globalAlpha=.36;
- edgeRect(ctx,i,0,.043,'#746b46');
+ edgeRect(ctx,i,0,.043,'#665173');
  ctx.globalAlpha=.20;
- edgeRect(ctx,i,.043,.032,'#9a8b62');
+ edgeRect(ctx,i,.043,.032,'#a48bb5');
  ctx.globalAlpha=.23;
  const shift=parity?.09:0;
- edgeRect(ctx,i,0,.064,'#82915d',.08+shift,.22+shift);
- edgeRect(ctx,i,0,.055,'#82915d',.43-shift,.57-shift);
- edgeRect(ctx,i,0,.072,'#82915d',.75+shift,.88+shift);
+ edgeRect(ctx,i,0,.064,'#9475b1',.08+shift,.22+shift);
+ edgeRect(ctx,i,0,.055,'#9475b1',.43-shift,.57-shift);
+ edgeRect(ctx,i,0,.072,'#9475b1',.75+shift,.88+shift);
  ctx.globalAlpha=1;
 }
 function paintStreetTile(ctx,p){
