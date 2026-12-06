@@ -1,0 +1,43 @@
+{
+  "schema": "kekip-fishing-shop-site-draft",
+  "version": "19.3.11.1",
+  "status": "artwork-pending",
+  "active": false,
+  "building": {
+    "id": "fishing-shop",
+    "kind": "building",
+    "style": "fishing-shop",
+    "x": 58.1,
+    "y": 39.5,
+    "w": 1.6,
+    "h": 3.4,
+    "facing": "west",
+    "entry": {
+      "x": 56.8,
+      "y": 39.5
+    }
+  },
+  "design": {
+    "name": "KEKIP Balıkçı",
+    "footprint": "narrow waterfront shop",
+    "requiredViews": [
+      "west",
+      "south",
+      "east",
+      "north"
+    ],
+    "notes": "Front entrance faces the existing promenade; seaward side has no extension into water. Keep doors and structure consistent across views. No fishing interaction changes until integration."
+  },
+  "validation": {
+    "source": "city-world-1301.js",
+    "blob": "2c74a48c73951381b74407f00c1ce81cf82511de",
+    "sampleStepTiles": 0.1,
+    "footprintClearanceTiles": 0.24,
+    "existingFootprintClear": true,
+    "roadClear": true,
+    "entryFree": true,
+    "entrySurface": "paving",
+    "shoreClearanceTiles": 1.1,
+    "livePlacement": false
+  }
+}
