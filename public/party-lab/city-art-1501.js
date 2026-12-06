@@ -4434,7 +4434,7 @@ function weatherParticle(kind,index,t,w,h,wind,travel=windTravel(t,wind)){
  return {x:mod(x,w+80)-40,y:mod(v*(h+80)+phase*speed,h+80)-40,length:rain?12+seed%13:0,radius:rain?0:1+seed%17/10};
 }
 const wetRoadSurfaces=new Set(['paving','cobble','plaza','park-path','wood-terrace']);
-const defaultSnowMaterial=[4,.30],wetGrassColor=[38,58,36],snowGrassColor=[231,242,244];
+const defaultSnowMaterial=[4,.30],wetGrassColor=[55,37,77],snowGrassColor=[232,223,246];
 const groundSnowMaterials={
  grass:[6,.60],paving:[4,.25],cobble:[4,.34],plaza:[4,.30],'park-path':[4,.42],'wood-terrace':[3,.20]
 };
