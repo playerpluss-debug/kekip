@@ -1,0 +1,53 @@
+'use strict';
+const {createCityRooms,VERSION}=require('./city-motion-core');
+const {performance}=require('node:perf_hooks');
+const {clock}=require('./public/party-lab/motion-smooth-693');
+function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
+ const ns=io.of('/city-motion');
+ const rooms=createCityRooms({now,roomFor:id=>parties.motionRoom(id),keepAlive:(id,key)=>{if(parties.motionRoom(id)===key)parties.motionRoom(id,true);}});
+ const sessions=new WeakMap();
+ ns.use(async(s,next)=>{
+  try{
+   if(isDraining())throw Error();
+   const a=await accounts.socketAccount(s);if(!a?.onboarded||!parties.motionRoom(a.id))throw Error();
+   const token=accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});if(!token)throw Error();
+   const appearance=await readAppearance(a);
+   if(isDraining()||!parties.motionRoom(a.id))throw Error();
+   sessions.set(s,{account:a.id,name:a.username,token,character:appearance?.character==='golge'?'golge':'gece',joined:false,scene:null});
+   next();
+  }catch{next(Error('Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
+ });
+ const fail=(ack,error)=>{if(typeof ack==='function')ack({ok:false,error});};
+ ns.on('connection',s=>{
+  const session=sessions.get(s);if(!session){s.disconnect();return;}
+  s.on('city:join',(request,ack)=>{
+   if(typeof ack!=='function')return;
+   if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
+   if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
+   if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
+   try{const state=rooms.join(s.id,session.account,session.name,session.character);session.joined=true;session.scene=state.scene;ack({ok:true,state});}
+   catch(e){fail(ack,e.message);}
+  });
+  s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
+  s.on('city:leave',()=>{rooms.leave(s.id);session.joined=false;session.scene=null;});
+  s.on('disconnect',()=>{rooms.leave(s.id);session.joined=false;});
+ });
+ let last=now();
+ function tick(){
+  const t=now();for(const dt of clock(t-last))rooms.tick(dt);last=t;
+  for(const s of ns.sockets.values()){
+   const session=sessions.get(s);if(!session?.joined)continue;
+   const state=rooms.view(s.id);
+   if(!state||isDraining()){
+    rooms.leave(s.id);session.joined=false;session.scene=null;s.emit('city:ended',{message:'Şehir oturumu sona erdi.'});continue;
+   }
+   // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
+   const changed=session.scene!==state.scene;session.scene=state.scene;
+   (changed?s:s.volatile).emit('city:state',state);
+  }
+ }
+ const timer=schedule(tick,50);timer?.unref?.();
+ function disconnectWhere(predicate){for(const s of [...ns.sockets.values()]){const session=sessions.get(s);if(session&&predicate(session)){rooms.leave(s.id);s.disconnect(false);}}}
+ return {disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
+}
+module.exports={attachCityMotion};
