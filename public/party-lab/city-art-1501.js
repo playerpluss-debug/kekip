@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.3.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3825,9 +3825,42 @@ function pondBaseTexture(world,pond){
  pondBaseCache.set(pond,result);pondBaseStats.builds++;return result;
 }
 function pondBaseStatus(){return {...pondBaseStats};}
+// 19.8.3.1 — projected stone coping: one cached raster, with a visible raised front face.
+const pondCopingCache=new WeakMap();
+function pondCoping(world,o){
+ const hit=pondCopingCache.get(o);
+ if(hit&&hit.world===world&&hit.revision===world.spatialRevision&&hit.key===[o.x,o.y,o.w,o.h].join(':'))return hit;
+ const center=world.project(o.x,o.y),outline=m=>world.pondOutline(o,m).map(([x,y])=>world.project(x,y));
+ const outer=outline(.32),inner=outline(.035),n=outer.length;
+ const l=Math.floor(Math.min(...outer.map(p=>p.x)))-4,t=Math.floor(Math.min(...outer.map(p=>p.y)))-4;
+ const w=Math.ceil(Math.max(...outer.map(p=>p.x)))-l+4,h=Math.ceil(Math.max(...outer.map(p=>p.y)))-t+12;
+ if(w<=0||h<=0||w>2048||h>2048)return null;
+ const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');if(!c)return null;
+ c.translate(-l,-t);
+ const shape=(pts,color)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=color;c.fill();};
+ const shifted=(p,dy)=>({x:p.x,y:p.y+dy});
+ shape(outer.map(p=>shifted(p,6)),'#58465f');
+ const mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n,a=outer[i],b=outer[j],d=inner[i],e=inner[j];
+  const count=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/22));
+  for(let k=0;k<count;k++){
+   const u=k/count,v=(k+1)/count,A=mix(a,b,u),B=mix(a,b,v),D=mix(d,e,u),E=mix(d,e,v);
+   const seed=hash('pond-coping:'+i+':'+k);
+   shape([A,B,shifted(B,6),shifted(A,6)],'#76617f');
+   shape([A,B,E,D],['#c8b9d5','#d6c7df','#bbaccb','#cfc0da'][seed%4]);
+   c.beginPath();c.moveTo(A.x,A.y);c.lineTo(D.x,D.y);c.strokeStyle='#887493';c.lineWidth=.9;c.stroke();
+   c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.strokeStyle='#f0e4ee';c.lineWidth=1.2;c.stroke();
+  }
+ }
+ const result={canvas:cv,x:l-center.x,y:t-center.y,world,revision:world.spatialRevision,key:[o.x,o.y,o.w,o.h].join(':')};
+ pondCopingCache.set(o,result);return result;
+}
 function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if(center[0]<-o.w*96*zoom-100||center[0]>width+o.w*96*zoom+100||center[1]<-o.h*72*zoom-100||center[1]>height+o.h*72*zoom+100)return;
  const outline=margin=>W.pondOutline(o,margin).map(([x,y])=>P(x,y));
- poly(outline(.32),'#a9a487');poly(outline(.18),'#d9c9a5');
+ const coping=pondCoping(W,o);
+ if(coping)g.drawImage(coping.canvas,center[0]+coping.x*zoom,center[1]+coping.y*zoom,coping.canvas.width*zoom,coping.canvas.height*zoom);
+ else{poly(outline(.32),'#76617f');poly(outline(.18),'#c8b9d5');}
  const water=outline(0);
  poly(water,'#185b88');
  g.save();g.beginPath();g.moveTo(...water[0]);for(let i=1;i<water.length;i++)g.lineTo(...water[i]);g.closePath();g.clip();
