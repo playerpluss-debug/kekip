@@ -5984,10 +5984,40 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
 }
 
 // 19.4.2 — Native city projection, shared image loader and existing vegetation budget.
+// 19.7.24B.4: recolor only green foliage, once per loaded source image.
+const violetVegetationCache=new WeakMap();
+function violetVegetation(image){
+ if(violetVegetationCache.has(image))return violetVegetationCache.get(image);
+ let result=image;
+ try{
+  const w=image.naturalWidth,h=image.naturalHeight;
+  if(w&&h&&w*h<=4194304&&root.document?.createElement){
+   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+   const ctx=cv.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(image,0,0);
+   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+   for(let i=0;i<d.length;i+=4){
+    if(!d[i+3])continue;
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const weight=Math.min(1,Math.max(0,(g-r-3)/24),Math.max(0,(g-b-5)/28))*.86;
+    if(!weight)continue;
+    const light=.24*r+.63*g+.13*b;
+    d[i]=r+(Math.min(255,light*1.10+13)-r)*weight;
+    d[i+1]=g+(light*.79-g)*weight;
+    d[i+2]=b+(Math.min(255,light*1.24+22)-b)*weight;
+   }
+   ctx.putImageData(pixels,0,0);
+   // Existing wind painters expect image-compatible intrinsic dimensions.
+   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
+   result=cv;
+  }
+ }catch(_){/* keep original sprite if canvas readback is unavailable */}
+ violetVegetationCache.set(image,result);return result;
+}
 function paintIntegratedVegetation(o,t){
  const q=P(o.x,o.y),isTree=o.kind==='tree',candidate=source('city-art/furniture/'+o.decorAsset,assetPriority(q[0],q[1],width,height));
  if(candidate.state!=='ready')return false;
- const image=candidate.image,r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
+ const image=violetVegetation(candidate.image),r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.035))return true;
  // 19.7.19: trees retain a continuous, inexpensive rooted sway even when the detailed foliage budget is exhausted.
  if(!fxReduced&&(isTree||r.h>=18)){
