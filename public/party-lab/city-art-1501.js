@@ -2031,7 +2031,7 @@ function paintTreeContactShadow(x,y,r){
  if(!treeContactShadow){
   const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;
   const ctx=stamp.getContext('2d');if(!ctx)return;
-  softPool(ctx,32,32,32,32,'47,40,29',.46);
+  softPool(ctx,32,32,32,32,'43,30,58',.46);
   treeContactShadow=stamp;
  }
  const rx=r*57*zoom,ry=r*23*zoom;
@@ -2045,7 +2045,7 @@ function treeGroundLayout(world,tree){
  const result={revision,world,x:tree.x,y:tree.y,w:tree.w,species:tree.species,r,clear,soil:[],roots:[],leaves:[]};
  if(clear){
   const seed=hash(tree.id),warm=tree.species==='tree-maple'||tree.species==='tree-gold';
-  const colors=warm?['#b96e3f','#d29b52','#a47a48']:['#918953','#a69b67','#666940'];
+  const colors=warm?['#b96e3f','#d29b52','#a47a48']:['#9874b1','#b49ac9','#685078'];
   for(let i=0;i<9;i++){const a=i*Math.PI*2/9,k=r*(.80+((seed+i*13)%19)/100);result.soil.push([Math.cos(a)*k,Math.sin(a)*k]);}
   for(const [dx,dy] of [[.65,.15],[-.50,.48],[.12,-.57]])result.roots.push([[dx*r*.26,dy*r*.26],[dx*r,dy*r]]);
   for(let i=0;i<6;i++){const a=seed%53+i*2.4,k=r*(.55+(i%3)*.14);result.leaves.push([Math.cos(a)*k,Math.sin(a)*k,1.7+(i%2)*.65,colors[i%colors.length]]);}
@@ -2060,7 +2060,7 @@ function paintTreeGround(objects){
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
   const at=([x,y])=>P(tree.x+x,tree.y+y);
-  poly(layout.soil.map(at),'#76683b9e');
+  poly(layout.soil.map(at),'#68516f9e');
   paintTreeContactShadow(center[0],center[1],layout.r);
   for(const [a,b] of layout.roots)decorLine(at(a),at(b),'#78563fb3',1.7);
   for(const leaf of layout.leaves){const [x,y]=at(leaf);ellipse(x,y,leaf[2],.8,leaf[3]);}
@@ -4905,7 +4905,7 @@ function createObjectTrace(limit=16){
 const objectTrace=createObjectTrace(),frameTrace=createFrameTrace(),traceParts=new Float64Array(6);
 let objectTraceStart=0,traceWetStart=null;
 let traceButton=null,traceCopy=null,traceReport=null,traceMeta=null;
-function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now(),tracing=frameTrace.active;let traceAt=start;const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const online=root.CityOnline?.online;root.CityOnline?.input(sx,sy,running);const change=online?root.CityOnline.sync(p,t,dt,!!(sx||sy)):root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;cafeLightPower=cafeLampPower(lighting);fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);framePuddleStyle=roadPuddleStyle(weatherFrame);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;if(tracing){traceParts[0]=performance.now()-traceAt;traceAt=performance.now();}groundFrameStyles.clear();paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(!terrainTileVisible(v,width,height,zoom))continue;terrainDraws++;terrain(x,y,v);}
+function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now(),tracing=frameTrace.active;let traceAt=start;const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const online=root.CityOnline?.online;root.CityOnline?.input(sx,sy,running);const change=online?root.CityOnline.sync(p,t,dt,!!(sx||sy)):root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;cafeLightPower=cafeLampPower(lighting);fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);framePuddleStyle=roadPuddleStyle(weatherFrame);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;if(tracing){traceParts[0]=performance.now()-traceAt;traceAt=performance.now();}groundFrameStyles.clear();paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(!terrainTileVisible(v,width,height,zoom))continue;terrainDraws++;terrain(x,y,v);}
 if(tracing){traceParts[1]=performance.now()-traceAt;traceAt=performance.now();}
 paintCoast(t,b);paintParcelApproaches(view.approaches);cinemaLayer('forecourt',paintCinemaForecourt);paintCafeTerraceLanding(view.cafe,view.cafeLanding);paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintTreeGround(objQuery.items);paintDecorGroundContacts(objQuery.items,bedQuery.items);paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
@@ -6024,6 +6024,9 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
 // 19.4.2 — Native city projection, shared image loader and existing vegetation budget.
 // 19.7.24B.4: recolor only green foliage, once per loaded source image.
 const violetVegetationCache=new WeakMap();
+let violetRecolorFrame=-1;
+let violetRecolorPixels=0;
+const VIOLET_RECOLOR_FRAME_LIMIT=1048576;
 function recolorVioletPixels(d){
    for(let i=0;i<d.length;i+=4){
     if(!d[i+3])continue;
@@ -6042,6 +6045,10 @@ function violetVegetation(image){
  try{
   const w=image.naturalWidth,h=image.naturalHeight;
   if(w&&h&&w*h<=4194304&&root.document?.createElement){
+   if(violetRecolorFrame!==fxTime){violetRecolorFrame=fxTime;violetRecolorPixels=0;}
+   // Allow one large asset, but avoid a burst of synchronous pixel reads in one frame.
+   if(violetRecolorPixels>0&&violetRecolorPixels+w*h>VIOLET_RECOLOR_FRAME_LIMIT)return image;
+   violetRecolorPixels+=w*h;
    const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
    const ctx=cv.getContext('2d',{willReadFrequently:true});
    ctx.drawImage(image,0,0);
