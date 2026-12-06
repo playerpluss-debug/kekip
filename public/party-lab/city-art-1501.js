@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.4.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6173,12 +6173,29 @@ function violetVegetation(image){
  }catch(_){/* keep original sprite if canvas readback is unavailable */}
  violetVegetationCache.set(image,result);return result;
 }
+const premiumTreeModels=Object.freeze({
+ 'tree-green':'violet-bloom-v1','tree-gold':'lilac-wisteria-v1','tree-cherry':'pink-bloom-v1','tree-wisteria':'violet-wisteria-v1','tree-maple':'pink-bloom-v1'
+});
+function premiumTreeModel(o){
+ if(o.kind!=='tree')return null;
+ return premiumTreeModels[o.species]||premiumTreeModels[String(o.decorAsset||'').replace(/-painted-v1\.webp$/,'')]||null;
+}
 function paintIntegratedVegetation(o,t){
- const q=P(o.x,o.y),isTree=o.kind==='tree',candidate=source('city-art/furniture/'+o.decorAsset,assetPriority(q[0],q[1],width,height));
+ const q=P(o.x,o.y),isTree=o.kind==='tree',priority=assetPriority(q[0],q[1],width,height);
+ const model=premiumTreeModel(o),premium=model?source('city-art/premium/trees/'+model+'.webp',priority):null;
+ const ready=premium?.state==='ready'&&premium.image?.naturalWidth>0;
+ const candidate=ready?premium:source('city-art/furniture/'+o.decorAsset,priority);
  if(candidate.state!=='ready')return false;
- const r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},candidate.image,q[0],q[1],zoom);
- if(!vegetationScreenVisible(r,width,height,r.h*.035))return true;
- const image=violetVegetation(candidate.image);
+ const r=geometry({width:o.decorWidth*(ready?1.18:1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
+ if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
+ const image=ready?candidate.image:violetVegetation(candidate.image);
+ // Keep the painted root ring stationary even under the inexpensive wind budget.
+ if(ready){
+  const shear=integratedVegetationMotion(o,t,hash(o.id),weatherFrame,fxReduced);
+  paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear*(plantFrameBudget>0?1:.55));
+  if(plantFrameBudget>0&&!fxReduced)plantFrameBudget--;
+  return true;
+ }
  // 19.7.19: trees retain a continuous, inexpensive rooted sway even when the detailed foliage budget is exhausted.
  if(!fxReduced&&(isTree||r.h>=18)){
   const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame);
