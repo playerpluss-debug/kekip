@@ -3203,7 +3203,7 @@ function paintUnoccupiedPaintedBench(o){
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));
  if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
- drawLampSprite(g,candidate.image,r,profile.mirror);return true;
+ drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);return true;
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
 const paintedSeatCalibration=Object.freeze({coast:{front:[.57,.67]},classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
@@ -3228,11 +3228,11 @@ function paintOccupiedPaintedBench(o,t){
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
- drawLampSprite(g,candidate.image,r,profile.mirror);
+ drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
  // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
  const mask=paintedSeatMask(profile,r);
- if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,candidate.image,r,profile.mirror);}finally{g.restore();}}
+ if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);}finally{g.restore();}}
  return true;
 }
 function paintDirectionalBench(o,t,seated){
@@ -3574,7 +3574,7 @@ function paintPaintedPlanter(o,t,q,z){
  if(profile.type==='hanging'&&(!Number.isFinite(o.mountHeight)||o.mountHeight<20))return false;
  const candidate=source(path('furniture',profile.src),assetPriority(q[0],q[1],width,height));
  if(candidate.state!=='ready')return false;
- const image=candidate.image;
+ const original=candidate.image,image=violetVegetation(original);
  if(profile.type==='hanging'){const mount=P(o.x,o.y,o.mountHeight);return paintMountedBasket(g,image,mount[0]-24.5*z,mount[1],z,t,hash(o.id)%31,weatherFrame.wind,fxReduced||quality===0);}
  const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
  g.drawImage(image,r.x,r.y,r.w,r.h);
@@ -3582,7 +3582,7 @@ function paintPaintedPlanter(o,t,q,z){
  // Reuse cached foliage patches; colour mask excludes the rigid container.
  if(!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
   plantFrameBudget--;
-  const patches=preparePlanterAccents(image);
+  const patches=preparePlanterAccents(original);
   g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);
    for(const p of patches.slice(0,quality===1?1:2)){const flex=planterFlex[profile.type]??.7;const d=foliageMotion(t,hash(o.id)%31,weatherFrame.wind,'vine',false,flex);drawPinnedFoliage(g,p.canvas,p.x,p.y,2*d.dx*(1+.15*(weatherFrame.rain||0))*(1-.45*(weatherFrame.snow||0)),2*d.dy*(1-.45*(weatherFrame.snow||0)));}
   }finally{g.restore();}
@@ -3598,7 +3598,7 @@ function preparePlanterAccents(image){
   const w=image.naturalWidth,h=image.naturalHeight,x=Math.round(w*(u-.17)),y=Math.round(h*.12),cw=Math.round(w*.34),ch=Math.round(h*.46);
   const canvas=root.document.createElement('canvas');canvas.width=cw;canvas.height=ch;const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,x,y,cw,ch,0,0,cw,ch);const p=c.getImageData(0,0,cw,ch),d=p.data;
   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const k=(j*cw+i)*4,edge=Math.max(0,Math.min(1,(1-Math.hypot((i+.5-cw/2)/(cw/2),(j+.5-ch/2)/(ch/2)))*3));d[k+3]=Math.round(d[k+3]*edge*Math.max(lampAccentAlpha(d[k],d[k+1],d[k+2],'leaf'),lampAccentAlpha(d[k],d[k+1],d[k+2],'flower'))*.65);}
-  c.putImageData(p,0,0);out.push({canvas,x,y});
+  recolorVioletPixels(d);c.putImageData(p,0,0);out.push({canvas,x,y});
  }catch(_){}
  return out;
 }
@@ -3616,7 +3616,7 @@ function paintLivingPlanter(o,t){
  decorLine(P(o.x-rim,o.y+rim,17.2),P(o.x+rim,o.y+rim,17.2),highlight,.8);
  decorLine(P(o.x+rim,o.y-rim,17.2),P(o.x+rim,o.y+rim,17.2),highlight,.8);
  const colors=['#f3d4a2','#d5abd9','#f0c1cf','#e6e5ba'];
- for(let i=0;i<7;i++){const a=i*2.399+seed%7,rad=size*(.12+.17*(i%3)/2),x=o.x+Math.cos(a)*rad,y=o.y+Math.sin(a)*rad,v=P(x,y,18),h=5+(seed+i*13)%8,tip=[v[0]+st.leaf*z*(.45+i*.07),v[1]-h*z];g.save();g.strokeStyle='#52785e';g.lineWidth=1.3*z;g.beginPath();g.moveTo(...v);g.lineTo(...tip);g.stroke();ellipse(tip[0]-2*z,tip[1]+3*z,4,2.2,'#729c75');ellipse(tip[0]+2*z,tip[1]+2*z,3.7,2,'#8eae78');ellipse(tip[0],tip[1]-1.5*z,3.4,2.8,colors[(seed+i)%colors.length]);ellipse(tip[0],tip[1]-1.5*z,1,1,'#e1b375');g.restore();}
+ for(let i=0;i<7;i++){const a=i*2.399+seed%7,rad=size*(.12+.17*(i%3)/2),x=o.x+Math.cos(a)*rad,y=o.y+Math.sin(a)*rad,v=P(x,y,18),h=5+(seed+i*13)%8,tip=[v[0]+st.leaf*z*(.45+i*.07),v[1]-h*z];g.save();g.strokeStyle='#76518b';g.lineWidth=1.3*z;g.beginPath();g.moveTo(...v);g.lineTo(...tip);g.stroke();ellipse(tip[0]-2*z,tip[1]+3*z,4,2.2,'#9b78b9');ellipse(tip[0]+2*z,tip[1]+2*z,3.7,2,'#b89ad0');ellipse(tip[0],tip[1]-1.5*z,3.4,2.8,colors[(seed+i)%colors.length]);ellipse(tip[0],tip[1]-1.5*z,1,1,'#e1b375');g.restore();}
 }
 function seatPoint(o,x,y,z){const a=records.get(o.id),s=a&&sources.get(a.src);if(s?.state!=='ready')return null;const r=geometry(a,s.image,x,y,z);const modern=a.src.includes('bench-modern');return [r.x+r.w*(modern?.54:.53),r.y+r.h*(modern?.72:.70)];}
 const actorLightPerf={draws:0,hits:0,pixels:0};
@@ -4244,9 +4244,9 @@ function paintCafePot(o,t){
  ellipse(rim[0],rim[1],19,9,'#9c623f');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e0ab7d');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
  const plants=profile.leaves,base=P(o.x,o.y,19);
  for(let li=0;li<plants.length;li++){const l=plants[li];if(quality===0&&!l.flower&&li%2)continue;const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
- decorLine(base,p,'#52724a',.65);
+ decorLine(base,p,'#745088',.65);
  const angle=l.a*.7,rx=l.size*1.55,ry=l.size*.72;
- g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#47774c':'#749b59';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#a6b77a';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
+ g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#835ba6':'#a789c5';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#c5a9dc';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
  if(l.flower){const fy=p[1]-2.4*z,r=2.3+(l.h%3)*.35;for(let k=0;k<5;k++){const a=k*Math.PI*2/5;ellipse(p[0]+Math.cos(a)*r*z,fy+Math.sin(a)*r*z,1.9,1.65,profile.palette[(l.h+k)%3]);}ellipse(p[0],fy,1.4,1.2,'#c89b4d');ellipse(p[0]-.3*z,fy-.3*z,.65,.55,'#fbe0a0');}
  }
 }
@@ -5986,16 +5986,7 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
 // 19.4.2 — Native city projection, shared image loader and existing vegetation budget.
 // 19.7.24B.4: recolor only green foliage, once per loaded source image.
 const violetVegetationCache=new WeakMap();
-function violetVegetation(image){
- if(violetVegetationCache.has(image))return violetVegetationCache.get(image);
- let result=image;
- try{
-  const w=image.naturalWidth,h=image.naturalHeight;
-  if(w&&h&&w*h<=4194304&&root.document?.createElement){
-   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
-   const ctx=cv.getContext('2d',{willReadFrequently:true});
-   ctx.drawImage(image,0,0);
-   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+function recolorVioletPixels(d){
    for(let i=0;i<d.length;i+=4){
     if(!d[i+3])continue;
     const r=d[i],g=d[i+1],b=d[i+2];
@@ -6006,6 +5997,18 @@ function violetVegetation(image){
     d[i+1]=g+(light*.79-g)*weight;
     d[i+2]=b+(Math.min(255,light*1.24+22)-b)*weight;
    }
+}
+function violetVegetation(image){
+ if(violetVegetationCache.has(image))return violetVegetationCache.get(image);
+ let result=image;
+ try{
+  const w=image.naturalWidth,h=image.naturalHeight;
+  if(w&&h&&w*h<=4194304&&root.document?.createElement){
+   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+   const ctx=cv.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(image,0,0);
+   const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+   recolorVioletPixels(d);
    ctx.putImageData(pixels,0,0);
    // Existing wind painters expect image-compatible intrinsic dimensions.
    Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
