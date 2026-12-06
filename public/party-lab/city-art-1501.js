@@ -1623,7 +1623,8 @@ function paintCityGrade(ctx,light,weather,w,h){
  ctx.restore();return used;
 }
 function visibleCityLamps(){
- return sceneView(W).lamps.filter(o=>lightVisible(P(o.x,o.y),width,height,135*zoom)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,lightingBudget(quality,width<600).ground);
+ const candidates=[];for(const o of sceneView(W).lamps){if(!lightVisible(P(o.x,o.y),width,height,135*zoom))continue;const dx=o.x-p.x,dy=o.y-p.y;candidates.push({o,distance:dx*dx+dy*dy});}
+ candidates.sort((a,b)=>a.distance-b.distance);return candidates.slice(0,lightingBudget(quality,width<600).ground).map(q=>q.o);
 }
 /* 18.0.12.14: natural moonlit ambient and bounded local light.
    Reuse a low-resolution multiplicative light map; avoid exposing daylight
@@ -1906,8 +1907,9 @@ function streetOverlapScales(lights){
   let overlap=0;
   for(const other of ground){
    if(other.lamp===source.lamp)continue;
-   const dx=(source.x-other.x)/(source.rx+other.rx);
-   const dy=(source.y-other.y)/(source.ry+other.ry);
+   const rx=source.rx+other.rx,ry=source.ry+other.ry,deltaX=source.x-other.x,deltaY=source.y-other.y;
+   if(rx>0&&ry>0&&(Math.abs(deltaX)>=rx||Math.abs(deltaY)>=ry))continue;
+   const dx=deltaX/rx,dy=deltaY/ry;
    const shared=Math.max(0,1-dx*dx-dy*dy);
    overlap+=shared*shared*lightClamp(other.power/Math.max(.025,source.power));
   }
@@ -1916,8 +1918,9 @@ function streetOverlapScales(lights){
  return scales;
 }
 function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
+ if(!root.document?.createElement||!(light.night>.002)||!(w>0&&h>0))return paintCityGrade(ctx,light,weather,w,h);
  const brush=nightBrush(),warmBrush=warmStreetBrush();
- if(!brush||!root.document?.createElement||!(light.night>.002)||!(w>0&&h>0))return paintCityGrade(ctx,light,weather,w,h);
+ if(!brush)return paintCityGrade(ctx,light,weather,w,h);
  const scale=Math.min(level===0?.34:.50,960/w,540/h),cw=Math.max(1,Math.ceil(w*scale)),ch=Math.max(1,Math.ceil(h*scale));
  try{
   if(!nightLightCanvas){nightLightCanvas=root.document.createElement('canvas');nightLightStats.allocations++;}
