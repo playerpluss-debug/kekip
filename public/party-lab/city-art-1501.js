@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.15";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.18";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3180,7 +3180,7 @@ function paintedBenchProfile(o,world){
  const district=world?.districtAt?.(o.x,o.y);
  const model=o.benchModel|| (o.seatStyle==='modern'||district==='trade'?'modern':district==='plaza'||district==='civic'?'royal':district==='park'||district==='pond'?'curved':'classic');
  if(!['classic','royal','modern','curved'].includes(model))return null;
- const facing=o.facing||'south',rear=facing==='north'||facing==='west',mirror=facing==='east'||facing==='west';
+ const facing=o.facing||'south',rear=facing==='north'||facing==='west',mirror=facing==='east'||facing==='north';
  return {model,rear,mirror,src:path('furniture','bench-'+model+(rear?'-rear':'')+'-painted-v1'),width:model==='curved'?136:model==='royal'?128:106,anchorY:.93};
 }
 function paintUnoccupiedPaintedBench(o){
