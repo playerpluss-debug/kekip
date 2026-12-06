@@ -4832,10 +4832,18 @@ function violetNeonTile(mask,coastal,night,wet,snow){
  h.globalAlpha=1;
  return boundedCacheSet(violetNeonTiles,key,c,192);
 }
+const violetNeonFrameTiles=new Map();
+let violetNeonFrameKey='';
 function violetNeonFor(profile,weather,night){
- const mask=profile.coast?0:(profile.street?.inner||0);
+ const mask=profile.coast||profile.plaza||profile.garden?0:(profile.street?.inner||0);
  const coastal=profile.coast?.kind==='promenade'&&profile.coast.band===3;
- return violetNeonTile(mask,coastal,Math.round(lightClamp(night/.44)*4),Math.round(weatherClamp(weather.wet)*3),Math.round(weatherClamp(weather.cover)*3));
+ if(!mask&&!coastal)return null;
+ const n=Math.round(lightClamp(night/.44)*4),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
+ const key=n+':'+w+':'+snow;
+ if(key!==violetNeonFrameKey){violetNeonFrameKey=key;violetNeonFrameTiles.clear();}
+ const shape=mask+(coastal?16:0);
+ if(!violetNeonFrameTiles.has(shape))violetNeonFrameTiles.set(shape,violetNeonTile(mask,coastal,n,w,snow));
+ return violetNeonFrameTiles.get(shape);
 }
 function groundRasterStyle(id,weather,night){
  const [wet,snow]=weatherGroundKey(weather,id),step=id==='grass'?Math.round(lightClamp(night)*4):0;
@@ -6050,8 +6058,9 @@ function violetVegetation(image){
 function paintIntegratedVegetation(o,t){
  const q=P(o.x,o.y),isTree=o.kind==='tree',candidate=source('city-art/furniture/'+o.decorAsset,assetPriority(q[0],q[1],width,height));
  if(candidate.state!=='ready')return false;
- const image=violetVegetation(candidate.image),r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
+ const r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.035))return true;
+ const image=violetVegetation(candidate.image);
  // 19.7.19: trees retain a continuous, inexpensive rooted sway even when the detailed foliage budget is exhausted.
  if(!fxReduced&&(isTree||r.h>=18)){
   const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame);
