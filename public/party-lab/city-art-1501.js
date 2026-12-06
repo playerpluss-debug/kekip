@@ -4807,6 +4807,36 @@ function groundProfile(world,x,y){
 // A cell retains only its latest resolved raster. All cells of the same
 // material share a quantized weather/light key for the current frame.
 const groundRasterStats={hits:0,misses:0};
+// 19.7.24B.7: cached curb emission and wet reflections, aligned to existing edge masks.
+const violetNeonTiles=new Map();
+function violetNeonTile(mask,coastal,night,wet,snow){
+ if((!mask&&!coastal)||!night||snow>=3)return null;
+ const key=[mask,+coastal,night,wet,snow].join(':');
+ if(violetNeonTiles.has(key))return violetNeonTiles.get(key);
+ const c=root.document.createElement('canvas');c.width=98;c.height=50;
+ const h=c.getContext('2d');if(!h)return null;
+ h.setTransform(48,24,-48,24,49,1);
+ h.beginPath();h.rect(0,0,1,1);h.clip();
+ const power=night/4*(1-snow/3);
+ for(let i=0;i<4;i++){
+  if(!(mask&(1<<i))&&!(coastal&&i===1))continue;
+  const inset=coastal&&i===1?.122:.151;
+  h.globalAlpha=.22*power;edgeRect(h,i,inset-.035,.085,'#9864eb');
+  h.globalAlpha=.65*power;edgeRect(h,i,inset,.018,'#c391ff');
+  h.globalAlpha=.85*power;edgeRect(h,i,inset+.012,.007,'#f4dcff');
+  if(wet){
+   h.globalAlpha=.13*power*wet/3;edgeRect(h,i,inset+.035,.18,'#a777e9');
+   h.globalAlpha=.19*power*wet/3;edgeRect(h,i,inset+.06,.06,'#c9a0ff');
+  }
+ }
+ h.globalAlpha=1;
+ return boundedCacheSet(violetNeonTiles,key,c,192);
+}
+function violetNeonFor(profile,weather,night){
+ const mask=profile.coast?0:(profile.street?.inner||0);
+ const coastal=profile.coast?.kind==='promenade'&&profile.coast.band===3;
+ return violetNeonTile(mask,coastal,Math.round(lightClamp(night/.44)*4),Math.round(weatherClamp(weather.wet)*3),Math.round(weatherClamp(weather.cover)*3));
+}
 function groundRasterStyle(id,weather,night){
  const [wet,snow]=weatherGroundKey(weather,id),step=id==='grass'?Math.round(lightClamp(night)*4):0;
  return {key:wet+':'+snow+':'+step,night:step/4,weather};
@@ -6309,6 +6339,7 @@ terrain=function(x,y,q=P(x,y)){if(!terrainTileVisible(q,width,height,zoom))retur
  const visible=left<=width&&left+tileWidth>=0&&top<=height&&top+tileHeight>=0;
  if(visible)g.drawImage(c,left,top,tileWidth,tileHeight);
  paintRoadPuddle(g,x,y,profile,framePuddleStyle,P,zoom);
+ if(visible&&(street?.inner||coast?.band===3)&&fxNight>.04){const neon=violetNeonFor(profile,weatherFrame,fxNight);if(neon)g.drawImage(neon,left,top,tileWidth,tileHeight);}
  const detailAlpha=Math.max(0,Math.min(1,(.67-weatherFrame.cover)/.40));
  if(!(grassEdge||grassAccent)||!detailAlpha)return;
  const previousAlpha=g.globalAlpha;g.globalAlpha=previousAlpha*detailAlpha;
