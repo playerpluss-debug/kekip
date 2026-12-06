@@ -1657,6 +1657,30 @@ for(const row of decorPlacementDraft.rows){
  row.active=true;
 }
 rebuildSpatial();
+/* 19.4.2.1 — Recover rejected vegetation near its original district without altering existing placements. */
+const vegetationRecoveryReport={version:'19.4.2.1',relocated:[],unresolved:[]};
+for(const row of decorPlacementDraft.rows.filter(row=>!row.active)){
+ const occupied=landscapeBeds.filter(o=>o.decorAsset),options=[];
+ for(let dx=-3;dx<=3;dx+=.25)for(let dy=-3;dy<=3;dy+=.25){
+  const distance=Math.hypot(dx,dy);if(distance>3)continue;
+  const c={...row,x:row.x+dx,y:row.y+dy};
+  if(districtAt(c.x,c.y)!==row.region||decorPlacementCheck(c,occupied)!=='clear')continue;
+  options.push({...c,distance});
+ }
+ options.sort((a,b)=>a.distance-b.distance||a.x-b.x||a.y-b.y);
+ const c=options[0];if(!c){vegetationRecoveryReport.unresolved.push(row.id);continue;}
+ const key=row.asset.replace('-painted-v1.webp',''),species=vegetationSpecies[key]||key,isTree=row.kind==='tree';
+ const scale=isTree?row.w/.55:Math.max(.75,Math.min(1.15,row.w/.3));
+ const o={id:'decor-'+row.id,kind:isTree?'tree':'flowerbed',x:c.x,y:c.y,w:row.w,h:row.h,species,visualScale:scale,decorAsset:row.asset,decorWidth:isTree?155*scale:(key==='hedge-trimmed'?54:42)*scale};
+ if(isTree){objects.push(o);integratedVegetationReport.trees++;rebuildSpatial();}else{landscapeBeds.push(o);integratedVegetationReport.plants++;}
+ vegetationRecoveryReport.relocated.push({id:row.id,from:{x:row.x,y:row.y},to:{x:c.x,y:c.y},distance:c.distance});
+ row.x=c.x;row.y=c.y;row.result='clear';row.active=true;
+}
+integratedVegetationReport.skipped=vegetationRecoveryReport.unresolved.length;
+integratedVegetationReport.version='19.4.2.1';
+decorPlacementDraft.clear=decorPlacementDraft.rows.filter(r=>r.active).length;
+decorPlacementDraft.rejected=decorPlacementDraft.rows.length-decorPlacementDraft.clear;
+rebuildSpatial();
 
-const api={integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
