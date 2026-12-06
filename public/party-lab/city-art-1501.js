@@ -5708,7 +5708,7 @@ function cinemaLayer(name,draw){
 }
 let fishingShopSprite=null;
 function paintFishingShop(o,t){
- if(!fishingShopSprite){fishingShopSprite=new Image();fishingShopSprite.src='city-art/buildings/fishing-shop-painted-v1.webp';}
+ if(!fishingShopSprite){fishingShopSprite=new Image();fishingShopSprite.src='city-art/buildings/fishing-shop-painted-v2.webp?v=9720f10';fishingShopSprite.onerror=()=>{fishingShopSprite.onerror=null;fishingShopSprite.src='city-art/buildings/fishing-shop-painted-v1.webp';};}
  const q=P(o.x,o.y),span=(o.w+o.h)*48,im=fishingShopSprite;
  if(!im.complete||!im.naturalWidth){furniturePrism({...o,z:76},0,['#76508e','#e7c9a7','#967881']);return;}
  // Native aspect ratio, ground anchor at the painted base; visual alignment remains a pilot.
