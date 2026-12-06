@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.26";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3781,7 +3781,7 @@ function pondDepthOverlay(world,pond){
   for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
  }
- fill(edge,'rgba(157,208,170,.30)');
+ fill(edge,'rgba(104,190,204,.14)');
  for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(21,58,91,.034)');
  const waterfall=world.objects.find(o=>o.kind==='waterfall'&&world.pondContains(pond,o.x,o.y));
  if(waterfall){
@@ -3801,26 +3801,27 @@ function pondDepthOverlay(world,pond){
 // Rasterize the static pond water texture once at native world resolution.
 const pondBaseCache=new WeakMap(),pondBaseStats={builds:0,hits:0,tiles:0};
 function pondBaseTexture(world,pond){
- const src=source(path('terrain','pond-water'),4);
- if(src.state!=='ready'||!src.image)return null;
  const cached=pondBaseCache.get(pond);
- if(cached&&cached.world===world&&cached.revision===world.spatialRevision&&cached.image===src.image&&cached.px===pond.x&&cached.py===pond.y&&cached.pw===pond.w&&cached.ph===pond.h){pondBaseStats.hits++;return cached;}
- const center=world.project(pond.x,pond.y),l=pond.x-pond.w/2,u=pond.y-pond.h/2;
- const edge=world.pondOutline(pond,0).map(([x,y])=>world.project(x,y));
+ if(cached&&cached.world===world&&cached.revision===world.spatialRevision&&cached.px===pond.x&&cached.py===pond.y&&cached.pw===pond.w&&cached.ph===pond.h){pondBaseStats.hits++;return cached;}
+ const center=world.project(pond.x,pond.y),edge=world.pondOutline(pond,0).map(([x,y])=>world.project(x,y));
  const left=Math.floor(Math.min(...edge.map(p=>p.x)))-2,top=Math.floor(Math.min(...edge.map(p=>p.y)))-2;
  const right=Math.ceil(Math.max(...edge.map(p=>p.x)))+2,bottom=Math.ceil(Math.max(...edge.map(p=>p.y)))+2;
  if(right-left>2048||bottom-top>2048||right<=left||bottom<=top)return null;
  const canvas=root.document.createElement('canvas');canvas.width=right-left;canvas.height=bottom-top;
  const ctx=canvas.getContext('2d');if(!ctx)return null;
- ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(edge[0].x,edge[0].y);
- for(let i=1;i<edge.length;i++)ctx.lineTo(edge[i].x,edge[i].y);
- ctx.closePath();ctx.clip();
- for(let x=l;x<l+pond.w;x++)for(let y=u;y<u+pond.h;y++){
-  const q=world.project(x,y),c=terrainTile('grass',x,y,'pond-water');
-  if(!c)return null;
-  ctx.drawImage(c,q.x-49,q.y-1,98,50);pondBaseStats.tiles++;
+ ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(edge[0].x,edge[0].y);for(let i=1;i<edge.length;i++)ctx.lineTo(edge[i].x,edge[i].y);ctx.closePath();ctx.clip();
+ // One continuous painted water surface, without diamond tile seams.
+ const grad=ctx.createLinearGradient(left,top,right,bottom);
+ grad.addColorStop(0,'#247e9c');grad.addColorStop(.45,'#185b88');grad.addColorStop(1,'#103b71');
+ ctx.fillStyle=grad;ctx.fillRect(left,top,right-left,bottom-top);
+ const seed=hash('pond-surface:'+pond.id);
+ for(let i=0;i<260;i++){
+  const n=hash(seed+':'+i),x=left+(n%1000)/1000*(right-left),y=top+((n>>>10)%1000)/1000*(bottom-top);
+  const span=10+(n%37),rise=1+(n%5)*.6;
+  ctx.beginPath();ctx.moveTo(x-span/2,y);ctx.quadraticCurveTo(x,y-rise,x+span/2,y);
+  ctx.strokeStyle=i%4===0?'rgba(151,225,239,.20)':'rgba(98,184,213,.095)';ctx.lineWidth=i%4===0?1.5:.8;ctx.stroke();
  }
- const result={canvas,x:left-center.x,y:top-center.y,world,revision:world.spatialRevision,image:src.image,px:pond.x,py:pond.y,pw:pond.w,ph:pond.h};
+ const result={canvas,x:left-center.x,y:top-center.y,world,revision:world.spatialRevision,px:pond.x,py:pond.y,pw:pond.w,ph:pond.h};
  pondBaseCache.set(pond,result);pondBaseStats.builds++;return result;
 }
 function pondBaseStatus(){return {...pondBaseStats};}
@@ -3828,11 +3829,11 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  const outline=margin=>W.pondOutline(o,margin).map(([x,y])=>P(x,y));
  poly(outline(.32),'#a9a487');poly(outline(.18),'#d9c9a5');
  const water=outline(0);
- poly(water,'#5799ad');
+ poly(water,'#185b88');
  g.save();g.beginPath();g.moveTo(...water[0]);for(let i=1;i<water.length;i++)g.lineTo(...water[i]);g.closePath();g.clip();
  const base=pondBaseTexture(W,o);
  if(base)g.drawImage(base.canvas,center[0]+base.x*zoom,center[1]+base.y*zoom,base.canvas.width*zoom,base.canvas.height*zoom);
- else for(let x=l;x<l+o.w;x++)for(let y=u;y<u+o.h;y++){const q=P(x,y);if(!terrainTileVisible(q,width,height,zoom))continue;const c=terrainTile('grass',x,y,'pond-water');if(c)g.drawImage(c,q[0]-49*zoom,q[1]-zoom,98*zoom,50*zoom);}
+ /* Keep the seamless blue base fill if the cached surface is unavailable. */
  const depth=pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
  g.lineWidth=Math.max(.65,zoom);
