@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.12";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.13";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4564,6 +4564,9 @@ const signPlaces={
 };
 const signObjects={'sign-2':'cafe','coast-sign':'coast-pier'};
 function signBearing(o){
+ const route={east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]}[o.routeDirection];
+ if(Array.isArray(route)){const here=W.project(o.x,o.y),next=W.project(o.x+route[0],o.y+route[1]);return Math.atan2(next.y-here.y,next.x-here.x);}
+
  const targetId=o.targetObject||signObjects[o.id];
  const target=targetId?W.objects.find(item=>item.id===targetId):W.lifePlaces?.find(place=>place.id===(o.targetPlace||signPlaces[o.id]));
  if(!target)return null;
