@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2013,6 +2013,23 @@ function furnitureLightSources(objects,lights,project,z,level){
  const limit=level===0?3:level===1?6:9;
  return streetObjectLightSources(objects,lights,project,z,limit,furnitureLightProfiles,'furniture',.28);
 }
+// Small, bounded uplights for the painted premium tree trunks.
+function premiumTreeLights(objects,project,z,night,weather,level,viewportW,viewportH){
+ if(night<=.02)return [];
+ const limit=level===0?3:level===1?6:10, candidates=[];
+ for(const o of objects){
+  if(o.kind!=='tree'||!o.decorAsset)continue;
+  const model=premiumTreeModel(o);
+  if(!model||sources.get('city-art/premium/trees/'+model+'.webp')?.state!=='ready')continue;
+  const [x,y]=project(o.x,o.y),size=o.decorWidth*1.18*z;
+  if(!Number.isFinite(size)||size<=0||!lightVisible([x,y],viewportW,viewportH,size*.5))continue;
+  const dx=x-viewportW/2,dy=y-viewportH/2;
+  candidates.push({x,y,size,distance:dx*dx+dy*dy});
+ }
+ candidates.sort((a,b)=>a.distance-b.distance);
+ const power=.54*(1-.18*weatherClamp(weather.rain))*(1-.25*weatherClamp(weather.cover));
+ return candidates.slice(0,limit).map(q=>({x:q.x,y:q.y-q.size*.13,rx:q.size*.23,ry:q.size*.29,power,kind:'treeUplight',warm:true}));
+}
 function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(!s)return;
  const lights=nightLightSources(facades,streetLightEntries(lamps,t,s),P,zoom,fxNight,weatherFrame,quality);
@@ -2028,6 +2045,7 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(s.night>.02){
   lights.push(...foliageLightSources(objects,lights,P,zoom,quality));
   lights.push(...furnitureLightSources(objects,lights,P,zoom,quality));
+  lights.push(...premiumTreeLights(objects,P,zoom,s.night,weatherFrame,quality,width,height));
  }
  paintLocalNightGrade(g,s,weatherFrame,width,height,lights,quality);
  paintStreetBulbCores(g,lights,zoom);
