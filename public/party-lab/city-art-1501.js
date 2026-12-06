@@ -3448,9 +3448,9 @@ function paintPlazaFlowerBed(o,t){
 }
 // 19.3.3: painted planter catalog, optional assets and bounded colour-gated foliage.
 const planterCatalog=Object.freeze({
- wisteria:['planter-wisteria-painted-v1','planter-wisteria-painted-v2'],
- ceramic:['planter-ceramic-painted-v1','planter-ceramic-painted-v2'],
- hydrangea:['planter-hydrangea-painted-v1','planter-hydrangea-painted-v2'],
+ wisteria:['planter-wisteria-painted-v2'],
+ ceramic:['planter-ceramic-painted-v2'],
+ hydrangea:['planter-hydrangea-painted-v2'],
  oval:['planter-stone-oval-painted-v1'],
  rose:['planter-stone-rose-painted-v1'],
  hanging:['planter-hanging-painted-v1']
@@ -4432,8 +4432,8 @@ const signPlaces={
 };
 const signObjects={'sign-2':'cafe','coast-sign':'coast-pier'};
 function signBearing(o){
- const targetId=signObjects[o.id];
- const target=targetId?W.objects.find(item=>item.id===targetId):W.lifePlaces?.find(place=>place.id===signPlaces[o.id]);
+ const targetId=o.targetObject||signObjects[o.id];
+ const target=targetId?W.objects.find(item=>item.id===targetId):W.lifePlaces?.find(place=>place.id===(o.targetPlace||signPlaces[o.id]));
  if(!target)return null;
  const here=W.project(o.x,o.y),there=W.project(target.x,target.y);
  return Math.atan2(there.y-here.y,there.x-here.x);
@@ -5044,7 +5044,7 @@ function paintStreetMailbox(o,t){
  const flag=P(o.x+.165,o.y-.045,43);poly([flag,[flag[0]+5*zoom,flag[1]+2*zoom],[flag[0],flag[1]+4*zoom]],'#bf7985');
  if(quality>0){const label=P(o.x,o.y+.15,29);ellipse(label[0],label[1],2.1,1.3,col[3]);}
 }
-const paintedBinModels=Object.freeze({classic:'bin-classic-painted-v1',recycle:'bin-recycle-painted-v1',royal:'bin-royal-painted-v1',neon:'bin-neon-painted-v1'});
+const paintedBinModels=Object.freeze({classic:'bin-park-painted-v1',recycle:'bin-recycling-painted-v1',royal:'bin-royal-painted-v1',neon:'bin-neon-painted-v1'});
 function paintedBinChoice(o,world,seed){if(Object.hasOwn(paintedBinModels,o.binModel))return o.binModel;const district=world?.districtAt?.(o.x,o.y);return district==='trade'?'neon':district==='plaza'||district==='civic'?'royal':['park','pond','south-gardens'].includes(district)?'classic':Math.abs(seed)%3===0?'recycle':'royal';}
 function paintNewBin(o,q){
  const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
@@ -5240,7 +5240,26 @@ function civicClockGeometry(o){
  const footprint=Math.min(.46,Math.max(.18,Math.min(o.w||.5,o.h||.5)*.92));
  return {footprint,centerZ:119,faceRX:25,faceRY:28,crownZ:155,height:161};
 }
+function paintIntegratedClock(o){
+ const q=P(o.x,o.y),candidate=source(path('furniture','clock-classic-painted-v1'),assetPriority(q[0],q[1],width,height));
+ if(candidate.state!=='ready')return false;
+ const im=candidate.image,r=geometry({width:123,anchorX:.478,anchorY:.985},im,q[0],q[1],zoom);
+ g.drawImage(im,r.x,r.y,r.w,r.h);
+ // Replace the baked dial interior and hands with the live city clock.
+ const x=r.x+r.w*.478,y=r.y+r.h*.246,rx=r.w*.111,ry=r.h*.086;
+ g.save();try{
+  g.fillStyle='#f2e5ce';g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#49382d';g.textAlign='center';g.textBaseline='middle';g.font='600 '+Math.max(3,5.2*zoom)+'px serif';
+  for(const [n,k] of [['XII',0],['III',3],['VI',6],['IX',9]]){const a=k*Math.PI/6-Math.PI/2;g.fillText(n,x+Math.cos(a)*rx*.76,y+Math.sin(a)*ry*.76);}
+  const a=civicClockAngles(fxCityHour);
+  for(const [angle,len,w] of [[a.hour,.52,1.65],[a.minute,.79,1.15]]){g.strokeStyle='#45352e';g.lineWidth=w*zoom;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(angle)*rx*len,y+Math.sin(angle)*ry*len);g.stroke();}
+  g.fillStyle='#947145';g.beginPath();g.arc(x,y,1.25*zoom,0,Math.PI*2);g.fill();
+ }finally{g.restore();}
+ const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';for(const u of [.253,.684])softPool(g,r.x+r.w*u,r.y+r.h*.415,12*zoom,16*zoom,'255,190,98',power*.38);}finally{g.restore();}}
+ return true;
+}
 function paintCivicClock(o){
+ if(o.clockModel==='painted'&&paintIntegratedClock(o))return;
  const q=P(o.x,o.y),s=zoom,m=civicClockGeometry(o),center=P(o.x,o.y,m.centerZ);
  const stone=['#c2b5c5','#93879e','#74677e'],metal=['#888195','#61596f','#484052'],trim=['#cdbda3','#a69883','#81735f'];
  const prism=(w,z,b,pal)=>furniturePrism({x:o.x,y:o.y,w,h:w,z},b,pal);
