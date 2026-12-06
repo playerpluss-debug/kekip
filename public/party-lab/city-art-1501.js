@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.4.4.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.4.4.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5727,7 +5727,17 @@ function paintSocialArch(o,t){
  for(let i=0;i<9;i++){const j=i/2,k=Math.min(3,Math.floor(j)),f=Math.min(1,j-k),p0=top[k],p1=top[k+1],x=p0[0]+(p1[0]-p0[0])*f,y=p0[1]+(p1[1]-p0[1])*f;
  ellipse(x,y+3*s,6,4,'#74966e');ellipse(x+2*s,y+5*s+a.sway*s*.35,3,2.5,i%2?'#e9c1d5':'#d7c3e9');}
 }
-/* 19.4.3.3 — Shared posts and projected straight rails; reject damaged corner artwork. */
+/* 19.4.4.3 — Project both rail endpoints and share the same post overlap in fallback. */
+function modularFenceRailGeometry(o,project,scale){
+ const horizontal=o.axis==='x',length=o.length||2,half=length/2;
+ const a=project(o.x-(horizontal?half:0),o.y-(horizontal?0:half));
+ const b=project(o.x+(horizontal?half:0),o.y+(horizontal?0:half));
+ const left=a[0]<b[0]?a:b,right=a[0]<b[0]?b:a;
+ const span=right[0]-left[0],inset=Math.min(6*scale,span*.2);
+ return {horizontal,length,span,inset,railLength:length*(1-2*inset/span),
+  x:(left[0]+right[0])/2,y:(left[1]+right[1])/2,
+  slope:(right[1]-left[1])/span,width:span-2*inset};
+}
 function paintModularGardenFence(o){
  const q=P(o.x,o.y),post=o.kind==='gardenFencePost';
  const asset=post?'fence-middle-post-painted-v1':o.fenceStyle==='floral'?'fence-short-painted-v1':'fence-repeat-painted-v1';
@@ -5738,19 +5748,19 @@ function paintModularGardenFence(o){
   else{furniturePrism({...o,z:36},0,pal);furniturePrism({...o,w:.32,h:.32,z:39},36,['#e9b064','#b88245','#866033']);}
   return;
  }
- const horizontal=o.axis==='x',length=o.length||2,span=length*48*zoom,slope=horizontal?.5:-.5;
+ const rail=modularFenceRailGeometry(o,P,zoom),{horizontal,railLength}=rail;
  if(candidate.state==='ready'){
   const im=candidate.image,floral=o.fenceStyle==='floral';
   // Crop the front-on artwork to its rail area, then project to the exact world axis.
   // End and corner posts are independent sprites; no duplicated columns or skewed posts.
   const a=floral?[.23,.18,.54,.70]:[.17,.20,.66,.63];
-  const rw=Math.max(1,span-12*zoom),rh=(floral?30:25)*zoom;
-  g.save();try{g.translate(q[0],q[1]-8*zoom);g.transform(1,slope,0,1,0,0);
+  const rw=rail.width,rh=(floral?30:25)*zoom;
+  g.save();try{g.translate(rail.x,rail.y-8*zoom);g.transform(1,rail.slope,0,1,0,0);
    g.drawImage(im,a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
   }finally{g.restore();}
  }else{
-  for(const z of [11,24])furniturePrism({x:o.x,y:o.y,w:horizontal?length:.09,h:horizontal?.09:length,z},z-3,pal);
-  for(let i=1;i<7;i++){const v=-length/2+length*i/7;furniturePrism({x:o.x+(horizontal?v:0),y:o.y+(horizontal?0:v),w:.075,h:.075,z:25},6,pal);}
+  for(const z of [11,24])furniturePrism({x:o.x,y:o.y,w:horizontal?railLength:.09,h:horizontal?.09:railLength,z},z-3,pal);
+  for(let i=1;i<7;i++){const v=-railLength/2+railLength*i/7;furniturePrism({x:o.x+(horizontal?v:0),y:o.y+(horizontal?0:v),w:.075,h:.075,z:25},6,pal);}
  }
 }
 function paintHomeFence(o){
