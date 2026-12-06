@@ -1972,7 +1972,7 @@ function paintStreetBulbCores(ctx,lights,z){
 }
 function nightLightingStatus(){return {...nightLightStats,buffer:nightLightCanvas?[nightLightCanvas.width,nightLightCanvas.height]:null};}
 const foliageLightProfiles=new Map([['tree',[32,28]],['flowerbed',[10,19]]]);
-const furnitureLightProfiles=new Map([['bench',[18,28]],['planter',[13,22]],['bin',[18,12]],['bike',[16,23]]]);
+const furnitureLightProfiles=new Map([['bench',[18,28]],['planter',[13,22]],['bin',[18,12]],['bike',[16,23]],['gardenFencePost',[15,10]],['sign',[22,14]]]);
 function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,intensity){
  const ground=lights.filter(q=>q.kind==='streetGround');
  const result=[];
@@ -1995,9 +1995,9 @@ function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,i
   const offset=Math.max(-lift*.4,Math.min(lift*.4,(sourceX-x)*.22));
   result.push({x:x+offset,y:y-lift,rx:radius*scale,ry:lift,
    power:power*intensity,kind,warm:true});
-  if(result.length>=limit)break;
- }
- return result;
+  }
+ // 19.7.23: choose the strongest genuinely illuminated props, not the first in depth order.
+ return result.sort((a,b)=>b.power-a.power).slice(0,limit);
 }
 function foliageLightSources(objects,lights,project,z,level){
  const limit=level===0?4:level===1?8:12;
