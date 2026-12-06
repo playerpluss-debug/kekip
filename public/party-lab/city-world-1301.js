@@ -1581,16 +1581,27 @@ objects.push(...cafeEdgeVisuals);
 objects.push(...[{"id":"cafe-terrace-pot-1","kind":"cafePotVisual","x":1.65,"y":35.5,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-2","kind":"cafePotVisual","x":5.3,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-3","kind":"cafePotVisual","x":9.2,"y":37.25,"w":0.38,"h":0.38},{"id":"cafe-terrace-pot-4","kind":"cafePotVisual","x":5.25,"y":30.65,"w":0.38,"h":0.38}]);
 rebuildSpatial();
 /* 19.3.11: compact fishing shop outside the existing coastal promenade. */
-const fishingShopSite={id:'fishing-shop',kind:'building',style:'fishing-shop',x:58.1,y:39.5,w:1.6,h:3.4,facing:'west'};
-const fishingShopDoor={x:56.8,y:39.5};
+const fishingShopSite={id:'fishing-shop',kind:'building',style:'fishing-shop',x:58,y:28.5,w:5,h:6,facing:'south'};
+const fishingShopDoor={x:58,y:32.1};
 function fishingShopSiteClear(){
  for(let x=fishingShopSite.x-fishingShopSite.w/2-R;x<=fishingShopSite.x+fishingShopSite.w/2+R;x+=.1)
   for(let y=fishingShopSite.y-fishingShopSite.h/2-R;y<=fishingShopSite.y+fishingShopSite.h/2+R;y+=.1)
-   if(!free(x,y)||roadAt(x,y)||surface(x,y)!=='pond-shore')return false;
- return free(fishingShopDoor.x,fishingShopDoor.y)&&surface(fishingShopDoor.x,fishingShopDoor.y)==='paving';
+   if(!free(x,y)||roadAt(x,y)||surface(x,y)!=='grass')return false;
+ return free(fishingShopDoor.x,fishingShopDoor.y);
 }
-const fishingShopReport={placed:false,door:fishingShopDoor,site:{...fishingShopSite}};
-if(fishingShopSiteClear()){objects.push(fishingShopSite);fishingShopReport.placed=true;}
+const fishingShopReport={placed:false,door:fishingShopDoor,site:{...fishingShopSite},approachTiles:0};
+const fishingShopPaving=new Set();
+if(fishingShopSiteClear()){
+ objects.push(fishingShopSite);fishingShopReport.placed=true;
+ // South-facing entrance connects to the existing waterfront promenade, without changing roads.
+ for(let yy=32;yy<=33;yy++)for(let xx=56;xx<=58;xx++){
+  if(!landTile(xx,yy)||!free(xx+.5,yy+.5)||roadAt(xx+.5,yy+.5))continue;
+  fishingShopPaving.add(pathKey(xx,yy));clearGardenTile(xx,yy);walkGrid[yy*WIDTH+xx]=3;
+ }
+ fishingShopReport.approachTiles=fishingShopPaving.size;
+}
+const fishingShopSurfaceBase=surface;
+surface=function(x,y){return fishingShopPaving.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':fishingShopSurfaceBase(x,y);};
 rebuildSpatial();
 const api={fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
