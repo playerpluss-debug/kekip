@@ -11,7 +11,7 @@
     return { left: object.x - w, right: object.x + w, top: object.y - h, bottom: object.y + h };
   }
 
-  const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo']);
+  const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo', 'market', 'gardenFenceRail', 'gardenFencePost', 'gardenStatue', 'fountain', 'waterfall', 'natureSpring', 'clock', 'sign', 'lamp']);
 
   function actorFlankOrder(actor, object, box) {
     if (actor.id !== '@actor' || !actorOccluders.has(object.kind)) return 0;
