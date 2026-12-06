@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.18";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.26";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4862,7 +4862,7 @@ function violetNeonFor(profile,weather,night){
  const mask=profile.coast||profile.plaza||profile.garden?0:(profile.street?.inner||0);
  const coastal=profile.coast?.kind==='promenade'&&profile.coast.band===3;
  if(!mask&&!coastal)return null;
- const n=Math.round(lightClamp(night/.44)*4),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
+ const n=Math.round(lightClamp(night)*4),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
  const key=n+':'+w+':'+snow;
  if(key!==violetNeonFrameKey){violetNeonFrameKey=key;violetNeonFrameTiles.clear();}
  const shape=mask+(coastal?16:0);
