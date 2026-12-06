@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.4.6.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.5.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2415,7 +2415,9 @@ function plantMotionBudget(q,mobile,reduced){return reduced||q<=0?0:q===1?(mobil
 function paintRootedPlant(ctx,image,r,t,phase,shear,bands=6,hanging=false){
  const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h)return false;
  const offset=v=>{const a=Math.max(0,(.76-v)/.76);return r.h*(shear*a*a+Math.abs(shear)*.23*a*a*Math.sin(t/480+phase+v*8)+(hanging?Math.abs(shear)*.22*a*a*Math.sin(t/370+phase-v*12):0));};
- for(let i=0;i<bands;i++){const sy=Math.round(h*i/bands),ey=Math.round(h*(i+1)/bands),sh=ey-sy;if(!sh)continue;const dh=r.h*sh/h,dx0=offset(sy/h),dx1=offset(ey/h);ctx.save();try{ctx.translate(r.x+dx1,r.y+r.h*ey/h);ctx.transform(1,0,(dx1-dx0)/dh,1,0,0);ctx.drawImage(image,0,sy,w,sh,0,-dh,r.w,dh);}finally{ctx.restore();}}
+ // Adjacent strips share an identical boundary: evaluate its motion once.
+ let sy=0,dx0=offset(0);
+ for(let i=0;i<bands;i++){const ey=Math.round(h*(i+1)/bands),sh=ey-sy;if(!sh)continue;const dh=r.h*sh/h,dx1=offset(ey/h);ctx.save();try{ctx.translate(r.x+dx1,r.y+r.h*ey/h);ctx.transform(1,0,(dx1-dx0)/dh,1,0,0);ctx.drawImage(image,0,sy,w,sh,0,-dh,r.w,dh);}finally{ctx.restore();}sy=ey;dx0=dx1;}
  return true;
 }
 function paintedSmall(species){const aliases={daisies:'flower-daisy',lavender:'flower-lavender'};const key=aliases[species]||species;const catalog=root.CityTreeVariants;const profile=catalog?.catalog?.[key];if(!profile||profile.kind!=='small')return null;return {species:key,variant:'1',motion:profile.motion,flex:profile.flex,phase:0};}
