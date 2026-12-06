@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.6.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.6";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1706,6 +1706,7 @@ const lampDirections=[
 ];
 function streetLampFacing(o,world){
  if(streetLampProfile(o,world)===streetLampProfiles.double)return null;
+ if(o.id?.startsWith('paired-lamp-')&&lampDirections.some(([direction])=>direction===o.facing))return o.facing;
  if(o.lampStyle==='single'&&world?.plazaPlan&&world.districtAt?.(o.x,o.y)==='plaza')
   return o.x>world.plazaPlan.center.x?'west':'east';
  for(let distance=.5;distance<=2.5;distance+=.5){
