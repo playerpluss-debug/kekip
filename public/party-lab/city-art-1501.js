@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.4.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.4.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2831,10 +2831,12 @@ function terrainTileVisible(q,w,h,z){
 // Premium art is opt-in, with the legacy assets retained until each replacement loads.
 const premiumTerrainArt=new Map();
 function setPremiumTerrainArt(id,url,span=4){
- if(!['grass','paving','cobble','park-path','wood-terrace','plaza'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.webp$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
+ if(!['grass','paving','cobble','park-path','wood-terrace','plaza','premium-road','premium-sidewalk'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.webp$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
  premiumTerrainArt.set(id,{url,span});return true;
 }
 setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v1.webp',4);
+setPremiumTerrainArt('premium-road','city-art/premium/terrain/plum-road-v1.webp',4);
+setPremiumTerrainArt('premium-sidewalk','city-art/premium/terrain/lilac-paving-v1.webp',4);
 function premiumTerrainReady(id){
  const spec=premiumTerrainArt.get(id);if(!spec)return null;
  const candidate=source(spec.url,4);
@@ -2945,17 +2947,17 @@ function paintParkGrassEdge(ctx,i,parity){
  edgeRect(ctx,i,0,.072,'#9475b1',.75+shift,.88+shift);
  ctx.globalAlpha=1;
 }
-function paintStreetTile(ctx,p){
+function paintStreetTile(ctx,p,premium=false){
  if(!p)return;
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=p.type==='road'?.88:p.type==='sidewalk'?.72:.58;ctx.fillStyle=p.type==='sidewalk'?'#b3a1cb':p.type==='road'&&p.palette==='waterfront'?'#51435f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=premium?(p.type==='road'?.12:.09):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#b3a1cb':p.type==='road'&&p.palette==='waterfront'?'#51435f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
  const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk')ctx.stroke();ctx.globalAlpha=1;
+ for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'&&!premium)ctx.stroke();ctx.globalAlpha=1;
  if(p.type==='path'){
   for(let i=0;i<9;i++){const u=((i*37+p.parity*19)%91+4)/100,v=((i*61+p.parity*11)%91+4)/100;ctx.globalAlpha=.13;ctx.fillStyle=i%2?'#f0e2bb':'#8d805d';ctx.fillRect(u,v,.025+(i%3)*.012,.017);}
   ctx.globalAlpha=1;
@@ -2989,12 +2991,12 @@ function paintStreetTile(ctx,p){
  }
  ctx.restore();
 }
-function streetTerrainTile(baseTile,profile,id,x,y){
+function streetTerrainTile(baseTile,profile,id,x,y,premium=false){
  if(!baseTile||!profile)return baseTile;
- const span=id==='grass'?3:4,key=id+':'+mod(x,span)+':'+mod(y,span)+':'+streetSignature(profile);
+ const span=id==='grass'?3:4,key=id+':'+(premium?'premium':'legacy')+':'+mod(x,span)+':'+mod(y,span)+':'+streetSignature(profile);
  if(streetTileCache.has(key)){const c=streetTileCache.get(key);streetTileCache.delete(key);streetTileCache.set(key,c);return c;}
  const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;const ctx=cv.getContext('2d');
- if(!ctx)return baseTile;ctx.drawImage(baseTile,0,0);paintStreetTile(ctx,profile);
+ if(!ctx)return baseTile;ctx.drawImage(baseTile,0,0);paintStreetTile(ctx,profile,premium);
  streetTileCache.set(key,cv);if(streetTileCache.size>640)streetTileCache.delete(streetTileCache.keys().next().value);return cv;
 }
 function streetStatus(){return {profiles:streetProfiles.size,tiles:streetTileCache.size,junctions:streetJunctionList.length};}
@@ -4933,7 +4935,7 @@ function groundRasterStyle(id,weather,night){
 const groundFrameStyles=new Map();
 function groundFrameStyle(id){
  let style=groundFrameStyles.get(id);
- if(!style){style=groundRasterStyle(id,weatherFrame,fxNight);const premium=premiumTerrainReady(id);if(premium)style={...style,key:style.key+':'+premium.spec.url};groundFrameStyles.set(id,style);}
+ if(!style){style=groundRasterStyle(id,weatherFrame,fxNight);const premium=premiumTerrainReady(id);if(premium)style={...style,key:style.key+':'+premium.spec.url};if(['paving','cobble','park-path'].includes(id)){const road=premiumTerrainReady('premium-road'),walk=premiumTerrainReady('premium-sidewalk');style={...style,key:style.key+':'+(road?.spec.url||'legacy')+':'+(walk?.spec.url||'legacy')};}groundFrameStyles.set(id,style);}
  return style;
 }
 function resolveGroundRaster(profile,style,build){
@@ -4947,8 +4949,10 @@ function resolveGroundRaster(profile,style,build){
 let terrainWarmCursor=0,terrainWarmKey='',terrainWarmCount=0;
 function buildGroundTile(profile,x,y,style){
  const {type,id,plaza,garden,coast,street,texture}=profile;
- const baseTile=terrainTile(type,x,y,texture,texture==='grass'?grassTone(x,y):0,style.night);
- const raw=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y),coast,x,y);
+ const material=street&&!coast&&!plaza&&!garden?(street.type==='road'?'premium-road':'premium-sidewalk'):null;
+ const premium=material&&premiumTerrainReady(material);
+ const baseTile=terrainTile(type,x,y,premium?material:texture,texture==='grass'?grassTone(x,y):0,style.night);
+ const raw=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y,!!premium),coast,x,y);
  return weatherGround(raw,style.weather,texture);
 }
 function warmTerrainMargin(bounds,frameStart){
