@@ -1892,7 +1892,7 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
 function nightAmbientTone(night,weather={}){
  const n=lightClamp(night/.44),fog=lightClamp(weather.fog||0),cloud=lightClamp(weather.cloud||0);
  const dusk=n*(1-n);
- return [Math.round(255-n*(160-16*fog+6*cloud)+dusk*20),
+ return [Math.round(255-n*(148-16*fog+6*cloud)+dusk*20),
   Math.round(255-n*(143-10*fog+4*cloud)+dusk*9),
   Math.round(255-n*(105-3*fog+13*cloud))];
 }
@@ -2182,7 +2182,7 @@ function roadPuddleStyle(weather){
  const amount=puddleWaterAmount(weather);
  if(amount<=.02)return null;
  if(framePuddleStyle?.amount===amount)return framePuddleStyle;
- return {amount,fill:'rgba(47,66,79,'+(amount*.31)+')',stroke:'rgba(167,190,199,'+(amount*.24)+')'};
+ return {amount,fill:'rgba(57,43,80,'+(amount*.31)+')',stroke:'rgba(196,170,226,'+(amount*.24)+')'};
 }
 function traceRoadPuddle(ctx,puddle,project,z){
  const point=project(puddle.x,puddle.y);
@@ -4474,10 +4474,10 @@ function weatherGround(baseTile,s,id){
  }else{
   if(wet){
    const wetAmount=wet/(wetRoadSurfaces.has(id)?6:3);
-   ctx.fillStyle='rgba(39,65,80,'+(wetAmount*.195)+')';ctx.fillRect(0,0,1,1);
-   ctx.fillStyle='rgba(181,217,229,'+(wetAmount*.105)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='rgba(48,36,72,'+(wetAmount*.195)+')';ctx.fillRect(0,0,1,1);
+   ctx.fillStyle='rgba(203,178,235,'+(wetAmount*.105)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
   }
-  if(snow){ctx.fillStyle='rgba(224,238,242,'+snowAmount+')';ctx.fillRect(0,0,1,1);}
+  if(snow){ctx.fillStyle='rgba(234,228,247,'+snowAmount+')';ctx.fillRect(0,0,1,1);}
  }
  ctx.restore();variants.set(key,cv);if(variants.size>4)variants.delete(variants.keys().next().value);return cv;
 }
