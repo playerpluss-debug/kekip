@@ -548,7 +548,7 @@ rebuildSpatial();
 const lifePlaces=[
  {id:'pond-meadow',name:'Gölet Çayırı',purpose:'Açık yeşil dinlenme alanı',x:30,y:41,r:7},
  {id:'shopping-street',name:'Alışveriş Sokağı',purpose:'Mağaza ve oyun merkezi',x:17,y:13,r:5},
- {id:'market-square',name:'Pazar ve Etkinlik Meydanı',purpose:'Gelecekteki pazar ve sosyal etkinlikler',x:32.5,y:18,r:3.5},
+ {id:'open-square',name:'Açık Meydan',purpose:'Peyzaj revizyonu için açık alan',x:32.5,y:18,r:3.5},
  {id:'park',name:'Park',purpose:'Dinlenme ve sosyalleşme',x:11.5,y:29,r:7},
  {id:'pond',name:'Gölet',purpose:'Balık tutma ve manzara',x:32,y:26,r:8},
  {id:'culture',name:'Kültür Bahçesi',purpose:'Sakin oturma alanı',x:61,y:23,r:5},
