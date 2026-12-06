@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.4.0";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.4.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2834,6 +2834,7 @@ function setPremiumTerrainArt(id,url,span=4){
  if(!['grass','paving','cobble','park-path','wood-terrace','plaza'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.webp$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
  premiumTerrainArt.set(id,{url,span});return true;
 }
+setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v1.webp',4);
 function premiumTerrainReady(id){
  const spec=premiumTerrainArt.get(id);if(!spec)return null;
  const candidate=source(spec.url,4);
