@@ -14,7 +14,7 @@
   const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo', 'market', 'gardenFenceRail', 'gardenFencePost', 'gardenStatue', 'fountain', 'waterfall', 'natureSpring', 'clock', 'sign', 'lamp']);
 
   function actorFlankOrder(actor, object, box) {
-    if (actor.id !== '@actor' || !actorOccluders.has(object.kind)) return 0;
+    if ((actor.id !== '@actor' && actor.kind !== 'remoteActor') || !actorOccluders.has(object.kind)) return 0;
     // Use the nearest edge along the camera ray instead of the far front corner.
     const lateral = Math.max(box.left - box.bottom, Math.min(box.right - box.top, actor.x - actor.y));
     const front = Math.min(2 * box.right - lateral, 2 * box.bottom + lateral);
