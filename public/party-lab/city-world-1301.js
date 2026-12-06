@@ -1799,7 +1799,14 @@ for(const [id,x,y,vx,vy] of modularFencePlans){
 const integratedSmallDecorReport={version:'19.4.3.4',placed:[],skipped:[],counts:{},moved:0};
 const smallDecorGuards=decorApproachPoints();
 const signDestinations={'sign-0':{label:'ÇAYIR',targetPlace:'pond-meadow'},'sign-1':{label:'GÖLET',targetPlace:'pond'},'sign-2':{label:'KAFE',targetObject:'cafe'},'sign-3':{label:'MERKEZ',targetPlace:'culture'},'sign-4':{label:'SAHİL',targetPlace:'harbor'},'sign-5':{label:'KONUTLAR',targetPlace:'central-homes'},'coast-sign':{label:'İSKELE',targetObject:'coast-pier'}};
+/* 19.4.4.2 — Keep the inner approaches of open modular fence groups clear. */
+const fenceAccessGuards=modularFenceReport.groups.map(group=>{
+ const vx=Math.sign(group.probe.x-group.corner.x),vy=Math.sign(group.probe.y-group.corner.y),{x,y}=group.corner;
+ return {id:group.id,lanes:[{x:x+vx*1.6,y:y+vy*.85,w:2.1,h:.55},{x:x+vx*.85,y:y+vy*1.6,w:.55,h:2.1}]};
+});
 function smallDecorClear(o,area){
+ const accessBox={...o,w:o.w+2*R,h:o.h+2*R};
+ if(fenceAccessGuards.some(group=>group.lanes.some(lane=>decorRectOverlap(accessBox,lane))))return false;
  if(area!=='coast')return decorPlacementCheck(o,landscapeBeds,smallDecorGuards)==='clear';
  const b={...o,w:o.w+.7,h:o.h+.7},x0=b.x-b.w/2,x1=b.x+b.w/2,y0=b.y-b.h/2,y1=b.y+b.h/2;
  if(x0<R||y0<R||x1>WIDTH-R||y1>HEIGHT-R)return false;
@@ -1814,7 +1821,8 @@ for(const kind of smallDecorKinds)for(const site of redesignSites.filter(o=>o.ki
  const area=site.region,district=districtAt(site.x,site.y),choices=[];
  const size=kind==='planter'?.65:kind==='bin'?.55:kind==='sign'?.30:.5;
  const model=kind==='planter'?{planterModel:area==='coast'?'oval':area==='cafe'?'ceramic':area==='civic'?'rose':['wisteria','hydrangea','ceramic'][integratedSmallDecorReport.placed.length%3]}:kind==='bin'?{binModel:area==='streets'?'neon':area==='civic'?'royal':area==='homes'?'recycle':'classic'}:kind==='sign'?{signModel:'street',...signDestinations[site.id]}:{clockModel:'painted'};
- for(let dx=-3;dx<=3;dx+=.25)for(let dy=-3;dy<=3;dy+=.25){const distance=Math.hypot(dx,dy);if(distance>3)continue;const x=site.x+dx,y=site.y+dy;if(districtAt(x,y)!==district)continue;choices.push({x,y,distance});}
+ const searchRadius=site.id==='plaza-royal-planter-east'?6:3;
+ for(let dx=-searchRadius;dx<=searchRadius;dx+=.25)for(let dy=-searchRadius;dy<=searchRadius;dy+=.25){const distance=Math.hypot(dx,dy);if(distance>searchRadius)continue;const x=site.x+dx,y=site.y+dy;if(districtAt(x,y)!==district)continue;choices.push({x,y,distance});}
  choices.sort((a,b)=>a.distance-b.distance||a.x-b.x||a.y-b.y);
  const c=choices.find(c=>smallDecorClear({id:site.id,kind,x:c.x,y:c.y,w:size,h:size},area));
  if(!c){integratedSmallDecorReport.skipped.push({id:site.id,reason:'no safe plot'});continue;}
@@ -1920,5 +1928,9 @@ if(integratedMarketReport.placed){
   objects.push(o);rebuildSpatial();integratedMarketReport.displays.push(o.id);
  }
 }
+/* Audit the actual final world, after all later decoration batches have run. */
+modularFenceReport.version='19.4.4.2';
+modularFenceReport.finalAccess=modularFenceReport.groups.map(group=>({id:group.id,probeClear:free(group.probe.x,group.probe.y)}));
+modularFenceReport.blockedAccess=modularFenceReport.finalAccess.filter(group=>!group.probeClear).map(group=>group.id);
 const api={integratedMarketReport,integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
