@@ -2826,12 +2826,12 @@ const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getCon
    Render detail in cached tile canvases, not a new per-frame layer. */
 const streetDirections=[[0,-1],[1,0],[0,1],[-1,0]];
 const streetPalettes=Object.freeze({
- central:{tint:'#b4a89c',joint:'#796d65',curb:'#e5d9c6',shade:'#837467',band:'#d3c0a6'},
- trade:{tint:'#bea7b1',joint:'#85707c',curb:'#e7d9d8',shade:'#877384',band:'#d5bdca'},
- civic:{tint:'#c7cbc3',joint:'#797f79',curb:'#e9e8dd',shade:'#81877d',band:'#d9dbcc'},
- residential:{tint:'#b79a80',joint:'#756452',curb:'#d9c6ae',shade:'#88745e',band:'#d5bea0'},
- waterfront:{tint:'#acb9b6',joint:'#788e8d',curb:'#e8e4d2',shade:'#849697',band:'#e5d4b0'},
- park:{tint:'#c5b18c',joint:'#8b795f',curb:'#ded1b2',shade:'#938565',band:'#d8c69c'}
+ central:{tint:'#51435f',joint:'#393044',curb:'#bcb0d3',shade:'#625370',band:'#9e83c5'},
+ trade:{tint:'#8e789f',joint:'#51435f',curb:'#c6b5d8',shade:'#746284',band:'#b899d5'},
+ civic:{tint:'#a399b7',joint:'#655873',curb:'#d1c5e1',shade:'#82768f',band:'#bcb0d6'},
+ residential:{tint:'#66546f',joint:'#45394e',curb:'#b7a3c7',shade:'#71607e',band:'#a98abb'},
+ waterfront:{tint:'#b0a0c6',joint:'#746483',curb:'#dbcee9',shade:'#8c799e',band:'#c4addd'},
+ park:{tint:'#9682aa',joint:'#675573',curb:'#c4b2d5',shade:'#7c688d',band:'#b5a0ca'}
 });
 const districtStreetPalettes={trade:'trade',civic:'civic',homes:'residential','south-residential':'residential'};
 function streetJunctions(world){
@@ -2921,12 +2921,12 @@ function paintStreetTile(ctx,p){
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=p.type==='sidewalk'?.29:p.palette==='residential'?.32:p.type==='path'?.20:p.junction?.25:.13;ctx.fillStyle=pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=p.type==='road'?.88:p.type==='sidewalk'?.72:.58;ctx.fillStyle=p.type==='sidewalk'?'#b3a1cb':p.type==='road'&&p.palette==='waterfront'?'#51435f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
  const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type!=='path')ctx.stroke();ctx.globalAlpha=1;
+ for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk')ctx.stroke();ctx.globalAlpha=1;
  if(p.type==='path'){
   for(let i=0;i<9;i++){const u=((i*37+p.parity*19)%91+4)/100,v=((i*61+p.parity*11)%91+4)/100;ctx.globalAlpha=.13;ctx.fillStyle=i%2?'#f0e2bb':'#8d805d';ctx.fillRect(u,v,.025+(i%3)*.012,.017);}
   ctx.globalAlpha=1;
@@ -2934,7 +2934,7 @@ function paintStreetTile(ctx,p){
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    edgeRect(ctx,i,0,.14,pal.shade);edgeRect(ctx,i,.025,.10,pal.curb);
-   edgeRect(ctx,i,.135,.018,pal.band);
+   edgeRect(ctx,i,.135,.018,pal.band);edgeRect(ctx,i,.151,.012,'#a66bdc');edgeRect(ctx,i,.163,.007,'#d6a9ff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
@@ -2953,9 +2953,9 @@ function paintStreetTile(ctx,p){
   ctx.globalAlpha=.16;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
   if(p.center){
    // Small inlaid stone compass, no lane markings in this pedestrian-only town.
-   ctx.fillStyle='#8e7c69';ctx.globalAlpha=.70;ctx.beginPath();ctx.moveTo(.5,.12);ctx.lineTo(.88,.5);ctx.lineTo(.5,.88);ctx.lineTo(.12,.5);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#e8dac4';ctx.beginPath();ctx.moveTo(.5,.18);ctx.lineTo(.82,.5);ctx.lineTo(.5,.82);ctx.lineTo(.18,.5);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#a99a86';ctx.beginPath();ctx.moveTo(.5,.31);ctx.lineTo(.69,.5);ctx.lineTo(.5,.69);ctx.lineTo(.31,.5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+   ctx.fillStyle='#77618b';ctx.globalAlpha=.70;ctx.beginPath();ctx.moveTo(.5,.12);ctx.lineTo(.88,.5);ctx.lineTo(.5,.88);ctx.lineTo(.12,.5);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#d4bce9';ctx.beginPath();ctx.moveTo(.5,.18);ctx.lineTo(.82,.5);ctx.lineTo(.5,.82);ctx.lineTo(.18,.5);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#9981ae';ctx.beginPath();ctx.moveTo(.5,.31);ctx.lineTo(.69,.5);ctx.lineTo(.5,.69);ctx.lineTo(.31,.5);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
   }
  }
  ctx.restore();
