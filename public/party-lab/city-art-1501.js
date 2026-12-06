@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.6";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.7.7";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3206,7 +3206,7 @@ const socialSeatTemplates=Object.freeze({
 function socialSeatSlots(model,id,r,mirror=false){return (socialSeatTemplates[model]||[]).map(([u,v,dir],i)=>({id:id+':seat:'+i,x:r.x+r.w*(mirror?1-u:u),y:r.y+r.h*v,dir:mirror?(dir==='left'?'right':'left'):dir}));}
 function paintedSeatPilot(){return root.location?.search&&new URLSearchParams(root.location.search).get('paintedSeats')==='1';}
 function paintOccupiedPaintedBench(o,t){
- if(!paintedSeatPilot())return false;
+ if(!o.id?.startsWith('aligned-bench-')&&!paintedSeatPilot())return false;
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
