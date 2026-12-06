@@ -5547,7 +5547,7 @@ function paintMarketSprite(ctx,o,image,x,y,z,t){
  paintPaintedFabric(ctx,model,image,x,y,z,{t});
  paintPaintedFoliage(ctx,model,image,x,y,z,{t});
  paintPaintedLights(ctx,model,image,x,y,z,o.id);
- if(model.facing==='east'&&image.naturalWidth===680&&image.naturalHeight===460){
+ if(!o.staticEntrance&&model.facing==='east'&&image.naturalWidth===680&&image.naturalHeight===460){
   const activity=paintedBusinessActivity('market',fxCityHour),doorX=W.marketDoorPoint(o).x;
   const distance=activity>0&&fxPlayer&&fxPlayer.x>=doorX-.12?Math.hypot(fxPlayer.x-doorX,fxPlayer.y-o.y):Infinity;
   const key=o.id+':glass',open=marketDoorProgress(proximity.get(key)||0,distance,fxDt,fxReduced);
