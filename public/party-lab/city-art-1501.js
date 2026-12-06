@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.5.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3941,7 +3941,15 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  for(const {x,y,id,scale} of pondShoreLayout(W,o)){
   const [sx,sy]=P(x,y);
   softPool(g,sx,sy+2*zoom,15*scale*zoom,7*scale*zoom,'52,32,70',.32);
-  if(!draw(g,id,sx,sy,zoom*scale))ellipse(sx,sy,7*scale,4*scale,'#729166');
+  const seed=hash(x+':'+y),model=premiumPlantModel(id,seed),candidate=premiumPlantSource(model,assetPriority(sx,sy,width,height));
+  if(candidate){
+   const r=geometry({width:(id==='water:reeds'?42:52)*scale,anchorX:.5,anchorY:.91},candidate.image,sx,sy,zoom);
+   if(vegetationScreenVisible(r,width,height,r.h*.05)){
+    const shear=integratedVegetationMotion({kind:'flowerbed'},t,seed,weatherFrame,fxReduced);
+    if(!fxReduced&&plantFrameBudget>0){plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));}
+    else g.drawImage(candidate.image,r.x,r.y,r.w,r.h);
+   }
+  }else if(!draw(g,id,sx,sy,zoom*scale))ellipse(sx,sy,7*scale,4*scale,'#729166');
  }}
 // Water is a cached ground texture; only visible shoreline foam and glints animate.
 /* Roadmap 18.0.8: wave bands, weather-dependent sea motion and bounded foam. */
@@ -6202,7 +6210,41 @@ function premiumTreeModel(o){
  if(o.kind!=='tree')return null;
  return premiumTreeModels[o.species]||premiumTreeModels[String(o.decorAsset||'').replace(/-painted-v1\.webp$/,'')]||null;
 }
+const premiumPlantModels=Object.freeze({
+ 'shrub-pink':'hydrangea-pink','shrub-blue':'hydrangea-blue','shrub-green':'hydrangea-violet',
+ 'shrub-azalea':'hydrangea-mixed','plant-daisy':'flower-white','plant-iris':'lavender-violet',
+ 'plant-green-hosta':'hosta-violet','plant-purple-hosta':'hosta-violet','plant-lavender':'lavender-violet',
+ 'plant-violet':'hydrangea-violet','plant-magenta':'lavender-pink',
+ 'flora:shrub-blue':'hydrangea-blue','flora:shrub-pink':'hydrangea-pink','flora:daisies':'flower-white','water:reeds':'lavender-violet'
+});
+function premiumPlantModel(key,seed=0){
+ const model=premiumPlantModels[key];if(!model)return null;
+ if(key==='plant-daisy'||key==='flora:daisies')return seed%3===0?'flower-pink':model;
+ if(key==='shrub-pink'&&seed%4===0)return 'hydrangea-white';
+ return model;
+}
+function premiumPlantSource(model,priority){
+ if(!model)return null;
+ const s=source('city-art/premium/plants/'+model+'-v1.webp',priority);
+ return s.state==='ready'&&s.image?.naturalWidth>0?s:null;
+}
+function paintPremiumPlant(o,t){
+ if(o.kind!=='flowerbed'||!o.decorAsset)return false;
+ const seed=hash(o.id),key=o.decorAsset.replace(/-painted-v1\.webp$/,''),model=premiumPlantModel(key,seed);
+ const [x,y]=P(o.x,o.y),candidate=premiumPlantSource(model,assetPriority(x,y,width,height));
+ if(!candidate)return false;
+ const r=geometry({width:o.decorWidth*1.10,anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
+ if(!vegetationScreenVisible(r,width,height,r.h*.05))return true;
+ const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
+ if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0){
+  plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
+ }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
+  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(candidate.image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+ }else g.drawImage(candidate.image,r.x,r.y,r.w,r.h);
+ return true;
+}
 function paintIntegratedVegetation(o,t){
+ if(paintPremiumPlant(o,t))return true;
  const q=P(o.x,o.y),isTree=o.kind==='tree',priority=assetPriority(q[0],q[1],width,height);
  const model=premiumTreeModel(o),premium=model?source('city-art/premium/trees/'+model+'.webp',priority):null;
  const ready=premium?.state==='ready'&&premium.image?.naturalWidth>0;
