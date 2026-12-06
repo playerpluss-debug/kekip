@@ -22,7 +22,13 @@ function create(city){
  let current=scenes.get('city'),blockedUntil=-Infinity,arrivalAt=-Infinity;
  const facade=new Proxy({}, {get(_,key){if(key==='sceneId')return current.id;if(key==='gates')return current.gates;return current.world[key];}});
  function advance(p,t,moved){if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
- return {facade,register,validate,advance,get current(){return current.id},get gates(){return current.gates},get arrivalAt(){return arrivalAt},list:()=>Array.from(scenes.values(),s=>({id:s.id,name:s.name,width:s.world.WIDTH||s.world.SIZE,height:s.world.HEIGHT||s.world.SIZE,gates:s.gates.map(g=>({...g,spawn:{...g.spawn}}))}))};
+ function sync(scene,p,x,y,t){
+ const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
+ const changed=current!==target,from=current.id;current=target;p.x=x;p.y=y;
+ if(changed){arrivalAt=t;blockedUntil=t+900;return {from,to:scene,label:target.name};}
+ return null;
+ }
+ return {facade,register,validate,advance,sync,get current(){return current.id},get gates(){return current.gates},get arrivalAt(){return arrivalAt},list:()=>Array.from(scenes.values(),s=>({id:s.id,name:s.name,width:s.world.WIDTH||s.world.SIZE,height:s.world.HEIGHT||s.world.SIZE,gates:s.gates.map(g=>({...g,spawn:{...g.spawn}}))}))};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={create};else{root.CityRegions1601=create(root.KekipCity);root.KekipCity=root.CityRegions1601.facade;}
 })(globalThis);
