@@ -1885,5 +1885,40 @@ for(const plan of gardenSocialPlans){
 integratedSocialReport.cafeTables=objects.filter(o=>o.kind==='cafeTable'&&!o.socialRegion).length;
 const cafeTableIds=new Set(objects.filter(o=>o.kind==='cafeTable'&&!o.socialRegion).map(o=>o.id));
 integratedSocialReport.cafeSeats=objects.filter(o=>o.kind==='cafeSeat'&&cafeTableIds.has(o.tableId)).length;
-const api={integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+/* 19.4.3.8 — Market frontage and produce displays on the existing commercial plot. */
+const integratedMarketReport={version:'19.4.3.8',placed:false,displays:[],skipped:[],approachTiles:0};
+const restoredMarket={id:'market-stall',kind:'market',label:'KEKIP PAZAR',x:33.75,y:17.5,w:4.3,h:2.1,facing:'east',action:'market',entry:{x:36.35,y:17.5},staticEntrance:true};
+const marketEntryGuard={x:37.125,y:17.5,w:2.45,h:1.6};
+const marketPavedCells=new Set();
+if(decorPlacementCheck(restoredMarket,landscapeBeds)==='clear'&&free(restoredMarket.entry.x,restoredMarket.entry.y)){
+ objects.push(restoredMarket);rebuildSpatial();
+ const corridorClear=Array.from({length:9},(_,i)=>36.35+i*.25).every(x=>[-.35,0,.35].every(dy=>free(x,17.5+dy)));
+ if(corridorClear){
+  integratedMarketReport.placed=true;
+  Object.assign(commercePlan.market,{x:restoredMarket.x,y:restoredMarket.y,w:restoredMarket.w,h:restoredMarket.h});
+  // Connect only existing grass cells; do not replace the road or cobble sidewalk.
+  for(let x=36;x<=37;x++)for(let y=17;y<=17;y++)if(surface(x+.5,y+.5)==='grass'&&free(x+.5,y+.5)&&!roadAt(x+.5,y+.5))marketPavedCells.add(pathKey(x,y));
+ }else{objects.splice(objects.indexOf(restoredMarket),1);rebuildSpatial();integratedMarketReport.skipped.push('market-stall');}
+}
+const marketSurfaceBefore=surface;
+surface=function(x,y){return marketPavedCells.has(pathKey(Math.floor(x),Math.floor(y)))?'paving':marketSurfaceBefore(x,y);};
+integratedMarketReport.approachTiles=marketPavedCells.size;
+if(integratedMarketReport.placed){
+ const displayTypes={'market-produce-table':'table','market-fruit-crate':'crate','market-produce-basket':'basket'};
+ for(const site of redesignSites.filter(o=>o.kind==='marketDisplay')){
+  const candidates=[];
+  for(let dx=-2;dx<=2;dx+=.25)for(let dy=-2;dy<=2;dy+=.25){
+   const distance=Math.hypot(dx,dy);if(distance>2)continue;
+   const x=site.x+dx,y=site.y+dy;
+   if(x<29.5||x>35.5||y<18.75||y>20.5)continue;
+   candidates.push({x,y,distance});
+  }
+  candidates.sort((a,b)=>a.distance-b.distance||a.x-b.x||a.y-b.y);
+  const c=candidates.find(c=>decorPlacementCheck({...site,x:c.x,y:c.y},[...landscapeBeds,marketEntryGuard])==='clear');
+  if(!c){integratedMarketReport.skipped.push(site.id);continue;}
+  const o={id:site.id,kind:'marketDisplay',type:displayTypes[site.id],x:c.x,y:c.y,w:site.w,h:site.h};
+  objects.push(o);rebuildSpatial();integratedMarketReport.displays.push(o.id);
+ }
+}
+const api={integratedMarketReport,integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
