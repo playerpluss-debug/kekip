@@ -5953,13 +5953,19 @@ function paintIntegratedVegetation(o,t){
  if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:o.decorWidth,anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.035))return true;
- if(!fxReduced&&plantFrameBudget>0&&(isTree||r.h>=18)){
+ // 19.7.19: trees retain a continuous, inexpensive rooted sway even when the detailed foliage budget is exhausted.
+ if(!fxReduced&&(isTree||r.h>=18)){
   const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame);
-  // Imperceptible displacement needs only a single static sprite draw.
   if(Math.abs(shear)*r.h<.12){g.drawImage(image,r.x,r.y,r.w,r.h);return true;}
-  plantFrameBudget--;
-  if(isTree)paintTreeWind(g,image,r,o.species,-shear);
-  else paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
+  if(isTree){
+   if(plantFrameBudget>0){plantFrameBudget--;paintTreeWind(g,image,r,o.species,-shear);}
+   else{
+    const base=r.y+r.h*.96;
+    g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+   }
+  }else if(plantFrameBudget>0){
+   plantFrameBudget--;paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
+  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
