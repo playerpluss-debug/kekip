@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.4.6.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.4.6.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3647,12 +3647,15 @@ function pondShoreLayout(world,pond){
  pondShoreCache.set(pond,{revision:world.spatialRevision,plants});
  return plants;
 }
-function pondRipple(t,index,wind,reduced=false){
- const time=reduced?0:t,phase=index*2.399963;
+/* 19.4.6.4 — Bounded weather response for the existing pond ripple budget. */
+function pondRipple(t,index,wind,reduced=false,weather={}){
+ const time=reduced?0:(Number.isFinite(t)?t:0),phase=index*2.399963;
+ const w=lightClamp(Number.isFinite(wind)?wind:0),rain=lightClamp(Number.isFinite(weather.rain)?weather.rain:0);
  const swell=.5+.5*Math.sin(time/2400+phase);
  const drift=Math.sin(time/4100+phase*.73);
- return {dx:drift*(.10+.14*lightClamp(wind)),dy:.085*Math.cos(time/3300+phase),
-  span:.34+.26*swell,bow:.035+.05*swell,alpha:.045+.105*swell};
+ return {dx:drift*(.10+.14*w),dy:.085*Math.cos(time/3300+phase),
+  span:(.34+.26*swell)*(1+.18*w),bow:(.035+.05*swell)*(1+.25*rain),
+  alpha:(.045+.105*swell)*(1+.25*rain)*(1-.15*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
 }
 const pondLilyGroups=[
  [-.33,-.17,.72],[-.25,-.10,1.04],[-.17,.29,.86],[-.09,.33,.66],
@@ -3755,7 +3758,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  g.lineWidth=Math.max(.65,zoom);
  const rippleCount=quality===0?10:quality===1?18:30;
  for(let i=0;i<rippleCount;i++){
-  const ripple=pondRipple(t,i,weatherFrame.wind,fxReduced);
+  const ripple=pondRipple(t,i,weatherFrame.wind,fxReduced,weatherFrame);
   const x=l+.45+(i*1.73)%(o.w-.9)+ripple.dx,y=u+.45+(i*2.31)%(o.h-.9)+ripple.dy;
   const start=P(x-ripple.span/2,y),middle=P(x,y-ripple.bow),end=P(x+ripple.span/2,y);
   g.beginPath();g.moveTo(...start);g.quadraticCurveTo(...middle,...end);
@@ -3899,11 +3902,14 @@ function coastTerrainTile(baseTile,p,x,y){
 }
 function coastBoatPose(o,t,reduced=false,weather={},seaPhase){
  const wind=lightClamp(Number.isFinite(weather.wind)?weather.wind:0);
- const phase=(seaPhase??t/(1500-550*wind))+hash(o.id)%17;
- return {x:o.x+(reduced?0:(.055+.07*wind)*Math.sin(phase)),
-  y:o.y+(reduced?0:(.035+.035*wind)*Math.cos(phase)),
-  bob:reduced?0:(1.5+2.2*wind)*Math.sin(phase),
-  roll:reduced?0:(.018+.045*wind)*Math.cos(phase)};
+ const phase=(Number.isFinite(seaPhase)?seaPhase:(Number.isFinite(t)?t:0)/(1500-550*wind))+hash(o.id)%17;
+ const size=Number.isFinite(o.w)?o.w:2,mooring=size<.5;
+ // Small anchored buoys drift less; heavier craft roll less than light rowboats.
+ const drift=mooring?.55:1,weight=mooring?.8:Math.max(.65,Math.min(1.2,1.6/Math.sqrt(size)));
+ return {x:o.x+(reduced?0:drift*(.055+.07*wind)*Math.sin(phase)),
+  y:o.y+(reduced?0:drift*(.035+.035*wind)*Math.cos(phase)),
+  bob:reduced?0:weight*(1.5+2.2*wind)*Math.sin(phase),
+  roll:reduced?0:weight*(.018+.045*wind)*Math.cos(phase)};
 }
 function boatWake(world,boat,pose,phase,limit){
  const strips=[];
@@ -4016,7 +4022,7 @@ function paintLighthouse(o){
  else {g.save();g.translate(x,y);g.scale(zoom,zoom);drawLighthouse(g);g.restore();}
 }
 function paintCoastalBuoy(o,t){
- const pose=coastBoatPose(o,t,fxReduced,weatherFrame,coastMotion?.phase),q=P(pose.x,pose.y);
+ const pose=coastBoatPose(o,t,fxReduced,{wind:coastMotion?.wind??weatherFrame.wind},coastMotion?.phase),q=P(pose.x,pose.y);
  if(!lightVisible(q,width,height,45*zoom))return;
  const [x,y]=q,z=zoom,yy=y-pose.bob*.6*z;
  if(!fxReduced&&quality>0){g.save();g.strokeStyle='rgba(209,242,237,.27)';g.lineWidth=.8*z;g.beginPath();g.ellipse(x,y,12*z,5*z,0,0,Math.PI*2);g.stroke();g.restore();}
