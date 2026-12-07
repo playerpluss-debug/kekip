@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.9.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.9.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6598,9 +6598,9 @@ function paintCafeTerraceLanding(cafe,landing){
  // Recessed perimeter fascia: no raised collision or change to walkable height.
  for(const [x1,y1,x2,y2] of [[1,38,13,38],[13,30,13,31],[13,33,13,38]]){
   const A=P(x1,y1),B=P(x2,y2),drop=5*zoom;
-  poly([A,B,[B[0],B[1]+drop],[A[0],A[1]+drop]],'#765134');
-  decorLine(A,B,'#d7ad79',1.5);
-  decorLine([A[0],A[1]+drop],[B[0],B[1]+drop],'#4c3828',.9);
+  poly([A,B,[B[0],B[1]+drop],[A[0],A[1]+drop]],'#79576b');
+  decorLine(A,B,'#e1bd99',1.5);
+  decorLine([A[0],A[1]+drop],[B[0],B[1]+drop],'#473044',.9);
  }
  // Inlaid perimeter boards and small end-grain seams on timber only.
  for(const [x,y,ww,hh] of [[1.13,30.14,9.78,.13],[1.13,37.72,11.72,.13],[1.13,30.27,.13,7.45],[12.72,33.32,.13,4.4]])tile(x,y,ww,hh,'#c59a6e');
@@ -6609,6 +6609,23 @@ function paintCafeTerraceLanding(cafe,landing){
   tile(e.x,e.y,e.w,e.h,'#815738');
   if(e.w>e.h)tile(e.x,e.y+.015,e.w,.025,'#e0ad7c');
   else tile(e.x+.015,e.y,.025,e.h,'#e0ad7c');
+ }
+ // Fine timber seams stay inside the existing terrace surface, not the entry path.
+ if(quality>0){
+  for(let i=0;i<12;i++){
+   const x=1.45+i*.91,y=37.42;
+   if(W.surface(x,y)==='wood-terrace'&&W.surface(x+.34,y)==='wood-terrace'){
+    tile(x,y,.34,.018,'rgba(231,194,159,.42)');
+    tile(x+.06,y+.045,.23,.014,'rgba(99,59,75,.25)');
+   }
+  }
+  // Small amber pools at the terrace edge; use the shared cached light brush.
+  const power=Math.max(0,Math.min(1,cafeLightPower||0));
+  if(power>.025)for(const e of W.cafeTerraceEdges||[]){
+   const x=e.x+e.w*.5,y=e.y+e.h*.5;
+   if(W.surface(x,y)!=='wood-terrace')continue;
+   const q=P(x,y);if(lightVisible(q,width,height,55*zoom))softPool(g,q[0],q[1],38*zoom,18*zoom,'255,191,112',power*.12);
+  }
  }
  // Bridge the narrow grass seam behind the cafe with a flush timber threshold.
  tile(5.65,29.55,5.0,.46,'#98683f');
