@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1F";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.2D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6536,10 +6536,15 @@ function premiumFlowerGrade(image,model){
   const gradient=ctx.createLinearGradient(0,0,w*.32,h);
   const pink=model.includes('pink'),white=model.includes('white');
   gradient.addColorStop(0,pink?'rgba(255,214,235,0.16)':white?'rgba(255,245,240,0.10)':'rgba(226,200,255,0.16)');
-  gradient.addColorStop(.42,'rgba(193,151,223,0.025)');
-  gradient.addColorStop(.78,'rgba(64,38,85,0.16)');
-  gradient.addColorStop(1,'rgba(52,36,65,0.08)');
+  gradient.addColorStop(.42,'rgba(193,151,223,0.045)');
+  gradient.addColorStop(.78,'rgba(64,38,85,0.21)');
+  gradient.addColorStop(1,'rgba(52,36,65,0.15)');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  // Bake a soft canopy highlight and shaded root transition into the shared sprite.
+  const crown=ctx.createRadialGradient(w*.36,h*.24,0,w*.36,h*.24,Math.max(w,h)*.58);
+  crown.addColorStop(0,pink?'rgba(255,222,239,0.15)':white?'rgba(255,249,230,0.10)':'rgba(224,192,255,0.17)');
+  crown.addColorStop(.55,'rgba(191,155,230,0.04)');crown.addColorStop(1,'rgba(191,155,230,0)');
+  ctx.fillStyle=crown;ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation='source-over';
   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
   result=cv;
