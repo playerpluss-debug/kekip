@@ -892,7 +892,7 @@ function smokeFlow(age,t,seed,wind,kind='home'){
  const u=lightClamp(age),w=lightClamp(wind||0);
  const height=kind==='business'?89:73;
  const drift=chimneyWind(t,w),gust=streetGust(t,seed,w);
- const variation=1+.16*gust+.07*Math.sin(t/990+u*5+seed%31);
+ const variation=1+.13*gust+.05*Math.sin(t/1450+u*5+seed%31);
  return {dx:58*drift*u*u*variation+Math.sin(t/1800+seed%31+u*5)*3*u*u,dy:-height*u*(1-.12*w*u)};
 }
 function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
@@ -901,9 +901,9 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
  const growth=age*(2-age),variation=.88+.12*Math.sin(seed+i*2.3);
- const rx=(business?7.2:6.1)+(business?27:23)*growth*variation;
- const ry=rx*(1.24-.56*growth+.08*Math.sin(age*4+i));
- const rise=lightClamp(age/.14),linger=1-age;
+ const rx=(business?8.4:7.2)+(business?30:26)*growth*variation;
+ const ry=rx*(1.18-.40*growth+.06*Math.sin(age*4+i));
+ const rise=lightClamp(age/.10),linger=1-age;
  const fade=linger*linger*(1+2*age);
  const alpha=(.88+.08*night)*rise*rise*(3-2*rise)*fade*(business?1:.94);
  return {age,dx:flow.dx,dy:flow.dy,radius:rx,rx,ry,alpha,shape,angle:(.12+.25*w)*Math.sin(age*3+i+seed%13)};
