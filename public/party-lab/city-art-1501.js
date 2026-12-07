@@ -3082,9 +3082,9 @@ function fireflySample(t,seed,index,weather={},night=0,reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const phase=(hash(seed+':'+index)%997)/997*Math.PI*2,ms=Number.isFinite(t)?t:0;
  const clear=(1-clamp(weather.rain))*(1-clamp(weather.snow))*(1-clamp(weather.wind));
- const pulse=Math.pow(.5+.5*Math.sin(ms/(1350+index*190)+phase),4);
+ const pulse=Math.pow(.5+.5*Math.sin(ms/(1750+index*240)+phase),3);
  const glow=reduced?0:clamp((night-.55)/.45)*clear*(1-.55*clamp(weather.fog))*pulse;
- return {x:Math.cos(ms/3100+phase)*22+Math.sin(ms/1900+phase)*5,y:-18+Math.sin(ms/2300+phase)*10+Math.sin(ms/4100+phase)*5,glow};
+ return {x:Math.cos(ms/3400+phase)*19+Math.sin(ms/2100+phase)*7+cityWindDirection(ms)*clamp(weather.wind)*6,y:-18+Math.sin(ms/2600+phase)*9+Math.sin(ms/4300+phase)*6,glow};
 }
 /* 19.4.6.2 — Match ambient effects to the actually painted vegetation. */
 const integratedNatureProfiles=Object.freeze({
@@ -3129,14 +3129,14 @@ function ambientFlightSites(world){
 // 20.0.11A — Asynchronous wing beats, flower hovering and weather fade.
 function butterflyFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/(1450+(i%4)*140)+i*2.2;
- const hover=Math.pow(.5+.5*Math.sin(t/2600+i*1.7),4),travel=1-.68*hover;
+ const hover=Math.pow(.5+.5*Math.sin(t/3100+i*1.7),3),travel=1-.78*hover;
  const x=Math.cos(phase)*24*travel+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6;
  const y=-(17+Math.sin(phase*1.3)*9*travel+Math.cos(phase*.71)*4+12*(1-hover));
  return {x,y,rotation:Math.sin(phase)*.35,flap:(.23+.77*Math.abs(Math.sin(t/(55+(i%3)*9)+i)))*5,hover};
 }
 function birdFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),ms=Number.isFinite(t)?t:0,phase=ms/(5100+i%3*480)+i*1.7;
- const glide=Math.pow(.5+.5*Math.sin(ms/2400+i),3),a=2.1+wind*.25;
+ const glide=Math.pow(.5+.5*Math.sin(ms/3100+i),2),a=2.1+wind*.25;
  return {dx:Math.cos(phase)*a,dy:Math.sin(phase)*1.1,z:95+Math.sin(phase*2)*7,flap:Math.sin(ms/(115+i%3*12)+i)*4*(1-glide),heading:Math.atan2((-a*Math.sin(phase)+1.1*Math.cos(phase))*.5,-a*Math.sin(phase)-1.1*Math.cos(phase)),glide};
 }
 function ambientNature(t,visible){if(fxReduced)return;const mobile=width<600,budget=landscapeLifeBudget(quality,mobile,fxReduced),animation=ambientAnimationBudget(quality,mobile,fxReduced),limit=Math.min(budget.foliage,Math.max(0,animation.airborne-(premiumPetalFrame===fxTime?premiumPetalCount:0)));let used=0;g.save();
