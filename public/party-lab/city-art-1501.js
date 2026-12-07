@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.8B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.8C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3488,7 +3488,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19908B';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19908C';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -4465,7 +4465,7 @@ const cafePotProfiles=new Map();
 function cafePotProfile(id){
  if(cafePotProfiles.has(id))return cafePotProfiles.get(id);
  const seed=hash(id),leaves=Array.from({length:19},(_,i)=>{const a=i*2.399963+seed%13,r=.065+.095*((i*7%11)/10);return {u:Math.cos(a)*r,v:Math.sin(a)*r,h:22+(i*11%15),a,flower:i%3===0,size:2.4+(i%4)*.32};}).sort((a,b)=>a.u+a.v-b.u-b.v);
- const value={seed,leaves,palette:seed%2?['#f1d0a0','#f8e6c5','#dfad99']:['#e3a9b5','#f7d7dc','#fff0d7']};cafePotProfiles.set(id,value);return value;
+ const value={seed,leaves,palette:seed%2?['#e0b7e5','#f8e6f5','#b993d1']:['#e3a9c8','#f7d7eb','#fff0e4']};cafePotProfiles.set(id,value);return value;
 }
 function paintCafePot(o,t){
  const q=P(o.x,o.y),z=zoom,profile=cafePotProfile(o.id),st=furnitureMotion(t,profile.seed,weatherFrame,fxReduced);
@@ -4473,12 +4473,12 @@ function paintCafePot(o,t){
  else ellipse(q[0],q[1],13,6,'#44331e45');
  const ring=(r,h)=>Array.from({length:16},(_,i)=>P(o.x+Math.cos(i*Math.PI/8)*r,o.y+Math.sin(i*Math.PI/8)*r,h));
  const lo=ring(.115,1),mid=ring(.17,10),top=ring(.195,18);
- for(let i=0;i<16;i++){const j=(i+1)%16; if((lo[i][1]+lo[j][1])/2<q[1])continue;const pal=['#80516c','#aa738a','#d6a6af','#b18399'];poly([lo[i],lo[j],mid[j],mid[i]],pal[Math.floor(i/2)%4]);poly([mid[i],mid[j],top[j],top[i]],pal[(Math.floor(i/2)+1)%4]);}
+ for(let i=0;i<16;i++){const j=(i+1)%16; if((lo[i][1]+lo[j][1])/2<q[1])continue;const pal=['#74516f','#a47ba0','#d6b4cc','#ae8aa9'];poly([lo[i],lo[j],mid[j],mid[i]],pal[Math.floor(i/2)%4]);poly([mid[i],mid[j],top[j],top[i]],pal[(Math.floor(i/2)+1)%4]);}
  const rim=P(o.x,o.y,18);
  ellipse(rim[0],rim[1],19,9,'#84576d');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e4bdc6');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
  const plants=profile.leaves,base=P(o.x,o.y,19);
  for(let li=0;li<plants.length;li++){const l=plants[li];if(quality===0&&!l.flower&&li%2)continue;const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
- if(!fxReduced&&quality>0)p[1]+=Math.sin(t/1050+li*.71+profile.seed%17)*Math.min(1.1,Math.abs(st.leaf)*.35)*z;
+ if(!fxReduced&&quality>0)p[1]+=Math.sin(t/1450+li*.71+profile.seed%17)*Math.min(1.1,Math.abs(st.leaf)*.35)*z;
  decorLine(base,p,'#745088',.65);
  const angle=l.a*.7,rx=l.size*1.55,ry=l.size*.72;
  g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#835ba6':'#a789c5';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#c5a9dc';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
@@ -4488,7 +4488,7 @@ function paintCafePot(o,t){
 function paintCafeEdgeVisual(o){
  if(o.kind==='cafeLanternVisual'&&quality>0){
   const q=P(o.x,o.y),n=Math.max(0,Math.min(1,cafeLightPower||0));
-  if(n>.025)softPool(g,q[0],q[1],34*zoom,17*zoom,'255,193,112',n*.24);
+  if(n>.025)softPool(g,q[0],q[1],34*zoom,17*zoom,'255,193,112',n*.29);
  }
  if(cafeSpritePilot?.paintEdge(g,o,P,zoom,cafeLightPower))return;
  const timber=['#c08d58','#976437','#69462e'];
