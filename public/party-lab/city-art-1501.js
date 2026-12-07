@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1715,7 +1715,7 @@ const lampDirections=[
 ];
 function streetLampFacing(o,world){
  if(streetLampProfile(o,world)===streetLampProfiles.double)return null;
- if(o.id?.startsWith('paired-lamp-')&&lampDirections.some(([direction])=>direction===o.facing))return o.facing;
+ if((o.id?.startsWith('paired-lamp-')||o.id?.startsWith('premium-pond-lamp-'))&&lampDirections.some(([direction])=>direction===o.facing))return o.facing;
  if(o.lampStyle==='single'&&world?.plazaPlan&&world.districtAt?.(o.x,o.y)==='plaza')
   return o.x>world.plazaPlan.center.x?'west':'east';
  for(let distance=.5;distance<=2.5;distance+=.5){
@@ -1729,10 +1729,10 @@ function streetLampOrientation(facing){
 }
 // 19.3.1 painted lamp profiles calibrated against 384 x 512 transparent sprites.
 const paintedStreetProfiles=Object.freeze({
- royal:{id:'lamp-royal-painted-v1',width:123,anchorX:.51,anchorY:.96,ratio:4/3,rx:160,offset:0,bulbs:[[.525,.22,.09,.055]],glass:[[[.407,.169],[.637,.169],[.596,.272],[.451,.272]]]},
- double:{id:'lamp-double-flower-painted-v1',width:123,anchorX:.5,anchorY:.96,ratio:4/3,rx:190,offset:0,bulbs:[[.268,.24,.057,.048],[.704,.24,.057,.048]],glass:[[[.19,.195],[.35,.195],[.32,.284],[.22,.284]],[[.63,.195],[.78,.195],[.75,.284],[.65,.284]],[[.411,.739],[.466,.739],[.466,.839],[.411,.839]],[[.505,.739],[.56,.739],[.56,.839],[.505,.839]]]},
- neon:{id:'lamp-neon-painted-v1',width:123,anchorX:.51,anchorY:.96,ratio:4/3,rx:160,offset:0,bulbs:[[.52,.15,.075,.022]],glass:[[[.308,.11],[.69,.11],[.69,.183],[.308,.183]],[[.48,.375],[.55,.375],[.55,.49],[.48,.49]],[[.48,.65],[.55,.65],[.55,.70],[.48,.70]],[[.44,.746],[.48,.746],[.43,.89],[.36,.913],[.31,.902]],[[.53,.746],[.57,.746],[.64,.899],[.60,.913]]]},
- cherry:{id:'lamp-cherry-painted-v1',width:123,anchorX:.44,anchorY:.96,ratio:4/3,rx:155,offset:18,bulbs:[[.674,.324,.063,.042]],glass:[[[.596,.28],[.752,.28],[.725,.359],[.624,.359]]]}
+ royal:{id:'lamp-royal-painted-v1',width:115,anchorX:.51,anchorY:.96,ratio:4/3,rx:160,offset:0,bulbs:[[.525,.22,.09,.055]],glass:[[[.407,.169],[.637,.169],[.596,.272],[.451,.272]]]},
+ double:{id:'lamp-double-flower-painted-v1',width:120,anchorX:.5,anchorY:.96,ratio:4/3,rx:190,offset:0,bulbs:[[.268,.24,.057,.048],[.704,.24,.057,.048]],glass:[[[.19,.195],[.35,.195],[.32,.284],[.22,.284]],[[.63,.195],[.78,.195],[.75,.284],[.65,.284]],[[.411,.739],[.466,.739],[.466,.839],[.411,.839]],[[.505,.739],[.56,.739],[.56,.839],[.505,.839]]]},
+ neon:{id:'lamp-neon-painted-v1',width:110,anchorX:.51,anchorY:.96,ratio:4/3,rx:160,offset:0,bulbs:[[.52,.15,.075,.022]],glass:[[[.308,.11],[.69,.11],[.69,.183],[.308,.183]],[[.48,.375],[.55,.375],[.55,.49],[.48,.49]],[[.48,.65],[.55,.65],[.55,.70],[.48,.70]],[[.44,.746],[.48,.746],[.43,.89],[.36,.913],[.31,.902]],[[.53,.746],[.57,.746],[.64,.899],[.60,.913]]]},
+ cherry:{id:'lamp-cherry-painted-v1',width:116,anchorX:.44,anchorY:.96,ratio:4/3,rx:155,offset:18,bulbs:[[.674,.324,.063,.042]],glass:[[[.596,.28],[.752,.28],[.725,.359],[.624,.359]]]}
 });
 function paintedStreetChoice(o,world){if(Object.prototype.hasOwnProperty.call(paintedStreetProfiles,o.lampModel))return o.lampModel;const d=world?.districtAt?.(o.x,o.y);return streetLampProfile(o,world)===streetLampProfiles.double?'double':['park','pond','south-gardens'].includes(d)?'cherry':d==='trade'?'neon':'royal';}
 function lampAssetProfile(a){
