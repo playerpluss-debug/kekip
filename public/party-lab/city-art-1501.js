@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5313,7 +5313,8 @@ function buildViewIndex(world,list,margin){
   let column=columns.get(x);
   if(!column)columns.set(x,column=new Map());
   let bucket=column.get(y);
-  if(!bucket)column.set(y,bucket=[]);
+  if(!bucket){bucket=[];bucket.margin=0;column.set(y,bucket);}
+  bucket.margin=Math.max(bucket.margin,r);
   bucket.push({o,i,x:q.x,y:q.y,r});
  });
  return {columns,maximum,total:list.length};
@@ -5331,6 +5332,8 @@ function queryView(index,camera,w,h,z,result={items:[],visits:0},matches=[]){
   for(let y=firstY;y<=lastY;y++){
    const bucket=column.get(y);
    if(!bucket)continue;
+   const pad=bucket.margin;
+   if((x+1)*VIEW_CELL<l-pad||x*VIEW_CELL>r+pad||(y+1)*VIEW_CELL<t-pad||y*VIEW_CELL>b+pad)continue;
    for(const q of bucket){
     visits++;
     if(q.x>=l-q.r&&q.x<=r+q.r&&q.y>=t-q.r&&q.y<=b+q.r)matches.push(q);
