@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1585,7 +1585,8 @@ function streetLampState(t,seed,lamps,weather={},reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const phase=(Number.isFinite(seed)?seed%997:0)/997*Math.PI*2;
  const demand=Math.max(clamp(weather.fog)*.58,clamp(weather.rain)*.36,clamp(weather.snow)*.28);
- const power=1-(1-clamp(lamps))*(1-demand);
+ // Decorative warm lamps remain gently lit in daytime, like the reference scene.
+ const power=1-(1-Math.max(.38,clamp(lamps)))*(1-demand);
  const pulse=reduced?1:.97+.025*Math.sin((Number.isFinite(t)?t:0)/3900+phase);
  const wet=clamp(weather.wet)*(1-clamp(weather.cover));
  return {power:clamp(power*pulse),spread:1+.18*clamp(weather.fog),glint:wet*power*.29};
@@ -1899,7 +1900,7 @@ function paintLampVines(ctx,a,image,r,id){
 }
 function paintStreetGlass(ctx,a,image,r,id){
  const {power}=cachedStreetLampState(fxTime,hash(id),streetLampDemand,weatherFrame,fxReduced);
- const lit=lightClamp((power-.12)/.78),off=1-lit*lit*(3-2*lit);
+ const lit=lightClamp((power-.12)/.78),off=(1-lit*lit*(3-2*lit))*.55;
  if(off<.03)return;
  const patch=streetGlassOff(a,image);if(!patch)return;
  ctx.save();ctx.globalAlpha=off;drawLampSprite(ctx,patch,{...r,h:r.h*patch.height/image.naturalHeight},a.mirrorX);ctx.restore();
@@ -2394,7 +2395,10 @@ function paintGroundLights(t,s,lamps=visibleCityLamps()){
  const entries=lamps.map(o=>{const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced);return {o,st,foot:streetGroundFootprint(o,W,P,zoom,st)};});
  const scales=streetOverlapScales(entries.map(({o,st,foot})=>({...foot,lamp:o,kind:'streetGround',power:st.power})));
  g.save();g.globalCompositeOperation='screen';
- for(const {o,st,foot} of entries){const radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y)),gain=scales.get(o)??1;softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.70*gain);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,foot.ry*.48,pal.core,st.power*.16*gain);if(quality>0&&st.glint>.02){
+ for(const {o,st,foot} of entries){const radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y)),gain=scales.get(o)??1;softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.70*gain);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,foot.ry*.48,pal.core,st.power*.16*gain);
+ // Warm specular highlight on actual adjacent paving, even in dry weather.
+ if(quality>0){const point=wetRoadGlintPoint(W,o,foot,P);if(point){softPool(g,point[0],point[1],22*zoom,8*zoom,pal.halo,st.power*.38*gain);softPool(g,point[0],point[1],10*zoom,3*zoom,pal.core,st.power*.32*gain);}}
+ if(quality>0&&st.glint>.02){
   const point=wetRoadGlintPoint(W,o,foot,P);
   if(point){softPool(g,point[0],point[1],radius*.36,radius*.075,pal.halo,st.glint);lightStats.wetGlints++;}
   const amount=framePuddleStyle?.amount||0;
@@ -5476,7 +5480,7 @@ function violetNeonFor(profile,weather,night){
  const mask=profile.coast||profile.plaza||profile.garden?0:(profile.street?.inner||0);
  const coastal=profile.coast?.kind==='promenade'&&profile.coast.band===3;
  if(!mask&&!coastal)return null;
- const n=Math.round(lightClamp(night/.49)*4),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
+ const n=Math.max(1,Math.round(lightClamp(night/.49)*4)),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
  if(!n||snow>=3)return null;
  const key=n+':'+w+':'+snow;
  if(key!==violetNeonFrameKey){violetNeonFrameKey=key;violetNeonFrameTiles.clear();}
