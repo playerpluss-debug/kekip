@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2029,11 +2029,11 @@ function premiumTreeLights(objects,project,z,night,weather,level,viewportW,viewp
   const [x,y]=project(o.x,o.y),size=o.decorWidth*premiumTreeScale(o)*z;
   if(!Number.isFinite(size)||size<=0||!lightVisible([x,y],viewportW,viewportH,size*.5))continue;
   const dx=x-viewportW/2,dy=y-viewportH/2;
-  candidates.push({x,y,size,distance:dx*dx+dy*dy});
+  candidates.push({x,y,size,model,distance:dx*dx+dy*dy});
  }
  candidates.sort((a,b)=>a.distance-b.distance);
- const power=.54*(1-.18*weatherClamp(weather.rain))*(1-.25*weatherClamp(weather.cover));
- return candidates.slice(0,limit).map(q=>({x:q.x,y:q.y-q.size*.13,rx:q.size*.23,ry:q.size*.29,power,kind:'treeUplight',warm:true}));
+ const power=.56*(1-.18*weatherClamp(weather.rain))*(1-.25*weatherClamp(weather.cover));
+ return candidates.slice(0,limit).map(q=>({x:q.x,y:q.y-q.size*.15,rx:q.size*.26,ry:q.size*(q.model.includes('wisteria')?.36:.31),power,kind:'treeUplight',warm:true}));
 }
 function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(!s)return;
@@ -2056,7 +2056,7 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  paintStreetBulbCores(g,lights,zoom);
 }
 let treeContactShadow=null;
-function paintTreeContactShadow(x,y,r){
+function paintTreeContactShadow(x,y,r,premium=false){
  if(!treeContactShadow){
   const stamp=document.createElement('canvas');stamp.width=64;stamp.height=64;
   const ctx=stamp.getContext('2d');if(!ctx)return;
@@ -2065,6 +2065,10 @@ function paintTreeContactShadow(x,y,r){
  }
  const rx=r*57*zoom,ry=r*23*zoom;
  g.drawImage(treeContactShadow,x-rx,y-ry,rx*2,ry*2);
+ if(premium&&quality>0&&rx>=12){
+  // Tight root contact using the same stamp; no additional gradient allocation.
+  g.drawImage(treeContactShadow,x-rx*.44,y-ry*.42,rx*.88,ry*.84);
+ }
 }
 const treeGroundLayouts=new WeakMap();
 function treeGroundLayout(world,tree){
@@ -2089,7 +2093,10 @@ function paintTreeGround(objects){
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
   const model=tree.decorAsset&&premiumTreeModel(tree),premium=model&&sources.get('city-art/premium/trees/'+model+'.webp')?.state==='ready';
-  if(premium){paintTreeContactShadow(center[0],center[1],Math.max(layout.r,Math.min(1.15,tree.decorWidth*premiumTreeScale(tree)/150)));continue;}
+  if(premium){
+   const footprint=Math.max(layout.r,Math.min(1.15,tree.decorWidth*premiumTreeScale(tree)/150));
+   paintTreeContactShadow(center[0],center[1],footprint,true);continue;
+  }
   const at=([x,y])=>P(tree.x+x,tree.y+y);
   poly(layout.soil.map(at),'#68516f9e');
   paintTreeContactShadow(center[0],center[1],layout.r);
