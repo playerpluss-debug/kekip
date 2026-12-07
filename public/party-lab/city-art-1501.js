@@ -7137,14 +7137,28 @@ function modularFenceRailGeometry(o,project,scale){
   x:(left[0]+right[0])/2,y:(left[1]+right[1])/2,
   slope:(right[1]-left[1])/span,width:span-2*inset};
 }
+// 20.0.14J.3: separate cached stone and bronze material grades, retain sprite alpha.
+const gardenFenceGradeCache=new WeakMap();
+function gardenFenceGrade(image,post){
+ let variants=gardenFenceGradeCache.get(image);if(variants?.has(post))return variants.get(post);
+ const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)return image;
+ ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';
+ const shade=ctx.createLinearGradient(0,0,w*.7,h);
+ shade.addColorStop(0,post?'rgba(236,214,232,.20)':'rgba(238,191,128,.22)');
+ shade.addColorStop(.45,'rgba(177,142,171,.04)');
+ shade.addColorStop(1,'rgba(44,24,60,.22)');
+ ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
+ if(!variants){variants=new Map();gardenFenceGradeCache.set(image,variants);}variants.set(post,cv);return cv;
+}
 function paintModularGardenFence(o){
  const q=P(o.x,o.y),post=o.kind==='gardenFencePost';
  const asset=post?'fence-middle-post-painted-v1':o.fenceStyle==='floral'?'fence-short-painted-v1':'fence-repeat-painted-v1';
  const candidate=source(path('furniture',asset),assetPriority(q[0],q[1],width,height));
- const pal=['#aa83af','#72537d','#4c355b'];
+ const pal=post?['#c5b0c4','#907b9a','#5b486c']:['#b59a78','#685260','#392b48'];
  if(post){
   if(quality>0)softPool(g,q[0],q[1]+zoom,12*zoom,6*zoom,'48,29,66',.32);
-  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(premiumStreetFurniture(im),r.x,r.y,r.w,r.h);}
+  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(gardenFenceGrade(im,post),r.x,r.y,r.w,r.h);}
   else{furniturePrism({...o,z:36},0,pal);furniturePrism({...o,w:.32,h:.32,z:39},36,['#e9b064','#b88245','#866033']);}
   return;
  }
@@ -7161,7 +7175,7 @@ function paintModularGardenFence(o){
   const a=floral?[.23,.18,.54,.70]:[.17,.20,.66,.63];
   const rw=rail.width,rh=(floral?30:25)*zoom;
   g.save();try{g.translate(rail.x,rail.y-8*zoom);g.transform(1,rail.slope,0,1,0,0);
-   g.drawImage(premiumStreetFurniture(im),a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
+   g.drawImage(gardenFenceGrade(im,post),a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
   }finally{g.restore();}
  }else{
   for(const z of [11,24])furniturePrism({x:o.x,y:o.y,w:horizontal?railLength:.09,h:horizontal?.09:railLength,z},z-3,pal);
