@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3983,7 +3983,8 @@ function paintWaterfallBankRocks(rocks){
 }
 const pondDepthCache=new WeakMap();
 function pondDepthOverlay(world,pond){
- if(pondDepthCache.has(pond))return pondDepthCache.get(pond);
+ const cached=pondDepthCache.get(pond),key=[pond.x,pond.y,pond.w,pond.h].join(':');
+ if(cached&&cached.world===world&&cached.revision===world.spatialRevision&&cached.key===key)return cached;
  const center=world.project(pond.x,pond.y);
  const outline=margin=>world.pondOutline(pond,margin).map(([x,y])=>world.project(x,y));
  const edge=outline(0);
@@ -4000,6 +4001,12 @@ function pondDepthOverlay(world,pond){
  }
  fill(edge,'rgba(124,218,222,.22)');
  for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(23,43,88,.044)');
+ // Fine submerged shore bands, cached with the depth overlay.
+ for(const [margin,alpha] of [[-.10,.22],[-.22,.13],[-.38,.075]]){
+  const pts=outline(margin);if(pts.length<3)continue;
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
+  ctx.strokeStyle='rgba(168,231,226,'+alpha+')';ctx.lineWidth=margin===-.10?2:3;ctx.stroke();
+ }
  const waterfall=world.objects.find(o=>o.kind==='waterfall'&&world.pondContains(pond,o.x,o.y));
  if(waterfall){
   // The painted catch basin ends below the sprite anchor; blend that outlet into the pond.
@@ -4011,7 +4018,7 @@ function pondDepthOverlay(world,pond){
   merge.addColorStop(1,'rgba(111,207,219,0)');
   ctx.fillStyle=merge;ctx.fillRect(-1,-1,2,2);ctx.restore();
  }
- const layer={canvas,x:left-center.x,y:top-center.y,rocks:waterfall?waterfallBankRocks(waterfall):[]};
+ const layer={canvas,x:left-center.x,y:top-center.y,world,revision:world.spatialRevision,key,rocks:waterfall?waterfallBankRocks(waterfall):[]};
  pondDepthCache.set(pond,layer);
  return layer;
 }
@@ -4076,7 +4083,7 @@ function pondCoping(world,o){
    const stone=c.createLinearGradient(A.x,A.y,E.x,E.y);
    stone.addColorStop(0,['#e4d6ed','#eee0ed','#dac9e8','#e6d3e6'][seed%4]);
    stone.addColorStop(.55,['#c8b9d5','#d6c7df','#bbaccb','#cfc0da'][seed%4]);
-   stone.addColorStop(.84,'#b5a1c7');stone.addColorStop(1,'#8e7a9f');
+   stone.addColorStop(.84,'#b5a1c7');stone.addColorStop(.94,'#8e7a9f');stone.addColorStop(1,'#657e93');
    shape([A,B,E,D],stone);
    const U=mix(A,D,.23),V=mix(B,E,.23),M=mix(U,V,.24),N=mix(U,V,.72);
    c.beginPath();c.moveTo(M.x,M.y);c.lineTo(N.x,N.y);c.strokeStyle='rgba(255,242,250,.24)';c.lineWidth=.7;c.stroke();
