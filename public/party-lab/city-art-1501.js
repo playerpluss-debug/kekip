@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1609,9 +1609,9 @@ function cityColorGrade(light={},weather={}){
  const warm=clamp(light.warm)*(1-.48*cloud),cool=clamp(light.cool)*(1-.24*fog);
  return [
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
-  {rgb:'255,189,133',alpha:Math.min(.12,warm*.65)},
-  {rgb:'111,125,192',alpha:Math.min(.12,cool*.7)},
-  {rgb:'24,23,56',alpha:night},
+  {rgb:'255,184,142',alpha:Math.min(.14,warm*.72)},
+  {rgb:'138,116,196',alpha:Math.min(.13,cool*.74)},
+  {rgb:'32,23,59',alpha:night},
   {rgb:'86,76,146',alpha:.024*night/.60}
  ];
 }
@@ -1920,9 +1920,9 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
 function nightAmbientTone(night,weather={}){
  const n=lightClamp(night/.44),fog=lightClamp(weather.fog||0),cloud=lightClamp(weather.cloud||0);
  const dusk=n*(1-n);
- return [Math.round(255-n*(140-16*fog+6*cloud)+dusk*20),
-  Math.round(255-n*(147-10*fog+4*cloud)+dusk*9),
-  Math.round(255-n*(101-3*fog+13*cloud))];
+ return [Math.round(255-n*(128-16*fog+6*cloud)+dusk*24),
+  Math.round(255-n*(148-10*fog+4*cloud)+dusk*10),
+  Math.round(255-n*(91-3*fog+13*cloud)+dusk*6)];
 }
 function streetOverlapScales(lights){
  const ground=lights.filter(q=>q.kind==='streetGround'&&q.lamp);
