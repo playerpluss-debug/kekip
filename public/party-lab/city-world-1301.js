@@ -3115,46 +3115,8 @@ const sidewalkRepairCells=new Set(),sidewalkRepairBase=surface;
  gardenReport.paths=gardenPaths.length;
 }
 surface=function(x,y){return sidewalkRepairCells.has(pathKey(Math.floor(x),Math.floor(y)))?'cobble':sidewalkRepairBase(x,y);};
-/* 20.0.15.4 — decorative perimeter groves, outside the circulation network.
-   Reuse existing painted assets and indexed rendering; never register collision or interaction. */
-const backgroundLandscapeReport={version:'20.0.15.4',trees:0,beds:0,regions:{}};
-{
- const guards=decorApproachPoints(),placed=[];
- const regions=[
-  {id:'north',x:1,y:1,w:61,h:9,limit:26},
-  {id:'west',x:1,y:15,w:5,h:110,limit:32},
-  {id:'south',x:2,y:123,w:104,h:4,limit:32},
-  {id:'rear-gardens',x:3,y:71,w:32,h:19,limit:18},
-  {id:'rear-residential',x:3,y:98,w:62,h:19,limit:28},
-  {id:'rear-east',x:74,y:98,w:30,h:19,limit:18}
- ];
- const clear=(x,y,r)=>landTile(Math.floor(x),Math.floor(y))&&!beachTile(Math.floor(x),Math.floor(y))&&
-  [-r,0,r].every(dx=>[-r,0,r].every(dy=>surface(x+dx,y+dy)==='grass'&&free(x+dx,y+dy)&&!pedestrianAt(x+dx,y+dy)))&&
-  !guards.some(q=>Math.hypot(q.x-x,q.y-y)<2.5)&&
-  !objects.some(o=>Math.abs(o.x-x)<o.w/2+r+.65&&Math.abs(o.y-y)<o.h/2+r+.65)&&
-  !landscapeBeds.some(o=>Math.hypot(o.x-x,o.y-y)<r+.35);
- for(const region of regions){
-  let count=0;
-  for(let y=region.y+.7;y<region.y+region.h-.5&&count<region.limit;y+=3.0){
-   for(let x=region.x+.7;x<region.x+region.w-.5&&count<region.limit;x+=3.1){
-    const seed=Math.floor(x*31+y*17),px=x+((seed%5)-2)*.17,py=y+((seed%7)-3)*.11;
-    if(!clear(px,py,.65)||placed.some(o=>Math.hypot(o.x-px,o.y-py)<2.8))continue;
-    const species=seed%3===0?'tree-cherry':'tree-wisteria',scale=.88+(seed%5)*.075;
-    const tree={id:'background-grove-'+region.id+'-'+count,kind:'tree',x:px,y:py,w:.7,h:.7,species,visualScale:scale,decorAsset:species+'-painted-v1.webp',decorWidth:155*scale,backgroundVisual:true};
-    objects.push(tree);placed.push(tree);count++;backgroundLandscapeReport.trees++;
-    for(const [i,dx,dy] of [[0,.85,.48],[1,-.65,.72]]){
-     const bx=px+dx,by=py+dy;
-     if(!clear(bx,by,.18))continue;
-     const plant=i?'plant-magenta':'plant-lavender';
-     landscapeBeds.push({id:tree.id+'-bloom-'+i,kind:'flowerbed',x:bx,y:by,w:.3,h:.3,species:'lavender',decorAsset:plant+'-painted-v1.webp',decorWidth:42,visualScale:.9,backgroundVisual:true});
-     backgroundLandscapeReport.beds++;landscapeReport.flowerBeds++;
-    }
-   }
-  }
-  backgroundLandscapeReport.regions[region.id]=count;
- }
- rebuildSpatial();
-}
+/* 20.0.15.4R — undo misplaced playable-parcel planting; original landscape remains intact. */
+const backgroundLandscapeReport={version:'20.0.15.4R',trees:0,beds:0,regions:{}};
 /* 20.0.15.6 — final-world diagnostics, evaluated once, never in the frame loop. */
 const cityReleaseAudit=(()=>{
  const issues=[],ids=new Set(),decor=objects.filter(o=>o.backgroundVisual);
