@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.11A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3013,16 +3013,16 @@ function paintStreetTile(ctx,p,premium=false){
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=premium?(p.type==='road'?.24:.13):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#c5afd5':p.type==='road'?'#403249':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=premium?(p.type==='road'?.29:.19):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#cdb8df':p.type==='road'?'#38283f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  if(premium&&p.type==='road'){
   // Subtle large-format slab seams, baked once in the street tile cache.
-  ctx.globalAlpha=.24;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
+  ctx.globalAlpha=.29;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
  }
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
  const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'){if(premium)ctx.globalAlpha=.16;ctx.stroke();}ctx.globalAlpha=1;
+ for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'){if(premium)ctx.globalAlpha=.21;ctx.stroke();}ctx.globalAlpha=1;
  if(p.type==='sidewalk'||p.type==='road'){
   // Tiny low-contrast stone pores baked into the existing cached tile.
   ctx.globalAlpha=p.type==='road'?.12:.15;
@@ -3036,8 +3036,8 @@ function paintStreetTile(ctx,p,premium=false){
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    edgeRect(ctx,i,0,.14,'#45344f');edgeRect(ctx,i,.024,.102,pal.curb);
-   edgeRect(ctx,i,.026,.012,'#e7d9f0');edgeRect(ctx,i,.101,.008,'#a799b8');edgeRect(ctx,i,.109,.017,'#887295');
-   edgeRect(ctx,i,.126,.042,'#76549b');edgeRect(ctx,i,.139,.026,'#9962cb');edgeRect(ctx,i,.148,.013,'#d7a7ff');edgeRect(ctx,i,.152,.005,'#f4ddff');
+   edgeRect(ctx,i,.026,.012,'#efe1f6');edgeRect(ctx,i,.101,.008,'#b4a2c5');edgeRect(ctx,i,.109,.017,'#7c658f');
+   edgeRect(ctx,i,.126,.036,'#68478e');edgeRect(ctx,i,.139,.020,'#a371d2');edgeRect(ctx,i,.146,.010,'#dcb3ff');edgeRect(ctx,i,.149,.004,'#f4ddff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
