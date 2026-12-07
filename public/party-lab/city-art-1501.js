@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2168,6 +2168,39 @@ function paintTreeGround(objects){
 }
 /* 19.7.22: shared cached ground-contact stamps, independent of sprite depth order. */
 const decorContactProfiles=Object.freeze({bench:[.23,.55],lamp:[.20,.48],sign:[.17,.45],gardenFencePost:[.19,.48],flowerbed:[.16,.52]});
+// 20.0.9B: compact raised garden edging, shared raster per palette.
+const buildingGardenStamps=new Map();
+function buildingGardenStamp(warm){
+ const key=warm?'warm':'lilac';if(buildingGardenStamps.has(key))return buildingGardenStamps.get(key);
+ const cv=root.document.createElement('canvas');cv.width=96;cv.height=56;const c=cv.getContext('2d');if(!c)return null;
+ const face=(pts,color)=>{c.beginPath();c.moveTo(...pts[0]);for(const p of pts.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=color;c.fill();};
+ const diamond=(r,h=0)=>[[48,28-r*.5-h],[48+r,28-h],[48,28+r*.5-h],[48-r,28-h]];
+ face(diamond(43),'#43304d55');face(diamond(37,2),'#655064');
+ const outer=diamond(39,5),inner=diamond(29,5),bottom=diamond(39,0);
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4,lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  for(let k=0;k<4;k++){
+   const a=k/4+.012,b=(k+1)/4-.012;
+   const p=lerp(outer[i],outer[j],a),q=lerp(outer[i],outer[j],b);
+   if(i===1||i===2)face([p,q,lerp(bottom[i],bottom[j],b),lerp(bottom[i],bottom[j],a)],warm?'#887264':'#76617f');
+   face([p,q,lerp(inner[i],inner[j],b),lerp(inner[i],inner[j],a)],warm?(k%2?'#cbb49f':'#ddc7b0'):(k%2?'#bba6cd':'#d0bce0'));
+  }
+ }
+ buildingGardenStamps.set(key,cv);return cv;
+}
+const buildingGardenClearCache=new WeakMap();
+function buildingGardenClear(world,o){
+ const revision=world.spatialRevision??0,prior=buildingGardenClearCache.get(o);
+ if(prior?.world===world&&prior.revision===revision&&prior.x===o.x&&prior.y===o.y)return prior.clear;
+ const clear=[-.42,0,.42].every(dx=>[-.42,0,.42].every(dy=>world.surface(o.x+dx,o.y+dy)==='grass'));
+ buildingGardenClearCache.set(o,{world,revision,x:o.x,y:o.y,clear});return clear;
+}
+function paintBuildingGardenEdge(o,x,y){
+ if(!/^(facade-garden-|premium-building-garden-)/.test(o.id)||!buildingGardenClear(W,o))return false;
+ const im=buildingGardenStamp(o.id.includes('house'));if(!im)return false;
+ const w=(o.id.startsWith('facade-')?49:42)*zoom,h=w*56/96;
+ g.drawImage(im,x-w/2,y-h/2,w,h);return true;
+}
 function paintDecorGroundContacts(objects,beds){
  const profiles=decorContactProfiles;
  const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0),alphaScale=(1-.22*night)*(1+.16*wet)*(1-.30*lightClamp(weatherFrame.cover||0));
@@ -2179,6 +2212,7 @@ function paintDecorGroundContacts(objects,beds){
   const w=Math.max(.18,o.w||.3),h=Math.max(.18,o.h||.3);
   const rx=Math.max(5,(w+h)*18)*zoom,ry=Math.max(2.5,(w+h)*8)*zoom;
   const alpha=profile[0]*alphaScale;
+  if(o.kind==='flowerbed')paintBuildingGardenEdge(o,x,y);
   // Existing broad contact footprint, with a compact core only at high quality.
   softPool(g,x,y+zoom,rx,ry*profile[1]*1.55,'48,34,61',alpha);
   if(quality>1&&o.kind!=='flowerbed'&&rx>=10)softPool(g,x,y+zoom,rx*.54,ry*profile[1]*.92,'43,28,55',alpha*.44);
