@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5084,7 +5084,7 @@ function groundRasterStyle(id,weather,night){
 const groundFrameStyles=new Map();
 function groundFrameStyle(id){
  let style=groundFrameStyles.get(id);
- if(!style){style=groundRasterStyle(id,weatherFrame,fxNight);const premium=premiumTerrainReady(id);if(premium)style={...style,key:style.key+':'+premium.spec.url};if(['paving','cobble','park-path'].includes(id)){const road=premiumTerrainReady('premium-road'),walk=premiumTerrainReady('premium-sidewalk');style={...style,key:style.key+':'+(road?.spec.url||'legacy')+':'+(walk?.spec.url||'legacy')};}groundFrameStyles.set(id,style);}
+ if(!style){style=groundRasterStyle(id,weatherFrame,fxNight);const premium=premiumTerrainReady(id);if(premium){if(id==='grass')style=groundRasterStyle(id,weatherFrame,0);style={...style,key:style.key+':'+premium.spec.url};}if(['paving','cobble','park-path'].includes(id)){const road=premiumTerrainReady('premium-road'),walk=premiumTerrainReady('premium-sidewalk');style={...style,key:style.key+':'+(road?.spec.url||'legacy')+':'+(walk?.spec.url||'legacy')};}groundFrameStyles.set(id,style);}
  return style;
 }
 function resolveGroundRaster(profile,style,build){
