@@ -20,6 +20,17 @@ function bulbGlow(ctx,x,y,n){
 }
 // 19.9.8C: retain cloth texture and alpha, bake a subtle lavender material grade.
 const clothCache=new WeakMap();
+// Recolor only cool, saturated cloth to the city's violet palette. Cream panels,
+// existing seams, shading, transparency and highlights retain their original form.
+function violetClothPixels(data){
+ for(let i=0;i<data.length;i+=4){if(!data[i+3])continue;
+  const r=data[i],g=data[i+1],b=data[i+2],cool=Math.max(g,b)-r,spread=Math.max(r,g,b)-Math.min(r,g,b);
+  const mix=Math.min(1,Math.max(0,(cool-7)/35),Math.max(0,(spread-12)/30));
+  if(!mix)continue;const lum=.2126*r+.7152*g+.0722*b;
+  const rr=Math.min(255,lum*.91+25),gg=lum*.66+6,bb=Math.min(255,lum*1.15+44);
+  data[i]=Math.round(r+(rr-r)*mix);data[i+1]=Math.round(g+(gg-g)*mix);data[i+2]=Math.round(b+(bb-b)*mix);
+ }return data;
+}
 function gradedCloth(im){
  if(clothCache.has(im))return clothCache.get(im);
  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
@@ -28,11 +39,11 @@ function gradedCloth(im){
  try{
   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
   const c=cv.getContext('2d');
-  if(c){c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
+  if(c){c.drawImage(im,0,0);const pixels=c.getImageData(0,0,w,h);violetClothPixels(pixels.data);c.putImageData(pixels,0,0);c.globalCompositeOperation='source-atop';
    const grad=c.createLinearGradient(0,0,w*.25,h);
-   grad.addColorStop(0,'rgba(239,214,255,.18)');
-   grad.addColorStop(.45,'rgba(175,138,210,.10)');
-   grad.addColorStop(1,'rgba(76,44,104,.19)');
+   grad.addColorStop(0,'rgba(255,240,220,.10)');
+   grad.addColorStop(.45,'rgba(175,138,210,.035)');
+   grad.addColorStop(1,'rgba(76,44,104,.12)');
    c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
   }
  }catch(_){/* retain original cloth */}
@@ -45,5 +56,5 @@ function paint(ctx,images,spec,x,y,width,t,wind,night,reduced=false,seed=0){
  for(const [bx,by] of spec.bulbs){ctx.fillStyle='#6f5944';ctx.fillRect(bx-1,by-6,2,4);if(n>.01)bulbGlow(ctx,bx,by,n);ctx.fillStyle=n>.1?'#fff2c9':'#8a887d';ctx.beginPath();ctx.ellipse(bx,by,3.2,4,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();return true;
 }
-const api={pose,paint};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeUmbrella=api;
+const api={pose,paint,violetClothPixels};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeUmbrella=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
