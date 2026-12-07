@@ -7,6 +7,20 @@ function direction(c){return c.dx<0?'west':c.dx>0?'east':c.dy<0?'north':'south';
 function chairKey(c,lounge,manifest){const d=direction(c);if(lounge)return d==='west'?'lounge-chair':d==='north'?'lounge-chair-mirror':null;return manifest.chairDirections[d];}
 function drawOrder(table,chairs){const rear=[],front=[];for(const c of chairs)(c.x+c.y<table.x+table.y?rear:front).push(c);const sort=(a,b)=>a.x+a.y-b.x-b.y||a.x-b.x;return [...rear.sort(sort).map(c=>({kind:'chair',chair:c})),{kind:'table'},...front.sort(sort).map(c=>({kind:'chair',chair:c})),...(table.canopy?[{kind:'umbrella'}]:[])];}
 function occupied(c,seat){return !!seat&&Math.hypot(c.x-seat.x,c.y-seat.y)<.02;}
+// Steam sprites are small reusable alpha masks. No gradients or path construction per puff.
+function steamPose(t,seed,index,wind=0){
+ const phase=((Math.max(0,Number(t)||0)/(2450+index*170)+seed*.073+index*.31)%1+1)%1;
+ return {dx:Math.sin(phase*5+seed*.12)*3+Math.max(0,Math.min(1,wind))*phase*9,dy:-phase*24,scale:.50+phase*.85,alpha:Math.pow(Math.sin(Math.PI*phase),1.5)*.62};
+}
+let steamBrush=null;
+function paintSteam(ctx,x,y,z,t,seed,wind,quality){
+ if(!steamBrush&&root.document?.createElement){
+  const cv=root.document.createElement('canvas');cv.width=36;cv.height=48;const c=cv.getContext('2d');
+  if(c){for(const [x,y,r,a] of [[17,30,10,.32],[21,20,11,.37],[14,12,10,.24]]){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,244,231,'+a+')');g.addColorStop(1,'rgba(255,244,231,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}steamBrush=cv;}
+ }
+ if(!steamBrush)return;
+ ctx.save();for(let i=0;i<(quality>1?6:4);i++){const p=steamPose(t,seed,i,wind),cx=x+(i%2?8:-8)*z+p.dx*z,cy=y-43*z+p.dy*z;ctx.globalAlpha=p.alpha;ctx.drawImage(steamBrush,cx-7*p.scale*z,cy-12*p.scale*z,14*p.scale*z,19*p.scale*z);}ctx.restore();
+}
 function create(manifest,images,umbrella){
  const specs=manifest.sprites;function ready(k){const im=images[k];return !!(specs[k]&&im&&im.complete!==false&&(im.naturalWidth||im.width)>0);}
  // 19.9.8B: bake gentle material lighting once per loaded furniture sprite.
@@ -49,19 +63,14 @@ function create(manifest,images,umbrella){
  function plan(table,chairs){
   const signature=table.x+':'+table.y+':'+table.lounge+':'+table.canopy+':'+chairs.map(c=>[c.x,c.y,c.dx,c.dy].join(',')).join(';');
   const cached=layouts.get(table);if(cached?.signature===signature){planHits++;return cached.value;}
-  const tableKey=table.lounge?'coffee-table':(Number(table.id?.split('-').pop())%2===0?'table-flowers':'table-tea');
+  const index=Number(table.id?.split('-').pop())||0,tableKey=table.lounge?'coffee-table':index%4===2&&ready('table-lantern')?'table-lantern':index%2===0?'table-flowers':'table-tea';
   const layers=drawOrder(table,chairs).map(l=>l.kind==='chair'?{...l,key:chairKey(l.chair,table.lounge,manifest)}:l);
   const value={tableKey,layers,required:[...new Set([tableKey,...layers.filter(l=>l.kind==='chair').map(l=>l.key).filter(Boolean),...(table.canopy?['umbrella-large-cloth','umbrella-large-pole']:[])])]};
   layouts.set(table,{signature,value});planBuilds++;return value;
  }
  function paint(ctx,table,chairs,seat,env){const p=plan(table,chairs);if(!p.required.every(ready)||table.canopy&&!umbrella?.paint)return false;const {project,zoom,t=0,wind=0,night=0,reduced=false,rain=0,wet=0,quality=2,actor,rearLounge}=env;if(table.lounge&&typeof rearLounge!=='function')return false;if(!(zoom>0)||typeof project!=='function'||seat&&typeof actor!=='function')return false;
   const [x,y]=project(table.x,table.y),size=terraceWidths(table);contact(ctx,x,y+2*zoom,43*size.table/widths.table,18,zoom);for(const layer of p.layers){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=layer.key;contact(ctx,cx,cy,12,5,zoom);if(k){draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else{rearLounge(c,occupied(c,seat)?()=>actor(seat):null);}}else if(layer.kind==='table'){contact(ctx,x,y,20,8,zoom);if(table.canopy)pole(ctx,x,y,zoom,size.umbrella);draw(ctx,p.tableKey,x,y,size.table,zoom);if(!reduced&&quality>0&&rain<.55&&p.tableKey==='table-tea'){
- ctx.save();try{
- ctx.strokeStyle='rgba(255,248,231,.46)';ctx.lineCap='round';
- const seed=String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97;
- for(let i=0;i<(quality>1?4:2);i++){const phase=((t/(2200+i%2*310)+i*.37+seed*.071)%1+1)%1,bx=x+(i%2?8:-8)*zoom,by=y-43*zoom-phase*14*zoom,drift=Math.max(0,Math.min(1,wind))*phase*10*zoom;
- ctx.globalAlpha=Math.pow(Math.sin(Math.PI*phase),1.4)*.56;ctx.lineWidth=Math.max(.6,zoom*(.8+phase*.6));ctx.beginPath();ctx.moveTo(bx+drift,by);ctx.quadraticCurveTo(bx+drift+Math.sin(t/650+i)*3*zoom,by-4*zoom,bx+drift+2*zoom,by-8*zoom);ctx.stroke();}
- }finally{ctx.restore();}
+ const seed=String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97;paintSteam(ctx,x,y,zoom,t,seed,wind,quality);
  }if(night>.02&&table.canopy){ctx.save();try{ctx.globalCompositeOperation='screen';const n=Math.min(1,night)*.26;ctx.translate(x,y-25*zoom);ctx.scale(1,.34);const local=ctx.createRadialGradient(0,0,0,0,0,19*zoom);local.addColorStop(0,'rgba(255,214,149,'+n+')');local.addColorStop(1,'rgba(255,214,149,0)');ctx.fillStyle=local;ctx.fillRect(-19*zoom,-19*zoom,38*zoom,38*zoom);}finally{ctx.restore();}}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,size.umbrella*zoom,t,wind,night,reduced,String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97);}}
   return true;
  }
@@ -96,5 +105,5 @@ function create(manifest,images,umbrella){
  return {paint,plan,ready,paintEdge,stats:()=>({planBuilds,planHits})};
 }
 async function load(base='city-art/cafe-v7/',fetcher=fetch,ImageType=Image){const response=await fetcher(base+'manifest.json');if(!response.ok)throw Error('Cafe manifest HTTP '+response.status);const manifest=await response.json(),images={};await Promise.all(Object.entries(manifest.sprites).map(([k,s])=>new Promise(resolve=>{const im=new ImageType();im.onload=()=>{images[k]=im;resolve();};im.onerror=()=>resolve();im.src=base+s.file;})));return create(manifest,images,root.KekipCafeUmbrella);}
-const api={create,load,drawOrder,chairKey,direction,occupied,widths,terraceWidths};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeSprites=api;
+const api={create,load,drawOrder,chairKey,direction,occupied,widths,terraceWidths,steamPose,paintSteam};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeSprites=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
