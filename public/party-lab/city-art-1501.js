@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1678,8 +1678,8 @@ function streetLightVolumes(foot,bulbs,z,power){
  const mid=bulbs.length?bulbs.reduce((a,b)=>a+b.y,0)/bulbs.length:foot.y-115*z;
  const h=Math.max(60*z,foot.y-mid),radius=foot.rx;
  return [
-  {...foot,power:power*.97,kind:'streetGround',warm:true},
-  {x:foot.x,y:foot.y-h*.44,rx:radius*.70,ry:Math.max(55*z,h*.82),power:power*.68,kind:'streetVolume',warm:true}
+  {...foot,power:power*.99,kind:'streetGround',warm:true},
+  {x:foot.x,y:foot.y-h*.44,rx:radius*.73,ry:Math.max(55*z,h*.86),power:power*.72,kind:'streetVolume',warm:true}
  ];
 }
 function streetActorShadow(foot,x,y,z,power){
@@ -1784,7 +1784,7 @@ function streetGlassOff(a,image){
   const c=cv.getContext('2d');c.save();c.beginPath();
   for(const poly of profile.glass){poly.forEach(([u,v],i)=>i?c.lineTo(u*w,v*h):c.moveTo(u*w,v*h));c.closePath();}
   c.clip();c.drawImage(image,0,0,w,h);
-  c.globalCompositeOperation='source-atop';c.fillStyle='rgba(105,110,116,.87)';c.fillRect(0,0,w,ch);c.restore();
+  c.globalCompositeOperation='source-atop';c.fillStyle='rgba(112,108,123,.87)';c.fillRect(0,0,w,ch);c.restore();
   streetGlassCache.set(image,cv);return cv;
  }catch(_){return null;}
 }
@@ -1992,11 +1992,11 @@ function paintStreetBulbCores(ctx,lights,z){
   if(q.kind!=='bulb'||!q.core)continue;
   const p=q.core;
   ctx.globalCompositeOperation='screen';
-  softPool(ctx,p.x,p.y,p.rx*3.6,p.ry*3.4,'255,181,103',q.power*.21);
-  if(quality>0)softPool(ctx,p.x,p.y,p.rx*1.7,p.ry*1.6,'255,198,122',q.power*.15);
+  softPool(ctx,p.x,p.y,p.rx*3.8,p.ry*3.6,'255,184,105',q.power*.24);
+  if(quality>0)softPool(ctx,p.x,p.y,p.rx*1.8,p.ry*1.65,'255,207,137',q.power*.18);
   // Keep the glass emitter compact; the surrounding halo remains separately bounded.
   ctx.globalCompositeOperation='source-over';
-  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,223,169',q.power*.82);
+  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,234,190',q.power*.88);
   count++;
  }
  ctx.restore();nightLightStats.streetCores+=count;return count;
