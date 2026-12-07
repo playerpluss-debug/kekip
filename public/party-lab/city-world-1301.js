@@ -2831,6 +2831,27 @@ for(const [id,x0,y0,x1,y1] of [['pond-north',23,23,35,23],['pond-west',20,25,20,
  }
 }
 
+/* 20.0.14H.2 — bounded companion blooms beside existing meadow clusters.
+   Reuse placement guards; never fill a walkway or create a solid obstacle. */
+{
+ const anchors=landscapeBeds.filter(b=>b.kind==='flowerbed'&&b.id.startsWith('reference-meadow-')&&b.decorAsset?.startsWith('shrub-azalea'));
+ let added=0;
+ for(const b of anchors){
+  if(added>=36)break;
+  let local=0;
+  for(const [dx,dy] of [[.88,.45],[-.88,-.45],[.45,-.88],[-.45,.88]]){
+   if(local>=2||added>=36)break;
+   const x=b.x+dx,y=b.y+dy;
+   if(!meadowSpacing(x,y,.82))continue;
+   const variant=local===0?'plant-lavender':'plant-magenta';
+   const o={id:'reference-companion-'+b.id+'-'+local,kind:'flowerbed',x,y,w:.30,h:.30,species:'lavender',decorAsset:variant+'-painted-v1.webp',decorWidth:34,visualScale:.78};
+   if(decorPlacementCheck(o,landscapeBeds,meadowGuards)!=='clear')continue;
+   if(![-.20,0,.20].every(u=>[-.20,0,.20].every(v=>surface(x+u,y+v)==='grass'&&free(x+u,y+v)&&!pedestrianAt(x+u,y+v))))continue;
+   landscapeBeds.push(o);landscapeReport.flowerBeds++;added++;local++;
+  }
+ }
+}
+
 /* 20.0.14D-POND.3 — extend only the lakeward deck; retain approach and cast. */
 const referencePierReport={version:'20.0.14D-POND.3',applied:false};
 {
