@@ -2522,17 +2522,29 @@ function heritagePlantSample(lights,x,y){
  for(const q of lights){const dx=(x-q.foot.x)/q.foot.rx,dy=(y-q.foot.y)/q.foot.ry,reach=Math.max(0,1-dx*dx-dy*dy),strength=q.power*reach*reach;if(strength>best){best=strength;side=q.foot.x<x?-1:1;}}
  return {power:best,side};
 }
-function heritageLitPlant(image,x,y){
+function heritageLitPlant(image,x,y,tree=false){
  const sample=heritagePlantSample(heritageFrameLights,x,y),level=sample.power>=.60?2:sample.power>=.18?1:0;
  if(!level||!image||!root.document?.createElement)return image;
  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;if(!w||!h||w*h>524288)return image;
- const key=sample.side+':'+level;let variants=heritagePlantCache.get(image);if(variants?.has(key)){heritageSpillStats.plantHits++;return variants.get(key);}
+ const key=sample.side+':'+level+(tree?':tree':'');let variants=heritagePlantCache.get(image);if(variants?.has(key)){heritageSpillStats.plantHits++;return variants.get(key);}
  if(heritageGradeFrame!==fxTime){heritageGradeFrame=fxTime;heritageGradeBuilds=0;}if(heritageGradeBuilds>=2)return image;
  if(!variants){if(heritagePlantCache.size>=HERITAGE_PLANT_LIMIT)heritagePlantCache.delete(heritagePlantCache.keys().next().value);variants=new Map();heritagePlantCache.set(image,variants);}
  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');if(!c)return image;c.drawImage(image,0,0,w,h);c.globalCompositeOperation='source-atop';
  const g=c.createLinearGradient(sample.side<0?0:w,h*.55,sample.side<0?w:0,h*.2),power=level===2?.30:.17;
  for(const [f,a] of [[0,1],[.27,.71],[.65,.21],[1,0]])g.addColorStop(f,'rgba(255,211,149,'+a*power+')');
- c.fillStyle=g;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});variants.set(key,cv);heritageGradeBuilds++;heritageSpillStats.plantBuilds++;return cv;
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ // 20.0.14I.7: localized amber lower crown and cooler opposite side.
+ if(tree){
+  const side=sample.side<0?.24:.76;
+  const glow=c.createRadialGradient(w*side,h*.56,0,w*side,h*.56,w*.43);
+  glow.addColorStop(0,'rgba(255,200,140,'+(power*.65)+')');
+  glow.addColorStop(.55,'rgba(255,218,170,'+(power*.20)+')');glow.addColorStop(1,'rgba(255,218,170,0)');
+  c.fillStyle=glow;c.fillRect(0,h*.20,w,h*.67);
+  const shade=c.createLinearGradient(w*side,0,w*(1-side),0);
+  shade.addColorStop(0,'rgba(58,34,94,0)');shade.addColorStop(.65,'rgba(58,34,94,0)');shade.addColorStop(1,'rgba(58,34,94,'+(power*.40)+')');
+  c.fillStyle=shade;c.fillRect(0,0,w,h*.76);
+ }
+ c.globalCompositeOperation='source-over';Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});variants.set(key,cv);heritageGradeBuilds++;heritageSpillStats.plantBuilds++;return cv;
 }
 function heritageLightingStatus(){return {...heritageSpillStats,plantSources:heritagePlantCache.size};}
 
@@ -7519,7 +7531,7 @@ function paintIntegratedVegetation(o,t){
  if(candidate.state!=='ready')return false;
  const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
- const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image,model):violetVegetation(candidate.image),q[0],q[1]);
+ const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image,model):violetVegetation(candidate.image),q[0],q[1],!!ready);
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
   const seed=hash(o.id),baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
