@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.6";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.7";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1479,7 +1479,7 @@ function pondReflectionSource(world,pond,rim,o){
  const tree=o.kind==='tree',building=o.kind==='building';
  if(distance>(tree?4:5))return null;
  const dx=pond.x-x,dy=pond.y-y,length=Math.hypot(dx,dy)||1,axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
- return {id:o.id+'-pond',x:x+.28*dx/length,y:y+.28*dy/length,axis,sign:Math.sign(axis==='x'?dx:dy)||1,
+ return {id:o.id+'-pond',pondId:pond.id,x:x+.28*dx/length,y:y+.28*dy/length,axis,sign:Math.sign(axis==='x'?dx:dy)||1,
   strength:1-distance/7,tree,building,lampId:tree||building?null:o.id,color:building?'156,133,185':tree?(o.species==='tree-wisteria'?'173,151,196':o.species==='tree-cherry'||o.species==='tree-maple'?'205,147,191':'148,116,190'):cityLampPalette(world.districtAt?.(o.x,o.y)).halo};
 }
 function reflectionSources(world){
@@ -1516,6 +1516,8 @@ function paintWaterReflections(t,s){
  const treeBudget=Math.floor(budget*.4);
  for(const entry of sources){
   const src=entry.o;
+  // Main pond has its own transparent reflection renderer; do not overlay the old colored ground strips.
+  if(src.pondId==='pond'&&root.CityReferencePond)continue;
   const strength=src.building?buildingAmount:src.tree?treeAmount:lightClamp(cachedStreetLampState(t,hash(src.lampId||src.id),s.lamps,weatherFrame,fxReduced).power*.95+sunsetGlow);
   const natural=src.tree||src.building;
   const limit=natural?Math.min(6,treeBudget-usedTrees,budget-used):Math.min(12,budget-used);
@@ -4431,7 +4433,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  const depth=reference?null:pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
  if(reference){if(quality>0)for(const site of root.CityReferencePond.canopySitesCached(reference,W,o)){const tree=site.tree,model=premiumTreeModel(tree),src=model&&source('city-art/premium/trees/'+model+'.webp',3);const fallback=src?.state==='ready'?src:tree.decorAsset&&source('city-art/furniture/'+tree.decorAsset,3);if(fallback?.state==='ready')root.CityReferencePond.drawCanopy(g,reference,site,fallback.image,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
- root.CityReferencePond.surfaceMotion(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
+ const waterReduced=!!reducedQuery?.matches;root.CityReferencePond.surfaceMotion(g,reference,center[0],center[1],zoom,t,weatherFrame,waterReduced,quality);root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,waterReduced,quality);}
  paintPierWaterReflections(o,t);
  paintPondFish(o,t);
  paintPondGlints(o,t);
