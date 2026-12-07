@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2522,7 +2522,7 @@ function heritageGroundSpill(world,lamp){
  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');if(!c)return null;c.translate(-l,-t);
  function pathCells(filter){c.beginPath();for(const cell of cells){if(!filter(cell))continue;cell.points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();}}
  // Project a smooth elliptical light volume, clipped to each actual material.
- for(const [group,color,strength] of [['grass','255,193,115',.36],['stone','255,213,151',.68],['road','255,194,133',.36],['wood','255,188,112',.51]]){
+ for(const [group,color,strength] of [['grass','255,193,115',.36],['stone','255,213,151',.73],['road','255,194,133',.40],['wood','255,188,112',.51]]){
   c.save();pathCells(o=>group==='grass'?o.surface==='grass':group==='road'?o.walk==='road':group==='wood'?o.surface==='wood-terrace':o.walk!=='road'&&!['grass','wood-terrace'].includes(o.surface));c.clip();
   c.translate(cx,cy);c.scale(radius,radius*.52);const g=c.createRadialGradient(0,0,0,0,0,1);
   for(const [f,a] of [[0,1],[.18,.91],[.4,.61],[.68,.23],[1,0]])g.addColorStop(f,'rgba('+color+','+a*strength+')');
@@ -2537,7 +2537,7 @@ function heritageGroundSpill(world,lamp){
   if(seed%3===0)continue;
   const f=.17+(seed%23)/100,span=.24+(seed%11)/100;
   const X=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f],Y=[A[0]+(B[0]-A[0])*(f+span),A[1]+(B[1]-A[1])*(f+span)];
-  c.beginPath();c.moveTo(...X);c.lineTo(...Y);c.strokeStyle='rgba(255,225,167,'+a*.42+')';c.lineWidth=1.4;c.lineCap='round';c.stroke();
+  c.beginPath();c.moveTo(...X);c.lineTo(...Y);c.strokeStyle='rgba(255,225,167,'+a*a*.57+')';c.lineWidth=1.2;c.lineCap='round';c.stroke();
  }
  c.restore();const out={world,rev,cv,l,t,w,h,cells:cells.length,layout,wet:null};heritageSpillCache.set(lamp,out);heritageSpillStats.builds++;return out;
 }
@@ -3614,7 +3614,7 @@ function paintReferenceWetStone(ctx,meta,wet,snowAmount){
 function referenceLampStonePatches(world,lamp,layout){
  const out=[],origin=world.project(lamp.x,lamp.y);
  for(const cell of layout.cells){
-  if(!['paving','cobble','park-path'].includes(cell.surface))continue;
+  if(!['paving','cobble','park-path','road'].includes(cell.surface))continue;
   const x=Math.floor(cell.x),y=Math.floor(cell.y),type=world.walkClass(x+.5,y+.5);
   if(!['road','sidewalk','path'].includes(type))continue;
   const d=Math.hypot(cell.dx/layout.radius,cell.dy/(layout.radius*.52)),power=Math.max(0,1-d);if(power<.13)continue;
@@ -3637,8 +3637,8 @@ function referenceWetSpill(world,lamp,layout,l,t,w,h){
   c.save();c.beginPath();b.points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();
   const [A,B,C,D]=b.points,mid=[(A[0]+C[0])/2,(A[1]+C[1])/2],rx=Math.max(4,Math.abs(A[0]-B[0])+Math.abs(B[0]-C[0])),ry=Math.max(3,rx*.40);
   c.translate(...mid);c.scale(rx,ry);
-  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.76:.65);
-  for(const [f,k] of [[0,.82],[.28,.48],[.63,.13],[1,0]])g.addColorStop(f,'rgba(255,213,149,'+p*k+')');
+  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.80:.73);
+  for(const [f,k] of [[0,.86],[.22,.56],[.58,.16],[1,0]])g.addColorStop(f,'rgba(255,213,149,'+p*k+')');
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
  }
  return {cv,patches:patches.length};
