@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2953,7 +2953,7 @@ function streetProfile(world,x,y,junctions){
   if(!connected)outer|=1<<i;
  }
  const junction=type==='road'?(junctions||streetJunctions(world)).find(j=>x>=j.x0&&x<j.x1&&y>=j.y0&&y<j.y1):null;
- return {type,palette,inner,outer,linked,wood,grass,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,parity:(x+y)&1};
+ return {type,palette,inner,outer,linked,wood,grass,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,motif:type==='road'&&!junction&&!outer&&mod(x,4)===1&&mod(y,4)===1,parity:(x+y)&1};
 }
 function currentStreetProfile(world,x,y){
  if(world.objects!==streetWorld){resetStreetCache();streetWorld=world.objects;streetJunctionList=streetJunctions(world);}
@@ -2961,7 +2961,7 @@ function currentStreetProfile(world,x,y){
  if(!streetProfiles.has(key))boundedCacheSet(streetProfiles,key,streetProfile(world,x,y,streetJunctionList),GROUND_CACHE_LIMIT);
  return streetProfiles.get(key);
 }
-function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,p.wood,p.grass,+p.junction,+p.center,p.parity].join(':'):'';}
+function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,p.wood,p.grass,+p.junction,+p.center,+p.motif,p.parity].join(':'):'';}
 function edgeRect(ctx,i,inset,thickness,color,start=0,end=1){
  ctx.fillStyle=color;
  if(i===0)ctx.fillRect(start,inset,end-start,thickness);
@@ -3024,13 +3024,18 @@ function paintStreetTile(ctx,p,premium=false){
    edgeRect(ctx,i,0,.065,pal.shade);edgeRect(ctx,i,.019,.046,pal.band);
   }
  }
+ if(premium&&p.motif){
+  // Restrained stone inlay on interior road cells, cached with the street profile.
+  ctx.globalAlpha=.48;ctx.strokeStyle='#c69cb9';ctx.lineWidth=.016;ctx.strokeRect(.34,.34,.32,.32);
+  ctx.globalAlpha=.32;ctx.strokeStyle='#e5bfdc';ctx.lineWidth=.012;ctx.strokeRect(.41,.41,.18,.18);ctx.globalAlpha=1;
+ }
  if(p.junction){
   // A quieter band of paving distinguishes the intersection from ordinary road.
   ctx.globalAlpha=.09;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
   if(p.center){
    // Small inlaid stone compass, no lane markings in this pedestrian-only town.
    ctx.globalAlpha=.85;
-   for(const [r,color,weight] of [[.32,'#b37cae',.023],[.24,'#e0a7d4',.016],[.10,'#d89dca',.022]]){ctx.beginPath();ctx.rect(.5-r,.5-r,r*2,r*2);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
+   for(const [r,color,weight] of [[.26,'#a984a7',.018],[.19,'#d6acd1',.014],[.08,'#d89dca',.016]]){ctx.beginPath();ctx.rect(.5-r,.5-r,r*2,r*2);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.stroke();}
    ctx.globalAlpha=1;
   }
  }
