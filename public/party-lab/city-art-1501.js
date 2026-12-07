@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2815,10 +2815,13 @@ function ambientFlightSites(world){
  const butterflies=butterflyGardenIds.map((id,i)=>{const b=byId.get(id);return b?[b.x,b.y]:butterflyZones[i];});
  const result={butterflies,birds:birdZones};ambientFlightCache.set(beds,result);return result;
 }
+// 20.0.11A — Asynchronous wing beats, flower hovering and weather fade.
 function butterflyFlight(t,i,weather={}){
- const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/1450+i*2.2;
- return {x:Math.cos(phase)*24+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6,y:-(24+Math.sin(phase*1.3)*10+Math.cos(phase*.71)*4),rotation:Math.sin(phase)*.35,
-  flap:(.35+.65*Math.abs(Math.sin(t/65+i)))*5};
+ const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/(1450+(i%4)*140)+i*2.2;
+ const hover=Math.pow(.5+.5*Math.sin(t/2600+i*1.7),4),travel=1-.68*hover;
+ const x=Math.cos(phase)*24*travel+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6;
+ const y=-(17+Math.sin(phase*1.3)*9*travel+Math.cos(phase*.71)*4+12*(1-hover));
+ return {x,y,rotation:Math.sin(phase)*.35,flap:(.23+.77*Math.abs(Math.sin(t/(55+(i%3)*9)+i)))*5,hover};
 }
 function birdFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/5100+i*1.7;
@@ -2851,7 +2854,19 @@ if(fxNight>.55&&budget.fireflies>0&&weatherFrame.rain<.35&&weatherFrame.snow<.2&
 const allowed=lifeAllowed(weatherFrame,fxNight*.44);
 const {butterflies,birds}=ambientFlightSites(W);
 // Small butterflies travel in short loops around fixed park locations, never change collision.
-for(let i=0;i<(allowed.butterflies?butterflies.length:0);i++){const [x,y]=butterflies[i],q=P(x,y),v=butterflyFlight(t,i,weatherFrame),bx=q[0]+v.x*zoom,by=q[1]+v.y*zoom;if(bx<-12||bx>width+12||by<-12||by>height+12)continue;const flap=v.flap*zoom;g.save();g.translate(bx,by);g.rotate(v.rotation);g.fillStyle=['#f8c77c','#d2a4ed','#fff0b7'][i%3];for(const side of [-1,1]){g.beginPath();g.ellipse(side*flap*.62,-1*zoom,flap,3.2*zoom,side*.55,0,Math.PI*2);g.fill();}g.strokeStyle='#6c5361';g.lineWidth=zoom;g.beginPath();g.moveTo(0,-3*zoom);g.lineTo(0,3*zoom);g.stroke();g.restore();}
+let butterflyDraws=0;
+const butterflyLimit=quality<=0?0:mobile?4:quality===1?5:8;
+for(let i=0;i<(allowed.butterflies?butterflies.length:0)&&butterflyDraws<butterflyLimit;i++){
+ const [x,y]=butterflies[i],q=P(x,y),v=butterflyFlight(t,i,weatherFrame),bx=q[0]+v.x*zoom,by=q[1]+v.y*zoom;
+ if(bx<-12||bx>width+12||by<-12||by>height+12)continue;
+ butterflyDraws++;g.save();g.translate(bx,by);g.rotate(v.rotation);g.scale(zoom,zoom);
+ const flap=v.flap,colors=[['#d79a54','#ffe0a1'],['#9362bd','#edbafa'],['#c28a75','#fff1ce']][i%3];
+ for(const side of [-1,1]){
+  g.fillStyle=colors[0];g.beginPath();g.ellipse(side*flap*.68,1.6,flap*.64,2.5,side*.45,0,Math.PI*2);g.fill();
+  g.fillStyle=colors[1];g.beginPath();g.ellipse(side*flap*.7,-1.5,flap,3.3,side*.55,0,Math.PI*2);g.fill();
+ }
+ g.strokeStyle='#60435c';g.lineWidth=.85;g.beginPath();g.moveTo(0,-3);g.lineTo(0,3);g.moveTo(0,-2.5);g.lineTo(-1.4,-4.4);g.moveTo(0,-2.5);g.lineTo(1.4,-4.4);g.stroke();g.restore();
+}
 // Coastal and pond birds: continuous elliptical flights, subtle wing beats.
 for(let i=0;i<(allowed.birds?birds.length:0);i++){const [x,y]=birds[i],v=birdFlight(t,i,weatherFrame),q=P(x+v.dx,y+v.dy,v.z);if(q[0]<-25||q[0]>width+25||q[1]<-25||q[1]>height+25)continue;const flap=v.flap*zoom;g.strokeStyle='#f8f5e8';g.lineWidth=2.1*zoom;g.lineCap='round';g.beginPath();g.moveTo(q[0]-10*zoom,q[1]-flap);g.quadraticCurveTo(q[0]-5*zoom,q[1]-5*zoom,q[0],q[1]);g.quadraticCurveTo(q[0]+5*zoom,q[1]-5*zoom,q[0]+10*zoom,q[1]-flap);g.stroke();}
 g.restore();}
