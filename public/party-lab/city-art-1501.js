@@ -7276,6 +7276,17 @@ function premiumCanopyImage(image){
   const volume=ctx.createRadialGradient(w*.31,h*.20,0,w*.31,h*.20,w*.46);
   volume.addColorStop(0,'rgba(255,231,225,.11)');volume.addColorStop(.65,'rgba(233,206,250,.035)');volume.addColorStop(1,'rgba(233,206,250,0)');
   ctx.fillStyle=volume;ctx.fillRect(0,0,w,h*.72);
+  // 20.0.14I.1: directional canopy volume, baked once per original image.
+  const crownShade=ctx.createRadialGradient(w*.77,h*.48,0,w*.77,h*.48,w*.48);
+  crownShade.addColorStop(0,'rgba(52,24,78,.20)');
+  crownShade.addColorStop(.55,'rgba(79,40,108,.09)');
+  crownShade.addColorStop(1,'rgba(79,40,108,0)');
+  ctx.fillStyle=crownShade;ctx.fillRect(0,0,w,h*.65);
+  const crownLight=ctx.createRadialGradient(w*.26,h*.16,0,w*.26,h*.16,w*.38);
+  crownLight.addColorStop(0,'rgba(255,226,246,.18)');
+  crownLight.addColorStop(.55,'rgba(236,192,255,.07)');
+  crownLight.addColorStop(1,'rgba(236,192,255,0)');
+  ctx.fillStyle=crownLight;ctx.fillRect(0,0,w,h*.60);
   ctx.globalCompositeOperation='source-over';
   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
   result=cv;
