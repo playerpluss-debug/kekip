@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.13B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6424,9 +6424,9 @@ function premiumCanopyImage(image){
   ctx.drawImage(image,0,0);
   ctx.globalCompositeOperation='source-atop';
   const shade=ctx.createLinearGradient(0,0,w*.38,h*.72);
-  shade.addColorStop(0,'rgba(235,209,255,0.16)');
+  shade.addColorStop(0,'rgba(235,213,255,0.18)');
   shade.addColorStop(.37,'rgba(181,129,222,0.04)');
-  shade.addColorStop(.69,'rgba(59,32,86,0.16)');
+  shade.addColorStop(.69,'rgba(64,38,85,0.18)');
   shade.addColorStop(1,'rgba(59,32,86,0)');
   ctx.fillStyle=shade;ctx.fillRect(0,0,w,h*.72);
   ctx.globalCompositeOperation='source-over';
@@ -6439,7 +6439,10 @@ function premiumCanopyImage(image){
 function premiumTreeScale(o){
  const model=premiumTreeModel(o),seed=hash(o.id);
  const base=model?.includes('wisteria')?1.28:1.34;
- return base+(seed%5)*.025;
+ // The world already assigns role-based widths; avoid a second large random scale variation.
+ const variation=(seed%5)*.015;
+ const roleCap=o.visualRole==='small'?1.23:o.visualRole==='street'?1.30:1.40;
+ return Math.min(roleCap,base+variation);
 }
 const premiumTreeModels=Object.freeze({
  'tree-green':'violet-bloom-v1','tree-gold':'lilac-wisteria-v1','tree-cherry':'pink-bloom-v1','tree-wisteria':'violet-wisteria-v1','tree-maple':'pink-bloom-v1'
@@ -6487,7 +6490,7 @@ function premiumFlowerGrade(image,model){
   const pink=model.includes('pink'),white=model.includes('white');
   gradient.addColorStop(0,pink?'rgba(255,214,235,0.16)':white?'rgba(255,245,240,0.10)':'rgba(226,200,255,0.16)');
   gradient.addColorStop(.42,'rgba(193,151,223,0.025)');
-  gradient.addColorStop(.78,'rgba(64,36,83,0.15)');
+  gradient.addColorStop(.78,'rgba(64,38,85,0.16)');
   gradient.addColorStop(1,'rgba(52,36,65,0.08)');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation='source-over';
