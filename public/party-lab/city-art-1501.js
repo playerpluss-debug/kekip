@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14M.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1699,12 +1699,12 @@ function cityColorGrade(light={},weather={}){
  const warm=clamp(light.warm)*(1-.48*cloud),cool=clamp(light.cool)*(1-.24*fog);
  const twilight=clamp(Math.max(warm,cool)*2)*(1-.45*cloud);
  // Restrained lavender unifies terrain, facades and vegetation before local lamp lighting.
- const lavender=(.018+.020*cloud+.010*fog+.025*twilight)*(1-.35*clamp(light.warm));
+ const lavender=(.022+.024*cloud+.010*fog+.030*twilight)*(1-.35*clamp(light.warm));
  return [
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
   {rgb:'255,190,155',alpha:Math.min(.16,warm*.80)},
   {rgb:'160,132,207',alpha:Math.min(.15,cool*.78+lavender)},
-  {rgb:'32,23,59',alpha:night},
+  {rgb:'35,24,63',alpha:night},
   {rgb:'86,76,146',alpha:.024*night/.60}
  ];
 }
@@ -2096,11 +2096,11 @@ function paintStreetBulbCores(ctx,lights,z){
   if(q.kind!=='bulb'||!q.core)continue;
   const p=q.core;
   ctx.globalCompositeOperation='screen';
-  softPool(ctx,p.x,p.y,p.rx*3.8,p.ry*3.6,'255,184,105',q.power*.24);
-  if(quality>0)softPool(ctx,p.x,p.y,p.rx*1.8,p.ry*1.65,'255,207,137',q.power*.18);
+  softPool(ctx,p.x,p.y,p.rx*3.8,p.ry*3.6,'255,184,105',q.power*.20);
+  if(quality>0)softPool(ctx,p.x,p.y,p.rx*1.8,p.ry*1.65,'255,207,137',q.power*.24);
   // Keep the glass emitter compact; the surrounding halo remains separately bounded.
   ctx.globalCompositeOperation='source-over';
-  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,234,190',q.power*.88);
+  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,239,200',q.power*.94);
   count++;
  }
  ctx.restore();nightLightStats.streetCores+=count;return count;
@@ -3637,8 +3637,8 @@ function referenceWetSpill(world,lamp,layout,l,t,w,h){
   c.save();c.beginPath();b.points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();
   const [A,B,C,D]=b.points,mid=[(A[0]+C[0])/2,(A[1]+C[1])/2],rx=Math.max(4,Math.abs(A[0]-B[0])+Math.abs(B[0]-C[0])),ry=Math.max(3,rx*.40);
   c.translate(...mid);c.scale(rx,ry);
-  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.70:.59);
-  for(const [f,k] of [[0,.78],[.28,.52],[.63,.18],[1,0]])g.addColorStop(f,'rgba(255,213,149,'+p*k+')');
+  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.76:.65);
+  for(const [f,k] of [[0,.82],[.28,.48],[.63,.13],[1,0]])g.addColorStop(f,'rgba(255,213,149,'+p*k+')');
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
  }
  return {cv,patches:patches.length};
