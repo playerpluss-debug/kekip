@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5838,9 +5838,15 @@ function paintStreetMailbox(o,t){
 }
 const paintedBinModels=Object.freeze({classic:'bin-park-painted-v1',recycle:'bin-recycling-painted-v1',royal:'bin-royal-painted-v1',neon:'bin-neon-painted-v1'});
 function paintedBinChoice(o,world,seed){if(Object.hasOwn(paintedBinModels,o.binModel))return o.binModel;const district=world?.districtAt?.(o.x,o.y);return district==='trade'?'neon':district==='plaza'||district==='civic'?'royal':['park','pond','south-gardens'].includes(district)?'classic':Math.abs(seed)%3===0?'recycle':'royal';}
+// 20.0.10C — Keep bin artwork proportional to the reserved world footprint.
+function calibratedBinWidth(o,model){
+ const w=Number.isFinite(o.w)&&o.w>0?o.w:.4,h=Number.isFinite(o.h)&&o.h>0?o.h:.4;
+ const factor=model==='recycle'?.78:model==='royal'?.68:.72;
+ return Math.max(25,Math.min(36,48*(w+h)*factor));
+}
 function paintNewBin(o,q){
  const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
- const image=candidate.image,r=geometry({width:Math.max(25,Math.min(40,48*((o.w||.4)+(o.h||.4))*.72)),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
+ const image=candidate.image,r=geometry({width:calibratedBinWidth(o,model),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
  g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
  if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
