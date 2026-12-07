@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4221,14 +4221,18 @@ function pondCoping(world,o){
  pondCopingCache.set(o,result);return result;
 }
 /* 19.8.7.5 — Decorative submerged fish, independent of fishing rewards. */
+// 20.0.11B — gentle changes in swim speed and depth, with occasional surface wakes.
 function pondFishPose(o,t,i,reduced=false){
- const phase=(reduced?0:t)/(7400+i*1250)+i*2.399963;
+ const ms=reduced?0:(Number.isFinite(t)?t:0),period=7400+i*1250;
+ const phase=ms/period+i*2.399963+.14*Math.sin(ms/2900+i);
  const a=o.w*(.17+(i%3)*.045),b=o.h*(.15+(i%2)*.06);
  const x=o.x+a*Math.cos(phase),y=o.y+b*Math.sin(phase);
- return {x,y,dx:-a*Math.sin(phase),dy:b*Math.cos(phase),tail:reduced?0:Math.sin(t/145+i*2.3),size:1+(i%3)*.18};
+ const depth=.5+.5*Math.sin(phase*.74+i*.93);
+ const wakePhase=((ms/(4800+i*390)+i*.371)%1+1)%1;
+ return {x,y,dx:-a*Math.sin(phase),dy:b*Math.cos(phase),tail:reduced?0:Math.sin(ms/(125+i%3*24)+i*2.3),size:1+(i%3)*.18,depth,wake:reduced?0:Math.max(0,1-wakePhase*5)*Math.pow(1-depth,2),wakePhase};
 }
 function paintPondFish(o,t){
- const count=quality>1?5:quality>0?3:0;
+ const count=quality>1?(width<600?4:5):quality>0?3:0;
  for(let i=0;i<count;i++){
   const f=pondFishPose(o,t,i,fxReduced);
   if(!W.pondContains(o,f.x,f.y)||!waterOnly(W,f.x-.12,f.y-.12,.24,.24))continue;
@@ -4236,12 +4240,17 @@ function paintPondFish(o,t){
   if(!lightVisible(q,width,height,22*z))continue;
   g.save();try{
    g.translate(q[0],q[1]);g.rotate(Math.atan2(v[1]-q[1],v[0]-q[0]));g.scale(z,z);
-   g.globalAlpha*=.42*(1-.55*Math.max(0,Math.min(1,fxNight||0)));
+   g.globalAlpha*=(.28+.24*(1-f.depth))*(1-.55*Math.max(0,Math.min(1,fxNight||0)));
    g.fillStyle=['#e0b5b0','#8bc6d0','#b8a6d6'][i%3];
    g.beginPath();g.ellipse(0,0,7,2.7,0,0,Math.PI*2);g.fill();
    g.beginPath();g.moveTo(-5,0);g.lineTo(-11,-3+f.tail);g.lineTo(-10,3+f.tail);g.closePath();g.fill();
    g.fillStyle='#e9e3d8';g.beginPath();g.ellipse(2,-.6,2.5,.7,0,0,Math.PI*2);g.fill();
+   g.fillStyle='#425a78';g.beginPath();g.ellipse(4.8,-.7,.65,.65,0,0,Math.PI*2);g.fill();
   }finally{g.restore();}
+  if(f.wake>.025&&weatherFrame.rain<.25&&quality>0){
+   const spread=5+f.wakePhase*48;
+   g.save();try{g.strokeStyle='rgba(203,237,250,'+(f.wake*.32)+')';g.lineWidth=Math.max(.6,zoom*.75);g.beginPath();g.ellipse(q[0],q[1],spread*zoom,spread*.45*zoom,0,0,Math.PI*2);g.stroke();}finally{g.restore();}
+  }
  }
 }
 /* 19.8.7.6 — Subtle moving specular glints, clipped by the pond renderer. */
