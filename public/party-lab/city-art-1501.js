@@ -627,7 +627,7 @@ const residentialCalibration=Object.freeze({
  'house-red-south':{w:553,h:623,left:[1,531],corner:[303,622],right:[551,547]}
 });
 function residentialPerspective(o,meta,key){
- const a=residentialCalibration[key];if(!/^house[1-8]$/.test(o.id)||!a||meta.width!==a.w||meta.height!==a.h)return null;
+ const a=residentialCalibration[key];if(!(/^(?:house[1-8]|neighborhood-(?:west|east)-[1-4])$/.test(o.id))||!a||meta.width!==a.w||meta.height!==a.h)return null;
  const k=architectureProfiles[o.id]?.[0]||.9;
  return {...facadePerspective(o,meta,a,k),textureArcade:true,roofSmoothing:{radius:Math.round(a.w*.075),cutoff:Math.round(a.h*.52),fade:Math.round(a.h*.20)}};
 }
@@ -1343,7 +1343,7 @@ function drawGroundLight(ctx,texture,x,y,rx,ry,boundary){
    Building geometry and entrance locations are not modified. */
 const facadeSpillCache=new WeakMap(),facadeSpillStats={builds:0,hits:0,draws:0};
 function facadeSpillPower(id,hour,night,weather={},seed=0){
- const home=id.startsWith('house'),active=home?residenceLight(hour,seed,0):paintedBusinessActivity(id,hour);
+ const home=id.startsWith('house')||/^neighborhood-(?:west|east)-[1-4]$/.test(id),active=home?residenceLight(hour,seed,0):paintedBusinessActivity(id,hour);
  const dim=Math.max(lightClamp(night||0),lightClamp(weather.fog||0)*.45,lightClamp(weather.rain||0)*.32);
  return {warm:lightClamp(.14+.22*active+.52*active*dim),neon:id==='games'?lightClamp(active*(.28+.55*dim)):0};
 }
