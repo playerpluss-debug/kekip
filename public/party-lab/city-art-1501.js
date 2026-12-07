@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6408,8 +6408,14 @@ function paintIntegratedVegetation(o,t){
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
   const shear=integratedVegetationMotion(o,t,hash(o.id),weatherFrame,fxReduced);
-  paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear*(plantFrameBudget>0?1:.55));
-  if(plantFrameBudget>0&&!fxReduced)plantFrameBudget--;
+  // 19.8.12.10B: honor the shared animation budget for premium trees too.
+  if(fxReduced||Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
+  else if(plantFrameBudget>0&&quality>0&&r.h>=30){
+   plantFrameBudget--;paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear);
+  }else{
+   const base=r.y+r.h*.90;
+   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+  }
   paintPremiumTreePetals(o,r,t,model);
   return true;
  }
