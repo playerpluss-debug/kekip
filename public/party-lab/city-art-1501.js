@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2277,12 +2277,13 @@ function sunShadowGeometry(object,light,project,z){
  const [x,y]=project(object.x,object.y);
  const [sunX,sunY]=project(object.x+light.shadowX,object.y+light.shadowY);
  const tree=object.kind==='tree',building=object.kind==='building';
- const scale=building?Math.min(1.7,.7+(object.w+object.h)*.055):tree?(object.visualScale||1):object.kind==='actor'?.55:.7;
+ const small=['bench','planter','bin','gardenFencePost'].includes(object.kind);
+ const scale=building?Math.min(1.7,.7+(object.w+object.h)*.055):tree?(object.visualScale||1):object.kind==='actor'?.55:small?.30:.7;
  const dx=(sunX-x)*scale,dy=(sunY-y)*scale;
  if(!building){
-  const base=tree?15:object.kind==='actor'?8:10;
+  const base=tree?15:object.kind==='actor'?8:small?Math.min(18,Math.max(5,((object.w||.4)+(object.h||.4))*7)):10;
   return {x:x+dx*.52,y:y+dy*.52,angle:Math.atan2(dy,dx),
-   rx:base*z+Math.hypot(dx,dy)*.57,ry:base*.48*z,alpha:light.shadowStrength*(tree?.84:.73)};
+   rx:base*z+Math.hypot(dx,dy)*.57,ry:base*.48*z,alpha:light.shadowStrength*(tree?.84:small?.42:.73)};
  }
  const points=[];
  for(const ox of [-object.w/2,object.w/2])for(const oy of [-object.h/2,object.h/2]){
@@ -2309,7 +2310,7 @@ function sunShadowGeometry(object,light,project,z){
 function paintSunShadows(ctx,objects,actor,light,project,z,viewport=null){
  if(!light||light.shadowStrength<.01)return;
  for(const object of [...objects,actor]){
-  if(!['building','tree','lamp','cafeTable','actor'].includes(object.kind))continue;
+  if(!['building','tree','lamp','cafeTable','actor','bench','planter','bin','gardenFencePost'].includes(object.kind))continue;
   const shadow=sunShadowGeometry(object,light,project,z);
   if(viewport){
    const [w,h]=viewport;
@@ -2317,13 +2318,13 @@ function paintSunShadows(ctx,objects,actor,light,project,z,viewport=null){
    else{const radius=Math.max(shadow.rx,shadow.ry);if(!lightVisible([shadow.x,shadow.y],w,h,radius))continue;}
   }
   if(shadow.polygon){
-   ctx.fillStyle='rgba(46,45,57,'+shadow.alpha+')';
+   ctx.fillStyle='rgba(48,34,65,'+shadow.alpha+')';
    ctx.beginPath();
    shadow.polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
    ctx.closePath();ctx.fill();
   }else{
    ctx.save();ctx.translate(shadow.x,shadow.y);ctx.rotate(shadow.angle);
-   softPool(ctx,0,0,shadow.rx,shadow.ry,'46,45,57',shadow.alpha);
+   softPool(ctx,0,0,shadow.rx,shadow.ry,'48,34,65',shadow.alpha);
    ctx.restore();
   }
  }
