@@ -68,12 +68,12 @@ function goldAtlas(quality=2){
  }goldFrames.set(q,frames);return frames;
 }
 function reflect(c,a,x,y,z,t,weather={},reduced=false,quality=2){
- const frames=goldAtlas(quality);if(!frames)return;const n=frames.length,clock=reduced?0:Math.max(0,t)/125,atten=1-.6*clamp(weather.fog||0);
+ const frames=goldAtlas(quality);if(!frames)return;const n=frames.length,clock=reduced?0:Math.max(0,t)/(170-65*clamp(weather.wind||0)),atten=(1-.6*clamp(weather.fog||0))*(1-.22*clamp(weather.rain||0));
  c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();
  for(let j=0;j<a.lights.length;j++){
-  const [sx,sy]=a.lights[j],phase=clock+j*2.3,k=Math.floor(phase)%n,u=reduced?0:phase-Math.floor(phase);
-  c.globalAlpha=atten*(1-u);c.drawImage(frames[k],sx-50,sy+3,100,190);
-  if(u>.015){c.globalAlpha=atten*u;c.drawImage(frames[(k+1)%n],sx-50,sy+3,100,190);}
+  const [sx,sy]=a.lights[j],phase=clock+j*2.3,k=Math.floor(phase)%n,u=reduced?0:phase-Math.floor(phase),drift=reduced?0:Math.sin(clock*.36+j)*2.5*clamp(weather.wind||0);
+  c.globalAlpha=atten*(1-u);c.drawImage(frames[k],sx-50+drift,sy+3,100,190);
+  if(u>.015){c.globalAlpha=atten*u;c.drawImage(frames[(k+1)%n],sx-50+drift,sy+3,100,190);}
  }c.restore();
 }
 // A periodic deforming field, not a static texture with a few moving strokes.
@@ -121,7 +121,7 @@ function wavePhase(t,reduced=false){
  return {i:i%WAVE_COUNT,j:(i+1)%WAVE_COUNT,u:f-i};
 }
 function surfaceMotion(c,a,x,y,z,t,weather={},reduced=false,quality=2){
- const frames=waveAtlas(a);if(!frames)return;const {i,j,u}=wavePhase(t,reduced),alpha=1-.48*clamp(weather.fog||0);
+ const frames=waveAtlas(a);if(!frames)return;const speed=.82+.55*clamp(weather.wind||0)+.16*clamp(weather.rain||0),{i,j,u}=wavePhase(t*speed,reduced),alpha=(.80+.20*clamp(weather.wind||0))*(1-.48*clamp(weather.fog||0));
  c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();
  c.globalAlpha=alpha*(1-u);c.drawImage(frames[i],a.l,a.t,a.w,a.h);
  if(u>.015){c.globalAlpha=alpha*u;c.drawImage(frames[j],a.l,a.t,a.w,a.h);}c.restore();
@@ -168,7 +168,7 @@ function drawCanopy(c,a,site,image,x,y,z,t,weather={},reduced=false,quality=2){
  // Mirror the tree from its root and attenuate the image progressively toward the water.
  c.translate(site.x,site.y);c.rotate(Math.atan2(site.dy,site.dx)-Math.PI/2);
  for(let i=0;i<n;i++){
-  const f=i/n,h=long/n,sy=image.naturalHeight*(1-(i+1)/n),sh=image.naturalHeight/n,warp=reduced?0:Math.sin(phase+i*.91)*4;
+  const f=i/n,h=long/n,sy=image.naturalHeight*(1-(i+1)/n),sh=image.naturalHeight/n,warp=reduced?0:Math.sin(phase+i*.91)*(2.6+3.4*clamp(weather.wind||0));
   c.globalAlpha=site.strength*(.35-.20*f)*(1-.55*clamp(weather.fog||0));
   c.save();c.translate(warp,i*h+h);c.scale(1,-1);c.drawImage(image,0,sy,image.naturalWidth,sh,-wide/2,0,wide,h+.7);c.restore();
  }
