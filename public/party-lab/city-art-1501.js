@@ -1359,7 +1359,7 @@ const facadeSpillCache=new WeakMap(),facadeSpillStats={builds:0,hits:0,draws:0};
 function facadeSpillPower(id,hour,night,weather={},seed=0){
  const home=id.startsWith('house')||/^neighborhood-(?:west|east)-[1-4]$/.test(id),active=home?residenceLight(hour,seed,0):paintedBusinessActivity(id,hour);
  const dim=Math.max(lightClamp(night||0),lightClamp(weather.fog||0)*.45,lightClamp(weather.rain||0)*.32);
- return {warm:lightClamp(.14+.22*active+.52*active*dim),neon:id==='games'?lightClamp(active*(.28+.55*dim)):0};
+ return {warm:lightClamp(.025+.095*active+.70*active*dim),neon:id==='games'?lightClamp(active*(.28+.55*dim)):0};
 }
 function facadeSpillLayout(world,o){
  const front=world.parcelForBuilding?.(o.id)?.front,dir=front?.facing||o.facing;
@@ -1729,7 +1729,7 @@ function streetGust(t,seed,wind,reduced=false){
    Screen-space washes preserve the source textures and HUD contrast. */
 function cityColorGrade(light={},weather={}){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
- const night=Math.min(.60,clamp(light.night)*(.60/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
+ const night=Math.min(.57,clamp(light.night)*(.57/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
  const rain=clamp(weather.rain),warm=clamp(light.warm)*(1-.48*cloud)*(1-.12*rain),cool=clamp(light.cool)*(1-.24*fog);
  const twilight=clamp(Math.max(warm,cool)*2)*(1-.45*cloud);
  // Restrained lavender unifies terrain, facades and vegetation before local lamp lighting.
@@ -1738,8 +1738,8 @@ function cityColorGrade(light={},weather={}){
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
   {rgb:'255,190,155',alpha:Math.min(.16,warm*.80)},
   {rgb:'160,132,207',alpha:Math.min(.15,cool*.78+lavender)},
-  {rgb:'35,24,63',alpha:night},
-  {rgb:'86,76,146',alpha:.024*night/.60}
+  {rgb:'32,25,61',alpha:night},
+  {rgb:'95,101,158',alpha:.032*night/.57}
  ];
 }
 function cityLampPalette(district){
@@ -2399,7 +2399,7 @@ function paintBuildingGardenGlow(o,x,y,power){
 function contactShadowProfile(w,h,night=0,wet=0,cover=0){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const span=Math.max(.36,(Number.isFinite(w)?Math.max(.18,w):.3)+(Number.isFinite(h)?Math.max(.18,h):.3));
- return {rx:Math.max(5,span*19),ry:Math.max(2.5,span*8.5),alpha:(1-.22*clamp(night))*(1+.16*clamp(wet))*(1-.30*clamp(cover)),core:.46};
+ return {rx:Math.max(5,span*19),ry:Math.max(2.5,span*8.5),alpha:(1-.16*clamp(night))*(1+.12*clamp(wet))*(1-.30*clamp(cover)),core:.57};
 }
 function paintDecorGroundContacts(objects,beds){
  const profiles=decorContactProfiles;
@@ -2681,7 +2681,7 @@ function blendActorLamplight(samples){
 // 20.0.12B — Directional building shadow fades away from the footprint.
 function buildingShadowStops(alpha){
  const a=Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):0;
- return [[0,a],[.42,a*.91],[.78,a*.63],[1,a*.24]];
+ return [[0,a],[.34,a*.82],[.72,a*.40],[1,0]];
 }
 function sunShadowGeometry(object,light,project,z){
  const [x,y]=project(object.x,object.y);
@@ -2715,7 +2715,7 @@ function sunShadowGeometry(object,light,project,z){
   return edge;
  };
  const polygon=side(points).concat(side(points.reverse()));
- return {polygon,alpha:light.shadowStrength*.68,origin:[x,y],direction:[dx,dy]};
+ return {polygon,alpha:light.shadowStrength*.76,origin:[x,y],direction:[dx,dy]};
 }
 function paintSunShadows(ctx,objects,actor,light,project,z,viewport=null){
  if(!light||light.shadowStrength<.01)return;
