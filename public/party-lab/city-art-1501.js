@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2986,12 +2986,16 @@ function paintStreetTile(ctx,p,premium=false){
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=premium?(p.type==='road'?.12:.09):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#b3a1cb':p.type==='road'&&p.palette==='waterfront'?'#51435f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=premium?(p.type==='road'?.24:.13):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#c5afd5':p.type==='road'?'#403249':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ if(premium&&p.type==='road'){
+  // Subtle large-format slab seams, baked once in the street tile cache.
+  ctx.globalAlpha=.24;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
+ }
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
  const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'&&!premium)ctx.stroke();ctx.globalAlpha=1;
+ for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'){if(premium)ctx.globalAlpha=.16;ctx.stroke();}ctx.globalAlpha=1;
  if(p.type==='sidewalk'||p.type==='road'){
   // Tiny low-contrast stone pores baked into the existing cached tile.
   ctx.globalAlpha=p.type==='road'?.12:.15;
