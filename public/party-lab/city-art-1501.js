@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.8";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2881,7 +2881,7 @@ function premiumTerrainReady(id){
 function premiumTerrainStatus(){
  return Array.from(premiumTerrainArt,([id,spec])=>({id,url:spec.url,span:spec.span,state:sources.get(spec.url)?.state||'pending'}));
 }
-function terrainTile(type,x,y,override,tone=0,grassNight=0){const id=override||terrainId(type,x,y),premium=premiumTerrainReady(id),span=premium?.spec.span||(id==='plaza'?4:id==='grass'?3:4);const s=premium?.candidate||source(path('terrain',id),4);if(s.state!=='ready')return null;const u=mod(x,span),v=mod(y,span),key=id+':'+(premium?.spec.url||'legacy')+':'+u+':'+v+(id==='grass'?':'+tone+':'+grassNight:'');const grass=id==='grass',cache=grass?grassTiles:tiles,limit=grass?GRASS_TILE_LIMIT:TERRAIN_TILE_LIMIT;
+function terrainTile(type,x,y,override,tone=0,grassNight=0){const id=override||terrainId(type,x,y),premium=premiumTerrainReady(id),span=premium?.spec.span||(id==='plaza'?4:id==='grass'?3:4);const s=premium?.candidate||source(path('terrain',id),4);if(s.state!=='ready')return null;const u=mod(x,span),v=mod(y,span),key=id+':'+(premium?.spec.url||'legacy')+':'+u+':'+v+(id==='grass'?':'+tone+':'+(premium?0:grassNight):'');const grass=id==='grass',cache=grass?grassTiles:tiles,limit=grass?GRASS_TILE_LIMIT:TERRAIN_TILE_LIMIT;
 if(cache.has(key)){const c=cache.get(key);cache.delete(key);cache.set(key,c);terrainCacheStats.hits++;if(grass)terrainCacheStats.grassHits++;return c;}
 terrainCacheStats.misses++;if(grass)terrainCacheStats.grassMisses++;
 const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getContext('2d');h.setTransform(48,24,-48,24,49,1);const im=s.image,sw=im.naturalWidth/span,sh=im.naturalHeight/span;if(id==='grass'&&!premium)h.filter='hue-rotate(165deg) saturate('+(0.92-.20*grassNight).toFixed(2)+') brightness('+(0.96+tone*.012-.05*grassNight).toFixed(3)+')';h.drawImage(im,u*sw,v*sh,sw,sh,0,0,1,1);if(id==='grass'&&premium&&tone!==0){h.globalCompositeOperation='source-atop';h.globalAlpha=Math.abs(tone)*.026;h.fillStyle=tone>0?'#e3c8ec':'#514361';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}if(id==='grass'&&!premium){h.filter='none';h.globalCompositeOperation='source-atop';h.globalAlpha=.23;h.fillStyle='#8051a5';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}cache.set(key,c);if(cache.size>limit){cache.delete(cache.keys().next().value);terrainCacheStats.evictions++;if(grass)terrainCacheStats.grassEvictions++;}return c;}
