@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5524,7 +5524,8 @@ function createFrameTrace(duration=15000,capacity=3600){
   record(now,interval,work,parts,qualityLevel){
    if(!active)return;
    if(now-started>=duration||count>=capacity){active=false;finished=true;return;}
-   if(!(interval>0&&interval<=250&&Number.isFinite(work))){skipped++;return;}
+   if(!(interval>0&&interval<=250&&Number.isFinite(work)&&work>=0&&Number.isFinite(qualityLevel)&&parts?.length>=6)){skipped++;return;}
+   for(let j=0;j<6;j++)if(!Number.isFinite(parts[j])||parts[j]<0){skipped++;return;}
    const i=count++*9;rows[i]=interval;rows[i+1]=work;rows[i+2]=qualityLevel;
    for(let j=0;j<6;j++)rows[i+3+j]=parts[j];
   },
