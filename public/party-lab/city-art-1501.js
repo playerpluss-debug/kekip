@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1932,12 +1932,12 @@ function streetOverlapScales(lights){
   for(const other of ground){
    if(other.lamp===source.lamp)continue;
    const rx=source.rx+other.rx,ry=source.ry+other.ry,deltaX=source.x-other.x,deltaY=source.y-other.y;
-   if(rx>0&&ry>0&&(Math.abs(deltaX)>=rx||Math.abs(deltaY)>=ry))continue;
+   if(!(rx>0&&ry>0)||Math.abs(deltaX)>=rx||Math.abs(deltaY)>=ry)continue;
    const dx=deltaX/rx,dy=deltaY/ry;
    const shared=Math.max(0,1-dx*dx-dy*dy);
    overlap+=shared*shared*lightClamp(other.power/Math.max(.025,source.power));
   }
-  scales.set(source.lamp,1/(1+.38*overlap));
+  scales.set(source.lamp,1/(1+.52*overlap));
  }
  return scales;
 }
@@ -1965,7 +1965,7 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
     const power=lightClamp(q.power);
     // Keep the bulb distinct while easing the warm spill at higher power.
     const alpha=q.kind==='bulb'?.26*power*(2-power):power*(.86-.20*power);
-    g.globalAlpha=alpha*n*(streetScales.get(q.lamp)??1);
+    g.globalAlpha=alpha*n*(q.kind==='bulb'?1:(streetScales.get(q.lamp)??1));
     g.drawImage(warmBrush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
    }else{
     g.globalCompositeOperation='screen';
@@ -2276,8 +2276,10 @@ function closestLampPuddle(world,lamp,foot,project){
 }
 function paintGroundLights(t,s,lamps=visibleCityLamps()){
  if(!s||cachedStreetLampState(t,0,s.lamps,weatherFrame,fxReduced).power<.015)return;const budget=lightingBudget(quality,width<600);
+ const entries=lamps.map(o=>{const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced);return {o,st,foot:streetGroundFootprint(o,W,P,zoom,st)};});
+ const scales=streetOverlapScales(entries.map(({o,st,foot})=>({...foot,lamp:o,kind:'streetGround',power:st.power})));
  g.save();g.globalCompositeOperation='screen';
- for(const o of lamps){const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),foot=streetGroundFootprint(o,W,P,zoom,st),radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.70);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,foot.ry*.48,pal.core,st.power*.16);if(quality>0&&st.glint>.02){
+ for(const {o,st,foot} of entries){const radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y)),gain=scales.get(o)??1;softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.70*gain);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,foot.ry*.48,pal.core,st.power*.16*gain);if(quality>0&&st.glint>.02){
   const point=wetRoadGlintPoint(W,o,foot,P);
   if(point){softPool(g,point[0],point[1],radius*.36,radius*.075,pal.halo,st.glint);lightStats.wetGlints++;}
   const amount=framePuddleStyle?.amount||0;
