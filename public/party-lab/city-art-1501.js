@@ -1239,8 +1239,9 @@ function preparePaintedLights(a,image){
 const wallSpillCache=new WeakMap(),wallSpillStats={builds:0,patches:0,wallDraws:0,groundDraws:0,failures:0};
 function paintedLampPower(night,weather={}){
  const clamp=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0)),n=clamp(night);
- const t=clamp((n-.08)/.36),demand=Math.max(clamp(weather.rain)*.24,clamp(weather.fog)*.32);
- return Math.max(.20,t*t*(3-2*t),demand);
+ const t=clamp((n-.045)/.40),demand=Math.max(clamp(weather.rain)*.24,clamp(weather.fog)*.32);
+ const eased=t*t*(3-2*t);
+ return Math.max(.20+.80*eased,demand);
 }
 function lampSpillWeight(dx,dy,rx,ry){
  // Asymmetric falloff: a lantern shines primarily down the wall.
@@ -1680,12 +1681,13 @@ function cityColorGrade(light={},weather={}){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const night=Math.min(.60,clamp(light.night)*(.60/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
  const warm=clamp(light.warm)*(1-.48*cloud),cool=clamp(light.cool)*(1-.24*fog);
+ const twilight=clamp(Math.max(warm,cool)*2)*(1-.45*cloud);
  // Restrained lavender unifies terrain, facades and vegetation before local lamp lighting.
- const lavender=(.018+.020*cloud+.010*fog)*(1-.45*clamp(light.warm));
+ const lavender=(.018+.020*cloud+.010*fog+.025*twilight)*(1-.35*clamp(light.warm));
  return [
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
-  {rgb:'255,184,142',alpha:Math.min(.14,warm*.72)},
-  {rgb:'151,126,197',alpha:Math.min(.13,cool*.74+lavender)},
+  {rgb:'255,190,155',alpha:Math.min(.16,warm*.80)},
+  {rgb:'160,132,207',alpha:Math.min(.15,cool*.78+lavender)},
   {rgb:'32,23,59',alpha:night},
   {rgb:'86,76,146',alpha:.024*night/.60}
  ];
