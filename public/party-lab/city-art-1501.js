@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3994,8 +3994,8 @@ function pondDepthOverlay(world,pond){
   for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
   ctx.closePath();ctx.fillStyle=color;ctx.fill();
  }
- fill(edge,'rgba(124,205,218,.17)');
- for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(23,43,88,.038)');
+ fill(edge,'rgba(124,218,222,.22)');
+ for(let i=1;i<=14;i++)fill(outline(-i*.18),'rgba(23,43,88,.044)');
  const waterfall=world.objects.find(o=>o.kind==='waterfall'&&world.pondContains(pond,o.x,o.y));
  if(waterfall){
   // The painted catch basin ends below the sprite anchor; blend that outlet into the pond.
@@ -4025,14 +4025,14 @@ function pondBaseTexture(world,pond){
  ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(edge[0].x,edge[0].y);for(let i=1;i<edge.length;i++)ctx.lineTo(edge[i].x,edge[i].y);ctx.closePath();ctx.clip();
  // One continuous painted water surface, without diamond tile seams.
  const grad=ctx.createLinearGradient(left,top,right,bottom);
- grad.addColorStop(0,'#4a9fbc');grad.addColorStop(.24,'#327fae');grad.addColorStop(.56,'#24578e');grad.addColorStop(1,'#202f68');
+ grad.addColorStop(0,'#62b9cb');grad.addColorStop(.24,'#398fb8');grad.addColorStop(.56,'#285e98');grad.addColorStop(1,'#25356e');
  ctx.fillStyle=grad;ctx.fillRect(left,top,right-left,bottom-top);
  // Cached broad sky-color reflections and a soft blue-violet depth transition.
  const sheen=ctx.createRadialGradient(left+(right-left)*.28,top+(bottom-top)*.25,0,left+(right-left)*.28,top+(bottom-top)*.25,Math.max(right-left,bottom-top)*.55);
- sheen.addColorStop(0,'rgba(183,225,249,.27)');sheen.addColorStop(.45,'rgba(125,180,231,.12)');sheen.addColorStop(1,'rgba(108,169,222,0)');
+ sheen.addColorStop(0,'rgba(197,239,250,.34)');sheen.addColorStop(.45,'rgba(125,190,235,.15)');sheen.addColorStop(1,'rgba(108,169,222,0)');
  ctx.fillStyle=sheen;ctx.fillRect(left,top,right-left,bottom-top);
  const shade=ctx.createRadialGradient(left+(right-left)*.72,top+(bottom-top)*.72,0,left+(right-left)*.72,top+(bottom-top)*.72,Math.max(right-left,bottom-top)*.48);
- shade.addColorStop(0,'rgba(38,26,90,.27)');shade.addColorStop(1,'rgba(38,26,90,0)');
+ shade.addColorStop(0,'rgba(38,26,90,.30)');shade.addColorStop(1,'rgba(38,26,90,0)');
  ctx.fillStyle=shade;ctx.fillRect(left,top,right-left,bottom-top);
  const seed=hash('pond-surface:'+pond.id);
  for(let i=0;i<260;i++){
