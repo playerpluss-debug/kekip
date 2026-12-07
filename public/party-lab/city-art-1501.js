@@ -6507,10 +6507,22 @@ function calibratedBinWidth(o,model){
  const factor=model==='recycle'?.78:model==='royal'?.68:.72;
  return Math.max(25,Math.min(36,48*(w+h)*factor));
 }
+// 20.0.14J.5: compact furniture material relief, cached per source.
+const smallFurnitureGradeCache=new WeakMap();
+function smallFurnitureGrade(image){
+ if(smallFurnitureGradeCache.has(image))return smallFurnitureGradeCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)return image;
+ ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';
+ const shade=ctx.createLinearGradient(0,0,w,h*.35);
+ for(const [k,v] of [[0,'rgba(242,207,170,.17)'],[.32,'rgba(222,177,160,.06)'],[.72,'rgba(85,55,98,.10)'],[1,'rgba(48,29,65,.20)']])shade.addColorStop(k,v);
+ ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
+ smallFurnitureGradeCache.set(image,cv);return cv;
+}
 function paintNewBin(o,q){
  const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:calibratedBinWidth(o,model),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
- g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
+ g.drawImage(smallFurnitureGrade(image),r.x,r.y,r.w,r.h);
  if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
  if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
  plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx*(1+.15*lightClamp(weatherFrame.rain||0))*(1-.55*lightClamp(weatherFrame.snow||0)),d.dy*(1-.55*lightClamp(weatherFrame.snow||0)));}}finally{g.restore();}
@@ -6518,7 +6530,7 @@ function paintNewBin(o,q){
 }
 function paintStreetBin(o){
  const q=P(o.x,o.y);
- if(quality>0)softPool(g,q[0],q[1]+zoom,15*zoom,7*zoom,'48,29,66',.34);
+ if(quality>0){const r=Math.max(10,Math.min(18,((o.w||.4)+(o.h||.4))*18));softPool(g,q[0],q[1]+zoom,r*zoom,r*.46*zoom,'48,29,66',.34);if(quality>1)softPool(g,q[0],q[1],r*.55*zoom,r*.26*zoom,'43,28,55',.22);}
  else ellipse(q[0],q[1],13,6,'#33413835');
  if(paintNewBin(o,q))return;
  if(draw(g,o.id,q[0],q[1],zoom))return;
