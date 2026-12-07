@@ -24,7 +24,7 @@ for(const [width,alpha] of [[25,.055],[18,.085],[11,.14],[5,.18]]){path(k,a.oute
 k.globalCompositeOperation='destination-out';path(k,a.inner);k.fillStyle='#000';k.fill();k.globalCompositeOperation='source-over';
 b.translate(-l,-t);const lift=(p,z)=>[p[0],p[1]-z];
 // Stone mesh, inner wall faces, raised top bevels and outer masonry faces.
-const stoneColors=['#c5adb8','#bca7ba','#d2b9be','#ab96ac','#cdb2b8'];
+const stoneColors=['#c6b1cf','#b6a2c3','#d1bdd6','#a998b7','#c8b2cc'];
 function roundShape(c,pts,r,color){
  const corners=pts.map((p,i)=>{const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length];return {p,a:mix(p,a,Math.min(.28,r/Math.max(1,dist(a,p)))),b:mix(p,b,Math.min(.28,r/Math.max(1,dist(b,p))))};});
  c.beginPath();c.moveTo(...corners[0].a);for(const q of corners){c.lineTo(...q.a);c.quadraticCurveTo(...q.p,...q.b);}c.closePath();c.fillStyle=color;c.fill();
@@ -33,7 +33,7 @@ for(let i=0;i<stones.length;i++){
  const A=stones[i],B=stones[(i+1)%stones.length],j=(i%5-2)*.008,gap=.027+(i%3)*.009,u=mix(A.outer,B.outer,gap),v=mix(A.outer,B.outer,1-gap),p=mix(A.inner,B.inner,gap+j),q=mix(A.inner,B.inner,1-gap+j),z=9+(i%4)*.7;
  const U=lift(u,z),V=lift(v,z),Q=lift(q,z-1.3),P=lift(p,z-1.3);
  roundShape(b,[lift(u,-4),lift(v,-4),V,U],2,'#4f3d52');roundShape(b,[lift(u,0),lift(v,0),V,U],2,i%2?'#8e7180':'#796478');roundShape(b,[P,Q,lift(q,-1),lift(p,-1)],2,'#46526a');
- const grad=b.createLinearGradient(U[0]-4,U[1]-6,Q[0]+4,Q[1]+9);grad.addColorStop(0,'#ead5d7');grad.addColorStop(.28,stoneColors[i%5]);grad.addColorStop(.78,'#b39ba9');grad.addColorStop(1,'#857186');roundShape(b,[U,V,Q,P],3.5,grad);
+ const grad=b.createLinearGradient(U[0]-4,U[1]-6,Q[0]+4,Q[1]+9);grad.addColorStop(0,'#ebd9ed');grad.addColorStop(.28,stoneColors[i%5]);grad.addColorStop(.78,'#aa95bb');grad.addColorStop(1,'#77668e');roundShape(b,[U,V,Q,P],3.5,grad);
  const u1=mix(mix(U,V,.06),mix(P,Q,.06),.12),v1=mix(mix(U,V,.94),mix(P,Q,.94),.12),q1=mix(mix(U,V,.94),mix(P,Q,.94),.83),p1=mix(mix(U,V,.06),mix(P,Q,.06),.83);roundShape(b,[u1,v1,q1,p1],2,'#f2d9d41c');
  b.save();path(b,[u1,v1,q1,p1]);b.clip();for(let k=0;k<43;k++){const s=R(),t=R(),p=mix(mix(u1,v1,s),mix(p1,q1,s),t);b.fillStyle=k%4===0?'#67506132':'#f6dfd92e';b.fillRect(p[0],p[1],.6+R()*1.9,.5+R()*.9);}b.restore();
  line(b,mix(U,V,.11),mix(U,V,.89),'#f9e0dba8',1.2);line(b,mix(P,Q,.08),mix(P,Q,.92),'#766477b0',1.3);
@@ -141,8 +141,8 @@ function deck(world,o){const old=decks.get(o),key=[world.spatialRevision,o.x,o.y
 for(const X of [l+.18,(l+r)/2,r-.22])for(const Y of [u+.17,v-.18]){prism(X-.13,Y-.13,X+.13,Y+.13,-6,-29,['#a47652','#714735','#493039']);}
 prism(l,u,r,v,0,-12,['#c68a60','#875038','#513135']);
 for(const Y of [u+.10,v-.10])prism(l+.02,Y-.075,r-.02,Y+.075,1,-10,['#b77e52','#724232','#513037']);
-for(const X of [l+.08,r-.08])prism(X-.065,u+.03,X+.065,v-.03,1,-9,['#d69b66','#89513b','#614037']);const n=Math.round(o.w*5),step=o.w/n;for(let i=0;i<n;i++){const a=l+i*step,b=a+step,grad=c.createLinearGradient(...P(a,u),...P(b,v));grad.addColorStop(0,['#e7b382','#dba172','#d3986c','#edbd8d'][i%4]);grad.addColorStop(.52,['#d19a6c','#c4875d','#c99469'][i%3]);grad.addColorStop(1,'#a36646');shape(c,[P(a+.009,u+.025),P(b-.012,u+.025),P(b-.012,v-.025),P(a+.009,v-.025)],grad);line(c,P(a+.012,u+.04),P(a+.012,v-.04),'#f6c39796',.9);for(let j=0;j<7;j++){const X=a+step*(.18+R()*.64),Y=u+.15+R()*(o.h-.5),end=Math.min(v-.1,Y+.16+R()*.65);c.beginPath();c.moveTo(...P(X,Y));c.quadraticCurveTo(...P(X+.013,(Y+end)/2),...P(X-.008,end));c.strokeStyle=j%2?'#80502c66':'#f7c9956b';c.lineWidth=.65;c.stroke();}for(const Y of [u+.12,v-.12]){const q=P(a+step*.5,Y);c.fillStyle='#553a36';c.beginPath();c.arc(...q,1,0,Math.PI*2);c.fill();}}
-for(const Y of [u+.04,v-.04])line(c,P(l,Y),P(r,Y),'#f2ba827a',1.7);line(c,P(r,u),P(r,v),'#f3b984',1.7);const out={cv,x,y,w,h,key,world};decks.set(o,out);return out;}
+for(const X of [l+.08,r-.08])prism(X-.065,u+.03,X+.065,v-.03,1,-9,['#d69b66','#89513b','#614037']);const n=Math.round(o.w*5),step=o.w/n;for(let i=0;i<n;i++){const a=l+i*step,b=a+step,grad=c.createLinearGradient(...P(a,u),...P(b,v));grad.addColorStop(0,['#edbd8e','#dfaa79','#d7a077','#f0c499'][i%4]);grad.addColorStop(.52,['#d19a6c','#c4875d','#c99469'][i%3]);grad.addColorStop(1,'#966044');shape(c,[P(a+.009,u+.025),P(b-.012,u+.025),P(b-.012,v-.025),P(a+.009,v-.025)],grad);line(c,P(a+.012,u+.04),P(a+.012,v-.04),'#f6c39796',.9);for(let j=0;j<7;j++){const X=a+step*(.18+R()*.64),Y=u+.15+R()*(o.h-.5),end=Math.min(v-.1,Y+.16+R()*.65);c.beginPath();c.moveTo(...P(X,Y));c.quadraticCurveTo(...P(X+.013,(Y+end)/2),...P(X-.008,end));c.strokeStyle=j%2?'#80502c66':'#f7c9956b';c.lineWidth=.65;c.stroke();}for(const Y of [u+.12,v-.12]){const q=P(a+step*.5,Y);c.fillStyle='#553a36';c.beginPath();c.arc(...q,1,0,Math.PI*2);c.fill();}}
+for(const Y of [u+.04,v-.04]){line(c,P(l,Y),P(r,Y),'#58384980',3);line(c,P(l,Y),P(r,Y),'#f5c697b0',1.3);}line(c,P(r,u),P(r,v),'#f3b984',1.7);const out={cv,x,y,w,h,key,world};decks.set(o,out);return out;}
 // Reference-style reflections originate at the shoreline nearest actual surrounding trees.
 // Screen-space position, not arbitrary world-axis strips. Keep the largest silhouettes near the edge.
 function canopySites(world,pond){
