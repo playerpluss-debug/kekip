@@ -1,4 +1,4 @@
-/* KEKIP 20.0.14D-POND.2 — rounded masonry, organic reflections and bank gardens. */
+/* KEKIP 20.0.14D-POND.3 — timber joinery, animated surface and paved landing. */
 (function(root){'use strict';
 const cache=new WeakMap(),decks=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -56,9 +56,39 @@ function reflect(c,a,x,y,z,t,weather={},reduced=false,quality=2){
   }
  }c.restore();
 }
+const waveFrames=new WeakMap();
+function waveAtlas(a){
+ if(waveFrames.has(a))return waveFrames.get(a);
+ const frames=[],R=rng(7443),marks=Array.from({length:130},()=>({x:a.l+R()*a.w,y:a.t+R()*a.h,w:8+R()*32,phase:R()*Math.PI*2}));
+ for(let f=0;f<12;f++){
+  const cv=canvas(Math.ceil(a.w*.65),Math.ceil(a.h*.65)),c=cv.getContext('2d');if(!c)return null;
+  c.scale(.65,.65);c.translate(-a.l,-a.t);path(c,a.inner);c.clip();
+  const phase=f*Math.PI/6;
+  for(const m of marks){const d=.5+.5*Math.sin(m.phase+phase),x=m.x+Math.sin(m.phase+phase)*4,y=m.y+Math.cos(m.phase+phase)*2,alpha=.025+.15*d*d;
+   c.beginPath();c.moveTo(x-m.w*.5,y);c.quadraticCurveTo(x-m.w*.12,y-1.8*d,x+m.w*.5,y+.5);c.strokeStyle='rgba(154,237,249,'+alpha+')';c.lineWidth=.6+d*.8;c.stroke();
+   if(d>.72){c.beginPath();c.moveTo(x-m.w*.16,y-.7);c.lineTo(x+m.w*.10,y-.7);c.strokeStyle='rgba(221,252,247,'+((d-.72)*.33)+')';c.lineWidth=.8;c.stroke();}
+  }frames.push(cv);
+ }waveFrames.set(a,frames);return frames;
+}
+function surfaceMotion(c,a,x,y,z,t,weather={},reduced=false,quality=2){
+ if(quality<1)return;const frames=waveAtlas(a);if(!frames)return;
+ const speed=210-80*clamp(weather.wind||0),f=reduced?0:Math.max(0,t)/speed,i=Math.floor(f)%frames.length,u=f-Math.floor(f),alpha=1-.48*clamp(weather.fog||0);
+ c.save();c.globalAlpha=alpha*(1-u);c.drawImage(frames[i],x+a.l*z,y+a.t*z,a.w*z,a.h*z);if(u>.015){c.globalAlpha=alpha*u;c.drawImage(frames[(i+1)%frames.length],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}c.restore();
+}
+// Bridge the land/water transition with a stone sill, using only existing deck and paving.
+function landingGeometry(world,o){
+ const x0=o.x-o.w/2,y0=o.y-o.h/2,y1=o.y+o.h/2,tiles=[];
+ for(let x=Math.floor(x0)-2;x<=Math.floor(x0);x++)for(let y=Math.floor(y0);y<Math.ceil(y1);y++){
+  if(x+1<x0-1.8||x>=x0+.01)continue;
+  if([.12,.5,.88].every(dx=>[.12,.5,.88].every(dy=>world.free(x+dx,y+dy)&&['paving','cobble','park-path'].includes(world.surface(x+dx,y+dy)))))tiles.push({x,y});
+ }return tiles;
+}
 function lanterns(c,a,x,y,z){c.save();c.translate(x,y);c.scale(z,z);for(const [sx,sy] of a.lights){const r=c.createRadialGradient(sx,sy-13,0,sx,sy-13,29);r.addColorStop(0,'#ffd08480');r.addColorStop(1,'#ffc36900');c.fillStyle=r;c.fillRect(sx-30,sy-43,60,60);shape(c,[[sx-6,sy],[sx+6,sy],[sx+4,sy-5],[sx-4,sy-5]],'#423142');line(c,[sx,sy-3],[sx,sy-10],'#453344',4);shape(c,[[sx-5,sy-10],[sx+5,sy-10],[sx+6,sy-22],[sx-6,sy-22]],'#62412f');shape(c,[[sx-3,sy-11],[sx+3,sy-11],[sx+4,sy-21],[sx-4,sy-21]],'#ffdc84');line(c,[sx-1,sy-12],[sx-1,sy-20],'#fff4c7',2);shape(c,[[sx-7,sy-22],[sx+7,sy-22],[sx,sy-27]],'#4c3443');}c.restore();}
 function deck(world,o){const old=decks.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(old?.key===key&&old.world===world)return old;const P=projection(world,o),l=o.x-o.w/2,u=o.y-o.h/2,r=o.x+o.w/2,v=o.y+o.h/2,points=[P(l,u),P(r,u),P(r,v),P(l,v)],x=Math.floor(Math.min(...points.map(p=>p[0])))-12,y=Math.floor(Math.min(...points.map(p=>p[1])))-10,w=Math.ceil(Math.max(...points.map(p=>p[0])))-x+12,h=Math.ceil(Math.max(...points.map(p=>p[1])))-y+32,cv=canvas(w*2,h*2),c=cv.getContext('2d');if(!c)return null;c.setTransform(2,0,0,2,-x*2,-y*2);const R=rng(7314);function prism(x0,y0,x1,y1,top,bottom,col){shape(c,[P(x0,y1,bottom),P(x1,y1,bottom),P(x1,y1,top),P(x0,y1,top)],col[1]);shape(c,[P(x1,y0,bottom),P(x1,y1,bottom),P(x1,y1,top),P(x1,y0,top)],col[2]);shape(c,[P(x0,y0,top),P(x1,y0,top),P(x1,y1,top),P(x0,y1,top)],col[0]);}
-for(const X of [l+.18,r-.22])for(const Y of [u+.17,v-.18])prism(X-.10,Y-.10,X+.10,Y+.10,-7,-25,['#967053','#755040','#493039']);prism(l,u,r,v,0,-10,['#c68a60','#875038','#513135']);const n=Math.round(o.w*6),step=o.w/n;for(let i=0;i<n;i++){const a=l+i*step,b=a+step,grad=c.createLinearGradient(...P(a,u),...P(b,v));grad.addColorStop(0,['#dda578','#d29769','#c78b61'][i%3]);grad.addColorStop(.55,'#b87850');grad.addColorStop(1,'#9a593f');shape(c,[P(a+.009,u+.025),P(b-.012,u+.025),P(b-.012,v-.025),P(a+.009,v-.025)],grad);line(c,P(a+.012,u+.04),P(a+.012,v-.04),'#f6c39796',.9);for(let j=0;j<3;j++){const X=a+step*(.23+R()*.52),Y=u+.15+R()*(o.h-.5);line(c,P(X,Y),P(X+.008,Math.min(v-.1,Y+.22+R()*.4)),'#70473565',.75);}for(const Y of [u+.12,v-.12]){const q=P(a+step*.5,Y);c.fillStyle='#553a36';c.beginPath();c.arc(...q,1,0,Math.PI*2);c.fill();}}
+for(const X of [l+.18,(l+r)/2,r-.22])for(const Y of [u+.17,v-.18]){prism(X-.13,Y-.13,X+.13,Y+.13,-6,-29,['#a47652','#714735','#493039']);}
+prism(l,u,r,v,0,-12,['#c68a60','#875038','#513135']);
+for(const Y of [u+.10,v-.10])prism(l+.02,Y-.075,r-.02,Y+.075,1,-10,['#b77e52','#724232','#513037']);
+for(const X of [l+.08,r-.08])prism(X-.065,u+.03,X+.065,v-.03,1,-9,['#d69b66','#89513b','#614037']);const n=Math.round(o.w*5),step=o.w/n;for(let i=0;i<n;i++){const a=l+i*step,b=a+step,grad=c.createLinearGradient(...P(a,u),...P(b,v));grad.addColorStop(0,['#e7b382','#dba172','#d3986c','#edbd8d'][i%4]);grad.addColorStop(.52,['#d19a6c','#c4875d','#c99469'][i%3]);grad.addColorStop(1,'#a36646');shape(c,[P(a+.009,u+.025),P(b-.012,u+.025),P(b-.012,v-.025),P(a+.009,v-.025)],grad);line(c,P(a+.012,u+.04),P(a+.012,v-.04),'#f6c39796',.9);for(let j=0;j<7;j++){const X=a+step*(.18+R()*.64),Y=u+.15+R()*(o.h-.5),end=Math.min(v-.1,Y+.16+R()*.65);c.beginPath();c.moveTo(...P(X,Y));c.quadraticCurveTo(...P(X+.013,(Y+end)/2),...P(X-.008,end));c.strokeStyle=j%2?'#80502c66':'#f7c9956b';c.lineWidth=.65;c.stroke();}for(const Y of [u+.12,v-.12]){const q=P(a+step*.5,Y);c.fillStyle='#553a36';c.beginPath();c.arc(...q,1,0,Math.PI*2);c.fill();}}
 for(const Y of [u+.04,v-.04])line(c,P(l,Y),P(r,Y),'#f2ba827a',1.7);line(c,P(r,u),P(r,v),'#f3b984',1.7);const out={cv,x,y,w,h,key,world};decks.set(o,out);return out;}
-const api={geometry,make,drawLayer,reflect,lanterns,deck};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
+const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
 })(globalThis);
