@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1580,7 +1580,7 @@ function streetLampState(t,seed,lamps,weather={},reduced=false){
  const power=1-(1-clamp(lamps))*(1-demand);
  const pulse=reduced?1:.97+.025*Math.sin((Number.isFinite(t)?t:0)/3900+phase);
  const wet=clamp(weather.wet)*(1-clamp(weather.cover));
- return {power:clamp(power*pulse),spread:1+.18*clamp(weather.fog),glint:wet*power*.24};
+ return {power:clamp(power*pulse),spread:1+.18*clamp(weather.fog),glint:wet*power*.29};
 }
 /* 19.5.3 — Share identical street-light state across lighting passes within a frame. */
 function createStreetStateCache(compute=streetLampState){
@@ -1685,11 +1685,11 @@ function streetLightVolumes(foot,bulbs,z,power){
 function streetActorShadow(foot,x,y,z,power){
  const dx=x-foot.x,dy=(y-foot.y)*1.7,d=Math.hypot(dx,dy),reach=foot.rx;
  if(d<2||d>=reach||z<=0)return null;
- const distance=d/reach,len=(12+22*distance)*z;
+ const distance=d/reach,len=(12+25*distance)*z;
  const angle=Math.atan2(dy*.58,dx),offset=len*.68;
  const fade=(1-distance)*lightClamp((d-2)/(12*z));
  return {x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,rx:len*.76,
-  ry:(7+2*distance)*z,angle,alpha:Math.min(.31,power*fade*.50)};
+  ry:(6.5+2.5*distance)*z,angle,alpha:Math.min(.30,power*fade*.48)};
 }
 function blendActorShadows(shadows){
  const [primary,secondary]=shadows.slice().sort((a,b)=>b.alpha-a.alpha);
@@ -2279,12 +2279,12 @@ function paintGroundLights(t,s,lamps=visibleCityLamps()){
  g.save();g.globalCompositeOperation='screen';
  for(const o of lamps){const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),foot=streetGroundFootprint(o,W,P,zoom,st),radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.58);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,radius*.24,pal.core,st.power*.10);if(quality>0&&st.glint>.02){
   const point=wetRoadGlintPoint(W,o,foot,P);
-  if(point){softPool(g,point[0],point[1],radius*.33,radius*.085,pal.halo,st.glint);lightStats.wetGlints++;}
+  if(point){softPool(g,point[0],point[1],radius*.36,radius*.075,pal.halo,st.glint);lightStats.wetGlints++;}
   const amount=framePuddleStyle?.amount||0;
   const puddle=framePuddleStyle?closestLampPuddle(W,o,foot,P):null;
   if(puddle){
    g.save();const [px,py]=traceRoadPuddle(g,puddle,P,zoom);g.clip();
-   softPool(g,px,py,puddle.rx*zoom,puddle.ry*zoom,pal.halo,Math.min(.48,st.glint*2)*amount);
+   softPool(g,px,py,puddle.rx*zoom,puddle.ry*zoom,pal.halo,Math.min(.50,st.glint*2)*amount);
    g.restore();
   }
  }}
@@ -2316,7 +2316,7 @@ function sunShadowGeometry(object,light,project,z){
  if(!building){
   const base=tree?15:object.kind==='actor'?8:small?Math.min(18,Math.max(5,((object.w||.4)+(object.h||.4))*7)):10;
   return {x:x+dx*.52,y:y+dy*.52,angle:Math.atan2(dy,dx),
-   rx:base*z+Math.hypot(dx,dy)*.57,ry:base*.48*z,alpha:light.shadowStrength*(tree?.84:small?.42:.73)};
+   rx:base*z+Math.hypot(dx,dy)*.57,ry:base*.48*z,alpha:light.shadowStrength*(tree?.88:small?.45:.73)};
  }
  const points=[];
  for(const ox of [-object.w/2,object.w/2])for(const oy of [-object.h/2,object.h/2]){
