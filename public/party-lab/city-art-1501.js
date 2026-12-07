@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.6A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.6B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1480,7 +1480,7 @@ function pondReflectionSource(world,pond,rim,o){
  if(distance>(tree?4:5))return null;
  const dx=pond.x-x,dy=pond.y-y,length=Math.hypot(dx,dy)||1,axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
  return {id:o.id+'-pond',x:x+.28*dx/length,y:y+.28*dy/length,axis,sign:Math.sign(axis==='x'?dx:dy)||1,
-  strength:1-distance/7,tree,lampId:tree?null:o.id,color:tree?(o.species==='tree-wisteria'?'173,151,196':'133,100,172'):cityLampPalette(world.districtAt?.(o.x,o.y)).halo};
+  strength:1-distance/7,tree,lampId:tree?null:o.id,color:tree?(o.species==='tree-wisteria'?'173,151,196':o.species==='tree-cherry'||o.species==='tree-maple'?'205,147,191':'148,116,190'):cityLampPalette(world.districtAt?.(o.x,o.y)).halo};
 }
 function reflectionSources(world){
  if(world.sceneId==='forest')return [];
@@ -1500,7 +1500,7 @@ function reflectionStrips(world,source,t,amount,limit,reduced=false,weather={}){
  const arr=[],seed=hash(source.id)%71;amount=lightClamp(amount)*source.strength;
  const roughness=reduced?0:lightClamp(weather.wind||0),step=reduced?0:t/(850-260*roughness);
  for(let i=0;i<Math.min(12,limit);i++){
-  const f=i/12,phase=step+i*.73+seed,pond=source.id.endsWith('-pond'),spread=pond&&source.tree?1.45:1,w=(.16+.28*(1-f))*spread,h=.045+.035*(1-f),sway=Math.sin(phase)*(.06+.19*f)*(1+.36*roughness),along=.18+i*.17;
+  const f=i/12,phase=step+i*.73+seed,pond=source.id.endsWith('-pond'),spread=pond&&source.tree?1.65:1,w=(.16+.28*(1-f))*spread,h=.045+.035*(1-f),sway=reduced?0:Math.sin(phase)*(.06+.19*f)*(1+.36*roughness),along=.18+i*(pond&&source.tree?.22:.17);
   const x=source.x+(source.axis==='x'?(source.sign||1)*along:sway),y=source.y+(source.axis==='y'?(source.sign||1)*along:sway);
   if(waterOnly(world,x,y,w,h))arr.push({x,y,w,h,alpha:Math.max(0,amount*(1-f)*(.13+.11*(.5+.5*Math.sin(phase)))*(pond?1.24:1))});
  }return arr;
@@ -1508,12 +1508,12 @@ function reflectionStrips(world,source,t,amount,limit,reduced=false,weather={}){
 function paintWaterReflections(t,s){
  if(!s||W.sceneId==='forest')return;
  const sunsetGlow=s.warm*.30;
- const treeAmount=.56*(1-lightClamp(s.night/.44)*.72);
+ const treeAmount=.64*(1-lightClamp(s.night/.44)*.72);
  const budget=lightingBudget(quality,width<600).reflect,sources=[];
  for(const o of cachedReflectionSources(W)){if(!lightVisible(P(o.x,o.y),width,height,180*zoom))continue;const dx=o.x-p.x,dy=o.y-p.y;sources.push({o,distance:dx*dx+dy*dy});}
  sources.sort((a,b)=>a.distance-b.distance);
  let used=0,usedTrees=0;
- const treeBudget=Math.floor(budget/3);
+ const treeBudget=Math.floor(budget*.4);
  for(const entry of sources){
   const src=entry.o;
   const strength=src.tree?treeAmount:lightClamp(cachedStreetLampState(t,hash(src.lampId||src.id),s.lamps,weatherFrame,fxReduced).power*.95+sunsetGlow);
@@ -1524,7 +1524,7 @@ function paintWaterReflections(t,s){
     if(src.id.endsWith('-pond')&&quality>0){
      const q=P(line.x+line.w*.5,line.y+line.h*.5);
      // The existing water-only footprint test protects the banks and piers.
-     softPool(g,q[0],q[1],Math.max(.5,line.w*24*zoom),Math.max(.5,line.h*13*zoom),src.color||'255,217,151',line.alpha*1.5);
+     softPool(g,q[0],q[1],Math.max(.5,line.w*24*zoom),Math.max(.5,line.h*13*zoom),src.color||'255,217,151',line.alpha*(src.tree?1.65:1.75));
     }else tile(line.x,line.y,line.w,line.h,'rgba('+(src.color||'255,217,151')+','+line.alpha+')');
     used++;
     if(src.tree)usedTrees++;
