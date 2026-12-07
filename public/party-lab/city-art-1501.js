@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2648,8 +2648,8 @@ function fireflySample(t,seed,index,weather={},night=0,reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const phase=(hash(seed+':'+index)%997)/997*Math.PI*2,ms=Number.isFinite(t)?t:0;
  const clear=(1-clamp(weather.rain))*(1-clamp(weather.snow))*(1-clamp(weather.wind));
- const glow=reduced?0:clamp((night-.55)/.45)*clear*Math.pow(.5+.5*Math.sin(ms/1100+phase),2);
- return {x:Math.cos(ms/2600+phase)*22,y:-12+Math.sin(ms/1900+phase)*8,glow};
+ const glow=reduced?0:clamp((night-.55)/.45)*clear*Math.pow(.5+.5*Math.sin(ms/1500+phase),3);
+ return {x:Math.cos(ms/3100+phase)*22+Math.sin(ms/1900+phase)*5,y:-14+Math.sin(ms/2300+phase)*10,glow};
 }
 /* 19.4.6.2 — Match ambient effects to the actually painted vegetation. */
 const integratedNatureProfiles=Object.freeze({
@@ -2692,8 +2692,8 @@ function ambientFlightSites(world){
  const result={butterflies,birds:birdZones};ambientFlightCache.set(beds,result);return result;
 }
 function butterflyFlight(t,i,weather={}){
- const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/1100+i*2.2;
- return {x:Math.cos(phase)*(24+wind*6),y:-(24+Math.sin(phase*1.3)*10),rotation:Math.sin(phase)*.4,
+ const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/1450+i*2.2;
+ return {x:Math.cos(phase)*(24+wind*9)+Math.sin(phase*.53)*6,y:-(24+Math.sin(phase*1.3)*10+Math.cos(phase*.71)*4),rotation:Math.sin(phase)*.35,
   flap:(.35+.65*Math.abs(Math.sin(t/65+i)))*5};
 }
 function birdFlight(t,i,weather={}){
@@ -2702,7 +2702,7 @@ function birdFlight(t,i,weather={}){
 }
 function ambientNature(t,visible){if(fxReduced)return;const mobile=width<600,budget=landscapeLifeBudget(quality,mobile,fxReduced),limit=budget.foliage;let used=0;g.save();
 // Petals stay near flowering trees; view-space culling and fixed budget.
-for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,records.get(o.id));if(!a)continue;const motion=vegetationMotion(a.species,t,hash(o.id),weatherFrame,fxReduced);if(motion.density<.08)continue;const q=P(o.x,o.y),src=sources.get(a.src);if(src?.state!=='ready')continue;const r=geometry(a,src.image,q[0],q[1],zoom);if(r.x+r.w<0||r.x>width||r.y+r.h<0||r.y>height)continue;
+for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,records.get(o.id));if(!a||a.premiumModel)continue;const motion=vegetationMotion(a.species,t,hash(o.id),weatherFrame,fxReduced);if(motion.density<.08)continue;const q=P(o.x,o.y),src=sources.get(a.src);if(src?.state!=='ready')continue;const r=geometry(a,src.image,q[0],q[1],zoom);if(r.x+r.w<0||r.x>width||r.y+r.h<0||r.y>height)continue;
  for(let i=0;i<Math.ceil((mobile?2:3)*motion.density)&&used<limit;i++){
   const n=treeFallSample(t,o.id,i,motion.particle);
   const x=q[0]+n.x*r.w+(n.travel*motion.drift+n.flutter*8)*zoom,y=r.y+r.h*n.y;
@@ -2721,7 +2721,7 @@ for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,record
 // Fireflies only around visible vegetation in calm, dark garden districts.
 if(fxNight>.55&&budget.fireflies>0&&weatherFrame.rain<.35&&weatherFrame.snow<.2&&weatherFrame.wind<.7){
  let count=0;for(const o of visible){if(o.kind!=='tree'&&o.kind!=='flowerbed')continue;const d=W.sceneId==='forest'?'forest':W.districtAt?.(o.x,o.y);if(!ambientFireflyEligible(o,d))continue;const q=P(o.x,o.y);if(!lightVisible(q,width,height,32*zoom))continue;
- for(let i=0;i<(o.kind==='tree'?2:1)&&count<budget.fireflies;i++,count++){const v=fireflySample(t,o.id,i,weatherFrame,fxNight,fxReduced);if(v.glow<.025)continue;const x=q[0]+v.x*zoom,y=q[1]+v.y*zoom;ellipse(x,y,4,3,'rgba(217,241,148,'+(v.glow*.22)+')');ellipse(x,y,1.5,1.5,'rgba(250,255,191,'+v.glow+')');}if(count>=budget.fireflies)break;
+ for(let i=0;i<(o.kind==='tree'?2:1)&&count<budget.fireflies;i++,count++){const v=fireflySample(t,o.id,i,weatherFrame,fxNight,fxReduced);if(v.glow<.025)continue;const x=q[0]+v.x*zoom,y=q[1]+v.y*zoom;softPool(g,x,y,7*zoom,6*zoom,'232,235,159',v.glow*.35);ellipse(x,y,1.5,1.5,'rgba(250,255,191,'+v.glow+')');}if(count>=budget.fireflies)break;
  }
 }
 const allowed=lifeAllowed(weatherFrame,fxNight*.44);
