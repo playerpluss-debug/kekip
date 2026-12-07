@@ -7323,13 +7323,24 @@ function premiumCanopyImage(image,model=''){
  premiumCanopyCache.set(image,result);return result;
 }
 // Stable canopy scale shared by sprite, culling, uplights and contact shadow.
+const premiumTreeScaleCache=new WeakMap();
 function premiumTreeScale(o){
  const model=premiumTreeModel(o),seed=hash(o.id);
- const base=model?.includes('wisteria')?1.28:1.34;
- // The world already assigns role-based widths; avoid a second large random scale variation.
- const variation=(seed%5)*.015;
- const roleCap=o.visualRole==='small'?1.23:o.visualRole==='street'?1.30:1.40;
- return Math.min(roleCap,base+variation);
+ const world=typeof W==='undefined'?null:W,revision=world?.spatialRevision??0;
+ const key=[revision,o.x,o.y,o.decorWidth,o.visualRole,o.species,model].join('|');
+ const cached=premiumTreeScaleCache.get(o);if(cached?.world===world&&cached.key===key)return cached.scale;
+ // 20.0.14I.4: preserve paired avenue symmetry and avoid obscuring doors.
+ const hanging=!!model?.includes('wisteria'),role=o.visualRole||'street';
+ const paired=String(o.id).startsWith('aligned-tree-avenue-');
+ const base=hanging?1.28:1.34;
+ const variation=paired?0:(seed%5)*.012;
+ const caps={small:1.16,street:1.24,park:1.32,large:1.36,landmark:1.40};
+ let scale=Math.min(caps[role]||1.24,base+variation);
+ // Shared scale is used by drawing, culling, lighting and ground contact.
+ if(typeof W!=='undefined'&&typeof W.treeClearsDoorways==='function'&&Number.isFinite(o.decorWidth)){
+  while(scale>1&& !W.treeClearsDoorways({...o,visualScale:o.decorWidth*scale/(o.species==='tree-pine'?90:142)}))scale=Math.max(1,scale-.04);
+ }
+ premiumTreeScaleCache.set(o,{world,key,scale});return scale;
 }
 const premiumTreeModels=Object.freeze({
  'tree-green':'violet-bloom-v1','tree-gold':'lilac-wisteria-v1','tree-cherry':'pink-bloom-v1','tree-wisteria':'violet-wisteria-v1','tree-maple':'pink-bloom-v1'
