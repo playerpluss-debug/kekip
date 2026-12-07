@@ -3442,7 +3442,7 @@ const neighborhoodParcelReport={version:'20.0.19.2',lots:[],rejected:[],target:8
     if(!landTile(xx,yy)||beachTile(xx,yy)||gridAt(xx,yy)||surface(xx+.5,yy+.5)!=='grass'){valid=false;break;}
    }
    if(!valid)continue;
-   for(const [dx,dy,facing] of [[1,0,'east'],[-1,0,'west'],[0,1,'south'],[0,-1,'north']]){
+   for(const [dx,dy,facing] of [[1,0,'east'],[0,1,'south']]){
     const edge=dx?w/2:h/2;let route=null;
     const entrance={x:x+dx*(edge+.65),y:y+dy*(edge+.65)};
     for(let k=1;k<=7;k++){
