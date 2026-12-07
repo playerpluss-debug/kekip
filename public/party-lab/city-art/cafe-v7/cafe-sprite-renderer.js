@@ -7,7 +7,30 @@ function drawOrder(table,chairs){const rear=[],front=[];for(const c of chairs)(c
 function occupied(c,seat){return !!seat&&Math.hypot(c.x-seat.x,c.y-seat.y)<.02;}
 function create(manifest,images,umbrella){
  const specs=manifest.sprites;function ready(k){const im=images[k];return !!(specs[k]&&im&&im.complete!==false&&(im.naturalWidth||im.width)>0);}
- function draw(ctx,k,x,y,width,zoom){const im=images[k],spec=specs[k],w=width*zoom,h=w*spec.pixels[1]/spec.pixels[0];ctx.drawImage(im,x-w*spec.anchor[0],y-h*spec.anchor[1],w,h);}
+ // 19.9.8B: bake gentle material lighting once per loaded furniture sprite.
+ const materialCache=new WeakMap();
+ function material(k){
+  const im=images[k];
+  if(!/^(chair-|lounge-chair|coffee-table|table-)/.test(k)||!root.document?.createElement)return im;
+  if(materialCache.has(im))return materialCache.get(im);
+  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+  if(!w||!h||w*h>1048576)return im;
+  let result=im;
+  try{
+   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+   const c=cv.getContext('2d');if(c){
+    c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
+    const grad=c.createLinearGradient(0,0,w*.28,h);
+    grad.addColorStop(0,'rgba(255,225,185,.13)');
+    grad.addColorStop(.40,'rgba(255,221,184,.025)');
+    grad.addColorStop(.78,'rgba(69,40,57,.12)');
+    grad.addColorStop(1,'rgba(52,30,43,.15)');
+    c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
+   }
+  }catch(_){/* use original sprite */}
+  materialCache.set(im,result);return result;
+ }
+ function draw(ctx,k,x,y,width,zoom){const im=material(k),spec=specs[k],w=width*zoom,h=w*spec.pixels[1]/spec.pixels[0];ctx.drawImage(im,x-w*spec.anchor[0],y-h*spec.anchor[1],w,h);}
  let contactBrush=null;
  function contact(ctx,x,y,rx,ry,z){
   if(!contactBrush&&root.document?.createElement){
