@@ -2180,7 +2180,7 @@ const treeGroundLayouts=new WeakMap();
 function treeGroundLayout(world,tree){
  const revision=world.spatialRevision??0,cached=treeGroundLayouts.get(tree);
  if(cached&&cached.revision===revision&&cached.world===world&&cached.x===tree.x&&cached.y===tree.y&&cached.w===tree.w&&cached.species===tree.species)return cached;
- const r=Math.min(.76,tree.w*.72),clear=[-r,0,r].every(dx=>[-r,0,r].every(dy=>world.surface(tree.x+dx,tree.y+dy)==='grass'));
+ const r=Math.min(.76,tree.w*.72),clear=[-r,0,r].every(dx=>[-r,0,r].every(dy=>world.surface(tree.x+dx,tree.y+dy)==='grass'&&!world.pedestrianAt?.(tree.x+dx,tree.y+dy)));
  const result={revision,world,x:tree.x,y:tree.y,w:tree.w,species:tree.species,r,clear,soil:[],roots:[],leaves:[]};
  if(clear){
   const seed=hash(tree.id),warm=tree.species==='tree-maple'||tree.species==='tree-gold';
@@ -2199,7 +2199,10 @@ function treeStoneStamp(warm){
  const point=(r,a,h=0)=>[80+Math.cos(a)*r*1.62,43+Math.sin(a)*r*.81-h];
  const face=(points,color)=>{c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=color;c.fill();};
  c.beginPath();c.ellipse(80,44,67,34,0,0,Math.PI*2);c.fillStyle='#3c29494d';c.fill();
- c.beginPath();c.ellipse(80,41,53,26,0,0,Math.PI*2);c.fillStyle='#63506b';c.fill();
+ // 20.0.14H.5: shaded soil and a recessed root basin, baked into the shared stamp.
+ c.beginPath();c.ellipse(80,41,53,26,0,0,Math.PI*2);
+ const soil=c.createRadialGradient(80,39,3,80,41,53);
+ soil.addColorStop(0,'#36263f');soil.addColorStop(.55,'#55405f');soil.addColorStop(1,'#806589');c.fillStyle=soil;c.fill();
  for(let i=0;i<14;i++){
   const a=i*Math.PI/7+.025,b=(i+1)*Math.PI/7-.025,outer=39,inner=31;
   const p=point(outer,a,4),q=point(outer,b,4),r=point(inner,b,4),t=point(inner,a,4);
@@ -2220,6 +2223,13 @@ function treeStoneStamp(warm){
   dot(x-2,y,2.5,1.4,warm?'#bd9b68':'#977ab8');
   dot(x+2,y-1,2.4,1.5,warm?'#c5aa76':'#b69bce');
   for(let k=0;k<3;k++)dot(x+(k-1)*2.3,y-3-(k%2)*1.5,1.5,1.2,warm?'#e3b77d':(k%2?'#d6b5ee':'#b28cda'));
+ }
+ // Small alternating lavender and pink blooms, confined inside the stone rim.
+ for(let i=0;i<10;i++){
+  const [x,y]=point(25+(i%2)*2,i*Math.PI/5+.12);
+  dot(x,y+1,3.8,1.7,'#493653');dot(x-1,y-1,2.5,1.6,'#82629b');
+  dot(x+1,y-3,1.8,1.6,i%2?'#dfafd9':'#b79be8');
+  dot(x+.3,y-4, .8,.65,'#f3d9f4');
  }
  for(let j=0;j<9;j++){
   const [x,y]=point(11+(j%4)*3,j*2.1+.8);
