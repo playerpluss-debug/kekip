@@ -2301,7 +2301,7 @@ function buildingGardenClear(world,o){
  buildingGardenClearCache.set(o,{world,revision,x:o.x,y:o.y,clear});return clear;
 }
 function paintBuildingGardenEdge(o,x,y){
- if(!/^(facade-garden-|premium-building-garden-)/.test(o.id)||!buildingGardenClear(W,o))return false;
+ if(!/^(facade-garden-|premium-building-garden-|reference-side-garden-)/.test(o.id)||!buildingGardenClear(W,o))return false;
  const im=buildingGardenStamp(o.id.includes('house'));if(!im)return false;
  const w=(o.id.startsWith('facade-')?49:42)*zoom,h=w*56/96;
  g.drawImage(im,x-w/2,y-h/2,w,h);return true;
@@ -3227,7 +3227,7 @@ function terrainId(type,x,y){if(root.KekipCity?.surface){if(!Number.isInteger(x)
 const mod=(n,m)=>((n%m)+m)%m;
 function grassTone(x,y){
  // Slow world-space waves keep adjacent tiles close in brightness.
- return Math.max(-4,Math.min(4,Math.round(2.2*Math.sin(x*.095+y*.055)+1.3*Math.cos(y*.12-x*.045)+.5*Math.sin(x*.22-y*.19))));
+ return Math.max(-4,Math.min(4,Math.round(2.5*Math.sin(x*.14+y*.075)+1.7*Math.cos(y*.16-x*.07)+.9*Math.sin(x*.28-y*.22))));
 }
 function grassAccentAt(x,y){
  const seed=hash('grass:'+x+':'+y);
@@ -3361,15 +3361,15 @@ function grassTextureVariant(x,y){return hash("turf-variant:"+x+":"+y)%2;}
 function paintReferenceMeadow(ctx,random,tone){
  const dark=['#49305f','#593571','#694589'],light=['#a77bd1','#bd8de3','#d0a4ed'];
  for(let i=0;i<28;i++){
-  const x=random(),y=random(),height=.045+random()*.080,spread=.025+random()*.034;
-  ctx.globalAlpha=.32;ctx.fillStyle='#35223f';
+  const x=.10+random()*.80,y=.14+random()*.78,height=.085+random()*.105,spread=.035+random()*.043;
+  ctx.globalAlpha=.48;ctx.fillStyle='#35223f';
   ctx.beginPath();ctx.ellipse(x,y,.048,.023,0,0,Math.PI*2);ctx.fill();
   for(let j=0;j<4;j++){
    const lean=(j-1.5)*spread*.64,tip=height*(.64+random()*.45);
    const tx=x-tip*.5+lean,ty=y-tip*.5-lean*.32;
-   ctx.globalAlpha=.82;ctx.strokeStyle=dark[(i+j)%3];ctx.lineWidth=.019;
+   ctx.globalAlpha=.88;ctx.strokeStyle=dark[(i+j)%3];ctx.lineWidth=.024;
    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-tip*.20+lean*.32,y-tip*.29,tx,ty);ctx.stroke();
-   ctx.globalAlpha=.74;ctx.strokeStyle=light[(i+j+Math.max(0,tone))%3];ctx.lineWidth=.010;
+   ctx.globalAlpha=.85;ctx.strokeStyle=light[(i+j+Math.max(0,tone))%3];ctx.lineWidth=.014;
    ctx.beginPath();ctx.moveTo(x-tip*.08,y-tip*.08);ctx.quadraticCurveTo(x-tip*.23+lean*.32,y-tip*.32,tx,ty);ctx.stroke();
   }
  }
@@ -3388,9 +3388,9 @@ function paintLavenderTurf(ctx,u,v,tone,variant=0){
  ctx.globalAlpha=.64;ctx.fillStyle=tone<=-2?'#50336e':tone>=2?'#644180':'#583879';ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  // Soft local vegetation patches break up the uniform carpet without tile-edge seams.
  for(let j=0;j<4;j++){
-  const x=.22+random()*.56,y=.22+random()*.56,rad=.10+random()*.10;
+  const x=.22+random()*.56,y=.22+random()*.56,rad=.16+random()*.14;
   const patch=ctx.createRadialGradient(x,y,0,x,y,rad);
-  patch.addColorStop(0,j%2?'#a46cbd55':'#39204f60');patch.addColorStop(1,'#70469400');
+  patch.addColorStop(0,j%2?'#a46cbd75':'#39204f80');patch.addColorStop(1,'#70469400');
   ctx.fillStyle=patch;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);
  }
  const colors=tone<=-2?['#402953','#59377c','#754a9d','#9564b8','#b17cd0']:tone>=2?['#51376b','#714b94','#9463b5','#b17cd0','#c69ae2']:['#493064','#65418b','#8254ab','#a16dc6','#ba88dc'];
