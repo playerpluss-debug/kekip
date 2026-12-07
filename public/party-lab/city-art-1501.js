@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.7B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.7C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3851,9 +3851,9 @@ function paintWaterfallBankRocks(rocks){
   const a=at(-1,-.25,0),b=at(-.58,.75,0),c=at(.58,.62,0),d=at(1,-.12,0);
   const p=at(-.70,-.36,height*.72),q=at(-.33,.35,height),r=at(.42,.27,height*.82),s=at(.67,-.24,height*.56);
   const [sx,sy]=P(x,y);ellipse(sx,sy,radius*52,radius*19,'#223c4255');
-  poly([a,b,q,p],'#8b8a82');poly([b,c,r,q],'#6f7875');poly([c,d,s,r],'#536061');
-  poly([p,q,r,s,at(.06,-.66,height*.78)],'#adb0a1');
-  decorLine(p,q,'#d0cdb198',.8);
+  poly([a,b,q,p],'#92879e');poly([b,c,r,q],'#746a85');poly([c,d,s,r],'#51485f');
+  poly([p,q,r,s,at(.06,-.66,height*.78)],'#bdb0c7');
+  decorLine(p,q,'#e0d0ec98',.8);
  }
 }
 const pondDepthCache=new WeakMap();
@@ -4068,14 +4068,16 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  if(depth)paintWaterfallBankRocks(depth.rocks);
  for(const {x,y,id,scale} of pondShoreLayout(W,o)){
   const [sx,sy]=P(x,y);
-  softPool(g,sx,sy+2*zoom,15*scale*zoom,7*scale*zoom,'52,32,70',.32);
+  if(!lightVisible([sx,sy],width,height,100*zoom))continue;
+  if(quality>0)softPool(g,sx,sy+2*zoom,18*scale*zoom,7*scale*zoom,'52,32,70',.34);
   const seed=hash(x+':'+y),model=premiumPlantModel(id,seed),candidate=premiumPlantSource(model,assetPriority(sx,sy,width,height));
   if(candidate){
    const r=geometry({width:(id==='water:reeds'?42:52)*scale,anchorX:.5,anchorY:.91},candidate.image,sx,sy,zoom);
    if(vegetationScreenVisible(r,width,height,r.h*.05)){
-    const shear=integratedVegetationMotion({kind:'flowerbed'},t,seed,weatherFrame,fxReduced);
-    if(!fxReduced&&plantFrameBudget>0){plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));}
-    else g.drawImage(candidate.image,r.x,r.y,r.w,r.h);
+    const image=premiumFlowerGrade(candidate.image,model);
+    const shear=integratedVegetationMotion({kind:'flowerbed'},t,seed,weatherFrame,fxReduced)*(id==='water:reeds'?1.18:.68);
+    if(!fxReduced&&plantFrameBudget>0){plantFrameBudget--;paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));}
+    else g.drawImage(image,r.x,r.y,r.w,r.h);
    }
   }else if(!draw(g,id,sx,sy,zoom*scale))ellipse(sx,sy,7*scale,4*scale,'#729166');
  }}
