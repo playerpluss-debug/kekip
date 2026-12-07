@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3941,11 +3941,18 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  }
  for(const {x,y,bob,scale,pulse} of pondLilyPoses(o,t,weatherFrame.wind,fxReduced)){
   const [sx,sy]=P(x,y),top=sy+bob*zoom,z=zoom*scale;
-  if(!draw(g,'water:lilies',sx,top,z))ellipse(sx,top,8*scale,4*scale,'#79a879');
+  if(sx<-40*z||sx>width+40*z||sy<-40*z||sy>height+40*z)continue;
   if(!fxReduced){
-   g.beginPath();g.ellipse(sx,top,(13+pulse*13)*z,(5+pulse*6)*z,0,0,Math.PI*2);
-   g.strokeStyle='rgba(220,250,248,'+(.20*(1-pulse))+')';g.lineWidth=zoom;g.stroke();
+   const alpha=.16*(1-pulse)*(1-pulse);
+   g.beginPath();g.ellipse(sx,sy,(12+pulse*16)*z,(5+pulse*7)*z,0,0,Math.PI*2);
+   g.strokeStyle='rgba(191,231,245,'+alpha+')';g.lineWidth=Math.max(.5,.8*zoom);g.stroke();
+   if(quality>1&&pulse>.22){
+    g.beginPath();g.ellipse(sx,sy,(8+pulse*10)*z,(3+pulse*4)*z,0,0,Math.PI*2);
+    g.strokeStyle='rgba(211,241,248,'+(alpha*.55)+')';g.stroke();
+   }
   }
+  if(quality>0)softPool(g,sx,sy+2*z,15*z,6*z,'23,40,78',.30);
+  if(!draw(g,'water:lilies',sx,top,z))ellipse(sx,top,8*scale,4*scale,'#79a879');
  }
  g.restore();
  if(depth)paintWaterfallBankRocks(depth.rocks);
