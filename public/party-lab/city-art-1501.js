@@ -4333,6 +4333,21 @@ function decorWeatherMotion(t,seed,weather={},reduced=false){
 }
 const planterFlex=Object.freeze({hydrangea:.65,oval:.75,rose:.55,ceramic:.85,wisteria:1,hanging:.8});
 
+// 20.0.14J.4: cached ceramic relief and soft crown highlights, preserve original alpha.
+const planterMaterialCache=new WeakMap();
+function premiumPlanterMaterial(image){
+ if(planterMaterialCache.has(image))return planterMaterialCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)return image;
+ ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';
+ const ceramic=ctx.createLinearGradient(0,0,w,0);
+ for(const [k,v] of [[0,'rgba(66,37,79,.17)'],[.32,'rgba(255,225,205,.19)'],[.57,'rgba(226,184,211,.06)'],[1,'rgba(52,32,68,.22)']])ceramic.addColorStop(k,v);
+ ctx.fillStyle=ceramic;ctx.fillRect(0,h*.58,w,h*.42);
+ const flower=ctx.createRadialGradient(w*.32,h*.24,0,w*.32,h*.24,w*.55);
+ flower.addColorStop(0,'rgba(247,201,255,.14)');flower.addColorStop(1,'rgba(247,201,255,0)');
+ ctx.fillStyle=flower;ctx.fillRect(0,0,w,h*.62);ctx.globalCompositeOperation='source-over';
+ planterMaterialCache.set(image,cv);return cv;
+}
 function paintPaintedPlanter(o,t,q,z){
  const profile=planterChoice(o,hash(o.id));
  // A hanging basket requires explicit, trusted world mounting coordinates.
@@ -4342,7 +4357,7 @@ function paintPaintedPlanter(o,t,q,z){
  const original=candidate.image,image=violetVegetation(original);
  if(profile.type==='hanging'){const mount=P(o.x,o.y,o.mountHeight);return paintMountedBasket(g,image,mount[0]-24.5*z,mount[1],z,t,hash(o.id)%31,weatherFrame.wind,fxReduced||quality===0);}
  const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
- g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
+ g.drawImage(premiumPlanterMaterial(image),r.x,r.y,r.w,r.h);
  paintPlanterLight(g,profile,r,t,hash(o.id));
  if(o.id.startsWith('premium-terrace-planter-')&&quality>0&&cafeLightPower>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,q[0],q[1]-r.h*.33,r.w*.44,r.h*.30,'255,201,135',cafeLightPower*.19);}finally{g.restore();}}
  // Reuse cached foliage patches; colour mask excludes the rigid container.
@@ -5300,6 +5315,14 @@ function cafePotRaster(variant=0){
  const colors=[['#a467c9','#d1a0e8','#efd2fa'],['#b95f9f','#e1a1cb','#f9d2e5'],['#8a80cc','#b5a9ee','#e3d9fb']][key];
  for(let i=0;i<42;i++){const a=R()*Math.PI*2,r=R()*.9+.1,x=Math.cos(a)*22*r,y=-30+Math.sin(a)*8*r-R()*18;g.save();g.translate(x,y);g.rotate(a);oval(g,0,0,4.3+R()*3,2.3+R()*1.1,['#365947','#58785a','#88a072','#71906b'][i%4]);g.restore();}
  for(let i=0;i<19;i++){const a=R()*Math.PI*2,r=.2+R()*.8,x=Math.cos(a)*20*r,y=-38+Math.sin(a)*10*r-R()*10,rad=2.6+R()*1.6;for(let j=0;j<5;j++){const f=j*Math.PI*2/5;oval(g,x+Math.cos(f)*rad,y+Math.sin(f)*rad*.72,rad*.72,rad*.61,colors[(i+j)%3]);}oval(g,x,y,1.3,1.1,'#f6cf86');}
+ // Cached trailing foliage, rooted at the rim, kept within the existing raster.
+ for(const side of [-1,1]){
+  g.beginPath();g.moveTo(side*15,-30);g.quadraticCurveTo(side*23,-24,side*19,-13);
+  g.strokeStyle='#655278';g.lineWidth=1.2;g.stroke();
+  for(let i=0;i<4;i++){const y=-27+i*3,x=side*(17+Math.sin(i)*3);
+   oval(g,x,y,3.1,1.8,i%2?'#987bb5':'#75608e');
+   oval(g,x+side*1.7,y-1,1.8,1.6,colors[(i+1)%3]);}
+ }
  const out={base,leaf};referenceCafePotCache.set(key,out);return out;
 }
 function paintReferenceCafeRail(o){
