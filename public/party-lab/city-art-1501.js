@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14M.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14M.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6501,13 +6501,13 @@ function paintHomePavers(){
 }
 /* 18.0.7: neighborhood street identity; no added solid objects. */
 const streetDecorPalettes=Object.freeze({
- civic:['#a8b8c3','#627d8e','#435764','#e7dbc5'],
+ civic:['#b9b5d1','#797693','#48465f','#eadbc8'],
  plaza:['#c7b6d9','#8b729e','#604d75','#f2e2cf'],
  trade:['#d4b1b6','#9e657f','#694a63','#f2dcbd'],
- park:['#b5c9a8','#74977c','#4c6b58','#e5d5ae'],
+ park:['#b9aecf','#817694','#534760','#e8d5b6'],
  coast:['#bad0d4','#719eaa','#4d707b','#f4e3c8'],
  homes:['#d9c3ab','#a58a77','#776054','#efe2c9'],
- streets:['#c4c2c7','#89858e','#5c5865','#e8d9c4']
+ streets:['#c6b8d2','#8f7e9e','#584764','#ead9c6']
 });
 function streetDecorProfile(district,id){
  const key=({'south-coast':'coast',pond:'coast',sea:'coast','south-gardens':'park','south-quarter':'trade','south-residential':'homes','future-district':'homes',forest:'park'})[district]||district;
@@ -7223,9 +7223,9 @@ function gardenFenceGrade(image,post){
  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)return image;
  ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';
  const shade=ctx.createLinearGradient(0,0,w*.7,h);
- shade.addColorStop(0,post?'rgba(236,214,232,.20)':'rgba(238,191,128,.22)');
- shade.addColorStop(.45,'rgba(177,142,171,.04)');
- shade.addColorStop(1,'rgba(44,24,60,.22)');
+ shade.addColorStop(0,post?'rgba(237,216,255,.24)':'rgba(248,204,143,.25)');
+ shade.addColorStop(.45,'rgba(177,142,191,.07)');
+ shade.addColorStop(1,'rgba(44,24,60,.27)');
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
  if(!variants){variants=new Map();gardenFenceGradeCache.set(image,variants);}variants.set(post,cv);return cv;
 }
