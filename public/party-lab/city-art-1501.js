@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3671,7 +3671,8 @@ function preparePlanterAccents(image){
 }
 function paintLivingPlanter(o,t){
  const seed=hash(o.id),st=furnitureMotion(t,seed,weatherFrame,fxReduced),q=P(o.x,o.y),size=Math.min(.72,Math.max(.42,o.w||.6)),z=zoom;
- ellipse(q[0],q[1],size*49,size*23,'#33413832');
+ if(quality>0)softPool(g,q[0],q[1]+2*z,size*53*z,size*24*z,'48,29,66',.34);
+ else ellipse(q[0],q[1],size*49,size*23,'#33413832');
  if(paintPaintedPlanter(o,t,q,z))return;
  if(o.plazaStyle==='flowers'&&draw(g,o.id,q[0],q[1],z))return;
  const pal=o.id.startsWith('coast-')?['#c3c9c0','#a4aea4','#778b86']:['#dec2a8','#b79a83','#907665'];
@@ -6167,11 +6168,17 @@ function paintModularGardenFence(o){
  const candidate=source(path('furniture',asset),assetPriority(q[0],q[1],width,height));
  const pal=['#aa83af','#72537d','#4c355b'];
  if(post){
+  if(quality>0)softPool(g,q[0],q[1]+zoom,12*zoom,6*zoom,'48,29,66',.32);
   if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(im,r.x,r.y,r.w,r.h);}
   else{furniturePrism({...o,z:36},0,pal);furniturePrism({...o,w:.32,h:.32,z:39},36,['#e9b064','#b88245','#866033']);}
   return;
  }
  const rail=modularFenceRailGeometry(o,P,zoom),{horizontal,railLength}=rail;
+ if(quality>0&&rail.span>0){
+  g.save();try{g.translate(rail.x,rail.y+2*zoom);g.transform(1,rail.slope,0,1,0,0);
+   softPool(g,0,0,rail.span*.52,5*zoom,'48,29,66',.24);
+  }finally{g.restore();}
+ }
  if(candidate.state==='ready'){
   const im=candidate.image,floral=o.fenceStyle==='floral';
   // Crop the front-on artwork to its rail area, then project to the exact world axis.
