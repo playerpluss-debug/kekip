@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3066,6 +3066,27 @@ function paintStreetTile(ctx,p,premium=false){
  if(premium&&p.type==='road'){
   // Subtle large-format slab seams, baked once in the street tile cache.
   ctx.globalAlpha=.29;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
+ }
+ // 20.0.4B: individual stone faces, subtle mineral variation and raised edges.
+ // Draw only when generating a cached street raster, never as a separate frame pass.
+ if(p.type==='sidewalk'){
+  const rows=3;
+  for(let j=0;j<rows;j++){
+   const cuts=(j+p.parity)%2?[0,.5,1]:[0,.25,.75,1];
+   for(let k=0;k<cuts.length-1;k++){
+    const x=cuts[k],y=j/rows,w=cuts[k+1]-x,h=1/rows;
+    const shade=(j*7+k*3+p.parity)%5;
+    ctx.globalAlpha=.055+shade*.012;ctx.fillStyle=shade%2?'#785e95':'#f5e9ff';
+    ctx.fillRect(x+.012,y+.012,w-.024,h-.024);
+    ctx.globalAlpha=.22;ctx.fillStyle='#eee0fa';
+    ctx.fillRect(x+.014,y+.014,w-.028,.014);
+    ctx.fillRect(x+.014,y+.028,.010,h-.046);
+    ctx.globalAlpha=.19;ctx.fillStyle='#69537d';
+    ctx.fillRect(x+.014,y+h-.024,w-.028,.013);
+    ctx.fillRect(x+w-.022,y+.028,.011,h-.052);
+   }
+  }
+  ctx.globalAlpha=1;
  }
  // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
  ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
