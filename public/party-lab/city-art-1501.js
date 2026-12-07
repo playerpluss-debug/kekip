@@ -7257,7 +7257,7 @@ function violetVegetation(image){
 }
 // Cache a restrained lavender canopy grade; preserve the painted trunk and alpha silhouette.
 const premiumCanopyCache=new WeakMap();
-function premiumCanopyImage(image){
+function premiumCanopyImage(image,model=''){
  if(premiumCanopyCache.has(image))return premiumCanopyCache.get(image);
  const w=image.naturalWidth,h=image.naturalHeight;
  if(!w||!h||w*h>1048576||!root.document?.createElement)return image;
@@ -7287,6 +7287,20 @@ function premiumCanopyImage(image){
   crownLight.addColorStop(.55,'rgba(236,192,255,.07)');
   crownLight.addColorStop(1,'rgba(236,192,255,0)');
   ctx.fillStyle=crownLight;ctx.fillRect(0,0,w,h*.60);
+  // 20.0.14I.3: distinct species palettes, restricted to the upper crown.
+  const pink=model.includes('pink'),hanging=model.includes('wisteria'),lilac=model.includes('lilac');
+  const bloom=ctx.createLinearGradient(0,0,w*.24,h*.66);
+  bloom.addColorStop(0,pink?'rgba(255,183,215,.15)':lilac?'rgba(217,190,255,.17)':'rgba(190,145,249,.12)');
+  bloom.addColorStop(.48,pink?'rgba(224,116,174,.08)':hanging?'rgba(174,125,226,.10)':'rgba(159,100,225,.07)');
+  bloom.addColorStop(1,'rgba(100,65,135,0)');
+  ctx.fillStyle=bloom;ctx.fillRect(0,0,w,h*.66);
+  if(hanging){
+   const cascade=ctx.createLinearGradient(0,h*.22,0,h*.72);
+   cascade.addColorStop(0,'rgba(208,181,255,0)');
+   cascade.addColorStop(.55,lilac?'rgba(232,211,255,.12)':'rgba(206,163,255,.12)');
+   cascade.addColorStop(1,'rgba(208,181,255,0)');
+   ctx.fillStyle=cascade;ctx.fillRect(0,h*.22,w,h*.50);
+  }
   // 20.0.14I.2: preserve original painted bark detail and alpha, add warm/cool
   // directional relief only over the lower trunk zone. No invented branch outlines.
   const bark=ctx.createLinearGradient(w*.35,0,w*.65,0);
@@ -7472,7 +7486,7 @@ function paintIntegratedVegetation(o,t){
  if(candidate.state!=='ready')return false;
  const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
- const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image):violetVegetation(candidate.image),q[0],q[1]);
+ const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image,model):violetVegetation(candidate.image),q[0],q[1]);
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
   const seed=hash(o.id),baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
