@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.11C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3311,7 +3311,28 @@ function paintedBenchProfile(o,world){
 function paintPremiumBenchContact(o,x,y){
  if(quality<=0)return;
  const span=(o.w||1.8)+(o.h||.7);
- softPool(g,x,y+2*zoom,span*19*zoom,span*6.5*zoom,'48,29,66',.34);
+ softPool(g,x,y+2*zoom,span*20*zoom,span*7*zoom,'48,29,66',.37);
+}
+// 19.9.12A — One shared material grade for empty and occupied painted benches.
+const premiumBenchMaterialCache=new WeakMap();
+function premiumBenchMaterial(profile,image){
+ const im=profile.model==='coast'?violetVegetation(image):image;
+ if(premiumBenchMaterialCache.has(im))return premiumBenchMaterialCache.get(im);
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ if(!w||!h||w*h>1048576||!root.document?.createElement)return im;
+ let result=im;
+ try{
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d');if(c){
+   c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
+   const grad=c.createLinearGradient(0,0,w*.35,h);
+   grad.addColorStop(0,'rgba(255,224,190,.12)');
+   grad.addColorStop(.43,'rgba(235,204,194,.025)');
+   grad.addColorStop(1,'rgba(57,34,77,.16)');
+   c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
+  }
+ }catch(_){/* retain original material */}
+ premiumBenchMaterialCache.set(im,result);return result;
 }
 function paintUnoccupiedPaintedBench(o){
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
@@ -3319,7 +3340,7 @@ function paintUnoccupiedPaintedBench(o){
  if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
  paintPremiumBenchContact(o,x,y);
- drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);return true;
+ drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);return true;
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
 const paintedSeatCalibration=Object.freeze({coast:{front:[.57,.67]},classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
@@ -3345,11 +3366,11 @@ function paintOccupiedPaintedBench(o,t){
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
  paintPremiumBenchContact(o,x,y);
- drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);
+ drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
  // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
  const mask=paintedSeatMask(profile,r);
- if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);}finally{g.restore();}}
+ if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);}finally{g.restore();}}
  return true;
 }
 function paintDirectionalBench(o,t,seated){
