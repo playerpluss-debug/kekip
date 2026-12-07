@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2201,8 +2201,24 @@ function paintBuildingGardenEdge(o,x,y){
  const w=(o.id.startsWith('facade-')?49:42)*zoom,h=w*56/96;
  g.drawImage(im,x-w/2,y-h/2,w,h);return true;
 }
+// 20.0.9D — gentle, bounded warm garden uplights using shared softPool brush.
+function buildingGardenLightPower(night,weather={}){
+ const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+ const p=clamp((clamp(night)-.07)/.38);
+ return p*p*(3-2*p)*(.82+.18*clamp(weather.wet))*(1-.25*clamp(weather.snow));
+}
+function paintBuildingGardenGlow(o,x,y,power){
+ const z=zoom,r=o.id.startsWith('facade-')?24:20;
+ g.save();try{
+  g.globalCompositeOperation='screen';
+  softPool(g,x,y-3*z,r*z,r*.52*z,'255,203,139',power*.36);
+  if(quality>1)softPool(g,x,y-12*z,r*.57*z,r*.68*z,'255,220,174',power*.17);
+ }finally{g.restore();}
+}
 function paintDecorGroundContacts(objects,beds){
  const profiles=decorContactProfiles;
+ let gardenLightBudget=quality===0?0:quality===1?8:16;
+ const gardenPower=buildingGardenLightPower(fxNight,weatherFrame);
  const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0),alphaScale=(1-.22*night)*(1+.16*wet)*(1-.30*lightClamp(weatherFrame.cover||0));
  for(const list of [objects,beds])for(const o of list){
   const profile=profiles[o.kind];
@@ -2212,7 +2228,7 @@ function paintDecorGroundContacts(objects,beds){
   const w=Math.max(.18,o.w||.3),h=Math.max(.18,o.h||.3);
   const rx=Math.max(5,(w+h)*18)*zoom,ry=Math.max(2.5,(w+h)*8)*zoom;
   const alpha=profile[0]*alphaScale;
-  if(o.kind==='flowerbed')paintBuildingGardenEdge(o,x,y);
+  if(o.kind==='flowerbed'&&paintBuildingGardenEdge(o,x,y)&&gardenPower>.025&&gardenLightBudget>0){gardenLightBudget--;paintBuildingGardenGlow(o,x,y,gardenPower);}
   // Existing broad contact footprint, with a compact core only at high quality.
   softPool(g,x,y+zoom,rx,ry*profile[1]*1.55,'48,34,61',alpha);
   if(quality>1&&o.kind!=='flowerbed'&&rx>=10)softPool(g,x,y+zoom,rx*.54,ry*profile[1]*.92,'43,28,55',alpha*.44);
