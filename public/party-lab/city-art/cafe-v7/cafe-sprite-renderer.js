@@ -21,11 +21,13 @@ function create(manifest,images,umbrella){
    const c=cv.getContext('2d');if(c){
     c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
     const grad=c.createLinearGradient(0,0,w*.28,h);
-    grad.addColorStop(0,'rgba(255,225,185,.13)');
-    grad.addColorStop(.40,'rgba(255,221,184,.025)');
-    grad.addColorStop(.78,'rgba(69,40,57,.12)');
-    grad.addColorStop(1,'rgba(52,30,43,.15)');
-    c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
+    grad.addColorStop(0,'rgba(255,232,202,.20)');
+    grad.addColorStop(.40,'rgba(255,221,184,.045)');
+    grad.addColorStop(.78,'rgba(77,45,83,.16)');
+    grad.addColorStop(1,'rgba(48,29,61,.22)');
+    c.fillStyle=grad;c.fillRect(0,0,w,h);
+    if(/^(chair-|lounge-chair)/.test(k)){const tint=c.createLinearGradient(0,h*.15,w,h*.85);tint.addColorStop(0,'rgba(192,150,221,.05)');tint.addColorStop(.55,'rgba(148,101,184,.10)');tint.addColorStop(1,'rgba(96,62,132,.06)');c.fillStyle=tint;c.fillRect(0,0,w,h);}
+    result=cv;
    }
   }catch(_){/* use original sprite */}
   materialCache.set(im,result);return result;
