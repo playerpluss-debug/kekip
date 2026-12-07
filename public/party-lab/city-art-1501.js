@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.7";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.8";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2992,6 +2992,12 @@ function paintStreetTile(ctx,p,premium=false){
  const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
  ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
  for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'&&!premium)ctx.stroke();ctx.globalAlpha=1;
+ if(p.type==='sidewalk'||p.type==='road'){
+  // Tiny low-contrast stone pores baked into the existing cached tile.
+  ctx.globalAlpha=p.type==='road'?.12:.15;
+  for(let j=0;j<7;j++){const u=.20+((j*37+p.parity*13)%61)/100,v=.20+((j*23+p.parity*17)%61)/100;ctx.fillStyle=j%2?pal.joint:'#e3d6eb';ctx.fillRect(u,v,.012+(j%3)*.008,.009);}
+  ctx.globalAlpha=1;
+ }
  if(p.type==='path'){
   for(let i=0;i<9;i++){const u=((i*37+p.parity*19)%91+4)/100,v=((i*61+p.parity*11)%91+4)/100;ctx.globalAlpha=.13;ctx.fillStyle=i%2?'#f0e2bb':'#8d805d';ctx.fillRect(u,v,.025+(i%3)*.012,.017);}
   ctx.globalAlpha=1;
@@ -2999,8 +3005,8 @@ function paintStreetTile(ctx,p,premium=false){
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    edgeRect(ctx,i,0,.14,'#51415f');edgeRect(ctx,i,.024,.108,pal.curb);
-   edgeRect(ctx,i,.026,.018,'#ead9ef');edgeRect(ctx,i,.111,.021,'#8e769f');
-   edgeRect(ctx,i,.132,.019,'#694c83');edgeRect(ctx,i,.151,.015,'#bb7df1');edgeRect(ctx,i,.166,.008,'#e3bfff');
+   edgeRect(ctx,i,.026,.012,'#e1d3e9');edgeRect(ctx,i,.104,.009,'#a799b8');edgeRect(ctx,i,.113,.019,'#887295');
+   edgeRect(ctx,i,.132,.019,'#694c83');edgeRect(ctx,i,.151,.011,'#b185d5');edgeRect(ctx,i,.162,.005,'#dfc6ef');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
@@ -3016,7 +3022,7 @@ function paintStreetTile(ctx,p,premium=false){
  }
  if(p.junction){
   // A quieter band of paving distinguishes the intersection from ordinary road.
-  ctx.globalAlpha=.16;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+  ctx.globalAlpha=.09;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
   if(p.center){
    // Small inlaid stone compass, no lane markings in this pedestrian-only town.
    ctx.globalAlpha=.85;
