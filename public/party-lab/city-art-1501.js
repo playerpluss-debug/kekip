@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.4A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.4B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6405,6 +6405,31 @@ function premiumPlantSource(model,priority){
  const s=source('city-art/premium/plants/'+model+'-v1.webp',priority);
  return s.state==='ready'&&s.image?.naturalWidth>0?s:null;
 }
+// Shared, bounded raster grade for existing flower assets; no per-frame filters or readback.
+const premiumFlowerGradeCache=new WeakMap();
+function premiumFlowerGrade(image,model){
+ if(premiumFlowerGradeCache.has(image))return premiumFlowerGradeCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;
+ if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ let result=image;
+ try{
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');if(!ctx)return image;
+  ctx.drawImage(image,0,0);
+  ctx.globalCompositeOperation='source-atop';
+  const gradient=ctx.createLinearGradient(0,0,w*.32,h);
+  const pink=model.includes('pink'),white=model.includes('white');
+  gradient.addColorStop(0,pink?'rgba(255,214,235,0.16)':white?'rgba(255,245,240,0.10)':'rgba(226,200,255,0.16)');
+  gradient.addColorStop(.42,'rgba(193,151,223,0.025)');
+  gradient.addColorStop(.78,'rgba(64,36,83,0.15)');
+  gradient.addColorStop(1,'rgba(52,36,65,0.08)');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation='source-over';
+  Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
+  result=cv;
+ }catch(_){/* original sprite remains usable */}
+ premiumFlowerGradeCache.set(image,result);return result;
+}
 function paintPremiumPlant(o,t){
  if(o.kind!=='flowerbed'||!o.decorAsset)return false;
  const seed=hash(o.id),key=o.decorAsset.replace(/-painted-v1\.webp$/,''),model=premiumPlantModel(key,seed);
@@ -6412,6 +6437,7 @@ function paintPremiumPlant(o,t){
  if(!candidate)return false;
  const r=geometry({width:o.decorWidth*premiumPlantScale(model,seed),anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.05))return true;
+ const image=premiumFlowerGrade(candidate.image,model);
  // Subtle ground contact beneath the existing painted foliage, using shared cached brushes.
  if(quality>0&&r.w>=14){
   const rx=Math.min(r.w*(model.startsWith('hydrangea')?.42:.34),25*zoom),ry=Math.max(2*zoom,rx*.40);
@@ -6419,10 +6445,10 @@ function paintPremiumPlant(o,t){
  }
  const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
-  plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
+  plantFrameBudget--;paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
  }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
-  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(candidate.image,0,r.y-base,r.w,r.h);}finally{g.restore();}
- }else g.drawImage(candidate.image,r.x,r.y,r.w,r.h);
+  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+ }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
 /* 19.8.11.1 — Bounded decorative petals; no persistent particle allocations. */
