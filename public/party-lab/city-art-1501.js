@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.6";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4492,6 +4492,7 @@ function paintPondShoreVisual(o,t){
   if(id==='reference:rock'){paintWaterfallBankRocks([{x,y,radius:.30*scale,height:20*scale},{x:x+.12,y:y+.10,radius:.16*scale,height:10*scale}]);return;}
   if(quality>0)softPool(g,sx,sy+2*zoom,18*scale*zoom,7*scale*zoom,'52,32,70',.34);
   const seed=hash(x+':'+y),model=premiumPlantModel(id,seed),candidate=premiumPlantSource(model,assetPriority(sx,sy,width,height));
+  const ground=root.CityReferencePond?.shoreGroundSprite(seed%4);if(ground){const z=zoom*scale;g.drawImage(ground,sx-27*z,sy-24*z,54*z,34*z);}
   if(candidate){
    const r=geometry({width:(id==='water:reeds'?42:52)*scale,anchorX:.5,anchorY:.91},candidate.image,sx,sy,zoom);
    if(vegetationScreenVisible(r,width,height,r.h*.05)){
