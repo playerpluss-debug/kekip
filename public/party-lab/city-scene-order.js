@@ -41,6 +41,18 @@
     const count = list.length;
     const footprints = list.map(bounds);
     const laterals = list.map(object => object.x - object.y);
+    const radii = list.map(object => ((object.w || 0) + (object.h || 0)) / 2);
+    // Sweep horizontally overlapping footprints only; retain original edge ordering.
+    const sweep = list.map((_, i) => i).sort((a,b) => (laterals[a]-radii[a])-(laterals[b]-radii[b]) || a-b);
+    const candidates = Array.from({length: count}, () => []);
+    for(let k=0;k<count;k++) {
+      const i=sweep[k], right=laterals[i]+radii[i]+2;
+      for(let l=k+1;l<count;l++) {
+        const j=sweep[l];
+        if(laterals[j]-radii[j]>right)break;
+        if(Math.abs(laterals[i]-laterals[j])<=radii[i]+radii[j]+2)candidates[Math.min(i,j)].push(Math.max(i,j));
+      }
+    }
     const edges = Array.from({ length: count }, () => []);
     const incoming = new Uint16Array(count);
     const used = new Uint8Array(count);
@@ -49,10 +61,8 @@
     // Only footprints with overlapping horizontal projections can obscure one another.
     for (let i = 0; i < count; i++) {
       const a = list[i];
-      for (let j = i + 1; j < count; j++) {
+      for (const j of candidates[i].sort((a,b)=>a-b)) {
         const b = list[j];
-        const reach = ((a.w || 0) + (a.h || 0) + (b.w || 0) + (b.h || 0)) / 2 + 2;
-        if (Math.abs(laterals[i] - laterals[j]) > reach) continue;
         const relation = relativeBounds(a, b, footprints[i], footprints[j]);
         if (!relation) continue;
         const from = relation < 0 ? i : j;
