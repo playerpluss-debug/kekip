@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3044,6 +3044,15 @@ function edgeRect(ctx,i,inset,thickness,color,start=0,end=1){
  else if(i===2)ctx.fillRect(start,1-inset-thickness,end-start,thickness);
  else ctx.fillRect(inset,start,thickness,end-start);
 }
+// 20.0.4D: meet adjacent curb strips at their shared inset, not at the tile edge.
+function joinedCurbRange(mask,i,inset,thickness){
+ const startNeighbor=[3,0,3,0][i],endNeighbor=[1,2,1,2][i];
+ return [(mask&(1<<startNeighbor))?inset:0,(mask&(1<<endNeighbor))?1-inset:1];
+}
+function joinedCurbRect(ctx,mask,i,inset,thickness,color){
+ const [start,end]=joinedCurbRange(mask,i,inset,thickness);
+ edgeRect(ctx,i,inset,thickness,color,start,end);
+}
 function paintParkGrassEdge(ctx,i,parity){
  ctx.globalAlpha=.36;
  edgeRect(ctx,i,0,.043,'#594366');
@@ -3106,9 +3115,9 @@ function paintStreetTile(ctx,p,premium=false){
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    // Layered stone bevel: dark contact, raised top, bright lip and recessed face.
-   edgeRect(ctx,i,0,.14,'#37263f');edgeRect(ctx,i,.024,.102,pal.curb);
-   edgeRect(ctx,i,.026,.014,'#f4e5ff');edgeRect(ctx,i,.040,.009,'#d9c7e9');edgeRect(ctx,i,.097,.012,'#ad98c1');edgeRect(ctx,i,.109,.017,'#69517e');
-   edgeRect(ctx,i,.126,.036,'#50346d');edgeRect(ctx,i,.139,.020,'#9565c7');edgeRect(ctx,i,.146,.010,'#dcb3ff');edgeRect(ctx,i,.149,.004,'#f4ddff');
+   joinedCurbRect(ctx,p.inner,i,0,.14,'#37263f');joinedCurbRect(ctx,p.inner,i,.024,.102,pal.curb);
+   joinedCurbRect(ctx,p.inner,i,.026,.014,'#f4e5ff');joinedCurbRect(ctx,p.inner,i,.040,.009,'#d9c7e9');joinedCurbRect(ctx,p.inner,i,.097,.012,'#ad98c1');joinedCurbRect(ctx,p.inner,i,.109,.017,'#69517e');
+   joinedCurbRect(ctx,p.inner,i,.126,.036,'#50346d');joinedCurbRect(ctx,p.inner,i,.139,.020,'#9565c7');joinedCurbRect(ctx,p.inner,i,.146,.010,'#dcb3ff');joinedCurbRect(ctx,p.inner,i,.149,.004,'#f4ddff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
@@ -5205,14 +5214,14 @@ function violetNeonTile(mask,coastal,night,wet,snow){
   if(!(mask&(1<<i))&&!(coastal&&i===1))continue;
   const inset=coastal&&i===1?.122:.151;
   // Baked layered spill around a narrow recessed emitter; no extra frame pass.
-  h.globalAlpha=.07*power;edgeRect(h,i,inset-.085,.22,'#8961ce');
-  h.globalAlpha=.15*power;edgeRect(h,i,inset-.046,.108,'#9864eb');
-  h.globalAlpha=.33*power;edgeRect(h,i,inset-.016,.046,'#b58aee');
-  h.globalAlpha=.88*power;edgeRect(h,i,inset-.005,.016,'#d6afff');
-  h.globalAlpha=.98*power;edgeRect(h,i,inset-.002,.004,'#fff0ff');
+  h.globalAlpha=.07*power;joinedCurbRect(h,mask,i,inset-.085,.22,'#8961ce');
+  h.globalAlpha=.15*power;joinedCurbRect(h,mask,i,inset-.046,.108,'#9864eb');
+  h.globalAlpha=.33*power;joinedCurbRect(h,mask,i,inset-.016,.046,'#b58aee');
+  h.globalAlpha=.88*power;joinedCurbRect(h,mask,i,inset-.005,.016,'#d6afff');
+  h.globalAlpha=.98*power;joinedCurbRect(h,mask,i,inset-.002,.004,'#fff0ff');
   if(wet){
-   h.globalAlpha=.15*power*wet/3;edgeRect(h,i,inset+.024,.15,'#a777e9');
-   h.globalAlpha=.21*power*wet/3;edgeRect(h,i,inset+.04,.045,'#c9a0ff');
+   h.globalAlpha=.15*power*wet/3;joinedCurbRect(h,mask,i,inset+.024,.15,'#a777e9');
+   h.globalAlpha=.21*power*wet/3;joinedCurbRect(h,mask,i,inset+.04,.045,'#c9a0ff');
   }
  }
  h.globalAlpha=1;
