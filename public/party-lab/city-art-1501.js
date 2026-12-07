@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2696,7 +2696,7 @@ function ambientFlightSites(world){
 }
 function butterflyFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/1450+i*2.2;
- return {x:Math.cos(phase)*(24+wind*9)+Math.sin(phase*.53)*6,y:-(24+Math.sin(phase*1.3)*10+Math.cos(phase*.71)*4),rotation:Math.sin(phase)*.35,
+ return {x:Math.cos(phase)*24+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6,y:-(24+Math.sin(phase*1.3)*10+Math.cos(phase*.71)*4),rotation:Math.sin(phase)*.35,
   flap:(.35+.65*Math.abs(Math.sin(t/65+i)))*5};
 }
 function birdFlight(t,i,weather={}){
@@ -6278,7 +6278,7 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
  const gust=streetGust(t,seed,wind,false);
  const local=windShear(Number.isFinite(t)?t:0,Number.isFinite(seed)?seed:0,flex,false);
  // The same signed displacement is used for both the rooted plant and tree crown.
- const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.55*wind))*(1-.45*snow);
+ const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.78*wind))*(1-.45*snow);
  return Math.max(-.065,Math.min(.065,shear));
 }
 
@@ -6380,7 +6380,7 @@ function paintPremiumTreePetals(o,r,t,model){
  g.save();try{
   for(let i=0;i<count&&premiumPetalCount<limit;i++){
    const phase=mod(t/(5100+i*470)+seed%97*.071+i*.37,1);
-   const x=r.x+r.w*(.23+((seed+i*37)%53)/100)+Math.sin(phase*7+i)*6*zoom+phase*wind*18*zoom;
+   const x=r.x+r.w*(.23+((seed+i*37)%53)/100)+Math.sin(phase*7+i)*6*zoom+phase*wind*18*cityWindDirection(t)*zoom;
    const y=r.y+r.h*(.28+phase*.61);
    if(!lightVisible([x,y],width,height,4*zoom))continue;
    const alpha=Math.sin(Math.PI*phase)*.68*(1-rain*.6);
