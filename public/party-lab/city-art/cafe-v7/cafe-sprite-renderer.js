@@ -8,7 +8,15 @@ function occupied(c,seat){return !!seat&&Math.hypot(c.x-seat.x,c.y-seat.y)<.02;}
 function create(manifest,images,umbrella){
  const specs=manifest.sprites;function ready(k){const im=images[k];return !!(specs[k]&&im&&im.complete!==false&&(im.naturalWidth||im.width)>0);}
  function draw(ctx,k,x,y,width,zoom){const im=images[k],spec=specs[k],w=width*zoom,h=w*spec.pixels[1]/spec.pixels[0];ctx.drawImage(im,x-w*spec.anchor[0],y-h*spec.anchor[1],w,h);}
- function contact(ctx,x,y,rx,ry,z){ctx.save();ctx.fillStyle='rgba(54,33,18,.19)';ctx.beginPath();ctx.ellipse(x,y,rx*z,ry*z,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+ let contactBrush=null;
+ function contact(ctx,x,y,rx,ry,z){
+  if(!contactBrush&&root.document?.createElement){
+   const cv=root.document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
+   if(c){const gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(55,29,62,.38)');gr.addColorStop(.45,'rgba(55,29,62,.22)');gr.addColorStop(1,'rgba(55,29,62,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);contactBrush=cv;}
+  }
+  if(contactBrush){ctx.drawImage(contactBrush,x-rx*z,y-ry*z,2*rx*z,2*ry*z);return;}
+  ctx.save();ctx.fillStyle='rgba(54,33,18,.19)';ctx.beginPath();ctx.ellipse(x,y,rx*z,ry*z,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
  function pole(ctx,x,y,z){const spec=manifest.umbrellaLayers['umbrella-large'],s=widths.umbrella*z/spec.canvas[0],top=y-(spec.canvas[1]+spec.canvas[0]*.34-spec.pivot[1])*s,px=x+(spec.pivot[0]-spec.canvas[0]/2)*s;ctx.save();ctx.lineCap='round';ctx.strokeStyle='#593f2c';ctx.lineWidth=4.6*z;ctx.beginPath();ctx.moveTo(px,y-3*z);ctx.lineTo(px,top);ctx.stroke();ctx.strokeStyle='#bd9365';ctx.lineWidth=1.5*z;ctx.beginPath();ctx.moveTo(px-.65*z,y-5*z);ctx.lineTo(px-.65*z,top);ctx.stroke();ctx.restore();}
  const layouts=new WeakMap();let planBuilds=0,planHits=0;
  function plan(table,chairs){
@@ -20,7 +28,7 @@ function create(manifest,images,umbrella){
   layouts.set(table,{signature,value});planBuilds++;return value;
  }
  function paint(ctx,table,chairs,seat,env){const p=plan(table,chairs);if(!p.required.every(ready)||table.canopy&&!umbrella?.paint)return false;const {project,zoom,t=0,wind=0,night=0,reduced=false,rain=0,wet=0,quality=2,actor,rearLounge}=env;if(table.lounge&&typeof rearLounge!=='function')return false;if(!(zoom>0)||typeof project!=='function'||seat&&typeof actor!=='function')return false;
-  const [x,y]=project(table.x,table.y);ctx.save();ctx.fillStyle='rgba(55,35,21,.15)';ctx.beginPath();ctx.ellipse(x,y,38*zoom,15*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();for(const layer of p.layers){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=layer.key;contact(ctx,cx,cy,12,5,zoom);if(k){draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else{rearLounge(c,occupied(c,seat)?()=>actor(seat):null);}}else if(layer.kind==='table'){contact(ctx,x,y,20,8,zoom);if(table.canopy)pole(ctx,x,y,zoom);draw(ctx,p.tableKey,x,y,widths.table,zoom);if(!reduced&&quality>0&&rain<.55&&p.tableKey==='table-tea'){
+  const [x,y]=project(table.x,table.y);contact(ctx,x,y+2*zoom,43,18,zoom);for(const layer of p.layers){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=layer.key;contact(ctx,cx,cy,12,5,zoom);if(k){draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else{rearLounge(c,occupied(c,seat)?()=>actor(seat):null);}}else if(layer.kind==='table'){contact(ctx,x,y,20,8,zoom);if(table.canopy)pole(ctx,x,y,zoom);draw(ctx,p.tableKey,x,y,widths.table,zoom);if(!reduced&&quality>0&&rain<.55&&p.tableKey==='table-tea'){
  ctx.save();ctx.strokeStyle='rgba(255,248,231,.46)';ctx.lineWidth=zoom;ctx.lineCap='round';
  for(let i=0;i<2;i++){const phase=(t/1250+i*.5)%1,bx=x+(i?8:-8)*zoom,by=y-43*zoom-phase*10*zoom;ctx.globalAlpha=(1-phase)*.85;ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+Math.sin(t/510+i)*3*zoom,by-4*zoom,bx,by-9*zoom);ctx.stroke();}ctx.restore();
  }if(night>.02&&table.canopy){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.min(1,night)*.16;ctx.fillStyle='#ffd695';ctx.beginPath();ctx.ellipse(x,y-25*zoom,19*zoom,5*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
