@@ -27,7 +27,7 @@ function create(manifest,images,umbrella){
  const materialCache=new WeakMap();
  function material(k){
   const im=images[k];
-  if(!/^(chair-|lounge-chair|coffee-table|table-)/.test(k)||!root.document?.createElement)return im;
+  if(!/^(chair-|lounge-chair|coffee-table|table-|railing-|cafe-sign)/.test(k)||!root.document?.createElement)return im;
   if(materialCache.has(im))return materialCache.get(im);
   const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
   if(!w||!h||w*h>1048576)return im;
@@ -37,13 +37,15 @@ function create(manifest,images,umbrella){
    const c=cv.getContext('2d');if(c){
     c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
     const grad=c.createLinearGradient(0,0,w*.28,h);
-    grad.addColorStop(0,'rgba(255,224,177,.23)');
+    grad.addColorStop(0,'rgba(255,215,158,.28)');
     grad.addColorStop(.40,'rgba(255,221,184,.06)');
     grad.addColorStop(.78,'rgba(91,47,42,.10)');
-    grad.addColorStop(1,'rgba(48,29,61,.16)');
+    grad.addColorStop(1,'rgba(48,29,61,.21)');
     c.fillStyle=grad;c.fillRect(0,0,w,h);
     if(/^(chair-|lounge-chair)/.test(k)){const tint=c.createLinearGradient(0,h*.15,w,h*.85);tint.addColorStop(0,'rgba(250,213,170,.045)');tint.addColorStop(.55,'rgba(130,101,154,.045)');tint.addColorStop(1,'rgba(96,62,132,.04)');c.fillStyle=tint;c.fillRect(0,0,w,h);}
-    result=cv;
+    const relief=c.createRadialGradient(w*.28,h*.27,0,w*.28,h*.27,Math.max(w,h)*.72);
+    relief.addColorStop(0,'rgba(255,204,141,.12)');relief.addColorStop(.55,'rgba(255,204,141,.035)');relief.addColorStop(1,'rgba(255,204,141,0)');c.fillStyle=relief;c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='source-over';result=cv;
    }
   }catch(_){/* use original sprite */}
   materialCache.set(im,result);return result;
@@ -90,7 +92,7 @@ function create(manifest,images,umbrella){
  const k=o.axis==='x'?'railing-east':'railing-south';
  if(!ready(k))return false;
  const A=o.axis==='x'?project(o.lo,o.fixed):project(o.fixed,o.lo),B=o.axis==='x'?project(o.hi,o.fixed):project(o.fixed,o.hi);
- const im=images[k],span=Math.abs(B[0]-A[0]),rise=Math.abs(B[1]-A[1]),cap=3.5*zoom;
+ const im=material(k),span=Math.abs(B[0]-A[0]),rise=Math.abs(B[1]-A[1]),cap=3.5*zoom;
  if(!(span>0&&zoom>0))return false;
  // Maintain the projected baseline and consistent post height at every segment length.
  const w=span+2*cap,h=rise+33*zoom+cap;
