@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2796,7 +2796,7 @@ function grassTone(x,y){
 }
 function grassAccentAt(x,y){
  const seed=hash('grass:'+x+':'+y);
- return seed%(grassTone(x,y)<=-1?3:5)===0?1+(Math.floor(seed/5)%3):0;
+ return seed%(grassTone(x,y)<=-1?2:4)===0?1+(Math.floor(seed/5)%3):0;
 }
 function grassEdgeAt(world,x,y){
  const cx=x+.5,cy=y+.5;
@@ -2914,11 +2914,27 @@ function paintLavenderTurf(ctx,u,v,tone){
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  ctx.save();ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  ctx.globalAlpha=.64;ctx.fillStyle='#583879';ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ // Soft local vegetation patches break up the uniform carpet without tile-edge seams.
+ for(let j=0;j<4;j++){
+  const x=.22+random()*.56,y=.22+random()*.56,rad=.10+random()*.10;
+  const patch=ctx.createRadialGradient(x,y,0,x,y,rad);
+  patch.addColorStop(0,j%2?'#a46cbd55':'#39204f60');patch.addColorStop(1,'#70469400');
+  ctx.fillStyle=patch;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);
+ }
  const colors=['#493064','#65418b','#8254ab','#a16dc6','#ba88dc'];
  for(let i=0;i<165;i++){
   const x=random(),y=random(),len=.025+random()*.045,lean=(random()-.5)*.045;
   ctx.strokeStyle=colors[Math.floor(random()*colors.length)];ctx.globalAlpha=.35+random()*.45;ctx.lineWidth=.009+random()*.008;
   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.3,y-len*.6,x+lean,y-len);ctx.stroke();
+ }
+ for(let j=0;j<5;j++){
+  const x=.12+random()*.76,y=.14+random()*.72;
+  ctx.globalAlpha=.36;ctx.fillStyle='#392448';ctx.beginPath();ctx.ellipse(x,y,.045,.024,0,0,Math.PI*2);ctx.fill();
+  for(let k=0;k<5;k++){
+   const lean=(k-2)*.018,len=.05+random()*.055;
+   ctx.globalAlpha=.72;ctx.strokeStyle=k%2?'#c392e0':'#78449e';ctx.lineWidth=.012;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.45,y-len*.55,x+lean,y-len);ctx.stroke();
+  }
  }
  for(let i=0;i<16;i++){
   const x=random(),y=random(),r=.006+random()*.009;
