@@ -7660,6 +7660,16 @@ function paintIntegratedVegetation(o,t){
  const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
  const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image,model):violetVegetation(candidate.image),q[0],q[1],!!ready);
+ // 20.0.16.3: exterior woodland uses a cheap rooted sway, never consumes
+ // the detailed canopy or petal budget reserved for the playable city.
+ if(o.backgroundVisual){
+  if(fxReduced||quality===0||r.h<36){g.drawImage(image,r.x,r.y,r.w,r.h);return true;}
+  const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced)*.55;
+  const base=r.y+r.h*(ready?.90:.96);
+  if(Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
+  else{g.save();try{g.translate(r.x,base);g.transform(1,0,-shear,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}}
+  return true;
+ }
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
   const seed=hash(o.id),baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
