@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2106,6 +2106,28 @@ function treeGroundLayout(world,tree){
  }
  treeGroundLayouts.set(tree,result);return result;
 }
+// 20.0.8B: shared, bounded stone surround stamps, projected in the city axes.
+const treeStoneStamps=new Map();
+function treeStoneStamp(warm){
+ const key=warm?'warm':'lilac';if(treeStoneStamps.has(key))return treeStoneStamps.get(key);
+ const cv=root.document.createElement('canvas');cv.width=160;cv.height=88;const c=cv.getContext('2d');if(!c)return null;
+ const point=(r,a,h=0)=>[80+Math.cos(a)*r*1.62,43+Math.sin(a)*r*.81-h];
+ const face=(points,color)=>{c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=color;c.fill();};
+ c.beginPath();c.ellipse(80,44,67,34,0,0,Math.PI*2);c.fillStyle='#3c29494d';c.fill();
+ c.beginPath();c.ellipse(80,41,53,26,0,0,Math.PI*2);c.fillStyle='#63506b';c.fill();
+ for(let i=0;i<14;i++){
+  const a=i*Math.PI/7+.025,b=(i+1)*Math.PI/7-.025,outer=39,inner=31;
+  const p=point(outer,a,4),q=point(outer,b,4),r=point(inner,b,4),t=point(inner,a,4);
+  face([p,q,point(outer,b),point(outer,a)],warm?'#806d61':'#65516f');
+  face([p,q,r,t],warm?(i%2?'#c6b19a':'#d4c0ab'):(i%2?'#b6a0c9':'#c9b6dc'));
+  c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle=warm?'#ead6bd':'#e7d8f3';c.lineWidth=.85;c.stroke();
+ }
+ treeStoneStamps.set(key,cv);return cv;
+}
+function paintTreeStoneSurround(center,layout,tree){
+ const stamp=treeStoneStamp(tree.species==='tree-maple'||tree.species==='tree-gold');if(!stamp)return;
+ const r=layout.r,z=zoom,w=96*r*z,h=52.8*r*z;g.drawImage(stamp,center[0]-w/2,center[1]-h/2,w,h);
+}
 function paintTreeGround(objects){
  for(const tree of objects){
   if(tree.kind!=='tree')continue;
@@ -2113,13 +2135,14 @@ function paintTreeGround(objects){
   if(!lightVisible(center,width,height,80*zoom))continue;
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
+  paintTreeStoneSurround(center,layout,tree);
   const model=tree.decorAsset&&premiumTreeModel(tree),premium=model&&sources.get('city-art/premium/trees/'+model+'.webp')?.state==='ready';
   if(premium){
    const footprint=Math.max(layout.r,Math.min(1.15,tree.decorWidth*premiumTreeScale(tree)/150));
    paintTreeContactShadow(center[0],center[1],footprint,true);continue;
   }
   const at=([x,y])=>P(tree.x+x,tree.y+y);
-  poly(layout.soil.map(at),'#68516f9e');
+  // The cached surround already supplies the soil and its raised stone rim.
   paintTreeContactShadow(center[0],center[1],layout.r);
   for(const [a,b] of layout.roots)decorLine(at(a),at(b),'#78563fb3',1.7);
   for(const leaf of layout.leaves){const [x,y]=at(leaf);ellipse(x,y,leaf[2],.8,leaf[3]);}
