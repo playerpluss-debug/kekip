@@ -2852,6 +2852,28 @@ for(const [id,x0,y0,x1,y1] of [['pond-north',23,23,35,23],['pond-west',20,25,20,
  }
 }
 
+/* 20.0.14H.3: symmetric low flower borders along building side walls.
+   Keep the entry axis and existing collision map untouched. */
+{
+ let count=0;
+ const buildings=objects.filter(o=>o.kind==='building').sort((a,b)=>a.x+a.y-b.x-b.y);
+ for(const b of buildings){
+  if(count>=32)break;
+  const entry=b.entry||{x:b.x,y:b.y+b.h/2};
+  const frontX=Math.abs(entry.x-b.x)>Math.abs(entry.y-b.y);
+  const theme=buildingGardenThemes[b.id]||'plant-lavender';
+  for(const side of [-1,1]){
+   if(count>=32)break;
+   for(const gap of [.85,1.15,1.45]){
+    const pair=[-1,1].map((v,i)=>({id:'reference-side-garden-'+b.id+'-'+side+'-'+i,kind:'flowerbed',x:b.x+(frontX?v*Math.min(.8,b.w*.24):side*(b.w/2+gap)),y:b.y+(frontX?side*(b.h/2+gap):v*Math.min(.8,b.h*.24)),w:.30,h:.30,species:'lavender',decorAsset:(i===0?theme:'plant-lavender')+'-painted-v1.webp',decorWidth:36,visualScale:.82}));
+    if(Math.hypot(pair[0].x-pair[1].x,pair[0].y-pair[1].y)<.85)continue;
+    if(!pair.every(o=>meadowSpacing(o.x,o.y,.85)&&decorPlacementCheck(o,landscapeBeds,meadowGuards)==='clear'&&[-.23,0,.23].every(u=>[-.23,0,.23].every(v=>surface(o.x+u,o.y+v)==='grass'&&free(o.x+u,o.y+v)&&!pedestrianAt(o.x+u,o.y+v)))))continue;
+    landscapeBeds.push(...pair);landscapeReport.flowerBeds+=2;count+=2;break;
+   }
+  }
+ }
+}
+
 /* 20.0.14D-POND.3 — extend only the lakeward deck; retain approach and cast. */
 const referencePierReport={version:'20.0.14D-POND.3',applied:false};
 {
