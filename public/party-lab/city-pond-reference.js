@@ -1,4 +1,4 @@
-/* KEKIP 20.0.14D-POND.6 — layered water optics and cached coherent lantern reflections. */
+/* KEKIP 20.0.14D-POND.7 — animated full water surface and transparent golden glints. */
 (function(root){'use strict';
 const cache=new WeakMap(),decks=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -15,29 +15,7 @@ function geometry(world,o){const P=projection(world,o),inner=world.pondOutline(o
 function make(world,o){const previous=cache.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(previous?.world===world&&previous.key===key)return previous;const a=geometry(world,o);if(a.w>2048||a.h>2048)return null;const water=canvas(a.w,a.h),bank=canvas(a.w,a.h),contact=canvas(a.w,a.h),c=water.getContext('2d'),b=bank.getContext('2d'),k=contact.getContext('2d');if(!c||!b||!k)return null;const R=rng(20714),{l,t,w,h,inner,stones}=a;
 c.translate(-l,-t);path(c,inner);c.clip();const base=c.createLinearGradient(l,t,l+w*.65,t+h);base.addColorStop(0,'#087eaa');base.addColorStop(.28,'#08769c');base.addColorStop(.62,'#09547e');base.addColorStop(1,'#123c66');c.fillStyle=base;c.fillRect(l,t,w,h);
 for(const [u,v,rx,color] of [[.25,.34,.32,'#2ab6c55c'],[.64,.48,.33,'#149aba70'],[.4,.77,.25,'#17a6c54d'],[.84,.25,.32,'#272c627a']]){const x=l+w*u,y=t+h*v,r=w*rx,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');c.fillStyle=g;c.fillRect(l,t,w,h);}
-// Multi-scale warped wave field, painted once. A non-periodic surface with
-// deep blue troughs and short cyan crests replaces the regular caustic lattice.
-function noiseGrid(seed,nx,ny){const R=rng(seed),v=Array.from({length:nx*ny},()=>R());return (x,y)=>{x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const i=Math.floor(x),j=Math.floor(y),u=x-i,t=y-j,f=u*u*(3-2*u),g=t*t*(3-2*t);return (v[j*nx+i]*(1-f)+v[j*nx+i+1]*f)*(1-g)+(v[(j+1)*nx+i]*(1-f)+v[(j+1)*nx+i+1]*f)*g;};}
-const cw=Math.ceil(w*.72),ch=Math.ceil(h*.72),fx=canvas(cw,ch),fc=fx.getContext('2d');if(!fc)return null;
-const im=fc.createImageData(cw,ch),data=im.data,N=noiseGrid(77231,45,60),B=noiseGrid(98042,15,19),F=noiseGrid(18921,87,100);
-for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){
- const u=px/cw,v=py/ch,n=B(u*13,v*17),warp=N(u*40,v*55),detail=F(u*84,v*97);
- const phase=v*92+n*6.8+warp*2.4+Math.sin(u*22+n*4)*1.45;
- const wave=.5+.5*Math.sin(phase),crest=Math.pow(wave,12),broken=clamp((warp-.29)*2.1),spark=crest*broken;
- const trough=Math.pow(1-wave,4)*(.22+.78*detail),glow=.5+.5*Math.sin(u*9+v*7+n*4);
- const a=(py*cw+px)*4;
- if(spark>.13){data[a]=94+Math.round(glow*58);data[a+1]=197+Math.round(glow*46);data[a+2]=234;data[a+3]=Math.round(10+spark*72);}
- else{data[a]=12+Math.round(n*17);data[a+1]=44+Math.round(n*31);data[a+2]=90+Math.round(n*30);data[a+3]=Math.round(5+trough*29+Math.abs(detail-.5)*12);}
-}
-fc.putImageData(im,0,0);c.drawImage(fx,l,t,w,h);
-// Irregular, short overlapping highlights, elongated in the screen plane.
-for(let k=0;k<980;k++){
- const x=l+R()*w,y=t+R()*h,u=(x-l)/w,v=(y-t)/h,n=B(u*13,v*17),wave=N(u*40,v*55);
- if(wave<.43)continue;
- const len=4+R()*22*(.45+wave),bend=(R()-.5)*3.4,alpha=.035+R()*.11*wave;
- c.beginPath();c.moveTo(x-len*.5,y);c.bezierCurveTo(x-len*.21,y+bend,x+len*.16,y-bend*.55,x+len*.5,y+.6);c.strokeStyle='rgba(149,238,248,'+alpha+')';c.lineWidth=.6+R()*.8;c.stroke();
- if(n>.58&&k%4===0)line(c,[x-len*.14,y],[x+len*.22,y+.25],'#b4f6ed48',.7);
-}
+// Water base contains depth color only. Every visible ripple is in the moving atlas.
 // Dark submerged bank, bright thin rim; surface has real depth instead of a flat blue slab.
 for(let i=10;i>=0;i--){path(c,inner);c.strokeStyle=i===0?'#081f35':'rgba(9,34,54,.055)';c.lineWidth=5+i*4;c.stroke();}path(c,inner);c.strokeStyle='#71d3d16b';c.lineWidth=2;c.stroke();
 // Project a soft masonry contact shadow onto the actual terrain, never the interior water.
@@ -83,9 +61,9 @@ function goldAtlas(quality=2){
  const frames=[],count=q?12:6,marks=q?34:20,R=rng(9231),jitter=Array.from({length:marks},()=>R());
  for(let k=0;k<count;k++){
   const cv=canvas(100,190),c=cv.getContext('2d');if(!c)return null;
-  const phase=k*Math.PI*2/count,glow=c.createRadialGradient(50,30,0,50,61,70);glow.addColorStop(0,'#ffcb645e');glow.addColorStop(.48,'#ffae4030');glow.addColorStop(1,'#ffae4000');c.fillStyle=glow;c.fillRect(0,0,100,190);c.lineCap='round';
-  for(let i=0;i<marks;i++){const f=i/marks,crest=.5+.5*Math.sin(phase+i*1.47),x=50+Math.sin(phase+i*.88)*(2+f*7),y=5+f*176+(jitter[i]-.5)*4,span=2+crest*11+f*6,alpha=(.55+.45*crest)*Math.pow(1-f,.7);
-   line(c,[x-span,y],[x+span,y+.3],'rgba(255,166,58,'+alpha*.5+')',3.7);line(c,[x-span*.62,y],[x+span*.62,y+.4],'rgba(255,230,151,'+alpha+')',1.2+crest*1.4);if(i%3!==1)line(c,[x-2,y],[x+2,y],'rgba(255,252,222,'+alpha+')',1.15);
+  const phase=k*Math.PI*2/count;c.lineCap='round'; // Transparent background: only broken specular strokes, no amber wash.
+  for(let i=0;i<marks;i++){const f=i/marks,crest=.5+.5*Math.sin(phase+i*1.47),x=50+Math.sin(phase+i*.88)*(2+f*7),y=5+f*176+(jitter[i]-.5)*4,span=1.7+crest*9+f*4.5,alpha=(.30+.70*crest)*Math.pow(1-f,1.15);
+   line(c,[x-span,y],[x+span,y+.3],'rgba(255,186,91,'+alpha*.18+')',3.6);line(c,[x-span*.74,y],[x+span*.74,y+.4],'rgba(255,225,151,'+alpha*.91+')',.9+crest*1.25);if(i%3!==1)line(c,[x-2,y],[x+2,y],'rgba(255,250,218,'+alpha*.92+')',.9);
   }frames.push(cv);
  }goldFrames.set(q,frames);return frames;
 }
@@ -98,24 +76,55 @@ function reflect(c,a,x,y,z,t,weather={},reduced=false,quality=2){
   if(u>.015){c.globalAlpha=atten*u;c.drawImage(frames[(k+1)%n],sx-50,sy+3,100,190);}
  }c.restore();
 }
-const waveFrames=new WeakMap();
+// A periodic deforming field, not a static texture with a few moving strokes.
+// Cache small transparent frames at 44% native resolution and interpolate in the renderer.
+const waveFrames=new WeakMap(),WAVE_COUNT=16,WAVE_PERIOD=4000,WAVE_SCALE=.44;
+function noiseGrid(seed,nx,ny){
+ const R=rng(seed),v=Array.from({length:nx*ny},()=>R());return (x,y)=>{x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const i=Math.floor(x),j=Math.floor(y),u=x-i,t=y-j,f=u*u*(3-2*u),g=t*t*(3-2*t);return (v[j*nx+i]*(1-f)+v[j*nx+i+1]*f)*(1-g)+(v[(j+1)*nx+i]*(1-f)+v[(j+1)*nx+i+1]*f)*g;};
+}
+function waveField(a){
+ const w=Math.ceil(a.w*WAVE_SCALE),h=Math.ceil(a.h*WAVE_SCALE),size=w*h,phase=new Float32Array(size),warp=new Float32Array(size),gain=new Float32Array(size),secondary=new Float32Array(size);
+ const N=noiseGrid(77231,45,60),B=noiseGrid(98042,15,19);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/w,v=y/h,n=B(u*13,v*17),d=N(u*40,v*55),k=y*w+x;
+  phase[k]=v*92+n*6.8+d*2.4+Math.sin(u*22+n*4)*1.45;
+  warp[k]=u*14+v*6+n*4.5;gain[k]=clamp((d-.20)*1.65);
+  secondary[k]=v*59-u*8+n*4.4;
+ }
+ return {w,h,phase,warp,gain,secondary};
+}
+function wavePixels(field,theta,data){
+ const {phase,warp,gain,secondary}=field;
+ for(let i=0;i<phase.length;i++){
+  const a=phase[i]+theta+Math.sin(warp[i]-theta)*1.75;
+  const b=secondary[i]-theta+Math.sin(warp[i]+theta)*1.15;
+  const v=.5+.5*Math.sin(a),q=.5+.5*Math.sin(b),v2=v*v,q2=q*q;
+  const crest=v2*v2*v2*v2*gain[i],cross=q2*q2*q2*.24;
+  const bright=clamp(crest+cross);
+  const k=i*4;data[k]=Math.round(107+bright*56);data[k+1]=Math.round(197+bright*45);data[k+2]=241;data[k+3]=Math.round(bright*105);
+ }
+ return data;
+}
 function waveAtlas(a){
  if(waveFrames.has(a))return waveFrames.get(a);
- const frames=[],R=rng(7443),marks=Array.from({length:130},()=>({x:a.l+R()*a.w,y:a.t+R()*a.h,w:8+R()*32,phase:R()*Math.PI*2}));
- for(let f=0;f<12;f++){
-  const cv=canvas(Math.ceil(a.w*.65),Math.ceil(a.h*.65)),c=cv.getContext('2d');if(!c)return null;
-  c.scale(.65,.65);c.translate(-a.l,-a.t);path(c,a.inner);c.clip();
-  const phase=f*Math.PI/6;
-  for(const m of marks){const d=.5+.5*Math.sin(m.phase+phase),x=m.x+Math.sin(m.phase+phase)*4,y=m.y+Math.cos(m.phase+phase)*2,alpha=.025+.15*d*d;
-   c.beginPath();c.moveTo(x-m.w*.5,y);c.quadraticCurveTo(x-m.w*.12,y-1.8*d,x+m.w*.5,y+.5);c.strokeStyle='rgba(154,237,249,'+alpha+')';c.lineWidth=.6+d*.8;c.stroke();
-   if(d>.72){c.beginPath();c.moveTo(x-m.w*.16,y-.7);c.lineTo(x+m.w*.10,y-.7);c.strokeStyle='rgba(221,252,247,'+((d-.72)*.33)+')';c.lineWidth=.8;c.stroke();}
+ const field=waveField(a),frames=[],R=rng(7443),marks=Array.from({length:160},()=>({x:R()*field.w,y:R()*field.h,w:3+R()*13,phase:R()*Math.PI*2}));
+ for(let f=0;f<WAVE_COUNT;f++){
+  const cv=canvas(field.w,field.h),c=cv.getContext('2d');if(!c)return null;const phase=f*Math.PI*2/WAVE_COUNT,im=c.createImageData(field.w,field.h);
+  wavePixels(field,phase,im.data);c.putImageData(im,0,0);
+  for(const m of marks){const d=.5+.5*Math.sin(m.phase+phase),x=m.x+Math.sin(m.phase+phase)*5,y=m.y+Math.cos(m.phase+phase)*2.6,alpha=.025+.13*d*d;
+   c.beginPath();c.moveTo(x-m.w*.5,y);c.quadraticCurveTo(x-m.w*.12,y-1.6*d,x+m.w*.5,y+.3);c.strokeStyle='rgba(162,237,249,'+alpha+')';c.lineWidth=.5+d*.4;c.stroke();
   }frames.push(cv);
  }waveFrames.set(a,frames);return frames;
 }
+function wavePhase(t,reduced=false){
+ const f=reduced?0:Math.max(0,Number.isFinite(t)?t:0)/WAVE_PERIOD*WAVE_COUNT,i=Math.floor(f);
+ return {i:i%WAVE_COUNT,j:(i+1)%WAVE_COUNT,u:f-i};
+}
 function surfaceMotion(c,a,x,y,z,t,weather={},reduced=false,quality=2){
- if(quality<1)return;const frames=waveAtlas(a);if(!frames)return;
- const speed=210-80*clamp(weather.wind||0),f=reduced?0:Math.max(0,t)/speed,i=Math.floor(f)%frames.length,u=f-Math.floor(f),alpha=1-.48*clamp(weather.fog||0);
- c.save();c.globalAlpha=alpha*(1-u);c.drawImage(frames[i],x+a.l*z,y+a.t*z,a.w*z,a.h*z);if(u>.015){c.globalAlpha=alpha*u;c.drawImage(frames[(i+1)%frames.length],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}c.restore();
+ const frames=waveAtlas(a);if(!frames)return;const {i,j,u}=wavePhase(t,reduced),alpha=1-.48*clamp(weather.fog||0);
+ c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();
+ c.globalAlpha=alpha*(1-u);c.drawImage(frames[i],a.l,a.t,a.w,a.h);
+ if(u>.015){c.globalAlpha=alpha*u;c.drawImage(frames[j],a.l,a.t,a.w,a.h);}c.restore();
 }
 // Bridge the land/water transition with a stone sill, using only existing deck and paving.
 const landingCache=new WeakMap();
@@ -212,5 +221,5 @@ function shoreGroundSprite(variant){
  for(let i=0;i<15;i++){const x=11+R()*42,y=14+R()*19,rad=1.25+R()*1.5,col=['#d3a4ee','#b484df','#f0b6db','#c2b6ed'][key];for(let j=0;j<4;j++){const a=j*Math.PI/2;oval(c,x+Math.cos(a)*rad*.76,y+Math.sin(a)*rad*.58,rad*.65,rad*.54,col);}oval(c,x,y,.65,.5,'#f6d6a0');}
  shoreGroundSprites.set(key,cv);return cv;
 }
-const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry,canopySites,canopySitesCached,drawCanopy,lilySprite,koiSprite,goldAtlas,shoreGroundSprite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
+const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry,canopySites,canopySitesCached,drawCanopy,lilySprite,koiSprite,goldAtlas,shoreGroundSprite,waveField,wavePixels,wavePhase};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
 })(globalThis);
