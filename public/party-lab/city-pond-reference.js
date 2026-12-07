@@ -1,4 +1,4 @@
-/* KEKIP 20.0.14D-POND.3 — timber joinery, animated surface and paved landing. */
+/* KEKIP 20.0.14D-POND.4 — reflected canopies, botanical lilies and koi sprites. */
 (function(root){'use strict';
 const cache=new WeakMap(),decks=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -44,6 +44,10 @@ for(let i=0;i<stones.length;i++){
 }
 // Low lanterns mounted ON the coping, not in the walkable grass. Use back-rim anchors only.
 const lights=[];const minX=Math.min(...inner.map(p=>p[0])),maxX=Math.max(...inner.map(p=>p[0]));for(const frac of [.13,.34,.59,.82]){const tx=minX+(maxX-minX)*frac;const candidates=stones.filter(s=>s.inner[1]<-12).sort((a,b)=>Math.abs(a.inner[0]-tx)-Math.abs(b.inner[0]-tx)||a.inner[1]-b.inner[1]);const s=candidates.find(s=>!lights.some(k=>dist(k,s.inner)<70)&&!world.objects.some(p=>p.kind==='pier'&&!p.coastal&&dist(a.P(p.x,p.y),s.inner)<100));if(s){const q=mix(s.inner,s.outer,.48);lights.push([q[0],q[1]-8]);}}
+// Use the actual lantern positions to grade the stone surface; no extra full-scene lighting pass.
+b.save();b.globalCompositeOperation='source-atop';
+for(const [x,y] of lights){const g=b.createRadialGradient(x,y,1,x,y,60);g.addColorStop(0,'#ffcc856b');g.addColorStop(.43,'#eab47b35');g.addColorStop(1,'#ffa25500');b.fillStyle=g;b.fillRect(x-60,y-60,120,120);}
+b.restore();
 const result={...a,world,key,water,bank,lights};cache.set(o,result);return result;}
 function drawLayer(c,a,layer,x,y,z){c.drawImage(a[layer],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}
 const reflectionBrushes=new WeakMap();
@@ -90,5 +94,72 @@ prism(l,u,r,v,0,-12,['#c68a60','#875038','#513135']);
 for(const Y of [u+.10,v-.10])prism(l+.02,Y-.075,r-.02,Y+.075,1,-10,['#b77e52','#724232','#513037']);
 for(const X of [l+.08,r-.08])prism(X-.065,u+.03,X+.065,v-.03,1,-9,['#d69b66','#89513b','#614037']);const n=Math.round(o.w*5),step=o.w/n;for(let i=0;i<n;i++){const a=l+i*step,b=a+step,grad=c.createLinearGradient(...P(a,u),...P(b,v));grad.addColorStop(0,['#e7b382','#dba172','#d3986c','#edbd8d'][i%4]);grad.addColorStop(.52,['#d19a6c','#c4875d','#c99469'][i%3]);grad.addColorStop(1,'#a36646');shape(c,[P(a+.009,u+.025),P(b-.012,u+.025),P(b-.012,v-.025),P(a+.009,v-.025)],grad);line(c,P(a+.012,u+.04),P(a+.012,v-.04),'#f6c39796',.9);for(let j=0;j<7;j++){const X=a+step*(.18+R()*.64),Y=u+.15+R()*(o.h-.5),end=Math.min(v-.1,Y+.16+R()*.65);c.beginPath();c.moveTo(...P(X,Y));c.quadraticCurveTo(...P(X+.013,(Y+end)/2),...P(X-.008,end));c.strokeStyle=j%2?'#80502c66':'#f7c9956b';c.lineWidth=.65;c.stroke();}for(const Y of [u+.12,v-.12]){const q=P(a+step*.5,Y);c.fillStyle='#553a36';c.beginPath();c.arc(...q,1,0,Math.PI*2);c.fill();}}
 for(const Y of [u+.04,v-.04])line(c,P(l,Y),P(r,Y),'#f2ba827a',1.7);line(c,P(r,u),P(r,v),'#f3b984',1.7);const out={cv,x,y,w,h,key,world};decks.set(o,out);return out;}
-const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
+// Reference-style reflections originate at the shoreline nearest actual surrounding trees.
+// Screen-space position, not arbitrary world-axis strips. Keep the largest silhouettes near the edge.
+function canopySites(world,pond){
+ const P=projection(world,pond),rim=world.pondOutline(pond).map(p=>P(...p)),sites=[];
+ for(const tree of world.objects.filter(o=>o.kind==='tree')){
+  const q=P(tree.x,tree.y);let edge=null,d=Infinity;
+  for(let i=0;i<rim.length;i++){
+   const A=rim[i],B=rim[(i+1)%rim.length],dx=B[0]-A[0],dy=B[1]-A[1],u=clamp(((q[0]-A[0])*dx+(q[1]-A[1])*dy)/(dx*dx+dy*dy)),p=mix(A,B,u),k=dist(q,p);
+   if(k<d){d=k;edge=p;}
+  }
+  if(!edge||d>185)continue;
+  const len=Math.hypot(edge[0],edge[1])||1,dx=-edge[0]/len,dy=-edge[1]/len;
+  sites.push({tree,x:edge[0]+dx*5,y:edge[1]+dy*5,dx,dy,strength:clamp(1-d/225,.18,.9),distance:d});
+ }
+ return sites.sort((a,b)=>a.distance-b.distance).slice(0,4);
+}
+const canopyCache=new WeakMap();
+function canopySitesCached(a,world,pond){let hit=canopyCache.get(a);if(!hit){hit=canopySites(world,pond);canopyCache.set(a,hit);}return hit;}
+function drawCanopy(c,a,site,image,x,y,z,t,weather={},reduced=false,quality=2){
+ if(!image||!image.naturalWidth||!image.naturalHeight)return false;
+ const wide=Math.min(150,Math.max(85,(site.tree.decorWidth||145)*.74)),long=Math.min(142,wide*image.naturalHeight/image.naturalWidth*.72),n=quality>1?12:7,phase=reduced?0:t/1080;
+ c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();
+ // Mirror the tree from its root and attenuate the image progressively toward the water.
+ c.translate(site.x,site.y);c.rotate(Math.atan2(site.dy,site.dx)-Math.PI/2);
+ for(let i=0;i<n;i++){
+  const f=i/n,h=long/n,sy=image.naturalHeight*(1-(i+1)/n),sh=image.naturalHeight/n,warp=reduced?0:Math.sin(phase+i*.91)*4;
+  c.globalAlpha=site.strength*(.35-.20*f)*(1-.55*clamp(weather.fog||0));
+  c.save();c.translate(warp,i*h+h);c.scale(1,-1);c.drawImage(image,0,sy,image.naturalWidth,sh,-wide/2,0,wide,h+.7);c.restore();
+ }
+ c.restore();return true;
+}
+// High-resolution botanical sprites: pads have curled rims and radial veins,
+// blossoms have distinct shadowed outer and warm illuminated inner petals.
+const lilySprites=new Map(),koiSprites=new Map();
+function oval(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
+function lilySprite(variant){
+ const key=((variant%3)+3)%3;if(lilySprites.has(key))return lilySprites.get(key);
+ const cv=canvas(192,128),c=cv.getContext('2d');if(!c)return null;c.scale(2,2);const R=rng(177+key);
+ const pads=[[-22,-5,14,8,.6],[-8,-12,14,8,1.7],[12,-10,16,9,3.8],[24,4,13,7,4.6],[-12,10,15,8,2.6],[7,11,15,8,.2]];
+ for(const [x,y,rx,ry,a] of pads){
+  const X=48+x,Y=37+y;oval(c,X+1,Y+1.6,rx,ry,'#163c4766');
+  c.save();c.translate(X,Y);c.scale(1,ry/rx);c.beginPath();c.moveTo(0,0);c.arc(0,0,rx,a+.18,a+Math.PI*2-.18);c.closePath();
+  const g=c.createLinearGradient(-rx,-rx,rx,rx);g.addColorStop(0,'#b5c980');g.addColorStop(.3,'#779e5b');g.addColorStop(.7,'#4a8051');g.addColorStop(1,'#28564b');c.fillStyle=g;c.fill();c.strokeStyle='#365f48';c.lineWidth=1.1;c.stroke();
+  c.strokeStyle='#c0d18b70';c.lineWidth=.55;for(let i=0;i<7;i++){const p=a+.4+i*.79;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(Math.cos(p-.15)*rx*.45,Math.sin(p-.15)*rx*.45,Math.cos(p)*rx*.88,Math.sin(p)*rx*.88);c.stroke();}
+  c.beginPath();c.arc(0,0,rx-.65,3.45,5.4);c.strokeStyle='#d0d7988c';c.lineWidth=.8;c.stroke();c.restore();
+  if(R()>.3){oval(c,X+rx*.28,Y-ry*.18,1.3,.85,'#e0f5c5b0');oval(c,X+rx*.28-.3,Y-ry*.18-.3,.55,.4,'#ffffffd0');}
+ }
+ function bloom(x,y,k){
+  c.save();c.translate(x,y);c.scale(k,k);oval(c,0,1,10,4.4,'#2a354c66');
+  for(let row=0;row<3;row++)for(let i=0;i<(row===2?6:9);i++){const a=i*Math.PI*2/(row===2?6:9)+row*.34,len=[13,10,6.5][row];c.save();c.scale(1,.66+row*.13);c.rotate(a);
+   const g=c.createLinearGradient(0,0,0,-len);g.addColorStop(0,['#a34895','#dd79b3','#f4a9d0'][row]);g.addColorStop(.58,['#e787c3','#f8c2e0','#ffdfec'][row]);g.addColorStop(1,'#fff0f5');
+   c.beginPath();c.moveTo(0,1);c.bezierCurveTo(-5,-len*.38,-3,-len*.8,0,-len);c.bezierCurveTo(4,-len*.72,5,-len*.35,0,1);c.closePath();c.fillStyle=g;c.fill();c.restore();
+  }
+  oval(c,0,-1,3.2,2.5,'#f8b849');for(let i=0;i<6;i++){const a=i*Math.PI/3;oval(c,Math.cos(a)*2,Math.sin(a)*1.4-1,.65,.65,'#fff3a2');}c.restore();
+ }
+ bloom(45+key*2,27,1.05);if(key!==1)bloom(key===0?68:24,35,.68);lilySprites.set(key,cv);return cv;
+}
+function koiSprite(variant,frame){
+ const key=variant%3+':'+frame;if(koiSprites.has(key))return koiSprites.get(key);const cv=canvas(112,64),c=cv.getContext('2d');if(!c)return null;c.scale(2,2);c.translate(28,16);
+ const tail=Math.sin(frame*Math.PI/2)*4,colors=['#f7e7d0','#f4b05c','#f4e0df'],g=c.createLinearGradient(0,-6,0,6);g.addColorStop(0,'#fff6e2');g.addColorStop(.48,colors[variant%3]);g.addColorStop(1,'#b87363');
+ // Separate translucent pectoral fins, forked tail and tapered body.
+ shape(c,[[-3,-3],[-12,-8],[-8,-3],[-2,0]],'#f7dfc8aa');shape(c,[[-3,3],[-12,8],[-8,3],[-2,0]],'#f6d2b2aa');
+ c.beginPath();c.moveTo(-10,0);c.quadraticCurveTo(-17,tail*.35,-24,tail-6);c.quadraticCurveTo(-21,tail,-18,tail);c.quadraticCurveTo(-21,tail,-24,tail+6);c.quadraticCurveTo(-16,tail*.35,-10,0);c.fillStyle='#f0d2bcbd';c.fill();
+ c.beginPath();c.moveTo(-13,0);c.bezierCurveTo(-6,-5.8,5,-6.3,11,-3.1);c.quadraticCurveTo(15,0,11,3.1);c.bezierCurveTo(5,6.3,-6,5.8,-13,0);c.closePath();c.fillStyle=g;c.fill();c.save();c.clip();
+ const color=variant%3===1?'#bf582c':'#df7546';oval(c,4,-1,5.8,3.4,color);oval(c,-5,1.5,3.7,3,color);if(variant%3===2)oval(c,1,3,3,2.1,'#695768');line(c,[-9,-1],[7,-2.6],'#fff3df9a',.9);c.restore();
+ oval(c,10,-1.7,.75,.75,'#4d383b');oval(c,10,1.7,.75,.75,'#4d383b');koiSprites.set(key,cv);return cv;
+}
+const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry,canopySites,canopySitesCached,drawCanopy,lilySprite,koiSprite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
 })(globalThis);
