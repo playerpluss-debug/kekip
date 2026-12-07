@@ -57,14 +57,19 @@ function cityAvatarReadbackHint(ch){
   return !!(o.ear566||o.neck566||o.glasses566||o.wings||o.star||o.wrist||n.hair567||n.eye567||n.brow567||n.expression567);
  }catch{return false;}
 }
-async function selectAvatar(ch){
+async function selectAvatar(ch,attempt=0){
  const id=++serial;
  loading?.abort();
  const request=new AbortController();
  loading=request;avatarRetry.hidden=true;avatarStatus.textContent='Karakter yükleniyor…';
- let next;
+ let next,timer,retry=false;
  try{
-  next=await PartyAvatar600.create(ch,document.getElementById('frames'),{signal:request.signal,readbackHint:cityAvatarReadbackHint});
+  const pending=PartyAvatar600.create(ch,document.getElementById('frames'),{signal:request.signal,legacy:attempt>0,readbackHint:cityAvatarReadbackHint});
+  // Dispose late results even when a stalled asset request outlives the deadline.
+  pending.then(result=>{if(request.signal.aborted||id!==serial)result.dispose();},()=>{});
+  next=await Promise.race([pending,new Promise((_,reject)=>{
+   timer=setTimeout(()=>{request.abort();reject(Error('Karakter yükleme zaman aşımı'));},attempt?55000:65000);
+  })]);
   if(id!==serial){next.dispose();return;}
   const candidate={...next,binding:CosmeticStandard570.bind(ch,next.api),ch};
   applyCityAvatarLook(candidate);
@@ -81,10 +86,12 @@ async function selectAvatar(ch){
   avatarStatus.textContent=ch==='gece'?'Gece hazır':'Gölge hazır';
  }catch(e){
   next?.dispose();
-  if(id===serial){console.warn('KEKIP şehir karakteri:',e);showAvatarFailure('Karakter yüklenemedi.');}
+  if(id===serial){console.warn('KEKIP şehir karakteri:',e);if(attempt===0){retry=true;avatarStatus.textContent='Karakter yeniden yükleniyor…';}else showAvatarFailure('Karakter yüklenemedi.');}
  }finally{
+  clearTimeout(timer);
   if(loading===request)loading=null;
  }
+ if(retry&&id===serial)selectAvatar(ch,1);
 }
 let activity=null,notice='',noticeUntil=0;const act=document.getElementById('act');
 function updateCityInteraction(t,near){
