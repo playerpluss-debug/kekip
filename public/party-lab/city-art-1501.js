@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3923,6 +3923,30 @@ function pondCoping(world,o){
  const result={canvas:cv,x:l-center.x,y:t-center.y,world,revision:world.spatialRevision,key:[o.x,o.y,o.w,o.h].join(':')};
  pondCopingCache.set(o,result);return result;
 }
+/* 19.8.7.5 — Decorative submerged fish, independent of fishing rewards. */
+function pondFishPose(o,t,i,reduced=false){
+ const phase=(reduced?0:t)/(7400+i*1250)+i*2.399963;
+ const a=o.w*(.17+(i%3)*.045),b=o.h*(.15+(i%2)*.06);
+ const x=o.x+a*Math.cos(phase),y=o.y+b*Math.sin(phase);
+ return {x,y,dx:-a*Math.sin(phase),dy:b*Math.cos(phase),tail:reduced?0:Math.sin(t/145+i*2.3),size:1+(i%3)*.18};
+}
+function paintPondFish(o,t){
+ const count=quality>1?5:quality>0?3:0;
+ for(let i=0;i<count;i++){
+  const f=pondFishPose(o,t,i,fxReduced);
+  if(!W.pondContains(o,f.x,f.y)||!waterOnly(W,f.x-.12,f.y-.12,.24,.24))continue;
+  const q=P(f.x,f.y),v=P(f.x+f.dx*.1,f.y+f.dy*.1),z=zoom*f.size;
+  if(!lightVisible(q,width,height,22*z))continue;
+  g.save();try{
+   g.translate(q[0],q[1]);g.rotate(Math.atan2(v[1]-q[1],v[0]-q[0]));g.scale(z,z);
+   g.globalAlpha*=.42*(1-.55*Math.max(0,Math.min(1,fxNight||0)));
+   g.fillStyle=['#e0b5b0','#8bc6d0','#b8a6d6'][i%3];
+   g.beginPath();g.ellipse(0,0,7,2.7,0,0,Math.PI*2);g.fill();
+   g.beginPath();g.moveTo(-5,0);g.lineTo(-11,-3+f.tail);g.lineTo(-10,3+f.tail);g.closePath();g.fill();
+   g.fillStyle='#e9e3d8';g.beginPath();g.ellipse(2,-.6,2.5,.7,0,0,Math.PI*2);g.fill();
+  }finally{g.restore();}
+ }
+}
 function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if(center[0]<-o.w*96*zoom-100||center[0]>width+o.w*96*zoom+100||center[1]<-o.h*72*zoom-100||center[1]>height+o.h*72*zoom+100)return;
  const outline=margin=>W.pondOutline(o,margin).map(([x,y])=>P(x,y));
  const coping=pondCoping(W,o);
@@ -3936,6 +3960,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  /* Keep the seamless blue base fill if the cached surface is unavailable. */
  const depth=pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
+ paintPondFish(o,t);
  g.lineWidth=Math.max(.65,zoom);
  // Shoreline wavelets follow the actual pond outline and remain clipped to water.
  if(quality>0){
