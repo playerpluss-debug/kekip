@@ -6312,7 +6312,7 @@ function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=perform
 
 const mapRoadColors={main:'#f1d4a2',local:'#d8bf95','plaza-edge':'#d6af83',footpath:'#9fae83',promenade:'#d2b486',sidewalk:'#a8aa95'};
 function miniMapLayout(world,width,height){
- const columns=world.WIDTH||world.SIZE,rows=world.HEIGHT||world.SIZE;
+ const columns=world.WIDTH||world.SIZE,rows=world.playableHeight||world.HEIGHT||world.SIZE;
  const scale=Math.min((width-8)/columns,(height-8)/rows);
  return {columns,rows,scale,left:(width-columns*scale)/2,top:(height-rows*scale)/2};
 }
@@ -6332,10 +6332,10 @@ const miniMapGlyphs={
  home:[[[-4,0],[0,-4],[4,0]],[[3,-1],[3,4],[-3,4],[-3,-1]],[[0,4],[0,1]]]
 };
 function miniMapLocations(world,layout,markerScale=1){
- const {left,top,scale}=layout,locations=[];
+ const {left,top,scale,columns,rows}=layout,locations=[];
  const add=(item,icons,region)=>{
   const icon=icons[item.id];
-  if(!icon)return;
+  if(!icon||item.x<0||item.y<0||item.x>=columns||item.y>=rows)return;
   const x=left+item.x*scale,y=top+item.y*scale;
   if(locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
   const name=region?item.name:miniMapBuildingNames[item.id];
@@ -6364,6 +6364,7 @@ function paintRegionMap(ctx,world,width,height,markerScale=1){
  const layout=miniMapLayout(world,width,height),{columns,rows,scale,left,top}=layout;
  ctx.save();ctx.fillStyle='#1b2932';ctx.fillRect(0,0,width,height);
  ctx.translate(left,top);ctx.scale(scale,scale);
+ ctx.beginPath();ctx.rect(0,0,columns,rows);ctx.clip();
  ctx.fillStyle='#506956';ctx.fillRect(0,0,columns,rows);
  for(let x=0;x<columns;x++)for(let y=0;y<rows;y++){
   const id=world.surface(x+.5,y+.5);
@@ -6440,7 +6441,7 @@ function installCityMap(world){
 // Convert the avatar's isometric facings to top-down map angles.
 const mapPlayerAngles={front:Math.PI/4,back:-3*Math.PI/4,left:3*Math.PI/4,right:-Math.PI/4};
 function paintMiniMapPlayer(ctx,player,layout){
- const x=layout.left+player.x*layout.scale,y=layout.top+player.y*layout.scale;
+ const x=layout.left+Math.max(0,Math.min(layout.columns,player.x))*layout.scale,y=layout.top+Math.max(0,Math.min(layout.rows,player.y))*layout.scale;
  ctx.save();
  ctx.translate(x,y);
  ctx.save();
