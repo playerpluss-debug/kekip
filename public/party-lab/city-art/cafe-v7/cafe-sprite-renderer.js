@@ -1,8 +1,8 @@
 /* KEKIP 19.1.8.10 — staged sprite renderer. No live activation until assets are ready. */
 (function(root){'use strict';
 // 20.0.10D: compact aligned terrace tables and canopies; seat geometry stays fixed.
-const widths={chair:43,lounge:50,table:62,umbrella:124};
-function terraceWidths(table){return table.id?.startsWith('aligned-cafe-')?{...widths,table:58,umbrella:116}:widths;}
+const widths={chair:47,lounge:50,table:66,umbrella:132};
+function terraceWidths(table){return table.id?.startsWith('aligned-cafe-')?{...widths,table:66,umbrella:132}:widths;}
 function direction(c){return c.dx<0?'west':c.dx>0?'east':c.dy<0?'north':'south';}
 function chairKey(c,lounge,manifest){const d=direction(c);if(lounge)return d==='west'?'lounge-chair':d==='north'?'lounge-chair-mirror':null;return manifest.chairDirections[d];}
 function drawOrder(table,chairs){const rear=[],front=[];for(const c of chairs)(c.x+c.y<table.x+table.y?rear:front).push(c);const sort=(a,b)=>a.x+a.y-b.x-b.y||a.x-b.x;return [...rear.sort(sort).map(c=>({kind:'chair',chair:c})),{kind:'table'},...front.sort(sort).map(c=>({kind:'chair',chair:c})),...(table.canopy?[{kind:'umbrella'}]:[])];}
@@ -23,12 +23,12 @@ function create(manifest,images,umbrella){
    const c=cv.getContext('2d');if(c){
     c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
     const grad=c.createLinearGradient(0,0,w*.28,h);
-    grad.addColorStop(0,'rgba(255,232,202,.20)');
-    grad.addColorStop(.40,'rgba(255,221,184,.045)');
-    grad.addColorStop(.78,'rgba(77,45,83,.16)');
-    grad.addColorStop(1,'rgba(48,29,61,.22)');
+    grad.addColorStop(0,'rgba(255,224,177,.23)');
+    grad.addColorStop(.40,'rgba(255,221,184,.06)');
+    grad.addColorStop(.78,'rgba(91,47,42,.10)');
+    grad.addColorStop(1,'rgba(48,29,61,.16)');
     c.fillStyle=grad;c.fillRect(0,0,w,h);
-    if(/^(chair-|lounge-chair)/.test(k)){const tint=c.createLinearGradient(0,h*.15,w,h*.85);tint.addColorStop(0,'rgba(192,150,221,.05)');tint.addColorStop(.55,'rgba(148,101,184,.10)');tint.addColorStop(1,'rgba(96,62,132,.06)');c.fillStyle=tint;c.fillRect(0,0,w,h);}
+    if(/^(chair-|lounge-chair)/.test(k)){const tint=c.createLinearGradient(0,h*.15,w,h*.85);tint.addColorStop(0,'rgba(250,213,170,.045)');tint.addColorStop(.55,'rgba(130,101,154,.045)');tint.addColorStop(1,'rgba(96,62,132,.04)');c.fillStyle=tint;c.fillRect(0,0,w,h);}
     result=cv;
    }
   }catch(_){/* use original sprite */}
@@ -96,5 +96,5 @@ function create(manifest,images,umbrella){
  return {paint,plan,ready,paintEdge,stats:()=>({planBuilds,planHits})};
 }
 async function load(base='city-art/cafe-v7/',fetcher=fetch,ImageType=Image){const response=await fetcher(base+'manifest.json');if(!response.ok)throw Error('Cafe manifest HTTP '+response.status);const manifest=await response.json(),images={};await Promise.all(Object.entries(manifest.sprites).map(([k,s])=>new Promise(resolve=>{const im=new ImageType();im.onload=()=>{images[k]=im;resolve();};im.onerror=()=>resolve();im.src=base+s.file;})));return create(manifest,images,root.KekipCafeUmbrella);}
-const api={create,load,drawOrder,chairKey,direction,occupied,widths};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeSprites=api;
+const api={create,load,drawOrder,chairKey,direction,occupied,widths,terraceWidths};if(typeof module!=='undefined')module.exports=api;else root.KekipCafeSprites=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
