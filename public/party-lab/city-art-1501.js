@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3946,9 +3946,12 @@ function pondRipple(t,index,wind,reduced=false,weather={}){
  const w=lightClamp(Number.isFinite(wind)?wind:0),rain=lightClamp(Number.isFinite(weather.rain)?weather.rain:0);
  const swell=.5+.5*Math.sin(time/(2900-650*w)+phase);
  const drift=Math.sin(time/(4600-800*w)+phase*.73);
- return {dx:drift*(.10+.14*w),dy:.085*Math.cos(time/3300+phase),
-  span:(.38+.30*swell)*(1+.22*w),bow:(.025+.045*swell)*(1+.25*rain),
-  alpha:(.045+.105*swell)*(1+.25*rain)*(1-.15*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
+ const cross=Math.cos(time/(3800-600*w)+phase*.61);
+ // Two slow wave components break up uniform motion without adding draw calls.
+ const crest=swell*swell*(3-2*swell);
+ return {dx:drift*(.12+.18*w),dy:cross*(.055+.065*w),
+  span:(.36+.42*crest)*(1+.24*w),bow:(.025+.065*swell)*(1+.25*rain),
+  alpha:(.035+.14*crest)*(1+.22*rain)*(1-.30*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
 }
 const pondLilyGroups=[
  [-.33,-.17,.72],[-.25,-.10,1.04],[-.17,.29,.86],[-.09,.33,.66],
@@ -4112,11 +4115,11 @@ function paintPondFish(o,t){
 /* 19.8.7.6 — Subtle moving specular glints, clipped by the pond renderer. */
 function pondSurfaceGlint(o,t,i,weather={},night=0,reduced=false){
  const seed=hash(o.id+':glint:'+i),wind=lightClamp(weather.wind||0),rain=lightClamp(weather.rain||0),fog=lightClamp(weather.fog||0);
- const phase=(reduced?0:t)/(1900+i%4*310)+seed%97;
+ const phase=(reduced?0:(Number.isFinite(t)?t:0))/(2300+i%4*370)+seed%97;
  const x=o.x+(((seed%997)/996)-.5)*o.w*.76+Math.sin(phase*.55)*(.06+.12*wind);
  const y=o.y+((((seed>>>10)%991)/990)-.5)*o.h*.76+Math.cos(phase*.42)*.08;
- const crest=Math.pow(.5+.5*Math.sin(phase),4);
- return {x,y,span:6+seed%14+wind*5,alpha:(.028+.26*crest)*(1-.72*rain)*(1-.60*fog)*(1-.65*lightClamp(night)),rise:1+wind*1.8};
+ const crest=Math.pow(.5+.5*Math.sin(phase),3);
+ return {x,y,span:7+seed%14+wind*6+crest*4,alpha:(.022+.25*crest)*(1-.72*rain)*(1-.60*fog)*(1-.65*lightClamp(night)),rise:1+wind*1.8+crest*.6};
 }
 function paintPondGlints(o,t){
  if(quality<=0||fxReduced)return;
