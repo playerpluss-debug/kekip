@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.6C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.7A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3932,13 +3932,13 @@ function pondCoping(world,o){
  const center=world.project(o.x,o.y),outline=m=>world.pondOutline(o,m).map(([x,y])=>world.project(x,y));
  const outer=outline(.32),inner=outline(.035),n=outer.length;
  const l=Math.floor(Math.min(...outer.map(p=>p.x)))-4,t=Math.floor(Math.min(...outer.map(p=>p.y)))-4;
- const w=Math.ceil(Math.max(...outer.map(p=>p.x)))-l+4,h=Math.ceil(Math.max(...outer.map(p=>p.y)))-t+12;
+ const w=Math.ceil(Math.max(...outer.map(p=>p.x)))-l+4,h=Math.ceil(Math.max(...outer.map(p=>p.y)))-t+16;
  if(w<=0||h<=0||w>2048||h>2048)return null;
  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');if(!c)return null;
  c.translate(-l,-t);
  const shape=(pts,color)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=color;c.fill();};
  const shifted=(p,dy)=>({x:p.x,y:p.y+dy});
- shape(outer.map(p=>shifted(p,6)),'#58465f');
+ shape(outer.map(p=>shifted(p,8)),'#49394f');
  const mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
  for(let i=0;i<n;i++){
   const j=(i+1)%n,a=outer[i],b=outer[j],d=inner[i],e=inner[j];
@@ -3946,15 +3946,17 @@ function pondCoping(world,o){
   for(let k=0;k<count;k++){
    const u=k/count,v=(k+1)/count,A=mix(a,b,u),B=mix(a,b,v),D=mix(d,e,u),E=mix(d,e,v);
    const seed=hash('pond-coping:'+i+':'+k);
-   shape([A,B,shifted(B,6),shifted(A,6)],'#76617f');
+   shape([A,B,shifted(B,8),shifted(A,8)],'#796680');
+   shape([shifted(A,5),shifted(B,5),shifted(B,8),shifted(A,8)],'#59465f');
    const stone=c.createLinearGradient(A.x,A.y,E.x,E.y);
-   stone.addColorStop(0,['#ded0e6','#e6d9e8','#d0c1df','#e0cfe2'][seed%4]);
+   stone.addColorStop(0,['#e4d6ed','#eee0ed','#dac9e8','#e6d3e6'][seed%4]);
    stone.addColorStop(.55,['#c8b9d5','#d6c7df','#bbaccb','#cfc0da'][seed%4]);
-   stone.addColorStop(1,'#9a87b1');
+   stone.addColorStop(.84,'#b5a1c7');stone.addColorStop(1,'#8e7a9f');
    shape([A,B,E,D],stone);
    const U=mix(A,D,.23),V=mix(B,E,.23),M=mix(U,V,.24),N=mix(U,V,.72);
    c.beginPath();c.moveTo(M.x,M.y);c.lineTo(N.x,N.y);c.strokeStyle='rgba(255,242,250,.24)';c.lineWidth=.7;c.stroke();
    c.beginPath();c.moveTo(A.x,A.y);c.lineTo(D.x,D.y);c.strokeStyle='#887493';c.lineWidth=.9;c.stroke();
+   c.beginPath();c.moveTo(A.x,A.y+1);c.lineTo(A.x,A.y+7);c.strokeStyle='rgba(57,40,70,.38)';c.lineWidth=.8;c.stroke();
    c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.strokeStyle='#f0e4ee';c.lineWidth=1.2;c.stroke();
    c.beginPath();c.moveTo(D.x,D.y);c.lineTo(E.x,E.y);c.strokeStyle='#756884';c.lineWidth=1.3;c.stroke();
   }
