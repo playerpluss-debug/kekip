@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3102,7 +3102,7 @@ function fireflySample(t,seed,index,weather={},night=0,reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const phase=(hash(seed+':'+index)%997)/997*Math.PI*2,ms=Number.isFinite(t)?t:0;
  const clear=(1-clamp(weather.rain))*(1-clamp(weather.snow))*(1-clamp(weather.wind));
- const pulse=Math.pow(.5+.5*Math.sin(ms/(1750+index*240)+phase),3);
+ const pulse=Math.pow(.5+.5*Math.sin(ms/(2100+index*280)+phase),3);
  const glow=reduced?0:clamp((night-.55)/.45)*clear*(1-.55*clamp(weather.fog))*pulse;
  return {x:Math.cos(ms/3400+phase)*19+Math.sin(ms/2100+phase)*7+cityWindDirection(ms)*clamp(weather.wind)*6,y:-18+Math.sin(ms/2600+phase)*9+Math.sin(ms/4300+phase)*6,glow};
 }
@@ -7329,7 +7329,8 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
  const local=windShear(Number.isFinite(t)?t:0,Number.isFinite(seed)?seed:0,flex,false);
  // The same signed displacement is used for both the rooted plant and tree crown.
  // Local idle sway remains in calm weather; stronger wind progressively aligns the plants.
- const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.90*wind))*(1-.45*snow);
+ const time=Number.isFinite(t)?t:0,coherent=.78*Math.sin(time/3100)+.22*Math.sin(time/1470+.8);
+ const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.90*wind)+coherent*flex*.48*wind)*(1-.45*snow);
  return Math.max(-.065,Math.min(.065,shear));
 }
 
@@ -7534,7 +7535,7 @@ function premiumGardenWind(model,base,t,seed,weather={},reduced=false){
  const time=Number.isFinite(t)?t:0,id=Number.isFinite(seed)?seed:0;
  const lavender=model.startsWith('lavender'),hydrangea=model.startsWith('hydrangea'),hosta=model.startsWith('hosta');
  const flex=lavender?1.22:hydrangea?.64:hosta?.75:1.04,period=lavender?980:hydrangea?1900:hosta?1550:1250;
- const pulse=1+.12*Math.sin(time/period+id%31)+.045*wind*Math.sin(time/530+id%19);
+ const pulse=1+.16*Math.sin(time/period+id%31)+.065*wind*Math.sin(time/530+id%19);
  return Math.max(-.065,Math.min(.065,(Number.isFinite(base)?base:0)*flex*pulse*(1-.18*rain)*(1-.24*snow)));
 }
 function paintPremiumPlant(o,t){
