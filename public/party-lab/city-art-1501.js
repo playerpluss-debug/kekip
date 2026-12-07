@@ -3135,7 +3135,7 @@ function treeFallSample(t,seed,index,kind,reduced=false){
 }
 function landscapeLifeBudget(level,mobile,reduced=false){
  if(reduced||level<=0)return {foliage:0,fireflies:0};
- return level===1?{foliage:10,fireflies:4}:{foliage:mobile?20:36,fireflies:mobile?8:16};
+ return level===1?{foliage:10,fireflies:0}:{foliage:mobile?20:36,fireflies:0};
 }
 // 20.0.11E — One quality policy for animated wildlife and the combined airborne foliage budget.
 function ambientAnimationBudget(level,mobile,reduced=false){
@@ -3222,12 +3222,7 @@ for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,record
  }
  if(used>=limit)break;
 }
-// Fireflies only around visible vegetation in calm, dark garden districts.
-if(fxNight>.55&&budget.fireflies>0&&weatherFrame.rain<.35&&weatherFrame.snow<.2&&weatherFrame.wind<.7){
- let count=0;for(const o of visible){if(o.kind!=='tree'&&o.kind!=='flowerbed')continue;const d=W.sceneId==='forest'?'forest':W.districtAt?.(o.x,o.y);if(!ambientFireflyEligible(o,d))continue;const q=P(o.x,o.y);if(!lightVisible(q,width,height,32*zoom))continue;
- for(let i=0;i<(o.kind==='tree'?2:1)&&count<budget.fireflies;i++,count++){const v=fireflySample(t,o.id,i,weatherFrame,fxNight,fxReduced);if(v.glow<.025)continue;const x=q[0]+v.x*zoom,y=q[1]+v.y*zoom;softPool(g,x,y,7*zoom,6*zoom,'232,235,159',v.glow*.35);ellipse(x,y,1.5,1.5,'rgba(250,255,191,'+v.glow+')');}if(count>=budget.fireflies)break;
- }
-}
+// 20.0.16.7A: firefly emitters removed; preserve petals, birds and butterflies.
 const allowed=lifeAllowed(weatherFrame,fxNight*.44);
 const {butterflies,birds}=ambientFlightSites(W);
 // Small butterflies travel in short loops around fixed park locations, never change collision.
@@ -3288,11 +3283,11 @@ function terrainId(type,x,y){if(root.KekipCity?.surface){if(!Number.isInteger(x)
 const mod=(n,m)=>((n%m)+m)%m;
 function grassTone(x,y){
  // Slow world-space waves keep adjacent tiles close in brightness.
- return Math.max(-4,Math.min(4,Math.round(2.5*Math.sin(x*.14+y*.075)+1.7*Math.cos(y*.16-x*.07)+.9*Math.sin(x*.28-y*.22))));
+ return Math.max(-4,Math.min(4,Math.round(.85*Math.sin(x*.14+y*.075)+.55*Math.cos(y*.16-x*.07)+.3*Math.sin(x*.28-y*.22))));
 }
 function grassAccentAt(x,y){
  const seed=hash('grass:'+x+':'+y);
- return seed%(grassTone(x,y)<=-1?2:4)===0?1+(Math.floor(seed/5)%3):0;
+ return seed%5===0?1+(Math.floor(seed/5)%3):0;
 }
 function grassEdgeAt(world,x,y){
  const cx=x+.5,cy=y+.5;
@@ -3330,12 +3325,9 @@ function grassEdgeTile(mask){
 }
 function grassCoverAt(world,x,y,accent){
  if(!accent||![[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>
-  world.surface(x+dx,y+dy)==='grass'))return 0;
- const tone=grassTone(x,y);
- if(tone<=-1)return 4+accent;
- if(tone>=2&&accent===3)return 8;
- if(tone>=0&&accent===2&&hash('grass-plants:'+x+':'+y)%2===0)return 9;
- return 0;
+  world.surface(x+dx+.5,y+dy+.5)==='grass'))return 0;
+ // Uniform base turf with sparse low tufts, no dark/light rectangular meadow patches.
+ return hash('grass-cover:'+x+':'+y)%4===0?4+accent:0;
 }
 function grassWindBudget(level,mobile,reduced){
  return reduced||level<=0?0:level===1?8:mobile?12:20;
