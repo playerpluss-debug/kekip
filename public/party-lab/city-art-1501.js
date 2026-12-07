@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.2D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1766,7 +1766,7 @@ function streetGroundFootprint(o,world,project,z,state,asset=null){
  const orientation=asset||streetLampOrientation(streetLampFacing(o,world));
  const direction=o.id?.startsWith('paired-lamp-')?lampDirections.find(([f])=>f===o.facing):null;
  const road=direction?project(o.x+direction[1]*.85,o.y+direction[2]*.85):[x,y];
- return {x:road[0]+profile.offset*z*(orientation.mirrorX?-1:1)*(orientation.projectionWidth??1),y:road[1]+5*z,rx:radius*1.12,ry:radius*.60};
+ return {x:road[0]+profile.offset*z*(orientation.mirrorX?-1:1)*(orientation.projectionWidth??1),y:road[1]+5*z,rx:radius*1.20,ry:radius*.64};
 }
 function streetBulbPoints(a,image,x,y,z){
  if(!a||!image||!image.naturalWidth||!image.naturalHeight)return [];
@@ -2277,7 +2277,7 @@ function closestLampPuddle(world,lamp,foot,project){
 function paintGroundLights(t,s,lamps=visibleCityLamps()){
  if(!s||cachedStreetLampState(t,0,s.lamps,weatherFrame,fxReduced).power<.015)return;const budget=lightingBudget(quality,width<600);
  g.save();g.globalCompositeOperation='screen';
- for(const o of lamps){const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),foot=streetGroundFootprint(o,W,P,zoom,st),radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.58);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,radius*.24,pal.core,st.power*.10);if(quality>0&&st.glint>.02){
+ for(const o of lamps){const st=cachedStreetLampState(t,hash(o.id),s.lamps,weatherFrame,fxReduced),foot=streetGroundFootprint(o,W,P,zoom,st),radius=foot.rx,pal=cityLampPalette(W.districtAt?.(o.x,o.y));softPool(g,foot.x,foot.y,radius,foot.ry,pal.pool,st.power*.70);if(budget.rings>1)softPool(g,foot.x,foot.y,radius*.48,foot.ry*.48,pal.core,st.power*.16);if(quality>0&&st.glint>.02){
   const point=wetRoadGlintPoint(W,o,foot,P);
   if(point){softPool(g,point[0],point[1],radius*.36,radius*.075,pal.halo,st.glint);lightStats.wetGlints++;}
   const amount=framePuddleStyle?.amount||0;
