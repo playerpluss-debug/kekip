@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2817,10 +2817,18 @@ function grassEdgeTile(mask){
   if(!(mask&(1<<i)))continue;
   const x=.5+dx*.5,y=.5+dy*.5;
   const fade=ctx.createLinearGradient(x,y,x-dx*.23,y-dy*.23);
-  fade.addColorStop(0,'#66517485');fade.addColorStop(.42,'#a58ab954');fade.addColorStop(1,'#9378ab00');
+  fade.addColorStop(0,'#30203f99');fade.addColorStop(.22,'#62457b80');fade.addColorStop(.55,'#a184bd35');fade.addColorStop(1,'#9378ab00');
   ctx.fillStyle=fade;
   if(dx)ctx.fillRect(dx>0?.77:0,0,.23,1);
   else ctx.fillRect(0,dy>0?.77:0,1,.23);
+  // Short rooted blades follow the grass-side edge; cached once per mask.
+  for(let j=0;j<12;j++){
+   const seed=hash('turf-edge:'+i+':'+j),t=(j+.5)/12,offset=.035+(seed%7)*.008;
+   const bx=dx?(dx>0?1-offset:offset):t,by=dy?(dy>0?1-offset:offset):t;
+   const len=.025+(seed%5)*.008;
+   ctx.strokeStyle=j%3===0?'#bc91d7a0':'#66438ca0';ctx.lineWidth=.012;
+   ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx-dx*len*.4,by-dy*len*.4,bx-dx*len+(dy? .012:0),by-dy*len-(dx? .012:0));ctx.stroke();
+  }
  }
  grassEdgeTiles.set(mask,c);return c;
 }
