@@ -2287,11 +2287,36 @@ function paintTreeStoneSurround(center,layout,tree){
  const stamp=treeStoneStamp(tree.species==='tree-maple'||tree.species==='tree-gold');if(!stamp)return;
  const r=layout.r,z=zoom,w=96*r*z,h=52.8*r*z;g.drawImage(stamp,center[0]-w/2,center[1]-h/2,w,h);
 }
+/* 20.0.16.4 — shared woodland floor stamps, no new assets or per-tree canvas allocation. */
+const woodlandFloorStamps=new Map();
+function woodlandFloorStamp(variant){
+ if(woodlandFloorStamps.has(variant))return woodlandFloorStamps.get(variant);
+ const cv=root.document.createElement('canvas');cv.width=192;cv.height=112;
+ const ctx=cv.getContext('2d');if(!ctx)return null;
+ const gr=ctx.createRadialGradient(96,56,8,96,56,94);
+ gr.addColorStop(0,'rgba(48,32,62,.50)');gr.addColorStop(.48,'rgba(67,45,80,.30)');gr.addColorStop(1,'rgba(67,45,80,0)');
+ ctx.save();ctx.translate(96,56);ctx.scale(1,.57);ctx.translate(-96,-56);ctx.fillStyle=gr;ctx.fillRect(0,-42,192,196);ctx.restore();
+ const colors=['#9c75bb','#795799','#c49bd5','#ae78b5','#665078','#d8b0db'];
+ for(let i=0;i<78;i++){
+  const seed=hash('woodland:'+variant+':'+i),a=(seed%6283)/1000,rad=Math.sqrt(((seed>>>10)%1000)/1000);
+  const x=96+Math.cos(a)*89*rad,y=56+Math.sin(a)*47*rad;
+  ctx.globalAlpha=.17+(1-rad)*.38;ctx.fillStyle=colors[(seed>>>7)%colors.length];
+  ctx.beginPath();ctx.ellipse(x,y,1+(seed%5)*.55,.55+(seed%3)*.35,a,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;woodlandFloorStamps.set(variant,cv);return cv;
+}
+function paintWoodlandFloor(tree,center){
+ const scale=tree.visualScale||1,stamp=woodlandFloorStamp(hash(tree.id)%6);
+ if(!stamp)return;
+ const w=158*scale*zoom,h=w*112/192;
+ g.drawImage(stamp,center[0]-w/2,center[1]-h/2,w,h);
+}
 function paintTreeGround(objects){
  for(const tree of objects){
   if(tree.kind!=='tree')continue;
   const center=P(tree.x,tree.y);
-  if(!lightVisible(center,width,height,80*zoom))continue;
+  if(!lightVisible(center,width,height,(tree.backgroundVisual?160:80)*zoom))continue;
+  if(tree.backgroundVisual){paintWoodlandFloor(tree,center);continue;}
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
   paintTreeStoneSurround(center,layout,tree);
