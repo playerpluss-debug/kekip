@@ -3053,7 +3053,7 @@ premiumPondFurnitureReport.benchAccess=0;
 premiumPondLinkReport.benchAccess=0;
 socialCompositionReport.benches=0;
 gardenReport.benches=0;
-const streetFurnitureAudit=auditStreetFurniture();
+let streetFurnitureAudit=auditStreetFurniture();
 // 20.0.14H.8: audit only the newly added reference planting after all terrain edits.
 function auditReferenceLandscape(){
  const limits={'reference-companion-':36,'reference-side-garden-':32,'reference-pond-border-':20,'reference-lawn-margin-':24,'reference-drift-':96};
@@ -3682,6 +3682,18 @@ const premiumNeighborhoodReport={version:'20.2.1',trees:[],flowers:[],lampsRemov
   }else keep.push(o);
  }
  rebuildSpatial();
+}
+/* 20.9.5 — reconcile street furniture against final terrain, not intermediate layout. */
+{
+ const conflicts=new Set(auditStreetFurniture().roadFootprints);
+ for(let i=objects.length-1;i>=0;i--){
+  const o=objects[i];
+  if(o.kind==='lamp'&&conflicts.has(o.id)&&! /pond|cafe|coast|pier|harbor/i.test(o.id)){
+   objects.splice(i,1);premiumNeighborhoodReport.lampsRemoved.push(o.id);
+  }
+ }
+ rebuildSpatial();
+ streetFurnitureAudit=auditStreetFurniture();
 }
 /* 20.0.15.6 — final-world diagnostics, evaluated once, never in the frame loop. */
 const cityReleaseAudit=(()=>{
