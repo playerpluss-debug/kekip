@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3572,7 +3572,7 @@ function paintPierRaster(ctx,o,world){
   prism({...o,w:.10,h:.10,z:24},0,wood);prism({...o,w:.14,h:.14,z:4},0,['#958575','#76685d','#544a42']);prism({...o,w:.14,h:.14,z:26},24,wood);const top=project(o.x,o.y,26.1);oval(top[0],top[1],1.15,.75,'#f0d2a6');return;
  }
  const a=project(o.a,o.y,20),b=project(o.b,o.y,20),mid=project(o.x,o.y,15.5);
- ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.quadraticCurveTo(...mid,...b);ctx.strokeStyle='#594334';ctx.lineWidth=2.7;ctx.stroke();ctx.strokeStyle='#c4aa85';ctx.lineWidth=1.1;ctx.stroke();ctx.restore();
+ ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.quadraticCurveTo(...mid,...b);ctx.strokeStyle='#594334';ctx.lineWidth=2.7;ctx.stroke();ctx.strokeStyle=o.id.startsWith('pier@')?'#e2c39b':'#c4aa85';ctx.lineWidth=1.1;ctx.stroke();ctx.restore();
 }
 function pierRaster(o,world){const r=o.kind==='pierPostVisual'?12:Math.ceil(Math.abs(o.b-o.a)*48/2)+8;return staticPropRaster(propRasterKey(o),{l:-r,t:-r-32,w:r*2,h:r*2+40},ctx=>paintPierRaster(ctx,o,world));}
 function drawPropRaster(r,o){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.l*zoom,q[1]+r.t*zoom,r.w*zoom,r.h*zoom);}
@@ -4428,7 +4428,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  /* Keep the seamless blue base fill if the cached surface is unavailable. */
  const depth=reference?null:pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
- if(reference)root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);
+ if(reference){root.CityReferencePond.surfaceMotion(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
  paintPierWaterReflections(o,t);
  paintPondFish(o,t);
  paintPondGlints(o,t);
@@ -4818,7 +4818,7 @@ function fishingFloatPose(t,seed,weather={},reduced=false){
  return {bob:reduced?0:(.7+1.6*wind)*Math.sin(phase),sway:reduced?0:(.5+1.5*wind)*Math.cos(phase),ripple:reduced?0:(.5+.5*Math.sin(phase))};
 }
 function coastalDeck(o){
- if(o.id==='pier'&&root.CityReferencePond){const r=root.CityReferencePond.deck(W,o);if(r){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.x*zoom,q[1]+r.y*zoom,r.w*zoom,r.h*zoom);const mat=pierMaterial(weatherFrame),l=pierLayout(o);if(mat.wet>.01)tile(l.l,l.u,l.w,l.h,'rgba(57,76,83,'+mat.wet+')');if(mat.snow>.01)tile(l.l,l.u,l.w,l.h,'rgba(229,239,241,'+mat.snow+')');return;}}
+ if(o.id==='pier'&&root.CityReferencePond){const r=root.CityReferencePond.deck(W,o);if(r){const q=P(o.x,o.y),l=pierLayout(o);for(const cell of root.CityReferencePond.landingGeometry(W,o)){tile(cell.x+.06,cell.y+.06,.88,.88,'#bda4bc');tile(cell.x+.11,cell.y+.11,.78,.78,'#cbb5ca');for(let j=1;j<3;j++)decorLine(P(cell.x+.1,cell.y+j/3),P(cell.x+.9,cell.y+j/3),'#a28ca6',.8);}g.drawImage(r.cv,q[0]+r.x*zoom,q[1]+r.y*zoom,r.w*zoom,r.h*zoom);const mat=pierMaterial(weatherFrame);if(mat.wet>.01)tile(l.l,l.u,l.w,l.h,'rgba(57,76,83,'+mat.wet+')');if(mat.snow>.01)tile(l.l,l.u,l.w,l.h,'rgba(229,239,241,'+mat.snow+')');return;}}
  const l=pierLayout(o),mat=pierMaterial(weatherFrame),pal=['#e3b88d','#8e5039','#503025'],seed=hash(o.id);
  furniturePrism({x:o.x,y:o.y,w:l.w,h:l.h,z:0},-10,['#6e4233','#825038','#483026']);
  const span=l.w/l.plankCount,boards=['#c88a5e','#ad704c','#d19a70','#b77c56'];
@@ -4846,7 +4846,7 @@ function coastalDeck(o){
 let pierVisualCache=new WeakMap();
 function pierDepthLayers(o){
  const key=[o.id,o.x,o.y,o.w,o.h].join(':');const cached=pierVisualCache.get(o);if(cached?.key===key)return cached.layers;
- const l=pierLayout(o),out=[],posts=o.id==='pier'?[l.posts[0],l.posts[Math.floor(l.posts.length/2)],l.posts.at(-1)]:l.posts;
+ const l=pierLayout(o),out=[],posts=o.id==='pier'?Array.from({length:4},(_,i)=>l.posts[0]+(l.posts.at(-1)-l.posts[0])*i/3):l.posts;
  for(const near of [false,true]){const y=near?l.near:l.far;
   for(let i=0;i<posts.length;i++){const x=posts[i];out.push({id:o.id+'@post-'+Number(near)+'-'+i,kind:'pierPostVisual',x,y,w:.14,h:.14});
    if(i>0){const a=posts[i-1];out.push({id:o.id+'@rope-'+Number(near)+'-'+i,kind:'pierRopeVisual',x:(x+a)/2,y,w:x-a,h:.045,a,b:x});}
