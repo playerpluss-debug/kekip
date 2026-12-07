@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3551,7 +3551,7 @@ function paintRearLounge(c,actor){
 }
 function paintPremiumTerraceFurniture(o,t,seat,dt){
  const z=zoom,seed=hash(o.id),q=P(o.x,o.y),state=furnitureMotion(t,seed,weatherFrame,fxReduced);
- const timber=['#b98050','#825232','#603d2c'],metal=['#54615b','#34443e','#26362f'],cushion=['#b79acb','#8b6aa8','#624b83'];
+ const timber=['#b98050','#825232','#603d2c'],metal=['#54615b','#34443e','#26362f'],cushion=['#c9a9de','#936eb1','#63477e'];
  const ring=(r,h)=>Array.from({length:24},(_,i)=>P(o.x+Math.cos(i*Math.PI/12)*r,o.y+Math.sin(i*Math.PI/12)*r,h));
  ellipse(q[0],q[1],57,25,'#47352635');
  const chairs=W.cafeChairLayout(o).sort((a,b)=>a.x+a.y-b.x-b.y);
@@ -3572,7 +3572,7 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
  for(const dx of [-.29,.29])for(const dy of [-.29,.29])furniturePrism({x:o.x+dx,y:o.y+dy,w:.085,h:.085,z:35},0,metal);
  const top=ring(.53,39),bottom=ring(.53,34);
  for(let i=0;i<top.length;i++){const j=(i+1)%top.length;poly([bottom[i],bottom[j],top[j],top[i]],i<12?'#99613e':'#73482f');}
- poly(top,'#d7a571');
+ poly(top,'#dfb486');
  for(const y of [-.3,-.15,0,.15,.3]){const d=Math.sqrt(.51*.51-y*y);decorLine(P(o.x-d,o.y+y,39.2),P(o.x+d,o.y+y,39.2),'#ad794e',.85);}
  for(const dx of [-.24,.24]){
   const [cx,cy]=P(o.x+dx,o.y+.08,39);ellipse(cx,cy,7,3.3,'#f8e9d0');ellipse(cx,cy-3*z,4.2,2.6,'#e2d2b7');ellipse(cx,cy-5*z,3.7,1.8,'#fff4e0');ellipse(cx,cy-5*z,2.5,1.15,'#75492e');ellipse(cx+4*z,cy-3*z,1.5,1.2,'#e2d2b7');
@@ -3598,7 +3598,7 @@ function paintPremiumTerraceFurniture(o,t,seat,dt){
   furniturePrism({x:o.x,y:o.y,w:.055,h:.055,z:105},39,metal);
   const peak=P(o.x,o.y,113),off=cafeCanopyOffsets(t,seed,weatherFrame.wind,fxReduced),edge=Array.from({length:8},(_,i)=>{const a=(i+.5)*Math.PI/4,p=P(o.x+Math.cos(a)*.94,o.y+Math.sin(a)*.94,91);return [p[0]+off[i].dx*z,p[1]+off[i].dy*z];});
   const panels=edge.map((a,i)=>({a,b:edge[(i+1)%8],i})).sort((a,b)=>a.a[1]+a.b[1]-b.a[1]-b.b[1]);
-  for(const {a,b,i} of panels){const light=i>=2&&i<=5;poly([peak,a,b],i%2?(light?'#f5e5c9':'#d6c5a9'):(light?'#9d80b7':'#71588e'));poly([a,b,[b[0],b[1]+5*z],[a[0],a[1]+5*z]],i%2?'#cbb79a':'#604775');decorLine(peak,a,'#f8eac66b',.8);}
+  for(const {a,b,i} of panels){const light=i>=2&&i<=5;poly([peak,a,b],i%2?(light?'#f5e5c9':'#d6c5a9'):(light?'#b394d0':'#795a9d'));poly([a,b,[b[0],b[1]+5*z],[a[0],a[1]+5*z]],i%2?'#cbb79a':'#604775');decorLine(peak,a,'#f8eac66b',.8);}
   for(let i=0;i<8;i+=2){
    const angle=(i+.5)*Math.PI/4,bx=o.x+Math.cos(angle)*.72,by=o.y+Math.sin(angle)*.72;
    decorLine(P(bx,by,92),P(bx,by,85),'#66584b',.8);
@@ -3618,7 +3618,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=19908C';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=200073';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
