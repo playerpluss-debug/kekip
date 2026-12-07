@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2128,7 +2128,7 @@ function paintTreeGround(objects){
 const decorContactProfiles=Object.freeze({bench:[.23,.55],lamp:[.20,.48],sign:[.17,.45],gardenFencePost:[.19,.48],flowerbed:[.16,.52]});
 function paintDecorGroundContacts(objects,beds){
  const profiles=decorContactProfiles;
- const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0),alphaScale=(1-.22*night)*(1+.12*wet);
+ const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0),alphaScale=(1-.22*night)*(1+.16*wet)*(1-.30*lightClamp(weatherFrame.cover||0));
  for(const list of [objects,beds])for(const o of list){
   const profile=profiles[o.kind];
   if(!profile||o.kind==='flowerbed'&&!o.decorAsset)continue;
@@ -2138,7 +2138,7 @@ function paintDecorGroundContacts(objects,beds){
   const rx=Math.max(5,(w+h)*18)*zoom,ry=Math.max(2.5,(w+h)*8)*zoom;
   const alpha=profile[0]*alphaScale;
   // Existing broad contact footprint, with a compact core only at high quality.
-  softPool(g,x,y+zoom,rx,ry*profile[1]*1.7,'48,34,61',alpha);
+  softPool(g,x,y+zoom,rx,ry*profile[1]*1.55,'48,34,61',alpha);
   if(quality>1&&o.kind!=='flowerbed'&&rx>=10)softPool(g,x,y+zoom,rx*.54,ry*profile[1]*.92,'43,28,55',alpha*.44);
  }
 }
@@ -3702,7 +3702,7 @@ function decorWeatherMotion(t,seed,weather={},reduced=false){
  const gust=streetGust(t,seed,wind,reduced);
  return {foliage:reduced?0:gust*(1+.15*rain)*(1-.45*snow),
   fabricWind:reduced?0:wind*(1-.30*rain)*(1-.35*snow),
-  sign:reduced?0:gust*.028*(1-.30*rain)};
+  sign:reduced?0:gust*.028*(1-.30*rain)*(1-.35*snow)};
 }
 const planterFlex=Object.freeze({hydrangea:.65,oval:.75,rose:.55,ceramic:.85,wisteria:1,hanging:.8});
 
@@ -3722,7 +3722,7 @@ function paintPaintedPlanter(o,t,q,z){
   plantFrameBudget--;
   const patches=preparePlanterAccents(original);
   g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);
-   for(const p of patches.slice(0,quality===1?1:2)){const flex=planterFlex[profile.type]??.7;const d=foliageMotion(t,hash(o.id)%31,weatherFrame.wind,'vine',false,flex);drawPinnedFoliage(g,p.canvas,p.x,p.y,2*d.dx*(1+.15*(weatherFrame.rain||0))*(1-.45*(weatherFrame.snow||0)),2*d.dy*(1-.45*(weatherFrame.snow||0)));}
+   for(const p of patches.slice(0,quality===1?1:2)){const flex=planterFlex[profile.type]??.7;const d=foliageMotion(t,hash(o.id)%31,weatherFrame.wind,'vine',false,flex);drawPinnedFoliage(g,p.canvas,p.x,p.y,2*d.dx*(1+.20*(weatherFrame.rain||0))*(1-.55*(weatherFrame.snow||0)),2*d.dy*(1-.55*(weatherFrame.snow||0)));}
   }finally{g.restore();}
  }
  return true;
@@ -5620,7 +5620,7 @@ function paintNewBin(o,q){
  g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
  if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
- plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx,d.dy);}}finally{g.restore();}
+ plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx*(1+.15*lightClamp(weatherFrame.rain||0))*(1-.55*lightClamp(weatherFrame.snow||0)),d.dy*(1-.55*lightClamp(weatherFrame.snow||0)));}}finally{g.restore();}
  }return true;
 }
 function paintStreetBin(o){
