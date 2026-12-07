@@ -2439,14 +2439,16 @@ function roadPuddleProfile(x,y,id){
   rx:8+((seed>>>17)%8),ry:2.3+((seed>>>22)%5)*.43,angle:((seed>>>26)%7-3)*.075};
 }
 function puddleWaterAmount(weather){
- return lightClamp((weather.wet-.32)/.52)*(1-lightClamp(weather.cover||0));
+ const wet=lightClamp(weather.wet||0),snow=lightClamp(weather.cover||0);
+ const amount=lightClamp((wet-.25)/.62);
+ return amount*amount*(3-2*amount)*(1-snow);
 }
 let framePuddleStyle=null;
 function roadPuddleStyle(weather){
  const amount=puddleWaterAmount(weather);
  if(amount<=.02)return null;
  if(framePuddleStyle?.amount===amount)return framePuddleStyle;
- return framePuddleStyle={amount,fill:'rgba(57,43,80,'+(amount*.43)+')',stroke:'rgba(196,186,235,'+(amount*.32)+')'};
+ return framePuddleStyle={amount,fill:'rgba(43,35,70,'+(amount*.48)+')',stroke:'rgba(184,174,223,'+(amount*.20)+')'};
 }
 function traceRoadPuddle(ctx,puddle,project,z){
  const point=project(puddle.x,puddle.y);
@@ -3617,7 +3619,7 @@ function referenceWetSpill(world,lamp,layout,l,t,w,h){
   c.save();c.beginPath();b.points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip();
   const [A,B,C,D]=b.points,mid=[(A[0]+C[0])/2,(A[1]+C[1])/2],rx=Math.max(4,Math.abs(A[0]-B[0])+Math.abs(B[0]-C[0])),ry=Math.max(3,rx*.40);
   c.translate(...mid);c.scale(rx,ry);
-  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.64:.50);
+  const g=c.createRadialGradient(0,0,0,0,0,1),p=b.power*(b.road?.70:.59);
   for(const [f,k] of [[0,.78],[.28,.52],[.63,.18],[1,0]])g.addColorStop(f,'rgba(255,213,149,'+p*k+')');
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
  }
@@ -5685,7 +5687,7 @@ function paintWaterRainRings(t,b,weather){
 }
 function paintWeatherRipples(s,t,b){if(s.rain<.08||fxReduced)return;g.save();const max=weatherBudget(quality,width<600,false).ripples;let used=0;
  for(let i=0;i<max*3&&used<max;i++){const n=hash('rain-ripple:'+i),x=b.minX+n%Math.max(1,b.maxX-b.minX)+.5,y=b.minY+(n>>>8)%Math.max(1,b.maxY-b.minY)+.5;
- const q=P(x,y);if(!lightVisible(q,width,height,15))continue;if(!['paving','cobble','plaza','park-path'].includes(W.surface(x,y))||!W.free(x,y))continue;const f=(t/900+(n%100)/100)%1;g.beginPath();g.ellipse(q[0],q[1],(2+f*9)*zoom,(1+f*4)*zoom,0,0,Math.PI*2);g.strokeStyle='rgba(209,231,239,'+(s.rain*.38*Math.sin(Math.PI*f)*(1-f))+')';g.lineWidth=.8;g.stroke();used++;}g.restore();
+ const q=P(x,y);if(!lightVisible(q,width,height,15))continue;if(!['paving','cobble','plaza','park-path'].includes(W.surface(x,y))||!W.free(x,y))continue;const f=mod(t/(950+n%260)+(n%100)/100,1);g.beginPath();g.ellipse(q[0],q[1],(1.4+f*10)*zoom,(.65+f*4.5)*zoom,0,0,Math.PI*2);g.strokeStyle='rgba(209,219,245,'+(s.rain*.40*Math.sin(Math.PI*f)*(1-f)*(.35+.65*lightClamp(s.wet||0)))+')';g.lineWidth=.8;g.stroke();used++;}g.restore();
 }
 
 
