@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.6.6";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3861,14 +3861,21 @@ function pondBaseTexture(world,pond){
  ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(edge[0].x,edge[0].y);for(let i=1;i<edge.length;i++)ctx.lineTo(edge[i].x,edge[i].y);ctx.closePath();ctx.clip();
  // One continuous painted water surface, without diamond tile seams.
  const grad=ctx.createLinearGradient(left,top,right,bottom);
- grad.addColorStop(0,'#247e9c');grad.addColorStop(.45,'#185b88');grad.addColorStop(1,'#103b71');
+ grad.addColorStop(0,'#438fae');grad.addColorStop(.28,'#246c9d');grad.addColorStop(.63,'#204e84');grad.addColorStop(1,'#172f61');
  ctx.fillStyle=grad;ctx.fillRect(left,top,right-left,bottom-top);
+ // Cached broad sky-color reflections and a soft blue-violet depth transition.
+ const sheen=ctx.createRadialGradient(left+(right-left)*.28,top+(bottom-top)*.25,0,left+(right-left)*.28,top+(bottom-top)*.25,Math.max(right-left,bottom-top)*.55);
+ sheen.addColorStop(0,'rgba(167,220,242,.22)');sheen.addColorStop(.45,'rgba(108,169,222,.10)');sheen.addColorStop(1,'rgba(108,169,222,0)');
+ ctx.fillStyle=sheen;ctx.fillRect(left,top,right-left,bottom-top);
+ const shade=ctx.createRadialGradient(left+(right-left)*.72,top+(bottom-top)*.72,0,left+(right-left)*.72,top+(bottom-top)*.72,Math.max(right-left,bottom-top)*.48);
+ shade.addColorStop(0,'rgba(38,26,90,.27)');shade.addColorStop(1,'rgba(38,26,90,0)');
+ ctx.fillStyle=shade;ctx.fillRect(left,top,right-left,bottom-top);
  const seed=hash('pond-surface:'+pond.id);
  for(let i=0;i<260;i++){
   const n=hash(seed+':'+i),x=left+(n%1000)/1000*(right-left),y=top+((n>>>10)%1000)/1000*(bottom-top);
   const span=10+(n%37),rise=1+(n%5)*.6;
   ctx.beginPath();ctx.moveTo(x-span/2,y);ctx.quadraticCurveTo(x,y-rise,x+span/2,y);
-  ctx.strokeStyle=i%4===0?'rgba(151,225,239,.20)':'rgba(98,184,213,.095)';ctx.lineWidth=i%4===0?1.5:.8;ctx.stroke();
+  ctx.strokeStyle=i%4===0?'rgba(183,222,246,.18)':'rgba(132,181,224,.075)';ctx.lineWidth=i%4===0?1.5:.8;ctx.stroke();
  }
  const result={canvas,x:left-center.x,y:top-center.y,world,revision:world.spatialRevision,px:pond.x,py:pond.y,pw:pond.w,ph:pond.h};
  pondBaseCache.set(pond,result);pondBaseStats.builds++;return result;
