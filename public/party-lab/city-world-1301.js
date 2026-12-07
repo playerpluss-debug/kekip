@@ -2928,6 +2928,26 @@ for(const [id,x0,y0,x1,y1] of [['pond-north',23,23,35,23],['pond-west',20,25,20,
  }
 }
 
+/* L.2 — connected flower drifts on safe grass, clustered around existing beds.
+   Preserve all paths and building approaches; bounded visual-only additions. */
+{
+ const anchors=landscapeBeds.filter(b=>b.id.startsWith('reference-side-garden-')||b.id.startsWith('reference-meadow-')||b.id.startsWith('reference-lawn-margin-'));
+ let total=0;
+ for(const b of anchors){
+  if(total>=96)break;
+  let placed=0;
+  for(const [dx,dy] of [[.85,0],[-.85,0],[0,.85],[0,-.85],[.68,.68],[-.68,-.68]]){
+   if(placed>=2||total>=96)break;
+   const x=b.x+dx,y=b.y+dy;
+   if(!meadowSpacing(x,y,.80)||meadowGuards.some(q=>Math.hypot(x-q.x,y-q.y)<2.1))continue;
+   const variant=placed===0?'plant-lavender':'plant-magenta';
+   const o={id:'reference-drift-'+b.id+'-'+placed,kind:'flowerbed',x,y,w:.30,h:.30,species:'lavender',decorAsset:variant+'-painted-v1.webp',decorWidth:40,visualScale:.90};
+   if(decorPlacementCheck(o,landscapeBeds,meadowGuards)!=='clear')continue;
+   if(![-.36,0,.36].every(u=>[-.36,0,.36].every(v=>surface(x+u,y+v)==='grass'&&free(x+u,y+v)&&!pedestrianAt(x+u,y+v))))continue;
+   landscapeBeds.push(o);landscapeReport.flowerBeds++;placed++;total++;
+  }
+ }
+}
 /* 20.0.14D-POND.3 — extend only the lakeward deck; retain approach and cast. */
 const referencePierReport={version:'20.0.14D-POND.3',applied:false};
 {
@@ -3019,7 +3039,7 @@ function auditStreetFurniture(){
 const streetFurnitureAudit=auditStreetFurniture();
 // 20.0.14H.8: audit only the newly added reference planting after all terrain edits.
 function auditReferenceLandscape(){
- const limits={'reference-companion-':36,'reference-side-garden-':32,'reference-pond-border-':20,'reference-lawn-margin-':24};
+ const limits={'reference-companion-':36,'reference-side-garden-':32,'reference-pond-border-':20,'reference-lawn-margin-':24,'reference-drift-':96};
  const counts={},issues=[],seen=new Set();
  const selected=landscapeBeds.filter(b=>Object.keys(limits).some(prefix=>b.id.startsWith(prefix)));
  for(const b of selected){
