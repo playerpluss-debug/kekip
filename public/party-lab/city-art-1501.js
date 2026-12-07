@@ -2408,7 +2408,7 @@ function paintDecorGroundContacts(objects,beds){
  const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0),cover=lightClamp(weatherFrame.cover||0);
  for(const list of [objects,beds])for(const o of list){
   const profile=profiles[o.kind];
-  if(!profile||o.kind==='flowerbed'&&!o.decorAsset)continue;
+  if(o.backgroundVisual||!profile||o.kind==='flowerbed'&&!o.decorAsset)continue;
   const [x,y]=P(o.x,o.y);
   if(!lightVisible([x,y],width,height,65*zoom))continue;
   const w=Math.max(.18,o.w||.3),h=Math.max(.18,o.h||.3);
@@ -2720,6 +2720,7 @@ function sunShadowGeometry(object,light,project,z){
 function paintSunShadows(ctx,objects,actor,light,project,z,viewport=null){
  if(!light||light.shadowStrength<.01)return;
  for(const object of [...objects,actor]){
+  if(object.backgroundVisual)continue;
   if(!['building','tree','lamp','cafeTable','actor','bench','planter','bin','gardenFencePost'].includes(object.kind))continue;
   const shadow=sunShadowGeometry(object,light,project,z);
   if(viewport){
@@ -2765,7 +2766,7 @@ function heritagePropShadow(world,o,lamps,project,z){
 function paintHeritagePropShadows(ctx,world,objects,beds,lamps,project,z,t,lighting,weather,level){
  if(!lighting||!lamps.length)return 0;
  const entries=lamps.map(o=>({o,power:cachedStreetLampState(t,hash(o.id),lighting.lamps,weather,fxReduced).power}));
- const out=[];for(const list of [objects,beds])for(const o of list){const s=heritagePropShadow(world,o,entries,project,z);if(s&&lightVisible([s.x,s.y],width,height,s.rx))out.push(s);}
+ const out=[];for(const list of [objects,beds])for(const o of list){if(o.backgroundVisual)continue;const s=heritagePropShadow(world,o,entries,project,z);if(s&&lightVisible([s.x,s.y],width,height,s.rx))out.push(s);}
  const limit=level===0?8:level===1?18:30;out.sort((a,b)=>b.alpha-a.alpha);
  ctx.save();ctx.globalCompositeOperation='source-over';let count=0;
  for(const s of out.slice(0,limit)){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);softPool(ctx,0,0,s.rx,s.ry,'37,24,48',s.alpha,true);ctx.restore();count++;}
