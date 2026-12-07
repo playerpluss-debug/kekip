@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.9.5";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1669,7 +1669,7 @@ function warmStreetBrush(){
    const distance=i/intervals;
    const remaining=1-distance;
    const alpha=remaining*remaining*(1+2*distance);
-   gr.addColorStop(distance,'rgba(244,215,165,'+alpha+')');
+   gr.addColorStop(distance,'rgba('+Math.round(250-13*distance)+','+Math.round(223-18*distance)+','+Math.round(177-11*distance)+','+alpha+')');
   }
   c.fillStyle=gr;c.fillRect(0,0,128,128);streetWarmBrush=cv;return cv;
  }catch(_){return null;}
@@ -1678,8 +1678,8 @@ function streetLightVolumes(foot,bulbs,z,power){
  const mid=bulbs.length?bulbs.reduce((a,b)=>a+b.y,0)/bulbs.length:foot.y-115*z;
  const h=Math.max(60*z,foot.y-mid),radius=foot.rx;
  return [
-  {...foot,power:power*.94,kind:'streetGround',warm:true},
-  {x:foot.x,y:foot.y-h*.40,rx:radius*.78,ry:Math.max(55*z,h*.76),power:power*.72,kind:'streetVolume',warm:true}
+  {...foot,power:power*.97,kind:'streetGround',warm:true},
+  {x:foot.x,y:foot.y-h*.44,rx:radius*.70,ry:Math.max(55*z,h*.82),power:power*.68,kind:'streetVolume',warm:true}
  ];
 }
 function streetActorShadow(foot,x,y,z,power){
