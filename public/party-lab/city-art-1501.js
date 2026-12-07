@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3004,9 +3004,9 @@ function paintStreetTile(ctx,p,premium=false){
  }
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
-   edgeRect(ctx,i,0,.14,'#51415f');edgeRect(ctx,i,.024,.108,pal.curb);
-   edgeRect(ctx,i,.026,.012,'#e1d3e9');edgeRect(ctx,i,.104,.009,'#a799b8');edgeRect(ctx,i,.113,.019,'#887295');
-   edgeRect(ctx,i,.132,.019,'#694c83');edgeRect(ctx,i,.151,.011,'#b185d5');edgeRect(ctx,i,.162,.005,'#dfc6ef');
+   edgeRect(ctx,i,0,.14,'#45344f');edgeRect(ctx,i,.024,.102,pal.curb);
+   edgeRect(ctx,i,.026,.012,'#e7d9f0');edgeRect(ctx,i,.101,.008,'#a799b8');edgeRect(ctx,i,.109,.017,'#887295');
+   edgeRect(ctx,i,.126,.042,'#76549b');edgeRect(ctx,i,.139,.026,'#9962cb');edgeRect(ctx,i,.148,.013,'#d7a7ff');edgeRect(ctx,i,.152,.005,'#f4ddff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
