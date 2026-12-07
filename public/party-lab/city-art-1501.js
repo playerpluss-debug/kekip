@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4991,7 +4991,7 @@ function objectMargin(o){
  return 330;
 }
 function vegetationScreenVisible(r,w,h,pad=0){return r.x+r.w+pad>=0&&r.x-pad<=w&&r.y+r.h+pad>=0&&r.y-pad<=h;}
-function integratedPlantBands(q,pixels){return q<=0?2:q===1||pixels<55?3:5;}
+function integratedPlantBands(q,pixels){return q<=0||pixels<32?2:q===1||pixels<55?3:5;}
 const PARCEL_APPROACH_MARGIN=420;
 function buildParcelApproachIndex(world){
  const parcels=world.parcels;
@@ -6367,7 +6367,7 @@ function paintPremiumPlant(o,t){
   softPool(g,x,y+zoom,rx,ry,'48,29,66',.28+Math.max(0,Math.min(1,fxNight||0))*.12);
  }
  const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
- if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0){
+ if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
   plantFrameBudget--;paintRootedPlant(g,candidate.image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
  }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
   const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(candidate.image,0,r.y-base,r.w,r.h);}finally{g.restore();}
