@@ -7291,8 +7291,9 @@ function premiumPlantModel(key,seed=0){
 }
 // Preserve narrow path clearance: keep growth modest and deterministic.
 function premiumPlantScale(model,seed){
- const base=model.startsWith('hydrangea')?1.18:model.startsWith('lavender')?1.14:1.10;
- return base+(seed%4)*.02;
+ // 20.0.14H.1: modest canopy fullness without increasing the object count.
+ const base=model.startsWith('hydrangea')?1.23:model.startsWith('lavender')?1.19:1.12;
+ return base+(seed%4)*.018;
 }
 function premiumPlantSource(model,priority){
  if(!model)return null;
@@ -7315,14 +7316,18 @@ function premiumFlowerGrade(image,model){
   const pink=model.includes('pink'),white=model.includes('white');
   gradient.addColorStop(0,pink?'rgba(255,214,235,0.16)':white?'rgba(255,245,240,0.10)':'rgba(226,200,255,0.16)');
   gradient.addColorStop(.42,'rgba(193,151,223,0.045)');
-  gradient.addColorStop(.78,'rgba(64,38,85,0.21)');
-  gradient.addColorStop(1,'rgba(52,36,65,0.15)');
+  gradient.addColorStop(.78,'rgba(55,29,82,0.27)');
+  gradient.addColorStop(1,'rgba(39,27,54,0.23)');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
   // Bake a soft canopy highlight and shaded root transition into the shared sprite.
   const crown=ctx.createRadialGradient(w*.36,h*.24,0,w*.36,h*.24,Math.max(w,h)*.58);
   crown.addColorStop(0,pink?'rgba(255,222,239,0.15)':white?'rgba(255,249,230,0.10)':'rgba(224,192,255,0.17)');
   crown.addColorStop(.55,'rgba(191,155,230,0.04)');crown.addColorStop(1,'rgba(191,155,230,0)');
   ctx.fillStyle=crown;ctx.fillRect(0,0,w,h);
+  // A second, restrained side highlight gives the painted canopy directional volume.
+  const rim=ctx.createRadialGradient(w*.22,h*.43,0,w*.22,h*.43,w*.57);
+  rim.addColorStop(0,pink?'rgba(255,184,222,0.11)':white?'rgba(255,240,232,0.06)':'rgba(207,151,255,0.13)');
+  rim.addColorStop(1,'rgba(207,151,255,0)');ctx.fillStyle=rim;ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation='source-over';
   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
   result=cv;
