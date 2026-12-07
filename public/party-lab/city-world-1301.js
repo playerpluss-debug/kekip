@@ -2901,6 +2901,33 @@ for(const [id,x0,y0,x1,y1] of [['pond-north',23,23,35,23],['pond-west',20,25,20,
  }
 }
 
+/* 20.0.14H.7: bounded infill of sparse public garden margins.
+   Leave social lawns, pedestrian routes and the center of each garden open. */
+{
+ let total=0;
+ for(const lot of landscapeBlueprint.parks){
+  if(total>=24)break;
+  if(lot.use==='open-social-space')continue;
+  const candidates=[];
+  for(let x=lot.x+.85;x<=lot.x+lot.w-.85;x+=.75)for(let y=lot.y+.85;y<=lot.y+lot.h-.85;y+=.75){
+   if(Math.min(x-lot.x,lot.x+lot.w-x,y-lot.y,lot.y+lot.h-y)>1.7)continue;
+   const gap=Math.min(8,...landscapeBeds.map(b=>Math.hypot(x-b.x,y-b.y)));
+   if(gap<1.6||gap>4)continue;
+   candidates.push({x,y,gap});
+  }
+  candidates.sort((a,b)=>b.gap-a.gap||a.x-b.x||a.y-b.y);
+  let count=0;
+  for(const {x,y} of candidates){
+   if(count>=4||total>=24)break;
+   const variant=['plant-lavender','plant-violet','plant-magenta'][count%3];
+   const o={id:'reference-lawn-margin-'+lot.id+'-'+count,kind:'flowerbed',x,y,w:.30,h:.30,species:'lavender',decorAsset:variant+'-painted-v1.webp',decorWidth:36,visualScale:.82};
+   if(!meadowSpacing(x,y,1.45)||meadowGuards.some(q=>Math.hypot(x-q.x,y-q.y)<2.1)||decorPlacementCheck(o,landscapeBeds,meadowGuards)!=='clear')continue;
+   if(![-.4,0,.4].every(u=>[-.4,0,.4].every(v=>surface(x+u,y+v)==='grass'&&free(x+u,y+v)&&!pedestrianAt(x+u,y+v))))continue;
+   landscapeBeds.push(o);landscapeReport.flowerBeds++;count++;total++;
+  }
+ }
+}
+
 /* 20.0.14D-POND.3 — extend only the lakeward deck; retain approach and cast. */
 const referencePierReport={version:'20.0.14D-POND.3',applied:false};
 {
