@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1186,7 +1186,7 @@ function paintedLightState(building,hour,night,weather={},seed=0,index=0,kind='w
  }
  // Bright source pixels are baked into the original art. Closed rooms
  // are darkened, not merely deprived of an extra additive glow.
- return {dark:Math.max(0,Math.min(.94,(1-active)*(home?.88:.94))),bright:Math.min(.62,active*(.10+.52*Math.max(n,demand)))};
+ return {dark:Math.max(0,Math.min(.94,(1-active)*(home?.88:.94))),bright:Math.min(.76,active*(.10+.68*Math.max(n,demand)))};
 }
 function insidePaintedLight(poly,x,y){
  let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -1226,7 +1226,7 @@ function preparePaintedLights(a,image){
      d[k]=Math.round(r*.22+8);d[k+1]=Math.round(green*.25+10);d[k+2]=Math.round(blue*.30+16);
     }
     d[k+3]=alpha;
-    d[K]=Math.min(255,r+25);d[K+1]=Math.min(255,green+12);d[K+2]=blue;d[K+3]=alpha;count++;
+    d[K]=Math.min(255,r+35);d[K+1]=Math.min(255,green+19);d[K+2]=Math.min(255,blue+5);d[K+3]=alpha;count++;
    }
    if(!count)continue;g.putImageData(out,0,0);result.push({cv,p,b,w,h,kind,index});paintedLightStats.regions++;
   }catch(_){paintedLightStats.failures++;}
@@ -1304,7 +1304,7 @@ function paintWallSpill(ctx,a,image,x,y,z,night,weather={}){
  const patches=prepareWallSpill(a,image);let n=0;
  for(const q of patches){
   ctx.save();portalTransform(ctx,q.p,x,y,z);
-  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.72;
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.80;
   ctx.drawImage(q.cv,q.l,q.t,q.w,q.h);ctx.restore();n++;
  }
  wallSpillStats.wallDraws+=n;return n;
