@@ -6356,7 +6356,19 @@ function paintRelief(o,t){
   // Narrow moss ledges across each exposed terrace.
   if(o.kind!=='natureRock'&&i<mesh.length-2){const inset=hi.map(v=>[v[0]*.94,v[1]*.94,v[2]+.8]);for(const j of [2,3,4,5,6]){const n=(j+1)%8;paint([hi[j],hi[n],inset[n],inset[j]],pal.rim);}}
  }
- const top=mesh[mesh.length-1];paint(top,o.kind==='natureRock'?pal.rock:pal.top);
+ const top=mesh[mesh.length-1];paint(top,o.kind==='natureRock'?'#a59ab3':pal.top);
+ // 20.0.14H.6: mineral facets and low lavender moss on existing rocks.
+ if(o.kind==='natureRock'){
+  const z=o.height*.86,w=o.w,h=o.h;
+  paint([[0,-h*.23,z],[-w*.18,-h*.13,z],[-w*.20,h*.12,z],[w*.02,h*.18,z]],'#c2b4cf');
+  paint([[0,-h*.23,z],[w*.22,-h*.12,z],[w*.24,h*.10,z],[w*.02,h*.18,z]],'#8d819e');
+  decorLine(P(o.x-w*.14,o.y-h*.10,z+.1),P(o.x+w*.02,o.y+h*.12,z+.1),'#ded1e0a0',.7);
+  for(let i=0;i<3;i++){
+   const q=P(o.x-w*.24+i*w*.13,o.y+h*.27,1);
+   ellipse(q[0],q[1],2.8,1.4,i%2?'#876a9c':'#685176');
+   ellipse(q[0],q[1]-zoom,1.3,.8,i%2?'#d8b4e8':'#ab90c9');
+  }
+ }
  if(o.kind!=='natureRock'){
   const z=o.height,w=o.w,h=o.h;
   paint([[-w*.12,-h*.15,z],[w*.10,-h*.14,z],[w*.18,h*.03,z],[0,h*.14,z]],'#b2bf8e');
