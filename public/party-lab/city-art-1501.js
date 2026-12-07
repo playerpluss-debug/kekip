@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2121,6 +2121,24 @@ function treeStoneStamp(warm){
   face([p,q,point(outer,b),point(outer,a)],warm?'#806d61':'#65516f');
   face([p,q,r,t],warm?(i%2?'#c6b19a':'#d4c0ab'):(i%2?'#b6a0c9':'#c9b6dc'));
   c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle=warm?'#ead6bd':'#e7d8f3';c.lineWidth=.85;c.stroke();
+ }
+ // Roots and small flower clusters are baked into the same soil stamp.
+ const dot=(x,y,rx,ry,color)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();};
+ for(const [angle,len] of [[.4,19],[2.5,16],[4.7,14]]){
+  const p=point(5,angle),q=point(len,angle);
+  c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle='#8f6b59';c.lineWidth=2.5;c.stroke();
+  c.beginPath();c.moveTo(p[0],p[1]-1);c.lineTo(q[0],q[1]-1);c.strokeStyle='#b0937c';c.lineWidth=.7;c.stroke();
+ }
+ for(let j=0;j<7;j++){
+  const angle=j*2.399+.32,[x,y]=point(19+(j%3)*2,angle);
+  dot(x,y+1,4.5,2.3,warm?'#817251':'#6f587f');
+  dot(x-2,y,2.5,1.4,warm?'#bd9b68':'#977ab8');
+  dot(x+2,y-1,2.4,1.5,warm?'#c5aa76':'#b69bce');
+  for(let k=0;k<3;k++)dot(x+(k-1)*2.3,y-3-(k%2)*1.5,1.5,1.2,warm?'#e3b77d':(k%2?'#d6b5ee':'#b28cda'));
+ }
+ for(let j=0;j<9;j++){
+  const [x,y]=point(11+(j%4)*3,j*2.1+.8);
+  dot(x,y,1.5,.65,warm?'#c59a62':'#d8b4df');
  }
  treeStoneStamps.set(key,cv);return cv;
 }
