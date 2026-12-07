@@ -1,6 +1,6 @@
 /* KEKIP CITY 16.0.8: continuous local world clock and atmosphere. No network or storage. */
 (function(root){'use strict';
-const DAY_MS=720000,TRANSITION_MS=1000,START_HOUR=8;
+const DAY_MS=720000,TRANSITION_MS=2200,START_HOUR=8;
 const MODES=Object.freeze([{label:'Otomatik',hour:null},{label:'Gündüz',hour:12},{label:'Gece',hour:0},{label:'Sabah',hour:7},{label:'Altın saat',hour:17},{label:'Gün batımı',hour:19.5}]);
 const keys=[
  // hour, night, warm, cool, light lift, lamp intensity, shadow X/Y, shadow strength
