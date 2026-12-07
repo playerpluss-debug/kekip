@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.12.10E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2865,10 +2865,10 @@ function terrainTileVisible(q,w,h,z){
 // Premium art is opt-in, with the legacy assets retained until each replacement loads.
 const premiumTerrainArt=new Map();
 function setPremiumTerrainArt(id,url,span=4){
- if(!['grass','paving','cobble','park-path','wood-terrace','plaza','premium-road','premium-sidewalk'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.webp$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
+ if(!['grass','paving','cobble','park-path','wood-terrace','plaza','premium-road','premium-sidewalk'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.(?:webp|svg)$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
  premiumTerrainArt.set(id,{url,span});return true;
 }
-setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v1.webp',4);
+setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v2.svg',4);
 setPremiumTerrainArt('premium-road','city-art/premium/terrain/plum-road-v1.webp',4);
 setPremiumTerrainArt('premium-sidewalk','city-art/premium/terrain/lilac-paving-v1.webp',4);
 function premiumTerrainReady(id){
