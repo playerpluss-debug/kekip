@@ -53,3 +53,14 @@ test('all building centers block movement and every active interaction has an op
 test('final city release audit has no geometry issues',()=>{
  assert.deepEqual(w.cityReleaseAudit.issues,[]);
 });
+
+test('final landscape and furniture preserve walkable space',()=>{
+ const audit=w.auditStreetFurniture();
+ assert.deepEqual(w.streetFurnitureAudit,audit);
+ for(const key of ['overlaps','blockedEntries','roadFootprints','asymmetricCafe']) assert.deepEqual(audit[key],[],key);
+ assert.equal(audit.counts.bench,4);
+ assert.deepEqual(w.auditReferenceLandscape().issues,[]);
+ assert.equal(w.neighborhoodPathReport.connected.length,6);
+ for(const t of w.neighborhoodPathReport.tiles) assert.ok(w.free(t.x+.5,t.y+.5)&&w.pedestrianAt(t.x+.5,t.y+.5),t.id);
+ for(const [x,y] of w.finalJunctionReport.repaired) assert.ok(w.free(x+.5,y+.5)&&w.surface(x+.5,y+.5)==='cobble');
+});
