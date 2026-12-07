@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.2D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2026,7 +2026,7 @@ function premiumTreeLights(objects,project,z,night,weather,level,viewportW,viewp
   if(o.kind!=='tree'||!o.decorAsset)continue;
   const model=premiumTreeModel(o);
   if(!model||sources.get('city-art/premium/trees/'+model+'.webp')?.state!=='ready')continue;
-  const [x,y]=project(o.x,o.y),size=o.decorWidth*1.18*z;
+  const [x,y]=project(o.x,o.y),size=o.decorWidth*premiumTreeScale(o)*z;
   if(!Number.isFinite(size)||size<=0||!lightVisible([x,y],viewportW,viewportH,size*.5))continue;
   const dx=x-viewportW/2,dy=y-viewportH/2;
   candidates.push({x,y,size,distance:dx*dx+dy*dy});
@@ -2089,7 +2089,7 @@ function paintTreeGround(objects){
   const layout=treeGroundLayout(W,tree);
   if(!layout.clear)continue;
   const model=tree.decorAsset&&premiumTreeModel(tree),premium=model&&sources.get('city-art/premium/trees/'+model+'.webp')?.state==='ready';
-  if(premium){paintTreeContactShadow(center[0],center[1],Math.max(layout.r,Math.min(1.15,tree.decorWidth*1.18/150)));continue;}
+  if(premium){paintTreeContactShadow(center[0],center[1],Math.max(layout.r,Math.min(1.15,tree.decorWidth*premiumTreeScale(tree)/150)));continue;}
   const at=([x,y])=>P(tree.x+x,tree.y+y);
   poly(layout.soil.map(at),'#68516f9e');
   paintTreeContactShadow(center[0],center[1],layout.r);
@@ -2665,7 +2665,7 @@ function ambientTreeProfile(o,registered){
  if(o.kind!=='tree')return null;
  if(o.decorAsset){
   const model=premiumTreeModel(o),url=model?'city-art/premium/trees/'+model+'.webp':null;
-  if(url&&sources.get(url)?.state==='ready')return {species:model.includes('wisteria')?'tree-wisteria':'tree-cherry',src:url,width:o.decorWidth*1.18,anchorX:.5,anchorY:.90,premiumModel:model};
+  if(url&&sources.get(url)?.state==='ready')return {species:model.includes('wisteria')?'tree-wisteria':'tree-cherry',src:url,width:o.decorWidth*premiumTreeScale(o),anchorX:.5,anchorY:.90,premiumModel:model};
   const key=o.decorAsset.replace(/-painted-v1\.webp$/,'');
   return {species:integratedNatureProfiles[key]||o.species||'tree-green',
    src:'city-art/furniture/'+o.decorAsset,width:o.decorWidth,anchorX:.5,anchorY:.96};
@@ -6338,6 +6338,12 @@ function violetVegetation(image){
  }catch(_){/* keep original sprite if canvas readback is unavailable */}
  violetVegetationCache.set(image,result);return result;
 }
+// Stable canopy scale shared by sprite, culling, uplights and contact shadow.
+function premiumTreeScale(o){
+ const model=premiumTreeModel(o),seed=hash(o.id);
+ const base=model?.includes('wisteria')?1.28:1.34;
+ return base+(seed%5)*.025;
+}
 const premiumTreeModels=Object.freeze({
  'tree-green':'violet-bloom-v1','tree-gold':'lilac-wisteria-v1','tree-cherry':'pink-bloom-v1','tree-wisteria':'violet-wisteria-v1','tree-maple':'pink-bloom-v1'
 });
@@ -6411,7 +6417,7 @@ function paintIntegratedVegetation(o,t){
  const ready=premium?.state==='ready'&&premium.image?.naturalWidth>0;
  const candidate=ready?premium:source('city-art/furniture/'+o.decorAsset,priority);
  if(candidate.state!=='ready')return false;
- const r=geometry({width:o.decorWidth*(ready?1.18:1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
+ const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
  const image=ready?candidate.image:violetVegetation(candidate.image);
  // Keep the painted root ring stationary even under the inexpensive wind budget.
