@@ -3159,7 +3159,7 @@ function backgroundExteriorAt(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
  if(x>=0&&y>=0&&x<WIDTH&&y<HEIGHT)return false;
  if(isSea(x,y)||free(x,y))return false;
- return x>=-12&&y>=-12&&x<WIDTH+12&&y<HEIGHT+12;
+ return x>=-24&&y>=-24&&x<WIDTH+24&&y<HEIGHT+24;
 }
 const backgroundBoundaryReport=(()=>{
  const edges={north:[],west:[],south:[],east:[]};
@@ -3173,32 +3173,33 @@ const backgroundBoundaryReport=(()=>{
  }
  return {version:'20.0.15.4N.1',edges,eligible:Object.values(edges).reduce((n,a)=>n+a.length,0),interiorEligible:false};
 })();
-/* 20.0.15.4N.2 — mixed exterior-only landscape, never on playable parcels. */
+/* 20.0.16.1 — layered exterior woodland, with staggered canopy and understory. */
 {
- const palette=['tree-wisteria','tree-cherry','tree-green','tree-maple'];
- const plants=['plant-lavender','shrub-azalea','plant-magenta','hedge-trimmed'];
- const occupied=[];
+ const palette=['tree-wisteria','tree-cherry','tree-green','tree-maple','tree-cherry','tree-wisteria'];
+ const plants=['plant-lavender','shrub-azalea','plant-magenta'];
+ const occupied=new Map(),step=2.6;
  const safe=(x,y,r)=>[-r,0,r].every(dx=>[-r,0,r].every(dy=>backgroundExteriorAt(x+dx,y+dy)));
+ function spacing(x,y){const i=Math.floor(x/step),j=Math.floor(y/step);for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){const q=occupied.get(u+':'+v);if(q&&Math.hypot(x-q.x,y-q.y)<2.3)return false;}return true;}
  for(const [edge,points] of Object.entries(backgroundBoundaryReport.edges)){
   let count=0;
-  for(let i=0;i<points.length;i+=2){
-   const q=points[i],seed=(i*37+edge.charCodeAt(0)*13)%101;
-   const x=q.x+(edge==='north'||edge==='south'?(seed%5-2)*.24:edge==='west'?-(seed%4)*.65:(seed%4)*.65);
-   const y=q.y+(edge==='west'||edge==='east'?(seed%5-2)*.24:edge==='north'?-(seed%4)*.65:(seed%4)*.65);
-   if(!safe(x,y,.65)||occupied.some(o=>Math.hypot(x-o.x,y-o.y)<2.9))continue;
-   const id='exterior-'+edge+'-'+i,species=palette[(i/2+seed)%palette.length],scale=.76+(seed%6)*.09;
+  for(let row=0;row<7;row++)for(let i=0;i<points.length;i++){
+   const q=points[i],seed=(i*37+row*53+edge.charCodeAt(0)*13)%101;
+   const depth=1.7+row*2.8+(seed%5-2)*.15,along=(row%2)*1.0+(seed%7-3)*.14;
+   const x=edge==='west'?-depth:edge==='east'?WIDTH+depth:q.x+along;
+   const y=edge==='north'?-depth:edge==='south'?HEIGHT+depth:q.y+along;
+   if(!safe(x,y,.65)||!spacing(x,y))continue;
+   const id='exterior-'+edge+'-'+row+'-'+i,species=palette[(i+row*3+seed)%palette.length],scale=.92+(seed%7)*.085+row*.025;
    const tree={id,kind:'tree',x,y,w:.7,h:.7,species,visualScale:scale,decorAsset:species+'-painted-v1.webp',decorWidth:155*scale,backgroundVisual:true};
-   objects.push(tree);occupied.push(tree);count++;backgroundLandscapeReport.trees++;
-   for(const [j,dx,dy] of [[0,1.0,.65],[1,-.9,.65],[2,.2,-1.1]]){
-    const bx=x+dx,by=y+dy;if(!safe(bx,by,.22))continue;
-    if(j===2&&seed%3===0){objects.push({id:id+'-rock',kind:'natureRock',x:bx,y:by,w:.64,h:.55,height:18,style:'slate',backgroundVisual:true});continue;}
-    const plant=plants[(seed+j)%plants.length];
-    landscapeBeds.push({id:id+'-plant-'+j,kind:'flowerbed',x:bx,y:by,w:.3,h:.3,species:'lavender',visualScale:.85,decorAsset:plant+'-painted-v1.webp',decorWidth:42,backgroundVisual:true});backgroundLandscapeReport.beds++;
+   objects.push(tree);occupied.set(Math.floor(x/step)+':'+Math.floor(y/step),tree);count++;backgroundLandscapeReport.trees++;
+   if(row<3&&seed%2===0){
+    const bx=x+.8,by=y+.65;if(!safe(bx,by,.25))continue;
+    if(seed%5===0){objects.push({id:id+'-rock',kind:'natureRock',x:bx,y:by,w:.64,h:.55,height:18,style:'slate',backgroundVisual:true});continue;}
+    landscapeBeds.push({id:id+'-plant',kind:'flowerbed',x:bx,y:by,w:.3,h:.3,species:'lavender',visualScale:.85,decorAsset:plants[seed%plants.length]+'-painted-v1.webp',decorWidth:42,backgroundVisual:true});backgroundLandscapeReport.beds++;
    }
   }
   backgroundLandscapeReport.regions[edge]=count;
  }
- backgroundLandscapeReport.version='20.0.15.4N.2';
+ backgroundLandscapeReport.version='20.0.16.1';
  rebuildSpatial();
 }
 /* 20.0.15.6 — final-world diagnostics, evaluated once, never in the frame loop. */
