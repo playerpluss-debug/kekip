@@ -1672,7 +1672,7 @@ function streetGust(t,seed,wind,reduced=false){
  if(reduced)return 0;
  const w=Number.isFinite(wind)?Math.max(0,Math.min(1,wind)):0,ms=Number.isFinite(t)?t:0;
  const p=(Number.isFinite(seed)?seed%997:0)/997*Math.PI*2;
- return chimneyWind(ms,w)*(.78+.22*Math.sin(ms/1700+p));
+ return chimneyWind(ms,w)*(.77+.15*Math.sin(ms/2300+p)+.08*Math.sin(ms/5100+.9));
 }
 /* Roadmap 18.0.9: shared lighting palette and coherent scene-wide color grade.
    Screen-space washes preserve the source textures and HUD contrast. */
@@ -3275,9 +3275,12 @@ function grassCoverAt(world,x,y,accent){
 function grassWindBudget(level,mobile,reduced){
  return reduced||level<=0?0:level===1?8:mobile?12:20;
 }
+// 20.0.14K.2: traveling local ripples follow the city's prevailing wind.
 function grassWindPhase(t,x,y,wind){
  if(!Number.isFinite(wind)||wind<.12)return 0;
- return Math.round(Math.sin(t/740+x*.31+y*.22)*Math.min(1,wind)*2);
+ const ms=Number.isFinite(t)?t:0,w=Math.min(1,wind),dir=cityWindDirection(ms);
+ const wave=Math.sin(ms/1100+x*.31+y*.22);
+ return Math.max(-2,Math.min(2,Math.round((dir*.72+wave*.28)*w*2)));
 }
 let grassWindDraws=0,grassWindLimit=0;
 const grassAccentTiles=new Map();
@@ -7297,7 +7300,8 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
  const gust=streetGust(t,seed,wind,false);
  const local=windShear(Number.isFinite(t)?t:0,Number.isFinite(seed)?seed:0,flex,false);
  // The same signed displacement is used for both the rooted plant and tree crown.
- const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.78*wind))*(1-.45*snow);
+ // Local idle sway remains in calm weather; stronger wind progressively aligns the plants.
+ const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.90*wind))*(1-.45*snow);
  return Math.max(-.065,Math.min(.065,shear));
 }
 
