@@ -2126,7 +2126,7 @@ function paintStreetBulbCores(ctx,lights,z){
  ctx.restore();nightLightStats.streetCores+=count;return count;
 }
 function nightLightingStatus(){return {...nightLightStats,buffer:nightLightCanvas?[nightLightCanvas.width,nightLightCanvas.height]:null};}
-const foliageLightProfiles=new Map([['tree',[38,34]],['flowerbed',[12,22]]]);
+const foliageLightProfiles=new Map([['flowerbed',[12,22]]]);
 const furnitureLightProfiles=new Map([['bench',[18,30]],['planter',[15,24]],['bin',[18,12]],['bike',[16,23]],['gardenFencePost',[15,10]],['sign',[22,14]]]);
 function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,intensity){
  const ground=lights.filter(q=>q.kind==='streetGround');
@@ -2202,7 +2202,7 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(s.night>.02){
   lights.push(...foliageLightSources(objects,lights,P,zoom,quality).map(q=>({...q,power:q.power*env.foliage})));
   lights.push(...furnitureLightSources(objects,lights,P,zoom,quality));
-  lights.push(...premiumTreeLights(objects,P,zoom,s.night,weatherFrame,quality,width,height));
+  // Tree trunks no longer emit artificial uplights.
  }
  paintLocalNightGrade(g,s,weatherFrame,width,height,lights,quality);
  paintStreetBulbCores(g,lights,zoom);
@@ -5562,16 +5562,16 @@ function cachedReflectionSources(world){const key=world.objects;if(key!==reflect
 
 
 /* 17.0.8: local, deterministic weather; no external API or physics changes. */
-const WEATHER_MODES=['Otomatik','Açık','Yağmur','Kar','Sis','Rüzgârlı'];
+const WEATHER_MODES=['Otomatik','Açık','Yağmur','Kar','Rüzgârlı'];
 const WEATHER_CYCLE=600000,WEATHER_FADE=4200;
 const weatherFields=['rain','snow','fog','wind','cloud','wet','cover'];
-const weatherPresets=[[0,0,0,.18,.04,0,0],[.83,0,.08,.48,.62,.86,0],[0,.82,.10,.27,.48,0,.72],[0,0,.74,.11,.24,.12,0],[0,0,.035,.91,.19,0,0]];
-const weatherKeys=[[0,0,0,0,.18,.04,0,0],[.15,0,0,0,.18,.04,0,0],[.20,.83,0,.08,.48,.62,.5,0],[.31,.83,0,.08,.48,.62,.86,0],[.37,0,0,.24,.20,.23,.78,0],[.46,0,0,.74,.11,.24,.36,0],[.53,0,0,0,.18,.04,0,0],[.59,0,.82,.10,.27,.48,0,.3],[.70,0,.82,.10,.27,.48,0,.72],[.76,0,0,.05,.30,.21,0,.62],[.83,0,0,.035,.91,.19,0,.25],[.92,0,0,0,.18,.04,0,0],[1,0,0,0,.18,.04,0,0]];
+const weatherPresets=[[0,0,0,.18,.04,0,0],[.83,0,0,.48,.62,.86,0],[0,.82,0,.27,.48,0,.72],[0,0,0,.91,.19,0,0]];
+const weatherKeys=[[0,0,0,0,.18,.04,0,0],[.15,0,0,0,.18,.04,0,0],[.20,.83,0,.08,.48,.62,.5,0],[.31,.83,0,.08,.48,.62,.86,0],[.37,0,0,.24,.20,.23,.78,0],[.46,0,0,0,.18,.04,.36,0],[.53,0,0,0,.18,.04,0,0],[.59,0,.82,.10,.27,.48,0,.3],[.70,0,.82,.10,.27,.48,0,.72],[.76,0,0,.05,.30,.21,0,.62],[.83,0,0,.035,.91,.19,0,.25],[.92,0,0,0,.18,.04,0,0],[1,0,0,0,.18,.04,0,0]];
 const weatherClamp=v=>Math.max(0,Math.min(1,v));
 const weatherSmooth=v=>v*v*(3-2*v);
-function weatherState(values){const s={};for(let i=0;i<weatherFields.length;i++)s[weatherFields[i]]=weatherClamp(values[i]);return s;}
+function weatherState(values){const s={};for(let i=0;i<weatherFields.length;i++)s[weatherFields[i]]=weatherFields[i]==='fog'?0:weatherClamp(values[i]);return s;}
 function weatherAuto(t){const p=((t%WEATHER_CYCLE)+WEATHER_CYCLE)%WEATHER_CYCLE/WEATHER_CYCLE;let i=0;while(i<weatherKeys.length-2&&p>=weatherKeys[i+1][0])i++;const a=weatherKeys[i],b=weatherKeys[i+1],f=weatherSmooth((p-a[0])/(b[0]-a[0]));return weatherState(weatherFields.map((_,i)=>a[i+1]+(b[i+1]-a[i+1])*f));}
-function weatherName(s){return s.rain>.18?'Yağmur':s.snow>.18?'Kar':s.fog>.26?'Sis':s.wind>.58?'Rüzgârlı':'Açık';}
+function weatherName(s){return s.rain>.18?'Yağmur':s.snow>.18?'Kar':s.wind>.58?'Rüzgârlı':'Açık';}
 function createWeather(){
  let origin=null,last=0,mode=0,transition=null,travel=0,previousWind=null;
  function read(t){
