@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3908,9 +3908,16 @@ function pondCoping(world,o){
    const u=k/count,v=(k+1)/count,A=mix(a,b,u),B=mix(a,b,v),D=mix(d,e,u),E=mix(d,e,v);
    const seed=hash('pond-coping:'+i+':'+k);
    shape([A,B,shifted(B,6),shifted(A,6)],'#76617f');
-   shape([A,B,E,D],['#c8b9d5','#d6c7df','#bbaccb','#cfc0da'][seed%4]);
+   const stone=c.createLinearGradient(A.x,A.y,E.x,E.y);
+   stone.addColorStop(0,['#ded0e6','#e6d9e8','#d0c1df','#e0cfe2'][seed%4]);
+   stone.addColorStop(.55,['#c8b9d5','#d6c7df','#bbaccb','#cfc0da'][seed%4]);
+   stone.addColorStop(1,'#9a87b1');
+   shape([A,B,E,D],stone);
+   const U=mix(A,D,.23),V=mix(B,E,.23),M=mix(U,V,.24),N=mix(U,V,.72);
+   c.beginPath();c.moveTo(M.x,M.y);c.lineTo(N.x,N.y);c.strokeStyle='rgba(255,242,250,.24)';c.lineWidth=.7;c.stroke();
    c.beginPath();c.moveTo(A.x,A.y);c.lineTo(D.x,D.y);c.strokeStyle='#887493';c.lineWidth=.9;c.stroke();
    c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.strokeStyle='#f0e4ee';c.lineWidth=1.2;c.stroke();
+   c.beginPath();c.moveTo(D.x,D.y);c.lineTo(E.x,E.y);c.strokeStyle='#756884';c.lineWidth=1.3;c.stroke();
   }
  }
  const result={canvas:cv,x:l-center.x,y:t-center.y,world,revision:world.spatialRevision,key:[o.x,o.y,o.w,o.h].join(':')};
@@ -3930,6 +3937,18 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  const depth=pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
  g.lineWidth=Math.max(.65,zoom);
+ // Shoreline wavelets follow the actual pond outline and remain clipped to water.
+ if(quality>0){
+  const rim=outline(-.18),count=Math.min(quality>1?14:7,rim.length);
+  for(let i=0;i<count;i++){
+   const j=Math.floor(i*rim.length/count),A=rim[j],B=rim[(j+1)%rim.length];
+   const phase=fxReduced?0:t/1100+i*1.73,offset=.14+.12*Math.sin(phase);
+   const u=.12+offset,v=Math.min(.94,u+.44);
+   g.beginPath();g.moveTo(A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u);
+   g.lineTo(A[0]+(B[0]-A[0])*v,A[1]+(B[1]-A[1])*v);
+   g.strokeStyle='rgba(184,225,245,'+(.07+.055*(1+Math.sin(phase)))+')';g.stroke();
+  }
+ }
  const rippleCount=quality===0?10:quality===1?18:30;
  for(let i=0;i<rippleCount;i++){
   const ripple=pondRipple(t,i,weatherFrame.wind,fxReduced,weatherFrame);
