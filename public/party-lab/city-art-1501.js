@@ -3441,7 +3441,7 @@ function streetProfile(world,x,y,junctions){
   const connected=['paving','cobble','park-path','plaza','wood-terrace'].includes(s);
   if(connected)linked|=1<<i;
   if(type==='path'&&s==='wood-terrace')wood|=1<<i;
-  if(type==='path'&&s==='grass')grass|=1<<i;
+  if((type==='path'||type==='sidewalk')&&s==='grass')grass|=1<<i;
   if(type==='sidewalk'&&other==='road'&&s==='paving'){
    // Open the curb where a path approaches head-on. A single adjacent path
    // cell can be part of a parallel strip and does not establish a crossing.
@@ -3614,6 +3614,19 @@ function paintStreetTile(ctx,p,premium=false,x=0,y=0){
    edgeRect(ctx,i,0,.025,'#49364f');ctx.globalAlpha=.74;edgeRect(ctx,i,.025,.050,pal.shade);ctx.globalAlpha=.55;edgeRect(ctx,i,.046,.018,pal.band);ctx.globalAlpha=1;
   }
  }
+ // 20.0.14G.3: cut-stone corner caps and soft planted margins, baked once.
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4;
+  if((p.inner&(1<<i))&&(p.inner&(1<<j))){
+   const x=(i===0||i===1)?1:0,y=(i===1||i===2)?1:0;
+   ctx.save();ctx.translate(x,y);ctx.scale(x?-1:1,y?-1:1);
+   ctx.globalAlpha=.88;ctx.fillStyle='#b49dc9';ctx.beginPath();ctx.moveTo(.018,.018);ctx.lineTo(.136,.018);ctx.lineTo(.136,.136);ctx.lineTo(.018,.136);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#e7d3f4';ctx.lineWidth=.009;ctx.beginPath();ctx.moveTo(.022,.125);ctx.lineTo(.022,.022);ctx.lineTo(.125,.022);ctx.stroke();ctx.restore();
+  }
+  if(p.type==='sidewalk'&&(p.grass&(1<<i))){
+   ctx.globalAlpha=.25;edgeRect(ctx,i,.067,.023,'#72578e');ctx.globalAlpha=.37;edgeRect(ctx,i,.092,.009,'#d4bde6');ctx.globalAlpha=1;
+  }
+ }
  if(p.promenade){
   // Cached promenade stone panels: restrained lilac inlay with a beveled rim.
   ctx.globalAlpha=.48;ctx.fillStyle='#bca7d2';ctx.fillRect(.07,.07,.86,.86);
@@ -3628,7 +3641,7 @@ function paintStreetTile(ctx,p,premium=false,x=0,y=0){
  }
  if(p.junction){
   // A quieter band of paving distinguishes the intersection from ordinary road.
-  ctx.globalAlpha=.12;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+  ctx.globalAlpha=.065;ctx.fillStyle=pal.band;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
   if(p.center){
    // Small inlaid stone compass, no lane markings in this pedestrian-only town.
    ctx.globalAlpha=.85;
