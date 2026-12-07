@@ -915,7 +915,7 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
  const growth=age*(2-age),variation=.88+.12*Math.sin(seed+i*2.3);
- const rx=(business?9.1:8.0)+(business?31:27)*growth*variation;
+ const rx=(business?9.1:8.8)+(business?31:29)*growth*variation;
  const ry=rx*(1.18-.40*growth+.06*Math.sin(age*4+i));
  const rise=lightClamp(age/.10),linger=1-age;
  const fade=linger*linger*(1+2*age);
@@ -3131,7 +3131,7 @@ function vegetationMotion(species,t,seed,weather={},reduced=false){
  const w=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
  const gust=streetGust(t,seed,w,reduced);
  const local=windShear(Number.isFinite(t)?t:0,Number.isFinite(seed)?seed:0,p.bend,reduced);
- const shear=reduced?0:(local*.24*(1-w)-gust*p.bend*1.9)*(1-.35*snow);
+ const shear=reduced?0:(local*.38*(1-w)-gust*p.bend*1.65)*(1-.35*snow);
  const density=reduced||!p.particle?0:(1-.85*rain)*(1-snow)* (p.particle==='petal'?.45+.55*w:.75*w);
  return {shear,particle:p.particle,color:p.color,density:clamp(density),drift:50*chimneyWind(t,w)};
 }
@@ -3202,7 +3202,9 @@ function ambientFlightSites(world){
  if(!Array.isArray(beds))return {butterflies:butterflyZones,birds:birdZones};
  const cached=ambientFlightCache.get(beds);if(cached)return cached;
  const byId=new Map(beds.map(b=>[b.id,b]));
- const butterflies=butterflyGardenIds.map((id,i)=>{const b=byId.get(id);return b?[b.x,b.y]:butterflyZones[i];});
+ const original=butterflyGardenIds.map((id,i)=>{const b=byId.get(id);return b?[b.x,b.y]:butterflyZones[i];});
+ const gardens=new Map();for(const b of beds){if(b.backgroundVisual||!/^neighborhood-(west|east)-[1-4]-garden$/.test(b.group||''))continue;if(!gardens.has(b.group))gardens.set(b.group,[b.x,b.y]);}
+ const butterflies=[...gardens.values(),...original];
  const result={butterflies,birds:birdZones};ambientFlightCache.set(beds,result);return result;
 }
 // 20.0.11A — Asynchronous wing beats, flower hovering and weather fade.
@@ -5775,7 +5777,7 @@ function paintHouseSmoke(ctx,id,a,r){
  for(let i=0;i<count;i++){const s=smokeSample(fxTime,seed,i,weatherFrame.wind),x=r.x+r.w*(anchor[0]+s.dx),y=r.y+r.h*(anchor[1]+s.dy),rad=r.w*s.radius;
   ctx.save();const gr=ctx.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(216,224,230,'+s.alpha+')');gr.addColorStop(1,'rgba(216,224,230,0)');ctx.fillStyle=gr;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);ctx.restore();}
 }
-function signSwing(t,seed,wind,reduced=false){return reduced?0:Math.sin(t/620+seed%97)*(.018+.065*wind)+streetGust(t,seed,wind)*.045;}
+function signSwing(t,seed,wind,reduced=false){return reduced?0:Math.sin(t/980+seed%97)*(.012+.048*wind)+streetGust(t,seed,wind)*.026;}
 function flagShape(t,seed,wind,reduced=false){
  return pinnedFlag(t,seed,wind,reduced,35,290,4.7);
 }
