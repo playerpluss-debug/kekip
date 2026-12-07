@@ -1684,7 +1684,27 @@ function createStreetStateCache(compute=streetLampState){
   return values.get(seed);
  };
 }
-const cachedStreetLampState=createStreetStateCache();
+/* 20.0.15.5 — shared time-based proximity dissolve for every street-light pass. */
+const baseCachedStreetLampState=createStreetStateCache();
+const streetProximityPositions=new Map(),streetProximityLevels=new Map();
+function streetProximityTarget(distance){
+ const u=lightClamp((13-distance)/8);
+ return u*u*(3-2*u);
+}
+function cachedStreetLampState(t,seed,lamps,weather,reduced=false){
+ const base=baseCachedStreetLampState(t,seed,lamps,weather,reduced);
+ const o=streetProximityPositions.get(seed);
+ if(!o||!Number.isFinite(t)||typeof p==='undefined'||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return base;
+ const target=streetProximityTarget(Math.hypot(o.x-p.x,o.y-p.y));
+ let state=streetProximityLevels.get(seed);
+ if(!state){state={time:t,value:0};streetProximityLevels.set(seed,state);}
+ if(state.time!==t){
+  const dt=Math.max(0,Math.min(100,t-state.time)),tau=target>state.value?260:420;
+  state.value+=(target-state.value)*(1-Math.exp(-dt/tau));state.time=t;
+ }
+ const gain=state.value;
+ return {...base,power:base.power*gain,glint:base.glint*gain};
+}
 function streetGust(t,seed,wind,reduced=false){
  if(reduced)return 0;
  const w=Number.isFinite(wind)?Math.max(0,Math.min(1,wind)):0,ms=Number.isFinite(t)?t:0;
@@ -3235,7 +3255,7 @@ else if(o.kind==='clock'){category='furniture';id='clock';width=60;groundDepth=3
 else if(o.kind==='rack'){category='furniture';id='bike-rack';width=48*(o.w+o.h)*.90;groundDepth=o.h*12;ratio=338/512;}
 // Signs and walkable pier retain original art until aligned with the world.
 if(!id)return null;const anchor=category==='buildings'?buildingAnchors[id]:null,orientation=o.kind==='lamp'?streetLampOrientation(streetLampFacing(o,world)):null;return {src:path(category,id),width,groundDepth,ratio,...(category==='buildings'?{buildingFX:id,entry:o.entry,facade:facadeSpec(o,id,width,world),premium:premiumSpec(o,world)}:{}),...(waterFX[id]?{waterFX:id}:{}),...(o.kind==='tree'?{wind:true,vegetation:id,petals:id==='tree-cherry'||id==='tree-wisteria'}:{}),...(o.kind==='lamp'?{streetLamp:true,paintedStreet:paintedStreetChoice(o,world),heritageModel:heritageLampChoice(o,world),...orientation,anchorY:streetLampProfile(o,world).anchorY,anchorX:orientation.mirrorX?1-streetLampProfile(o,world).anchorX:streetLampProfile(o,world).anchorX}:{}),...(anchor?{anchorX:anchor[0],anchorY:anchor[1]}:{})};}
-function bindWorld(world){let count=0;const catalog=root.CityTreeVariants;const painted=new Map((catalog?.planAll?.(world.objects.filter(o=>o.kind==='tree'),'kekip-city',5)||[]).map(p=>[p.id,p]));for(const o of world.objects){const a=specFor(o,world);if(a){const p=painted.get(o.id);if(p){a.paintedTree=p;a.vegetation=p.species;a.petals=['tree-cherry','tree-wisteria','tree-flower-white'].includes(p.species);}register(o.id,a);count++;}}for(const b of world.landscapeBeds||[])if(b.kind!=='natureRock')register(b.id,{src:path('nature',b.species),width:42*(b.visualScale||1),anchorY:.88,ratio:1,wind:true,vegetation:b.species,paintedSmall:paintedSmall(b.species)});for(const id of flowersList)register('flora:'+id,{src:path('nature',id),width:31,anchorY:.88,ratio:1,wind:true,vegetation:id,paintedSmall:paintedSmall(id)});register('water:lilies',{src:path('nature','water-lilies'),width:48,anchorY:.55,ratio:1,paintedSmall:paintedSmall('water-lily')});register('water:reeds',{src:path('nature','rocks-reeds'),width:53,anchorY:.90,ratio:1.3,paintedSmall:paintedSmall('reeds')});return count;}
+function bindWorld(world){streetProximityPositions.clear();streetProximityLevels.clear();for(const o of world.objects)if(o.kind==='lamp')streetProximityPositions.set(hash(o.id),o);let count=0;const catalog=root.CityTreeVariants;const painted=new Map((catalog?.planAll?.(world.objects.filter(o=>o.kind==='tree'),'kekip-city',5)||[]).map(p=>[p.id,p]));for(const o of world.objects){const a=specFor(o,world);if(a){const p=painted.get(o.id);if(p){a.paintedTree=p;a.vegetation=p.species;a.petals=['tree-cherry','tree-wisteria','tree-flower-white'].includes(p.species);}register(o.id,a);count++;}}for(const b of world.landscapeBeds||[])if(b.kind!=='natureRock')register(b.id,{src:path('nature',b.species),width:42*(b.visualScale||1),anchorY:.88,ratio:1,wind:true,vegetation:b.species,paintedSmall:paintedSmall(b.species)});for(const id of flowersList)register('flora:'+id,{src:path('nature',id),width:31,anchorY:.88,ratio:1,wind:true,vegetation:id,paintedSmall:paintedSmall(id)});register('water:lilies',{src:path('nature','water-lilies'),width:48,anchorY:.55,ratio:1,paintedSmall:paintedSmall('water-lily')});register('water:reeds',{src:path('nature','rocks-reeds'),width:53,anchorY:.90,ratio:1.3,paintedSmall:paintedSmall('reeds')});return count;}
 const surfaceCache=new Map();
 function boundedCacheSet(cache,key,value,limit){if(cache.has(key))cache.delete(key);cache.set(key,value);while(cache.size>limit)cache.delete(cache.keys().next().value);return value;}
 const GROUND_CACHE_LIMIT=16384;
