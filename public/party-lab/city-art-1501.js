@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.11B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.11C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5093,13 +5093,13 @@ function violetNeonTile(mask,coastal,night,wet,snow){
  for(let i=0;i<4;i++){
   if(!(mask&(1<<i))&&!(coastal&&i===1))continue;
   const inset=coastal&&i===1?.122:.151;
-  h.globalAlpha=.10*power;edgeRect(h,i,inset-.055,.13,'#9864eb');
-  h.globalAlpha=.30*power;edgeRect(h,i,inset-.022,.064,'#b573ff');
-  h.globalAlpha=.85*power;edgeRect(h,i,inset,.025,'#d6a0ff');
-  h.globalAlpha=.95*power;edgeRect(h,i,inset+.009,.009,'#fff0ff');
+  h.globalAlpha=.09*power;edgeRect(h,i,inset-.046,.108,'#9864eb');
+  h.globalAlpha=.25*power;edgeRect(h,i,inset-.016,.046,'#b58aee');
+  h.globalAlpha=.82*power;edgeRect(h,i,inset-.005,.016,'#d6afff');
+  h.globalAlpha=.95*power;edgeRect(h,i,inset-.002,.004,'#fff0ff');
   if(wet){
-   h.globalAlpha=.13*power*wet/3;edgeRect(h,i,inset+.035,.18,'#a777e9');
-   h.globalAlpha=.19*power*wet/3;edgeRect(h,i,inset+.06,.06,'#c9a0ff');
+   h.globalAlpha=.15*power*wet/3;edgeRect(h,i,inset+.024,.15,'#a777e9');
+   h.globalAlpha=.21*power*wet/3;edgeRect(h,i,inset+.04,.045,'#c9a0ff');
   }
  }
  h.globalAlpha=1;
@@ -5111,7 +5111,7 @@ function violetNeonFor(profile,weather,night){
  const mask=profile.coast||profile.plaza||profile.garden?0:(profile.street?.inner||0);
  const coastal=profile.coast?.kind==='promenade'&&profile.coast.band===3;
  if(!mask&&!coastal)return null;
- const n=Math.max(1,Math.round(lightClamp(night)*4)),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
+ const n=Math.round(lightClamp(night)*4),w=Math.round(weatherClamp(weather.wet)*3),snow=Math.round(weatherClamp(weather.cover)*3);
  const key=n+':'+w+':'+snow;
  if(key!==violetNeonFrameKey){violetNeonFrameKey=key;violetNeonFrameTiles.clear();}
  const shape=mask+(coastal?16:0);
