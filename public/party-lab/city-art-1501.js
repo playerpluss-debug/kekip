@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4101,7 +4101,7 @@ function pondShoreLayout(world,pond){
  if(cached&&cached.world===world&&cached.revision===world.spatialRevision)return cached.plants;
  const rim=world.pondOutline(pond,.84),plants=[];
  const safe=(x,y)=>[[-.22,0],[.22,0],[0,-.22],[0,.22],[0,0]].every(([dx,dy])=>world.free(x+dx,y+dy)&&!world.pedestrianAt(x+dx,y+dy)&&world.surface(x+dx,y+dy)==='grass')&&!world.objects.some(o=>o!==pond&&Math.abs(o.x-x)<(o.w||.5)/2+.32&&Math.abs(o.y-y)<(o.h||.5)/2+.32);
- const add=(x,y,id,scale)=>{if(plants.length>=36||!safe(x,y)||plants.some(p=>Math.hypot(p.x-x,p.y-y)<.32))return false;plants.push({x,y,id,scale});return true;};
+ const add=(x,y,id,scale)=>{if(plants.length>=64||!safe(x,y)||plants.some(p=>Math.hypot(p.x-x,p.y-y)<.32))return false;plants.push({x,y,id,scale});return true;};
  for(const [index,id,scale] of [[3,'water:reeds',.74],[7,'flora:shrub-blue',.90],[13,'water:reeds',.92],[17,'flora:daisies',.84],[21,'water:reeds',.75],[24,'flora:shrub-pink',.92],[27,'water:reeds',1],[30,'flora:daisies',.75],[33,'water:reeds',.79]]){
   if(!rim[index])continue;
   const [x,y]=rim[index];
@@ -4112,6 +4112,12 @@ function pondShoreLayout(world,pond){
    add(u,v,id==='water:reeds'?'water:reeds':sign<0?'flora:shrub-pink':'flora:shrub-blue',id==='water:reeds'?.53:.66);
   }
   if(id!=='water:reeds')add(x+dx/len*.55,y+dy/len*.55,'flora:daisies',.58);
+ }
+ // Fill remaining safe gaps with grouped shoreline planting, never on paths or deck.
+ for(let i=0;i<rim.length;i++){
+  const [x,y]=rim[i],dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1;
+  const id=['water:reeds','flora:shrub-pink','flora:shrub-blue','flora:daisies'][i%4];
+  for(const d of [0,.32,.66])add(x+dx/len*d,y+dy/len*d,id,.80+(i%3)*.12);
  }
  plants.sort((a,b)=>a.x+a.y-b.x-b.y);
  pondShoreCache.set(pond,{world,revision:world.spatialRevision,plants});
@@ -4214,7 +4220,7 @@ function pondBaseTexture(world,pond){
  ctx.translate(-left,-top);ctx.beginPath();ctx.moveTo(edge[0].x,edge[0].y);for(let i=1;i<edge.length;i++)ctx.lineTo(edge[i].x,edge[i].y);ctx.closePath();ctx.clip();
  // One continuous painted water surface, without diamond tile seams.
  const grad=ctx.createLinearGradient(left,top,right,bottom);
- grad.addColorStop(0,'#62b9cb');grad.addColorStop(.24,'#398fb8');grad.addColorStop(.56,'#285e98');grad.addColorStop(1,'#25356e');
+ grad.addColorStop(0,'#37a9d0');grad.addColorStop(.24,'#207fae');grad.addColorStop(.56,'#125b92');grad.addColorStop(1,'#174175');
  ctx.fillStyle=grad;ctx.fillRect(left,top,right-left,bottom-top);
  // Cached broad sky-color reflections and a soft blue-violet depth transition.
  const sheen=ctx.createRadialGradient(left+(right-left)*.28,top+(bottom-top)*.25,0,left+(right-left)*.28,top+(bottom-top)*.25,Math.max(right-left,bottom-top)*.55);
@@ -4224,11 +4230,11 @@ function pondBaseTexture(world,pond){
  shade.addColorStop(0,'rgba(38,26,90,.30)');shade.addColorStop(1,'rgba(38,26,90,0)');
  ctx.fillStyle=shade;ctx.fillRect(left,top,right-left,bottom-top);
  const seed=hash('pond-surface:'+pond.id);
- for(let i=0;i<260;i++){
+ for(let i=0;i<760;i++){
   const n=hash(seed+':'+i),x=left+(n%1000)/1000*(right-left),y=top+((n>>>10)%1000)/1000*(bottom-top);
-  const span=10+(n%37),rise=1+(n%5)*.6;
+  const span=5+(n%29),rise=1+(n%5)*.6;
   ctx.beginPath();ctx.moveTo(x-span/2,y);ctx.quadraticCurveTo(x,y-rise,x+span/2,y);
-  ctx.strokeStyle=i%4===0?'rgba(196,230,249,.16)':'rgba(145,187,230,.065)';ctx.lineWidth=i%4===0?1.25:.75;ctx.stroke();
+  ctx.strokeStyle=i%5===0?'rgba(155,234,255,.48)':i%3===0?'rgba(12,44,88,.30)':'rgba(98,192,235,.22)';ctx.lineWidth=i%5===0?1.6:1.0;ctx.stroke();
  }
  const result={canvas,x:left-center.x,y:top-center.y,world,revision:world.spatialRevision,px:pond.x,py:pond.y,pw:pond.w,ph:pond.h};
  pondBaseCache.set(pond,result);pondBaseStats.builds++;return result;
@@ -4331,6 +4337,31 @@ function paintPondGlints(o,t){
   }
  }finally{g.restore();}
 }
+// 20.0.14A — Screen-horizontal wavelets form vertical reflections below real emitters.
+function pondReflectionWave(index,phase,scale=1){
+ const f=index/15,crest=.5+.5*Math.sin(phase+index*1.73);
+ return {dx:Math.sin(phase*.73+index*1.29)*(2+8*f)*scale,dy:(3+index*5.2)*scale,
+  span:(4+16*f+7*crest)*scale,alpha:(1-f)*(.24+.52*crest)};
+}
+function paintPierWaterReflections(pond,t){
+ const pier=W.objects.find(o=>o.kind==='pier'&&!o.coastal&&Math.abs(o.x-pond.x)<pond.w/2+3&&Math.abs(o.y-pond.y)<pond.h/2+3);
+ if(!pier)return;
+ const l=pierLayout(pier),phase=fxReduced?0:t/1050;
+ // Choose the two posts nearest water. The active pond clip and deck draw order
+ // keep the reflections inside the lake and below the timber structure.
+ const posts=[{x:l.posts[l.posts.length-1],y:l.far},{x:l.posts[l.posts.length-1],y:l.near}];
+ g.save();g.globalCompositeOperation='screen';g.lineCap='round';
+ for(let j=0;j<posts.length;j++){
+  const q=P(posts[j].x,posts[j].y),z=zoom;
+  for(let i=0;i<(quality===0?8:15);i++){
+   const v=pondReflectionWave(i,phase+j*2,z),x=q[0]+v.dx,y=q[1]+v.dy;
+   g.beginPath();g.moveTo(x-v.span*.5,y);g.lineTo(x+v.span*.5,y);
+   g.strokeStyle='rgba(255,197,103,'+(v.alpha*(.72+.28*fxNight))+')';g.lineWidth=Math.max(.8,2.2*z);g.stroke();
+   if(quality>0&&i%2===0){g.beginPath();g.moveTo(x-v.span*.23,y);g.lineTo(x+v.span*.23,y);g.strokeStyle='rgba(255,239,185,'+(v.alpha*.76)+')';g.lineWidth=Math.max(.6,z);g.stroke();}
+  }
+ }
+ g.restore();
+}
 function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if(center[0]<-o.w*96*zoom-100||center[0]>width+o.w*96*zoom+100||center[1]<-o.h*72*zoom-100||center[1]>height+o.h*72*zoom+100)return;
  const outline=margin=>W.pondOutline(o,margin).map(([x,y])=>P(x,y));
  const coping=pondCoping(W,o);
@@ -4344,6 +4375,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  /* Keep the seamless blue base fill if the cached surface is unavailable. */
  const depth=pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
+ paintPierWaterReflections(o,t);
  paintPondFish(o,t);
  paintPondGlints(o,t);
  g.lineWidth=Math.max(.65,zoom);
@@ -4728,9 +4760,9 @@ function fishingFloatPose(t,seed,weather={},reduced=false){
  return {bob:reduced?0:(.7+1.6*wind)*Math.sin(phase),sway:reduced?0:(.5+1.5*wind)*Math.cos(phase),ripple:reduced?0:(.5+.5*Math.sin(phase))};
 }
 function coastalDeck(o){
- const l=pierLayout(o),mat=pierMaterial(weatherFrame),pal=['#e1b98b','#b0845c','#70503a'],seed=hash(o.id);
- furniturePrism({x:o.x,y:o.y,w:l.w,h:l.h,z:0},-6,['#785339','#996e4a','#573b2d']);
- const span=l.w/l.plankCount,boards=['#dcb58a','#c59970','#d2a67a','#cda27a'];
+ const l=pierLayout(o),mat=pierMaterial(weatherFrame),pal=['#e3b88d','#8e5039','#503025'],seed=hash(o.id);
+ furniturePrism({x:o.x,y:o.y,w:l.w,h:l.h,z:0},-10,['#6e4233','#825038','#483026']);
+ const span=l.w/l.plankCount,boards=['#c88a5e','#ad704c','#d19a70','#b77c56'];
  for(let i=0;i<l.plankCount;i++){
   const x=l.l+i*span,p=(seed+i*17)%23;
   tile(x+.008,l.u+.018,span-.017,l.h-.036,boards[(p+i)%boards.length]);
@@ -4763,7 +4795,7 @@ function pierDepthLayers(o){
  }pierVisualCache.set(o,{key,layers:out});return out;
 }
 function paintPierDepthLayer(o){
- const raster=pierRaster(o,W);if(raster){drawPropRaster(raster,o);return;}
+ const raster=pierRaster(o,W);if(raster){drawPropRaster(raster,o);if(o.kind==='pierPostVisual'){const q=P(o.x,o.y,28),z=zoom;softPool(g,q[0],q[1],12*z,10*z,'255,184,87',.32+.30*fxNight);ellipse(q[0],q[1],2.7,3.1,'#ffda83');ellipse(q[0],q[1]-z,1.4,1.7,'#fff4ca');}return;}
  const wood=['#e0bc8e','#a67b55','#654735'];
  if(o.kind==='pierPostVisual'){
   furniturePrism({...o,w:.10,h:.10,z:24},0,wood);
