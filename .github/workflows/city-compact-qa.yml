@@ -1,0 +1,24 @@
+name: City compact layout QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/party-lab/city-world-1301.js'
+      - 'public/party-lab/city.html'
+      - 'tests/city-compact-2017.test.js'
+      - '.github/workflows/city-compact-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check public/party-lab/city-world-1301.js
+      - run: node --check public/party-lab/city-art-1501.js
+      - run: node --test tests/city-compact-2017.test.js
