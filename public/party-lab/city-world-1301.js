@@ -3195,6 +3195,54 @@ const continuityBase=surface,continuityMaterials=new Map();
  gardenReport.paths=gardenPaths.length;
 }
 surface=function(x,y){return continuityMaterials.get(pathKey(Math.floor(x),Math.floor(y)))||continuityBase(x,y);};
+/* 20.0.17.1 — compact the southern city and relocate cinema to a connected plot. */
+const compactCityReport={version:'20.0.17.1',applied:false,oldCinema:{x:cinemaSite.x,y:cinemaSite.y},removed:0};
+let playableHeight=HEIGHT;
+{
+ const cinema=cinemaSite,old={x:cinema.x,y:cinema.y};
+ // Preserve every other building; the new southern boundary is just beyond the 92nd avenue.
+ const limit=97;
+ const otherBuildings=objects.filter(o=>o.kind==='building'&&o!==cinema);
+ const candidates=[];
+ for(let y=24;y<=85;y+=.5)for(let x=7;x<=62;x+=.5){
+  const f=rect(x-5-.35,y-4-.35,10.7,8.7);
+  if(f.x<1||f.y<1||f.y+f.h+3>=limit||!landTile(Math.floor(f.x+f.w),Math.floor(f.y)))continue;
+  if(otherBuildings.some(o=>intersects(f,footprint(o,.6)))||objects.some(o=>o!==cinema&&['water','pier','fountain','waterfall','gazebo'].includes(o.kind)&&intersects(f,footprint(o,.8))))continue;
+  let valid=true;
+  for(let yy=Math.floor(f.y);yy<Math.ceil(f.y+f.h)&&valid;yy++)for(let xx=Math.floor(f.x);xx<Math.ceil(f.x+f.w);xx++){
+   if(!landTile(xx,yy)||beachTile(xx,yy)||gridAt(xx,yy)||surface(xx+.5,yy+.5)!=='grass'){valid=false;break;}
+  }
+  if(!valid)continue;
+  let distance=0;
+  for(let d=1;d<=8;d++){if(roadAt(x,y+4+d)){distance=d;break;}if(!free(x,y+4+d))break;}
+  if(!distance)continue;
+  candidates.push({x,y,distance,score:Math.hypot(x-32,y-53)+distance*2});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ const site=candidates[0];
+ if(site&&otherBuildings.every(o=>o.y+o.h/2<limit)){
+  cinemaPaving.clear();
+  Object.assign(cinema,{x:site.x,y:site.y});
+  const body=footprint(cinema,.7);
+  for(let i=objects.length-1;i>=0;i--){const o=objects[i];if(o===cinema)continue;
+   if(o.y>=limit||(['tree','flowerbed','lamp','sign','planter','natureRock'].includes(o.kind)&&intersects(body,footprint(o,.2)))){objects.splice(i,1);compactCityReport.removed++;}
+  }
+  for(let i=landscapeBeds.length-1;i>=0;i--){const o=landscapeBeds[i];if(o.y>=limit||intersects(body,footprint(o,.2)))landscapeBeds.splice(i,1);}
+  rebuildSpatial();
+  for(let y=Math.floor(site.y+4);y<=Math.floor(site.y+4+site.distance);y++)for(let x=Math.floor(site.x)-1;x<=Math.floor(site.x)+1;x++){
+   if(gridAt(x,y)===1||!free(x+.5,y+.5))continue;
+   cinemaPaving.add(pathKey(x,y));walkGrid[y*WIDTH+x]=3;clearGardenTile(x,y);
+  }
+  for(let y=limit;y<HEIGHT;y++)for(let x=0;x<WIDTH;x++){walkGrid[y*WIDTH+x]=0;clearGardenTile(x,y);}
+  for(let i=gardenPaths.length-1;i>=0;i--)if(!gardenKeys.has(pathKey(gardenPaths[i].x,gardenPaths[i].y)))gardenPaths.splice(i,1);
+  for(const exit of plannedExits)if(exit.y>=limit)exit.y=limit-1;
+  playableHeight=limit;
+  const baseFree=free,baseSurface=surface;
+  free=function(x,y){return y<=playableHeight-R&&baseFree(x,y);};
+  surface=function(x,y){if(y>=playableHeight)return isSea(x,y)?'pond-water':'grass';if(cinemaPaving.has(pathKey(Math.floor(x),Math.floor(y))))return 'paving';return baseSurface(x,y);};
+  Object.assign(compactCityReport,{applied:true,newCinema:{x:site.x,y:site.y},playableHeight,oldHeight:HEIGHT});
+ }
+}
 /* 20.0.15.4R — undo misplaced playable-parcel planting; original landscape remains intact. */
 const backgroundLandscapeReport={version:'20.0.15.4R',trees:0,beds:0,regions:{}};
 /* 20.0.15.4N.1 — distinguish actual movement boundaries from empty playable land.
@@ -3202,7 +3250,7 @@ const backgroundLandscapeReport={version:'20.0.15.4R',trees:0,beds:0,regions:{}}
    building footprints, inland grass, reserved plots, water, or the fishing decks. */
 function backgroundExteriorAt(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
- if(x>=0&&y>=0&&x<WIDTH&&y<HEIGHT)return false;
+ if(x>=0&&y>=0&&x<WIDTH&&y<playableHeight)return false;
  if(isSea(x,y)||free(x,y))return false;
  return x>=-24&&y>=-24&&x<WIDTH+24&&y<HEIGHT+24;
 }
@@ -3210,9 +3258,9 @@ const backgroundBoundaryReport=(()=>{
  const edges={north:[],west:[],south:[],east:[]};
  for(let x=1;x<WIDTH;x+=2){
   if(backgroundExteriorAt(x,-3)&&!isSea(x,1))edges.north.push({x,y:-3});
-  if(backgroundExteriorAt(x,HEIGHT+3)&&!isSea(x,HEIGHT-1))edges.south.push({x,y:HEIGHT+3});
+  if(backgroundExteriorAt(x,playableHeight+3)&&!isSea(x,playableHeight-1))edges.south.push({x,y:playableHeight+3});
  }
- for(let y=1;y<HEIGHT;y+=2){
+ for(let y=1;y<playableHeight;y+=2){
   if(backgroundExteriorAt(-3,y)&&!isSea(1,y))edges.west.push({x:-3,y});
   if(backgroundExteriorAt(WIDTH+3,y))edges.east.push({x:WIDTH+3,y});
  }
@@ -3231,7 +3279,7 @@ const backgroundBoundaryReport=(()=>{
    const q=points[i],seed=(i*37+row*53+edge.charCodeAt(0)*13)%101;
    const depth=1.7+row*2.8+(seed%5-2)*.15,along=(row%2)*1.0+(seed%7-3)*.14;
    const x=edge==='west'?-depth:edge==='east'?WIDTH+depth:q.x+along;
-   const y=edge==='north'?-depth:edge==='south'?HEIGHT+depth:q.y+along;
+   const y=edge==='north'?-depth:edge==='south'?playableHeight+depth:q.y+along;
    if(!safe(x,y,.65)||!spacing(x,y))continue;
    const id='exterior-'+edge+'-'+row+'-'+i,species=palette[(i+row*3+seed)%palette.length],scale=.92+(seed%7)*.085+row*.025;
    const tree={id,kind:'tree',x,y,w:.7,h:.7,species,visualScale:scale,decorAsset:species+'-painted-v1.webp',decorWidth:155*scale,backgroundVisual:true};
@@ -3268,7 +3316,7 @@ const backgroundBoundaryReport=(()=>{
    const seed=(row*71+col*37+name.charCodeAt(0)*13+name.charCodeAt(1)*17)%997;
    const dx=1.3+col*2.25+(row%2)*.6+(seed%5-2)*.12;
    const dy=1.3+row*2.25+(seed%7-3)*.09;
-   const x=(sx<0?0:WIDTH)+sx*dx,y=(sy<0?0:HEIGHT)+sy*dy;
+   const x=(sx<0?0:WIDTH)+sx*dx,y=(sy<0?0:playableHeight)+sy*dy;
    if(!clear(x,y,.65)||!spaced(x,y))continue;
    const species=palette[seed%palette.length],scale=1.0+(seed%7)*.085,id='corner-'+name+'-'+row+'-'+col;
    const o={id,kind:'tree',x,y,w:.7,h:.7,species,visualScale:scale,decorAsset:species+'-painted-v1.webp',decorWidth:155*scale,backgroundVisual:true};
@@ -3299,5 +3347,5 @@ const cityReleaseAudit=(()=>{
  return {version:'20.0.15.7',roadGeometry:{restored:roadGeometryReport.roadCells.length,curbs:roadGeometryReport.curbCells.length,protected:roadGeometryReport.protected.length,detached:roadGeometryReport.orphanCurbs.length},issues,objects:objects.length,backgroundTrees:decor.filter(o=>o.kind==='tree').length,backgroundBeds:backgroundLandscapeReport.beds,coastalBenches:coastalBenchReport.retained.length,sidewalks:sidewalkRepairReport.restored.length,textures:sidewalkRepairReport.textures.length};
 })();
 const referenceLandscapeAudit=auditReferenceLandscape();
-const api={pavingContinuityReport,roadGeometryReport,backgroundExteriorAt,backgroundBoundaryReport,cityReleaseAudit,backgroundLandscapeReport,sidewalkRepairReport,coastalBenchReport,fishingShopAccessAudit,referenceLandscapeAudit,auditReferenceLandscape,referenceCafeGardenReport,referenceCafeRailReport,referencePromenadeReport,referencePierReport,referenceMeadowReport,streetFurnitureAudit,auditStreetFurniture,premiumGardenEntryReport,premiumBuildingGardenReport,premiumTreeVarietyReport,premiumCafeLayoutReport,premiumCafeAisleAt,premiumPondLinkReport,premiumPondFurnitureReport,premiumPondGardenReport,premiumPromenadeReport,landscapeBalanceReport,denseInfillReport,layeredFlowerReport,denseLandscapeReport,premiumAccessRepairReport,premiumCompositionReport,premiumGardenTransitionReport,premiumBorderGardenReport,premiumLayeredGardenReport,premiumScaleStandard,premiumScaleReport,socialCompositionReport,buildingGardenReport,lampCompositionReport,cafeCompositionReport,pondCompositionReport,centralGardenReport,centralCanopyReport,premiumGardenEdgeReport,premiumTreeGardenReport,premiumFrontageReport,premiumGroveReport,lawnEnrichmentReport,alignedSignReport,alignedDecorReport,alignedPlantReport,alignedTreeReport,pondPromenadeReport,alignedCafeReport,alignedBenchReport,avenueLampReport,landscapeStandards,landscapeFootprint,landscapeBlueprint,landscapeResetReport,waterfrontDetailReport,publicGreenDetailReport,neighborhoodDetailReport,integratedMarketReport,integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
+const api={compactCityReport,get playableHeight(){return playableHeight;},pavingContinuityReport,roadGeometryReport,backgroundExteriorAt,backgroundBoundaryReport,cityReleaseAudit,backgroundLandscapeReport,sidewalkRepairReport,coastalBenchReport,fishingShopAccessAudit,referenceLandscapeAudit,auditReferenceLandscape,referenceCafeGardenReport,referenceCafeRailReport,referencePromenadeReport,referencePierReport,referenceMeadowReport,streetFurnitureAudit,auditStreetFurniture,premiumGardenEntryReport,premiumBuildingGardenReport,premiumTreeVarietyReport,premiumCafeLayoutReport,premiumCafeAisleAt,premiumPondLinkReport,premiumPondFurnitureReport,premiumPondGardenReport,premiumPromenadeReport,landscapeBalanceReport,denseInfillReport,layeredFlowerReport,denseLandscapeReport,premiumAccessRepairReport,premiumCompositionReport,premiumGardenTransitionReport,premiumBorderGardenReport,premiumLayeredGardenReport,premiumScaleStandard,premiumScaleReport,socialCompositionReport,buildingGardenReport,lampCompositionReport,cafeCompositionReport,pondCompositionReport,centralGardenReport,centralCanopyReport,premiumGardenEdgeReport,premiumTreeGardenReport,premiumFrontageReport,premiumGroveReport,lawnEnrichmentReport,alignedSignReport,alignedDecorReport,alignedPlantReport,alignedTreeReport,pondPromenadeReport,alignedCafeReport,alignedBenchReport,avenueLampReport,landscapeStandards,landscapeFootprint,landscapeBlueprint,landscapeResetReport,waterfrontDetailReport,publicGreenDetailReport,neighborhoodDetailReport,integratedMarketReport,integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);
