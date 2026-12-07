@@ -7444,6 +7444,24 @@ function paintPremiumPlant(o,t){
 /* 19.8.11.1 — Bounded decorative petals; no persistent particle allocations. */
 let premiumPetalFrame=-1,premiumPetalCount=0;
 // 20.0.8D: species-specific canopy response; cap motion and keep root anchor fixed.
+// 20.0.14I.5: continuous canopy bands with a fixed trunk and shared edge offsets.
+function paintPremiumCanopyWind(ctx,image,r,model,shear,t,seed){
+ const w=image.naturalWidth,h=image.naturalHeight,hanging=model.includes('wisteria');
+ const rows=Math.floor(h*(treeCrownDepth[hanging?'tree-wisteria':'tree-cherry']??.56));
+ if(rows<6||!shear){ctx.drawImage(image,r.x,r.y,r.w,r.h);return;}
+ const scale=r.h/h,depth=rows*scale;
+ const offset=u=>depth*shear*(u+(hanging?.28:.16)*Math.sin(Math.PI*u)*Math.sin(t/(hanging?1100:820)+seed%31+u*1.5));
+ const edges=[0,Math.floor(rows/3),Math.floor(rows*2/3),rows];
+ for(let i=0;i<3;i++){
+  const a=edges[i],b=edges[i+1],dy=(b-a)*scale;
+  const da=offset(1-a/rows),db=offset(1-b/rows);
+  ctx.save();try{
+   ctx.translate(r.x+da,r.y+a*scale);ctx.transform(1,0,(db-da)/dy,1,0,0);
+   ctx.drawImage(image,0,a,w,b-a,0,0,r.w,dy);
+  }finally{ctx.restore();}
+ }
+ ctx.drawImage(image,0,rows,w,h-rows,r.x,r.y+depth,r.w,r.h-depth);
+}
 function premiumTreeWindResponse(model,base,t,seed,weather={},reduced=false){
  if(reduced)return 0;
  const time=Number.isFinite(t)?t:0,id=Number.isFinite(seed)?seed:0;
@@ -7505,7 +7523,7 @@ function paintIntegratedVegetation(o,t){
   // 19.8.12.10B: honor the shared animation budget for premium trees too.
   if(fxReduced||Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
   else if(plantFrameBudget>0&&quality>0&&r.h>=30){
-   plantFrameBudget--;paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear);
+   plantFrameBudget--;if(quality>1)paintPremiumCanopyWind(g,image,r,model,shear,t,seed);else paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear);
   }else{
    // Match the detailed crown-tip displacement while keeping the root anchor fixed.
    const base=r.y+r.h*.90,depth=treeCrownDepth[model.includes('wisteria')?'tree-wisteria':'tree-cherry']??.56;
