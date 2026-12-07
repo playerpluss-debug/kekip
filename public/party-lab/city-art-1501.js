@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2772,8 +2772,9 @@ function fireflySample(t,seed,index,weather={},night=0,reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const phase=(hash(seed+':'+index)%997)/997*Math.PI*2,ms=Number.isFinite(t)?t:0;
  const clear=(1-clamp(weather.rain))*(1-clamp(weather.snow))*(1-clamp(weather.wind));
- const glow=reduced?0:clamp((night-.55)/.45)*clear*Math.pow(.5+.5*Math.sin(ms/1500+phase),3);
- return {x:Math.cos(ms/3100+phase)*22+Math.sin(ms/1900+phase)*5,y:-14+Math.sin(ms/2300+phase)*10,glow};
+ const pulse=Math.pow(.5+.5*Math.sin(ms/(1350+index*190)+phase),4);
+ const glow=reduced?0:clamp((night-.55)/.45)*clear*(1-.55*clamp(weather.fog))*pulse;
+ return {x:Math.cos(ms/3100+phase)*22+Math.sin(ms/1900+phase)*5,y:-18+Math.sin(ms/2300+phase)*10+Math.sin(ms/4100+phase)*5,glow};
 }
 /* 19.4.6.2 — Match ambient effects to the actually painted vegetation. */
 const integratedNatureProfiles=Object.freeze({
@@ -2824,8 +2825,9 @@ function butterflyFlight(t,i,weather={}){
  return {x,y,rotation:Math.sin(phase)*.35,flap:(.23+.77*Math.abs(Math.sin(t/(55+(i%3)*9)+i)))*5,hover};
 }
 function birdFlight(t,i,weather={}){
- const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/5100+i*1.7;
- return {dx:Math.cos(phase)*(2.1+wind*.25),dy:Math.sin(phase)*1.1,z:95+Math.sin(phase*2)*7,flap:Math.sin(t/115+i)*4};
+ const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),ms=Number.isFinite(t)?t:0,phase=ms/(5100+i%3*480)+i*1.7;
+ const glide=Math.pow(.5+.5*Math.sin(ms/2400+i),3),a=2.1+wind*.25;
+ return {dx:Math.cos(phase)*a,dy:Math.sin(phase)*1.1,z:95+Math.sin(phase*2)*7,flap:Math.sin(ms/(115+i%3*12)+i)*4*(1-glide),heading:Math.atan2((-a*Math.sin(phase)+1.1*Math.cos(phase))*.5,-a*Math.sin(phase)-1.1*Math.cos(phase)),glide};
 }
 function ambientNature(t,visible){if(fxReduced)return;const mobile=width<600,budget=landscapeLifeBudget(quality,mobile,fxReduced),limit=budget.foliage;let used=0;g.save();
 // Petals stay near flowering trees; view-space culling and fixed budget.
@@ -2868,7 +2870,17 @@ for(let i=0;i<(allowed.butterflies?butterflies.length:0)&&butterflyDraws<butterf
  g.strokeStyle='#60435c';g.lineWidth=.85;g.beginPath();g.moveTo(0,-3);g.lineTo(0,3);g.moveTo(0,-2.5);g.lineTo(-1.4,-4.4);g.moveTo(0,-2.5);g.lineTo(1.4,-4.4);g.stroke();g.restore();
 }
 // Coastal and pond birds: continuous elliptical flights, subtle wing beats.
-for(let i=0;i<(allowed.birds?birds.length:0);i++){const [x,y]=birds[i],v=birdFlight(t,i,weatherFrame),q=P(x+v.dx,y+v.dy,v.z);if(q[0]<-25||q[0]>width+25||q[1]<-25||q[1]>height+25)continue;const flap=v.flap*zoom;g.strokeStyle='#f8f5e8';g.lineWidth=2.1*zoom;g.lineCap='round';g.beginPath();g.moveTo(q[0]-10*zoom,q[1]-flap);g.quadraticCurveTo(q[0]-5*zoom,q[1]-5*zoom,q[0],q[1]);g.quadraticCurveTo(q[0]+5*zoom,q[1]-5*zoom,q[0]+10*zoom,q[1]-flap);g.stroke();}
+let birdsDrawn=0;const birdLimit=quality<=0?0:mobile?3:quality===1?4:6;
+for(let i=0;i<(allowed.birds?birds.length:0)&&birdsDrawn<birdLimit;i++){
+ const [x,y]=birds[i],v=birdFlight(t,i,weatherFrame),q=P(x+v.dx,y+v.dy,v.z);
+ if(q[0]<-25||q[0]>width+25||q[1]<-25||q[1]>height+25)continue;
+ birdsDrawn++;g.save();try{
+ g.translate(q[0],q[1]);g.rotate(v.heading);g.scale(zoom,zoom);
+ g.fillStyle=i%2?'#eee6dd':'#faf3e6';
+ g.beginPath();g.moveTo(5,0);g.quadraticCurveTo(0,-2,-5,-1);g.lineTo(-8,0);g.lineTo(-5,1);g.quadraticCurveTo(0,2,5,0);g.fill();
+ for(const side of [-1,1]){g.beginPath();g.moveTo(1,0);g.quadraticCurveTo(-1,side*(5+v.flap),-6,side*(9+v.flap));g.quadraticCurveTo(-4,side*3,-3,0);g.closePath();g.fill();}
+ }finally{g.restore();}
+}
 g.restore();}
 function status(){return Array.from(records,([id,a])=>{if(id==='games'&&arcadeModelEnabled()&&arcadeCanvasCache)return {id,src:'geometry:arcade-02',state:'ready',facing:'south',facadeState:'ready',premiumState:'idle'};const s=sources.get(a.facade?.src),p=sources.get(a.premium?.src),selected=facadeReady(a,s)?a.facade:a;return {id,src:selected.src,state:sources.get(selected.src)?.state||'idle',facing:selected.facing||a.facade?.facing,facadeState:s?.state||'idle',premiumState:p?.state||'idle'};});}
 const buildingAnchors={shop:[.50,.85],games:[.50,.85],cafe:[.50,.85],atelier:[.50,.85],library:[.50,.86],townhall:[.50,.86],'house-blue':[.50,.85],'house-red':[.50,.85]};
