@@ -4594,8 +4594,8 @@ function pondRipple(t,index,wind,reduced=false,weather={}){
  // Two slow wave components break up uniform motion without adding draw calls.
  const crest=swell*swell*(3-2*swell);
  return {dx:drift*(.12+.18*w),dy:cross*(.055+.065*w),
-  span:(.36+.42*crest)*(1+.24*w),bow:(.025+.065*swell)*(1+.25*rain),
-  alpha:(.035+.14*crest)*(1+.22*rain)*(1-.30*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
+  span:(.26+.44*crest)*(1+.24*w),bow:(.018+.045*swell)*(1+.25*rain),
+  alpha:(.018+.105*crest)*(1+.22*rain)*(1-.30*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
 }
 const pondLilyGroups=[
  [-.20,-.08,1.24],[-.12,.25,1.13],[.12,.29,.92],[.27,-.12,1.23]
@@ -4833,7 +4833,7 @@ function paintPondGlints(o,t){
 function pondReflectionWave(index,phase,scale=1){
  const f=index/15,crest=.5+.5*Math.sin(phase+index*1.73);
  return {dx:Math.sin(phase*.73+index*1.29)*(2+8*f)*scale,dy:(3+index*5.2)*scale,
-  span:(4+16*f+7*crest)*scale,alpha:(1-f)*(.24+.52*crest)};
+  span:(3+12*f+6*crest)*scale,alpha:(1-f)*(1-f)*(.12+.38*crest)};
 }
 function paintPierWaterReflections(pond,t){
  const pier=W.objects.find(o=>o.kind==='pier'&&!o.coastal&&Math.abs(o.x-pond.x)<pond.w/2+3&&Math.abs(o.y-pond.y)<pond.h/2+3);
@@ -4848,8 +4848,8 @@ function paintPierWaterReflections(pond,t){
   for(let i=0;i<(quality===0?8:15);i++){
    const v=pondReflectionWave(i,phase+j*2,z),x=q[0]+v.dx,y=q[1]+v.dy;
    g.beginPath();g.moveTo(x-v.span*.5,y);g.lineTo(x+v.span*.5,y);
-   g.strokeStyle='rgba(255,197,103,'+(v.alpha*(.72+.28*fxNight))+')';g.lineWidth=Math.max(.8,2.2*z);g.stroke();
-   if(quality>0&&i%2===0){g.beginPath();g.moveTo(x-v.span*.23,y);g.lineTo(x+v.span*.23,y);g.strokeStyle='rgba(255,239,185,'+(v.alpha*.76)+')';g.lineWidth=Math.max(.6,z);g.stroke();}
+   g.strokeStyle='rgba(218,189,159,'+(v.alpha*(.22+.48*fxNight))+')';g.lineWidth=Math.max(.65,1.45*z);g.stroke();
+   if(quality>0&&i%2===0){g.beginPath();g.moveTo(x-v.span*.23,y);g.lineTo(x+v.span*.23,y);g.strokeStyle='rgba(225,222,210,'+(v.alpha*.40*fxNight)+')';g.lineWidth=Math.max(.6,z);g.stroke();}
   }
  }
  g.restore();
@@ -4892,7 +4892,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  for(let i=0;i<rippleCount;i++){
   const ripple=pondRipple(t,i,weatherFrame.wind,fxReduced,weatherFrame);
   const x=l+.45+(i*1.73)%(o.w-.9)+ripple.dx,y=u+.45+(i*2.31)%(o.h-.9)+ripple.dy;
-  const start=P(x-ripple.span/2,y),middle=P(x,y-ripple.bow),end=P(x+ripple.span/2,y);
+  const q=P(x,y),half=ripple.span*24*zoom;const start=[q[0]-half,q[1]],middle=[q[0],q[1]-ripple.bow*24*zoom],end=[q[0]+half,q[1]];
   if((start[0]<-2&&middle[0]<-2&&end[0]<-2)||(start[0]>width+2&&middle[0]>width+2&&end[0]>width+2)||(start[1]<-2&&middle[1]<-2&&end[1]<-2)||(start[1]>height+2&&middle[1]>height+2&&end[1]>height+2))continue;
   g.beginPath();g.moveTo(...start);g.quadraticCurveTo(...middle,...end);
   g.strokeStyle='rgba(200,239,240,'+ripple.alpha+')';g.stroke();
@@ -4960,7 +4960,7 @@ function coastalWave(t,y,weather={},reduced=false,elapsedPhase){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const wind=clamp(weather.wind),rain=clamp(weather.rain),fog=clamp(weather.fog);
  const phase=(elapsedPhase??(reduced?0:(Number.isFinite(t)?t:0)/(1700-850*wind)))+(Number.isFinite(y)?y:0)*.57;
- return {swell:.11+(.045+.115*wind)*(.5+.5*Math.sin(phase)),foam:(.24+.38*wind+.12*rain)*(1-.45*fog),phase,drift:.12+.35*wind};
+ return {swell:.11+(.045+.115*wind)*(.5+.5*Math.sin(phase)),foam:(.17+.36*wind+.12*rain)*(1-.45*fog),phase,drift:.12+.35*wind};
 }
 function coastalBudget(level,mobile,reduced=false){
  return {bands:level>=2&&!mobile?3:level>=1?2:1,glints:reduced?0:level>=2?mobile?36:68:level>=1?24:8};
@@ -4971,7 +4971,7 @@ function coastalFoamBand(t,y,index,weather,reduced=false,elapsedPhase){
  const breakUp=.5+.5*Math.sin(y*1.67+index*2.41);
  return {offset:.06+wave.swell+index*(.24+wave.drift*.16),
   start:.07+.13*breakUp,span:.43+.34*crest,bow:.035+.08*breakUp,
-  alpha:wave.foam*(.42+.58*crest)/(index+1)};
+  alpha:wave.foam*(.28+.72*crest)/(index+1)};
 }
 const coastTransitionStamps=new Map();
 function coastTransitionStamp(axis){
