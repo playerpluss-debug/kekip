@@ -5810,12 +5810,13 @@ function ambienceMix(district,weather,night,forest=false){
   noise:((green?.13:.095)+wind*.26)*quiet,
   cutoff:Math.round(((green?1000:750)+wind*670)*(1-.34*fog-.18*snow)),
   rain:rain*.40*(1-.24*snow),
-  wave:(coast?.28+wind*.16:pond?.075+wind*.055:0)*quiet,
+  wave:(coast?.28+wind*.16:pond?.13+wind*.065:0)*quiet,
+  crickets:(green||pond)?.32*dark*(1-rain)*(1-snow)*(1-wind*.75):0,
   birds:(green||coast||pond)?.48*(1-dark)*(1-rain)*(1-snow)*(1-fog*.78)*(1-wind*.5):0
  };
 }
 function createAmbience(makeContext){
- let ctx=null,master=null,noise=null,filter=null,noiseGain=null,waveGain=null,rainGain=null,on=false,lastUpdate=-Infinity,nextBird=0,generation=0;
+ let ctx=null,master=null,noise=null,filter=null,noiseGain=null,waveGain=null,rainGain=null,on=false,lastUpdate=-Infinity,nextBird=0,nextCricket=0,generation=0;
  function status(){return {on,available:!!makeContext,context:ctx?.state||'idle'};}
  async function enable(){
   if(!makeContext)return false;const token=++generation;
@@ -5836,18 +5837,25 @@ function createAmbience(makeContext){
     rainGain=addLayer('highpass',1280).gain;
     noise.start();
    }
-   await ctx.resume();if(token!==generation)return false;if(ctx.state!=='running')throw Error('Audio not running');on=true;master.gain.setTargetAtTime(.24,ctx.currentTime,.15);lastUpdate=-Infinity;nextBird=0;return true;
+   await ctx.resume();if(token!==generation)return false;if(ctx.state!=='running')throw Error('Audio not running');on=true;master.gain.setTargetAtTime(.24,ctx.currentTime,.15);lastUpdate=-Infinity;nextBird=0;nextCricket=0;return true;
   }catch(e){on=false;if(ctx){try{await ctx.close()}catch(_){}ctx=null;master=noise=filter=noiseGain=waveGain=rainGain=null;}return false;}
  }
  function disable(){generation++;on=false;if(ctx&&master)master.gain.setTargetAtTime(0,ctx.currentTime,.06);}
  function visibility(hidden){if(!ctx||!master)return;master.gain.setTargetAtTime(hidden||!on?0:.24,ctx.currentTime,.08);}
  function update(t,mix,hidden){
   if(!on||!ctx||ctx.state!=='running'||hidden||t-lastUpdate<180)return;lastUpdate=t;
-  const now=ctx.currentTime,swell=.75+.25*Math.sin(t/1700);
+  const now=ctx.currentTime,swell=.82+.12*Math.sin(t/2300)+.06*Math.sin(t/5100);
   filter.frequency.setTargetAtTime(mix.cutoff,now,.35);
-  noiseGain.gain.setTargetAtTime(mix.noise,now,.42);
-  waveGain.gain.setTargetAtTime((mix.wave||0)*swell,now,.55);
+  noiseGain.gain.setTargetAtTime(mix.noise,now,.65);
+  waveGain.gain.setTargetAtTime((mix.wave||0)*swell,now,.85);
   rainGain.gain.setTargetAtTime(mix.rain||0,now,.38);
+  if(mix.crickets>.035&&t>=nextCricket){
+   nextCricket=t+2600+hash('cricket:'+Math.floor(t/1000))%3500;
+   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=3600+hash('chirp:'+Math.floor(t/1000))%450;
+   gain.gain.setValueAtTime(0,now);
+   for(let i=0;i<3;i++){const at=now+i*.095;gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.018*mix.crickets,at+.012);gain.gain.linearRampToValueAtTime(0,at+.055);}
+   osc.connect(gain);gain.connect(master);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.30);
+  }
   if(mix.birds>.1&&t>=nextBird){nextBird=t+5000+(hash('bird:'+Math.floor(t/1000))%4000);const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(1750,now);osc.frequency.exponentialRampToValueAtTime(2480,now+.085);osc.frequency.exponentialRampToValueAtTime(1880,now+.20);gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.035*mix.birds,now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+.22);osc.connect(gain);gain.connect(master);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.24);}
  }
  function dispose(){disable();if(ctx){try{const p=ctx.close();p?.catch?.(()=>{});}catch(_){}ctx=null;master=noise=filter=noiseGain=waveGain=rainGain=null;}}
