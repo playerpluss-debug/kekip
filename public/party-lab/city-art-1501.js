@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.11D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6818,23 +6818,38 @@ function premiumTreeWindResponse(model,base,t,seed,weather={},reduced=false){
  const rhythm=1+.10*Math.sin(time/(hanging?1680:1180)+id%31)+.045*wind*Math.sin(time/710+id%17);
  return Math.max(-.065,Math.min(.065,(Number.isFinite(base)?base:0)*gain*rhythm*(1-.18*rain)*(1-.20*snow)));
 }
+// 20.0.11D — deterministic falling petals, coherent gusts and weather-sensitive fade.
+function premiumPetalPose(t,seed,i,hanging,weather={},shear=0){
+ const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+ const wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
+ const ms=Number.isFinite(t)?t:0;
+ const period=(hanging?6800:5400)+i*610;
+ const phase=((ms/period+seed%97*.071+i*.37)%1+1)%1;
+ const flutter=Math.sin(phase*11+i+seed%17)*Math.sin(Math.PI*phase)*(3+wind*4);
+ const gust=streetGust(ms,seed,wind);
+ return {u:.26+((seed+i*37)%47)/100,fall:.30+(.72*phase+.28*phase*phase)*.58,
+  drift:flutter+phase*(wind*12*cityWindDirection(ms)+gust*14),bend:(Number.isFinite(shear)?shear:0)*.28*(1-phase),
+  alpha:Math.pow(Math.sin(Math.PI*phase),1.2)*.68*(1-rain*.7)*(1-snow),
+  roll:phase*7+i,fold:.35+.65*Math.abs(Math.cos(phase*14+i))};
+}
 function paintPremiumTreePetals(o,r,t,model,shear=0){
  if(fxReduced||quality===0||r.h<45)return;
  if(premiumPetalFrame!==fxTime){premiumPetalFrame=fxTime;premiumPetalCount=0;}
  const limit=quality>1?(width<600?16:36):12;
- const seed=hash(o.id),wind=lightClamp(weatherFrame.wind||0),rain=lightClamp(weatherFrame.rain||0);
- if(rain>.75)return;
+ const seed=hash(o.id),rain=lightClamp(weatherFrame.rain||0),snow=lightClamp(weatherFrame.snow||0);
+ if(rain>.75||snow>.55)return;
  const count=quality>1?3:1;
  g.save();try{
   for(let i=0;i<count&&premiumPetalCount<limit;i++){
-   const phase=mod(t/((model.includes('wisteria')?6800:5400)+i*610)+seed%97*.071+i*.37,1);
-   const drift=Math.sin(phase*9+i+seed%17)*Math.sin(Math.PI*phase)*(3+wind*4)*zoom;
-   const x=r.x+r.w*(.26+((seed+i*37)%47)/100)+shear*r.h*.28*(1-phase)+drift+phase*wind*22*cityWindDirection(t)*zoom;
-   const y=r.y+r.h*(.30+(.72*phase+.28*phase*phase)*.58);
-   if(!lightVisible([x,y],width,height,4*zoom))continue;
-   const alpha=Math.pow(Math.sin(Math.PI*phase),1.2)*.68*(1-rain*.6);
-   g.globalAlpha=alpha;g.fillStyle=model.includes('pink')?'#f4c2dd':'#d8b9f3';
-   g.beginPath();g.ellipse(x,y,2.1*zoom,(.55+.55*Math.abs(Math.cos(phase*12+i)))*zoom,phase*7+i,0,Math.PI*2);g.fill();premiumPetalCount++;
+   const v=premiumPetalPose(t,seed,i,model.includes('wisteria'),weatherFrame,shear);
+   const x=r.x+r.w*v.u+v.bend*r.h+v.drift*zoom,y=r.y+r.h*v.fall;
+   if(v.alpha<.025||!lightVisible([x,y],width,height,4*zoom))continue;
+   g.save();try{
+    g.translate(x,y);g.rotate(v.roll);g.scale(zoom,zoom*v.fold);
+    g.globalAlpha=v.alpha;g.fillStyle=model.includes('pink')?'#f4c2dd':'#d8b9f3';
+    g.beginPath();g.moveTo(-2.4,0);g.quadraticCurveTo(-.8,-2.1,1.9,-1.15);g.quadraticCurveTo(3,1.5,.3,1.6);g.quadraticCurveTo(-1.1,1.4,-2.4,0);g.fill();
+   }finally{g.restore();}
+   premiumPetalCount++;
   }
  }finally{g.restore();}
 }
