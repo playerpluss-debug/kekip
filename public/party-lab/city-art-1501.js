@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1918,11 +1918,11 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
  return result;
 }
 function nightAmbientTone(night,weather={}){
- const n=lightClamp(night/.44),fog=lightClamp(weather.fog||0),cloud=lightClamp(weather.cloud||0);
+ const n=lightClamp(night/.49),fog=lightClamp(weather.fog||0),cloud=lightClamp(weather.cloud||0);
  const dusk=n*(1-n);
- return [Math.round(255-n*(128-16*fog+6*cloud)+dusk*24),
-  Math.round(255-n*(148-10*fog+4*cloud)+dusk*10),
-  Math.round(255-n*(91-3*fog+13*cloud)+dusk*6)];
+ return [Math.round(255-n*(120-16*fog+8*cloud)+dusk*24),
+  Math.round(255-n*(143-10*fog+6*cloud)+dusk*12),
+  Math.round(255-n*(79-3*fog+18*cloud)+dusk*10)];
 }
 function streetOverlapScales(lights){
  const ground=lights.filter(q=>q.kind==='streetGround'&&q.lamp);
@@ -1952,7 +1952,7 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
   const g=nightLightCanvas.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(cw/w,0,0,ch/h,0,0);
   // Use a multiplicative ambient light map, not transparent holes in a dark overlay.
   // Night remains blue even inside illuminated areas. No pixel readback per frame.
-  const n=Math.max(0,Math.min(1,light.night/.44));
+  const n=Math.max(0,Math.min(1,light.night/.49));
   const tone=nightAmbientTone(light.night,weather);
   g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+tone.join(',')+')';g.fillRect(0,0,w,h);
   g.globalCompositeOperation='screen';
