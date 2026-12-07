@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.12B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.12C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1608,10 +1608,12 @@ function cityColorGrade(light={},weather={}){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const night=Math.min(.60,clamp(light.night)*(.60/.44)),cloud=clamp(weather.cloud),fog=clamp(weather.fog);
  const warm=clamp(light.warm)*(1-.48*cloud),cool=clamp(light.cool)*(1-.24*fog);
+ // Restrained lavender unifies terrain, facades and vegetation before local lamp lighting.
+ const lavender=(.018+.020*cloud+.010*fog)*(1-.45*clamp(light.warm));
  return [
   {rgb:'255,245,225',alpha:Math.min(.035,clamp(light.lift)*.35)},
   {rgb:'255,184,142',alpha:Math.min(.14,warm*.72)},
-  {rgb:'138,116,196',alpha:Math.min(.13,cool*.74)},
+  {rgb:'151,126,197',alpha:Math.min(.13,cool*.74+lavender)},
   {rgb:'32,23,59',alpha:night},
   {rgb:'86,76,146',alpha:.024*night/.60}
  ];
@@ -6715,9 +6717,9 @@ function premiumCanopyImage(image){
   ctx.drawImage(image,0,0);
   ctx.globalCompositeOperation='source-atop';
   const shade=ctx.createLinearGradient(0,0,w*.38,h*.72);
-  shade.addColorStop(0,'rgba(245,224,255,0.22)');
+  shade.addColorStop(0,'rgba(248,229,255,0.22)');
   shade.addColorStop(.37,'rgba(187,143,225,0.065)');
-  shade.addColorStop(.69,'rgba(64,38,85,0.23)');
+  shade.addColorStop(.69,'rgba(72,43,94,0.23)');
   shade.addColorStop(1,'rgba(59,32,86,0)');
   ctx.fillStyle=shade;ctx.fillRect(0,0,w,h*.72);
   const volume=ctx.createRadialGradient(w*.31,h*.20,0,w*.31,h*.20,w*.46);
