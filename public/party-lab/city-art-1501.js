@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2792,7 +2792,7 @@ function terrainId(type,x,y){if(root.KekipCity?.surface){if(!Number.isInteger(x)
 const mod=(n,m)=>((n%m)+m)%m;
 function grassTone(x,y){
  // Slow world-space waves keep adjacent tiles close in brightness.
- return Math.round(2.5*Math.sin(x*.13+y*.07)+1.5*Math.cos(y*.16-x*.05));
+ return Math.max(-4,Math.min(4,Math.round(2.2*Math.sin(x*.095+y*.055)+1.3*Math.cos(y*.12-x*.045)+.5*Math.sin(x*.22-y*.19))));
 }
 function grassAccentAt(x,y){
  const seed=hash('grass:'+x+':'+y);
@@ -2913,7 +2913,7 @@ function paintLavenderTurf(ctx,u,v,tone){
  let seed=(((u+1)*73856093)^((v+1)*19349663))>>>0;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  ctx.save();ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
- ctx.globalAlpha=.64;ctx.fillStyle='#583879';ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=.64;ctx.fillStyle=tone<=-2?'#50336e':tone>=2?'#644180':'#583879';ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  // Soft local vegetation patches break up the uniform carpet without tile-edge seams.
  for(let j=0;j<4;j++){
   const x=.22+random()*.56,y=.22+random()*.56,rad=.10+random()*.10;
@@ -2921,7 +2921,7 @@ function paintLavenderTurf(ctx,u,v,tone){
   patch.addColorStop(0,j%2?'#a46cbd55':'#39204f60');patch.addColorStop(1,'#70469400');
   ctx.fillStyle=patch;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);
  }
- const colors=['#493064','#65418b','#8254ab','#a16dc6','#ba88dc'];
+ const colors=tone<=-2?['#402953','#59377c','#754a9d','#9564b8','#b17cd0']:tone>=2?['#51376b','#714b94','#9463b5','#b17cd0','#c69ae2']:['#493064','#65418b','#8254ab','#a16dc6','#ba88dc'];
  for(let i=0;i<165;i++){
   const x=random(),y=random(),len=.025+random()*.045,lean=(random()-.5)*.045;
   ctx.strokeStyle=colors[Math.floor(random()*colors.length)];ctx.globalAlpha=.35+random()*.45;ctx.lineWidth=.009+random()*.008;
@@ -2940,7 +2940,7 @@ function paintLavenderTurf(ctx,u,v,tone){
   const x=random(),y=random(),r=.006+random()*.009;
   ctx.globalAlpha=.45;ctx.fillStyle=i%3===0?'#e1aadf':'#ad84d2';ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,Math.PI*2);ctx.fill();
  }
- ctx.globalAlpha=Math.abs(tone)*.018;ctx.fillStyle=tone>0?'#d5a2ed':'#35214d';ctx.fillRect(0,0,1,1);ctx.restore();
+ ctx.globalAlpha=Math.abs(tone)*.012;ctx.fillStyle=tone>0?'#d5a2ed':'#35214d';ctx.fillRect(0,0,1,1);ctx.restore();
 }
 function terrainTile(type,x,y,override,tone=0,grassNight=0){const id=override||terrainId(type,x,y),premium=premiumTerrainReady(id),span=premium?.spec.span||(id==='plaza'?4:id==='grass'?3:4);const s=premium?.candidate||source(path('terrain',id),4);if(s.state!=='ready')return null;const u=mod(x,span),v=mod(y,span),key=id+':'+(premium?.spec.url||'legacy')+':'+u+':'+v+(id==='grass'?':'+tone+':'+(premium?0:grassNight):'');const grass=id==='grass',cache=grass?grassTiles:tiles,limit=grass?GRASS_TILE_LIMIT:TERRAIN_TILE_LIMIT;
 if(cache.has(key)){const c=cache.get(key);cache.delete(key);cache.set(key,c);terrainCacheStats.hits++;if(grass)terrainCacheStats.grassHits++;return c;}
