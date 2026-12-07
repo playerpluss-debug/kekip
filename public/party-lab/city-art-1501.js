@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4158,8 +4158,7 @@ function pondRipple(t,index,wind,reduced=false,weather={}){
   alpha:(.035+.14*crest)*(1+.22*rain)*(1-.30*lightClamp(Number.isFinite(weather.fog)?weather.fog:0))};
 }
 const pondLilyGroups=[
- [-.33,-.17,.87],[-.25,-.10,1.14],[-.17,.29,1.02],[-.09,.33,.76],
- [.18,.02,1.17],[.25,.10,.88],[.32,.27,1.04],[.29,-.24,.84]
+ [-.20,-.08,1.24],[-.12,.25,1.13],[.12,.29,.92],[.27,-.12,1.23]
 ];
 // 20.0.14C: one reusable isometric lily cluster raster per palette variant.
 const pondLilyArt=new Map();
@@ -4350,13 +4349,15 @@ function paintPondFish(o,t){
   if(!lightVisible(q,width,height,22*z))continue;
   g.save();try{
    g.translate(q[0],q[1]);g.rotate(Math.atan2(v[1]-q[1],v[0]-q[0]));g.scale(z,z);
-   g.globalAlpha*=(.52+.34*(1-f.depth))*(1-.40*Math.max(0,Math.min(1,fxNight||0)));
+   g.globalAlpha*=(.64+.32*(1-f.depth))*(1-.40*Math.max(0,Math.min(1,fxNight||0)));
+   const koi=o.id==='pond'&&root.CityReferencePond?.koiSprite(i,fxReduced?0:Math.floor(t/130+i)%4);
+   if(koi){g.drawImage(koi,-28,-16,56,32);}else{
    g.fillStyle=['#f4e5ce','#ea9b51','#f5d3d7'][i%3];
    g.beginPath();g.ellipse(0,0,7,2.7,0,0,Math.PI*2);g.fill();
    g.beginPath();g.moveTo(-5,0);g.lineTo(-11,-3+f.tail);g.lineTo(-10,3+f.tail);g.closePath();g.fill();
    g.fillStyle=i%2?'#f9e6cc':'#ce664a';g.beginPath();g.ellipse(-1,-.45,2.7,1.35,-.15,0,Math.PI*2);g.fill();
    g.fillStyle='#fff1dc';g.beginPath();g.ellipse(2,-.8,2.5,.7,0,0,Math.PI*2);g.fill();
-   g.fillStyle='#425a78';g.beginPath();g.ellipse(4.8,-.7,.65,.65,0,0,Math.PI*2);g.fill();
+   g.fillStyle='#425a78';g.beginPath();g.ellipse(4.8,-.7,.65,.65,0,0,Math.PI*2);g.fill();}
   }finally{g.restore();}
   if(f.wake>.025&&weatherFrame.rain<.25&&quality>0){
    const spread=5+f.wakePhase*48;
@@ -4428,7 +4429,8 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  /* Keep the seamless blue base fill if the cached surface is unavailable. */
  const depth=reference?null:pondDepthOverlay(W,o);
  if(depth)g.drawImage(depth.canvas,center[0]+depth.x*zoom,center[1]+depth.y*zoom,depth.canvas.width*zoom,depth.canvas.height*zoom);
- if(reference){root.CityReferencePond.surfaceMotion(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
+ if(reference){if(quality>0)for(const site of root.CityReferencePond.canopySitesCached(reference,W,o)){const tree=site.tree,model=premiumTreeModel(tree),src=model&&source('city-art/premium/trees/'+model+'.webp',3);const fallback=src?.state==='ready'?src:tree.decorAsset&&source('city-art/furniture/'+tree.decorAsset,3);if(fallback?.state==='ready')root.CityReferencePond.drawCanopy(g,reference,site,fallback.image,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
+ root.CityReferencePond.surfaceMotion(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);root.CityReferencePond.reflect(g,reference,center[0],center[1],zoom,t,weatherFrame,fxReduced,quality);}
  paintPierWaterReflections(o,t);
  paintPondFish(o,t);
  paintPondGlints(o,t);
@@ -4467,8 +4469,9 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
    }
   }
   if(quality>0)softPool(g,sx,sy+2*z,15*z,6*z,'23,40,78',.30);
-  const lily=lilyClusterArt(hash(Math.round(x*2)+':'+Math.round(y*2))%3);
-  if(lily)g.drawImage(lily,sx-34*z,top-29*z,68*z,45*z);
+  const variant=hash(Math.round(x*2)+':'+Math.round(y*2))%3;
+  const lily=(reference&&root.CityReferencePond.lilySprite(variant))||lilyClusterArt(variant);
+  if(lily){const size=reference?1.18:1;g.drawImage(lily,sx-34*z*size,top-29*z*size,68*z*size,45*z*size);}
   else if(!draw(g,'water:lilies',sx,top,z))ellipse(sx,top,8*scale,4*scale,'#79a879');
  }
  g.restore();
