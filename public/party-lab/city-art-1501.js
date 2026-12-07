@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1972,10 +1972,11 @@ function paintStreetBulbCores(ctx,lights,z){
   if(q.kind!=='bulb'||!q.core)continue;
   const p=q.core;
   ctx.globalCompositeOperation='screen';
-  softPool(ctx,p.x,p.y,p.rx*3.6,p.ry*3.4,'255,181,103',q.power*.17);
-  // Blend the compact emitter toward a warm color without adding a second glare layer.
+  softPool(ctx,p.x,p.y,p.rx*3.6,p.ry*3.4,'255,181,103',q.power*.21);
+  if(quality>0)softPool(ctx,p.x,p.y,p.rx*1.7,p.ry*1.6,'255,198,122',q.power*.15);
+  // Keep the glass emitter compact; the surrounding halo remains separately bounded.
   ctx.globalCompositeOperation='source-over';
-  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'250,216,160',q.power*.78);
+  softPool(ctx,p.x,p.y,p.rx*1.03,p.ry*.95,'255,223,169',q.power*.82);
   count++;
  }
  ctx.restore();nightLightStats.streetCores+=count;return count;
