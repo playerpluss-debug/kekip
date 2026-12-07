@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.8C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1788,6 +1788,26 @@ function streetGlassOff(a,image){
   streetGlassCache.set(image,cv);return cv;
  }catch(_){return null;}
 }
+// 19.9.9A — Warm metal highlights on the existing painted lamp silhouettes.
+const premiumLampMaterialCache=new WeakMap();
+function premiumLampMaterial(image){
+ if(premiumLampMaterialCache.has(image))return premiumLampMaterialCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;
+ if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ let result=image;
+ try{
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d');if(c){
+   c.drawImage(image,0,0);c.globalCompositeOperation='source-atop';
+   const grad=c.createLinearGradient(0,0,w,h*.65);
+   grad.addColorStop(0,'rgba(255,222,174,.13)');
+   grad.addColorStop(.42,'rgba(231,183,128,.035)');
+   grad.addColorStop(1,'rgba(48,30,66,.15)');
+   c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
+  }
+ }catch(_){/* retain original artwork */}
+ premiumLampMaterialCache.set(image,result);return result;
+}
 function drawLampSprite(ctx,image,r,mirrorX){
  if(!mirrorX){ctx.drawImage(image,r.x,r.y,r.w,r.h);return;}
  ctx.save();ctx.translate(r.x+r.w,r.y);ctx.scale(-1,1);
@@ -2522,7 +2542,7 @@ const priority=assetPriority(x,y,vw,vh);let s;const botanical=readyBotanicalLamp
  if(facadeReady({facade},candidate)){a=facade;s=candidate;break;}
 }
 if(!s&&(original.paintedTree||original.paintedSmall)){const p=original.paintedTree||original.paintedSmall,season=weatherFrame.snow>.5?'winter':'summer',src=root.CityTreeVariants?.source(p.species,p.variant,season);if(src){const candidate=source(src,priority);if(candidate.state==='ready'){s=candidate;a={...original,src,width:original.width*(original.paintedTree?1.35:1),groundDepth:original.paintedTree?3:undefined,ratio:1,paintedReady:p};}}}
-if(!s)s=source(original.src,original.facade?Math.max(0,priority-1):Math.min(4,priority+1));if(s.state!=='ready')return false;if(a.rectified)return paintRectifiedShop(ctx,a,s.image,x,y,zoom,id);const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.paintedReady){const p=a.paintedReady,animate=!fxReduced&&plantFrameBudget>0;if(animate)plantFrameBudget--;const phase=hash(id)%997/997*6.283;if(animate&&p.motion==='float'){ctx.drawImage(s.image,r.x+Math.sin(fxTime/1250+phase)*1.5*zoom,r.y+Math.sin(fxTime/850+phase)*2.2*zoom,r.w,r.h);}else if(animate){const shear=vegetationMotion(a.vegetation||p.species,fxTime,hash(id),weatherFrame,fxReduced).shear;paintRootedPlant(ctx,s.image,r,fxTime,phase,shear*(p.flex||1),quality===1?4:6,p.motion==='hanging');}else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);}else if(a.wind&&!fxReduced){const shear=vegetationMotion(a.vegetation||'tree-green',fxTime,hash(id),weatherFrame,fxReduced).shear;if(a.vegetation?.startsWith('tree-'))paintTreeWind(ctx,s.image,r,a.vegetation,shear);else{ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}}else if(a.mirrorX)drawLampSprite(ctx,s.image,r,true);else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);if(a.streetLamp){paintLampVines(ctx,a,s.image,r,id);paintStreetGlass(ctx,a,s.image,r,id);}if(a.premium){paintPremiumRoofClimate(ctx,a,r,id);paintPremiumLights(ctx,a,r,id);paintPremiumCafeMotion(ctx,a,r,id);paintPremiumAtelierMotion(ctx,a,r,id);paintPremiumLibraryMotion(ctx,a,r,id);paintPremiumTownhallMotion(ctx,a,r,id);paintPremiumHouseMotion(ctx,a,r,id);paintCottageChimes(ctx,a,r,id);}else{paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);}paintHouseSmoke(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
+if(!s)s=source(original.src,original.facade?Math.max(0,priority-1):Math.min(4,priority+1));if(s.state!=='ready')return false;if(a.rectified)return paintRectifiedShop(ctx,a,s.image,x,y,zoom,id);const r=geometry(a,s.image,x,y,zoom);if(r.x+r.w<0||r.x>vw||r.y+r.h<0||r.y>vh)return true;if(a.paintedReady){const p=a.paintedReady,animate=!fxReduced&&plantFrameBudget>0;if(animate)plantFrameBudget--;const phase=hash(id)%997/997*6.283;if(animate&&p.motion==='float'){ctx.drawImage(s.image,r.x+Math.sin(fxTime/1250+phase)*1.5*zoom,r.y+Math.sin(fxTime/850+phase)*2.2*zoom,r.w,r.h);}else if(animate){const shear=vegetationMotion(a.vegetation||p.species,fxTime,hash(id),weatherFrame,fxReduced).shear;paintRootedPlant(ctx,s.image,r,fxTime,phase,shear*(p.flex||1),quality===1?4:6,p.motion==='hanging');}else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);}else if(a.wind&&!fxReduced){const shear=vegetationMotion(a.vegetation||'tree-green',fxTime,hash(id),weatherFrame,fxReduced).shear;if(a.vegetation?.startsWith('tree-'))paintTreeWind(ctx,s.image,r,a.vegetation,shear);else{ctx.save();ctx.translate(x,y);ctx.transform(1,0,shear,1,0,0);ctx.drawImage(s.image,r.x-x,r.y-y,r.w,r.h);ctx.restore();}}else if(a.streetLamp&&a.paintedStreet&&a.src.includes('-painted-v1'))drawLampSprite(ctx,premiumLampMaterial(s.image),r,a.mirrorX);else if(a.mirrorX)drawLampSprite(ctx,s.image,r,true);else ctx.drawImage(s.image,r.x,r.y,r.w,r.h);if(a.streetLamp){paintLampVines(ctx,a,s.image,r,id);paintStreetGlass(ctx,a,s.image,r,id);}if(a.premium){paintPremiumRoofClimate(ctx,a,r,id);paintPremiumLights(ctx,a,r,id);paintPremiumCafeMotion(ctx,a,r,id);paintPremiumAtelierMotion(ctx,a,r,id);paintPremiumLibraryMotion(ctx,a,r,id);paintPremiumTownhallMotion(ctx,a,r,id);paintPremiumHouseMotion(ctx,a,r,id);paintCottageChimes(ctx,a,r,id);}else{paintFacadeEmission(ctx,a,r,s.image);paintBuildingFX(ctx,id,a,r);}paintHouseSmoke(ctx,id,a,r);paintWaterFX(ctx,id,a,r);return true;}
 // All positions are calibrated against the existing 8 cropped WebP designs.
 // No artificial motion of the building footprint, entrance or collision geometry.
 const buildingFX=Object.freeze({
