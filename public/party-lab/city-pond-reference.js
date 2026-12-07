@@ -1,4 +1,4 @@
-/* KEKIP 20.0.14D-POND.5 — integrated shoreline and promenade composition. */
+/* KEKIP 20.0.14D-POND.6 — layered water optics and cached coherent lantern reflections. */
 (function(root){'use strict';
 const cache=new WeakMap(),decks=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -15,15 +15,29 @@ function geometry(world,o){const P=projection(world,o),inner=world.pondOutline(o
 function make(world,o){const previous=cache.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(previous?.world===world&&previous.key===key)return previous;const a=geometry(world,o);if(a.w>2048||a.h>2048)return null;const water=canvas(a.w,a.h),bank=canvas(a.w,a.h),contact=canvas(a.w,a.h),c=water.getContext('2d'),b=bank.getContext('2d'),k=contact.getContext('2d');if(!c||!b||!k)return null;const R=rng(20714),{l,t,w,h,inner,stones}=a;
 c.translate(-l,-t);path(c,inner);c.clip();const base=c.createLinearGradient(l,t,l+w*.65,t+h);base.addColorStop(0,'#087eaa');base.addColorStop(.28,'#08769c');base.addColorStop(.62,'#09547e');base.addColorStop(1,'#123c66');c.fillStyle=base;c.fillRect(l,t,w,h);
 for(const [u,v,rx,color] of [[.25,.34,.32,'#2ab6c55c'],[.64,.48,.33,'#149aba70'],[.4,.77,.25,'#17a6c54d'],[.84,.25,.32,'#272c627a']]){const x=l+w*u,y=t+h*v,r=w*rx,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');c.fillStyle=g;c.fillRect(l,t,w,h);}
-// A warped lattice of connected water caustics. No per-frame pixel work.
-const rows=[],nx=Math.ceil(w/34)+3,ny=Math.ceil(h/15)+3;for(let j=0;j<ny;j++){const row=[];for(let i=0;i<nx;i++){const x=l-36+i*34+(j%2)*15+(R()-.5)*25+Math.sin(j*.63+i*.42)*9,y=t-15+j*15+(R()-.5)*12+Math.sin(i*.7+j*.36)*4;row.push([x,y]);}rows.push(row);}
-function arc(A,B,alpha){const dx=B[0]-A[0],dy=B[1]-A[1];c.beginPath();c.moveTo(...A);c.quadraticCurveTo(A[0]+dx*.43,A[1]+dy*.5-3-R()*4,...B);c.strokeStyle='rgba(119,232,242,'+alpha+')';c.lineWidth=.65+R()*.75;c.stroke();}
-for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const A=rows[j][i],B=rows[j][i+1];if(R()>.34)arc(A,B,.025+R()*.075);if(R()>.78)arc(A,rows[j+1][i+(j%2)],.025+R()*.06);if(R()>.88){const m=mix(A,B,.26),n=mix(A,B,.68);line(c,m,n,'#b3f8ed45',1.25);}}
-// Organic, warped cellular caustics are generated once into a small transparent raster.
-const cw=Math.ceil(w*.58),ch=Math.ceil(h*.58),fx=canvas(cw,ch),fc=fx.getContext('2d'),im=fc.createImageData(cw,ch),data=im.data;
-const cellX=18,cellY=10,cols=Math.ceil(cw/cellX)+8,rowsN=Math.ceil(ch/cellY)+8,sites=Array.from({length:cols*rowsN},()=>[.14+R()*.72,.12+R()*.76]);
-for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const gx=px/cellX+2+Math.sin(py*.19+Math.sin(px*.06))* .30,gy=py/cellY+2+Math.sin(px*.14+py*.05)*.28,ix=Math.floor(gx),iy=Math.floor(gy);let d1=9,d2=9;for(let yy=iy-1;yy<=iy+1;yy++)for(let xx=ix-1;xx<=ix+1;xx++){const q=sites[yy*cols+xx];if(!q)continue;const d=(gx-xx-q[0])**2+(gy-yy-q[1])**2;if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}const edge=1-clamp((Math.sqrt(d2)-Math.sqrt(d1))/.115),bright=Math.pow(edge,2.3),wave=.50+.5*Math.sin(px*.045+py*.105+Math.sin(px*.028-py*.065)*2),k=(py*cw+px)*4;data[k]=112+Math.round(wave*64);data[k+1]=215+Math.round(wave*30);data[k+2]=242;data[k+3]=Math.round(bright*(9+wave*29)+R()*4);}
+// Multi-scale warped wave field, painted once. A non-periodic surface with
+// deep blue troughs and short cyan crests replaces the regular caustic lattice.
+function noiseGrid(seed,nx,ny){const R=rng(seed),v=Array.from({length:nx*ny},()=>R());return (x,y)=>{x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const i=Math.floor(x),j=Math.floor(y),u=x-i,t=y-j,f=u*u*(3-2*u),g=t*t*(3-2*t);return (v[j*nx+i]*(1-f)+v[j*nx+i+1]*f)*(1-g)+(v[(j+1)*nx+i]*(1-f)+v[(j+1)*nx+i+1]*f)*g;};}
+const cw=Math.ceil(w*.72),ch=Math.ceil(h*.72),fx=canvas(cw,ch),fc=fx.getContext('2d');if(!fc)return null;
+const im=fc.createImageData(cw,ch),data=im.data,N=noiseGrid(77231,45,60),B=noiseGrid(98042,15,19),F=noiseGrid(18921,87,100);
+for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){
+ const u=px/cw,v=py/ch,n=B(u*13,v*17),warp=N(u*40,v*55),detail=F(u*84,v*97);
+ const phase=v*92+n*6.8+warp*2.4+Math.sin(u*22+n*4)*1.45;
+ const wave=.5+.5*Math.sin(phase),crest=Math.pow(wave,12),broken=clamp((warp-.29)*2.1),spark=crest*broken;
+ const trough=Math.pow(1-wave,4)*(.22+.78*detail),glow=.5+.5*Math.sin(u*9+v*7+n*4);
+ const a=(py*cw+px)*4;
+ if(spark>.13){data[a]=94+Math.round(glow*58);data[a+1]=197+Math.round(glow*46);data[a+2]=234;data[a+3]=Math.round(10+spark*72);}
+ else{data[a]=12+Math.round(n*17);data[a+1]=44+Math.round(n*31);data[a+2]=90+Math.round(n*30);data[a+3]=Math.round(5+trough*29+Math.abs(detail-.5)*12);}
+}
 fc.putImageData(im,0,0);c.drawImage(fx,l,t,w,h);
+// Irregular, short overlapping highlights, elongated in the screen plane.
+for(let k=0;k<980;k++){
+ const x=l+R()*w,y=t+R()*h,u=(x-l)/w,v=(y-t)/h,n=B(u*13,v*17),wave=N(u*40,v*55);
+ if(wave<.43)continue;
+ const len=4+R()*22*(.45+wave),bend=(R()-.5)*3.4,alpha=.035+R()*.11*wave;
+ c.beginPath();c.moveTo(x-len*.5,y);c.bezierCurveTo(x-len*.21,y+bend,x+len*.16,y-bend*.55,x+len*.5,y+.6);c.strokeStyle='rgba(149,238,248,'+alpha+')';c.lineWidth=.6+R()*.8;c.stroke();
+ if(n>.58&&k%4===0)line(c,[x-len*.14,y],[x+len*.22,y+.25],'#b4f6ed48',.7);
+}
 // Dark submerged bank, bright thin rim; surface has real depth instead of a flat blue slab.
 for(let i=10;i>=0;i--){path(c,inner);c.strokeStyle=i===0?'#081f35':'rgba(9,34,54,.055)';c.lineWidth=5+i*4;c.stroke();}path(c,inner);c.strokeStyle='#71d3d16b';c.lineWidth=2;c.stroke();
 // Project a soft masonry contact shadow onto the actual terrain, never the interior water.
@@ -47,21 +61,41 @@ for(let i=0;i<stones.length;i++){
  line(b,mix(U,V,.11),mix(U,V,.89),'#f9e0dba8',1.2);line(b,mix(P,Q,.08),mix(P,Q,.92),'#766477b0',1.3);
 }
 // Low lanterns mounted ON the coping, not in the walkable grass. Use back-rim anchors only.
-const lights=[];const minX=Math.min(...inner.map(p=>p[0])),maxX=Math.max(...inner.map(p=>p[0]));for(const frac of [.13,.34,.59,.82]){const tx=minX+(maxX-minX)*frac;const candidates=stones.filter(s=>s.inner[1]<-12).sort((a,b)=>Math.abs(a.inner[0]-tx)-Math.abs(b.inner[0]-tx)||a.inner[1]-b.inner[1]);const s=candidates.find(s=>!lights.some(k=>dist(k,s.inner)<70)&&!world.objects.some(p=>p.kind==='pier'&&!p.coastal&&dist(a.P(p.x,p.y),s.inner)<100));if(s){const q=mix(s.inner,s.outer,.48);lights.push([q[0],q[1]-8]);}}
+const lights=[],minX=Math.min(...inner.map(p=>p[0])),maxX=Math.max(...inner.map(p=>p[0]));
+function inside(x,y,pts){let ok=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const A=pts[i],B=pts[j];if((A[1]>y)!==(B[1]>y)&&x<(B[0]-A[0])*(y-A[1])/(B[1]-A[1])+A[0])ok=!ok;}return ok;}
+for(const frac of [.15,.35,.59,.81]){
+ const tx=minX+(maxX-minX)*frac;
+ const candidates=stones.filter(s=>s.inner[1]<-12&&inside(s.inner[0],s.inner[1]+68,inner)&&inside(s.inner[0],s.inner[1]+128,inner)).sort((a,b)=>Math.abs(a.inner[0]-tx)-Math.abs(b.inner[0]-tx)||a.inner[1]-b.inner[1]);
+ const s=candidates.find(s=>!lights.some(k=>dist(k,s.inner)<75)&&!world.objects.some(p=>p.kind==='pier'&&!p.coastal&&dist(a.P(p.x,p.y),s.inner)<100));
+ if(s){const q=mix(s.inner,s.outer,.48);lights.push([q[0],q[1]-8]);}
+}
 // Use the actual lantern positions to grade the stone surface; no extra full-scene lighting pass.
 b.save();b.globalCompositeOperation='source-atop';
 for(const [x,y] of lights){const g=b.createRadialGradient(x,y,1,x,y,60);g.addColorStop(0,'#ffcc856b');g.addColorStop(.43,'#eab47b35');g.addColorStop(1,'#ffa25500');b.fillStyle=g;b.fillRect(x-60,y-60,120,120);}
 b.restore();
 const result={...a,world,key,water,bank,contact,lights};cache.set(o,result);return result;}
 function drawLayer(c,a,layer,x,y,z){c.drawImage(a[layer],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}
-const reflectionBrushes=new WeakMap();
-function reflectionBrush(a){let v=reflectionBrushes.get(a);if(v)return v;v=canvas(108,170);const c=v.getContext('2d');if(!c)return null;const g=c.createRadialGradient(54,44,1,54,64,66);g.addColorStop(0,'#ffd17378');g.addColorStop(.38,'#e89d3d3a');g.addColorStop(1,'#f0a52f00');c.fillStyle=g;c.fillRect(0,0,108,170);const q=c.createLinearGradient(0,0,0,160);q.addColorStop(0,'#ffebc9a6');q.addColorStop(.38,'#ffce7880');q.addColorStop(1,'#ffc56100');c.fillStyle=q;c.fillRect(51,5,6,150);reflectionBrushes.set(a,v);return v;}
+// Small reusable animation atlas: bright broken highlights plus soft amber body.
+// Per visible frame, at most two blits per lantern instead of hundreds of strokes.
+const goldFrames=new Map();
+function goldAtlas(quality=2){
+ const q=quality===0?0:1;if(goldFrames.has(q))return goldFrames.get(q);
+ const frames=[],count=q?12:6,marks=q?34:20,R=rng(9231),jitter=Array.from({length:marks},()=>R());
+ for(let k=0;k<count;k++){
+  const cv=canvas(100,190),c=cv.getContext('2d');if(!c)return null;
+  const phase=k*Math.PI*2/count,glow=c.createRadialGradient(50,30,0,50,61,70);glow.addColorStop(0,'#ffcb645e');glow.addColorStop(.48,'#ffae4030');glow.addColorStop(1,'#ffae4000');c.fillStyle=glow;c.fillRect(0,0,100,190);c.lineCap='round';
+  for(let i=0;i<marks;i++){const f=i/marks,crest=.5+.5*Math.sin(phase+i*1.47),x=50+Math.sin(phase+i*.88)*(2+f*7),y=5+f*176+(jitter[i]-.5)*4,span=2+crest*11+f*6,alpha=(.55+.45*crest)*Math.pow(1-f,.7);
+   line(c,[x-span,y],[x+span,y+.3],'rgba(255,166,58,'+alpha*.5+')',3.7);line(c,[x-span*.62,y],[x+span*.62,y+.4],'rgba(255,230,151,'+alpha+')',1.2+crest*1.4);if(i%3!==1)line(c,[x-2,y],[x+2,y],'rgba(255,252,222,'+alpha+')',1.15);
+  }frames.push(cv);
+ }goldFrames.set(q,frames);return frames;
+}
 function reflect(c,a,x,y,z,t,weather={},reduced=false,quality=2){
- c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();const time=reduced?0:t/950,atten=1-.6*clamp(weather.fog||0),brush=reflectionBrush(a);c.lineCap='round';
- for(let j=0;j<a.lights.length;j++){const [sx,sy]=a.lights[j];if(brush){c.globalAlpha=atten*.84;c.drawImage(brush,sx-54,sy+4,108,170);c.globalAlpha=1;}const count=quality===0?16:quality===1?24:32;
-  for(let i=0;i<count;i++){const f=i/count,phase=time+j*2.7+i*1.39,crest=.5+.5*Math.sin(phase),xx=sx+Math.sin(phase*.79)*(1.8+f*7)+Math.sin(i*.91)*2,yy=sy+6+f*164+Math.sin(i*2.3+j)*1.3,span=1.6+crest*8+f*8,alpha=(.46+.54*crest)*Math.pow(1-f,.68)*atten;
-   c.beginPath();c.moveTo(xx-span,yy);c.quadraticCurveTo(xx-span*.1,yy-1.4*Math.sin(phase),xx+span,yy+.6);c.strokeStyle='rgba(255,164,59,'+alpha*.40+')';c.lineWidth=3.0;c.stroke();line(c,[xx-span*.60,yy],[xx+span*.60,yy+.4],'rgba(255,231,158,'+alpha+')',1.1+crest*1.5);if(i%3!==1)line(c,[xx-1.5,yy],[xx+1.5,yy],'rgba(255,253,224,'+alpha+')',1.2);
-  }
+ const frames=goldAtlas(quality);if(!frames)return;const n=frames.length,clock=reduced?0:Math.max(0,t)/125,atten=1-.6*clamp(weather.fog||0);
+ c.save();c.translate(x,y);c.scale(z,z);path(c,a.inner);c.clip();
+ for(let j=0;j<a.lights.length;j++){
+  const [sx,sy]=a.lights[j],phase=clock+j*2.3,k=Math.floor(phase)%n,u=reduced?0:phase-Math.floor(phase);
+  c.globalAlpha=atten*(1-u);c.drawImage(frames[k],sx-50,sy+3,100,190);
+  if(u>.015){c.globalAlpha=atten*u;c.drawImage(frames[(k+1)%n],sx-50,sy+3,100,190);}
  }c.restore();
 }
 const waveFrames=new WeakMap();
@@ -167,5 +201,16 @@ function koiSprite(variant,frame){
  const color=variant%3===1?'#bf582c':'#df7546';oval(c,4,-1,5.8,3.4,color);oval(c,-5,1.5,3.7,3,color);if(variant%3===2)oval(c,1,3,3,2.1,'#695768');line(c,[-9,-1],[7,-2.6],'#fff3df9a',.9);c.restore();
  oval(c,10,-1.7,.75,.75,'#4d383b');oval(c,10,1.7,.75,.75,'#4d383b');koiSprites.set(key,cv);return cv;
 }
-const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry,canopySites,canopySitesCached,drawCanopy,lilySprite,koiSprite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
+const shoreGroundSprites=new Map();
+function shoreGroundSprite(variant){
+ const key=variant%4;if(shoreGroundSprites.has(key))return shoreGroundSprites.get(key);
+ const cv=canvas(128,80),c=cv.getContext('2d');if(!c)return null;c.scale(2,2);const R=rng(9601+key);
+ oval(c,32,26,26,11,'#2d24433b');
+ for(let i=0;i<38;i++){const a=R()*Math.PI*2,r=.35+R()*.65,x=32+Math.cos(a)*23*r,y=24+Math.sin(a)*9*r;
+  c.save();c.translate(x,y);c.rotate(a*.7);const len=3+R()*6;c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(-3,-len*.45,0,-len);c.quadraticCurveTo(3,-len*.45,0,1);c.fillStyle=['#385b4d','#536d58','#6e8863','#839b70'][i%4];c.fill();c.restore();
+ }
+ for(let i=0;i<15;i++){const x=11+R()*42,y=14+R()*19,rad=1.25+R()*1.5,col=['#d3a4ee','#b484df','#f0b6db','#c2b6ed'][key];for(let j=0;j<4;j++){const a=j*Math.PI/2;oval(c,x+Math.cos(a)*rad*.76,y+Math.sin(a)*rad*.58,rad*.65,rad*.54,col);}oval(c,x,y,.65,.5,'#f6d6a0');}
+ shoreGroundSprites.set(key,cv);return cv;
+}
+const api={geometry,make,drawLayer,reflect,lanterns,deck,waveAtlas,surfaceMotion,landingGeometry,canopySites,canopySitesCached,drawCanopy,lilySprite,koiSprite,goldAtlas,shoreGroundSprite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityReferencePond=api;
 })(globalThis);
