@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.12E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1559,13 +1559,20 @@ function poolBrush(color,smooth){
  }catch(_){return null;}
 }
 function poolBrushStatus(){return {...poolStats,textures:poolBrushes.size,limit:POOL_BRUSH_LIMIT};}
+// 20.0.13A: cached pool draws only change opacity, not the canvas transform or clip.
+function drawCachedPool(ctx,brush,x,y,rx,ry,alpha){
+ const previous=ctx.globalAlpha;
+ try{
+  ctx.globalAlpha=previous*Math.min(1,alpha);
+  ctx.drawImage(brush,x-rx,y-ry,rx*2,ry*2);
+ }finally{ctx.globalAlpha=previous;}
+}
 function softPool(ctx,x,y,rx,ry,color,alpha,smooth=false){
  if(alpha<=0||(!smooth&&alpha<.005)||rx<=0||ry<=0)return;
  const brush=poolBrush(color,smooth);
  if(brush&&typeof ctx.drawImage==='function'){
-  ctx.save();ctx.globalAlpha*=Math.min(1,alpha);
-  ctx.drawImage(brush,x-rx,y-ry,rx*2,ry*2);
-  ctx.restore();poolStats.draws++;return;
+  drawCachedPool(ctx,brush,x,y,rx,ry,alpha);
+  poolStats.draws++;return;
  }
  poolStats.fallbacks++;
  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
