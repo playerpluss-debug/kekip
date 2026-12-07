@@ -7475,14 +7475,18 @@ function premiumPetalPose(t,seed,i,hanging,weather={},shear=0){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
  const ms=Number.isFinite(t)?t:0;
- const period=(hanging?6800:5400)+i*610;
+ // 20.0.14I.6: varied terminal velocity and gradual fade just above the root.
+ const period=(hanging?7600:5900)+i*610+(seed%13)*83;
  const phase=((ms/period+seed%97*.071+i*.37)%1+1)%1;
- const flutter=Math.sin(phase*11+i+seed%17)*Math.sin(Math.PI*phase)*(3+wind*4);
+ const angle=phase*12+i+seed%17;
+ const flutter=(Math.sin(angle)*.72+Math.sin(angle*.51+1)*.28)*Math.sin(Math.PI*phase)*(4+wind*6);
  const gust=streetGust(ms,seed,wind);
- return {u:.26+((seed+i*37)%47)/100,fall:.30+(.72*phase+.28*phase*phase)*.58,
-  drift:flutter+phase*(wind*12*cityWindDirection(ms)+gust*14),bend:(Number.isFinite(shear)?shear:0)*.28*(1-phase),
-  alpha:Math.pow(Math.sin(Math.PI*phase),1.2)*.68*(1-rain*.7)*(1-snow),
-  roll:phase*7+i,fold:.35+.65*Math.abs(Math.cos(phase*14+i))};
+ const descent=.68*phase+.32*phase*phase;
+ const fade=Math.min(1,phase/.13)*Math.min(1,(1-phase)/.22);
+ return {u:.22+((seed+i*37)%55)/100,fall:.26+descent*.64,
+  drift:flutter+phase*(wind*17*cityWindDirection(ms)+gust*17),bend:(Number.isFinite(shear)?shear:0)*.28*(1-phase),
+  alpha:Math.max(0,fade)*.68*(1-rain*.7)*(1-snow),
+  roll:phase*7+i+Math.sin(angle*.7)*.46,fold:.30+.70*Math.abs(Math.cos(phase*15+i))};
 }
 function paintPremiumTreePetals(o,r,t,model,shear=0){
  if(fxReduced||quality===0||r.h<45)return;
@@ -7498,7 +7502,7 @@ function paintPremiumTreePetals(o,r,t,model,shear=0){
    if(v.alpha<.025||!lightVisible([x,y],width,height,4*zoom))continue;
    g.save();try{
     g.translate(x,y);g.rotate(v.roll);g.scale(zoom,zoom*v.fold);
-    g.globalAlpha=v.alpha;g.fillStyle=model.includes('pink')?'#f4c2dd':'#d8b9f3';
+    g.globalAlpha=v.alpha;g.fillStyle=model.includes('pink')?(i%2?'#e9a7ce':'#f4c2dd'):model.includes('lilac')?'#e5d2ff':(i%2?'#bda0ed':'#d8b9f3');
     g.beginPath();g.moveTo(-2.4,0);g.quadraticCurveTo(-.8,-2.1,1.9,-1.15);g.quadraticCurveTo(3,1.5,.3,1.6);g.quadraticCurveTo(-1.1,1.4,-2.4,0);g.fill();
    }finally{g.restore();}
    premiumPetalCount++;
