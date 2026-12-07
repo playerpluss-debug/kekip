@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14F.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14F.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4047,7 +4047,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=2001461';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=2001463';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -7335,6 +7335,7 @@ function paintPremiumTreePetals(o,r,t,model,shear=0){
  }finally{g.restore();}
 }
 function paintIntegratedVegetation(o,t){
+ if(o.cafeBorderBloom){const q=P(o.x,o.y),stamp=root.CityReferencePond?.shoreGroundSprite(hash(o.id)%4),z=zoom;if(stamp&&lightVisible(q,width,height,75*z))g.drawImage(stamp,q[0]-32*z,q[1]-27*z,64*z,40*z);}
  if(paintPremiumPlant(o,t))return true;
  const q=P(o.x,o.y),isTree=o.kind==='tree',priority=assetPriority(q[0],q[1],width,height);
  const model=premiumTreeModel(o),premium=model?source('city-art/premium/trees/'+model+'.webp',priority):null;
@@ -7615,17 +7616,24 @@ function paintCafeTerraceLanding(cafe,landing){
    const q=P(x,y);if(lightVisible(q,width,height,55*zoom))softPool(g,q[0],q[1],38*zoom,18*zoom,'255,191,112',power*.16);
   }
  }
- // Bridge the narrow grass seam behind the cafe with a flush timber threshold.
- tile(5.65,29.55,5.0,.46,'#98683f');
- tile(5.65,29.58,5.0,.08,'#d2a16f');
- for(let i=0;i<10;i++)tile(5.65+i*.5,29.67,.018,.33,'#795235');
+ // A continuous recessed timber sill against the actual rear facade.
+ const sillX=cafe.x-cafe.w/2+.12,sillY=cafe.y+cafe.h/2,sillW=cafe.w-.24,sillH=Math.max(.12,30.12-sillY);
+ tile(sillX,sillY,sillW,sillH,'#946345');
+ tile(sillX,sillY+.045,sillW,.065,'#dfb78b');
+ for(let i=0;i<Math.ceil(sillW/.38);i++){const xx=sillX+i*.38;if(xx<sillX+sillW-.025){tile(xx,sillY+.12,.014,sillH-.14,'#634136');tile(xx+.017,sillY+.12,.012,sillH-.14,'#d5a579');}}
+ tile(sillX,30.08,sillW,.04,'#e5be93');
  tile(11.02,30.86,1.94,.10,'#b28b60');
  tile(11.02,30.96,1.94,.05,'#e0bc8c');
  const {x,y,w,h}=landing;
- tile(x,y,w,h,'#9d8673');
- tile(x+.035,y+.025,w-.07,h-.07,'#d8c3a9');
- tile(x+.06,y+.025,w-.12,.18,'#e5d3b9');
- tile(x+w*.5-.009,y+.22,.018,h-.28,'#aa927f');
+ tile(x,y,w,h,'#806657');
+ tile(x+.035,y+.025,w-.07,h-.07,'#c6a58b');
+ tile(x+.06,y+.025,w-.12,.18,'#e6c8a7');
+ tile(x+w*.5-.009,y+.22,.018,h-.28,'#906f61');
+ // A flush, woven welcome mat. Visual only, anchored at the existing rear landing.
+ const mx=x+.18,my=y+.31,mw=w-.36,mh=h-.37;
+ tile(mx,my,mw,mh,'#4b315b');tile(mx+.035,my+.025,mw-.07,mh-.05,'#895ca3');
+ for(let i=0;i<7;i++)tile(mx+.075+i*(mw-.15)/7,my+.05,.017,mh-.10,'#bc8fce');
+ tile(mx+.06,my+.035,mw-.12,.018,'#ddbb91');tile(mx+.06,my+mh-.055,mw-.12,.018,'#ddbb91');
 }
 function paintParcelApproaches(index){
  const visible=queryView(index,cam,width,height,zoom,frameApproaches,viewMatches);
