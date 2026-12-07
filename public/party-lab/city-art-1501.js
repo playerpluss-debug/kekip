@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.7A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.7B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3268,12 +3268,12 @@ function paintBenchRaster(ctx,o,world,layer){
 }
 function benchRaster(o,layer,world){const r=Math.max(80,((o.w||1.8)+(o.h||.7))*22+8);return staticPropRaster(propRasterKey(o,layer),{l:-r,t:-90,w:2*r,h:120},ctx=>paintBenchRaster(ctx,o,world,layer));}
 function paintPierRaster(ctx,o,world){
- const {project,prism,oval}=propPainter(ctx,o,world),wood=['#dbbc92','#a98461','#705744'];
+ const {project,prism,oval}=propPainter(ctx,o,world),wood=['#e0bc8e','#a67b55','#654735'];
  if(o.kind==='pierPostVisual'){
   prism({...o,w:.10,h:.10,z:24},0,wood);prism({...o,w:.14,h:.14,z:4},0,['#958575','#76685d','#544a42']);prism({...o,w:.14,h:.14,z:26},24,wood);const top=project(o.x,o.y,26.1);oval(top[0],top[1],1.15,.75,'#f0d2a6');return;
  }
  const a=project(o.a,o.y,20),b=project(o.b,o.y,20),mid=project(o.x,o.y,15.5);
- ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.quadraticCurveTo(...mid,...b);ctx.strokeStyle='#665244';ctx.lineWidth=2.4;ctx.stroke();ctx.strokeStyle='#a28e74';ctx.lineWidth=1.05;ctx.stroke();ctx.restore();
+ ctx.save();ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.quadraticCurveTo(...mid,...b);ctx.strokeStyle='#594334';ctx.lineWidth=2.7;ctx.stroke();ctx.strokeStyle='#c4aa85';ctx.lineWidth=1.1;ctx.stroke();ctx.restore();
 }
 function pierRaster(o,world){const r=o.kind==='pierPostVisual'?12:Math.ceil(Math.abs(o.b-o.a)*48/2)+8;return staticPropRaster(propRasterKey(o),{l:-r,t:-r-32,w:r*2,h:r*2+40},ctx=>paintPierRaster(ctx,o,world));}
 function drawPropRaster(r,o){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.l*zoom,q[1]+r.t*zoom,r.w*zoom,r.h*zoom);}
@@ -4407,15 +4407,15 @@ function fishingFloatPose(t,seed,weather={},reduced=false){
  return {bob:reduced?0:(.7+1.6*wind)*Math.sin(phase),sway:reduced?0:(.5+1.5*wind)*Math.cos(phase),ripple:reduced?0:(.5+.5*Math.sin(phase))};
 }
 function coastalDeck(o){
- const l=pierLayout(o),mat=pierMaterial(weatherFrame),pal=['#d8b58b','#ac825c','#75583e'],seed=hash(o.id);
- furniturePrism({x:o.x,y:o.y,w:l.w,h:l.h,z:0},-6,['#71543d','#946d4d','#684a36']);
- const span=l.w/l.plankCount,boards=['#d5b28b','#c49a73','#cda67e','#d0aa82'];
+ const l=pierLayout(o),mat=pierMaterial(weatherFrame),pal=['#e1b98b','#b0845c','#70503a'],seed=hash(o.id);
+ furniturePrism({x:o.x,y:o.y,w:l.w,h:l.h,z:0},-6,['#785339','#996e4a','#573b2d']);
+ const span=l.w/l.plankCount,boards=['#dcb58a','#c59970','#d2a67a','#cda27a'];
  for(let i=0;i<l.plankCount;i++){
   const x=l.l+i*span,p=(seed+i*17)%23;
   tile(x+.008,l.u+.018,span-.017,l.h-.036,boards[(p+i)%boards.length]);
   if(quality>0&&i%2===0){
    const from=l.u+.16+p*.006, to=l.u+l.h-.16-(p%7)*.027, ridge=x+span*(.33+(p%9)*.038);
-   decorLine(P(ridge,from,.05),P(ridge,Math.max(from,to),.05),'#98715366',.65);
+   decorLine(P(ridge,from,.05),P(ridge,Math.max(from,to),.05),'#835a4277',.75);
    for(const y of [l.u+.20,l.u+l.h-.20]){
     const [sx,sy]=P(x+span*.25,y);
     ellipse(sx,sy,1.0,.70,'#685549');
@@ -4443,7 +4443,7 @@ function pierDepthLayers(o){
 }
 function paintPierDepthLayer(o){
  const raster=pierRaster(o,W);if(raster){drawPropRaster(raster,o);return;}
- const wood=['#dbbc92','#a98461','#705744'];
+ const wood=['#e0bc8e','#a67b55','#654735'];
  if(o.kind==='pierPostVisual'){
   furniturePrism({...o,w:.10,h:.10,z:24},0,wood);
   furniturePrism({...o,w:.14,h:.14,z:4},0,['#958575','#76685d','#544a42']);
@@ -4454,8 +4454,8 @@ function paintPierDepthLayer(o){
  const a=P(o.a,o.y,20),b=P(o.b,o.y,20),mid=P(o.x,o.y,15.5);
  g.save();g.lineCap='round';
  g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...mid,...b);
- g.strokeStyle='#665244';g.lineWidth=2.4*zoom;g.stroke();
- g.strokeStyle='#a28e74';g.lineWidth=1.05*zoom;g.stroke();g.restore();
+ g.strokeStyle='#594334';g.lineWidth=2.7*zoom;g.stroke();
+ g.strokeStyle='#c4aa85';g.lineWidth=1.1*zoom;g.stroke();g.restore();
 }
 /* 19.1.8.15 terrace-only depth-sorted rails and lanterns. */
 /* 19.1.8.27: tapered ceramic pots and layered botanical clusters. */
