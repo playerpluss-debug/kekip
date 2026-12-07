@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.9C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2002,8 +2002,8 @@ function paintStreetBulbCores(ctx,lights,z){
  ctx.restore();nightLightStats.streetCores+=count;return count;
 }
 function nightLightingStatus(){return {...nightLightStats,buffer:nightLightCanvas?[nightLightCanvas.width,nightLightCanvas.height]:null};}
-const foliageLightProfiles=new Map([['tree',[32,28]],['flowerbed',[10,19]]]);
-const furnitureLightProfiles=new Map([['bench',[18,28]],['planter',[13,22]],['bin',[18,12]],['bike',[16,23]],['gardenFencePost',[15,10]],['sign',[22,14]]]);
+const foliageLightProfiles=new Map([['tree',[38,34]],['flowerbed',[12,22]]]);
+const furnitureLightProfiles=new Map([['bench',[18,30]],['planter',[15,24]],['bin',[18,12]],['bike',[16,23]],['gardenFencePost',[15,10]],['sign',[22,14]]]);
 function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,intensity){
  const ground=lights.filter(q=>q.kind==='streetGround');
  const result=[];
@@ -2021,9 +2021,9 @@ function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,i
    if(strength>power){power=strength;sourceX=lamp.x;}
   }
   if(power<.06)continue;
-  const scale=(object.kind==='tree'?object.visualScale||1:1)*z;
+  const scale=(object.kind==='tree'?object.visualScale||1:object.kind==='flowerbed'?Math.max(.75,Math.min(1.5,(object.decorWidth||50)/50)):1)*z;
   const lift=height*scale;
-  const offset=Math.max(-lift*.4,Math.min(lift*.4,(sourceX-x)*.22));
+  const offset=Math.max(-lift*.4,Math.min(lift*.4,(sourceX-x)*.28));
   result.push({x:x+offset,y:y-lift,rx:radius*scale,ry:lift,
    power:power*intensity,kind,warm:true});
   }
@@ -2032,11 +2032,11 @@ function streetObjectLightSources(objects,lights,project,z,limit,profiles,kind,i
 }
 function foliageLightSources(objects,lights,project,z,level){
  const limit=level===0?4:level===1?8:12;
- return streetObjectLightSources(objects,lights,project,z,limit,foliageLightProfiles,'foliage',.36);
+ return streetObjectLightSources(objects,lights,project,z,limit,foliageLightProfiles,'foliage',.42);
 }
 function furnitureLightSources(objects,lights,project,z,level){
  const limit=level===0?3:level===1?6:9;
- return streetObjectLightSources(objects,lights,project,z,limit,furnitureLightProfiles,'furniture',.28);
+ return streetObjectLightSources(objects,lights,project,z,limit,furnitureLightProfiles,'furniture',.33);
 }
 // Small, bounded uplights for the painted premium tree trunks.
 function premiumTreeLights(objects,project,z,night,weather,level,viewportW,viewportH){
