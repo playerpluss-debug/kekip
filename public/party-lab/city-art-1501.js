@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.9.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.9.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4436,14 +4436,16 @@ function cafePotProfile(id){
 }
 function paintCafePot(o,t){
  const q=P(o.x,o.y),z=zoom,profile=cafePotProfile(o.id),st=furnitureMotion(t,profile.seed,weatherFrame,fxReduced);
- ellipse(q[0],q[1],13,6,'#44331e45');
+ if(quality>0)softPool(g,q[0],q[1]+z,19*z,8*z,'48,29,66',.36);
+ else ellipse(q[0],q[1],13,6,'#44331e45');
  const ring=(r,h)=>Array.from({length:16},(_,i)=>P(o.x+Math.cos(i*Math.PI/8)*r,o.y+Math.sin(i*Math.PI/8)*r,h));
  const lo=ring(.115,1),mid=ring(.17,10),top=ring(.195,18);
- for(let i=0;i<16;i++){const j=(i+1)%16; if((lo[i][1]+lo[j][1])/2<q[1])continue;const pal=['#a66a43','#bd8055','#d69b6b','#c18a60'];poly([lo[i],lo[j],mid[j],mid[i]],pal[Math.floor(i/2)%4]);poly([mid[i],mid[j],top[j],top[i]],pal[(Math.floor(i/2)+1)%4]);}
+ for(let i=0;i<16;i++){const j=(i+1)%16; if((lo[i][1]+lo[j][1])/2<q[1])continue;const pal=['#80516c','#aa738a','#d6a6af','#b18399'];poly([lo[i],lo[j],mid[j],mid[i]],pal[Math.floor(i/2)%4]);poly([mid[i],mid[j],top[j],top[i]],pal[(Math.floor(i/2)+1)%4]);}
  const rim=P(o.x,o.y,18);
- ellipse(rim[0],rim[1],19,9,'#9c623f');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e0ab7d');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
+ ellipse(rim[0],rim[1],19,9,'#84576d');ellipse(rim[0],rim[1]-1.3*z,18,8,'#e4bdc6');ellipse(rim[0],rim[1]-1.1*z,14.5,6,'#604c36');
  const plants=profile.leaves,base=P(o.x,o.y,19);
  for(let li=0;li<plants.length;li++){const l=plants[li];if(quality===0&&!l.flower&&li%2)continue;const p=P(o.x+l.u,o.y+l.v,l.h),dx=st.leaf*z*(l.h-18)*.035;p[0]+=dx;
+ if(!fxReduced&&quality>0)p[1]+=Math.sin(t/1050+li*.71+profile.seed%17)*Math.min(1.1,Math.abs(st.leaf)*.35)*z;
  decorLine(base,p,'#745088',.65);
  const angle=l.a*.7,rx=l.size*1.55,ry=l.size*.72;
  g.save();g.translate(p[0],p[1]);g.rotate(angle);g.fillStyle=l.h%2?'#835ba6':'#a789c5';g.beginPath();g.ellipse(0,0,rx*z,ry*z,0,0,Math.PI*2);g.fill();g.strokeStyle='#c5a9dc';g.lineWidth=.48*z;g.beginPath();g.moveTo(-rx*.75*z,0);g.lineTo(rx*.75*z,0);g.stroke();g.restore();
@@ -4451,6 +4453,10 @@ function paintCafePot(o,t){
  }
 }
 function paintCafeEdgeVisual(o){
+ if(o.kind==='cafeLanternVisual'&&quality>0){
+  const q=P(o.x,o.y),n=Math.max(0,Math.min(1,cafeLightPower||0));
+  if(n>.025)softPool(g,q[0],q[1],34*zoom,17*zoom,'255,193,112',n*.24);
+ }
  if(cafeSpritePilot?.paintEdge(g,o,P,zoom,cafeLightPower))return;
  const timber=['#c08d58','#976437','#69462e'];
  if(o.kind==='cafeRailVisual'){
