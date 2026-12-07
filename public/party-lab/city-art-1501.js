@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.13D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5388,13 +5388,20 @@ function groundProfile(world,x,y){
  const id=world.surface(x,y),type=id==='pond-water'||id==='pond-shore'?'grass':id==='plaza'?'plaza':['paving','cobble','wood-terrace','park-path'].includes(id)?'street':'grass';
  const plaza=plazaProfile(world,x,y),garden=gardenProfile(world,x,y),coast=world.coastalProfile?.(x,y);
  const accent=id==='grass'&&!garden?grassAccentAt(x,y):0;
- const value={id,type,plaza,garden,coast,grassAccent:grassCoverAt(world,x,y,accent)||accent,grassEdge:id==='grass'&&!garden?grassEdgeAt(world,x,y):0,street:plaza||garden?null:currentStreetProfile(world,x,y),texture:plaza?'plaza':garden?'park-path':id==='paving'&&world.roadRoleAt?.(x+.5,y+.5)==='local'?'cobble':id};boundedCacheSet(groundProfiles,key,value,GROUND_CACHE_LIMIT);groundProfileMisses++;return value;
+ const value={id,type,plaza,garden,coast,grassAccent:grassCoverAt(world,x,y,accent)||accent,grassEdge:id==='grass'&&!garden?grassEdgeAt(world,x,y):0,street:plaza||garden?null:currentStreetProfile(world,x,y),texture:plaza?'plaza':garden?'park-path':id==='paving'&&world.roadRoleAt?.(x+.5,y+.5)==='local'?'cobble':id};if(groundProfiles.size>=GROUND_CACHE_LIMIT){
+  const oldest=groundProfiles.get(groundProfiles.keys().next().value);
+  if(groundRasterResidents.delete(oldest)){delete oldest.raster;delete oldest.rasterKey;groundRasterStats.releases++;}
+ }
+ boundedCacheSet(groundProfiles,key,value,GROUND_CACHE_LIMIT);groundProfileMisses++;return value;
 }
 // A cell retains only its latest resolved raster. All cells of the same
 // material share a quantized weather/light key for the current frame.
-const groundRasterStats={hits:0,misses:0,evictions:0};
+const groundRasterStats={hits:0,misses:0,evictions:0,releases:0};
 const groundRasterResidents=new Map(),GROUND_RASTER_RESIDENT_LIMIT=3072;
-function clearGroundRasterResidents(){groundRasterResidents.clear();}
+function clearGroundRasterResidents(){
+ for(const profile of groundRasterResidents.keys()){delete profile.raster;delete profile.rasterKey;groundRasterStats.releases++;}
+ groundRasterResidents.clear();
+}
 function retainGroundRaster(profile){
  if(groundRasterResidents.has(profile))groundRasterResidents.delete(profile);
  groundRasterResidents.set(profile,true);
@@ -5456,7 +5463,7 @@ function groundFrameStyle(id){
  return style;
 }
 function resolveGroundRaster(profile,style,build){
- if(profile.raster&&profile.rasterKey===style.key){groundRasterStats.hits++;return profile.raster;}
+ if(profile.raster&&profile.rasterKey===style.key){groundRasterStats.hits++;retainGroundRaster(profile);return profile.raster;}
  groundRasterStats.misses++;
  const raster=build();
  if(raster){profile.rasterKey=style.key;profile.raster=raster;retainGroundRaster(profile);}
