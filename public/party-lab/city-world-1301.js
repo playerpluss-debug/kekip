@@ -2874,6 +2874,33 @@ for(const [id,x0,y0,x1,y1] of [['pond-north',23,23,35,23],['pond-west',20,25,20,
  }
 }
 
+/* 20.0.14H.4: low, layered pond garden accents on dry grass only. */
+{
+ const pond=objects.find(o=>o.id==='pond');
+ if(pond){
+  const guards=[...meadowGuards,...decorApproachPoints()];
+  const zones=[[23,23,34,25.5],[19.5,26,22,36],[35,25,37,36],[23,38,35,40.5]];
+  for(let z=0;z<zones.length;z++){
+   const [x0,y0,x1,y1]=zones[z],candidates=[];
+   for(let x=x0;x<=x1;x+=.5)for(let y=y0;y<=y1;y+=.5){
+    const nearest=Math.min(4,...landscapeBeds.map(b=>Math.hypot(x-b.x,y-b.y)));
+    if(nearest<.95||nearest>2.5)continue;
+    candidates.push({x,y,score:Math.abs(nearest-1.35)});
+   }
+   candidates.sort((a,b)=>a.score-b.score||a.x-b.x||a.y-b.y);
+   let placed=0;
+   for(const {x,y} of candidates){
+    if(placed>=5)break;
+    const shrub=placed%3===0,variant=shrub?'shrub-azalea':placed%3===1?'plant-lavender':'plant-violet';
+    const o={id:'reference-pond-border-'+z+'-'+placed,kind:'flowerbed',x,y,w:.32,h:.32,species:shrub?'shrub-pink':'lavender',decorAsset:variant+'-painted-v1.webp',decorWidth:shrub?44:34,visualScale:.85};
+    if(!meadowSpacing(x,y,.95)||guards.some(q=>Math.hypot(x-q.x,y-q.y)<2.1)||decorPlacementCheck(o,landscapeBeds,guards)!=='clear')continue;
+    if(![-.42,0,.42].every(u=>[-.42,0,.42].every(v=>surface(x+u,y+v)==='grass'&&free(x+u,y+v)&&!pedestrianAt(x+u,y+v)&&!pondContains(pond,x+u,y+v))))continue;
+    landscapeBeds.push(o);landscapeReport.flowerBeds++;placed++;
+   }
+  }
+ }
+}
+
 /* 20.0.14D-POND.3 — extend only the lakeward deck; retain approach and cast. */
 const referencePierReport={version:'20.0.14D-POND.3',applied:false};
 {
