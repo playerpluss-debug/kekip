@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1186,7 +1186,7 @@ function paintedLightState(building,hour,night,weather={},seed=0,index=0,kind='w
  }
  // Bright source pixels are baked into the original art. Closed rooms
  // are darkened, not merely deprived of an extra additive glow.
- return {dark:Math.max(0,Math.min(.94,(1-active)*(home?.88:.94))),bright:Math.min(.76,active*(.10+.68*Math.max(n,demand)))};
+ return {dark:Math.max(0,Math.min(.94,(1-active)*(home?.88:.94))),bright:Math.min(.82,active*(.10+.86*Math.max(n,demand)))};
 }
 function insidePaintedLight(poly,x,y){
  let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -1277,7 +1277,7 @@ function prepareWallSpill(a,image){
  const result=[];models.set(model,result);
  if(!root.document?.createElement)return result;
  for(const e of paintedLampEmitters(a,image)){
-  const rx=98*e.scale,ry=140*e.scale,cy=e.v+16*e.scale;
+  const rx=108*e.scale,ry=150*e.scale,cy=e.v+16*e.scale;
   const l=Math.max(0,Math.ceil(e.p.from),Math.floor(e.u-rx)),r=Math.min(image.naturalWidth,Math.floor(e.p.to),Math.ceil(e.u+rx));
   const t=Math.max(0,Math.floor(cy-ry*.48)),b=Math.min(image.naturalHeight,Math.ceil(cy+ry));
   const w=r-l,h=b-t;if(w<2||h<2)continue;
@@ -1304,7 +1304,7 @@ function paintWallSpill(ctx,a,image,x,y,z,night,weather={}){
  const patches=prepareWallSpill(a,image);let n=0;
  for(const q of patches){
   ctx.save();portalTransform(ctx,q.p,x,y,z);
-  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.86;
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.94;
   ctx.drawImage(q.cv,q.l,q.t,q.w,q.h);ctx.restore();n++;
  }
  wallSpillStats.wallDraws+=n;return n;
@@ -1343,11 +1343,11 @@ function paintBuildingGroundSpill(ctx,facades,project,z,night,weather={},level=1
  const tex=paintedGroundTexture();if(!tex)return 0;
  const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||Infinity,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||Infinity;
  const budget=level===0?6:level===1?12:18;let n=0;
- ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.58;
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.68;
  for(const {o,a,image} of facades){
   const [x,y]=project(o.x,o.y);
   for(const q of paintedLampEmitters(a,image)){
-   const rx=126*q.scale*z,ry=61*q.scale*z,X=x+q.groundX*z,Y=y+q.groundY*z;
+   const rx=138*q.scale*z,ry=66*q.scale*z,X=x+q.groundX*z,Y=y+q.groundY*z;
    if(X+rx<0||X-rx>vw||Y+ry<0||Y-ry>vh)continue;
    drawGroundLight(ctx,tex,X,Y,rx,ry,facadeGroundBoundary(q,x,y,z));n++;if(n>=budget){ctx.restore();wallSpillStats.groundDraws+=n;return n;}
   }
