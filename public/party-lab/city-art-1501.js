@@ -7287,6 +7287,21 @@ function premiumCanopyImage(image){
   crownLight.addColorStop(.55,'rgba(236,192,255,.07)');
   crownLight.addColorStop(1,'rgba(236,192,255,0)');
   ctx.fillStyle=crownLight;ctx.fillRect(0,0,w,h*.60);
+  // 20.0.14I.2: preserve original painted bark detail and alpha, add warm/cool
+  // directional relief only over the lower trunk zone. No invented branch outlines.
+  const bark=ctx.createLinearGradient(w*.35,0,w*.65,0);
+  bark.addColorStop(0,'rgba(224,177,145,0)');
+  bark.addColorStop(.30,'rgba(224,177,145,.14)');
+  bark.addColorStop(.48,'rgba(255,217,175,.08)');
+  bark.addColorStop(.72,'rgba(59,35,66,.18)');
+  bark.addColorStop(1,'rgba(59,35,66,0)');
+  ctx.save();ctx.beginPath();ctx.rect(w*.35,h*.72,w*.30,h*.18);ctx.clip();
+  ctx.fillStyle=bark;ctx.fillRect(w*.35,h*.72,w*.30,h*.18);ctx.restore();
+  const rootShade=ctx.createLinearGradient(0,h*.78,0,h*.90);
+  rootShade.addColorStop(0,'rgba(49,30,54,0)');
+  rootShade.addColorStop(.65,'rgba(49,30,54,.13)');
+  rootShade.addColorStop(1,'rgba(49,30,54,.24)');
+  ctx.fillStyle=rootShade;ctx.fillRect(w*.30,h*.78,w*.40,h*.12);
   ctx.globalCompositeOperation='source-over';
   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
   result=cv;
