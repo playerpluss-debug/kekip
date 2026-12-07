@@ -29,9 +29,13 @@ function create(manifest,images,umbrella){
  }
  function paint(ctx,table,chairs,seat,env){const p=plan(table,chairs);if(!p.required.every(ready)||table.canopy&&!umbrella?.paint)return false;const {project,zoom,t=0,wind=0,night=0,reduced=false,rain=0,wet=0,quality=2,actor,rearLounge}=env;if(table.lounge&&typeof rearLounge!=='function')return false;if(!(zoom>0)||typeof project!=='function'||seat&&typeof actor!=='function')return false;
   const [x,y]=project(table.x,table.y);contact(ctx,x,y+2*zoom,43,18,zoom);for(const layer of p.layers){if(layer.kind==='chair'){const c=layer.chair,[cx,cy]=project(c.x,c.y);const k=layer.key;contact(ctx,cx,cy,12,5,zoom);if(k){draw(ctx,k,cx,cy,k.startsWith('lounge')?widths.lounge:widths.chair,zoom);if(occupied(c,seat))actor(seat);}else{rearLounge(c,occupied(c,seat)?()=>actor(seat):null);}}else if(layer.kind==='table'){contact(ctx,x,y,20,8,zoom);if(table.canopy)pole(ctx,x,y,zoom);draw(ctx,p.tableKey,x,y,widths.table,zoom);if(!reduced&&quality>0&&rain<.55&&p.tableKey==='table-tea'){
- ctx.save();ctx.strokeStyle='rgba(255,248,231,.46)';ctx.lineWidth=zoom;ctx.lineCap='round';
- for(let i=0;i<2;i++){const phase=(t/1250+i*.5)%1,bx=x+(i?8:-8)*zoom,by=y-43*zoom-phase*10*zoom;ctx.globalAlpha=(1-phase)*.85;ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+Math.sin(t/510+i)*3*zoom,by-4*zoom,bx,by-9*zoom);ctx.stroke();}ctx.restore();
- }if(night>.02&&table.canopy){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.min(1,night)*.16;ctx.fillStyle='#ffd695';ctx.beginPath();ctx.ellipse(x,y-25*zoom,19*zoom,5*zoom,0,0,Math.PI*2);ctx.fill();ctx.restore();}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
+ ctx.save();try{
+ ctx.strokeStyle='rgba(255,248,231,.46)';ctx.lineCap='round';
+ const seed=String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97;
+ for(let i=0;i<(quality>1?4:2);i++){const phase=((t/(1800+i%2*240)+i*.37+seed*.071)%1+1)%1,bx=x+(i%2?8:-8)*zoom,by=y-43*zoom-phase*14*zoom,drift=Math.max(0,Math.min(1,wind))*phase*7*zoom;
+ ctx.globalAlpha=Math.sin(Math.PI*phase)*.63;ctx.lineWidth=Math.max(.6,zoom*(.8+phase*.6));ctx.beginPath();ctx.moveTo(bx+drift,by);ctx.quadraticCurveTo(bx+drift+Math.sin(t/650+i)*3*zoom,by-4*zoom,bx+drift+2*zoom,by-8*zoom);ctx.stroke();}
+ }finally{ctx.restore();}
+ }if(night>.02&&table.canopy){ctx.save();try{ctx.globalCompositeOperation='screen';const n=Math.min(1,night)*.26;ctx.translate(x,y-25*zoom);ctx.scale(1,.34);const local=ctx.createRadialGradient(0,0,0,0,0,19*zoom);local.addColorStop(0,'rgba(255,214,149,'+n+')');local.addColorStop(1,'rgba(255,214,149,0)');ctx.fillStyle=local;ctx.fillRect(-19*zoom,-19*zoom,38*zoom,38*zoom);}finally{ctx.restore();}}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
   return true;
  }
  function paintEdge(ctx,o,project,zoom,night=0){
