@@ -3201,7 +3201,7 @@ let playableHeight=HEIGHT;
 {
  const cinema=cinemaSite,old={x:cinema.x,y:cinema.y};
  // Preserve every other building; the new southern boundary is just beyond the 92nd avenue.
- const limit=97;
+ const limit=112;
  const otherBuildings=objects.filter(o=>o.kind==='building'&&o!==cinema);
  const candidates=[];
  for(let y=24;y<=85;y+=.5)for(let x=7;x<=62;x+=.5){
@@ -3219,9 +3219,9 @@ let playableHeight=HEIGHT;
   candidates.push({x,y,distance,score:Math.hypot(x-32,y-53)+distance*2});
  }
  candidates.sort((a,b)=>a.score-b.score);
- const site=candidates[0];
+ const site=candidates.find(q=>!intersects(rect(q.x-5.7,q.y-4.7,11.4,9.4),rect(1,71,37,22)))||{x:old.x,y:old.y,distance:0,preserved:true};
  if(site&&otherBuildings.every(o=>o.y+o.h/2<limit)){
-  cinemaPaving.clear();
+  if(!site.preserved)cinemaPaving.clear();
   Object.assign(cinema,{x:site.x,y:site.y});
   const body=footprint(cinema,.7);
   for(let i=objects.length-1;i>=0;i--){const o=objects[i];if(o===cinema)continue;
@@ -3229,7 +3229,7 @@ let playableHeight=HEIGHT;
   }
   for(let i=landscapeBeds.length-1;i>=0;i--){const o=landscapeBeds[i];if(o.y>=limit||intersects(body,footprint(o,.2)))landscapeBeds.splice(i,1);}
   rebuildSpatial();
-  for(let y=Math.floor(site.y+4);y<=Math.floor(site.y+4+site.distance);y++)for(let x=Math.floor(site.x)-1;x<=Math.floor(site.x)+1;x++){
+  if(!site.preserved)for(let y=Math.floor(site.y+4);y<=Math.floor(site.y+4+site.distance);y++)for(let x=Math.floor(site.x)-1;x<=Math.floor(site.x)+1;x++){
    if(gridAt(x,y)===1||!free(x+.5,y+.5))continue;
    cinemaPaving.add(pathKey(x,y));walkGrid[y*WIDTH+x]=3;clearGardenTile(x,y);
   }
