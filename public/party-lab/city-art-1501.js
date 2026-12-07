@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.12B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3715,7 +3715,7 @@ function paintPaintedPlanter(o,t,q,z){
  const original=candidate.image,image=violetVegetation(original);
  if(profile.type==='hanging'){const mount=P(o.x,o.y,o.mountHeight);return paintMountedBasket(g,image,mount[0]-24.5*z,mount[1],z,t,hash(o.id)%31,weatherFrame.wind,fxReduced||quality===0);}
  const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
- g.drawImage(image,r.x,r.y,r.w,r.h);
+ g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  paintPlanterLight(g,profile,r,t,hash(o.id));
  // Reuse cached foliage patches; colour mask excludes the rigid container.
  if(!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
@@ -4897,6 +4897,26 @@ function signBearing(o){
 const paintedSignModels=Object.freeze({wood:'sign-wood-painted-v2',royal:'sign-royal-painted-v2',street:'sign-street-painted-v2',park:'sign-park-painted-v1'});
 function signLabel(value){return typeof value==='string'?Array.from(value.trim()).slice(0,48).join(''):'';}
 function signDirectionVector(angle){return Number.isFinite(angle)?[Math.cos(angle),Math.sin(angle)]:null;}
+// 19.9.12B — Cached material finish; geometry and source alpha remain unchanged.
+const premiumStreetFurnitureCache=new WeakMap();
+function premiumStreetFurniture(image){
+ if(premiumStreetFurnitureCache.has(image))return premiumStreetFurnitureCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;
+ if(!w||!h||w*h>1048576||!root.document?.createElement)return image;
+ let result=image;
+ try{
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d');
+  if(c){c.drawImage(image,0,0);c.globalCompositeOperation='source-atop';
+   const gr=c.createLinearGradient(0,0,w*.25,h);
+   gr.addColorStop(0,'rgba(255,226,193,.11)');
+   gr.addColorStop(.42,'rgba(231,204,239,.035)');
+   gr.addColorStop(1,'rgba(54,33,74,.17)');
+   c.fillStyle=gr;c.fillRect(0,0,w,h);result=cv;
+  }
+ }catch(_){/* original artwork remains the fallback */}
+ premiumStreetFurnitureCache.set(image,result);return result;
+}
 function paintNewStreetSign(o,t,q){
  // Only the blank street plaque is safe for arbitrary destinations. Other artwork has baked arrows.
  if(o.kind!=='sign'||o.signModel&&o.signModel!=='street')return false;
@@ -4904,7 +4924,7 @@ function paintNewStreetSign(o,t,q){
  const candidate=source(path('furniture',paintedSignModels.street),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:72,anchorX:.23,anchorY:.98},image,q[0],q[1],zoom);
  const bearing=signBearing(o),v=signDirectionVector(bearing);
- g.drawImage(image,r.x,r.y,r.w,r.h);
+ g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  // Label on blank plaque; arrow is rendered separately so the direction can change.
  g.save();try{
  g.font='600 '+Math.max(7,8.5*zoom)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff1d7';
@@ -5597,7 +5617,7 @@ function paintedBinChoice(o,world,seed){if(Object.hasOwn(paintedBinModels,o.binM
 function paintNewBin(o,q){
  const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:Math.max(25,Math.min(40,48*((o.w||.4)+(o.h||.4))*.72)),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
- g.drawImage(image,r.x,r.y,r.w,r.h);
+ g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
  if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
  plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx,d.dy);}}finally{g.restore();}
@@ -6254,7 +6274,7 @@ function paintModularGardenFence(o){
  const pal=['#aa83af','#72537d','#4c355b'];
  if(post){
   if(quality>0)softPool(g,q[0],q[1]+zoom,12*zoom,6*zoom,'48,29,66',.32);
-  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(im,r.x,r.y,r.w,r.h);}
+  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(premiumStreetFurniture(im),r.x,r.y,r.w,r.h);}
   else{furniturePrism({...o,z:36},0,pal);furniturePrism({...o,w:.32,h:.32,z:39},36,['#e9b064','#b88245','#866033']);}
   return;
  }
@@ -6271,7 +6291,7 @@ function paintModularGardenFence(o){
   const a=floral?[.23,.18,.54,.70]:[.17,.20,.66,.63];
   const rw=rail.width,rh=(floral?30:25)*zoom;
   g.save();try{g.translate(rail.x,rail.y-8*zoom);g.transform(1,rail.slope,0,1,0,0);
-   g.drawImage(im,a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
+   g.drawImage(premiumStreetFurniture(im),a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
   }finally{g.restore();}
  }else{
   for(const z of [11,24])furniturePrism({x:o.x,y:o.y,w:horizontal?railLength:.09,h:horizontal?.09:railLength,z},z-3,pal);
