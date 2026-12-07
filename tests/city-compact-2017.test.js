@@ -36,3 +36,20 @@ test('fishing shop body and entrance remain valid in final geometry',()=>{
  assert.equal(w.free(shop.x,shop.y),false);
  for(let y=door.y;y<=33.3;y+=.25) assert.ok(w.free(door.x,y),'fishing approach '+y);
 });
+
+test('all building centers block movement and every active interaction has an open approach',()=>{
+ const buildings=w.objects.filter(o=>o.kind==='building');
+ assert.ok(buildings.length>=22);
+ for(const o of buildings) assert.equal(w.free(o.x,o.y),false,o.id);
+ const entries=w.objects.filter(o=>o.entry);
+ assert.ok(entries.length>=24);
+ for(const o of entries){
+  const e=o.entry;
+  assert.ok(w.free(e.x,e.y),o.id+' entry blocked');
+  const approaches=Array.from({length:16},(_,i)=>({x:e.x+.6*Math.cos(i*Math.PI/8),y:e.y+.6*Math.sin(i*Math.PI/8)}));
+  assert.ok(approaches.some(p=>w.free(p.x,p.y)&&w.interactionApproach(p,o)),o.id+' no open approach');
+ }
+});
+test('final city release audit has no geometry issues',()=>{
+ assert.deepEqual(w.cityReleaseAudit.issues,[]);
+});
