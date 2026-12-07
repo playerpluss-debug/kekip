@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4835,8 +4835,9 @@ function paintNewStreetSign(o,t,q){
 }
 function paintLivingSign(o,t){
  const q=P(o.x,o.y);if(!lightVisible(q,width,height,110*zoom))return;
+ if(quality>0)softPool(g,q[0],q[1]+zoom,17*zoom,7*zoom,'48,29,66',.34);
  if(paintNewStreetSign(o,t,q))return;
- ellipse(q[0],q[1],15,7,'#34473e44');box({...o,w:.12,h:.12},70,['#d2b795','#94765b','#735b49']);
+ if(quality<=0)ellipse(q[0],q[1],15,7,'#34473e44');box({...o,w:.12,h:.12},70,['#d2b795','#94765b','#735b49']);
  const swing=decorWeatherMotion(t,hash(o.id),weatherFrame,fxReduced||quality===0).sign;
  g.save();g.translate(q[0],q[1]-59*zoom);g.rotate(swing);g.scale(zoom,zoom);
  const bearing=signBearing(o),arrow=bearing!==null;
@@ -5489,7 +5490,8 @@ function decorLine(a,b,color,weight){
 }
 function paintStreetMailbox(o,t){
  const q=P(o.x,o.y),d=decorProfile(o),home=W.homeStyles?.[o.id.replace(/^home-mail-/,'')],col=home?[home.stone,home.edge,d.colors[2],d.colors[3]]:d.colors;
- ellipse(q[0],q[1],12,6,'#33413835');
+ if(quality>0)softPool(g,q[0],q[1]+zoom,14*zoom,7*zoom,'48,29,66',.32);
+ else ellipse(q[0],q[1],12,6,'#33413835');
  furniturePrism({x:o.x,y:o.y,w:.19,h:.19,z:4},0,col);
  furniturePrism({x:o.x,y:o.y,w:.11,h:.11,z:26},4,['#c6b49f','#907b68','#69594f']);
  furniturePrism({x:o.x,y:o.y,w:.32,h:.29,z:36},24,col);
@@ -5522,7 +5524,8 @@ function paintNewBin(o,q){
 }
 function paintStreetBin(o){
  const q=P(o.x,o.y);
- ellipse(q[0],q[1],13,6,'#33413835');
+ if(quality>0)softPool(g,q[0],q[1]+zoom,15*zoom,7*zoom,'48,29,66',.34);
+ else ellipse(q[0],q[1],13,6,'#33413835');
  if(paintNewBin(o,q))return;
  if(draw(g,o.id,q[0],q[1],zoom))return;
  const col=decorProfile(o).colors;
@@ -5538,7 +5541,8 @@ function bicycleGeometry(o,axis='x'){
 }
 function paintStreetBike(o){
  const q=P(o.x,o.y);
- ellipse(q[0],q[1],29,8,'#33413830');
+ if(quality>0)softPool(g,q[0],q[1]+zoom,30*zoom,9*zoom,'48,29,66',.28);
+ else ellipse(q[0],q[1],29,8,'#33413830');
  if(draw(g,o.id,q[0],q[1],zoom))return;
  const d=decorProfile(o),axis=d.variant===1&&o.h>=o.w?'y':'x',b=bicycleGeometry(o,axis),pp=v=>P(v.x,v.y,v.z);
  for(const w of b.wheels){const v=pp(w);g.save();g.translate(...v);g.rotate(axis==='x'?-.24:.24);g.lineWidth=2.4*zoom;g.strokeStyle='#414650';g.beginPath();g.ellipse(0,0,7.5*zoom,11*zoom,0,0,Math.PI*2);g.stroke();if(quality>0){g.strokeStyle='#b5bbc0';g.lineWidth=.65*zoom;for(let i=0;i<4;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(-Math.cos(a)*7*zoom,-Math.sin(a)*10*zoom);g.lineTo(Math.cos(a)*7*zoom,Math.sin(a)*10*zoom);g.stroke();}}g.restore();}
