@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6338,6 +6338,30 @@ function violetVegetation(image){
  }catch(_){/* keep original sprite if canvas readback is unavailable */}
  violetVegetationCache.set(image,result);return result;
 }
+// Cache a restrained lavender canopy grade; preserve the painted trunk and alpha silhouette.
+const premiumCanopyCache=new WeakMap();
+function premiumCanopyImage(image){
+ if(premiumCanopyCache.has(image))return premiumCanopyCache.get(image);
+ const w=image.naturalWidth,h=image.naturalHeight;
+ if(!w||!h||w*h>1048576||!root.document?.createElement)return image;
+ let result=image;
+ try{
+  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');if(!ctx)return image;
+  ctx.drawImage(image,0,0);
+  ctx.globalCompositeOperation='source-atop';
+  const shade=ctx.createLinearGradient(0,0,w*.38,h*.72);
+  shade.addColorStop(0,'rgba(235,209,255,0.16)');
+  shade.addColorStop(.37,'rgba(181,129,222,0.04)');
+  shade.addColorStop(.69,'rgba(59,32,86,0.16)');
+  shade.addColorStop(1,'rgba(59,32,86,0)');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h*.72);
+  ctx.globalCompositeOperation='source-over';
+  Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
+  result=cv;
+ }catch(_){/* retain original image on unsupported canvases */}
+ premiumCanopyCache.set(image,result);return result;
+}
 // Stable canopy scale shared by sprite, culling, uplights and contact shadow.
 function premiumTreeScale(o){
  const model=premiumTreeModel(o),seed=hash(o.id);
@@ -6419,7 +6443,7 @@ function paintIntegratedVegetation(o,t){
  if(candidate.state!=='ready')return false;
  const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
- const image=ready?candidate.image:violetVegetation(candidate.image);
+ const image=ready?premiumCanopyImage(candidate.image):violetVegetation(candidate.image);
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
   const shear=integratedVegetationMotion(o,t,hash(o.id),weatherFrame,fxReduced);
