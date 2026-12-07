@@ -2522,10 +2522,11 @@ function heritagePlantSample(lights,x,y){
  for(const q of lights){const dx=(x-q.foot.x)/q.foot.rx,dy=(y-q.foot.y)/q.foot.ry,reach=Math.max(0,1-dx*dx-dy*dy),strength=q.power*reach*reach;if(strength>best){best=strength;side=q.foot.x<x?-1:1;}}
  return {power:best,side};
 }
-function heritageLitPlant(image,x,y,tree=false){
+function heritageLitPlant(image,x,y,tree=false,mirror=false){
  const sample=heritagePlantSample(heritageFrameLights,x,y),level=sample.power>=.60?2:sample.power>=.18?1:0;
  if(!level||!image||!root.document?.createElement)return image;
  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;if(!w||!h||w*h>524288)return image;
+ if(mirror)sample.side=-sample.side;
  const key=sample.side+':'+level+(tree?':tree':'');let variants=heritagePlantCache.get(image);if(variants?.has(key)){heritageSpillStats.plantHits++;return variants.get(key);}
  if(heritageGradeFrame!==fxTime){heritageGradeFrame=fxTime;heritageGradeBuilds=0;}if(heritageGradeBuilds>=2)return image;
  if(!variants){if(heritagePlantCache.size>=HERITAGE_PLANT_LIMIT)heritagePlantCache.delete(heritagePlantCache.keys().next().value);variants=new Map();heritagePlantCache.set(image,variants);}
@@ -3965,7 +3966,7 @@ function paintUnoccupiedPaintedBench(o){
  if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
  paintPremiumBenchContact(o,x,y);
- drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);return true;
+ drawLampSprite(g,heritageLitPlant(premiumBenchMaterial(profile,candidate.image),x,y,false,profile.mirror),r,profile.mirror);return true;
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
 const paintedSeatCalibration=Object.freeze({coast:{front:[.57,.67]},classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
@@ -3993,11 +3994,11 @@ function paintOccupiedPaintedBench(o,t){
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
  paintPremiumBenchContact(o,x,y);
- drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);
+ drawLampSprite(g,heritageLitPlant(premiumBenchMaterial(profile,candidate.image),x,y,false,profile.mirror),r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
  // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
  const mask=paintedSeatMask(profile,r);
- if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,premiumBenchMaterial(profile,candidate.image),r,profile.mirror);}finally{g.restore();}}
+ if(mask.length){g.save();try{g.beginPath();for(const polygon of mask){polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();}g.clip();drawLampSprite(g,heritageLitPlant(premiumBenchMaterial(profile,candidate.image),x,y,false,profile.mirror),r,profile.mirror);}finally{g.restore();}}
  return true;
 }
 function paintDirectionalBench(o,t,seated){
@@ -4357,7 +4358,7 @@ function paintPaintedPlanter(o,t,q,z){
  const original=candidate.image,image=violetVegetation(original);
  if(profile.type==='hanging'){const mount=P(o.x,o.y,o.mountHeight);return paintMountedBasket(g,image,mount[0]-24.5*z,mount[1],z,t,hash(o.id)%31,weatherFrame.wind,fxReduced||quality===0);}
  const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
- g.drawImage(premiumPlanterMaterial(image),r.x,r.y,r.w,r.h);
+ g.drawImage(heritageLitPlant(premiumPlanterMaterial(image),q[0],q[1]),r.x,r.y,r.w,r.h);
  paintPlanterLight(g,profile,r,t,hash(o.id));
  if(o.id.startsWith('premium-terrace-planter-')&&quality>0&&cafeLightPower>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,q[0],q[1]-r.h*.33,r.w*.44,r.h*.30,'255,201,135',cafeLightPower*.19);}finally{g.restore();}}
  // Reuse cached foliage patches; colour mask excludes the rigid container.
@@ -6525,7 +6526,7 @@ function smallFurnitureGrade(image){
 function paintNewBin(o,q){
  const model=paintedBinChoice(o,W,hash(o.id)),candidate=source(path('furniture',paintedBinModels[model]),assetPriority(q[0],q[1],width,height));if(candidate.state!=='ready')return false;
  const image=candidate.image,r=geometry({width:calibratedBinWidth(o,model),anchorX:.5,anchorY:.96},image,q[0],q[1],zoom);
- g.drawImage(smallFurnitureGrade(image),r.x,r.y,r.w,r.h);
+ g.drawImage(heritageLitPlant(smallFurnitureGrade(image),q[0],q[1]),r.x,r.y,r.w,r.h);
  if(model==='neon'){const power=planterLightStrength(fxNight);if(power>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,r.x+r.w*.48,r.y+r.h*.89,r.w*.31,r.h*.045,'201,90,255',power*.35);}finally{g.restore();}}}
  if((model==='classic'||model==='neon')&&!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
  plantFrameBudget--;const patches=preparePlanterAccents(image);g.save();try{g.translate(r.x,r.y);g.scale(r.w/image.naturalWidth,r.h/image.naturalHeight);for(const p of patches.slice(0,1)){const d=foliageMotion(fxTime,hash(o.id)%31,weatherFrame.wind,'vine',false,.6);drawPinnedFoliage(g,p.canvas,p.x,p.y,d.dx*(1+.15*lightClamp(weatherFrame.rain||0))*(1-.55*lightClamp(weatherFrame.snow||0)),d.dy*(1-.55*lightClamp(weatherFrame.snow||0)));}}finally{g.restore();}
@@ -7196,7 +7197,7 @@ function paintModularGardenFence(o){
  const pal=post?['#c5b0c4','#907b9a','#5b486c']:['#b59a78','#685260','#392b48'];
  if(post){
   if(quality>0)softPool(g,q[0],q[1]+zoom,12*zoom,6*zoom,'48,29,66',.32);
-  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(gardenFenceGrade(im,post),r.x,r.y,r.w,r.h);}
+  if(candidate.state==='ready'){const im=candidate.image,r=geometry({width:20,anchorX:.5,anchorY:.98},im,q[0],q[1],zoom);g.drawImage(heritageLitPlant(gardenFenceGrade(im,post),q[0],q[1]),r.x,r.y,r.w,r.h);}
   else{furniturePrism({...o,z:36},0,pal);furniturePrism({...o,w:.32,h:.32,z:39},36,['#e9b064','#b88245','#866033']);}
   return;
  }
@@ -7213,7 +7214,7 @@ function paintModularGardenFence(o){
   const a=floral?[.23,.18,.54,.70]:[.17,.20,.66,.63];
   const rw=rail.width,rh=(floral?30:25)*zoom;
   g.save();try{g.translate(rail.x,rail.y-8*zoom);g.transform(1,rail.slope,0,1,0,0);
-   g.drawImage(gardenFenceGrade(im,post),a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
+   g.drawImage(heritageLitPlant(gardenFenceGrade(im,post),q[0],q[1]),a[0]*im.naturalWidth,a[1]*im.naturalHeight,a[2]*im.naturalWidth,a[3]*im.naturalHeight,-rw/2,-rh,rw,rh);
   }finally{g.restore();}
  }else{
   for(const z of [11,24])furniturePrism({x:o.x,y:o.y,w:horizontal?railLength:.09,h:horizontal?.09:railLength,z},z-3,pal);
