@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2244,7 +2244,7 @@ function roadPuddleStyle(weather){
  const amount=puddleWaterAmount(weather);
  if(amount<=.02)return null;
  if(framePuddleStyle?.amount===amount)return framePuddleStyle;
- return framePuddleStyle={amount,fill:'rgba(57,43,80,'+(amount*.37)+')',stroke:'rgba(196,186,235,'+(amount*.28)+')'};
+ return framePuddleStyle={amount,fill:'rgba(57,43,80,'+(amount*.43)+')',stroke:'rgba(196,186,235,'+(amount*.32)+')'};
 }
 function traceRoadPuddle(ctx,puddle,project,z){
  const point=project(puddle.x,puddle.y);
@@ -2260,7 +2260,7 @@ function paintRoadPuddle(ctx,x,y,profile,style,project,z){
  ctx.strokeStyle=style.stroke;ctx.lineWidth=.65*z;ctx.stroke();
  // A restrained reflected sky streak inside the puddle, no new gradients.
  ctx.beginPath();ctx.ellipse(q[0],q[1],p.rx*z*.68,p.ry*z*.54,p.angle,Math.PI*1.12,Math.PI*1.86);
- ctx.strokeStyle='rgba(219,216,248,'+(style.amount*.17)+')';ctx.lineWidth=.55*z;ctx.stroke();
+ ctx.strokeStyle='rgba(219,216,248,'+(style.amount*.23)+')';ctx.lineWidth=.55*z;ctx.stroke();
 }
 function closestLampPuddle(world,lamp,foot,project){
  let best=null,closest=(foot.rx*.55)**2;
@@ -4834,9 +4834,12 @@ function weatherGround(baseTile,s,id){
   ctx.putImageData(pixels,0,0);
  }else{
   if(wet){
-   const wetAmount=wet/(wetRoadSurfaces.has(id)?6:3);
-   ctx.fillStyle='rgba(48,36,72,'+(wetAmount*.195)+')';ctx.fillRect(0,0,1,1);
-   ctx.fillStyle='rgba(203,178,235,'+(wetAmount*.105)+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
+   const hard=wetRoadSurfaces.has(id),wetAmount=wet/(hard?6:3);
+   // Baked wet stone retains its joints under a restrained reflected sky sheen.
+   const sheen=wetAmount*(1-.75*Math.min(1,snowAmount));
+   ctx.fillStyle='rgba(48,36,72,'+(wetAmount*(hard?.24:.195))+')';ctx.fillRect(0,0,1,1);
+   ctx.fillStyle='rgba(203,178,235,'+(sheen*(hard?.14:.105))+')';ctx.beginPath();ctx.ellipse(.57,.36,.29,.11,-.2,0,Math.PI*2);ctx.fill();
+   if(hard){ctx.fillStyle='rgba(225,207,247,'+(sheen*.055)+')';ctx.beginPath();ctx.ellipse(.45,.62,.34,.055,-.18,0,Math.PI*2);ctx.fill();}
   }
   if(snow){ctx.fillStyle='rgba(234,228,247,'+snowAmount+')';ctx.fillRect(0,0,1,1);}
  }
