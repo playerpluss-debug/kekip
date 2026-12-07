@@ -11,7 +11,7 @@
     return { left: object.x - w, right: object.x + w, top: object.y - h, bottom: object.y + h };
   }
 
-  const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo', 'market', 'gardenFenceRail', 'gardenFencePost', 'gardenStatue', 'fountain', 'waterfall', 'natureSpring', 'clock', 'sign', 'lamp', 'cafeTable', 'cafeRailVisual', 'cafeLanternVisual', 'cafePotVisual', 'cafeMenuVisual', 'pierPostVisual', 'pierRopeVisual', 'arch', 'bike', 'rack', 'mail']);
+  const actorOccluders = new Set(['building', 'tree', 'bench', 'planter', 'bin', 'gazebo', 'market', 'gardenFenceRail', 'gardenFencePost', 'gardenStatue', 'fountain', 'waterfall', 'natureSpring', 'clock', 'sign', 'lamp', 'cafeTable', 'cafeRailVisual', 'cafeLanternVisual', 'cafePotVisual', 'cafeMenuVisual', 'pierPostVisual', 'pierRopeVisual', 'pondShoreVisual', 'arch', 'bike', 'rack', 'mail']);
 
   function actorFlankOrder(actor, object, box) {
     if ((actor.id !== '@actor' && actor.kind !== 'remoteActor') || !actorOccluders.has(object.kind)) return 0;
