@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.4A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6395,6 +6395,11 @@ function premiumPlantModel(key,seed=0){
  if(key==='shrub-pink'&&seed%4===0)return 'hydrangea-white';
  return model;
 }
+// Preserve narrow path clearance: keep growth modest and deterministic.
+function premiumPlantScale(model,seed){
+ const base=model.startsWith('hydrangea')?1.18:model.startsWith('lavender')?1.14:1.10;
+ return base+(seed%4)*.02;
+}
 function premiumPlantSource(model,priority){
  if(!model)return null;
  const s=source('city-art/premium/plants/'+model+'-v1.webp',priority);
@@ -6405,12 +6410,12 @@ function paintPremiumPlant(o,t){
  const seed=hash(o.id),key=o.decorAsset.replace(/-painted-v1\.webp$/,''),model=premiumPlantModel(key,seed);
  const [x,y]=P(o.x,o.y),candidate=premiumPlantSource(model,assetPriority(x,y,width,height));
  if(!candidate)return false;
- const r=geometry({width:o.decorWidth*1.10,anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
+ const r=geometry({width:o.decorWidth*premiumPlantScale(model,seed),anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.05))return true;
  // Subtle ground contact beneath the existing painted foliage, using shared cached brushes.
  if(quality>0&&r.w>=14){
-  const rx=Math.min(r.w*.38,25*zoom),ry=Math.max(2*zoom,rx*.40);
-  softPool(g,x,y+zoom,rx,ry,'48,29,66',.28+Math.max(0,Math.min(1,fxNight||0))*.12);
+  const rx=Math.min(r.w*(model.startsWith('hydrangea')?.42:.34),25*zoom),ry=Math.max(2*zoom,rx*.40);
+  softPool(g,x,y+zoom,rx,ry,'48,29,66',.30+Math.max(0,Math.min(1,fxNight||0))*.12);
  }
  const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
