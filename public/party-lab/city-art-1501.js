@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14F.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14G.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3488,57 +3488,57 @@ function paintParkGrassEdge(ctx,i,parity){
  ctx.globalAlpha=.16;edgeRect(ctx,i,.075,.017,'#d2bce1',.10,.32);edgeRect(ctx,i,.075,.017,'#d2bce1',.62,.84);
  ctx.globalAlpha=1;
 }
-function paintStreetTile(ctx,p,premium=false){
+/* 20.0.14G.1 — hand-cut lavender masonry and deep plum stone streets.
+   Use only the existing tile bake; geometry stays on the original walk grid. */
+function referenceStoneLayout(type,x=0,y=0){
+ const road=type==='road',rows=road?2:3,stones=[];
+ for(let j=0;j<rows;j++){
+  const stagger=((y*rows+j)&1),cuts=road?(stagger?[0,.32,1]:[0,.68,1]):(stagger?[0,.24,.74,1]:[0,.48,1]);
+  for(let k=0;k<cuts.length-1;k++){
+   const seed=hash('reference-stone:'+mod(x,4)+':'+mod(y,4)+':'+j+':'+k)>>>0;
+   stones.push({x:cuts[k],y:j/rows,w:cuts[k+1]-cuts[k],h:1/rows,seed});
+  }
+ }return stones;
+}
+function paintReferenceStone(ctx,p,x=0,y=0){
+ const road=p.type==='road',walk=p.type==='sidewalk'||p.type==='path';
+ if(!road&&!walk)return;
+ const palette=road?['#34253f','#392941','#3d2b49','#352640','#402e4a','#382841']:p.type==='path'?['#9d88b4','#ae99c4','#b6a2c9','#a38dbb','#bba8cf','#ad99c2']:['#bca9d0','#cbb7df','#c1aed6','#d4c2e5','#b7a1ce','#c7b4db'];
+ const grout=road?'#251c30':'#766185';
+ ctx.globalAlpha=road?.88:.89;ctx.fillStyle=grout;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ for(const b of referenceStoneLayout(p.type,x,y)){
+  let seed=b.seed;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const gap=road?.010:.016,bevel=road?.012:.022;
+  const X=b.x+gap,Y=b.y+gap,W=b.w-2*gap,H=b.h-2*gap;
+  const corner=Math.min(road?.014:.026,W*.13,H*.13),col=palette[b.seed%palette.length];
+  function path(x,y,w,h,r){
+   ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  }
+  path(X,Y,W,H,corner);ctx.fillStyle=road?'#241b2d':'#806b95';ctx.globalAlpha=.92;ctx.fill();
+  path(X,Y,W-bevel,H-bevel,corner);ctx.globalAlpha=.93;ctx.fillStyle=col;ctx.fill();ctx.save();ctx.clip();
+  const g=ctx.createLinearGradient(X,Y,X+W,Y+H);
+  g.addColorStop(0,road?'#9c83b12c':'#fff0ff85');g.addColorStop(.35,'#ffffff00');g.addColorStop(.78,'#34223c0c');g.addColorStop(1,road?'#120d2050':'#4c35594a');
+  ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(X,Y,W,H);
+  // Tiny mineral grains and short vein traces, unique but limited to 16 repeat phases.
+  for(let i=0;i<(road?8:11);i++){const xx=X+rnd()*W,yy=Y+rnd()*H;ctx.globalAlpha=road?.11:.17;ctx.fillStyle=i%3?'#f1dbf2':'#594065';ctx.fillRect(xx,yy,.006+rnd()*.013,.004+rnd()*.007);}
+  if(!road&&b.seed%3===0){ctx.globalAlpha=.10;ctx.strokeStyle='#766089';ctx.lineWidth=.006;ctx.beginPath();ctx.moveTo(X+W*.10,Y+H*.66);ctx.quadraticCurveTo(X+W*.49,Y+H*.37,X+W*.85,Y+H*.59);ctx.stroke();}
+  ctx.restore();
+  ctx.globalAlpha=road?.28:.71;ctx.strokeStyle=road?'#aa8ebd':'#f2e5ff';ctx.lineWidth=road?.008:.012;
+  ctx.beginPath();ctx.moveTo(X+corner,Y+.006);ctx.lineTo(X+W-bevel-corner,Y+.006);ctx.moveTo(X+.006,Y+corner);ctx.lineTo(X+.006,Y+H-bevel-corner);ctx.stroke();
+  ctx.globalAlpha=1;
+ }
+}
+
+function paintStreetTile(ctx,p,premium=false,x=0,y=0){
  if(!p)return;
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
- // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=premium?(p.type==='road'?.38:.24):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#d1bce5':p.type==='road'?'#302139':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
- if(premium&&p.type==='road'){
-  // Subtle large-format slab seams, baked once in the street tile cache.
-  ctx.globalAlpha=.29;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
- }
- // 20.0.4B: individual stone faces, subtle mineral variation and raised edges.
- // Draw only when generating a cached street raster, never as a separate frame pass.
- if(p.type==='sidewalk'){
-  const rows=3;
-  for(let j=0;j<rows;j++){
-   const cuts=(j+p.parity)%2?[0,.5,1]:[0,.25,.75,1];
-   for(let k=0;k<cuts.length-1;k++){
-    const x=cuts[k],y=j/rows,w=cuts[k+1]-x,h=1/rows;
-    const shade=(j*7+k*3+p.parity)%5;
-    ctx.globalAlpha=.055+shade*.012;ctx.fillStyle=shade%2?'#785e95':'#f5e9ff';
-    ctx.fillRect(x+.012,y+.012,w-.024,h-.024);
-    ctx.globalAlpha=.22;ctx.fillStyle='#eee0fa';
-    ctx.fillRect(x+.014,y+.014,w-.028,.014);
-    ctx.fillRect(x+.014,y+.028,.010,h-.046);
-    ctx.globalAlpha=.19;ctx.fillStyle='#69537d';
-    ctx.fillRect(x+.014,y+h-.024,w-.028,.013);
-    ctx.fillRect(x+w-.022,y+.028,.011,h-.052);
-   }
-  }
-  ctx.globalAlpha=1;
- }
- // Staggered cut-stone joints. All seams meet at the same shared tile coordinates.
- ctx.strokeStyle=pal.joint;ctx.globalAlpha=p.type==='sidewalk'?.30:.16;ctx.lineWidth=.009;
- const rows=p.type==='sidewalk'?3:p.palette==='residential'?4:2;
- ctx.beginPath();for(let j=1;j<rows;j++){ctx.moveTo(0,j/rows);ctx.lineTo(1,j/rows);}
- for(let j=0;j<rows;j++){const offset=(j+p.parity)%2?.25:0;for(let i=0;i<2;i++){const x=.25+i*.5+offset;if(x>=1)continue;ctx.moveTo(x,j/rows);ctx.lineTo(x,(j+1)/rows);}}if(p.type==='sidewalk'){if(premium)ctx.globalAlpha=.21;ctx.stroke();}ctx.globalAlpha=1;
- if(p.type==='sidewalk'||p.type==='road'){
-  // Tiny low-contrast stone pores baked into the existing cached tile.
-  ctx.globalAlpha=p.type==='road'?.12:.15;
-  for(let j=0;j<7;j++){const u=.20+((j*37+p.parity*13)%61)/100,v=.20+((j*23+p.parity*17)%61)/100;ctx.fillStyle=j%2?pal.joint:'#e3d6eb';ctx.fillRect(u,v,.012+(j%3)*.008,.009);}
-  ctx.globalAlpha=1;
- }
- if(p.type==='path'){
-  for(let i=0;i<9;i++){const u=((i*37+p.parity*19)%91+4)/100,v=((i*61+p.parity*11)%91+4)/100;ctx.globalAlpha=.17;ctx.fillStyle=i%2?'#e5d4ed':'#796483';ctx.fillRect(u,v,.025+(i%3)*.012,.017);}
-  ctx.globalAlpha=1;
- }
+ paintReferenceStone(ctx,p,x,y);
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
    // Layered stone bevel: dark contact, raised top, bright lip and recessed face.
-   joinedCurbRect(ctx,p.inner,i,0,.14,'#37263f');joinedCurbRect(ctx,p.inner,i,.024,.102,pal.curb);
-   joinedCurbRect(ctx,p.inner,i,.026,.014,'#f4e5ff');joinedCurbRect(ctx,p.inner,i,.040,.009,'#d9c7e9');joinedCurbRect(ctx,p.inner,i,.097,.012,'#ad98c1');joinedCurbRect(ctx,p.inner,i,.109,.017,'#69517e');
+   joinedCurbRect(ctx,p.inner,i,0,.14,'#302039');joinedCurbRect(ctx,p.inner,i,.018,.112,'#ad97c3');
+   joinedCurbRect(ctx,p.inner,i,.020,.013,'#e9d7f5');joinedCurbRect(ctx,p.inner,i,.033,.020,'#cdb6df');joinedCurbRect(ctx,p.inner,i,.091,.020,'#9279a9');joinedCurbRect(ctx,p.inner,i,.111,.018,'#68517f');
    joinedCurbRect(ctx,p.inner,i,.126,.036,'#50346d');joinedCurbRect(ctx,p.inner,i,.139,.020,'#9565c7');joinedCurbRect(ctx,p.inner,i,.146,.010,'#dcb3ff');joinedCurbRect(ctx,p.inner,i,.149,.004,'#f4ddff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
@@ -3582,7 +3582,7 @@ function streetTerrainTile(baseTile,profile,id,x,y,premium=false){
  const span=id==='grass'?3:4,key=id+':'+(premium?'premium':'legacy')+':'+mod(x,span)+':'+mod(y,span)+':'+streetSignature(profile);
  if(streetTileCache.has(key)){const c=streetTileCache.get(key);streetTileCache.delete(key);streetTileCache.set(key,c);return c;}
  const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;const ctx=cv.getContext('2d');
- if(!ctx)return baseTile;ctx.drawImage(baseTile,0,0);paintStreetTile(ctx,profile,premium);
+ if(!ctx)return baseTile;ctx.drawImage(baseTile,0,0);paintStreetTile(ctx,profile,premium,x,y);
  streetTileCache.set(key,cv);if(streetTileCache.size>640)streetTileCache.delete(streetTileCache.keys().next().value);return cv;
 }
 function streetStatus(){return {profiles:streetProfiles.size,tiles:streetTileCache.size,junctions:streetJunctionList.length};}
@@ -7693,5 +7693,5 @@ terrain=function(x,y,q=P(x,y)){if(!terrainTileVisible(q,width,height,zoom))retur
 };
 flowers=function(x,y){const q=P(x,y),id=flowersList[hash(Math.round(x*100)+':'+Math.round(y*100))%flowersList.length];if(!draw(g,'flora:'+id,q[0],q[1],zoom))oldFlowers(x,y);};
 installHUD();root.draw=renderFrame;installed=true;requestFacades();requestBotanicalLamps();return true;}
-const api={cafeRailRaster,cafePotRaster,cafeTimberTile,cafeLampPower,violetRoadSpillMask,violetNeonPower,violetNeonTile,heritagePropShadow,facadeSpillPower,facadeSpillLayout,facadeSpillRaster,paintFacadeGroundLighting,facadeSpillStatus,heritageGroundCells,heritageGroundSpill,heritagePlantSample,heritageLightingStatus,heritageLampChoice,heritageLampGeometry,heritageLampRaster,paintHeritageLamp,pondShoreVisuals,paintReferenceMeadow,warmLightOpacity,buildingShadowStops,contactShadowProfile,ambientAnimationBudget,setPremiumTerrainArt,premiumTerrainStatus,vegetationScreenVisible,integratedPlantBands,actorDisplayRasterSize,displayActorFrame,propRasterKey,paintBenchRaster,paintPierRaster,benchRaster,pierRaster,propRasterStatus,groundRasterStyle,resolveGroundRaster,register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,rasterizeFacadePixels,facadeRasterStatus,paintedFabricPatches,fabricMotion,fabricDeformation,paintPaintedFabric,paintedFoliagePatches,foliageMotion,drawPinnedFoliage,paintPaintedFoliage,paintedChimneyPoints,cityWindDirection,chimneyWind,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,sunShadowGeometry,blendActorShadows,actorLampSample,blendActorLamplight,streetOverlapScales,nightAmbientTone,foliageLightSources,furnitureLightSources,paintLocalNightGrade,paintStreetBulbCores,poolBrushStops,poolBrushStatus,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,marketVisit,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintAwningRunoff,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,decorWeatherMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketDoorProgress,paintMarketGlass,paintMarketShutter,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,waterRainRings,waterRainCacheStatus,pondBaseStatus,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,stepCoastalMotion,coastBoatPose,boatWake,coastBoatScale,coastBoatProjection,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,lighthouseSweep,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,createStreetStateCache,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,wetRoadGlintPoint,roadPuddleProfile,puddleWaterAmount,closestLampPuddle,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,terrainTileVisible,terrainTileCacheStatus,frameTimingStatus,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,miniMapLayout,miniMapLocations,paintRegionMap,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,integratedVegetationMotion,ambientTreeProfile,ambientFireflyEligible,ambientFlightSites,butterflyFlight,birdFlight,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,createFrameTrace,createObjectTrace,cityRenderDpr,actorLightRasterSize,actorLightSampleKey,treeGroundLayout,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
+const api={referenceStoneLayout,paintReferenceStone,paintStreetTile,streetTerrainTile,cafeRailRaster,cafePotRaster,cafeTimberTile,cafeLampPower,violetRoadSpillMask,violetNeonPower,violetNeonTile,heritagePropShadow,facadeSpillPower,facadeSpillLayout,facadeSpillRaster,paintFacadeGroundLighting,facadeSpillStatus,heritageGroundCells,heritageGroundSpill,heritagePlantSample,heritageLightingStatus,heritageLampChoice,heritageLampGeometry,heritageLampRaster,paintHeritageLamp,pondShoreVisuals,paintReferenceMeadow,warmLightOpacity,buildingShadowStops,contactShadowProfile,ambientAnimationBudget,setPremiumTerrainArt,premiumTerrainStatus,vegetationScreenVisible,integratedPlantBands,actorDisplayRasterSize,displayActorFrame,propRasterKey,paintBenchRaster,paintPierRaster,benchRaster,pierRaster,propRasterStatus,groundRasterStyle,resolveGroundRaster,register,load,draw,status,createArcadeModel,arcadeProject,arcadeSprite,paintArcadeModel,arcadeModelEnabled,arcadeClassicEnabled,arcadeTexturePerspective,arcadeTextureSprite,rasterizeFacadePixels,facadeRasterStatus,paintedFabricPatches,fabricMotion,fabricDeformation,paintPaintedFabric,paintedFoliagePatches,foliageMotion,drawPinnedFoliage,paintPaintedFoliage,paintedChimneyPoints,cityWindDirection,chimneyWind,paintedSmokeSample,paintPaintedSmoke,paintedSmokeStatus,paintedLightProfile,paintedLampProfile,paintedLampPixel,lampEdgeFeather,paintedLampPower,lampSpillWeight,lampSurfaceAlpha,paintedLampEmitters,prepareWallSpill,paintWallSpill,paintBuildingGroundSpill,paintedWallLightingStatus,nightLightSources,streetBulbPoints,streetLampProfile,botanicalLampSpec,streetGroundFootprint,streetLightVolumes,streetActorShadow,sunShadowGeometry,blendActorShadows,actorLampSample,blendActorLamplight,streetOverlapScales,nightAmbientTone,foliageLightSources,furnitureLightSources,paintLocalNightGrade,paintStreetBulbCores,poolBrushStops,poolBrushStatus,nightLightingStatus,pondShoreLayout,pondRipple,pondLilyPoses,waterfallBankRocks,paintedBusinessActivity,marketVisit,paintedLightState,paintedLightPixel,preparePaintedLights,paintPaintedLights,paintedLightingStatus,preparePaintedPortals,curtainEdge,paintPaintedCurtains,arcadeRoofOffset,libraryPerspective,atelierPerspective,atelierSouthPerspective,townhallSouthPerspective,residentialPerspective,swappedBusinessPerspective,shopPerspective,gamesPerspective,cafePerspective,arcadeDesignGeometry,arcadeV2Perspective,setArcadeV2Available,clipArcadeRoof,paintRectifiedShop,buildingFrontagePaving,cafeTerraceLanding,assetPriority,nextAssetIndex,specFor,bindWorld,buildingClimateStatus,roofClimateFor,climateAmounts,roofDrip,paintAwningRunoff,paintPremiumRoofClimate,cottageChime,paintCottageChimes,residenceLight,houseCurtain,paintPremiumHouseMotion,townhallHands,civicFlag,paintPremiumTownhallMotion,libraryBanner,paintPremiumLibraryMotion,atelierSwing,paintPremiumAtelierMotion,cafeValance,paintPremiumCafeMotion,premiumSpec,premiumLightLevel,exteriorLightLevel,premiumReady,benchParts,furnitureMotion,decorWeatherMotion,streetDecorProfile,cafeCanopyOffsets,bicycleGeometry,civicClockAngles,civicClockGeometry,socialWaterSample,socialLandmarkLayout,socialAwning,marketStallLayout,marketBuildingSpec,marketProjection,marketDoorProgress,paintMarketGlass,paintMarketShutter,marketForecourt,buildViewIndex,queryView,sceneView,objectMargin,groundProfile,boundedCacheSet,optimizationStatus,chimneyAnchor,smokeSample,signSwing,flagShape,lifeAllowed,ambienceMix,createAmbience,WEATHER_MODES,WEATHER_CYCLE,createWeather,weatherAuto,weatherBudget,weatherParticle,weatherGroundKey,weatherGround,waterRainRings,waterRainCacheStatus,pondBaseStatus,paintWeatherScreen,reliefMesh,coastalWave,coastalBudget,coastalFoamBand,stepCoastalMotion,coastBoatPose,boatWake,coastBoatScale,coastBoatProjection,pierLayout,pierMaterial,pierDepthLayers,sceneVisualLayers,fishingFloatPose,coastTerrainTile,drawBoat,drawLighthouse,lighthouseSweep,gardenProfile,gardenTerrainTile,plazaProfile,paintPlazaTile,plazaTerrainTile,plazaStatus,streetJunctions,streetProfile,streetSignature,paintStreetTile,streetTerrainTile,streetStatus,resetStreetCache,architectureFit,architectureStatus,cameraBounds,emissionPixel,lightingBudget,cityColorGrade,cityLampPalette,paintCityGrade,streetLampState,createStreetStateCache,streetGust,waterOnly,waterGeometry,reflectionSources,reflectionStrips,wetRoadGlintPoint,roadPuddleProfile,puddleWaterAmount,closestLampPuddle,lightingStatus,validateFacadeManifest,setFacadeManifest,facadeStatus,terrainId,terrainTile,terrainTileVisible,terrainTileCacheStatus,frameTimingStatus,grassTone,grassAccentAt,grassCoverAt,grassEdgeAt,grassWindBudget,grassWindPhase,miniMapLayout,miniMapLocations,paintRegionMap,geometry,depth,relative,orderScene,seatPoint,buildingFX,effectState,setBuildingFrame,waterFX,waterPhase,waterfallFlowSample,waterfallImpactSample,windShear,natureSample,vegetationMotion,paintTreeWind,treeFallSample,integratedVegetationMotion,ambientTreeProfile,ambientFireflyEligible,ambientFlightSites,butterflyFlight,birdFlight,landscapeLifeBudget,fireflySample,hudState,qualityGovernor,createFrameTrace,createObjectTrace,cityRenderDpr,actorLightRasterSize,actorLightSampleKey,treeGroundLayout,perfStatus,cachedOrder,releaseStatus,assetDiagnostics,retryFailed,install};if(typeof module!=='undefined'&&module.exports)module.exports=api;else{root.CityArt1501=api;document.addEventListener('DOMContentLoaded',install,{once:true});}
 })(typeof globalThis!=='undefined'?globalThis:this);
