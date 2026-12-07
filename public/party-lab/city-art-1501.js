@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3958,12 +3958,14 @@ const pondLilyGroups=[
  [-.33,-.17,.72],[-.25,-.10,1.04],[-.17,.29,.86],[-.09,.33,.66],
  [.18,.02,1.08],[.25,.10,.78],[.32,.27,.94],[.29,-.24,.74]
 ];
-function pondLilyPoses(pond,t,wind,reduced=false){
+function pondLilyPoses(pond,t,wind,reduced=false,weather={}){
+ const breeze=lightClamp(Number.isFinite(wind)?wind:0),rain=lightClamp(weather.rain||0);
  return pondLilyGroups.map(([u,v,scale],i)=>{
-  const phase=(Number.isFinite(t)?t:0)/(2100+i%3*430)+i*1.7,sway=.035+.085*lightClamp(wind);
+  const phase=(Number.isFinite(t)?t:0)/(2400+i%3*480)+i*1.7,sway=.035+.095*breeze;
+  const wave=Math.sin(phase)*.72+Math.sin(phase*.57+i)*.28;
   return {x:pond.x+u*pond.w+(reduced?0:Math.sin(phase*.64)*sway),
    y:pond.y+v*pond.h+(reduced?0:Math.cos(phase*.92)*sway*.65),
-   bob:reduced?0:Math.sin(phase)*(.65+i%3*.18),scale,pulse:reduced?0:mod(phase/(Math.PI*2),1)};
+   bob:reduced?0:wave*(.65+i%3*.18+.65*breeze+.25*rain),scale,pulse:reduced?0:mod(phase/(Math.PI*2),1)};
  });
 }
 function waterfallBankRocks(o){
@@ -4181,7 +4183,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
   g.beginPath();g.moveTo(...start);g.quadraticCurveTo(...middle,...end);
   g.strokeStyle='rgba(200,239,240,'+ripple.alpha+')';g.stroke();
  }
- for(const {x,y,bob,scale,pulse} of pondLilyPoses(o,t,weatherFrame.wind,fxReduced)){
+ for(const {x,y,bob,scale,pulse} of pondLilyPoses(o,t,weatherFrame.wind,fxReduced,weatherFrame)){
   const [sx,sy]=P(x,y),top=sy+bob*zoom,z=zoom*scale;
   if(sx<-40*z||sx>width+40*z||sy<-40*z||sy>height+40*z)continue;
   if(!fxReduced){
@@ -4926,8 +4928,8 @@ function waterRainRings(world,b,t,rain,limit,reduced=false){
   const out=[];
   for(const {x,y,seed,offshore} of list){
    const life=mod(t/(690+seed%330)+((seed>>>17)%101)/101,1);
-   const radius=.04+.22*life,alpha=rain*.40*Math.min(1,life*9)*(1-life)**1.4;
-   if(alpha>.012)out.push({x,y,radius,alpha,offshore});
+   const radius=.035+(.19+.055*rain)*life,alpha=rain*.46*Math.min(1,life*10)*(1-life)**1.65;
+   if(alpha>.012&&waterOnly(world,x-radius,y-radius,radius*2,radius*2))out.push({x,y,radius,alpha,offshore});
    if(out.length>=limit)break;
   }
   return out;
