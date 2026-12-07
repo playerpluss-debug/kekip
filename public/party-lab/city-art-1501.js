@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14D-POND.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4128,31 +4128,21 @@ function paintRemoteActor(o,t){
 function paintActor(t,dx,dy,dt,seat,paintedAnchor=null){let [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);if(seat){if(seat.kind==='cafeSeat'){const table=W.objects.find(o=>o.id===seat.tableId);[x,y]=P(seat.x,seat.y,table?.collection==='terrace-premium'?(table.lounge?12:14):3);}else if(seat.facing){const q=benchParts(seat).anchor;[x,y]=P(q.x,q.y,17);}else{const q=P(seat.x,seat.y),v=seatPoint(seat,q[0],q[1],zoom);if(v)[x,y]=v;}}else ellipse(x,y,17,8,'#273b3688');if(paintedAnchor)[x,y]=paintedAnchor;const im=cityFrame(t,dx,dy,dt,quality);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;const revision=typeof cityAvatarRevision==='number'?cityAvatarRevision:null;const display=actorLamplight?litActorFrame(im,w,dpr,revision):displayActorFrame(im,w,dpr,revision);g.drawImage(display,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h);}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6');}}
 const pondShoreCache=new WeakMap();
 function pondShoreLayout(world,pond){
- const cached=pondShoreCache.get(pond);
- if(cached&&cached.world===world&&cached.revision===world.spatialRevision)return cached.plants;
- const rim=world.pondOutline(pond,.84),plants=[];
- const safe=(x,y)=>[[-.22,0],[.22,0],[0,-.22],[0,.22],[0,0]].every(([dx,dy])=>world.free(x+dx,y+dy)&&!world.pedestrianAt(x+dx,y+dy)&&world.surface(x+dx,y+dy)==='grass')&&!world.objects.some(o=>o!==pond&&Math.abs(o.x-x)<(o.w||.5)/2+.32&&Math.abs(o.y-y)<(o.h||.5)/2+.32);
- const add=(x,y,id,scale)=>{if(plants.length>=64||!safe(x,y)||plants.some(p=>Math.hypot(p.x-x,p.y-y)<.32))return false;plants.push({x,y,id,scale});return true;};
- for(const [index,id,scale] of [[3,'water:reeds',.74],[7,'flora:shrub-blue',.90],[13,'water:reeds',.92],[17,'flora:daisies',.84],[21,'water:reeds',.75],[24,'flora:shrub-pink',.92],[27,'water:reeds',1],[30,'flora:daisies',.75],[33,'water:reeds',.79]]){
-  if(!rim[index])continue;
-  const [x,y]=rim[index];
-  if(!add(x,y,id,scale))continue;
-  const dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1;
-  for(const sign of [-1,1]){
-   const u=x-dy/len*.46*sign+dx/len*.18,v=y+dx/len*.46*sign+dy/len*.18;
-   add(u,v,id==='water:reeds'?'water:reeds':sign<0?'flora:shrub-pink':'flora:shrub-blue',id==='water:reeds'?.53:.66);
-  }
-  if(id!=='water:reeds')add(x+dx/len*.55,y+dy/len*.55,'flora:daisies',.58);
+ const cached=pondShoreCache.get(pond);if(cached&&cached.world===world&&cached.revision===world.spatialRevision)return cached.plants;
+ const rim=world.pondOutline(pond,.92),plants=[];
+ const nearby=world.objects.filter(o=>o!==pond&&Math.abs(o.x-pond.x)<pond.w/2+5&&Math.abs(o.y-pond.y)<pond.h/2+5);
+ const beds=(world.landscapeBeds||[]).filter(o=>Math.abs(o.x-pond.x)<pond.w/2+4&&Math.abs(o.y-pond.y)<pond.h/2+4);
+ const safe=(x,y,r=.22)=>[-r,0,r].every(dx=>[-r,0,r].every(dy=>world.free(x+dx,y+dy)&&!world.pedestrianAt(x+dx,y+dy)&&world.surface(x+dx,y+dy)==='grass'))&&!nearby.some(o=>Math.abs(o.x-x)<(o.w||.5)/2+.36&&Math.abs(o.y-y)<(o.h||.5)/2+.36||o.entry&&Math.hypot(o.entry.x-x,o.entry.y-y)<.9)&&!beds.some(o=>Math.hypot(o.x-x,o.y-y)<.37);
+ const add=(x,y,id,scale)=>{if(plants.length>=72||!safe(x,y,id==='reference:rock'?.40:.22)||plants.some(p=>Math.hypot(p.x-x,p.y-y)<.40))return false;plants.push({x,y,id,scale});return true;};
+ const groups=[[2,'flora:shrub-blue'],[5,'water:reeds'],[8,'flora:shrub-pink'],[11,'flora:shrub-blue'],[14,'water:reeds'],[17,'flora:shrub-pink'],[20,'water:reeds'],[23,'flora:shrub-blue'],[26,'flora:shrub-pink'],[29,'water:reeds'],[32,'flora:shrub-blue'],[35,'flora:shrub-pink']];
+ for(const [index,id] of groups){
+  const [x,y]=rim[index%rim.length],dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+  const at=(d,k,kind,scale)=>add(x+ux*d-uy*k,y+uy*d+ux*k,kind,scale);let center=false;
+  for(const d of [0,.28,.55,.82]){if(at(d,0,id,id==='water:reeds'?1.22:1.34)){center=true;break;}}if(!center)continue;
+  at(.10,-.58,id==='water:reeds'?'flora:shrub-blue':'water:reeds',.94);at(.12,.58,id==='flora:shrub-pink'?'flora:shrub-blue':'flora:shrub-pink',1);at(.63,-.27,'flora:daisies',.84);at(.69,.35,'flora:daisies',.70);at(.96,.06,'flora:shrub-blue',.84);if(index%2===0)at(.76,.85,'reference:rock',.96);
  }
- // Fill remaining safe gaps with grouped shoreline planting, never on paths or deck.
- for(let i=0;i<rim.length;i++){
-  const [x,y]=rim[i],dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1;
-  const id=['water:reeds','flora:shrub-pink','flora:shrub-blue','flora:daisies'][i%4];
-  for(const d of [0,.32,.66])add(x+dx/len*d,y+dy/len*d,id,.80+(i%3)*.12);
- }
- plants.sort((a,b)=>a.x+a.y-b.x-b.y);
- pondShoreCache.set(pond,{world,revision:world.spatialRevision,plants});
- return plants;
+ for(let i=0;i<rim.length;i++){const [x,y]=rim[i],dx=x-pond.x,dy=y-pond.y,len=Math.hypot(dx,dy)||1;if(plants.some(p=>Math.hypot(p.x-x,p.y-y)<.82))continue;for(const d of [0,.36,.72])if(add(x+dx/len*d,y+dy/len*d,i%4===0?'reference:rock':i%3===0?'flora:daisies':i%2===0?'water:reeds':'flora:shrub-pink',.84+(i%3)*.13))break;}
+ plants.sort((a,b)=>a.x+a.y-b.x-b.y);pondShoreCache.set(pond,{world,revision:world.spatialRevision,plants});return plants;
 }
 /* 19.4.6.4 — Bounded weather response for the existing pond ripple budget. */
 function pondRipple(t,index,wind,reduced=false,weather={}){
@@ -4487,6 +4477,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  for(const {x,y,id,scale} of pondShoreLayout(W,o)){
   const [sx,sy]=P(x,y);
   if(!lightVisible([sx,sy],width,height,100*zoom))continue;
+  if(id==='reference:rock'){paintWaterfallBankRocks([{x,y,radius:.30*scale,height:20*scale},{x:x+.12,y:y+.10,radius:.16*scale,height:10*scale}]);continue;}
   if(quality>0)softPool(g,sx,sy+2*zoom,18*scale*zoom,7*scale*zoom,'52,32,70',.34);
   const seed=hash(x+':'+y),model=premiumPlantModel(id,seed),candidate=premiumPlantSource(model,assetPriority(sx,sy,width,height));
   if(candidate){
