@@ -1,4 +1,4 @@
-/* KEKIP 20.0.14D-POND.4 — reflected canopies, botanical lilies and koi sprites. */
+/* KEKIP 20.0.14D-POND.5 — integrated shoreline and promenade composition. */
 (function(root){'use strict';
 const cache=new WeakMap(),decks=new WeakMap();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -12,7 +12,7 @@ function canvas(w,h){const cv=root.document.createElement('canvas');cv.width=w;c
 function projection(world,o){const center=world.project(o.x,o.y);return (x,y,z=0)=>{const p=world.project(x,y);return [p.x-center.x,p.y-center.y-z];};}
 function sampled(points,n){const lens=[0];for(let i=0;i<points.length;i++)lens.push(lens[i]+dist(points[i],points[(i+1)%points.length]));const total=lens.at(-1);let j=0;return Array.from({length:n},(_,i)=>{const t=i*total/n;while(j+1<lens.length-1&&lens[j+1]<t)j++;return [j,(t-lens[j])/(lens[j+1]-lens[j])];});}
 function geometry(world,o){const P=projection(world,o),inner=world.pondOutline(o,0).map(p=>P(...p)),outer=world.pondOutline(o,.57).map(p=>P(...p));const len=inner.reduce((sum,p,i)=>sum+dist(p,inner[(i+1)%inner.length]),0),samples=sampled(inner,Math.max(28,Math.round(len/36)));const at=(a,[i,t])=>mix(a[i],a[(i+1)%a.length],t);const stones=samples.map(s=>({inner:at(inner,s),outer:at(outer,s)}));const minX=Math.min(...outer.map(p=>p[0])),maxX=Math.max(...outer.map(p=>p[0])),minY=Math.min(...outer.map(p=>p[1])),maxY=Math.max(...outer.map(p=>p[1]));return {P,inner,outer,stones,l:Math.floor(minX)-20,t:Math.floor(minY)-36,w:Math.ceil(maxX-minX)+40,h:Math.ceil(maxY-minY)+66};}
-function make(world,o){const previous=cache.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(previous?.world===world&&previous.key===key)return previous;const a=geometry(world,o);if(a.w>2048||a.h>2048)return null;const water=canvas(a.w,a.h),bank=canvas(a.w,a.h),c=water.getContext('2d'),b=bank.getContext('2d');if(!c||!b)return null;const R=rng(20714),{l,t,w,h,inner,stones}=a;
+function make(world,o){const previous=cache.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(previous?.world===world&&previous.key===key)return previous;const a=geometry(world,o);if(a.w>2048||a.h>2048)return null;const water=canvas(a.w,a.h),bank=canvas(a.w,a.h),contact=canvas(a.w,a.h),c=water.getContext('2d'),b=bank.getContext('2d'),k=contact.getContext('2d');if(!c||!b||!k)return null;const R=rng(20714),{l,t,w,h,inner,stones}=a;
 c.translate(-l,-t);path(c,inner);c.clip();const base=c.createLinearGradient(l,t,l+w*.65,t+h);base.addColorStop(0,'#087eaa');base.addColorStop(.28,'#08769c');base.addColorStop(.62,'#09547e');base.addColorStop(1,'#123c66');c.fillStyle=base;c.fillRect(l,t,w,h);
 for(const [u,v,rx,color] of [[.25,.34,.32,'#2ab6c55c'],[.64,.48,.33,'#149aba70'],[.4,.77,.25,'#17a6c54d'],[.84,.25,.32,'#272c627a']]){const x=l+w*u,y=t+h*v,r=w*rx,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#00000000');c.fillStyle=g;c.fillRect(l,t,w,h);}
 // A warped lattice of connected water caustics. No per-frame pixel work.
@@ -26,6 +26,10 @@ for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const gx=px/cellX+2+Math.sin(py
 fc.putImageData(im,0,0);c.drawImage(fx,l,t,w,h);
 // Dark submerged bank, bright thin rim; surface has real depth instead of a flat blue slab.
 for(let i=10;i>=0;i--){path(c,inner);c.strokeStyle=i===0?'#081f35':'rgba(9,34,54,.055)';c.lineWidth=5+i*4;c.stroke();}path(c,inner);c.strokeStyle='#71d3d16b';c.lineWidth=2;c.stroke();
+// Project a soft masonry contact shadow onto the actual terrain, never the interior water.
+k.translate(-l,-t);k.lineJoin='round';
+for(const [width,alpha] of [[25,.055],[18,.085],[11,.14],[5,.18]]){path(k,a.outer);k.strokeStyle='rgba(48,27,61,'+alpha+')';k.lineWidth=width;k.stroke();}
+k.globalCompositeOperation='destination-out';path(k,a.inner);k.fillStyle='#000';k.fill();k.globalCompositeOperation='source-over';
 b.translate(-l,-t);const lift=(p,z)=>[p[0],p[1]-z];
 // Stone mesh, inner wall faces, raised top bevels and outer masonry faces.
 const stoneColors=['#c5adb8','#bca7ba','#d2b9be','#ab96ac','#cdb2b8'];
@@ -48,7 +52,7 @@ const lights=[];const minX=Math.min(...inner.map(p=>p[0])),maxX=Math.max(...inne
 b.save();b.globalCompositeOperation='source-atop';
 for(const [x,y] of lights){const g=b.createRadialGradient(x,y,1,x,y,60);g.addColorStop(0,'#ffcc856b');g.addColorStop(.43,'#eab47b35');g.addColorStop(1,'#ffa25500');b.fillStyle=g;b.fillRect(x-60,y-60,120,120);}
 b.restore();
-const result={...a,world,key,water,bank,lights};cache.set(o,result);return result;}
+const result={...a,world,key,water,bank,contact,lights};cache.set(o,result);return result;}
 function drawLayer(c,a,layer,x,y,z){c.drawImage(a[layer],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}
 const reflectionBrushes=new WeakMap();
 function reflectionBrush(a){let v=reflectionBrushes.get(a);if(v)return v;v=canvas(108,170);const c=v.getContext('2d');if(!c)return null;const g=c.createRadialGradient(54,44,1,54,64,66);g.addColorStop(0,'#ffd17378');g.addColorStop(.38,'#e89d3d3a');g.addColorStop(1,'#f0a52f00');c.fillStyle=g;c.fillRect(0,0,108,170);const q=c.createLinearGradient(0,0,0,160);q.addColorStop(0,'#ffebc9a6');q.addColorStop(.38,'#ffce7880');q.addColorStop(1,'#ffc56100');c.fillStyle=q;c.fillRect(51,5,6,150);reflectionBrushes.set(a,v);return v;}
@@ -80,12 +84,14 @@ function surfaceMotion(c,a,x,y,z,t,weather={},reduced=false,quality=2){
  c.save();c.globalAlpha=alpha*(1-u);c.drawImage(frames[i],x+a.l*z,y+a.t*z,a.w*z,a.h*z);if(u>.015){c.globalAlpha=alpha*u;c.drawImage(frames[(i+1)%frames.length],x+a.l*z,y+a.t*z,a.w*z,a.h*z);}c.restore();
 }
 // Bridge the land/water transition with a stone sill, using only existing deck and paving.
+const landingCache=new WeakMap();
 function landingGeometry(world,o){
+ const key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');const previous=landingCache.get(o);if(previous?.world===world&&previous.key===key)return previous.tiles;
  const x0=o.x-o.w/2,y0=o.y-o.h/2,y1=o.y+o.h/2,tiles=[];
  for(let x=Math.floor(x0)-2;x<=Math.floor(x0);x++)for(let y=Math.floor(y0);y<Math.ceil(y1);y++){
   if(x+1<x0-1.8||x>=x0+.01)continue;
   if([.12,.5,.88].every(dx=>[.12,.5,.88].every(dy=>world.free(x+dx,y+dy)&&['paving','cobble','park-path'].includes(world.surface(x+dx,y+dy)))))tiles.push({x,y});
- }return tiles;
+ }landingCache.set(o,{world,key,tiles});return tiles;
 }
 function lanterns(c,a,x,y,z){c.save();c.translate(x,y);c.scale(z,z);for(const [sx,sy] of a.lights){const r=c.createRadialGradient(sx,sy-13,0,sx,sy-13,29);r.addColorStop(0,'#ffd08480');r.addColorStop(1,'#ffc36900');c.fillStyle=r;c.fillRect(sx-30,sy-43,60,60);shape(c,[[sx-6,sy],[sx+6,sy],[sx+4,sy-5],[sx-4,sy-5]],'#423142');line(c,[sx,sy-3],[sx,sy-10],'#453344',4);shape(c,[[sx-5,sy-10],[sx+5,sy-10],[sx+6,sy-22],[sx-6,sy-22]],'#62412f');shape(c,[[sx-3,sy-11],[sx+3,sy-11],[sx+4,sy-21],[sx-4,sy-21]],'#ffdc84');line(c,[sx-1,sy-12],[sx-1,sy-20],'#fff4c7',2);shape(c,[[sx-7,sy-22],[sx+7,sy-22],[sx,sy-27]],'#4c3443');}c.restore();}
 function deck(world,o){const old=decks.get(o),key=[world.spatialRevision,o.x,o.y,o.w,o.h].join(':');if(old?.key===key&&old.world===world)return old;const P=projection(world,o),l=o.x-o.w/2,u=o.y-o.h/2,r=o.x+o.w/2,v=o.y+o.h/2,points=[P(l,u),P(r,u),P(r,v),P(l,v)],x=Math.floor(Math.min(...points.map(p=>p[0])))-12,y=Math.floor(Math.min(...points.map(p=>p[1])))-10,w=Math.ceil(Math.max(...points.map(p=>p[0])))-x+12,h=Math.ceil(Math.max(...points.map(p=>p[1])))-y+32,cv=canvas(w*2,h*2),c=cv.getContext('2d');if(!c)return null;c.setTransform(2,0,0,2,-x*2,-y*2);const R=rng(7314);function prism(x0,y0,x1,y1,top,bottom,col){shape(c,[P(x0,y1,bottom),P(x1,y1,bottom),P(x1,y1,top),P(x0,y1,top)],col[1]);shape(c,[P(x1,y0,bottom),P(x1,y1,bottom),P(x1,y1,top),P(x1,y0,top)],col[2]);shape(c,[P(x0,y0,top),P(x1,y0,top),P(x1,y1,top),P(x0,y1,top)],col[0]);}
