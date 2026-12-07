@@ -3202,6 +3202,42 @@ const backgroundBoundaryReport=(()=>{
  backgroundLandscapeReport.version='20.0.16.1';
  rebuildSpatial();
 }
+/* 20.0.16.6 — connect exterior forest strips across dry corner quadrants. */
+{
+ const step=2.25,occupied=new Map();
+ const key=(x,y)=>Math.floor(x/step)+':'+Math.floor(y/step);
+ function mark(o){const k=key(o.x,o.y),a=occupied.get(k)||[];a.push(o);occupied.set(k,a);}
+ for(const o of objects)if(o.backgroundVisual&&o.kind==='tree')mark(o);
+ const clear=(x,y,r)=>[-r,0,r].every(dx=>[-r,0,r].every(dy=>backgroundExteriorAt(x+dx,y+dy)));
+ function spaced(x,y){
+  const i=Math.floor(x/step),j=Math.floor(y/step);
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)
+   if((occupied.get(u+':'+v)||[]).some(o=>Math.hypot(o.x-x,o.y-y)<2.05))return false;
+  return true;
+ }
+ const palette=['tree-cherry','tree-wisteria','tree-maple','tree-green','tree-wisteria','tree-cherry'];
+ const plants=['plant-lavender','shrub-azalea','plant-magenta'];
+ for(const [name,sx,sy] of [['nw',-1,-1],['sw',-1,1],['ne',1,-1],['se',1,1]]){
+  let count=0;
+  for(let row=0;row<10;row++)for(let col=0;col<10;col++){
+   const seed=(row*71+col*37+name.charCodeAt(0)*13+name.charCodeAt(1)*17)%997;
+   const dx=1.3+col*2.25+(row%2)*.6+(seed%5-2)*.12;
+   const dy=1.3+row*2.25+(seed%7-3)*.09;
+   const x=(sx<0?0:WIDTH)+sx*dx,y=(sy<0?0:HEIGHT)+sy*dy;
+   if(!clear(x,y,.65)||!spaced(x,y))continue;
+   const species=palette[seed%palette.length],scale=1.0+(seed%7)*.085,id='corner-'+name+'-'+row+'-'+col;
+   const o={id,kind:'tree',x,y,w:.7,h:.7,species,visualScale:scale,decorAsset:species+'-painted-v1.webp',decorWidth:155*scale,backgroundVisual:true};
+   objects.push(o);mark(o);count++;backgroundLandscapeReport.trees++;
+   if(seed%3===0&&clear(x+.85,y+.55,.25)){
+    if(seed%9===0)objects.push({id:id+'-rock',kind:'natureRock',x:x+.85,y:y+.55,w:.64,h:.55,height:18,style:'slate',backgroundVisual:true});
+    else{landscapeBeds.push({id:id+'-plant',kind:'flowerbed',x:x+.85,y:y+.55,w:.3,h:.3,species:'lavender',visualScale:.85,decorAsset:plants[seed%plants.length]+'-painted-v1.webp',decorWidth:42,backgroundVisual:true});backgroundLandscapeReport.beds++;}
+   }
+  }
+  backgroundLandscapeReport.regions['corner-'+name]=count;
+ }
+ backgroundLandscapeReport.version='20.0.16.6';
+ rebuildSpatial();
+}
 /* 20.0.15.6 — final-world diagnostics, evaluated once, never in the frame loop. */
 const cityReleaseAudit=(()=>{
  const issues=[],ids=new Set(),decor=objects.filter(o=>o.backgroundVisual);
