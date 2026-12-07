@@ -3829,7 +3829,7 @@ function furniturePrism(q,bottom,pal){
  tile(x,y,q.w,q.h,pal[0],z);
 }
 function paintBenchParts(o,parts){
- const pal=seatPalettes[o.seatStyle]||seatPalettes.park,metal=['#92969b','#666873','#454951'];
+ const pal=seatPalettes[o.seatStyle]||seatPalettes.park,metal=['#a89b8d','#65535f','#392e43'];
  for(const q of parts){
   if(q.kind==='metal')furniturePrism(q,q.z>20?13:0,metal);
   else if(q.kind==='armPost')furniturePrism(q,16,metal);
@@ -3877,7 +3877,7 @@ function propPainter(ctx,o,world){
  return {project,prism,oval,line};
 }
 function paintBenchRaster(ctx,o,world,layer){
- const {project,prism,oval,line}=propPainter(ctx,o,world),parts=benchParts(o),pal=seatPalettes[o.seatStyle]||seatPalettes.park,metal=['#92969b','#666873','#454951'];
+ const {project,prism,oval,line}=propPainter(ctx,o,world),parts=benchParts(o),pal=seatPalettes[o.seatStyle]||seatPalettes.park,metal=['#a89b8d','#65535f','#392e43'];
  function paint(items){for(const q of items){
   if(q.kind==='metal')prism(q,q.z>20?13:0,metal);
   else if(q.kind==='armPost')prism(q,16,metal);
@@ -3942,7 +3942,19 @@ function premiumBenchMaterial(profile,image){
    grad.addColorStop(0,'rgba(255,224,190,.12)');
    grad.addColorStop(.43,'rgba(235,204,194,.025)');
    grad.addColorStop(1,'rgba(57,34,77,.16)');
-   c.fillStyle=grad;c.fillRect(0,0,w,h);result=cv;
+   c.fillStyle=grad;c.fillRect(0,0,w,h);
+   // 20.0.14J.1: baked material relief, shared with occupied bench masks.
+   const light=c.createRadialGradient(w*.30,h*.32,0,w*.30,h*.32,w*.55);
+   light.addColorStop(0,'rgba(255,218,175,.16)');
+   light.addColorStop(.55,'rgba(239,184,144,.05)');
+   light.addColorStop(1,'rgba(239,184,144,0)');
+   c.fillStyle=light;c.fillRect(0,0,w,h);
+   const feet=c.createLinearGradient(0,h*.54,0,h);
+   feet.addColorStop(0,'rgba(49,30,61,0)');
+   feet.addColorStop(.65,'rgba(49,30,61,.10)');
+   feet.addColorStop(1,'rgba(49,30,61,.19)');
+   c.fillStyle=feet;c.fillRect(0,h*.54,w,h*.46);
+   c.globalCompositeOperation='source-over';result=cv;
   }
  }catch(_){/* retain original material */}
  premiumBenchMaterialCache.set(im,result);return result;
