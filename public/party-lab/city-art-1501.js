@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.6B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -5284,13 +5284,32 @@ function resolveGroundRaster(profile,style,build){
 }
 // Prepare only nearby off-screen cells, after visible terrain, under a small time budget.
 let terrainWarmCursor=0,terrainWarmKey='',terrainWarmCount=0;
+// 20.0.7B: cached timber board relief, with a distinct continuous aisle finish.
+const cafeTimberTiles=new WeakMap();
+function cafeTimberTile(base,x,y,aisle){
+ if(!base)return base;
+ let variants=cafeTimberTiles.get(base);if(!variants){variants=new Map();cafeTimberTiles.set(base,variants);}
+ const parity=(x+y)&1,key=parity+':'+Number(aisle);
+ if(variants.has(key))return variants.get(key);
+ const cv=root.document.createElement('canvas');cv.width=98;cv.height=50;
+ const c=cv.getContext('2d');if(!c)return base;
+ c.drawImage(base,0,0);c.save();c.setTransform(48,24,-48,24,49,1);c.beginPath();c.rect(0,0,1,1);c.clip();
+ c.globalAlpha=.32;c.fillStyle=aisle?'#bd9273':'#9a7058';c.fillRect(0,0,1,1);
+ for(let j=0;j<5;j++){
+  const y0=j/5,cut=(j+parity)%2?.35:.7;
+  c.globalAlpha=.24;c.fillStyle='#f0c5a1';c.fillRect(0,y0+.012,1,.013);
+  c.globalAlpha=.32;c.fillStyle='#51342e';c.fillRect(0,y0+.187,1,.013);c.fillRect(cut,y0+.025,.012,.15);
+  c.globalAlpha=.14;c.fillStyle='#e5b68f';c.fillRect(.08,y0+.072,.22,.008);c.fillRect(.55,y0+.12,.32,.007);
+ }
+ c.restore();variants.set(key,cv);return cv;
+}
 function buildGroundTile(profile,x,y,style){
  const {type,id,plaza,garden,coast,street,texture}=profile;
  const material=street&&!coast&&!plaza&&!garden?(street.type==='road'&&!street.promenade?'premium-road':'premium-sidewalk'):null;
  const premium=material&&premiumTerrainReady(material);
  const baseTile=terrainTile(type,x,y,premium?material:texture,texture==='grass'?grassTone(x,y):0,style.night);
  const raw=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y,!!premium),coast,x,y);
- return weatherGround(raw,style.weather,texture);
+ return weatherGround(id==='wood-terrace'?cafeTimberTile(raw,x,y,!!W.premiumCafeAisleAt?.(x,y)):raw,style.weather,texture);
 }
 function warmTerrainMargin(bounds,frameStart){
  if(quality===0||performance.now()-frameStart>7)return;
