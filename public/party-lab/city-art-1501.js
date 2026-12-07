@@ -6377,7 +6377,7 @@ function paintHomePavers(){
  for(const o of W.homePavers||[]){
   const q=P(o.x,o.y);if(!lightVisible(q,width,height,65*zoom))continue;
   const l=o.x-o.w/2,u=o.y-o.h/2;
-  tile(l,u,o.w,o.h,o.edge);tile(l+.035,u+.035,o.w-.07,o.h-.07,o.stone);
+  tile(l,u,o.w,o.h,'#796585');tile(l+.035,u+.035,o.w-.07,o.h-.07,'#c5b2d8');
   if(o.kind==='threshold'){
    const {field,mark}=homeInlays[o.inlay]||homeInlays.diamond;
    poly(field.map(([x,y])=>P(o.x+x,o.y+y)),'#f1e8d6');
@@ -7718,12 +7718,21 @@ function paintParcelApproaches(index){
   const hasFacade=facadeReady(a,sources.get(a.facade?.src))||
    (classic&&facadeReady({facade:classic},sources.get(classic.src)));
   if(!hasFacade&&!(o.id==='games'&&arcadeModelEnabled()&&arcadeSprite()))continue;
-  const edgeColor=parcel.use==='residential'?W.homeStyles?.[o.id]?.edge||'#9c8a78':'#a59788';
-  const stone=parcel.use==='residential'?W.homeStyles?.[o.id]?.stone||'#d5c3ab':'#dfd1ba';
+  // 20.0.14G.4: lavender stone entry courts, using the existing approach geometry.
+  const residential=parcel.use==='residential';
+  const edgeColor=residential?'#756583':'#816b92';
+  const stone=residential?'#bba9ce':'#c7b3da';
   const z=f.path;tile(z.x,z.y,z.w,z.h,edgeColor);
   if(z.w>.08&&z.h>.08)tile(z.x+.035,z.y+.035,z.w-.07,z.h-.07,stone);
-  for(const s of f.seams)tile(s.x,s.y,s.w,s.h,'#a79a8d80');
-  const k=f.threshold;tile(k.x,k.y,k.w,k.h,edgeColor);tile(k.x+.035,k.y+.035,k.w-.07,k.h-.07,'#eee0c9');
+  for(const s of f.seams)tile(s.x,s.y,s.w,s.h,'#806d9599');
+  const k=f.threshold;
+  if(k.w>.12&&k.h>.12){
+   tile(k.x,k.y,k.w,k.h,'#685777');
+   tile(k.x+.025,k.y+.025,k.w-.05,k.h-.05,'#9c86b2');
+   tile(k.x+.055,k.y+.055,k.w-.11,k.h-.11,'#d7c5e7');
+   const cx=k.x+k.w/2,cy=k.y+k.h/2,r=Math.min(.105,k.w*.22,k.h*.22);
+   poly([[cx,cy-r],[cx+r,cy],[cx,cy+r],[cx-r,cy]].map(v=>P(...v)),'#9a80b5');
+  }
  }
 }
 
