@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.10A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3478,13 +3478,20 @@ function paintPierRaster(ctx,o,world){
 function pierRaster(o,world){const r=o.kind==='pierPostVisual'?12:Math.ceil(Math.abs(o.b-o.a)*48/2)+8;return staticPropRaster(propRasterKey(o),{l:-r,t:-r-32,w:r*2,h:r*2+40},ctx=>paintPierRaster(ctx,o,world));}
 function drawPropRaster(r,o){const q=P(o.x,o.y);g.drawImage(r.cv,q[0]+r.l*zoom,q[1]+r.t*zoom,r.w*zoom,r.h*zoom);}
 // 19.3.2: painted bench selection, retaining layered geometry while occupied.
+// 20.0.10A: calibrated painted bench scale; shared by seated and empty rendering.
+function calibratedBenchWidth(o,model){
+ const nominal={coast:150,curved:136,royal:128,classic:106,modern:106}[model]||106;
+ // Keep the interaction footprint and ground anchor unchanged. Reduce oversized silhouettes.
+ const factor={coast:.86,curved:.90,royal:.92,classic:1,modern:1}[model]||1;
+ return Math.round(nominal*factor);
+}
 function paintedBenchProfile(o,world){
- if(o.id?.startsWith('aligned-bench-coast-')&&o.facing==='east')return {model:'coast',rear:false,mirror:false,src:path('furniture','bench-coast-east-painted-v1'),width:150,anchorY:.80,anchorX:.52};
+ if(o.id?.startsWith('aligned-bench-coast-')&&o.facing==='east')return {model:'coast',rear:false,mirror:false,src:path('furniture','bench-coast-east-painted-v1'),width:calibratedBenchWidth(o,'coast'),anchorY:.80,anchorX:.52};
  const district=world?.districtAt?.(o.x,o.y);
  const model=o.benchModel|| (o.seatStyle==='modern'||district==='trade'?'modern':district==='plaza'||district==='civic'?'royal':district==='park'||district==='pond'?'curved':'classic');
  if(!['classic','royal','modern','curved'].includes(model))return null;
  const facing=o.facing||'south',rear=facing==='north'||facing==='west',mirror=facing==='east'||facing==='north';
- return {model,rear,mirror,src:path('furniture','bench-'+model+(rear?'-rear':'')+'-painted-v1'),width:model==='curved'?136:model==='royal'?128:106,anchorY:.93};
+ return {model,rear,mirror,src:path('furniture','bench-'+model+(rear?'-rear':'')+'-painted-v1'),width:calibratedBenchWidth(o,model),anchorY:.93};
 }
 /* 19.8.8.1 — Shared ground contact for occupied and empty painted furniture. */
 function paintPremiumBenchContact(o,x,y){
