@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7C";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.7D";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2199,7 +2199,7 @@ let cafeLanternRevision=-1,cafeLanternWorld=null,cafeLanternCache=[];
 function cafeNightLanterns(){if(cafeLanternWorld!==W||cafeLanternRevision!==W.spatialRevision){cafeLanternWorld=W;cafeLanternRevision=W.spatialRevision;cafeLanternCache=W.objects.filter(o=>o.kind==='cafeLanternVisual');}return cafeLanternCache;}
 function cafeLampPower(lighting){
  const n=Math.max(0,Math.min(1,Number(lighting?.night)||0)),d=Math.max(0,Math.min(1,Number(lighting?.lamps)||0));
- const p=Math.max(0,Math.min(1,(n-.08)/.36));return p*p*(3-2*p)*d;
+ const p=Math.max(0,Math.min(1,(n-.065)/.375));return p*p*(3-2*p)*d;
 }
 let cafeLightPower=0;
 function paintCafeNightGround(landing,tables,lighting){
@@ -2209,13 +2209,13 @@ function paintCafeNightGround(landing,tables,lighting){
  const s=zoom;
  g.save();g.globalCompositeOperation='screen';
  if(lightVisible([doorX,doorY],width,height,106*s)){
-  softPool(g,doorX,doorY+7*s,96*s,42*s,'255,207,138',night*.65);
+  softPool(g,doorX,doorY+7*s,96*s,42*s,'255,207,138',night*.72);
  }
- for(const o of cafeNightLanterns()){const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.78);}
+ for(const o of cafeNightLanterns()){const [x,y]=P(o.x,o.y);if(lightVisible([x,y],width,height,95*s))softPool(g,x,y,75*s,35*s,'255,196,114',night*.84);}
  for(const table of tables){
   const [x,y]=P(table.x,table.y);
   if(!lightVisible([x,y],width,height,77*s))continue;
-  softPool(g,x,y,(table.lounge?92:96)*s,(table.lounge?43:46)*s,'255,192,119',night*.76);
+  softPool(g,x,y,(table.lounge?92:96)*s,(table.lounge?43:46)*s,'255,192,119',night*.80);
   if(table.collection==='terrace-premium'&&table.canopy)softPool(g,x,y,49*s,24*s,'255,220,158',night*.34);
  }
  g.restore();
@@ -3805,6 +3805,7 @@ function paintPaintedPlanter(o,t,q,z){
  const r=geometry({width:profile.width,anchorX:.5,anchorY:.96},image,q[0],q[1],z);
  g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
  paintPlanterLight(g,profile,r,t,hash(o.id));
+ if(o.id.startsWith('premium-terrace-planter-')&&quality>0&&cafeLightPower>.025){g.save();try{g.globalCompositeOperation='screen';softPool(g,q[0],q[1]-r.h*.33,r.w*.44,r.h*.30,'255,201,135',cafeLightPower*.19);}finally{g.restore();}}
  // Reuse cached foliage patches; colour mask excludes the rigid container.
  if(!fxReduced&&quality>0&&plantFrameBudget>0&&weatherFrame.wind>.08){
   plantFrameBudget--;
