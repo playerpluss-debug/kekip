@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.4";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.10.5";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2108,8 +2108,11 @@ function paintDecorGroundContacts(objects,beds){
   if(!lightVisible([x,y],width,height,65*zoom))continue;
   const w=Math.max(.18,o.w||.3),h=Math.max(.18,o.h||.3);
   const rx=Math.max(5,(w+h)*18)*zoom,ry=Math.max(2.5,(w+h)*8)*zoom;
-  const alpha=profile[0]*(1-.22*fxNight);
-  softPool(g,x,y+zoom,rx,ry*profile[1]*1.7,'47,40,39',alpha);
+  const wet=lightClamp(weatherFrame.wet||0),night=lightClamp(fxNight||0);
+  const alpha=profile[0]*(1-.22*night)*(1+.12*wet);
+  // Existing broad contact footprint, with a compact core only at high quality.
+  softPool(g,x,y+zoom,rx,ry*profile[1]*1.7,'48,34,61',alpha);
+  if(quality>1&&o.kind!=='flowerbed')softPool(g,x,y+zoom,rx*.54,ry*profile[1]*.92,'43,28,55',alpha*.44);
  }
 }
 function paintPlazaNightGround(lighting){
