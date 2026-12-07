@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.11.3";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -890,10 +890,10 @@ function cityWindDirection(t){
 function chimneyWind(t,wind){return lightClamp(wind||0)*cityWindDirection(t);}
 function smokeFlow(age,t,seed,wind,kind='home'){
  const u=lightClamp(age),w=lightClamp(wind||0);
- const height=kind==='business'?83:67;
+ const height=kind==='business'?89:73;
  const drift=chimneyWind(t,w),gust=streetGust(t,seed,w);
  const variation=1+.16*gust+.07*Math.sin(t/990+u*5+seed%31);
- return {dx:50*drift*u*u*variation,dy:-height*u*(1-.12*w*u)};
+ return {dx:58*drift*u*u*variation+Math.sin(t/1800+seed%31+u*5)*3*u*u,dy:-height*u*(1-.12*w*u)};
 }
 function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const business=kind==='business',period=(business?3600:4200)+(seed%9)*93;
@@ -901,11 +901,11 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
  const growth=age*(2-age),variation=.88+.12*Math.sin(seed+i*2.3);
- const rx=(business?6.4:5.2)+(business?25:21)*growth*variation;
+ const rx=(business?7.2:6.1)+(business?27:23)*growth*variation;
  const ry=rx*(1.24-.56*growth+.08*Math.sin(age*4+i));
  const rise=lightClamp(age/.14),linger=1-age;
  const fade=linger*linger*(1+2*age);
- const alpha=(.84+.08*night)*rise*rise*(3-2*rise)*fade*(business?1:.91);
+ const alpha=(.88+.08*night)*rise*rise*(3-2*rise)*fade*(business?1:.94);
  return {age,dx:flow.dx,dy:flow.dy,radius:rx,rx,ry,alpha,shape,angle:(.12+.25*w)*Math.sin(age*3+i+seed%13)};
 }
 function paintPaintedSmoke(ctx,a,image,x,y,z,id='',options={}){
@@ -4806,7 +4806,7 @@ function paintHouseSmoke(ctx,id,a,r){
 }
 function signSwing(t,seed,wind,reduced=false){return reduced?0:Math.sin(t/620+seed%97)*(.018+.065*wind)+streetGust(t,seed,wind)*.045;}
 function flagShape(t,seed,wind,reduced=false){
- return pinnedFlag(t,seed,wind,reduced,35,220,4.7);
+ return pinnedFlag(t,seed,wind,reduced,35,290,4.7);
 }
 const signPlaces={
  'sign-0':'civic-square','sign-1':'pond','sign-3':'civic-square','sign-4':'harbor','sign-5':'homes'
