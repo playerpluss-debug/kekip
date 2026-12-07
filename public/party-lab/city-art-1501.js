@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.8E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2053,7 +2053,7 @@ function premiumTreeLights(objects,project,z,night,weather,level,viewportW,viewp
   candidates.push({x,y,size,model,distance:dx*dx+dy*dy});
  }
  candidates.sort((a,b)=>a.distance-b.distance);
- const power=.56*(1-.18*weatherClamp(weather.rain))*(1-.25*weatherClamp(weather.cover));
+ const power=.60*Math.min(1,Math.max(0,night)/.35)*(1-.18*weatherClamp(weather.rain))*(1-.25*weatherClamp(weather.cover));
  return candidates.slice(0,limit).map(q=>({x:q.x,y:q.y-q.size*.15,rx:q.size*.26,ry:q.size*(q.model.includes('wisteria')?.36:.31),power,kind:'treeUplight',warm:true}));
 }
 function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
@@ -2157,7 +2157,7 @@ function paintTreeGround(objects){
   const model=tree.decorAsset&&premiumTreeModel(tree),premium=model&&sources.get('city-art/premium/trees/'+model+'.webp')?.state==='ready';
   if(premium){
    const footprint=Math.max(layout.r,Math.min(1.15,tree.decorWidth*premiumTreeScale(tree)/150));
-   paintTreeContactShadow(center[0],center[1],footprint,true);continue;
+   paintTreeContactShadow(center[0],center[1],Math.min(footprint,layout.r*.95),true);continue;
   }
   const at=([x,y])=>P(tree.x+x,tree.y+y);
   // The cached surround already supplies the soil and its raised stone rim.
@@ -6591,11 +6591,14 @@ function premiumCanopyImage(image){
   ctx.drawImage(image,0,0);
   ctx.globalCompositeOperation='source-atop';
   const shade=ctx.createLinearGradient(0,0,w*.38,h*.72);
-  shade.addColorStop(0,'rgba(235,213,255,0.18)');
-  shade.addColorStop(.37,'rgba(181,129,222,0.04)');
-  shade.addColorStop(.69,'rgba(64,38,85,0.18)');
+  shade.addColorStop(0,'rgba(245,224,255,0.22)');
+  shade.addColorStop(.37,'rgba(187,143,225,0.065)');
+  shade.addColorStop(.69,'rgba(64,38,85,0.23)');
   shade.addColorStop(1,'rgba(59,32,86,0)');
   ctx.fillStyle=shade;ctx.fillRect(0,0,w,h*.72);
+  const volume=ctx.createRadialGradient(w*.31,h*.20,0,w*.31,h*.20,w*.46);
+  volume.addColorStop(0,'rgba(255,231,225,.11)');volume.addColorStop(.65,'rgba(233,206,250,.035)');volume.addColorStop(1,'rgba(233,206,250,0)');
+  ctx.fillStyle=volume;ctx.fillRect(0,0,w,h*.72);
   ctx.globalCompositeOperation='source-over';
   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
   result=cv;
