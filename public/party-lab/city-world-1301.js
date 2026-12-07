@@ -2502,14 +2502,15 @@ for(const lot of landscapeBlueprint.parks){
 const premiumCompositionReport={version:'19.9.13A',groups:[],plants:0,skipped:[]};
 for(const lot of landscapeBlueprint.parks){
  if(premiumCompositionReport.plants>=16)break;
- if(lot.w<6||lot.h<5)continue;
+ if(lot.w<4||lot.h<4)continue;
  const cx=lot.x+lot.w/2,cy=lot.y+lot.h/2;
  let placed=false;
- for(const axis of ['x','y']){
+ search: for(const axis of ['x','y']){
   const span=axis==='x'?lot.w:lot.h,cross=axis==='x'?lot.h:lot.w;
-  for(const side of [-1,1]){
+  for(const side of [-1,1])for(const inset of [1,1.5,2,2.5])for(const spread of [1.5,2,2.5,3,3.5,4]){
+   if(spread>span/2-.75||cross/2-inset<.7)continue;
    const pair=[-1,1].map((sign,i)=>{
-    const along=sign*(span/2-1.25),edge=side*(cross/2-1.0);
+    const along=sign*spread,edge=side*(cross/2-inset);
     return {id:'composition-margin-'+lot.id+'-'+i,kind:'flowerbed',x:cx+(axis==='x'?along:edge),y:cy+(axis==='x'?edge:along),w:.32,h:.32,species:'lavender',visualScale:.8,decorAsset:'plant-lavender-painted-v1.webp',decorWidth:42};
    });
    const accepted=[];
@@ -2519,7 +2520,7 @@ for(const lot of landscapeBlueprint.parks){
    }
    if(accepted.length!==2)continue;
    landscapeBeds.push(...accepted);landscapeReport.flowerBeds+=2;
-   premiumCompositionReport.plants+=2;premiumCompositionReport.groups.push({lot:lot.id,ids:accepted.map(o=>o.id)});placed=true;break;
+   premiumCompositionReport.plants+=2;premiumCompositionReport.groups.push({lot:lot.id,ids:accepted.map(o=>o.id)});placed=true;break search;
   }
   if(placed)break;
  }
