@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.3";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14N.4";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -890,7 +890,7 @@ function cityWindDirection(t){
 function chimneyWind(t,wind){return lightClamp(wind||0)*cityWindDirection(t);}
 function smokeFlow(age,t,seed,wind,kind='home'){
  const u=lightClamp(age),w=lightClamp(wind||0);
- const height=kind==='business'?89:73;
+ const height=kind==='business'?94:78;
  const drift=chimneyWind(t,w),gust=streetGust(t,seed,w);
  const variation=1+.13*gust+.05*Math.sin(t/1450+u*5+seed%31);
  return {dx:58*drift*u*u*variation+Math.sin(t/1800+seed%31+u*5)*3*u*u,dy:-height*u*(1-.12*w*u)};
@@ -901,7 +901,7 @@ function paintedSmokeSample(t,seed,i,count,wind,night=0,kind='home'){
  const flow=smokeFlow(age,t,seed,wind,kind),w=Math.max(0,Math.min(1,Number.isFinite(wind)?wind:0));
  const shape=(Math.floor(t/period+i/count+(seed%103)/103)+i+(seed%3)+3000000)%3;
  const growth=age*(2-age),variation=.88+.12*Math.sin(seed+i*2.3);
- const rx=(business?8.4:7.2)+(business?30:26)*growth*variation;
+ const rx=(business?9.1:8.0)+(business?31:27)*growth*variation;
  const ry=rx*(1.18-.40*growth+.06*Math.sin(age*4+i));
  const rise=lightClamp(age/.10),linger=1-age;
  const fade=linger*linger*(1+2*age);
@@ -3149,10 +3149,10 @@ function ambientFlightSites(world){
 // 20.0.11A — Asynchronous wing beats, flower hovering and weather fade.
 function butterflyFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),phase=t/(1450+(i%4)*140)+i*2.2;
- const hover=Math.pow(.5+.5*Math.sin(t/3100+i*1.7),3),travel=1-.78*hover;
- const x=Math.cos(phase)*24*travel+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6;
+ const hover=Math.pow(.5+.5*Math.sin(t/3400+i*1.7),3),travel=1-.72*hover;
+ const x=Math.cos(phase)*24*travel+wind*9*cityWindDirection(t)+Math.sin(phase*.53)*6+Math.sin(phase*1.71)*2.4*(1-hover);
  const y=-(17+Math.sin(phase*1.3)*9*travel+Math.cos(phase*.71)*4+12*(1-hover));
- return {x,y,rotation:Math.sin(phase)*.35,flap:(.23+.77*Math.abs(Math.sin(t/(55+(i%3)*9)+i)))*5,hover};
+ return {x,y,rotation:Math.sin(phase)*.35,flap:(.23+.77*Math.abs(Math.sin(t/(55+(i%3)*9)+i)))*(4.2+.8*hover),hover};
 }
 function birdFlight(t,i,weather={}){
  const wind=Math.max(0,Math.min(1,Number(weather.wind)||0)),ms=Number.isFinite(t)?t:0,phase=ms/(5100+i%3*480)+i*1.7;
