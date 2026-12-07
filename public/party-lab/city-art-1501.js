@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10A";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.10B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -92,7 +92,7 @@ function paintPremiumLights(ctx,a,r,id){
  if(!a.premium||!a.lights)return;
  ctx.save();ctx.globalCompositeOperation='screen';
  for(let i=0;i<a.lights.length;i++){const q=a.lights[i],seed=hash(id),v=exteriorLightLevel(a.facadeBuilding,fxCityHour,fxTime,fxNight,seed+i,q.kind,weatherFrame,fxReduced)*(a.category==='residential'?residenceLight(fxCityHour,seed,i):1);if(v<.01)continue;
- ctx.fillStyle='rgba('+(q.color||'255,206,127')+','+v+')';ctx.beginPath();q.poly.forEach(([x,y],j)=>{const X=r.x+x*r.w,Y=r.y+y*r.h;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.closePath();ctx.fill();}
+ ctx.fillStyle='rgba('+(q.color||'255,215,153')+','+Math.min(1,v*1.08)+')';ctx.beginPath();q.poly.forEach(([x,y],j)=>{const X=r.x+x*r.w,Y=r.y+y*r.h;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.closePath();ctx.fill();}
  ctx.restore();
 }
 
@@ -1304,7 +1304,7 @@ function paintWallSpill(ctx,a,image,x,y,z,night,weather={}){
  const patches=prepareWallSpill(a,image);let n=0;
  for(const q of patches){
   ctx.save();portalTransform(ctx,q.p,x,y,z);
-  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.80;
+  ctx.globalCompositeOperation='screen';ctx.globalAlpha=power*.86;
   ctx.drawImage(q.cv,q.l,q.t,q.w,q.h);ctx.restore();n++;
  }
  wallSpillStats.wallDraws+=n;return n;
@@ -1448,7 +1448,7 @@ function emissionMask(image,building){
 function paintFacadeEmission(ctx,a,r,image){
  if(!a.facadeBuilding||fxNight<.035)return;
  const mask=emissionMask(image,a.facadeBuilding);if(!mask)return;
- ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18+.72*fxNight;ctx.drawImage(mask,r.x,r.y,r.w,r.h);ctx.restore();
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.18+.82*fxNight;ctx.drawImage(mask,r.x,r.y,r.w,r.h);ctx.restore();
 }
 function lightVisible(q,w,h,r){return q[0]>=-r&&q[0]<=w+r&&q[1]>=-r&&q[1]<=h+r;}
 function lightingBudget(level,mobile=false){const n=level===0?0:level===1?1:2;return {ground:[8,14,22][n],reflect:[5,12,mobile?18:28][n],rings:[1,2,3][n]};}
@@ -1902,8 +1902,8 @@ function nightLightSources(facades,streets,project,z,night,weather={},level=1){
   for(const e of paintedLampEmitters(a,image)){
    if(n>=maxBuildings)break;
    if(power>.025){
-    result.push({x:x+e.X*z,y:y+(e.Y+23*e.scale)*z,rx:111*e.scale*z,ry:137*e.scale*z,power:power*.52,kind:'wall',warm:true});
-    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:132*e.scale*z,ry:65*e.scale*z,power:power*.58,kind:'ground',boundary:facadeGroundBoundary(e,x,y,z)});
+    result.push({x:x+e.X*z,y:y+(e.Y+23*e.scale)*z,rx:116*e.scale*z,ry:144*e.scale*z,power:power*.57,kind:'wall',warm:true});
+    result.push({x:x+e.groundX*z,y:y+e.groundY*z,rx:138*e.scale*z,ry:68*e.scale*z,power:power*.63,kind:'ground',boundary:facadeGroundBoundary(e,x,y,z)});
     n++;
    }
   }
