@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14G.2";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.14M.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -4173,7 +4173,7 @@ async function prepareCafeSpritePilot(){
   if(!response.ok||!(response.headers.get('content-type')||'').includes('json'))throw Error('asset pack unavailable');
   const manifest=await response.json();
   if(manifest.version!=='19.1.8.12')throw Error('asset version mismatch');
-  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=2001463';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  const loadScript=name=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=base+name+'?v=2001521';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   await loadScript('umbrella-motion.js');await loadScript('cafe-sprite-renderer.js');
   const renderer=await root.KekipCafeSprites.load(base);
   const tables=W.objects.filter(o=>o.collection==='terrace-premium');
@@ -4357,10 +4357,10 @@ function premiumPlanterMaterial(image){
  const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)return image;
  ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';
  const ceramic=ctx.createLinearGradient(0,0,w,0);
- for(const [k,v] of [[0,'rgba(66,37,79,.17)'],[.32,'rgba(255,225,205,.19)'],[.57,'rgba(226,184,211,.06)'],[1,'rgba(52,32,68,.22)']])ceramic.addColorStop(k,v);
+ for(const [k,v] of [[0,'rgba(66,37,79,.17)'],[.32,'rgba(255,220,183,.24)'],[.57,'rgba(226,184,211,.06)'],[1,'rgba(52,32,68,.27)']])ceramic.addColorStop(k,v);
  ctx.fillStyle=ceramic;ctx.fillRect(0,h*.58,w,h*.42);
  const flower=ctx.createRadialGradient(w*.32,h*.24,0,w*.32,h*.24,w*.55);
- flower.addColorStop(0,'rgba(247,201,255,.14)');flower.addColorStop(1,'rgba(247,201,255,0)');
+ flower.addColorStop(0,'rgba(247,201,255,.20)');flower.addColorStop(1,'rgba(247,201,255,0)');
  ctx.fillStyle=flower;ctx.fillRect(0,0,w,h*.62);ctx.globalCompositeOperation='source-over';
  planterMaterialCache.set(image,cv);return cv;
 }
