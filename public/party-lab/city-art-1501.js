@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.1E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -2916,7 +2916,7 @@ function premiumTerrainReady(id){
 function premiumTerrainStatus(){
  return Array.from(premiumTerrainArt,([id,spec])=>({id,url:spec.url,span:spec.span,state:sources.get(spec.url)?.state||'pending'}));
 }
-/* 20.0.1A: dense lavender turf, baked in the existing tile cache, never per frame. */
+/* 20.0.1E: layered lavender turf with baked contact shadows and directional blade highlights. */
 function paintLavenderTurf(ctx,u,v,tone){
  let seed=(((u+1)*73856093)^((v+1)*19349663))>>>0;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -2937,11 +2937,14 @@ function paintLavenderTurf(ctx,u,v,tone){
  }
  for(let j=0;j<5;j++){
   const x=.12+random()*.76,y=.14+random()*.72;
-  ctx.globalAlpha=.36;ctx.fillStyle='#392448';ctx.beginPath();ctx.ellipse(x,y,.045,.024,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.34;ctx.fillStyle='#392448';ctx.beginPath();ctx.ellipse(x+.012,y+.015,.060,.030,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.40;ctx.fillStyle='#30203e';ctx.beginPath();ctx.ellipse(x,y,.030,.016,0,0,Math.PI*2);ctx.fill();
   for(let k=0;k<5;k++){
    const lean=(k-2)*.018,len=.05+random()*.055;
-   ctx.globalAlpha=.72;ctx.strokeStyle=k%2?'#c392e0':'#78449e';ctx.lineWidth=.012;
+   ctx.globalAlpha=.70;ctx.strokeStyle='#4e2d69';ctx.lineWidth=.021;
    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.45,y-len*.55,x+lean,y-len);ctx.stroke();
+   ctx.globalAlpha=.84;ctx.strokeStyle=k%2?'#c392e0':'#9865bb';ctx.lineWidth=.010;
+   ctx.beginPath();ctx.moveTo(x+lean*.12,y-len*.23);ctx.quadraticCurveTo(x+lean*.45-.003,y-len*.62,x+lean,y-len);ctx.stroke();
   }
  }
  for(let i=0;i<16;i++){
