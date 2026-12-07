@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.3E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.4A";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3062,7 +3062,7 @@ function paintStreetTile(ctx,p,premium=false){
  const pal=streetPalettes[p.palette]||streetPalettes.central;
  ctx.save();ctx.setTransform(48,24,-48,24,49,1);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
  // Preserve the texture underneath a gentle district-specific material tint.
- ctx.globalAlpha=premium?(p.type==='road'?.29:.19):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#cdb8df':p.type==='road'?'#38283f':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
+ ctx.globalAlpha=premium?(p.type==='road'?.38:.24):(p.type==='road'?.88:p.type==='sidewalk'?.72:.58);ctx.fillStyle=p.type==='sidewalk'?'#d1bce5':p.type==='road'?'#302139':pal.tint;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  if(premium&&p.type==='road'){
   // Subtle large-format slab seams, baked once in the street tile cache.
   ctx.globalAlpha=.29;ctx.strokeStyle='#312638';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(0,.5);ctx.lineTo(1,.5);ctx.moveTo(p.parity?.33:.67,0);ctx.lineTo(p.parity?.33:.67,.5);ctx.moveTo(p.parity?.67:.33,.5);ctx.lineTo(p.parity?.67:.33,1);ctx.stroke();ctx.globalAlpha=.10;ctx.strokeStyle='#c2a9d1';ctx.beginPath();ctx.moveTo(0,.516);ctx.lineTo(1,.516);ctx.stroke();ctx.globalAlpha=1;
@@ -3084,9 +3084,10 @@ function paintStreetTile(ctx,p,premium=false){
  }
  for(let i=0;i<4;i++){
   if(p.inner&(1<<i)){
-   edgeRect(ctx,i,0,.14,'#45344f');edgeRect(ctx,i,.024,.102,pal.curb);
-   edgeRect(ctx,i,.026,.012,'#efe1f6');edgeRect(ctx,i,.101,.008,'#b4a2c5');edgeRect(ctx,i,.109,.017,'#7c658f');
-   edgeRect(ctx,i,.126,.036,'#68478e');edgeRect(ctx,i,.139,.020,'#a371d2');edgeRect(ctx,i,.146,.010,'#dcb3ff');edgeRect(ctx,i,.149,.004,'#f4ddff');
+   // Layered stone bevel: dark contact, raised top, bright lip and recessed face.
+   edgeRect(ctx,i,0,.14,'#37263f');edgeRect(ctx,i,.024,.102,pal.curb);
+   edgeRect(ctx,i,.026,.014,'#f4e5ff');edgeRect(ctx,i,.040,.009,'#d9c7e9');edgeRect(ctx,i,.097,.012,'#ad98c1');edgeRect(ctx,i,.109,.017,'#69517e');
+   edgeRect(ctx,i,.126,.036,'#50346d');edgeRect(ctx,i,.139,.020,'#9565c7');edgeRect(ctx,i,.146,.010,'#dcb3ff');edgeRect(ctx,i,.149,.004,'#f4ddff');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
