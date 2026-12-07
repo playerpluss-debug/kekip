@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.3C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6415,7 +6415,7 @@ function paintPremiumPlant(o,t){
 }
 /* 19.8.11.1 — Bounded decorative petals; no persistent particle allocations. */
 let premiumPetalFrame=-1,premiumPetalCount=0;
-function paintPremiumTreePetals(o,r,t,model){
+function paintPremiumTreePetals(o,r,t,model,shear=0){
  if(fxReduced||quality===0||r.h<45)return;
  if(premiumPetalFrame!==fxTime){premiumPetalFrame=fxTime;premiumPetalCount=0;}
  const limit=quality>1?(width<600?16:36):12;
@@ -6424,13 +6424,14 @@ function paintPremiumTreePetals(o,r,t,model){
  const count=quality>1?3:1;
  g.save();try{
   for(let i=0;i<count&&premiumPetalCount<limit;i++){
-   const phase=mod(t/(5100+i*470)+seed%97*.071+i*.37,1);
-   const x=r.x+r.w*(.23+((seed+i*37)%53)/100)+Math.sin(phase*7+i)*6*zoom+phase*wind*18*cityWindDirection(t)*zoom;
-   const y=r.y+r.h*(.28+phase*.61);
+   const phase=mod(t/(5800+i*610)+seed%97*.071+i*.37,1);
+   const drift=Math.sin(phase*9+i+seed%17)*Math.sin(Math.PI*phase)*5*zoom;
+   const x=r.x+r.w*(.26+((seed+i*37)%47)/100)+shear*r.h*.28*(1-phase)+drift+phase*wind*22*cityWindDirection(t)*zoom;
+   const y=r.y+r.h*(.30+(.72*phase+.28*phase*phase)*.58);
    if(!lightVisible([x,y],width,height,4*zoom))continue;
    const alpha=Math.sin(Math.PI*phase)*.68*(1-rain*.6);
    g.globalAlpha=alpha;g.fillStyle=model.includes('pink')?'#f4c2dd':'#d8b9f3';
-   g.beginPath();g.ellipse(x,y,2.1*zoom,1.05*zoom,phase*5+i,0,Math.PI*2);g.fill();premiumPetalCount++;
+   g.beginPath();g.ellipse(x,y,2.1*zoom,(.55+.55*Math.abs(Math.cos(phase*12+i)))*zoom,phase*7+i,0,Math.PI*2);g.fill();premiumPetalCount++;
   }
  }finally{g.restore();}
 }
@@ -6446,16 +6447,18 @@ function paintIntegratedVegetation(o,t){
  const image=ready?premiumCanopyImage(candidate.image):violetVegetation(candidate.image);
  // Keep the painted root ring stationary even under the inexpensive wind budget.
  if(ready){
-  const shear=integratedVegetationMotion(o,t,hash(o.id),weatherFrame,fxReduced);
+  const seed=hash(o.id),baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
+  const shear=fxReduced?0:baseShear*(model.includes('wisteria')?1.12:.92)*(1+.09*Math.sin(t/1350+seed%31));
   // 19.8.12.10B: honor the shared animation budget for premium trees too.
   if(fxReduced||Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
   else if(plantFrameBudget>0&&quality>0&&r.h>=30){
    plantFrameBudget--;paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear);
   }else{
-   const base=r.y+r.h*.90;
-   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+   // Match the detailed crown-tip displacement while keeping the root anchor fixed.
+   const base=r.y+r.h*.90,depth=treeCrownDepth[model.includes('wisteria')?'tree-wisteria':'tree-cherry']??.56;
+   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*depth/.90,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
   }
-  paintPremiumTreePetals(o,r,t,model);
+  paintPremiumTreePetals(o,r,t,model,shear);
   return true;
  }
  // 19.7.19: trees retain a continuous, inexpensive rooted sway even when the detailed foliage budget is exhausted.
