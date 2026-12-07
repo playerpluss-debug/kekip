@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.4B";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.9.4C";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6443,11 +6443,15 @@ function paintPremiumPlant(o,t){
   const rx=Math.min(r.w*(model.startsWith('hydrangea')?.42:.34),25*zoom),ry=Math.max(2*zoom,rx*.40);
   softPool(g,x,y+zoom,rx,ry,'48,29,66',.30+Math.max(0,Math.min(1,fxNight||0))*.12);
  }
- const shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
+ const baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
+ const flex=model.startsWith('hydrangea')?.68:model.startsWith('lavender')?1.18:model.startsWith('hosta')?.78:1.02;
+ const period=model.startsWith('lavender')?920:model.startsWith('hydrangea')?1800:1300;
+ const shear=fxReduced?0:Math.max(-.065,Math.min(.065,baseShear*flex*(1+.12*Math.sin(t/period+seed%31))));
+ const phase=seed%31;
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
-  plantFrameBudget--;paintRootedPlant(g,image,r,t,seed%31,shear,integratedPlantBands(quality,r.h));
+  plantFrameBudget--;paintRootedPlant(g,image,r,t,phase,shear,integratedPlantBands(quality,r.h));
  }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
-  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*.55,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*(1+.23*Math.sin(t/480+phase))/.91,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
