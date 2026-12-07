@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.5E";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.6B";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3029,7 +3029,8 @@ function streetProfile(world,x,y,junctions){
   if(!connected)outer|=1<<i;
  }
  const junction=type==='road'?(junctions||streetJunctions(world)).find(j=>x>=j.x0&&x<j.x1&&y>=j.y0&&y<j.y1):null;
- return {type,palette,inner,outer,linked,wood,grass,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,motif:type==='road'&&!junction&&!outer&&mod(x,4)===1&&mod(y,4)===1,parity:(x+y)&1};
+ const promenade=world.objects.some(o=>o.kind==='water'&&x+.5>=o.x-o.w/2&&x+.5<=o.x+o.w/2+1.5&&y+.5>=o.y+o.h/2&&y+.5<=o.y+o.h/2+1.8)&&!junction;
+ return {type,palette,inner,outer,linked,wood,grass,promenade,junction:!!junction,center:!!junction&&x===junction.x&&y===junction.y,motif:type==='road'&&!junction&&!outer&&mod(x,4)===1&&mod(y,4)===1,parity:(x+y)&1};
 }
 function currentStreetProfile(world,x,y){
  if(world.objects!==streetWorld){resetStreetCache();streetWorld=world.objects;streetJunctionList=streetJunctions(world);}
@@ -3037,7 +3038,7 @@ function currentStreetProfile(world,x,y){
  if(!streetProfiles.has(key))boundedCacheSet(streetProfiles,key,streetProfile(world,x,y,streetJunctionList),GROUND_CACHE_LIMIT);
  return streetProfiles.get(key);
 }
-function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,p.wood,p.grass,+p.junction,+p.center,+p.motif,p.parity].join(':'):'';}
+function streetSignature(p){return p?[p.type,p.palette,p.inner,p.outer,p.wood,p.grass,+p.promenade,+p.junction,+p.center,+p.motif,p.parity].join(':'):'';}
 function edgeRect(ctx,i,inset,thickness,color,start=0,end=1){
  ctx.fillStyle=color;
  if(i===0)ctx.fillRect(start,inset,end-start,thickness);
@@ -3132,7 +3133,14 @@ function paintStreetTile(ctx,p,premium=false){
    edgeRect(ctx,i,0,.065,pal.shade);edgeRect(ctx,i,.019,.046,pal.band);
   }
  }
- if(premium&&p.motif){
+ if(p.promenade){
+  // Cached promenade stone panels: restrained lilac inlay with a beveled rim.
+  ctx.globalAlpha=.48;ctx.fillStyle='#bca7d2';ctx.fillRect(.07,.07,.86,.86);
+  ctx.globalAlpha=.42;ctx.strokeStyle='#736085';ctx.lineWidth=.024;ctx.strokeRect(.085,.085,.83,.83);
+  ctx.globalAlpha=.58;ctx.strokeStyle='#e6d5f2';ctx.lineWidth=.016;ctx.strokeRect(.11,.11,.78,.78);
+  ctx.globalAlpha=.30;ctx.strokeStyle='#8d739f';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(.12,.5);ctx.lineTo(.88,.5);ctx.stroke();ctx.globalAlpha=1;
+ }
+ if(premium&&p.motif&&!p.promenade){
   // Restrained stone inlay on interior road cells, cached with the street profile.
   ctx.globalAlpha=.48;ctx.strokeStyle='#c69cb9';ctx.lineWidth=.016;ctx.strokeRect(.34,.34,.32,.32);
   ctx.globalAlpha=.32;ctx.strokeStyle='#e5bfdc';ctx.lineWidth=.012;ctx.strokeRect(.41,.41,.18,.18);ctx.globalAlpha=1;
@@ -5278,7 +5286,7 @@ function resolveGroundRaster(profile,style,build){
 let terrainWarmCursor=0,terrainWarmKey='',terrainWarmCount=0;
 function buildGroundTile(profile,x,y,style){
  const {type,id,plaza,garden,coast,street,texture}=profile;
- const material=street&&!coast&&!plaza&&!garden?(street.type==='road'?'premium-road':'premium-sidewalk'):null;
+ const material=street&&!coast&&!plaza&&!garden?(street.type==='road'&&!street.promenade?'premium-road':'premium-sidewalk'):null;
  const premium=material&&premiumTerrainReady(material);
  const baseTile=terrainTile(type,x,y,premium?material:texture,texture==='grass'?grassTone(x,y):0,style.night);
  const raw=plaza?plazaTerrainTile(baseTile,plaza,W.plazaPlan):garden?gardenTerrainTile(baseTile,garden,x,y):coastTerrainTile(streetTerrainTile(baseTile,street,id,x,y,!!premium),coast,x,y);
