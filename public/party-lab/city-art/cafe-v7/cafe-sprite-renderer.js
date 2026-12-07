@@ -57,10 +57,10 @@ function create(manifest,images,umbrella){
  ctx.save();try{
  ctx.strokeStyle='rgba(255,248,231,.46)';ctx.lineCap='round';
  const seed=String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97;
- for(let i=0;i<(quality>1?4:2);i++){const phase=((t/(1800+i%2*240)+i*.37+seed*.071)%1+1)%1,bx=x+(i%2?8:-8)*zoom,by=y-43*zoom-phase*14*zoom,drift=Math.max(0,Math.min(1,wind))*phase*7*zoom;
- ctx.globalAlpha=Math.sin(Math.PI*phase)*.63;ctx.lineWidth=Math.max(.6,zoom*(.8+phase*.6));ctx.beginPath();ctx.moveTo(bx+drift,by);ctx.quadraticCurveTo(bx+drift+Math.sin(t/650+i)*3*zoom,by-4*zoom,bx+drift+2*zoom,by-8*zoom);ctx.stroke();}
+ for(let i=0;i<(quality>1?4:2);i++){const phase=((t/(2200+i%2*310)+i*.37+seed*.071)%1+1)%1,bx=x+(i%2?8:-8)*zoom,by=y-43*zoom-phase*14*zoom,drift=Math.max(0,Math.min(1,wind))*phase*10*zoom;
+ ctx.globalAlpha=Math.pow(Math.sin(Math.PI*phase),1.4)*.56;ctx.lineWidth=Math.max(.6,zoom*(.8+phase*.6));ctx.beginPath();ctx.moveTo(bx+drift,by);ctx.quadraticCurveTo(bx+drift+Math.sin(t/650+i)*3*zoom,by-4*zoom,bx+drift+2*zoom,by-8*zoom);ctx.stroke();}
  }finally{ctx.restore();}
- }if(night>.02&&table.canopy){ctx.save();try{ctx.globalCompositeOperation='screen';const n=Math.min(1,night)*.26;ctx.translate(x,y-25*zoom);ctx.scale(1,.34);const local=ctx.createRadialGradient(0,0,0,0,0,19*zoom);local.addColorStop(0,'rgba(255,214,149,'+n+')');local.addColorStop(1,'rgba(255,214,149,0)');ctx.fillStyle=local;ctx.fillRect(-19*zoom,-19*zoom,38*zoom,38*zoom);}finally{ctx.restore();}}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced);}}
+ }if(night>.02&&table.canopy){ctx.save();try{ctx.globalCompositeOperation='screen';const n=Math.min(1,night)*.26;ctx.translate(x,y-25*zoom);ctx.scale(1,.34);const local=ctx.createRadialGradient(0,0,0,0,0,19*zoom);local.addColorStop(0,'rgba(255,214,149,'+n+')');local.addColorStop(1,'rgba(255,214,149,0)');ctx.fillStyle=local;ctx.fillRect(-19*zoom,-19*zoom,38*zoom,38*zoom);}finally{ctx.restore();}}}else {const spec=manifest.umbrellaLayers['umbrella-large'];umbrella.paint(ctx,{cloth:images['umbrella-large-cloth'],pole:images['umbrella-large-pole']},spec,x,y,widths.umbrella*zoom,t,wind,night,reduced,String(table.id||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0)%97);}}
   return true;
  }
  function paintEdge(ctx,o,project,zoom,night=0){
