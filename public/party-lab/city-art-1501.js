@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9D";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="20.0.9E";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -6724,6 +6724,17 @@ function premiumFlowerGrade(image,model){
  }catch(_){/* original sprite remains usable */}
  premiumFlowerGradeCache.set(image,result);return result;
 }
+// 20.0.9E: rooted, weather-responsive flower motion with continuous low-cost fallback.
+function premiumGardenWind(model,base,t,seed,weather={},reduced=false){
+ if(reduced)return 0;
+ const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+ const wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
+ const time=Number.isFinite(t)?t:0,id=Number.isFinite(seed)?seed:0;
+ const lavender=model.startsWith('lavender'),hydrangea=model.startsWith('hydrangea'),hosta=model.startsWith('hosta');
+ const flex=lavender?1.22:hydrangea?.64:hosta?.75:1.04,period=lavender?980:hydrangea?1900:hosta?1550:1250;
+ const pulse=1+.12*Math.sin(time/period+id%31)+.045*wind*Math.sin(time/530+id%19);
+ return Math.max(-.065,Math.min(.065,(Number.isFinite(base)?base:0)*flex*pulse*(1-.18*rain)*(1-.24*snow)));
+}
 function paintPremiumPlant(o,t){
  if(o.kind!=='flowerbed'||!o.decorAsset)return false;
  const seed=hash(o.id),key=o.decorAsset.replace(/-painted-v1\.webp$/,''),model=premiumPlantModel(key,seed);
@@ -6738,14 +6749,12 @@ function paintPremiumPlant(o,t){
   softPool(g,x,y+zoom,rx,ry,'48,29,66',.30+Math.max(0,Math.min(1,fxNight||0))*.12);
  }
  const baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
- const flex=model.startsWith('hydrangea')?.68:model.startsWith('lavender')?1.18:model.startsWith('hosta')?.78:1.02;
- const period=model.startsWith('lavender')?920:model.startsWith('hydrangea')?1800:1300;
- const shear=fxReduced?0:Math.max(-.065,Math.min(.065,baseShear*flex*(1+.12*Math.sin(t/period+seed%31))));
+ const shear=premiumGardenWind(model,baseShear,t,seed,weatherFrame,fxReduced);
  const phase=seed%31;
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
   plantFrameBudget--;paintRootedPlant(g,image,r,t,phase,shear,integratedPlantBands(quality,r.h));
  }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
-  const base=r.y+r.h*.91;g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*(1+.23*Math.sin(t/480+phase))/.91,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+  const base=r.y+r.h*.91;const tip=shear+Math.abs(shear)*.23*Math.sin(t/480+phase);g.save();try{g.translate(r.x,base);g.transform(1,0,-tip/.91,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
