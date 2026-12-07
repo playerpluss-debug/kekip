@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.1";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.2";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -1500,9 +1500,9 @@ function reflectionStrips(world,source,t,amount,limit,reduced=false,weather={}){
  const arr=[],seed=hash(source.id)%71;amount=lightClamp(amount)*source.strength;
  const roughness=reduced?0:lightClamp(weather.wind||0),step=reduced?0:t/(850-260*roughness);
  for(let i=0;i<Math.min(12,limit);i++){
-  const f=i/12,phase=step+i*.73+seed,w=.16+.28*(1-f),h=.045+.035*(1-f),sway=Math.sin(phase)*(.06+.19*f)*(1+.36*roughness),along=.18+i*.17;
+  const f=i/12,phase=step+i*.73+seed,pond=source.id.endsWith('-pond'),spread=pond&&source.tree?1.45:1,w=(.16+.28*(1-f))*spread,h=.045+.035*(1-f),sway=Math.sin(phase)*(.06+.19*f)*(1+.36*roughness),along=.18+i*.17;
   const x=source.x+(source.axis==='x'?(source.sign||1)*along:sway),y=source.y+(source.axis==='y'?(source.sign||1)*along:sway);
-  if(waterOnly(world,x,y,w,h))arr.push({x,y,w,h,alpha:Math.max(0,amount*(1-f)*(.13+.11*(.5+.5*Math.sin(phase))))});
+  if(waterOnly(world,x,y,w,h))arr.push({x,y,w,h,alpha:Math.max(0,amount*(1-f)*(.13+.11*(.5+.5*Math.sin(phase)))*(pond?1.24:1))});
  }return arr;
 }
 function paintWaterReflections(t,s){
@@ -1521,7 +1521,11 @@ function paintWaterReflections(t,s){
   if(strength<.03||limit<=0)continue;
   for(const line of reflectionStrips(W,src,t,strength,limit,fxReduced,weatherFrame)){
    if(line.alpha>.005){
-    tile(line.x,line.y,line.w,line.h,'rgba('+(src.color||'255,217,151')+','+line.alpha+')');
+    if(src.id.endsWith('-pond')&&quality>0){
+     const q=P(line.x+line.w*.5,line.y+line.h*.5);
+     // The existing water-only footprint test protects the banks and piers.
+     softPool(g,q[0],q[1],Math.max(.5,line.w*24*zoom),Math.max(.5,line.h*13*zoom),src.color||'255,217,151',line.alpha*1.5);
+    }else tile(line.x,line.y,line.w,line.h,'rgba('+(src.color||'255,217,151')+','+line.alpha+')');
     used++;
     if(src.tree)usedTrees++;
    }
