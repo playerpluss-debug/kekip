@@ -4,10 +4,14 @@ const w=require('../public/party-lab/city-world-1301.js');
 test('compact city actually applied',()=>{
  console.log(JSON.stringify(w.compactCityReport));
  assert.equal(w.compactCityReport.applied,true,'No safe cinema site was selected');
- assert.equal(w.playableHeight,97);
+ assert.equal(w.playableHeight,112);
+ assert.equal(w.compactCityReport.playableHeight,w.playableHeight);
+ assert.ok(w.playableHeight<w.HEIGHT);
  const cinema=w.objects.find(o=>o.id==='cinema');
- assert.ok(cinema&&cinema.y<90);
- assert.equal(w.free(54,105),false);
+ assert.ok(cinema,'Cinema must be retained');
+ assert.deepEqual({x:cinema.x,y:cinema.y},{x:54,y:105});
+ assert.equal(w.free(cinema.x,cinema.y),false);
+ assert.equal(w.free(54,112),false);
  assert.ok(w.roads.every(r=>r.y+r.h<=w.playableHeight));
  assert.ok(w.footpaths.every(r=>r.y+r.h<=w.playableHeight));
  assert.ok(w.objects.filter(o=>o.kind==='building').every(o=>o.y+o.h/2<w.playableHeight));
@@ -18,4 +22,17 @@ test('exterior plants do not occupy playable land',()=>{
   assert.equal(w.free(o.x,o.y),false,o.id);
  }
  console.log(JSON.stringify(w.compactForestReport));
+});
+
+test('southern cinema approach remains connected and walkable',()=>{
+ for(let y=96;y<=110;y++) assert.ok(w.free(60.5,y+.5)&&w.pedestrianAt(60.5,y+.5),'east approach '+y);
+ for(let x=54;x<=61;x++) assert.ok(w.free(x+.5,110.5)&&w.pedestrianAt(x+.5,110.5),'south approach '+x);
+});
+test('fishing shop body and entrance remain valid in final geometry',()=>{
+ const shop=w.objects.find(o=>o.id==='fishing-shop');
+ assert.ok(shop);
+ const door=w.fishingShopAccessAudit.door;
+ assert.ok(door&&w.free(door.x,door.y));
+ assert.equal(w.free(shop.x,shop.y),false);
+ for(let y=door.y;y<=33.3;y+=.25) assert.ok(w.free(door.x,y),'fishing approach '+y);
 });
