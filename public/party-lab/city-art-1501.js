@@ -4,7 +4,7 @@
 const {depth,relative,orderScene,createSceneOrderCache}=typeof module!=='undefined'&&module.exports
  ? require('./city-scene-order.js') : root.CitySceneOrder;
 const {order:cachedOrder,clear:clearSceneOrder}=createSceneOrderCache();
-const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.7.6";
+const records=new Map(),sources=new Map(),queue=[],tiles=new Map();let active=0,installed=false;const RELEASE="19.8.8.1";
 const base='city-art/';const path=(category,id)=>base+category+'/'+id+'.webp';
 
 const facadeBuildings=['house-blue','house-red','shop','games','cafe','atelier','library','townhall'];
@@ -3256,11 +3256,18 @@ function paintedBenchProfile(o,world){
  const facing=o.facing||'south',rear=facing==='north'||facing==='west',mirror=facing==='east'||facing==='north';
  return {model,rear,mirror,src:path('furniture','bench-'+model+(rear?'-rear':'')+'-painted-v1'),width:model==='curved'?136:model==='royal'?128:106,anchorY:.93};
 }
+/* 19.8.8.1 — Shared ground contact for occupied and empty painted furniture. */
+function paintPremiumBenchContact(o,x,y){
+ if(quality<=0)return;
+ const span=(o.w||1.8)+(o.h||.7);
+ softPool(g,x,y+2*zoom,span*19*zoom,span*6.5*zoom,'48,29,66',.34);
+}
 function paintUnoccupiedPaintedBench(o){
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));
  if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom);
+ paintPremiumBenchContact(o,x,y);
  drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);return true;
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
@@ -3286,6 +3293,7 @@ function paintOccupiedPaintedBench(o,t){
  const profile=paintedBenchProfile(o,W);if(!profile)return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
  const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
+ paintPremiumBenchContact(o,x,y);
  drawLampSprite(g,profile.model==='coast'?violetVegetation(candidate.image):candidate.image,r,profile.mirror);
  paintActor(t,0,0,0,o,anchor);
  // Model-specific polygon masks: preserve sprite alpha and mirror with the artwork.
