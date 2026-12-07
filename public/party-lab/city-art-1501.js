@@ -5742,11 +5742,14 @@ function paintNewStreetSign(o,t,q){
  const image=candidate.image,r=geometry({width:72,anchorX:.23,anchorY:.98},image,q[0],q[1],zoom);
  const bearing=signBearing(o),v=signDirectionVector(bearing);
  g.drawImage(premiumStreetFurniture(image),r.x,r.y,r.w,r.h);
+ // 20.0.14J.6: restrained plaque lighting, independent of the destination bearing.
  // Label on blank plaque; arrow is rendered separately so the direction can change.
  g.save();try{
- g.font='600 '+Math.max(7,8.5*zoom)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff1d7';
+ g.font='600 '+Math.max(7,8.5*zoom)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff1d7';g.shadowColor='#24152f';g.shadowBlur=0;g.shadowOffsetY=.65*zoom;
  const cx=r.x+r.w*.64,cy=r.y+r.h*.40;
  g.fillText(label,cx,cy,Math.max(8,r.w*.49));
+ g.shadowOffsetY=0;
+ if(fxNight>.05&&quality>0){g.save();try{g.globalCompositeOperation='screen';softPool(g,cx,cy-2*zoom,r.w*.20,r.h*.09,'255,207,145',Math.min(.16,fxNight*.18));}finally{g.restore();}}
  if(v){const x=cx,y=cy+6*zoom;g.translate(x,y);g.rotate(bearing);g.strokeStyle='#f4d49d';g.lineWidth=1.3*zoom;g.beginPath();g.moveTo(-4*zoom,0);g.lineTo(4*zoom,0);g.moveTo(1*zoom,-3*zoom);g.lineTo(4*zoom,0);g.lineTo(1*zoom,3*zoom);g.stroke();}
  }finally{g.restore();}
  return true;
@@ -5762,8 +5765,8 @@ function paintLivingSign(o,t){
  g.font='bold 11px system-ui';
  const board=Math.max(64,Math.ceil(g.measureText(o.label).width)+(arrow?30:16)),half=board/2;
  g.strokeStyle='#826f59';g.lineWidth=1.4;g.beginPath();g.moveTo(-half+9,-8);g.lineTo(-half+9,2);g.moveTo(half-9,-8);g.lineTo(half-9,2);g.stroke();
- g.fillStyle='#453653';g.fillRect(-half,0,board,22);
- g.strokeStyle='#d8c4a3';g.lineWidth=1.5;g.strokeRect(-half,0,board,22);
+ const wood=g.createLinearGradient(0,0,0,22);wood.addColorStop(0,'#70506a');wood.addColorStop(.35,'#50384f');wood.addColorStop(1,'#35273f');g.fillStyle=wood;g.fillRect(-half,0,board,22);
+ g.strokeStyle='#d8c4a3';g.lineWidth=1.5;g.strokeRect(-half,0,board,22);g.strokeStyle='#9b7858';g.lineWidth=.7;g.strokeRect(-half+2,2,board-4,18);
  g.fillStyle='#fff3db';g.textAlign='center';g.textBaseline='middle';g.fillText(o.label,arrow?-8:0,11);
  if(arrow){
   g.translate(half-11,11);g.rotate(bearing-swing);g.strokeStyle='#e8c58d';g.lineWidth=1.35;
