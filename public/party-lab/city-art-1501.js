@@ -3598,9 +3598,9 @@ function paintParkGrassEdge(ctx,i,parity){
 /* 20.0.14G.1 — hand-cut lavender masonry and deep plum stone streets.
    Use only the existing tile bake; geometry stays on the original walk grid. */
 function referenceStoneLayout(type,x=0,y=0){
- const road=type==='road',rows=road?2:3,stones=[];
+ const road=type==='road',rows=road?3:4,stones=[];
  for(let j=0;j<rows;j++){
-  const stagger=((y*rows+j)&1),cuts=road?(stagger?[0,.32,1]:[0,.68,1]):(stagger?[0,.24,.74,1]:[0,.48,1]);
+  const stagger=((y*rows+j)&1),cuts=road?(stagger?[0,.30,.74,1]:[0,.48,1]):(stagger?[0,.24,.68,1]:[0,.42,.86,1]);
   for(let k=0;k<cuts.length-1;k++){
    const seed=hash('reference-stone:'+mod(x,4)+':'+mod(y,4)+':'+j+':'+k)>>>0;
    stones.push({x:cuts[k],y:j/rows,w:cuts[k+1]-cuts[k],h:1/rows,seed});
@@ -3615,7 +3615,7 @@ function paintReferenceStone(ctx,p,x=0,y=0){
  ctx.globalAlpha=road?.88:.89;ctx.fillStyle=grout;ctx.fillRect(0,0,1,1);ctx.globalAlpha=1;
  for(const b of referenceStoneLayout(p.type,x,y)){
   let seed=b.seed;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const gap=road?.010:.016,bevel=road?.012:.022;
+  const gap=road?.007:.010,bevel=road?.010:.014;
   const X=b.x+gap,Y=b.y+gap,W=b.w-2*gap,H=b.h-2*gap;
   const corner=Math.min(road?.014:.026,W*.13,H*.13),col=palette[b.seed%palette.length];
   function path(x,y,w,h,r){
@@ -3630,7 +3630,7 @@ function paintReferenceStone(ctx,p,x=0,y=0){
   for(let i=0;i<(road?8:11);i++){const xx=X+rnd()*W,yy=Y+rnd()*H;ctx.globalAlpha=road?.11:.17;ctx.fillStyle=i%3?'#f1dbf2':'#594065';ctx.fillRect(xx,yy,.006+rnd()*.013,.004+rnd()*.007);}
   if(!road&&b.seed%3===0){ctx.globalAlpha=.10;ctx.strokeStyle='#766089';ctx.lineWidth=.006;ctx.beginPath();ctx.moveTo(X+W*.10,Y+H*.66);ctx.quadraticCurveTo(X+W*.49,Y+H*.37,X+W*.85,Y+H*.59);ctx.stroke();}
   ctx.restore();
-  ctx.globalAlpha=road?.28:.71;ctx.strokeStyle=road?'#aa8ebd':'#f2e5ff';ctx.lineWidth=road?.008:.012;
+  ctx.globalAlpha=road?.24:.52;ctx.strokeStyle=road?'#b39ac7':'#eee0f8';ctx.lineWidth=road?.006:.009;
   ctx.beginPath();ctx.moveTo(X+corner,Y+.006);ctx.lineTo(X+W-bevel-corner,Y+.006);ctx.moveTo(X+.006,Y+corner);ctx.lineTo(X+.006,Y+H-bevel-corner);ctx.stroke();
   ctx.globalAlpha=1;
  }
@@ -3649,7 +3649,7 @@ function paintReferenceWetStone(ctx,meta,wet,snowAmount){
  // Slightly darker mortar and rich damp stone; each face gets its own sheen.
  ctx.fillStyle='rgba(30,19,46,'+damp*.12+')';ctx.fillRect(0,0,1,1);
  for(const b of referenceStoneLayout(meta.type,meta.x,meta.y)){
-  const gap=road?.010:.016,bevel=road?.012:.022,X=b.x+gap+.004,Y=b.y+gap+.004,W=b.w-2*gap-bevel-.008,H=b.h-2*gap-bevel-.008;
+  const gap=road?.007:.010,bevel=road?.010:.014,X=b.x+gap+.004,Y=b.y+gap+.004,W=b.w-2*gap-bevel-.008,H=b.h-2*gap-bevel-.008;
   const radius=Math.min(road?.014:.026,W*.13,H*.13);
   ctx.save();ctx.beginPath();ctx.moveTo(X+radius,Y);ctx.lineTo(X+W-radius,Y);ctx.quadraticCurveTo(X+W,Y,X+W,Y+radius);ctx.lineTo(X+W,Y+H-radius);ctx.quadraticCurveTo(X+W,Y+H,X+W-radius,Y+H);ctx.lineTo(X+radius,Y+H);ctx.quadraticCurveTo(X,Y+H,X,Y+H-radius);ctx.lineTo(X,Y+radius);ctx.quadraticCurveTo(X,Y,X+radius,Y);ctx.closePath();ctx.clip();
   ctx.fillStyle='rgba(35,23,52,'+damp*(road?.16:.11)+')';ctx.fillRect(X,Y,W,H);
@@ -3705,7 +3705,7 @@ function paintStreetTile(ctx,p,premium=false,x=0,y=0){
    // Layered stone bevel: dark contact, raised top, bright lip and recessed face.
    joinedCurbRect(ctx,p.inner,i,0,.14,'#302039');joinedCurbRect(ctx,p.inner,i,.018,.112,'#ad97c3');
    joinedCurbRect(ctx,p.inner,i,.020,.013,'#e9d7f5');joinedCurbRect(ctx,p.inner,i,.033,.020,'#cdb6df');joinedCurbRect(ctx,p.inner,i,.091,.020,'#9279a9');joinedCurbRect(ctx,p.inner,i,.111,.018,'#68517f');
-   joinedCurbRect(ctx,p.inner,i,.126,.036,'#50346d');joinedCurbRect(ctx,p.inner,i,.139,.020,'#9565c7');joinedCurbRect(ctx,p.inner,i,.146,.010,'#dcb3ff');joinedCurbRect(ctx,p.inner,i,.149,.004,'#f4ddff');
+   joinedCurbRect(ctx,p.inner,i,.126,.036,'#50346d');joinedCurbRect(ctx,p.inner,i,.139,.015,'#9565c7');joinedCurbRect(ctx,p.inner,i,.146,.007,'#cda7ef');joinedCurbRect(ctx,p.inner,i,.149,.003,'#e4cef8');
    // Small transverse joints along the curb stones.
    ctx.fillStyle=pal.joint;ctx.globalAlpha=.26;
    if(i===0||i===2){const y=i===0?.025:.875;ctx.fillRect(.33,y,.012,.10);ctx.fillRect(.66,y,.012,.10);}
