@@ -176,6 +176,15 @@ function alignCarry(){
  if(previewEquipment?.name!=='preview-carry')return;
  alignHands(1,side=>previewEquipment.localToWorld(new T.Vector3(side==='left'?-.195:.195,-.055,.035)));
 }
+function measureCarryGrip(){
+ if(previewEquipment?.name!=='preview-carry')return null;
+ avatar.updateMatrixWorld(true);
+ return Object.fromEntries(['left','right'].map(side=>{
+  const target=previewEquipment.localToWorld(new T.Vector3(side==='left'?-.195:.195,-.055,.035));
+  const hand=bones.find(b=>b.name===side+'_hand');
+  return [side,hand.getWorldPosition(new T.Vector3()).distanceTo(target)];
+ }));
+}
 function alignHands(weight,targetForSide){
  avatar.updateMatrixWorld(true);
  const w=Math.min(1,Math.max(0,weight));
@@ -302,7 +311,7 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
