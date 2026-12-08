@@ -909,6 +909,7 @@ if(['avatar22-wardrobe','avatar22-save','avatar22-slot-save','avatar22-slot-dele
  const a=await requireAccount(db,req),wardrobe22=require('./avatar22-wardrobe');
  if(action!=='avatar22-wardrobe'&&b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);
  const result=action==='avatar22-wardrobe'?await wardrobe22.action(db,a.id,action,b):await wardrobeWrite(db,a,c=>wardrobe22.action(c,a.id,action,b));
+ if(action==='avatar22-save'||action==='avatar22-slot-equip'){try{options.onAvatar22Changed?.(a.id,result.character,result.active);}catch(error){console.warn('Avatar 22 live update:',error.message);}}
  return res.json({username:a.username,...result});
 }
 if(['wardrobe-slots','wardrobe-slot-save','wardrobe-slot-rename','wardrobe-slot-delete','wardrobe-slot-equip'].includes(action)){const a=await requireAccount(db,req);if(b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);const result=action==='wardrobe-slots'?await Wardrobe.slotAction(db,a.id,b.character,action,b):await wardrobeWrite(db,a,c=>Wardrobe.slotAction(c,a.id,b.character,action,b));if(action==='wardrobe-slot-equip')options.onAppearanceChanged?.(a.id,result.active);return res.json(result);}
