@@ -12,13 +12,13 @@ test('walk has double support, bounded joint angles and deterministic targets',a
  const m=await import('../public/party-lab/avatar30-motion.mjs');let double=0;
  for(let i=0;i<1000;i++){const p=m.walkPose(i*m.WALK.cycle/1000);assert.deepEqual(p,m.walkPose(i*m.WALK.cycle/1000));assert.ok(p.contacts.left.planted||p.contacts.right.planted);if(p.contacts.left.planted&&p.contacts.right.planted)double++;for(const a of Object.values(p.joints))assert.ok(a.every(Number.isFinite));for(const side of ['left','right']){const h=p.joints[side+'_hip'][0],k=p.joints[side+'_knee'][0],f=p.contacts[side];const y=m.WALK.upper*Math.cos(h)+m.WALK.lower*Math.cos(h+k)+m.WALK.ankleZ*Math.sin(h+k);const z=-m.WALK.upper*Math.sin(h)-m.WALK.lower*Math.sin(h+k)+m.WALK.ankleZ*Math.cos(h+k);assert.ok(Math.abs(y-(m.WALK.upper+m.WALK.lower+p.root[1]-f.lift))<1e-5);assert.ok(Math.abs(z-f.z-m.WALK.ankleZ)<1e-5);}}
  assert.ok(double>0);
- const c=m.createMotionController();c.setMode('walk');for(let i=0;i<60;i++)c.update(1/60);assert.deepEqual(c.pose,m.walkPose(c.time));
+ const c=m.createMotionController();c.setMode('walk');for(let i=0;i<60;i++)c.update(1/60);assert.deepEqual(c.pose,m.walkPose(c.gaitPhase*m.WALK.cycle));
 });
 
 test('run has flight without double support and remains deterministic',async()=>{
  const m=await import('../public/party-lab/avatar30-motion.mjs');let flight=0;
  for(let i=0;i<1000;i++){const p=m.runPose(i*m.RUN.cycle/1000);assert.deepEqual(p,m.runPose(i*m.RUN.cycle/1000));assert.ok(!(p.contacts.left.planted&&p.contacts.right.planted));if(!p.contacts.left.planted&&!p.contacts.right.planted)flight++;for(const side of ['left','right']){const h=p.joints[side+'_hip'][0],k=p.joints[side+'_knee'][0],f=p.contacts[side];const y=m.WALK.upper*Math.cos(h)+m.WALK.lower*Math.cos(h+k)+m.WALK.ankleZ*Math.sin(h+k);const z=-m.WALK.upper*Math.sin(h)-m.WALK.lower*Math.sin(h+k)+m.WALK.ankleZ*Math.cos(h+k);assert.ok(Math.abs(y-(m.WALK.upper+m.WALK.lower+p.root[1]-f.lift))<1e-5);assert.ok(Math.abs(z-f.z-m.WALK.ankleZ)<1e-5);}}
- assert.ok(flight>0);const c=m.createMotionController();c.setMode('walk');c.update(.1);const before=c.pose;c.setMode('run');assert.deepEqual(c.update(0),before);for(let i=0;i<60;i++)c.update(1/60);assert.deepEqual(c.pose,m.runPose(c.time));
+ assert.ok(flight>0);const c=m.createMotionController();c.setMode('walk');c.update(.1);const before=c.pose;c.setMode('run');assert.deepEqual(c.update(0),before);for(let i=0;i<60;i++)c.update(1/60);assert.deepEqual(c.pose,m.runPose(c.gaitPhase*m.RUN.cycle));
 });
 
 test('jump is one-shot, has preparation, flight and landing, resumes every locomotion mode',async()=>{
@@ -62,3 +62,5 @@ test('fishing and carrying share guarded actions',async()=>{
 });
 
 test('emotes are finite, guarded, and return to locomotion',async()=>{const m=await import('../public/party-lab/avatar30-motion.mjs');for(const [kind,d] of Object.entries(m.EMOTES)){const c=m.createMotionController();c.setMode('idle');assert.equal(c.startActivity(kind),true);assert.equal(c.jump(),false);assert.equal(c.startActivity('cast'),false);for(let i=0;i<25;i++)assert.ok(Object.values(m.emotePose(d*i/24,kind).joints).flat().every(Number.isFinite));for(let i=0;i<Math.ceil(d/.016)+2;i++)c.update(.016);assert.equal(c.activity,null);assert.equal(c.mode,'idle');assert.equal(c.jump(),true);}});
+
+test('gait phase persists through speed changes and stationary pauses',async()=>{const m=await import('../public/party-lab/avatar30-motion.mjs');const c=m.createMotionController();c.setMode('walk');c.update(.1);const phase=c.gaitPhase;c.setMode('run');c.update(0);assert.equal(c.gaitPhase,phase);c.update(.1);assert.ok(Math.abs(c.gaitPhase-(phase+.1/m.RUN.cycle)%1)<1e-12);c.setMode('idle');const paused=c.gaitPhase;for(let i=0;i<20;i++)c.update(.1);assert.equal(c.gaitPhase,paused);c.setMode('walk');c.update(0);assert.equal(c.gaitPhase,paused);});
