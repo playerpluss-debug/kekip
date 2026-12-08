@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=14;
+export const MOTION_VERSION=15;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -265,9 +265,9 @@ export function createFootAnchors(){
  return Object.freeze({update,reset});
 }
 
-// Bounded sagittal IK correction. Lateral targets are reported but not solved here.
+// Bounded sagittal and lateral IK correction using XYZ hip Euler order.
 // Apply only to planted locomotion feet; world collision and floor height stay external.
-export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08}={}){
+export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08,halfHip=.125}={}){
  if(!pose?.contacts||!anchors||!Number.isFinite(weight)||!Number.isFinite(maxCorrection))return pose;
  const joints={...pose.joints},contacts={...pose.contacts};
  const w=clamp(weight,0,1),limit=clamp(maxCorrection,0,.12);
@@ -278,11 +278,24 @@ export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08}={}){
   const y=WALK.upper+WALK.lower+pose.root[1]-f.lift;
   if(!Number.isFinite(y)||y<=0)continue;
   const original=f.z+WALK.ankleZ,desired=original+clamp(target.z-original,-limit,limit)*w;
+  const hipX=(side==='left'?-1:1)*halfHip;
+  const lateral=Number.isFinite(target.x)&&Number.isFinite(hipX)?clamp(target.x-hipX,-limit,limit)*w:0;
+  // Rotate the entire sagittal chain about Z in world-aligned hip coordinates.
   const reach=Math.sqrt(Math.max(0,(WALK.upper+Math.hypot(WALK.lower,WALK.ankleZ)-.0001)**2-y*y));
   if(Math.abs(original)>reach+1e-6)continue;
   const z=clamp(desired,-reach,reach),leg=solveLeg(y,z);
   joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
-  contacts[side]={...f,z:z-WALK.ankleZ};
+  // XYZ Euler applies Z before X; use a quaternion-equivalent Euler decomposition.
+  const maxX=Math.sqrt(Math.max(0,reach*reach-z*z));
+  const x=clamp(lateral,-maxX,maxX),roll=Math.atan2(x,y),leg3=solveLeg(Math.hypot(y,x),z);
+  // Rz(roll) Rx(hip) in XYZ order.
+  const h=leg3.hip,c=Math.cos(roll),r=Math.sin(roll);
+  joints[side+'_hip']=[Math.atan2(c*Math.sin(h),Math.cos(h)),Math.asin(clamp(r*Math.sin(h),-1,1)),Math.atan2(r*Math.cos(h),c)];
+  joints[side+'_knee']=[leg3.knee,0,0];
+  // Cancel both sagittal rotation and lateral roll at the ankle.
+  const a=leg3.ankle;
+  joints[side+'_foot']=[a,0,-roll];
+  contacts[side]={...f,z:z-WALK.ankleZ,x:hipX+x};
  }
  return {...pose,joints,contacts};
 }
