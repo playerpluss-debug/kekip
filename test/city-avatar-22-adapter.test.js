@@ -73,3 +73,17 @@ test('world contact correction holds planted feet during continuous turns and st
  const resumed=city.advance(state,{dx:0,dy:.5,dt:1/60});
  assert.equal(resumed.mode,'walk');assert.ok(resumed.contacts?.left&&resumed.contacts?.right);
 });
+
+test('lightweight contacts match the complete rig across all movement phases',()=>{
+ for(const height of [70,140,280])for(let i=0;i<128;i++)for(const [walk,run] of [[0,0],[1,0],[0,1],[.3,.6],[.05,.01]]){
+  const phase=i/128,mode=run?'run':walk?'walk':'idle',motion={walk,run};
+  const full=core.rig('front-right',mode,phase,height,motion),light=core.contactGeometry(phase,walk,run,height);
+  for(const side of ['left','right']){
+   for(const part of ['hip','foot'])for(const axis of ['x','y','z']){
+    const expected=full.worldJoints[side+(part==='hip'?'Hip':'Foot')][axis];
+    assert.ok(Math.abs(light[side][part][axis]-expected)<1e-12);
+   }
+   assert.equal(light[side].planted,full.feet[side].planted);
+  }
+ }
+});

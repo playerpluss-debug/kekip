@@ -8,12 +8,11 @@
  const HEIGHT=140,DEPTH=.28,TAU=Math.PI*2;
  const wrap=n=>((n%TAU)+TAU)%TAU;
  function footTargets(old,next,px,py,dt,height){
-  const nominal=core.rig(next.dir,next.mode,next.phase,height,next);
+  const nominal=core.contactGeometry(next.phase,next.walk,next.run,height);
   const c=Math.cos(next.angle),s=Math.sin(next.angle),pc=Math.cos(old.angle),ps=Math.sin(old.angle);
   const result={},contacts={};
   for(const side of ['left','right']){
-   const foot=nominal.worldJoints[side+'Foot'],hip=nominal.worldJoints[side+'Hip'];
-   const planted=nominal.feet[side].planted;
+   const {foot,hip,planted}=nominal[side];
    const prev=old.contacts?.[side];
    let x=foot.x,z=foot.z;
    if(prev){

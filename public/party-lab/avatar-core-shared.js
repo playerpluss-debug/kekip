@@ -100,6 +100,18 @@ function reachableFoot(hip,foot,limit=.369){
  if(d<=range||d<1e-9)return {...foot};
  const k=range/d;return {x:hip.x+dx*k,y:foot.y,z:hip.z+dz*k};
 }
+// Ground-contact solver only needs nominal hip and foot coordinates, not a full rendered skeleton.
+function contactGeometry(phase,walk,run,height=1){
+ const moving=walk+run>0,cycle=moving?((phase%1)+1)%1:0;
+ const stride=.095*walk+.155*run,lift=.045*walk+.085*run;
+ const bob=moving?(1-Math.cos(cycle*Math.PI*4))*(.0045*walk+.009*run):0;
+ const body=bodyDynamics(cycle,walk,run),out={};
+ for(const [side,sign] of [['left',-1],['right',1]]){
+  const q=(cycle+(sign===1?.5:0))%1,f=footCycle(q,stride,lift);
+  out[side]={foot:{x:sign*.085,y:-f.up,z:f.z},hip:{x:sign*.073+body.sway,y:-.30+body.drop+bob,z:sign*body.hipTwist},planted:!moving||f.planted};
+ }
+ return out;
+}
 function rig(dir,mode,phase,height=1,motion=null){
  const p=pose(dir,mode,phase,height),angle=Number.isFinite(motion?.angle)?motion.angle:directions.indexOf(dir)*Math.PI/4;
  const sin=Math.sin(angle),cos=Math.cos(angle);
@@ -153,6 +165,6 @@ function rig(dir,mode,phase,height=1,motion=null){
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
   worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.205,headScale:1,angle});
 }
-const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,reachableFoot,state,legacyDirection,renderState,framesPerCycle:8});
+const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,reachableFoot,contactGeometry,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
