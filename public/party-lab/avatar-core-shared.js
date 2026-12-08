@@ -71,6 +71,29 @@ function footCycle(q,stride,lift){
  const t=(q-.5)*2;
  return {z:stride*(-1-2*t+12*t*t-8*t*t*t),up:lift*Math.sin(Math.PI*t)**2,planted:false};
 }
+function solveKnee(hip,ankle,upper=.18,lower=.19){
+ const dx=ankle.x-hip.x,dy=ankle.y-hip.y,dz=ankle.z-hip.z;
+ const raw=Math.hypot(dx,dy,dz);
+ const d=Math.max(1e-8,raw),ux=dx/d,uy=dy/d,uz=dz/d;
+ const reach=Math.min(upper+lower-1e-9,Math.max(Math.abs(upper-lower)+1e-9,d));
+ const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+ const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+ const norm=Math.hypot(ux*uz,uy*uz,1-uz*uz)||1;
+ return {x:hip.x+ux*along-ux*uz/norm*bend,y:hip.y+uy*along-uy*uz/norm*bend,z:hip.z+uz*along+(1-uz*uz)/norm*bend};
+}
+function bodyDynamics(cycle,walk,run){
+ const a=cycle*Math.PI*2,weight=walk+run;
+ return {sway:Math.sin(a)*(.012*walk+.018*run),lean:.012*walk+.038*run,
+  shoulderTwist:Math.cos(a)*(.014*walk+.027*run),
+  hipTwist:-Math.cos(a)*(.007*walk+.012*run),
+  drop:.012*walk+.025*run,weight};
+}
+function armChain(shoulder,strideZ,walk,run){
+ const swing=-strideZ*(1.4+.8*run), bend=.14+.25*walk+.83*run;
+ const upper=.115,lower=.105;
+ const elbow={x:shoulder.x,y:shoulder.y+Math.cos(swing)*upper,z:shoulder.z+Math.sin(swing)*upper};
+ return {elbow,hand:{x:elbow.x,y:elbow.y+Math.cos(swing+bend)*lower,z:elbow.z+Math.sin(swing+bend)*lower}};
+}
 function rig(dir,mode,phase,height=1,motion=null){
  const p=pose(dir,mode,phase,height),angle=Number.isFinite(motion?.angle)?motion.angle:directions.indexOf(dir)*Math.PI/4;
  const sin=Math.sin(angle),cos=Math.cos(angle);
@@ -80,37 +103,40 @@ function rig(dir,mode,phase,height=1,motion=null){
  const cycle=moving?((phase%1)+1)%1:0;
  const stride=.095*walk+.155*run,lift=.045*walk+.085*run;
  const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(.0045*walk+.009*run):0;
- const b=bob/height;
+ const b=bob/height,body=bodyDynamics(cycle,walk,run);
  // Orthographic yaw, fixed geometry. The ground plane is independent of body bob.
  const point=(x,y,z=0,body=true)=>Object.freeze({
   x:(cos*x-sin*z)*height,
   y:(y+(body?b:0)+(sin*x+cos*z)*.28)*height,
   depth:sin*x+cos*z
  });
- const joints={head:point(0,-.76),neck:point(0,-.57),pelvis:point(0,-.30)};
+ const joints={head:point(body.sway*.45,-.76+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.30+body.drop)};
+ const worldJoints={};
+ const project=p=>point(p.x,p.y,p.z,false);
  const feet={};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const q=(cycle+(sign===1?.5:0))%1;
   // Each foot spends half the cycle on the ground, then swings forward.
   const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
-  joints[name+'Shoulder']=point(sign*.135,-.51);
-  joints[name+'Elbow']=point(sign*.17,-.405,-z*.65);
-  joints[name+'Hand']=point(sign*.16,-.32,-z*.95);
-  joints[name+'Hip']=point(sign*.073,-.30);
-  joints[name+'Knee']=point(sign*.076,-.16-up*.48,z*.52);
-  joints[name+'Foot']=point(sign*.085,-up,z,false);
+  const shoulder={x:sign*.135+body.sway*.65,y:-.51+body.drop+b,z:body.lean+sign*body.shoulderTwist};
+  const hip={x:sign*.073+body.sway,y:-.30+body.drop+b,z:sign*body.hipTwist};
+  const ankle={x:sign*.085,y:-up,z};
+  const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
+  for(const [part,v] of Object.entries({Shoulder:shoulder,Elbow:arm.elbow,Hand:arm.hand,Hip:hip,Knee:knee,Foot:ankle})){
+   worldJoints[name+part]=Object.freeze(v);joints[name+part]=project(v);
+  }
  }
  const anchors=Object.freeze({
-  head:joints.head,hair:point(0,-.82),hat:point(0,-.965),
-  eyes:point(0,-.737,.185),neck:joints.neck,top:point(0,-.465),
-  bottom:point(0,-.25),shoes:point(0,-.025,0,false),
+  head:joints.head,hair:point(body.sway*.45,-.82+body.drop,body.lean*.85),hat:point(body.sway*.45,-.965+body.drop,body.lean*.85),
+  eyes:point(body.sway*.45,-.737+body.drop,.185+body.lean*.85),neck:joints.neck,top:point(body.sway*.8,-.465+body.drop,body.lean*.6),
+  bottom:point(body.sway,-.25+body.drop),shoes:point(0,-.025,0,false),
   leftHand:joints.leftHand,rightHand:joints.rightHand,
   leftFoot:joints.leftFoot,rightFoot:joints.rightFoot
  });
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
-  headRadius:height*.205,headScale:1,angle});
+  worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.205,headScale:1,angle});
 }
-const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,state,legacyDirection,renderState,framesPerCycle:8});
+const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
