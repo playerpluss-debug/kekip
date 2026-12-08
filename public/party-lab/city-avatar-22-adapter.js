@@ -58,6 +58,13 @@
   const forward=Math.max(0,-Math.sin(angle)*px+Math.cos(angle)*py);
   const phase=moving&&stride>1e-6?(old.phase+forward/stride)%1:old.phase;
   const next={...blend,phase,angle,dir:core.direction(px,py,old.dir),distance,mode};
+  // Once standing contacts have converged, skip rebuilding the full joint rig.
+  if(mode==='idle'&&blend.walk===0&&blend.run===0){
+   const settled=old.contacts&&['left','right'].every(side=>{
+    const f=old.contacts[side];return f&&Math.hypot(f.ox,f.oz)<.0001;
+   });
+   if(settled||!old.contacts)return {...next,contacts:null,footOverrides:null};
+  }
   return {...next,...footTargets(old,next,px,py,dt,height)};
  }
  return Object.freeze({advance,footTargets,HEIGHT,DEPTH});

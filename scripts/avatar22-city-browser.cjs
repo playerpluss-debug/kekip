@@ -95,6 +95,13 @@ const fs=require('node:fs/promises');
    }
   }
   await page.waitForFunction(()=>city22State?.mode==='idle');
+  await page.waitForFunction(()=>city22State?.mode==='idle'&&city22State.walk===0&&city22State.run===0&&city22State.contacts===null,null,{timeout:15000});
+  const before=await page.evaluate(()=>({...city22Perf}));
+  await page.waitForFunction(n=>city22Perf.idleHits>=n+12,before.idleHits,{timeout:10000});
+  const after=await page.evaluate(()=>({...city22Perf}));
+  assert.equal(after.directDraws,before.directDraws);
+  assert.ok(after.idleBuilds-before.idleBuilds<=1);
+  console.log('CITY IDLE CACHE PASS',JSON.stringify({before,after}));
   await page.screenshot({path:path.join(out,'city-pilot-desktop.png')});
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>width<600&&city22State!==null&&!city22Failed);
