@@ -38,7 +38,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
   let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
-  lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);
+  lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);lamp.updateMatrixWorld(true);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
   hemi.intensity=1.12-night*.35;
  mainLight.intensity=2.45-night*.85;
@@ -63,6 +63,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
     }
     env.wet=wet;stats.materialUpdates++;
    }
+   // Explicitly clear color and depth before sequential transparent actor draws.
+   renderer.setRenderTarget(null);renderer.clear(true,true,true);
    renderer.render(scene,camera);stats.renders++;
    if(key!==null){
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
