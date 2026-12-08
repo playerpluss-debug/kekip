@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=15;
+export const MOTION_VERSION=16;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -21,9 +21,14 @@ export function idlePose(time=0){
 }
 // Model-space foot targets and two-bone inverse kinematics. +Z is forward.
 export const WALK=Object.freeze({cycle:1.12,stance:.60,stride:.31,lift:.075,upper:.35,lower:.345,ankleZ:.035});
+// Ease contact correction at touchdown and toe-off to avoid abrupt joint snaps.
+export function stanceLockWeight(progress){
+ if(!Number.isFinite(progress))return 0;
+ return smooth(progress/.12)*smooth((1-progress)/.18);
+}
 export function walkFoot(phase){
  const q=((phase%1)+1)%1,d=WALK.stance,L=WALK.stride;
- if(q<d)return {z:L*(.5-q/d),lift:0,planted:true};
+ if(q<d)return {z:L*(.5-q/d),lift:0,planted:true,lockWeight:stanceLockWeight(q/d)};
  const t=(q-d)/(1-d),k=t*t*(3-2*t);
  return {z:L*(k-.5),lift:WALK.lift*Math.sin(Math.PI*t)**2,planted:false};
 }
@@ -55,7 +60,7 @@ export function walkPose(time=0){
 export const RUN=Object.freeze({cycle:.82,stance:.42,stride:.40,lift:.14});
 export function runFoot(phase){
  const q=((phase%1)+1)%1,d=RUN.stance,L=RUN.stride;
- if(q<d)return {z:L*(.5-q/d),lift:0,planted:true};
+ if(q<d)return {z:L*(.5-q/d),lift:0,planted:true,lockWeight:stanceLockWeight(q/d)};
  const t=(q-d)/(1-d),k=t*t*(3-2*t);
  return {z:L*(k-.5),lift:RUN.lift*Math.sin(Math.PI*t)**2,planted:false};
 }
@@ -277,14 +282,15 @@ export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08,halfH
   if(!f?.planted||!Number.isFinite(target?.z)||!Number.isFinite(f.z)||!Number.isFinite(f.lift))continue;
   const y=WALK.upper+WALK.lower+pose.root[1]-f.lift;
   if(!Number.isFinite(y)||y<=0)continue;
-  const original=f.z+WALK.ankleZ,desired=original+clamp(target.z-original,-limit,limit)*w;
+  const contactWeight=w*(Number.isFinite(f.lockWeight)?clamp(f.lockWeight,0,1):1);
+  if(!contactWeight)continue;
+  const original=f.z+WALK.ankleZ,desired=original+clamp(target.z-original,-limit,limit)*contactWeight;
   const hipX=(side==='left'?-1:1)*halfHip;
-  const lateral=Number.isFinite(target.x)&&Number.isFinite(hipX)?clamp(target.x-hipX,-limit,limit)*w:0;
+  const lateral=Number.isFinite(target.x)&&Number.isFinite(hipX)?clamp(target.x-hipX,-limit,limit)*contactWeight:0;
   // Rotate the entire sagittal chain about Z in world-aligned hip coordinates.
   const reach=Math.sqrt(Math.max(0,(WALK.upper+Math.hypot(WALK.lower,WALK.ankleZ)-.0001)**2-y*y));
   if(Math.abs(original)>reach+1e-6)continue;
-  const z=clamp(desired,-reach,reach),leg=solveLeg(y,z);
-  joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
+  const z=clamp(desired,-reach,reach);
   // XYZ Euler applies Z before X; use a quaternion-equivalent Euler decomposition.
   const maxX=Math.sqrt(Math.max(0,reach*reach-z*z));
   const x=clamp(lateral,-maxX,maxX),roll=Math.atan2(x,y),leg3=solveLeg(Math.hypot(y,x),z);
