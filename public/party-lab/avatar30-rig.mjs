@@ -90,7 +90,7 @@ function clothTint(surface,material){const p=surface.geometry.getAttribute('posi
 clothTint(torso,shirt);
 // Integrated hem coloration on the torso itself: no overlapping ring or mismatched skin weights.
 const clothColors=torso.geometry.getAttribute('color'),clothPositions=torso.geometry.getAttribute('position');
-const hemColor=new T.Color(trim.color).divide(shirt.color);
+const hemColor=new T.Color(trim.color.r/Math.max(.001,shirt.color.r),trim.color.g/Math.max(.001,shirt.color.g),trim.color.b/Math.max(.001,shirt.color.b));
 for(let i=0;i<clothPositions.count;i++){
  const w=(1-T.MathUtils.smoothstep(clothPositions.getY(i),.837,.866))*.65;
  clothColors.setXYZ(i,T.MathUtils.lerp(clothColors.getX(i),hemColor.r,w),T.MathUtils.lerp(clothColors.getY(i),hemColor.g,w),T.MathUtils.lerp(clothColors.getZ(i),hemColor.b,w));
@@ -101,7 +101,8 @@ const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089
 
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
 const neckSurface=sectionCurve([[1.34,.001,.001],[1.38,.112,.092],[1.41,.100,.086],[1.45,.085,.075],[1.49,.081,.076],[1.54,.092,.083],[1.59,.110,.090],[1.64,.070,.065],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.87:1),z*(gece?.91:1)]),skin);
-sectionCurve(gece?[[.68,.001,.001],[.72,.207,.143],[.76,.235,.157],[.82,.244,.163],[.88,.231,.155],[.92,.213,.143],[.94,.001,.001]]:[[.68,.001,.001],[.72,.200,.139],[.76,.221,.149],[.82,.232,.155],[.88,.221,.149],[.92,.207,.141],[.94,.001,.001]],pants);
+// P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
+const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.24:1.21,1.16,1.15);head.position.y=-.065;
@@ -226,7 +227,7 @@ for(const s of [-1,1]){
  const thumb=bone(side+'_thumb',hand,-s*.035*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.39;thumb.rotation.x=-.20;
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.108,.103],[-.14,.117,.115],[-.06,.120,.120],[.045,.107,.108],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.103,.098],[-.14,.108,.105],[-.06,.109,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
  // Rounded cloth creases at knee and ankle; keep the same skinning weights.
  const lp=legSurface.geometry.getAttribute('position');
  for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=.0035*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
@@ -281,6 +282,7 @@ function bindSurface(source,weightFor){
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
 bindSurface(collar,()=>[[chestBone,1]]);
+bindSurface(pelvisCloth,p=>{const w=(1-blend(.70,.82,p.y))*.65;const right=blend(-.045,.045,p.x);return [[pelvisBone,1-w],[joints.left.hip,w*(1-right)],[joints.right.hip,w*right]];});
 bindSurface(neckSurface,p=>{const n=blend(1.39,1.53,p.y),h=blend(1.55,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
 // P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
