@@ -75,7 +75,7 @@ const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090
 
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
-const lash=mat(0x513641,.85),blush=mat(0xc58b83,.9),glint=new T.MeshBasicMaterial({color:0xfff6ed});
+const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.06:1.03,1.02,1.04);head.position.y=-.015;
 sectionCurve(gece?[[-.25,.001,.001],[-.235,.100,.096],[-.195,.177,.155],[-.12,.218,.194],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.112,.102],[-.195,.180,.155],[-.12,.221,.195],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
@@ -127,7 +127,6 @@ avatar.updateMatrixWorld(true);
 const bones=[];bodyBones.traverse(o=>{if(o.isBone)bones.push(o);});
 const skeleton=new T.Skeleton(bones);
 const boneIndex=new Map(bones.map((b,i)=>[b,i]));
-const worldPoint=(b)=>b.getWorldPosition(new T.Vector3());
 const blend=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 function bindSurface(source,weightFor){
  const geometry=source.geometry.clone();source.updateMatrixWorld(true);
@@ -142,10 +141,10 @@ function bindSurface(source,weightFor){
  }
  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
  const result=new T.SkinnedMesh(geometry,source.material);result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
- avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();return result;
+ avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
 bindSurface(collar,()=>[[chestBone,1]]);
-const skinnedTorso=bindSurface(torso,p=>{
+bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
  const armWeight=blend(gece?.130:.165,gece?.267:.309,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.34,1.46,p.y));
  const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
