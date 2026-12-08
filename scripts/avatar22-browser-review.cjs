@@ -33,7 +33,8 @@ const {pathToFileURL}=require('node:url');
     return {poses,maxError,pixelClips,empty};
    });
    assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);
-   await page.locator('#allViews').check();await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
+   await page.locator('#allViews').check();await page.waitForFunction(w=>document.getElementById('view').width===(w<640?450:900)&&document.getElementById('view').height===(w<640?880:440),viewport.width);
+   await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
    await page.locator('#stepBack').click();assert.equal(await page.locator('#phase').inputValue(),'48');
    await page.locator('#playRate').selectOption('.125');await page.locator('#pause').click();
@@ -43,7 +44,7 @@ const {pathToFileURL}=require('node:url');
    const event=page.waitForEvent('download');await page.locator('#exportSheet').click();const download=await event;
    const file=path.join(output,'contact-'+viewport.width+'.png');await download.saveAs(file);
    const bytes=await fs.readFile(file);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-   report.push({viewport,geometry,pngBytes:bytes.length});await context.close();
+   report.push({viewport,geometry,pngBytes:bytes.length,reviewGrid:viewport.width<640?'2×4':'4×2'});await context.close();
   }
   assert.deepEqual(errors,[]);
   await fs.writeFile(path.join(output,'report.json'),JSON.stringify({report,errors},null,2));
