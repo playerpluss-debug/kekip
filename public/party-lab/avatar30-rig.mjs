@@ -77,7 +77,21 @@ sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1.10);head.position.y=-.045;
-sectionCurve(gece?[[-.25,.001,.001],[-.235,.100,.096],[-.195,.177,.155],[-.12,.218,.194],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.112,.102],[-.195,.180,.155],[-.12,.221,.195],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
+// P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
+// Keep feature attachment coordinates and head bone unchanged for the next face pass.
+const headSurface=sectionCurve(gece?
+ [[-.25,.001,.001],[-.244,.075,.080],[-.227,.125,.121],[-.195,.176,.157],[-.15,.208,.182],[-.095,.230,.198],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
+ [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head);
+const facePositions=headSurface.geometry.getAttribute('position');
+for(let i=0;i<facePositions.count;i++){
+ const x=facePositions.getX(i),y=facePositions.getY(i),z=facePositions.getZ(i);
+ if(z<=0)continue;
+ const front=T.MathUtils.smoothstep(z,.035,.16);
+ const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
+ const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
+ facePositions.setZ(i,z+front*((gece?.012:.009)*cheek-.006*temple));
+}
+facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 for(const s of [-1,1]){
  oval(head,skin,s*.244,-.025,-.008,.031,.052,.035);oval(head,ear,s*.263,-.025,.015,.011,.030,.009);
  const eye=new T.Group();eye.position.set(s*(gece?.105:.103),gece?.021:.018,.205);eye.rotation.y=s*.22;head.add(eye);
