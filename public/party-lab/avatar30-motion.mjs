@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=20;
+export const MOTION_VERSION=21;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -238,6 +238,17 @@ export function movementInput(x,z,run=false,previousYaw=0){
  const yaw=Math.round(Math.atan2(x,z)/(Math.PI/4))*Math.PI/4;
  const speed=MOVE_SPEED[run?'run':'walk']*Math.min(1,length);
  return {x:Math.sin(yaw)*speed,z:Math.cos(yaw)*speed,yaw,mode:run?'run':'walk',speed};
+}
+// Frame-rate independent acceleration with bounded vector change, including reversals.
+export function advanceVelocity(current,target,dt,{acceleration=12,deceleration=18}={}){
+ const x=Number.isFinite(current?.x)?current.x:0,z=Number.isFinite(current?.z)?current.z:0;
+ const tx=Number.isFinite(target?.x)?target.x:0,tz=Number.isFinite(target?.z)?target.z:0;
+ const dx=tx-x,dz=tz-z,distance=Math.hypot(dx,dz);
+ const braking=tx*x+tz*z<x*x+z*z;
+ const rate=braking?deceleration:acceleration;
+ const step=(Number.isFinite(rate)?Math.max(0,rate):0)*clamp(Number.isFinite(dt)?dt:0,0,.1);
+ if(distance<=step||distance===0)return {x:tx,z:tz};
+ return {x:x+dx*step/distance,z:z+dz*step/distance};
 }
 export function advanceYaw(current,target,dt,maxRate=10){
  const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));
