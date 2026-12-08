@@ -6249,47 +6249,63 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  const line=(a,b,color,w=1)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=color;g.lineWidth=w;g.stroke();g.lineWidth=1;};
  const slab=(x,y,w,h,z,top,side='#62456f',base=0)=>{poly([P(x+w,y,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x+w,y,z)],side);poly([P(x,y+h,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x,y+h,z)],'#886a99');poly(tile(x,y,w,h,z),top,'#c4a17d');};
  g.fillStyle='#21172e';g.fillRect(0,0,width,height);
+ // Cache the entire static room in world-projected coordinates; camera motion only shifts the blit.
+ const shopCache=root.ShopRaster22??={key:null,canvas:null,builds:0,hits:0};
+ const key=zoom.toFixed(6)+'|'+dpr;
+ const corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
+ const left=Math.min(...corners.map(q=>q.x))*zoom-8,top=(Math.min(...corners.map(q=>q.y))-150)*zoom-8;
+ const sw=Math.ceil(Math.max(...corners.map(q=>q.x))*zoom-left+8),sh=Math.ceil(Math.max(...corners.map(q=>q.y))*zoom-top+8);
+ if(shopCache.key!==key){
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(sw*dpr);canvas.height=Math.ceil(sh*dpr);
+  const sg=canvas.getContext('2d');sg.setTransform(dpr,0,0,dpr,0,0);
+  const SP=(x,y,z=0)=>{const q=W.project(x,y);return [q.x*zoom-left,(q.y-z)*zoom-top];};
+  const stile=(x,y,w,h,z=0)=>[SP(x,y,z),SP(x+w,y,z),SP(x+w,y+h,z),SP(x,y+h,z)];
+  const spoly=(points,fill,stroke)=>{sg.beginPath();points.forEach((v,i)=>i?sg.lineTo(...v):sg.moveTo(...v));sg.closePath();sg.fillStyle=fill;sg.fill();if(stroke){sg.strokeStyle=stroke;sg.stroke();}};
+  const sline=(a,b,color,w=1)=>{sg.beginPath();sg.moveTo(...a);sg.lineTo(...b);sg.strokeStyle=color;sg.lineWidth=w;sg.stroke();sg.lineWidth=1;};
  // Restrained polished stone variation, inset joints, and wall-contact shading.
  for(let y=0;y<14;y++)for(let x=0;x<16;x++){
-  const pts=tile(x,y,1,1),a=pts[0],b=pts[2],shade=(x*17+y*31)%4;
-  const grad=g.createLinearGradient(a[0],a[1],b[0]+.01,b[1]+.01);
+  const pts=stile(x,y,1,1),a=pts[0],b=pts[2],shade=(x*17+y*31)%4;
+  const grad=sg.createLinearGradient(a[0],a[1],b[0]+.01,b[1]+.01);
   grad.addColorStop(0,['#c7b3cf','#c3aecb','#bfaac8','#c8b5cd'][shade]);grad.addColorStop(1,['#9882a5','#a08bac','#9b86a7','#a18aab'][shade]);
-  poly(pts,grad,'#9c86aa');
-  line(pts[0],pts[1],'rgba(242,225,246,.42)',Math.max(.5,.6*zoom));
-  if((x*5+y*7)%6===0)line(P(x+.13,y+.23),P(x+.82,y+.65),'rgba(239,222,244,.18)',.6*zoom);
+  spoly(pts,grad,'#9c86aa');
+  sline(pts[0],pts[1],'rgba(242,225,246,.42)',Math.max(.5,.6*zoom));
+  if((x*5+y*7)%6===0)sline(SP(x+.13,y+.23),SP(x+.82,y+.65),'rgba(239,222,244,.18)',.6*zoom);
  }
  for(let i=0;i<4;i++){
-  poly(tile(0,i*.22,16,.22),'rgba(47,27,60,'+(.12-i*.025)+')');
-  poly(tile(i*.22,0,.22,14),'rgba(47,27,60,'+(.10-i*.02)+')');
+  spoly(stile(0,i*.22,16,.22),'rgba(47,27,60,'+(.12-i*.025)+')');
+  spoly(stile(i*.22,0,.22,14),'rgba(47,27,60,'+(.10-i*.02)+')');
  }
- poly(tile(5.5,3.2,5,9.4),'#59406e','#d0ad78');
- poly(tile(5.8,3.5,4.4,8.8),'#715187','#b99567');
- for(let y=4;y<12;y++)poly([P(8,y-.3),P(8.36,y),P(8,y+.3),P(7.64,y)],'#a689b8');
- poly([P(0,0),P(16,0),P(16,0,108),P(0,0,108)],'#593c72','#b99b79');
- poly([P(0,0),P(0,14),P(0,14,108),P(0,0,108)],'#49305f','#b99b79');
- for(const axis of ['x','y']){const length=axis==='x'?16:14,point=(v,z)=>axis==='x'?P(v,0,z):P(0,v,z);
-  for(const z of [9,36,98])line(point(0,z),point(length,z),'#ba986b',Math.max(1,2*zoom));
-  for(let i=1;i<length-1;i+=2){poly([point(i,40),point(i+1.65,40),point(i+1.65,94),point(i,94)],'#674c7c','#8e719c');}
-  for(let i=2;i<length;i+=4){const [lx,ly]=point(i,78),r=40*zoom;const glow=g.createRadialGradient(lx,ly,0,lx,ly,r);glow.addColorStop(0,'rgba(255,211,142,.32)');glow.addColorStop(1,'rgba(255,211,142,0)');g.fillStyle=glow;g.fillRect(lx-r,ly-r,2*r,2*r);g.fillStyle='#ffe5ae';g.fillRect(lx-2*zoom,ly-7*zoom,4*zoom,14*zoom);}
+ spoly(stile(5.5,3.2,5,9.4),'#59406e','#d0ad78');
+ spoly(stile(5.8,3.5,4.4,8.8),'#715187','#b99567');
+ for(let y=4;y<12;y++)spoly([SP(8,y-.3),SP(8.36,y),SP(8,y+.3),SP(7.64,y)],'#a689b8');
+ spoly([SP(0,0),SP(16,0),SP(16,0,108),SP(0,0,108)],'#593c72','#b99b79');
+ spoly([SP(0,0),SP(0,14),SP(0,14,108),SP(0,0,108)],'#49305f','#b99b79');
+ for(const axis of ['x','y']){const length=axis==='x'?16:14,point=(v,z)=>axis==='x'?SP(v,0,z):SP(0,v,z);
+  for(const z of [9,36,98])sline(point(0,z),point(length,z),'#ba986b',Math.max(1,2*zoom));
+  for(let i=1;i<length-1;i+=2){spoly([point(i,40),point(i+1.65,40),point(i+1.65,94),point(i,94)],'#674c7c','#8e719c');}
+  for(let i=2;i<length;i+=4){const [lx,ly]=point(i,78),r=40*zoom;const glow=sg.createRadialGradient(lx,ly,0,lx,ly,r);glow.addColorStop(0,'rgba(255,211,142,.32)');glow.addColorStop(1,'rgba(255,211,142,0)');sg.fillStyle=glow;sg.fillRect(lx-r,ly-r,2*r,2*r);sg.fillStyle='#ffe5ae';sg.fillRect(lx-2*zoom,ly-7*zoom,4*zoom,14*zoom);}
  }
  // Soft pools of chandelier light clipped to the actual stone floor.
- g.save();g.beginPath();tile(0,0,16,14).forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.clip();
+ sg.save();sg.beginPath();stile(0,0,16,14).forEach((v,i)=>i?sg.lineTo(...v):sg.moveTo(...v));sg.closePath();sg.clip();
  for(const cy of [4.8,9.5]){
-  const [lx,ly]=P(8,cy),r=110*zoom;
-  g.save();g.translate(lx,ly);g.scale(1,.55);
-  const glow=g.createRadialGradient(0,0,0,0,0,r);
+  const [lx,ly]=SP(8,cy),r=110*zoom;
+  sg.save();sg.translate(lx,ly);sg.scale(1,.55);
+  const glow=sg.createRadialGradient(0,0,0,0,0,r);
   glow.addColorStop(0,'rgba(255,218,158,.22)');glow.addColorStop(.55,'rgba(255,218,158,.07)');glow.addColorStop(1,'rgba(255,218,158,0)');
-  g.fillStyle=glow;g.fillRect(-r,-r,2*r,2*r);g.restore();
+  sg.fillStyle=glow;sg.fillRect(-r,-r,2*r,2*r);sg.restore();
  }
- g.restore();
+ sg.restore();
  // Wall-mounted mirrors, framed in brass; no additional collision footprint.
  for(const v of [4.6,11.4]){
-  const mirror=(a,b,z)=>P(a,0,z);
-  poly([mirror(v-.85,0,18),mirror(v+.85,0,18),mirror(v+.85,0,91),mirror(v-.85,0,91)],'#ba9866','#f0d0a1');
-  poly([mirror(v-.7,0,22),mirror(v+.7,0,22),mirror(v+.7,0,87),mirror(v-.7,0,87)],'#9faebd','#f1d9b9');
-  poly([mirror(v-.7,0,39),mirror(v+.7,0,70),mirror(v+.7,0,80),mirror(v-.7,0,49)],'#c8d5dc');
+  const mirror=(a,b,z)=>SP(a,0,z);
+  spoly([mirror(v-.85,0,18),mirror(v+.85,0,18),mirror(v+.85,0,91),mirror(v-.85,0,91)],'#ba9866','#f0d0a1');
+  spoly([mirror(v-.7,0,22),mirror(v+.7,0,22),mirror(v+.7,0,87),mirror(v-.7,0,87)],'#9faebd','#f1d9b9');
+  spoly([mirror(v-.7,0,39),mirror(v+.7,0,70),mirror(v+.7,0,80),mirror(v-.7,0,49)],'#c8d5dc');
  }
- poly(tile(6.7,13,2.6,.8),'#b89a75','#f3d9ac');
+ spoly(stile(6.7,13,2.6,.8),'#b89a75','#f3d9ac');
+  shopCache.key=key;shopCache.canvas=canvas;shopCache.builds++;
+ }else shopCache.hits++;
+ g.drawImage(shopCache.canvas,left-cam.x*zoom+width/2,top-cam.y*zoom+height*.53,shopCache.canvas.width/dpr,shopCache.canvas.height/dpr);
  for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
   if(o.id==='actor'){if(!seatedFixture)paintActor(t,p.x-px,p.y-py,dt,null);continue;}
   const x=o.x-o.w/2,y=o.y-o.h/2;
