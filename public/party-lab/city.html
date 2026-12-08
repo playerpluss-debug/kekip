@@ -238,10 +238,13 @@ function drawRemote22(actor,t){
  if(x<-150*zoom||x>width+150*zoom||y<-160*zoom||y>height+160*zoom||!m||!api)return;
  ellipse(x,y,17,8,'#273b3688');
  try{
-  const ch=actor.state.character==='golge'?'golge':'gece',size=Math.ceil(api.HEIGHT*1.45),selection=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(ch,actor.state.look22)).map(([slot,item])=>[slot,item.id])),key=ch+':'+m.mode+':'+JSON.stringify(selection);
-  let cache=actor.avatar22Cache;if(!cache){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;cache=actor.avatar22Cache={canvas,ctx:canvas.getContext('2d'),at:-Infinity,key:''};}
-  if(cache.key!==key||t-cache.at>=(m.mode==='idle'?100:33)){cache.ctx.clearRect(0,0,size,size);window.KEKIPBaseAvatar.render(cache.ctx,{character:ch,selection,dir:m.dir,mode:m.mode||'idle',phase:m.phase,motion:m,height:api.HEIGHT,x:size/2,y:size*.8,shadow:false});cache.at=t;cache.key=key;}
-  g.drawImage(cache.canvas,x-size*zoom/2,y-size*.8*zoom,size*zoom,size*zoom);
+  const ch=actor.state.character==='golge'?'golge':'gece',size=Math.ceil(api.HEIGHT*1.65),footY=size*.85;
+  let cache=actor.avatar22Cache;if(!cache){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;cache=actor.avatar22Cache={canvas,ctx:canvas.getContext('2d'),at:-Infinity,key:'',lookKey:null,selection:{}};}
+  const revision=actor.state.lookRevision,lookKey=ch+':'+(Number.isSafeInteger(revision)?revision:JSON.stringify(actor.state.look22||{}));
+  if(cache.lookKey!==lookKey){cache.selection=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(ch,actor.state.look22)).map(([slot,item])=>[slot,item.id]));cache.lookKey=lookKey;}
+  const key=lookKey+':'+m.mode+':'+m.dir;
+  if(cache.key!==key||t-cache.at>=(m.mode==='idle'?100:33)){cache.ctx.clearRect(0,0,size,size);window.KEKIPBaseAvatar.render(cache.ctx,{character:ch,selection:cache.selection,dir:m.dir,mode:m.mode||'idle',phase:m.phase,motion:m,height:api.HEIGHT,x:size/2,y:footY,shadow:false});cache.at=t;cache.key=key;}
+  g.drawImage(cache.canvas,x-size*zoom/2,y-footY*zoom,size*zoom,size*zoom);
  }
  catch(error){g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);}
  g.save();g.font='600 '+Math.max(10,12*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='#24182e';g.lineWidth=3;
