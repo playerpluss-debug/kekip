@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createCityRooms}=require('../city-motion-core');
+const world=require('../public/party-lab/city-world-1301');
+const view=require('../public/party-lab/city-motion-view');
+const api=require('../public/party-lab/city-avatar-22-adapter');
+const core=require('../public/party-lab/avatar-core-shared');
+test('authoritative city snapshots preserve legacy directions and seed eight-way remote avatars',()=>{
+ let now=0;const rooms=createCityRooms({roomFor:id=>id===3?'other':'party',now:()=>now});
+ rooms.join('a',1,'A','gece');rooms.join('b',2,'B','golge');rooms.join('c',3,'C','gece');
+ const v=view.createView(api);v.accept(rooms.view('a'));let samples=0,diagonal=false;
+ for(let i=0;i<240;i++){
+  now+=50;const d=i<80?[1,0]:i<160?[0,1]:[0,0];
+  rooms.input('b',{seq:i,x:d[0],y:d[1],run:i>80});rooms.tick(.05);
+  const snapshot=rooms.view('a'),remote=snapshot.players.find(p=>p.id==='b');
+  assert.equal(snapshot.version,1);assert.equal(snapshot.players.length,2);
+  assert.ok(['front','back','left','right'].includes(remote.dir));
+  assert.ok(core.directions.includes(remote.avatar22.dir));
+  if(remote.avatar22.dir.includes('-'))diagonal=true;
+  v.accept(snapshot);
+  for(let k=0;k<3;k++){
+   const actors=v.step(1/60,world);assert.equal(actors.length,1);
+   const a=actors[0];assert.equal(a.state.character,'golge');
+   assert.ok(Number.isFinite(a.motion22.phase));assert.ok(core.directions.includes(a.motion22.dir));
+   samples++;
+  }
+ }
+ assert.ok(diagonal);assert.equal(samples,720);
+ rooms.leave('b');v.accept(rooms.view('a'));assert.equal(v.step(.016,world).length,0);
+});
+test('legacy snapshots, invalid optional pose and scene changes reset remote state safely',()=>{
+ const v=view.createView(api);
+ const make=(scene,extra)=>({scene,self:'a',players:[{id:'a',x:17,y:16},{id:'b',x:17.75,y:16,mode:'idle',character:'gece',...extra}]});
+ v.accept(make('city',{}));let a=v.step(.016,world)[0];
+ assert.ok(Number.isFinite(a.motion22.phase));
+ v.accept(make('forest',{avatar22:{dir:'invalid',angle:NaN,phase:9,walk:2,run:2}}));
+ const b=v.step(.016,world)[0];assert.ok(a!==b);assert.ok(Number.isFinite(b.motion22.phase));
+ v.clear();assert.equal(v.step(.016,world).length,0);
+});
