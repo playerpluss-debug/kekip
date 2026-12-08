@@ -16,6 +16,7 @@ const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,spe
 const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
 const shoe=physical(gece?0xb6a5cf:0x9286ad,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
 const outsole=mat(0x443b56,.94),sole=mat(0xe0d8e9,.86),shoePanel=mat(gece?0xe0d5f0:0xc5bad7,.82),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
+// P103: compact chibi proportions, expressed in the shared rig rather than camera scaling.
 const avatar=new T.Group();const bodyBones=new T.Bone();bodyBones.name='root';avatar.add(bodyBones);const bone=(name,parent,x=0,y=0,z=0)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};const pelvisBone=bone('pelvis',bodyBones,0,.8,0),spineBone=bone('spine',pelvisBone,0,.3,0),chestBone=bone('chest',spineBone,0,.24,0),neckBone=bone('neck',chestBone,0,.12,0),headBone=bone('head',neckBone,0,.32,0);
 function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
@@ -84,7 +85,7 @@ sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080
 sectionCurve(gece?[[.68,.001,.001],[.72,.207,.143],[.76,.235,.157],[.82,.244,.163],[.88,.231,.155],[.92,.213,.143],[.94,.001,.001]]:[[.68,.001,.001],[.72,.200,.139],[.76,.221,.149],[.82,.232,.155],[.88,.221,.149],[.92,.207,.141],[.94,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1.10);head.position.y=-.045;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.24:1.21,1.16,1.15);head.position.y=-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 const headSurface=sectionCurve(gece?
@@ -185,6 +186,10 @@ for(const s of [-1,1]){
  for(const sign of [-1,1])oval(foot,shoePanel,sign*.087,-.028,.025,.008,.016,.049);
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
 }
+// Compact the rest anatomy before binding: lower pelvis, shorten both leg segments,
+// and bring the entire upper body down equally. Retain original foot offset and ground contact.
+// All mesh vertices and bone origins use the same piecewise vertical map.
+const compactY=y=>y<=.105?y:y<=.8?.105+(y-.105)*.88:y-.0834;
 // Bind all body surfaces to a shared skeleton. Assign normalized weights using
 // rest-space distances to joint segments; shoulder blend preserves connected fabric.
 avatar.updateMatrixWorld(true);
@@ -231,6 +236,25 @@ for(const m of rigid){
  if(!b){m.geometry.computeBoundingBox();const mid=(m.geometry.boundingBox.min.y+m.geometry.boundingBox.max.y)/2;b=mid>1.35?neckBone:pelvisBone;}
  bindSurface(m,()=>[[b,1]]);
 }
+// Apply compact proportions as a rest-space transformation to bound geometry and
+// bones together, preserving normalized skin weights and the original bone names.
+const oldWorld=new Map(bones.map(b=>[b,b.getWorldPosition(new T.Vector3())]));
+for(const b of bones){
+ const v=oldWorld.get(b),parent=oldWorld.get(b.parent);
+ if(parent){
+  const worldDelta=new T.Vector3(v.x-parent.x,compactY(v.y)-compactY(parent.y),v.z-parent.z);
+  const q=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
+  b.position.copy(worldDelta.applyQuaternion(q));
+ }
+}
+avatar.traverse(o=>{
+ if(!o.isSkinnedMesh)return;
+ const p=o.geometry.getAttribute('position');
+ for(let i=0;i<p.count;i++)p.setY(i,compactY(p.getY(i)));
+ p.needsUpdate=true;const n=o.geometry.getAttribute('normal');if(n){const v=new T.Vector3();for(let i=0;i<n.count;i++){v.set(n.getX(i),n.getY(i)/(p.getY(i)>.105&&p.getY(i)<compactY(.8)?.88:1),n.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}n.needsUpdate=true;}o.geometry.computeBoundingSphere();
+});
+avatar.updateMatrixWorld(true);skeleton.calculateInverses();
+avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
 const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
 
 // Standalone skeletal pose application; activity props remain the responsibility of the caller.
@@ -263,6 +287,9 @@ function applyPose(pose){
   bone.quaternion.copy(rest).multiply(delta);
  }
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
+ // Existing gait IK uses the original leg lengths. Scale vertical and forward root
+ // displacement only for ground locomotion; preserve full jump height.
+ if(!pose.phase)bodyBones.position.y=restRoot.y+(pose.root[1]??0)*.88;
 }
 function dispose(){
  const geometries=new Set(),materials=new Set();
