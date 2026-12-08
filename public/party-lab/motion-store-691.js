@@ -169,9 +169,9 @@ if(ch==='golge'){
  function setHairTint8084(hex){const v=typeof hex==='string'&&/^#[0-9a-f]{6}$/i.test(hex)?hex:null;if(v!==hairTint8084){hairTint8084=v;clearTint8084();}}
  function reference8084(im){if(!im)return null;if(referenceCache8084.has(im))return referenceCache8084.get(im);const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const z=g.getImageData(0,0,c.width,c.height);c.width=c.height=0;referenceCache8084.set(im,z);return z;}
  function tinted8084(im,source=im){if(!hairTint8084||!tintMeta8084.has(source))return im;if(tintCache8084.has(im))return tintCache8084.get(im);const meta=tintMeta8084.get(source),c=document.createElement('canvas');c.width=source.width;c.height=source.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(source,0,0);const mask=g.getImageData(0,0,c.width,c.height),before=new Uint8ClampedArray(mask.data),changed=tintHair8084(mask.data,c.width,c.height,hairTint8084,{standalone:meta.standalone,reference:reference8084(meta.base),pad:meta.pad||0});if(!changed){c.width=c.height=0;return rememberTint8085(im,im);}if(im!==source){g.clearRect(0,0,c.width,c.height);g.drawImage(im,0,0);const out=g.getImageData(0,0,c.width,c.height);for(let i=0;i<mask.data.length;i+=4)if(mask.data[i]!==before[i]||mask.data[i+1]!==before[i+1]||mask.data[i+2]!==before[i+2]){out.data[i]=mask.data[i];out.data[i+1]=mask.data[i+1];out.data[i+2]=mask.data[i+2];}g.putImageData(out,0,0);}else g.putImageData(mask,0,0);return rememberTint8085(im,c);}
- function stableMotionHead2110(current,reference,dx,dy,join){
+ function stableMotionHead2110(current,reference,dx,dy,join,padDelta=0){
  const pad=16,w=current.width,h=current.height;
- if(w!==reference.width||h!==reference.height||!Number.isFinite(join)||!Number.isFinite(dx)||!Number.isFinite(dy)||join<24||join>h-12||Math.abs(dx)>12||Math.abs(dy)>16)return null;
+ if(w!==reference.width||h-reference.height!==padDelta||!Number.isFinite(join)||!Number.isFinite(dx)||!Number.isFinite(dy)||join<24||join>h-12||Math.abs(dx)>12||Math.abs(dy)>16)return null;
  const c=document.createElement('canvas'),layer=document.createElement('canvas');c.width=layer.width=w;c.height=layer.height=h+pad;
  const g=c.getContext('2d'),q=layer.getContext('2d');
  // Keep the original torso/legs and foot anchor; use one consistent head at its frame-relative location.
@@ -186,18 +186,18 @@ if(ch==='golge'){
   const current=tinted8084(sampleImage(im),im),key=sampleSource.get(im)?.key;
   const cycle=/^(front|back|left|right|side)-(walk|run)-([0-7])$/.exec(key||'');
   if(args.length===4&&moving&&cycle&&cycle[3]!=='2'){
-   const refKey=cycle[1]+'-'+cycle[2]+'-2';let reference=null,pad=0;
+   const refKey=cycle[1]+'-'+cycle[2]+'-2';let reference=null,pad=0,refPad=0;
    if(im===images[key])reference=images[refKey];
-   else if(im===curtainMotionImages[key]){reference=curtainMotionImages[refKey];pad=curtainMotionPads[key];}
-   else if(im===fittedMotionImages[key]){reference=fittedMotionImages[refKey];pad=fittedMotionPads[key];}
-   else if(im===fittedMotionImages['raven:'+key]){reference=fittedMotionImages['raven:'+refKey];pad=fittedMotionPads['raven:'+key];}
+   else if(im===curtainMotionImages[key]){reference=curtainMotionImages[refKey];pad=curtainMotionPads[key];refPad=curtainMotionPads[refKey];}
+   else if(im===fittedMotionImages[key]){reference=fittedMotionImages[refKey];pad=fittedMotionPads[key];refPad=fittedMotionPads[refKey];}
+   else if(im===fittedMotionImages['raven:'+key]){reference=fittedMotionImages['raven:'+refKey];pad=fittedMotionPads['raven:'+key];refPad=fittedMotionPads['raven:'+refKey];}
    const m=shortMeta[key],ref=shortMeta[refKey];
-   if(reference&&m&&ref&&Number.isFinite(pad)){
+   if(reference&&m&&ref&&Number.isFinite(pad)&&Number.isFinite(refPad)){
     const canonical=tinted8084(sampleImage(reference),reference);
     let cached=frontHeadCache2105.get(current);
     if(!cached||cached.reference!==canonical){
-     const dx=m[1]+m[3]/2-ref[1]-ref[3]/2,dy=m[2]-ref[2];
-     cached={reference:canonical,frame:stableMotionHead2110(current,canonical,dx,dy,pad+ref[2]+ref[4]+20+dy)};
+     const dx=m[1]+m[3]/2-ref[1]-ref[3]/2,dy=m[2]-ref[2]+pad-refPad;
+     cached={reference:canonical,frame:stableMotionHead2110(current,canonical,dx,dy,refPad+ref[2]+ref[4]+20+dy,pad-refPad)};
      frontHeadCache2105.set(current,cached);
     }
     if(cached.frame){const [x,y,w,h]=args,scale=h/current.height;ctx.drawImage(cached.frame,x,y-16*scale,w,h+16*scale);return;}
