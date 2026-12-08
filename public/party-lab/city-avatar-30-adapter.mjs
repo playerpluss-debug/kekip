@@ -5,8 +5,9 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
  function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};}
- function advance({dx=0,dy=0,dt=0,run=false}={}){
+ function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
+  if(seated){if(!motion.seated||motion.action==='standing'){motion.cancelAction();motion.sit();}if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;}else if(motion.seated)motion.stand();
   const x=dx*modelHeight/height,z=dy/depth*modelHeight/height,distance=Math.hypot(x,z);
   const speed=distance/dt,mode=distance>.00001?(run?'run':'walk'):'idle';
   if(mode!=='idle')target=Math.atan2(x,z);
