@@ -49,12 +49,12 @@
  function fit(look,angle){
   const yaw=-angle,forward=Math.cos(yaw),facing=Math.sin(yaw);
   const hat=!!look.hat,long=look.hair?.style==='long';
-  const face=smooth(-.08,.22,forward);
+  const face=smooth(-.05,.18,forward);
   const ears=[-1,1].map(side=>{
    const depth=-side*facing;
-   return Object.freeze({side,x:side*forward*.91,y:.13,visibility:smooth(-.3,.08,depth),depth});
+   return Object.freeze({side,x:side*forward*.94-facing*.43,y:.13,visibility:smooth(-.40,-.04,depth),depth});
   });
-  return Object.freeze({forward,facing,face,ears:Object.freeze(ears),hairTop:hat?.91:1.13,
+  return Object.freeze({forward,facing,face,noseX:facing*.87,mouthX:facing*.74,ears:Object.freeze(ears),hairTop:hat?.91:1.13,
    hairWidth:hat?.96:1.015,hairBack:long?1.12:0,hatLift:look.hair?.style==='long'?.13:look.hair?.style==='short'?.08:0,
    browVisibility:look.hair?.style==='long'?.82:1,neckVisibility:face,hatBrimWidth:1.075});
  }
