@@ -21,7 +21,8 @@ const fs=require('node:fs/promises');
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
   await page.route(/\/party-lab\/(gece(?:-part\d+)?|golge(?:-part\d+)?)\.js(?:\?|$)/,r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
+  await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
+  console.log('PREMIUM CITY RENDERER ACTIVE',await page.evaluate(()=>window.draw.name));
   const results=[];
   for(const character of ['gece','golge']){
    if(character==='golge')await page.locator('#character').click();
@@ -55,6 +56,7 @@ const fs=require('node:fs/promises');
   await page.waitForFunction(()=>width<600&&city22State!==null&&!city22Failed);
   await page.screenshot({path:path.join(out,'city-pilot-mobile.png')});
   assert.equal(results.length,32);assert.deepEqual(errors,[]);
+  assert.equal(await page.evaluate(()=>window.draw.name),'renderFrame');
   await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,errors},null,2));
   console.log(JSON.stringify({cityPilot:results.length,errors}));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
