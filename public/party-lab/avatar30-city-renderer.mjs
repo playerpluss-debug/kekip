@@ -8,7 +8,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});
  renderer.setPixelRatio(1);renderer.setSize(resolution,resolution,false);renderer.setClearColor(0,0);
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;
- scene.add(new T.HemisphereLight(0xe1d4ff,0x514267,1.65));
+ const hemi=new T.HemisphereLight(0xe1d4ff,0x514267,1.65);scene.add(hemi);
  const key=new T.DirectionalLight(0xffe4d5,2.15);key.position.set(3,5,4);scene.add(key);
  const rim=new T.DirectionalLight(0xbca5ff,1.65);rim.position.set(-3,3,-3);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
@@ -18,7 +18,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
  function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;rig.dispose();actors.delete(id);rasters.delete(id);}
- function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false}={}){
+ function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
@@ -26,8 +26,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   let raster=rasters.get(id);
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*2.2;lamp.position.set(side*3,2,2);
+  const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
+  hemi.intensity=1.65-night*.70;rim.intensity=1.65-night*.35;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
-  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet;
+  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
