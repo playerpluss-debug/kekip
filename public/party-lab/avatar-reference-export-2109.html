@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEKIP Avatar Core — Referans ihracı</title>
+<style>body{background:#191425;color:#f5eefb;font:16px system-ui;padding:20px}button,select{font:inherit;padding:8px;margin:5px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#352a45 0% 25%,#291f39 0% 50%) 50%/16px 16px}#host{position:absolute;width:1px;height:1px;overflow:hidden}</style>
+<h1>Orijinal karakter animasyon referansı</h1><p>Mevcut adaptörden sekiz gerçek kareyi, saydam 2560×1080 PNG olarak dışarı aktarır. Çapraz yön üretmez ve şehirde değişiklik yapmaz.</p>
+<label>Karakter <select id="ch"><option value="golge">Gölge</option><option value="gece">Gece</option></select></label>
+<label>Yön <select id="dir"><option>front</option><option>back</option><option>left</option><option>right</option></select></label>
+<label>Hareket <select id="mode"><option>walk</option><option>run</option></select></label>
+<button id="build">Referans oluştur</button><button id="save" disabled>PNG kaydet</button><p id="status" role="status"></p><div id="host"></div><canvas id="sheet" width="2560" height="1080"></canvas>
+<script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="motion-store-691.js?v=2105"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script>
+<script>
+'use strict';
+const by=id=>document.getElementById(id),sheet=by('sheet'),ctx=sheet.getContext('2d'),controls=['ch','dir','mode','build'].map(by);
+let filename=null;
+by('build').onclick=async()=>{
+ const ch=by('ch').value,dir=by('dir').value,mode=by('mode').value;
+ controls.forEach(c=>c.disabled=true);by('save').disabled=true;filename=null;ctx.clearRect(0,0,sheet.width,sheet.height);
+ const controller=new AbortController();let avatar;
+ try{
+ by('status').textContent='Orijinal karakter yükleniyor…';
+ avatar=await PartyAvatar600.create(ch,by('host'),{signal:controller.signal});
+ avatar.api.apply({}, {hair:'none'});
+ for(let i=0;i<8;i++){
+ const frame=avatar.api.render({dir,mode,pose:'stand',phase:(i+.5)/8,age:0,emote:null,emoteAge:0});
+ if(!frame||frame.width!==640||frame.height!==540)throw Error('Geçersiz kare '+i);
+ const pixels=frame.getContext('2d').getImageData(0,0,640,540).data;
+ let visible=false;for(let j=3;j<pixels.length;j+=4)if(pixels[j]>96){visible=true;break;}
+ if(!visible)throw Error('Boş kare '+i);
+ ctx.drawImage(frame,(i%4)*640,Math.floor(i/4)*540);
+ }
+ filename=ch+'-'+dir+'-'+mode+'-reference.png';by('save').disabled=false;by('status').textContent='Sekiz orijinal kare hazır: '+avatar.backend;
+ }catch(e){ctx.clearRect(0,0,sheet.width,sheet.height);by('status').textContent='Hata: '+e.message;}
+ finally{avatar?.dispose();controller.abort();controls.forEach(c=>c.disabled=false);}
+};
+by('save').onclick=()=>{const name=filename;if(!name)return;sheet.toBlob(blob=>{if(!blob){by('status').textContent='PNG oluşturulamadı';return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');};
+</script></html>
