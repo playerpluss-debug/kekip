@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP | Avatar Core 22 — Temel Model Laboratuvarı</title><style>
 *{box-sizing:border-box}body{margin:0;background:#181222;color:#eee5fa;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:clamp(23px,4vw,34px);margin:0 0 8px}p{color:#c7b7d7;line-height:1.5}canvas{display:block;width:100%;height:auto;background:#241c32;border:1px solid #57446c;border-radius:20px}fieldset{border:1px solid #57446c;border-radius:12px;padding:12px;margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,select{background:#352646;color:#eee5fa;border:1px solid #8162a4;border-radius:8px;padding:10px;font:inherit}button[aria-pressed=true]{background:#754da7}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d7b7ff}label{display:flex;align-items:center;gap:6px}output{font-variant-numeric:tabular-nums;color:#d8c3f2}small{color:#b5a4c7}.models{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;margin:12px 0}#status{min-height:24px}
-</style></head><body><main><h1>Avatar Core 22 · Çevrimdışı görsel onay</h1><p>Varsayılan görünüm saçsız ve aksesuarsızdır. Bu bağımsız dosya Alpha.18 çizim motorunun birebir kopyasını içerir. İnternet, hesap veya kurulum gerekmez. Gece ve Gölge aynı iskelet, kafa ölçüsü ve animasyon zamanını kullanır. Bekleme, yürüyüş ve koşu arasında fazı koruyan yumuşak geçişleri deneyin. Bu laboratuvar şehri veya mevcut kozmetikleri değiştirmez.</p><div class="models"><span>GECE</span><span>GÖLGE</span></div><canvas id="view" width="900" height="440" aria-label="Gece ve Gölge temel karakter karşılaştırması"></canvas>
+</style></head><body><main><h1>Avatar Core 22 · Çevrimdışı görsel onay</h1><p>Varsayılan görünüm saçsız ve aksesuarsızdır. Bu bağımsız dosya Alpha.22 çizim motorunun birebir kopyasını içerir. İnternet, hesap veya kurulum gerekmez. Gece ve Gölge aynı iskelet, kafa ölçüsü ve animasyon zamanını kullanır. Bekleme, yürüyüş ve koşu arasında fazı koruyan yumuşak geçişleri deneyin. Bu laboratuvar şehri veya mevcut kozmetikleri değiştirmez.</p><div class="models"><span>GECE</span><span>GÖLGE</span></div><canvas id="view" width="900" height="440" aria-label="Gece ve Gölge temel karakter karşılaştırması"></canvas>
 <fieldset><legend>Bakış yönü</legend><div id="dirs"></div><label><input type="checkbox" id="rotate"> Otomatik yön değişimi</label><label><input type="checkbox" id="allViews"> 8 yönü aynı anda karşılaştır</label><button type="button" id="exportSheet">8 yön / 3 hareket PNG</button></fieldset>
-<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><button id="stepBack" type="button" aria-label="Bir inceleme karesi geri">− Kare</button><button id="stepNext" type="button" aria-label="Bir inceleme karesi ileri">+ Kare</button><label>Oynatma hızı <select id="playRate"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option><option value=".125">⅛×</option></select></label><label><input type="checkbox" id="guides"> İskelet ve kafa sınırı</label><label><input type="checkbox" id="ground"> Hareketli zemin testi</label><label>Faz <input type="range" id="phase" min="0" max="127" step="1" value="0"></label></fieldset><fieldset id="cosmeticControls"><legend>Yeni kozmetik motoru · Seçili karakterin deneme ürünleri</legend><button id="equipAll" type="button">Tümünü dene</button><button id="clearAll" type="button">Temel modele dön</button><button id="headFit" type="button">Saç + şapka + gözlük testi</button><label><input type="checkbox" id="slowTurn"> Yavaş dönüş</label><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset><fieldset id="wardrobe22"><legend>Görsel inceleme</legend><label>Denenecek karakter <select id="saveCharacter"><option value="gece">Gece</option><option value="golge">Gölge</option></select></label><small>Bu çevrimdışı dosya hesaba bağlanmaz, kombin kaydetmez, KC harcamaz. Her iki karakteri ayrı ayrı düzenleyebilirsin.</small></fieldset><output id="status"></output><p><small>22.0 Alpha.20 · Kare kare hareket incelemesi · Görsel onay paketi · Canlı oyuna bağlı değil.</small></p></main>
+<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><button id="stepBack" type="button" aria-label="Bir inceleme karesi geri">− Kare</button><button id="stepNext" type="button" aria-label="Bir inceleme karesi ileri">+ Kare</button><label>Oynatma hızı <select id="playRate"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option><option value=".125">⅛×</option></select></label><label><input type="checkbox" id="guides"> İskelet ve kafa sınırı</label><label><input type="checkbox" id="ground"> Hareketli zemin testi</label><label>Faz <input type="range" id="phase" min="0" max="127" step="1" value="0"></label></fieldset><fieldset id="cosmeticControls"><legend>Yeni kozmetik motoru · Seçili karakterin deneme ürünleri</legend><button id="equipAll" type="button">Tümünü dene</button><button id="clearAll" type="button">Temel modele dön</button><button id="headFit" type="button">Saç + şapka + gözlük testi</button><label><input type="checkbox" id="slowTurn"> Yavaş dönüş</label><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset><fieldset id="wardrobe22"><legend>Görsel inceleme</legend><label>Denenecek karakter <select id="saveCharacter"><option value="gece">Gece</option><option value="golge">Gölge</option></select></label><small>Bu çevrimdışı dosya hesaba bağlanmaz, kombin kaydetmez, KC harcamaz. Her iki karakteri ayrı ayrı düzenleyebilirsin.</small></fieldset><output id="status"></output><p><small>22.0 Alpha.22 · Saç ve şapka bağlantısı · Görsel onay paketi · Canlı oyuna bağlı değil.</small></p></main>
 <script>
 /* KEKIP shared avatar geometry — independent of character artwork. */
 (function(root){
@@ -218,12 +218,25 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAv
    hairWidth:hat?.96:1.015,hairBack:long?1.12:0,hatLift:look.hair?.style==='long'?.13:look.hair?.style==='short'?.08:0,
    browVisibility:look.hair?.style==='long'?.82:1,neckVisibility:face,hatBrimWidth:1.075});
  }
+ // A solid scalp cap with a yaw-dependent rear section. Never tint the visible face.
+ function hairSection(fit,y){
+  const edge=fit.hairWidth*Math.sqrt(Math.max(0,1-(y/1.015)**2));
+  const rear=(1-fit.forward)*.5;
+  const blend=smooth(-.55,-.27,y);
+  const coverage=1-blend*(1-rear);
+  return Object.freeze(fit.facing>=0?{left:-edge,right:-edge+2*edge*coverage}:{left:edge-2*edge*coverage,right:edge});
+ }
+ function hatGeometry(fit){
+  // Position relative to the skull, not a detached nominal accessory anchor.
+  const lift=fit.hatLift*.20;
+  return Object.freeze({crownY:-.94-lift,brimY:-.75-lift,crownWidth:.79,crownHeight:.30,brimWidth:fit.hatBrimWidth,brimHeight:.13});
+ }
  function lens(angle,offset){
   const a=-angle+offset,v=Math.cos(a);
   return Object.freeze({x:Math.sin(a)*.91,y:.075,width:.165*Math.sqrt(Math.max(0,v)),visibility:smooth(.025,.19,v)});
  }
  function palette(base,look){return {...base,eye:look.eye?.color||base.eye,brow:look.brow?.color||'#654650',suit:look.top?.color||base.suit,suitDark:look.top?.dark||base.suitDark,bottom:look.bottom?.color||base.suitDark,shoe:look.shoes?.color||'#81788c',shoeDark:look.shoes?.dark||'#4d455d'};}
- return Object.freeze({slots,items,resolve,sample,palette,fit,lens,available,manifest,select});
+ return Object.freeze({slots,items,resolve,sample,palette,fit,lens,hairSection,hatGeometry,available,manifest,select});
 });
 
 </script>
@@ -316,17 +329,20 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAv
   // The far ear belongs behind the skull; the near ear stays on its surface.
   for(const e of fit.ears)if(e.depth<0)ear(e);
   ellipse(h.x,h.y,R,ry,shade(h.x,h.y,R,ry,skin.light,skin.shadow),skin.shadow,H*.006);
-  for(const e of fit.ears)if(e.depth>=0)ear(e);
   if(look.hair){
-   const item=look.hair,w=fit.hairWidth,cut=.45-.39*fit.face;
-   ctx.beginPath();ctx.moveTo(h.x-R*.98*w,h.y+R*.06);
-   ctx.bezierCurveTo(h.x-R*1.12*w,h.y-R*fit.hairTop,h.x+R*1.04*w,h.y-R*fit.hairTop,h.x+R*.99*w,h.y+R*.14);
-   ctx.quadraticCurveTo(h.x+facing*R*.5,h.y-R*cut,h.x-R*.32,h.y-R*(.32+fit.face*.16));
-   ctx.quadraticCurveTo(h.x-R*.72,h.y-R*.15,h.x-R*.98*w,h.y+R*.06);ctx.closePath();
-   ctx.fillStyle=shade(h.x,h.y-R*.5,R,R,item.light,item.color);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=H*.005;ctx.stroke();
-   opacity(1-fit.face,()=>ellipse(h.x,h.y,R*.985,R*.95,shade(h.x,h.y,R,R,item.light,item.color),null));
+   const item=look.hair,sections=[];
+   for(let i=0;i<=32;i++){const y=-1.015+i*(1.965/32);sections.push({y,...cosmetics.hairSection(fit,y)});}
+   ctx.beginPath();ctx.moveTo(h.x+sections[0].left*R,h.y+sections[0].y*R);
+   for(const v of sections.slice(1))ctx.lineTo(h.x+v.left*R,h.y+v.y*R);
+   for(const v of sections.slice().reverse())ctx.lineTo(h.x+v.right*R,h.y+v.y*R);
+   ctx.closePath();ctx.fillStyle=shade(h.x,h.y-R*.45,R,R,item.light,item.color);ctx.fill();
   }
-  if(look.hat){const a=r.anchors.hat,cy=a.y-R*fit.hatLift;ellipse(a.x,cy+R*.07,R*.84,R*.32,shade(a.x,cy,R,R*.4,look.hat.light,look.hat.color),ink);ellipse(a.x+facing*R*.13,cy+R*.25,R*fit.hatBrimWidth,R*.17,look.hat.color,ink);}
+  for(const e of fit.ears)if(e.depth>=0)ear(e);
+  if(look.hat){
+   const hat=cosmetics.hatGeometry(fit),cy=h.y+hat.crownY*R,by=h.y+hat.brimY*R;
+   ellipse(h.x,cy,R*hat.crownWidth,R*hat.crownHeight,shade(h.x,cy,R,R*.4,look.hat.light,look.hat.color),ink);
+   ellipse(h.x+facing*R*.07,by,R*hat.brimWidth,R*hat.brimHeight,look.hat.color,ink);
+  }
   // Facial landmarks are points on a sphere, projected at the same yaw as the body.
   // At oblique angles the far eye naturally narrows or disappears.
   const lenses=[];
