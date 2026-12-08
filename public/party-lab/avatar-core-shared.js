@@ -94,6 +94,12 @@ function armChain(shoulder,strideZ,walk,run){
  const elbow={x:shoulder.x,y:shoulder.y+Math.cos(swing)*upper,z:shoulder.z+Math.sin(swing)*upper};
  return {elbow,hand:{x:elbow.x,y:elbow.y+Math.cos(swing+bend)*lower,z:elbow.z+Math.sin(swing+bend)*lower}};
 }
+function reachableFoot(hip,foot,limit=.369){
+ const dy=foot.y-hip.y,range=Math.sqrt(Math.max(0,limit*limit-dy*dy));
+ const dx=foot.x-hip.x,dz=foot.z-hip.z,d=Math.hypot(dx,dz);
+ if(d<=range||d<1e-9)return {...foot};
+ const k=range/d;return {x:hip.x+dx*k,y:foot.y,z:hip.z+dz*k};
+}
 function rig(dir,mode,phase,height=1,motion=null){
  const p=pose(dir,mode,phase,height),angle=Number.isFinite(motion?.angle)?motion.angle:directions.indexOf(dir)*Math.PI/4;
  const sin=Math.sin(angle),cos=Math.cos(angle);
@@ -121,7 +127,9 @@ function rig(dir,mode,phase,height=1,motion=null){
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
   const shoulder={x:sign*.135+body.sway*.65,y:-.51+body.drop+b,z:body.lean+sign*body.shoulderTwist};
   const hip={x:sign*.073+body.sway,y:-.30+body.drop+b,z:sign*body.hipTwist};
-  const ankle={x:sign*.085,y:-up,z};
+  const nominal={x:sign*.085,y:-up,z},override=motion?.footOverrides?.[name];
+  const ankle=override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?reachableFoot(hip,{x:override.x,y:nominal.y,z:override.z}):nominal;
+  feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
   const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
   for(const [part,v] of Object.entries({Shoulder:shoulder,Elbow:arm.elbow,Hand:arm.hand,Hip:hip,Knee:knee,Foot:ankle})){
    worldJoints[name+part]=Object.freeze(v);joints[name+part]=project(v);
@@ -137,6 +145,6 @@ function rig(dir,mode,phase,height=1,motion=null){
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
   worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.205,headScale:1,angle});
 }
-const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,state,legacyDirection,renderState,framesPerCycle:8});
+const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,reachableFoot,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
