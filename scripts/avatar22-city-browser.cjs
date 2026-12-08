@@ -58,10 +58,38 @@ const fs=require('node:fs/promises');
   await page.screenshot({path:path.join(out,'city-pilot-desktop.png')});
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>width<600&&city22State!==null&&!city22Failed);
+  const touchResults=[],cdp=await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  const directions=[['front',0,1],['front-left',-1,1],['left',-1,0],['back-left',-1,-1],['back',0,-1],['back-right',1,-1],['right',1,0],['front-right',1,1]];
+  const spot=await page.evaluate(()=>({x:p.x,y:p.y}));
+  for(const character of ['golge','gece']){
+   if(character==='gece'){
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
+    await page.locator('#character').click();
+    await page.getByRole('button',{name:'Kapat',exact:true}).click();
+   }
+   for(const [mode,run] of [['walk',false],['run',true]]){
+    if(await page.evaluate(()=>running)!==run)await page.locator('#run').click();
+    for(const [dir,sx,sy] of directions){
+     await page.evaluate(spot=>{Object.assign(p,spot);Object.assign(cam,W.project(p.x,p.y));city22State=null;activity=null;},spot);
+     const box=await page.locator('#joystick').boundingBox();
+     const k=27/Math.hypot(sx,sy),x=box.x+box.width/2+sx*k,y=box.y+box.height/2+sy*k;
+     console.log('CITY TOUCH',character,mode,dir);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+     try{
+      await page.waitForFunction(({dir,mode,spot})=>city22State?.dir===dir&&city22State?.mode===mode&&Math.hypot(p.x-spot.x,p.y-spot.y)>.025,{dir,mode,spot},{timeout:10000});
+      touchResults.push({character,dir,mode});
+     }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+     await page.waitForFunction(()=>joyX===0&&joyY===0&&pointer===null&&city22State?.mode==='idle',null,{timeout:10000});
+    }
+   }
+  }
+  await cdp.detach();
+  assert.equal(touchResults.length,32);
   await page.screenshot({path:path.join(out,'city-pilot-mobile.png')});
   assert.equal(results.length,32);assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>window.draw.name),'renderFrame');
-  await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,errors},null,2));
-  console.log(JSON.stringify({cityPilot:results.length,errors}));
+  await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,touchResults,errors},null,2));
+  console.log(JSON.stringify({cityPilot:results.length,touchScenarios:touchResults.length,errors}));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
