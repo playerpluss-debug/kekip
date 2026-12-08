@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN} from './avatar30-motion.mjs?v=5';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose} from './avatar30-motion.mjs?v=6';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -179,6 +179,8 @@ function previewPose(name='neutral'){
  avatar.updateMatrixWorld(true);
 }
 function jump(){if(!playing)play('idle');return motion.jump();}
+function sit(){if(!playing)play('idle');return motion.sit();}
+function stand(){return motion.stand();}
 // Deterministic offline geometry audit. All sampled vertices use actual GPU skinning
 // transforms via Three.js CPU equivalent; no per-frame audit overhead in production.
 function auditDeformation(){
@@ -222,7 +224,7 @@ function auditDeformation(){
  }
  const results={};
  try{
-  for(const [name,fn,duration] of [['idle',idlePose,7.4],['walk',walkPose,WALK.cycle],['run',runPose,RUN.cycle],['jump',t=>jumpPose(t,'run'),JUMP.duration]]){
+  for(const [name,fn,duration] of [['idle',idlePose,7.4],['walk',walkPose,WALK.cycle],['run',runPose,RUN.cycle],['jump',t=>jumpPose(t,'run'),JUMP.duration],['seated',seatedPose,4.2]]){
    const result={samples:25,finite:true,maxScaleError:0,maxHeadError:0,maxWeightError:0,maxEdgeRatio:0};
    for(let i=0;i<25;i++){applyMotion(fn(duration*i/24));const r=measure();result.finite=result.finite&&r.finite;for(const k of ['maxScaleError','maxHeadError','maxWeightError','maxEdgeRatio'])result[k]=Math.max(result[k],r[k]);}
    results[name]=result;
@@ -230,8 +232,9 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,auditDeformation});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,auditDeformation});
 document.getElementById('jump').onclick=jump;
+document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();jump();}});
 document.querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{play(b.dataset.motion);document.querySelectorAll('[data-pose],[data-motion]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{previewPose(b.dataset.pose);document.querySelectorAll('[data-motion]').forEach(x=>x.setAttribute('aria-pressed','false'));document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
@@ -242,7 +245,7 @@ const rim=new T.DirectionalLight(0xbca5ff,2.1);rim.position.set(-3,3,-3);scene.a
 let yaw=0,targetYaw=0,zoom=3.6,spin=false,drag=null;
 const held=new Set(),touches=new Map();let driven=false;
 const keys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
-function drive(){const all=new Set([...held,...touches.values()]);const has=(...codes)=>codes.some(c=>all.has(c));const x=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft')),z=Number(has('KeyS','ArrowDown'))-Number(has('KeyW','ArrowUp'));const input=movementInput(x,z,has('ShiftLeft','ShiftRight'),targetYaw);if(input.speed){driven=true;spin=false;targetYaw=input.yaw;play(input.mode);}else if(driven){driven=false;play('idle');}}
+function drive(){const all=new Set([...held,...touches.values()]);const has=(...codes)=>codes.some(c=>all.has(c));const x=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft')),z=Number(has('KeyS','ArrowDown'))-Number(has('KeyW','ArrowUp'));const input=movementInput(x,z,has('ShiftLeft','ShiftRight'),targetYaw);if(input.speed){if(motion.seated)motion.stand();driven=true;spin=false;targetYaw=input.yaw;play(input.mode);}else if(driven){driven=false;play('idle');}}
 window.addEventListener('keydown',e=>{if(!keys.has(e.code)||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;e.preventDefault();held.add(e.code);drive();});
 window.addEventListener('keyup',e=>{if(keys.has(e.code)){held.delete(e.code);drive();}});
 window.addEventListener('blur',()=>{held.clear();touches.clear();drive();});
@@ -253,4 +256,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P15 — yüz ayrımı ve yumuşak anatomik geçişler.';
+status.textContent='P16 — oturma ve ayağa kalkma.';

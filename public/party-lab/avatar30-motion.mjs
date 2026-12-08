@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=5;
+export const MOTION_VERSION=6;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -97,6 +97,19 @@ export function jumpPose(time=0,variant='idle'){
  joints.chest=[.25*crouch,0,0];joints.neck=[-.25*crouch,0,0];
  return {joints,root:[0,rise-crouch,0],contacts,phase,variant};
 }
+// Seated pose: hips and knees bend in opposite directions, feet stay level.
+// Seat height and world anchor are owned by the game, not this pose module.
+export const SEAT=Object.freeze({duration:.65,hipHeight:.47,rootY:-.33,rootZ:-.30});
+export function seatedPose(time=0){
+ const joints=empty(),breath=Math.sin(time*2*Math.PI/4.2);
+ for(const side of ['left','right']){
+  joints[side+'_hip']=[-1.48,0,0];joints[side+'_knee']=[1.48,0,0];
+  joints[side+'_shoulder']=[-.55,0,0];joints[side+'_elbow']=[-.48,0,0];
+  joints[side+'_hand']=[.10,0,0];
+ }
+ joints.spine=[.06,0,0];joints.chest=[.025+.006*breath,0,0];joints.head=[-.05,0,0];
+ return {joints,root:[0,SEAT.rootY,SEAT.rootZ],phase:'seated'};
+}
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
  const t=smooth(weight),joints=empty();for(const k of JOINTS)for(let i=0;i<3;i++)joints[k][i]=a.joints[k][i]+(b.joints[k][i]-a.joints[k][i])*t;
@@ -104,13 +117,26 @@ export function mixPose(a,b,weight){
 }
 export function createMotionController({blendTime=.25}={}){
  let time=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
- let action=null;
+ let action=null,seat=null;
  const sample=()=>mode==='idle'?idlePose(time):mode==='walk'?walkPose(time):mode==='run'?runPose(time):neutralPose();
  function setMode(next){if(!['neutral','idle','walk','run'].includes(next))throw new RangeError('Unknown motion '+next);if(next===mode)return;from=current;mode=next;elapsed=0;}
- function jump(){if(action)return false;action={time:0,variant:mode,from:current};return true;}
- function cancelAction(){action=null;from=current;elapsed=0;}
+ function jump(){if(action||seat)return false;action={time:0,variant:mode,from:current};return true;}
+ function cancelAction(){action=null;seat=null;from=current;elapsed=0;}
+ function sit(){if(action||seat)return false;seat={phase:'sitting',time:0,from:current};return true;}
+ function stand(){if(!seat||seat.phase==='standing')return false;seat={phase:'standing',time:0,from:current};return true;}
  function update(dt){
   dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;
+  if(seat){
+   seat.time+=dt;
+   if(seat.phase==='standing'){
+    current=mixPose(seat.from,sample(),seat.time/SEAT.duration);
+    if(seat.time>=SEAT.duration){seat=null;from=current;elapsed=duration;}
+   }else{
+    current=mixPose(seat.from,seatedPose(time),seat.time/SEAT.duration);
+    if(seat.time>=SEAT.duration)seat.phase='seated';
+   }
+   return current;
+  }
   if(action){
    action.time=Math.min(JUMP.duration,action.time+dt);
    const p=jumpPose(action.time,action.variant);
@@ -120,7 +146,7 @@ export function createMotionController({blendTime=.25}={}){
   }
   elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
  }
- return Object.freeze({setMode,jump,cancelAction,update,get mode(){return mode;},get action(){return action?'jump':null;},get pose(){return current;},get time(){return time;}});
+ return Object.freeze({setMode,jump,sit,stand,cancelAction,update,get seated(){return !!seat;},get mode(){return mode;},get action(){return seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;}});
 }
 
 export const DIRECTIONS=Object.freeze(['front','front-right','right','back-right','back','back-left','left','front-left']);
@@ -142,8 +168,8 @@ export function advanceYaw(current,target,dt,maxRate=10){
 // The game owns collision and authoritative position; this module supplies velocity and pose.
 export function createAvatarController(options){
  const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0);
- function move(x,z,run=false){input=movementInput(x,z,run,target);target=input.yaw;motion.setMode(input.mode);return input;}
+ function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();target=input.yaw;motion.setMode(input.mode);return input;}
  function face(angle){if(Number.isFinite(angle))target=angle;}
- function update(dt){yaw=advanceYaw(yaw,target,dt);return {yaw,velocity:{x:input.x,z:input.z},mode:motion.mode,action:motion.action,pose:motion.update(dt)};}
- return Object.freeze({motion,move,face,update,jump:motion.jump,get yaw(){return yaw;},get target(){return target;}});
+ function update(dt){const pose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);return {yaw,velocity:motion.seated?{x:0,z:0}:{x:input.x,z:input.z},mode:motion.mode,action:motion.action,pose};}
+ return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,get yaw(){return yaw;},get target(){return target;}});
 }

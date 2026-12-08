@@ -49,3 +49,9 @@ test('rotation takes shortest route and shared controller resumes movement after
  const c=m.createAvatarController();c.move(1,1,true);const p=c.update(.016);assert.equal(p.mode,'run');assert.ok(p.yaw>0&&p.yaw<Math.PI/4);
  assert.equal(c.jump(),true);c.move(0,0);for(let i=0;i<100;i++)c.update(.016);assert.equal(c.motion.action,null);assert.equal(c.motion.mode,'idle');
 });
+
+test('seating is stable, blocks jump and movement, and resumes locomotion',async()=>{
+ const m=await import('../public/party-lab/avatar30-motion.mjs');const c=m.createAvatarController();c.move(0,0);for(let i=0;i<30;i++)c.update(.016);assert.equal(c.sit(),true);assert.equal(c.sit(),false);assert.equal(c.jump(),false);
+ for(let i=0;i<60;i++)c.update(.016);assert.equal(c.motion.action,'seated');assert.deepEqual(c.motion.pose.root,[0,m.SEAT.rootY,m.SEAT.rootZ]);assert.equal(c.jump(),false);
+ c.move(1,0);assert.equal(c.motion.action,'standing');assert.deepEqual(c.update(.016).velocity,{x:0,z:0});for(let i=0;i<60;i++)c.update(.016);assert.equal(c.motion.action,null);assert.equal(c.motion.mode,'walk');assert.equal(c.jump(),true);
+});

@@ -25,3 +25,6 @@ Separate tailored torso, shoulder width, waist, hip, jaw, eye and limb cross-sec
 
 ## P15 — comparison-driven refinement
 P14 screenshots showed horizontal torso bands, visible waist transition and closely matching faces. P14 diagnostic peak edge ratios: Gölge run 2.1782, Gece run 2.1184. Replaced torso profile interpolation with monotone cubic tangents, increased field resolution, extended shirt hem, widened elbow/knee weight transitions, adapted shoulder weights to each profile and refined Gece facial proportions. Requires fresh browser comparison; no assertion of improved visual quality until reviewed.
+
+## P16 — seated interaction
+Shared seated pose and controlled sit/stand transitions. Movement requests trigger standing; authoritative velocity is suppressed during seated transitions, and jumping is blocked while seated. Lab controls are pose previews only. Actual chair/bench seat transforms, collision and multiplayer occupancy remain integration work. Geometry audit now includes seated poses.
