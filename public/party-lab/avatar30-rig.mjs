@@ -266,7 +266,9 @@ for(const s of [-1,1]){
 // Compact the rest anatomy before binding: lower pelvis, shorten both leg segments,
 // and bring the entire upper body down equally. Retain original foot offset and ground contact.
 // All mesh vertices and bone origins use the same piecewise vertical map.
-const compactY=y=>y<=.105?y:y<=.8?.105+(y-.105)*.88:y-.0834;
+// P122: shared proportion mapping; keep soles and head attachment region rigid.
+const legScale=.84,torsoScale=.95,legCut=.105,pelvisCut=.8,neckCut=1.46;
+const compactY=y=>y<=legCut?y:y<=pelvisCut?legCut+(y-legCut)*legScale:y<=neckCut?legCut+(pelvisCut-legCut)*legScale+(y-pelvisCut)*torsoScale:y-(pelvisCut-legCut)*(1-legScale)-(neckCut-pelvisCut)*(1-torsoScale);
 // Bind all body surfaces to a shared skeleton. Assign normalized weights using
 // rest-space distances to joint segments; shoulder blend preserves connected fabric.
 avatar.updateMatrixWorld(true);
@@ -330,7 +332,7 @@ avatar.traverse(o=>{
  if(!o.isSkinnedMesh)return;
  const p=o.geometry.getAttribute('position');
  for(let i=0;i<p.count;i++)p.setY(i,compactY(p.getY(i)));
- p.needsUpdate=true;const n=o.geometry.getAttribute('normal');if(n){const v=new T.Vector3();for(let i=0;i<n.count;i++){v.set(n.getX(i),n.getY(i)/(p.getY(i)>.105&&p.getY(i)<compactY(.8)?.88:1),n.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}n.needsUpdate=true;}o.geometry.computeBoundingSphere();
+ p.needsUpdate=true;const n=o.geometry.getAttribute('normal');if(n){const v=new T.Vector3();for(let i=0;i<n.count;i++){v.set(n.getX(i),n.getY(i)/(p.getY(i)>legCut&&p.getY(i)<compactY(pelvisCut)?legScale:p.getY(i)>=compactY(pelvisCut)&&p.getY(i)<compactY(neckCut)?torsoScale:1),n.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}n.needsUpdate=true;}o.geometry.computeBoundingSphere();
 });
 avatar.updateMatrixWorld(true);skeleton.calculateInverses();
 avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
@@ -370,7 +372,7 @@ function retargetLegs(pose){
   if(Math.abs(h[1])+Math.abs(h[2])+Math.abs(k[1])+Math.abs(k[2])>1e-6)continue;
   const hk=h[0]+k[0],dy=.35*Math.cos(h[0])+.345*Math.cos(hk)-.035*Math.sin(hk);
   const dz=-.35*Math.sin(h[0])-.345*Math.sin(hk)+.035*Math.cos(hk);
-  const y=dy*.88,targetZ=dz*.88+.035*.12;
+  const y=dy*legScale,targetZ=dz*legScale+.035*(1-legScale);
   const B=Math.hypot(b,z),phi=Math.atan2(z,b),r=T.MathUtils.clamp(Math.hypot(y,targetZ),Math.abs(a-B)+.0001,a+B-.0001);
   const bend=Math.acos(T.MathUtils.clamp((r*r-a*a-B*B)/(2*a*B),-1,1));
   const hip=Math.atan2(-targetZ,y)-Math.atan2(B*Math.sin(bend),a+B*Math.cos(bend));
@@ -391,7 +393,7 @@ function applyPose(pose){
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
  // Existing gait IK uses the original leg lengths. Scale vertical and forward root
  // displacement only for ground locomotion; preserve full jump height.
- if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*.88;
+ if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*legScale;
 }
 function dispose(){
  const geometries=new Set(),materials=new Set();
