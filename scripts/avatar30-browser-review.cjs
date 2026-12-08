@@ -19,6 +19,25 @@ const server=http.createServer((req,res)=>{
  if(!fs.existsSync(file))return route.abort();
  await route.fulfill({path:file,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
  });
+ async function reviewFootLock(prefix){
+  const samples=[];
+  for(const enabled of [false,true]){
+   await page.evaluate(v=>window.KEKIPAvatar30.setFootLock(v),enabled);
+   for(const mode of ['walk','run']){
+    await page.locator('[data-motion="'+mode+'"]').click();
+    for(let i=0;i<8;i++){
+     await page.locator('#views button').nth(i).click();
+     await page.waitForTimeout(450);
+     const sample=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),unscaled:r.bones.every(b=>b.scale.toArray().every(v=>Math.abs(v-1)<1e-6)),targetError:r.footLockError};});
+     assert.ok(sample.finite&&sample.unscaled);assert.ok(Number.isFinite(sample.targetError));
+     samples.push({enabled,mode,direction:i,...sample});
+     if(i===1||i===5)await page.locator('#stage').screenshot({path:path.join(out,prefix+'-ik-'+enabled+'-'+mode+'-'+i+'.png')});
+    }
+   }
+  }
+  await page.evaluate(()=>window.KEKIPAvatar30.setFootLock(true));
+  return samples;
+ }
  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar30.html');
  await page.waitForFunction(()=>!!window.KEKIPAvatar30,{},{timeout:30000});
  await page.waitForTimeout(700);
@@ -38,6 +57,7 @@ const server=http.createServer((req,res)=>{
  for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,mode+'.png')});}
  await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);
  await page.keyboard.down('KeyW');await page.keyboard.down('KeyD');await page.keyboard.down('Shift');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='run');await page.keyboard.up('Shift');await page.keyboard.up('KeyW');await page.keyboard.up('KeyD');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='idle');
+ report.golgeFootLock=await reviewFootLock('golge');
  // Verify the independently shaped Gece model using the same rig and motion contract.
  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar30.html?character=gece');
  await page.waitForFunction(()=>window.KEKIPAvatar30?.character==='gece');
@@ -49,6 +69,7 @@ const server=http.createServer((req,res)=>{
  for(let i=0;i<8;i++){await page.locator('#views button').nth(i).click();await page.waitForTimeout(450);await page.locator('#stage').screenshot({path:path.join(out,'gece-direction-'+i+'.png')});}
  for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,'gece-'+mode+'.png')});}
  await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'gece-jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);
+ report.geceFootLock=await reviewFootLock('gece');
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);report.passed=true;
  }catch(e){report.error=String(e.stack||e);process.exitCode=1;}finally{report.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));if(browser)await browser.close();server.close();}
