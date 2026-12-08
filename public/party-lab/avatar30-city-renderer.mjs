@@ -15,7 +15,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const rim=new T.DirectionalLight(0xc7afff,1.10);rim.position.set(1.8,3.5,-4);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap();let disposed=false,active=null;
- const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0};
+ const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0};
+ // P113: retain the requested baseline but increase raster resolution at close zoom.
+ let rasterResolution=resolution;
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
@@ -25,6 +27,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
   if(!rig){if(actors.size>=maxActors)return false;rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
+  const size=height*sizeFactor,footY=footFactor*size;
+  const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
+  const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
+  const targetPixels=size*Math.max(1,pixelScale);
+  const desired=targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
+  // Bucket with hysteresis: do not continuously reallocate during camera zoom.
+  if(desired>rasterResolution||desired<rasterResolution-64){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const materials=new Set();rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)materials.add(o.material);});env={wet:null,materials:[...materials].map(m=>({m,roughness:m.roughness,coat:m.clearcoat}))};environments.set(rig,env);}
   let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
@@ -37,7 +46,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  rim.intensity=1.10-night*.18;
  renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
-  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night;
+  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
@@ -45,11 +54,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    if(env.wet!==wet){for(const {m,roughness,coat} of env.materials){m.roughness=Math.max(.55,roughness-wet*.15);m.clearcoat=Math.min(.28,coat+wet*.13);}env.wet=wet;stats.materialUpdates++;}
    renderer.render(scene,camera);stats.renders++;
    if(key!==null){
-    if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=resolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
-    raster.ctx.clearRect(0,0,resolution,resolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
+    if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
+    if(raster.canvas.width!==rasterResolution){raster.canvas.width=raster.canvas.height=rasterResolution;}
+    raster.ctx.clearRect(0,0,rasterResolution,rasterResolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
    }else if(raster)raster.key=null;
   }
-  const size=height*sizeFactor,footY=footFactor*size;
   if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
   // Soft projected ground contact; independent of the cached avatar raster.
   const scale=size/3, lift=Math.max(0,Number(pose.root?.[1])||0),spread=1+Math.min(.7,lift),opacity=Math.max(.12,.42-lift*.5);
@@ -70,7 +79,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   }
   const image=key!==null?raster.canvas:renderer.domElement;
   if(!seatAnchor&&wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
-  ctx.drawImage(image,x-size/2,y-footY,size,size);return true;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
  }
  function dispose(){if(disposed)return;disposed=true;for(const id of actors.keys())remove(id);renderer.dispose();renderer.forceContextLoss();}
  return Object.freeze({draw,remove,dispose,get actorCount(){return actors.size;},get stats(){return {...stats};}});
