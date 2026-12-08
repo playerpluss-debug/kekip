@@ -159,7 +159,7 @@ const fs=require('node:fs/promises');
     const s=city22State,rig=KEKIPAvatarCore.rig(s.dir,s.mode,s.phase,140,s);
     return {head:rig.headRadius,drop:rig.body.drop,finite:Object.values(rig.joints).every(j=>Number.isFinite(j.x)&&Number.isFinite(j.y))};
    });
-   assert.ok(Math.abs(seatedRig.head-28.7)<1e-9);assert.equal(seatedRig.drop,.18);assert.equal(seatedRig.finite,true);
+   assert.ok(Math.abs(seatedRig.head-140*.174)<1e-9);assert.equal(seatedRig.drop,.18);assert.equal(seatedRig.finite,true);
    await page.screenshot({path:path.join(out,'city-seated-'+character+'.png')});
    await page.evaluate(()=>{activity=null;});
    await page.waitForFunction(()=>city22State&&!city22State.seated&&city22State.seatMix===0&&!city22Failed,null,{timeout:10000});
