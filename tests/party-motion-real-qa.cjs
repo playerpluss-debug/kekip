@@ -37,7 +37,7 @@ async function main(){
    const ended=wait(mb,'motion:ended');assert.ok((await call(b,prefix+':leave')).ok);await ended;assert.ok((await call(mb,'motion:join')).error);
    for(const s of [ma,mb,mc])s.disconnect();
    if(game==='arena'){
-    browser=await chromium.launch({headless:true});const context=await browser.newContext({viewport:{width:390,height:844}});await context.addCookies([{name:'kekip_session',value:cookies[0].split('=')[1],url:base}]);const page=await context.newPage();
+    browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const context=await browser.newContext({viewport:{width:390,height:844}});await context.addCookies([{name:'kekip_session',value:cookies[0].split('=')[1],url:base}]);const page=await context.newPage();
     const errors=[],diagnostics=[];page.on('pageerror',e=>{errors.push(e.message);diagnostics.push(e.stack||e.message);});page.on('console',m=>{if(['error','warning'].includes(m.type()))diagnostics.push(m.text());});page.on('requestfailed',req=>diagnostics.push(req.failure()?.errorText+' '+req.url().split('?')[0].slice(0,250)));await page.goto(base+'/party-lab/game.html?game=arena');await page.locator('#join').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Bağlı · 1/8'),null,{timeout:30000});
     try{await page.waitForFunction(()=>['ready','error'].includes(document.getElementById('world').dataset.avatarState),null,{timeout:120000});assert.equal(await page.locator('#world').getAttribute('data-avatar-state'),'ready',await page.locator('#avatarStatus').textContent());}catch(e){console.error('MOTION BROWSER ERRORS',diagnostics);console.error('MOTION AVATAR DIAGNOSTIC',await page.evaluate(()=>({status:document.getElementById('avatarStatus')?.textContent,connection:document.getElementById('status')?.textContent,frames:[...document.querySelectorAll('#frames iframe')].map(f=>({title:f.title,ready:!!f.contentWindow?.avatarAdapter?.ready})),docs:Object.keys(window.AVATAR_DOCS||{})})));await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});throw e;}
     assert.deepEqual(errors,[]);await page.screenshot({path:'qa-motion-arena-mobile.png',fullPage:true});await context.close();await browser.close();browser=null;
@@ -87,6 +87,17 @@ async function main(){
    await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
    await a.waitForFunction(()=>window.CityOnline.remotes(1/60).length===0,null,{timeout:15000});
    console.log('PASS Avatar22 real city: two authenticated Chromium clients, isolated party, motion, persisted live cosmetics and disconnect');
+   // Exercise the actual production paintActor path, not just the standalone renderer.
+   await a.goto(base+'/party-lab/city.html?avatar30=1',{waitUntil:'domcontentloaded'});
+   await a.waitForFunction(()=>window.draw?.name==='renderFrame'&&window.KEKIPCity30Pilot?.ready&&window.KEKIPCity30Pilot.stats.draws>2,null,{timeout:60000});
+   const pilotBefore=await a.evaluate(()=>({x:p.x,y:p.y,draws:window.KEKIPCity30Pilot.stats.draws}));
+   await a.keyboard.down('ArrowRight');
+   try{await a.waitForFunction(before=>Math.hypot(p.x-before.x,p.y-before.y)>.02&&window.KEKIPCity30Pilot.stats.draws>before.draws+2,pilotBefore,{timeout:20000});}finally{await a.keyboard.up('ArrowRight');}
+   const pilot=await a.evaluate(()=>window.KEKIPCity30Pilot.stats);
+   assert.equal(pilot.failed,false);assert.ok(pilot.renderer.renders>0);
+   assert.deepEqual(cityErrors,[]);
+   console.log('PASS Avatar30 active city actor rendering '+JSON.stringify(pilot));
+
   }finally{for(const ctx of cityContexts)await ctx.close();await browser.close();browser=null;isolated.disconnect();}
   for(const i of [1,0,2])await party(i,'leave');
   }
