@@ -186,13 +186,14 @@ const joints={},continuous=[];
 for(const s of [-1,1]){
  const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.179:.211),-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.077,.071],[-.055,.068,.064],[-.020,.041,.039],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
+ // P108: soft forearm and upper-arm volume with continuous rounded taper.
+ const armSurface=sectionCurve([[-.622,.001,.001],[-.607,.036,.030],[-.583,.053,.049],[-.53,.066,.058],[-.45,.078,.071],[-.37,.080,.073],[-.32,.076,.070],[-.26,.081,.075],[-.19,.088,.082],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
- continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
+ continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.19});
  // P95: connected wrist/palm and individually deformable rounded digits.
  const hand=bone(side+'_hand',elbow,0,-.28,0);
- const handScale=gece?.91:1;
- sectionCurve([[-.068,.001,.001],[-.059,.040,.024],[-.040,.047,.030],[-.019,.040,.028],[.008,.032,.025],[.025,.026,.023],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
+ const handScale=gece?.97:1.04;
+ sectionCurve([[-.068,.001,.001],[-.060,.041,.028],[-.044,.049,.035],[-.021,.046,.034],[.004,.036,.030],[.023,.030,.027],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
  for(let i=0;i<4;i++){
   const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*.021*handScale,-.052*handScale,.002);
   const length=[.044,.052,.049,.038][i]*handScale;
@@ -204,9 +205,9 @@ for(const s of [-1,1]){
  const thumb=bone(side+'_thumb',hand,-s*.035*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.39;thumb.rotation.x=-.20;
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.108,.103],[-.14,.117,.115],[-.06,.120,.120],[.045,.107,.108],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
- continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.18});
+ continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.21});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
  // P97: layered sneakers, retaining the original ground-contact extent.
  oval(foot,outsole,0,-.085,.038,.099,.014,.158);
