@@ -33,13 +33,21 @@
    for(const dir of directions)for(const mode of modes){
     check();const key=dir+':'+mode,source=sheets[key];
     if(typeof source!=='string'||!source)throw Error('Missing sheet: '+key);
-    const sheet=await decode(source,signal);check();
+    const sheet=await decode(source,signal);
     try{
+     check();
      if(sheet.width!==width*4||sheet.height!==height*2)throw Error('Invalid sheet dimensions: '+key);
      clips[key]=Array.from({length:count},(_,i)=>{
       const image=canvas(width,height),ctx=image.getContext('2d');
       if(!ctx)throw Error('Missing canvas context');
       ctx.drawImage(sheet,(i%4)*width,Math.floor(i/4)*height,width,height,0,0,width,height);
+      const pixels=ctx.getImageData(0,0,width,height).data;
+      let left=width,right=-1,top=height,bottom=-1;
+      for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>96){
+       left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      }
+      if(right<left||bottom<top||left===0||right===width-1||top===0||bottom===height-1)throw Error('Empty or clipped frame: '+key+' #'+i);
+      if(Math.abs(bottom-footY)>12||left>footX||right<footX)throw Error('Misaligned frame: '+key+' #'+i);
       return {image,footX,footY};
      });
     }finally{sheet.close?.();}
