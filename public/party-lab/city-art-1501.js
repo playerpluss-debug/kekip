@@ -6229,6 +6229,8 @@ const objectTrace=createObjectTrace(),frameTrace=createFrameTrace(),traceParts=n
 let objectTraceStart=0,traceWetStart=null;
 let traceButton=null,traceCopy=null,traceReport=null,traceMeta=null;
 function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now(),tracing=frameTrace.active;let traceAt=start;const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const online=root.CityOnline?.online;root.CityOnline?.input(sx,sy,running);const change=online?root.CityOnline.sync(p,t,dt,!!(sx||sy)):root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){if(typeof city22State!=='undefined')city22State=null;records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();clearGroundRasterResidents();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='shop-interior'){
+ const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
+ const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.kind==='shop-lounge'&&Math.abs(o.x-activeStation.x)<.1):null;
  const poly=(points,fill,stroke)=>{g.beginPath();points.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.stroke();}};
  const tile=(x,y,w,h,z=0)=>[P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)];
  const line=(a,b,color,w=1)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=color;g.lineWidth=w;g.stroke();g.lineWidth=1;};
@@ -6276,7 +6278,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  }
  poly(tile(6.7,13,2.6,.8),'#b89a75','#f3d9ac');
  for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
-  if(o.id==='actor'){paintActor(t,p.x-px,p.y-py,dt,null);continue;}
+  if(o.id==='actor'){if(!seatedFixture)paintActor(t,p.x-px,p.y-py,dt,null);continue;}
   const x=o.x-o.w/2,y=o.y-o.h/2;
   for(let k=3;k>=0;k--){const d=.07*k;poly(tile(x+.10-d,y+.12-d,o.w+2*d,o.h+2*d),'rgba(49,29,62,'+(.075+.025*(3-k))+')');}
   if(o.kind==='shop-mannequin'){
@@ -6308,6 +6310,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    for(const dx of [0,o.w-.16])slab(x+dx,y,.16,o.h,34,'#c5a7d3','#89679e',20);
    line(P(x+o.w/2,y+.13,25),P(x+o.w/2,y+o.h-.13,25),'#9d7caf',zoom);
    line(P(x+.15,y+o.h,19),P(x+o.w-.15,y+o.h,19),'#e0c5a6',2*zoom);
+   if(o===seatedFixture){const anchor=P(o.x,o.y,25);paintActor(t,0,0,dt,null,anchor);}
   }else if(o.kind==='shop-display'){
    slab(x,y,o.w,o.h,8,'#a78bb6');
    for(const dy of [.2,o.h-.2])slab(x+.15,y+dy-.08,o.w-.3,.16,68,'#d8b67e','#997347');
@@ -6317,7 +6320,11 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    slab(x,y,o.w,o.h,8,'#ac8db8');
    const z=76;poly([P(x,y,8),P(x+o.w,y,8),P(x+o.w,y,z),P(x,y,z)],'#674479','#d1ae7c');
    poly([P(x,y,8),P(x,y+o.h,8),P(x,y+o.h,z),P(x,y,z)],'#735086','#d1ae7c');
-   for(let i=0;i<8;i++){const xx=x+i*o.w/8;poly([P(xx,y+o.h,8),P(xx+o.w/8,y+o.h,8),P(xx+o.w/8,y+o.h,z),P(xx,y+o.h,z)],i%2?'#9270a8':'#77528d');}
+   const opening=activeStation?.kind==='fitting'&&Math.abs(activeStation.x-o.x)<2?1:0;
+   const curtainState=root.ShopCurtain22??=(new Map());
+   const previous=curtainState.get(o.id)||0,progress=reducedQuery?.matches?opening:previous+(opening-previous)*Math.min(1,dt*9);
+   curtainState.set(o.id,Math.abs(progress-opening)<.003?opening:progress);
+   for(let i=0;i<8;i++){const panel=o.w/8*(1-.75*progress),xx=i<4?x+i*panel:x+o.w-(8-i)*panel;poly([P(xx,y+o.h,8),P(xx+panel,y+o.h,8),P(xx+panel,y+o.h,z),P(xx,y+o.h,z)],i%2?'#9270a8':'#77528d');}
    line(P(x,y+o.h,z),P(x+o.w,y+o.h,z),'#dfbd82',2*zoom);
   }else{
    slab(x,y,o.w,o.h,40,'#e0c7a6');
@@ -6335,7 +6342,15 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   g.beginPath();g.ellipse(cx,cyScreen,20*s,7*s,0,0,Math.PI*2);g.strokeStyle='#dcb77c';g.lineWidth=2*s;g.stroke();g.lineWidth=1;
   for(let k=0;k<6;k++){const a=k*Math.PI/3;const lx=cx+Math.cos(a)*19*s,ly=cyScreen+Math.sin(a)*7*s;g.fillStyle='#ffe7b5';g.beginPath();g.ellipse(lx,ly-3*s,2.5*s,5*s,0,0,Math.PI*2);g.fill();}
  }
- const station=W.nearby(p),active=activity&&W.stations?.find(s=>s.id===activity.id);
+ const station=W.nearby(p),active=activeStation;
+ if(active?.kind==='mirror'&&root.KEKIPBaseAvatar&&root.KEKIPCityAvatar22){
+  // Separate framed preview, not a physical ray-traced reflection.
+  const w=Math.min(150,width*.31),h=w*1.16,left=width-w-12,top=72;
+  g.save();g.fillStyle='#39294b';g.fillRect(left,top,w,h);g.strokeStyle='#d5b780';g.lineWidth=2;g.strokeRect(left,top,w,h);
+  const character=root.CityOnline?.character||selected,selection=root.CityOnline?.look22||city22Looks[character];
+  root.KEKIPBaseAvatar.render(g,{character,selection,dir:'front',mode:'idle',phase:0,height:h*.73,x:left+w/2,y:top+h*.86,shadow:false});
+  g.restore();
+ }
  const descriptions={display:'Sergileme alanı · Koleksiyonlar henüz satışta değil.',mirror:'Ayna önü · Karakterini incele.',fitting:'Deneme alanı · Ürün deneme sistemi sonraki aşamada.',lounge:'Dinlenme alanı',counter:'Kasa · Satış sistemi henüz bağlı değil.'};
  msg.textContent=active?(descriptions[active.kind]||active.label):station?station.label:'KEKIP Mağaza · Çıkmak için giriş halısına yürü';
  act.hidden=!(station||active);act.disabled=act.hidden;
