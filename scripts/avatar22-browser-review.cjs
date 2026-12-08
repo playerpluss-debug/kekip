@@ -16,23 +16,28 @@ const {pathToFileURL}=require('node:url');
    const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
    await page.goto(pathToFileURL(path.resolve(__dirname,'../docs/avatar22-alpha18-review.html')).href);
    await page.locator('#view').waitFor();
-   await page.locator('#mode').selectOption('run');
    await page.locator('#pause').click();
+   await page.locator('#mode').selectOption('run');
    await page.locator('#phase').evaluate(e=>{e.value='48';e.dispatchEvent(new Event('input',{bubbles:true}));});
    const geometry=await page.evaluate(()=>{
-    let poses=0,maxError=0,canvas=document.createElement('canvas');canvas.width=canvas.height=400;
+    let poses=0,maxError=0,pixelClips=0,empty=0,canvas=document.createElement('canvas');canvas.width=canvas.height=400;
     const ctx=canvas.getContext('2d');
     for(const character of ['gece','golge'])for(const dir of KEKIPBaseAvatar.directions)for(const mode of ['idle','walk','run'])for(let i=0;i<8;i++){
      ctx.clearRect(0,0,400,400);
      const r=KEKIPBaseAvatar.render(ctx,{character,dir,mode,phase:i/8,height:200,x:200,y:300});
      maxError=Math.max(maxError,Math.abs(r.headRadius-41));poses++;
+     const p=ctx.getImageData(0,0,400,400).data;let painted=false;
+     for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(p[(y*400+x)*4+3]>20){painted=true;if(x===0||x===399||y===0||y===399)pixelClips++;}
+     if(!painted)empty++;
     }
-    return {poses,maxError};
+    return {poses,maxError,pixelClips,empty};
    });
-   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);
    await page.locator('#allViews').check();await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
    await page.locator('#stepBack').click();assert.equal(await page.locator('#phase').inputValue(),'48');
+   await page.locator('#playRate').selectOption('.125');await page.locator('#pause').click();
+   await page.waitForFunction(()=>document.getElementById('phase').value!=='48');await page.locator('#pause').click();
    await page.locator('#equipAll').click();await page.locator('#saveCharacter').selectOption('golge');await page.locator('#equipAll').click();
    await page.locator('#allViews').check();await page.screenshot({path:path.join(output,'dressed-'+viewport.width+'.png'),fullPage:true});
    const event=page.waitForEvent('download');await page.locator('#exportSheet').click();const download=await event;
