@@ -267,10 +267,11 @@ for(const side of ['left','right']){
 function attachEquipment(side,object){if(!handSockets[side]||!object?.isObject3D)return false;handSockets[side].clear();handSockets[side].add(object);return true;}
 function clearEquipment(){clearPreviewEquipment();Object.values(handSockets).forEach(x=>x.clear());}
 // Original lightweight lab props; no store assets or paid dependencies.
-let previewEquipment=null,fishingLine=null,fishingClock=0,lastFishingPhase=null;
+let previewEquipment=null,fishingLine=null,fishingFloat=null,fishingReel=null,fishingClock=0,lastFishingPhase=null,castReach=.35,reelStart=1.7;
 function clearPreviewEquipment(){
  if(fishingLine){fishingLine.removeFromParent();fishingLine.geometry.dispose();fishingLine.material.dispose();fishingLine=null;}
- fishingClock=0;lastFishingPhase=null;
+ if(fishingFloat){fishingFloat.removeFromParent();fishingFloat.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});fishingFloat=null;}
+ fishingReel=null;fishingClock=0;lastFishingPhase=null;castReach=.35;reelStart=1.7;
  if(!previewEquipment)return;
  previewEquipment.removeFromParent();
  previewEquipment.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
@@ -284,10 +285,13 @@ function showPreviewEquipment(kind){
  if(kind==='cast'){
   part(new T.CylinderGeometry(.009,.019,.84,10),0x92754d,0,-.39,0);
   part(new T.CylinderGeometry(.024,.024,.16,12),0x3d334a,0,0,0);
-  part(new T.TorusGeometry(.045,.009,8,18),0xc3a36a,.035,-.12,0);
+  fishingReel=part(new T.TorusGeometry(.045,.009,8,18),0xc3a36a,.035,-.12,0);
+  const handle=new T.Mesh(new T.BoxGeometry(.012,.065,.014),mat(0x453b49));handle.position.x=.035;fishingReel.add(handle);
   handSockets.right.add(group);group.rotation.x=-Math.PI/2;
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(25*3),3).setUsage(T.DynamicDrawUsage));
   fishingLine=new T.Line(geometry,new T.LineBasicMaterial({color:0xd7d9e4,transparent:true,opacity:.8}));fishingLine.name='preview-fishing-line';fishingLine.frustumCulled=false;scene.add(fishingLine);
+  fishingFloat=new T.Group();fishingFloat.name='preview-fishing-float';
+  for(const [color,y] of [[0xf5e9db,0],[0xf15c66,.035]]){const m=new T.Mesh(new T.SphereGeometry(.035,12,8),mat(color));m.scale.y=.65;m.position.y=y;fishingFloat.add(m);}scene.add(fishingFloat);
  }else{
   part(new T.BoxGeometry(.32,.22,.24),0x98704d,0,0,0);
   part(new T.BoxGeometry(.34,.035,.26),0xbc956a,0,.12,0);
@@ -299,11 +303,15 @@ function activity(kind){if(!playing)play('idle');const accepted=motion.startActi
 function syncPreviewEquipment(dt){
  if(previewEquipment&&!['carry','cast','wait','reel'].includes(motion.activity))clearPreviewEquipment();
  if(!fishingLine||!previewEquipment)return;
- const phase=motion.activity;if(phase!==lastFishingPhase){fishingClock=0;lastFishingPhase=phase;}fishingClock+=dt;
+ const phase=motion.activity;if(phase!==lastFishingPhase){if(phase==='reel')reelStart=castReach;fishingClock=0;lastFishingPhase=phase;}fishingClock+=dt;
  const u=phase==='cast'?Math.min(1,fishingClock/FISH.cast):phase==='reel'?Math.min(1,fishingClock/FISH.reel):1;
- const reach=phase==='cast'?.35+1.35*u:phase==='reel'?1.7-1.35*u:1.7;
+ if(phase==='cast')castReach=.35+1.35*u;else if(phase==='reel')castReach=reelStart+(.35-reelStart)*u;
+ const reach=castReach;
+ if(fishingReel&&phase==='reel')fishingReel.rotation.z+=dt*12;
  const tip=previewEquipment.localToWorld(new T.Vector3(0,-.81,0));
  const end=avatar.localToWorld(new T.Vector3(.35,.035,reach));
+ end.y+=phase==='wait'?.012*Math.sin(fishingClock*4):0;
+ if(fishingFloat)fishingFloat.position.copy(end);
  const a=fishingLine.geometry.attributes.position;
  for(let i=0;i<a.count;i++){const t=i/(a.count-1),sag=.14*4*t*(1-t);a.setXYZ(i,tip.x+(end.x-tip.x)*t,Math.max(.025,tip.y+(end.y-tip.y)*t-sag),tip.z+(end.z-tip.z)*t);}
  a.needsUpdate=true;
@@ -386,4 +394,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment(dt);renderer.render(scene,camera);});
-status.textContent='P35 — dinamik misina önizlemesi.';
+status.textContent='P36 — şamandıra ve makara animasyonu.';
