@@ -1,6 +1,6 @@
 /* 19.6.3 — Bounded remote interpolation and shared basic avatar frame cache. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CityMotionView=api;})(globalThis,()=>{
- function createView(){
+ function createView(avatarAPI=null){
   const actors=new Map();let scene=null,self=null;
   function clear(){actors.clear();scene=self=null;}
   function accept(state){
@@ -12,9 +12,16 @@
   function step(dt,world){
    const k=1-Math.exp(-Math.max(0,Math.min(.05,dt))*20);
    for(const a of actors.values()){
-    const p=a.state,dx=p.x-a.x,dy=p.y-a.y;
-    if(Math.hypot(dx,dy)>1.5){if(world.free(p.x,p.y)){a.x=p.x;a.y=p.y;}}
+    const p=a.state,dx=p.x-a.x,dy=p.y-a.y,ox=a.x,oy=a.y;let snapped=false;
+    if(Math.hypot(dx,dy)>1.5){if(world.free(p.x,p.y)){a.x=p.x;a.y=p.y;snapped=true;}}
     else world.move(a,dx*k,dy*k);
+    if(avatarAPI){const net=p.avatar22,valid=net&&['front','front-left','left','back-left','back','back-right','right','front-right'].includes(net.dir)&&[net.angle,net.phase,net.walk,net.run].every(Number.isFinite)&&net.phase>=0&&net.phase<1&&net.walk>=0&&net.run>=0&&net.walk+net.run<=1.000001;
+     const start=!a.motion22||snapped;
+     if(start)a.motion22=valid?{...net,mode:p.mode}:null;
+     const origin=world.project(ox,oy),end=world.project(a.x,a.y);
+     if(!start)a.motion22=avatarAPI.advance(a.motion22,{dx:end.x-origin.x,dy:end.y-origin.y,dt,run:p.mode==='run'});
+     if(start&&!a.motion22)a.motion22=avatarAPI.advance(null,{dt});
+    }
    }
    return [...actors.values()];
   }
