@@ -92,6 +92,25 @@ const server=http.createServer((req,res)=>{
  report.geceFootLock=await reviewFootLock('gece');
  await reviewEquipment('gece');
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ // Independent city renderer: both models, transparent pixels, foot anchor and resource lifecycle.
+ report.cityRenderer=await page.evaluate(async()=>{
+  const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+  const {idlePose,walkPose}=await import('/party-lab/avatar30-motion.mjs');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=320;
+  const ctx=canvas.getContext('2d'),renderer=createAvatar30CityRenderer({resolution:256,maxActors:2}),samples=[];
+  try{
+   for(const character of ['golge','gece'])for(let direction=0;direction<8;direction++){
+    ctx.clearRect(0,0,320,320);
+    const ok=renderer.draw(ctx,{id:character,character,pose:direction%2?walkPose(.2):idlePose(0),yaw:direction*Math.PI/4,x:160,y:240,height:108});
+    const pixels=ctx.getImageData(0,0,320,320).data;let count=0,left=320,right=0,top=320,bottom=0;
+    for(let y=0;y<320;y++)for(let x=0;x<320;x++)if(pixels[(y*320+x)*4+3]>32){count++;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+    samples.push({character,direction,ok,count,left,right,top,bottom,cornerAlpha:pixels[3]});
+   }
+   const before=renderer.actorCount;renderer.remove('golge');return {samples,before,after:renderer.actorCount};
+  }finally{renderer.dispose();}
+ });
+ assert.equal(report.cityRenderer.before,2);assert.equal(report.cityRenderer.after,1);
+ for(const sample of report.cityRenderer.samples){assert.ok(sample.ok&&sample.count>200,JSON.stringify(sample));assert.equal(sample.cornerAlpha,0);assert.ok(sample.left>0&&sample.right<319&&sample.top>0&&sample.bottom<319);assert.ok(Math.abs(sample.bottom-240)<30,JSON.stringify(sample));}
  assert.deepEqual(errors,[]);report.passed=true;
  }catch(e){report.error=String(e.stack||e);process.exitCode=1;}finally{report.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));if(browser)await browser.close();server.close();}
 })();
