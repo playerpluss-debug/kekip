@@ -44,19 +44,20 @@
   const order=(part)=>['left','right'].sort((a,b)=>j[a+part].depth-j[b+part].depth);
   function torso(){
    const cx=j.pelvis.x,top=j.neck.y+H*.024,bot=j.pelvis.y+H*.038;
+   const shoulderX=(j.leftShoulder.x+j.rightShoulder.x)/2,topX=shoulderX,midX=(topX+cx)/2;
    const half=H*(.082+.067*Math.abs(forward)),w=half,mid=(top+bot)/2;
-   ctx.beginPath();ctx.moveTo(cx-w*.46,top);
-   ctx.bezierCurveTo(cx-w*.68,top,cx-w,top+H*.022,cx-w,top+H*.065);
-   ctx.quadraticCurveTo(cx-w*.84,mid,cx-w*.68,bot-H*.018);
+   ctx.beginPath();ctx.moveTo(topX-w*.46,top);
+   ctx.bezierCurveTo(topX-w*.68,top,topX-w,top+H*.022,topX-w,top+H*.065);
+   ctx.quadraticCurveTo(midX-w*.84,mid,cx-w*.68,bot-H*.018);
    ctx.quadraticCurveTo(cx,bot+H*.025,cx+w*.68,bot-H*.018);
-   ctx.quadraticCurveTo(cx+w*.84,mid,cx+w,top+H*.065);
-   ctx.bezierCurveTo(cx+w,top+H*.022,cx+w*.68,top,cx+w*.46,top);
-   ctx.closePath();ctx.fillStyle=shade(cx,mid,w,H*.15,skin.suit,skin.suitDark);ctx.fill();
+   ctx.quadraticCurveTo(midX+w*.84,mid,topX+w,top+H*.065);
+   ctx.bezierCurveTo(topX+w,top+H*.022,topX+w*.68,top,topX+w*.46,top);
+   ctx.closePath();ctx.fillStyle=shade(midX,mid,w,H*.15,skin.suit,skin.suitDark);ctx.fill();
    ctx.lineWidth=H*.006;ctx.strokeStyle=ink;ctx.stroke();
    // Neutral fitted base suit; seam is a common layer, not a cosmetic product.
-   ctx.beginPath();ctx.moveTo(cx-w*.40,top+H*.015);ctx.quadraticCurveTo(cx,top+H*.05,cx+w*.40,top+H*.015);
+   ctx.beginPath();ctx.moveTo(topX-w*.40,top+H*.015);ctx.quadraticCurveTo(topX,top+H*.05,topX+w*.40,top+H*.015);
    ctx.lineWidth=H*.004;ctx.strokeStyle=skin.suitDark;ctx.stroke();
-   if(forward>.15){ctx.beginPath();ctx.moveTo(cx+facing*w*.32,top+H*.06);ctx.lineTo(cx+facing*w*.32,bot-H*.025);ctx.lineWidth=H*.003;ctx.strokeStyle='rgba(50,35,60,.24)';ctx.stroke()}
+   if(forward>.15){ctx.beginPath();ctx.moveTo(topX+facing*w*.32,top+H*.06);ctx.lineTo(cx+facing*w*.32,bot-H*.025);ctx.lineWidth=H*.003;ctx.strokeStyle='rgba(50,35,60,.24)';ctx.stroke()}
   }
   ctx.save();ctx.translate(x,y);
   if(shadow)ellipse(0,H*.006,H*.155,H*.032,'rgba(25,16,38,.18)');
