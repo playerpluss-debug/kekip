@@ -109,7 +109,7 @@ const head=new T.Group();headBone.add(head);head.scale.set(gece?1.24:1.21,1.16,1
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 const headSurface=sectionCurve(gece?
- [[-.25,.001,.001],[-.244,.075,.080],[-.227,.125,.121],[-.195,.176,.157],[-.15,.208,.182],[-.095,.230,.198],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
+ [[-.25,.001,.001],[-.244,.082,.084],[-.227,.139,.132],[-.195,.182,.164],[-.15,.218,.188],[-.095,.238,.202],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
  [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head,64);
 headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
@@ -138,7 +138,7 @@ for(let i=0;i<facePositions.count;i++){
  const mouthCorner=Math.exp(-Math.pow((ax-.046)/.024,2)-Math.pow((y+.133)/.029,2));
  const nasolabial=Math.exp(-Math.pow((ax-.074)/.035,2)-Math.pow((y+.106)/.038,2));
  const bridge=Math.exp(-Math.pow(x/.036,2)-Math.pow((y+.013)/.066,2));
- if(z>0)facePositions.setZ(i,z+front*((gece?.018:.014)*cheek-.008*temple-.018*orbit+.009*browRidge+ (gece?.018:.014)*lowerCheek+.010*muzzle+(gece?.013:.016)*chin+.010*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial));
+ if(z>0)facePositions.setZ(i,z+front*((gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+ (gece?.018:.014)*lowerCheek+.010*muzzle+(gece?.013:.016)*chin+.010*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -205,14 +205,22 @@ function surfaceZ(x,y){
  }
  return Number.isFinite(best)?best:.18;
 }
-const smileWidth=gece?.042:.039;
+const smileWidth=gece?.046:.044;
 const smilePoints=Array.from({length:9},(_,i)=>{
- const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.010:.007)*u*u;
+ const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.013:.010)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
 });
 mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0034:.0031,6,false),lip,head);
-const lowerLipPoints=smilePoints.slice(2,7).map(p=>new T.Vector3(p.x,p.y-.008,surfaceZ(p.x,p.y-.008)+.001));
-mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lowerLipPoints),12,.0028,6,false),faceSkin.clone().setValues({vertexColors:false,color:new T.Color(gece?0xd39b94:0xc99485)}),head);
+// P125: tapered lip ribbon conforms to the sculpted face; no detached tubular lower lip.
+const lipVerts=[],lipIndices=[],lipColors=[],lipSteps=24;
+const lipBase=new T.Color(gece?0xc68886:0xb78175),lipEdge=new T.Color(skinTone);
+for(let i=0;i<=lipSteps;i++){
+ const u=i/lipSteps*2-1,x=u*smileWidth,y=-.143+(gece?.013:.010)*u*u;
+ const taper=Math.pow(Math.max(0,1-u*u),.75);
+ for(let j=0;j<5;j++){const v=j/4,yy=y-taper*(.002+.012*v);lipVerts.push(x,yy,surfaceZ(x,yy)+.0015+.003*taper*Math.sin(v*Math.PI));const c=lipBase.clone().lerp(lipEdge,T.MathUtils.smoothstep(v,.48,1));lipColors.push(c.r,c.g,c.b);}
+}
+for(let i=0;i<lipSteps;i++)for(let j=0;j<4;j++){const a=i*5+j,b=a+5;lipIndices.push(a,a+1,b,b,a+1,b+1);}
+const lipGeo=new T.BufferGeometry();lipGeo.setAttribute('position',new T.Float32BufferAttribute(lipVerts,3));lipGeo.setAttribute('color',new T.Float32BufferAttribute(lipColors,3));lipGeo.setIndex(lipIndices);lipGeo.computeVertexNormals();mesh(lipGeo,physical(0xffffff,.78,{vertexColors:true,specularIntensity:.18}),head);
 
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
