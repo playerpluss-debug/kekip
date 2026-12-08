@@ -61,7 +61,7 @@ async function selectAvatar(ch,attempt=0){
  const id=++serial;
  loading?.abort();
  const request=new AbortController();
- loading=request;avatarRetry.hidden=true;avatarStatus.textContent='Karakter yükleniyor…';
+ loading=request;avatarRetry.hidden=true;avatarStatus.textContent=city22Requested&&!city22Failed?'Avatar 22 hazır · etkileşim modeli yükleniyor…':'Karakter yükleniyor…';
  let next,timer,retry=false;
  try{
   const pending=PartyAvatar600.create(ch,document.getElementById('frames'),{signal:request.signal,legacy:attempt>0,readbackHint:cityAvatarReadbackHint});
@@ -83,10 +83,10 @@ async function selectAvatar(ch,attempt=0){
   avatar=candidate;
   frame=initialFrame;frameAt=-Infinity;frameKey='';
   cityAvatarRevision++;
-  avatarStatus.textContent=ch==='gece'?'Gece hazır':'Gölge hazır';
+  avatarStatus.textContent=(ch==='gece'?'Gece':'Gölge')+(city22Requested&&!city22Failed?' · Avatar 22 hazır':' hazır');
  }catch(e){
   next?.dispose();
-  if(id===serial){console.warn('KEKIP şehir karakteri:',e);if(attempt===0){retry=true;avatarStatus.textContent='Karakter yeniden yükleniyor…';}else showAvatarFailure('Karakter yüklenemedi.');}
+  if(id===serial){console.warn('KEKIP şehir karakteri:',e);if(attempt===0){retry=true;avatarStatus.textContent=city22Requested&&!city22Failed?'Avatar 22 hazır · etkileşim modeli yeniden yükleniyor…':'Karakter yeniden yükleniyor…';}else showAvatarFailure(city22Requested&&!city22Failed?'Avatar 22 hazır · eski etkileşim modeli yüklenemedi.':'Karakter yüklenemedi.');}
  }finally{
   clearTimeout(timer);
   if(loading===request)loading=null;
@@ -225,13 +225,14 @@ const city22Looks={gece:{},golge:{}};let city22LookEpoch=0;
 async function refreshCity22Looks(){if(!city22Requested)return;const epoch=++city22LookEpoch;for(const character of ['gece','golge']){try{const response=await fetch('/api/account/avatar22-wardrobe',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character})});if(!response.ok)continue;const data=await response.json();if(epoch!==city22LookEpoch)return;city22Looks[character]=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(character,data.active)).map(([key,item])=>[key,item.id]));}catch{if(epoch!==city22LookEpoch)return;}}}
 
 function drawCity22(x,y,dx,dy,dt){
- if(!city22Requested||city22Failed||activity||!window.KEKIPCityAvatar22||!window.KEKIPBaseAvatar){city22State=null;return false;}
+ if(!city22Requested||city22Failed||!window.KEKIPCityAvatar22||!window.KEKIPBaseAvatar){city22State=null;return false;}
+ if(activity){if(city22State)city22State=window.KEKIPCityAvatar22.advance(city22State,{reset:true});return false;}
  try{
   const a=W.project(0,0),b=W.project(dx,dy),api=window.KEKIPCityAvatar22;
   city22State=api.advance(city22State,{dx:b.x-a.x,dy:b.y-a.y,dt,run:running});
   g.save();try{window.KEKIPBaseAvatar.render(g,{character:window.CityOnline?.character||selected,selection:window.CityOnline?.look22||city22Looks[window.CityOnline?.character||selected],dir:city22State.dir,mode:city22State.mode,phase:city22State.phase,motion:city22State,height:api.HEIGHT*zoom,x,y,shadow:false});}finally{g.restore();}
   return true;
- }catch(error){city22Failed=true;console.warn('Avatar 22 pilot fallback',error);return false;}
+ }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
 function drawRemote22(actor,t){
  const [x,y]=P(actor.x,actor.y),m=actor.motion22,api=window.KEKIPCityAvatar22;
