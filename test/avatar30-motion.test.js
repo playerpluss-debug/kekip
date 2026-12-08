@@ -100,3 +100,19 @@ test('turn balance is bounded, directional and preserves leg geometry',async()=>
 test('stationary pivot alternates leg lift and preserves upper body',async()=>{const m=await import('../public/party-lab/avatar30-motion.mjs');const p=m.neutralPose(),a=m.applyPivotSteps(p,.25,1),b=m.applyPivotSteps(p,.75,1);assert.ok(a.joints.left_knee[0]>a.joints.right_knee[0]);assert.ok(b.joints.right_knee[0]>b.joints.left_knee[0]);assert.deepEqual(a.joints.head,p.joints.head);assert.equal(m.applyPivotSteps(p,0,0),p);const c=m.createAvatarController();c.face(Math.PI);let frame=c.update(.05);assert.equal(frame.mode,'idle');assert.deepEqual(frame.velocity,{x:0,z:0});assert.ok(frame.pose.joints.left_knee[0]>0);for(let i=0;i<60;i++)frame=c.update(.05);assert.ok(Math.abs(Math.abs(frame.yaw)-Math.PI)<1e-8);assert.ok(Math.abs(frame.pose.joints.left_knee[0])<.01);});
 
 test('sharp reversal brakes to zero before opposite acceleration',async()=>{const m=await import('../public/party-lab/avatar30-motion.mjs');const c=m.createAvatarController();c.move(0,1,true);for(let i=0;i<10;i++)c.update(.1);c.move(0,-1,true);let stopped=false,reversed=false;for(let i=0;i<20;i++){const v=c.update(.05).velocity.z;if(v===0)stopped=true;if(v<0){assert.ok(stopped);reversed=true;}}assert.ok(reversed);assert.ok(Math.abs(c.update(0).velocity.z+4.2)<1e-10);});
+
+test('city avatar adapter uses resolved displacement and never invents movement',async()=>{
+ const {createCityAvatar30Adapter}=await import('../public/party-lab/city-avatar-30-adapter.mjs');
+ const a=createCityAvatar30Adapter();
+ const first=a.advance({dx:0,dy:0,dt:.05});
+ assert.equal(first.mode,'idle');assert.equal(first.speed,0);assert.equal(first.rate,0);
+ const walk=a.advance({dx:1,dy:0,dt:.05});
+ assert.equal(walk.mode,'walk');assert.ok(walk.rate>0&&walk.rate<=1);
+ assert.ok(walk.pose.root.every(Number.isFinite));
+ const run=a.advance({dx:1,dy:.28,dt:.05,run:true});
+ assert.equal(run.mode,'run');assert.ok(Math.abs(run.distance-Math.SQRT2*1.75/108)<1e-10);
+ const stopped=a.advance({dt:.05});assert.equal(stopped.mode,'idle');assert.equal(stopped.speed,0);
+ const phase=stopped.phase;assert.equal(a.advance({dt:.05}).phase,phase);
+ for(const bad of [{dx:10000,dt:.05},{dx:NaN,dt:.05},{dt:0},{dt:.2}])assert.equal(a.advance(bad),null);
+ assert.throws(()=>createCityAvatar30Adapter({depth:0}),RangeError);
+});
