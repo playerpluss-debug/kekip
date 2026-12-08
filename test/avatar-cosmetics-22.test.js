@@ -28,3 +28,33 @@ test('all preview cosmetics follow identical rig and preserve canvas stack acros
  }
  assert.ok(draws>1000);
 });
+
+test('head fitting, occlusion and lens geometry vary continuously through a complete turn',()=>{
+ for(const character of ['gece','golge']){
+  const look=cosmetics.resolve(character,cosmetics.sample(character));
+  const withoutHat=cosmetics.fit({...look,hat:null},0),withHat=cosmetics.fit(look,0);
+  assert.ok(withHat.hairTop<withoutHat.hairTop&&withHat.hatLift>0);
+  let previous=null;
+  for(let i=0;i<=720;i++){
+   const angle=i*Math.PI/360,f=cosmetics.fit(look,angle),l=cosmetics.lens(angle,.43),r=cosmetics.lens(angle,-.43);
+   const values=[f.face,f.neckVisibility,...f.ears.map(e=>e.visibility),l.visibility,r.visibility];
+   assert.ok(values.every(x=>Number.isFinite(x)&&x>=0&&x<=1));
+   assert.ok([l.width,r.width].every(x=>Number.isFinite(x)&&x>=0));
+   if(previous)assert.ok(values.every((x,j)=>Math.abs(x-previous[j])<.1));
+   previous=values;
+  }
+  assert.equal(cosmetics.fit(look,Math.PI).face,0);
+ }
+});
+test('accessory drawing restores transparency and rotation state at intermediate angles',()=>{
+ let calls=0;
+ const stack=[],noop=()=>{};
+ const obj={globalAlpha:.8,save(){stack.push(this.globalAlpha)},restore(){assert.ok(stack.length>0);this.globalAlpha=stack.pop()},createRadialGradient:()=>({addColorStop:noop})};
+ for(const name of ['ellipse','rotate','translate','moveTo','lineTo','bezierCurveTo','quadraticCurveTo'])obj[name]=(...args)=>{assert.ok(args.every(Number.isFinite));calls++};
+ const ctx=new Proxy(obj,{get:(o,k)=>k in o?o[k]:noop});
+ for(const character of ['gece','golge'])for(let i=0;i<128;i++){
+  const options={character,dir:'front',mode:'run',phase:i/128,motion:{angle:i*Math.PI/64,run:1,walk:0},height:150,selection:cosmetics.sample(character)};
+  base.render(ctx,options);assert.equal(stack.length,0);assert.equal(ctx.globalAlpha,.8);
+ }
+ assert.ok(calls>1000);
+});
