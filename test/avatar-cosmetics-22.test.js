@@ -118,3 +118,25 @@ test('shoe soles and trousers remain above the planted foot plus a small sole ma
   }
  }
 });
+
+test('solid hair coverage leaves profile face clear and hat touches skull',()=>{
+ for(const ch of ['gece','golge']){
+  const look=cosmetics.resolve(ch,cosmetics.sample(ch));
+  for(let i=0;i<=720;i++){
+   const fit=cosmetics.fit(look,i*Math.PI/360);
+   for(let j=0;j<=32;j++){
+    const y=-1.015+j*1.965/32,section=cosmetics.hairSection(fit,y);
+    assert.ok(Number.isFinite(section.left)&&Number.isFinite(section.right)&&section.left<=section.right);
+    assert.ok(section.left>=-1.016&&section.right<=1.016);
+   }
+   const h=cosmetics.hatGeometry(fit);assert.ok(h.brimY+h.brimHeight>-.96);
+   assert.ok(h.crownY+h.crownHeight>h.brimY-h.brimHeight);
+  }
+  const front=cosmetics.hairSection(cosmetics.fit(look,0),.075);
+  assert.ok(Math.abs(front.right-front.left)<1e-9);
+  const side=cosmetics.hairSection(cosmetics.fit(look,Math.PI/2),.075);
+  assert.ok(side.left>=-1e-9&&side.right>.8);
+  const rear=cosmetics.hairSection(cosmetics.fit(look,Math.PI),.075);
+  assert.ok(rear.left<-.8&&rear.right>.8);
+ }
+});
