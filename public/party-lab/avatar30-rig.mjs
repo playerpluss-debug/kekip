@@ -95,7 +95,26 @@ function implicitSurface(field,material){
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
 }
-const torso=implicitSurface(shirtField,shirt);
+// P151: independent Gece garment silhouette from anatomical front/back contours.
+// Keep the common shoulder, spine and pelvis binding contract.
+function geceBodyField(x,y,z){
+ const rows=[[.820,.205,.132,.122],[.86,.211,.148,.141],[.92,.193,.145,.135],[.99,.170,.129,.115],[1.06,.157,.122,.110],[1.13,.172,.147,.127],[1.21,.191,.166,.139],[1.28,.188,.151,.141],[1.33,.165,.121,.120],[1.38,.123,.088,.089],[1.44,.077,.067,.065]];
+ let i=0;while(i<rows.length-2&&y>rows[i+1][0])i++;
+ const a=rows[i],b=rows[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1);
+ const sample=k=>{const p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)],d=b[0]-a[0],m=(b[k]-p[k])/(b[0]-p[0])*d,n=(q[k]-a[k])/(q[0]-a[0])*d;return (2*t**3-3*t*t+1)*a[k]+(t**3-2*t*t+t)*m+(-2*t**3+3*t*t)*b[k]+(t**3-t*t)*n;};
+ const w=sample(1),depth=sample(z>=0?2:3);
+ const radial=(Math.sqrt((x/w)**2+(z/depth)**2)-1)*Math.min(w,depth);
+ const drape=.0035*Math.cos(24*x+38*y)*Math.exp(-((y-.92)**2)/.007);
+ let d=-smoothMin(-(radial+drape),-(.823-y),.012);
+ d=-smoothMin(-d,-(y-1.44),.009);
+ for(const side of [-1,1]){
+  const sx=side*x-.166,sy=y-1.257,c=Math.cos(.31),sn=Math.sin(.31);
+  d=smoothMin(d,ellipsoid(c*sx+sn*sy,-sn*sx+c*sy,z,0,0,0,.062,.106,.071),.055);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.188,1.194,0,.058,.080,.065),.030);
+ }
+ return d;
+}
+const torso=implicitSurface(gece?geceBodyField:shirtField,shirt);
 // Cloth tint follows the sculpted normal, avoiding texture downloads and extra draw calls.
 function clothTint(surface,material){const p=surface.geometry.getAttribute('position'),n=surface.geometry.getAttribute('normal'),c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const shade=.96+.04*Math.max(0,n.getY(i)),fold=.025*Math.sin(p.getY(i)*47+Math.abs(p.getX(i))*15);c.set([shade+fold,shade+fold,Math.min(1,shade+fold+.012)],i*3);}surface.geometry.setAttribute('color',new T.BufferAttribute(c,3));material.vertexColors=true;}
 clothTint(torso,shirt);
@@ -117,7 +136,7 @@ const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
 const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.106,.086],[1.40,.096,.080],[1.445,.078,.067],[1.49,.076,.069],[1.535,.087,.078],[1.58,.104,.084],[1.62,.093,.077],[1.66,.001,.001]]:[[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]],skin);
 // P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
-const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
+const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.158,.104],[.735,.203,.127],[.78,.217,.139],[.82,.216,.141],[.86,.200,.130],[.90,.174,.113],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);head.position.y=-.065;
