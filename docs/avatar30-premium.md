@@ -13,3 +13,6 @@ Eight quantized headings, normalized diagonal velocity, walk 2.45 / run 4.2 game
 
 ## P10 — Gölge silhouette refinement
 Reduced sleeve volume and shoulder width, adjusted shoulder joint location without changing leg lengths or motion contract. Defined jaw, brow and nose profile; adjusted pelvis transition; added separate finger and shoe details. Visual acceptance requires new screenshots. Gece will use a separate body profile, not a recolored Gölge.
+
+## P11 — tailored Gölge geometry
+Replaced stacked torso ellipsoids with a height-varying superellipse profile and tapered shoulder volume. Added chest-bound neckline and subtler eyelid, nose and mouth details. Preserves the existing skeleton and motion contract. Visual acceptance and browser regression remain required.

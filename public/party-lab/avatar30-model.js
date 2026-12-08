@@ -26,13 +26,23 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
  const k0=Math.hypot(a,b,c),k1=Math.hypot(a/rx,b/ry,c/rz);
  return k1>1e-8?k0*(k0-1)/k1:-Math.min(rx,ry,rz);
 }
+// A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
+// Each row describes height, half width, depth and superellipse power.
+const torsoProfile=[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.264,.164,2.7],[1.30,.264,.153,2.5],[1.36,.222,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+function profileAt(y){
+ let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
+ const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t*t*(3-2*t);
+ return [1,2,3].map(j=>T.MathUtils.lerp(a[j],b[j],k));
+}
 function shirtField(x,y,z){
- let d=ellipsoid(x,y,z,0,1.19,0,.275,.275,.168);
- d=smoothMin(d,ellipsoid(x,y,z,0,1.015,0,.219,.20,.145),.09);
- d=smoothMin(d,ellipsoid(x,y,z,0,.88,0,.224,.090,.147),.055);
+ const [rx,rz,p]=profileAt(y);
+ const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
+ let d=Math.max(radial,.845-y,y-1.44);
  for(const side of [-1,1]){
-  d=smoothMin(d,ellipsoid(x,y,z,side*.253,1.295,0,.093,.116,.091),.105);
-  d=smoothMin(d,ellipsoid(x,y,z,side*.278,1.205,0,.082,.100,.081),.065);
+  const sx=side*x-.252,sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
+  const u=c*sx+sn*sy,v=-sn*sx+c*sy;
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,.086,.112,.085),.055);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.275,1.204,0,.075,.082,.078),.036);
  }
  return d;
 }
@@ -55,7 +65,10 @@ function implicitSurface(field,material){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
 }
 const torso=implicitSurface(shirtField,shirt);
-sectionCurve([[1.36,.001,.001],[1.38,.104,.085],[1.46,.104,.087],[1.58,.096,.085],[1.60,.001,.001]],skin);
+// A shallow curved ribbed neckline follows the chest instead of a floating sphere.
+const collar=sectionCurve([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]],trim);
+
+sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]],skin);
 sectionCurve([[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const head=new T.Group();headBone.add(head);
 sectionCurve([[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
@@ -64,10 +77,13 @@ for(const s of [-1,1]){
  const eye=new T.Group();eye.position.set(s*.096,.030,.199);eye.rotation.y=s*.29;head.add(eye);
  oval(eye,white,0,0,0,.060,.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
  oval(eye,brow,0,.054,-.006,.061,.013,.012).rotation.z=-s*.12;
- oval(eye,brow,0,.025,.005,.058,.007,.013).rotation.z=-s*.04;
+ // Upper eyelid has a subdued warm tone, distinct from the eyebrow.
+ oval(eye,ear,0,.026,.007,.057,.006,.012).rotation.z=-s*.04;
 }
-oval(head,skin,0,-.044,.207,.029,.064,.030);oval(head,skin,0,-.078,.232,.035,.023,.024);
-oval(head,lip,0,-.140,.188,.049,.007,.010);
+oval(head,skin,0,-.044,.207,.026,.057,.024);oval(head,skin,0,-.078,.225,.032,.022,.022);
+for(const side of [-1,1])oval(head,ear,side*.019,-.089,.239,.010,.004,.006);
+oval(head,lip,0,-.140,.187,.046,.006,.008);
+for(const side of [-1,1])oval(head,lip,side*.044,-.138,.183,.005,.005,.005);
 oval(head,skin,0,-.155,.180,.042,.009,.012);
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
@@ -112,6 +128,7 @@ function bindSurface(source,weightFor){
  const result=new T.SkinnedMesh(geometry,source.material);result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();return result;
 }
+bindSurface(collar,()=>[[chestBone,1]]);
 const skinnedTorso=bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
  const armWeight=blend(.19,.34,Math.abs(p.x))*blend(1.05,1.16,p.y)*(1-blend(1.37,1.46,p.y));
@@ -182,4 +199,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P10 — Gölge anatomisi ve temel kıyafet ayrıntıları.';
+status.textContent='P11 — yapılandırılmış gövde, doğal omuz ve yüz detayları.';
