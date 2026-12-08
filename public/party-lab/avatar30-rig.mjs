@@ -111,9 +111,12 @@ for(let i=0;i<facePositions.count;i++){
  const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-.087)/.032,2));
  const lowerCheek=Math.exp(-Math.pow((ax-.127)/.079,2)-Math.pow((y+.112)/.063,2));
  const muzzle=Math.exp(-Math.pow(x/.073,2)-Math.pow((y+.125)/.045,2));
- const chin=Math.exp(-Math.pow(x/.083,2)-Math.pow((y+.205)/.035,2));
+ const chin=Math.exp(-Math.pow(x/(gece?.085:.102),2)-Math.pow((y+.203)/.043,2));
+ const lipVolume=Math.exp(-Math.pow(x/.055,2)-Math.pow((y+.142)/.024,2));
+ const mouthCorner=Math.exp(-Math.pow((ax-.046)/.024,2)-Math.pow((y+.133)/.029,2));
+ const nasolabial=Math.exp(-Math.pow((ax-.074)/.035,2)-Math.pow((y+.106)/.038,2));
  const bridge=Math.exp(-Math.pow(x/.036,2)-Math.pow((y+.013)/.066,2));
- if(z>0)facePositions.setZ(i,z+front*((gece?.018:.014)*cheek-.008*temple-.018*orbit+.009*browRidge+.012*lowerCheek+.009*muzzle+.010*chin+.010*bridge));
+ if(z>0)facePositions.setZ(i,z+front*((gece?.018:.014)*cheek-.008*temple-.018*orbit+.009*browRidge+ (gece?.018:.014)*lowerCheek+.010*muzzle+(gece?.013:.016)*chin+.010*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -152,11 +155,30 @@ for(const s of [-1,1]){
 oval(head,skin,0,-.047,.207,gece?.015:.019,.033,.015);
 oval(head,skin,0,-.074,.218,gece?.023:.027,.018,.018);
 for(const side of [-1,1])oval(head,skin,side*.015,-.082,.214,.010,.009,.011);
-// A small curved smile follows the surface rather than a flat capsule.
-const smileWidth=gece?.039:.036;
-const smilePoints=[[-smileWidth,-.130,.184],[-smileWidth*.52,-.139,.190],[0,-.142,.193],[smileWidth*.52,-.139,.190],[smileWidth,-.130,.184]];
-mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints.map(p=>new T.Vector3(...p))),20,.0038,6,false),lip,head);
-oval(head,skin,0,-.151,.186,smileWidth*.53,.008,.007);
+// P106: project the mouth to the actual sculpted face, keeping lip contours flush.
+// Sample the front-facing head triangles at a given XY rather than guessing Z.
+const faceIndex=headSurface.geometry.index.array;
+function surfaceZ(x,y){
+ let best=-Infinity;
+ for(let i=0;i<faceIndex.length;i+=3){
+  const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
+  const ax=facePositions.getX(a),ay=facePositions.getY(a),bx=facePositions.getX(b),by=facePositions.getY(b),cx=facePositions.getX(c),cy=facePositions.getY(c);
+  const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+  if(Math.abs(d)<1e-10)continue;
+  const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
+  if(Math.min(u,v,w)<-1e-6)continue;
+  best=Math.max(best,u*facePositions.getZ(a)+v*facePositions.getZ(b)+w*facePositions.getZ(c));
+ }
+ return Number.isFinite(best)?best:.18;
+}
+const smileWidth=gece?.042:.039;
+const smilePoints=Array.from({length:9},(_,i)=>{
+ const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.010:.007)*u*u;
+ return new T.Vector3(x,y,surfaceZ(x,y)+.002);
+});
+mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0034:.0031,6,false),lip,head);
+const lowerLipPoints=smilePoints.slice(2,7).map(p=>new T.Vector3(p.x,p.y-.008,surfaceZ(p.x,p.y-.008)+.001));
+mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lowerLipPoints),12,.0028,6,false),faceSkin.clone().setValues({vertexColors:false,color:new T.Color(gece?0xd39b94:0xc99485)}),head);
 
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
