@@ -234,11 +234,21 @@ const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone(
 const euler=new T.Euler(0,0,0,'XYZ'),delta=new T.Quaternion(),offset=new T.Vector3(),axis=new T.Vector3(1,0,0);
 const entries=bones.map((bone,i)=>({bone,rest:rest[i],factor:bone.name.includes('_finger_')?(bone.name.includes('_tip_')?1.05:.85):bone.name.endsWith('_thumb')?.45:0}));
 const zero=[0,0,0];
+// P99: compensate upper-body motion for the larger premium head and softer silhouette.
+// Preserve the shared locomotion contract: root, leg IK, contact timing and grip are unchanged.
+function premiumJoint(name,angle){
+ const [x,y,z]=angle;
+ if(name==='head')return [x*.82,y*.92,z*.72];
+ if(name==='neck')return [x*.92,y,z*.88];
+ if(name==='chest')return [x,y*.90,z*.85];
+ if(name.endsWith('_shoulder'))return [x*(gece?.94:.97),y,z*.88];
+ return angle;
+}
 function applyPose(pose){
  const grip=Math.min(1,Math.max(0,pose.grip??0));
  for(const {bone,rest,factor} of entries){
   if(factor)delta.setFromAxisAngle(axis,-grip*factor);
-  else{const a=pose.joints[bone.name]||zero;euler.set(...a);delta.setFromEuler(euler);}
+  else{const a=pose.joints[bone.name]||zero;euler.set(...premiumJoint(bone.name,a));delta.setFromEuler(euler);}
   bone.quaternion.copy(rest).multiply(delta);
  }
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
