@@ -269,13 +269,12 @@ if(city30Requested){
 function drawCity30(x,y,dx,dy,dt){
  if(!city30Requested||city30Failed||!city30Renderer||!city30Bridge)return false;
  const seated=activity?.kind==='sit';
- if(activity&&!seated){city30Bridge.reset();city30LastMode=null;city30IdleAge=0;return false;}
- if(seated){dt=Math.max(dt||0,1/120);}
+ if(activity){dt=Math.max(dt||0,1/120);}
  const dirs=['front','front-right','right','back-right','back','back-left','left','front-left'];
- const facing=seated?Math.max(0,dirs.indexOf(activity.direction||interactionDirection(W.objects.find(o=>o.id===activity.id))))*Math.PI/4:null;
+ const facing=activity?Math.max(0,dirs.indexOf(activity.direction||interactionDirection(W.objects.find(o=>o.id===activity.id))))*Math.PI/4:null;
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
-  const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing});
+  const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing,activity:activity?.kind??null});
   if(!frame)return false;
   city30Clock+=dt;
   const character=selected,visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
