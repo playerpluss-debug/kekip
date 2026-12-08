@@ -4,7 +4,7 @@ import {createAvatar30Rig} from './avatar30-rig.mjs';
 export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
- camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();
+ camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});
  renderer.setPixelRatio(1);renderer.setSize(resolution,resolution,false);renderer.setClearColor(0,0);
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;
