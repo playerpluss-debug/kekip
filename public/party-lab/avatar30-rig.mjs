@@ -134,17 +134,20 @@ for(const s of [-1,1]){
  const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
- const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.027,0,.046,.038,.031);
+ // P95: connected wrist/palm and individually deformable rounded digits.
+ const hand=bone(side+'_hand',elbow,0,-.28,0);
+ const handScale=gece?.91:1;
+ sectionCurve([[-.068,.001,.001],[-.059,.040,.024],[-.040,.047,.030],[-.019,.040,.028],[.008,.032,.025],[.025,.026,.023],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
  for(let i=0;i<4;i++){
-  const finger=bone(side+'_finger_'+i,hand,(i-1.5)*.021,-.054,0);
-  const length=[.044,.052,.049,.038][i];
-  oval(finger,skin,0,-length*.25,0,.010,length*.30,.012);
+  const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*.021*handScale,-.052*handScale,.002);
+  const length=[.044,.052,.049,.038][i]*handScale;
+  finger.rotation.x=-.12;finger.rotation.z=s*(i-1.5)*.035;
+  const digit=sectionCurve([[-length,.001,.001],[-length*.90,.0075*handScale,.008*handScale],[-length*.68,.010*handScale,.010*handScale],[-length*.40,.0105*handScale,.0105*handScale],[-length*.12,.012*handScale,.011*handScale],[.008,.009*handScale,.009*handScale],[.012,.001,.001]],skin,finger);
   const tip=bone(side+'_finger_tip_'+i,finger,0,-length*.52,0);
-  oval(tip,skin,0,-length*.22,0,.009,length*.28,.010);
+  continuous.push({surface:digit,upper:finger,lower:tip,hinge:-length*.52,width:length*.48});
  }
- const thumb=bone(side+'_thumb',hand,-s*.039,-.024,.020);thumb.rotation.z=-s*.24;
- oval(thumb,skin,0,-.020,0,.015,.025,.016);
- for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
+ const thumb=bone(side+'_thumb',hand,-s*.035*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.39;thumb.rotation.x=-.20;
+ sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
  const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
