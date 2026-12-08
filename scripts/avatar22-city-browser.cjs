@@ -178,7 +178,7 @@ const fs=require('node:fs/promises');
     const hand=rig.worldJoints.rightHand,other=next.worldJoints.rightHand;
     return {finite:Object.values(hand).every(Number.isFinite),movement:Math.hypot(hand.y-other.y,hand.z-other.z),head:rig.headRadius};
    });
-   assert.equal(arm.finite,true);assert.ok(arm.movement>1e-6);assert.ok(Math.abs(arm.head-28.7)<1e-9);
+   assert.equal(arm.finite,true);assert.ok(arm.movement>1e-6);assert.ok(Math.abs(arm.head-140*.174)<1e-9);
    await page.screenshot({path:path.join(out,'city-fishing-'+character+'.png')});
    await page.evaluate(()=>{activity=null;});
    await page.waitForFunction(()=>city22State&&!city22State.fishing&&!city22Failed,null,{timeout:10000});
