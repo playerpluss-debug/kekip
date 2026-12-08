@@ -66,21 +66,28 @@
   }
   const order=(part)=>['left','right'].sort((a,b)=>j[a+part].depth-j[b+part].depth);
   function torso(){
-   const cx=j.pelvis.x,top=j.neck.y+H*.024,bot=j.pelvis.y+H*.038;
-   const shoulderX=(j.leftShoulder.x+j.rightShoulder.x)/2,topX=shoulderX,midX=(topX+cx)/2;
-   const half=H*Math.hypot(.093*facing,.160*forward),w=half,mid=(top+bot)/2;
-   ctx.beginPath();ctx.moveTo(topX-w*.46,top);
-   ctx.bezierCurveTo(topX-w*.68,top,topX-w,top+H*.022,topX-w,top+H*.065);
-   ctx.quadraticCurveTo(midX-w*.84,mid,cx-w*.76,bot-H*.018);
-   ctx.quadraticCurveTo(cx,bot+H*.025,cx+w*.76,bot-H*.018);
-   ctx.quadraticCurveTo(midX+w*.84,mid,topX+w,top+H*.065);
-   ctx.bezierCurveTo(topX+w,top+H*.022,topX+w*.68,top,topX+w*.46,top);
-   ctx.closePath();ctx.fillStyle=shade(midX,mid,w,H*.15,skin.suit,skin.suitDark);ctx.fill();
-   ctx.lineWidth=H*.003;ctx.strokeStyle=ink;ctx.stroke();
-   // Neutral fitted base suit; seam is a common layer, not a cosmetic product.
-   ctx.beginPath();ctx.moveTo(topX-w*.40,top+H*.015);ctx.quadraticCurveTo(topX,top+H*.05,topX+w*.40,top+H*.015);
+   const cx=j.pelvis.x,cy=j.pelvis.y,top=j.neck.y+H*.015,bot=cy+H*.026;
+   const topX=(j.leftShoulder.x+j.rightShoulder.x)/2;
+   const w=H*Math.hypot(.092*facing,.151*forward),waist=H*Math.hypot(.076*facing,.107*forward);
+   const mid=(top+bot)/2,midX=topX+(cx-topX)*.60;
+   const sl=j.leftShoulder.y-j.rightShoulder.y;
+   const sideTilt=sl*Math.sign(forward)*.25;
+   ctx.beginPath();ctx.moveTo(topX-w*.31,top);
+   ctx.bezierCurveTo(topX-w*.58,top+H*.010,topX-w*.94,top+H*.015+sideTilt,topX-w,top+H*.047+sideTilt);
+   ctx.bezierCurveTo(topX-w*1.04,top+H*.081,midX-waist*.99,mid+H*.015,cx-waist,bot-H*.027);
+   ctx.quadraticCurveTo(cx-waist*.82,bot+H*.007,cx,bot+H*.006);
+   ctx.quadraticCurveTo(cx+waist*.82,bot+H*.007,cx+waist,bot-H*.027);
+   ctx.bezierCurveTo(midX+waist*.99,mid+H*.015,topX+w*1.04,top+H*.081,topX+w,top+H*.047-sideTilt);
+   ctx.bezierCurveTo(topX+w*.94,top+H*.015-sideTilt,topX+w*.58,top+H*.010,topX+w*.31,top);
+   ctx.closePath();
+   const material=ctx.createRadialGradient(topX-w*.35,top+H*.045,H*.008,midX,mid,w*1.5);
+   material.addColorStop(0,skin.suit);material.addColorStop(.66,skin.suit);material.addColorStop(1,skin.suitDark);
+   ctx.fillStyle=material;ctx.fill();ctx.lineWidth=H*.0025;ctx.strokeStyle=skin.suitDark;ctx.stroke();
+   // A restrained curved collar and waist hem; no rigid central seam.
+   ctx.beginPath();ctx.moveTo(topX-w*.29,top+H*.005);ctx.quadraticCurveTo(topX,top+H*.036,topX+w*.29,top+H*.005);
    ctx.lineWidth=H*.004;ctx.strokeStyle=skin.suitDark;ctx.stroke();
-   if(forward>.15){ctx.beginPath();ctx.moveTo(topX+facing*w*.32,top+H*.06);ctx.lineTo(cx+facing*w*.32,bot-H*.025);ctx.lineWidth=H*.003;ctx.strokeStyle='rgba(50,35,60,.24)';ctx.stroke()}
+   ctx.beginPath();ctx.moveTo(cx-waist*.78,bot-H*.005);ctx.quadraticCurveTo(cx,bot+H*.005,cx+waist*.78,bot-H*.005);
+   ctx.lineWidth=H*.003;ctx.strokeStyle=skin.suitDark;ctx.stroke();
   }
   ctx.save();try{ctx.translate(x,y);
   if(shadow)ellipse(0,H*.006,H*.155,H*.032,'rgba(25,16,38,.18)');
@@ -102,7 +109,19 @@
   // The far ear belongs behind the skull; the near ear stays on its surface.
   // At axial views both ears sit behind the skull; transition at the side seam.
   for(const e of fit.ears)if(e.depth<=0)ear(e);
-  ctx.beginPath();ctx.moveTo(h.x,h.y-ry);ctx.bezierCurveTo(h.x+R*.84,h.y-ry,h.x+R*1.10,h.y-ry*.40,h.x+R*.97,h.y+ry*.12);ctx.bezierCurveTo(h.x+R*.84,h.y+ry*.65,h.x+R*.42,h.y+ry,h.x,h.y+ry);ctx.bezierCurveTo(h.x-R*.42,h.y+ry,h.x-R*.84,h.y+ry*.65,h.x-R*.97,h.y+ry*.12);ctx.bezierCurveTo(h.x-R*1.10,h.y-ry*.40,h.x-R*.84,h.y-ry,h.x,h.y-ry);ctx.closePath();ctx.fillStyle=shade(h.x,h.y,R,ry,skin.light,skin.shadow);ctx.fill();ctx.strokeStyle=skin.shadow;ctx.lineWidth=H*.004;ctx.stroke();
+  // View-dependent facial contour: temple, nose bridge, jaw and chin.
+  // The radius is constant across movement phases; only yaw changes the profile.
+  ctx.save();ctx.translate(h.x,h.y);
+  const profile=Math.abs(facing)*Math.max(0,(forward+.38)/1.38),side=facing<0?-1:1;
+  const jawShift=side*R*.17*Math.abs(facing),chinY=ry*.99;
+  ctx.beginPath();ctx.moveTo(0,-ry);
+  ctx.bezierCurveTo(R*.68,-ry,R*1.02,-ry*.56,R*.99,-ry*.13);
+  ctx.bezierCurveTo(R*(.96+(side===1?profile*.09:0)),ry*.10,R*(.91+(side===1?profile*.08:0)),ry*.29,R*.79,ry*.49);
+  ctx.bezierCurveTo(R*.63,ry*.77,jawShift+R*.31,chinY,jawShift,chinY);
+  ctx.bezierCurveTo(jawShift-R*.31,chinY,-R*.63,ry*.77,-R*.79,ry*.49);
+  ctx.bezierCurveTo(-R*(.91+(side===-1?profile*.08:0)),ry*.29,-R*(.96+(side===-1?profile*.09:0)),ry*.10,-R*.99,-ry*.13);
+  ctx.bezierCurveTo(-R*1.02,-ry*.56,-R*.68,-ry,0,-ry);ctx.closePath();
+  ctx.fillStyle=shade(0,0,R,ry,skin.light,skin.shadow);ctx.fill();ctx.strokeStyle=skin.shadow;ctx.lineWidth=H*.003;ctx.stroke();ctx.restore();
   if(look.hair){
    const item=look.hair,sections=[];
    for(let i=0;i<=32;i++){const y=-1.015+i*(1.965/32);sections.push({y,...cosmetics.hairSection(fit,y)});}
@@ -123,7 +142,7 @@
   for(const offset of [-.43,.43]){
    const a=yaw+offset,vis=Math.max(0,Math.cos(a)),lens=cosmetics?.lens(r.angle,offset)||{x:Math.sin(a)*.91,y:.075,width:.165*Math.sqrt(vis),visibility:vis};if(lens.visibility<=.001)continue;
    const ex=h.x+lens.x*R,ey=h.y+lens.y*R;
-   const ew=R*lens.width,eh=R*.202;lenses.push({x:ex,y:ey,w:ew,h:eh,visibility:lens.visibility});
+   const ew=R*lens.width,eh=R*.169;lenses.push({x:ex,y:ey,w:ew,h:eh,visibility:lens.visibility});
    opacity(lens.visibility,()=>{
    ellipse(ex,ey,ew,eh,'#fff8f3',skin.shadow,H*.0035);
    ellipse(ex+facing*ew*.12,ey,ew*.68,eh*.83,skin.eye);
@@ -149,7 +168,7 @@
   const profileVisibility=Math.max(fit.face,Math.max(0,1-Math.abs(forward+.05)/.30)*.85);
   opacity(profileVisibility,()=>{
    const nx=h.x+fit.noseX*R,ny=h.y+R*.30;
-   ellipse(nx,ny,R*(.048+.015*Math.abs(facing)),R*.04,skin.skin,skin.shadow,H*.0025);
+   ctx.beginPath();ctx.moveTo(nx-facing*R*.07,ny-R*.09);ctx.quadraticCurveTo(nx+facing*R*.045,ny-R*.005,nx+facing*R*.025,ny+R*.04);ctx.quadraticCurveTo(nx-facing*R*.018,ny+R*.065,nx-facing*R*.055,ny+R*.035);ctx.strokeStyle=skin.shadow;ctx.lineWidth=H*.0026;ctx.stroke();
    const mx=h.x+fit.mouthX*R,my=h.y+R*.49,mw=R*(.035+.075*Math.sqrt(Math.max(0,forward)));
    ctx.beginPath();ctx.moveTo(mx-mw,my);ctx.quadraticCurveTo(mx,my+R*.035,mx+mw,my);
    ctx.lineWidth=H*.0048;ctx.strokeStyle='#9b626e';ctx.stroke();
