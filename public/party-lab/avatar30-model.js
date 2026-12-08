@@ -267,8 +267,11 @@ for(const side of ['left','right']){
 function attachEquipment(side,object){if(!handSockets[side]||!object?.isObject3D)return false;handSockets[side].clear();handSockets[side].add(object);return true;}
 function clearEquipment(){clearPreviewEquipment();Object.values(handSockets).forEach(x=>x.clear());}
 // Original lightweight lab props; no store assets or paid dependencies.
+let fishingRipples=[],splash=null;
 let previewEquipment=null,fishingLine=null,fishingFloat=null,fishingReel=null,fishingClock=0,lastFishingPhase=null,castReach=.35,reelStart=1.7;
 function clearPreviewEquipment(){
+ for(const effect of [...fishingRipples,...(splash?[splash]:[])]){effect.removeFromParent();effect.geometry.dispose();effect.material.dispose();}
+ fishingRipples=[];splash=null;
  if(fishingLine){fishingLine.removeFromParent();fishingLine.geometry.dispose();fishingLine.material.dispose();fishingLine=null;}
  if(fishingFloat){fishingFloat.removeFromParent();fishingFloat.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});fishingFloat=null;}
  fishingReel=null;fishingClock=0;lastFishingPhase=null;castReach=.35;reelStart=1.7;
@@ -292,6 +295,8 @@ function showPreviewEquipment(kind){
   fishingLine=new T.Line(geometry,new T.LineBasicMaterial({color:0xd7d9e4,transparent:true,opacity:.8}));fishingLine.name='preview-fishing-line';fishingLine.frustumCulled=false;scene.add(fishingLine);
   fishingFloat=new T.Group();fishingFloat.name='preview-fishing-float';
   for(const [color,y] of [[0xf5e9db,0],[0xf15c66,.035]]){const m=new T.Mesh(new T.SphereGeometry(.035,12,8),mat(color));m.scale.y=.65;m.position.y=y;fishingFloat.add(m);}scene.add(fishingFloat);
+  for(let i=0;i<3;i++){const ring=new T.Mesh(new T.RingGeometry(.86,1,48),new T.MeshBasicMaterial({color:0xb8dfff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);fishingRipples.push(ring);}
+  splash=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(12*3),3).setUsage(T.DynamicDrawUsage)),new T.PointsMaterial({color:0xd6efff,size:.022,transparent:true,opacity:0,depthWrite:false}));splash.visible=false;splash.frustumCulled=false;scene.add(splash);
  }else{
   part(new T.BoxGeometry(.32,.22,.24),0x98704d,0,0,0);
   part(new T.BoxGeometry(.34,.035,.26),0xbc956a,0,.12,0);
@@ -312,6 +317,9 @@ function syncPreviewEquipment(dt){
  const end=avatar.localToWorld(new T.Vector3(.35,.035,reach));
  end.y+=phase==='wait'?.012*Math.sin(fishingClock*4):phase==='bite'?-.07*Math.sin(Math.PI*Math.min(1,fishingClock/FISH.bite))**2:0;
  if(fishingFloat)fishingFloat.position.copy(end);
+ const active=phase==='wait'||phase==='bite';
+ fishingRipples.forEach((ring,i)=>{const p=(fishingClock*.7+i/3)%1;ring.visible=active;ring.position.set(end.x,.009+i*.001,end.z);ring.scale.setScalar(.04+p*(phase==='bite'?.30:.16));ring.material.opacity=active?(1-p)*(phase==='bite'?.65:.25):0;});
+ if(splash){const v=Math.min(1,fishingClock/FISH.bite);splash.visible=phase==='bite';splash.material.opacity=1-v;const a=splash.geometry.attributes.position;for(let i=0;i<a.count;i++){const angle=i/a.count*Math.PI*2,r=.025+.18*v;a.setXYZ(i,end.x+Math.cos(angle)*r,.035+.15*Math.sin(Math.PI*v)*(1-i%3*.15),end.z+Math.sin(angle)*r);}a.needsUpdate=true;}
  const a=fishingLine.geometry.attributes.position;
  for(let i=0;i<a.count;i++){const t=i/(a.count-1),sag=.14*4*t*(1-t);a.setXYZ(i,tip.x+(end.x-tip.x)*t,Math.max(.025,tip.y+(end.y-tip.y)*t-sag),tip.z+(end.z-tip.z)*t);}
  a.needsUpdate=true;
@@ -394,4 +402,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment(dt);renderer.render(scene,camera);});
-status.textContent='P37 — balık vuruşu ve çekme animasyonu.';
+status.textContent='P38 — su halkaları ve sıçrama önizlemesi.';
