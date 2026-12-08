@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=8;
+export const MOTION_VERSION=9;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -159,9 +159,9 @@ export function mixPose(a,b,weight){
  if(t===1)return b;if(t===0)return a;return {joints,root:a.root.map((v,i)=>v+(b.root[i]-v)*t)};
 }
 export function createMotionController({blendTime=.25}={}){
- let time=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
+ let time=0,gaitPhase=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
  let action=null,seat=null,activity=null;
- const sample=()=>mode==='idle'?idlePose(time):mode==='walk'?walkPose(time):mode==='run'?runPose(time):neutralPose();
+ const sample=()=>mode==='idle'?idlePose(time):mode==='walk'?walkPose(gaitPhase*WALK.cycle):mode==='run'?runPose(gaitPhase*RUN.cycle):neutralPose();
  function setMode(next){if(!['neutral','idle','walk','run'].includes(next))throw new RangeError('Unknown motion '+next);if(next===mode)return;from=current;mode=next;elapsed=0;}
  function jump(){if(action||seat||activity)return false;action={time:0,variant:mode,from:current};return true;}
  function cancelAction(){action=null;seat=null;activity=null;from=current;elapsed=0;}
@@ -198,9 +198,10 @@ export function createMotionController({blendTime=.25}={}){
    if(action.time>=JUMP.duration){action=null;from=current;elapsed=0;}
    return current;
   }
+  if(mode==='walk'||mode==='run')gaitPhase=(gaitPhase+dt/(mode==='walk'?WALK.cycle:RUN.cycle))%1;
   elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
  }
- return Object.freeze({setMode,jump,sit,stand,startActivity,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;}});
+ return Object.freeze({setMode,jump,sit,stand,startActivity,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;},get gaitPhase(){return gaitPhase;}});
 }
 
 export const DIRECTIONS=Object.freeze(['front','front-right','right','back-right','back','back-left','left','front-left']);
