@@ -43,6 +43,10 @@ jobs:
       - name: Late Answer regression
         run: node --test tests/late-answer.test.js tests/party.test.js
   authenticated-games:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [legacy, city]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -65,6 +69,7 @@ jobs:
       KEKIP_ADMIN_USERNAMES: qa_admin
       KEKIP_ADMIN_KEY: qa-isolated-test-key-not-a-production-secret
       PORT: 3000
+      KEKIP_QA_SCOPE: ${{ matrix.scope }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -76,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: motion-arena-mobile
+          name: motion-qa-${{ matrix.scope }}
           path: |
             qa-motion-arena-mobile.png
             qa-avatar22-city-desktop.png
