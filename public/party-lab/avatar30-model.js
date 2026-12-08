@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController} from './avatar30-motion.mjs?v=1';
+import {createMotionController} from './avatar30-motion.mjs?v=2';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const scene=new T.Scene();scene.background=new T.Color(0x211a31);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
@@ -135,7 +135,8 @@ const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone(
 const motion=createMotionController();let playing=false;
 const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
 function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));}
-function playIdle(){playing=true;motion.setMode('neutral');motion.setMode('idle');}
+function play(mode){playing=true;motion.setMode(mode);}
+function playIdle(){play('idle');}
 function pauseMotion(){playing=false;motion.setMode('neutral');bodyBones.position.copy(restRoot);}
 function previewPose(name='neutral'){
  pauseMotion();
@@ -152,9 +153,9 @@ function previewPose(name='neutral'){
  }
  avatar.updateMatrixWorld(true);
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,playIdle,pauseMotion});
-document.getElementById('idle').onclick=()=>{playIdle();document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed','false'));document.getElementById('idle').setAttribute('aria-pressed','true');};
-document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{previewPose(b.dataset.pose);document.getElementById('idle').setAttribute('aria-pressed','false');document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion});
+document.querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{play(b.dataset.motion);document.querySelectorAll('[data-pose],[data-motion]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{previewPose(b.dataset.pose);document.querySelectorAll('[data-motion]').forEach(x=>x.setAttribute('aria-pressed','false'));document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 const ground=mesh(new T.CircleGeometry(1.25,96),mat(0x463957),scene);ground.rotation.x=-Math.PI/2;ground.position.y=-.002;ground.castShadow=false;
 scene.add(new T.HemisphereLight(0xfff1ee,0x6c537d,2.0));
 const key=new T.DirectionalLight(0xffe1c7,3.3);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=3;key.shadow.camera.bottom=-2;key.shadow.normalBias=.015;scene.add(key);
@@ -166,4 +167,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;const d=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=d*(1-Math.exp(-12*dt));avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P4 — bağımsız animasyon motoru ve nefes döngüsü.';
+status.textContent='P5 — nefes ve iki kemikli yürüyüş döngüsü.';
