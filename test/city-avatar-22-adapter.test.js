@@ -39,3 +39,28 @@ test('all directions converge, teleports do not advance the animation',()=>{
   assert.equal(next.phase,state.phase);assert.equal(next.mode,'idle');
  }
 });
+
+test('world contact correction holds planted feet during continuous turns and stays within reach',()=>{
+ let state=null,held=0,total=0;
+ for(let i=0;i<1800;i++){
+  const angle=i<600?0:i<1200?(i-600)/600*Math.PI*2:Math.PI*2,speed=i<1500?100:0;
+  const dx=-Math.sin(angle)*speed/60,dy=Math.cos(angle)*speed/60*city.DEPTH,old=state;
+  state=city.advance(state,{dx,dy,dt:1/60,run:i>700&&i<1500});
+  const pose=core.rig(state.dir,state.mode,state.phase,city.HEIGHT,state),j=pose.worldJoints;
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  for(const side of ['left','right']){
+   assert.ok(Math.abs(distance(j[side+'Hip'],j[side+'Knee'])-.18)<1e-7);
+   assert.ok(Math.abs(distance(j[side+'Knee'],j[side+'Foot'])-.19)<1e-7);
+   const q=state.contacts[side],p=old?.contacts?.[side];
+   assert.ok(Math.hypot(q.ox,q.oz)<=.0900001);
+   if(p?.planted&&q.planted&&state.mode!=='idle'){
+    total++;
+    const x=(Math.cos(state.angle)*q.x-Math.sin(state.angle)*q.z-Math.cos(old.angle)*p.x+Math.sin(old.angle)*p.z)*city.HEIGHT+dx;
+    const y=(Math.sin(state.angle)*q.x+Math.cos(state.angle)*q.z-Math.sin(old.angle)*p.x-Math.cos(old.angle)*p.z)*city.HEIGHT*city.DEPTH+dy;
+    if(Math.hypot(x,y)<1e-6)held++;
+   }
+  }
+ }
+ assert.ok(total>1000&&held/total>.98);
+ for(const side of ['left','right'])assert.ok(Math.hypot(state.contacts[side].ox,state.contacts[side].oz)<1e-6);
+});
