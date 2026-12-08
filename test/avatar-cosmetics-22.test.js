@@ -105,3 +105,16 @@ test('48-pose review sheet keeps model geometry inside its cell at every animati
   assert.equal(stack.length,0);
  }
 });
+
+test('shoe soles and trousers remain above the planted foot plus a small sole margin',()=>{
+ const noop=()=>{},ellipses=[];
+ const ctx=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop:noop}),ellipse(x,y,rx,ry){ellipses.push({x,y,rx,ry})}},{get:(o,k)=>k in o?o[k]:noop});
+ for(const character of ['gece','golge'])for(const dir of base.directions)for(const mode of ['idle','walk','run'])for(let f=0;f<8;f++){
+  ellipses.length=0;const h=180,pose=base.render(ctx,{character,dir,mode,phase:f/8,height:h,shadow:false});
+  const feet=[pose.joints.leftFoot,pose.joints.rightFoot];
+  for(const foot of feet){
+   const shoe=ellipses.find(e=>Math.abs(e.y-(foot.y-h*.010))<1e-8&&Math.abs(e.ry-h*.014)<1e-8);
+   assert.ok(shoe);assert.ok(shoe.y+shoe.ry<=foot.y+h*.005);
+  }
+ }
+});
