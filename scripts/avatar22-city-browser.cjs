@@ -28,6 +28,25 @@ const fs=require('node:fs/promises');
   await page.route(/\/party-lab\/(gece(?:-part\d+)?|golge(?:-part\d+)?)\.js(?:\?|$)/,r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
+  // Capture the actual production renderer in every direction and motion phase.
+  const frames=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=480;
+   const ctx=canvas.getContext('2d'),out=[];
+   for(const character of ['gece','golge'])for(const mode of ['idle','walk','run']){
+    ctx.fillStyle='#282333';ctx.fillRect(0,0,1280,480);
+    for(let row=0;row<4;row++)for(let col=0;col<8;col++){
+     const dir=KEKIPAvatarCore.directions[col],phase=row/4,x=80+160*col,y=110+120*row;
+     ctx.fillStyle='#d6cde0';ctx.font='12px sans-serif';ctx.textAlign='center';
+     ctx.fillText(dir+' / '+phase.toFixed(2),x,y+8);
+     KEKIPBaseAvatar.render(ctx,{character,dir,mode,phase,height:100,x,y:y-8});
+    }
+    out.push({name:character+'-'+mode,data:canvas.toDataURL('image/png').split(',')[1]});
+   }
+   return out;
+  });
+  assert.equal(frames.length,6);
+  for(const frame of frames)await fs.writeFile(path.join(out,'motion-review-'+frame.name+'.png'),Buffer.from(frame.data,'base64'));
+  console.log('AVATAR VISUAL REVIEW: 192 rendered samples across both characters, eight directions, three modes and four phases');
   // Physical room transition is independent from shop commerce.
   const origin=await page.evaluate(()=>({x:p.x,y:p.y}));
   const outsideZoom=await page.evaluate(()=>zoomFactor);
