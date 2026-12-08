@@ -104,6 +104,22 @@ async function main(){
    const pilotBefore=await a.evaluate(()=>({x:p.x,y:p.y,draws:window.KEKIPCity30Pilot.stats.draws}));
    await a.keyboard.down('ArrowRight');
    try{await a.waitForFunction(before=>Math.hypot(p.x-before.x,p.y-before.y)>.02&&window.KEKIPCity30Pilot.stats.draws>before.draws+2,pilotBefore,{timeout:20000});}finally{await a.keyboard.up('ArrowRight');}
+   await a.locator('canvas').first().evaluate(el=>{el.tabIndex=0;el.focus();});
+   await a.keyboard.press('Space');
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.phase==='air',null,{timeout:15000});
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
+   await a.locator('#city30Jump').click();
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action==='jump',null,{timeout:15000});
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
+   const bench=await a.evaluate(()=>{const o=W.objects.find(o=>o.action==='sit'&&o.kind!=='cafeSeat');if(!o)return null;activity={kind:'sit',id:o.id,start:performance.now(),direction:interactionDirection(o)};return o.id;});
+   assert.ok(bench,'city must have a seat');
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action==='seated',null,{timeout:15000});
+   const seatedDraws=await a.evaluate(()=>window.KEKIPCity30Pilot.stats.draws);
+   await a.waitForFunction(n=>window.KEKIPCity30Pilot.stats.draws>n+2,seatedDraws,{timeout:15000});
+   await a.screenshot({path:'qa-avatar30-seated.png'});
+   await a.evaluate(()=>{activity=null;});
+   await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
+   console.log('PASS Avatar30 city Space, jump button and seated rendering lifecycle');
    const pilot=await a.evaluate(()=>window.KEKIPCity30Pilot.stats);
    assert.equal(pilot.failed,false);assert.ok(pilot.renderer.renders>0);
    assert.deepEqual(cityErrors,[]);
