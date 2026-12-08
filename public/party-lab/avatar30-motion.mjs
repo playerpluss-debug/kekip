@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=22;
+export const MOTION_VERSION=23;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -257,14 +257,32 @@ export function advanceYaw(current,target,dt,maxRate=10){
 }
 // Input adapter is independent from the scene, camera and transport.
 // The game owns collision and authoritative position; this module supplies velocity and pose.
+// Acceleration in avatar-local coordinates; bounded torso lean with head compensation.
+export function bodyBalance(previous,velocity,yaw,dt){
+ if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(yaw))return {pitch:0,roll:0};
+ const ax=(velocity.x-previous.x)/dt,az=(velocity.z-previous.z)/dt;
+ const forward=ax*Math.sin(yaw)+az*Math.cos(yaw),side=ax*Math.cos(yaw)-az*Math.sin(yaw);
+ return {pitch:clamp(forward*.009,-.12,.12),roll:clamp(-side*.008,-.10,.10)};
+}
+export function applyBodyBalance(pose,balance){
+ const {pitch,roll}=balance,joints={...pose.joints};
+ for(const [name,factor] of [['spine',.65],['chest',.35],['neck',-.35],['head',-.45]]){
+  const a=joints[name];joints[name]=[a[0]+pitch*factor,a[1],a[2]+roll*factor];
+ }
+ return {...pose,joints};
+}
 export function createAvatarController(options){
- const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0};
+ const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0},balance={pitch:0,roll:0};
  function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();if(motion.activity&&motion.activity!=='carry'&&input.speed)motion.stopActivity();target=input.yaw;motion.setGaitRate(input.speed?input.speed/MOVE_SPEED[input.mode]:0);motion.setMode(input.mode);return input;}
  function face(angle){if(Number.isFinite(angle))target=angle;}
  function update(dt){
  const blocked=motion.seated||(motion.activity&&motion.activity!=='carry');
- velocity=blocked?{x:0,z:0}:advanceVelocity(velocity,input,dt,options);
- const pose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);
+ const previous=velocity;velocity=blocked?{x:0,z:0}:advanceVelocity(velocity,input,dt,options);
+ const rawPose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);
+ const desired=blocked||motion.action&&motion.action!=='carry'?{pitch:0,roll:0}:bodyBalance(previous,velocity,yaw,dt);
+ const blend=1-Math.exp(-10*clamp(Number.isFinite(dt)?dt:0,0,.1));
+ balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};
+ const pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyBodyBalance(rawPose,balance);
  return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(input.mode,input.speed?input.speed/MOVE_SPEED[input.mode]:0):0};
  }
  return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
