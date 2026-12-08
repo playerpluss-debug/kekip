@@ -32,3 +32,20 @@ test('jump is one-shot, has preparation, flight and landing, resumes every locom
  }
  for(let i=0;i<=1020;i++){const p=m.jumpPose(i/1000,'run');for(const a of Object.values(p.joints))assert.ok(a.every(Number.isFinite));assert.ok(p.root.every(Number.isFinite));}
 });
+
+test('eight directions normalize diagonal speed and preserve last heading on stop',async()=>{
+ const m=await import('../public/party-lab/avatar30-motion.mjs');const directions=new Set();
+ for(const x of [-1,0,1])for(const z of [-1,0,1])if(x||z){
+  const p=m.movementInput(x,z);directions.add(Math.round((p.yaw+2*Math.PI)%(2*Math.PI)/(Math.PI/4))%8);
+  assert.ok(Math.abs(Math.hypot(p.x,p.z)-2.45)<1e-10);
+  assert.equal(p.mode,'walk');assert.equal(m.movementInput(x,z,true).speed,4.2);
+ }
+ assert.equal(directions.size,8);assert.equal(m.movementInput(0,0,false,1.2).yaw,1.2);
+ assert.equal(m.movementInput(NaN,Infinity).speed,0);
+});
+test('rotation takes shortest route and shared controller resumes movement after jump',async()=>{
+ const m=await import('../public/party-lab/avatar30-motion.mjs');
+ assert.ok(m.advanceYaw(Math.PI-.05,-Math.PI+.05,.01)>Math.PI-.05);
+ const c=m.createAvatarController();c.move(1,1,true);const p=c.update(.016);assert.equal(p.mode,'run');assert.ok(p.yaw>0&&p.yaw<Math.PI/4);
+ assert.equal(c.jump(),true);c.move(0,0);for(let i=0;i<100;i++)c.update(.016);assert.equal(c.motion.action,null);assert.equal(c.motion.mode,'idle');
+});

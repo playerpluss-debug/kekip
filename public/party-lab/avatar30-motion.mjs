@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=4;
+export const MOTION_VERSION=5;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -121,4 +121,29 @@ export function createMotionController({blendTime=.25}={}){
   elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
  }
  return Object.freeze({setMode,jump,cancelAction,update,get mode(){return mode;},get action(){return action?'jump':null;},get pose(){return current;},get time(){return time;}});
+}
+
+export const DIRECTIONS=Object.freeze(['front','front-right','right','back-right','back','back-left','left','front-left']);
+export const MOVE_SPEED=Object.freeze({walk:2.45,run:4.2});
+export function movementInput(x,z,run=false,previousYaw=0){
+ x=Number.isFinite(x)?x:0;z=Number.isFinite(z)?z:0;
+ const length=Math.hypot(x,z),active=length>.12;
+ if(!active)return {x:0,z:0,yaw:previousYaw,mode:'idle',speed:0};
+ const yaw=Math.round(Math.atan2(x,z)/(Math.PI/4))*Math.PI/4;
+ const speed=MOVE_SPEED[run?'run':'walk']*Math.min(1,length);
+ return {x:Math.sin(yaw)*speed,z:Math.cos(yaw)*speed,yaw,mode:run?'run':'walk',speed};
+}
+export function advanceYaw(current,target,dt,maxRate=10){
+ const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));
+ const step=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))*maxRate;
+ return current+clamp(delta,-step,step);
+}
+// Input adapter is independent from the scene, camera and transport.
+// The game owns collision and authoritative position; this module supplies velocity and pose.
+export function createAvatarController(options){
+ const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0);
+ function move(x,z,run=false){input=movementInput(x,z,run,target);target=input.yaw;motion.setMode(input.mode);return input;}
+ function face(angle){if(Number.isFinite(angle))target=angle;}
+ function update(dt){yaw=advanceYaw(yaw,target,dt);return {yaw,velocity:{x:input.x,z:input.z},mode:motion.mode,action:motion.action,pose:motion.update(dt)};}
+ return Object.freeze({motion,move,face,update,jump:motion.jump,get yaw(){return yaw;},get target(){return target;}});
 }

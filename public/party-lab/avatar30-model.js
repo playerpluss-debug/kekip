@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController} from './avatar30-motion.mjs?v=4';
+import {createMotionController,movementInput,advanceYaw} from './avatar30-motion.mjs?v=5';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const scene=new T.Scene();scene.background=new T.Color(0x211a31);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
@@ -164,10 +164,17 @@ scene.add(new T.HemisphereLight(0xfff1ee,0x6c537d,2.0));
 const key=new T.DirectionalLight(0xffe1c7,3.3);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=3;key.shadow.camera.bottom=-2;key.shadow.normalBias=.015;scene.add(key);
 const rim=new T.DirectionalLight(0xbca5ff,2.1);rim.position.set(-3,3,-3);scene.add(rim);
 let yaw=0,targetYaw=0,zoom=3.6,spin=false,drag=null;
+const held=new Set(),touches=new Map();let driven=false;
+const keys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
+function drive(){const all=new Set([...held,...touches.values()]);const has=(...codes)=>codes.some(c=>all.has(c));const x=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','ArrowLeft')),z=Number(has('KeyS','ArrowDown'))-Number(has('KeyW','ArrowUp'));const input=movementInput(x,z,has('ShiftLeft','ShiftRight'),targetYaw);if(input.speed){driven=true;spin=false;targetYaw=input.yaw;play(input.mode);}else if(driven){driven=false;play('idle');}}
+window.addEventListener('keydown',e=>{if(!keys.has(e.code)||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;e.preventDefault();held.add(e.code);drive();});
+window.addEventListener('keyup',e=>{if(keys.has(e.code)){held.delete(e.code);drive();}});
+window.addEventListener('blur',()=>{held.clear();touches.clear();drive();});
+document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.key);drive();};const release=e=>{touches.delete(e.pointerId);drive();};b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;});
 function resize(){const w=stage.clientWidth,h=stage.clientHeight,a=w/Math.max(h,1);camera.left=-zoom*a/2;camera.right=zoom*a/2;camera.top=zoom/2;camera.bottom=-zoom/2;camera.position.set(0,2.2,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(stage);resize();
 const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ön'];names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{spin=false;targetYaw=i*Math.PI/4;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};b.setAttribute('aria-pressed',String(i===0));document.getElementById('views').append(b);});
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
-let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;const d=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=d*(1-Math.exp(-12*dt));avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P7 — yürüyüş, koşu ve tek seferlik zıplama.';
+let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
+status.textContent='P8 — sekiz yön, klavye ve dokunmatik hareket kontrolü.';

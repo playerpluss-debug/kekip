@@ -7,3 +7,6 @@ Engine-independent deterministic poses and neutral/idle crossfade. Fixed 18 join
 
 ## P7 — jump action
 One-shot deterministic jump: preparation, airborne, landing, recovery to idle/walk/run. Space and lab button. Duplicate requests while active are ignored. Root height is a visual prototype; authoritative game physics, world displacement, collision and network replication remain future integration tasks. Corrected IK signs for Three.js +X rotation.
+
+## P8 — reusable input contract
+Eight quantized headings, normalized diagonal velocity, walk 2.45 / run 4.2 game units per second, shortest-path bounded yaw. Independent controller exposes input velocity and animation pose; game world remains responsible for authoritative movement and collision. Lab keyboard and multi-touch inputs preview animation in place. No city integration yet.
