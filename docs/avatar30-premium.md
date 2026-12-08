@@ -4,3 +4,6 @@ Independent lab: /party-lab/avatar30.html. Uses pinned Three.js 0.170.0 from jsD
 
 ## P4 — shared motion contract
 Engine-independent deterministic poses and neutral/idle crossfade. Fixed 18 joint names; root translation separate from skeletal rotation. Future walk/run/jump and game input controllers must use the same contract. Gölge and Gece will share joint names but use different geometry/proportions. Jump roadmap: anticipation, takeoff, airborne, landing, recovery, moving/stationary variants and multiplayer synchronization. No current city/store integration.
+
+## P7 — jump action
+One-shot deterministic jump: preparation, airborne, landing, recovery to idle/walk/run. Space and lab button. Duplicate requests while active are ignored. Root height is a visual prototype; authoritative game physics, world displacement, collision and network replication remain future integration tasks. Corrected IK signs for Three.js +X rotation.

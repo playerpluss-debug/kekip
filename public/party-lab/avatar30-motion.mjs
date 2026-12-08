@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=3;
+export const MOTION_VERSION=4;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -32,8 +32,8 @@ export function solveLeg(y,z){
  // Foot bone has a fixed forward offset. Fold it into the second segment.
  const B=Math.hypot(b,offset),phi=Math.atan2(offset,b),r=clamp(Math.hypot(y,z),.08,a+B-.0001);
  const knee=Math.acos(clamp((r*r-a*a-B*B)/(2*a*B),-1,1));
- const hip=Math.atan2(z,y)+Math.atan2(B*Math.sin(knee),a+B*Math.cos(knee));
- return {hip,knee:phi-knee,ankle:-(hip+phi-knee)};
+ const hip=Math.atan2(-z,y)-Math.atan2(B*Math.sin(knee),a+B*Math.cos(knee));
+ return {hip,knee:phi+knee,ankle:-(hip+phi+knee)};
 }
 export function walkPose(time=0){
  const phase=(Number.isFinite(time)?time:0)/WALK.cycle,a=phase*tau;
@@ -70,9 +70,32 @@ export function runPose(time=0){
   joints[side+'_elbow']=[-.95-.20*(1-sign*Math.cos(a)),0,0];
   joints[side+'_hand']=[sign*.04*Math.sin(a),0,0];contacts[side]={...f,lift:f.lift+rise};
  }
- joints.spine=[-.10,0,0];joints.chest=[-.055,.085*Math.cos(a),.025*Math.sin(a)];
- joints.neck=[.08,-.035*Math.cos(a),-.015*Math.sin(a)];joints.head=[.04,-.025*Math.cos(a),0];
+ joints.spine=[.10,0,0];joints.chest=[.055,.085*Math.cos(a),.025*Math.sin(a)];
+ joints.neck=[-.08,-.035*Math.cos(a),-.015*Math.sin(a)];joints.head=[-.04,-.025*Math.cos(a),0];
  return {joints,root:[0,base+rise-WALK.upper-WALK.lower,0],contacts};
+}
+// Jump uses a single action timeline, not a looping locomotion animation.
+// Root height is visual displacement; a game can use the same phases with its own physics.
+export const JUMP=Object.freeze({prepare:.20,air:.58,land:.24,duration:1.02,height:.40});
+export function jumpPose(time=0,variant='idle'){
+ const t=clamp(Number.isFinite(time)?time:0,0,JUMP.duration);
+ const joints=empty(),contacts={};let crouch=0,rise=0,tuck=0,swing=0,phase='prepare';
+ if(t<JUMP.prepare){const u=t/JUMP.prepare;crouch=.13*Math.sin(Math.PI*u);swing=-.40*Math.sin(Math.PI*u);}
+ else if(t<JUMP.prepare+JUMP.air){phase='air';const u=(t-JUMP.prepare)/JUMP.air;rise=4*JUMP.height*u*(1-u);tuck=.11*Math.sin(Math.PI*u)**2;swing=.85*Math.sin(Math.PI*u);}
+ else{phase='land';const u=clamp((t-JUMP.prepare-JUMP.air)/JUMP.land,0,1);crouch=.125*Math.sin(Math.PI*u);swing=.24*Math.sin(Math.PI*u);}
+ const neutralHeight=WALK.upper+WALK.lower,base=neutralHeight-crouch;
+ const moving=variant==='run'?1:variant==='walk'?.55:0;
+ for(const side of ['left','right']){
+  const sign=side==='left'?1:-1,stagger=sign*.07*moving*(phase==='air'?Math.sin(Math.PI*(t-JUMP.prepare)/JUMP.air)**2:0);
+  const leg=solveLeg(base-tuck,WALK.ankleZ+stagger);
+  joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
+  joints[side+'_shoulder']=[-swing+sign*.12*moving*(tuck/.11),0,sign*.02*(tuck/.11)];
+  joints[side+'_elbow']=[-.12-.60*(tuck/.11),0,0];
+  contacts[side]={z:stagger,lift:rise+tuck,planted:phase!=='air'};
+ }
+ joints.spine=[.50*crouch+.08*moving*(tuck/.11),0,0];
+ joints.chest=[.25*crouch,0,0];joints.neck=[-.25*crouch,0,0];
+ return {joints,root:[0,rise-crouch,0],contacts,phase,variant};
 }
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
@@ -81,7 +104,21 @@ export function mixPose(a,b,weight){
 }
 export function createMotionController({blendTime=.25}={}){
  let time=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
+ let action=null;
+ const sample=()=>mode==='idle'?idlePose(time):mode==='walk'?walkPose(time):mode==='run'?runPose(time):neutralPose();
  function setMode(next){if(!['neutral','idle','walk','run'].includes(next))throw new RangeError('Unknown motion '+next);if(next===mode)return;from=current;mode=next;elapsed=0;}
- function update(dt){dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;elapsed+=dt;const target=mode==='idle'?idlePose(time):mode==='walk'?walkPose(time):mode==='run'?runPose(time):neutralPose();current=mixPose(from,target,elapsed/duration);return current;}
- return Object.freeze({setMode,update,get mode(){return mode;},get pose(){return current;},get time(){return time;}});
+ function jump(){if(action)return false;action={time:0,variant:mode,from:current};return true;}
+ function cancelAction(){action=null;from=current;elapsed=0;}
+ function update(dt){
+  dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;
+  if(action){
+   action.time=Math.min(JUMP.duration,action.time+dt);
+   const p=jumpPose(action.time,action.variant);
+   current=action.time<JUMP.prepare?mixPose(action.from,p,action.time/JUMP.prepare):p;
+   if(action.time>=JUMP.duration){action=null;from=current;elapsed=0;}
+   return current;
+  }
+  elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
+ }
+ return Object.freeze({setMode,jump,cancelAction,update,get mode(){return mode;},get action(){return action?'jump':null;},get pose(){return current;},get time(){return time;}});
 }

@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController} from './avatar30-motion.mjs?v=3';
+import {createMotionController} from './avatar30-motion.mjs?v=4';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const scene=new T.Scene();scene.background=new T.Color(0x211a31);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
@@ -137,7 +137,7 @@ const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
 function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));}
 function play(mode){playing=true;motion.setMode(mode);}
 function playIdle(){play('idle');}
-function pauseMotion(){playing=false;motion.setMode('neutral');bodyBones.position.copy(restRoot);}
+function pauseMotion(){playing=false;motion.cancelAction();motion.setMode('neutral');bodyBones.position.copy(restRoot);}
 function previewPose(name='neutral'){
  pauseMotion();
  bones.forEach((b,i)=>b.quaternion.copy(rest[i]));
@@ -153,7 +153,10 @@ function previewPose(name='neutral'){
  }
  avatar.updateMatrixWorld(true);
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion});
+function jump(){if(!playing)play('idle');return motion.jump();}
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump});
+document.getElementById('jump').onclick=jump;
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();jump();}});
 document.querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{play(b.dataset.motion);document.querySelectorAll('[data-pose],[data-motion]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{previewPose(b.dataset.pose);document.querySelectorAll('[data-motion]').forEach(x=>x.setAttribute('aria-pressed','false'));document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 const ground=mesh(new T.CircleGeometry(1.25,96),mat(0x463957),scene);ground.rotation.x=-Math.PI/2;ground.position.y=-.002;ground.castShadow=false;
@@ -167,4 +170,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;const d=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=d*(1-Math.exp(-12*dt));avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P6 — bağımsız yürüyüş ve koşu döngüleri.';
+status.textContent='P7 — yürüyüş, koşu ve tek seferlik zıplama.';
