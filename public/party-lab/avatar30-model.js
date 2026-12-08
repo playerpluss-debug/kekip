@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=18';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=19';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -301,16 +301,16 @@ function showPreviewEquipment(kind){
 }
 function activity(kind){if(!playing)play('idle');const accepted=motion.startActivity(kind);if(accepted)showPreviewEquipment(kind);return accepted;}
 function syncPreviewEquipment(dt){
- if(previewEquipment&&!['carry','cast','wait','reel'].includes(motion.activity))clearPreviewEquipment();
+ if(previewEquipment&&!['carry','cast','wait','reel','bite','catch'].includes(motion.activity))clearPreviewEquipment();
  if(!fishingLine||!previewEquipment)return;
- const phase=motion.activity;if(phase!==lastFishingPhase){if(phase==='reel')reelStart=castReach;fishingClock=0;lastFishingPhase=phase;}fishingClock+=dt;
- const u=phase==='cast'?Math.min(1,fishingClock/FISH.cast):phase==='reel'?Math.min(1,fishingClock/FISH.reel):1;
- if(phase==='cast')castReach=.35+1.35*u;else if(phase==='reel')castReach=reelStart+(.35-reelStart)*u;
+ const phase=motion.activity;if(phase!==lastFishingPhase){if(phase==='reel'||phase==='catch')reelStart=castReach;fishingClock=0;lastFishingPhase=phase;}fishingClock+=dt;
+ const u=phase==='cast'?Math.min(1,fishingClock/FISH.cast):['reel','catch'].includes(phase)?Math.min(1,fishingClock/FISH[phase]):1;
+ if(phase==='cast')castReach=.35+1.35*u;else if(phase==='reel'||phase==='catch')castReach=reelStart+(.35-reelStart)*u;
  const reach=castReach;
- if(fishingReel&&phase==='reel')fishingReel.rotation.z+=dt*12;
+ if(fishingReel&&['reel','catch'].includes(phase))fishingReel.rotation.z+=dt*12;
  const tip=previewEquipment.localToWorld(new T.Vector3(0,-.81,0));
  const end=avatar.localToWorld(new T.Vector3(.35,.035,reach));
- end.y+=phase==='wait'?.012*Math.sin(fishingClock*4):0;
+ end.y+=phase==='wait'?.012*Math.sin(fishingClock*4):phase==='bite'?-.07*Math.sin(Math.PI*Math.min(1,fishingClock/FISH.bite))**2:0;
  if(fishingFloat)fishingFloat.position.copy(end);
  const a=fishingLine.geometry.attributes.position;
  for(let i=0;i<a.count;i++){const t=i/(a.count-1),sag=.14*4*t*(1-t);a.setXYZ(i,tip.x+(end.x-tip.x)*t,Math.max(.025,tip.y+(end.y-tip.y)*t-sag),tip.z+(end.z-tip.z)*t);}
@@ -368,7 +368,7 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,inspectFishingLine(){return fishingLine?{points:fishingLine.geometry.attributes.position.count,finite:fishingLine.geometry.attributes.position.array.every(Number.isFinite)}:null;},gripProfiles:GRIP_PROFILES,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,bite:motion.bite,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,inspectFishingLine(){return fishingLine?{points:fishingLine.geometry.attributes.position.count,finite:fishingLine.geometry.attributes.position.array.every(Number.isFinite)}:null;},gripProfiles:GRIP_PROFILES,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
@@ -394,4 +394,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment(dt);renderer.render(scene,camera);});
-status.textContent='P36 — şamandıra ve makara animasyonu.';
+status.textContent='P37 — balık vuruşu ve çekme animasyonu.';
