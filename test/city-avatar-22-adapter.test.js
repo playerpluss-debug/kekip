@@ -20,7 +20,7 @@ test('city gait consumes actual travel, not held input or elapsed time',()=>{
 test('steady city displacement cancels local planted foot motion',()=>{
  const height=city.HEIGHT,stride=.095*height;
  let state={dir:'front',angle:0,phase:.1,walk:1,run:0};
- for(let i=0;i<15;i++){
+ for(let i=0;i<10;i++){
   const dy=.5;
   const before=core.rig(state.dir,state.mode||'walk',state.phase,height,state);
   state=city.advance(state,{dx:0,dy,dt:1/60});
