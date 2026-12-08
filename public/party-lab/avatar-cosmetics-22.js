@@ -64,7 +64,9 @@
   const rear=(1-fit.forward)*.5;
   const blend=smooth(-.55,-.27,y);
   const coverage=1-blend*(1-rear);
-  return Object.freeze(fit.facing>=0?{left:-edge,right:-edge+2*edge*coverage}:{left:edge-2*edge*coverage,right:edge});
+  // Center shifts continuously with yaw, including the front/rear seam.
+  const center=-edge*fit.facing*(1-coverage),half=edge*coverage;
+  return Object.freeze({left:center-half,right:center+half});
  }
  function hatGeometry(fit){
   // Position relative to the skull, not a detached nominal accessory anchor.
