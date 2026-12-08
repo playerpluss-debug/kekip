@@ -8,9 +8,10 @@ const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,r
 // P96: warm diffuse skin, restrained specular response and subtle sculpt tint.
 // Per-vertex colour on the head keeps blush integrated without floating decals.
 const skinTone=gece?0xe3b5a2:0xdcb09a;
-const skin=physical(skinTone,.86,{specularIntensity:.24,ior:1.40});
+// P111: soft dielectric skin response, with a subtle warm grazing-light lobe.
+const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
-const lip=physical(gece?0xa86970:0xa66e68,.85,{specularIntensity:.19}),ear=mat(gece?0xca968b:0xc69281,.89);
+const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xa38ac8:0x77658f,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
 const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
@@ -103,7 +104,7 @@ const headSurface=sectionCurve(gece?
 headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
 const faceColors=new Float32Array(facePositions.count*3);
-const neutralTint=new T.Color(0xffffff),cheekTint=new T.Color(0xffb4b2),warmTint=new T.Color(0xffdfcf);
+const neutralTint=new T.Color(0xffffff),cheekTint=new T.Color(0xffb8b4),warmTint=new T.Color(0xffd9c9),eyeTint=new T.Color(0xe4bdb9),jawTint=new T.Color(0xf1d1bf);
 const tint=new T.Color();
 for(let i=0;i<facePositions.count;i++){
  const x=facePositions.getX(i),y=facePositions.getY(i),z=facePositions.getZ(i);
@@ -111,7 +112,9 @@ for(let i=0;i<facePositions.count;i++){
  const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
- tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.30:.17)).lerp(warmTint,front*noseWarm*.15);
+ const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
+ const jawShade=Math.exp(-Math.pow((y+.205)/.06,2));
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.38:.24)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
  tint.toArray(faceColors,i*3);
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
