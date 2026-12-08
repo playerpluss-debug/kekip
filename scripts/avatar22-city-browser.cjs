@@ -1,0 +1,60 @@
+'use strict';
+// Real city HTML, world, renderer and keyboard events; local HTTP only.
+// Mock account API, not a live account. Legacy sprite requests intentionally fail:
+// the opt-in base model should remain independently playable.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const express=require('express');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+(async()=>{
+ const out=path.resolve('avatar22-qa');await fs.mkdir(out,{recursive:true});
+ const app=express();app.use(express.json());
+ app.post('/api/account/avatar',(_req,res)=>res.json({}));
+ app.post('/api/account/avatar22-wardrobe',(req,res)=>res.json({username:'QA',character:req.body.character,active:{},slots:[]}));
+ app.get('/api/city-motion/features',(_req,res)=>res.json({enabled:false}));
+ app.use(express.static(path.resolve(__dirname,'../public')));
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/\/party-lab\/(gece(?:-part\d+)?|golge(?:-part\d+)?)\.js(?:\?|$)/,r=>r.abort());
+  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
+  const results=[];
+  for(const character of ['gece','golge']){
+   if(character==='golge')await page.locator('#character').click();
+   assert.equal(await page.evaluate(()=>selected),character);
+   for(const [mode,expected] of [['walk',false],['run',true]]){
+    if(await page.evaluate(()=>running)!==expected)await page.locator('#run').click();
+    for(const [dir,keys] of [['front',['ArrowDown']],['front-left',['ArrowDown','ArrowLeft']],['left',['ArrowLeft']],['back-left',['ArrowUp','ArrowLeft']],['back',['ArrowUp']],['back-right',['ArrowUp','ArrowRight']],['right',['ArrowRight']],['front-right',['ArrowDown','ArrowRight']]]){
+     const start=await page.evaluate(()=>{
+      // Select a collision-free neighborhood, independent of the city layout.
+      let spot=null;
+      for(let x=4;x<100&&!spot;x++)for(let y=4;y<100&&!spot;y++){
+       if([-.9,0,.9].every(dx=>[-.9,0,.9].every(dy=>W.free(x+dx,y+dy))))spot={x,y};
+      }
+      if(!spot)throw Error('No clear QA movement zone');
+      Object.assign(p,spot);Object.assign(cam,W.project(p.x,p.y));activity=null;city22State=null;
+      return {x:p.x,y:p.y};
+     });
+     for(const key of keys)await page.keyboard.down(key);
+     try{
+      await page.waitForFunction(({dir,mode,start})=>city22State?.dir===dir&&city22State?.mode===mode&&Math.hypot(p.x-start.x,p.y-start.y)>.025,{dir,mode,start},{timeout:10000});
+      const state=await page.evaluate(()=>({dir:city22State.dir,mode:city22State.mode,failed:city22Failed,finite:Number.isFinite(city22State.angle)&&Number.isFinite(city22State.phase)}));
+      assert.equal(state.failed,false);assert.equal(state.finite,true);results.push({character,...state});
+     }finally{for(const key of keys)await page.keyboard.up(key);}
+    }
+   }
+  }
+  await page.waitForFunction(()=>city22State?.mode==='idle');
+  await page.screenshot({path:path.join(out,'city-pilot-desktop.png')});
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(()=>width<600&&city22State!==null&&!city22Failed);
+  await page.screenshot({path:path.join(out,'city-pilot-mobile.png')});
+  assert.equal(results.length,32);assert.deepEqual(errors,[]);
+  await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,errors},null,2));
+  console.log(JSON.stringify({cityPilot:results.length,errors}));
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
