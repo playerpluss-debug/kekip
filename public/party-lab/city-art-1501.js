@@ -6242,6 +6242,8 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   if(change){cam.x=tx;cam.y=ty;}
  }
  cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='shop-interior'){
+ const perf=root.ShopPerf22??={samples:[],count:0,sum:0,peak:0,reset(){this.samples=[];this.count=0;this.sum=0;this.peak=0;},report(){const s=[...this.samples].sort((a,b)=>a-b);return {frames:this.count,mean:this.count?this.sum/this.count:0,p95:s[Math.floor((s.length-1)*.95)]||0,peak:this.peak};}};
+ const shopStarted=performance.now();
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
  const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.kind==='shop-lounge'&&Math.abs(o.x-activeStation.x)<.1):null;
  const poly=(points,fill,stroke)=>{g.beginPath();points.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.stroke();}};
@@ -6406,6 +6408,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  msg.textContent=active?(descriptions[active.kind]||active.label):station?station.label:'KEKIP Mağaza · Çıkmak için giriş halısına yürü';
  act.hidden=!(station||active);act.disabled=act.hidden;
  act.textContent=active?'Bitir':station?.kind==='exit'?'Şehre dön':station?.kind==='lounge'?'Otur':'İncele';
+ const cost=performance.now()-shopStarted;perf.count++;perf.sum+=cost;perf.peak=Math.max(perf.peak,cost);perf.samples.push(cost);if(perf.samples.length>240)perf.samples.shift();
  return;
 }const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;cafeLightPower=cafeLampPower(lighting);fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);framePuddleStyle=roadPuddleStyle(weatherFrame);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;if(tracing){traceParts[0]=performance.now()-traceAt;traceAt=performance.now();}groundFrameStyles.clear();paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(!terrainTileVisible(v,width,height,zoom))continue;terrainDraws++;terrain(x,y,v);}
 warmTerrainMargin(b,start);

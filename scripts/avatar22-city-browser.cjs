@@ -47,12 +47,22 @@ const fs=require('node:fs/promises');
   await page.waitForFunction(n=>ShopFixtureRaster22.hits>n+14,fixtureStats.hits);
   assert.equal(await page.evaluate(()=>ShopFixtureRaster22.builds),fixtureStats.builds);
   console.log('SHOP FIXTURE RASTER REUSE PASS',JSON.stringify(fixtureStats));
+  // Measure warm drawing time only, not a claim about FPS on end-user hardware.
+  const measureShop=async label=>{
+   await page.evaluate(()=>ShopPerf22.reset());
+   await page.waitForFunction(()=>ShopPerf22.count>=60);
+   const result=await page.evaluate(()=>ShopPerf22.report());
+   assert.ok(result.frames>=60&&Number.isFinite(result.mean)&&Number.isFinite(result.p95));
+   console.log('SHOP DRAW BENCHMARK '+label,JSON.stringify(result));
+  };
+  await measureShop('desktop-idle');
   const desktopView=page.viewportSize();
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>width===390&&Number.isFinite(zoom)&&zoom>0);
   await page.evaluate(()=>changeZoom(.15));
   assert.equal(await page.evaluate(()=>shopZoomFactor),1.15);
   assert.equal(await page.evaluate(()=>zoomFactor),outsideZoom);
+  await measureShop('mobile-idle');
   await page.screenshot({path:path.join(out,'shop-interior-mobile.png')});
   await page.setViewportSize(desktopView);
   await page.waitForFunction(w=>width===w,desktopView.width);
