@@ -98,6 +98,7 @@ const server=http.createServer((req,res)=>{
   const {idlePose,walkPose}=await import('/party-lab/avatar30-motion.mjs');
   const canvas=document.createElement('canvas');canvas.width=canvas.height=320;
   const ctx=canvas.getContext('2d'),renderer=createAvatar30CityRenderer({resolution:256,maxActors:2}),samples=[];
+  const sheets={};
   try{
    for(const character of ['golge','gece'])for(let direction=0;direction<8;direction++){
     ctx.clearRect(0,0,320,320);
@@ -105,6 +106,11 @@ const server=http.createServer((req,res)=>{
     const pixels=ctx.getImageData(0,0,320,320).data;let count=0,left=320,right=0,top=320,bottom=0;
     for(let y=0;y<320;y++)for(let x=0;x<320;x++)if(pixels[(y*320+x)*4+3]>32){count++;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     samples.push({character,direction,ok,count,left,right,top,bottom,cornerAlpha:pixels[3]});
+    if(!sheets[character]){const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=640;sheets[character]=sheet;}
+    const sheet=sheets[character],sc=sheet.getContext('2d'),sx=(direction%4)*320,sy=Math.floor(direction/4)*320;
+    sc.fillStyle='#30263e';sc.fillRect(sx,sy,320,320);sc.drawImage(canvas,sx,sy);
+    sc.fillStyle='#ffffff';sc.font='14px sans-serif';sc.fillText(['front','front-right','right','back-right','back','back-left','left','front-left'][direction],sx+12,sy+22);
+
    }
    const options={id:'gece',character:'gece',pose:idlePose(0),yaw:0,x:160,y:240,height:108,cacheKey:'environment'};
    const capture=extra=>{ctx.clearRect(0,0,320,320);if(!renderer.draw(ctx,{...options,...extra}))throw Error('environment draw failed');return ctx.getImageData(0,0,320,320).data;};
@@ -113,9 +119,11 @@ const server=http.createServer((req,res)=>{
    const rainy=capture({weather:{rain:1},wetGround:true,lighting:{power:.8,side:1}});
    const changed=rainy.some((v,i)=>v!==dry[i]);
    const restored=capture({}),restoredDry=restored.every((v,i)=>v===dry[i]);
-   const before=renderer.actorCount;renderer.remove('golge');return {samples,before,after:renderer.actorCount,environment:{cached,changed,restoredDry}};
+   const before=renderer.actorCount;renderer.remove('golge');return {samples,before,after:renderer.actorCount,environment:{cached,changed,restoredDry},sheets:Object.fromEntries(Object.entries(sheets).map(([name,canvas])=>[name,canvas.toDataURL('image/png').split(',')[1]]))};
   }finally{renderer.dispose();}
  });
+ for(const [name,data] of Object.entries(report.cityRenderer.sheets))fs.writeFileSync(path.join(out,'premium-city-'+name+'-8-directions.png'),Buffer.from(data,'base64'));
+ delete report.cityRenderer.sheets;
  assert.deepEqual(report.cityRenderer.environment,{cached:true,changed:true,restoredDry:true});
  assert.equal(report.cityRenderer.before,2);assert.equal(report.cityRenderer.after,1);
  for(const sample of report.cityRenderer.samples){assert.ok(sample.ok&&sample.count>200,JSON.stringify(sample));assert.equal(sample.cornerAlpha,0);assert.ok(sample.left>0&&sample.right<319&&sample.top>0&&sample.bottom<319);assert.ok(Math.abs(sample.bottom-240)<30,JSON.stringify(sample));}
