@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=18;
+export const MOTION_VERSION=19;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -115,7 +115,7 @@ export function seatedPose(time=0){
  joints.spine=[.06,0,0];joints.chest=[.025+.006*breath,0,0];joints.head=[-.05,0,0];
  return {joints,root:[0,SEAT.rootY,SEAT.rootZ],phase:'seated'};
 }
-export const FISH=Object.freeze({cast:1.15,reel:1.4});
+export const FISH=Object.freeze({cast:1.15,reel:1.4,bite:.75,catch:1.15});
 export function carryPose(time=0){
  const p=idlePose(time);
  for(const side of ['left','right']){
@@ -142,6 +142,11 @@ export function fishingPose(time=0,phase='wait'){
  p.joints.left_hand=[.24*reel,0,0];
  p.joints.chest=[.04-.10*arc,.16*arc,0];
  p.joints.head=[.08,0,0];
+ if(phase==='bite'||phase==='catch'){
+ const duration=FISH[phase],v=clamp(time/duration,0,1),pull=Math.sin(Math.PI*v)**2;
+ p.joints.right_shoulder[0]-=(phase==='catch'?.85:.22)*pull;
+ p.joints.right_elbow[0]-=.35*pull;p.joints.chest[0]-=.12*pull;
+ }
  return {...p,phase,grip:.85};
 }
 export const EMOTES=Object.freeze({wave:2.4,clap:2.4,cheer:1.8,dance:4.8});
@@ -180,7 +185,8 @@ export function createMotionController({blendTime=.25}={}){
  function sit(){if(action||seat||activity)return false;seat={phase:'sitting',time:0,from:current};return true;}
  function stand(){if(!seat||seat.phase==='standing')return false;seat={phase:'standing',time:0,from:current};return true;}
  function startActivity(kind){if(action||seat||activity||!['carry','cast',...Object.keys(EMOTES)].includes(kind))return false;activity={kind,time:0,from:current};return true;}
- function reel(){if(activity?.kind!=='wait')return false;activity={kind:'reel',time:0,from:current};return true;}
+ function bite(){if(activity?.kind!=='wait')return false;activity={kind:'bite',time:0,from:current};return true;}
+ function reel(){if(!['wait','bite'].includes(activity?.kind))return false;activity={kind:activity.kind==='bite'?'catch':'reel',time:0,from:current};return true;}
  function stopActivity(){if(!activity)return false;activity=null;from=current;elapsed=0;return true;}
  function update(dt){
   dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;
@@ -189,7 +195,7 @@ export function createMotionController({blendTime=.25}={}){
    if(activity.kind==='carry'&&(mode==='walk'||mode==='run'))gaitPhase=(gaitPhase+dt*gaitRate/(mode==='walk'?WALK.cycle:RUN.cycle))%1;
    const p=activity.kind==='carry'?carryLocomotionPose(sample(),time):EMOTES[activity.kind]?emotePose(activity.time,activity.kind):fishingPose(activity.time,activity.kind);
    current=mixPose(activity.from,p,activity.time/.25);
-   if((activity.kind==='cast'&&activity.time>=FISH.cast)||(activity.kind==='reel'&&activity.time>=FISH.reel))activity={kind:'wait',time:0,from:current};
+   if((activity.kind==='cast'&&activity.time>=FISH.cast)||(['reel','bite','catch'].includes(activity.kind)&&activity.time>=FISH[activity.kind]))activity={kind:'wait',time:0,from:current};
    if(activity&&EMOTES[activity.kind]&&activity.time>=EMOTES[activity.kind])stopActivity();
    return current;
   }
@@ -214,7 +220,7 @@ export function createMotionController({blendTime=.25}={}){
   if(mode==='walk'||mode==='run')gaitPhase=(gaitPhase+dt*gaitRate/(mode==='walk'?WALK.cycle:RUN.cycle))%1;
   elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
  }
- return Object.freeze({setMode,setGaitRate,jump,sit,stand,startActivity,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;},get gaitPhase(){return gaitPhase;}});
+ return Object.freeze({setMode,setGaitRate,jump,sit,stand,startActivity,bite,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;},get gaitPhase(){return gaitPhase;}});
 }
 
 export const DIRECTIONS=Object.freeze(['front','front-right','right','back-right','back','back-left','left','front-left']);
@@ -245,7 +251,7 @@ export function createAvatarController(options){
  function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();if(motion.activity&&motion.activity!=='carry'&&input.speed)motion.stopActivity();target=input.yaw;motion.setGaitRate(input.speed?input.speed/MOVE_SPEED[input.mode]:0);motion.setMode(input.mode);return input;}
  function face(angle){if(Number.isFinite(angle))target=angle;}
  function update(dt){const pose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);return {yaw,velocity:(motion.seated||(motion.activity&&motion.activity!=='carry'))?{x:0,z:0}:{x:input.x,z:input.z},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(input.mode,input.speed?input.speed/MOVE_SPEED[input.mode]:0):0};}
- return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
+ return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
 }
 
 // World-space contact anchors; consume actual collision-resolved root position.
