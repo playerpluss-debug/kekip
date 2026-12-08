@@ -5,7 +5,7 @@ const Regions=require('./public/party-lab/city-regions-1601');
 const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
 const Cosmetics22=require('./public/party-lab/avatar-cosmetics-22');
 function sanitizeLook(ch,selection){return Object.freeze(Object.fromEntries(Object.entries(Cosmetics22.resolve(ch,selection)).map(([slot,item])=>[slot,item.id])));}
-const VERSION=1, SPEED=Object.freeze({walk:3.5,run:6});
+const VERSION=1, SPEED=Object.freeze({walk:2.45,run:4.2});
 function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}){
  if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>8)throw Error('Invalid city configuration');
  const rooms=new Map(),members=new Map(),accounts=new Map();
@@ -74,7 +74,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
    if(d>=1e-6){
     const sx=dx-dy,sy=dx+dy;
     p.dir=Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'front':'back';
-    p.phase=(p.phase+d*(run?2.1/SPEED.run:1.35/SPEED.walk))%1;
+    p.phase=(p.phase+d*(run?1.47/SPEED.run:.945/SPEED.walk))%1;
     if(p.regions.advance(p,t,true)){p.mode='idle';p.phase=0;p.avatar22=null;}
    }
   }

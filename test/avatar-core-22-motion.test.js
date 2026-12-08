@@ -26,7 +26,7 @@ test('fixed head and at least one planted foot across eight directions and blend
     for(let i=0;i<32;i++){
      const pose=core.rig(direction,'walk',i/32,height,{walk,run});
      assert.equal(pose.headScale,1);
-     assert.equal(pose.headRadius,height*.174);
+     assert.equal(pose.headRadius,height*.145);
      assert.ok(pose.feet.left.planted||pose.feet.right.planted);
      for(const joint of Object.values(pose.joints)){
       assert.ok(Number.isFinite(joint.x)&&Number.isFinite(joint.y)&&Number.isFinite(joint.depth));
@@ -67,7 +67,7 @@ test('continuous yaw follows shortest arc and preserves head size',()=>{
  }
  for(let i=0;i<64;i++){
   const pose=core.rig('front','run',i/64,150,{walk:0,run:1,angle:i*Math.PI/32});
-  assert.equal(pose.headRadius,150*.174);
+  assert.equal(pose.headRadius,150*.145);
   assert.equal(pose.angle,i*Math.PI/32);
   assert.ok(pose.feet.left.planted||pose.feet.right.planted);
  }
@@ -97,8 +97,8 @@ test('shared rig maintains fixed anatomical lengths during weight transfer',()=>
   for(const s of ['left','right']){
    assert.ok(Math.abs(distance(j[s+'Hip'],j[s+'Knee'])-.18)<1e-7);
    assert.ok(Math.abs(distance(j[s+'Knee'],j[s+'Foot'])-.19)<1e-7);
-   assert.ok(Math.abs(distance(j[s+'Shoulder'],j[s+'Elbow'])-.115)<1e-7);
-   assert.ok(Math.abs(distance(j[s+'Elbow'],j[s+'Hand'])-.105)<1e-7);
+   assert.ok(Math.abs(distance(j[s+'Shoulder'],j[s+'Elbow'])-.142)<1e-7);
+   assert.ok(Math.abs(distance(j[s+'Elbow'],j[s+'Hand'])-.128)<1e-7);
    if(pose.feet[s].planted)assert.ok(Math.abs(j[s+'Foot'].y)<1e-9);
   }
   assert.equal(pose.headScale,1);
@@ -119,3 +119,12 @@ test('steady straight motion exactly offsets stance travel in the forward axis',
  for(const mode of ['walk','run']){const a=core.rig('front',mode,.0,108).worldJoints,b=core.rig('front',mode,.5,108).worldJoints;
  assert.ok(a.leftElbow.z<b.leftElbow.z);assert.ok(a.rightElbow.z>b.rightElbow.z);}
  });
+
+test('standing human silhouette has smaller head, relaxed arms and longer reach',()=>{
+ const r=core.rig('front','idle',0,1),j=r.worldJoints;
+ assert.equal(r.headRadius,.145);
+ for(const s of ['left','right']){
+  assert.ok(j[s+'Hand'].y>j[s+'Hip'].y&&j[s+'Hand'].y<j[s+'Knee'].y);
+  assert.ok(Math.abs(j[s+'Elbow'].x)>Math.abs(j[s+'Shoulder'].x));
+ }
+});
