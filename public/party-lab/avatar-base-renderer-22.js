@@ -14,7 +14,7 @@
   const look=cosmetics?.resolve(character,selection)||{},skin=cosmetics?cosmetics.palette(base,look):{...base,brow:'#654650',bottom:base.suitDark,shoe:'#81788c',shoeDark:'#4d455d'};
   const r=core.rig(dir,mode,phase,height,motion),j=r.joints,H=height;
   const yaw=-r.angle,forward=Math.cos(yaw),facing=Math.sin(yaw),ink='#403449';
-  const fit=cosmetics?.fit(look,r.angle)||{forward,facing,face:Math.max(0,forward),ears:[-1,1].map(side=>({side,x:side*forward*.91,y:.13,visibility:1,depth:-side*facing})),hairTop:1.13,hairWidth:1.015,hairBack:1.12,hatLift:0,browVisibility:1,neckVisibility:Math.max(0,forward),hatBrimWidth:1.075};
+  const fit=cosmetics?.fit(look,r.angle)||{forward,facing,face:Math.max(0,forward),noseX:facing*.87,mouthX:facing*.74,ears:[-1,1].map(side=>({side,x:side*forward*.91,y:.13,visibility:1,depth:-side*facing})),hairTop:1.13,hairWidth:1.015,hairBack:1.12,hatLift:0,browVisibility:1,neckVisibility:Math.max(0,forward),hatBrimWidth:1.075};
   function opacity(alpha,fn){if(alpha<=.001)return;ctx.save();try{ctx.globalAlpha=(Number.isFinite(ctx.globalAlpha)?ctx.globalAlpha:1)*Math.min(1,alpha);fn();}finally{ctx.restore();}}
   const ellipse=(x,y,rx,ry,fill,stroke,width=H*.004)=>{
    ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);
@@ -42,7 +42,7 @@
    const a=j[s+'Hip'],k=j[s+'Knee'],f=j[s+'Foot'];
    stroke([a,k,f],H*.078,skin.bottom);
    const sx=f.x+facing*H*.018,sy=f.y-H*.020;
-   const rw=H*(.046+.025*Math.abs(facing));
+   const rw=H*Math.hypot(.046*forward,.071*facing);
    ellipse(sx,sy+H*.010,rw,H*.021,'#30283c');
    ellipse(sx,sy-H*.006,rw,H*.029,shade(sx,sy,rw,H*.03,skin.shoe,skin.shoeDark),ink);
   }
@@ -50,7 +50,7 @@
   function torso(){
    const cx=j.pelvis.x,top=j.neck.y+H*.024,bot=j.pelvis.y+H*.038;
    const shoulderX=(j.leftShoulder.x+j.rightShoulder.x)/2,topX=shoulderX,midX=(topX+cx)/2;
-   const half=H*(.082+.067*Math.abs(forward)),w=half,mid=(top+bot)/2;
+   const half=H*Math.hypot(.082*facing,.149*forward),w=half,mid=(top+bot)/2;
    ctx.beginPath();ctx.moveTo(topX-w*.46,top);
    ctx.bezierCurveTo(topX-w*.68,top,topX-w,top+H*.022,topX-w,top+H*.065);
    ctx.quadraticCurveTo(midX-w*.84,mid,cx-w*.68,bot-H*.018);
@@ -108,7 +108,7 @@
    ellipse(ex-ew*.22,ey-eh*.34,ew*.25,eh*.22,'#fff');
    ctx.beginPath();ctx.moveTo(ex-ew*.93,ey-eh*.95);
    ctx.quadraticCurveTo(ex,ey-eh*1.30,ex+ew*.9,ey-eh*.95);
-   ctx.strokeStyle=skin.brow;ctx.lineWidth=H*.005;opacity(fit.browVisibility,()=>ctx.stroke());
+   ctx.strokeStyle=skin.brow;ctx.lineWidth=H*.0045;opacity(fit.browVisibility,()=>ctx.stroke());
    const cheekY=ey+R*.27;
    ellipse(ex,cheekY,R*.095*Math.sqrt(vis),R*.045,'rgba(207,112,123,.20)');
    });
@@ -116,9 +116,9 @@
   if(look.glasses&&lenses.length){for(const e of lenses)opacity(e.visibility,()=>ellipse(e.x,e.y,e.w*1.45,e.h*1.28,'rgba(203,180,235,.16)',look.glasses.color,H*.005));if(lenses.length===2)opacity(Math.min(...lenses.map(e=>e.visibility)),()=>stroke(lenses,H*.004,look.glasses.color,null));}
   if(look.neck)opacity(fit.neckVisibility,()=>{const a=r.anchors.neck;ctx.beginPath();ctx.moveTo(a.x-H*.04,a.y+H*.015);ctx.quadraticCurveTo(a.x,a.y+H*.09,a.x+H*.04,a.y+H*.015);ctx.strokeStyle=look.neck.color;ctx.lineWidth=H*.006;ctx.stroke();ellipse(a.x,a.y+H*.062,H*.012,H*.015,look.neck.color,ink,H*.002);});
   opacity(fit.face,()=>{
-   const nx=h.x+facing*R*.88,ny=h.y+R*.30;
+   const nx=h.x+fit.noseX*R,ny=h.y+R*.30;
    ellipse(nx,ny,R*.052,R*.035,skin.shadow);
-   const mx=h.x+facing*R*.81,my=h.y+R*.49,mw=R*.11*Math.sqrt(Math.max(0,forward));
+   const mx=h.x+fit.mouthX*R,my=h.y+R*.49,mw=R*.11*Math.sqrt(Math.max(0,forward));
    ctx.beginPath();ctx.moveTo(mx-mw,my);ctx.quadraticCurveTo(mx,my+R*.065,mx+mw,my);
    ctx.lineWidth=H*.0048;ctx.strokeStyle='#9b626e';ctx.stroke();
   });
