@@ -87,3 +87,28 @@ test('stance travels at constant speed and swing reconnects continuously',()=>{
   assert.ok(Math.abs(c.up-a.up)<1e-8);
  }
 });
+
+test('shared rig maintains fixed anatomical lengths during weight transfer',()=>{
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+ for(let w=0;w<=10;w++)for(let u=0;u<=10-w;u++)for(let i=0;i<128;i++){
+  const walk=w/10,run=u/10;
+  const pose=core.rig('front','run',i/128,150,{walk,run,angle:i*Math.PI/64});
+  const j=pose.worldJoints;
+  for(const s of ['left','right']){
+   assert.ok(Math.abs(distance(j[s+'Hip'],j[s+'Knee'])-.18)<1e-7);
+   assert.ok(Math.abs(distance(j[s+'Knee'],j[s+'Foot'])-.19)<1e-7);
+   assert.ok(Math.abs(distance(j[s+'Shoulder'],j[s+'Elbow'])-.115)<1e-7);
+   assert.ok(Math.abs(distance(j[s+'Elbow'],j[s+'Hand'])-.105)<1e-7);
+   if(pose.feet[s].planted)assert.ok(Math.abs(j[s+'Foot'].y)<1e-9);
+  }
+  assert.equal(pose.headScale,1);
+  assert.ok(Math.abs(pose.strideDistance-4*(.095*walk+.155*run)*150)<1e-9);
+ }
+});
+test('steady straight motion exactly offsets stance travel in the forward axis',()=>{
+ for(const stride of [.095,.155])for(let i=0;i<50;i++){
+  const q=i/100,next=q+.01;
+  const a=core.footCycle(q,stride,.05),b=core.footCycle(next,stride,.05);
+  assert.ok(Math.abs(b.z-a.z+4*stride*(next-q))<1e-9);
+ }
+});
