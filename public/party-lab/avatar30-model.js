@@ -360,7 +360,7 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,gripProfiles:GRIP_PROFILES,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,inspectFishingLine(){return fishingLine?{points:fishingLine.geometry.attributes.position.count,finite:fishingLine.geometry.attributes.position.array.every(Number.isFinite)}:null;},gripProfiles:GRIP_PROFILES,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
