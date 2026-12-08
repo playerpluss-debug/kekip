@@ -23,6 +23,19 @@ const fs=require('node:fs/promises');
   await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
   console.log('PREMIUM CITY RENDERER ACTIVE',await page.evaluate(()=>window.draw.name));
+  // Compare the old full-skeleton contact calculation against the new lightweight path.
+  // Warm up both paths and alternate measurements to reduce JIT/order bias.
+  const contactBenchmark=await page.evaluate(()=>{
+   const core=KEKIPAvatarCore,N=12000,phases=Array.from({length:N},(_,i)=>(i%128)/128);
+   const full=()=>{let sum=0;for(const phase of phases){const r=core.rig('front-right','run',phase,140,{walk:.2,run:.8});sum+=r.worldJoints.leftFoot.z+r.worldJoints.rightHip.y;}return sum;};
+   const light=()=>{let sum=0;for(const phase of phases){const r=core.contactGeometry(phase,.2,.8,140);sum+=r.left.foot.z+r.right.hip.y;}return sum;};
+   full();light();const samples={full:[],light:[]};let delta=0;
+   for(let i=0;i<5;i++){const values={};for(const name of i%2?['light','full']:['full','light']){const t=performance.now();values[name]=(name==='full'?full:light)();samples[name].push(performance.now()-t);}delta=Math.max(delta,Math.abs(values.full-values.light));}
+   const median=a=>a.sort((a,b)=>a-b)[2];
+   return {iterations:N,fullMs:median(samples.full),lightMs:median(samples.light),delta};
+  });
+  assert.ok(contactBenchmark.delta<1e-8);
+  console.log('CITY CONTACT BENCHMARK',JSON.stringify(contactBenchmark));
   const results=[];
   for(const character of ['gece','golge']){
    if(character==='golge'){
@@ -136,7 +149,7 @@ const fs=require('node:fs/promises');
   await page.screenshot({path:path.join(out,'city-pilot-mobile.png')});
   assert.equal(results.length,32);assert.deepEqual(errors,[]);
   assert.equal(await page.evaluate(()=>window.draw.name),'renderFrame');
-  await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,touchResults,errors},null,2));
+  await fs.writeFile(path.join(out,'city-pilot-report.json'),JSON.stringify({results,touchResults,errors,contactBenchmark},null,2));
   console.log(JSON.stringify({cityPilot:results.length,touchScenarios:touchResults.length,errors}));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
