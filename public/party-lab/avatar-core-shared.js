@@ -109,7 +109,9 @@ function rig(dir,mode,phase,height=1,motion=null){
  const cycle=moving?((phase%1)+1)%1:0;
  const stride=.095*walk+.155*run,lift=.045*walk+.085*run;
  const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(.0045*walk+.009*run):0;
+ const seated=motion?.seated===true&&!moving;
  const b=bob/height,body=bodyDynamics(cycle,walk,run);
+ if(seated){body.drop=.18;body.lean=.015;}
  // Orthographic yaw, fixed geometry. The ground plane is independent of body bob.
  const point=(x,y,z=0,body=true)=>Object.freeze({
   x:(cos*x-sin*z)*height,
@@ -127,7 +129,7 @@ function rig(dir,mode,phase,height=1,motion=null){
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
   const shoulder={x:sign*.135+body.sway*.65,y:-.51+body.drop+b,z:body.lean+sign*body.shoulderTwist};
   const hip={x:sign*.073+body.sway,y:-.30+body.drop+b,z:sign*body.hipTwist};
-  const nominal={x:sign*.085,y:-up,z},override=motion?.footOverrides?.[name];
+  const nominal=seated?{x:sign*.085,y:0,z:.16}:{x:sign*.085,y:-up,z},override=seated?null:motion?.footOverrides?.[name];
   const ankle=override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?reachableFoot(hip,{x:override.x,y:nominal.y,z:override.z}):nominal;
   feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
   const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
