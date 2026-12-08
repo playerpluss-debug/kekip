@@ -12,8 +12,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const key=new T.DirectionalLight(0xffe4d5,2.15);key.position.set(3,5,4);scene.add(key);
  const rim=new T.DirectionalLight(0xbca5ff,1.65);rim.position.set(-3,3,-3);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
- const actors=new Map(),rasters=new Map();let disposed=false,active=null;
- const stats={renders:0,hits:0};
+ const actors=new Map(),rasters=new Map(),environments=new WeakMap();let disposed=false,active=null;
+ const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0};
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
@@ -24,6 +24,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
   if(!rig){if(actors.size>=maxActors)return false;rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
   let raster=rasters.get(id);
+  let env=environments.get(rig);if(!env){const materials=new Set();rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)materials.add(o.material);});env={wet:null,materials:[...materials].map(m=>({m,roughness:m.roughness,coat:m.clearcoat}))};environments.set(rig,env);}
+  let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*2.2;lamp.position.set(side*3,2,2);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
@@ -33,8 +35,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
-   rig.avatar.rotation.y=yaw;rig.applyPose(pose);
-   rig.avatar.traverse(o=>{const m=o.material;if(!m?.isMeshPhysicalMaterial)return;if(!m.userData.cityDry)m.userData.cityDry={roughness:m.roughness,coat:m.clearcoat};const dry=m.userData.cityDry;m.roughness=Math.max(.55,dry.roughness-wet*.15);m.clearcoat=Math.min(.28,dry.coat+wet*.13);});
+   ensurePose();
+   if(env.wet!==wet){for(const {m,roughness,coat} of env.materials){m.roughness=Math.max(.55,roughness-wet*.15);m.clearcoat=Math.min(.28,coat+wet*.13);}env.wet=wet;stats.materialUpdates++;}
    renderer.render(scene,camera);stats.renders++;
    if(key!==null){
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=resolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
@@ -42,7 +44,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    }else if(raster)raster.key=null;
   }
   const size=height*sizeFactor,footY=footFactor*size;
-  if(seatAnchor){rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
+  if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
   // Soft projected ground contact; independent of the cached avatar raster.
   const scale=size/3, lift=Math.max(0,Number(pose.root?.[1])||0),spread=1+Math.min(.7,lift),opacity=Math.max(.12,.42-lift*.5);
   if(!seatAnchor){ctx.save();ctx.translate(x,y);ctx.scale(1,.48);
@@ -50,7 +52,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   shadow.addColorStop(0,'rgba(28,19,39,'+opacity+')');shadow.addColorStop(.55,'rgba(28,19,39,'+(opacity*.55)+')');shadow.addColorStop(1,'rgba(28,19,39,0)');
   ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
   if(lift<.09){
-   rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);
+   ensurePose();
    for(const {foot} of Object.values(rig.joints)){
     soleCenter.set(0,-.099,.038);foot.localToWorld(soleCenter);
     if(soleCenter.y>.075)continue;
