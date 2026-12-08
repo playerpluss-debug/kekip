@@ -23,6 +23,48 @@ async function main(){
    const draft={items:Object.fromEntries([...slots.map(s=>[s,cat.items.find(i=>i.slot===s).id]),['av_ear',null],['av_wrist',null]]),hairColor:'original',eyeColor:'gold',expressionBrows:true};
    await post('onboarding-complete',{username,character:'gece',draft},cookie);cookies.push(cookie);
   }
+  // Avatar 22: real authenticated accounts, separate parties and persisted appearance.
+  const party=async(i,action,extra={})=>{
+   const username=['qa_motion_a','qa_motion_b','qa_motion_c'][i];
+   const response=await fetch(base+'/api/party/'+action,{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookies[i]},body:JSON.stringify({username,...extra})});
+   const data=await response.json();assert.equal(response.status,200,'party '+action+': '+JSON.stringify(data));return data;
+  };
+  await db.query("INSERT INTO kekip_friendships(low_id,high_id,requested_by,status) VALUES($1,$2,$1,'accepted')",['qa_motion_a','qa_motion_b']);
+  await party(0,'create');await party(0,'invite',{target:'qa_motion_b'});
+  const invitation=(await party(1,'state')).invites[0];assert.ok(invitation);
+  await party(1,'accept',{id:invitation.id});await party(2,'create');
+  await post('avatar22-save',{username:'qa_motion_b',character:'gece',selection:{hair:'g22-hair-test'}},cookies[1]);
+  const isolated=await connect('/city-motion',cookies[2]);const isolatedJoin=await call(isolated,'city:join',{version:1});
+  assert.ok(isolatedJoin.ok);assert.equal(isolatedJoin.state.players.length,1);
+  browser=await chromium.launch({headless:true});
+  const cityContexts=[],cityPages=[],cityErrors=[];
+  try{
+   for(let i=0;i<2;i++){
+    const ctx=await browser.newContext({viewport:i?{width:390,height:844}:{width:1280,height:800}});
+    cityContexts.push(ctx);await ctx.addCookies([{name:'kekip_session',value:cookies[i].split('=')[1],url:base}]);
+    const page=await ctx.newPage();cityPages.push(page);page.on('pageerror',e=>cityErrors.push(e.message));
+    await page.goto(base+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&city22State&&!city22Failed,null,{timeout:45000});
+    assert.equal(await page.locator('#cityOnlineToggle').count(),1);
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
+    await page.locator('#cityOnlineToggle').click();await page.waitForFunction(()=>window.CityOnline?.online,null,{timeout:30000});
+    await page.getByRole('button',{name:'Kapat',exact:true}).click();
+   }
+   const [a,b]=cityPages;
+   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&x.state.look22?.hair==='g22-hair-test'&&x.motion22),null,{timeout:30000});
+   const ownStart=await b.evaluate(()=>({x:p.x,y:p.y}));
+   await b.keyboard.down('ArrowRight');
+   try{await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),ownStart,{timeout:15000});}finally{await b.keyboard.up('ArrowRight');}
+   await post('avatar22-save',{username:'qa_motion_b',character:'gece',selection:{hat:'22-hat-test'}},cookies[1]);
+   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&x.state.look22?.hat==='22-hat-test'&&!x.state.look22?.hair&&x.state.lookRevision>0),null,{timeout:15000});
+   assert.deepEqual(cityErrors,[]);
+   await a.screenshot({path:'qa-avatar22-city-desktop.png'});
+   await b.screenshot({path:'qa-avatar22-city-mobile.png'});
+   await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
+   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).length===0,null,{timeout:15000});
+   console.log('PASS Avatar22 real city: two authenticated Chromium clients, isolated party, motion, persisted live cosmetics and disconnect');
+  }finally{for(const ctx of cityContexts)await ctx.close();await browser.close();browser=null;isolated.disconnect();}
+  for(const i of [1,0,2])await party(i,'leave');
   for(const [ns,prefix,game] of [['/arena','arena','arena'],['/late-answer','late','late_answer'],['/mikrofon-sende','mic','microphone'],['/mahkeme','court','court']]){
    const [a,b,c]=await Promise.all(cookies.map(cookie=>connect(ns,cookie))), motion='/party-motion-'+game;
    const first=await call(a,prefix+':create',{visibility:'private'});assert.ok(first.ok,JSON.stringify(first));
