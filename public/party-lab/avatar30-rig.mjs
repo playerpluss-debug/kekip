@@ -400,16 +400,14 @@ const entries=bones.map((bone,i)=>({bone,rest:rest[i],factor:bone.name.includes(
 const zero=[0,0,0];
 // P99: compensate upper-body motion for the larger premium head and softer silhouette.
 // Preserve the shared locomotion contract: root, leg IK, contact timing and grip are unchanged.
-function premiumJoint(name,angle,air=false){
+function premiumJoint(name,angle,airMix=0){
  const [x,y,z]=angle;
  // P137: stabilize the heavier chibi head in flight while preserving authored leg poses.
- if(air&&name==='head')return [x*.72,y*.92,z*.58];
- if(air&&name==='neck')return [x*.82,y,z*.76];
- if(air&&name.endsWith('_shoulder'))return [x*.96,y,z*.94];
- if(name==='head')return [x*.82,y*.92,z*.72];
- if(name==='neck')return [x*.92,y,z*.88];
+ // P138: blend airborne compensation rather than snapping at the phase boundary.
+ if(name==='head')return [x*T.MathUtils.lerp(.82,.72,airMix),y*.92,z*T.MathUtils.lerp(.72,.58,airMix)];
+ if(name==='neck')return [x*T.MathUtils.lerp(.92,.82,airMix),y,z*T.MathUtils.lerp(.88,.76,airMix)];
  if(name==='chest')return [x,y*.90,z*.85];
- if(name.endsWith('_shoulder'))return [x*(gece?.94:.97),y,z*.88];
+ if(name.endsWith('_shoulder'))return [x*T.MathUtils.lerp(gece?.94:.97,.96,airMix),y,z*T.MathUtils.lerp(.88,.94,airMix)];
  return angle;
 }
 function applyFace(time){
@@ -444,10 +442,12 @@ function retargetLegs(pose){
 function applyPose(pose){
  applyFace(pose.faceTime);
  const retargeted=retargetLegs(pose);
+ const rootHeight=Number.isFinite(pose.root?.[1])?pose.root[1]:0;
+ const airMix=pose.phase==='air'?T.MathUtils.smoothstep(rootHeight,0,.22):0;
  const grip=Math.min(1,Math.max(0,pose.grip??0));
  for(const {bone,rest,factor} of entries){
   if(factor)delta.setFromAxisAngle(axis,-grip*factor);
-  else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a,pose.phase==='air'));delta.setFromEuler(euler);}
+  else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a,airMix));delta.setFromEuler(euler);}
   bone.quaternion.copy(rest).multiply(delta);
  }
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
