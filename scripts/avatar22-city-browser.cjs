@@ -40,7 +40,7 @@ const fs=require('node:fs/promises');
     city22State=null;
     return {id:target.id,dir:activity.direction};
    });
-   await page.waitForFunction(dir=>city22State?.seated===true&&city22State.dir===dir&&!city22Failed,seat.dir,{timeout:15000});
+   await page.waitForFunction(dir=>city22State?.seated===true&&city22State.seatMix===1&&city22State.dir===dir&&!city22Failed,seat.dir,{timeout:15000});
    const seatedRig=await page.evaluate(()=>{
     const s=city22State,rig=KEKIPAvatarCore.rig(s.dir,s.mode,s.phase,140,s);
     return {head:rig.headRadius,drop:rig.body.drop,finite:Object.values(rig.joints).every(j=>Number.isFinite(j.x)&&Number.isFinite(j.y))};
@@ -48,7 +48,7 @@ const fs=require('node:fs/promises');
    assert.ok(Math.abs(seatedRig.head-28.7)<1e-9);assert.equal(seatedRig.drop,.18);assert.equal(seatedRig.finite,true);
    await page.screenshot({path:path.join(out,'city-seated-'+character+'.png')});
    await page.evaluate(()=>{activity=null;});
-   await page.waitForFunction(()=>city22State&&!city22State.seated&&!city22Failed,null,{timeout:10000});
+   await page.waitForFunction(()=>city22State&&!city22State.seated&&city22State.seatMix===0&&!city22Failed,null,{timeout:10000});
    console.log('CITY SEAT PASS',character,seat.id,seat.dir);
 
    for(const [mode,expected] of [['walk',false],['run',true]]){
