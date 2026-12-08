@@ -49,7 +49,13 @@ function profileAt(y){
 }
 function shirtField(x,y,z){
  const [rx,rz,p]=profileAt(y);
- const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
+ // P127: gently sculpt the chest, back and abdomen instead of using a symmetric tube.
+ const chestVolume=Math.exp(-Math.pow((y-1.20)/.135,2));
+ const abdomenVolume=Math.exp(-Math.pow((y-.98)/.13,2));
+ const backVolume=Math.exp(-Math.pow((y-1.26)/.12,2));
+ const depth=rz+(z>=0?(gece?.014:.020)*chestVolume+.006*abdomenVolume:.012*backVolume);
+ const centerZ=.007*chestVolume-.005*abdomenVolume;
+ const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z-centerZ)/depth,p),1/p)-1)*Math.min(rx,depth);
  // P109: shaped cloth folds at the hem, waist and underarm, fading into the chest.
  const front=T.MathUtils.smoothstep(Math.abs(z),.055,.135),sideFold=T.MathUtils.smoothstep(Math.abs(x),.09,.19);
  const hemFold=.004*Math.sin((y-.85)*61+x*15)*Math.exp(-Math.pow((y-.90)/.085,2))*T.MathUtils.smoothstep(y,.85,.91);
@@ -229,7 +235,7 @@ for(const s of [-1,1]){
  const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.166:.216),gece?-.039:-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
  // P108: soft forearm and upper-arm volume with continuous rounded taper.
- const armSurface=sectionCurve([[-.622,.001,.001],[-.607,.036,.030],[-.583,.053,.049],[-.53,.066,.058],[-.45,.078,.071],[-.37,.080,.073],[-.32,.076,.070],[-.26,.081,.075],[-.19,.088,.082],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
+ const armSurface=sectionCurve([[-.622,.001,.001],[-.607,.036,.030],[-.583,.053,.050],[-.53,.070,.063],[-.45,.081,.075],[-.37,.079,.074],[-.32,.075,.070],[-.26,.085,.079],[-.19,.091,.084],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.19});
  // P95: connected wrist/palm and individually deformable rounded digits.
@@ -248,9 +254,11 @@ for(const s of [-1,1]){
  const thumb=bone(side+'_thumb',hand,-s*.037*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.46;thumb.rotation.x=-.20;
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.103,.098],[-.14,.108,.105],[-.06,.109,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.083,.078],[-.54,.096,.089],[-.46,.100,.094],[-.38,.091,.088],[-.32,.095,.091],[-.24,.107,.104],[-.14,.112,.109],[-.06,.109,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
  // Rounded cloth creases at knee and ankle; keep the same skinning weights.
  const lp=legSurface.geometry.getAttribute('position');
+ // Sculpt front knee and rear calf volumes independently while retaining the rig axes.
+ for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);const knee=Math.exp(-Math.pow((y+.35)/.065,2)),calf=Math.exp(-Math.pow((y+.49)/.095,2)),thigh=Math.exp(-Math.pow((y+.18)/.12,2));const profile=z>=0?.009*knee+.005*thigh:-.010*calf;lp.setZ(i,z+profile*T.MathUtils.smoothstep(Math.abs(z),.018,.075));}
  for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=.0035*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
  lp.needsUpdate=true;legSurface.geometry.computeVertexNormals();
  const knee=bone(side+'_knee',hip,0,-.35,0);
@@ -317,7 +325,7 @@ bindSurface(neckSurface,p=>{const n=blend(1.39,1.53,p.y),h=blend(1.55,1.64,p.y);
 // P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
- const armWeight=blend(gece?.124:.150,gece?.261:.289,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.32,1.45,p.y));
+ const armWeight=blend(gece?.112:.150,gece?.248:.294,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.32,1.45,p.y));
  const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
  return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
 });
