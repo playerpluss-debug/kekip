@@ -2,9 +2,9 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP | Avatar Core 22 — Temel Model Laboratuvarı</title><style>
 *{box-sizing:border-box}body{margin:0;background:#181222;color:#eee5fa;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:clamp(23px,4vw,34px);margin:0 0 8px}p{color:#c7b7d7;line-height:1.5}canvas{display:block;width:100%;height:auto;background:#241c32;border:1px solid #57446c;border-radius:20px}fieldset{border:1px solid #57446c;border-radius:12px;padding:12px;margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,select{background:#352646;color:#eee5fa;border:1px solid #8162a4;border-radius:8px;padding:10px;font:inherit}button[aria-pressed=true]{background:#754da7}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d7b7ff}label{display:flex;align-items:center;gap:6px}output{font-variant-numeric:tabular-nums;color:#d8c3f2}small{color:#b5a4c7}.models{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;margin:12px 0}#status{min-height:24px}
 </style></head><body><main><h1>Avatar Core 22 · Temel model testi</h1><p>Saçsız ve aksesuarsız taslaklar. Gece ve Gölge aynı iskelet, kafa ölçüsü ve animasyon zamanını kullanır. Bu laboratuvar şehri veya mevcut kozmetikleri değiştirmez.</p><div class="models"><span>GECE</span><span>GÖLGE</span></div><canvas id="view" width="900" height="440" aria-label="Gece ve Gölge temel karakter karşılaştırması"></canvas>
-<fieldset><legend>Bakış yönü</legend><div id="dirs"></div><label><input type="checkbox" id="rotate"> Otomatik yön değişimi</label></fieldset>
-<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><label><input type="checkbox" id="guides" checked> İskelet ve kafa sınırı</label><label>Faz <input type="range" id="phase" min="0" max="7" step="1" value="0"></label></fieldset><output id="status"></output><p><small>22.0 temel model adayı · Görsel onay bekliyor · Eski avatarlar korunuyor.</small></p></main>
-<script src="avatar-core-shared.js?v=21103"></script><script src="avatar-base-renderer-22.js?v=2201"></script><script>
+<fieldset><legend>Bakış yönü</legend><div id="dirs"></div><label><input type="checkbox" id="rotate"> Otomatik yön değişimi</label><label><input type="checkbox" id="allViews"> 8 yönü aynı anda karşılaştır</label></fieldset>
+<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><label><input type="checkbox" id="guides"> İskelet ve kafa sınırı</label><label>Faz <input type="range" id="phase" min="0" max="7" step="1" value="0"></label></fieldset><output id="status"></output><p><small>22.0 Alpha.3 · Ortak geometri ve ayak basışı · Görsel onay bekliyor · Eski avatarlar korunuyor.</small></p></main>
+<script src="avatar-core-shared.js?v=2203"></script><script src="avatar-base-renderer-22.js?v=2203"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('2d'),api=KEKIPBaseAvatar;
 const labels=['↓ Ön','↙ Ön sol','← Sol','↖ Arka sol','↑ Arka','↗ Arka sağ','→ Sağ','↘ Ön sağ'];
@@ -17,6 +17,18 @@ function draw(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;const mode=$('
  if(!paused){phase=(phase+dt*(mode==='run'?2.1:mode==='walk'?1.35:0))%1;$('phase').value=Math.floor(phase*8);if($('rotate').checked){rotateAt+=dt;if(rotateAt>=1.5){rotateAt=0;dir=(dir+1)%8;sync()}}}
  ctx.clearRect(0,0,900,440);ctx.strokeStyle='#4a395e';ctx.beginPath();ctx.moveTo(30,350);ctx.lineTo(870,350);ctx.moveTo(450,20);ctx.lineTo(450,410);ctx.stroke();
  const common={dir:api.directions[dir],mode,phase,height:280,y:350,guides:$('guides').checked};
+ if($('allViews').checked){
+  ctx.clearRect(0,0,900,440);
+  api.directions.forEach((d,i)=>{
+   const col=i%4,row=Math.floor(i/4),left=col*225,top=row*220;
+   ctx.strokeStyle='#4a395e';ctx.strokeRect(left+5,top+5,215,210);
+   ctx.fillStyle='#d8c3f2';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(labels[i],left+112.5,top+23);
+   ctx.font='11px system-ui';ctx.fillText('GECE',left+58,top+207);ctx.fillText('GÖLGE',left+167,top+207);
+   for(const [character,dx] of [['gece',58],['golge',167]])api.render(ctx,{...common,dir:d,character,x:left+dx,y:top+184,height:150});
+  });
+  $('status').textContent='8 yön · '+mode+' · Kare '+(Math.floor(phase*8)+1)+'/8 · Ortak model / sabit kafa';
+  requestAnimationFrame(draw);return;
+ }
  const a=api.render(ctx,{...common,character:'gece',x:225}),b=api.render(ctx,{...common,character:'golge',x:675});
  $('status').textContent=labels[dir]+' · Kare '+(a.frame+1)+'/8 · Kafa çapı: '+(a.headRadius*2).toFixed(1)+' / '+(b.headRadius*2).toFixed(1)+' px';
  requestAnimationFrame(draw)}
