@@ -134,7 +134,18 @@ const server=http.createServer((req,res)=>{
    const rainy=capture({weather:{rain:1},wetGround:true,lighting:{power:.8,side:1}});
    const changed=rainy.some((v,i)=>v!==dry[i]);
    const restored=capture({}),restoredDry=restored.every((v,i)=>v===dry[i]);
-   const before=renderer.actorCount;renderer.remove('golge');return {samples,portraits,before,after:renderer.actorCount,environment:{cached,changed,restoredDry},sheets:Object.fromEntries(Object.entries(sheets).map(([name,canvas])=>[name,canvas.toDataURL('image/png').split(',')[1]]))};
+   // P123 diagnostics: isolate readback, cache, wet materials, lamp, and resize.
+   const diff=(a,b)=>{let pixels=0,max=0,sum=0,alpha=0;for(let i=0;i<a.length;i+=4){let changed=false;for(let j=0;j<4;j++){const d=Math.abs(a[i+j]-b[i+j]);max=Math.max(max,d);sum+=d;if(d)changed=true;if(j===3&&d)alpha++;}if(changed)pixels++;}return {pixels,max,mean:sum/a.length,alpha};};
+   const fresh=()=>capture({cacheKey:null});
+   const stableA=fresh(),stableB=fresh();
+   capture({cacheKey:null,weather:{rain:1}});
+   const afterWet=fresh();
+   capture({cacheKey:null,lighting:{power:.8,side:1}});
+   const afterLamp=fresh();
+   capture({cacheKey:null,height:190});
+   const afterResize=fresh();
+   const diagnostics={original:diff(dry,restored),cachedRepeat:diff(dry,repeated),uncachedRepeat:diff(stableA,stableB),wetOnly:diff(stableB,afterWet),lampOnly:diff(afterWet,afterLamp),resizeOnly:diff(afterLamp,afterResize),cachedVsDirect:diff(restored,stableA),stats:renderer.stats};
+   const before=renderer.actorCount;renderer.remove('golge');return {samples,portraits,before,after:renderer.actorCount,diagnostics,environment:{cached,changed,restoredDry},sheets:Object.fromEntries(Object.entries(sheets).map(([name,canvas])=>[name,canvas.toDataURL('image/png').split(',')[1]]))};
   }finally{renderer.dispose();}
  });
  for(const [name,data] of Object.entries(report.cityRenderer.sheets))fs.writeFileSync(path.join(out,'premium-city-'+name+'-8-directions.png'),Buffer.from(data,'base64'));
