@@ -53,9 +53,13 @@ function shirtField(x,y,z){
  const chestVolume=Math.exp(-Math.pow((y-1.20)/.135,2));
  const abdomenVolume=Math.exp(-Math.pow((y-.98)/.13,2));
  const backVolume=Math.exp(-Math.pow((y-1.26)/.12,2));
- const depth=rz+(z>=0?(gece?.014:.020)*chestVolume+.006*abdomenVolume:.012*backVolume);
+ // P133: soft ribcage, scapular and abdominal contours beneath the base garment.
+ const ribcage=Math.exp(-Math.pow((y-1.14)/.13,2));
+ const scapula=Math.exp(-Math.pow((Math.abs(x)-.105)/.068,2)-Math.pow((y-1.27)/.09,2));
+ const depth=rz+(z>=0?(gece?.019:.024)*chestVolume+.009*abdomenVolume:.016*backVolume+.009*scapula);
+ const width=rx+.009*ribcage;
  const centerZ=.007*chestVolume-.005*abdomenVolume;
- const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z-centerZ)/depth,p),1/p)-1)*Math.min(rx,depth);
+ const radial=(Math.pow(Math.pow(Math.abs(x)/width,p)+Math.pow(Math.abs(z-centerZ)/depth,p),1/p)-1)*Math.min(width,depth);
  // P109: shaped cloth folds at the hem, waist and underarm, fading into the chest.
  const front=T.MathUtils.smoothstep(Math.abs(z),.055,.135),sideFold=T.MathUtils.smoothstep(Math.abs(x),.09,.19);
  const hemFold=.004*Math.sin((y-.85)*61+x*15)*Math.exp(-Math.pow((y-.90)/.085,2))*T.MathUtils.smoothstep(y,.85,.91);
@@ -68,8 +72,8 @@ function shirtField(x,y,z){
  for(const side of [-1,1]){
   const sx=side*x-(gece?.166:.216),sy=y-(gece?1.251:1.265),c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
-  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.062:.080,.120,gece?.068:.082),.068);
-  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.186:.239),gece?1.190:1.204,0,gece?.056:.070,.082,gece?.058:.074),.036);
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.067:.082,.115,gece?.073:.085),.078);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.186:.239),gece?1.190:1.204,0,gece?.061:.073,.087,gece?.064:.078),.045);
  }
  return d;
 }
@@ -111,7 +115,7 @@ clothColors.needsUpdate=true;
 const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
 
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
-const neckSurface=sectionCurve([[1.34,.001,.001],[1.38,.112,.092],[1.41,.100,.086],[1.45,.085,.075],[1.49,.081,.076],[1.54,.092,.083],[1.59,.110,.090],[1.64,.070,.065],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.89:1)]),skin);
+const neckSurface=sectionCurve([[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.89:1)]),skin);
 // P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
@@ -333,13 +337,13 @@ function bindSurface(source,weightFor){
  const result=new T.SkinnedMesh(geometry,source.material);result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
-bindSurface(collar,()=>[[chestBone,1]]);
+bindSurface(collar,p=>{const n=blend(1.39,1.48,p.y)*.18;return [[chestBone,1-n],[neckBone,n]];});
 bindSurface(pelvisCloth,p=>{const w=(1-blend(.70,.82,p.y))*.65;const right=blend(-.045,.045,p.x);return [[pelvisBone,1-w],[joints.left.hip,w*(1-right)],[joints.right.hip,w*right]];});
-bindSurface(neckSurface,p=>{const n=blend(1.39,1.53,p.y),h=blend(1.55,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
+bindSurface(neckSurface,p=>{const n=blend(1.375,1.53,p.y),h=blend(1.535,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
 // P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
- const armWeight=blend(gece?.112:.150,gece?.248:.294,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.32,1.45,p.y));
+ const armWeight=blend(gece?.112:.150,gece?.248:.294,Math.abs(p.x))*blend(1.04,1.19,p.y)*(1-blend(1.30,1.43,p.y));
  const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
  return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
 });
