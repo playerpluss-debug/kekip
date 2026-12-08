@@ -111,10 +111,11 @@ export function seatedPose(time=0){
  const joints=empty(),breath=Math.sin(time*2*Math.PI/4.2);
  for(const side of ['left','right']){
   joints[side+'_hip']=[-1.48,0,0];joints[side+'_knee']=[1.48,0,0];
-  joints[side+'_shoulder']=[-.55,0,0];joints[side+'_elbow']=[-.48,0,0];
-  joints[side+'_hand']=[.10,0,0];
+  // P141: relaxed arms with clearance around the wider thighs and torso.
+  joints[side+'_shoulder']=[-.42,0,side==='left'?.065:-.065];joints[side+'_elbow']=[-.40,0,0];
+  joints[side+'_hand']=[.05,0,side==='left'?-.025:.025];
  }
- joints.spine=[.06,0,0];joints.chest=[.025+.006*breath,0,0];joints.head=[-.05,0,0];
+ joints.spine=[.045,0,0];joints.chest=[.018+.006*breath,0,0];joints.neck=[-.025,0,0];joints.head=[-.035,0,0];
  return {joints,root:[0,SEAT.rootY,SEAT.rootZ],phase:'seated'};
 }
 export const FISH=Object.freeze({cast:1.15,reel:1.4,bite:.75,catch:1.15});
@@ -134,16 +135,16 @@ export function carryLocomotionPose(base,time=0){
 }
 export function fishingPose(time=0,phase='wait'){
  const p=idlePose(time),u=clamp(time/(phase==='cast'?FISH.cast:FISH.reel),0,1);
- const arc=phase==='cast'?Math.sin(Math.PI*u):0;
+ const arc=phase==='cast'?Math.sin(Math.PI*u)**1.5:0;
  const reel=phase==='reel'?Math.sin(u*Math.PI*6)*Math.sin(Math.PI*u):0;
- p.joints.right_shoulder=[-.62+1.12*arc,0,-.11];
+ p.joints.right_shoulder=[-.62+1.04*arc,0,-.15];
  p.joints.right_elbow=[-.68-.65*arc,0,0];
  p.joints.right_hand=[-.12+.35*arc,0,0];
- p.joints.left_shoulder=[-.42,0,.12];
+ p.joints.left_shoulder=[-.42,0,.16];
  p.joints.left_elbow=[-.90+.18*reel,0,0];
  p.joints.left_hand=[.24*reel,0,0];
  p.joints.chest=[.04-.10*arc,.16*arc,0];
- p.joints.head=[.08,0,0];
+ p.joints.head=[.065,-.035*arc,0];
  if(phase==='bite'||phase==='catch'){
  const duration=FISH[phase],v=clamp(time/duration,0,1),pull=Math.sin(Math.PI*v)**2;
  p.joints.right_shoulder[0]-=(phase==='catch'?.85:.22)*pull;
@@ -157,15 +158,15 @@ export function emotePose(time=0,kind='wave'){
  const t=clamp(Number.isFinite(time)?time:0,0,duration),u=t/duration,p=idlePose(t),a=Math.min(smooth(u/.15),smooth((1-u)/.18)),beat=Math.sin(t*tau/0.6);
  const j=p.joints;
  if(kind==='wave'){
-  j.right_shoulder=[-.35*a,0,-1.38*a];j.right_elbow=[-1.25*a,0,0];j.right_hand=[0,0,.40*beat*a];j.head=[0,-.10*a,.06*a];
+  j.right_shoulder=[-.42*a,0,-1.22*a];j.right_elbow=[-1.12*a,0,0];j.right_hand=[0,0,.40*beat*a];j.head=[0,-.10*a,.06*a];
  }else if(kind==='clap'){
   const pulse=(1+Math.cos(t*tau/.42))/2;
   for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[-.65*a,sign*(.30+.18*pulse)*a,sign*.25*a];j[side+'_elbow']=[-1.20*a,0,0];}
  }else if(kind==='cheer'){
-  for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[-.25*a,0,sign*(1.65+.14*beat)*a];j[side+'_elbow']=[-.65*a,0,0];}
+  for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[-.25*a,0,sign*(1.48+.12*beat)*a];j[side+'_elbow']=[-.65*a,0,0];}
   j.chest=[-.10*a,0,0];
  }else{
-  j.pelvis=[0,.14*beat*a,.06*beat*a];j.chest=[.04*a,-.18*beat*a,-.10*beat*a];j.head=[0,.08*beat*a,0];
+  j.pelvis=[0,.14*beat*a,.06*beat*a];j.chest=[.04*a,-.14*beat*a,-.075*beat*a];j.head=[0,.065*beat*a,.025*beat*a];
   for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[(-.38+.40*sign*beat)*a,0,sign*.45*a];j[side+'_elbow']=[-.95*a,0,0];j[side+'_hip']=[-.10*a,0,0];j[side+'_knee']=[.20*a,0,0];j[side+'_foot']=[-.10*a,0,0];}
   p.root=[0,-.012*a,0];
  }
