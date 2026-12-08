@@ -239,10 +239,17 @@ for(const s of [-1,1]){
  // P110: continuous sneaker shell with a flat layered sole and rounded toe.
  // Preserve the original lowest sole point (-.099) and foot bone offset.
  const sw=gece?1.07:1.12,sl=gece?1.035:1.06;
- const shoeRings=(rows,material)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,40);
- shoeRings([[-.099,.001,.001,.038],[-.099,.085,.139,.038],[-.094,.101,.157,.038],[-.083,.103,.160,.038],[-.078,.101,.158,.038],[-.077,.001,.001,.038]],outsole);
- shoeRings([[-.080,.001,.001,.038],[-.080,.099,.156,.038],[-.073,.104,.161,.038],[-.056,.103,.160,.038],[-.047,.097,.152,.038],[-.046,.001,.001,.038]],sole);
- shoeRings([[-.056,.001,.001,.042],[-.054,.095,.149,.042],[-.040,.101,.151,.042],[-.018,.098,.144,.038],[.002,.087,.127,.027],[.022,.073,.098,.004],[.048,.065,.073,-.021],[.061,.050,.052,-.025],[.066,.001,.001,-.025]],shoe);
+ // P121: shared sole surface with material bands, no overlapping coplanar caps.
+ const soleRows=[[-.099,.001,.001,.038],[-.099,.080,.132,.038],[-.098,.092,.145,.038],[-.095,.099,.154,.038],[-.089,.103,.159,.038],[-.081,.104,.160,.038],[-.078,.104,.160,.038],[-.072,.104,.160,.038],[-.061,.103,.159,.038],[-.053,.100,.155,.038],[-.049,.095,.149,.038],[-.049,.001,.001,.038]];
+ const soleMesh=ringMesh(soleRows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),sole,foot,48);
+ // Use vertex colours on a single material so the existing single-material skinning
+ // and wet-weather pipeline can keep treating every shoe as one surface.
+ const soleGeo=soleMesh.geometry,sp=soleGeo.getAttribute('position'),sc=new Float32Array(sp.count*3);
+ const soleMat=sole.clone();soleMat.color.set(0xffffff);soleMat.vertexColors=true;
+ for(let i=0;i<sp.count;i++){const c=sp.getY(i)<-.079?outsole.color:sole.color;sc.set([c.r,c.g,c.b],i*3);}
+ soleGeo.setAttribute('color',new T.BufferAttribute(sc,3));soleMesh.material=soleMat;
+ const shoeRings=(rows,material)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,48);
+ shoeRings([[-.054,.001,.001,.042],[-.052,.093,.146,.042],[-.040,.099,.150,.042],[-.018,.098,.144,.038],[.002,.087,.127,.027],[.022,.073,.098,.004],[.048,.065,.073,-.021],[.061,.050,.052,-.025],[.066,.001,.001,-.025]],shoe);
  // Toe cap and padded tongue are fitted to the continuous shoe upper.
  oval(foot,shoePanel,0,-.025,.145,.083*sw,.029,.044*sl);
  oval(foot,shoePanel,0,.023,.030,.048*sw,.018,.061);
