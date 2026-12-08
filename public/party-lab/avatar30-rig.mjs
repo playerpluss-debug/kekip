@@ -32,7 +32,7 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
 }
 // A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
 // Each row describes height, half width, depth and superellipse power.
-const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.174,.127,2.3],[1.12,.189,.151,2.3],[1.23,.193,.159,2.4],[1.30,.187,.135,2.3],[1.36,.153,.105,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.229,.155,2.7],[1.30,.226,.143,2.5],[1.36,.192,.115,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.183,.133,2.3],[1.12,.189,.151,2.3],[1.23,.189,.151,2.4],[1.30,.187,.135,2.3],[1.36,.153,.105,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.222,.153,2.5],[1.30,.218,.139,2.3],[1.36,.192,.115,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
 function profileAt(y){
  let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
  const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t;
@@ -76,7 +76,7 @@ const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.06:1.03,1.02,1.04);head.position.y=-.015;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1.10);head.position.y=-.045;
 sectionCurve(gece?[[-.25,.001,.001],[-.235,.100,.096],[-.195,.177,.155],[-.12,.218,.194],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.112,.102],[-.195,.180,.155],[-.12,.221,.195],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
  oval(head,skin,s*.244,-.025,-.008,.031,.052,.035);oval(head,ear,s*.263,-.025,.015,.011,.030,.009);
@@ -97,7 +97,7 @@ const joints={},continuous=[];
 for(const s of [-1,1]){
  const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.185:.226),-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.77:.91),z*(gece?.80:.92)]),skin,shoulder);
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.86:.96),z*(gece?.88:.96)]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
  const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.027,0,.046,.038,.031);
