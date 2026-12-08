@@ -173,8 +173,17 @@ for(let i=0;i<facePositions.count;i++){
  const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
  const noseTip=Math.exp(-Math.pow(x/(gece?.029:.033),2)-Math.pow((y+.074)/.027,2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
+ // P149: separate the nasal bridge, tip, alar wings and philtrum in Gece's facial mesh.
+ const alar=Math.exp(-Math.pow((ax-.022)/.015,2)-Math.pow((y+.079)/.016,2));
+ const nostril=Math.exp(-Math.pow((ax-.019)/.009,2)-Math.pow((y+.091)/.008,2));
+ const philtrum=Math.exp(-Math.pow(x/.012,2)-Math.pow((y+.112)/.016,2));
+ const chinPad=Math.exp(-Math.pow(x/.080,2)-Math.pow((y+.195)/.027,2));
+ if(gece&&z>0){
+  const shade=front*(.22*nostril+.045*philtrum);
+  faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
+ }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.047:.025)*noseTip+(gece?.016:.008)*noseRoot));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.047:.025)*noseTip+(gece?.016:.008)*noseRoot+(gece? .013*alar-.009*nostril-.004*philtrum+.010*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -282,7 +291,26 @@ const smilePoints=Array.from({length:9},(_,i)=>{
  const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
 });
-mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0028:.0027,6,false),lip,head);
+if(!gece)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0028:.0027,6,false),lip,head);
+else {
+ // Two surface-conforming lip patches with a tapered mouth crease and Cupid's bow.
+ const v=[],c=[],idx=[],steps=40,rows=8;
+ const crease=new T.Color(0x975b60),upper=new T.Color(0xc98a89),lower=new T.Color(0xe0a4a0),edge=new T.Color(skinTone);
+ for(let k=0;k<=steps;k++){
+  const u=k/steps*2-1,x=u*smileWidth,y=-.143+.016*u*u;
+  const taper=Math.pow(Math.max(0,1-u*u),.8);
+  for(let j=0;j<=rows;j++){
+   const t=j/rows*2-1;
+   const bow=.003*Math.exp(-Math.pow((Math.abs(u)-.28)/.22,2));
+   const yy=y+t*taper*(t>0?.007+bow:.010);
+   v.push(x,yy,surfaceZ(x,yy)+.001+.0025*taper*Math.sin(Math.PI*Math.abs(t)));
+   const base=(t>=0?upper:lower).clone().lerp(crease,Math.exp(-Math.pow(t/.19,2))).lerp(edge,T.MathUtils.smoothstep(Math.abs(t),.62,1));
+   c.push(base.r,base.g,base.b);
+  }
+ }
+ for(let k=0;k<steps;k++)for(let j=0;j<rows;j++){const a=k*(rows+1)+j,b=a+rows+1;idx.push(a,b,a+1,b,b+1,a+1);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,physical(0xffffff,.74,{vertexColors:true,specularIntensity:.2}),head);
+}
 // P125: tapered lip ribbon conforms to the sculpted face; no detached tubular lower lip.
 const lipVerts=[],lipIndices=[],lipColors=[],lipSteps=24;
 const lipBase=new T.Color(gece?0xc68886:0xb78175),lipEdge=new T.Color(skinTone);
@@ -292,7 +320,7 @@ for(let i=0;i<=lipSteps;i++){
  for(let j=0;j<5;j++){const v=j/4,yy=y-taper*(.002+.012*v);lipVerts.push(x,yy,surfaceZ(x,yy)+.0015+.003*taper*Math.sin(v*Math.PI));const c=lipBase.clone().lerp(lipEdge,T.MathUtils.smoothstep(v,.48,1));lipColors.push(c.r,c.g,c.b);}
 }
 for(let i=0;i<lipSteps;i++)for(let j=0;j<4;j++){const a=i*5+j,b=a+5;lipIndices.push(a,a+1,b,b,a+1,b+1);}
-const lipGeo=new T.BufferGeometry();lipGeo.setAttribute('position',new T.Float32BufferAttribute(lipVerts,3));lipGeo.setAttribute('color',new T.Float32BufferAttribute(lipColors,3));lipGeo.setIndex(lipIndices);lipGeo.computeVertexNormals();mesh(lipGeo,physical(0xffffff,.78,{vertexColors:true,specularIntensity:.18}),head);
+const lipGeo=new T.BufferGeometry();lipGeo.setAttribute('position',new T.Float32BufferAttribute(lipVerts,3));lipGeo.setAttribute('color',new T.Float32BufferAttribute(lipColors,3));lipGeo.setIndex(lipIndices);lipGeo.computeVertexNormals();if(!gece)mesh(lipGeo,physical(0xffffff,.78,{vertexColors:true,specularIntensity:.18}),head);else lipGeo.dispose();
 
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
