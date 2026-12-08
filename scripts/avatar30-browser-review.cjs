@@ -112,6 +112,21 @@ const server=http.createServer((req,res)=>{
     sc.fillStyle='#ffffff';sc.font='14px sans-serif';sc.fillText(['front','front-right','right','back-right','back','back-left','left','front-left'][direction],sx+12,sy+22);
 
    }
+   // P115: comparable idle poses at identical scale in every direction, plus a close-up.
+   const portraits={};
+   const directions=['front','front-right','right','back-right','back','back-left','left','front-left'];
+   for(const character of ['golge','gece']){
+    const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=640;
+    const sc=sheet.getContext('2d');
+    for(let direction=0;direction<8;direction++){
+     ctx.clearRect(0,0,320,320);
+     if(!renderer.draw(ctx,{id:character,character,pose:idlePose(0),yaw:direction*Math.PI/4,x:160,y:266,height:190}))throw Error('P115 portrait draw');
+     const sx=direction%4*320,sy=Math.floor(direction/4)*320;
+     sc.fillStyle='#30263e';sc.fillRect(sx,sy,320,320);sc.drawImage(canvas,sx,sy);
+     sc.fillStyle='#ffffff';sc.font='15px sans-serif';sc.fillText(directions[direction],sx+12,sy+24);
+    }
+    portraits[character]=sheet.toDataURL('image/png').split(',')[1];
+   }
    const options={id:'gece',character:'gece',pose:idlePose(0),yaw:0,x:160,y:240,height:108,cacheKey:'environment'};
    const capture=extra=>{ctx.clearRect(0,0,320,320);if(!renderer.draw(ctx,{...options,...extra}))throw Error('environment draw failed');return ctx.getImageData(0,0,320,320).data;};
    const dry=capture({}),initial=renderer.stats.renders;
@@ -119,11 +134,13 @@ const server=http.createServer((req,res)=>{
    const rainy=capture({weather:{rain:1},wetGround:true,lighting:{power:.8,side:1}});
    const changed=rainy.some((v,i)=>v!==dry[i]);
    const restored=capture({}),restoredDry=restored.every((v,i)=>v===dry[i]);
-   const before=renderer.actorCount;renderer.remove('golge');return {samples,before,after:renderer.actorCount,environment:{cached,changed,restoredDry},sheets:Object.fromEntries(Object.entries(sheets).map(([name,canvas])=>[name,canvas.toDataURL('image/png').split(',')[1]]))};
+   const before=renderer.actorCount;renderer.remove('golge');return {samples,portraits,before,after:renderer.actorCount,environment:{cached,changed,restoredDry},sheets:Object.fromEntries(Object.entries(sheets).map(([name,canvas])=>[name,canvas.toDataURL('image/png').split(',')[1]]))};
   }finally{renderer.dispose();}
  });
  for(const [name,data] of Object.entries(report.cityRenderer.sheets))fs.writeFileSync(path.join(out,'premium-city-'+name+'-8-directions.png'),Buffer.from(data,'base64'));
  delete report.cityRenderer.sheets;
+ for(const [name,data] of Object.entries(report.cityRenderer.portraits))fs.writeFileSync(path.join(out,'premium-p115-'+name+'-portrait-directions.png'),Buffer.from(data,'base64'));
+ delete report.cityRenderer.portraits;
  assert.deepEqual(report.cityRenderer.environment,{cached:true,changed:true,restoredDry:true});
  assert.equal(report.cityRenderer.before,2);assert.equal(report.cityRenderer.after,1);
  for(const sample of report.cityRenderer.samples){assert.ok(sample.ok&&sample.count>200,JSON.stringify(sample));assert.equal(sample.cornerAlpha,0);assert.ok(sample.left>0&&sample.right<319&&sample.top>0&&sample.bottom<319);assert.ok(Math.abs(sample.bottom-240)<30,JSON.stringify(sample));}
