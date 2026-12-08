@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=15';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=17';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -169,7 +169,27 @@ function previewFootLock(pose,dt,yaw){
  return applyFootAnchorIK(pose,targets,{halfHip});
 }
 const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
-function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));}
+function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);}
+// Bounded CCD wrist positioning for the contact portion of a clap.
+function alignClap(weight){
+ avatar.updateMatrixWorld(true);
+ const w=Math.min(1,Math.max(0,weight));
+ for(const side of ['left','right']){
+  const j=joints[side],hand=bones.find(b=>b.name===side+'_hand');
+  const target=chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37));
+  const originals=[j.shoulder.quaternion.clone(),j.elbow.quaternion.clone()];
+  for(let i=0;i<5;i++)for(const b of [j.elbow,j.shoulder]){
+   const pivot=b.getWorldPosition(new T.Vector3()),from=hand.getWorldPosition(new T.Vector3()).sub(pivot),to=target.clone().sub(pivot);
+   if(from.lengthSq()<1e-8||to.lengthSq()<1e-8)continue;
+   const q=new T.Quaternion().setFromUnitVectors(from.normalize(),to.normalize());
+   const parent=b.parent.getWorldQuaternion(new T.Quaternion());
+   b.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));
+   b.updateMatrixWorld(true);
+  }
+  [j.shoulder,j.elbow].forEach((b,i)=>{const solved=b.quaternion.clone(),angle=originals[i].angleTo(solved);b.quaternion.copy(originals[i]).slerp(solved,w*Math.min(1,.65/Math.max(angle,1e-8)));});
+  avatar.updateMatrixWorld(true);
+ }
+}
 function play(mode){playing=true;motion.setMode(mode);}
 function playIdle(){play('idle');}
 function pauseMotion(){resetFootLock();playing=false;motion.cancelAction();motion.setMode('neutral');bodyBones.position.copy(restRoot);}
