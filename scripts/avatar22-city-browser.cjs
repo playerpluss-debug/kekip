@@ -13,6 +13,11 @@ const fs=require('node:fs/promises');
  let activeLook={};
  app.post('/api/account/avatar',(_req,res)=>res.json({}));
  app.post('/api/account/avatar22-wardrobe',(req,res)=>res.json({username:'QA',character:req.body.character,active:req.body.character==='gece'?activeLook:{},slots:[]}));
+ const looks={gece:{},golge:{}},outfits={gece:[],golge:[]};
+ app.post('/api/account/avatar22-save',(req,res)=>{const {character,selection}=req.body;looks[character]=selection;res.json({username:'QA',character,active:looks[character],slots:outfits[character]});});
+ app.post('/api/account/avatar22-slot-save',(req,res)=>{const {character,slot,name,selection}=req.body;outfits[character]=outfits[character].filter(r=>r.slot!==slot);outfits[character].push({slot,name,selection});res.json({username:'QA',character,active:looks[character],slots:outfits[character]});});
+ app.post('/api/account/avatar22-slot-equip',(req,res)=>{const {character,slot}=req.body;looks[character]=outfits[character].find(r=>r.slot===slot).selection;res.json({username:'QA',character,active:looks[character],slots:outfits[character]});});
+ app.post('/api/account/avatar22-slot-delete',(req,res)=>{const {character,slot}=req.body;outfits[character]=outfits[character].filter(r=>r.slot!==slot);res.json({username:'QA',character,active:looks[character],slots:outfits[character]});});
  app.get('/api/city-motion/features',(_req,res)=>res.json({enabled:false}));
  app.use(express.static(path.resolve(__dirname,'../public')));
  const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
@@ -44,6 +49,24 @@ const fs=require('node:fs/promises');
   await page.evaluate(()=>{const c=new BroadcastChannel('kekip-avatar22-wardrobe');c.postMessage({type:'active-look-changed'});c.close();});
   await page.waitForFunction(()=>!city22Looks.gece.hair,null,{timeout:10000});
   console.log('CITY WARDROBE REFRESH PASS');
+  const lab=await browser.newPage({viewport:{width:390,height:844}});
+  lab.on('pageerror',e=>errors.push(e.message));
+  await lab.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar-core-22-lab.html');
+  await lab.waitForFunction(()=>!wardrobeBusy&&wardrobeState?.character==='gece');
+  const disabled=async id=>assert.equal(await lab.locator('#'+id).isDisabled(),true);
+  await disabled('saveLook');await disabled('saveSlot');await disabled('loadSlot');await disabled('deleteSlot');
+  await lab.locator('#equipAll').click();assert.equal(await lab.locator('#saveLook').isEnabled(),true);
+  await lab.locator('#saveLook').click();await lab.waitForFunction(()=>!wardrobeBusy&&savedLooks.gece.hair==='g22-hair-test');await disabled('saveLook');
+  await lab.locator('#outfitName').fill('Gece QA');await lab.locator('#saveSlot').click();
+  await lab.waitForFunction(()=>!wardrobeBusy&&wardrobeState.slots.length===1);
+  await lab.locator('#clearAll').click();await lab.locator('#loadSlot').click();
+  await lab.waitForFunction(()=>!wardrobeBusy&&drafts.gece.hair==='g22-hair-test');
+  await lab.locator('#deleteSlot').click();await lab.waitForFunction(()=>!wardrobeBusy&&wardrobeState.slots.length===0);await disabled('loadSlot');
+  await lab.locator('#saveCharacter').selectOption('golge');await lab.waitForFunction(()=>!wardrobeBusy&&wardrobeState?.character==='golge');
+  await disabled('loadSlot');await disabled('saveLook');
+  await lab.locator('#equipAll').click();assert.equal(await lab.locator('#saveLook').isEnabled(),true);
+  await lab.close();console.log('WARDROBE UI PASS');
+
   const results=[];
   for(const character of ['gece','golge']){
    if(character==='golge'){
