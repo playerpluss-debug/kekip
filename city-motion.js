@@ -2,7 +2,7 @@
 const {createCityRooms,VERSION}=require('./city-motion-core');
 const {performance}=require('node:perf_hooks');
 const {clock}=require('./public/party-lab/motion-smooth-693');
-function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
+function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
  const ns=io.of('/city-motion');
  const rooms=createCityRooms({now,roomFor:id=>parties.motionRoom(id),keepAlive:(id,key)=>{if(parties.motionRoom(id)===key)parties.motionRoom(id,true);}});
  const sessions=new WeakMap();
@@ -12,8 +12,10 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    const a=await accounts.socketAccount(s);if(!a?.onboarded||!parties.motionRoom(a.id))throw Error();
    const token=accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});if(!token)throw Error();
    const appearance=await readAppearance(a);
+   const character=appearance?.character==='golge'?'golge':'gece';
+   let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
    if(isDraining()||!parties.motionRoom(a.id))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character:appearance?.character==='golge'?'golge':'gece',joined:false,scene:null});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null});
    next();
   }catch{next(Error('Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -25,7 +27,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const state=rooms.join(s.id,session.account,session.name,session.character);session.joined=true;session.scene=state.scene;ack({ok:true,state});}
+   try{const state=rooms.join(s.id,session.account,session.name,session.character,session.look22);session.joined=true;session.scene=state.scene;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
@@ -48,6 +50,10 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
  }
  const timer=schedule(tick,50);timer?.unref?.();
  function disconnectWhere(predicate){for(const s of [...ns.sockets.values()]){const session=sessions.get(s);if(session&&predicate(session)){rooms.leave(s.id);s.disconnect(false);}}}
- return {disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
+ function updateLook(account,ch,selection){
+  for(const s of ns.sockets.values()){const session=sessions.get(s);if(session?.account===account&&session.character===ch)session.look22=selection;}
+  return rooms.updateLook(account,ch,selection);
+ }
+ return {updateLook,disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
 }
 module.exports={attachCityMotion};
