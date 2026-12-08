@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=16;
+export const MOTION_VERSION=17;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -162,7 +162,7 @@ export function emotePose(time=0,kind='wave'){
   for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[(-.38+.40*sign*beat)*a,0,sign*.45*a];j[side+'_elbow']=[-.95*a,0,0];j[side+'_hip']=[-.10*a,0,0];j[side+'_knee']=[.20*a,0,0];j[side+'_foot']=[-.10*a,0,0];}
   p.root=[0,-.012*a,0];
  }
- return {...p,phase:kind};
+ return {...p,phase:kind,handContact:kind==='clap'?a*Math.pow((1+Math.cos(t*tau/.42))/2,3):0};
 }
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
