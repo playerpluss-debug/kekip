@@ -337,18 +337,41 @@ function applyFace(time){
  const look=Math.sin(t*.83)*.006,vertical=Math.sin(t*.51+.7)*.003;
  for(const {aperture,gaze} of facialEyes){aperture.scale.y=1-.94*blink;gaze.position.set(look,vertical,0);}
 }
+// P114: retarget original sagittal leg poses to the actual shortened bone lengths.
+// Preserve the intended foot orientation and proportionally scale the ankle trajectory.
+const legRetarget=new Map();
+for(const [side,j] of Object.entries(joints))legRetarget.set(side,{a:-j.knee.position.y,b:-j.foot.position.y,z:j.foot.position.z});
+function retargetLegs(pose){
+ const angles={...pose.joints};
+ for(const [side,{a,b,z}] of legRetarget){
+  const hn=side+'_hip',kn=side+'_knee',fn=side+'_foot';
+  const h=angles[hn]||zero,k=angles[kn]||zero,f=angles[fn]||zero;
+  // Preserve any non-sagittal pose authored by an activity.
+  if(Math.abs(h[1])+Math.abs(h[2])+Math.abs(k[1])+Math.abs(k[2])>1e-6)continue;
+  const hk=h[0]+k[0],dy=.35*Math.cos(h[0])+.345*Math.cos(hk)-.035*Math.sin(hk);
+  const dz=-.35*Math.sin(h[0])-.345*Math.sin(hk)+.035*Math.cos(hk);
+  const y=dy*.88,targetZ=dz*.88+.035*.12;
+  const B=Math.hypot(b,z),phi=Math.atan2(z,b),r=T.MathUtils.clamp(Math.hypot(y,targetZ),Math.abs(a-B)+.0001,a+B-.0001);
+  const bend=Math.acos(T.MathUtils.clamp((r*r-a*a-B*B)/(2*a*B),-1,1));
+  const hip=Math.atan2(-targetZ,y)-Math.atan2(B*Math.sin(bend),a+B*Math.cos(bend));
+  const knee=bend+phi;
+  angles[hn]=[hip,h[1],h[2]];angles[kn]=[knee,k[1],k[2]];angles[fn]=[h[0]+k[0]+f[0]-hip-knee,f[1],f[2]];
+ }
+ return angles;
+}
 function applyPose(pose){
  applyFace(pose.faceTime);
+ const retargeted=retargetLegs(pose);
  const grip=Math.min(1,Math.max(0,pose.grip??0));
  for(const {bone,rest,factor} of entries){
   if(factor)delta.setFromAxisAngle(axis,-grip*factor);
-  else{const a=pose.joints[bone.name]||zero;euler.set(...premiumJoint(bone.name,a));delta.setFromEuler(euler);}
+  else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a));delta.setFromEuler(euler);}
   bone.quaternion.copy(rest).multiply(delta);
  }
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
  // Existing gait IK uses the original leg lengths. Scale vertical and forward root
  // displacement only for ground locomotion; preserve full jump height.
- if(!pose.phase)bodyBones.position.y=restRoot.y+(pose.root[1]??0)*.88;
+ if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*.88;
 }
 function dispose(){
  const geometries=new Set(),materials=new Set();
