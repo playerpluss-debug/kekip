@@ -248,21 +248,28 @@ const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1'
 const city30Requested=new URLSearchParams(location.search).get('avatar30')==='1';
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
 const city30Stats={draws:0,fallbacks:0,ready:false};
+let city30Clock=0,city30LastMode=null,city30IdleAge=0,city30RasterKey=0,city30RasterAt=-Infinity,city30LastCharacter=null;
 if(city30Requested){
  Promise.all([import('./city-avatar-30-adapter.mjs'),import('./avatar30-city-renderer.mjs')]).then(([adapter,view])=>{
-  city30Bridge=adapter.createCityAvatar30Adapter();city30Renderer=view.createAvatar30CityRenderer({resolution:256,maxActors:1});city30Stats.ready=true;
+  city30Bridge=adapter.createCityAvatar30Adapter();city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:1});city30Stats.ready=true;
  }).catch(error=>{city30Failed=true;console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
- window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed};}});
+ window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null};}});
 }
 function drawCity30(x,y,dx,dy,dt){
  if(!city30Requested||city30Failed||!city30Renderer||!city30Bridge)return false;
- if(activity){city30Bridge.reset();return false;}
+ if(activity){city30Bridge.reset();city30LastMode=null;city30IdleAge=0;return false;}
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
   const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running});
   if(!frame)return false;
-  const ok=city30Renderer.draw(g,{character:selected,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom});
+  city30Clock+=dt;
+  const character=selected,changed=frame.mode!==city30LastMode||character!==city30LastCharacter;
+  city30IdleAge=frame.mode==='idle'&&!changed?city30IdleAge+dt:0;
+  const interval=frame.mode==='idle'&&city30IdleAge>.35?1/12:1/30;
+  if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
+  city30LastMode=frame.mode;city30LastCharacter=character;
+  const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom,cacheKey:city30RasterKey});
   if(ok)city30Stats.draws++;else city30Stats.fallbacks++;
   return ok;
  }catch(error){city30Failed=true;city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return false;}
