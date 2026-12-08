@@ -125,13 +125,13 @@ export function carryPose(time=0){
   p.joints[side+'_shoulder']=[-.48,0,side==='left'?.09:-.09];
   p.joints[side+'_elbow']=[-1.02,0,0];
  }
- return {...p,phase:'carry',grip:.70};
+ return {...p,phase:'carry',grip:.70,handGrip:{left:.70,right:.70}};
 }
 // Keep locomotion legs and root while holding an object with both arms.
 export function carryLocomotionPose(base,time=0){
  const carry=carryPose(time),joints={...base.joints};
  for(const side of ['left','right'])for(const part of ['shoulder','elbow','hand'])joints[side+'_'+part]=carry.joints[side+'_'+part];
- return {...base,joints,phase:'carry',grip:.70};
+ return {...base,joints,phase:'carry',grip:.70,handGrip:{left:.70,right:.70}};
 }
 export function fishingPose(time=0,phase='wait'){
  const p=idlePose(time),u=clamp(time/(phase==='cast'?FISH.cast:FISH.reel),0,1);
@@ -150,7 +150,8 @@ export function fishingPose(time=0,phase='wait'){
  p.joints.right_shoulder[0]-=(phase==='catch'?.85:.22)*pull;
  p.joints.right_elbow[0]-=.35*pull;p.joints.chest[0]-=.12*pull;
  }
- return {...p,phase,grip:.85};
+ // P144: rod hand maintains its grip; support hand relaxes between reel strokes.
+ return {...p,phase,grip:.85,handGrip:{right:.88,left:phase==='reel'||phase==='catch'?.78:.48}};
 }
 export const EMOTES=Object.freeze({wave:2.4,clap:2.4,cheer:1.8,dance:4.8});
 export function emotePose(time=0,kind='wave'){
@@ -175,7 +176,10 @@ export function emotePose(time=0,kind='wave'){
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
  const t=smooth(weight),joints=empty();for(const k of JOINTS)for(let i=0;i<3;i++)joints[k][i]=a.joints[k][i]+(b.joints[k][i]-a.joints[k][i])*t;
- if(t===1)return b;if(t===0)return a;return {joints,root:a.root.map((v,i)=>v+(b.root[i]-v)*t),grip:(a.grip??0)+((b.grip??0)-(a.grip??0))*t,handContact:(a.handContact??0)+((b.handContact??0)-(a.handContact??0))*t};
+ if(t===1)return b;if(t===0)return a;
+ const grip=(a.grip??0)+((b.grip??0)-(a.grip??0))*t;
+ const handGrip=Object.fromEntries(['left','right'].map(side=>{const start=a.handGrip?.[side]??a.grip??0,end=b.handGrip?.[side]??b.grip??0;return [side,start+(end-start)*t];}));
+ return {joints,root:a.root.map((v,i)=>v+(b.root[i]-v)*t),grip,handGrip,handContact:(a.handContact??0)+((b.handContact??0)-(a.handContact??0))*t};
 }
 export function createMotionController({blendTime=.25}={}){
  let time=0,gaitRate=1,gaitPhase=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
