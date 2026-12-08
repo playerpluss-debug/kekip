@@ -177,18 +177,24 @@ function previewFootLock(pose,dt,yaw){
  lastFootError=Math.max(targets.left?.error??0,targets.right?.error??0);
  return applyFootAnchorIK(pose,targets,{halfHip});
 }
-const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
-function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);if(pose.phase==='carry')alignCarry();applyGripFingers(pose);}
-// Bounded CCD wrist positioning for the contact portion of a clap.
-// Auxiliary finger bones do not change the 18-joint shared locomotion contract.
+const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion(),rootOffset=new T.Vector3();
+const curlAxis=new T.Vector3(1,0,0),curlQ=new T.Quaternion();
+const fingerEntries=[],motionEntries=[];
+bones.forEach((b,i)=>{
+ const factor=b.name.includes('_finger_')?(b.name.includes('_tip_')?1.05:.85):b.name.endsWith('_thumb')?.45:0;
+ (factor?fingerEntries:motionEntries).push({bone:b,rest:rest[i],factor});
+});
+const zeroAngles=Object.freeze([0,0,0]);
+function applyMotion(pose){
+ for(const entry of motionEntries){const a=pose.joints[entry.bone.name]||zeroAngles;euler.set(a[0],a[1],a[2]);deltaQ.setFromEuler(euler);entry.bone.quaternion.copy(entry.rest).multiply(deltaQ);}
+ bodyBones.position.copy(restRoot).add(rootOffset.fromArray(pose.root));
+ if(pose.handContact>0)alignClap(pose.handContact);
+ if(pose.phase==='carry')alignCarry();
+ applyGripFingers(pose);
+}
 function applyGripFingers(pose){
  const grip=Math.min(1,Math.max(0,pose.grip??0));
- const curlAxis=new T.Vector3(1,0,0),curlQ=new T.Quaternion();
- for(let i=0;i<bones.length;i++){
-  const b=bones[i];
-  if(/_finger_/.test(b.name))b.quaternion.copy(rest[i]).multiply(curlQ.setFromAxisAngle(curlAxis,-grip*(b.name.includes('_tip_')?1.05:.85)));
-  else if(b.name.endsWith('_thumb'))b.quaternion.copy(rest[i]).multiply(curlQ.setFromAxisAngle(curlAxis,-grip*.45));
- }
+ for(const entry of fingerEntries)entry.bone.quaternion.copy(entry.rest).multiply(curlQ.setFromAxisAngle(curlAxis,-grip*entry.factor));
 }
 function alignClap(weight){alignHands(weight,side=>chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37)));}
 // Grip profiles define object-local wrist targets and palm facing directions.
@@ -409,4 +415,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));updateFishingRound(dt);syncPreviewEquipment(dt);renderer.render(scene,camera);});
-status.textContent='P40 — geçici balık tutma testi.';
+status.textContent='P41 — karakter hareket motoru optimizasyonu.';
