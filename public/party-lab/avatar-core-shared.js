@@ -86,10 +86,10 @@ function bodyDynamics(cycle,walk,run){
  return {sway:Math.sin(a)*(.012*walk+.018*run),lean:.012*walk+.038*run,
   shoulderTwist:Math.cos(a)*(.014*walk+.027*run),
   hipTwist:-Math.cos(a)*(.007*walk+.012*run),
-  drop:.012*walk+.025*run,weight};
+  drop:.004*walk+.010*run,weight};
 }
 function armChain(shoulder,strideZ,walk,run){
- const swing=-strideZ*(1.4+.8*run), bend=.14+.25*walk+.83*run;
+ const swing=-strideZ*(3.4+1.3*run), bend=.10+.18*walk+.75*run;
  const upper=.115,lower=.105;
  const elbow={x:shoulder.x,y:shoulder.y+Math.cos(swing)*upper,z:shoulder.z+Math.sin(swing)*upper};
  return {elbow,hand:{x:elbow.x,y:elbow.y+Math.cos(swing+bend)*lower,z:elbow.z+Math.sin(swing+bend)*lower}};
@@ -103,12 +103,13 @@ function reachableFoot(hip,foot,limit=.369){
 // Ground-contact solver only needs nominal hip and foot coordinates, not a full rendered skeleton.
 function contactGeometry(phase,walk,run,height=1){
  const moving=walk+run>0,cycle=moving?((phase%1)+1)%1:0;
- const stride=.095*walk+.155*run,lift=.045*walk+.085*run;
- const bob=moving?(1-Math.cos(cycle*Math.PI*4))*(.0045*walk+.009*run):0;
+ const stride=.095*walk+.155*run,lift=.033*walk+.070*run;
+ const bob=moving?(1-Math.cos(cycle*Math.PI*4))*(.003*walk+.007*run):0;
  const body=bodyDynamics(cycle,walk,run),out={};
  for(const [side,sign] of [['left',-1],['right',1]]){
   const q=(cycle+(sign===1?.5:0))%1,f=footCycle(q,stride,lift);
-  out[side]={foot:{x:sign*.085,y:-f.up,z:f.z},hip:{x:sign*.073+body.sway,y:-.30+body.drop+bob,z:sign*body.hipTwist},planted:!moving||f.planted};
+  const hip={x:sign*.073+body.sway,y:-.345+body.drop+bob,z:sign*body.hipTwist};
+  out[side]={foot:reachableFoot(hip,{x:sign*.085,y:-f.up,z:f.z}),hip,planted:!moving||f.planted};
  }
  return out;
 }
@@ -119,8 +120,8 @@ function rig(dir,mode,phase,height=1,motion=null){
  const run=motion?Math.max(0,Math.min(1-walk,Number(motion.run)||0)):(mode==='run'?1:0);
  const moving=walk+run>0;
  const cycle=moving?((phase%1)+1)%1:0;
- const stride=.095*walk+.155*run,lift=.045*walk+.085*run;
- const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(.0045*walk+.009*run):0;
+ const stride=.095*walk+.155*run,lift=.033*walk+.070*run;
+ const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(.003*walk+.007*run):0;
  const seatMix=Number.isFinite(motion?.seatMix)?Math.max(0,Math.min(1,motion.seatMix)):(motion?.seated===true&&!moving?1:0);
  const b=bob/height,body=bodyDynamics(cycle,walk,run);
  body.drop+=(.18-body.drop)*seatMix;body.lean+=(.015-body.lean)*seatMix;
@@ -130,7 +131,7 @@ function rig(dir,mode,phase,height=1,motion=null){
   y:(y+(body?b:0)+(sin*x+cos*z)*.28)*height,
   depth:sin*x+cos*z
  });
- const joints={head:point(body.sway*.45,-.729+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.30+body.drop)};
+ const joints={head:point(body.sway*.45,-.729+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.345+body.drop)};
  const worldJoints={};
  const project=p=>point(p.x,p.y,p.z,false);
  const feet={};
@@ -140,9 +141,9 @@ function rig(dir,mode,phase,height=1,motion=null){
   const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
   const shoulder={x:sign*.135+body.sway*.65,y:-.51+body.drop+b,z:body.lean+sign*body.shoulderTwist};
-  const hip={x:sign*.073+body.sway,y:-.30+body.drop+b,z:sign*body.hipTwist};
+  const hip={x:sign*.073+body.sway,y:-.345+body.drop+b,z:sign*body.hipTwist};
   const nominal={x:sign*.085,y:-up*(1-seatMix),z:z+(.16-z)*seatMix},override=seatMix>0?null:motion?.footOverrides?.[name];
-  const ankle=override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?reachableFoot(hip,{x:override.x,y:nominal.y,z:override.z}):nominal;
+  const ankle=reachableFoot(hip,override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?{x:override.x,y:nominal.y,z:override.z}:nominal);
   feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
   const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
   if(motion?.fishing&&name==='right'){

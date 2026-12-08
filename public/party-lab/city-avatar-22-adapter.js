@@ -54,7 +54,7 @@
   const stride=4*(.095*blend.walk+.155*blend.run)*height;
   // At steady speed and direction, stance travel cancels root travel exactly.
   // Bounded world-space contact correction below handles turning and stride changes.
-  const forward=distance;
+  const forward=Math.max(0,-Math.sin(angle)*px+Math.cos(angle)*py);
   const phase=moving&&stride>1e-6?(old.phase+forward/stride)%1:old.phase;
   const next={...blend,phase,angle,dir:core.direction(px,py,old.dir),distance,mode};
   // Once standing contacts have converged, skip rebuilding the full joint rig.

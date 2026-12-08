@@ -26,7 +26,7 @@ test('fixed head and at least one planted foot across eight directions and blend
     for(let i=0;i<32;i++){
      const pose=core.rig(direction,'walk',i/32,height,{walk,run});
      assert.equal(pose.headScale,1);
-     assert.equal(pose.headRadius,height*.205);
+     assert.equal(pose.headRadius,height*.174);
      assert.ok(pose.feet.left.planted||pose.feet.right.planted);
      for(const joint of Object.values(pose.joints)){
       assert.ok(Number.isFinite(joint.x)&&Number.isFinite(joint.y)&&Number.isFinite(joint.depth));
@@ -67,7 +67,7 @@ test('continuous yaw follows shortest arc and preserves head size',()=>{
  }
  for(let i=0;i<64;i++){
   const pose=core.rig('front','run',i/64,150,{walk:0,run:1,angle:i*Math.PI/32});
-  assert.equal(pose.headRadius,150*.205);
+  assert.equal(pose.headRadius,150*.174);
   assert.equal(pose.angle,i*Math.PI/32);
   assert.ok(pose.feet.left.planted||pose.feet.right.planted);
  }
@@ -112,3 +112,10 @@ test('steady straight motion exactly offsets stance travel in the forward axis',
   assert.ok(Math.abs(b.z-a.z+4*stride*(next-q))<1e-9);
  }
 });
+
+ test('relaxed standing stance and opposite arm swing',()=>{
+ const idle=core.rig('front','idle',0,108),j=idle.worldJoints;
+ for(const side of ['left','right']){assert.ok(j[side+'Hip'].y<-.33);assert.ok(j[side+'Knee'].z<.10);}
+ for(const mode of ['walk','run']){const a=core.rig('front',mode,.0,108).worldJoints,b=core.rig('front',mode,.5,108).worldJoints;
+ assert.ok(a.leftElbow.z<b.leftElbow.z);assert.ok(a.rightElbow.z>b.rightElbow.z);}
+ });
