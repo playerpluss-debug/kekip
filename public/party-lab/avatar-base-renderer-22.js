@@ -86,17 +86,20 @@
   // The far ear belongs behind the skull; the near ear stays on its surface.
   for(const e of fit.ears)if(e.depth<0)ear(e);
   ellipse(h.x,h.y,R,ry,shade(h.x,h.y,R,ry,skin.light,skin.shadow),skin.shadow,H*.006);
-  for(const e of fit.ears)if(e.depth>=0)ear(e);
   if(look.hair){
-   const item=look.hair,w=fit.hairWidth,cut=.45-.39*fit.face;
-   ctx.beginPath();ctx.moveTo(h.x-R*.98*w,h.y+R*.06);
-   ctx.bezierCurveTo(h.x-R*1.12*w,h.y-R*fit.hairTop,h.x+R*1.04*w,h.y-R*fit.hairTop,h.x+R*.99*w,h.y+R*.14);
-   ctx.quadraticCurveTo(h.x+facing*R*.5,h.y-R*cut,h.x-R*.32,h.y-R*(.32+fit.face*.16));
-   ctx.quadraticCurveTo(h.x-R*.72,h.y-R*.15,h.x-R*.98*w,h.y+R*.06);ctx.closePath();
-   ctx.fillStyle=shade(h.x,h.y-R*.5,R,R,item.light,item.color);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=H*.005;ctx.stroke();
-   opacity(1-fit.face,()=>ellipse(h.x,h.y,R*.985,R*.95,shade(h.x,h.y,R,R,item.light,item.color),null));
+   const item=look.hair,sections=[];
+   for(let i=0;i<=32;i++){const y=-1.015+i*(1.965/32);sections.push({y,...cosmetics.hairSection(fit,y)});}
+   ctx.beginPath();ctx.moveTo(h.x+sections[0].left*R,h.y+sections[0].y*R);
+   for(const v of sections.slice(1))ctx.lineTo(h.x+v.left*R,h.y+v.y*R);
+   for(const v of sections.slice().reverse())ctx.lineTo(h.x+v.right*R,h.y+v.y*R);
+   ctx.closePath();ctx.fillStyle=shade(h.x,h.y-R*.45,R,R,item.light,item.color);ctx.fill();
   }
-  if(look.hat){const a=r.anchors.hat,cy=a.y-R*fit.hatLift;ellipse(a.x,cy+R*.07,R*.84,R*.32,shade(a.x,cy,R,R*.4,look.hat.light,look.hat.color),ink);ellipse(a.x+facing*R*.13,cy+R*.25,R*fit.hatBrimWidth,R*.17,look.hat.color,ink);}
+  for(const e of fit.ears)if(e.depth>=0)ear(e);
+  if(look.hat){
+   const hat=cosmetics.hatGeometry(fit),cy=h.y+hat.crownY*R,by=h.y+hat.brimY*R;
+   ellipse(h.x,cy,R*hat.crownWidth,R*hat.crownHeight,shade(h.x,cy,R,R*.4,look.hat.light,look.hat.color),ink);
+   ellipse(h.x+facing*R*.07,by,R*hat.brimWidth,R*hat.brimHeight,look.hat.color,ink);
+  }
   // Facial landmarks are points on a sphere, projected at the same yaw as the body.
   // At oblique angles the far eye naturally narrows or disappears.
   const lenses=[];
