@@ -58,7 +58,8 @@
    const cuff={x:f.x,y:f.y-H*.036};
    limb(a,k,cuff,H*.050,H*.037,H*.026,skin.bottom,skin.suitDark);
    const sx=f.x+facing*H*.022,sy=f.y-H*.026,rw=H*Math.hypot(.043*forward,.077*facing);
-   ctx.save();ctx.translate(sx,sy);ctx.rotate(-facing*(r.feet[s].pitch||0));
+   const angle=-facing*(r.feet[s].pitch||0),soleRise=Math.max(0,rw*Math.abs(Math.sin(angle))+H*.024*Math.cos(angle)-H*.026);
+   ctx.save();ctx.translate(sx,sy-soleRise);ctx.rotate(angle);
    const sign=facing<0?-1:1;
    ctx.beginPath();ctx.moveTo(-rw*.79,-H*.019);ctx.quadraticCurveTo(-rw*.40,-H*.040,rw*.05,-H*.029);ctx.quadraticCurveTo(rw*sign,-H*.025,rw,H*.007);ctx.lineTo(rw*.87,H*.020);ctx.lineTo(-rw*.85,H*.020);ctx.quadraticCurveTo(-rw,H*.006,-rw*.79,-H*.019);ctx.closePath();
    ctx.fillStyle=shade(0,0,rw,H*.034,skin.shoe,skin.shoeDark);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=H*.004;ctx.stroke();

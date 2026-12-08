@@ -106,16 +106,22 @@ test('48-pose review sheet keeps model geometry inside its cell at every animati
  }
 });
 
-test('shoe soles and trousers remain above the planted foot plus a small sole margin',()=>{
- const noop=()=>{},ellipses=[];
- const ctx=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop:noop}),ellipse(x,y,rx,ry){ellipses.push({x,y,rx,ry})}},{get:(o,k)=>k in o?o[k]:noop});
- for(const character of ['gece','golge'])for(const dir of base.directions)for(const mode of ['idle','walk','run'])for(let f=0;f<8;f++){
-  ellipses.length=0;const h=180,pose=base.render(ctx,{character,dir,mode,phase:f/8,height:h,shadow:false});
-  const feet=[pose.joints.leftFoot,pose.joints.rightFoot];
-  for(const foot of feet){
-   const shoe=ellipses.find(e=>Math.abs(e.y-(foot.y-h*.010))<1e-8&&Math.abs(e.ry-h*.014)<1e-8);
-   assert.ok(shoe);assert.ok(shoe.y+shoe.ry<=foot.y+h*.005);
-  }
+test('shoe soles remain above the foot plus a small sole margin at every yaw and phase',()=>{
+ const noop=()=>{},soles=[],stack=[];let tx=0,ty=0,angle=0;
+ const ctx=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop:noop}),
+  save(){stack.push([tx,ty,angle]);},restore(){[tx,ty,angle]=stack.pop();},
+  translate(x,y){tx+=Math.cos(angle)*x-Math.sin(angle)*y;ty+=Math.sin(angle)*x+Math.cos(angle)*y;},
+  rotate(a){angle+=a;},beginPath(){this.points=[];},
+  moveTo(x,y){this.points.push([x,y]);},lineTo(x,y){this.points.push([x,y]);},
+  quadraticCurveTo(x,y,a,b){this.points.push([x,y],[a,b]);},
+  stroke(){if(Math.abs(this.lineWidth-180*.008)<1e-9&&this.points?.length===2)soles.push(this.points.map(([x,y])=>ty+Math.sin(angle)*x+Math.cos(angle)*y));}
+ },{get:(o,k)=>k in o?o[k]:noop});
+ for(const character of ['gece','golge'])for(const dir of base.directions)for(const mode of ['idle','walk','run'])for(let f=0;f<32;f++){
+  soles.length=0;const h=180,pose=base.render(ctx,{character,dir,mode,phase:f/32,height:h,shadow:false});
+  const feet=[pose.joints.leftFoot,pose.joints.rightFoot].sort((a,b)=>a.depth-b.depth);
+  assert.equal(soles.length,2);
+  for(let i=0;i<2;i++)assert.ok(Math.max(...soles[i])+h*.004<=feet[i].y+h*.005);
+  assert.equal(stack.length,0);
  }
 });
 
