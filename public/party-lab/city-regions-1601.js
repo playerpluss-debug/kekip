@@ -23,7 +23,13 @@ function create(city){
   {id:'shop-right-display',kind:'shop-display',x:13,y:5,w:1.4,h:5},
   {id:'shop-counter',kind:'shop-counter',x:8,y:2,w:4,h:1.2},
   {id:'shop-fitting-left',kind:'shop-fitting',x:3,y:10,w:2,h:2},
-  {id:'shop-fitting-right',kind:'shop-fitting',x:13,y:10,w:2,h:2}
+  {id:'shop-fitting-right',kind:'shop-fitting',x:13,y:10,w:2,h:2},
+  {id:'shop-mannequin-left',kind:'shop-mannequin',x:5,y:2.2,w:1.1,h:1.1,character:'gece'},
+  {id:'shop-mannequin-right',kind:'shop-mannequin',x:11,y:2.2,w:1.1,h:1.1,character:'golge'},
+  {id:'shop-plant-left',kind:'shop-plant',x:1.2,y:12,w:.7,h:.7},
+  {id:'shop-plant-right',kind:'shop-plant',x:14.8,y:12,w:.7,h:.7},
+  {id:'shop-lounge-left',kind:'shop-lounge',x:3,y:12.6,w:2.2,h:.7},
+  {id:'shop-lounge-right',kind:'shop-lounge',x:13,y:12.6,w:2.2,h:.7}
  ];
  const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
  shopWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!shopObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);

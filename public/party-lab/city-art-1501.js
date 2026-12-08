@@ -6245,12 +6245,34 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   for(let i=1;i<length-1;i+=2){poly([point(i,40),point(i+1.65,40),point(i+1.65,94),point(i,94)],'#674c7c','#8e719c');}
   for(let i=2;i<length;i+=4){const [lx,ly]=point(i,78),r=40*zoom;const glow=g.createRadialGradient(lx,ly,0,lx,ly,r);glow.addColorStop(0,'rgba(255,211,142,.32)');glow.addColorStop(1,'rgba(255,211,142,0)');g.fillStyle=glow;g.fillRect(lx-r,ly-r,2*r,2*r);g.fillStyle='#ffe5ae';g.fillRect(lx-2*zoom,ly-7*zoom,4*zoom,14*zoom);}
  }
+ // Wall-mounted mirrors, framed in brass; no additional collision footprint.
+ for(const v of [4.6,11.4]){
+  const mirror=(a,b,z)=>P(a,0,z);
+  poly([mirror(v-.85,0,18),mirror(v+.85,0,18),mirror(v+.85,0,91),mirror(v-.85,0,91)],'#ba9866','#f0d0a1');
+  poly([mirror(v-.7,0,22),mirror(v+.7,0,22),mirror(v+.7,0,87),mirror(v-.7,0,87)],'#9faebd','#f1d9b9');
+  poly([mirror(v-.7,0,39),mirror(v+.7,0,70),mirror(v+.7,0,80),mirror(v-.7,0,49)],'#c8d5dc');
+ }
  poly(tile(6.7,13,2.6,.8),'#b89a75','#f3d9ac');
  for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
   if(o.id==='actor'){paintActor(t,p.x-px,p.y-py,dt,null);continue;}
   const x=o.x-o.w/2,y=o.y-o.h/2;
   poly(tile(x+.08,y+.08,o.w,o.h),'#6f587d');
-  if(o.kind==='shop-display'){
+  if(o.kind==='shop-mannequin'){
+   slab(x,y,o.w,o.h,10,'#b79ac8');
+   const [mx,my]=P(o.x,o.y,10),s=zoom;
+   g.save();g.fillStyle='#e3cbb2';g.beginPath();g.ellipse(mx,my-55*s,10*s,13*s,0,0,Math.PI*2);g.fill();
+   g.fillStyle=o.character==='gece'?'#ad83c0':'#645477';
+   g.beginPath();g.moveTo(mx-14*s,my-41*s);g.lineTo(mx+14*s,my-41*s);g.lineTo(mx+9*s,my-24*s);g.lineTo(mx+12*s,my-8*s);g.lineTo(mx-12*s,my-8*s);g.lineTo(mx-9*s,my-24*s);g.closePath();g.fill();
+   g.fillStyle='#c8ae99';g.fillRect(mx-2*s,my-8*s,4*s,8*s);g.restore();
+  }else if(o.kind==='shop-plant'){
+   slab(x,y,o.w,o.h,20,'#b99a7a');
+   const [lx,ly]=P(o.x,o.y,22),s=zoom;
+   for(let i=0;i<7;i++){const a=i*2.399+Math.sin(t/2100)*.035;g.save();g.translate(lx,ly-12*s);g.rotate(a);g.fillStyle=i%2?'#697d70':'#9277a4';g.beginPath();g.ellipse(0,-12*s,5*s,14*s,0,0,Math.PI*2);g.fill();g.restore();}
+  }else if(o.kind==='shop-lounge'){
+   slab(x,y,o.w,o.h,18,'#b18bc0');
+   slab(x,y,o.w,.18,39,'#a88ab8');
+   line(P(x+.15,y+o.h,19),P(x+o.w-.15,y+o.h,19),'#e0c5a6',2*zoom);
+  }else if(o.kind==='shop-display'){
    slab(x,y,o.w,o.h,8,'#a78bb6');
    for(const dy of [.2,o.h-.2])slab(x+.15,y+dy-.08,o.w-.3,.16,68,'#d8b67e','#997347');
    slab(x+.08,y,o.w-.16,o.h,69,'#d3b68b','#856846',66);
@@ -6266,6 +6288,16 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    poly([P(x+.2,y+o.h,8),P(x+o.w-.2,y+o.h,8),P(x+o.w-.2,y+o.h,32),P(x+.2,y+o.h,32)],'#583d6d','#cba77a');
    slab(x+.35,y+.3,.7,.45,52,'#44344d','#241c30',40);
   }
+ }
+ // Suspended chandelier with subtle warm light breathing, disabled for reduced motion.
+ for(const cy of [4.8,9.5]){
+  const [cx,cyScreen]=P(8,cy,126),s=zoom,r=54*s,power=reducedQuery?.matches?1:1+.055*Math.sin(t/1800+cy);
+  const glow=g.createRadialGradient(cx,cyScreen,0,cx,cyScreen,r);
+  glow.addColorStop(0,'rgba(255,221,164,'+(.19*power)+')');glow.addColorStop(1,'rgba(255,221,164,0)');
+  g.fillStyle=glow;g.fillRect(cx-r,cyScreen-r,2*r,2*r);
+  line([cx,cyScreen-27*s],[cx,cyScreen],'#d9b77c',2*s);
+  g.beginPath();g.ellipse(cx,cyScreen,20*s,7*s,0,0,Math.PI*2);g.strokeStyle='#dcb77c';g.lineWidth=2*s;g.stroke();g.lineWidth=1;
+  for(let k=0;k<6;k++){const a=k*Math.PI/3;const lx=cx+Math.cos(a)*19*s,ly=cyScreen+Math.sin(a)*7*s;g.fillStyle='#ffe7b5';g.beginPath();g.ellipse(lx,ly-3*s,2.5*s,5*s,0,0,Math.PI*2);g.fill();}
  }
  msg.textContent='KEKIP Mağaza · Çıkmak için giriş halısına yürü';
  act.hidden=true;act.disabled=true;

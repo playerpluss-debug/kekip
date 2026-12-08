@@ -33,7 +33,7 @@ const fs=require('node:fs/promises');
   await page.evaluate(()=>CityRegions1601.requestShop(p));
   await page.waitForFunction(()=>W.sceneId==='shop-interior'&&p.x===8&&p.y===12);
   const room=await page.evaluate(()=>({center:W.free(8,7),fixture:W.free(3,5),outside:W.free(-1,7),count:W.objects.length}));
-  assert.deepEqual(room,{center:true,fixture:false,outside:false,count:5});
+  assert.deepEqual(room,{center:true,fixture:false,outside:false,count:11});
   await page.screenshot({path:path.join(out,'shop-interior-pilot.png')});
   await page.evaluate(()=>CityRegions1601.requestShopExit());
   await page.waitForFunction(o=>W.sceneId==='city'&&p.x===o.x&&p.y===o.y,origin);
