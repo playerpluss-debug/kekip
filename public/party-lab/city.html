@@ -249,12 +249,13 @@ const city30Requested=new URLSearchParams(location.search).get('avatar30')==='1'
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
 const city30Stats={draws:0,fallbacks:0,ready:false};
 let city30Clock=0,city30LastMode=null,city30IdleAge=0,city30RasterKey=0,city30RasterAt=-Infinity,city30LastCharacter=null;
+let city30FrameMean=1/60,city30Quality='normal',city30QualityAge=0;
 if(city30Requested){
  Promise.all([import('./city-avatar-30-adapter.mjs'),import('./avatar30-city-renderer.mjs')]).then(([adapter,view])=>{
   city30Bridge=adapter.createCityAvatar30Adapter();city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:1});city30Stats.ready=true;
  }).catch(error=>{city30Failed=true;console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
- window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null};}});
+ window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
 }
 function drawCity30(x,y,dx,dy,dt){
  if(!city30Requested||city30Failed||!city30Renderer||!city30Bridge)return false;
@@ -266,7 +267,14 @@ function drawCity30(x,y,dx,dy,dt){
   city30Clock+=dt;
   const character=selected,changed=frame.mode!==city30LastMode||character!==city30LastCharacter;
   city30IdleAge=frame.mode==='idle'&&!changed?city30IdleAge+dt:0;
-  const interval=frame.mode==='idle'&&city30IdleAge>.35?1/12:1/30;
+  // Smooth frame timing and use hysteresis to avoid oscillating quality on short stalls.
+  city30FrameMean+=(Math.min(.1,dt)-city30FrameMean)*(1-Math.exp(-dt*3));
+  city30QualityAge+=dt;
+  if(city30QualityAge>1.5){
+   const nextQuality=city30Quality==='normal'?(city30FrameMean>1/38?'economy':'normal'):(city30FrameMean<1/52?'normal':'economy');
+   if(nextQuality!==city30Quality){city30Quality=nextQuality;city30QualityAge=0;}
+  }
+  const interval=frame.mode==='idle'&&city30IdleAge>.35?(city30Quality==='economy'?1/8:1/12):(city30Quality==='economy'?1/20:1/30);
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=frame.mode;city30LastCharacter=character;
   const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom,cacheKey:city30RasterKey});
