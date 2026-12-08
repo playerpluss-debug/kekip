@@ -115,7 +115,7 @@ clothColors.needsUpdate=true;
 const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
 
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
-const neckSurface=sectionCurve([[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.89:1)]),skin);
+const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.106,.086],[1.40,.096,.080],[1.445,.078,.067],[1.49,.076,.069],[1.535,.087,.078],[1.58,.104,.084],[1.62,.093,.077],[1.66,.001,.001]]:[[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]],skin);
 // P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
@@ -236,14 +236,38 @@ function createGeceEye(side){
  line([[-.051,.075],[-.025,.084],[0,.087],[.026,.082],[.050,.072]],.0045,brow,eye);
  return {aperture,gaze,projected:true};
 }
+// P150: sculpt the pinna as a continuous closed surface with a recessed concha.
+function createGeceEar(side){
+ const group=new T.Group();group.position.set(side*.238,-.059,-.004);group.rotation.y=side*.20;head.add(group);
+ const verts=[],colors=[],indices=[],N=48,M=32;
+ const base=new T.Color(0xffffff),recess=new T.Color(0xe3b2a6);
+ for(let i=0;i<=M;i++){
+  const p=Math.PI*i/M,rad=Math.sin(p),front=Math.cos(p);
+  for(let j=0;j<N;j++){
+   const t=j/N*Math.PI*2,ct=Math.cos(t),st=Math.sin(t);
+   const x=side*(.010+.032*rad*ct*(1+.12*st)),y=.048*rad*st;
+   const bowl=Math.exp(-Math.pow((rad*ct-.13)/.48,2)-Math.pow((rad*st+.04)/.60,2));
+   const rim=Math.exp(-Math.pow((rad-.76)/.16,2));
+   const z=.027*front-(front>0?.011*bowl*front:0)+(front>0?.005*rim*front:0);
+   verts.push(x,y,z);
+   const color=base.clone().lerp(recess,Math.max(0,front)*bowl*.55);colors.push(color.r,color.g,color.b);
+  }
+ }
+ for(let i=0;i<M;i++)for(let j=0;j<N;j++){
+  const a=i*N+j,b=i*N+(j+1)%N,c=b+N,d=a+N;
+  if(side>0)indices.push(a,d,b,b,d,c);else indices.push(a,b,d,b,c,d);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
+ mesh(g,faceSkin,group);
+}
 const facialEyes=[];
 for(const s of [-1,1]){
+ if(gece){createGeceEar(s);facialEyes.push(createGeceEye(s));continue;}
  // P92: overlapping outer ear and inset concha; no detached ear geometry.
  const earGroup=new T.Group();earGroup.position.set(s*.239,-.052,-.008);earGroup.rotation.z=-s*.12;earGroup.rotation.y=s*.25;head.add(earGroup);
  oval(earGroup,skin,s*.010,0,0,gece?.034:.037,gece?.049:.052,.035);
  oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
  oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
- if(gece){facialEyes.push(createGeceEye(s));continue;}
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
  const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;eye.position.z-=gece?.007:.019;head.add(eye);
  eye.userData.facialDynamic=true;
