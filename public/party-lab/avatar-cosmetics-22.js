@@ -15,7 +15,24 @@
   {id:'22-ear-test',slot:'ear',character:'both',color:'#e9bd6e'},
   {id:'22-neck-test',slot:'neck',character:'both',color:'#e9bd6e'},
   {id:'22-wrist-test',slot:'wrist',character:'both',color:'#bc94ed'}
- ].map(Object.freeze));
+ ].map(item=>Object.freeze({...item,collection:'rig22-preview',status:'preview',rigVersion:22,commerce:false})));
+ // Product data contract for the existing city shop, not a new shop or a purchase endpoint.
+ function available(character,slot=null){
+  if(!['gece','golge'].includes(character))throw RangeError('Invalid character');
+  if(slot!==null&&!slots.includes(slot))throw RangeError('Invalid slot');
+  return items.filter(item=>(item.character===character||item.character==='both')&&(slot===null||item.slot===slot));
+ }
+ function manifest(character){
+  return Object.freeze({rigVersion:22,mode:'preview',commerce:false,character,slots,
+   items:Object.freeze(available(character).map(item=>Object.freeze({id:item.id,slot:item.slot,character:item.character,collection:item.collection,status:item.status,rigVersion:item.rigVersion,commerce:false})))});
+ }
+ function select(character,selection,slot,id){
+  if(!slots.includes(slot))throw RangeError('Invalid slot');
+  const out=Object.fromEntries(Object.entries(resolve(character,selection)).map(([key,item])=>[key,item.id]));
+  if(id===null||id===''){delete out[slot];return Object.freeze(out);}
+  if(!available(character,slot).some(item=>item.id===id))throw RangeError('Invalid item');
+  out[slot]=id;return Object.freeze(out);
+ }
  const byId=new Map(items.map(i=>[i.id,i]));
  function resolve(character,selection={}){
   if(!['gece','golge'].includes(character))throw RangeError('Invalid character');
@@ -26,7 +43,7 @@
   }
   return Object.freeze(out);
  }
- function sample(character){return Object.freeze(Object.fromEntries(items.filter(i=>i.character===character||i.character==='both').map(i=>[i.slot,i.id])));}
+ function sample(character){return Object.freeze(Object.fromEntries(available(character).map(i=>[i.slot,i.id])));}
  // Continuous visibility avoids accessories popping at direction boundaries.
  function smooth(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
  function fit(look,angle){
@@ -46,5 +63,5 @@
   return Object.freeze({x:Math.sin(a)*.91,y:.075,width:.165*Math.sqrt(Math.max(0,v)),visibility:smooth(.025,.19,v)});
  }
  function palette(base,look){return {...base,eye:look.eye?.color||base.eye,brow:look.brow?.color||'#654650',suit:look.top?.color||base.suit,suitDark:look.top?.dark||base.suitDark,bottom:look.bottom?.color||base.suitDark,shoe:look.shoes?.color||'#81788c',shoeDark:look.shoes?.dark||'#4d455d'};}
- return Object.freeze({slots,items,resolve,sample,palette,fit,lens});
+ return Object.freeze({slots,items,resolve,sample,palette,fit,lens,available,manifest,select});
 });
