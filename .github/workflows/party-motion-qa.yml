@@ -77,5 +77,8 @@ jobs:
         if: always()
         with:
           name: motion-arena-mobile
-          path: qa-motion-arena-mobile.png
+          path: |
+            qa-motion-arena-mobile.png
+            qa-avatar22-city-desktop.png
+            qa-avatar22-city-mobile.png
           if-no-files-found: warn
