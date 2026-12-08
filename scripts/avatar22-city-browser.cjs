@@ -25,7 +25,11 @@ const fs=require('node:fs/promises');
   console.log('PREMIUM CITY RENDERER ACTIVE',await page.evaluate(()=>window.draw.name));
   const results=[];
   for(const character of ['gece','golge']){
-   if(character==='golge')await page.locator('#character').click();
+   if(character==='golge'){
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
+    await page.locator('#character').click();
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
+   }
    assert.equal(await page.evaluate(()=>selected),character);
    for(const [mode,expected] of [['walk',false],['run',true]]){
     if(await page.evaluate(()=>running)!==expected)await page.locator('#run').click();
