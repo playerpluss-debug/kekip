@@ -14,6 +14,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map();let disposed=false,active=null;
  const stats={renders:0,hits:0};
+ const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
  function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;rig.dispose();actors.delete(id);rasters.delete(id);}
@@ -36,6 +37,22 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    }else if(raster)raster.key=null;
   }
   const size=height*sizeFactor,footY=footFactor*size;
+  // Soft projected ground contact; independent of the cached avatar raster.
+  const scale=size/3, lift=Math.max(0,Number(pose.root?.[1])||0),spread=1+Math.min(.7,lift),opacity=Math.max(.12,.42-lift*.5);
+  ctx.save();ctx.translate(x,y);ctx.scale(1,.48);
+  const radius=scale*.29*spread,shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
+  shadow.addColorStop(0,'rgba(28,19,39,'+opacity+')');shadow.addColorStop(.55,'rgba(28,19,39,'+(opacity*.55)+')');shadow.addColorStop(1,'rgba(28,19,39,0)');
+  ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
+  if(lift<.09){
+   rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);
+   for(const {foot} of Object.values(rig.joints)){
+    soleCenter.set(0,-.099,.038);foot.localToWorld(soleCenter);
+    if(soleCenter.y>.075)continue;
+    soleCenter.y=0;soleCenter.project(camera);
+    const sx=x+soleCenter.x*size/2,sy=y+(ground.y-soleCenter.y)*size/2,r=scale*.105;
+    ctx.save();ctx.translate(sx,sy);ctx.scale(1,.45);const contact=ctx.createRadialGradient(0,0,0,0,0,r);contact.addColorStop(0,'rgba(21,14,31,.42)');contact.addColorStop(1,'rgba(21,14,31,0)');ctx.fillStyle=contact;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();
+   }
+  }
   ctx.drawImage(key!==null?raster.canvas:renderer.domElement,x-size/2,y-footY,size,size);return true;
  }
  function dispose(){if(disposed)return;disposed=true;for(const id of actors.keys())remove(id);renderer.dispose();renderer.forceContextLoss();}
