@@ -27,6 +27,24 @@
   return Object.freeze(out);
  }
  function sample(character){return Object.freeze(Object.fromEntries(items.filter(i=>i.character===character||i.character==='both').map(i=>[i.slot,i.id])));}
+ // Continuous visibility avoids accessories popping at direction boundaries.
+ function smooth(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+ function fit(look,angle){
+  const yaw=-angle,forward=Math.cos(yaw),facing=Math.sin(yaw);
+  const hat=!!look.hat,long=look.hair?.style==='long';
+  const face=smooth(-.08,.22,forward);
+  const ears=[-1,1].map(side=>{
+   const depth=-side*facing;
+   return Object.freeze({side,x:side*forward*.91,y:.13,visibility:smooth(-.3,.08,depth),depth});
+  });
+  return Object.freeze({forward,facing,face,ears:Object.freeze(ears),hairTop:hat?.91:1.13,
+   hairWidth:hat?.96:1.015,hairBack:long?1.12:0,hatLift:look.hair?.style==='long'?.13:look.hair?.style==='short'?.08:0,
+   browVisibility:look.hair?.style==='long'?.82:1,neckVisibility:face,hatBrimWidth:1.075});
+ }
+ function lens(angle,offset){
+  const a=-angle+offset,v=Math.cos(a);
+  return Object.freeze({x:Math.sin(a)*.91,y:.075,width:.165*Math.sqrt(Math.max(0,v)),visibility:smooth(.025,.19,v)});
+ }
  function palette(base,look){return {...base,eye:look.eye?.color||base.eye,brow:look.brow?.color||'#654650',suit:look.top?.color||base.suit,suitDark:look.top?.dark||base.suitDark,bottom:look.bottom?.color||base.suitDark,shoe:look.shoes?.color||'#81788c',shoeDark:look.shoes?.dark||'#4d455d'};}
- return Object.freeze({slots,items,resolve,sample,palette});
+ return Object.freeze({slots,items,resolve,sample,palette,fit,lens});
 });
