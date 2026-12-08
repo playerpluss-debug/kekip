@@ -51,7 +51,15 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
    ensurePose();
-   if(env.wet!==wet){for(const {m,roughness,coat} of env.materials){m.roughness=Math.max(.55,roughness-wet*.15);m.clearcoat=Math.min(.28,coat+wet*.13);}env.wet=wet;stats.materialUpdates++;}
+   // Restore exact dry material parameters and invalidate shader variants when wetness changes.
+   if(env.wet!==wet){
+    for(const {m,roughness,coat} of env.materials){
+     m.roughness=wet===0?roughness:Math.max(.55,roughness-wet*.15);
+     m.clearcoat=wet===0?coat:Math.min(.28,coat+wet*.13);
+     m.needsUpdate=true;
+    }
+    env.wet=wet;stats.materialUpdates++;
+   }
    renderer.render(scene,camera);stats.renders++;
    if(key!==null){
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
