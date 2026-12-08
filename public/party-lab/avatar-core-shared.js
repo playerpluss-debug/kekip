@@ -18,6 +18,22 @@ function pose(dir,action,phase,height){
  const anchors={};for(const [key,[x,y]] of Object.entries(slots))anchors[key]=Object.freeze({x:x*height,y:y*height+bob});
  return Object.freeze({direction:dir,action,frame,headScale:1,footX:0,footY:0,bob,anchors:Object.freeze(anchors)});
 }
-const api=Object.freeze({directions,direction,movement,pose,framesPerCycle:8});
+// The same state contract is used for both characters. Legacy renderers receive
+// an explicit cardinal fallback until genuine diagonal artwork is installed.
+function legacyDirection(dir){
+ const map={'front-left':'front','front-right':'front','back-left':'back','back-right':'back'};
+ return map[dir]||(directions.includes(dir)?dir:'front');
+}
+function state(input,previous='front'){
+ const dir=directions.includes(input.dir)?input.dir:direction(input.x,input.y,previous);
+ const mode=['idle','walk','run'].includes(input.mode)?input.mode:'idle';
+ const phase=Number.isFinite(input.phase)?((input.phase%1)+1)%1:0;
+ return {...input,dir,mode,phase};
+}
+function renderState(input,available=directions){
+ const st=state(input);
+ return available.includes(st.dir)?st:{...st,dir:legacyDirection(st.dir)};
+}
+const api=Object.freeze({directions,direction,movement,pose,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
