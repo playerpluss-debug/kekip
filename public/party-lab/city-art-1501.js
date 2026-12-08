@@ -6231,18 +6231,42 @@ let traceButton=null,traceCopy=null,traceReport=null,traceMeta=null;
 function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now(),tracing=frameTrace.active;let traceAt=start;const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;const sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(sx||sy){activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const online=root.CityOnline?.online;root.CityOnline?.input(sx,sy,running);const change=online?root.CityOnline.sync(p,t,dt,!!(sx||sy)):root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){if(typeof city22State!=='undefined')city22State=null;records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();clearGroundRasterResidents();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='shop-interior'){
  const poly=(points,fill,stroke)=>{g.beginPath();points.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.stroke();}};
  const tile=(x,y,w,h,z=0)=>[P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)];
+ const line=(a,b,color,w=1)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=color;g.lineWidth=w;g.stroke();g.lineWidth=1;};
+ const slab=(x,y,w,h,z,top,side='#62456f',base=0)=>{poly([P(x+w,y,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x+w,y,z)],side);poly([P(x,y+h,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x,y+h,z)],'#886a99');poly(tile(x,y,w,h,z),top,'#c4a17d');};
  g.fillStyle='#21172e';g.fillRect(0,0,width,height);
- for(let y=0;y<14;y++)for(let x=0;x<16;x++)poly(tile(x,y,1,1),(x+y)%2?'#a78bb6':'#bba2ca','#947ba7');
+ for(let y=0;y<14;y++)for(let x=0;x<16;x++)poly(tile(x,y,1,1),(x+y)%2?'#a08ba9':'#b19bbb','#9780a1');
+ poly(tile(5.5,3.2,5,9.4),'#59406e','#d0ad78');
+ poly(tile(5.8,3.5,4.4,8.8),'#715187','#b99567');
+ for(let y=4;y<12;y++)poly([P(8,y-.3),P(8.36,y),P(8,y+.3),P(7.64,y)],'#a689b8');
  poly([P(0,0),P(16,0),P(16,0,108),P(0,0,108)],'#593c72','#b99b79');
  poly([P(0,0),P(0,14),P(0,14,108),P(0,0,108)],'#49305f','#b99b79');
+ for(const axis of ['x','y']){const length=axis==='x'?16:14,point=(v,z)=>axis==='x'?P(v,0,z):P(0,v,z);
+  for(const z of [9,36,98])line(point(0,z),point(length,z),'#ba986b',Math.max(1,2*zoom));
+  for(let i=1;i<length-1;i+=2){poly([point(i,40),point(i+1.65,40),point(i+1.65,94),point(i,94)],'#674c7c','#8e719c');}
+  for(let i=2;i<length;i+=4){const [lx,ly]=point(i,78),r=40*zoom;const glow=g.createRadialGradient(lx,ly,0,lx,ly,r);glow.addColorStop(0,'rgba(255,211,142,.32)');glow.addColorStop(1,'rgba(255,211,142,0)');g.fillStyle=glow;g.fillRect(lx-r,ly-r,2*r,2*r);g.fillStyle='#ffe5ae';g.fillRect(lx-2*zoom,ly-7*zoom,4*zoom,14*zoom);}
+ }
+ poly(tile(6.7,13,2.6,.8),'#b89a75','#f3d9ac');
  for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
   if(o.id==='actor'){paintActor(t,p.x-px,p.y-py,dt,null);continue;}
-  const x=o.x-o.w/2,y=o.y-o.h/2,z=o.kind==='shop-fitting'?78:40;
-  poly([P(x+o.w,y),P(x+o.w,y+o.h),P(x+o.w,y+o.h,z),P(x+o.w,y,z)],'#5e416f');
-  poly([P(x,y+o.h),P(x+o.w,y+o.h),P(x+o.w,y+o.h,z),P(x,y+o.h,z)],'#77568d');
-  poly(tile(x,y,o.w,o.h,z),'#d5b68b','#f0d7ab');
+  const x=o.x-o.w/2,y=o.y-o.h/2;
+  poly(tile(x+.08,y+.08,o.w,o.h),'#6f587d');
+  if(o.kind==='shop-display'){
+   slab(x,y,o.w,o.h,8,'#a78bb6');
+   for(const dy of [.2,o.h-.2])slab(x+.15,y+dy-.08,o.w-.3,.16,68,'#d8b67e','#997347');
+   slab(x+.08,y,o.w-.16,o.h,69,'#d3b68b','#856846',66);
+   for(let i=0;i<5;i++){const yy=y+.6+i*.88;const colors=['#a78cc9','#514568','#d0b2cf','#806397','#c0a17c'];poly([P(x+.45,yy,58),P(x+.95,yy,58),P(x+1.07,yy,43),P(x+.9,yy,39),P(x+.9,yy,25),P(x+.5,yy,25),P(x+.5,yy,39),P(x+.33,yy,43)],colors[i],'#46344f');}
+  }else if(o.kind==='shop-fitting'){
+   slab(x,y,o.w,o.h,8,'#ac8db8');
+   const z=76;poly([P(x,y,8),P(x+o.w,y,8),P(x+o.w,y,z),P(x,y,z)],'#674479','#d1ae7c');
+   poly([P(x,y,8),P(x,y+o.h,8),P(x,y+o.h,z),P(x,y,z)],'#735086','#d1ae7c');
+   for(let i=0;i<8;i++){const xx=x+i*o.w/8;poly([P(xx,y+o.h,8),P(xx+o.w/8,y+o.h,8),P(xx+o.w/8,y+o.h,z),P(xx,y+o.h,z)],i%2?'#9270a8':'#77528d');}
+   line(P(x,y+o.h,z),P(x+o.w,y+o.h,z),'#dfbd82',2*zoom);
+  }else{
+   slab(x,y,o.w,o.h,40,'#e0c7a6');
+   poly([P(x+.2,y+o.h,8),P(x+o.w-.2,y+o.h,8),P(x+o.w-.2,y+o.h,32),P(x+.2,y+o.h,32)],'#583d6d','#cba77a');
+   slab(x+.35,y+.3,.7,.45,52,'#44344d','#241c30',40);
+  }
  }
- poly(tile(6.7,13,2.6,.8),'#d5b68b');
  msg.textContent='KEKIP Mağaza · Çıkmak için giriş halısına yürü';
  act.hidden=true;act.disabled=true;
  return;

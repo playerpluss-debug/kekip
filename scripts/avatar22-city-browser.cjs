@@ -28,6 +28,17 @@ const fs=require('node:fs/promises');
   await page.route(/\/party-lab\/(gece(?:-part\d+)?|golge(?:-part\d+)?)\.js(?:\?|$)/,r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
+  // Physical room transition is independent from shop commerce.
+  const origin=await page.evaluate(()=>({x:p.x,y:p.y}));
+  await page.evaluate(()=>CityRegions1601.requestShop(p));
+  await page.waitForFunction(()=>W.sceneId==='shop-interior'&&p.x===8&&p.y===12);
+  const room=await page.evaluate(()=>({center:W.free(8,7),fixture:W.free(3,5),outside:W.free(-1,7),count:W.objects.length}));
+  assert.deepEqual(room,{center:true,fixture:false,outside:false,count:5});
+  await page.screenshot({path:path.join(out,'shop-interior-pilot.png')});
+  await page.evaluate(()=>CityRegions1601.requestShopExit());
+  await page.waitForFunction(o=>W.sceneId==='city'&&p.x===o.x&&p.y===o.y,origin);
+  console.log('SHOP INTERIOR TRANSITION PASS');
+
   console.log('PREMIUM CITY RENDERER ACTIVE',await page.evaluate(()=>window.draw.name));
   // Compare the old full-skeleton contact calculation against the new lightweight path.
   // Warm up both paths and alternate measurements to reduce JIT/order bias.
