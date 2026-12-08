@@ -58,10 +58,23 @@
    hairWidth:hat?.96:1.015,hairBack:long?1.12:0,hatLift:look.hair?.style==='long'?.13:look.hair?.style==='short'?.08:0,
    browVisibility:look.hair?.style==='long'?.82:1,neckVisibility:face,hatBrimWidth:1.075});
  }
+ // A solid scalp cap with a yaw-dependent rear section. Never tint the visible face.
+ function hairSection(fit,y){
+  const edge=fit.hairWidth*Math.sqrt(Math.max(0,1-(y/1.015)**2));
+  const rear=(1-fit.forward)*.5;
+  const blend=smooth(-.55,-.27,y);
+  const coverage=1-blend*(1-rear);
+  return Object.freeze(fit.facing>=0?{left:-edge,right:-edge+2*edge*coverage}:{left:edge-2*edge*coverage,right:edge});
+ }
+ function hatGeometry(fit){
+  // Position relative to the skull, not a detached nominal accessory anchor.
+  const lift=fit.hatLift*.20;
+  return Object.freeze({crownY:-.94-lift,brimY:-.75-lift,crownWidth:.79,crownHeight:.30,brimWidth:fit.hatBrimWidth,brimHeight:.13});
+ }
  function lens(angle,offset){
   const a=-angle+offset,v=Math.cos(a);
   return Object.freeze({x:Math.sin(a)*.91,y:.075,width:.165*Math.sqrt(Math.max(0,v)),visibility:smooth(.025,.19,v)});
  }
  function palette(base,look){return {...base,eye:look.eye?.color||base.eye,brow:look.brow?.color||'#654650',suit:look.top?.color||base.suit,suitDark:look.top?.dark||base.suitDark,bottom:look.bottom?.color||base.suitDark,shoe:look.shoes?.color||'#81788c',shoeDark:look.shoes?.dark||'#4d455d'};}
- return Object.freeze({slots,items,resolve,sample,palette,fit,lens,available,manifest,select});
+ return Object.freeze({slots,items,resolve,sample,palette,fit,lens,hairSection,hatGeometry,available,manifest,select});
 });
