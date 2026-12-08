@@ -9,6 +9,9 @@ on:
       - 'scripts/legacy-avatar-assets-qa.cjs'
       - 'public/party-lab/city.html'
       - 'public/party-lab/city-avatar-22-adapter.js'
+      - 'public/party-lab/party-avatar-600.js'
+      - 'public/party-lab/gece*.js'
+      - 'public/party-lab/golge*.js'
       - '.github/workflows/avatar22-review.yml'
 permissions:
   contents: read
