@@ -79,3 +79,29 @@ test('explicit selection preserves other slots, refuses cross-character items an
  assert.throws(()=>cosmetics.select('gece',a,'hat','22-eye-test'));
  assert.throws(()=>cosmetics.select('gece',a,'unknown',null));
 });
+
+test('ear placement remains on the skull and continuous at intermediate directions',()=>{
+ let previous=null;
+ for(let i=0;i<=720;i++){
+  const f=cosmetics.fit({},i*Math.PI/360);
+  for(const e of f.ears)if(e.visibility>.95)assert.ok(Math.abs(e.x)<=1.05);
+  if(previous)for(let j=0;j<2;j++)assert.ok(Math.abs(f.ears[j].x-previous.ears[j].x)<.02);
+  previous=f;
+ }
+ const front=cosmetics.fit({},0),side=cosmetics.fit({},Math.PI/2);
+ assert.ok(front.ears.every(e=>e.visibility===1));
+ assert.ok(side.ears.some(e=>e.visibility===1&&Math.abs(e.x)>.4));
+ assert.ok(side.ears.some(e=>e.visibility===0));
+});
+test('48-pose review sheet keeps model geometry inside its cell at every animation phase',()=>{
+ const noop=()=>{},stack=[];let x=0,y=0,angle=0,minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity;
+ function point(a,b){const px=x+a*Math.cos(angle)-b*Math.sin(angle),py=y+a*Math.sin(angle)+b*Math.cos(angle);minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py);}
+ const ctx=new Proxy({globalAlpha:1,save(){stack.push([x,y,angle,this.globalAlpha])},restore(){[x,y,angle,this.globalAlpha]=stack.pop()},translate(a,b){x+=a*Math.cos(angle)-b*Math.sin(angle);y+=a*Math.sin(angle)+b*Math.cos(angle)},rotate(a){angle+=a},createRadialGradient:()=>({addColorStop:noop}),ellipse(a,b,rx,ry){for(let i=0;i<32;i++)point(a+rx*Math.cos(i*Math.PI/16),b+ry*Math.sin(i*Math.PI/16))},moveTo:point,lineTo:point,quadraticCurveTo(...p){for(let i=0;i<p.length;i+=2)point(p[i],p[i+1])},bezierCurveTo(...p){for(let i=0;i<p.length;i+=2)point(p[i],p[i+1])}},{get:(o,k)=>k in o?o[k]:noop});
+ for(const character of ['gece','golge'])for(const dir of base.directions)for(const mode of ['idle','walk','run'])for(let f=0;f<8;f++){
+  minX=minY=Infinity;maxX=maxY=-Infinity;
+  base.render(ctx,{character,dir,mode,phase:f/8,height:122,x:128,y:151,selection:cosmetics.sample(character)});
+  assert.ok(minX>3&&maxX<253);
+  assert.ok(minY>19&&maxY<169);
+  assert.equal(stack.length,0);
+ }
+});
