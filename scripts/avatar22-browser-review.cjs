@@ -1,0 +1,47 @@
+'use strict';
+// Run against the self-contained approval package; no server, credentials or deployment.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs/promises');
+const {pathToFileURL}=require('node:url');
+(async()=>{
+ const output=path.resolve(process.argv[2]||'avatar22-qa');
+ await fs.mkdir(output,{recursive:true});
+ const browser=await chromium.launch({headless:true});
+ const errors=[],report=[];
+ try{
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+   const context=await browser.newContext({viewport,acceptDownloads:true,offline:true});
+   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(pathToFileURL(path.resolve(__dirname,'../docs/avatar22-alpha18-review.html')).href);
+   await page.locator('#view').waitFor();
+   await page.locator('#mode').selectOption('run');
+   await page.locator('#pause').click();
+   await page.locator('#phase').evaluate(e=>{e.value='48';e.dispatchEvent(new Event('input',{bubbles:true}));});
+   const geometry=await page.evaluate(()=>{
+    let poses=0,maxError=0,canvas=document.createElement('canvas');canvas.width=canvas.height=400;
+    const ctx=canvas.getContext('2d');
+    for(const character of ['gece','golge'])for(const dir of KEKIPBaseAvatar.directions)for(const mode of ['idle','walk','run'])for(let i=0;i<8;i++){
+     ctx.clearRect(0,0,400,400);
+     const r=KEKIPBaseAvatar.render(ctx,{character,dir,mode,phase:i/8,height:200,x:200,y:300});
+     maxError=Math.max(maxError,Math.abs(r.headRadius-41));poses++;
+    }
+    return {poses,maxError};
+   });
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);
+   await page.locator('#allViews').check();await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
+   await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
+   await page.locator('#stepBack').click();assert.equal(await page.locator('#phase').inputValue(),'48');
+   await page.locator('#equipAll').click();await page.locator('#saveCharacter').selectOption('golge');await page.locator('#equipAll').click();
+   await page.locator('#allViews').check();await page.screenshot({path:path.join(output,'dressed-'+viewport.width+'.png'),fullPage:true});
+   const event=page.waitForEvent('download');await page.locator('#exportSheet').click();const download=await event;
+   const file=path.join(output,'contact-'+viewport.width+'.png');await download.saveAs(file);
+   const bytes=await fs.readFile(file);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   report.push({viewport,geometry,pngBytes:bytes.length});await context.close();
+  }
+  assert.deepEqual(errors,[]);
+  await fs.writeFile(path.join(output,'report.json'),JSON.stringify({report,errors},null,2));
+  console.log(JSON.stringify({report,errors}));
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
