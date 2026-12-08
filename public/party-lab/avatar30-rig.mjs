@@ -10,7 +10,7 @@ const shirt=physical(gece?0x9479b1:0x695786,.94,{sheen:.7,sheenColor:0xb9a4dc,sh
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
 const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
 const shoe=physical(gece?0x92879f:0x70667f,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
-const sole=mat(0x302a40,.96),white=mat(0xfff6ed,.48),iris=mat(0xa97943,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
+const sole=mat(0x302a40,.96),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
 const avatar=new T.Group();const bodyBones=new T.Bone();bodyBones.name='root';avatar.add(bodyBones);const bone=(name,parent,x=0,y=0,z=0)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};const pelvisBone=bone('pelvis',bodyBones,0,.8,0),spineBone=bone('spine',pelvisBone,0,.3,0),chestBone=bone('chest',spineBone,0,.24,0),neckBone=bone('neck',chestBone,0,.12,0),headBone=bone('head',neckBone,0,.32,0);
 function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
@@ -75,6 +75,7 @@ const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090
 
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
+const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1.10);head.position.y=-.045;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
@@ -94,12 +95,22 @@ for(let i=0;i<facePositions.count;i++){
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 for(const s of [-1,1]){
  oval(head,skin,s*.244,-.025,-.008,.031,.052,.035);oval(head,ear,s*.263,-.025,.015,.011,.030,.009);
- const eye=new T.Group();eye.position.set(s*(gece?.105:.103),gece?.021:.018,.205);eye.rotation.y=s*.22;head.add(eye);
- oval(eye,white,0,0,0,gece?.069:.065,gece?.047:.042,.014);oval(eye,iris,0,0,.015,gece?.037:.034,gece?.037:.034,.009);oval(eye,pupil,0,0,.023,.019,.023,.005);oval(eye,glint,-.010,.011,.029,.008,.008,.003);oval(eye,glint,.012,-.009,.028,.003,.003,.002);
- oval(eye,brow,0,.054,-.006,gece?.051:.054,gece?.006:.008,.009).rotation.z=s*.035;
- // Upper eyelid has a subdued warm tone, distinct from the eyebrow.
- oval(eye,lash,0,gece?.035:.028,.008,gece?.061:.054,gece?.007:.005,.011).rotation.z=-s*.04;
- // Keep cheeks continuous with the face; no protruding blush discs.
+ // P91: readable, almond-shaped eyes with curved lids and layered iris.
+ const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.34;head.add(eye);
+ const ex=gece?.080:.074,ey=gece?.058:.052;
+ oval(eye,white,0,0,0,ex,ey,.025);
+ const irisR=gece?.045:.041;
+ oval(eye,irisRim,0,.002,.024,irisR,irisR,.009);
+ oval(eye,iris,0,.002,.031,irisR*.87,irisR*.87,.006);
+ oval(eye,irisLight,0,-.010,.035,irisR*.68,irisR*.48,.004);
+ oval(eye,pupil,0,.003,.039,irisR*.48,irisR*.58,.005);
+ oval(eye,glint,-.014,.019,.044,.010,.010,.003);
+ oval(eye,glint,.016,-.012,.041,.004,.004,.002);
+ function arc(points,radius,material){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,radius,6,false),material,eye);}
+ arc([[-ex*.97,.006,.005],[-ex*.68,ey*.77,.015],[0,ey*.99,.019],[ex*.68,ey*.77,.015],[ex*.97,.006,.005]],gece?.006:.0048,lash);
+ arc([[-ex*.94,-.005,.006],[-ex*.60,-ey*.78,.012],[0,-ey*.95,.015],[ex*.60,-ey*.78,.012],[ex*.94,-.005,.006]],.0035,ear);
+ arc([[-.052,.075,-.012],[-.025,.086,-.008],[.009,.088,-.008],[.050,.077,-.012]],gece?.0065:.009,brow);
+ if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
 }
 oval(head,skin,0,-.055,.202,gece?.018:.022,.033,.018);oval(head,skin,0,-.077,.212,gece?.023:.026,.018,.017);
 
