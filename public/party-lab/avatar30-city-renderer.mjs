@@ -18,7 +18,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
  function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;rig.dispose();actors.delete(id);rasters.delete(id);}
- function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null}={}){
+ function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
@@ -26,11 +26,14 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   let raster=rasters.get(id);
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*2.2;lamp.position.set(side*3,2,2);
-  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side;
+  const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
+  const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
-   rig.avatar.rotation.y=yaw;rig.applyPose(pose);renderer.render(scene,camera);stats.renders++;
+   rig.avatar.rotation.y=yaw;rig.applyPose(pose);
+   rig.avatar.traverse(o=>{const m=o.material;if(!m?.isMeshPhysicalMaterial)return;if(!m.userData.cityDry)m.userData.cityDry={roughness:m.roughness,coat:m.clearcoat};const dry=m.userData.cityDry;m.roughness=Math.max(.55,dry.roughness-wet*.15);m.clearcoat=Math.min(.28,dry.coat+wet*.13);});
+   renderer.render(scene,camera);stats.renders++;
    if(key!==null){
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=resolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
     raster.ctx.clearRect(0,0,resolution,resolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
@@ -53,7 +56,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
     ctx.save();ctx.translate(sx,sy);ctx.scale(1,.45);const contact=ctx.createRadialGradient(0,0,0,0,0,r);contact.addColorStop(0,'rgba(21,14,31,.42)');contact.addColorStop(1,'rgba(21,14,31,0)');ctx.fillStyle=contact;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();
    }
   }
-  ctx.drawImage(key!==null?raster.canvas:renderer.domElement,x-size/2,y-footY,size,size);return true;
+  const image=key!==null?raster.canvas:renderer.domElement;
+  if(wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
+  ctx.drawImage(image,x-size/2,y-footY,size,size);return true;
  }
  function dispose(){if(disposed)return;disposed=true;for(const id of actors.keys())remove(id);renderer.dispose();renderer.forceContextLoss();}
  return Object.freeze({draw,remove,dispose,get actorCount(){return actors.size;},get stats(){return {...stats};}});
