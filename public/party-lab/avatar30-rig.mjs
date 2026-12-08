@@ -25,7 +25,7 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
 }
 // A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
 // Each row describes height, half width, depth and superellipse power.
-const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.174,.127,2.3],[1.12,.189,.151,2.3],[1.23,.214,.171,2.4],[1.30,.211,.143,2.3],[1.36,.176,.112,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.264,.164,2.7],[1.30,.264,.153,2.5],[1.36,.222,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.174,.127,2.3],[1.12,.189,.151,2.3],[1.23,.206,.171,2.4],[1.30,.202,.143,2.3],[1.36,.168,.112,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.248,.164,2.7],[1.30,.250,.153,2.5],[1.36,.211,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
 function profileAt(y){
  let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
  const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t;
@@ -39,8 +39,8 @@ function shirtField(x,y,z){
  for(const side of [-1,1]){
   const sx=side*x-(gece?.202:.252),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
-  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.072:.086,.112,gece?.073:.085),.055);
-  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.222:.275),1.204,0,gece?.063:.075,.082,gece?.064:.078),.036);
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.064:.078,.112,gece?.069:.080),.055);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.222:.275),1.204,0,gece?.060:.070,.082,gece?.062:.074),.036);
  }
  return d;
 }
@@ -68,7 +68,7 @@ const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090
 
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
-const head=new T.Group();headBone.add(head);
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.14:1.10,1.08,1.10);head.position.y=-.015;
 sectionCurve(gece?[[-.25,.001,.001],[-.235,.079,.086],[-.195,.153,.139],[-.12,.209,.182],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
  oval(head,skin,s*.246,-.018,-.008,.039,.066,.043);oval(head,ear,s*.269,-.018,.020,.014,.041,.012);
@@ -86,7 +86,7 @@ oval(head,skin,0,-.155,.180,.042,.009,.012);
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
 for(const s of [-1,1]){
- const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.202:.248),-.025,0);shoulder.rotation.z=s*.14;
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.202:.248),-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
  const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.82:1),z*(gece?.86:1)]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
@@ -107,7 +107,7 @@ for(const s of [-1,1]){
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.18});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
- oval(foot,sole,0,-.075,.038,.092,.024,.153);oval(foot,shoe,0,-.044,.043,.087,.055,.144);
+ oval(foot,sole,0,-.075,.038,.099,.024,.158);oval(foot,shoe,0,-.044,.043,.094,.055,.149);
  oval(foot,shoe,0,-.008,-.025,.071,.057,.072);
  for(let n=0;n<3;n++)oval(foot,white,0,.005-n*.006,.036+n*.027,.043,.007,.008);
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
