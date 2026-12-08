@@ -6234,7 +6234,19 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  const line=(a,b,color,w=1)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=color;g.lineWidth=w;g.stroke();g.lineWidth=1;};
  const slab=(x,y,w,h,z,top,side='#62456f',base=0)=>{poly([P(x+w,y,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x+w,y,z)],side);poly([P(x,y+h,base),P(x+w,y+h,base),P(x+w,y+h,z),P(x,y+h,z)],'#886a99');poly(tile(x,y,w,h,z),top,'#c4a17d');};
  g.fillStyle='#21172e';g.fillRect(0,0,width,height);
- for(let y=0;y<14;y++)for(let x=0;x<16;x++)poly(tile(x,y,1,1),(x+y)%2?'#a08ba9':'#b19bbb','#9780a1');
+ // Restrained polished stone variation, inset joints, and wall-contact shading.
+ for(let y=0;y<14;y++)for(let x=0;x<16;x++){
+  const pts=tile(x,y,1,1),a=pts[0],b=pts[2],shade=(x*17+y*31)%4;
+  const grad=g.createLinearGradient(a[0],a[1],b[0]+.01,b[1]+.01);
+  grad.addColorStop(0,['#c7b3cf','#c3aecb','#bfaac8','#c8b5cd'][shade]);grad.addColorStop(1,['#9882a5','#a08bac','#9b86a7','#a18aab'][shade]);
+  poly(pts,grad,'#9c86aa');
+  line(pts[0],pts[1],'rgba(242,225,246,.42)',Math.max(.5,.6*zoom));
+  if((x*5+y*7)%6===0)line(P(x+.13,y+.23),P(x+.82,y+.65),'rgba(239,222,244,.18)',.6*zoom);
+ }
+ for(let i=0;i<4;i++){
+  poly(tile(0,i*.22,16,.22),'rgba(47,27,60,'+(.12-i*.025)+')');
+  poly(tile(i*.22,0,.22,14),'rgba(47,27,60,'+(.10-i*.02)+')');
+ }
  poly(tile(5.5,3.2,5,9.4),'#59406e','#d0ad78');
  poly(tile(5.8,3.5,4.4,8.8),'#715187','#b99567');
  for(let y=4;y<12;y++)poly([P(8,y-.3),P(8.36,y),P(8,y+.3),P(7.64,y)],'#a689b8');
@@ -6245,6 +6257,16 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   for(let i=1;i<length-1;i+=2){poly([point(i,40),point(i+1.65,40),point(i+1.65,94),point(i,94)],'#674c7c','#8e719c');}
   for(let i=2;i<length;i+=4){const [lx,ly]=point(i,78),r=40*zoom;const glow=g.createRadialGradient(lx,ly,0,lx,ly,r);glow.addColorStop(0,'rgba(255,211,142,.32)');glow.addColorStop(1,'rgba(255,211,142,0)');g.fillStyle=glow;g.fillRect(lx-r,ly-r,2*r,2*r);g.fillStyle='#ffe5ae';g.fillRect(lx-2*zoom,ly-7*zoom,4*zoom,14*zoom);}
  }
+ // Soft pools of chandelier light clipped to the actual stone floor.
+ g.save();g.beginPath();tile(0,0,16,14).forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.clip();
+ for(const cy of [4.8,9.5]){
+  const [lx,ly]=P(8,cy),r=110*zoom;
+  g.save();g.translate(lx,ly);g.scale(1,.55);
+  const glow=g.createRadialGradient(0,0,0,0,0,r);
+  glow.addColorStop(0,'rgba(255,218,158,.22)');glow.addColorStop(.55,'rgba(255,218,158,.07)');glow.addColorStop(1,'rgba(255,218,158,0)');
+  g.fillStyle=glow;g.fillRect(-r,-r,2*r,2*r);g.restore();
+ }
+ g.restore();
  // Wall-mounted mirrors, framed in brass; no additional collision footprint.
  for(const v of [4.6,11.4]){
   const mirror=(a,b,z)=>P(a,0,z);
@@ -6256,7 +6278,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
   if(o.id==='actor'){paintActor(t,p.x-px,p.y-py,dt,null);continue;}
   const x=o.x-o.w/2,y=o.y-o.h/2;
-  poly(tile(x+.08,y+.08,o.w,o.h),'#6f587d');
+  for(let k=3;k>=0;k--){const d=.07*k;poly(tile(x+.10-d,y+.12-d,o.w+2*d,o.h+2*d),'rgba(49,29,62,'+(.075+.025*(3-k))+')');}
   if(o.kind==='shop-mannequin'){
    slab(x,y,o.w,o.h,10,'#b79ac8');
    const [mx,my]=P(o.x,o.y,10),s=zoom;
@@ -6267,7 +6289,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   }else if(o.kind==='shop-plant'){
    slab(x,y,o.w,o.h,20,'#b99a7a');
    const [lx,ly]=P(o.x,o.y,22),s=zoom;
-   for(let i=0;i<7;i++){const a=i*2.399+Math.sin(t/2100)*.035;g.save();g.translate(lx,ly-12*s);g.rotate(a);g.fillStyle=i%2?'#697d70':'#9277a4';g.beginPath();g.ellipse(0,-12*s,5*s,14*s,0,0,Math.PI*2);g.fill();g.restore();}
+   for(let i=0;i<7;i++){const a=i*2.399+(reducedQuery?.matches?0:Math.sin(t/2100)*.035);g.save();g.translate(lx,ly-12*s);g.rotate(a);g.fillStyle=i%2?'#697d70':'#9277a4';g.beginPath();g.ellipse(0,-12*s,5*s,14*s,0,0,Math.PI*2);g.fill();g.restore();}
   }else if(o.kind==='shop-lounge'){
    slab(x,y,o.w,o.h,18,'#b18bc0');
    slab(x,y,o.w,.18,39,'#a88ab8');
