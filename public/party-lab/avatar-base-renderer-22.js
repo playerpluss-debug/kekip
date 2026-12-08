@@ -84,7 +84,8 @@
    if(look.ear)ellipse(ex,ey+R*.15,R*.047,R*.055,look.ear.color,ink,H*.002);
   });
   // The far ear belongs behind the skull; the near ear stays on its surface.
-  for(const e of fit.ears)if(e.depth<0)ear(e);
+  // At axial views both ears sit behind the skull; transition at the side seam.
+  for(const e of fit.ears)if(e.depth<=0)ear(e);
   ellipse(h.x,h.y,R,ry,shade(h.x,h.y,R,ry,skin.light,skin.shadow),skin.shadow,H*.006);
   if(look.hair){
    const item=look.hair,sections=[];
@@ -94,7 +95,7 @@
    for(const v of sections.slice().reverse())ctx.lineTo(h.x+v.right*R,h.y+v.y*R);
    ctx.closePath();ctx.fillStyle=shade(h.x,h.y-R*.45,R,R,item.light,item.color);ctx.fill();
   }
-  for(const e of fit.ears)if(e.depth>=0)ear(e);
+  for(const e of fit.ears)if(e.depth>0)ear(e);
   if(look.hat){
    const hat=cosmetics.hatGeometry(fit),cy=h.y+hat.crownY*R,by=h.y+hat.brimY*R;
    ellipse(h.x,cy,R*hat.crownWidth,R*hat.crownHeight,shade(h.x,cy,R,R*.4,look.hat.light,look.hat.color),ink);
@@ -119,7 +120,15 @@
    ellipse(ex,cheekY,R*.095*Math.sqrt(vis),R*.045,'rgba(207,112,123,.20)');
    });
   }
-  if(look.glasses&&lenses.length){for(const e of lenses)opacity(e.visibility,()=>ellipse(e.x,e.y,e.w*1.45,e.h*1.28,'rgba(203,180,235,.16)',look.glasses.color,H*.005));if(lenses.length===2)opacity(Math.min(...lenses.map(e=>e.visibility)),()=>stroke(lenses,H*.004,look.glasses.color,null));}
+  if(look.glasses&&lenses.length){
+   // Connect the inner rim edges, not the pupils; keep the bridge off the eyes.
+   if(lenses.length===2){
+    const [a,b]=lenses.slice().sort((a,b)=>a.x-b.x);
+    const left=a.x+a.w*1.45,right=b.x-b.w*1.45;
+    if(right>left)opacity(Math.min(a.visibility,b.visibility),()=>stroke([{x:left,y:a.y},{x:right,y:b.y}],H*.004,look.glasses.color,null));
+   }
+   for(const e of lenses)opacity(e.visibility,()=>ellipse(e.x,e.y,e.w*1.45,e.h*1.28,'rgba(203,180,235,.16)',look.glasses.color,H*.005));
+  }
   if(look.neck)opacity(fit.neckVisibility,()=>{const a=r.anchors.neck;ctx.beginPath();ctx.moveTo(a.x-H*.04,a.y+H*.015);ctx.quadraticCurveTo(a.x,a.y+H*.09,a.x+H*.04,a.y+H*.015);ctx.strokeStyle=look.neck.color;ctx.lineWidth=H*.006;ctx.stroke();ellipse(a.x,a.y+H*.062,H*.012,H*.015,look.neck.color,ink,H*.002);});
   const profileVisibility=Math.max(fit.face,Math.max(0,1-Math.abs(forward+.05)/.30)*.85);
   opacity(profileVisibility,()=>{
