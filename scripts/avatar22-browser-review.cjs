@@ -8,6 +8,7 @@ const {pathToFileURL}=require('node:url');
 (async()=>{
  const output=path.resolve(process.argv[2]||'avatar22-qa');
  await fs.mkdir(output,{recursive:true});
+ await fs.copyFile(path.resolve(__dirname,'../docs/avatar22-alpha18-review.html'),path.join(output,'KEKIP-Avatar22-Review.html'));
  const browser=await chromium.launch({headless:true});
  const errors=[],report=[];
  try{
@@ -30,9 +31,18 @@ const {pathToFileURL}=require('node:url');
      for(let y=0;y<400;y++)for(let x=0;x<400;x++)if(p[(y*400+x)*4+3]>20){painted=true;if(x===0||x===399||y===0||y===399)pixelClips++;}
      if(!painted)empty++;
     }
-    return {poses,maxError,pixelClips,empty};
+    let turns=0,maxTurnError=0,maxHeadDelta=0,previous=41,phase=0,motion=KEKIPAvatarCore.advanceMotion(null,'idle',0),angle=0;
+    for(let i=0;i<720;i++){
+     const dir=KEKIPBaseAvatar.directions[Math.floor(i/90)%8],mode=i%180<90?'walk':'run';
+     motion=KEKIPAvatarCore.advanceMotion(motion,mode,1/60);
+     angle=KEKIPAvatarCore.advanceFacing(angle,dir,1/60);phase=motion.phase;
+     const a=KEKIPAvatarCore.rig(dir,mode,phase,200,{...motion,angle});
+     maxHeadDelta=Math.max(maxHeadDelta,Math.abs(a.headRadius-previous));previous=a.headRadius;
+     maxTurnError=Math.max(maxTurnError,Math.abs(a.headRadius-41));turns++;
+    }
+    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta};
    });
-   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);
    await page.locator('#allViews').check();await page.waitForFunction(w=>document.getElementById('view').width===(w<640?450:900)&&document.getElementById('view').height===(w<640?880:440),viewport.width);
    await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
