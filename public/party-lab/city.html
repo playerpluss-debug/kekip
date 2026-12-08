@@ -438,6 +438,14 @@ document.addEventListener('visibilitychange',()=>{
  addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});addEventListener('pagehide',()=>client?.disconnect());
 })();
 
-if(city22Requested){refreshCity22Looks();addEventListener('focus',refreshCity22Looks);const tag=document.createElement('span');tag.textContent='Avatar 22 · Deneme';tag.title='Deneme gardırobu; oturma eski modeli kullanır. Parti üyelerinin kayıtlı deneme kombinleri de görünür.';const toggle=document.createElement('button');toggle.id='cityOnlineToggle';toggle.type='button';toggle.textContent='Parti şehrine katıl';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>window.CityOnline.toggle();const status=document.createElement('span');status.id='cityOnlineStatus';status.textContent='Tek oyunculu';document.querySelector('header')?.append(tag,toggle,status);}
+if(city22Requested){refreshCity22Looks();addEventListener('focus',refreshCity22Looks);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCity22Looks();});
+ if(typeof BroadcastChannel==='function'){
+  const channel=new BroadcastChannel('kekip-avatar22-wardrobe');
+  channel.onmessage=event=>{if(event.data?.type==='active-look-changed')refreshCity22Looks();};
+  addEventListener('pagehide',event=>{if(!event.persisted)channel.close();});
+ }
+ addEventListener('storage',event=>{if(event.key==='kekip-avatar22-look-change')refreshCity22Looks();});
+ const tag=document.createElement('span');tag.textContent='Avatar 22 · Deneme';tag.title='Deneme gardırobu; oturma ve balık tutma yeni modeli kullanır. Parti üyelerinin kayıtlı deneme kombinleri de görünür.';const toggle=document.createElement('button');toggle.id='cityOnlineToggle';toggle.type='button';toggle.textContent='Parti şehrine katıl';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>window.CityOnline.toggle();const status=document.createElement('span');status.id='cityOnlineStatus';status.textContent='Tek oyunculu';document.querySelector('header')?.append(tag,toggle,status);}
 selectAvatar(selected);loadCityAccountAvatar(serial);scheduleCityFrame();
 </script></html>

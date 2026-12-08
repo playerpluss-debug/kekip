@@ -38,6 +38,11 @@ async function wardrobeAction(action,extra={},apply=false){
   const response=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:ch,username:wardrobeState?.username,...extra})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Gardırop işlemi başarısız.');
   wardrobeState=data;syncSlots();if(apply||!loaded.has(ch))applySelection(data.active);loaded.add(ch);
+  if(action==='avatar22-save'||action==='avatar22-slot-equip'){
+   // Notify other tabs only after a successful server write. Receivers re-read their authenticated account.
+   try{if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('kekip-avatar22-wardrobe');channel.postMessage({type:'active-look-changed'});channel.close();}
+   else localStorage.setItem('kekip-avatar22-look-change',Date.now()+':'+Math.random());}catch{}
+  }
   $('wardrobeStatus').textContent=action==='avatar22-wardrobe'?'Deneme gardırobu hazır.':'İşlem tamamlandı.';
  }catch(e){$('wardrobeStatus').textContent=e.message||'Bağlantı kurulamadı.';if(action==='avatar22-wardrobe')wardrobeState=null;}
  finally{wardrobeBusy=false;$('saveCharacter').disabled=false;for(const b of wardrobeButtons)b.disabled=!wardrobeState;for(const b of [$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=false;}

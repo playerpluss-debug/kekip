@@ -10,8 +10,9 @@ const fs=require('node:fs/promises');
 (async()=>{
  const out=path.resolve('avatar22-qa');await fs.mkdir(out,{recursive:true});
  const app=express();app.use(express.json());
+ let activeLook={};
  app.post('/api/account/avatar',(_req,res)=>res.json({}));
- app.post('/api/account/avatar22-wardrobe',(req,res)=>res.json({username:'QA',character:req.body.character,active:{},slots:[]}));
+ app.post('/api/account/avatar22-wardrobe',(req,res)=>res.json({username:'QA',character:req.body.character,active:req.body.character==='gece'?activeLook:{},slots:[]}));
  app.get('/api/city-motion/features',(_req,res)=>res.json({enabled:false}));
  app.use(express.static(path.resolve(__dirname,'../public')));
  const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
@@ -36,6 +37,13 @@ const fs=require('node:fs/promises');
   });
   assert.ok(contactBenchmark.delta<1e-8);
   console.log('CITY CONTACT BENCHMARK',JSON.stringify(contactBenchmark));
+  activeLook={hair:'g22-hair-test'};
+  await page.evaluate(()=>{const c=new BroadcastChannel('kekip-avatar22-wardrobe');c.postMessage({type:'active-look-changed'});c.close();});
+  await page.waitForFunction(()=>city22Looks.gece.hair==='g22-hair-test',null,{timeout:10000});
+  activeLook={};
+  await page.evaluate(()=>{const c=new BroadcastChannel('kekip-avatar22-wardrobe');c.postMessage({type:'active-look-changed'});c.close();});
+  await page.waitForFunction(()=>!city22Looks.gece.hair,null,{timeout:10000});
+  console.log('CITY WARDROBE REFRESH PASS');
   const results=[];
   for(const character of ['gece','golge']){
    if(character==='golge'){
