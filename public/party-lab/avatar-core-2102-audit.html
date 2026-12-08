@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KEKIP Avatar Core 21.0.4 — Gölge</title>
+<title>KEKIP Avatar Core 21.0.6 — Gölge</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#191425;color:#f5eefb;font:14px system-ui}h1{font-size:24px}p{max-width:85ch;line-height:1.5;color:#d6c8e5}button{background:#493269;color:white;border:1px solid #a88acb;padding:10px 15px;border-radius:8px;font:inherit;margin:4px}button:disabled{opacity:.5}section{margin:20px 0} .sheet{display:grid;grid-template-columns:repeat(8,minmax(140px,1fr));gap:8px;overflow:auto}.frame{background:#271d37;border:1px solid #57446e;border-radius:8px;padding:6px;min-width:140px}canvas{display:block;width:100%;height:auto;background:repeating-conic-gradient(#352a45 0% 25%,#291f39 0% 50%) 50%/16px 16px}small{display:block;margin:6px 0;line-height:1.5}pre{white-space:pre-wrap}#host{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
 </style>
-<h1>21.0.4 · Gölge ön koşu — kare denetimi</h1>
+<h1>21.0.6 · Gölge hareket — kare denetimi</h1>
 <p>Şehirde kullanılan gerçek adaptörün çıktısı, 640×540 sabit tuval üzerinde saçsız, Modern Kısa, Kuzgun, Perde ve prosedürel saç seçenekleriyle karşılaştırılır. Kozmetik/hesap kaydı veya şehir motoru değiştirilmez. Saçsız kareler referans alınır; yüz genişliği ve dikey hareket ayrı raporlanır. Baş ROI ölçümleri yaklaşık göstergelerdir; yüzün gerçek sınırları değildir. Alt sınır 244'e değerse ROI kırpılmış olabilir. Ayak referansı y=460.</p>
-<button id="start">Kareleri karşılaştır</button><button id="export" disabled>JSON kaydet</button>
+<label>Yön <select id="direction"><option value="front">Ön</option><option value="back">Arka</option><option value="left">Sol</option><option value="right">Sağ</option></select></label> <label>Hareket <select id="mode"><option value="run">Koşu</option><option value="walk">Yürüyüş</option></select></label> <button id="start">Kareleri karşılaştır</button><button id="export" disabled>JSON kaydet</button>
 <p id="status" role="status">Hazır.</p><div id="host"></div><main id="results"></main>
 <script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="motion-store-691.js?v=8085"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script>
 <script>
@@ -34,6 +34,7 @@ function measure(pixels,w,h){
 }
 const start=document.getElementById('start'),exportButton=document.getElementById('export'),status=document.getElementById('status'),results=document.getElementById('results');
 let report=null,previewGeneration=0;
+const direction=document.getElementById('direction'),mode=document.getElementById('mode');
 function addPlayback(section,sheet){
  const frames=[...sheet.querySelectorAll('.frame canvas:first-of-type')];if(frames.length!==8)return;
  const controls=document.createElement('div'),canvas=document.createElement('canvas');canvas.width=640;canvas.height=540;canvas.style.maxWidth='320px';const ctx=canvas.getContext('2d');
@@ -53,6 +54,7 @@ function imageCard(source,metrics,index){
 }
 function range(rows,key){const values=rows.map(r=>r[key]);return {min:Math.min(...values),max:Math.max(...values),delta:Math.max(...values)-Math.min(...values)};}
 start.onclick=async()=>{
+  const dir=direction.value,motion=mode.value;direction.disabled=mode.disabled=true;
   previewGeneration++;start.disabled=true;exportButton.disabled=true;results.replaceChildren();report=null;let avatar;const controller=new AbortController();
   try{
     status.textContent='Gölge adaptörü yükleniyor…';
@@ -62,7 +64,7 @@ start.onclick=async()=>{
       avatar.api.apply({},look);const rows=[];
       const section=document.createElement('section'),heading=document.createElement('h2'),sheet=document.createElement('div');heading.textContent=name;sheet.className='sheet';section.append(heading,sheet);results.append(section);
       for(let i=0;i<8;i++){
-        const s={dir:'front',mode:'run',pose:'stand',phase:(i+.5)/8,age:0,emote:null,emoteAge:0};
+        const s={dir,mode:motion,pose:'stand',phase:(i+.5)/8,age:0,emote:null,emoteAge:0};
         const frame=avatar.api.render(s);if(!frame)throw Error(name+' kare '+i+' yok');
         const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
         const metrics=measure(pixels,frame.width,frame.height);
@@ -81,10 +83,10 @@ start.onclick=async()=>{
       group.faceSummary=faces.length===8?{width:range(faces,'width'),height:range(faces,'height'),centerY:range(faces,'centerY')}:null;
     }
     const diagnostic=document.createElement('pre');diagnostic.textContent=JSON.stringify({faceSummaries:groups.map(g=>({name:g.name,face:g.faceSummary,adjacentFrames:g.adjacentFrames})),comparison},null,2);results.append(diagnostic);
-    report={version:'21.0.4',comparison,backend:avatar.backend,frameSize:[640,540],footReference:460,roi:[220,100,420,245],groups,notes:'ROI ve ten ölçümü yaklaşık; manuel kare karşılaştırması gerekir.'};
+    report={version:'21.0.6',direction:dir,mode:motion,comparison,backend:avatar.backend,frameSize:[640,540],footReference:460,roi:[220,100,420,245],groups,notes:'ROI ve ten ölçümü yaklaşık; manuel kare karşılaştırması gerekir.'};
     status.textContent='40 kare üretildi. '+avatar.backend+' adaptörü. Görsel ve ölçüm doğrulaması için sonuçları incele.';exportButton.disabled=false;
   }catch(error){status.textContent='Denetim tamamlanamadı: '+error.message;console.error(error);}
-  finally{avatar?.dispose();controller.abort();start.disabled=false;}
+  finally{avatar?.dispose();controller.abort();start.disabled=false;direction.disabled=mode.disabled=false;}
 };
-exportButton.onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='golge-front-run-21.0.4.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+exportButton.onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='golge-'+report.direction+'-'+report.mode+'-21.0.6.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 </script></html>
