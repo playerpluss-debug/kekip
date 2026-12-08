@@ -19,3 +19,6 @@ Replaced stacked torso ellipsoids with a height-varying superellipse profile and
 
 ## P12 — deformation audit
 Samples 25 deterministic poses per idle/walk/run/jump sequence using the actual skinned mesh vertex transforms in the browser. Tests finite vertices, valid normalized skin weights, unscaled bones and rigid head distances. Records maximum sampled triangle-edge stretch as a diagnostic, not a subjective quality gate. Restores the preview pose after auditing. This is not proof of zero clipping, foot sliding or premium visual quality.
+
+## P13 — Gece base profile
+Separate tailored torso, shoulder width, waist, hip, jaw, eye and limb cross-sections for Gece. Shared 18-joint names and unchanged sagittal leg lengths preserve the motion contract. Character selection via query parameter. Hair and cosmetics intentionally absent. Both profiles require visual approval and Gece-specific deformation/browser verification before integration.

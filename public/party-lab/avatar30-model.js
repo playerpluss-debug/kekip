@@ -2,6 +2,8 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN} from './avatar30-motion.mjs?v=5';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
+const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
+document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
 const scene=new T.Scene();scene.background=new T.Color(0x211a31);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;stage.appendChild(renderer.domElement);
@@ -28,7 +30,7 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
 }
 // A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
 // Each row describes height, half width, depth and superellipse power.
-const torsoProfile=[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.264,.164,2.7],[1.30,.264,.153,2.5],[1.36,.222,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.174,.127,2.3],[1.12,.189,.151,2.3],[1.23,.214,.171,2.4],[1.30,.211,.143,2.3],[1.36,.176,.112,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.264,.164,2.7],[1.30,.264,.153,2.5],[1.36,.222,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
 function profileAt(y){
  let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
  const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t*t*(3-2*t);
@@ -39,10 +41,10 @@ function shirtField(x,y,z){
  const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
  let d=Math.max(radial,.845-y,y-1.44);
  for(const side of [-1,1]){
-  const sx=side*x-.252,sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
+  const sx=side*x-(gece?.202:.252),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
-  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,.086,.112,.085),.055);
-  d=smoothMin(d,ellipsoid(x,y,z,side*.275,1.204,0,.075,.082,.078),.036);
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.072:.086,.112,gece?.073:.085),.055);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.222:.275),1.204,0,gece?.063:.075,.082,gece?.064:.078),.036);
  }
  return d;
 }
@@ -66,17 +68,17 @@ function implicitSurface(field,material){
 }
 const torso=implicitSurface(shirtField,shirt);
 // A shallow curved ribbed neckline follows the chest instead of a floating sphere.
-const collar=sectionCurve([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]],trim);
+const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]]).map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.88:1)]),trim);
 
-sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]],skin);
-sectionCurve([[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
+sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
+sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const head=new T.Group();headBone.add(head);
-sectionCurve([[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
+sectionCurve(gece?[[-.25,.001,.001],[-.235,.079,.086],[-.195,.153,.139],[-.12,.209,.182],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
  oval(head,skin,s*.246,-.018,-.008,.039,.066,.043);oval(head,ear,s*.269,-.018,.020,.014,.041,.012);
  const eye=new T.Group();eye.position.set(s*.096,.030,.199);eye.rotation.y=s*.29;head.add(eye);
- oval(eye,white,0,0,0,.060,.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
- oval(eye,brow,0,.054,-.006,.061,.013,.012).rotation.z=-s*.12;
+ oval(eye,white,0,0,0,gece?.063:.060,gece?.039:.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
+ oval(eye,brow,0,.054,-.006,gece?.055:.061,gece?.008:.013,.012).rotation.z=-s*.12;
  // Upper eyelid has a subdued warm tone, distinct from the eyebrow.
  oval(eye,ear,0,.026,.007,.057,.006,.012).rotation.z=-s*.04;
 }
@@ -88,15 +90,15 @@ oval(head,skin,0,-.155,.180,.042,.009,.012);
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
 for(const s of [-1,1]){
- const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*.248,-.025,0);shoulder.rotation.z=s*.14;
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.202:.248),-.025,0);shoulder.rotation.z=s*.14;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]],skin,shoulder);
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.82:1),z*(gece?.86:1)]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.10});
  const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.034,0,.048,.059,.035);oval(hand,skin,-s*.039,-.024,.023,.019,.042,.020).rotation.z=-s*.24;
  for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
- const hip=bone(side+'_hip',pelvisBone,s*.125,0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]],pants,hip);
+ const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?(y>-.2?1.04:.91):1),z*(gece?.96:1)]),pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.12});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
@@ -151,7 +153,7 @@ for(const m of rigid){
  if(!b){m.geometry.computeBoundingBox();const mid=(m.geometry.boundingBox.min.y+m.geometry.boundingBox.max.y)/2;b=mid>1.35?neckBone:pelvisBone;}
  bindSurface(m,()=>[[b,1]]);
 }
-const rig=Object.freeze({bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
+const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
 // Independent pose inspection, no city runtime changes.
 const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone();
 const motion=createMotionController();let playing=false;
@@ -250,4 +252,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P12 — animasyon deformasyon denetimi.';
+status.textContent='P13 — iki ayrı karakter anatomisi.';
