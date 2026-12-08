@@ -6,7 +6,7 @@ const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;stage.appendChild(renderer.domElement);
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
 const skin=mat(0xd9a38b,.72),lip=mat(0xa96c65),ear=mat(0xc38a78),shirt=mat(0x69547e,.88),trim=mat(0x493c62,.85),pants=mat(0x37354e,.9),shoe=mat(0x686176,.65),sole=mat(0x292733),white=mat(0xfff6ed,.35),iris=mat(0xa97943,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.8);
-const avatar=new T.Group();scene.add(avatar);
+const avatar=new T.Group();scene.add(avatar);const bodyBones=new T.Group();avatar.add(bodyBones);
 function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
 function ringMesh(rings,material,parent=avatar,segments=40){ // smooth continuous cross-section surface
@@ -16,7 +16,44 @@ function ringMesh(rings,material,parent=avatar,segments=40){ // smooth continuou
 }
 function sectionCurve(rings,material,parent=avatar){const curve=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[1],r[0],r[2])),false,'centripetal');const samples=[];for(let i=0;i<=40;i++){const p=curve.getPoint(i/40);samples.push([p.y,Math.max(.001,p.x),Math.max(.001,p.z)]);}return ringMesh(samples,material,parent);}
 // Proportions: 4.9 head heights, tapered waist, fully rounded shoulder profile.
-const torso=sectionCurve([[.80,.001,.001],[.82,.24,.13],[.91,.26,.15],[1.03,.235,.145],[1.20,.285,.165],[1.34,.32,.16],[1.41,.27,.135],[1.46,.12,.105],[1.47,.001,.001]],shirt);
+// One continuous shirt surface, including both sleeves. Merge intersecting volumes
+// using a smooth signed-distance field and marching tetrahedra. This removes
+// the visible shoulder seams of the initial separate-mesh prototype.
+function smoothMin(a,b,k){const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;}
+function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
+ const a=(x-cx)/rx,b=(y-cy)/ry,c=(z-cz)/rz;
+ const k0=Math.hypot(a,b,c),k1=Math.hypot(a/rx,b/ry,c/rz);
+ return k1>1e-8?k0*(k0-1)/k1:-Math.min(rx,ry,rz);
+}
+function shirtField(x,y,z){
+ let d=ellipsoid(x,y,z,0,1.19,0,.29,.27,.162);
+ d=smoothMin(d,ellipsoid(x,y,z,0,1.015,0,.235,.20,.14),.09);
+ d=smoothMin(d,ellipsoid(x,y,z,0,.88,0,.245,.085,.145),.055);
+ for(const side of [-1,1]){
+  d=smoothMin(d,ellipsoid(x,y,z,side*.275,1.32,0,.118,.14,.106),.075);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.315,1.215,0,.093,.115,.087),.045);
+ }
+ return d;
+}
+function implicitSurface(field,material){
+ const step=.022,min=[-.48,.76,-.24],max=[.48,1.49,.24];
+ const n=max.map((v,i)=>Math.ceil((v-min[i])/step)),dims=n.map(v=>v+1);
+ const values=new Float32Array(dims[0]*dims[1]*dims[2]),idx=(x,y,z)=>(x*dims[1]+y)*dims[2]+z;
+ const at=(x,y,z)=>[min[0]+x*step,min[1]+y*step,min[2]+z*step];
+ for(let x=0;x<=n[0];x++)for(let y=0;y<=n[1];y++)for(let z=0;z<=n[2];z++)values[idx(x,y,z)]=field(...at(x,y,z));
+ const offsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+ const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],out=[],norm=[];
+ const gradient=p=>{const e=.001;return new T.Vector3(field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)).normalize();};
+ function tri(a,b,c){const na=gradient(a),nb=gradient(b),nc=gradient(c);const cross=new T.Vector3(...b).sub(new T.Vector3(...a)).cross(new T.Vector3(...c).sub(new T.Vector3(...a)));if(cross.dot(na)<0){[b,c]=[c,b];out.push(...a,...b,...c);norm.push(...na.toArray(),...nc.toArray(),...nb.toArray());}else{out.push(...a,...b,...c);norm.push(...na.toArray(),...nb.toArray(),...nc.toArray());}}
+ for(let x=0;x<n[0];x++)for(let y=0;y<n[1];y++)for(let z=0;z<n[2];z++){
+  const v=offsets.map(o=>values[idx(x+o[0],y+o[1],z+o[2])]);if(v.every(a=>a>=0)||v.every(a=>a<0))continue;
+  const p=offsets.map(o=>at(x+o[0],y+o[1],z+o[2]));
+  const edge=(a,b)=>{const t=v[a]/(v[a]-v[b]);return p[a].map((u,i)=>u+(p[b][i]-u)*t);};
+  for(const ids of tetra){const inside=ids.filter(i=>v[i]<0),outside=ids.filter(i=>v[i]>=0);if(inside.length===1)tri(...outside.map(b=>edge(inside[0],b)));else if(inside.length===3)tri(...inside.map(a=>edge(a,outside[0])));else if(inside.length===2){const [a,b]=inside,[c,d]=outside;const ac=edge(a,c),ad=edge(a,d),bc=edge(b,c),bd=edge(b,d);tri(ac,ad,bd);tri(ac,bd,bc);}}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
+}
+const torso=implicitSurface(shirtField,shirt);
 sectionCurve([[1.36,.001,.001],[1.38,.104,.085],[1.46,.104,.087],[1.58,.096,.085],[1.60,.001,.001]],skin);
 sectionCurve([[.68,.001,.001],[.70,.23,.145],[.82,.255,.16],[.92,.23,.15],[.94,.001,.001]],pants);
 const head=new T.Group();head.position.set(0,1.78,0);avatar.add(head);
@@ -33,7 +70,7 @@ oval(head,lip,0,-.145,.187,.054,.010,.010);
 const joints={};
 for(const s of [-1,1]){
  const shoulder=new T.Group();shoulder.position.set(s*.275,1.345,0);shoulder.rotation.z=s*.12;avatar.add(shoulder);
- sectionCurve([[-.21,.001,.001],[-.20,.092,.085],[-.14,.102,.093],[-.045,.12,.105],[.025,.11,.095],[.07,.001,.001]],shirt,shoulder);
+ // Sleeve is now part of the continuous torso surface; arm begins inside it.
  sectionCurve([[-.36,.001,.001],[-.33,.066,.061],[-.24,.083,.077],[-.13,.080,.073],[-.10,.001,.001]],skin,shoulder);
  const elbow=new T.Group();elbow.position.y=-.32;shoulder.add(elbow);
  sectionCurve([[-.27,.001,.001],[-.255,.047,.047],[-.17,.065,.059],[-.06,.075,.068],[.025,.068,.061],[.04,.001,.001]],skin,elbow);
@@ -57,4 +94,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 renderer.setAnimationLoop(()=>{if(spin)targetYaw+=.008;const d=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=d*.18;avatar.rotation.y=yaw;renderer.render(scene,camera);});
-status.textContent='3D prototip hazır — anatomik tasarım incelemesi. Henüz animasyon veya skinning yok.';
+status.textContent='P1 — birleşik omuz/gövde yüzeyi. Henüz animasyon veya skinning yok.';
