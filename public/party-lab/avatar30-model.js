@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES} from './avatar30-motion.mjs?v=8';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=15';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -158,11 +158,21 @@ const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:p
 // Independent pose inspection, no city runtime changes.
 const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone();
 const motion=createMotionController();let playing=false;
+const footAnchors=createFootAnchors(),halfHip=gece?.135:.125;
+const contactRoot={x:0,z:0};let footLockEnabled=true,lastFootError=0;
+function resetFootLock(){footAnchors.reset();contactRoot.x=contactRoot.z=0;lastFootError=0;}
+function previewFootLock(pose,dt,yaw){
+ if(!footLockEnabled||!pose.contacts||(motion.mode!=='walk'&&motion.mode!=='run')||(motion.action&&motion.action!=='carry')){resetFootLock();return pose;}
+ const speed=plantedFootSpeed(motion.mode);contactRoot.x+=Math.sin(yaw)*speed*dt;contactRoot.z+=Math.cos(yaw)*speed*dt;
+ const targets=footAnchors.update(pose,contactRoot,yaw,1,halfHip);
+ lastFootError=Math.max(targets.left?.error??0,targets.right?.error??0);
+ return applyFootAnchorIK(pose,targets,{halfHip});
+}
 const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
 function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));}
 function play(mode){playing=true;motion.setMode(mode);}
 function playIdle(){play('idle');}
-function pauseMotion(){playing=false;motion.cancelAction();motion.setMode('neutral');bodyBones.position.copy(restRoot);}
+function pauseMotion(){resetFootLock();playing=false;motion.cancelAction();motion.setMode('neutral');bodyBones.position.copy(restRoot);}
 function previewPose(name='neutral'){
  pauseMotion();
  bones.forEach((b,i)=>b.quaternion.copy(rest[i]));
@@ -241,7 +251,7 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
@@ -266,5 +276,5 @@ new ResizeObserver(resize).observe(stage);resize();
 const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ön'];names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{spin=false;targetYaw=i*Math.PI/4;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};b.setAttribute('aria-pressed',String(i===0));document.getElementById('views').append(b);});
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
-let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P16 — oturma ve ayağa kalkma.';
+let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));renderer.render(scene,camera);});
+status.textContent='P26 — deneysel ayak sabitleme (IK).';
