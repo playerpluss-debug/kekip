@@ -51,7 +51,7 @@ function advanceMotion(previous,target,dt){
  if(w<.0001)w=0;if(u<.0001)u=0;
  if(w+u>1){const n=w+u;w/=n;u/=n;}
  const speed=w*speeds.walk+u*speeds.run;
- const phase=Number.isFinite(old.phase)?((old.phase%1)+1)%1:0;
+ const phase=Number.isFinite(old.phase)?(old.phase>=0&&old.phase<1?old.phase:((old.phase%1)+1)%1):0;
  return Object.freeze({mode,walk:w,run:u,phase:(phase+speed*delta)%1,speed});
 }
 function advanceFacing(previous,dir,dt){
