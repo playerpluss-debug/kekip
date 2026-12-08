@@ -96,7 +96,16 @@ for(const s of [-1,1]){
  const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.82:1),z*(gece?.86:1)]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
- const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.034,0,.048,.059,.035);oval(hand,skin,-s*.039,-.024,.023,.019,.042,.020).rotation.z=-s*.24;
+ const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.027,0,.046,.038,.031);
+ for(let i=0;i<4;i++){
+  const finger=bone(side+'_finger_'+i,hand,(i-1.5)*.021,-.054,0);
+  const length=[.044,.052,.049,.038][i];
+  oval(finger,skin,0,-length*.25,0,.010,length*.30,.012);
+  const tip=bone(side+'_finger_tip_'+i,finger,0,-length*.52,0);
+  oval(tip,skin,0,-length*.22,0,.009,length*.28,.010);
+ }
+ const thumb=bone(side+'_thumb',hand,-s*.039,-.024,.020);thumb.rotation.z=-s*.24;
+ oval(thumb,skin,0,-.020,0,.015,.025,.016);
  for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
  const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?(y>-.2?1.04:.91):1),z*(gece?.96:1)]),pants,hip);
@@ -169,8 +178,17 @@ function previewFootLock(pose,dt,yaw){
  return applyFootAnchorIK(pose,targets,{halfHip});
 }
 const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
-function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);if(pose.phase==='carry')alignCarry();}
+function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);if(pose.phase==='carry')alignCarry();applyGripFingers(pose);}
 // Bounded CCD wrist positioning for the contact portion of a clap.
+// Auxiliary finger bones do not change the 18-joint shared locomotion contract.
+function applyGripFingers(pose){
+ const grip=pose.phase==='carry'?.70:['cast','wait','reel'].includes(pose.phase)?.85:0;
+ for(let i=0;i<bones.length;i++){
+  const b=bones[i];
+  if(/_finger_/.test(b.name))b.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-grip*(b.name.includes('_tip_')?1.05:.85)));
+  else if(b.name.endsWith('_thumb'))b.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-grip*.45));
+ }
+}
 function alignClap(weight){alignHands(weight,side=>chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37)));}
 // Grip profiles define object-local wrist targets and palm facing directions.
 const GRIP_PROFILES=Object.freeze({box:Object.freeze({left:Object.freeze([-.195,-.055,.035]),right:Object.freeze([.195,-.055,.035])})});
@@ -352,4 +370,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment();renderer.render(scene,camera);});
-status.textContent='P32 — kavrama profili ve bilek yönü.';
+status.textContent='P33 — parmak eklemleri ve kavrama.';
