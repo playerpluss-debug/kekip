@@ -169,14 +169,19 @@ function previewFootLock(pose,dt,yaw){
  return applyFootAnchorIK(pose,targets,{halfHip});
 }
 const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
-function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);}
+function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);if(pose.phase==='carry')alignCarry();}
 // Bounded CCD wrist positioning for the contact portion of a clap.
-function alignClap(weight){
+function alignClap(weight){alignHands(weight,side=>chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37)));}
+function alignCarry(){
+ if(previewEquipment?.name!=='preview-carry')return;
+ alignHands(1,side=>previewEquipment.localToWorld(new T.Vector3(side==='left'?-.195:.195,-.055,.035)));
+}
+function alignHands(weight,targetForSide){
  avatar.updateMatrixWorld(true);
  const w=Math.min(1,Math.max(0,weight));
  for(const side of ['left','right']){
   const j=joints[side],hand=bones.find(b=>b.name===side+'_hand');
-  const target=chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37));
+  const target=targetForSide(side);
   const originals=[j.shoulder.quaternion.clone(),j.elbow.quaternion.clone()];
   for(let i=0;i<5;i++)for(const b of [j.elbow,j.shoulder]){
    const pivot=b.getWorldPosition(new T.Vector3()),from=hand.getWorldPosition(new T.Vector3()).sub(pivot),to=target.clone().sub(pivot);
@@ -323,4 +328,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment();renderer.render(scene,camera);});
-status.textContent='P30 — eşya ve olta önizlemesi.';
+status.textContent='P31 — iki elle kavrama önizlemesi.';
