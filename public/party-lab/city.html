@@ -234,7 +234,9 @@ function drawCity22(x,y,dx,dy,dt){
   if(seated){
    const facing=activity.direction||interactionDirection(W.objects.find(o=>o.id===activity.id));
    const seatDir=KEKIPAvatarCore.directions.includes(facing)?facing:'front';
-   const mix=Math.min(1,(city22State?.seatMix||0)+Math.max(0,dt)/.24);
+   const now=performance.now(),elapsed=Math.max(0,now-activity.start);
+   // Bench paint passes intentionally supply dt=0; derive the sit blend from interaction time.
+   const mix=Math.min(1,elapsed/240);
    city22State={dir:seatDir,angle:KEKIPAvatarCore.directions.indexOf(seatDir)*Math.PI/4,mode:'idle',phase:0,walk:0,run:0,seated:true,seatMix:mix};
    // Existing seat anchor describes the sitting contact, rather than the feet.
    const rig=KEKIPAvatarCore.rig(seatDir,'idle',0,api.HEIGHT*zoom,city22State);
