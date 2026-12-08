@@ -48,7 +48,12 @@ function profileAt(y){
 function shirtField(x,y,z){
  const [rx,rz,p]=profileAt(y);
  const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
- const fold=.0035*Math.sin(y*75+x*18)*Math.exp(-Math.pow((y-.91)/.095,2))*T.MathUtils.smoothstep(Math.abs(z),.07,.14);
+ // P109: shaped cloth folds at the hem, waist and underarm, fading into the chest.
+ const front=T.MathUtils.smoothstep(Math.abs(z),.055,.135),sideFold=T.MathUtils.smoothstep(Math.abs(x),.09,.19);
+ const hemFold=.005*Math.sin((y-.85)*61+x*15)*Math.exp(-Math.pow((y-.90)/.085,2));
+ const waistFold=.004*Math.cos((y-1.01)*39-Math.abs(x)*26)*Math.exp(-Math.pow((y-1.01)/.105,2))*sideFold;
+ const underarm=.0035*Math.sin(y*48+Math.abs(x)*29)*Math.exp(-Math.pow((y-1.18)/.075,2))*sideFold;
+ const fold=(hemFold+waistFold+underarm)*front;
  let d=Math.max(radial+fold, .820-y,y-1.44);
  for(const side of [-1,1]){
   const sx=side*x-(gece?.179:.211),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
@@ -77,6 +82,9 @@ function implicitSurface(field,material){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
 }
 const torso=implicitSurface(shirtField,shirt);
+// Cloth tint follows the sculpted normal, avoiding texture downloads and extra draw calls.
+function clothTint(surface,material){const p=surface.geometry.getAttribute('position'),n=surface.geometry.getAttribute('normal'),c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const shade=.96+.04*Math.max(0,n.getY(i)),fold=.025*Math.sin(p.getY(i)*47+Math.abs(p.getX(i))*15);c.set([shade+fold,shade+fold,Math.min(1,shade+fold+.012)],i*3);}surface.geometry.setAttribute('color',new T.BufferAttribute(c,3));material.vertexColors=true;}
+clothTint(torso,shirt);
 const hem=sectionCurve([[.821,.206,.136],[.833,.219,.146],[.848,.224,.148],[.860,.215,.140]].map(([y,x,z])=>[y,x*(gece?1:.94),z*(gece?1:.95)]),trim);
 // A shallow curved ribbed neckline follows the chest instead of a floating sphere.
 const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
@@ -206,6 +214,10 @@ for(const s of [-1,1]){
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
  const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.108,.103],[-.14,.117,.115],[-.06,.120,.120],[.045,.107,.108],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
+ // Rounded cloth creases at knee and ankle; keep the same skinning weights.
+ const lp=legSurface.geometry.getAttribute('position');
+ for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=.0035*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
+ lp.needsUpdate=true;legSurface.geometry.computeVertexNormals();
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.21});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
