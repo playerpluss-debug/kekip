@@ -3,6 +3,8 @@
 const World=require('./public/party-lab/city-world-1301');
 const Regions=require('./public/party-lab/city-regions-1601');
 const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
+const Cosmetics22=require('./public/party-lab/avatar-cosmetics-22');
+function sanitizeLook(ch,selection){return Object.freeze(Object.fromEntries(Object.entries(Cosmetics22.resolve(ch,selection)).map(([slot,item])=>[slot,item.id])));}
 const VERSION=1, SPEED=Object.freeze({walk:3.5,run:6});
 function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}){
  if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>8)throw Error('Invalid city configuration');
@@ -14,18 +16,24 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
  }
  function view(id){
   const p=members.get(id);if(!p)return null;
-  return {version:VERSION,self:id,scene:p.regions.current,ack:p.seq,players:[...rooms.get(p.key).values()].filter(a=>a.regions.current===p.regions.current).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}))};
+  return {version:VERSION,self:id,scene:p.regions.current,ack:p.seq,players:[...rooms.get(p.key).values()].filter(a=>a.regions.current===p.regions.current).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}))};
  }
- function join(id,account,name,character='gece'){
+ function join(id,account,name,character='gece',selection={}){
   const key=roomFor(account);if(!key)throw Error('Önce bir KEKIP partisine katıl.');
   if(members.has(id)||accounts.has(account))throw Error('Bu hesap şehirde zaten bağlı.');
   let room=rooms.get(key);if(room?.size>=maxPlayers)throw Error('Şehir odası dolu.');
   const regions=Regions.create(World),spawn=[{x:17,y:16},{x:17.75,y:16},{x:17,y:16.75},{x:17.75,y:16.75},{x:16.25,y:16},{x:16.25,y:16.75},{x:17,y:15.25},{x:17.75,y:15.25}].filter(q=>World.free(q.x,q.y));
   const spot=spawn.find(q=>![...(room?.values()||[])].some(a=>a.regions.current==='city'&&Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
   if(!spot)throw Error('Şehir başlangıç noktası bulunamadı.');
-  const p={id,account,key,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null};
+  const p={id,account,key,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0};
   if(!room){room=new Map();rooms.set(key,room);}
   room.set(id,p);members.set(id,p);accounts.set(account,id);return view(id);
+ }
+ function updateLook(account,ch,selection){
+  const p=members.get(accounts.get(account));if(!p||p.character!==ch)return false;
+  const look=sanitizeLook(ch,selection);
+  if(JSON.stringify(look)===JSON.stringify(p.look22))return false;
+  p.look22=look;p.lookRevision++;return true;
  }
  function input(id,b){
   const p=members.get(id);if(!p)return false;
@@ -55,6 +63,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
    }
   }
  }
- return {join,input,tick,view,leave,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,updateLook,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
