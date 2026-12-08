@@ -214,17 +214,18 @@ for(const s of [-1,1]){
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.19});
  // P95: connected wrist/palm and individually deformable rounded digits.
  const hand=bone(side+'_hand',elbow,0,-.28,0);
- const handScale=gece?.97:1.04;
- sectionCurve([[-.068,.001,.001],[-.060,.041,.028],[-.044,.049,.035],[-.021,.046,.034],[.004,.036,.030],[.023,.030,.027],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
+ // P120: readable chibi hands, preserving finger joint names and grip compatibility.
+ const handScale=gece?1.07:1.13;
+ sectionCurve([[-.068,.001,.001],[-.060,.044,.028],[-.044,.051,.035],[-.021,.047,.034],[.004,.035,.030],[.023,.028,.027],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
  for(let i=0;i<4;i++){
-  const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*.021*handScale,-.052*handScale,.002);
-  const length=[.044,.052,.049,.038][i]*handScale;
+  const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*.023*handScale,-.052*handScale,.002);
+  const length=[.048,.057,.054,.043][i]*handScale;
   finger.rotation.x=-.12;finger.rotation.z=s*(i-1.5)*.035;
-  const digit=sectionCurve([[-length,.001,.001],[-length*.90,.0075*handScale,.008*handScale],[-length*.68,.010*handScale,.010*handScale],[-length*.40,.0105*handScale,.0105*handScale],[-length*.12,.012*handScale,.011*handScale],[.008,.009*handScale,.009*handScale],[.012,.001,.001]],skin,finger);
+  const digit=sectionCurve([[-length,.001,.001],[-length*.90,.009*handScale,.009*handScale],[-length*.68,.0105*handScale,.011*handScale],[-length*.40,.011*handScale,.011*handScale],[-length*.12,.012*handScale,.012*handScale],[.008,.009*handScale,.009*handScale],[.012,.001,.001]],skin,finger);
   const tip=bone(side+'_finger_tip_'+i,finger,0,-length*.52,0);
-  continuous.push({surface:digit,upper:finger,lower:tip,hinge:-length*.52,width:length*.48});
+  continuous.push({surface:digit,upper:finger,lower:tip,hinge:-length*.52,width:length*.62});
  }
- const thumb=bone(side+'_thumb',hand,-s*.035*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.39;thumb.rotation.x=-.20;
+ const thumb=bone(side+'_thumb',hand,-s*.037*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.46;thumb.rotation.x=-.20;
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
  const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.069,.065],[-.61,.081,.075],[-.54,.091,.085],[-.46,.097,.090],[-.38,.091,.085],[-.32,.093,.089],[-.24,.103,.098],[-.14,.108,.105],[-.06,.109,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
