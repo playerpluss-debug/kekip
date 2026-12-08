@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEKIP Avatar Core 21.0.2 — Gölge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#191425;color:#f5eefb;font:14px system-ui}h1{font-size:24px}p{max-width:85ch;line-height:1.5;color:#d6c8e5}button{background:#493269;color:white;border:1px solid #a88acb;padding:10px 15px;border-radius:8px;font:inherit;margin:4px}button:disabled{opacity:.5}section{margin:20px 0} .sheet{display:grid;grid-template-columns:repeat(8,minmax(140px,1fr));gap:8px;overflow:auto}.frame{background:#271d37;border:1px solid #57446e;border-radius:8px;padding:6px;min-width:140px}canvas{display:block;width:100%;height:auto;background:repeating-conic-gradient(#352a45 0% 25%,#291f39 0% 50%) 50%/16px 16px}small{display:block;margin:6px 0;line-height:1.5}pre{white-space:pre-wrap}#host{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
+</style>
+<h1>21.0.2 · Gölge ön koşu — kare denetimi</h1>
+<p>Şehirde kullanılan gerçek adaptörün çıktısı, 640×540 sabit tuval üzerinde saçsız, Modern Kısa, Kuzgun, Perde ve prosedürel saç seçenekleriyle karşılaştırılır. Kozmetik/hesap kaydı veya şehir motoru değiştirilmez. Baş ROI ölçümleri yaklaşık göstergelerdir; yüzün gerçek sınırları değildir. Alt sınır 244'e değerse ROI kırpılmış olabilir. Ayak referansı y=460.</p>
+<button id="start">Kareleri karşılaştır</button><button id="export" disabled>JSON kaydet</button>
+<p id="status" role="status">Hazır.</p><div id="host"></div><main id="results"></main>
+<script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="motion-store-691.js?v=8085"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script>
+<script>
+'use strict';
+function measure(pixels,w,h){
+  if(w!==640||h!==540||pixels.length!==w*h*4)throw Error("640×540 kare gerekli");
+  let l=w,r=-1,t=h,b=-1,headL=w,headR=-1,headT=h,headB=-1,faceMax=0,faceRows=0;
+  for(let y=0;y<h;y++){
+    let skinL=w,skinR=-1;
+    for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      if(pixels[i+3]<200)continue;
+      l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+      if(x<220||x>=420||y<100||y>=245)continue;
+      headL=Math.min(headL,x);headR=Math.max(headR,x);headT=Math.min(headT,y);headB=Math.max(headB,y);
+      if(y>=170&&pixels[i]>135&&pixels[i]>pixels[i+1]*1.08&&pixels[i+1]>pixels[i+2]*1.04&&pixels[i]-pixels[i+2]>25){
+        skinL=Math.min(skinL,x);skinR=Math.max(skinR,x);
+      }
+    }
+    if(skinR>=skinL){faceMax=Math.max(faceMax,skinR-skinL+1);faceRows++;}
+  }
+  if(r<l)throw Error("Boş kare");
+  if(headR<headL)throw Error("Baş ROI boş");
+  return {bodyWidth:r-l+1,bodyHeight:b-t+1,top:t,foot:b,footOffset:b-460,headRoiWidth:headR-headL+1,headRoiHeight:headB-headT+1,headCenterX:(headL+headR)/2,headTop:headT,skinMaxWidth:faceMax,skinRows:faceRows,roiClipped:headL===220||headR===419||headT===100||headB===244};
+}
+const start=document.getElementById('start'),exportButton=document.getElementById('export'),status=document.getElementById('status'),results=document.getElementById('results');
+let report=null;
+const looks=[['Saçsız',{hair:'none'}],['Modern Kısa',{hair:'short'}],['Kuzgun',{hair:'raven'}],['Perde',{hair:'curtain'}],['Prosedürel undercut',{hair:'none',hair567:'undercut'}]];
+function imageCard(source,metrics,index){
+  const card=document.createElement('div');card.className='frame';
+  const label=document.createElement('strong');label.textContent='Kare '+(index+1);card.append(label);
+  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=540;const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0);ctx.strokeStyle='#80e3c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(190,460);ctx.lineTo(450,460);ctx.stroke();card.append(canvas);
+  const zoom=document.createElement('canvas');zoom.width=200;zoom.height=165;const z=zoom.getContext('2d');z.drawImage(source,220,100,200,165,0,0,200,165);z.strokeStyle='#e8b9ff';z.strokeRect(.5,.5,199,144);card.append(zoom);
+  const info=document.createElement('small');info.textContent='Baş ROI: '+metrics.headRoiWidth+' × '+metrics.headRoiHeight+' px | ten genişliği: '+metrics.skinMaxWidth+' px | ayak: '+metrics.foot+' | baş üstü: '+metrics.headTop+(metrics.roiClipped?' | ROI sınırında':'');card.append(info);return card;
+}
+function range(rows,key){const values=rows.map(r=>r[key]);return {min:Math.min(...values),max:Math.max(...values),delta:Math.max(...values)-Math.min(...values)};}
+start.onclick=async()=>{
+  start.disabled=true;exportButton.disabled=true;results.replaceChildren();report=null;let avatar;const controller=new AbortController();
+  try{
+    status.textContent='Gölge adaptörü yükleniyor…';
+    avatar=await PartyAvatar600.create('golge',document.getElementById('host'),{signal:controller.signal,readbackHint:()=>true});
+    const groups=[];
+    for(const [name,look] of looks){
+      avatar.api.apply({},look);const rows=[];
+      const section=document.createElement('section'),heading=document.createElement('h2'),sheet=document.createElement('div');heading.textContent=name;sheet.className='sheet';section.append(heading,sheet);results.append(section);
+      for(let i=0;i<8;i++){
+        const s={dir:'front',mode:'run',pose:'stand',phase:(i+.5)/8,age:0,emote:null,emoteAge:0};
+        const frame=avatar.api.render(s);if(!frame)throw Error(name+' kare '+i+' yok');
+        const pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
+        const metrics=measure(pixels,frame.width,frame.height);rows.push({index:i,...metrics});sheet.append(imageCard(frame,metrics,i));
+      }
+      const summary={headRoiWidth:range(rows,'headRoiWidth'),headRoiHeight:range(rows,'headRoiHeight'),skinMaxWidth:range(rows,'skinMaxWidth'),headTop:range(rows,'headTop'),foot:range(rows,'foot')};
+      const description=document.createElement('p');description.textContent='Kareler arası fark: '+JSON.stringify(summary);section.append(description);groups.push({name,look,rows,summary});await new Promise(requestAnimationFrame);
+    }
+    report={version:'21.0.2',backend:avatar.backend,frameSize:[640,540],footReference:460,roi:[220,100,420,245],groups,notes:'ROI ve ten ölçümü yaklaşık; manuel kare karşılaştırması gerekir.'};
+    status.textContent='40 kare üretildi. '+avatar.backend+' adaptörü. Görsel ve ölçüm doğrulaması için sonuçları incele.';exportButton.disabled=false;
+  }catch(error){status.textContent='Denetim tamamlanamadı: '+error.message;console.error(error);}
+  finally{avatar?.dispose();controller.abort();start.disabled=false;}
+};
+exportButton.onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='golge-front-run-21.0.2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+</script></html>
