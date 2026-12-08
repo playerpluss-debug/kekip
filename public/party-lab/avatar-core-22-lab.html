@@ -61,14 +61,16 @@ $('stepNext').onclick=()=>stepFrame(1);
 $('mode').onchange=()=>{if(paused){const m=$('mode').value;motion={mode:m,phase,walk:m==='walk'?1:0,run:m==='run'?1:0,speed:m==='walk'?1.35:m==='run'?2.1:0}}};
 function draw(t){const dt=Math.min(.05,(t-(last||t))/1000)*Number($('playRate').value||1);last=t;const mode=$('mode').value;
  if(!paused){const previousPhase=phase;motion=KEKIPAvatarCore.advanceMotion(motion,mode,dt);phase=motion.phase;const distance=((phase-previousPhase+1)%1)*4*(.095*motion.walk+.155*motion.run)*270;groundX-=Math.sin(angle)*distance;groundY+=Math.cos(angle)*distance*.28;$('phase').value=Math.floor(phase*128);if($('rotate').checked){rotateAt+=dt;if(rotateAt>=($('slowTurn').checked?3:1.5)){rotateAt=0;dir=(dir+1)%8;sync()}}}
- ctx.clearRect(0,0,900,440);ctx.strokeStyle='#4a395e';ctx.beginPath();ctx.moveTo(30,350);ctx.lineTo(870,350);ctx.moveTo(450,20);ctx.lineTo(450,410);ctx.stroke();
+ const narrow=typeof matchMedia==='function'&&matchMedia('(max-width: 640px)').matches,all=$('allViews').checked,cols=narrow?2:4,cw=narrow?450:900,ch=all&&narrow?880:440;
+ if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ ctx.clearRect(0,0,cw,ch);ctx.strokeStyle='#4a395e';ctx.beginPath();ctx.moveTo(30,350);ctx.lineTo(cw-30,350);ctx.moveTo(cw/2,20);ctx.lineTo(cw/2,410);ctx.stroke();
  if(!paused)angle=KEKIPAvatarCore.advanceFacing(angle,api.directions[dir],$('slowTurn').checked?dt*.25:dt);
  const common={dir:api.directions[dir],mode,phase,motion:{...motion,angle},height:270,y:350,guides:$('guides').checked};
  const summary=' · '+modes[mode]+' · Yürüyüş %'+Math.round(motion.walk*100)+' / Koşu %'+Math.round(motion.run*100);
- if($('allViews').checked){
-  ctx.clearRect(0,0,900,440);
+ if(all){
+  ctx.clearRect(0,0,cw,ch);
   api.directions.forEach((d,i)=>{
-   const col=i%4,row=Math.floor(i/4),left=col*225,top=row*220;
+   const col=i%cols,row=Math.floor(i/cols),left=col*225,top=row*220;
    ctx.strokeStyle='#4a395e';ctx.strokeRect(left+5,top+5,215,210);
    ctx.fillStyle='#d8c3f2';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(labels[i],left+112.5,top+23);
    ctx.font='11px system-ui';ctx.fillText('GECE',left+58,top+207);ctx.fillText('GÖLGE',left+167,top+207);
@@ -77,8 +79,8 @@ function draw(t){const dt=Math.min(.05,(t-(last||t))/1000)*Number($('playRate').
   $('status').textContent='8 yön · '+mode+' · Kare '+(Math.floor(phase*8)+1)+'/8 · Ortak model / sabit kafa';
   requestAnimationFrame(draw);return;
  }
- if($('ground').checked){ctx.save();ctx.beginPath();ctx.rect(0,275,900,145);ctx.clip();ctx.strokeStyle='#65517d';ctx.globalAlpha=.55;const wrap=(v,n)=>((v%n)+n)%n;for(let x=-50;x<950;x+=40){ctx.beginPath();ctx.moveTo(x-wrap(groundX,40),275);ctx.lineTo(x-wrap(groundX,40),420);ctx.stroke()}for(let y=250;y<460;y+=18){ctx.beginPath();ctx.moveTo(0,y-wrap(groundY,18));ctx.lineTo(900,y-wrap(groundY,18));ctx.stroke()}ctx.restore()}
- const a=api.render(ctx,{...common,character:'gece',selection:selection('gece'),x:225}),b=api.render(ctx,{...common,character:'golge',selection:selection('golge'),x:675});
+ if($('ground').checked){ctx.save();ctx.beginPath();ctx.rect(0,275,cw,145);ctx.clip();ctx.strokeStyle='#65517d';ctx.globalAlpha=.55;const wrap=(v,n)=>((v%n)+n)%n;for(let x=-50;x<cw+50;x+=40){ctx.beginPath();ctx.moveTo(x-wrap(groundX,40),275);ctx.lineTo(x-wrap(groundX,40),420);ctx.stroke()}for(let y=250;y<460;y+=18){ctx.beginPath();ctx.moveTo(0,y-wrap(groundY,18));ctx.lineTo(cw,y-wrap(groundY,18));ctx.stroke()}ctx.restore()}
+ const a=api.render(ctx,{...common,character:'gece',selection:selection('gece'),x:cw*.25}),b=api.render(ctx,{...common,character:'golge',selection:selection('golge'),x:cw*.75});
  $('status').textContent=labels[dir]+' · Kare '+(a.frame+1)+'/8 · Kafa çapı: '+(a.headRadius*2).toFixed(1)+' / '+(b.headRadius*2).toFixed(1)+' px · Adım çevrimi '+a.strideDistance.toFixed(1)+' px · Dönüş '+Math.round(angle*180/Math.PI)+'° · Temas: '+(a.feet.left.planted?'Sol ':'')+(a.feet.right.planted?'Sağ':'')+summary;
  requestAnimationFrame(draw)}
  $('exportSheet').onclick=()=>{
