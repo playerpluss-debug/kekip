@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createAvatarController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed,createFishingRound} from './avatar30-motion.mjs?v=24';
+import {createAvatarController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed,createFishingRound} from './avatar30-motion.mjs?v=27';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -414,5 +414,5 @@ new ResizeObserver(resize).observe(stage);resize();
 const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ön'];names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{spin=false;targetYaw=i*Math.PI/4;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};b.setAttribute('aria-pressed',String(i===0));document.getElementById('views').append(b);});
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
-let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing){controller.face(targetYaw);const frame=controller.update(dt);applyMotion(previewFootLock(frame.pose,dt,yaw,frame.modelGroundSpeed));}updateFishingRound(dt);syncPreviewEquipment(dt);renderer.render(scene,camera);});
+let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;if(playing){controller.face(targetYaw);const frame=controller.update(dt);yaw=frame.yaw;avatar.rotation.y=yaw;applyMotion(previewFootLock(frame.pose,dt,yaw,frame.modelGroundSpeed));}else{yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;}updateFishingRound(dt);syncPreviewEquipment(dt);renderer.render(scene,camera);});
 status.textContent='P46 — hızlanma ve vücut dengesi önizlemesi.';
