@@ -391,7 +391,37 @@ avatar.traverse(o=>{
 // Explicitly refresh the transformed head and limb hierarchy before rebinding.
  avatar.updateMatrixWorld(true);skeleton.calculateInverses();
 avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
-const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
+// P143: named attachment sockets are created after proportion remapping.
+ // Socket transforms remain bone-local; props are owned by the calling game.
+const sockets=Object.create(null),attachments=new Map();
+function makeSocket(name,parent,x=0,y=0,z=0){
+ const socket=new T.Group();socket.name='socket_'+name;socket.position.set(x,y,z);parent.add(socket);sockets[name]=socket;
+}
+const gripScale=gece?1.13:1.19;
+for(const side of ['left','right']){
+ const hand=bones.find(b=>b.name===side+'_hand');
+ makeSocket(side+'_grip',hand,0,-.040*gripScale*legScale,.036*gripScale);
+ makeSocket(side+'_wrist',hand);
+}
+makeSocket('head',headBone,0,.20,0);
+makeSocket('back',chestBone,0,-.045,-.17);
+Object.freeze(sockets);
+function detachProp(name){
+ const prop=attachments.get(name);if(!prop)return null;
+ if(prop.parent===sockets[name])prop.removeFromParent();attachments.delete(name);return prop;
+}
+function attachProp(name,prop){
+ const socket=sockets[name];
+ if(!socket||!prop?.isObject3D||prop===avatar)throw new TypeError('Invalid avatar attachment');
+ for(let p=socket;p;p=p.parent)if(p===prop)throw new TypeError('Attachment would create a cycle');
+ for(const [key,value] of attachments)if(value===prop)detachProp(key);
+ detachProp(name);socket.add(prop);attachments.set(name,prop);return prop;
+}
+function socketWorldMatrix(name,target=new T.Matrix4()){
+ const socket=sockets[name];if(!socket)return null;
+ socket.updateWorldMatrix(true,false);return target.copy(socket.matrixWorld);
+}
+const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone,sockets,attachProp,detachProp,socketWorldMatrix});
 
 // Standalone skeletal pose application; activity props remain the responsibility of the caller.
 const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone();
@@ -466,6 +496,8 @@ function applyPose(pose){
  if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*legScale;
 }
 function dispose(){
+ // Caller-owned prop resources must not be disposed with the avatar.
+ for(const name of [...attachments.keys()])detachProp(name);
  const geometries=new Set(),materials=new Set();
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
