@@ -116,3 +116,19 @@ test('city avatar adapter uses resolved displacement and never invents movement'
  for(const bad of [{dx:10000,dt:.05},{dx:NaN,dt:.05},{dt:0},{dt:.2}])assert.equal(a.advance(bad),null);
  assert.throws(()=>createCityAvatar30Adapter({depth:0}),RangeError);
 });
+
+test('city avatar adapter completes jump, seated transition, stand and fishing without replacing rig',async()=>{
+ const {createCityAvatar30Adapter}=await import('../public/party-lab/city-avatar-30-adapter.mjs');
+ const a=createCityAvatar30Adapter({height:76});
+ a.advance({dt:.05});assert.equal(a.jump(),true);assert.equal(a.jump(),false);
+ let airborne=false;for(let i=0;i<40;i++){const f=a.advance({dt:.05});if(f.pose.phase==='air')airborne=true;}
+ assert.ok(airborne);
+ let f;for(let i=0;i<20;i++)f=a.advance({dt:.05,seated:true,facing:Math.PI/2});
+ assert.equal(f.action,'seated');assert.equal(f.yaw,Math.PI/2);assert.equal(a.jump(),false);
+ for(let i=0;i<20;i++)f=a.advance({dt:.05});
+ assert.equal(f.action,null);
+ for(let i=0;i<40;i++)f=a.advance({dt:.05,activity:'fish',facing:0});
+ assert.equal(f.action,'wait');
+ f=a.advance({dt:.05,activity:'rest',facing:Math.PI});assert.equal(f.action,null);
+ assert.equal(f.yaw,Math.PI);
+});
