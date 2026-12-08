@@ -6367,7 +6367,8 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    solid(x+.35,y+.3,.7,.45,52,'#44344d','#241c30',40);
   }
  }
- for(const o of [...W.objects,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
+ for(const o of [...W.objects,...(root.CityOnline?.remotes(dt)||[]),{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
+  if(o.kind==='remoteActor'){paintRemoteActor(o,t);continue;}
   if(o.id==='actor'){if(!seatedFixture)paintActor(t,p.x-px,p.y-py,dt,null);continue;}
   if(o.kind==='shop-fitting'||o.kind==='shop-plant'){drawFixture(o,g,P);}
   else{
