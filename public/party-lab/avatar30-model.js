@@ -217,8 +217,34 @@ for(const side of ['left','right']){
  const socket=new T.Group();socket.name=side+'-equipment';socket.position.set(0,-.055,0);bone.add(socket);handSockets[side]=socket;
 }
 function attachEquipment(side,object){if(!handSockets[side]||!object?.isObject3D)return false;handSockets[side].clear();handSockets[side].add(object);return true;}
-function clearEquipment(){Object.values(handSockets).forEach(x=>x.clear());}
-function activity(kind){if(!playing)play('idle');return motion.startActivity(kind);}
+function clearEquipment(){clearPreviewEquipment();Object.values(handSockets).forEach(x=>x.clear());}
+// Original lightweight lab props; no store assets or paid dependencies.
+let previewEquipment=null;
+function clearPreviewEquipment(){
+ if(!previewEquipment)return;
+ previewEquipment.removeFromParent();
+ previewEquipment.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+ previewEquipment=null;
+}
+function showPreviewEquipment(kind){
+ clearPreviewEquipment();
+ if(kind!=='carry'&&kind!=='cast')return;
+ const group=new T.Group();group.name='preview-'+kind;
+ const part=(geometry,color,x,y,z)=>{const m=new T.Mesh(geometry,mat(color));m.position.set(x,y,z);m.castShadow=true;group.add(m);return m;};
+ if(kind==='cast'){
+  part(new T.CylinderGeometry(.009,.019,.84,10),0x92754d,0,-.39,0);
+  part(new T.CylinderGeometry(.024,.024,.16,12),0x3d334a,0,0,0);
+  part(new T.TorusGeometry(.045,.009,8,18),0xc3a36a,.035,-.12,0);
+  handSockets.right.add(group);group.rotation.x=-Math.PI/2;
+ }else{
+  part(new T.BoxGeometry(.32,.22,.24),0x98704d,0,0,0);
+  part(new T.BoxGeometry(.34,.035,.26),0xbc956a,0,.12,0);
+  group.position.set(0,-.23,.36);chestBone.add(group);
+ }
+ previewEquipment=group;
+}
+function activity(kind){if(!playing)play('idle');const accepted=motion.startActivity(kind);if(accepted)showPreviewEquipment(kind);return accepted;}
+function syncPreviewEquipment(){if(previewEquipment&&!['carry','cast','wait','reel'].includes(motion.activity))clearPreviewEquipment();}
 
 // Deterministic offline geometry audit. All sampled vertices use actual GPU skinning
 // transforms via Three.js CPU equivalent; no per-frame audit overhead in production.
@@ -296,5 +322,5 @@ new ResizeObserver(resize).observe(stage);resize();
 const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ön'];names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{spin=false;targetYaw=i*Math.PI/4;document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));};b.setAttribute('aria-pressed',String(i===0));document.getElementById('views').append(b);});
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
-let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));renderer.render(scene,camera);});
-status.textContent='P26 — deneysel ayak sabitleme (IK).';
+let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment();renderer.render(scene,camera);});
+status.textContent='P30 — eşya ve olta önizlemesi.';
