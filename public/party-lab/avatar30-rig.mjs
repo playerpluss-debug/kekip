@@ -39,7 +39,8 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
 }
 // A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
 // Each row describes height, half width, depth and superellipse power.
-const torsoProfile=gece?[[.845,.226,.145,2.2],[.89,.224,.150,2.3],[.96,.196,.139,2.2],[1.04,.179,.130,2.1],[1.12,.184,.143,2.2],[1.23,.191,.153,2.2],[1.30,.180,.132,2.1],[1.36,.145,.104,2.1],[1.41,.102,.080,2.0],[1.44,.079,.070,2]]:[[.845,.210,.137,2.3],[.89,.215,.145,2.4],[.96,.204,.142,2.3],[1.04,.200,.140,2.3],[1.12,.218,.151,2.4],[1.23,.225,.155,2.4],[1.30,.211,.142,2.3],[1.36,.178,.113,2.2],[1.41,.121,.090,2.1],[1.44,.091,.077,2]];
+// P126: distinct, independently tailored chibi silhouettes.
+const torsoProfile=gece?[[.845,.218,.143,2.2],[.89,.215,.147,2.2],[.96,.185,.135,2.1],[1.04,.166,.128,2.1],[1.12,.177,.143,2.1],[1.23,.183,.153,2.1],[1.30,.169,.132,2.1],[1.36,.136,.104,2.1],[1.41,.099,.080,2.0],[1.44,.079,.070,2]]:[[.845,.210,.137,2.3],[.89,.215,.145,2.4],[.96,.204,.142,2.3],[1.04,.200,.140,2.3],[1.12,.218,.151,2.4],[1.23,.225,.155,2.4],[1.30,.211,.142,2.3],[1.36,.178,.113,2.2],[1.41,.121,.090,2.1],[1.44,.091,.077,2]];
 function profileAt(y){
  let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
  const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t;
@@ -59,10 +60,10 @@ function shirtField(x,y,z){
  let d=-smoothMin(-(radial+fold),-(.820-y),.016);
  d=-smoothMin(-d,-(y-1.44),.009);
  for(const side of [-1,1]){
-  const sx=side*x-(gece?.179:.211),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
+  const sx=side*x-(gece?.166:.216),sy=y-(gece?1.251:1.265),c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
-  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.068:.080,.120,gece?.071:.082),.068);
-  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.199:.234),1.204,0,gece?.060:.070,.082,gece?.062:.074),.036);
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.062:.080,.120,gece?.068:.082),.068);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.186:.239),gece?1.190:1.204,0,gece?.056:.070,.082,gece?.058:.074),.036);
  }
  return d;
 }
@@ -100,17 +101,17 @@ clothColors.needsUpdate=true;
 const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
 
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
-const neckSurface=sectionCurve([[1.34,.001,.001],[1.38,.112,.092],[1.41,.100,.086],[1.45,.085,.075],[1.49,.081,.076],[1.54,.092,.083],[1.59,.110,.090],[1.64,.070,.065],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.87:1),z*(gece?.91:1)]),skin);
+const neckSurface=sectionCurve([[1.34,.001,.001],[1.38,.112,.092],[1.41,.100,.086],[1.45,.085,.075],[1.49,.081,.076],[1.54,.092,.083],[1.59,.110,.090],[1.64,.070,.065],[1.66,.001,.001]].map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.89:1)]),skin);
 // P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.24:1.21,1.16,1.15);head.position.y=-.065;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.25:1.21,gece?1.17:1.16,1.15);head.position.y=-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 const headSurface=sectionCurve(gece?
  [[-.25,.001,.001],[-.244,.082,.084],[-.227,.139,.132],[-.195,.182,.164],[-.15,.218,.188],[-.095,.238,.202],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
- [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head,64);
+ [[-.25,.001,.001],[-.244,.096,.086],[-.227,.154,.133],[-.195,.194,.163],[-.15,.217,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head,64);
 headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
 const faceColors=new Float32Array(facePositions.count*3);
@@ -154,7 +155,7 @@ for(const s of [-1,1]){
  eye.userData.facialDynamic=true;
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  facialEyes.push({aperture,gaze});
- const ex=gece?.083:.076,ey=gece?.059:.053;
+ const ex=gece?.083:.077,ey=gece?.062:.052;
  // P105: recessed sclera with a skin-coloured orbital surround and a defined lid edge.
  // P117: low-profile eye assembly, with the surround buried in the orbital socket.
  oval(eye,skin,0,0,-.018,ex*1.09,ey*1.12,.021);
@@ -182,7 +183,7 @@ for(const s of [-1,1]){
  arc(upper,gece?.010:.009,skin);
  arc(upper.map(([x,y,z])=>[x,y-.004,z+.005]),gece?.0048:.0035,lash);
  arc([[-ex*.94,-.005,-.004],[-ex*.60,-ey*.78,.004],[0,-ey*.95,.006],[ex*.60,-ey*.78,.004],[ex*.94,-.005,-.004]],.0065,skin);
- arc([[-.053,.072,-.012],[-.030,.084,-.008],[-.004,.088,-.008],[.025,.084,-.010],[.052,.073,-.015]],gece?.0055:.008,brow,eye);
+ arc([[-.053,.072,-.012],[-.030,.084,-.008],[-.004,.088,-.008],[.025,.084,-.010],[.052,.073,-.015]],gece?.005:.0085,brow,eye);
  if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
 }
 // Rounded nose with a single soft tip, integrated into the sculpted face.
@@ -225,7 +226,7 @@ const lipGeo=new T.BufferGeometry();lipGeo.setAttribute('position',new T.Float32
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
 for(const s of [-1,1]){
- const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.179:.211),-.025,0);shoulder.rotation.z=s*.095;
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.166:.216),gece?-.039:-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
  // P108: soft forearm and upper-arm volume with continuous rounded taper.
  const armSurface=sectionCurve([[-.622,.001,.001],[-.607,.036,.030],[-.583,.053,.049],[-.53,.066,.058],[-.45,.078,.071],[-.37,.080,.073],[-.32,.076,.070],[-.26,.081,.075],[-.19,.088,.082],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
