@@ -178,6 +178,55 @@ for(let i=0;i<facePositions.count;i++){
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
+const faceIndex=headSurface.geometry.index.array;
+function surfaceZ(x,y){
+ let best=-Infinity;
+ for(let i=0;i<faceIndex.length;i+=3){
+  const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
+  const ax=facePositions.getX(a),ay=facePositions.getY(a),bx=facePositions.getX(b),by=facePositions.getY(b),cx=facePositions.getX(c),cy=facePositions.getY(c);
+  const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+  if(Math.abs(d)<1e-10)continue;
+  const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
+  if(Math.min(u,v,w)<-1e-6)continue;
+  best=Math.max(best,u*facePositions.getZ(a)+v*facePositions.getZ(b)+w*facePositions.getZ(c));
+ }
+ return Number.isFinite(best)?best:.18;
+}
+
+// P148: project Gece's entire eye opening onto the sculpted facial surface.
+// The eye is a shallow continuous patch, not a rotated protruding sphere.
+function createGeceEye(side){
+ const cx=side*.108,cy=.023,cz=surfaceZ(cx,cy);
+ const eye=new T.Group();eye.position.set(cx,cy,cz);eye.userData.facialDynamic=true;head.add(eye);
+ const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
+ const localZ=(x,y)=>surfaceZ(cx+x,cy+y)-cz;
+ const ex=.077,ey=.056;
+ function patch(parent,rx,ry,dy,offset,material,colorAt){
+  const v=[],colors=[],indices=[],N=48,R=8;
+  for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
+   const q=r/R,t=j/N*Math.PI*2,x=rx*q*Math.cos(t);
+   const y=dy+ry*q*Math.sin(t)*(1-.20*(x/rx)**2)+side*x*.065;
+   v.push(x,y,localZ(x,y)+offset+.002*(1-q*q));
+   if(colorAt){const c=colorAt(q,t);colors.push(c.r,c.g,c.b);}
+  }
+  for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,c=b+N,d=a+N;indices.push(a,d,c,a,c,b);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(indices);if(colorAt)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();mesh(geo,material,parent);
+ }
+ patch(aperture,ex,ey,0,.003,white);
+ const dark=new T.Color(0x274b40),mid=new T.Color(0x609878),inner=new T.Color(0xa1c38b),black=new T.Color(0x211b24);
+ patch(gaze,.044,.044,.001,.008,physical(0xffffff,.46,{vertexColors:true,specularIntensity:.25}),(q,t)=>{
+  if(q<.43)return black;const c=inner.clone().lerp(mid,T.MathUtils.smoothstep(q,.43,.82)).lerp(dark,T.MathUtils.smoothstep(q,.81,1));return c.multiplyScalar(.94+.10*Math.sin(t*23+q*8)*Math.cos(t*17-q*5));
+ });
+ for(const [x,y,r] of [[-.012,.017,.008],[.014,-.012,.0035]])oval(gaze,glint,x,y,localZ(x,y)+.013,r,r,.0012);
+ function line(points,r,material,parent=aperture){
+  const curve=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y,localZ(x,y)+.005)));
+  mesh(new T.TubeGeometry(curve,24,r,6,false),material,parent);
+ }
+ const rim=(upper)=>Array.from({length:17},(_,i)=>{const t=i*Math.PI/16,x=ex*Math.cos(t),y=(upper?1:-1)*ey*Math.sin(t)*(1-.20*(x/ex)**2)+side*x*.065;return [x,y];});
+ line(rim(true),.0038,lash);line(rim(false),.003,skin);
+ line([[-.051,.075],[-.025,.084],[0,.087],[.026,.082],[.050,.072]],.0045,brow,eye);
+ return {aperture,gaze,projected:true};
+}
 const facialEyes=[];
 for(const s of [-1,1]){
  // P92: overlapping outer ear and inset concha; no detached ear geometry.
@@ -185,6 +234,7 @@ for(const s of [-1,1]){
  oval(earGroup,skin,s*.010,0,0,gece?.034:.037,gece?.049:.052,.035);
  oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
  oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
+ if(gece){facialEyes.push(createGeceEye(s));continue;}
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
  const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;eye.position.z-=gece?.007:.019;head.add(eye);
  eye.userData.facialDynamic=true;
@@ -227,20 +277,6 @@ for(const s of [-1,1]){
 // Nose bridge and tip now belong to the continuous sculpted head surface.
 // P106: project the mouth to the actual sculpted face, keeping lip contours flush.
 // Sample the front-facing head triangles at a given XY rather than guessing Z.
-const faceIndex=headSurface.geometry.index.array;
-function surfaceZ(x,y){
- let best=-Infinity;
- for(let i=0;i<faceIndex.length;i+=3){
-  const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
-  const ax=facePositions.getX(a),ay=facePositions.getY(a),bx=facePositions.getX(b),by=facePositions.getY(b),cx=facePositions.getX(c),cy=facePositions.getY(c);
-  const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
-  if(Math.abs(d)<1e-10)continue;
-  const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
-  if(Math.min(u,v,w)<-1e-6)continue;
-  best=Math.max(best,u*facePositions.getZ(a)+v*facePositions.getZ(b)+w*facePositions.getZ(c));
- }
- return Number.isFinite(best)?best:.18;
-}
 const smileWidth=gece?.048:.045;
 const smilePoints=Array.from({length:9},(_,i)=>{
  const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
@@ -475,7 +511,7 @@ function applyFace(time){
  const blink=phase<.18?Math.sin(Math.PI*phase/.18)**2:0;
  // Keep the shallow iris within the redesigned eyelid opening during idle gaze.
  const look=Math.sin(t*.83)*.003,vertical=Math.sin(t*.51+.7)*.0015;
- for(const {aperture,gaze} of facialEyes){aperture.scale.y=1-.94*blink;gaze.position.set(look,vertical,0);}
+ for(const {aperture,gaze,projected} of facialEyes){aperture.scale.y=1-.94*blink;gaze.position.set(projected?0:look,projected?0:vertical,0);}
 }
 // P114: retarget original sagittal leg poses to the actual shortened bone lengths.
 // Preserve the intended foot orientation and proportionally scale the ankle trajectory.
