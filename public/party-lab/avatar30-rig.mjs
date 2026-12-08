@@ -351,10 +351,13 @@ bindSurface(torso,p=>{
 // Each limb is a continuous mesh, with a smooth two-bone transition at the hinge.
 for(const {surface,upper,lower,hinge,width} of continuous){
  const inverse=new T.Matrix4().copy(upper.matrixWorld).invert().multiply(avatar.matrixWorld);
+ // P135: blend the enlarged wrist into the moving palm, so a bent grip does not expose a seam.
+ const palm=upper.name.endsWith('_shoulder')?lower.children.find(b=>b.isBone&&b.name.endsWith('_hand')):null;
  bindSurface(surface,p=>{
   const y=p.clone().applyMatrix4(inverse).y;
   const lowerWeight=1-blend(hinge-width/2,hinge+width/2,y);
-  return [[upper,1-lowerWeight],[lower,lowerWeight]];
+  const palmWeight=palm?1-blend(-.624,-.557,y):0;
+  return [[upper,(1-lowerWeight)*(1-palmWeight)],[lower,lowerWeight*(1-palmWeight)],[palm,palmWeight]];
  });
 }
 // Rigid accessories and facial surfaces follow their attachment bone.
@@ -381,7 +384,8 @@ avatar.traverse(o=>{
  for(let i=0;i<p.count;i++)p.setY(i,compactY(p.getY(i)));
  p.needsUpdate=true;const n=o.geometry.getAttribute('normal');if(n){const v=new T.Vector3();for(let i=0;i<n.count;i++){v.set(n.getX(i),n.getY(i)/(p.getY(i)>legCut&&p.getY(i)<compactY(pelvisCut)?legScale:p.getY(i)>=compactY(pelvisCut)&&p.getY(i)<compactY(neckCut)?torsoScale:1),n.getZ(i)).normalize();n.setXYZ(i,v.x,v.y,v.z);}n.needsUpdate=true;}o.geometry.computeBoundingSphere();
 });
-avatar.updateMatrixWorld(true);skeleton.calculateInverses();
+// Explicitly refresh the transformed head and limb hierarchy before rebinding.
+ avatar.updateMatrixWorld(true);skeleton.calculateInverses();
 avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
 const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
 
@@ -403,7 +407,8 @@ function premiumJoint(name,angle){
 function applyFace(time){
  const t=Number.isFinite(time)?Math.max(0,time):0,cycle=4.7,phase=(t+(gece?.62:1.21))%cycle;
  const blink=phase<.18?Math.sin(Math.PI*phase/.18)**2:0;
- const look=Math.sin(t*.83)*.006,vertical=Math.sin(t*.51+.7)*.003;
+ // Keep the shallow iris within the redesigned eyelid opening during idle gaze.
+ const look=Math.sin(t*.83)*.003,vertical=Math.sin(t*.51+.7)*.0015;
  for(const {aperture,gaze} of facialEyes){aperture.scale.y=1-.94*blink;gaze.position.set(look,vertical,0);}
 }
 // P114: retarget original sagittal leg poses to the actual shortened bone lengths.
