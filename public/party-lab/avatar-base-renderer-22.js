@@ -59,7 +59,7 @@
    ctx.lineWidth=H*.004;ctx.strokeStyle=skin.suitDark;ctx.stroke();
    if(forward>.15){ctx.beginPath();ctx.moveTo(topX+facing*w*.32,top+H*.06);ctx.lineTo(cx+facing*w*.32,bot-H*.025);ctx.lineWidth=H*.003;ctx.strokeStyle='rgba(50,35,60,.24)';ctx.stroke()}
   }
-  ctx.save();ctx.translate(x,y);
+  ctx.save();try{ctx.translate(x,y);
   if(shadow)ellipse(0,H*.006,H*.155,H*.032,'rgba(25,16,38,.18)');
   const legs=order('Foot'),arms=order('Shoulder');
   leg(legs[0]);leg(legs[1]);arm(arms[0]);torso();arm(arms[1]);
@@ -108,7 +108,7 @@
    for(const p of Object.values(j))ellipse(p.x,p.y,Math.max(1,H*.009),Math.max(1,H*.009),'#f5dc85');
    for(const s of ['left','right']){const p=j[s+'Foot'];ellipse(p.x,p.y,H*.016,H*.016,r.feet[s].planted?'#74dca9':'#e8a67f')}
   }
-  ctx.restore();return r;
+  return r;}finally{ctx.restore();}
  }
  return Object.freeze({render,skins,directions:core.directions});
 });
