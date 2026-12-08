@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=9;
+export const MOTION_VERSION=10;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -119,6 +119,12 @@ export function carryPose(time=0){
  }
  return {...p,phase:'carry'};
 }
+// Keep locomotion legs and root while holding an object with both arms.
+export function carryLocomotionPose(base,time=0){
+ const carry=carryPose(time),joints={...base.joints};
+ for(const side of ['left','right'])for(const part of ['shoulder','elbow','hand'])joints[side+'_'+part]=carry.joints[side+'_'+part];
+ return {...base,joints,phase:'carry'};
+}
 export function fishingPose(time=0,phase='wait'){
  const p=idlePose(time),u=clamp(time/(phase==='cast'?FISH.cast:FISH.reel),0,1);
  const arc=phase==='cast'?Math.sin(Math.PI*u):0;
@@ -174,7 +180,8 @@ export function createMotionController({blendTime=.25}={}){
   dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;
   if(activity){
    activity.time+=dt;
-   const p=activity.kind==='carry'?carryPose(time):EMOTES[activity.kind]?emotePose(activity.time,activity.kind):fishingPose(activity.time,activity.kind);
+   if(activity.kind==='carry'&&(mode==='walk'||mode==='run'))gaitPhase=(gaitPhase+dt/(mode==='walk'?WALK.cycle:RUN.cycle))%1;
+   const p=activity.kind==='carry'?carryLocomotionPose(sample(),time):EMOTES[activity.kind]?emotePose(activity.time,activity.kind):fishingPose(activity.time,activity.kind);
    current=mixPose(activity.from,p,activity.time/.25);
    if((activity.kind==='cast'&&activity.time>=FISH.cast)||(activity.kind==='reel'&&activity.time>=FISH.reel))activity={kind:'wait',time:0,from:current};
    if(activity&&EMOTES[activity.kind]&&activity.time>=EMOTES[activity.kind])stopActivity();
