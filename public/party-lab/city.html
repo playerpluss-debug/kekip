@@ -165,7 +165,7 @@ function interact(){
  if(activity){activity=null;frameKey='';return;}
  const target=W.nearby(p),now=performance.now();
  if(!target)return;
- if(target.action==='shop'&&new URLSearchParams(location.search).get('shopInterior')==='1'){
+ if(target.action==='shop'){
   if(window.CityOnline?.online){window.CityOnline.shop('enter');return;}
   const entry=W.interactionApproach(p,target);
   if(entry){Object.assign(p,entry);window.CityRegions1601.requestShop(p);}
@@ -173,7 +173,7 @@ function interact(){
   return;
  }
  if(window.CityOnline?.online){notice='Çevrimiçi oturma ve balık tutma sonraki aşamada.';noticeUntil=now+2500;return;}
- if(target.action==='shop'||target.action==='games'){
+ if(target.action==='games'){
   notice='Giriş noktası hazır; iç mekân sonraki aşamada.';noticeUntil=now+3500;
   return;
  }

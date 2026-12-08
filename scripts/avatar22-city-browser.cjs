@@ -48,9 +48,12 @@ const fs=require('node:fs/promises');
   for(const frame of frames)await fs.writeFile(path.join(out,'motion-review-'+frame.name+'.png'),Buffer.from(frame.data,'base64'));
   console.log('AVATAR VISUAL REVIEW: 192 rendered samples across both characters, eight directions, three modes and four phases');
   // Physical room transition is independent from shop commerce.
-  const origin=await page.evaluate(()=>({x:p.x,y:p.y}));
+  const initialSpawn=await page.evaluate(()=>({x:p.x,y:p.y}));
+  const origin=await page.evaluate(()=>({...W.objects.find(o=>o.action==='shop').entry}));
   const outsideZoom=await page.evaluate(()=>zoomFactor);
-  await page.evaluate(()=>CityRegions1601.requestShop(p));
+  await page.evaluate(()=>{const door=W.objects.find(o=>o.action==='shop');if(!door?.entry)throw Error('Shop entrance missing');Object.assign(p,door.entry);});
+  await page.waitForFunction(()=>W.nearby(p)?.action==='shop'&&!document.getElementById('act')?.disabled);
+  await page.keyboard.press('e');
   await page.waitForFunction(()=>W.sceneId==='shop-interior'&&p.x===8&&p.y===12);
   const room=await page.evaluate(()=>({center:W.free(8,7),fixture:W.free(3,5),outside:W.free(-1,7),count:W.objects.length}));
   assert.deepEqual(room,{center:true,fixture:false,outside:false,count:11});

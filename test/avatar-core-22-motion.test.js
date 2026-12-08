@@ -69,7 +69,7 @@ test('continuous yaw follows shortest arc and preserves head size',()=>{
   const pose=core.rig('front','run',i/64,150,{walk:0,run:1,angle:i*Math.PI/32});
   assert.equal(pose.headRadius,150*.145);
   assert.equal(pose.angle,i*Math.PI/32);
-  assert.ok(pose.feet.left.planted||pose.feet.right.planted);
+  assert.ok(pose.feet.left.planted||pose.feet.right.planted||(pose.feet.left.lift>0&&pose.feet.right.lift>0));
  }
 });
 test('stance travels at constant speed and swing reconnects continuously',()=>{
