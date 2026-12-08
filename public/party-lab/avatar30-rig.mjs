@@ -400,8 +400,12 @@ const entries=bones.map((bone,i)=>({bone,rest:rest[i],factor:bone.name.includes(
 const zero=[0,0,0];
 // P99: compensate upper-body motion for the larger premium head and softer silhouette.
 // Preserve the shared locomotion contract: root, leg IK, contact timing and grip are unchanged.
-function premiumJoint(name,angle){
+function premiumJoint(name,angle,air=false){
  const [x,y,z]=angle;
+ // P137: stabilize the heavier chibi head in flight while preserving authored leg poses.
+ if(air&&name==='head')return [x*.72,y*.92,z*.58];
+ if(air&&name==='neck')return [x*.82,y,z*.76];
+ if(air&&name.endsWith('_shoulder'))return [x*.96,y,z*.94];
  if(name==='head')return [x*.82,y*.92,z*.72];
  if(name==='neck')return [x*.92,y,z*.88];
  if(name==='chest')return [x,y*.90,z*.85];
@@ -443,7 +447,7 @@ function applyPose(pose){
  const grip=Math.min(1,Math.max(0,pose.grip??0));
  for(const {bone,rest,factor} of entries){
   if(factor)delta.setFromAxisAngle(axis,-grip*factor);
-  else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a));delta.setFromEuler(euler);}
+  else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a,pose.phase==='air'));delta.setFromEuler(euler);}
   bone.quaternion.copy(rest).multiply(delta);
  }
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
