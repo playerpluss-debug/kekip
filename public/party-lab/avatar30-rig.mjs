@@ -68,19 +68,21 @@ const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090
 
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
 sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
+const lash=mat(0x513641,.85),blush=mat(0xc58b83,.9),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.14:1.10,1.08,1.10);head.position.y=-.015;
 sectionCurve(gece?[[-.25,.001,.001],[-.235,.079,.086],[-.195,.153,.139],[-.12,.209,.182],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
  oval(head,skin,s*.246,-.018,-.008,.039,.066,.043);oval(head,ear,s*.269,-.018,.020,.014,.041,.012);
  const eye=new T.Group();eye.position.set(s*(gece?.102:.096),gece?.037:.030,.199);eye.rotation.y=s*.29;head.add(eye);
- oval(eye,white,0,0,0,gece?.063:.060,gece?.039:.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
+ oval(eye,white,0,0,0,gece?.066:.061,gece?.043:.035,.019);oval(eye,iris,0,0,.015,gece?.032:.029,gece?.032:.029,.010);oval(eye,pupil,0,0,.023,.016,.020,.005);oval(eye,glint,-.010,.011,.029,.008,.008,.003);oval(eye,glint,.012,-.009,.028,.003,.003,.002);
  oval(eye,brow,0,.054,-.006,gece?.055:.061,gece?.008:.013,.012).rotation.z=gece?s*.045:-s*.12;
  // Upper eyelid has a subdued warm tone, distinct from the eyebrow.
- oval(eye,ear,0,.026,.007,.057,.006,.012).rotation.z=-s*.04;
+ oval(eye,lash,0,gece?.035:.028,.008,gece?.061:.054,gece?.007:.005,.011).rotation.z=-s*.04;
+ oval(head,blush,s*.143,-.059,.173,.035,.018,.010).rotation.y=s*.48;
 }
 oval(head,skin,0,-.044,.207,gece?.021:.026,gece?.045:.057,.024);oval(head,skin,0,-.078,gece?.220:.225,gece?.026:.032,.022,.022);
 for(const side of [-1,1])oval(head,ear,side*.019,-.089,.239,.010,.004,.006);
-oval(head,lip,0,-.140,.187,gece?.041:.046,gece?.008:.006,.008);
+oval(head,lip,0,-.140,.187,gece?.041:.046,gece?.008:.006,.008);oval(head,blush,0,-.149,.186,gece?.030:.032,.006,.006);
 for(const side of [-1,1])oval(head,lip,side*.044,-.138,.183,.005,.005,.005);
 oval(head,skin,0,-.155,.180,.042,.009,.012);
 // Individual articulated limb nodes, ready for future deformation and animation.
