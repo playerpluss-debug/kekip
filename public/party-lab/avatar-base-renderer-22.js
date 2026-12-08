@@ -40,11 +40,14 @@
   }
   function leg(s){
    const a=j[s+'Hip'],k=j[s+'Knee'],f=j[s+'Foot'];
-   stroke([a,k,f],H*.078,skin.bottom);
-   const sx=f.x+facing*H*.018,sy=f.y-H*.020;
-   const rw=H*Math.hypot(.046*forward,.071*facing);
-   ellipse(sx,sy+H*.010,rw,H*.021,'#30283c');
-   ellipse(sx,sy-H*.006,rw,H*.029,shade(sx,sy,rw,H*.03,skin.shoe,skin.shoeDark),ink);
+   const cuff={x:f.x,y:f.y-H*.042};
+   stroke([a,k,cuff],H*.073,skin.bottom);
+   const sx=f.x+facing*H*.018,sy=f.y-H*.028;
+   const rw=H*Math.hypot(.046*forward,.071*facing),sole=H*.009;
+   // Ankle is above the sole; no rounded trouser cap below the foot.
+   ellipse(sx,sy+H*.018,rw,H*.014,'#30283c',ink,H*.003);
+   ellipse(sx,sy-H*.003,rw,H*.023,shade(sx,sy,rw,H*.03,skin.shoe,skin.shoeDark),ink,H*.004);
+   ctx.beginPath();ctx.moveTo(sx-rw*.77,sy+sole);ctx.quadraticCurveTo(sx,sy+sole*1.4,sx+rw*.77,sy+sole);ctx.strokeStyle=skin.shoeDark;ctx.lineWidth=H*.004;ctx.stroke();
   }
   const order=(part)=>['left','right'].sort((a,b)=>j[a+part].depth-j[b+part].depth);
   function torso(){
@@ -115,11 +118,12 @@
   }
   if(look.glasses&&lenses.length){for(const e of lenses)opacity(e.visibility,()=>ellipse(e.x,e.y,e.w*1.45,e.h*1.28,'rgba(203,180,235,.16)',look.glasses.color,H*.005));if(lenses.length===2)opacity(Math.min(...lenses.map(e=>e.visibility)),()=>stroke(lenses,H*.004,look.glasses.color,null));}
   if(look.neck)opacity(fit.neckVisibility,()=>{const a=r.anchors.neck;ctx.beginPath();ctx.moveTo(a.x-H*.04,a.y+H*.015);ctx.quadraticCurveTo(a.x,a.y+H*.09,a.x+H*.04,a.y+H*.015);ctx.strokeStyle=look.neck.color;ctx.lineWidth=H*.006;ctx.stroke();ellipse(a.x,a.y+H*.062,H*.012,H*.015,look.neck.color,ink,H*.002);});
-  opacity(fit.face,()=>{
+  const profileVisibility=Math.max(fit.face,Math.max(0,1-Math.abs(forward+.05)/.30)*.85);
+  opacity(profileVisibility,()=>{
    const nx=h.x+fit.noseX*R,ny=h.y+R*.30;
-   ellipse(nx,ny,R*.052,R*.035,skin.shadow);
-   const mx=h.x+fit.mouthX*R,my=h.y+R*.49,mw=R*.11*Math.sqrt(Math.max(0,forward));
-   ctx.beginPath();ctx.moveTo(mx-mw,my);ctx.quadraticCurveTo(mx,my+R*.065,mx+mw,my);
+   ellipse(nx,ny,R*(.048+.015*Math.abs(facing)),R*.04,skin.skin,skin.shadow,H*.0025);
+   const mx=h.x+fit.mouthX*R,my=h.y+R*.49,mw=R*(.035+.075*Math.sqrt(Math.max(0,forward)));
+   ctx.beginPath();ctx.moveTo(mx-mw,my);ctx.quadraticCurveTo(mx,my+R*.035,mx+mw,my);
    ctx.lineWidth=H*.0048;ctx.strokeStyle='#9b626e';ctx.stroke();
   });
   if(guides){
