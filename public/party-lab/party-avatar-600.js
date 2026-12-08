@@ -17,6 +17,7 @@ function prepareSceneDocument(ch, source) {
       'if(cat===1&&hairStyle&&hairColor){if(hairColor===1)',
       'if(cat===1&&hairStyle&&hairColor){if(hairColor>='+extraGeceHairStart+'){const tone='+JSON.stringify(emoteTones)+'[hairColor-'+extraGeceHairStart+'];const offset=(lum-116)*.78;blend(i,[tone[0]+offset,tone[1]+offset,tone[2]+offset],.98);}else if(hairColor===1)'
     )
+    .replace('for(const im of [atlas,mask,cuts,shoeMask,browClean,mouthClean,clapAtlas,emoteMaskImage,emoteFitImage,emoteBaldImage,...Object.values(drawnEmoteAtlases)]){await im.decode();}',`for(const [label,im] of Object.entries({atlas,mask,cuts,shoeMask,browClean,mouthClean,clapAtlas,emoteMaskImage,emoteFitImage,emoteBaldImage,...drawnEmoteAtlases})){try{await im.decode();}catch(error){throw Error(label+' ('+im.src.length+' chars): '+error.message);}}`)
     .replace('Uint8Array.from(atob(v),c=>c.charCodeAt(0))', `(() => {
       if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(v);
       const binary = atob(v);
