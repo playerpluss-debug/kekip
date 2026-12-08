@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=17;
+export const MOTION_VERSION=18;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -122,13 +122,13 @@ export function carryPose(time=0){
   p.joints[side+'_shoulder']=[-.48,0,side==='left'?.09:-.09];
   p.joints[side+'_elbow']=[-1.02,0,0];
  }
- return {...p,phase:'carry'};
+ return {...p,phase:'carry',grip:.70};
 }
 // Keep locomotion legs and root while holding an object with both arms.
 export function carryLocomotionPose(base,time=0){
  const carry=carryPose(time),joints={...base.joints};
  for(const side of ['left','right'])for(const part of ['shoulder','elbow','hand'])joints[side+'_'+part]=carry.joints[side+'_'+part];
- return {...base,joints,phase:'carry'};
+ return {...base,joints,phase:'carry',grip:.70};
 }
 export function fishingPose(time=0,phase='wait'){
  const p=idlePose(time),u=clamp(time/(phase==='cast'?FISH.cast:FISH.reel),0,1);
@@ -142,7 +142,7 @@ export function fishingPose(time=0,phase='wait'){
  p.joints.left_hand=[.24*reel,0,0];
  p.joints.chest=[.04-.10*arc,.16*arc,0];
  p.joints.head=[.08,0,0];
- return {...p,phase};
+ return {...p,phase,grip:.85};
 }
 export const EMOTES=Object.freeze({wave:2.4,clap:2.4,cheer:1.8,dance:4.8});
 export function emotePose(time=0,kind='wave'){
@@ -162,12 +162,12 @@ export function emotePose(time=0,kind='wave'){
   for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[(-.38+.40*sign*beat)*a,0,sign*.45*a];j[side+'_elbow']=[-.95*a,0,0];j[side+'_hip']=[-.10*a,0,0];j[side+'_knee']=[.20*a,0,0];j[side+'_foot']=[-.10*a,0,0];}
   p.root=[0,-.012*a,0];
  }
- return {...p,phase:kind,handContact:kind==='clap'?a*Math.pow((1+Math.cos(t*tau/.42))/2,3):0};
+ return {...p,phase:kind,grip:kind==='wave'?.05*a:kind==='cheer'?.65*a:0,handContact:kind==='clap'?a*Math.pow((1+Math.cos(t*tau/.42))/2,3):0};
 }
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
  const t=smooth(weight),joints=empty();for(const k of JOINTS)for(let i=0;i<3;i++)joints[k][i]=a.joints[k][i]+(b.joints[k][i]-a.joints[k][i])*t;
- if(t===1)return b;if(t===0)return a;return {joints,root:a.root.map((v,i)=>v+(b.root[i]-v)*t)};
+ if(t===1)return b;if(t===0)return a;return {joints,root:a.root.map((v,i)=>v+(b.root[i]-v)*t),grip:(a.grip??0)+((b.grip??0)-(a.grip??0))*t,handContact:(a.handContact??0)+((b.handContact??0)-(a.handContact??0))*t};
 }
 export function createMotionController({blendTime=.25}={}){
  let time=0,gaitRate=1,gaitPhase=0,mode='neutral',elapsed=0,from=neutralPose(),current=neutralPose(),duration=Math.max(.001,Number(blendTime)||.25);
