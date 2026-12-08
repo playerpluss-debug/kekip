@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH} from './avatar30-motion.mjs?v=7';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES} from './avatar30-motion.mjs?v=8';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -233,7 +233,7 @@ function auditDeformation(){
  }
  const results={};
  try{
-  for(const [name,fn,duration] of [['idle',idlePose,7.4],['walk',walkPose,WALK.cycle],['run',runPose,RUN.cycle],['jump',t=>jumpPose(t,'run'),JUMP.duration],['seated',seatedPose,4.2],['carry',carryPose,4.2],['cast',t=>fishingPose(t,'cast'),FISH.cast],['reel',t=>fishingPose(t,'reel'),FISH.reel]]){
+  for(const [name,fn,duration] of [['idle',idlePose,7.4],['walk',walkPose,WALK.cycle],['run',runPose,RUN.cycle],['jump',t=>jumpPose(t,'run'),JUMP.duration],['seated',seatedPose,4.2],['carry',carryPose,4.2],['cast',t=>fishingPose(t,'cast'),FISH.cast],['reel',t=>fishingPose(t,'reel'),FISH.reel],...Object.keys(EMOTES).map(k=>[k,t=>emotePose(t,k),EMOTES[k]])]){
    const result={samples:25,finite:true,maxScaleError:0,maxHeadError:0,maxWeightError:0,maxEdgeRatio:0};
    for(let i=0;i<25;i++){applyMotion(fn(duration*i/24));const r=measure();result.finite=result.finite&&r.finite;for(const k of ['maxScaleError','maxHeadError','maxWeightError','maxEdgeRatio'])result[k]=Math.max(result[k],r[k]);}
    results[name]=result;
@@ -244,6 +244,7 @@ function auditDeformation(){
 window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
+document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
 document.getElementById('fish').onclick=()=>activity('cast');document.getElementById('reel').onclick=()=>motion.reel();document.getElementById('carry').onclick=()=>activity('carry');document.getElementById('stop-activity').onclick=()=>{motion.stopActivity();clearEquipment();};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();jump();}});
 document.querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{play(b.dataset.motion);document.querySelectorAll('[data-pose],[data-motion]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});

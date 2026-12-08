@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=7;
+export const MOTION_VERSION=8;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -133,6 +133,26 @@ export function fishingPose(time=0,phase='wait'){
  p.joints.head=[.08,0,0];
  return {...p,phase};
 }
+export const EMOTES=Object.freeze({wave:2.4,clap:2.4,cheer:1.8,dance:4.8});
+export function emotePose(time=0,kind='wave'){
+ const duration=EMOTES[kind];if(!duration)throw new RangeError('Unknown emote '+kind);
+ const t=clamp(Number.isFinite(time)?time:0,0,duration),u=t/duration,p=idlePose(t),a=Math.min(smooth(u/.15),smooth((1-u)/.18)),beat=Math.sin(t*tau/0.6);
+ const j=p.joints;
+ if(kind==='wave'){
+  j.right_shoulder=[-.35*a,0,-1.38*a];j.right_elbow=[-1.25*a,0,0];j.right_hand=[0,0,.40*beat*a];j.head=[0,-.10*a,.06*a];
+ }else if(kind==='clap'){
+  const pulse=(1+Math.cos(t*tau/.42))/2;
+  for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[-.65*a,sign*(.30+.18*pulse)*a,sign*.25*a];j[side+'_elbow']=[-1.20*a,0,0];}
+ }else if(kind==='cheer'){
+  for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[-.25*a,0,sign*(1.65+.14*beat)*a];j[side+'_elbow']=[-.65*a,0,0];}
+  j.chest=[-.10*a,0,0];
+ }else{
+  j.pelvis=[0,.14*beat*a,.06*beat*a];j.chest=[.04*a,-.18*beat*a,-.10*beat*a];j.head=[0,.08*beat*a,0];
+  for(const side of ['left','right']){const sign=side==='left'?1:-1;j[side+'_shoulder']=[(-.38+.40*sign*beat)*a,0,sign*.45*a];j[side+'_elbow']=[-.95*a,0,0];j[side+'_hip']=[-.10*a,0,0];j[side+'_knee']=[.20*a,0,0];j[side+'_foot']=[-.10*a,0,0];}
+  p.root=[0,-.012*a,0];
+ }
+ return {...p,phase:kind};
+}
 export function neutralPose(){return {joints:empty(),root:[0,0,0]};}
 export function mixPose(a,b,weight){
  const t=smooth(weight),joints=empty();for(const k of JOINTS)for(let i=0;i<3;i++)joints[k][i]=a.joints[k][i]+(b.joints[k][i]-a.joints[k][i])*t;
@@ -147,16 +167,17 @@ export function createMotionController({blendTime=.25}={}){
  function cancelAction(){action=null;seat=null;activity=null;from=current;elapsed=0;}
  function sit(){if(action||seat||activity)return false;seat={phase:'sitting',time:0,from:current};return true;}
  function stand(){if(!seat||seat.phase==='standing')return false;seat={phase:'standing',time:0,from:current};return true;}
- function startActivity(kind){if(action||seat||activity||!['carry','cast'].includes(kind))return false;activity={kind,time:0,from:current};return true;}
+ function startActivity(kind){if(action||seat||activity||!['carry','cast',...Object.keys(EMOTES)].includes(kind))return false;activity={kind,time:0,from:current};return true;}
  function reel(){if(activity?.kind!=='wait')return false;activity={kind:'reel',time:0,from:current};return true;}
  function stopActivity(){if(!activity)return false;activity=null;from=current;elapsed=0;return true;}
  function update(dt){
   dt=Number.isFinite(dt)?clamp(dt,0,.1):0;time+=dt;
   if(activity){
    activity.time+=dt;
-   const p=activity.kind==='carry'?carryPose(time):fishingPose(activity.time,activity.kind);
+   const p=activity.kind==='carry'?carryPose(time):EMOTES[activity.kind]?emotePose(activity.time,activity.kind):fishingPose(activity.time,activity.kind);
    current=mixPose(activity.from,p,activity.time/.25);
    if((activity.kind==='cast'&&activity.time>=FISH.cast)||(activity.kind==='reel'&&activity.time>=FISH.reel))activity={kind:'wait',time:0,from:current};
+   if(activity&&EMOTES[activity.kind]&&activity.time>=EMOTES[activity.kind])stopActivity();
    return current;
   }
   if(seat){

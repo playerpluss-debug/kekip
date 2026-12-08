@@ -31,3 +31,6 @@ Shared seated pose and controlled sit/stand transitions. Movement requests trigg
 
 ## P17 — activity foundations
 Fishing cast/wait/reel and carry poses, guarded action state, reusable hand equipment sockets. No physical fishing line, prop assets, catch logic or multiplayer state yet. Carry is a stationary upper-body pose in this lab; blended locomotion and prop alignment require later validation.
+
+## P18 — social emotes
+Four deterministic one-shot emotes (wave, clap, cheer, dance), shared across both rigs. Activity guards block incompatible actions; completion returns to locomotion. Browser lab controls, deformation sampling and unit tests added. Hand contact, foot planting and visual polish remain subject to review; multiplayer replication not yet implemented.
