@@ -34,3 +34,6 @@ Fishing cast/wait/reel and carry poses, guarded action state, reusable hand equi
 
 ## P18 — social emotes
 Four deterministic one-shot emotes (wave, clap, cheer, dance), shared across both rigs. Activity guards block incompatible actions; completion returns to locomotion. Browser lab controls, deformation sampling and unit tests added. Hand contact, foot planting and visual polish remain subject to review; multiplayer replication not yet implemented.
+
+## P19–P26 — gait continuity and experimental contact IK
+Preserved gait phase across speed changes, added upper-body carrying over moving legs, analog cadence and model-space planted speed. Added world contact anchors and bounded sagittal/lateral IK. P26 enables this correction in both lab previews with profile-specific hip spacing and a synthetic walking root. The visible preview remains in place; no real city collision-resolved position is connected. The exposed footLockError measures pre-correction target discrepancy, not final mesh slip. Visual and browser review remains necessary before production integration.
