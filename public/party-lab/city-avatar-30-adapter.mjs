@@ -1,18 +1,23 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw} from './avatar30-motion.mjs?v=28';
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=28';
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
- const motion=createMotionController();let yaw=0;
- function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);}
+ const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
+ function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};}
  function advance({dx=0,dy=0,dt=0,run=false}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
   const x=dx*modelHeight/height,z=dy/depth*modelHeight/height,distance=Math.hypot(x,z);
   const speed=distance/dt,mode=distance>.00001?(run?'run':'walk'):'idle';
-  if(mode!=='idle')yaw=advanceYaw(yaw,Math.atan2(x,z),dt);
+  if(mode!=='idle')target=Math.atan2(x,z);
+  yaw=advanceYaw(yaw,target,dt);
+  const velocity={x:x/dt,z:z/dt},desired=bodyBalance(previous,velocity,yaw,dt),blend=1-Math.exp(-10*dt);
+  balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};previous=velocity;
   const nominal=plantedFootSpeed(mode),rate=nominal>0?Math.min(1,speed/nominal):0;
   motion.setMode(mode);motion.setGaitRate(rate);
-  return {pose:motion.update(dt),yaw,mode,rate,speed,distance,phase:motion.gaitPhase};
+  const raw=motion.update(dt),headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
+  const pose=motion.action?raw:applyTurnBalance(applyBodyBalance(raw,balance),headingError,speed);
+  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action};
  }
- return Object.freeze({advance,reset});
+ return Object.freeze({advance,reset,jump:motion.jump});
 }
