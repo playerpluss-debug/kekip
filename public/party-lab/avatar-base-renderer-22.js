@@ -8,9 +8,9 @@
   gece:Object.freeze({skin:'#eebda9',shadow:'#bd817f',light:'#ffe8d8',eye:'#9861bc',suit:'#9782a7',suitDark:'#574762'}),
   golge:Object.freeze({skin:'#e7b49d',shadow:'#b47b72',light:'#ffe1cc',eye:'#bd8436',suit:'#7d7b91',suitDark:'#48465a'})
  });
- function render(ctx,{character='gece',dir='front',mode='idle',phase=0,height=200,x=0,y=0,guides=false,shadow=true}={}){
+ function render(ctx,{character='gece',dir='front',mode='idle',phase=0,height=200,x=0,y=0,guides=false,shadow=true,motion=null}={}){
   const skin=skins[character];if(!skin)throw Error('Unknown base avatar');
-  const r=core.rig(dir,mode,phase,height),j=r.joints,H=height;
+  const r=core.rig(dir,mode,phase,height,motion),j=r.joints,H=height;
   const yaw=-r.angle,forward=Math.cos(yaw),facing=Math.sin(yaw),ink='#403449';
   const ellipse=(x,y,rx,ry,fill,stroke,width=H*.004)=>{
    ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);
