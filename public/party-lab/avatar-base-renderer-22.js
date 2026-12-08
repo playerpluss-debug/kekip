@@ -31,39 +31,52 @@
    if(outline){ctx.lineWidth=width+H*.008;ctx.strokeStyle=outline;ctx.stroke()}
    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
   }
+  // Tapered connected contours avoid round disconnected tube joints.
+  function limb(a,b,c,r0,r1,r2,light,dark,outline=ink){
+   const normal=(u,v)=>{const dx=v.x-u.x,dy=v.y-u.y,n=Math.hypot(dx,dy)||1;return {x:-dy/n,y:dx/n};};
+   const n0=normal(a,b),n1=normal(b,c),len=Math.hypot(n0.x+n1.x,n0.y+n1.y);
+   const n=len>.05?{x:(n0.x+n1.x)/len,y:(n0.y+n1.y)/len}:n0;
+   const side=(v,k,d)=>({x:v.x+k.x*d,y:v.y+k.y*d});
+   const A=side(a,n0,r0),B=side(b,n,r1),C=side(c,n1,r2),D=side(c,n1,-r2),E=side(b,n,-r1),F=side(a,n0,-r0);
+   ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(B.x,B.y,C.x,C.y);ctx.lineTo(D.x,D.y);ctx.quadraticCurveTo(E.x,E.y,F.x,F.y);ctx.closePath();
+   ctx.fillStyle=shade(b.x,b.y,H*.055,H*.16,light,dark);ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=H*.003;ctx.stroke();
+  }
   function arm(s){
    const a=j[s+'Shoulder'],e=j[s+'Elbow'],h=j[s+'Hand'];
-   stroke([a,e],H*.067,skin.suit);
-   stroke([e,h],H*.048,skin.skin,skin.shadow);
-   ellipse(h.x,h.y,H*.025,H*.037,shade(h.x,h.y,H*.03,H*.04,skin.light,skin.shadow),skin.shadow);
+   const mix=(u,v,t)=>({x:u.x+(v.x-u.x)*t,y:u.y+(v.y-u.y)*t});
+   const wrist=mix(e,h,.86),sleeve=mix(a,e,.62);
+   limb(a,e,wrist,H*.031,H*.024,H*.017,skin.light,skin.shadow,skin.shadow);
+   limb(a,mix(a,sleeve,.5),sleeve,H*.042,H*.038,H*.030,skin.suit,skin.suitDark);
+   const angle=Math.atan2(h.y-e.y,h.x-e.x)-Math.PI/2;
+   ctx.save();ctx.translate(h.x,h.y);ctx.rotate(angle);
+   ctx.beginPath();ctx.moveTo(-H*.017,-H*.021);ctx.quadraticCurveTo(-H*.027,-H*.008,-H*.023,H*.013);ctx.quadraticCurveTo(-H*.015,H*.036,H*.006,H*.031);ctx.quadraticCurveTo(H*.024,H*.024,H*.023,H*.003);ctx.quadraticCurveTo(H*.028,-H*.011,H*.015,-H*.017);ctx.closePath();
+   ctx.fillStyle=shade(0,0,H*.025,H*.035,skin.light,skin.shadow);ctx.fill();ctx.strokeStyle=skin.shadow;ctx.lineWidth=H*.003;ctx.stroke();ctx.restore();
    if(look.wrist){const wx=e.x+(h.x-e.x)*.82,wy=e.y+(h.y-e.y)*.82;ctx.save();try{ctx.translate(wx,wy);ctx.rotate(Math.atan2(h.y-e.y,h.x-e.x)+Math.PI/2);ellipse(0,0,H*.028,H*.009,look.wrist.color,ink,H*.002);}finally{ctx.restore();}}
   }
   function leg(s){
    const a=j[s+'Hip'],k=j[s+'Knee'],f=j[s+'Foot'];
-   const cuff={x:f.x,y:f.y-H*.042};
-   stroke([a,k],H*.092,skin.bottom);
-   stroke([k,cuff],H*.074,skin.bottom);
-   const sx=f.x+facing*H*.018,sy=f.y-H*.028;
-   ctx.save();ctx.translate(sx,sy);ctx.rotate(-facing*(r.feet[s].pitch||0));ctx.translate(-sx,-sy);
-   const rw=H*Math.hypot(.046*forward,.071*facing),sole=H*.009;
-   // Ankle is above the sole; no rounded trouser cap below the foot.
-   ellipse(sx,sy+H*.018,rw,H*.014,'#30283c',ink,H*.003);
-   ellipse(sx,sy-H*.003,rw,H*.023,shade(sx,sy,rw,H*.03,skin.shoe,skin.shoeDark),ink,H*.004);
-   ctx.beginPath();ctx.moveTo(sx-rw*.77,sy+sole);ctx.quadraticCurveTo(sx,sy+sole*1.4,sx+rw*.77,sy+sole);ctx.strokeStyle=skin.shoeDark;ctx.lineWidth=H*.004;ctx.stroke();ctx.restore();
+   const cuff={x:f.x,y:f.y-H*.036};
+   limb(a,k,cuff,H*.050,H*.037,H*.026,skin.bottom,skin.suitDark);
+   const sx=f.x+facing*H*.022,sy=f.y-H*.026,rw=H*Math.hypot(.043*forward,.077*facing);
+   ctx.save();ctx.translate(sx,sy);ctx.rotate(-facing*(r.feet[s].pitch||0));
+   const sign=facing<0?-1:1;
+   ctx.beginPath();ctx.moveTo(-rw*.79,-H*.019);ctx.quadraticCurveTo(-rw*.40,-H*.040,rw*.05,-H*.029);ctx.quadraticCurveTo(rw*sign,-H*.025,rw,H*.007);ctx.lineTo(rw*.87,H*.020);ctx.lineTo(-rw*.85,H*.020);ctx.quadraticCurveTo(-rw,H*.006,-rw*.79,-H*.019);ctx.closePath();
+   ctx.fillStyle=shade(0,0,rw,H*.034,skin.shoe,skin.shoeDark);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=H*.004;ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-rw*.83,H*.015);ctx.lineTo(rw*.86,H*.015);ctx.strokeStyle=skin.shoeDark;ctx.lineWidth=H*.008;ctx.stroke();ctx.restore();
   }
   const order=(part)=>['left','right'].sort((a,b)=>j[a+part].depth-j[b+part].depth);
   function torso(){
    const cx=j.pelvis.x,top=j.neck.y+H*.024,bot=j.pelvis.y+H*.038;
    const shoulderX=(j.leftShoulder.x+j.rightShoulder.x)/2,topX=shoulderX,midX=(topX+cx)/2;
-   const half=H*Math.hypot(.085*facing,.150*forward),w=half,mid=(top+bot)/2;
+   const half=H*Math.hypot(.093*facing,.160*forward),w=half,mid=(top+bot)/2;
    ctx.beginPath();ctx.moveTo(topX-w*.46,top);
    ctx.bezierCurveTo(topX-w*.68,top,topX-w,top+H*.022,topX-w,top+H*.065);
-   ctx.quadraticCurveTo(midX-w*.84,mid,cx-w*.68,bot-H*.018);
-   ctx.quadraticCurveTo(cx,bot+H*.025,cx+w*.68,bot-H*.018);
+   ctx.quadraticCurveTo(midX-w*.84,mid,cx-w*.76,bot-H*.018);
+   ctx.quadraticCurveTo(cx,bot+H*.025,cx+w*.76,bot-H*.018);
    ctx.quadraticCurveTo(midX+w*.84,mid,topX+w,top+H*.065);
    ctx.bezierCurveTo(topX+w,top+H*.022,topX+w*.68,top,topX+w*.46,top);
    ctx.closePath();ctx.fillStyle=shade(midX,mid,w,H*.15,skin.suit,skin.suitDark);ctx.fill();
-   ctx.lineWidth=H*.006;ctx.strokeStyle=ink;ctx.stroke();
+   ctx.lineWidth=H*.003;ctx.strokeStyle=ink;ctx.stroke();
    // Neutral fitted base suit; seam is a common layer, not a cosmetic product.
    ctx.beginPath();ctx.moveTo(topX-w*.40,top+H*.015);ctx.quadraticCurveTo(topX,top+H*.05,topX+w*.40,top+H*.015);
    ctx.lineWidth=H*.004;ctx.strokeStyle=skin.suitDark;ctx.stroke();
@@ -75,8 +88,9 @@
   function longHair(){ellipse(h.x-facing*R*.14,h.y+R*.48,R*.99,R*fit.hairBack,shade(h.x,h.y,R,R,look.hair.light,look.hair.color),ink);}
   if(look.hair?.style==='long')longHair();
   const legs=order('Foot'),arms=order('Shoulder');
-  leg(legs[0]);leg(legs[1]);arm(arms[0]);torso();arm(arms[1]);
-  ellipse(j.neck.x,j.neck.y-H*.016,H*.032,H*.061,shade(j.neck.x,j.neck.y,H*.037,H*.047,skin.skin,skin.shadow),skin.shadow);
+  leg(legs[0]);leg(legs[1]);arm(arms[0]);
+  ellipse(j.neck.x,j.neck.y-H*.020,H*.043,H*.060,shade(j.neck.x,j.neck.y,H*.043,H*.060,skin.skin,skin.shadow),skin.shadow,H*.002);
+  torso();arm(arms[1]);
   if(look.hair?.style==='long')opacity(1-fit.face,longHair);
   // Fixed head silhouette: no scaling, warping or frame-dependent crop.
   const ear=e=>opacity(e.visibility,()=>{

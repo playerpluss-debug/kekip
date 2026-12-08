@@ -136,7 +136,7 @@ function rig(dir,mode,phase,height=1,motion=null){
   y:(y+(body?b:0)+(sin*x+cos*z)*.28)*height,
   depth:sin*x+cos*z
  });
- const joints={head:point(body.sway*.45,-.755+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.345+body.drop)};
+ const joints={head:point(body.sway*.45,-.733+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.345+body.drop)};
  const worldJoints={};
  const project=p=>point(p.x,p.y,p.z,false);
  const feet={};
@@ -146,7 +146,7 @@ function rig(dir,mode,phase,height=1,motion=null){
   const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
   const swingPhase=Math.max(0,(q-.5)*2),pitch=moving?(q<=.5?(.15*(1-q*2)**5-.22*Math.pow(q*2,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height,pitch});
-  const shoulder={x:sign*.132+body.sway*.65,y:-.548+body.drop+b,z:body.lean+sign*body.shoulderTwist};
+  const shoulder={x:sign*.128+body.sway*.65,y:-.548+body.drop+b,z:body.lean+sign*body.shoulderTwist};
   const hip={x:sign*.073+body.sway,y:-.345+body.drop+b+sign*body.hipTilt*(1-seatMix),z:sign*body.hipTwist};
   const nominal={x:sign*.085,y:-up*(1-seatMix),z:z+(.16-z)*seatMix},override=seatMix>0?null:motion?.footOverrides?.[name];
   const ankle=reachableFoot(hip,override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?{x:override.x,y:nominal.y,z:override.z}:nominal);
@@ -163,8 +163,8 @@ function rig(dir,mode,phase,height=1,motion=null){
   }
  }
  const anchors=Object.freeze({
-  head:joints.head,hair:point(body.sway*.45,-.798+body.drop,body.lean*.85),hat:point(body.sway*.45,-.902+body.drop,body.lean*.85),
-  eyes:point(body.sway*.45,-.740+body.drop,.131+body.lean*.85),neck:joints.neck,top:point(body.sway*.8,-.465+body.drop,body.lean*.6),
+  head:joints.head,hair:point(body.sway*.45,-.776+body.drop,body.lean*.85),hat:point(body.sway*.45,-.880+body.drop,body.lean*.85),
+  eyes:point(body.sway*.45,-.718+body.drop,.131+body.lean*.85),neck:joints.neck,top:point(body.sway*.8,-.465+body.drop,body.lean*.6),
   bottom:point(body.sway,-.25+body.drop),shoes:point(0,-.025,0,false),
   leftHand:joints.leftHand,rightHand:joints.rightHand,
   leftFoot:joints.leftFoot,rightFoot:joints.rightFoot
