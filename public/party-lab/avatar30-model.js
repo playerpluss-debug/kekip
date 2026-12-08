@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=17';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed} from './avatar30-motion.mjs?v=18';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -182,11 +182,12 @@ function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0
 // Bounded CCD wrist positioning for the contact portion of a clap.
 // Auxiliary finger bones do not change the 18-joint shared locomotion contract.
 function applyGripFingers(pose){
- const grip=pose.phase==='carry'?.70:['cast','wait','reel'].includes(pose.phase)?.85:0;
+ const grip=Math.min(1,Math.max(0,pose.grip??0));
+ const curlAxis=new T.Vector3(1,0,0),curlQ=new T.Quaternion();
  for(let i=0;i<bones.length;i++){
   const b=bones[i];
-  if(/_finger_/.test(b.name))b.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-grip*(b.name.includes('_tip_')?1.05:.85)));
-  else if(b.name.endsWith('_thumb'))b.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-grip*.45));
+  if(/_finger_/.test(b.name))b.quaternion.copy(rest[i]).multiply(curlQ.setFromAxisAngle(curlAxis,-grip*(b.name.includes('_tip_')?1.05:.85)));
+  else if(b.name.endsWith('_thumb'))b.quaternion.copy(rest[i]).multiply(curlQ.setFromAxisAngle(curlAxis,-grip*.45));
  }
 }
 function alignClap(weight){alignHands(weight,side=>chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37)));}
