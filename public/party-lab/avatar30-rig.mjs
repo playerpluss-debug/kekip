@@ -1,0 +1,183 @@
+// Reusable Avatar 30 geometry and skeleton; no DOM or renderer ownership.
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+export function createAvatar30Rig(character='golge'){
+character=character==='gece'?'gece':'golge';const gece=character==='gece';
+const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
+const skin=mat(0xd9a38b,.72),lip=mat(0xa96c65),ear=mat(0xc38a78),shirt=mat(0x69547e,.88),trim=mat(0x493c62,.85),pants=mat(0x37354e,.9),shoe=mat(0x686176,.65),sole=mat(0x292733),white=mat(0xfff6ed,.35),iris=mat(0xa97943,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.8);
+const avatar=new T.Group();const bodyBones=new T.Bone();bodyBones.name='root';avatar.add(bodyBones);const bone=(name,parent,x=0,y=0,z=0)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};const pelvisBone=bone('pelvis',bodyBones,0,.8,0),spineBone=bone('spine',pelvisBone,0,.3,0),chestBone=bone('chest',spineBone,0,.24,0),neckBone=bone('neck',chestBone,0,.12,0),headBone=bone('head',neckBone,0,.32,0);
+function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
+function ringMesh(rings,material,parent=avatar,segments=40){ // smooth continuous cross-section surface
+ const vertices=[],indices=[];for(const [y,rx,rz,x=0,z=0] of rings){for(let j=0;j<segments;j++){const a=j/segments*Math.PI*2;vertices.push(x+rx*Math.cos(a),y,z+rz*Math.sin(a));}}
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=b+segments,d=a+segments;indices.push(a,d,b,b,d,c);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return mesh(geo,material,parent);
+}
+function sectionCurve(rings,material,parent=avatar){const curve=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[1],r[0],r[2])),false,'centripetal');const samples=[];for(let i=0;i<=40;i++){const p=curve.getPoint(i/40);samples.push([p.y,Math.max(.001,p.x),Math.max(.001,p.z)]);}return ringMesh(samples,material,parent);}
+// Gölge P10: compact stylized male silhouette, sloping shoulders and a defined jaw.
+// One continuous shirt surface, including both sleeves. Merge intersecting volumes
+// using a smooth signed-distance field and marching tetrahedra. This removes
+// the visible shoulder seams of the initial separate-mesh prototype.
+function smoothMin(a,b,k){const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;}
+function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
+ const a=(x-cx)/rx,b=(y-cy)/ry,c=(z-cz)/rz;
+ const k0=Math.hypot(a,b,c),k1=Math.hypot(a/rx,b/ry,c/rz);
+ return k1>1e-8?k0*(k0-1)/k1:-Math.min(rx,ry,rz);
+}
+// A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
+// Each row describes height, half width, depth and superellipse power.
+const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.174,.127,2.3],[1.12,.189,.151,2.3],[1.23,.214,.171,2.4],[1.30,.211,.143,2.3],[1.36,.176,.112,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.264,.164,2.7],[1.30,.264,.153,2.5],[1.36,.222,.126,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+function profileAt(y){
+ let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
+ const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t;
+ // Monotone cubic Hermite interpolation avoids horizontal bands at profile knots.
+ return [1,2,3].map(j=>{const prev=torsoProfile[Math.max(0,i-1)],next=torsoProfile[Math.min(torsoProfile.length-1,i+2)],d=b[0]-a[0],slope=(b[j]-a[j])/d;const tangent=(u,v)=>u*v>0?2*u*v/(u+v):0;const left=i===0?slope:tangent((a[j]-prev[j])/(a[0]-prev[0]),slope),right=i===torsoProfile.length-2?slope:tangent(slope,(next[j]-b[j])/(next[0]-b[0]));return (2*k*k*k-3*k*k+1)*a[j]+(k*k*k-2*k*k+k)*d*left+(-2*k*k*k+3*k*k)*b[j]+(k*k*k-k*k)*d*right;});
+}
+function shirtField(x,y,z){
+ const [rx,rz,p]=profileAt(y);
+ const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
+ let d=Math.max(radial, .820-y,y-1.44);
+ for(const side of [-1,1]){
+  const sx=side*x-(gece?.202:.252),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
+  const u=c*sx+sn*sy,v=-sn*sx+c*sy;
+  d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.072:.086,.112,gece?.073:.085),.055);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.222:.275),1.204,0,gece?.063:.075,.082,gece?.064:.078),.036);
+ }
+ return d;
+}
+function implicitSurface(field,material){
+ const step=.018,min=[-.48,.76,-.24],max=[.48,1.49,.24];
+ const n=max.map((v,i)=>Math.ceil((v-min[i])/step)),dims=n.map(v=>v+1);
+ const values=new Float32Array(dims[0]*dims[1]*dims[2]),idx=(x,y,z)=>(x*dims[1]+y)*dims[2]+z;
+ const at=(x,y,z)=>[min[0]+x*step,min[1]+y*step,min[2]+z*step];
+ for(let x=0;x<=n[0];x++)for(let y=0;y<=n[1];y++)for(let z=0;z<=n[2];z++)values[idx(x,y,z)]=field(...at(x,y,z));
+ const offsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+ const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],out=[],norm=[];
+ const gradient=p=>{const e=.001;return new T.Vector3(field(p[0]+e,p[1],p[2])-field(p[0]-e,p[1],p[2]),field(p[0],p[1]+e,p[2])-field(p[0],p[1]-e,p[2]),field(p[0],p[1],p[2]+e)-field(p[0],p[1],p[2]-e)).normalize();};
+ function tri(a,b,c){const na=gradient(a),nb=gradient(b),nc=gradient(c);const cross=new T.Vector3(...b).sub(new T.Vector3(...a)).cross(new T.Vector3(...c).sub(new T.Vector3(...a)));if(cross.dot(na)<0){[b,c]=[c,b];out.push(...a,...b,...c);norm.push(...na.toArray(),...nc.toArray(),...nb.toArray());}else{out.push(...a,...b,...c);norm.push(...na.toArray(),...nb.toArray(),...nc.toArray());}}
+ for(let x=0;x<n[0];x++)for(let y=0;y<n[1];y++)for(let z=0;z<n[2];z++){
+  const v=offsets.map(o=>values[idx(x+o[0],y+o[1],z+o[2])]);if(v.every(a=>a>=0)||v.every(a=>a<0))continue;
+  const p=offsets.map(o=>at(x+o[0],y+o[1],z+o[2]));
+  const edge=(a,b)=>{const t=v[a]/(v[a]-v[b]);return p[a].map((u,i)=>u+(p[b][i]-u)*t);};
+  for(const ids of tetra){const inside=ids.filter(i=>v[i]<0),outside=ids.filter(i=>v[i]>=0);if(inside.length===1)tri(...outside.map(b=>edge(inside[0],b)));else if(inside.length===3)tri(...inside.map(a=>edge(a,outside[0])));else if(inside.length===2){const [a,b]=inside,[c,d]=outside;const ac=edge(a,c),ad=edge(a,d),bc=edge(b,c),bd=edge(b,d);tri(ac,ad,bd);tri(ac,bd,bc);}}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
+}
+const torso=implicitSurface(shirtField,shirt);
+// A shallow curved ribbed neckline follows the chest instead of a floating sphere.
+const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]]).map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.88:1)]),trim);
+
+sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
+sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
+const head=new T.Group();headBone.add(head);
+sectionCurve(gece?[[-.25,.001,.001],[-.235,.079,.086],[-.195,.153,.139],[-.12,.209,.182],[-.045,.239,.204],[.055,.254,.215],[.17,.232,.201],[.26,.151,.144],[.30,.001,.001]]:[[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
+for(const s of [-1,1]){
+ oval(head,skin,s*.246,-.018,-.008,.039,.066,.043);oval(head,ear,s*.269,-.018,.020,.014,.041,.012);
+ const eye=new T.Group();eye.position.set(s*(gece?.102:.096),gece?.037:.030,.199);eye.rotation.y=s*.29;head.add(eye);
+ oval(eye,white,0,0,0,gece?.063:.060,gece?.039:.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
+ oval(eye,brow,0,.054,-.006,gece?.055:.061,gece?.008:.013,.012).rotation.z=gece?s*.045:-s*.12;
+ // Upper eyelid has a subdued warm tone, distinct from the eyebrow.
+ oval(eye,ear,0,.026,.007,.057,.006,.012).rotation.z=-s*.04;
+}
+oval(head,skin,0,-.044,.207,gece?.021:.026,gece?.045:.057,.024);oval(head,skin,0,-.078,gece?.220:.225,gece?.026:.032,.022,.022);
+for(const side of [-1,1])oval(head,ear,side*.019,-.089,.239,.010,.004,.006);
+oval(head,lip,0,-.140,.187,gece?.041:.046,gece?.008:.006,.008);
+for(const side of [-1,1])oval(head,lip,side*.044,-.138,.183,.005,.005,.005);
+oval(head,skin,0,-.155,.180,.042,.009,.012);
+// Individual articulated limb nodes, ready for future deformation and animation.
+const joints={},continuous=[];
+for(const s of [-1,1]){
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.202:.248),-.025,0);shoulder.rotation.z=s*.14;
+ // Sleeve is now part of the continuous torso surface; arm begins inside it.
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.82:1),z*(gece?.86:1)]),skin,shoulder);
+ const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
+ continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
+ const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.027,0,.046,.038,.031);
+ for(let i=0;i<4;i++){
+  const finger=bone(side+'_finger_'+i,hand,(i-1.5)*.021,-.054,0);
+  const length=[.044,.052,.049,.038][i];
+  oval(finger,skin,0,-length*.25,0,.010,length*.30,.012);
+  const tip=bone(side+'_finger_tip_'+i,finger,0,-length*.52,0);
+  oval(tip,skin,0,-length*.22,0,.009,length*.28,.010);
+ }
+ const thumb=bone(side+'_thumb',hand,-s*.039,-.024,.020);thumb.rotation.z=-s*.24;
+ oval(thumb,skin,0,-.020,0,.015,.025,.016);
+ for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
+ const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?(y>-.2?1.04:.91):1),z*(gece?.96:1)]),pants,hip);
+ const knee=bone(side+'_knee',hip,0,-.35,0);
+ continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.18});
+ const foot=bone(side+'_foot',knee,0,-.345,.035);
+ oval(foot,sole,0,-.075,.038,.092,.024,.153);oval(foot,shoe,0,-.044,.043,.087,.055,.144);
+ oval(foot,shoe,0,-.008,-.025,.071,.057,.072);
+ for(let n=0;n<3;n++)oval(foot,white,0,.005-n*.006,.036+n*.027,.043,.007,.008);
+ joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
+}
+// Bind all body surfaces to a shared skeleton. Assign normalized weights using
+// rest-space distances to joint segments; shoulder blend preserves connected fabric.
+avatar.updateMatrixWorld(true);
+const bones=[];bodyBones.traverse(o=>{if(o.isBone)bones.push(o);});
+const skeleton=new T.Skeleton(bones);
+const boneIndex=new Map(bones.map((b,i)=>[b,i]));
+const worldPoint=(b)=>b.getWorldPosition(new T.Vector3());
+const blend=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+function bindSurface(source,weightFor){
+ const geometry=source.geometry.clone();source.updateMatrixWorld(true);
+ const transform=new T.Matrix4().copy(avatar.matrixWorld).invert().multiply(source.matrixWorld);
+ geometry.applyMatrix4(transform);
+ const pos=geometry.getAttribute('position'),indices=[],weights=[];
+ for(let i=0;i<pos.count;i++){
+  const p=new T.Vector3().fromBufferAttribute(pos,i);
+  const raw=weightFor(p).filter(([b,w])=>b&&w>1e-7).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const sum=raw.reduce((v,e)=>v+e[1],0)||1;
+  for(let j=0;j<4;j++){indices.push(raw[j]?boneIndex.get(raw[j][0]):0);weights.push(raw[j]?raw[j][1]/sum:0);}
+ }
+ geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+ const result=new T.SkinnedMesh(geometry,source.material);result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
+ avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();return result;
+}
+bindSurface(collar,()=>[[chestBone,1]]);
+const skinnedTorso=bindSurface(torso,p=>{
+ const side=p.x<0?'left':'right',arm=joints[side].shoulder;
+ const armWeight=blend(gece?.145:.18,gece?.285:.335,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.34,1.46,p.y));
+ const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
+ return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
+});
+// Each limb is a continuous mesh, with a smooth two-bone transition at the hinge.
+for(const {surface,upper,lower,hinge,width} of continuous){
+ const inverse=new T.Matrix4().copy(upper.matrixWorld).invert().multiply(avatar.matrixWorld);
+ bindSurface(surface,p=>{
+  const y=p.clone().applyMatrix4(inverse).y;
+  const lowerWeight=1-blend(hinge-width/2,hinge+width/2,y);
+  return [[upper,1-lowerWeight],[lower,lowerWeight]];
+ });
+}
+// Rigid accessories and facial surfaces follow their attachment bone.
+const rigid=[];avatar.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o!==torso)rigid.push(o);});
+for(const m of rigid){
+ let b=m.parent;while(b&&!b.isBone)b=b.parent;
+ if(!b){m.geometry.computeBoundingBox();const mid=(m.geometry.boundingBox.min.y+m.geometry.boundingBox.max.y)/2;b=mid>1.35?neckBone:pelvisBone;}
+ bindSurface(m,()=>[[b,1]]);
+}
+const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
+
+// Standalone skeletal pose application; activity props remain the responsibility of the caller.
+const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone();
+const euler=new T.Euler(0,0,0,'XYZ'),delta=new T.Quaternion(),offset=new T.Vector3(),axis=new T.Vector3(1,0,0);
+const entries=bones.map((bone,i)=>({bone,rest:rest[i],factor:bone.name.includes('_finger_')?(bone.name.includes('_tip_')?1.05:.85):bone.name.endsWith('_thumb')?.45:0}));
+const zero=[0,0,0];
+function applyPose(pose){
+ const grip=Math.min(1,Math.max(0,pose.grip??0));
+ for(const {bone,rest,factor} of entries){
+  if(factor)delta.setFromAxisAngle(axis,-grip*factor);
+  else{const a=pose.joints[bone.name]||zero;euler.set(...a);delta.setFromEuler(euler);}
+  bone.quaternion.copy(rest).multiply(delta);
+ }
+ bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
+}
+function dispose(){
+ const geometries=new Set(),materials=new Set();
+ avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
+ avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+}
+return Object.freeze({...rig,avatar,applyPose,dispose});
+}
