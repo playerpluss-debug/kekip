@@ -221,6 +221,8 @@ function approximateCitySeat(image,direction){
 }
 const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1';
 let city22State=null,city22Failed=false;
+let city22IdleRaster=null;
+const city22Perf={idleBuilds:0,idleHits:0,directDraws:0};
 const city22Looks={gece:{},golge:{}};let city22LookEpoch=0;
 async function refreshCity22Looks(){if(!city22Requested)return;const epoch=++city22LookEpoch;for(const character of ['gece','golge']){try{const response=await fetch('/api/account/avatar22-wardrobe',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character})});if(!response.ok)continue;const data=await response.json();if(epoch!==city22LookEpoch)return;city22Looks[character]=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(character,data.active)).map(([key,item])=>[key,item.id]));}catch{if(epoch!==city22LookEpoch)return;}}}
 
@@ -249,7 +251,27 @@ function drawCity22(x,y,dx,dy,dt){
    const mix=Math.max(0,(city22State?.seatMix||0)-Math.max(0,dt)/.18);
    city22State={...api.advance(city22State?.seated?{...city22State,seated:false}:city22State,{dx:b.x-a.x,dy:b.y-a.y,dt,run:running}),seatMix:mix};
   }
-  g.save();try{window.KEKIPBaseAvatar.render(g,{character:window.CityOnline?.character||selected,selection:window.CityOnline?.look22||city22Looks[window.CityOnline?.character||selected],dir:city22State.dir,mode:city22State.mode,phase:city22State.phase,motion:city22State,height:api.HEIGHT*zoom,x,y,shadow:false});}finally{g.restore();}
+  const character=window.CityOnline?.character||selected,selection=window.CityOnline?.look22||city22Looks[character];
+  const m=city22State,h=api.HEIGHT*zoom;
+  const stable=!activity&&m.mode==='idle'&&(m.walk||0)===0&&(m.run||0)===0&&!m.seatMix;
+  // Preserve full-resolution moving and interaction poses. Cache only exact stable poses.
+  const options={character,selection,dir:m.dir,mode:m.mode,phase:m.phase,motion:m,height:h,shadow:false};
+  if(stable){
+   const key=JSON.stringify([character,selection,m.dir,m.angle,h,m.footOverrides||null,typeof dpr==='number'?dpr:1]);
+   if(city22IdleRaster?.key!==key){
+    const scale=Math.max(1,typeof dpr==='number'?dpr:1),size=Math.ceil(h*1.65),canvas=city22IdleRaster?.canvas||document.createElement('canvas');
+    canvas.width=canvas.height=Math.ceil(size*scale);
+    const ctx=canvas.getContext('2d');if(!ctx)throw Error('Avatar raster unavailable');
+    ctx.setTransform(scale,0,0,scale,0,0);
+    window.KEKIPBaseAvatar.render(ctx,{...options,x:size/2,y:size*.85});
+    city22IdleRaster={key,canvas,size};city22Perf.idleBuilds++;
+   }else city22Perf.idleHits++;
+   const {canvas,size}=city22IdleRaster;
+   g.drawImage(canvas,x-size/2,y-size*.85,canvas.width/Math.max(1,typeof dpr==='number'?dpr:1),canvas.height/Math.max(1,typeof dpr==='number'?dpr:1));
+  }else{
+   city22Perf.directDraws++;
+   g.save();try{window.KEKIPBaseAvatar.render(g,{...options,x,y});}finally{g.restore();}
+  }
   return true;
  }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
