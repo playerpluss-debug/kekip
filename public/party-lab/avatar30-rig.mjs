@@ -149,7 +149,13 @@ for(let i=0;i<facePositions.count;i++){
  const mouthCorner=Math.exp(-Math.pow((ax-.046)/.024,2)-Math.pow((y+.133)/.029,2));
  const nasolabial=Math.exp(-Math.pow((ax-.074)/.035,2)-Math.pow((y+.106)/.038,2));
  const bridge=Math.exp(-Math.pow(x/.036,2)-Math.pow((y+.013)/.066,2));
- if(z>0)facePositions.setZ(i,z+front*((gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+ (gece?.018:.014)*lowerCheek+.010*muzzle+(gece?.013:.016)*chin+.010*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial));
+ // P130: asymmetric cranial profile, with a shorter occiput and fuller facial plane.
+ const rear=T.MathUtils.smoothstep(-z,.015,.16),crown=Math.exp(-Math.pow((y-.095)/.18,2));
+ const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
+ const noseTip=Math.exp(-Math.pow(x/(gece?.029:.033),2)-Math.pow((y+.074)/.027,2));
+ const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
+ if(z<0)facePositions.setZ(i,z+rear*crown*.035);
+ else facePositions.setZ(i,z+front*(.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.023:.019)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+.025*noseTip+.008*noseRoot));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -161,15 +167,15 @@ for(const s of [-1,1]){
  oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
  oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
- const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;eye.position.z-=.010;head.add(eye);
+ const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;eye.position.z-=.019;head.add(eye);
  eye.userData.facialDynamic=true;
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  facialEyes.push({aperture,gaze});
- const ex=gece?.083:.077,ey=gece?.062:.052;
+ const ex=gece?.081:.075,ey=gece?.060:.051;
  // P105: recessed sclera with a skin-coloured orbital surround and a defined lid edge.
  // P117: low-profile eye assembly, with the surround buried in the orbital socket.
  oval(eye,skin,0,0,-.018,ex*1.09,ey*1.12,.021);
- oval(aperture,white,0,0,-.010,ex,ey,.019);
+ oval(aperture,white,0,0,-.007,ex,ey,.017);
  // P124: continuous radial iris relief with a dark limbal ring and warm inner fibres.
  // One curved mesh replaces stacked coloured iris/pupil ellipsoids.
  const irisR=gece?.047:.043,irisGeo=new T.BufferGeometry();
@@ -177,7 +183,7 @@ for(const s of [-1,1]){
  const dark=new T.Color(gece?0x24483d:0x38251b),mid=new T.Color(gece?0x639b76:0x9e7044),inner=new T.Color(gece?0xa9c983:0xd4a76b),black=new T.Color(0x211b24);
  for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
   const q=r/R,t=j/N*Math.PI*2,rr=irisR*q;
-  ip.push(rr*Math.cos(t),.002+rr*Math.sin(t),.019-.009*q*q);
+  ip.push(rr*Math.cos(t),.002+rr*Math.sin(t),.013-.005*q*q);
   const fibre=.5+.5*Math.sin(t*23+q*11)*Math.cos(t*37-q*7);
   const c=q<.42?black.clone():inner.clone().lerp(mid,T.MathUtils.smoothstep(q,.42,.85)).lerp(dark,T.MathUtils.smoothstep(q,.82,1));
   if(q>=.42)c.multiplyScalar(.90+.18*fibre);
@@ -186,8 +192,8 @@ for(const s of [-1,1]){
  for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,c=b+N,d=a+N;ii.push(a,d,c,a,c,b);}
  irisGeo.setAttribute('position',new T.Float32BufferAttribute(ip,3));irisGeo.setAttribute('color',new T.Float32BufferAttribute(ic,3));irisGeo.setIndex(ii);irisGeo.computeVertexNormals();
  mesh(irisGeo,physical(0xffffff,.42,{vertexColors:true,specularIntensity:.28}),gaze);
- oval(gaze,glint,-.014,.019,.022,.009,.010,.0015);
- oval(gaze,glint,.015,-.012,.020,.004,.004,.0015);
+ oval(gaze,glint,-.014,.019,.015,.009,.010,.0015);
+ oval(gaze,glint,.015,-.012,.014,.004,.004,.0015);
  function arc(points,radius,material,parent=aperture){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,radius,6,false),material,parent);}
  const upper=[[-ex*.97,.006,-.004],[-ex*.68,ey*.77,.006],[0,ey*.99,.008],[ex*.68,ey*.77,.006],[ex*.97,.006,-.004]];
  arc(upper,gece?.010:.009,skin);
@@ -196,10 +202,7 @@ for(const s of [-1,1]){
  arc([[-.053,.072,-.012],[-.030,.084,-.008],[-.004,.088,-.008],[.025,.084,-.010],[.052,.073,-.015]],gece?.005:.0085,brow,eye);
  if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
 }
-// Rounded nose with a single soft tip, integrated into the sculpted face.
-oval(head,skin,0,-.047,.205,gece?.015:.019,.033,.012);
-oval(head,skin,0,-.074,.214,gece?.021:.025,.016,.015);
-for(const side of [-1,1])oval(head,skin,side*.014,-.082,.211,.009,.008,.009);
+// Nose bridge and tip now belong to the continuous sculpted head surface.
 // P106: project the mouth to the actual sculpted face, keeping lip contours flush.
 // Sample the front-facing head triangles at a given XY rather than guessing Z.
 const faceIndex=headSurface.geometry.index.array;
