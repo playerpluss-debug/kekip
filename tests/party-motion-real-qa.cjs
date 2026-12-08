@@ -23,6 +23,17 @@ async function main(){
    const draft={items:Object.fromEntries([...slots.map(s=>[s,cat.items.find(i=>i.slot===s).id]),['av_ear',null],['av_wrist',null]]),hairColor:'original',eyeColor:'gold',expressionBrows:true};
    await post('onboarding-complete',{username,character:'gece',draft},cookie);cookies.push(cookie);
   }
+  // Anonymous and authenticated navigation must preserve the opt-in query.
+  const pilotPath='/party-lab/city.html?avatar30=1';
+  const anonymousPilot=await fetch(base+pilotPath,{redirect:'manual',headers:{Accept:'text/html'}});
+  assert.equal(anonymousPilot.status,302);
+  assert.equal(new URL(anonymousPilot.headers.get('location'),base).searchParams.get('next'),pilotPath);
+  const returnPilot=await fetch(base+'/welcome.html?next='+encodeURIComponent(pilotPath),{redirect:'manual',headers:{Cookie:cookies[0],Accept:'text/html'}});
+  assert.equal(returnPilot.status,302);assert.equal(returnPilot.headers.get('location'),pilotPath);
+  const authenticatedPilot=await fetch(base+pilotPath,{redirect:'manual',headers:{Cookie:cookies[0],Accept:'text/html'}});
+  assert.equal(authenticatedPilot.status,200);
+  assert.match(await authenticatedPilot.text(),/city30Requested/);
+  console.log('PASS Avatar30 pilot query survives authentication redirects');
   const only=process.env.KEKIP_QA_SCOPE||'all';
   assert.ok(['all','legacy','city'].includes(only));
   if(only!=='city'){
