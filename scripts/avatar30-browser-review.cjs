@@ -29,12 +29,14 @@ const server=http.createServer((req,res)=>{
   await page.locator('#stop-activity').click();
   await page.locator('#fish').click();
   await page.waitForFunction(()=>window.KEKIPAvatar30.handSockets.right.getObjectByName('preview-cast'));
+  assert.deepEqual(await page.evaluate(()=>window.KEKIPAvatar30.inspectFishingLine()),{points:25,finite:true});
   await page.locator('#stage').screenshot({path:path.join(out,prefix+'-fishing.png')});
   await page.waitForFunction(()=>window.KEKIPAvatar30.motion.activity==='wait');
   await page.locator('#reel').click();
   await page.waitForFunction(()=>window.KEKIPAvatar30.motion.activity==='wait');
   await page.locator('#stop-activity').click();
   assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.handSockets.right.children.length),0);
+  assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.inspectFishingLine()),null);
  }
  async function reviewFootLock(prefix){
   const samples=[];
