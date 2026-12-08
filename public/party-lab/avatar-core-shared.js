@@ -34,6 +34,29 @@ function renderState(input,available=directions){
  const st=state(input);
  return available.includes(st.dir)?st:{...st,dir:legacyDirection(st.dir)};
 }
-const api=Object.freeze({directions,direction,movement,pose,state,legacyDirection,renderState,framesPerCycle:8});
+
+// Shared orthographic joint rig. Coordinates are relative to the planted foot.
+// Both character skins consume identical joints, angles and layer order.
+function rig(dir,mode,phase,height=1){
+ const p=pose(dir,mode,phase,height),angle=directions.indexOf(dir)*Math.PI/4;
+ const forward={x:-Math.sin(angle),z:Math.cos(angle)};
+ const right={x:Math.cos(angle),z:Math.sin(angle)};
+ const moving=mode!=='idle',t=phase*2*Math.PI,step=moving?Math.sin(t)*(mode==='run'?.15:.085):0;
+ const lift=moving?(mode==='run'?.075:.035):0;
+ const b=p.bob/height;
+ const point=(x,y,z=0)=>Object.freeze({x:(right.x*x+forward.x*z)*height,y:(y+b+(right.z*x+forward.z*z)*.28)*height,depth:right.z*x+forward.z*z});
+ const joints={head:point(0,-.76),neck:point(0,-.57),pelvis:point(0,-.30)};
+ for(const [name,sign] of [['left',-1],['right',1]]){
+  const stride=step*sign,up=Math.max(0,Math.cos(t)*sign)*lift;
+  joints[name+'Shoulder']=point(sign*.14,-.51);
+  joints[name+'Elbow']=point(sign*.17,-.40,-stride*.65);
+  joints[name+'Hand']=point(sign*.16,-.30,-stride);
+  joints[name+'Hip']=point(sign*.075,-.30);
+  joints[name+'Knee']=point(sign*.078,-.16-up*.45,stride*.55);
+  joints[name+'Foot']=point(sign*.085,-b-up,stride);
+ }
+ return Object.freeze({...p,joints:Object.freeze(joints),headRadius:height*.205,angle});
+}
+const api=Object.freeze({directions,direction,movement,pose,rig,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
