@@ -396,7 +396,12 @@ const rig=Object.freeze({character,bones,skeleton,joints,root:bodyBones,pelvis:p
 // Standalone skeletal pose application; activity props remain the responsibility of the caller.
 const rest=bones.map(b=>b.quaternion.clone()),restRoot=bodyBones.position.clone();
 const euler=new T.Euler(0,0,0,'XYZ'),delta=new T.Quaternion(),offset=new T.Vector3(),axis=new T.Vector3(1,0,0);
-const entries=bones.map((bone,i)=>({bone,rest:rest[i],factor:bone.name.includes('_finger_')?(bone.name.includes('_tip_')?1.05:.85):bone.name.endsWith('_thumb')?.45:0}));
+// P142: independent finger curl and opposing thumb, retaining legacy scalar grip.
+const entries=bones.map((bone,i)=>{
+ const digit=bone.name.match(/_finger_(tip_)?([0-3])$/),thumb=bone.name.endsWith('_thumb');
+ const factor=digit?(digit[1]?[.86,.98,1.03,1.10]:[.72,.80,.88,.94])[Number(digit[2])]:thumb?.48:0;
+ return {bone,rest:rest[i],factor,thumb,side:bone.name.startsWith('left_')?'left':'right'};
+});
 const zero=[0,0,0];
 // P99: compensate upper-body motion for the larger premium head and softer silhouette.
 // Preserve the shared locomotion contract: root, leg IK, contact timing and grip are unchanged.
@@ -444,9 +449,14 @@ function applyPose(pose){
  const retargeted=retargetLegs(pose);
  const rootHeight=Number.isFinite(pose.root?.[1])?pose.root[1]:0;
  const airMix=pose.phase==='air'?T.MathUtils.smoothstep(rootHeight,0,.22):0;
- const grip=Math.min(1,Math.max(0,pose.grip??0));
- for(const {bone,rest,factor} of entries){
-  if(factor)delta.setFromAxisAngle(axis,-grip*factor);
+ const gripValue=v=>Number.isFinite(v)?T.MathUtils.clamp(v,0,1):0;
+ const grip=gripValue(pose.grip);
+ for(const {bone,rest,factor,thumb,side} of entries){
+  if(factor){
+   const g=gripValue(pose.handGrip?.[side]??grip);
+   if(thumb){euler.set(-g*factor,0,(side==='left'?-1:1)*g*.16);delta.setFromEuler(euler);}
+   else delta.setFromAxisAngle(axis,-g*factor);
+  }
   else{const a=retargeted[bone.name]||zero;euler.set(...premiumJoint(bone.name,a,airMix));delta.setFromEuler(euler);}
   bone.quaternion.copy(rest).multiply(delta);
  }
