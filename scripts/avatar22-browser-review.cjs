@@ -40,6 +40,24 @@ const {pathToFileURL}=require('node:url');
      maxHeadDelta=Math.max(maxHeadDelta,Math.abs(a.headRadius-previous));previous=a.headRadius;
      maxTurnError=Math.max(maxTurnError,Math.abs(a.headRadius-41));turns++;
     }
+    // Exercise transitions including stopping and reversing; head geometry must
+    // remain invariant for both characters, not only steady walk/run loops.
+    let transitionFrames=0,transitionHeadError=0,invalidTransitions=0;
+    for(const character of ['gece','golge']){
+     let state=null,facing=0;
+     for(let i=0;i<960;i++){
+      const mode=['idle','walk','run','walk','idle','run'][Math.floor(i/20)%6];
+      const dir=KEKIPBaseAvatar.directions[Math.floor(i/15)%8];
+      const dt=[1/120,1/60,1/30][i%3];
+      state=KEKIPAvatarCore.advanceMotion(state,mode,dt);
+      facing=KEKIPAvatarCore.advanceFacing(facing,dir,dt);
+      ctx.clearRect(0,0,400,400);
+      const pose=KEKIPAvatarCore.rig(dir,mode,state.phase,200,{...state,angle:facing});
+      transitionHeadError=Math.max(transitionHeadError,Math.abs(pose.headRadius-41));
+      if(![state.phase,facing,pose.headRadius].every(Number.isFinite))invalidTransitions++;
+      transitionFrames++;
+     }
+    }
     let remotePoses=0,remoteClips=0;
     const h=140,size=Math.ceil(h*1.65);canvas.width=canvas.height=size;
     for(const character of ['gece','golge'])for(const dir of KEKIPBaseAvatar.directions)for(const mode of ['idle','walk','run'])for(let i=0;i<8;i++){
@@ -49,9 +67,9 @@ const {pathToFileURL}=require('node:url');
      for(let k=0;k<size;k++)for(const [x,y] of [[k,0],[k,size-1],[0,k],[size-1,k]])if(p[(y*size+x)*4+3]>20)remoteClips++;
      remotePoses++;
     }
-    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta,remotePoses,remoteClips};
+    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta,remotePoses,remoteClips,transitionFrames,transitionHeadError,invalidTransitions};
    });
-   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);assert.equal(geometry.remotePoses,384);assert.equal(geometry.remoteClips,0);
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);assert.equal(geometry.remotePoses,384);assert.equal(geometry.remoteClips,0);assert.equal(geometry.transitionFrames,1920);assert.equal(geometry.transitionHeadError,0);assert.equal(geometry.invalidTransitions,0);
    await page.locator('#allViews').check();await page.waitForFunction(w=>document.getElementById('view').width===(w<640?450:900)&&document.getElementById('view').height===(w<640?880:440),viewport.width);
    await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
