@@ -58,3 +58,24 @@ test('accessory drawing restores transparency and rotation state at intermediate
  }
  assert.ok(calls>1000);
 });
+
+test('preview product manifests are character-specific, versioned and not sellable',()=>{
+ for(const ch of ['gece','golge']){
+  const m=cosmetics.manifest(ch);
+  assert.equal(m.rigVersion,22);assert.equal(m.commerce,false);assert.equal(m.mode,'preview');
+  assert.equal(m.items.length,11);
+  assert.ok(m.items.every(i=>i.commerce===false&&i.status==='preview'&&i.rigVersion===22));
+  assert.ok(m.items.every(i=>i.character===ch||i.character==='both'));
+  for(const slot of cosmetics.slots)assert.equal(cosmetics.available(ch,slot).length,1);
+ }
+});
+test('explicit selection preserves other slots, refuses cross-character items and never mutates source',()=>{
+ const a=cosmetics.sample('gece'),b=cosmetics.sample('golge');
+ const next=cosmetics.select('gece',a,'hair',null);
+ assert.equal(next.hair,undefined);assert.equal(a.hair,'g22-hair-test');assert.equal(b.hair,'s22-hair-test');
+ assert.equal(next.top,a.top);assert.ok(Object.isFrozen(next));
+ assert.deepEqual(cosmetics.select('gece',next,'hair','g22-hair-test'),a);
+ assert.throws(()=>cosmetics.select('gece',a,'hair','s22-hair-test'));
+ assert.throws(()=>cosmetics.select('gece',a,'hat','22-eye-test'));
+ assert.throws(()=>cosmetics.select('gece',a,'unknown',null));
+});
