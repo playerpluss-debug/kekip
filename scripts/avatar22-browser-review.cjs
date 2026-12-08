@@ -40,9 +40,18 @@ const {pathToFileURL}=require('node:url');
      maxHeadDelta=Math.max(maxHeadDelta,Math.abs(a.headRadius-previous));previous=a.headRadius;
      maxTurnError=Math.max(maxTurnError,Math.abs(a.headRadius-41));turns++;
     }
-    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta};
+    let remotePoses=0,remoteClips=0;
+    const h=140,size=Math.ceil(h*1.65);canvas.width=canvas.height=size;
+    for(const character of ['gece','golge'])for(const dir of KEKIPBaseAvatar.directions)for(const mode of ['idle','walk','run'])for(let i=0;i<8;i++){
+     ctx.clearRect(0,0,size,size);
+     KEKIPBaseAvatar.render(ctx,{character,dir,mode,phase:i/8,height:h,x:size/2,y:size*.85,shadow:false,selection:KEKIPCosmetics22.sample(character)});
+     const p=ctx.getImageData(0,0,size,size).data;
+     for(let k=0;k<size;k++)for(const [x,y] of [[k,0],[k,size-1],[0,k],[size-1,k]])if(p[(y*size+x)*4+3]>20)remoteClips++;
+     remotePoses++;
+    }
+    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta,remotePoses,remoteClips};
    });
-   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);assert.equal(geometry.remotePoses,384);assert.equal(geometry.remoteClips,0);
    await page.locator('#allViews').check();await page.waitForFunction(w=>document.getElementById('view').width===(w<640?450:900)&&document.getElementById('view').height===(w<640?880:440),viewport.width);
    await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
