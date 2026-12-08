@@ -25,7 +25,7 @@ function ringMesh(rings,material,parent=avatar,segments=40){ // smooth continuou
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++){const a=i*segments+j,b=i*segments+(j+1)%segments,c=b+segments,d=a+segments;indices.push(a,d,b,b,d,c);}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return mesh(geo,material,parent);
 }
-function sectionCurve(rings,material,parent=avatar){const curve=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[1],r[0],r[2])),false,'centripetal');const samples=[];for(let i=0;i<=40;i++){const p=curve.getPoint(i/40);samples.push([p.y,Math.max(.001,p.x),Math.max(.001,p.z)]);}return ringMesh(samples,material,parent);}
+function sectionCurve(rings,material,parent=avatar,detail=40){const curve=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[1],r[0],r[2])),false,'centripetal');const samples=[];for(let i=0;i<=detail;i++){const p=curve.getPoint(i/detail);samples.push([p.y,Math.max(.001,p.x),Math.max(.001,p.z)]);}return ringMesh(samples,material,parent,detail);}
 // Gölge P10: compact stylized male silhouette, sloping shoulders and a defined jaw.
 // One continuous shirt surface, including both sleeves. Merge intersecting volumes
 // using a smooth signed-distance field and marching tetrahedra. This removes
@@ -90,7 +90,7 @@ const head=new T.Group();headBone.add(head);head.scale.set(gece?1.24:1.21,1.16,1
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 const headSurface=sectionCurve(gece?
  [[-.25,.001,.001],[-.244,.075,.080],[-.227,.125,.121],[-.195,.176,.157],[-.15,.208,.182],[-.095,.230,.198],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
- [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head);
+ [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head,64);
 headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
 const faceColors=new Float32Array(facePositions.count*3);
@@ -104,7 +104,16 @@ for(let i=0;i<facePositions.count;i++){
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
  tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.30:.17)).lerp(warmTint,front*noseWarm*.15);
  tint.toArray(faceColors,i*3);
- if(z>0)facePositions.setZ(i,z+front*((gece?.012:.009)*cheek-.006*temple));
+ // P104: sculpt a continuous facial mask rather than stacking spherical features.
+ // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
+ const ax=Math.abs(x);
+ const orbit=Math.exp(-Math.pow((ax-.109)/.071,2)-Math.pow((y-.022)/.055,2));
+ const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-.087)/.032,2));
+ const lowerCheek=Math.exp(-Math.pow((ax-.127)/.079,2)-Math.pow((y+.112)/.063,2));
+ const muzzle=Math.exp(-Math.pow(x/.073,2)-Math.pow((y+.125)/.045,2));
+ const chin=Math.exp(-Math.pow(x/.083,2)-Math.pow((y+.205)/.035,2));
+ const bridge=Math.exp(-Math.pow(x/.036,2)-Math.pow((y+.013)/.066,2));
+ if(z>0)facePositions.setZ(i,z+front*((gece?.018:.014)*cheek-.008*temple-.018*orbit+.009*browRidge+.012*lowerCheek+.009*muzzle+.010*chin+.010*bridge));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
