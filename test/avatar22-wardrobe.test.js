@@ -43,3 +43,14 @@ test('preview wardrobe isolates accounts, characters and active looks from saved
  await assert.rejects(wardrobe.action(db,a,'avatar22-slot-save',{character:'gece',slot:6,name:'X',selection:{}}));
  await assert.rejects(wardrobe.action(db,a,'avatar22-slot-save',{character:'gece',slot:1,name:' ',selection:{}}));
 });
+
+test('saved outfits remain equipable after a preview catalog item is retired',async()=>{
+ const db=memoryDb(),id='account-old',ch='gece',look=cosmetics.sample(ch);
+ const retired={...look,hair:'retired-preview-hair'};
+ await db.query('INSERT INTO test',[id,ch,1,'Eski kombin',JSON.stringify(retired)]);
+ const expected=Object.fromEntries(Object.entries(cosmetics.resolve(ch,retired)).map(([k,v])=>[k,v.id]));
+ const state=await wardrobe.action(db,id,'avatar22-slot-equip',{character:ch,slot:1});
+ assert.deepEqual(state.active,expected);
+ assert.deepEqual(state.slots[0].selection,expected);
+ await assert.rejects(wardrobe.action(db,id,'avatar22-save',{character:ch,selection:retired}));
+});

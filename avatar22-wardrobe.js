@@ -42,7 +42,9 @@ async function action(db,id,command,b){
  else if(command==='avatar22-slot-equip'){
   const q=await db.query('SELECT selection FROM kekip_avatar22_outfits WHERE account_id=$1 AND character=$2 AND slot=$3',[id,ch,slot(b.slot)]);
   if(!q.rows.length)fail('Kombin bulunamadı.',404);
-  await write(db,id,ch,0,'Aktif',q.rows[0].selection);
+  // Saved looks can outlive a catalog revision; discard retired entries just as read() does.
+  const current=Object.fromEntries(Object.entries(catalog.resolve(ch,q.rows[0].selection)).map(([key,item])=>[key,item.id]));
+  await write(db,id,ch,0,'Aktif',current);
  }else fail('İşlem bulunamadı.',404);
  return read(db,id,ch);
 }
