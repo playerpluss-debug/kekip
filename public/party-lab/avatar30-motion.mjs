@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=24;
+export const MOTION_VERSION=25;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -271,6 +271,17 @@ export function applyBodyBalance(pose,balance){
  }
  return {...pose,joints};
 }
+// Anticipatory upper-body twist during a bounded heading transition.
+export function applyTurnBalance(pose,headingError,speed=0){
+ if(!Number.isFinite(headingError)||!Number.isFinite(speed))return pose;
+ const twist=clamp(headingError*.16,-.24,.24),moving=clamp(speed/MOVE_SPEED.run,0,1);
+ const joints={...pose.joints};
+ for(const [name,factor] of [['pelvis',.15],['spine',.25],['chest',.40],['neck',.20],['head',.40]]){
+  const a=joints[name];joints[name]=[a[0],a[1]+twist*factor,a[2]];
+ }
+ const chest=joints.chest;joints.chest=[chest[0],chest[1],chest[2]-twist*.18*moving];
+ return {...pose,joints};
+}
 export function createAvatarController(options){
  const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0},balance={pitch:0,roll:0};
  function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();if(motion.activity&&motion.activity!=='carry'&&input.speed)motion.stopActivity();target=input.yaw;return input;}
@@ -286,7 +297,8 @@ export function createAvatarController(options){
  const desired=blocked||motion.action&&motion.action!=='carry'?{pitch:0,roll:0}:bodyBalance(previous,velocity,yaw,dt);
  const blend=1-Math.exp(-10*clamp(Number.isFinite(dt)?dt:0,0,.1));
  balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};
- const pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyBodyBalance(rawPose,balance);
+ const headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
+ const pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyTurnBalance(applyBodyBalance(rawPose,balance),headingError,speed);
  return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(gaitMode,gaitRate):0};
  }
  return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
