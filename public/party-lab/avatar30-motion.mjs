@@ -47,7 +47,8 @@ export function walkPose(time=0){
  for(const side of ['left','right']){
   const sign=side==='left'?1:-1,q=phase+(sign===1?0:.5),f=walkFoot(q),leg=solveLeg(height-f.lift,f.z+WALK.ankleZ);
   joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
-  joints[side+'_shoulder']=[sign*.27*Math.cos(a),0,sign*.018];
+  // P140: a slightly wider arm corridor accommodates the fuller chibi forearms.
+  joints[side+'_shoulder']=[sign*.25*Math.cos(a),0,sign*.032];
   joints[side+'_elbow']=[-.18-.09*(1-sign*Math.cos(a)),0,0];
   joints[side+'_hand']=[sign*.03*Math.sin(a),0,0];
   contacts[side]=f;
@@ -71,12 +72,12 @@ export function runPose(time=0){
  for(const side of ['left','right']){
   const sign=side==='left'?1:-1,f=runFoot(phase+(sign===1?0:.5)),leg=solveLeg(base-f.lift,f.z+WALK.ankleZ);
   joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
-  joints[side+'_shoulder']=[sign*.52*Math.cos(a),0,sign*.035];
+  joints[side+'_shoulder']=[sign*.47*Math.cos(a),0,sign*.055];
   joints[side+'_elbow']=[-.95-.20*(1-sign*Math.cos(a)),0,0];
   joints[side+'_hand']=[sign*.04*Math.sin(a),0,0];contacts[side]={...f,lift:f.lift+rise};
  }
- joints.spine=[.10,0,0];joints.chest=[.055,.085*Math.cos(a),.025*Math.sin(a)];
- joints.neck=[-.08,-.035*Math.cos(a),-.015*Math.sin(a)];joints.head=[-.04,-.025*Math.cos(a),0];
+ joints.spine=[.10,0,0];joints.chest=[.055,.070*Math.cos(a),.020*Math.sin(a)];
+ joints.neck=[-.08,-.030*Math.cos(a),-.012*Math.sin(a)];joints.head=[-.04,-.020*Math.cos(a),0];
  return {joints,root:[0,base+rise-WALK.upper-WALK.lower,0],contacts};
 }
 // Jump uses a single action timeline, not a looping locomotion animation.
