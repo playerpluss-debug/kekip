@@ -2,6 +2,7 @@
 // KEKIP City 19.6.1 — independent authoritative party-scoped city simulation.
 const World=require('./public/party-lab/city-world-1301');
 const Regions=require('./public/party-lab/city-regions-1601');
+const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
 const VERSION=1, SPEED=Object.freeze({walk:3.5,run:6});
 function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}){
  if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>8)throw Error('Invalid city configuration');
@@ -13,7 +14,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
  }
  function view(id){
   const p=members.get(id);if(!p)return null;
-  return {version:VERSION,self:id,scene:p.regions.current,ack:p.seq,players:[...rooms.get(p.key).values()].filter(a=>a.regions.current===p.regions.current).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character}))};
+  return {version:VERSION,self:id,scene:p.regions.current,ack:p.seq,players:[...rooms.get(p.key).values()].filter(a=>a.regions.current===p.regions.current).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}))};
  }
  function join(id,account,name,character='gece'){
   const key=roomFor(account);if(!key)throw Error('Önce bir KEKIP partisine katıl.');
@@ -22,7 +23,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
   const regions=Regions.create(World),spawn=[{x:17,y:16},{x:17.75,y:16},{x:17,y:16.75},{x:17.75,y:16.75},{x:16.25,y:16},{x:16.25,y:16.75},{x:17,y:15.25},{x:17.75,y:15.25}].filter(q=>World.free(q.x,q.y));
   const spot=spawn.find(q=>![...(room?.values()||[])].some(a=>a.regions.current==='city'&&Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
   if(!spot)throw Error('Şehir başlangıç noktası bulunamadı.');
-  const p={id,account,key,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0};
+  const p={id,account,key,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null};
   if(!room){room=new Map();rooms.set(key,room);}
   room.set(id,p);members.set(id,p);accounts.set(account,id);return view(id);
  }
@@ -44,11 +45,13 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
    p.regions.facade.move(p,x*speed*dt,y*speed*dt);
    const dx=p.x-ox,dy=p.y-oy,d=Math.hypot(dx,dy);
    p.mode=d<1e-6?'idle':run?'run':'walk';
+   const a=p.regions.facade.project(0,0),b=p.regions.facade.project(dx,dy);
+   p.avatar22=Avatar22.advance(p.avatar22,{dx:b.x-a.x,dy:b.y-a.y,dt,run});
    if(d>=1e-6){
     const sx=dx-dy,sy=dx+dy;
     p.dir=Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'front':'back';
     p.phase=(p.phase+d*(run?2.1/SPEED.run:1.35/SPEED.walk))%1;
-    if(p.regions.advance(p,t,true)){p.mode='idle';p.phase=0;}
+    if(p.regions.advance(p,t,true)){p.mode='idle';p.phase=0;p.avatar22=null;}
    }
   }
  }
