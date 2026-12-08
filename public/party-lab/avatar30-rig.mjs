@@ -221,18 +221,24 @@ for(const s of [-1,1]){
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.21});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
- // P97: layered sneakers, retaining the original ground-contact extent.
- oval(foot,outsole,0,-.085,.038,.099,.014,.158);
- oval(foot,sole,0,-.064,.038,.099,.020,.156);
- oval(foot,shoe,0,-.037,.043,.094,.050,.149);
- oval(foot,shoePanel,0,-.038,.121,.085,.036,.072);
- oval(foot,shoe,0,-.008,-.025,.071,.057,.072);
- oval(foot,shoePanel,0,.005,.036,.045,.018,.060);
- for(let n=0;n<3;n++){
-  const z=.021+n*.026;
-  oval(foot,white,0,.020-n*.004,z,.044,.0045,.006).rotation.y=(n%2?1:-1)*.12;
+ // P110: continuous sneaker shell with a flat layered sole and rounded toe.
+ // Preserve the original lowest sole point (-.099) and foot bone offset.
+ const sw=gece?1.07:1.12,sl=gece?1.035:1.06;
+ const shoeRings=(rows,material)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,40);
+ shoeRings([[-.099,.001,.001,.038],[-.099,.085,.139,.038],[-.094,.101,.157,.038],[-.083,.103,.160,.038],[-.078,.101,.158,.038],[-.077,.001,.001,.038]],outsole);
+ shoeRings([[-.080,.001,.001,.038],[-.080,.099,.156,.038],[-.073,.104,.161,.038],[-.056,.103,.160,.038],[-.047,.097,.152,.038],[-.046,.001,.001,.038]],sole);
+ shoeRings([[-.056,.001,.001,.042],[-.054,.095,.149,.042],[-.040,.101,.151,.042],[-.018,.098,.144,.038],[.002,.087,.127,.027],[.022,.073,.098,.004],[.048,.065,.073,-.021],[.061,.050,.052,-.025],[.066,.001,.001,-.025]],shoe);
+ // Toe cap and padded tongue are fitted to the continuous shoe upper.
+ oval(foot,shoePanel,0,-.025,.145,.083*sw,.029,.044*sl);
+ oval(foot,shoePanel,0,.023,.030,.048*sw,.018,.061);
+ for(let n=0;n<4;n++){
+  const z=.012+n*.024,y=.036-n*.008;
+  oval(foot,white,0,y,z,.045*sw,.0045,.006).rotation.y=(n%2?1:-1)*.16;
  }
- for(const sign of [-1,1])oval(foot,shoePanel,sign*.087,-.028,.025,.008,.016,.049);
+ for(const sign of [-1,1]){
+  const pts=[new T.Vector3(sign*.084*sw,.005,-.047),new T.Vector3(sign*.098*sw,-.012,.004),new T.Vector3(sign*.098*sw,-.022,.067)];
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.004,6,false),shoePanel,foot);
+ }
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
 }
 // Compact the rest anatomy before binding: lower pelvis, shorten both leg segments,
