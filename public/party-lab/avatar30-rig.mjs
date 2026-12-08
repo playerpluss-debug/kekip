@@ -51,11 +51,13 @@ function shirtField(x,y,z){
  const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
  // P109: shaped cloth folds at the hem, waist and underarm, fading into the chest.
  const front=T.MathUtils.smoothstep(Math.abs(z),.055,.135),sideFold=T.MathUtils.smoothstep(Math.abs(x),.09,.19);
- const hemFold=.005*Math.sin((y-.85)*61+x*15)*Math.exp(-Math.pow((y-.90)/.085,2));
+ const hemFold=.004*Math.sin((y-.85)*61+x*15)*Math.exp(-Math.pow((y-.90)/.085,2))*T.MathUtils.smoothstep(y,.85,.91);
  const waistFold=.004*Math.cos((y-1.01)*39-Math.abs(x)*26)*Math.exp(-Math.pow((y-1.01)/.105,2))*sideFold;
  const underarm=.0035*Math.sin(y*48+Math.abs(x)*29)*Math.exp(-Math.pow((y-1.18)/.075,2))*sideFold;
  const fold=(hemFold+waistFold+underarm)*front;
- let d=Math.max(radial+fold, .820-y,y-1.44);
+ // P118: rounded hem termination instead of a hard radial/plane intersection.
+ let d=-smoothMin(-(radial+fold),-(.820-y),.016);
+ d=-smoothMin(-d,-(y-1.44),.009);
  for(const side of [-1,1]){
   const sx=side*x-(gece?.179:.211),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
@@ -86,7 +88,14 @@ const torso=implicitSurface(shirtField,shirt);
 // Cloth tint follows the sculpted normal, avoiding texture downloads and extra draw calls.
 function clothTint(surface,material){const p=surface.geometry.getAttribute('position'),n=surface.geometry.getAttribute('normal'),c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const shade=.96+.04*Math.max(0,n.getY(i)),fold=.025*Math.sin(p.getY(i)*47+Math.abs(p.getX(i))*15);c.set([shade+fold,shade+fold,Math.min(1,shade+fold+.012)],i*3);}surface.geometry.setAttribute('color',new T.BufferAttribute(c,3));material.vertexColors=true;}
 clothTint(torso,shirt);
-const hem=sectionCurve([[.821,.206,.136],[.833,.219,.146],[.848,.224,.148],[.860,.215,.140]].map(([y,x,z])=>[y,x*(gece?1:.94),z*(gece?1:.95)]),trim);
+// Integrated hem coloration on the torso itself: no overlapping ring or mismatched skin weights.
+const clothColors=torso.geometry.getAttribute('color'),clothPositions=torso.geometry.getAttribute('position');
+const hemColor=new T.Color(trim.color).divide(shirt.color);
+for(let i=0;i<clothPositions.count;i++){
+ const w=(1-T.MathUtils.smoothstep(clothPositions.getY(i),.837,.866))*.65;
+ clothColors.setXYZ(i,T.MathUtils.lerp(clothColors.getX(i),hemColor.r,w),T.MathUtils.lerp(clothColors.getY(i),hemColor.g,w),T.MathUtils.lerp(clothColors.getZ(i),hemColor.b,w));
+}
+clothColors.needsUpdate=true;
 // A shallow curved ribbed neckline follows the chest instead of a floating sphere.
 const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
 
@@ -273,7 +282,7 @@ function bindSurface(source,weightFor){
 }
 bindSurface(collar,()=>[[chestBone,1]]);
 bindSurface(neckSurface,p=>{const n=blend(1.39,1.53,p.y),h=blend(1.55,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
-bindSurface(hem,()=>[[pelvisBone,1]]);
+// P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
  const armWeight=blend(gece?.124:.150,gece?.261:.289,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.32,1.45,p.y));
