@@ -1,6 +1,6 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=28';
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=146';
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
