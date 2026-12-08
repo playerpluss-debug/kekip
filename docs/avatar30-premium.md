@@ -28,3 +28,6 @@ P14 screenshots showed horizontal torso bands, visible waist transition and clos
 
 ## P16 — seated interaction
 Shared seated pose and controlled sit/stand transitions. Movement requests trigger standing; authoritative velocity is suppressed during seated transitions, and jumping is blocked while seated. Lab controls are pose previews only. Actual chair/bench seat transforms, collision and multiplayer occupancy remain integration work. Geometry audit now includes seated poses.
+
+## P17 — activity foundations
+Fishing cast/wait/reel and carry poses, guarded action state, reusable hand equipment sockets. No physical fishing line, prop assets, catch logic or multiplayer state yet. Carry is a stationary upper-body pose in this lab; blended locomotion and prop alignment require later validation.

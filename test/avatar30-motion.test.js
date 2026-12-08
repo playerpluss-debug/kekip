@@ -55,3 +55,8 @@ test('seating is stable, blocks jump and movement, and resumes locomotion',async
  for(let i=0;i<60;i++)c.update(.016);assert.equal(c.motion.action,'seated');assert.deepEqual(c.motion.pose.root,[0,m.SEAT.rootY,m.SEAT.rootZ]);assert.equal(c.jump(),false);
  c.move(1,0);assert.equal(c.motion.action,'standing');assert.deepEqual(c.update(.016).velocity,{x:0,z:0});for(let i=0;i<60;i++)c.update(.016);assert.equal(c.motion.action,null);assert.equal(c.motion.mode,'walk');assert.equal(c.jump(),true);
 });
+
+test('fishing and carrying share guarded actions',async()=>{
+ const m=await import('../public/party-lab/avatar30-motion.mjs');const c=m.createMotionController();c.setMode('idle');assert.equal(c.startActivity('cast'),true);assert.equal(c.jump(),false);assert.equal(c.sit(),false);assert.equal(c.reel(),false);for(let i=0;i<80;i++)c.update(.016);assert.equal(c.activity,'wait');assert.equal(c.reel(),true);for(let i=0;i<100;i++)c.update(.016);assert.equal(c.activity,'wait');assert.equal(c.stopActivity(),true);assert.equal(c.startActivity('carry'),true);assert.equal(c.stopActivity(),true);assert.equal(c.jump(),true);
+ for(const phase of ['cast','wait','reel'])for(let i=0;i<25;i++)assert.ok(Object.values(m.fishingPose(i/24,phase).joints).flat().every(Number.isFinite));
+});
