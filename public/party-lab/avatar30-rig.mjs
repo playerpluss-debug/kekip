@@ -139,7 +139,7 @@ for(let i=0;i<facePositions.count;i++){
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
  const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
  const jawShade=Math.exp(-Math.pow((y+.205)/.06,2));
- tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.38:.24)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.42:.29)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
  tint.toArray(faceColors,i*3);
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
@@ -159,7 +159,7 @@ for(let i=0;i<facePositions.count;i++){
  const noseTip=Math.exp(-Math.pow(x/(gece?.029:.033),2)-Math.pow((y+.074)/.027,2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
  if(z<0)facePositions.setZ(i,z+rear*crown*.042);
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.023:.019)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+.025*noseTip+.008*noseRoot));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+.025*noseTip+.008*noseRoot));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -175,11 +175,14 @@ for(const s of [-1,1]){
  eye.userData.facialDynamic=true;
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  facialEyes.push({aperture,gaze});
- const ex=gece?.081:.075,ey=gece?.060:.051;
+ // P132: softer almond silhouette and expressive upper eyelid.
+ const ex=gece?.081:.075,ey=gece?.061:.053;
  // P105: recessed sclera with a skin-coloured orbital surround and a defined lid edge.
  // P117: low-profile eye assembly, with the surround buried in the orbital socket.
  oval(eye,skin,0,0,-.018,ex*1.09,ey*1.12,.021);
- oval(aperture,white,0,0,-.007,ex,ey,.017);
+ const sclera=oval(aperture,white,0,0,-.007,ex,ey,.017);
+ // Shape the outer eye corners without increasing projection.
+ const ep=sclera.geometry.getAttribute('position');for(let i=0;i<ep.count;i++){const x=ep.getX(i),y=ep.getY(i);ep.setY(i,y*(1-.16*x*x)+s*x*.06);}ep.needsUpdate=true;sclera.geometry.computeVertexNormals();
  // P124: continuous radial iris relief with a dark limbal ring and warm inner fibres.
  // One curved mesh replaces stacked coloured iris/pupil ellipsoids.
  const irisR=gece?.047:.043,irisGeo=new T.BufferGeometry();
@@ -199,9 +202,9 @@ for(const s of [-1,1]){
  oval(gaze,glint,-.014,.019,.015,.009,.010,.0015);
  oval(gaze,glint,.015,-.012,.014,.004,.004,.0015);
  function arc(points,radius,material,parent=aperture){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,radius,6,false),material,parent);}
- const upper=[[-ex*.97,.006,-.004],[-ex*.68,ey*.77,.006],[0,ey*.99,.008],[ex*.68,ey*.77,.006],[ex*.97,.006,-.004]];
- arc(upper,gece?.010:.009,skin);
- arc(upper.map(([x,y,z])=>[x,y-.004,z+.005]),gece?.0048:.0035,lash);
+ const upper=[[-ex*.97,.004-s*.004,-.004],[-ex*.68,ey*.77-s*.003,.004],[0,ey*.99,.006],[ex*.68,ey*.77+s*.003,.004],[ex*.97,.004+s*.004,-.004]];
+ arc(upper,gece?.008:.0075,skin);
+ arc(upper.map(([x,y,z])=>[x,y-.003,z+.004]),gece?.0038:.0032,lash);
  arc([[-ex*.94,-.005,-.004],[-ex*.60,-ey*.78,.004],[0,-ey*.95,.006],[ex*.60,-ey*.78,.004],[ex*.94,-.005,-.004]],.0065,skin);
  arc([[-.053,.072,-.012],[-.030,.084,-.008],[-.004,.088,-.008],[.025,.084,-.010],[.052,.073,-.015]],gece?.005:.0085,brow,eye);
  if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
@@ -223,17 +226,17 @@ function surfaceZ(x,y){
  }
  return Number.isFinite(best)?best:.18;
 }
-const smileWidth=gece?.046:.044;
+const smileWidth=gece?.048:.045;
 const smilePoints=Array.from({length:9},(_,i)=>{
- const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.013:.010)*u*u;
+ const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
 });
-mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0034:.0031,6,false),lip,head);
+mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0028:.0027,6,false),lip,head);
 // P125: tapered lip ribbon conforms to the sculpted face; no detached tubular lower lip.
 const lipVerts=[],lipIndices=[],lipColors=[],lipSteps=24;
 const lipBase=new T.Color(gece?0xc68886:0xb78175),lipEdge=new T.Color(skinTone);
 for(let i=0;i<=lipSteps;i++){
- const u=i/lipSteps*2-1,x=u*smileWidth,y=-.143+(gece?.013:.010)*u*u;
+ const u=i/lipSteps*2-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  const taper=Math.pow(Math.max(0,1-u*u),.75);
  for(let j=0;j<5;j++){const v=j/4,yy=y-taper*(.002+.012*v);lipVerts.push(x,yy,surfaceZ(x,yy)+.0015+.003*taper*Math.sin(v*Math.PI));const c=lipBase.clone().lerp(lipEdge,T.MathUtils.smoothstep(v,.48,1));lipColors.push(c.r,c.g,c.b);}
 }
