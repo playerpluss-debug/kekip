@@ -50,3 +50,40 @@ test('both renderers preserve identical head geometry in blended motion',()=>{
   }
  }
 });
+
+test('continuous yaw follows shortest arc and preserves head size',()=>{
+ const distance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+ for(const hz of [30,60,120,144]){
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+   let angle=i*Math.PI/4;const target=j*Math.PI/4;
+   for(let t=0;t<hz;t++){
+    const next=core.advanceFacing(angle,core.directions[j],1/hz);
+    assert.ok(distance(next,angle)<=3*Math.PI/hz+1e-10);
+    assert.ok(distance(next,target)<=distance(angle,target)+1e-10);
+    angle=next;
+   }
+   assert.ok(distance(angle,target)<1e-9);
+  }
+ }
+ for(let i=0;i<64;i++){
+  const pose=core.rig('front','run',i/64,150,{walk:0,run:1,angle:i*Math.PI/32});
+  assert.equal(pose.headRadius,150*.205);
+  assert.equal(pose.angle,i*Math.PI/32);
+  assert.ok(pose.feet.left.planted||pose.feet.right.planted);
+ }
+});
+test('stance travels at constant speed and swing reconnects continuously',()=>{
+ const stride=.15,lift=.085;
+ for(let i=0;i<=1000;i++){
+  const q=i/1000,a=core.footCycle(q,stride,lift),b=core.footCycle(q+.5,stride,lift);
+  assert.ok(a.planted||b.planted);
+  assert.ok(a.up>=0&&a.up<=lift+1e-9);
+  assert.ok(Math.abs(a.z)<=stride*1.2);
+  if(q<=.5){assert.equal(a.up,0);assert.ok(Math.abs(a.z-stride*(1-4*q))<1e-9);}
+ }
+ for(const q of [0,.5,1]){
+  const h=1e-6,a=core.footCycle(q-h,stride,lift),b=core.footCycle(q,stride,lift),c=core.footCycle(q+h,stride,lift);
+  assert.ok(Math.abs((b.z-a.z)/h-(c.z-b.z)/h)<1e-4);
+  assert.ok(Math.abs(c.up-a.up)<1e-8);
+ }
+});
