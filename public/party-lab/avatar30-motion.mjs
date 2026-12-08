@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=12;
+export const MOTION_VERSION=13;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -241,4 +241,26 @@ export function createAvatarController(options){
  function face(angle){if(Number.isFinite(angle))target=angle;}
  function update(dt){const pose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);return {yaw,velocity:(motion.seated||(motion.activity&&motion.activity!=='carry'))?{x:0,z:0}:{x:input.x,z:input.z},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(input.mode,input.speed?input.speed/MOVE_SPEED[input.mode]:0):0};}
  return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
+}
+
+// World-space contact anchors; consume actual collision-resolved root position.
+// Targets are advisory for a future world-space IK solver, not a pose correction.
+export function createFootAnchors(){
+ const anchors={left:null,right:null};
+ function reset(){anchors.left=anchors.right=null;}
+ function update(pose,root,yaw,scale=1,halfHip=.10){
+  if(!root||![root.x,root.z,yaw,scale,halfHip].every(Number.isFinite)||scale<=0){reset();return {left:null,right:null};}
+  const result={},sin=Math.sin(yaw),cos=Math.cos(yaw);
+  for(const side of ['left','right']){
+   const contact=pose?.contacts?.[side];
+   if(!contact?.planted||!Number.isFinite(contact.z)){anchors[side]=null;result[side]=null;continue;}
+   const x=(side==='left'?-halfHip:halfHip)*scale,z=(contact.z+WALK.ankleZ)*scale;
+   const world={x:root.x+x*cos+z*sin,z:root.z-x*sin+z*cos};
+   if(!anchors[side])anchors[side]=world;
+   const dx=anchors[side].x-root.x,dz=anchors[side].z-root.z;
+   result[side]={world:{...anchors[side]},local:{x:(dx*cos-dz*sin)/scale,z:(dx*sin+dz*cos)/scale},error:Math.hypot(world.x-anchors[side].x,world.z-anchors[side].z)};
+  }
+  return result;
+ }
+ return Object.freeze({update,reset});
 }
