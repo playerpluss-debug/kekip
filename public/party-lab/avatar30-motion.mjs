@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=13;
+export const MOTION_VERSION=14;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -263,4 +263,26 @@ export function createFootAnchors(){
   return result;
  }
  return Object.freeze({update,reset});
+}
+
+// Bounded sagittal IK correction. Lateral targets are reported but not solved here.
+// Apply only to planted locomotion feet; world collision and floor height stay external.
+export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08}={}){
+ if(!pose?.contacts||!anchors||!Number.isFinite(weight)||!Number.isFinite(maxCorrection))return pose;
+ const joints={...pose.joints},contacts={...pose.contacts};
+ const w=clamp(weight,0,1),limit=clamp(maxCorrection,0,.12);
+ if(!w||!limit)return pose;
+ for(const side of ['left','right']){
+  const f=pose.contacts[side],target=anchors[side]?.local;
+  if(!f?.planted||!Number.isFinite(target?.z)||!Number.isFinite(f.z)||!Number.isFinite(f.lift))continue;
+  const y=WALK.upper+WALK.lower+pose.root[1]-f.lift;
+  if(!Number.isFinite(y)||y<=0)continue;
+  const original=f.z+WALK.ankleZ,desired=original+clamp(target.z-original,-limit,limit)*w;
+  const reach=Math.sqrt(Math.max(0,(WALK.upper+Math.hypot(WALK.lower,WALK.ankleZ)-.0001)**2-y*y));
+  if(Math.abs(original)>reach+1e-6)continue;
+  const z=clamp(desired,-reach,reach),leg=solveLeg(y,z);
+  joints[side+'_hip']=[leg.hip,0,0];joints[side+'_knee']=[leg.knee,0,0];joints[side+'_foot']=[leg.ankle,0,0];
+  contacts[side]={...f,z:z-WALK.ankleZ};
+ }
+ return {...pose,joints,contacts};
 }
