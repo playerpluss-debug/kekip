@@ -44,6 +44,22 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
   if(!limited)p.last=t;
   const length=Math.max(1,Math.hypot(b.x,b.y));p.input={x:b.x/length,y:b.y/length,run:b.run};p.seq=b.seq;p.seen=t;keepAlive(p.account,p.key);return true;
  }
+ function shop(id,action){
+  const p=members.get(id);if(!p||roomFor(p.account)!==p.key)return false;
+  if(action==='enter'){
+   if(p.regions.current!=='city')return false;
+   const w=p.regions.facade,target=w.nearby(p);
+   if(target?.action!=='shop')return false;
+   const entry=w.interactionApproach(p,target);
+   if(!entry||!w.free(entry.x,entry.y))return false;
+   if(!p.regions.requestShop(entry))return false;
+  }else if(action==='exit'){
+   if(p.regions.current!=='shop-interior'||Math.hypot(p.x-8,p.y-12.8)>.95||!p.regions.requestShopExit())return false;
+  }else return false;
+  if(!p.regions.advance(p,now(),false))return false;
+  p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;p.avatar22=null;
+  return true;
+ }
  function tick(dt){
   if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(.05,dt);const t=now();
   for(const p of members.values()){
@@ -63,6 +79,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
    }
   }
  }
- return {join,input,tick,view,leave,updateLook,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,updateLook,shop,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};

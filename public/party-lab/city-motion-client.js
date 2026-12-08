@@ -6,7 +6,7 @@
   let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false};
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
-  function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=8&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
+  function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest','shop-interior'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=8&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){if(socket!==s||!valid(v,s))return false;state=v;onState(v);return true;}
   function send(){if(socket?.connected&&status==='online')socket.emit('city:input',{seq:seq++,...input});}
   function setInput(x=0,y=0,run=false){
@@ -14,6 +14,15 @@
    const n=Math.max(1,Math.hypot(x,y)),next={x:x/n,y:y/n,run:!!run};
    const changed=next.x!==input.x||next.y!==input.y||next.run!==input.run;input=next;
    if(changed)send();
+  }
+  function shop(action,onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||!['enter','exit'].includes(action))return false;
+   setInput(0,0,false);
+   s.timeout(5000).emit('city:shop',{action},(error,result)=>{
+    if(socket!==s)return;
+    if(error||!result?.ok||!accept(result.state,s)){onResult(false,result?.error||'Mağaza geçişi başarısız.');return;}
+    onResult(true);
+   });return true;
   }
   function disconnect(){
    const old=socket;socket=null;stopTimer();state=null;input={x:0,y:0,run:false};
@@ -38,7 +47,7 @@
    s.on('disconnect',()=>{if(socket===s){disconnect();report('offline','Şehir bağlantısı kesildi.');}});
    s.connect();
   }
-  return {connect,disconnect,setInput,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,shop,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });

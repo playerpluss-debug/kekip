@@ -31,6 +31,11 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
+  s.on('city:shop',(request,ack)=>{
+   if(typeof ack!=='function')return;
+   if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
+   const state=rooms.view(s.id);session.scene=state.scene;ack({ok:true,state});s.emit('city:state',state);
+  });
   s.on('city:leave',()=>{rooms.leave(s.id);session.joined=false;session.scene=null;});
   s.on('disconnect',()=>{rooms.leave(s.id);session.joined=false;});
  });

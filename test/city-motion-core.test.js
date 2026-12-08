@@ -38,3 +38,8 @@ test('city authority: immediate stop, stale input timeout and party membership r
  membership.b=null;rooms.tick(.05);assert.equal(rooms.view('B'),null);
  t=16000;rooms.tick(.05);assert.equal(rooms.size,0);
 });
+
+ test('shop authority rejects remote entry and invalid actions',()=>{
+ const rooms=createCityRooms({roomFor:()=> 'party'});rooms.join('A','a','A');
+ assert.equal(rooms.shop('A','enter'),false);assert.equal(rooms.shop('A','exit'),false);assert.equal(rooms.shop('A','teleport'),false);assert.equal(rooms.view('A').scene,'city');
+ });

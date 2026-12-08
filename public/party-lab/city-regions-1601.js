@@ -73,6 +73,7 @@ function create(city){
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
  const changed=current!==target,from=current.id;current=target;p.x=x;p.y=y;
+ if(changed&&scene==='city'){pendingShop=null;shopReturn=null;}
  if(changed){arrivalAt=t;blockedUntil=t+900;return {from,to:scene,label:target.name};}
  return null;
  }
