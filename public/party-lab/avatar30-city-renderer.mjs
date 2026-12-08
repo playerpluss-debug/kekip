@@ -21,7 +21,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
- function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;rig.dispose();actors.delete(id);rasters.delete(id);}
+ function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
@@ -35,7 +35,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   // Bucket with hysteresis: do not continuously reallocate during camera zoom.
   if(desired>rasterResolution||desired<rasterResolution-64){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
-  let env=environments.get(rig);if(!env){const materials=new Set();rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)materials.add(o.material);});env={wet:null,materials:[...materials].map(m=>({m,roughness:m.roughness,coat:m.clearcoat}))};environments.set(rig,env);}
+  let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
   let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);
@@ -53,10 +53,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    ensurePose();
    // Restore exact dry material parameters and invalidate shader variants when wetness changes.
    if(env.wet!==wet){
-    for(const {m,roughness,coat} of env.materials){
-     m.roughness=wet===0?roughness:Math.max(.55,roughness-wet*.15);
-     m.clearcoat=wet===0?coat:Math.min(.28,coat+wet*.13);
-     m.needsUpdate=true;
+    for(const {mesh,dry} of env.bindings){
+     if(wet===0){mesh.material=dry;continue;}
+     let m=env.variants.get(dry);
+     if(!m){m=dry.clone();env.variants.set(dry,m);}
+     m.roughness=Math.max(.55,dry.roughness-wet*.15);
+     m.clearcoat=Math.min(.28,dry.clearcoat+wet*.13);
+     m.needsUpdate=true;mesh.material=m;
     }
     env.wet=wet;stats.materialUpdates++;
    }
