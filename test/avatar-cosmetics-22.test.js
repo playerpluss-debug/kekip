@@ -140,3 +140,19 @@ test('solid hair coverage leaves profile face clear and hat touches skull',()=>{
   assert.ok(rear.left<-.8&&rear.right>.8);
  }
 });
+
+test('hair section edges move continuously even when passing the front and rear yaw seams',()=>{
+ for(const ch of ['gece','golge']){
+  const look=cosmetics.resolve(ch,cosmetics.sample(ch));
+  for(let j=0;j<=32;j++){
+   const y=-1.015+j*1.965/32;
+   let prev=cosmetics.hairSection(cosmetics.fit(look,0),y);
+   for(let i=1;i<=720;i++){
+    const next=cosmetics.hairSection(cosmetics.fit(look,i*Math.PI/360),y);
+    assert.ok(Math.abs(next.left-prev.left)<.025);
+    assert.ok(Math.abs(next.right-prev.right)<.025);
+    prev=next;
+   }
+  }
+ }
+});
