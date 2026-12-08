@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=25;
+export const MOTION_VERSION=26;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -282,8 +282,22 @@ export function applyTurnBalance(pose,headingError,speed=0){
  const chest=joints.chest;joints.chest=[chest[0],chest[1],chest[2]-twist*.18*moving];
  return {...pose,joints};
 }
+// Alternating short steps for stationary turns, fading at turn boundaries.
+export function applyPivotSteps(pose,phase,weight){
+ if(!Number.isFinite(phase)||!Number.isFinite(weight)||weight<=0)return pose;
+ const w=clamp(weight,0,1),joints={...pose.joints};
+ const height=.68-.015*w;
+ for(const side of ['left','right']){
+  const q=((phase+(side==='left'?0:.5))%1+1)%1;
+  const lift=.045*w*Math.max(0,Math.sin(q*tau))**2;
+  const leg=solveLeg(height-lift,WALK.ankleZ);
+  const mix=(name,value)=>{const a=joints[name];joints[name]=[a[0]+(value-a[0])*w,a[1],a[2]];};
+  mix(side+'_hip',leg.hip);mix(side+'_knee',leg.knee);mix(side+'_foot',leg.ankle);
+ }
+ return {...pose,joints,root:[pose.root[0],pose.root[1]+(height-WALK.upper-WALK.lower)*w,pose.root[2]]};
+}
 export function createAvatarController(options){
- const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0},balance={pitch:0,roll:0};
+ const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0},balance={pitch:0,roll:0},pivotPhase=0,pivotWeight=0;
  function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();if(motion.activity&&motion.activity!=='carry'&&input.speed)motion.stopActivity();target=input.yaw;return input;}
  function face(angle){if(Number.isFinite(angle))target=angle;}
  function update(dt){
@@ -293,12 +307,17 @@ export function createAvatarController(options){
  const gaitMode=blocked?input.mode:speed<.035?'idle':input.mode==='run'||speed>MOVE_SPEED.walk+.15?'run':'walk';
  const gaitRate=gaitMode==='idle'?0:clamp(speed/MOVE_SPEED[gaitMode],0,1);
  motion.setMode(gaitMode);motion.setGaitRate(gaitRate);
- const rawPose=motion.update(dt);if(!motion.seated)yaw=advanceYaw(yaw,target,dt);
+ const rawPose=motion.update(dt);const oldYaw=yaw;if(!motion.seated)yaw=advanceYaw(yaw,target,dt);
  const desired=blocked||motion.action&&motion.action!=='carry'?{pitch:0,roll:0}:bodyBalance(previous,velocity,yaw,dt);
  const blend=1-Math.exp(-10*clamp(Number.isFinite(dt)?dt:0,0,.1));
  balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};
  const headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
- const pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyTurnBalance(applyBodyBalance(rawPose,balance),headingError,speed);
+ const pivotAllowed=!blocked&&!motion.action&&speed<.035;
+ const pivotTarget=pivotAllowed?clamp(Math.abs(headingError)/.35,0,1):0;
+ pivotWeight=pivotAllowed?pivotWeight+(pivotTarget-pivotWeight)*blend:0;
+ pivotPhase=(pivotPhase+Math.abs(yaw-oldYaw)/Math.PI)%1;
+ let pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyTurnBalance(applyBodyBalance(rawPose,balance),headingError,speed);
+ if(pivotWeight>.001)pose=applyPivotSteps(pose,pivotPhase,pivotWeight);
  return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(gaitMode,gaitRate):0};
  }
  return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
