@@ -3,46 +3,53 @@
 *{box-sizing:border-box}body{margin:0;background:#181222;color:#eee5fa;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:clamp(23px,4vw,34px);margin:0 0 8px}p{color:#c7b7d7;line-height:1.5}canvas{display:block;width:100%;height:auto;background:#241c32;border:1px solid #57446c;border-radius:20px}fieldset{border:1px solid #57446c;border-radius:12px;padding:12px;margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,select{background:#352646;color:#eee5fa;border:1px solid #8162a4;border-radius:8px;padding:10px;font:inherit}button[aria-pressed=true]{background:#754da7}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d7b7ff}label{display:flex;align-items:center;gap:6px}output{font-variant-numeric:tabular-nums;color:#d8c3f2}small{color:#b5a4c7}.models{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;margin:12px 0}#status{min-height:24px}
 </style></head><body><main><h1>Avatar Core 22 · Temel model testi</h1><p>Varsayılan görünüm saçsız ve aksesuarsızdır. Deneme kozmetikleri bu laboratuvarda ve isteğe bağlı Avatar 22 şehir modunda görünür. Gece ve Gölge aynı iskelet, kafa ölçüsü ve animasyon zamanını kullanır. Bekleme, yürüyüş ve koşu arasında fazı koruyan yumuşak geçişleri deneyin. Bu laboratuvar şehri veya mevcut kozmetikleri değiştirmez.</p><div class="models"><span>GECE</span><span>GÖLGE</span></div><canvas id="view" width="900" height="440" aria-label="Gece ve Gölge temel karakter karşılaştırması"></canvas>
 <fieldset><legend>Bakış yönü</legend><div id="dirs"></div><label><input type="checkbox" id="rotate"> Otomatik yön değişimi</label><label><input type="checkbox" id="allViews"> 8 yönü aynı anda karşılaştır</label></fieldset>
-<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><label><input type="checkbox" id="guides"> İskelet ve kafa sınırı</label><label><input type="checkbox" id="ground"> Hareketli zemin testi</label><label>Faz <input type="range" id="phase" min="0" max="7" step="1" value="0"></label></fieldset><fieldset id="cosmeticControls"><legend>Yeni kozmetik motoru · Deneme</legend><button id="equipAll" type="button">Tümünü dene</button><button id="clearAll" type="button">Temel modele dön</button><button id="headFit" type="button">Saç + şapka + gözlük testi</button><label><input type="checkbox" id="slowTurn"> Yavaş dönüş</label><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset><fieldset id="wardrobe22"><legend>Deneme gardırobu · Hesaba kaydet</legend><label>Karakter <select id="saveCharacter"><option value="gece">Gece</option><option value="golge">Gölge</option></select></label><label>Kombin <select id="outfitSlot"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><label>Ad <input id="outfitName" maxlength="40" placeholder="Kombin adı"></label><button id="saveLook" type="button">Aktif olarak kaydet</button><button id="saveSlot" type="button">Kombini kaydet</button><button id="loadSlot" type="button">Kombini giy</button><button id="deleteSlot" type="button">Kombini sil</button><output id="wardrobeStatus" aria-live="polite"></output><a href="city.html?avatar22=1" style="color:#d8c3f2">Şehirde dene</a></fieldset><output id="status"></output><p><small>22.0 Alpha.14 · Hesaba bağlı deneme gardırobu · Görsel onay bekliyor · Eski avatarlar korunuyor.</small></p></main>
-<script src="avatar-core-shared.js?v=2210"></script><script src="avatar-cosmetics-22.js?v=2213"></script><script src="avatar-base-renderer-22.js?v=2213"></script><script>
+<fieldset><legend>Hareket ve ölçüm</legend><label>Hareket <select id="mode"><option value="idle">Bekle</option><option value="walk">Yürü</option><option value="run">Koş</option></select></label><button id="pause" aria-pressed="false">Duraklat</button><label><input type="checkbox" id="guides"> İskelet ve kafa sınırı</label><label><input type="checkbox" id="ground"> Hareketli zemin testi</label><label>Faz <input type="range" id="phase" min="0" max="7" step="1" value="0"></label></fieldset><fieldset id="cosmeticControls"><legend>Yeni kozmetik motoru · Seçili karakterin deneme ürünleri</legend><button id="equipAll" type="button">Tümünü dene</button><button id="clearAll" type="button">Temel modele dön</button><button id="headFit" type="button">Saç + şapka + gözlük testi</button><label><input type="checkbox" id="slowTurn"> Yavaş dönüş</label><div id="slots" style="display:flex;flex-wrap:wrap;gap:8px"></div></fieldset><fieldset id="wardrobe22"><legend>Deneme gardırobu · Hesaba kaydet</legend><label>Karakter <select id="saveCharacter"><option value="gece">Gece</option><option value="golge">Gölge</option></select></label><label>Kombin <select id="outfitSlot"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label><label>Ad <input id="outfitName" maxlength="40" placeholder="Kombin adı"></label><button id="reloadLook" type="button">Kayıtlı görünümü yükle</button><button id="saveLook" type="button">Aktif olarak kaydet</button><button id="saveSlot" type="button">Kombini kaydet</button><button id="loadSlot" type="button">Kombini giy</button><button id="deleteSlot" type="button">Kombini sil</button><output id="wardrobeStatus" aria-live="polite"></output><a href="city.html?avatar22=1" style="color:#d8c3f2">Şehirde dene</a></fieldset><output id="status"></output><p><small>22.0 Alpha.16 · Bağımsız karakter kombinleri ve ürün sözleşmesi · Görsel onay bekliyor · Eski avatarlar korunuyor.</small></p></main>
+<script src="avatar-core-shared.js?v=2210"></script><script src="avatar-cosmetics-22.js?v=2216"></script><script src="avatar-base-renderer-22.js?v=2213"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('2d'),api=KEKIPBaseAvatar;
 const labels=['↓ Ön','↙ Ön sol','← Sol','↖ Arka sol','↑ Arka','↗ Arka sağ','→ Sağ','↘ Ön sağ'];
 let dir=0,phase=0,paused=false,last=0,rotateAt=0,angle=0,groundX=0,groundY=0,motion=KEKIPAvatarCore.advanceMotion(null,'idle',0);
-const cosmeticSlots=new Set(),cos=KEKIPCosmetics22;
+const cos=KEKIPCosmetics22,drafts={gece:{},golge:{}},loaded=new Set();
+const selectedCharacter=()=>$('saveCharacter').value;
 const names={hair:'Saç',eye:'Göz',brow:'Kaş',top:'Üst',bottom:'Alt',shoes:'Ayakkabı',hat:'Şapka',glasses:'Gözlük',ear:'Küpe',neck:'Kolye',wrist:'Bileklik'};
-const toggles=cos.slots.map(slot=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.onchange=()=>{if(input.checked)cosmeticSlots.add(slot);else cosmeticSlots.delete(slot)};label.append(input,names[slot]);$('slots').append(label);return {slot,input}});
-$('equipAll').onclick=()=>{for(const {slot,input} of toggles){input.checked=true;cosmeticSlots.add(slot)}};
-$('clearAll').onclick=()=>{cosmeticSlots.clear();for(const {input} of toggles)input.checked=false};
-$('headFit').onclick=()=>{cosmeticSlots.clear();for(const {slot,input} of toggles){input.checked=['hair','hat','glasses','ear','brow'].includes(slot);if(input.checked)cosmeticSlots.add(slot)};$('rotate').checked=true;$('slowTurn').checked=true;$('allViews').checked=false};
-function selection(character){return Object.fromEntries(Object.entries(cos.sample(character)).filter(([slot])=>cosmeticSlots.has(slot)))}
+const toggles=cos.slots.map(slot=>{const label=document.createElement('label'),input=document.createElement('select');input.setAttribute('aria-label',names[slot]);input.onchange=()=>{const ch=selectedCharacter();drafts[ch]=cos.select(ch,drafts[ch],slot,input.value||null)};label.append(names[slot],input);$('slots').append(label);return {slot,input}});
+function syncDraft(){
+ const ch=selectedCharacter();
+ for(const {slot,input} of toggles){const blank=document.createElement('option');blank.value='';blank.textContent='Temel';input.replaceChildren(blank);for(const item of cos.available(ch,slot)){const option=document.createElement('option');option.value=item.id;option.textContent=names[slot]+' · Deneme';input.append(option)}input.value=drafts[ch][slot]||'';}
+}
+function selection(character){return drafts[character];}
+function setDraft(items){const ch=selectedCharacter();drafts[ch]=Object.freeze(Object.fromEntries(Object.entries(cos.resolve(ch,items)).map(([key,item])=>[key,item.id])));syncDraft();}
+$('equipAll').onclick=()=>setDraft(cos.sample(selectedCharacter()));
+$('clearAll').onclick=()=>setDraft({});
+$('headFit').onclick=()=>{setDraft(Object.fromEntries(Object.entries(cos.sample(selectedCharacter())).filter(([slot])=>['hair','hat','glasses','ear','brow'].includes(slot))));$('rotate').checked=true;$('slowTurn').checked=true;$('allViews').checked=false};
 let wardrobeState=null,wardrobeBusy=false;
 const wardrobeButtons=['saveLook','saveSlot','loadSlot','deleteSlot'].map($);
-function applySelection(items){cosmeticSlots.clear();for(const {slot,input} of toggles){input.checked=!!items?.[slot];if(input.checked)cosmeticSlots.add(slot)}}
+function applySelection(items){setDraft(items)}
 function syncSlots(){
  for(const option of $('outfitSlot').options){const row=wardrobeState?.slots.find(r=>r.slot===Number(option.value));option.textContent=option.value+' · '+(row?.name||'Boş');}
  const row=wardrobeState?.slots.find(r=>r.slot===Number($('outfitSlot').value));$('outfitName').value=row?.name||'';
 }
 async function wardrobeAction(action,extra={},apply=false){
  if(wardrobeBusy)return;
- wardrobeBusy=true;$('saveCharacter').disabled=true;for(const b of wardrobeButtons)b.disabled=true;
+ wardrobeBusy=true;$('saveCharacter').disabled=true;for(const b of [...wardrobeButtons,$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=true;
  $('wardrobeStatus').textContent='İşleniyor…';
  const ch=$('saveCharacter').value;
  try{
   const response=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:ch,username:wardrobeState?.username,...extra})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Gardırop işlemi başarısız.');
-  wardrobeState=data;syncSlots();if(apply)applySelection(data.active);
+  wardrobeState=data;syncSlots();if(apply||!loaded.has(ch))applySelection(data.active);loaded.add(ch);
   $('wardrobeStatus').textContent=action==='avatar22-wardrobe'?'Deneme gardırobu hazır.':'İşlem tamamlandı.';
  }catch(e){$('wardrobeStatus').textContent=e.message||'Bağlantı kurulamadı.';if(action==='avatar22-wardrobe')wardrobeState=null;}
- finally{wardrobeBusy=false;$('saveCharacter').disabled=false;for(const b of wardrobeButtons)b.disabled=!wardrobeState;}
+ finally{wardrobeBusy=false;$('saveCharacter').disabled=false;for(const b of wardrobeButtons)b.disabled=!wardrobeState;for(const b of [$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=false;}
 }
-$('saveCharacter').onchange=()=>wardrobeAction('avatar22-wardrobe',{},true);
+$('saveCharacter').onchange=()=>{syncDraft();wardrobeAction('avatar22-wardrobe',{},false)};
+$('reloadLook').onclick=()=>wardrobeAction('avatar22-wardrobe',{},true);
 $('outfitSlot').onchange=syncSlots;
 $('saveLook').onclick=()=>wardrobeAction('avatar22-save',{selection:selection($('saveCharacter').value)});
 $('saveSlot').onclick=()=>wardrobeAction('avatar22-slot-save',{slot:Number($('outfitSlot').value),name:$('outfitName').value,selection:selection($('saveCharacter').value)});
 $('loadSlot').onclick=()=>wardrobeAction('avatar22-slot-equip',{slot:Number($('outfitSlot').value)},true);
 $('deleteSlot').onclick=()=>wardrobeAction('avatar22-slot-delete',{slot:Number($('outfitSlot').value)});
-wardrobeAction('avatar22-wardrobe',{},true);
+syncDraft();wardrobeAction('avatar22-wardrobe',{},true);
 const modes={idle:'Bekle',walk:'Yürü',run:'Koş'};
 const buttons=api.directions.map((d,i)=>{const b=document.createElement('button');b.textContent=labels[i];b.type='button';b.onclick=()=>{dir=i;if(paused)angle=i*Math.PI/4;$('rotate').checked=false;sync()};$('dirs').append(b);return b});
 function sync(){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===dir)))}
