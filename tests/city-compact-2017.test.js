@@ -89,3 +89,26 @@ test('final atmosphere and animation regression checks',()=>{
  assert.ok(mid.night>day.night&&mid.night<night.night);
  assert.equal(night.transitioning,false);
 });
+
+test('final renderer quality governor and cache budgets remain bounded',()=>{
+ const art=require('../public/party-lab/city-art-1501.js');
+ const g=art.qualityGovernor();
+ for(let i=0;i<200;i++)g.sample(30,45);
+ assert.equal(g.level,0);
+ for(let i=0;i<800;i++)g.sample(5,16);
+ assert.equal(g.level,2);
+ const mobile=art.qualityGovernor(1,1);
+ for(let i=0;i<800;i++)mobile.sample(5,16);
+ assert.equal(mobile.level,1);
+ const cache=new Map();for(let i=0;i<1000;i++)art.boundedCacheSet(cache,i,i,64);
+ assert.equal(cache.size,64);assert.ok(cache.has(999));assert.ok(!cache.has(0));
+ for(const [w,h,d] of [[1920,1080,2],[390,844,3],[2560,1440,2]])for(let q=0;q<3;q++){
+  const ratio=art.cityRenderDpr(w,h,d,q,true);
+  assert.ok(ratio>0&&ratio<=d&&ratio<=[1,1.5,2][q]);
+  assert.ok(w*h*ratio*ratio<=Math.max([2073600,3000000,4200000][q],w*h*.75*.75)+1);
+ }
+ for(const fn of [art.actorDisplayRasterSize,art.actorLightRasterSize]){
+  const size=fn(640,540,205,1);assert.ok(size.w<=640&&size.h<=540);
+  assert.ok(Math.abs(size.h-540*size.w/640)<=.5);
+ }
+});
