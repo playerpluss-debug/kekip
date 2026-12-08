@@ -6335,8 +6335,11 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   g.beginPath();g.ellipse(cx,cyScreen,20*s,7*s,0,0,Math.PI*2);g.strokeStyle='#dcb77c';g.lineWidth=2*s;g.stroke();g.lineWidth=1;
   for(let k=0;k<6;k++){const a=k*Math.PI/3;const lx=cx+Math.cos(a)*19*s,ly=cyScreen+Math.sin(a)*7*s;g.fillStyle='#ffe7b5';g.beginPath();g.ellipse(lx,ly-3*s,2.5*s,5*s,0,0,Math.PI*2);g.fill();}
  }
- msg.textContent='KEKIP Mağaza · Çıkmak için giriş halısına yürü';
- act.hidden=true;act.disabled=true;
+ const station=W.nearby(p),active=activity&&W.stations?.find(s=>s.id===activity.id);
+ const descriptions={display:'Sergileme alanı · Koleksiyonlar henüz satışta değil.',mirror:'Ayna önü · Karakterini incele.',fitting:'Deneme alanı · Ürün deneme sistemi sonraki aşamada.',lounge:'Dinlenme alanı',counter:'Kasa · Satış sistemi henüz bağlı değil.'};
+ msg.textContent=active?(descriptions[active.kind]||active.label):station?station.label:'KEKIP Mağaza · Çıkmak için giriş halısına yürü';
+ act.hidden=!(station||active);act.disabled=act.hidden;
+ act.textContent=active?'Bitir':station?.kind==='exit'?'Şehre dön':station?.kind==='lounge'?'Otur':'İncele';
  return;
 }const lighting=typeof updateCityClock==='function'?updateCityClock(t):typeof cityLight==='function'?cityLight(t):null;cafeLightPower=cafeLampPower(lighting);fxCityHour=lighting?.hour??8;streetLampDemand=lighting?.lamps??0;weatherFrame=cityWeather.read(t);framePuddleStyle=roadPuddleStyle(weatherFrame);if(weatherButton){const label='Hava: '+(weatherFrame.mode===0?'Otomatik · '+weatherFrame.name:WEATHER_MODES[weatherFrame.mode]);if(weatherButton.textContent!==label)weatherButton.textContent=label;}setBuildingFrame(t,typeof darkness==='function'?darkness(t,typeof lightMode==='number'?lightMode:0)/.44:.2,p,dt,reducedQuery?.matches||quality===0);const b=cameraBounds(W,cam,width,height,zoom),view=sceneView(W),objQuery=queryView(view.objects,cam,width,height,zoom,frameObjects,viewMatches),bedQuery=queryView(view.beds,cam,width,height,zoom,frameBeds,viewMatches);viewStats.objectVisits=objQuery.visits;viewStats.bedVisits=bedQuery.visits;viewStats.objectTotal=view.objects.total;viewStats.bedTotal=view.beds.total;if(tracing){traceParts[0]=performance.now()-traceAt;traceAt=performance.now();}groundFrameStyles.clear();paintMapEdge(b);terrainVisits=terrainDraws=0;grassWindDraws=0;grassWindLimit=grassWindBudget(quality,width<600,fxReduced);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){terrainVisits++;const v=P(x,y);if(!terrainTileVisible(v,width,height,zoom))continue;terrainDraws++;terrain(x,y,v);}
 warmTerrainMargin(b,start);

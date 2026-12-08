@@ -34,6 +34,20 @@ function create(city){
  const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
  shopWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!shopObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
  shopWorld.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(shopWorld.free(p.x+dx/n,p.y))p.x+=dx/n;if(shopWorld.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
+ const shopStations=[
+  {id:'shop-display-gece',kind:'display',x:4.2,y:5,label:'Gece koleksiyonu',direction:'left'},
+  {id:'shop-display-golge',kind:'display',x:11.8,y:5,label:'Gölge koleksiyonu',direction:'right'},
+  {id:'shop-mirror-gece',kind:'mirror',x:4.6,y:1,label:'Ayna',direction:'back-left'},
+  {id:'shop-mirror-golge',kind:'mirror',x:11.4,y:1,label:'Ayna',direction:'back-left'},
+  {id:'shop-fitting-gece',kind:'fitting',x:4.5,y:10,label:'Deneme kabini',direction:'left'},
+  {id:'shop-fitting-golge',kind:'fitting',x:11.5,y:10,label:'Deneme kabini',direction:'right'},
+  {id:'shop-lounge-gece',kind:'lounge',x:3,y:11.9,label:'Dinlenme alanı',direction:'front-right'},
+  {id:'shop-lounge-golge',kind:'lounge',x:13,y:11.9,label:'Dinlenme alanı',direction:'front-right'},
+  {id:'shop-cashier',kind:'counter',x:8,y:3.2,label:'Kasa',direction:'back-left'},
+  {id:'shop-door',kind:'exit',x:8,y:12.8,label:'Şehre dön'}
+ ];
+ shopWorld.stations=shopStations;
+ shopWorld.nearby=p=>shopStations.filter(s=>Math.hypot(p.x-s.x,p.y-s.y)<=.85).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
  shopWorld.visible=()=>({minX:0,maxX:16,minY:0,maxY:14});
  register({id:'shop-interior',name:'KEKIP Mağaza',world:shopWorld,gates:[]});
  let pendingShop=null,shopReturn=null;
