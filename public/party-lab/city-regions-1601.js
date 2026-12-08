@@ -17,18 +17,46 @@ function create(city){
  forest.visible=(p,w,h,z=1)=>{const r=Math.ceil((w+h)/(city.TILE*z))+4;return {minX:Math.max(0,Math.floor(p.x-r)),maxX:Math.min(32,Math.ceil(p.x+r)),minY:Math.max(0,Math.floor(p.y-r)),maxY:Math.min(24,Math.ceil(p.y+r))};};
  register({id:'city',name:'KEKIP CITY',world:city,gates:[{id:'city-west',label:'Orman',x:.24,y:13,w:1.16,h:2,to:'forest',spawn:{x:28.5,y:12.5}}]});
  register({id:'forest',name:'Orman',world:forest,gates:[{id:'forest-east',label:'Şehir',x:30.6,y:11,w:1.16,h:3,to:'city',spawn:{x:3,y:14}}]});
+ // Offline interior pilot: a separate physical room, no product or economy integration.
+ const shopObjects=[
+  {id:'shop-left-display',kind:'shop-display',x:3,y:5,w:1.4,h:5},
+  {id:'shop-right-display',kind:'shop-display',x:13,y:5,w:1.4,h:5},
+  {id:'shop-counter',kind:'shop-counter',x:8,y:2,w:4,h:1.2},
+  {id:'shop-fitting-left',kind:'shop-fitting',x:3,y:10,w:2,h:2},
+  {id:'shop-fitting-right',kind:'shop-fitting',x:13,y:10,w:2,h:2}
+ ];
+ const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
+ shopWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!shopObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
+ shopWorld.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(shopWorld.free(p.x+dx/n,p.y))p.x+=dx/n;if(shopWorld.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
+ shopWorld.visible=()=>({minX:0,maxX:16,minY:0,maxY:14});
+ register({id:'shop-interior',name:'KEKIP Mağaza',world:shopWorld,gates:[]});
+ let pendingShop=null,shopReturn=null;
+ function requestShop(p){
+  if(current.id!=='city'||!city.free(p.x,p.y))return false;
+  pendingShop={x:p.x,y:p.y};return true;
+ }
+ function requestShopExit(){if(current.id!=='shop-interior'||!shopReturn)return false;pendingShop='exit';return true;}
  function validate(){for(const s of scenes.values())for(const gate of s.gates){const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y)||!s.world.free(gate.x+gate.w/2,gate.y+gate.h/2)||target.gates.some(g=>bounds(gate.spawn.x,gate.spawn.y,g)))throw Error('Invalid gate '+gate.id);}return true;}
  validate();
  let current=scenes.get('city'),blockedUntil=-Infinity,arrivalAt=-Infinity;
  const facade=new Proxy({}, {get(_,key){if(key==='sceneId')return current.id;if(key==='gates')return current.gates;return current.world[key];}});
- function advance(p,t,moved){if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
+ function advance(p,t,moved){
+ if(pendingShop&&Number.isFinite(t)){
+  const request=pendingShop;pendingShop=null;
+  const from=current.id;
+  if(request==='exit'){current=scenes.get('city');Object.assign(p,shopReturn);shopReturn=null;}
+  else{shopReturn=request;current=scenes.get('shop-interior');p.x=8;p.y=12;}
+  arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};
+ }
+ if(current.id==='shop-interior'&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
+ if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
  const changed=current!==target,from=current.id;current=target;p.x=x;p.y=y;
  if(changed){arrivalAt=t;blockedUntil=t+900;return {from,to:scene,label:target.name};}
  return null;
  }
- return {facade,register,validate,advance,sync,get current(){return current.id},get gates(){return current.gates},get arrivalAt(){return arrivalAt},list:()=>Array.from(scenes.values(),s=>({id:s.id,name:s.name,width:s.world.WIDTH||s.world.SIZE,height:s.world.HEIGHT||s.world.SIZE,gates:s.gates.map(g=>({...g,spawn:{...g.spawn}}))}))};
+ return {facade,register,validate,advance,sync,requestShop,requestShopExit,get current(){return current.id},get gates(){return current.gates},get arrivalAt(){return arrivalAt},list:()=>Array.from(scenes.values(),s=>({id:s.id,name:s.name,width:s.world.WIDTH||s.world.SIZE,height:s.world.HEIGHT||s.world.SIZE,gates:s.gates.map(g=>({...g,spawn:{...g.spawn}}))}))};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={create};else{root.CityRegions1601=create(root.KekipCity);root.KekipCity=root.CityRegions1601.facade;}
 })(globalThis);
