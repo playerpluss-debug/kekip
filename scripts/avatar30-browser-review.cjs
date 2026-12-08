@@ -73,7 +73,7 @@ const server=http.createServer((req,res)=>{
  }
  console.log('DEFORMATION '+JSON.stringify(report.deformation));
  for(let i=0;i<8;i++){await page.locator('#views button').nth(i).click();await page.waitForTimeout(450);await page.locator('#stage').screenshot({path:path.join(out,'direction-'+i+'.png')});}
- for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,mode+'.png')});}
+ for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForFunction(expected=>window.KEKIPAvatar30.motion.mode===expected,mode,{timeout:15000});await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,mode+'.png')});}
  await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);
  await page.keyboard.down('KeyW');await page.keyboard.down('KeyD');await page.keyboard.down('Shift');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='run');await page.keyboard.up('Shift');await page.keyboard.up('KeyW');await page.keyboard.up('KeyD');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='idle');
  report.golgeFootLock=await reviewFootLock('golge');
@@ -87,7 +87,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(r.samples,25);assert.ok(r.finite,name);assert.ok(r.maxScaleError<1e-6);assert.ok(r.maxHeadError<1e-5);assert.ok(r.maxWeightError<1e-5);assert.ok(Number.isFinite(r.maxEdgeRatio));
  }
  for(let i=0;i<8;i++){await page.locator('#views button').nth(i).click();await page.waitForTimeout(450);await page.locator('#stage').screenshot({path:path.join(out,'gece-direction-'+i+'.png')});}
- for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,'gece-'+mode+'.png')});}
+ for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForFunction(expected=>window.KEKIPAvatar30.motion.mode===expected,mode,{timeout:15000});await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,'gece-'+mode+'.png')});}
  await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'gece-jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);
  report.geceFootLock=await reviewFootLock('gece');
  await reviewEquipment('gece');
