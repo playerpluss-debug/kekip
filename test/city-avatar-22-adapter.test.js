@@ -51,7 +51,12 @@ test('world contact correction holds planted feet during continuous turns and st
   for(const side of ['left','right']){
    assert.ok(Math.abs(distance(j[side+'Hip'],j[side+'Knee'])-.18)<1e-7);
    assert.ok(Math.abs(distance(j[side+'Knee'],j[side+'Foot'])-.19)<1e-7);
-   const q=state.contacts[side],p=old?.contacts?.[side];
+   const q=state.contacts?.[side],p=old?.contacts?.[side];
+   if(!q){
+    assert.equal(state.mode,'idle');assert.equal(state.walk+state.run,0);
+    assert.equal(state.footOverrides,null);
+    continue;
+   }
    assert.ok(Math.hypot(q.ox,q.oz)<=.0900001);
    if(p?.planted&&q.planted&&state.mode!=='idle'){
     total++;
@@ -62,5 +67,9 @@ test('world contact correction holds planted feet during continuous turns and st
   }
  }
  assert.ok(total>1000&&held/total>.98);
- for(const side of ['left','right'])assert.ok(Math.hypot(state.contacts[side].ox,state.contacts[side].oz)<1e-6);
+ assert.equal(state.contacts,null);assert.equal(state.footOverrides,null);
+ const standing=core.rig(state.dir,'idle',state.phase,city.HEIGHT,state);
+ for(const side of ['left','right'])assert.ok(Math.abs(standing.worldJoints[side+'Foot'].z)<1e-9);
+ const resumed=city.advance(state,{dx:0,dy:.5,dt:1/60});
+ assert.equal(resumed.mode,'walk');assert.ok(resumed.contacts?.left&&resumed.contacts?.right);
 });
