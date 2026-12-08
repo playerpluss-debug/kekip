@@ -10,3 +10,6 @@ One-shot deterministic jump: preparation, airborne, landing, recovery to idle/wa
 
 ## P8 — reusable input contract
 Eight quantized headings, normalized diagonal velocity, walk 2.45 / run 4.2 game units per second, shortest-path bounded yaw. Independent controller exposes input velocity and animation pose; game world remains responsible for authoritative movement and collision. Lab keyboard and multi-touch inputs preview animation in place. No city integration yet.
+
+## P10 — Gölge silhouette refinement
+Reduced sleeve volume and shoulder width, adjusted shoulder joint location without changing leg lengths or motion contract. Defined jaw, brow and nose profile; adjusted pelvis transition; added separate finger and shoe details. Visual acceptance requires new screenshots. Gece will use a separate body profile, not a recolored Gölge.

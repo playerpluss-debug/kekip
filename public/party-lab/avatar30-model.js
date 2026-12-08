@@ -16,7 +16,7 @@ function ringMesh(rings,material,parent=avatar,segments=40){ // smooth continuou
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return mesh(geo,material,parent);
 }
 function sectionCurve(rings,material,parent=avatar){const curve=new T.CatmullRomCurve3(rings.map(r=>new T.Vector3(r[1],r[0],r[2])),false,'centripetal');const samples=[];for(let i=0;i<=40;i++){const p=curve.getPoint(i/40);samples.push([p.y,Math.max(.001,p.x),Math.max(.001,p.z)]);}return ringMesh(samples,material,parent);}
-// Proportions: 4.9 head heights, tapered waist, fully rounded shoulder profile.
+// Gölge P10: compact stylized male silhouette, sloping shoulders and a defined jaw.
 // One continuous shirt surface, including both sleeves. Merge intersecting volumes
 // using a smooth signed-distance field and marching tetrahedra. This removes
 // the visible shoulder seams of the initial separate-mesh prototype.
@@ -27,12 +27,12 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
  return k1>1e-8?k0*(k0-1)/k1:-Math.min(rx,ry,rz);
 }
 function shirtField(x,y,z){
- let d=ellipsoid(x,y,z,0,1.19,0,.29,.27,.162);
- d=smoothMin(d,ellipsoid(x,y,z,0,1.015,0,.235,.20,.14),.09);
- d=smoothMin(d,ellipsoid(x,y,z,0,.88,0,.245,.085,.145),.055);
+ let d=ellipsoid(x,y,z,0,1.19,0,.275,.275,.168);
+ d=smoothMin(d,ellipsoid(x,y,z,0,1.015,0,.219,.20,.145),.09);
+ d=smoothMin(d,ellipsoid(x,y,z,0,.88,0,.224,.090,.147),.055);
  for(const side of [-1,1]){
-  d=smoothMin(d,ellipsoid(x,y,z,side*.275,1.32,0,.118,.14,.106),.075);
-  d=smoothMin(d,ellipsoid(x,y,z,side*.315,1.215,0,.093,.115,.087),.045);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.253,1.295,0,.093,.116,.091),.105);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.278,1.205,0,.082,.100,.081),.065);
  }
  return d;
 }
@@ -56,32 +56,37 @@ function implicitSurface(field,material){
 }
 const torso=implicitSurface(shirtField,shirt);
 sectionCurve([[1.36,.001,.001],[1.38,.104,.085],[1.46,.104,.087],[1.58,.096,.085],[1.60,.001,.001]],skin);
-sectionCurve([[.68,.001,.001],[.70,.23,.145],[.82,.255,.16],[.92,.23,.15],[.94,.001,.001]],pants);
+sectionCurve([[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const head=new T.Group();headBone.add(head);
-sectionCurve([[-.25,.001,.001],[-.235,.095,.09],[-.19,.19,.155],[-.10,.245,.205],[.04,.267,.218],[.18,.23,.195],[.27,.145,.13],[.30,.001,.001]],skin,head);
+sectionCurve([[-.25,.001,.001],[-.235,.120,.106],[-.195,.185,.154],[-.12,.218,.188],[-.045,.244,.205],[.055,.257,.215],[.17,.235,.201],[.26,.153,.144],[.30,.001,.001]],skin,head);
 for(const s of [-1,1]){
- oval(head,skin,s*.259,-.02,-.006,.045,.077,.049);oval(head,ear,s*.284,-.02,.022,.017,.048,.014);
- const eye=new T.Group();eye.position.set(s*.095,.025,.201);eye.rotation.y=s*.31;head.add(eye);
- oval(eye,white,0,0,0,.059,.039,.018);oval(eye,iris,0,0,.015,.029,.030,.009);oval(eye,pupil,0,0,.022,.014,.018,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
- oval(eye,brow,0,.063,-.008,.055,.010,.011).rotation.z=-s*.065;
+ oval(head,skin,s*.246,-.018,-.008,.039,.066,.043);oval(head,ear,s*.269,-.018,.020,.014,.041,.012);
+ const eye=new T.Group();eye.position.set(s*.096,.030,.199);eye.rotation.y=s*.29;head.add(eye);
+ oval(eye,white,0,0,0,.060,.033,.019);oval(eye,iris,0,0,.015,.027,.027,.010);oval(eye,pupil,0,0,.022,.013,.017,.005);oval(eye,white,-.010,.010,.027,.007,.007,.003);
+ oval(eye,brow,0,.054,-.006,.061,.013,.012).rotation.z=-s*.12;
+ oval(eye,brow,0,.025,.005,.058,.007,.013).rotation.z=-s*.04;
 }
-oval(head,skin,0,-.055,.213,.037,.056,.036);oval(head,skin,0,-.085,.239,.038,.026,.025);
-oval(head,lip,0,-.145,.187,.054,.010,.010);
+oval(head,skin,0,-.044,.207,.029,.064,.030);oval(head,skin,0,-.078,.232,.035,.023,.024);
+oval(head,lip,0,-.140,.188,.049,.007,.010);
+oval(head,skin,0,-.155,.180,.042,.009,.012);
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
 for(const s of [-1,1]){
- const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*.275,.005,0);shoulder.rotation.z=s*.12;
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*.248,-.025,0);shoulder.rotation.z=s*.14;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.13,.080,.073],[-.10,.001,.001]],skin,shoulder);
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]],skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.10});
- const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.04,0,.054,.080,.040);oval(hand,skin,-s*.041,-.018,.025,.023,.048,.024).rotation.z=-s*.27;
+ const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.034,0,.048,.059,.035);oval(hand,skin,-s*.039,-.024,.023,.019,.042,.020).rotation.z=-s*.24;
+ for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
  const hip=bone(side+'_hip',pelvisBone,s*.125,0,0);
  const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]],pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.12});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
- oval(foot,sole,0,-.075,.035,.087,.025,.148);oval(foot,shoe,0,-.047,.039,.084,.056,.137);
+ oval(foot,sole,0,-.075,.038,.092,.024,.153);oval(foot,shoe,0,-.044,.043,.087,.055,.144);
+ oval(foot,shoe,0,-.008,-.025,.071,.057,.072);
+ for(let n=0;n<3;n++)oval(foot,white,0,.005-n*.006,.036+n*.027,.043,.007,.008);
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
 }
 // Bind all body surfaces to a shared skeleton. Assign normalized weights using
@@ -177,4 +182,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P8 — sekiz yön, klavye ve dokunmatik hareket kontrolü.';
+status.textContent='P10 — Gölge anatomisi ve temel kıyafet ayrıntıları.';
