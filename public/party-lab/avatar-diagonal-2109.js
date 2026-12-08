@@ -22,6 +22,30 @@
    }
    packs.set(character,next);
   }
+  // A sheet contains eight equally sized frames in a 4×2 grid.
+  // Decode and validate every clip before replacing the previous working pack.
+  const generations=new Map();
+  async function load(character,sheets,{decode,canvas,signal}={}){
+   if(!characters.includes(character)||!sheets||typeof decode!=='function'||typeof canvas!=='function')throw Error('Invalid sheet loader');
+   const generation=(generations.get(character)||0)+1;generations.set(character,generation);
+   const check=()=>{signal?.throwIfAborted();if(generations.get(character)!==generation)throw Error('Superseded diagonal load');};
+   const clips={};
+   for(const dir of directions)for(const mode of modes){
+    check();const key=dir+':'+mode,source=sheets[key];
+    if(typeof source!=='string'||!source)throw Error('Missing sheet: '+key);
+    const sheet=await decode(source,signal);check();
+    try{
+     if(sheet.width!==width*4||sheet.height!==height*2)throw Error('Invalid sheet dimensions: '+key);
+     clips[key]=Array.from({length:count},(_,i)=>{
+      const image=canvas(width,height),ctx=image.getContext('2d');
+      if(!ctx)throw Error('Missing canvas context');
+      ctx.drawImage(sheet,(i%4)*width,Math.floor(i/4)*height,width,height,0,0,width,height);
+      return {image,footX,footY};
+     });
+    }finally{sheet.close?.();}
+   }
+   check();register(character,clips);return true;
+  }
   function ready(character){return packs.has(character);}
   function frame(character,state){
    if(!state||state.pose!=='stand'||state.emote||state.holding||state.effect||!Number.isFinite(state.phase))return null;
@@ -30,8 +54,8 @@
    const phase=((state.phase%1)+1)%1;
    return frames[Math.min(count-1,Math.floor(phase*count))];
   }
-  function clear(character){packs.delete(character);}
-  return Object.freeze({register,ready,frame,clear});
+  function clear(character){generations.set(character,(generations.get(character)||0)+1);packs.delete(character);}
+  return Object.freeze({register,load,ready,frame,clear});
  }
  return Object.freeze({create,directions,modes,characters,count,width,height,footX,footY});
 });
