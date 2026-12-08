@@ -54,8 +54,25 @@ function advanceMotion(previous,target,dt){
  const phase=Number.isFinite(old.phase)?((old.phase%1)+1)%1:0;
  return Object.freeze({mode,walk:w,run:u,phase:(phase+speed*delta)%1,speed});
 }
+function advanceFacing(previous,dir,dt){
+ const tau=Math.PI*2;
+ const target=Math.max(0,directions.indexOf(dir))*Math.PI/4;
+ if(!Number.isFinite(previous))return target;
+ const old=((previous%tau)+tau)%tau;
+ const delta=((target-old+Math.PI+tau)%tau)-Math.PI;
+ const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.1)):0;
+ const maxStep=Math.PI*3*elapsed;
+ const step=Math.sign(delta)*Math.min(Math.abs(delta),maxStep);
+ return ((old+step)%tau+tau)%tau;
+}
+function footCycle(q,stride,lift){
+ q=((q%1)+1)%1;
+ if(q<=.5)return {z:stride*(1-4*q),up:0,planted:true};
+ const t=(q-.5)*2;
+ return {z:stride*(-1-2*t+12*t*t-8*t*t*t),up:lift*Math.sin(Math.PI*t)**2,planted:false};
+}
 function rig(dir,mode,phase,height=1,motion=null){
- const p=pose(dir,mode,phase,height),angle=directions.indexOf(dir)*Math.PI/4;
+ const p=pose(dir,mode,phase,height),angle=Number.isFinite(motion?.angle)?motion.angle:directions.indexOf(dir)*Math.PI/4;
  const sin=Math.sin(angle),cos=Math.cos(angle);
  const walk=motion?Math.max(0,Math.min(1,Number(motion.walk)||0)):(mode==='walk'?1:0);
  const run=motion?Math.max(0,Math.min(1-walk,Number(motion.run)||0)):(mode==='run'?1:0);
@@ -75,9 +92,8 @@ function rig(dir,mode,phase,height=1,motion=null){
  for(const [name,sign] of [['left',-1],['right',1]]){
   const q=(cycle+(sign===1?.5:0))%1;
   // Each foot spends half the cycle on the ground, then swings forward.
-  const z=moving?Math.cos(q*2*Math.PI)*stride:0;
-  const up=moving&&q>.5?Math.sin((q-.5)*2*Math.PI)*lift:0;
-  feet[name]=Object.freeze({lift:up*height,planted:up<1e-8,z:z*height});
+  const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
+  feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
   joints[name+'Shoulder']=point(sign*.135,-.51);
   joints[name+'Elbow']=point(sign*.17,-.405,-z*.65);
   joints[name+'Hand']=point(sign*.16,-.32,-z*.95);
@@ -95,6 +111,6 @@ function rig(dir,mode,phase,height=1,motion=null){
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
   headRadius:height*.205,headScale:1,angle});
 }
-const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,state,legacyDirection,renderState,framesPerCycle:8});
+const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
