@@ -227,7 +227,8 @@ async function refreshCity22Looks(){if(!city22Requested)return;const epoch=++cit
 function drawCity22(x,y,dx,dy,dt){
  if(!city22Requested||city22Failed||!window.KEKIPCityAvatar22||!window.KEKIPBaseAvatar){city22State=null;return false;}
  const seated=activity?.kind==='sit';
- if(activity&&!seated){if(city22State)city22State=window.KEKIPCityAvatar22.advance(city22State,{reset:true});return false;}
+ const resting=activity?.kind==='rest';
+ if(activity&&!seated&&!resting){if(city22State)city22State=window.KEKIPCityAvatar22.advance(city22State,{reset:true});return false;}
  try{
   const a=W.project(0,0),b=W.project(dx,dy),api=window.KEKIPCityAvatar22;
   if(seated){
@@ -238,6 +239,10 @@ function drawCity22(x,y,dx,dy,dt){
    // Existing seat anchor describes the sitting contact, rather than the feet.
    const rig=KEKIPAvatarCore.rig(seatDir,'idle',0,api.HEIGHT*zoom,city22State);
    x-=rig.joints.pelvis.x;y-=rig.joints.pelvis.y;
+  }else if(resting){
+   const facing=activity.direction||interactionDirection(W.objects.find(o=>o.id===activity.id));
+   const restDir=KEKIPAvatarCore.directions.includes(facing)?facing:'front';
+   city22State={dir:restDir,angle:KEKIPAvatarCore.advanceFacing(city22State?.angle,restDir,dt),mode:'idle',phase:0,walk:0,run:0,seatMix:0,resting:true};
   }else{
    const mix=Math.max(0,(city22State?.seatMix||0)-Math.max(0,dt)/.18);
    city22State={...api.advance(city22State?.seated?{...city22State,seated:false}:city22State,{dx:b.x-a.x,dy:b.y-a.y,dt,run:running}),seatMix:mix};
