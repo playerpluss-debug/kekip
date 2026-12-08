@@ -5,6 +5,9 @@ on:
     paths:
       - 'docs/avatar22-alpha18-review.html'
       - 'scripts/avatar22-browser-review.cjs'
+      - 'scripts/avatar22-city-browser.cjs'
+      - 'public/party-lab/city.html'
+      - 'public/party-lab/city-avatar-22-adapter.js'
       - '.github/workflows/avatar22-review.yml'
 permissions:
   contents: read
@@ -20,6 +23,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.55.0
       - run: npx playwright install --with-deps chromium
       - run: node scripts/avatar22-browser-review.cjs
+      - run: node scripts/avatar22-city-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
