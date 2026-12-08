@@ -50,6 +50,26 @@ const fs=require('node:fs/promises');
    await page.evaluate(()=>{activity=null;});
    await page.waitForFunction(()=>city22State&&!city22State.seated&&city22State.seatMix===0&&!city22Failed,null,{timeout:10000});
    console.log('CITY SEAT PASS',character,seat.id,seat.dir);
+   const fishing=await page.evaluate(()=>{
+    const target=W.objects.find(o=>o.action==='fish'&&o.entry);
+    if(!target)throw Error('No fishing interaction in city');
+    Object.assign(p,target.entry);Object.assign(cam,W.project(p.x,p.y));
+    activity={kind:'fish',id:target.id,start:performance.now(),direction:interactionDirection(target)};
+    city22State=null;return {dir:activity.direction};
+   });
+   await page.waitForFunction(dir=>city22State?.fishing&&city22State.dir===dir&&!city22Failed,fishing.dir,{timeout:15000});
+   const arm=await page.evaluate(()=>{
+    const s=city22State,rig=KEKIPAvatarCore.rig(s.dir,'idle',0,140,s);
+    const next=KEKIPAvatarCore.rig(s.dir,'idle',0,140,{...s,fishTime:s.fishTime+1});
+    const hand=rig.worldJoints.rightHand,other=next.worldJoints.rightHand;
+    return {finite:Object.values(hand).every(Number.isFinite),movement:Math.hypot(hand.y-other.y,hand.z-other.z),head:rig.headRadius};
+   });
+   assert.equal(arm.finite,true);assert.ok(arm.movement>1e-6);assert.ok(Math.abs(arm.head-28.7)<1e-9);
+   await page.screenshot({path:path.join(out,'city-fishing-'+character+'.png')});
+   await page.evaluate(()=>{activity=null;});
+   await page.waitForFunction(()=>city22State&&!city22State.fishing&&!city22Failed,null,{timeout:10000});
+   console.log('CITY FISH PASS',character);
+
 
    for(const [mode,expected] of [['walk',false],['run',true]]){
     if(await page.evaluate(()=>running)!==expected)await page.locator('#run').click();
