@@ -339,7 +339,7 @@ function bindSurface(source,weightFor){
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
 bindSurface(collar,p=>{const n=blend(1.39,1.48,p.y)*.18;return [[chestBone,1-n],[neckBone,n]];});
-bindSurface(pelvisCloth,p=>{const w=(1-blend(.70,.82,p.y))*.65;const right=blend(-.045,.045,p.x);return [[pelvisBone,1-w],[joints.left.hip,w*(1-right)],[joints.right.hip,w*right]];});
+bindSurface(pelvisCloth,p=>{const outer=blend(.035,.145,Math.abs(p.x));const w=(1-blend(.70,.82,p.y))*(.38+.32*outer);const right=blend(-.065,.065,p.x);return [[pelvisBone,1-w],[joints.left.hip,w*(1-right)],[joints.right.hip,w*right]];});
 bindSurface(neckSurface,p=>{const n=blend(1.375,1.53,p.y),h=blend(1.535,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
 // P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
@@ -357,7 +357,11 @@ for(const {surface,upper,lower,hinge,width} of continuous){
   const y=p.clone().applyMatrix4(inverse).y;
   const lowerWeight=1-blend(hinge-width/2,hinge+width/2,y);
   const palmWeight=palm?1-blend(-.624,-.557,y):0;
-  return [[upper,(1-lowerWeight)*(1-palmWeight)],[lower,lowerWeight*(1-palmWeight)],[palm,palmWeight]];
+  // P136: distribute ankle deformation into the foot rather than leaving the cuff rigid on the shin.
+  const foot=upper.name.endsWith('_hip')?lower.children.find(b=>b.isBone&&b.name.endsWith('_foot')):null;
+  const ankleWeight=foot?1-blend(-.705,-.625,y):0;
+  const distalWeight=palmWeight+ankleWeight;
+  return [[upper,(1-lowerWeight)*(1-distalWeight)],[lower,lowerWeight*(1-distalWeight)],[palm,palmWeight],[foot,ankleWeight]];
  });
 }
 // Rigid accessories and facial surfaces follow their attachment bone.
