@@ -1,0 +1,34 @@
+'use strict';
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve('public'),out=path.resolve('avatar30-qa');
+fs.mkdirSync(out,{recursive:true});
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+url.pathname);
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+ res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript':'application/octet-stream');fs.createReadStream(file).pipe(res);
+});
+(async()=>{let browser;const errors=[],report={};
+ try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{
+ const filename=new URL(route.request().url()).pathname.split('/').pop();
+ const file=path.resolve('node_modules/three/build',filename);
+ if(!fs.existsSync(file))return route.abort();
+ await route.fulfill({path:file,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
+ });
+ await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar30.html');
+ await page.waitForFunction(()=>!!window.KEKIPAvatar30,{},{timeout:30000});
+ await page.waitForTimeout(700);
+ report.rig=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {bones:r.bones.length,unique:new Set(r.bones.map(b=>b.name)).size,finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),canvas:!!document.querySelector('canvas')};});
+ assert.equal(report.rig.bones,18);assert.equal(report.rig.unique,18);assert.ok(report.rig.finite&&report.rig.canvas);
+ for(let i=0;i<8;i++){await page.locator('#views button').nth(i).click();await page.waitForTimeout(450);await page.locator('#stage').screenshot({path:path.join(out,'direction-'+i+'.png')});}
+ for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,mode+'.png')});}
+ await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);
+ await page.keyboard.down('KeyW');await page.keyboard.down('KeyD');await page.keyboard.down('Shift');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='run');await page.keyboard.up('Shift');await page.keyboard.up('KeyW');await page.keyboard.up('KeyD');await page.waitForFunction(()=>window.KEKIPAvatar30.motion.mode==='idle');
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ assert.deepEqual(errors,[]);report.passed=true;
+ }catch(e){report.error=String(e.stack||e);process.exitCode=1;}finally{report.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));if(browser)await browser.close();server.close();}
+})();

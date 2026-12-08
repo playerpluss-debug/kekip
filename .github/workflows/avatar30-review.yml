@@ -1,0 +1,34 @@
+name: Avatar 30 browser review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/avatar30*'
+      - 'test/avatar30-motion.test.js'
+      - 'scripts/avatar30-browser-review.cjs'
+      - '.github/workflows/avatar30-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/avatar30-motion.test.js
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-1.55.0
+      - run: npx playwright install chromium
+      - run: node scripts/avatar30-browser-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar30-review
+          path: avatar30-qa/
+          retention-days: 3
