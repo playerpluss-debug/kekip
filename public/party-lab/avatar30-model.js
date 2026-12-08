@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createMotionController,movementInput,advanceYaw} from './avatar30-motion.mjs?v=5';
+import {createMotionController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN} from './avatar30-motion.mjs?v=5';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const scene=new T.Scene();scene.background=new T.Color(0x211a31);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.01,100);
@@ -176,7 +176,58 @@ function previewPose(name='neutral'){
  avatar.updateMatrixWorld(true);
 }
 function jump(){if(!playing)play('idle');return motion.jump();}
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump});
+// Deterministic offline geometry audit. All sampled vertices use actual GPU skinning
+// transforms via Three.js CPU equivalent; no per-frame audit overhead in production.
+function auditDeformation(){
+ const saved=bones.map(b=>b.quaternion.clone()),savedRoot=bodyBones.position.clone(),savedYaw=avatar.rotation.y;
+ const surfaces=[];avatar.traverse(o=>{if(o.isSkinnedMesh)surfaces.push(o);});
+ avatar.rotation.y=0;avatar.updateMatrixWorld(true);
+ const headSurfaces=surfaces.filter(m=>{const w=m.geometry.getAttribute('skinIndex');return w&&w.getX(0)===boneIndex.get(headBone);});
+ const v=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3();
+ function measure(){
+  avatar.updateMatrixWorld(true);skeleton.update();
+  let finite=true,maxScaleError=0,maxHeadError=0,maxWeightError=0,maxEdgeRatio=0;
+  const headMatrix=new T.Matrix4().copy(headBone.matrixWorld).invert();
+  for(const b of bones)maxScaleError=Math.max(maxScaleError,Math.abs(b.scale.x-1),Math.abs(b.scale.y-1),Math.abs(b.scale.z-1));
+  for(const m of surfaces){
+   const positions=m.geometry.getAttribute('position'),weights=m.geometry.getAttribute('skinWeight'),ids=m.geometry.getAttribute('skinIndex');
+   const stride=Math.max(1,Math.floor(positions.count/120));
+   for(let i=0;i<positions.count;i+=stride){
+    const sum=weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i);
+    maxWeightError=Math.max(maxWeightError,Math.abs(sum-1));
+    if([ids.getX(i),ids.getY(i),ids.getZ(i),ids.getW(i)].some(k=>k>=bones.length))finite=false;
+    m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);finite=finite&&v.toArray().every(Number.isFinite);
+   }
+   // Compare consecutive vertices of each connected triangle, not arbitrary distant parts.
+   const idx=m.geometry.index, count=idx?idx.count:positions.count;
+   for(let i=0;i+2<count;i+=Math.max(3,Math.floor(count/90/3)*3)){
+    const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1;
+    p.fromBufferAttribute(positions,a);q.fromBufferAttribute(positions,b);
+    const d=p.distanceTo(q);if(d<.002)continue;
+    m.getVertexPosition(a,p);m.getVertexPosition(b,q);maxEdgeRatio=Math.max(maxEdgeRatio,p.distanceTo(q)/d);
+   }
+  }
+  // Rigid head vertices must preserve distances, independent of head yaw/pitch.
+  for(const m of headSurfaces){
+   const pos=m.geometry.getAttribute('position'),a=0,b=Math.floor(pos.count/2);
+   p.fromBufferAttribute(pos,a);q.fromBufferAttribute(pos,b);const d=p.distanceTo(q);
+   m.getVertexPosition(a,p).applyMatrix4(m.matrixWorld).applyMatrix4(headMatrix);
+   m.getVertexPosition(b,q).applyMatrix4(m.matrixWorld).applyMatrix4(headMatrix);
+   maxHeadError=Math.max(maxHeadError,Math.abs(d-p.distanceTo(q)));
+  }
+  return {finite,maxScaleError,maxHeadError,maxWeightError,maxEdgeRatio};
+ }
+ const results={};
+ try{
+  for(const [name,fn,duration] of [['idle',idlePose,7.4],['walk',walkPose,WALK.cycle],['run',runPose,RUN.cycle],['jump',t=>jumpPose(t,'run'),JUMP.duration]]){
+   const result={samples:25,finite:true,maxScaleError:0,maxHeadError:0,maxWeightError:0,maxEdgeRatio:0};
+   for(let i=0;i<25;i++){applyMotion(fn(duration*i/24));const r=measure();result.finite=result.finite&&r.finite;for(const k of ['maxScaleError','maxHeadError','maxWeightError','maxEdgeRatio'])result[k]=Math.max(result[k],r[k]);}
+   results[name]=result;
+  }
+ }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
+ return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
+}
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,auditDeformation});
 document.getElementById('jump').onclick=jump;
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();jump();}});
 document.querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{play(b.dataset.motion);document.querySelectorAll('[data-pose],[data-motion]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
@@ -199,4 +250,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(motion.update(dt));renderer.render(scene,camera);});
-status.textContent='P11 — yapılandırılmış gövde, doğal omuz ve yüz detayları.';
+status.textContent='P12 — animasyon deformasyon denetimi.';

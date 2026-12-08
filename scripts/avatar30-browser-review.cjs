@@ -24,6 +24,16 @@ const server=http.createServer((req,res)=>{
  await page.waitForTimeout(700);
  report.rig=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {bones:r.bones.length,unique:new Set(r.bones.map(b=>b.name)).size,finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),canvas:!!document.querySelector('canvas')};});
  assert.equal(report.rig.bones,18);assert.equal(report.rig.unique,18);assert.ok(report.rig.finite&&report.rig.canvas);
+ report.deformation=await page.evaluate(()=>window.KEKIPAvatar30.auditDeformation());
+ assert.ok(report.deformation.surfaces>10&&report.deformation.headSurfaces>0);
+ for(const [name,r] of Object.entries(report.deformation.results)){
+  assert.equal(r.samples,25);assert.ok(r.finite,name+' finite vertices');
+  assert.ok(r.maxScaleError<1e-6,name+' bone scaling');
+  assert.ok(r.maxHeadError<1e-5,name+' head shape');
+  assert.ok(r.maxWeightError<1e-5,name+' normalized weights');
+  assert.ok(Number.isFinite(r.maxEdgeRatio),name+' edge deformation');
+ }
+ console.log('DEFORMATION '+JSON.stringify(report.deformation));
  for(let i=0;i<8;i++){await page.locator('#views button').nth(i).click();await page.waitForTimeout(450);await page.locator('#stage').screenshot({path:path.join(out,'direction-'+i+'.png')});}
  for(const mode of ['idle','walk','run']){await page.locator('[data-motion="'+mode+'"]').click();await page.waitForTimeout(380);assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.mode),mode);await page.locator('#stage').screenshot({path:path.join(out,mode+'.png')});}
  await page.locator('#jump').click();await page.waitForFunction(()=>window.KEKIPAvatar30.motion.pose.phase==='air');await page.locator('#stage').screenshot({path:path.join(out,'jump.png')});await page.waitForFunction(()=>window.KEKIPAvatar30.motion.action===null);

@@ -16,3 +16,6 @@ Reduced sleeve volume and shoulder width, adjusted shoulder joint location witho
 
 ## P11 — tailored Gölge geometry
 Replaced stacked torso ellipsoids with a height-varying superellipse profile and tapered shoulder volume. Added chest-bound neckline and subtler eyelid, nose and mouth details. Preserves the existing skeleton and motion contract. Visual acceptance and browser regression remain required.
+
+## P12 — deformation audit
+Samples 25 deterministic poses per idle/walk/run/jump sequence using the actual skinned mesh vertex transforms in the browser. Tests finite vertices, valid normalized skin weights, unscaled bones and rigid head distances. Records maximum sampled triangle-edge stretch as a diagnostic, not a subjective quality gate. Restores the preview pose after auditing. This is not proof of zero clipping, foot sliding or premium visual quality.
