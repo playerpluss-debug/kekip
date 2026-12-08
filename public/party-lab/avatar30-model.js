@@ -1,6 +1,6 @@
 // KEKIP Premium Avatar 3.0 — experimental 3D model. No legacy runtime dependencies.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createAvatarController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed,createFishingRound} from './avatar30-motion.mjs?v=27';
+import {createAvatarController,movementInput,advanceYaw,idlePose,walkPose,runPose,jumpPose,JUMP,WALK,RUN,seatedPose,carryPose,fishingPose,FISH,emotePose,EMOTES,createFootAnchors,applyFootAnchorIK,plantedFootSpeed,createFishingRound} from './avatar30-motion.mjs?v=28';
 const stage=document.getElementById('stage'),status=document.getElementById('status');
 const character=new URLSearchParams(location.search).get('character')==='gece'?'gece':'golge';const gece=character==='gece';
 document.getElementById('character-name').textContent=gece?'Gece':'Gölge';
@@ -244,9 +244,9 @@ function alignHands(weight,targetForSide){
   avatar.updateMatrixWorld(true);
  }
 }
-function play(mode){playing=true;const moving=mode==='walk'||mode==='run';controller.move(moving?Math.sin(targetYaw):0,moving?Math.cos(targetYaw):0,mode==='run');}
+function play(mode){if(!playing)controller.resetMovement(yaw);playing=true;const moving=mode==='walk'||mode==='run';controller.move(moving?Math.sin(targetYaw):0,moving?Math.cos(targetYaw):0,mode==='run');}
 function playIdle(){play('idle');}
-function pauseMotion(){resetFootLock();controller.move(0,0);playing=false;motion.cancelAction();motion.setMode('neutral');bodyBones.position.copy(restRoot);}
+function pauseMotion(){resetFootLock();controller.resetMovement(yaw);playing=false;bodyBones.position.copy(restRoot);}
 function previewPose(name='neutral'){
  pauseMotion();
  bones.forEach((b,i)=>b.quaternion.copy(rest[i]));
