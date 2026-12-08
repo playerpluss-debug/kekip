@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=27;
+export const MOTION_VERSION=28;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -300,6 +300,7 @@ export function createAvatarController(options){
  const motion=createMotionController(options);let yaw=0,target=0,input=movementInput(0,0),velocity={x:0,z:0},balance={pitch:0,roll:0},pivotPhase=0,pivotWeight=0;
  function move(x,z,run=false){input=movementInput(x,z,run,target);if(motion.seated&&input.speed)motion.stand();if(motion.activity&&motion.activity!=='carry'&&input.speed)motion.stopActivity();target=input.yaw;return input;}
  function face(angle){if(Number.isFinite(angle))target=angle;}
+ function resetMovement(angle=yaw){yaw=target=Number.isFinite(angle)?angle:0;input=movementInput(0,0,false,yaw);velocity={x:0,z:0};balance={pitch:0,roll:0};pivotPhase=pivotWeight=0;motion.cancelAction();motion.setGaitRate(0);motion.setMode('neutral');}
  function update(dt){
  const blocked=motion.seated||(motion.activity&&motion.activity!=='carry');
  const previous=velocity;
@@ -325,7 +326,7 @@ export function createAvatarController(options){
  if(pivotWeight>.001)pose=applyPivotSteps(pose,pivotPhase,pivotWeight);
  return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(gaitMode,gaitRate):0};
  }
- return Object.freeze({motion,move,face,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
+ return Object.freeze({motion,move,face,resetMovement,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
 }
 
 // World-space contact anchors; consume actual collision-resolved root position.
