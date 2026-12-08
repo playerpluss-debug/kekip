@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KEKIP Avatar Core 21.0.6 — Gölge</title>
+<title>KEKIP Avatar Core 21.0.7 — Gölge</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#191425;color:#f5eefb;font:14px system-ui}h1{font-size:24px}p{max-width:85ch;line-height:1.5;color:#d6c8e5}button{background:#493269;color:white;border:1px solid #a88acb;padding:10px 15px;border-radius:8px;font:inherit;margin:4px}button:disabled{opacity:.5}section{margin:20px 0} .sheet{display:grid;grid-template-columns:repeat(8,minmax(140px,1fr));gap:8px;overflow:auto}.frame{background:#271d37;border:1px solid #57446e;border-radius:8px;padding:6px;min-width:140px}canvas{display:block;width:100%;height:auto;background:repeating-conic-gradient(#352a45 0% 25%,#291f39 0% 50%) 50%/16px 16px}small{display:block;margin:6px 0;line-height:1.5}pre{white-space:pre-wrap}#host{position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none}
 </style>
-<h1>21.0.6 · Gölge hareket — kare denetimi</h1>
+<h1>21.0.7 · Gölge hareket — kare denetimi</h1>
 <p>Şehirde kullanılan gerçek adaptörün çıktısı, 640×540 sabit tuval üzerinde saçsız, Modern Kısa, Kuzgun, Perde ve prosedürel saç seçenekleriyle karşılaştırılır. Kozmetik/hesap kaydı veya şehir motoru değiştirilmez. Saçsız kareler referans alınır; yüz genişliği ve dikey hareket ayrı raporlanır. Baş ROI ölçümleri yaklaşık göstergelerdir; yüzün gerçek sınırları değildir. Alt sınır 244'e değerse ROI kırpılmış olabilir. Ayak referansı y=460.</p>
 <label>Yön <select id="direction"><option value="front">Ön</option><option value="back">Arka</option><option value="left">Sol</option><option value="right">Sağ</option></select></label> <label>Hareket <select id="mode"><option value="run">Koşu</option><option value="walk">Yürüyüş</option></select></label> <button id="start">Kareleri karşılaştır</button><button id="export" disabled>JSON kaydet</button>
 <p id="status" role="status">Hazır.</p><div id="host"></div><main id="results"></main>
-<script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="motion-store-691.js?v=8085"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script>
+<script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="motion-store-691.js?v=2105"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script>
 <script>
 'use strict';
 function measure(pixels,w,h){
@@ -40,7 +40,7 @@ function addPlayback(section,sheet){
  const controls=document.createElement('div'),canvas=document.createElement('canvas');canvas.width=640;canvas.height=540;canvas.style.maxWidth='320px';const ctx=canvas.getContext('2d');
  const toggle=document.createElement('button');toggle.textContent='Döngüyü oynat';const speed=document.createElement('select');for(const fps of [4,8,12]){const o=document.createElement('option');o.value=fps;o.textContent=fps+' kare/sn';speed.append(o);}speed.value='8';
  let running=false,startTime=0,handle=0;const generation=previewGeneration;
- const draw=i=>{ctx.clearRect(0,0,640,540);ctx.drawImage(frames[i],0,0);};draw(0);
+ const draw=i=>{ctx.clearRect(0,0,640,540);ctx.drawImage(frames[i].cleanFrame||frames[i],0,0);};draw(0);
  const loop=t=>{if(!running||generation!==previewGeneration||!canvas.isConnected)return;if(!startTime)startTime=t;draw(Math.floor((t-startTime)*Number(speed.value)/1000)%frames.length);handle=requestAnimationFrame(loop);};
  toggle.onclick=()=>{running=!running;toggle.textContent=running?'Durdur':'Döngüyü oynat';if(running){startTime=0;handle=requestAnimationFrame(loop);}else cancelAnimationFrame(handle);};controls.append(toggle,speed,canvas);section.insertBefore(controls,sheet);
 }
@@ -48,7 +48,7 @@ const looks=[['Saçsız',{hair:'none'}],['Modern Kısa',{hair:'short'}],['Kuzgun
 function imageCard(source,metrics,index){
   const card=document.createElement('div');card.className='frame';
   const label=document.createElement('strong');label.textContent='Kare '+(index+1);card.append(label);
-  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=540;const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0);ctx.strokeStyle='#80e3c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(190,460);ctx.lineTo(450,460);ctx.stroke();card.append(canvas);
+  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=540;const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0);const clean=document.createElement('canvas');clean.width=640;clean.height=540;clean.getContext('2d').drawImage(source,0,0);canvas.cleanFrame=clean;ctx.strokeStyle='#80e3c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(190,460);ctx.lineTo(450,460);ctx.stroke();card.append(canvas);
   const zoom=document.createElement('canvas');zoom.width=200;zoom.height=165;const z=zoom.getContext('2d');z.drawImage(source,220,100,200,165,0,0,200,165);z.strokeStyle='#e8b9ff';z.strokeRect(.5,.5,199,144);card.append(zoom);
   const info=document.createElement('small');info.textContent='Baş ROI: '+metrics.headRoiWidth+' × '+metrics.headRoiHeight+' px | ten genişliği: '+metrics.skinMaxWidth+' px | ayak: '+metrics.foot+' | baş üstü: '+metrics.headTop+(metrics.roiClipped?' | ROI sınırında':'');card.append(info);return card;
 }
@@ -82,11 +82,12 @@ start.onclick=async()=>{
       group.adjacentFrames=group.rows.map((row,i)=>{const next=group.rows[(i+1)%group.rows.length];return {from:i,to:(i+1)%group.rows.length,faceWidthDelta:row.face&&next.face?next.face.width-row.face.width:null,faceHeightDelta:row.face&&next.face?next.face.height-row.face.height:null,headTopDelta:next.headTop-row.headTop,footDelta:next.foot-row.foot};});
       group.faceSummary=faces.length===8?{width:range(faces,'width'),height:range(faces,'height'),centerY:range(faces,'centerY')}:null;
     }
-    const diagnostic=document.createElement('pre');diagnostic.textContent=JSON.stringify({faceSummaries:groups.map(g=>({name:g.name,face:g.faceSummary,adjacentFrames:g.adjacentFrames})),comparison},null,2);results.append(diagnostic);
-    report={version:'21.0.6',direction:dir,mode:motion,comparison,backend:avatar.backend,frameSize:[640,540],footReference:460,roi:[220,100,420,245],groups,notes:'ROI ve ten ölçümü yaklaşık; manuel kare karşılaştırması gerekir.'};
+    const checks=groups.map(g=>({name:g.name,footDrift:g.summary.foot.delta,headWidthDrift:g.summary.headRoiWidth.delta,faceWidthDrift:g.faceSummary?.width.delta??null,clippedFrames:g.rows.filter(row=>row.roiClipped).length,missingLandmarks:g.rows.filter(row=>!row.face).length}));
+    const diagnostic=document.createElement('pre');diagnostic.textContent=JSON.stringify({checks,faceSummaries:groups.map(g=>({name:g.name,face:g.faceSummary,adjacentFrames:g.adjacentFrames})),comparison},null,2);results.append(diagnostic);
+    report={version:'21.0.7',direction:dir,mode:motion,checks,comparison,backend:avatar.backend,frameSize:[640,540],footReference:460,roi:[220,100,420,245],groups,notes:'ROI ve ten ölçümü yaklaşık; manuel kare karşılaştırması gerekir.'};
     status.textContent='40 kare üretildi. '+avatar.backend+' adaptörü. Görsel ve ölçüm doğrulaması için sonuçları incele.';exportButton.disabled=false;
   }catch(error){status.textContent='Denetim tamamlanamadı: '+error.message;console.error(error);}
   finally{avatar?.dispose();controller.abort();start.disabled=false;direction.disabled=mode.disabled=false;}
 };
-exportButton.onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='golge-'+report.direction+'-'+report.mode+'-21.0.6.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+exportButton.onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='golge-'+report.direction+'-'+report.mode+'-21.0.7.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 </script></html>
