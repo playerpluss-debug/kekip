@@ -172,15 +172,30 @@ const euler=new T.Euler(0,0,0,'XYZ'),deltaQ=new T.Quaternion();
 function applyMotion(pose){bones.forEach((b,i)=>{const a=pose.joints[b.name]||[0,0,0];euler.set(...a);deltaQ.setFromEuler(euler);b.quaternion.copy(rest[i]).multiply(deltaQ);});bodyBones.position.copy(restRoot).add(new T.Vector3(...pose.root));if(pose.handContact>0)alignClap(pose.handContact);if(pose.phase==='carry')alignCarry();}
 // Bounded CCD wrist positioning for the contact portion of a clap.
 function alignClap(weight){alignHands(weight,side=>chestBone.localToWorld(new T.Vector3(side==='left'?-.045:.045,-.20,.37)));}
+// Grip profiles define object-local wrist targets and palm facing directions.
+const GRIP_PROFILES=Object.freeze({box:Object.freeze({left:Object.freeze([-.195,-.055,.035]),right:Object.freeze([.195,-.055,.035])})});
+function gripTarget(side){return previewEquipment.localToWorld(new T.Vector3(...GRIP_PROFILES.box[side]));}
+function orientCarryWrists(){
+ avatar.updateMatrixWorld(true);
+ for(const side of ['left','right']){
+  const hand=bones.find(b=>b.name===side+'_hand');
+  const desired=new T.Quaternion().setFromEuler(new T.Euler(0,side==='left'?Math.PI/2:-Math.PI/2,0));
+  const world=previewEquipment.getWorldQuaternion(new T.Quaternion()).multiply(desired);
+  const local=hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(world);
+  const angle=hand.quaternion.angleTo(local);
+  hand.quaternion.slerp(local,Math.min(1,.45/Math.max(angle,1e-8)));
+ }
+ avatar.updateMatrixWorld(true);
+}
 function alignCarry(){
  if(previewEquipment?.name!=='preview-carry')return;
- alignHands(1,side=>previewEquipment.localToWorld(new T.Vector3(side==='left'?-.195:.195,-.055,.035)));
+ alignHands(1,gripTarget);orientCarryWrists();
 }
 function measureCarryGrip(){
  if(previewEquipment?.name!=='preview-carry')return null;
  avatar.updateMatrixWorld(true);
  return Object.fromEntries(['left','right'].map(side=>{
-  const target=previewEquipment.localToWorld(new T.Vector3(side==='left'?-.195:.195,-.055,.035));
+  const target=gripTarget(side);
   const hand=bones.find(b=>b.name===side+'_hand');
   return [side,hand.getWorldPosition(new T.Vector3()).distanceTo(target)];
  }));
@@ -311,7 +326,7 @@ function auditDeformation(){
  }finally{bones.forEach((b,i)=>b.quaternion.copy(saved[i]));bodyBones.position.copy(savedRoot);avatar.rotation.y=savedYaw;avatar.updateMatrixWorld(true);skeleton.update();}
  return {surfaces:surfaces.length,headSurfaces:headSurfaces.length,results};
 }
-window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose,motion,play,playIdle,pauseMotion,jump,sit,stand,activity,handSockets,attachEquipment,clearEquipment,auditDeformation,measureCarryGrip,gripProfiles:GRIP_PROFILES,setFootLock(enabled){footLockEnabled=!!enabled;resetFootLock();},get footLockError(){return lastFootError;}});
 document.getElementById('jump').onclick=jump;
 document.getElementById('sit').onclick=sit;document.getElementById('stand').onclick=stand;
 document.querySelectorAll('[data-emote]').forEach(b=>b.onclick=()=>activity(b.dataset.emote));
@@ -337,4 +352,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 let lastTime=null;renderer.setAnimationLoop(ms=>{const dt=lastTime===null?0:Math.min(.1,Math.max(0,(ms-lastTime)/1000));lastTime=ms;if(spin)targetYaw+=dt*.48;yaw=advanceYaw(yaw,targetYaw,dt);avatar.rotation.y=yaw;if(playing)applyMotion(previewFootLock(motion.update(dt),dt,yaw));syncPreviewEquipment();renderer.render(scene,camera);});
-status.textContent='P31 — iki elle kavrama önizlemesi.';
+status.textContent='P32 — kavrama profili ve bilek yönü.';
