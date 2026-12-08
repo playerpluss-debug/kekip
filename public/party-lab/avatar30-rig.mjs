@@ -94,7 +94,11 @@ for(let i=0;i<facePositions.count;i++){
 }
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 for(const s of [-1,1]){
- oval(head,skin,s*.244,-.025,-.008,.031,.052,.035);oval(head,ear,s*.263,-.025,.015,.011,.030,.009);
+ // P92: overlapping outer ear and inset concha; no detached ear geometry.
+ const earGroup=new T.Group();earGroup.position.set(s*.239,-.052,-.008);earGroup.rotation.z=-s*.12;earGroup.rotation.y=s*.25;head.add(earGroup);
+ oval(earGroup,skin,s*.010,0,0,gece?.034:.037,gece?.049:.052,.035);
+ oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
+ oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
  const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.34;head.add(eye);
  const ex=gece?.080:.074,ey=gece?.058:.052;
@@ -112,10 +116,15 @@ for(const s of [-1,1]){
  arc([[-.052,.075,-.012],[-.025,.086,-.008],[.009,.088,-.008],[.050,.077,-.012]],gece?.0065:.009,brow);
  if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
 }
-oval(head,skin,0,-.055,.202,gece?.018:.022,.033,.018);oval(head,skin,0,-.077,.212,gece?.023:.026,.018,.017);
-
-oval(head,lip,0,-.139,.196,gece?.034:.036,.005,.005);
-for(const side of [-1,1])oval(head,lip,side*.032,-.135,.193,.007,.003,.004).rotation.z=side*.22;
+// Rounded nose with a single soft tip, integrated into the sculpted face.
+oval(head,skin,0,-.047,.207,gece?.015:.019,.033,.015);
+oval(head,skin,0,-.074,.218,gece?.023:.027,.018,.018);
+for(const side of [-1,1])oval(head,skin,side*.015,-.082,.214,.010,.009,.011);
+// A small curved smile follows the surface rather than a flat capsule.
+const smileWidth=gece?.039:.036;
+const smilePoints=[[-smileWidth,-.130,.184],[-smileWidth*.52,-.139,.190],[0,-.142,.193],[smileWidth*.52,-.139,.190],[smileWidth,-.130,.184]];
+mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints.map(p=>new T.Vector3(...p))),20,.0038,6,false),lip,head);
+oval(head,skin,0,-.151,.186,smileWidth*.53,.008,.007);
 
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
