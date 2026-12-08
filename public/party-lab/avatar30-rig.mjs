@@ -3,7 +3,14 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.modul
 export function createAvatar30Rig(character='golge'){
 character=character==='gece'?'gece':'golge';const gece=character==='gece';
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
-const skin=mat(0xd9a38b,.72),lip=mat(0xa96c65),ear=mat(0xc38a78),shirt=mat(0x69547e,.88),trim=mat(0x493c62,.85),pants=mat(0x37354e,.9),shoe=mat(0x686176,.65),sole=mat(0x292733),white=mat(0xfff6ed,.35),iris=mat(0xa97943,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.8);
+// City palette: soft skin sheen, matte woven fabrics and restrained leather highlights.
+const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
+const skin=physical(0xd4a18e,.82,{specularIntensity:.32}),lip=physical(0xab706f,.75,{specularIntensity:.25}),ear=mat(0xc58d80,.85);
+const shirt=physical(gece?0x9479b1:0x695786,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
+const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
+const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
+const shoe=physical(gece?0x92879f:0x70667f,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
+const sole=mat(0x302a40,.96),white=mat(0xfff6ed,.48),iris=mat(0xa97943,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
 const avatar=new T.Group();const bodyBones=new T.Bone();bodyBones.name='root';avatar.add(bodyBones);const bone=(name,parent,x=0,y=0,z=0)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};const pelvisBone=bone('pelvis',bodyBones,0,.8,0),spineBone=bone('spine',pelvisBone,0,.3,0),chestBone=bone('chest',spineBone,0,.24,0),neckBone=bone('neck',chestBone,0,.12,0),headBone=bone('head',neckBone,0,.32,0);
 function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
