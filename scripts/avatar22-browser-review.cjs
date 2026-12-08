@@ -67,9 +67,27 @@ const {pathToFileURL}=require('node:url');
      for(let k=0;k<size;k++)for(const [x,y] of [[k,0],[k,size-1],[0,k],[size-1,k]])if(p[(y*size+x)*4+3]>20)remoteClips++;
      remotePoses++;
     }
-    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta,remotePoses,remoteClips,transitionFrames,transitionHeadError,invalidTransitions};
+    // Test each preview slot independently and the complete outfit at eight facings and sixteen cycle phases.
+    let cosmeticPoses=0,cosmeticClips=0,cosmeticEmpty=0;
+    canvas.width=canvas.height=240;
+    for(const character of ['gece','golge']){
+     const sample=KEKIPCosmetics22.sample(character);
+     const looks=[...Object.entries(sample).map(([slot,id])=>({[slot]:id})),sample];
+     for(const selection of looks)for(let i=0;i<16;i++){
+      ctx.clearRect(0,0,240,240);
+      const dir=KEKIPBaseAvatar.directions[Math.floor(i/2)];
+      KEKIPBaseAvatar.render(ctx,{character,dir,mode:'run',phase:i/16,height:140,x:120,y:204,shadow:false,selection});
+      const pixels=ctx.getImageData(0,0,240,240).data;
+      let painted=false;
+      for(let j=3;j<pixels.length;j+=4)if(pixels[j]>20){painted=true;break;}
+      if(!painted)cosmeticEmpty++;
+      for(let k=0;k<240;k++)for(const [x,y] of [[k,0],[k,239],[0,k],[239,k]])if(pixels[(y*240+x)*4+3]>20)cosmeticClips++;
+      cosmeticPoses++;
+     }
+    }
+    return {poses,maxError,pixelClips,empty,turns,maxTurnError,maxHeadDelta,remotePoses,remoteClips,transitionFrames,transitionHeadError,invalidTransitions,cosmeticPoses,cosmeticClips,cosmeticEmpty};
    });
-   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);assert.equal(geometry.remotePoses,384);assert.equal(geometry.remoteClips,0);assert.equal(geometry.transitionFrames,1920);assert.equal(geometry.transitionHeadError,0);assert.equal(geometry.invalidTransitions,0);
+   assert.equal(geometry.poses,384);assert.ok(geometry.maxError<1e-9);assert.equal(geometry.pixelClips,0);assert.equal(geometry.empty,0);assert.equal(geometry.turns,720);assert.equal(geometry.maxTurnError,0);assert.equal(geometry.maxHeadDelta,0);assert.equal(geometry.remotePoses,384);assert.equal(geometry.remoteClips,0);assert.equal(geometry.transitionFrames,1920);assert.equal(geometry.transitionHeadError,0);assert.equal(geometry.invalidTransitions,0);assert.equal(geometry.cosmeticPoses,384);assert.equal(geometry.cosmeticClips,0);assert.equal(geometry.cosmeticEmpty,0);
    await page.locator('#allViews').check();await page.waitForFunction(w=>document.getElementById('view').width===(w<640?450:900)&&document.getElementById('view').height===(w<640?880:440),viewport.width);
    await page.screenshot({path:path.join(output,'base-'+viewport.width+'.png'),fullPage:true});
    await page.locator('#stepNext').click();assert.equal(await page.locator('#phase').inputValue(),'49');
