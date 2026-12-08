@@ -133,6 +133,12 @@ function rig(dir,mode,phase,height=1,motion=null){
   const ankle=override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?reachableFoot(hip,{x:override.x,y:nominal.y,z:override.z}):nominal;
   feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
   const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
+  if(motion?.fishing&&name==='right'){
+   const sway=Math.sin((Number(motion.fishTime)||0)*2)*.035;
+   const a=.85+sway,b=1.55+sway;
+   arm.elbow={x:shoulder.x,y:shoulder.y+Math.cos(a)*.115,z:shoulder.z+Math.sin(a)*.115};
+   arm.hand={x:arm.elbow.x,y:arm.elbow.y+Math.cos(b)*.105,z:arm.elbow.z+Math.sin(b)*.105};
+  }
   for(const [part,v] of Object.entries({Shoulder:shoulder,Elbow:arm.elbow,Hand:arm.hand,Hip:hip,Knee:knee,Foot:ankle})){
    worldJoints[name+part]=Object.freeze(v);joints[name+part]=project(v);
   }
