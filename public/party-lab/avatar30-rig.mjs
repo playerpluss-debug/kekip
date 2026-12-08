@@ -12,9 +12,9 @@ const skinTone=gece?0xe3b5a2:0xdcb09a;
 const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
-const shirt=physical(gece?0xa38ac8:0x77658f,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
+const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:.25});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
-const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
+const pants=physical(gece?0x504760:0x403b54,.89,{sheen:.28,sheenColor:0x8b81ad,specularIntensity:.20});
 const shoe=physical(gece?0xb6a5cf:0x9286ad,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
 const outsole=mat(0x443b56,.94),sole=mat(0xe0d8e9,.86),shoePanel=mat(gece?0xe0d5f0:0xc5bad7,.82),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
 // P103: compact chibi proportions, expressed in the shared rig rather than camera scaling.
@@ -99,7 +99,11 @@ clothTint(torso,shirt);
 const clothColors=torso.geometry.getAttribute('color'),clothPositions=torso.geometry.getAttribute('position');
 const hemColor=new T.Color(trim.color.r/Math.max(.001,shirt.color.r),trim.color.g/Math.max(.001,shirt.color.g),trim.color.b/Math.max(.001,shirt.color.b));
 for(let i=0;i<clothPositions.count;i++){
- const w=(1-T.MathUtils.smoothstep(clothPositions.getY(i),.837,.866))*.65;
+ const y=clothPositions.getY(i),x=clothPositions.getX(i),z=clothPositions.getZ(i);
+ const hemBand=(1-T.MathUtils.smoothstep(y,.837,.866))*.65;
+ const shoulderSeam=Math.exp(-Math.pow((Math.abs(x)-(gece?.153:.195))/.012,2))*T.MathUtils.smoothstep(y,1.22,1.32)*(1-T.MathUtils.smoothstep(y,1.36,1.41));
+ const neckline=T.MathUtils.smoothstep(y,1.365,1.420)*(1-T.MathUtils.smoothstep(Math.abs(x),.105,.145));
+ const w=Math.max(hemBand,shoulderSeam*.20,neckline*.48);
  clothColors.setXYZ(i,T.MathUtils.lerp(clothColors.getX(i),hemColor.r,w),T.MathUtils.lerp(clothColors.getY(i),hemColor.g,w),T.MathUtils.lerp(clothColors.getZ(i),hemColor.b,w));
 }
 clothColors.needsUpdate=true;
@@ -274,16 +278,16 @@ for(const s of [-1,1]){
  // and wet-weather pipeline can keep treating every shoe as one surface.
  const soleGeo=soleMesh.geometry,sp=soleGeo.getAttribute('position'),sc=new Float32Array(sp.count*3);
  const soleMat=sole.clone();soleMat.color.set(0xffffff);soleMat.vertexColors=true;
- for(let i=0;i<sp.count;i++){const c=sp.getY(i)<-.079?outsole.color:sole.color;sc.set([c.r,c.g,c.b],i*3);}
+ for(let i=0;i<sp.count;i++){const y=sp.getY(i);const c=outsole.color.clone().lerp(sole.color,T.MathUtils.smoothstep(y,-.083,-.074));const edge=1-.10*Math.exp(-Math.pow((y+.054)/.004,2));sc.set([c.r*edge,c.g*edge,c.b*edge],i*3);}
  soleGeo.setAttribute('color',new T.BufferAttribute(sc,3));soleMesh.material=soleMat;
  const shoeRings=(rows,material)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,48);
  shoeRings([[-.054,.001,.001,.042],[-.052,.093,.146,.042],[-.040,.099,.150,.042],[-.018,.098,.144,.038],[.002,.087,.127,.027],[.022,.073,.098,.004],[.048,.065,.073,-.021],[.061,.050,.052,-.025],[.066,.001,.001,-.025]],shoe);
  // Toe cap and padded tongue are fitted to the continuous shoe upper.
- oval(foot,shoePanel,0,-.025,.145,.083*sw,.029,.044*sl);
+ oval(foot,shoePanel,0,-.025,.145,.083*sw,.026,.040*sl);
  oval(foot,shoePanel,0,.023,.030,.048*sw,.018,.061);
  for(let n=0;n<4;n++){
   const z=.012+n*.024,y=.036-n*.008;
-  oval(foot,white,0,y,z,.045*sw,.0045,.006).rotation.y=(n%2?1:-1)*.16;
+  const lace=new T.CatmullRomCurve3([new T.Vector3(-.043*sw,y-.005,z-.005),new T.Vector3(0,y+.004,z),new T.Vector3(.043*sw,y-.005,z+.005)]);mesh(new T.TubeGeometry(lace,10,.0042,6,false),white,foot);
  }
  for(const sign of [-1,1]){
   const pts=[new T.Vector3(sign*.084*sw,.005,-.047),new T.Vector3(sign*.098*sw,-.012,.004),new T.Vector3(sign*.098*sw,-.022,.067)];
