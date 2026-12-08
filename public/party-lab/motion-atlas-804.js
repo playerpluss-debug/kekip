@@ -2,6 +2,16 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MotionAtlas804=api;})(globalThis,()=>{
  const dirs=new Set(['front','back','left','right']),modes=new Set(['idle','walk','run']);
  const mod=(x,n)=>((x%n)+n)%n;
+ // Eight screen-space sectors, with optional angular hysteresis. This does not
+ // enable diagonal rendering until real assets are registered by the adapter.
+ const compass=Object.freeze(['right','front-right','front','front-left','left','back-left','back','back-right']);
+ function heading8(x,y,previous=null,hysteresis=0.08){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||Math.hypot(x,y)<1e-5)return compass.includes(previous)?previous:'front';
+  const angle=Math.atan2(y,x),step=Math.PI/4,index=mod(Math.round(angle/step),8),prior=compass.indexOf(previous);
+  const margin=Number.isFinite(hysteresis)?Math.max(0,Math.min(step/2,hysteresis)):0;
+  if(prior>=0&&Math.abs(mod(angle-prior*step+Math.PI,2*Math.PI)-Math.PI)<=step/2+margin)return previous;
+  return compass[index];
+ }
  // Standing locomotion only. Social and furniture-specific poses keep their exact renderer.
  function frame(character,lookKey,state,local=false){
   if(!['gece','golge'].includes(character)||typeof lookKey!=='string'||!lookKey||!dirs.has(state?.dir)||!modes.has(state?.mode)||state.pose!=='stand'||state.emote||state.holding||state.effect||!Number.isFinite(state.phase)||!Number.isFinite(state.age))return null;
@@ -19,5 +29,5 @@
   function stats(){return {entries:slots.reduce((n,s)=>n+s.cache.size,0),bytes:slots.reduce((n,s)=>n+s.bytes,0),localEntries:slots[1].cache.size,remoteEntries:slots[0].cache.size,hits,misses,evictions};}
   return {get,put,invalidate,clear,stats};
  }
- return Object.freeze({frame,create});
+ return Object.freeze({frame,create,heading8,compass});
 });
