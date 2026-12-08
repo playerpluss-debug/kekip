@@ -263,7 +263,11 @@ function drawRemote22(actor,t){
   const revision=actor.state.lookRevision,lookKey=ch+':'+(Number.isSafeInteger(revision)?revision:JSON.stringify(actor.state.look22||{}));
   if(cache.lookKey!==lookKey){cache.selection=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(ch,actor.state.look22)).map(([slot,item])=>[slot,item.id]));cache.lookKey=lookKey;}
   const key=lookKey+':'+m.mode+':'+m.dir;
-  if(cache.key!==key||t-cache.at>=(m.mode==='idle'?100:33)){cache.ctx.clearRect(0,0,size,size);window.KEKIPBaseAvatar.render(cache.ctx,{character:ch,selection:cache.selection,dir:m.dir,mode:m.mode||'idle',phase:m.phase,motion:m,height:api.HEIGHT,x:size/2,y:footY,shadow:false});cache.at=t;cache.key=key;}
+  // Idle remotes still settle their gait and facing; only freeze genuinely stable poses.
+  const moving=m.mode!=='idle'||Math.abs(m.walk||0)+Math.abs(m.run||0)>.001;
+  const angle=Number.isFinite(m.angle)?m.angle:0;
+  const angularDelta=Number.isFinite(cache.angle)?Math.abs(Math.atan2(Math.sin(angle-cache.angle),Math.cos(angle-cache.angle))):Infinity;
+  if(cache.key!==key||(moving&&t-cache.at>=33)||(!moving&&angularDelta>.01&&t-cache.at>=33)||(!moving&&cache.moving)){cache.ctx.clearRect(0,0,size,size);window.KEKIPBaseAvatar.render(cache.ctx,{character:ch,selection:cache.selection,dir:m.dir,mode:m.mode||'idle',phase:m.phase,motion:m,height:api.HEIGHT,x:size/2,y:footY,shadow:false});cache.at=t;cache.key=key;cache.angle=angle;cache.moving=moving;}
   g.drawImage(cache.canvas,x-size*zoom/2,y-footY*zoom,size*zoom,size*zoom);
  }
  catch(error){g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);}
