@@ -139,3 +139,16 @@ test('walking and running arm swing is continuous, opposite and proportionate',(
   }
  }
 });
+
+test('pelvis transfers weight smoothly and knee alignment remains anatomically bounded',()=>{
+ for(const mode of ['walk','run'])for(let i=0;i<128;i++){
+  const r=core.rig('front',mode,i/128,1),n=core.rig('front',mode,(i+1)/128,1);
+  assert.ok(Math.abs(r.body.hipTilt)<=.0060001);
+  assert.ok(Math.abs(r.body.hipTilt-n.body.hipTilt)<.001);
+  for(const s of ['left','right']){
+   const j=r.worldJoints,k=j[s+'Knee'],h=j[s+'Hip'];
+   assert.ok(Math.abs(k.x-h.x)<.08);
+   assert.ok(Math.abs(r.feet[s].pitch-n.feet[s].pitch)<.05);
+  }
+ }
+});

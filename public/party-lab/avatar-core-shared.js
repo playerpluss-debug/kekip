@@ -78,14 +78,17 @@ function solveKnee(hip,ankle,upper=.18,lower=.19){
  const reach=Math.min(upper+lower-1e-9,Math.max(Math.abs(upper-lower)+1e-9,d));
  const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
  const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
- const norm=Math.hypot(ux*uz,uy*uz,1-uz*uz)||1;
- return {x:hip.x+ux*along-ux*uz/norm*bend,y:hip.y+uy*along-uy*uz/norm*bend,z:hip.z+uz*along+(1-uz*uz)/norm*bend};
+ // Project a slightly outward knee guide onto the plane perpendicular to the leg.
+ const gx=Math.sign(hip.x)*.09,gz=1,dot=ux*gx+uz*gz;
+ const bx=gx-ux*dot,by=-uy*dot,bz=gz-uz*dot,norm=Math.hypot(bx,by,bz)||1;
+ return {x:hip.x+ux*along+bx/norm*bend,y:hip.y+uy*along+by/norm*bend,z:hip.z+uz*along+bz/norm*bend};
 }
 function bodyDynamics(cycle,walk,run){
  const a=cycle*Math.PI*2,weight=walk+run;
  return {sway:Math.sin(a)*(.008*walk+.012*run),lean:.010*walk+.055*run,
   shoulderTwist:Math.cos(a)*(.014*walk+.027*run),
   hipTwist:-Math.cos(a)*(.007*walk+.012*run),
+  hipTilt:Math.sin(a)*(.004*walk+.006*run),
   drop:.004*walk+.010*run,weight};
 }
 function armChain(shoulder,strideZ,walk,run,phase=null){
@@ -110,7 +113,7 @@ function contactGeometry(phase,walk,run,height=1){
  const body=bodyDynamics(cycle,walk,run),out={};
  for(const [side,sign] of [['left',-1],['right',1]]){
   const q=(cycle+(sign===1?.5:0))%1,f=footCycle(q,stride,lift);
-  const hip={x:sign*.073+body.sway,y:-.345+body.drop+bob,z:sign*body.hipTwist};
+  const hip={x:sign*.073+body.sway,y:-.345+body.drop+bob+sign*body.hipTilt,z:sign*body.hipTwist};
   out[side]={foot:reachableFoot(hip,{x:sign*.085,y:-f.up,z:f.z}),hip,planted:!moving||f.planted};
  }
  return out;
@@ -141,10 +144,10 @@ function rig(dir,mode,phase,height=1,motion=null){
   const q=(cycle+(sign===1?.5:0))%1;
   // Each foot spends half the cycle on the ground, then swings forward.
   const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
-  const swingPhase=Math.max(0,(q-.5)*2),pitch=moving?(q<=.5?(.15*Math.exp(-q*18)-.22*Math.pow(q*2,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
+  const swingPhase=Math.max(0,(q-.5)*2),pitch=moving?(q<=.5?(.15*(1-q*2)**5-.22*Math.pow(q*2,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height,pitch});
   const shoulder={x:sign*.132+body.sway*.65,y:-.548+body.drop+b,z:body.lean+sign*body.shoulderTwist};
-  const hip={x:sign*.073+body.sway,y:-.345+body.drop+b,z:sign*body.hipTwist};
+  const hip={x:sign*.073+body.sway,y:-.345+body.drop+b+sign*body.hipTilt*(1-seatMix),z:sign*body.hipTwist};
   const nominal={x:sign*.085,y:-up*(1-seatMix),z:z+(.16-z)*seatMix},override=seatMix>0?null:motion?.footOverrides?.[name];
   const ankle=reachableFoot(hip,override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?{x:override.x,y:nominal.y,z:override.z}:nominal);
   feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
