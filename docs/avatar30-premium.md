@@ -37,3 +37,11 @@ Four deterministic one-shot emotes (wave, clap, cheer, dance), shared across bot
 
 ## P19–P26 — gait continuity and experimental contact IK
 Preserved gait phase across speed changes, added upper-body carrying over moving legs, analog cadence and model-space planted speed. Added world contact anchors and bounded sagittal/lateral IK. P26 enables this correction in both lab previews with profile-specific hip spacing and a synthetic walking root. The visible preview remains in place; no real city collision-resolved position is connected. The exposed footLockError measures pre-correction target discrepancy, not final mesh slip. Visual and browser review remains necessary before production integration.
+
+## P27–P53 — validated shared controller baseline
+Reference commit: `042697c2331d0d3f51d849cfa5880d09f639fb8e`. All 29 motion unit tests, both character browser reviews and isolated city/legacy compatibility jobs passed (runs 48116840309 and 48116840416). Shared controller includes acceleration, braking, reversal, speed-driven cadence, torso balance, pivot steps and reset. Laboratory equipment includes auxiliary finger joints, grip profiles and temporary fishing activity. No production avatar replacement or Render deployment performed by the assistant.
+
+## Production integration acceptance gates
+1. Visual review of Gölge and Gece independently: eight views, stationary and moving jump, walk/run, turn, head stability, shoulder/hip silhouette and clipping. Automated deformation checks do not establish subjective visual approval.
+2. Integrate behind a reversible opt-in, preserving existing city avatar and store. World collision-resolved displacement must drive movement cadence and foot contacts; preview synthetic root is not authoritative.
+3. Validate desktop/mobile performance and multiplayer replication before switching defaults. Cosmetics must target the approved shared rig, with independent character geometry. Temporary fishing mini-game is not a final gameplay design.
