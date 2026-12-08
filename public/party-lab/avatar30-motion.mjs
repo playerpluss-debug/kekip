@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=26;
+export const MOTION_VERSION=27;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -262,7 +262,7 @@ export function bodyBalance(previous,velocity,yaw,dt){
  if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(yaw))return {pitch:0,roll:0};
  const ax=(velocity.x-previous.x)/dt,az=(velocity.z-previous.z)/dt;
  const forward=ax*Math.sin(yaw)+az*Math.cos(yaw),side=ax*Math.cos(yaw)-az*Math.sin(yaw);
- return {pitch:clamp(forward*.009,-.12,.12),roll:clamp(-side*.008,-.10,.10)};
+ return {pitch:clamp(forward*.009,-.12,.12),roll:clamp(-side*.008,-.10,.10)||0};
 }
 export function applyBodyBalance(pose,balance){
  const {pitch,roll}=balance,joints={...pose.joints};
@@ -302,7 +302,12 @@ export function createAvatarController(options){
  function face(angle){if(Number.isFinite(angle))target=angle;}
  function update(dt){
  const blocked=motion.seated||(motion.activity&&motion.activity!=='carry');
- const previous=velocity;velocity=blocked?{x:0,z:0}:advanceVelocity(velocity,input,dt,options);
+ const previous=velocity;
+ const oldSpeed=Math.hypot(previous.x,previous.z);
+ const reversing=input.speed>0&&oldSpeed>.035&&(previous.x*input.x+previous.z*input.z)<-.5*oldSpeed*input.speed;
+ // Brake to a stop before accelerating in the opposite direction.
+ const goal=reversing?{x:0,z:0}:input;
+ velocity=blocked?{x:0,z:0}:advanceVelocity(velocity,goal,dt,options);
  const speed=Math.hypot(velocity.x,velocity.z);
  const gaitMode=blocked?input.mode:speed<.035?'idle':input.mode==='run'||speed>MOVE_SPEED.walk+.15?'run':'walk';
  const gaitRate=gaitMode==='idle'?0:clamp(speed/MOVE_SPEED[gaitMode],0,1);
