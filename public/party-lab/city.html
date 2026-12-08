@@ -281,7 +281,7 @@ function drawCity30(x,y,dx,dy,dt){
   const interval=frame.mode==='idle'&&city30IdleAge>.35?(city30Quality==='economy'?1/8:1/12):(city30Quality==='economy'?1/20:1/30);
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=frame.mode;city30LastCharacter=character;
-  const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight});
+  const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
   if(ok)city30Stats.draws++;else city30Stats.fallbacks++;
   return ok;
  }catch(error){city30Failed=true;city30Stats.error=String(error);city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return false;}
