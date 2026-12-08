@@ -87,7 +87,8 @@ export function jumpPose(time=0,variant='idle'){
  const joints=empty(),contacts={};let crouch=0,rise=0,tuck=0,swing=0,phase='prepare';
  if(t<JUMP.prepare){const u=t/JUMP.prepare;crouch=.13*Math.sin(Math.PI*u);swing=-.40*Math.sin(Math.PI*u);}
  else if(t<JUMP.prepare+JUMP.air){phase='air';const u=(t-JUMP.prepare)/JUMP.air;rise=4*JUMP.height*u*(1-u);tuck=.11*Math.sin(Math.PI*u)**2;swing=.85*Math.sin(Math.PI*u);}
- else{phase='land';const u=clamp((t-JUMP.prepare-JUMP.air)/JUMP.land,0,1);crouch=.125*Math.sin(Math.PI*u);swing=.24*Math.sin(Math.PI*u);}
+ else{phase='land';const u=clamp((t-JUMP.prepare-JUMP.air)/JUMP.land,0,1);// P139: absorb impact early, then recover gradually; endpoints remain neutral.
+ const impact=Math.sin(Math.PI*u)*(1.35-.70*u);crouch=.145*impact;swing=.30*impact;}
  const neutralHeight=WALK.upper+WALK.lower,base=neutralHeight-crouch;
  const moving=variant==='run'?1:variant==='walk'?.55:0;
  for(const side of ['left','right']){
@@ -98,7 +99,7 @@ export function jumpPose(time=0,variant='idle'){
   joints[side+'_elbow']=[-.12-.60*(tuck/.11),0,0];
   contacts[side]={z:stagger,lift:rise+tuck,planted:phase!=='air'};
  }
- joints.spine=[.50*crouch+.08*moving*(tuck/.11),0,0];
+ joints.spine=[(phase==='land'?.76:.50)*crouch+.08*moving*(tuck/.11),0,0];
  joints.chest=[.25*crouch,0,0];joints.neck=[-.25*crouch,0,0];
  return {joints,root:[0,rise-crouch,0],contacts,phase,variant};
 }
