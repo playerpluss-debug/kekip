@@ -33,9 +33,9 @@
   }
   function arm(s){
    const a=j[s+'Shoulder'],e=j[s+'Elbow'],h=j[s+'Hand'];
-   stroke([a,e],H*.068,skin.suit);
-   stroke([e,h],H*.046,skin.skin,skin.shadow);
-   ellipse(h.x,h.y,H*.031,H*.036,shade(h.x,h.y,H*.03,H*.04,skin.light,skin.shadow),skin.shadow);
+   stroke([a,e],H*.061,skin.suit);
+   stroke([e,h],H*.041,skin.skin,skin.shadow);
+   ellipse(h.x,h.y,H*.027,H*.032,shade(h.x,h.y,H*.03,H*.04,skin.light,skin.shadow),skin.shadow);
    if(look.wrist){const wx=e.x+(h.x-e.x)*.82,wy=e.y+(h.y-e.y)*.82;ctx.save();try{ctx.translate(wx,wy);ctx.rotate(Math.atan2(h.y-e.y,h.x-e.x)+Math.PI/2);ellipse(0,0,H*.028,H*.009,look.wrist.color,ink,H*.002);}finally{ctx.restore();}}
   }
   function leg(s){
@@ -74,7 +74,7 @@
   if(look.hair?.style==='long')longHair();
   const legs=order('Foot'),arms=order('Shoulder');
   leg(legs[0]);leg(legs[1]);arm(arms[0]);torso();arm(arms[1]);
-  ellipse(j.neck.x,j.neck.y-H*.016,H*.044,H*.062,shade(j.neck.x,j.neck.y,H*.044,H*.062,skin.skin,skin.shadow),skin.shadow);
+  ellipse(j.neck.x,j.neck.y-H*.016,H*.037,H*.047,shade(j.neck.x,j.neck.y,H*.037,H*.047,skin.skin,skin.shadow),skin.shadow);
   if(look.hair?.style==='long')opacity(1-fit.face,longHair);
   // Fixed head silhouette: no scaling, warping or frame-dependent crop.
   const ear=e=>opacity(e.visibility,()=>{

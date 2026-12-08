@@ -130,7 +130,7 @@ function rig(dir,mode,phase,height=1,motion=null){
   y:(y+(body?b:0)+(sin*x+cos*z)*.28)*height,
   depth:sin*x+cos*z
  });
- const joints={head:point(body.sway*.45,-.76+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.30+body.drop)};
+ const joints={head:point(body.sway*.45,-.729+body.drop,body.lean*.85),neck:point(body.sway*.65,-.57+body.drop,body.lean),pelvis:point(body.sway,-.30+body.drop)};
  const worldJoints={};
  const project=p=>point(p.x,p.y,p.z,false);
  const feet={};
@@ -156,14 +156,14 @@ function rig(dir,mode,phase,height=1,motion=null){
   }
  }
  const anchors=Object.freeze({
-  head:joints.head,hair:point(body.sway*.45,-.82+body.drop,body.lean*.85),hat:point(body.sway*.45,-.965+body.drop,body.lean*.85),
-  eyes:point(body.sway*.45,-.737+body.drop,.185+body.lean*.85),neck:joints.neck,top:point(body.sway*.8,-.465+body.drop,body.lean*.6),
+  head:joints.head,hair:point(body.sway*.45,-.78+body.drop,body.lean*.85),hat:point(body.sway*.45,-.905+body.drop,body.lean*.85),
+  eyes:point(body.sway*.45,-.711+body.drop,.157+body.lean*.85),neck:joints.neck,top:point(body.sway*.8,-.465+body.drop,body.lean*.6),
   bottom:point(body.sway,-.25+body.drop),shoes:point(0,-.025,0,false),
   leftHand:joints.leftHand,rightHand:joints.rightHand,
   leftFoot:joints.leftFoot,rightFoot:joints.rightFoot
  });
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
-  worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.205,headScale:1,angle});
+  worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.174,headScale:1,angle});
 }
 const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,reachableFoot,contactGeometry,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;

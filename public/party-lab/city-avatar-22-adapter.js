@@ -5,7 +5,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPCityAvatar22=api;
 })(globalThis,core=>{
  'use strict';
- const HEIGHT=140,DEPTH=.28,TAU=Math.PI*2;
+ const HEIGHT=108,DEPTH=.28,TAU=Math.PI*2;
  const wrap=n=>((n%TAU)+TAU)%TAU;
  function footTargets(old,next,px,py,dt,height){
   const nominal=core.contactGeometry(next.phase,next.walk,next.run,height);
@@ -50,11 +50,11 @@
   const blend=core.advanceMotion(old,mode,dt);
   const target=moving?wrap(Math.atan2(-px,py)):old.angle;
   const delta=((target-old.angle+Math.PI+TAU)%TAU)-Math.PI;
-  const angle=wrap(old.angle+Math.sign(delta)*Math.min(Math.abs(delta),Math.PI*3*dt));
+  const angle=wrap(old.angle+Math.sign(delta)*Math.min(Math.abs(delta),Math.PI*4*dt));
   const stride=4*(.095*blend.walk+.155*blend.run)*height;
   // At steady speed and direction, stance travel cancels root travel exactly.
   // Bounded world-space contact correction below handles turning and stride changes.
-  const forward=Math.max(0,-Math.sin(angle)*px+Math.cos(angle)*py);
+  const forward=distance;
   const phase=moving&&stride>1e-6?(old.phase+forward/stride)%1:old.phase;
   const next={...blend,phase,angle,dir:core.direction(px,py,old.dir),distance,mode};
   // Once standing contacts have converged, skip rebuilding the full joint rig.
