@@ -11,11 +11,11 @@ const skinTone=gece?0xe3b5a2:0xdcb09a;
 const skin=physical(skinTone,.86,{specularIntensity:.24,ior:1.40});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.85,{specularIntensity:.19}),ear=mat(gece?0xca968b:0xc69281,.89);
-const shirt=physical(gece?0x9479b1:0x695786,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
+const shirt=physical(gece?0xa38ac8:0x77658f,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
 const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
-const shoe=physical(gece?0x92879f:0x70667f,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
-const sole=mat(0x302a40,.96),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
+const shoe=physical(gece?0xb6a5cf:0x9286ad,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
+const outsole=mat(0x443b56,.94),sole=mat(0xe0d8e9,.86),shoePanel=mat(gece?0xe0d5f0:0xc5bad7,.82),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
 const avatar=new T.Group();const bodyBones=new T.Bone();bodyBones.name='root';avatar.add(bodyBones);const bone=(name,parent,x=0,y=0,z=0)=>{const b=new T.Bone();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};const pelvisBone=bone('pelvis',bodyBones,0,.8,0),spineBone=bone('spine',pelvisBone,0,.3,0),chestBone=bone('chest',spineBone,0,.24,0),neckBone=bone('neck',chestBone,0,.12,0),headBone=bone('head',neckBone,0,.32,0);
 function mesh(geo,material,parent=avatar){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function oval(parent,material,x,y,z,rx,ry,rz){const m=mesh(new T.SphereGeometry(1,32,24),material,parent);m.position.set(x,y,z);m.scale.set(rx,ry,rz);return m;}
@@ -47,7 +47,8 @@ function profileAt(y){
 function shirtField(x,y,z){
  const [rx,rz,p]=profileAt(y);
  const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
- let d=Math.max(radial, .820-y,y-1.44);
+ const fold=.0035*Math.sin(y*75+x*18)*Math.exp(-Math.pow((y-.91)/.095,2))*T.MathUtils.smoothstep(Math.abs(z),.07,.14);
+ let d=Math.max(radial+fold, .820-y,y-1.44);
  for(const side of [-1,1]){
   const sx=side*x-(gece?.179:.211),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
@@ -75,6 +76,7 @@ function implicitSurface(field,material){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(out,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));return mesh(geo,material);
 }
 const torso=implicitSurface(shirtField,shirt);
+const hem=sectionCurve([[.821,.206,.136],[.833,.219,.146],[.848,.224,.148],[.860,.215,.140]].map(([y,x,z])=>[y,x*(gece?1:.94),z*(gece?1:.95)]),trim);
 // A shallow curved ribbed neckline follows the chest instead of a floating sphere.
 const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]]).map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.88:1)]),trim);
 
@@ -165,9 +167,18 @@ for(const s of [-1,1]){
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.18});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
- oval(foot,sole,0,-.075,.038,.099,.024,.158);oval(foot,shoe,0,-.044,.043,.094,.055,.149);
+ // P97: layered sneakers, retaining the original ground-contact extent.
+ oval(foot,outsole,0,-.085,.038,.099,.014,.158);
+ oval(foot,sole,0,-.064,.038,.099,.020,.156);
+ oval(foot,shoe,0,-.037,.043,.094,.050,.149);
+ oval(foot,shoePanel,0,-.038,.121,.085,.036,.072);
  oval(foot,shoe,0,-.008,-.025,.071,.057,.072);
- for(let n=0;n<3;n++)oval(foot,white,0,.005-n*.006,.036+n*.027,.043,.007,.008);
+ oval(foot,shoePanel,0,.005,.036,.045,.018,.060);
+ for(let n=0;n<3;n++){
+  const z=.021+n*.026;
+  oval(foot,white,0,.020-n*.004,z,.044,.0045,.006).rotation.y=(n%2?1:-1)*.12;
+ }
+ for(const sign of [-1,1])oval(foot,shoePanel,sign*.087,-.028,.025,.008,.016,.049);
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
 }
 // Bind all body surfaces to a shared skeleton. Assign normalized weights using
@@ -193,6 +204,7 @@ function bindSurface(source,weightFor){
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
 bindSurface(collar,()=>[[chestBone,1]]);
+bindSurface(hem,()=>[[pelvisBone,1]]);
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
  const armWeight=blend(gece?.124:.150,gece?.261:.289,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.34,1.46,p.y));
