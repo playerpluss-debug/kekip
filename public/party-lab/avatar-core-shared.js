@@ -39,23 +39,41 @@ function renderState(input,available=directions){
 // Both character skins consume identical joints, angles and layer order.
 function rig(dir,mode,phase,height=1){
  const p=pose(dir,mode,phase,height),angle=directions.indexOf(dir)*Math.PI/4;
- const forward={x:-Math.sin(angle),z:Math.cos(angle)};
- const right={x:Math.cos(angle),z:Math.sin(angle)};
- const moving=mode!=='idle',t=phase*2*Math.PI,step=moving?Math.sin(t)*(mode==='run'?.15:.085):0;
- const lift=moving?(mode==='run'?.075:.035):0;
- const b=p.bob/height;
- const point=(x,y,z=0)=>Object.freeze({x:(right.x*x+forward.x*z)*height,y:(y+b+(right.z*x+forward.z*z)*.28)*height,depth:right.z*x+forward.z*z});
+ const sin=Math.sin(angle),cos=Math.cos(angle),moving=mode!=='idle';
+ const cycle=moving?((phase%1)+1)%1:0;
+ const stride=mode==='run'?.155:.095,lift=mode==='run'?.085:.045;
+ const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(mode==='run'?.009:.0045):0;
+ const b=bob/height;
+ // Orthographic yaw, fixed geometry. The ground plane is independent of body bob.
+ const point=(x,y,z=0,body=true)=>Object.freeze({
+  x:(cos*x-sin*z)*height,
+  y:(y+(body?b:0)+(sin*x+cos*z)*.28)*height,
+  depth:sin*x+cos*z
+ });
  const joints={head:point(0,-.76),neck:point(0,-.57),pelvis:point(0,-.30)};
+ const feet={};
  for(const [name,sign] of [['left',-1],['right',1]]){
-  const stride=step*sign,up=Math.max(0,Math.cos(t)*sign)*lift;
-  joints[name+'Shoulder']=point(sign*.14,-.51);
-  joints[name+'Elbow']=point(sign*.17,-.40,-stride*.65);
-  joints[name+'Hand']=point(sign*.16,-.30,-stride);
-  joints[name+'Hip']=point(sign*.075,-.30);
-  joints[name+'Knee']=point(sign*.078,-.16-up*.45,stride*.55);
-  joints[name+'Foot']=point(sign*.085,-b-up,stride);
+  const q=(cycle+(sign===1?.5:0))%1;
+  // Each foot spends half the cycle on the ground, then swings forward.
+  const z=moving?Math.cos(q*2*Math.PI)*stride:0;
+  const up=moving&&q>.5?Math.sin((q-.5)*2*Math.PI)*lift:0;
+  feet[name]=Object.freeze({lift:up*height,planted:up<1e-8,z:z*height});
+  joints[name+'Shoulder']=point(sign*.135,-.51);
+  joints[name+'Elbow']=point(sign*.17,-.405,-z*.65);
+  joints[name+'Hand']=point(sign*.16,-.32,-z*.95);
+  joints[name+'Hip']=point(sign*.073,-.30);
+  joints[name+'Knee']=point(sign*.076,-.16-up*.48,z*.52);
+  joints[name+'Foot']=point(sign*.085,-up,z,false);
  }
- return Object.freeze({...p,joints:Object.freeze(joints),headRadius:height*.205,angle});
+ const anchors=Object.freeze({
+  head:joints.head,hair:point(0,-.82),hat:point(0,-.965),
+  eyes:point(0,-.737,.185),neck:joints.neck,top:point(0,-.465),
+  bottom:point(0,-.25),shoes:point(0,-.025,0,false),
+  leftHand:joints.leftHand,rightHand:joints.rightHand,
+  leftFoot:joints.leftFoot,rightFoot:joints.rightFoot
+ });
+ return Object.freeze({...p,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
+  headRadius:height*.205,headScale:1,angle});
 }
 const api=Object.freeze({directions,direction,movement,pose,rig,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
