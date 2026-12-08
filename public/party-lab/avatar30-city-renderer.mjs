@@ -18,7 +18,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
  function remove(id){const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;rig.dispose();actors.delete(id);rasters.delete(id);}
- function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null}={}){
+ function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
@@ -42,9 +42,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    }else if(raster)raster.key=null;
   }
   const size=height*sizeFactor,footY=footFactor*size;
+  if(seatAnchor){rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
   // Soft projected ground contact; independent of the cached avatar raster.
   const scale=size/3, lift=Math.max(0,Number(pose.root?.[1])||0),spread=1+Math.min(.7,lift),opacity=Math.max(.12,.42-lift*.5);
-  ctx.save();ctx.translate(x,y);ctx.scale(1,.48);
+  if(!seatAnchor){ctx.save();ctx.translate(x,y);ctx.scale(1,.48);
   const radius=scale*.29*spread,shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
   shadow.addColorStop(0,'rgba(28,19,39,'+opacity+')');shadow.addColorStop(.55,'rgba(28,19,39,'+(opacity*.55)+')');shadow.addColorStop(1,'rgba(28,19,39,0)');
   ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
@@ -58,8 +59,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
     ctx.save();ctx.translate(sx,sy);ctx.scale(1,.45);const contact=ctx.createRadialGradient(0,0,0,0,0,r);contact.addColorStop(0,'rgba(21,14,31,.42)');contact.addColorStop(1,'rgba(21,14,31,0)');ctx.fillStyle=contact;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();
    }
   }
+  }
   const image=key!==null?raster.canvas:renderer.domElement;
-  if(wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
+  if(!seatAnchor&&wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
   ctx.drawImage(image,x-size/2,y-footY,size,size);return true;
  }
  function dispose(){if(disposed)return;disposed=true;for(const id of actors.keys())remove(id);renderer.dispose();renderer.forceContextLoss();}
