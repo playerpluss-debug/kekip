@@ -32,7 +32,7 @@ function ellipsoid(x,y,z,cx,cy,cz,rx,ry,rz){
 }
 // A tailored torso with a rounded-rectangle cross-section, not stacked spheres.
 // Each row describes height, half width, depth and superellipse power.
-const torsoProfile=gece?[[.845,.224,.139,2.4],[.89,.230,.151,2.5],[1.00,.183,.133,2.3],[1.12,.189,.151,2.3],[1.23,.189,.151,2.4],[1.30,.187,.135,2.3],[1.36,.153,.105,2.2],[1.41,.106,.080,2.1],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.222,.153,2.5],[1.30,.218,.139,2.3],[1.36,.192,.115,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
+const torsoProfile=gece?[[.845,.226,.145,2.2],[.89,.224,.150,2.3],[.96,.196,.139,2.2],[1.04,.179,.130,2.1],[1.12,.184,.143,2.2],[1.23,.191,.153,2.2],[1.30,.180,.132,2.1],[1.36,.145,.104,2.1],[1.41,.102,.080,2.0],[1.44,.079,.070,2]]:[[.845,.205,.130,2.5],[.89,.218,.141,2.6],[1.00,.207,.143,2.5],[1.12,.232,.155,2.6],[1.23,.222,.153,2.5],[1.30,.218,.139,2.3],[1.36,.192,.115,2.3],[1.41,.13,.094,2.1],[1.44,.096,.079,2]];
 function profileAt(y){
  let i=0;while(i<torsoProfile.length-2&&y>torsoProfile[i+1][0])i++;
  const a=torsoProfile[i],b=torsoProfile[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1),k=t;
@@ -44,10 +44,10 @@ function shirtField(x,y,z){
  const radial=(Math.pow(Math.pow(Math.abs(x)/rx,p)+Math.pow(Math.abs(z)/rz,p),1/p)-1)*Math.min(rx,rz);
  let d=Math.max(radial, .820-y,y-1.44);
  for(const side of [-1,1]){
-  const sx=side*x-(gece?.185:.230),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
+  const sx=side*x-(gece?.179:.230),sy=y-1.265,c=Math.cos(.27),sn=Math.sin(.27);
   const u=c*sx+sn*sy,v=-sn*sx+c*sy;
   d=smoothMin(d,ellipsoid(u,v,z,0,0,0,gece?.064:.078,.112,gece?.069:.080),.055);
-  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.205:.253),1.204,0,gece?.060:.070,.082,gece?.062:.074),.036);
+  d=smoothMin(d,ellipsoid(x,y,z,side*(gece?.199:.253),1.204,0,gece?.060:.070,.082,gece?.062:.074),.036);
  }
  return d;
 }
@@ -74,7 +74,7 @@ const torso=implicitSurface(shirtField,shirt);
 const collar=sectionCurve(([[1.405,.102,.081],[1.412,.112,.091],[1.430,.110,.090],[1.441,.098,.080]]).map(([y,x,z])=>[y,x*(gece?.84:1),z*(gece?.88:1)]),trim);
 
 sectionCurve([[1.36,.001,.001],[1.40,.092,.077],[1.46,.091,.081],[1.56,.088,.080],[1.60,.001,.001]].map(([y,x,z])=>[y,x*(gece?.83:1),z*(gece?.88:1)]),skin);
-sectionCurve(gece?[[.68,.001,.001],[.72,.218,.145],[.80,.248,.166],[.88,.239,.160],[.92,.221,.145],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
+sectionCurve(gece?[[.68,.001,.001],[.72,.207,.143],[.76,.235,.157],[.82,.244,.163],[.88,.231,.155],[.92,.213,.143],[.94,.001,.001]]:[[.68,.001,.001],[.72,.206,.138],[.80,.233,.153],[.88,.226,.149],[.92,.216,.144],[.94,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1.10);head.position.y=-.045;
@@ -129,9 +129,9 @@ oval(head,skin,0,-.151,.186,smileWidth*.53,.008,.007);
 // Individual articulated limb nodes, ready for future deformation and animation.
 const joints={},continuous=[];
 for(const s of [-1,1]){
- const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.185:.226),-.025,0);shoulder.rotation.z=s*.095;
+ const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.179:.226),-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?.86:.96),z*(gece?.88:.96)]),skin,shoulder);
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.11,.078,.071],[-.07,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):.96),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):.96)]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
  continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.16});
  const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.027,0,.046,.038,.031);
@@ -146,7 +146,7 @@ for(const s of [-1,1]){
  oval(thumb,skin,0,-.020,0,.015,.025,.016);
  for(let f=0;f<4;f++){const x=(f-1.5)*.021;oval(hand,skin,x,-.077+Math.abs(f-1.5)*.004,.004,.013,.040-Math.abs(f-1.5)*.005,.018);}
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?(y>-.2?1.04:.91):1),z*(gece?.96:1)]),pants,hip);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):1),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):1)]),pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.18});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
@@ -180,7 +180,7 @@ function bindSurface(source,weightFor){
 bindSurface(collar,()=>[[chestBone,1]]);
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
- const armWeight=blend(gece?.130:.165,gece?.267:.309,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.34,1.46,p.y));
+ const armWeight=blend(gece?.124:.165,gece?.261:.309,Math.abs(p.x))*blend(1.02,1.19,p.y)*(1-blend(1.34,1.46,p.y));
  const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
  return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
 });
