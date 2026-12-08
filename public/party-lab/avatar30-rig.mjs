@@ -116,12 +116,12 @@ const neckSurface=sectionCurve([[1.34,.001,.001],[1.38,.112,.092],[1.41,.100,.08
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.164,.102],[.735,.211,.117],[.78,.220,.132],[.82,.218,.136],[.86,.207,.128],[.90,.185,.116],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.25:1.21,gece?1.17:1.16,1.15);head.position.y=-.065;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);head.position.y=-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 const headSurface=sectionCurve(gece?
- [[-.25,.001,.001],[-.244,.082,.084],[-.227,.139,.132],[-.195,.182,.164],[-.15,.218,.188],[-.095,.238,.202],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
- [[-.25,.001,.001],[-.244,.096,.086],[-.227,.154,.133],[-.195,.194,.163],[-.15,.217,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head,64);
+ [[-.25,.001,.001],[-.244,.082,.084],[-.227,.139,.132],[-.195,.182,.164],[-.15,.218,.188],[-.095,.238,.202],[-.035,.246,.207],[.045,.258,.216],[.105,.258,.214],[.165,.244,.202],[.215,.207,.174],[.252,.151,.129],[.276,.085,.075],[.285,.001,.001]]:
+ [[-.25,.001,.001],[-.244,.096,.086],[-.227,.154,.133],[-.195,.194,.163],[-.15,.217,.185],[-.095,.234,.199],[-.035,.249,.208],[.045,.260,.216],[.105,.259,.213],[.165,.243,.199],[.215,.205,.171],[.253,.148,.126],[.277,.083,.073],[.286,.001,.001]],skin,head,64);
 headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
 const faceColors=new Float32Array(facePositions.count*3);
@@ -129,7 +129,11 @@ const neutralTint=new T.Color(0xffffff),cheekTint=new T.Color(0xffb8b4),warmTint
 const tint=new T.Color();
 for(let i=0;i<facePositions.count;i++){
  const x=facePositions.getX(i),y=facePositions.getY(i),z=facePositions.getZ(i);
+ // P131: reshape temples and forehead as a continuous cranial surface.
  const front=T.MathUtils.smoothstep(z,.035,.16);
+ const forehead=Math.exp(-Math.pow((y-.128)/.085,2));
+ const temporal=Math.exp(-Math.pow((y-.026)/.083,2))*T.MathUtils.smoothstep(Math.abs(x),.17,.25);
+ facePositions.setX(i,x*(1-.025*temporal+.018*forehead));
  const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
@@ -154,8 +158,8 @@ for(let i=0;i<facePositions.count;i++){
  const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
  const noseTip=Math.exp(-Math.pow(x/(gece?.029:.033),2)-Math.pow((y+.074)/.027,2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
- if(z<0)facePositions.setZ(i,z+rear*crown*.035);
- else facePositions.setZ(i,z+front*(.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.023:.019)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+.025*noseTip+.008*noseRoot));
+ if(z<0)facePositions.setZ(i,z+rear*crown*.042);
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.023:.019)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+.025*noseTip+.008*noseRoot));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
