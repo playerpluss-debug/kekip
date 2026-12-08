@@ -19,7 +19,7 @@ test('locomotion converges without phase reset at common refresh rates',()=>{
   }
  }
 });
-test('fixed head and at least one planted foot across eight directions and blended poses',()=>{
+test('fixed head and mode-appropriate ground support across eight directions and blended poses',()=>{
  for(const direction of core.directions){
   for(const height of [96,150,280]){
    for(const [walk,run] of [[0,0],[1,0],[0,1],[.5,.5],[.25,.15]]){
@@ -27,7 +27,7 @@ test('fixed head and at least one planted foot across eight directions and blend
      const pose=core.rig(direction,'walk',i/32,height,{walk,run});
      assert.equal(pose.headScale,1);
      assert.equal(pose.headRadius,height*.145);
-     assert.ok(pose.feet.left.planted||pose.feet.right.planted);
+     if(core.stanceFraction(walk,run)>=.5)assert.ok(pose.feet.left.planted||pose.feet.right.planted);
      for(const joint of Object.values(pose.joints)){
       assert.ok(Number.isFinite(joint.x)&&Number.isFinite(joint.y)&&Number.isFinite(joint.depth));
      }
@@ -150,5 +150,17 @@ test('pelvis transfers weight smoothly and knee alignment remains anatomically b
    assert.ok(Math.abs(k.x-h.x)<.08);
    assert.ok(Math.abs(r.feet[s].pitch-n.feet[s].pitch)<.05);
   }
+ }
+});
+
+test('walking has double support and running has a brief flight phase without changing stance travel',()=>{
+ for(const [walk,run] of [[1,0],[0,1]]){
+  const stance=core.stanceFraction(walk,run);let double=0,air=0;
+  for(let i=0;i<1000;i++){
+   const q=i/1000,a=core.footCycle(q,.1,.04,stance),b=core.footCycle(q+.5,.1,.04,stance);
+   if(a.planted&&b.planted)double++;if(!a.planted&&!b.planted)air++;
+   if(q+.0001<stance){const n=core.footCycle(q+.0001,.1,.04,stance);assert.ok(Math.abs(n.z-a.z+.00004)<1e-8);}
+  }
+  if(walk){assert.ok(double>0);assert.equal(air,0);}else{assert.ok(air>0);assert.equal(double,0);}
  }
 });

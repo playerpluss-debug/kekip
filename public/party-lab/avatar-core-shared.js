@@ -65,11 +65,19 @@ function advanceFacing(previous,dir,dt){
  const step=Math.sign(delta)*Math.min(Math.abs(delta),maxStep);
  return ((old+step)%tau+tau)%tau;
 }
-function footCycle(q,stride,lift){
+function stanceFraction(walk,run){return .5+.045*walk-.065*run;}
+function footCycle(q,stride,lift,stance=.5){
  q=((q%1)+1)%1;
- if(q<=.5)return {z:stride*(1-4*q),up:0,planted:true};
- const t=(q-.5)*2;
- return {z:stride*(-1-2*t+12*t*t-8*t*t*t),up:lift*Math.sin(Math.PI*t)**2,planted:false};
+ const edge=2*stride*stance;
+ if(q<=stance)return {z:edge-4*stride*q,up:0,planted:true};
+ const t=(q-stance)/(1-stance),m=-4*stride*(1-stance);
+ const z=(2*t*t*t-3*t*t+1)*(-edge)+(t*t*t-2*t*t+t)*m+(-2*t*t*t+3*t*t)*edge+(t*t*t-t*t)*m;
+ return {z,up:lift*Math.sin(Math.PI*t)**2,planted:false};
+}
+function gaitBob(cycle,walk,run){
+ const q=(cycle% .5+.5)% .5,stance=stanceFraction(walk,run);
+ const flight=stance<.5&&q>stance?Math.sin(Math.PI*(q-stance)/(.5-stance))**2:0;
+ return (1-Math.cos(cycle*Math.PI*4))*(.003*walk+.007*run)-.010*run*flight;
 }
 function solveKnee(hip,ankle,upper=.18,lower=.19){
  const dx=ankle.x-hip.x,dy=ankle.y-hip.y,dz=ankle.z-hip.z;
@@ -108,11 +116,11 @@ function reachableFoot(hip,foot,limit=.369){
 // Ground-contact solver only needs nominal hip and foot coordinates, not a full rendered skeleton.
 function contactGeometry(phase,walk,run,height=1){
  const moving=walk+run>0,cycle=moving?((phase%1)+1)%1:0;
- const stride=.095*walk+.155*run,lift=.033*walk+.070*run;
- const bob=moving?(1-Math.cos(cycle*Math.PI*4))*(.003*walk+.007*run):0;
+ const stride=.095*walk+.155*run,lift=.033*walk+.070*run,stance=stanceFraction(walk,run);
+ const bob=moving?gaitBob(cycle,walk,run):0;
  const body=bodyDynamics(cycle,walk,run),out={};
  for(const [side,sign] of [['left',-1],['right',1]]){
-  const q=(cycle+(sign===1?.5:0))%1,f=footCycle(q,stride,lift);
+  const q=(cycle+(sign===1?.5:0))%1,f=footCycle(q,stride,lift,stance);
   const hip={x:sign*.073+body.sway,y:-.345+body.drop+bob+sign*body.hipTilt,z:sign*body.hipTwist};
   out[side]={foot:reachableFoot(hip,{x:sign*.085,y:-f.up,z:f.z}),hip,planted:!moving||f.planted};
  }
@@ -125,8 +133,8 @@ function rig(dir,mode,phase,height=1,motion=null){
  const run=motion?Math.max(0,Math.min(1-walk,Number(motion.run)||0)):(mode==='run'?1:0);
  const moving=walk+run>0;
  const cycle=moving?((phase%1)+1)%1:0;
- const stride=.095*walk+.155*run,lift=.033*walk+.070*run;
- const bob=moving?(1-Math.cos(cycle*Math.PI*4))*height*(.003*walk+.007*run):0;
+ const stride=.095*walk+.155*run,lift=.033*walk+.070*run,stance=stanceFraction(walk,run);
+ const bob=moving?height*gaitBob(cycle,walk,run):0;
  const seatMix=Number.isFinite(motion?.seatMix)?Math.max(0,Math.min(1,motion.seatMix)):(motion?.seated===true&&!moving?1:0);
  const b=bob/height,body=bodyDynamics(cycle,walk,run);
  body.drop+=(.18-body.drop)*seatMix;body.lean+=(.015-body.lean)*seatMix;
@@ -142,9 +150,9 @@ function rig(dir,mode,phase,height=1,motion=null){
  const feet={};
  for(const [name,sign] of [['left',-1],['right',1]]){
   const q=(cycle+(sign===1?.5:0))%1;
-  // Each foot spends half the cycle on the ground, then swings forward.
-  const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
-  const swingPhase=Math.max(0,(q-.5)*2),pitch=moving?(q<=.5?(.15*(1-q*2)**5-.22*Math.pow(q*2,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
+  // Walk has overlapping support; run has a short aerial phase.
+  const foot=footCycle(q,stride,lift,stance),z=foot.z,up=foot.up;
+  const swingPhase=Math.max(0,(q-stance)/(1-stance)),pitch=moving?(q<=stance?(.15*(1-q/stance)**5-.22*Math.pow(q/stance,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
   feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height,pitch});
   const shoulder={x:sign*.128+body.sway*.65,y:-.548+body.drop+b,z:body.lean+sign*body.shoulderTwist};
   const hip={x:sign*.073+body.sway,y:-.345+body.drop+b+sign*body.hipTilt*(1-seatMix),z:sign*body.hipTwist};
@@ -172,6 +180,6 @@ function rig(dir,mode,phase,height=1,motion=null){
  return Object.freeze({...p,frame:moving?Math.floor(cycle*8):0,phase:cycle,bob,anchors,joints:Object.freeze(joints),feet:Object.freeze(feet),
   worldJoints:Object.freeze(worldJoints),body:Object.freeze(body),strideDistance:4*stride*height,headRadius:height*.145,headScale:1,angle});
 }
-const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,solveKnee,bodyDynamics,armChain,reachableFoot,contactGeometry,state,legacyDirection,renderState,framesPerCycle:8});
+const api=Object.freeze({directions,direction,movement,pose,rig,advanceMotion,advanceFacing,footCycle,stanceFraction,gaitBob,solveKnee,bodyDynamics,armChain,reachableFoot,contactGeometry,state,legacyDirection,renderState,framesPerCycle:8});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.KEKIPAvatarCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
