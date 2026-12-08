@@ -10,15 +10,25 @@ const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('
 const labels=['↓ Ön','↙ Ön sol','← Sol','↖ Arka sol','↑ Arka','↗ Arka sağ','→ Sağ','↘ Ön sağ'];
 let dir=0,phase=0,paused=false,last=0,rotateAt=0,angle=0,groundX=0,groundY=0,motion=KEKIPAvatarCore.advanceMotion(null,'idle',0);
 const cos=KEKIPCosmetics22,drafts={gece:{},golge:{}},loaded=new Set();
+const savedLooks={gece:{},golge:{}};
+const lookKey=look=>JSON.stringify(cos.slots.map(slot=>look?.[slot]||''));
+function syncWardrobeControls(){
+ const ch=selectedCharacter(),ready=!wardrobeBusy&&wardrobeState?.character===ch;
+ const occupied=ready&&wardrobeState.slots.some(r=>r.slot===Number($('outfitSlot').value));
+ $('saveLook').disabled=!ready||lookKey(drafts[ch])===lookKey(savedLooks[ch]);
+ $('saveSlot').disabled=!ready||!$('outfitName').value.trim();
+ $('loadSlot').disabled=!occupied;$('deleteSlot').disabled=!occupied;
+ $('outfitSlot').disabled=wardrobeBusy;$('outfitName').disabled=wardrobeBusy;
+}
 const selectedCharacter=()=>$('saveCharacter').value;
 const names={hair:'Saç',eye:'Göz',brow:'Kaş',top:'Üst',bottom:'Alt',shoes:'Ayakkabı',hat:'Şapka',glasses:'Gözlük',ear:'Küpe',neck:'Kolye',wrist:'Bileklik'};
-const toggles=cos.slots.map(slot=>{const label=document.createElement('label'),input=document.createElement('select');input.setAttribute('aria-label',names[slot]);input.onchange=()=>{const ch=selectedCharacter();drafts[ch]=cos.select(ch,drafts[ch],slot,input.value||null)};label.append(names[slot],input);$('slots').append(label);return {slot,input}});
+const toggles=cos.slots.map(slot=>{const label=document.createElement('label'),input=document.createElement('select');input.setAttribute('aria-label',names[slot]);input.onchange=()=>{const ch=selectedCharacter();drafts[ch]=cos.select(ch,drafts[ch],slot,input.value||null);syncWardrobeControls()};label.append(names[slot],input);$('slots').append(label);return {slot,input}});
 function syncDraft(){
  const ch=selectedCharacter();
  for(const {slot,input} of toggles){const blank=document.createElement('option');blank.value='';blank.textContent='Temel';input.replaceChildren(blank);for(const item of cos.available(ch,slot)){const option=document.createElement('option');option.value=item.id;option.textContent=names[slot]+' · Deneme';input.append(option)}input.value=drafts[ch][slot]||'';}
 }
 function selection(character){return drafts[character];}
-function setDraft(items){const ch=selectedCharacter();drafts[ch]=Object.freeze(Object.fromEntries(Object.entries(cos.resolve(ch,items)).map(([key,item])=>[key,item.id])));syncDraft();}
+function setDraft(items){const ch=selectedCharacter();drafts[ch]=Object.freeze(Object.fromEntries(Object.entries(cos.resolve(ch,items)).map(([key,item])=>[key,item.id])));syncDraft();syncWardrobeControls();}
 $('equipAll').onclick=()=>setDraft(cos.sample(selectedCharacter()));
 $('clearAll').onclick=()=>setDraft({});
 $('headFit').onclick=()=>{setDraft(Object.fromEntries(Object.entries(cos.sample(selectedCharacter())).filter(([slot])=>['hair','hat','glasses','ear','brow'].includes(slot))));$('rotate').checked=true;$('slowTurn').checked=true;$('allViews').checked=false};
@@ -31,13 +41,13 @@ function syncSlots(){
 }
 async function wardrobeAction(action,extra={},apply=false){
  if(wardrobeBusy)return;
- wardrobeBusy=true;$('saveCharacter').disabled=true;for(const b of [...wardrobeButtons,$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=true;
+ wardrobeBusy=true;syncWardrobeControls();$('saveCharacter').disabled=true;for(const b of [...wardrobeButtons,$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=true;
  $('wardrobeStatus').textContent='İşleniyor…';
  const ch=$('saveCharacter').value;
  try{
   const response=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character:ch,username:wardrobeState?.username,...extra})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Gardırop işlemi başarısız.');
-  wardrobeState=data;syncSlots();if(apply||!loaded.has(ch))applySelection(data.active);loaded.add(ch);
+  wardrobeState=data;savedLooks[ch]=data.active||{};syncSlots();if(apply||!loaded.has(ch))applySelection(data.active);loaded.add(ch);
   if(action==='avatar22-save'||action==='avatar22-slot-equip'){
    // Notify other tabs only after a successful server write. Receivers re-read their authenticated account.
    try{if(typeof BroadcastChannel==='function'){const channel=new BroadcastChannel('kekip-avatar22-wardrobe');channel.postMessage({type:'active-look-changed'});channel.close();}
@@ -45,11 +55,12 @@ async function wardrobeAction(action,extra={},apply=false){
   }
   $('wardrobeStatus').textContent=action==='avatar22-wardrobe'?'Deneme gardırobu hazır.':'İşlem tamamlandı.';
  }catch(e){$('wardrobeStatus').textContent=e.message||'Bağlantı kurulamadı.';if(action==='avatar22-wardrobe')wardrobeState=null;}
- finally{wardrobeBusy=false;$('saveCharacter').disabled=false;for(const b of wardrobeButtons)b.disabled=!wardrobeState;for(const b of [$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=false;}
+ finally{wardrobeBusy=false;$('saveCharacter').disabled=false;syncWardrobeControls();for(const b of [$('reloadLook'),$('equipAll'),$('clearAll'),$('headFit'),...toggles.map(t=>t.input)])b.disabled=false;}
 }
-$('saveCharacter').onchange=()=>{syncDraft();wardrobeAction('avatar22-wardrobe',{},false)};
+$('saveCharacter').onchange=()=>{wardrobeState=null;syncDraft();syncSlots();syncWardrobeControls();wardrobeAction('avatar22-wardrobe',{},false)};
 $('reloadLook').onclick=()=>wardrobeAction('avatar22-wardrobe',{},true);
-$('outfitSlot').onchange=syncSlots;
+$('outfitSlot').onchange=()=>{syncSlots();syncWardrobeControls();};
+$('outfitName').oninput=syncWardrobeControls;
 $('saveLook').onclick=()=>wardrobeAction('avatar22-save',{selection:selection($('saveCharacter').value)});
 $('saveSlot').onclick=()=>wardrobeAction('avatar22-slot-save',{slot:Number($('outfitSlot').value),name:$('outfitName').value,selection:selection($('saveCharacter').value)});
 $('loadSlot').onclick=()=>wardrobeAction('avatar22-slot-equip',{slot:Number($('outfitSlot').value)},true);
