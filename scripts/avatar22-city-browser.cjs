@@ -18,7 +18,7 @@ const fs=require('node:fs/promises');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
   await page.route(/\/party-lab\/(gece(?:-part\d+)?|golge(?:-part\d+)?)\.js(?:\?|$)/,r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof city22State!=='undefined'&&city22State!==null&&!city22Failed,{},{timeout:30000});
@@ -39,12 +39,13 @@ const fs=require('node:fs/promises');
       Object.assign(p,spot);Object.assign(cam,W.project(p.x,p.y));activity=null;city22State=null;
       return {x:p.x,y:p.y};
      });
+     console.log('CITY SCENARIO',character,mode,dir,JSON.stringify(start));
      for(const key of keys)await page.keyboard.down(key);
      try{
       await page.waitForFunction(({dir,mode,start})=>city22State?.dir===dir&&city22State?.mode===mode&&Math.hypot(p.x-start.x,p.y-start.y)>.025,{dir,mode,start},{timeout:10000});
       const state=await page.evaluate(()=>({dir:city22State.dir,mode:city22State.mode,failed:city22Failed,finite:Number.isFinite(city22State.angle)&&Number.isFinite(city22State.phase)}));
       assert.equal(state.failed,false);assert.equal(state.finite,true);results.push({character,...state});
-     }finally{for(const key of keys)await page.keyboard.up(key);}
+     }catch(e){console.log('CITY FAILURE',JSON.stringify(await page.evaluate(()=>({pos:{x:p.x,y:p.y},motion:city22State,failed:city22Failed,keys:[...keys],running,activity,hidden:document.hidden}))));await page.screenshot({path:path.join(out,'city-failure.png')});throw e;}finally{for(const key of keys)await page.keyboard.up(key);}
     }
    }
   }
