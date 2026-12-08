@@ -38,3 +38,27 @@ test('legacy snapshots, invalid optional pose and scene changes reset remote sta
  const b=v.step(.016,world)[0];assert.ok(a!==b);assert.ok(Number.isFinite(b.motion22.phase));
  v.clear();assert.equal(v.step(.016,world).length,0);
 });
+
+test('cosmetics remain server-owned, character-scoped and party-isolated',()=>{
+ const rooms=createCityRooms({roomFor:id=>id===3?'other':'party',now:()=>100});
+ rooms.join('a',1,'A','gece',{'hair':'g22-hair-test','hat':'22-eye-test'});
+ rooms.join('b',2,'B','golge',{hair:'s22-hair-test'});
+ rooms.join('c',3,'C','gece',{eye:'22-eye-test'});
+ const get=(self,id)=>rooms.view(self).players.find(p=>p.id===id);
+ assert.deepEqual(get('a','a').look22,{hair:'g22-hair-test'});
+ assert.deepEqual(get('a','b').look22,{hair:'s22-hair-test'});
+ assert.equal(get('a','c'),undefined);
+ assert.equal(rooms.updateLook(2,'gece',{hair:'g22-hair-test'}),false);
+ assert.equal(rooms.updateLook(2,'golge',{hair:'s22-hair-test'}),false);
+ assert.equal(rooms.updateLook(2,'golge',{hair:'s22-hair-test',eye:'22-eye-test',hat:'bad'}),true);
+ assert.deepEqual(get('a','b').look22,{hair:'s22-hair-test',eye:'22-eye-test'});
+ assert.equal(get('a','b').lookRevision,1);
+ assert.equal(get('b','b').lookRevision,1);
+ rooms.input('b',{seq:0,x:0,y:0,run:false,look22:{hat:'22-hat-test'}});
+ assert.equal(get('a','b').lookRevision,1);
+ assert.equal(get('a','b').look22.hat,undefined);
+ assert.equal(rooms.updateLook(2,'golge',{}),true);
+ assert.deepEqual(get('a','b').look22,{});
+ assert.equal(get('a','b').lookRevision,2);
+ rooms.leave('b');assert.equal(rooms.updateLook(2,'golge',{}),false);
+});
