@@ -44,11 +44,12 @@
    stroke([a,k],H*.092,skin.bottom);
    stroke([k,cuff],H*.074,skin.bottom);
    const sx=f.x+facing*H*.018,sy=f.y-H*.028;
+   ctx.save();ctx.translate(sx,sy);ctx.rotate(-facing*(r.feet[s].pitch||0));ctx.translate(-sx,-sy);
    const rw=H*Math.hypot(.046*forward,.071*facing),sole=H*.009;
    // Ankle is above the sole; no rounded trouser cap below the foot.
    ellipse(sx,sy+H*.018,rw,H*.014,'#30283c',ink,H*.003);
    ellipse(sx,sy-H*.003,rw,H*.023,shade(sx,sy,rw,H*.03,skin.shoe,skin.shoeDark),ink,H*.004);
-   ctx.beginPath();ctx.moveTo(sx-rw*.77,sy+sole);ctx.quadraticCurveTo(sx,sy+sole*1.4,sx+rw*.77,sy+sole);ctx.strokeStyle=skin.shoeDark;ctx.lineWidth=H*.004;ctx.stroke();
+   ctx.beginPath();ctx.moveTo(sx-rw*.77,sy+sole);ctx.quadraticCurveTo(sx,sy+sole*1.4,sx+rw*.77,sy+sole);ctx.strokeStyle=skin.shoeDark;ctx.lineWidth=H*.004;ctx.stroke();ctx.restore();
   }
   const order=(part)=>['left','right'].sort((a,b)=>j[a+part].depth-j[b+part].depth);
   function torso(){

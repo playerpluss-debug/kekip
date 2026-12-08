@@ -38,7 +38,7 @@ function renderState(input,available=directions){
 // Shared orthographic joint rig. Coordinates are relative to the planted foot.
 // Both character skins consume identical joints, angles and layer order.
 function advanceMotion(previous,target,dt){
- const speeds={idle:0,walk:1.35,run:2.1};
+ const speeds={idle:0,walk:.945,run:1.47};
  const mode=Object.prototype.hasOwnProperty.call(speeds,target)?target:'idle';
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const delta=Number.isFinite(dt)?clamp(dt,0,.1):0;
@@ -83,13 +83,14 @@ function solveKnee(hip,ankle,upper=.18,lower=.19){
 }
 function bodyDynamics(cycle,walk,run){
  const a=cycle*Math.PI*2,weight=walk+run;
- return {sway:Math.sin(a)*(.012*walk+.018*run),lean:.012*walk+.038*run,
+ return {sway:Math.sin(a)*(.008*walk+.012*run),lean:.010*walk+.055*run,
   shoulderTwist:Math.cos(a)*(.014*walk+.027*run),
   hipTwist:-Math.cos(a)*(.007*walk+.012*run),
   drop:.004*walk+.010*run,weight};
 }
-function armChain(shoulder,strideZ,walk,run){
- const swing=-strideZ*(2.8+.9*run), bend=.075+.16*walk+.60*run;
+function armChain(shoulder,strideZ,walk,run,phase=null){
+ const swing=Number.isFinite(phase)?-Math.cos(phase*Math.PI*2)*(.27*walk+.56*run):-strideZ*(2.8+.9*run);
+ const bend=.075+(.12+.045*Math.sin((phase||0)*Math.PI*2))*walk+(.72+.12*Math.sin((phase||0)*Math.PI*2))*run;
  const upper=.142,lower=.128;
  const side=Math.sign(shoulder.x),spread=.11-.05*run;
  const elbow={x:shoulder.x+side*Math.sin(spread)*upper,y:shoulder.y+Math.cos(spread)*Math.cos(swing)*upper,z:shoulder.z+Math.cos(spread)*Math.sin(swing)*upper};
@@ -140,13 +141,14 @@ function rig(dir,mode,phase,height=1,motion=null){
   const q=(cycle+(sign===1?.5:0))%1;
   // Each foot spends half the cycle on the ground, then swings forward.
   const foot=footCycle(q,stride,lift),z=foot.z,up=foot.up;
-  feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height});
+  const swingPhase=Math.max(0,(q-.5)*2),pitch=moving?(q<=.5?(.15*Math.exp(-q*18)-.22*Math.pow(q*2,5)):(-.22*(1-swingPhase)+.15*swingPhase)*Math.cos(Math.PI*swingPhase)**2)*(walk+.65*run):0;
+  feet[name]=Object.freeze({lift:up*height,planted:!moving||foot.planted,z:z*height,pitch});
   const shoulder={x:sign*.132+body.sway*.65,y:-.548+body.drop+b,z:body.lean+sign*body.shoulderTwist};
   const hip={x:sign*.073+body.sway,y:-.345+body.drop+b,z:sign*body.hipTwist};
   const nominal={x:sign*.085,y:-up*(1-seatMix),z:z+(.16-z)*seatMix},override=seatMix>0?null:motion?.footOverrides?.[name];
   const ankle=reachableFoot(hip,override&&Number.isFinite(override.x)&&Number.isFinite(override.z)?{x:override.x,y:nominal.y,z:override.z}:nominal);
   feet[name]=Object.freeze({...feet[name],z:ankle.z*height});
-  const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run);
+  const knee=solveKnee(hip,ankle),arm=armChain(shoulder,z,walk,run,q);
   if(motion?.fishing&&name==='right'){
    const sway=Math.sin((Number(motion.fishTime)||0)*2)*.035;
    const a=.85+sway,b=1.55+sway;

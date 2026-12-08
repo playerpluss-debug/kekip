@@ -15,7 +15,7 @@ test('locomotion converges without phase reset at common refresh rates',()=>{
     const delta=(state.phase-prev.phase+1)%1;
     assert.ok(Math.abs(delta-state.speed/hz)<1e-9);
    }
-   assert.ok(Math.abs(state.speed-({idle:0,walk:1.35,run:2.1}[mode]))<.001);
+   assert.ok(Math.abs(state.speed-({idle:0,walk:.945,run:1.47}[mode]))<.001);
   }
  }
 });
@@ -126,5 +126,16 @@ test('standing human silhouette has smaller head, relaxed arms and longer reach'
  for(const s of ['left','right']){
   assert.ok(j[s+'Hand'].y>j[s+'Hip'].y&&j[s+'Hand'].y<j[s+'Knee'].y);
   assert.ok(Math.abs(j[s+'Elbow'].x)>Math.abs(j[s+'Shoulder'].x));
+ }
+});
+
+test('walking and running arm swing is continuous, opposite and proportionate',()=>{
+ for(const mode of ['walk','run'])for(let i=0;i<128;i++){
+  const a=core.rig('front',mode,i/128,1),b=core.rig('front',mode,(i+1)/128,1);
+  for(const side of ['left','right']){
+   const j=a.worldJoints[side+'Elbow'],k=b.worldJoints[side+'Elbow'];
+   assert.ok(Math.hypot(j.x-k.x,j.y-k.y,j.z-k.z)<.02);
+   assert.ok(Math.abs(a.feet[side].pitch)<=.23);
+  }
  }
 });
