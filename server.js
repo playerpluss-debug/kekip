@@ -75,16 +75,16 @@ app.use(async (req,res,next)=>{
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
- const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1'];
+ const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/city.html?avatar22=1','/party-lab/avatar-core-22-lab.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1'];
  const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
- const requestedLab=(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
+ const requestedLab=pathname==='/party-lab/city.html'&&req.query.avatar22==='1'?pathname+'?avatar22=1':(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
  const loginTarget=motionLabs.includes(requestedLab)?'/welcome.html?next='+encodeURIComponent(requestedLab):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
  res.set('Cache-Control','no-store');
  if(!accounts.sessionToken(req))return welcome?next():res.redirect(302,loginTarget);
  try{const a=await accounts.getAccount(await accounts.database(),req);
  if(!a)return welcome?next():res.redirect(302,loginTarget);
- if(!a.onboarded)return welcome||worker?next():res.redirect(302,'/welcome.html');
+ if(!a.onboarded)return welcome||worker?next():res.redirect(302,loginTarget);
  if(welcome)return res.redirect(302,returnLab);return next();
  }catch(e){if(welcome)return next();return res.status(503).send('Hesap bağlantısı kurulamadı. Sayfayı yenile.');}
 });
