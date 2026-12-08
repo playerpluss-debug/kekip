@@ -67,18 +67,18 @@ for(const s of [-1,1]){
 oval(head,skin,0,-.055,.213,.037,.056,.036);oval(head,skin,0,-.085,.239,.038,.026,.025);
 oval(head,lip,0,-.145,.187,.054,.010,.010);
 // Individual articulated limb nodes, ready for future deformation and animation.
-const joints={};
+const joints={},continuous=[];
 for(const s of [-1,1]){
  const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*.275,.005,0);shoulder.rotation.z=s*.12;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
- sectionCurve([[-.36,.001,.001],[-.33,.066,.061],[-.24,.083,.077],[-.13,.080,.073],[-.10,.001,.001]],skin,shoulder);
+ const armSurface=sectionCurve([[-.61,.001,.001],[-.59,.046,.043],[-.53,.057,.051],[-.43,.073,.066],[-.34,.068,.063],[-.29,.071,.066],[-.22,.083,.077],[-.13,.080,.073],[-.10,.001,.001]],skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
- sectionCurve([[-.27,.001,.001],[-.255,.047,.047],[-.17,.065,.059],[-.06,.075,.068],[.025,.068,.061],[.04,.001,.001]],skin,elbow);
+ continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.10});
  const hand=bone(side+'_hand',elbow,0,-.28,0);oval(hand,skin,0,-.04,0,.054,.080,.040);oval(hand,skin,-s*.041,-.018,.025,.023,.048,.024).rotation.z=-s*.27;
  const hip=bone(side+'_hip',pelvisBone,s*.125,0,0);
- sectionCurve([[-.39,.001,.001],[-.37,.078,.076],[-.25,.099,.096],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]],pants,hip);
+ const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.065,.062],[-.60,.072,.071],[-.49,.083,.082],[-.37,.082,.080],[-.31,.088,.086],[-.23,.101,.099],[-.08,.119,.12],[.045,.11,.11],[.06,.001,.001]],pants,hip);
  const knee=bone(side+'_knee',hip,0,-.35,0);
- sectionCurve([[-.35,.001,.001],[-.33,.064,.061],[-.24,.075,.076],[-.1,.084,.085],[.035,.078,.077],[.05,.001,.001]],pants,knee);
+ continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.12});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
  oval(foot,sole,0,-.075,.035,.087,.025,.148);oval(foot,shoe,0,-.047,.039,.084,.056,.137);
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
@@ -112,16 +112,41 @@ const skinnedTorso=bindSurface(torso,p=>{
  const chestWeight=blend(1.04,1.27,p.y),spineWeight=blend(.84,1.04,p.y);
  return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
 });
-// Other meshes are bound rigidly for now; the next pass combines elbow/knee
-// surfaces and paints continuous joint weights. Preserve head and shoe shape.
+// Each limb is a continuous mesh, with a smooth two-bone transition at the hinge.
+for(const {surface,upper,lower,hinge,width} of continuous){
+ const inverse=new T.Matrix4().copy(upper.matrixWorld).invert().multiply(avatar.matrixWorld);
+ bindSurface(surface,p=>{
+  const y=p.clone().applyMatrix4(inverse).y;
+  const lowerWeight=1-blend(hinge-width/2,hinge+width/2,y);
+  return [[upper,1-lowerWeight],[lower,lowerWeight]];
+ });
+}
+// Rigid accessories and facial surfaces follow their attachment bone.
 const rigid=[];avatar.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o!==torso)rigid.push(o);});
 for(const m of rigid){
  let b=m.parent;while(b&&!b.isBone)b=b.parent;
- if(!b){const y=m.geometry.boundingSphere?.center.y??0; m.geometry.computeBoundingBox();const mid=(m.geometry.boundingBox.min.y+m.geometry.boundingBox.max.y)/2;b=mid>1.35?neckBone:pelvisBone;}
+ if(!b){m.geometry.computeBoundingBox();const mid=(m.geometry.boundingBox.min.y+m.geometry.boundingBox.max.y)/2;b=mid>1.35?neckBone:pelvisBone;}
  bindSurface(m,()=>[[b,1]]);
 }
 const rig=Object.freeze({bones,skeleton,joints,root:bodyBones,pelvis:pelvisBone,spine:spineBone,chest:chestBone,neck:neckBone,head:headBone});
-window.KEKIPAvatar30=rig;
+// Independent pose inspection, no city runtime changes.
+const rest=bones.map(b=>b.quaternion.clone());
+function previewPose(name='neutral'){
+ bones.forEach((b,i)=>b.quaternion.copy(rest[i]));
+ if(name==='bend'||name==='stride'){
+  for(const [side,j] of Object.entries(joints)){
+   const sign=side==='left'?1:-1;
+   j.shoulder.rotateX(name==='bend'?-.35:sign*.40);
+   j.elbow.rotateX(-.85);
+   j.hip.rotateX(name==='bend'?-.30:sign*.34);
+   j.knee.rotateX(name==='bend'?.65:(sign>0?.60:.16));
+   j.foot.rotateX(-.18);
+  }
+ }
+ avatar.updateMatrixWorld(true);
+}
+window.KEKIPAvatar30=Object.freeze({...rig,previewPose});
+document.querySelectorAll('[data-pose]').forEach(b=>b.onclick=()=>{previewPose(b.dataset.pose);document.querySelectorAll('[data-pose]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 const ground=mesh(new T.CircleGeometry(1.25,96),mat(0x463957),scene);ground.rotation.x=-Math.PI/2;ground.position.y=-.002;ground.castShadow=false;
 scene.add(new T.HemisphereLight(0xfff1ee,0x6c537d,2.0));
 const key=new T.DirectionalLight(0xffe1c7,3.3);key.position.set(3,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-2;key.shadow.camera.right=2;key.shadow.camera.top=3;key.shadow.camera.bottom=-2;key.shadow.normalBias=.015;scene.add(key);
@@ -133,4 +158,4 @@ const names=['Ön','Sağ ön','Sağ','Sağ arka','Arka','Sol arka','Sol','Sol ö
 document.getElementById('zoom').oninput=e=>{zoom=Number(e.target.value);resize();};document.getElementById('spin').onclick=()=>{spin=!spin;};
 renderer.domElement.onpointerdown=e=>{drag=e.clientX;spin=false;renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointermove=e=>{if(drag!==null){targetYaw+=(e.clientX-drag)*.012;drag=e.clientX;}};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
 renderer.setAnimationLoop(()=>{if(spin)targetYaw+=.008;const d=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=d*.18;avatar.rotation.y=yaw;renderer.render(scene,camera);});
-status.textContent='P2 — ortak kemik iskeleti ve ağırlıklı omuz yüzeyi. Dirsek/diz deformasyonu sonraki aşama.';
+status.textContent='P3 — kesintisiz kol ve bacak yüzeyleri; eklem pozu incelemesi.';
