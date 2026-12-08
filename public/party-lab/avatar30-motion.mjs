@@ -1,5 +1,5 @@
 // Engine-independent motion state and deterministic poses; usable by city and future games.
-export const MOTION_VERSION=19;
+export const MOTION_VERSION=20;
 export const JOINTS=['root','pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
 const tau=Math.PI*2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const empty=()=>Object.fromEntries(JOINTS.map(k=>[k,[0,0,0]]));
@@ -310,4 +310,24 @@ export function applyFootAnchorIK(pose,anchors,{weight=1,maxCorrection=.08,halfH
   contacts[side]={...f,z:z-WALK.ankleZ,x:hipX+x};
  }
  return {...pose,joints,contacts};
+}
+
+// Deterministic fishing round; game supplies random wait duration and rewards.
+export function createFishingRound(motion,{waitSeconds=2.5}={}){
+ const delay=Number.isFinite(waitSeconds)?clamp(waitSeconds,.25,30):2.5;
+ let state='idle',elapsed=0,result=null;
+ function start(){if(state!=='idle'||!motion.startActivity('cast'))return false;state='casting';elapsed=0;result=null;return true;}
+ function update(dt){
+  if(state==='idle'||state==='done')return state;
+  if(!motion.activity){state='done';result='cancelled';return state;}
+  dt=Number.isFinite(dt)?clamp(dt,0,.1):0;
+  if(state==='casting'&&motion.activity==='wait'){state='waiting';elapsed=0;}
+  else if(state==='waiting'){elapsed+=dt;if(elapsed>=delay&&motion.bite()){state='bite';elapsed=0;}}
+  else if(state==='bite'&&motion.activity!=='bite'){state='done';result='missed';motion.stopActivity();}
+  else if(state==='retrieving'&&motion.activity==='wait'){state='done';result='caught';motion.stopActivity();}
+  return state;
+ }
+ function strike(){if(state!=='bite'||motion.activity!=='bite'||!motion.reel())return false;state='retrieving';return true;}
+ function reset(){if(state!=='idle'&&state!=='done')motion.stopActivity();state='idle';result=null;elapsed=0;}
+ return Object.freeze({start,update,strike,reset,get state(){return state;},get result(){return result;}});
 }
