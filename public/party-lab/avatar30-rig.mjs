@@ -125,22 +125,26 @@ for(const s of [-1,1]){
  oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
  oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
- const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.34;head.add(eye);
+ const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;head.add(eye);
  eye.userData.facialDynamic=true;
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  facialEyes.push({aperture,gaze});
  const ex=gece?.080:.074,ey=gece?.058:.052;
- oval(aperture,white,0,0,0,ex,ey,.025);
+ // P105: recessed sclera with a skin-coloured orbital surround and a defined lid edge.
+ oval(eye,skin,0,0,-.012,ex*1.12,ey*1.18,.024);
+ oval(aperture,white,0,0,-.010,ex,ey,.027);
  const irisR=gece?.045:.041;
- oval(gaze,irisRim,0,.002,.024,irisR,irisR,.009);
- oval(gaze,iris,0,.002,.031,irisR*.87,irisR*.87,.006);
- oval(gaze,irisLight,0,-.010,.035,irisR*.68,irisR*.48,.004);
- oval(gaze,pupil,0,.003,.039,irisR*.48,irisR*.58,.005);
- oval(gaze,glint,-.014,.019,.044,.010,.010,.003);
- oval(gaze,glint,.016,-.012,.041,.004,.004,.002);
+ oval(gaze,irisRim,0,.002,.016,irisR,irisR,.009);
+ oval(gaze,iris,0,.002,.023,irisR*.87,irisR*.87,.006);
+ oval(gaze,irisLight,0,-.010,.027,irisR*.68,irisR*.48,.004);
+ oval(gaze,pupil,0,.003,.031,irisR*.48,irisR*.58,.005);
+ oval(gaze,glint,-.014,.019,.036,.010,.010,.003);
+ oval(gaze,glint,.016,-.012,.033,.004,.004,.002);
  function arc(points,radius,material,parent=aperture){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,radius,6,false),material,parent);}
- arc([[-ex*.97,.006,.005],[-ex*.68,ey*.77,.015],[0,ey*.99,.019],[ex*.68,ey*.77,.015],[ex*.97,.006,.005]],gece?.006:.0048,lash);
- arc([[-ex*.94,-.005,.006],[-ex*.60,-ey*.78,.012],[0,-ey*.95,.015],[ex*.60,-ey*.78,.012],[ex*.94,-.005,.006]],.0035,ear);
+ const upper=[[-ex*.97,.006,-.004],[-ex*.68,ey*.77,.006],[0,ey*.99,.008],[ex*.68,ey*.77,.006],[ex*.97,.006,-.004]];
+ arc(upper,gece?.010:.009,skin);
+ arc(upper.map(([x,y,z])=>[x,y-.004,z+.005]),gece?.0048:.0035,lash);
+ arc([[-ex*.94,-.005,-.004],[-ex*.60,-ey*.78,.004],[0,-ey*.95,.006],[ex*.60,-ey*.78,.004],[ex*.94,-.005,-.004]],.0065,skin);
  arc([[-.052,.075,-.012],[-.025,.086,-.008],[.009,.088,-.008],[.050,.077,-.012]],gece?.0065:.009,brow,eye);
  if(gece)arc([[s*ex*.82,ey*.46,.012],[s*ex*1.02,ey*.63,.010]],.0045,lash);
 }
