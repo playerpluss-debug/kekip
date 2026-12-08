@@ -23,6 +23,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#carry').click();
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(()=>window.KEKIPAvatar30.motion.activity),'carry');
+  const grip=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {fingers:r.bones.filter(b=>/_finger_|_thumb$/.test(b.name)).length,distances:r.measureCarryGrip()};});
+  assert.equal(grip.fingers,18);assert.ok(grip.distances&&Object.values(grip.distances).every(Number.isFinite));
   await page.locator('#stage').screenshot({path:path.join(out,prefix+'-carry.png')});
   await page.locator('#stop-activity').click();
   await page.locator('#fish').click();
@@ -57,7 +59,7 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>!!window.KEKIPAvatar30,{},{timeout:30000});
  await page.waitForTimeout(700);
  report.rig=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {bones:r.bones.length,unique:new Set(r.bones.map(b=>b.name)).size,finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),canvas:!!document.querySelector('canvas')};});
- assert.equal(report.rig.bones,18);assert.equal(report.rig.unique,18);assert.ok(report.rig.finite&&report.rig.canvas);
+ assert.equal(report.rig.bones,36);assert.equal(report.rig.unique,36);assert.ok(report.rig.finite&&report.rig.canvas);
  report.deformation=await page.evaluate(()=>window.KEKIPAvatar30.auditDeformation());
  assert.ok(report.deformation.surfaces>10&&report.deformation.headSurfaces>0);
  for(const [name,r] of Object.entries(report.deformation.results)){
@@ -78,7 +80,7 @@ const server=http.createServer((req,res)=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar30.html?character=gece');
  await page.waitForFunction(()=>window.KEKIPAvatar30?.character==='gece');
  report.gece=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {character:r.character,bones:r.bones.length,shoulderWidth:r.joints.right.shoulder.position.x-r.joints.left.shoulder.position.x,deformation:r.auditDeformation()};});
- assert.equal(report.gece.bones,18);assert.ok(report.gece.shoulderWidth<.45);
+ assert.equal(report.gece.bones,36);assert.ok(report.gece.shoulderWidth<.45);
  for(const [name,r] of Object.entries(report.gece.deformation.results)){
   assert.equal(r.samples,25);assert.ok(r.finite,name);assert.ok(r.maxScaleError<1e-6);assert.ok(r.maxHeadError<1e-5);assert.ok(r.maxWeightError<1e-5);assert.ok(Number.isFinite(r.maxEdgeRatio));
  }
