@@ -7,10 +7,12 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});
  renderer.setPixelRatio(1);renderer.setSize(resolution,resolution,false);renderer.setClearColor(0,0);
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96;
- const hemi=new T.HemisphereLight(0xe1d4ff,0x514267,1.65);scene.add(hemi);
- const key=new T.DirectionalLight(0xffe4d5,2.15);key.position.set(3,5,4);scene.add(key);
- const rim=new T.DirectionalLight(0xbca5ff,1.65);rim.position.set(-3,3,-3);scene.add(rim);
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+ // P112: fixed camera-space portrait lighting, independent of avatar facing.
+ const hemi=new T.HemisphereLight(0xeee3ff,0x64516f,1.12);scene.add(hemi);
+ const mainLight=new T.DirectionalLight(0xffe8d8,2.45);mainLight.position.set(-3.4,4.5,5);scene.add(mainLight);
+ const fill=new T.DirectionalLight(0xdad4ff,.72);fill.position.set(4,1.9,3.8);scene.add(fill);
+ const rim=new T.DirectionalLight(0xc7afff,1.10);rim.position.set(1.8,3.5,-4);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap();let disposed=false,active=null;
  const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0};
@@ -27,9 +29,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   let env=environments.get(rig);if(!env){const materials=new Set();rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)materials.add(o.material);});env={wet:null,materials:[...materials].map(m=>({m,roughness:m.roughness,coat:m.clearcoat}))};environments.set(rig,env);}
   let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
-  lamp.intensity=power*2.2;lamp.position.set(side*3,2,2);
+  lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
-  hemi.intensity=1.65-night*.70;rim.intensity=1.65-night*.35;
+  hemi.intensity=1.12-night*.35;
+ mainLight.intensity=2.45-night*.85;
+ fill.intensity=.72-night*.20;
+ rim.intensity=1.10-night*.18;
+ renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
   const key=cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night;
   if(key!==null&&raster?.key===key){stats.hits++;}
