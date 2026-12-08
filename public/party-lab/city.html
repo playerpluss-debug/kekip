@@ -248,6 +248,7 @@ const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1'
 const city30Requested=new URLSearchParams(location.search).get('avatar30')==='1';
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
 const city30Stats={draws:0,fallbacks:0,ready:false,error:null};
+const CITY30_HEIGHT=76;
 let city30Clock=0,city30LastMode=null,city30IdleAge=0,city30RasterKey=0,city30RasterAt=-Infinity,city30LastCharacter=null;
 let city30FrameMean=1/60,city30Quality='normal',city30QualityAge=0;
 if(city30Requested){
@@ -256,7 +257,7 @@ if(city30Requested){
  const pilotTimer=setInterval(()=>{pilotLabel.textContent=city30Failed?'Avatar 30 · hata: '+city30Stats.error:city30Stats.draws?'Avatar 30 · aktif ('+city30Stats.draws+')':'Avatar 30 · '+(city30Stats.ready?'çizim bekleniyor':'yükleniyor');},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
  Promise.all([import('./city-avatar-30-adapter.mjs'),import('./avatar30-city-renderer.mjs')]).then(([adapter,view])=>{
-  city30Bridge=adapter.createCityAvatar30Adapter();city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:1});city30Stats.ready=true;
+  city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:1});city30Stats.ready=true;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -281,7 +282,7 @@ function drawCity30(x,y,dx,dy,dt){
   const interval=frame.mode==='idle'&&city30IdleAge>.35?(city30Quality==='economy'?1/8:1/12):(city30Quality==='economy'?1/20:1/30);
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=frame.mode;city30LastCharacter=character;
-  const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:108*zoom,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
+  const ok=city30Renderer.draw(g,{character,pose:frame.pose,yaw:frame.yaw,x,y,height:CITY30_HEIGHT*zoom,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
   if(ok)city30Stats.draws++;else city30Stats.fallbacks++;
   return ok;
  }catch(error){city30Failed=true;city30Stats.error=String(error);city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return false;}
