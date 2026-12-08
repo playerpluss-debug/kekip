@@ -32,8 +32,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
   const targetPixels=size*Math.max(1,pixelScale);
   const desired=targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
-  // Bucket with hysteresis: do not continuously reallocate during camera zoom.
-  if(desired>rasterResolution||desired<rasterResolution-64){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
+  // Deterministic 64px resolution buckets: returning to the same zoom must restore the same raster size.
+  if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
   let posed=false;const ensurePose=()=>{if(posed)return;rig.avatar.rotation.y=yaw;rig.applyPose(pose);rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
@@ -66,11 +66,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    // Explicitly clear color and depth before sequential transparent actor draws.
    renderer.setRenderTarget(null);renderer.clear(true,true,true);
    renderer.render(scene,camera);stats.renders++;
-   if(key!==null){
+   // Synchronize the WebGL readback before copying the first frame after a resize.
+   renderer.getContext().finish();
+   {
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
     if(raster.canvas.width!==rasterResolution){raster.canvas.width=raster.canvas.height=rasterResolution;}
     raster.ctx.clearRect(0,0,rasterResolution,rasterResolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
-   }else if(raster)raster.key=null;
+   }
   }
   if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
   // Soft projected ground contact; independent of the cached avatar raster.
@@ -90,7 +92,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    }
   }
   }
-  const image=key!==null?raster.canvas:renderer.domElement;
+  const image=raster.canvas;
   if(!seatAnchor&&wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
