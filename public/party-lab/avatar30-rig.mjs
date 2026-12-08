@@ -140,21 +140,22 @@ for(const s of [-1,1]){
  oval(earGroup,ear,s*.017,.002,.027,.018,.030,.009);
  oval(earGroup,skin,s*.005,-.019,.027,.015,.017,.012);
  // P91: readable, almond-shaped eyes with curved lids and layered iris.
- const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;head.add(eye);
+ const eye=new T.Group();eye.position.set(s*(gece?.108:.106),gece?.023:.021,.201);eye.rotation.y=s*.38;eye.position.z-=.010;head.add(eye);
  eye.userData.facialDynamic=true;
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  facialEyes.push({aperture,gaze});
  const ex=gece?.080:.074,ey=gece?.058:.052;
  // P105: recessed sclera with a skin-coloured orbital surround and a defined lid edge.
- oval(eye,skin,0,0,-.012,ex*1.12,ey*1.18,.024);
- oval(aperture,white,0,0,-.010,ex,ey,.027);
+ // P117: low-profile eye assembly, with the surround buried in the orbital socket.
+ oval(eye,skin,0,0,-.018,ex*1.09,ey*1.12,.021);
+ oval(aperture,white,0,0,-.010,ex,ey,.019);
  const irisR=gece?.045:.041;
- oval(gaze,irisRim,0,.002,.016,irisR,irisR,.009);
- oval(gaze,iris,0,.002,.023,irisR*.87,irisR*.87,.006);
- oval(gaze,irisLight,0,-.010,.027,irisR*.68,irisR*.48,.004);
- oval(gaze,pupil,0,.003,.031,irisR*.48,irisR*.58,.005);
- oval(gaze,glint,-.014,.019,.036,.010,.010,.003);
- oval(gaze,glint,.016,-.012,.033,.004,.004,.002);
+ oval(gaze,irisRim,0,.002,.008,irisR,irisR,.006);
+ oval(gaze,iris,0,.002,.012,irisR*.87,irisR*.87,.004);
+ oval(gaze,irisLight,0,-.010,.015,irisR*.68,irisR*.48,.0025);
+ oval(gaze,pupil,0,.003,.017,irisR*.48,irisR*.58,.003);
+ oval(gaze,glint,-.014,.019,.020,.010,.010,.0015);
+ oval(gaze,glint,.016,-.012,.019,.004,.004,.0015);
  function arc(points,radius,material,parent=aperture){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,radius,6,false),material,parent);}
  const upper=[[-ex*.97,.006,-.004],[-ex*.68,ey*.77,.006],[0,ey*.99,.008],[ex*.68,ey*.77,.006],[ex*.97,.006,-.004]];
  arc(upper,gece?.010:.009,skin);
