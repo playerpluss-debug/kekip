@@ -5,7 +5,12 @@ character=character==='gece'?'gece':'golge';const gece=character==='gece';
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
 // City palette: soft skin sheen, matte woven fabrics and restrained leather highlights.
 const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
-const skin=physical(0xd4a18e,.82,{specularIntensity:.32}),lip=physical(0xab706f,.75,{specularIntensity:.25}),ear=mat(0xc58d80,.85);
+// P96: warm diffuse skin, restrained specular response and subtle sculpt tint.
+// Per-vertex colour on the head keeps blush integrated without floating decals.
+const skinTone=gece?0xe3b5a2:0xdcb09a;
+const skin=physical(skinTone,.86,{specularIntensity:.24,ior:1.40});
+const faceSkin=skin.clone();faceSkin.vertexColors=true;
+const lip=physical(gece?0xa86970:0xa66e68,.85,{specularIntensity:.19}),ear=mat(gece?0xca968b:0xc69281,.89);
 const shirt=physical(gece?0x9479b1:0x695786,.94,{sheen:.7,sheenColor:0xb9a4dc,sheenRoughness:.88,specularIntensity:.2});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
 const pants=physical(gece?0x48445e:0x39364f,.96,{sheen:.32,sheenColor:0x8b81ad,specularIntensity:.15});
@@ -83,15 +88,22 @@ const head=new T.Group();headBone.add(head);head.scale.set(gece?1.19:1.16,1.10,1
 const headSurface=sectionCurve(gece?
  [[-.25,.001,.001],[-.244,.075,.080],[-.227,.125,.121],[-.195,.176,.157],[-.15,.208,.182],[-.095,.230,.198],[-.035,.246,.207],[.055,.254,.215],[.14,.247,.210],[.21,.207,.183],[.27,.132,.124],[.30,.001,.001]]:
  [[-.25,.001,.001],[-.244,.086,.081],[-.227,.142,.126],[-.195,.184,.158],[-.15,.215,.185],[-.095,.234,.199],[-.035,.249,.208],[.055,.257,.215],[.14,.248,.209],[.21,.205,.180],[.27,.131,.122],[.30,.001,.001]],skin,head);
+headSurface.material=faceSkin;
 const facePositions=headSurface.geometry.getAttribute('position');
+const faceColors=new Float32Array(facePositions.count*3);
+const neutralTint=new T.Color(0xffffff),cheekTint=new T.Color(0xffb4b2),warmTint=new T.Color(0xffdfcf);
+const tint=new T.Color();
 for(let i=0;i<facePositions.count;i++){
  const x=facePositions.getX(i),y=facePositions.getY(i),z=facePositions.getZ(i);
- if(z<=0)continue;
  const front=T.MathUtils.smoothstep(z,.035,.16);
  const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
- facePositions.setZ(i,z+front*((gece?.012:.009)*cheek-.006*temple));
+ const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.30:.17)).lerp(warmTint,front*noseWarm*.15);
+ tint.toArray(faceColors,i*3);
+ if(z>0)facePositions.setZ(i,z+front*((gece?.012:.009)*cheek-.006*temple));
 }
+headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 for(const s of [-1,1]){
  // P92: overlapping outer ear and inset concha; no detached ear geometry.
