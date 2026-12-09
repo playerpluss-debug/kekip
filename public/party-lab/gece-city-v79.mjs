@@ -78,10 +78,13 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const j=i*source.itemSize;
    // Bounded soft shading baked in local space, restricted to skin.
    const facing=normals?clamp(normals.getX(i)*key.x+normals.getY(i)*key.y+normals.getZ(i)*key.z,-1,1):0;
-   const volume=normals?1-skin*(.045+.075*(1-facing)/2):1;
-   data[j]=clamp(r*(1-.10*highlight)*volume,0,1);
-   data[j+1]=clamp(g*(1-.19*highlight)*volume,0,1);
-   data[j+2]=clamp(b*(1-.23*highlight)*volume,0,1);
+   const volume=normals?1-skin*(.025+.19*(1-facing)/2):1;
+   // Retain the original baked red variation and deepen existing warm midtones.
+   // Do not infer cheek position from unknown mesh coordinates.
+   const blush=skin*smooth((r-g-.10)/.18)*(1-smooth((l-.65)/.22));
+   data[j]=clamp(r*(1-.10*highlight)*volume+blush*.025,0,1);
+   data[j+1]=clamp(g*(1-.19*highlight)*volume-blush*.012,0,1);
+   data[j+2]=clamp(b*(1-.23*highlight)*volume+blush*.008,0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
   temp?.dispose();
