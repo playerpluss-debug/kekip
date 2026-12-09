@@ -63,6 +63,23 @@ try{
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
+ // Exercise the real city HTML, not only the isolated renderer.
+ await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
+ // GLTFLoader's bare three import must be resolvable in the full city page.
+ await page.route(url+'/party-lab/city.html?gece3d=1',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
+ await page.goto(url+'/party-lab/city.html?gece3d=1');
+ await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
+ await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
+ const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
+ assert.equal(initial.renderer?.geceLoads,1,JSON.stringify(initial));
+ assert.equal(initial.failed,false);
+ await page.screenshot({path:resolve(out,'city-idle.png')});
+ await page.keyboard.down('ArrowRight');await page.waitForTimeout(1200);await page.keyboard.up('ArrowRight');
+ await page.screenshot({path:resolve(out,'city-after-move.png')});
+ const final=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
+ assert.equal(final.failed,false);assert.ok(final.draws>initial.draws);
+ report.city={initial,final,errors};
+ writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
 finally{await browser?.close();server.close();}
