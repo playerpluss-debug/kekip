@@ -98,19 +98,25 @@ function implicitSurface(field,material){
 // P151: independent Gece garment silhouette from anatomical front/back contours.
 // Keep the common shoulder, spine and pelvis binding contract.
 function geceBodyField(x,y,z){
- const rows=[[.820,.205,.132,.122],[.86,.211,.148,.141],[.92,.193,.145,.135],[.99,.170,.129,.115],[1.06,.157,.122,.110],[1.13,.172,.147,.127],[1.21,.191,.166,.139],[1.28,.188,.151,.141],[1.33,.165,.121,.120],[1.38,.123,.088,.089],[1.44,.077,.067,.065]];
+ // P155: relaxed shoulder slope and a less pinched waist; front/back volume stays distinct.
+ const rows=[[.820,.204,.132,.122],[.86,.209,.145,.139],[.92,.195,.143,.135],[.99,.180,.132,.119],[1.06,.171,.126,.114],[1.13,.180,.145,.128],[1.21,.190,.160,.139],[1.28,.181,.146,.137],[1.33,.153,.117,.115],[1.38,.116,.086,.086],[1.44,.079,.067,.065]];
  let i=0;while(i<rows.length-2&&y>rows[i+1][0])i++;
  const a=rows[i],b=rows[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1);
- const sample=k=>{const p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)],d=b[0]-a[0],m=(b[k]-p[k])/(b[0]-p[0])*d,n=(q[k]-a[k])/(q[0]-a[0])*d;return (2*t**3-3*t*t+1)*a[k]+(t**3-2*t*t+t)*m+(-2*t**3+3*t*t)*b[k]+(t**3-t*t)*n;};
+ const sample=k=>{
+  const p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)],d=b[0]-a[0],s=(b[k]-a[k])/d;
+  const slope=(u,v)=>u*v>0?2*u*v/(u+v):0;
+  const m=i===0?s:slope((a[k]-p[k])/(a[0]-p[0]),s),n=i===rows.length-2?s:slope(s,(q[k]-b[k])/(q[0]-b[0]));
+  return (2*t**3-3*t*t+1)*a[k]+(t**3-2*t*t+t)*d*m+(-2*t**3+3*t*t)*b[k]+(t**3-t*t)*d*n;
+ };
  const w=sample(1),depth=sample(z>=0?2:3);
  const radial=(Math.sqrt((x/w)**2+(z/depth)**2)-1)*Math.min(w,depth);
  const drape=.0035*Math.cos(24*x+38*y)*Math.exp(-((y-.92)**2)/.007);
  let d=-smoothMin(-(radial+drape),-(.823-y),.012);
  d=-smoothMin(-d,-(y-1.44),.009);
  for(const side of [-1,1]){
-  const sx=side*x-.166,sy=y-1.257,c=Math.cos(.31),sn=Math.sin(.31);
-  d=smoothMin(d,ellipsoid(c*sx+sn*sy,-sn*sx+c*sy,z,0,0,0,.062,.106,.071),.055);
-  d=smoothMin(d,ellipsoid(x,y,z,side*.188,1.194,0,.058,.080,.065),.030);
+  const sx=side*x-.163,sy=y-1.249,c=Math.cos(.34),sn=Math.sin(.34);
+  d=smoothMin(d,ellipsoid(c*sx+sn*sy,-sn*sx+c*sy,z,0,0,0,.060,.105,.072),.052);
+  d=smoothMin(d,ellipsoid(x,y,z,side*.183,1.192,0,.061,.083,.069),.034);
  }
  return d;
 }
@@ -131,15 +137,17 @@ for(let i=0;i<clothPositions.count;i++){
 }
 clothColors.needsUpdate=true;
 // A shallow curved ribbed neckline follows the chest instead of a floating sphere.
-const collar=sectionCurve(([[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]]).map(([y,x,z])=>[y,x*(gece?.88:1),z*(gece?.91:1)]),trim);
+// Rounded fitted Gece collar, embedded in the torso at its lower edge.
+const collar=sectionCurve(gece?[[1.383,.101,.077],[1.394,.100,.079],[1.407,.097,.079],[1.421,.091,.075],[1.435,.083,.071],[1.442,.079,.067]]:[[1.397,.100,.081],[1.408,.111,.090],[1.421,.109,.089],[1.435,.098,.080],[1.441,.091,.075]],trim);
 
 // P107: flared neck base and rounded under-jaw connection, weighted across chest and neck.
-const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.106,.086],[1.40,.096,.080],[1.445,.078,.067],[1.49,.076,.069],[1.535,.087,.078],[1.58,.104,.084],[1.62,.093,.077],[1.66,.001,.001]]:[[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]],skin);
+const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.094,.078],[1.40,.087,.072],[1.445,.073,.064],[1.49,.070,.065],[1.535,.077,.070],[1.58,.093,.082],[1.625,.100,.087],[1.675,.086,.076],[1.70,.001,.001]]:[[1.34,.001,.001],[1.375,.118,.096],[1.40,.111,.093],[1.435,.093,.080],[1.475,.086,.078],[1.515,.089,.081],[1.55,.100,.087],[1.59,.115,.095],[1.64,.078,.070],[1.66,.001,.001]],skin);
 // P119: compact pelvis silhouette, nested under the shirt rather than a protruding belt.
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.158,.104],[.735,.203,.127],[.78,.217,.139],[.82,.216,.141],[.86,.200,.130],[.90,.174,.113],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);head.position.y=-.065;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);// A small independent rest offset opens the chin-to-collar gap without changing bone lengths.
+head.position.y=gece?-.042:-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 let headSurface=sectionCurve(gece?
@@ -543,7 +551,7 @@ function bindSurface(source,weightFor){
 }
 bindSurface(collar,p=>{const n=blend(1.39,1.48,p.y)*.18;return [[chestBone,1-n],[neckBone,n]];});
 bindSurface(pelvisCloth,p=>{const outer=blend(.035,.145,Math.abs(p.x));const w=(1-blend(.70,.82,p.y))*(.38+.32*outer);const right=blend(-.065,.065,p.x);return [[pelvisBone,1-w],[joints.left.hip,w*(1-right)],[joints.right.hip,w*right]];});
-bindSurface(neckSurface,p=>{const n=blend(1.375,1.53,p.y),h=blend(1.535,1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
+bindSurface(neckSurface,p=>{const n=blend(1.375,gece?1.50:1.53,p.y),h=blend(gece?1.51:1.535,gece?1.61:1.64,p.y);return [[chestBone,(1-n)*(1-h)],[neckBone,n*(1-h)],[headBone,h]];});
 // P118: hem uses the torso's continuous skinning weights.
 bindSurface(torso,p=>{
  const side=p.x<0?'left':'right',arm=joints[side].shoulder;
@@ -606,7 +614,7 @@ for(const side of ['left','right']){
  makeSocket(side+'_grip',hand,0,-.040*gripScale*legScale,.036*gripScale);
  makeSocket(side+'_wrist',hand);
 }
-makeSocket('head',headBone,0,.20,0);
+makeSocket('head',headBone,0,gece?.223:.20,0);
 makeSocket('back',chestBone,0,-.045,-.17);
 Object.freeze(sockets);
 function detachProp(name){
