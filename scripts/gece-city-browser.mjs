@@ -18,6 +18,7 @@ try{
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1024,height:768}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error|VALIDATE_STATUS/i.test(m.text()))errors.push(m.text());});
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',r=>r.fulfill({path:resolve(three,'build',new URL(r.request().url()).pathname.split('/').pop()),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
  const url='http://127.0.0.1:'+server.address().port;
  await page.route(url+'/gece-test',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><canvas id="stage" width="960" height="640"></canvas>'}));
@@ -85,12 +86,20 @@ try{
   if(!renderer.draw(ctx,{...base,x:160+i*320,y:420,height:260,ambient,lighting,cacheKey:'grade-'+i}))throw Error('Ambient grade draw');
  }
  const grades=canvas.toDataURL('image/png').split(',')[1];
+ // V102: actual enlarged front and oblique renders for eye/lid seam diagnosis.
+ ctx.clearRect(0,0,960,640);
+ for(const [i,yaw] of [0,Math.PI/4,-Math.PI/4].entries()){
+  if(!renderer.draw(ctx,{...base,pose:'idle',yaw,animationFrame:{...base.animationFrame,pose:'idle',yaw},x:160+i*320,y:590,height:530,ambient:{night:0},lighting:{power:0},cacheKey:'face-review-'+i}))throw Error('Face review draw '+i);
+ }
+ const faces=canvas.toDataURL('image/png').split(',')[1];
+ 
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,transitions,materialAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,transitions,materialAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
  writeFileSync(resolve(out,'ambient-grades.png'),Buffer.from(report.grades,'base64'));delete report.grades;
+ writeFileSync(resolve(out,'face-review.png'),Buffer.from(report.faces,'base64'));delete report.faces;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
