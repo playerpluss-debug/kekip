@@ -4,9 +4,9 @@ import {createAvatar30Rig} from './avatar30-rig.mjs';
 try {
  const rig=createAvatar30Rig('gece'),scene=new T.Scene();scene.background=new T.Color(0xeae0ef);scene.add(rig.avatar);rig.avatar.updateMatrixWorld(true);
  const target=rig.head.getWorldPosition(new T.Vector3());target.y-=.025;
- const hemi=new T.HemisphereLight(0xfff4ed,0x9a82b6,2.1);scene.add(hemi);
- const key=new T.DirectionalLight(0xffe5d5,2.5);key.position.set(-3,4,5);scene.add(key);
- const fill=new T.DirectionalLight(0xded2ff,1.0);fill.position.set(4,2,3);scene.add(fill);
+ const hemi=new T.HemisphereLight(0xfff4ed,0xeac6b4,1.8);scene.add(hemi);
+ const key=new T.DirectionalLight(0xffe5d5,2.5);key.position.set(-3,3.5,5);scene.add(key);
+ const fill=new T.DirectionalLight(0xffe6da,1.35);fill.position.set(3,.5,4);scene.add(fill);
  const rim=new T.DirectionalLight(0xe2caff,1.7);rim.position.set(0,3,-4);scene.add(rim);
  const views=[['Ön',0],['Çapraz',Math.PI/4],['Yan',Math.PI/2]].map(([name,a])=>{
  const panel=document.createElement('div');panel.className='panel';const h=document.createElement('h3');h.textContent=name;panel.append(h);document.querySelector('#views').append(panel);
@@ -14,8 +14,8 @@ try {
  return {panel,renderer,camera:new T.OrthographicCamera(-.5,.5,.5,-.5,.01,20),a};
  });let full=false;
  function draw(){for(const {panel,renderer,camera,a} of views){const w=Math.max(120,panel.clientWidth),h=Math.round(w*1.12),aspect=w/h,span=full?1.32:.47;renderer.setSize(w,h);camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();const t=full?new T.Vector3(0,1.02,0):target;camera.position.copy(t).add(new T.Vector3(Math.sin(a)*4,0,Math.cos(a)*4));camera.lookAt(t);renderer.render(scene,camera);}}
- document.querySelector('#studio').onclick=()=>{scene.background.set(0xeae0ef);key.color.set(0xffe5d5);key.intensity=2.5;hemi.intensity=2.1;draw();};
- document.querySelector('#night').onclick=()=>{scene.background.set(0x28203e);key.color.set(0xffd2a0);key.intensity=2;hemi.intensity=1.2;draw();};
+ document.querySelector('#studio').onclick=()=>{scene.background.set(0xeae0ef);key.color.set(0xffe5d5);key.intensity=2.5;hemi.intensity=1.8;hemi.groundColor.set(0xeac6b4);fill.color.set(0xffe6da);fill.intensity=1.35;draw();};
+ document.querySelector('#night').onclick=()=>{scene.background.set(0x28203e);key.color.set(0xffd2a0);key.intensity=2;hemi.intensity=1.2;hemi.groundColor.set(0x9a82b6);fill.color.set(0xded2ff);fill.intensity=.85;draw();};
  document.querySelector('#full').onclick=()=>{full=!full;draw();};window.addEventListener('resize',draw);draw();document.querySelector('#status').textContent='Gerçek Three.js geometrisi • '+rig.bones.length+' kemik';
 }catch(e){document.querySelector('#status').textContent='Hata: '+e.message;console.error(e);}
 </script></html>
