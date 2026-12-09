@@ -5464,6 +5464,8 @@ function geceOcclusionStep(o,actor,afterActor,dt){
  if(!covered&&next>.995){geceOcclusionAlpha.delete(o.id);return 1;}
  geceOcclusionAlpha.set(o.id,next);return next;
 }
+// QA-only snapshot of the real occlusion state, without changing city simulation.
+if(typeof cityGeceRequested!=='undefined'&&cityGeceRequested&&new URLSearchParams(location.search).get('geceqa')==='1')root.KEKIPGeceOcclusionQA=()=>Array.from(geceOcclusionAlpha.entries());
 function sceneVisualLayers(objects,beds,piers,actor,seat,visible=()=>true){
  const out=[],ids=new Set();
  for(const o of objects)if(o===seat||visible(o)){out.push(o);ids.add(o.id);}
