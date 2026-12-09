@@ -61,6 +61,9 @@ try{
  const {loadGeceCityActor:loadTransitionActor}=await import('/party-lab/gece-city-v79.mjs');
  const THREE=await import('/three/build/three.module.js');
  const actor=await loadTransitionActor({THREE,loader:new GLTFLoader()});
+ const materialAudit=[];
+ actor.model.traverse(o=>{if(!o.isMesh)return;const colors=o.geometry?.getAttribute('color');const sample=[];if(colors){const stride=Math.max(1,Math.floor(colors.count/128));for(let i=0;i<colors.count;i+=stride)sample.push([colors.getX(i),colors.getY(i),colors.getZ(i)]);}
+ materialAudit.push({name:o.name,vertices:o.geometry?.getAttribute('position')?.count,normal:!!o.geometry?.getAttribute('normal'),materials:(Array.isArray(o.material)?o.material:[o.material]).map(m=>({name:m.name,type:m.type,color:m.color?.toArray(),vertexColors:m.vertexColors,map:!!m.map})),sample:sample.slice(0,128)});});
  const transitions=[];
  try{
   for(const [from,to] of [['idle','walk'],['walk','run'],['run','idle'],['idle','jump'],['idle','sit'],['seated','stand'],['idle','cast'],['wait','reel']]){
@@ -83,7 +86,7 @@ try{
  }
  const grades=canvas.toDataURL('image/png').split(',')[1];
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,transitions};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,transitions,materialAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
