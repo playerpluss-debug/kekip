@@ -12,9 +12,9 @@ const skinTone=gece?0xe3b5a2:0xdcb09a;
 const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
-const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:.25});
+const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:gece?.28:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:gece?.19:.25});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
-const pants=physical(gece?0x504760:0x403b54,.89,{sheen:.28,sheenColor:0x8b81ad,specularIntensity:.20});
+const pants=physical(gece?0x504760:0x403b54,.89,{sheen:gece?.18:.28,sheenColor:0x8b81ad,specularIntensity:.20});
 const shoe=physical(gece?0xb6a5cf:0x9286ad,.74,{specularIntensity:.38,clearcoat:.08,clearcoatRoughness:.75});
 const outsole=mat(0x443b56,.94),sole=mat(0xe0d8e9,.86),shoePanel=mat(gece?0xe0d5f0:0xc5bad7,.82),white=mat(0xfff6ed,.48),iris=mat(gece?0x497c68:0x775337,.4),pupil=mat(0x28202a,.3),brow=mat(0x49332e,.85);
 // P103: compact chibi proportions, expressed in the shared rig rather than camera scaling.
@@ -124,6 +124,17 @@ const torso=implicitSurface(gece?geceBodyField:shirtField,shirt);
 // Cloth tint follows the sculpted normal, avoiding texture downloads and extra draw calls.
 function clothTint(surface,material){const p=surface.geometry.getAttribute('position'),n=surface.geometry.getAttribute('normal'),c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const shade=.96+.04*Math.max(0,n.getY(i)),fold=.025*Math.sin(p.getY(i)*47+Math.abs(p.getX(i))*15);c.set([shade+fold,shade+fold,Math.min(1,shade+fold+.012)],i*3);}surface.geometry.setAttribute('color',new T.BufferAttribute(c,3));material.vertexColors=true;}
 clothTint(torso,shirt);
+// P157: restrained broad fabric variation instead of regular stripes.
+if(gece){
+ const p=torso.geometry.getAttribute('position'),n=torso.geometry.getAttribute('normal'),c=torso.geometry.getAttribute('color');
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const fold=.010*Math.cos(31*y+18*Math.abs(x))*Math.exp(-((y-.92)**2)/.018);
+  const shade=.97+.025*Math.max(0,n.getY(i))+.007*Math.cos(17*x+12*z)+fold;
+  c.setXYZ(i,shade,shade,shade+.006);
+ }
+ c.needsUpdate=true;
+}
 // Integrated hem coloration on the torso itself: no overlapping ring or mismatched skin weights.
 const clothColors=torso.geometry.getAttribute('color'),clothPositions=torso.geometry.getAttribute('position');
 const hemColor=new T.Color(trim.color.r/Math.max(.001,shirt.color.r),trim.color.g/Math.max(.001,shirt.color.g),trim.color.b/Math.max(.001,shirt.color.b));
@@ -494,14 +505,25 @@ for(const s of [-1,1]){
  for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);const knee=Math.exp(-Math.pow((y+.35)/.065,2)),calf=Math.exp(-Math.pow((y+.49)/.095,2)),thigh=Math.exp(-Math.pow((y+.18)/.12,2));const profile=z>=0?(gece?.007:.010)*knee+.007*thigh:-(gece?.010:.013)*calf;lp.setZ(i,z+profile*T.MathUtils.smoothstep(Math.abs(z),.018,.075));}
  for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=(gece?.0022:.0035)*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
  lp.needsUpdate=true;legSurface.geometry.computeVertexNormals();
+ if(gece){
+  const material=pants.clone(),colors=new Float32Array(lp.count*3);material.vertexColors=true;legSurface.material=material;
+  for(let i=0;i<lp.count;i++){
+   const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);
+   const seam=Math.exp(-((Math.abs(x)-.083)**2)/.00009)*Math.exp(-(z*z)/.002);
+   const cuff=(1-T.MathUtils.smoothstep(y,-.690,-.653))*.12;
+   const shade=.98-.075*seam-cuff+.012*Math.cos(36*y+8*z);
+   colors.set([shade,shade,Math.min(1,shade+.008)],i*3);
+  }
+  legSurface.geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+ }
  const knee=bone(side+'_knee',hip,0,-.35,0);
  continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:gece?.18:.21});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
  // P110: continuous sneaker shell with a flat layered sole and rounded toe.
  // Preserve the original lowest sole point (-.099) and foot bone offset.
- const sw=gece?1.07:1.12,sl=gece?1.035:1.06;
+ const sw=gece?1.015:1.12,sl=gece?1.00:1.06;
  // P121: shared sole surface with material bands, no overlapping coplanar caps.
- const soleRows=[[-.099,.001,.001,.038],[-.099,.080,.132,.038],[-.098,.092,.145,.038],[-.095,.099,.154,.038],[-.089,.103,.159,.038],[-.081,.104,.160,.038],[-.078,.104,.160,.038],[-.072,.104,.160,.038],[-.061,.103,.159,.038],[-.053,.100,.155,.038],[-.049,.095,.149,.038],[-.049,.001,.001,.038]];
+ const soleRows=gece?[[-.099,.001,.001,.038],[-.099,.077,.125,.038],[-.098,.089,.143,.038],[-.094,.098,.153,.038],[-.088,.101,.157,.038],[-.082,.102,.158,.038],[-.076,.102,.158,.038],[-.066,.101,.156,.038],[-.057,.099,.153,.038],[-.049,.094,.147,.038],[-.049,.001,.001,.038]]:[[-.099,.001,.001,.038],[-.099,.080,.132,.038],[-.098,.092,.145,.038],[-.095,.099,.154,.038],[-.089,.103,.159,.038],[-.081,.104,.160,.038],[-.078,.104,.160,.038],[-.072,.104,.160,.038],[-.061,.103,.159,.038],[-.053,.100,.155,.038],[-.049,.095,.149,.038],[-.049,.001,.001,.038]];
  const soleMesh=ringMesh(soleRows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),sole,foot,48);
  // Use vertex colours on a single material so the existing single-material skinning
  // and wet-weather pipeline can keep treating every shoe as one surface.
@@ -509,7 +531,36 @@ for(const s of [-1,1]){
  const soleMat=sole.clone();soleMat.color.set(0xffffff);soleMat.vertexColors=true;
  for(let i=0;i<sp.count;i++){const y=sp.getY(i);const c=outsole.color.clone().lerp(sole.color,T.MathUtils.smoothstep(y,-.083,-.074));const edge=1-.10*Math.exp(-Math.pow((y+.054)/.004,2));sc.set([c.r*edge,c.g*edge,c.b*edge],i*3);}
  soleGeo.setAttribute('color',new T.BufferAttribute(sc,3));soleMesh.material=soleMat;
- const shoeRings=(rows,material)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,48);
+ const shoeRings=(rows,material,segments=48)=>ringMesh(rows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),material,foot,segments);
+ if(gece){
+  // P157: continuous sneaker upper with integrated toe, side panels and laces.
+  const keys=[[-.054,.001,.001,.040],[-.052,.091,.144,.040],[-.040,.097,.149,.040],[-.018,.097,.144,.036],[.002,.087,.125,.025],[.022,.073,.095,.003],[.041,.063,.076,-.016],[.055,.055,.062,-.024],[.065,.045,.048,-.025],[.069,.001,.001,-.025]];
+  const rows=[];
+  for(let i=0;i<keys.length-1;i++){
+   const a=keys[i],b=keys[i+1],count=Math.max(2,Math.ceil((b[0]-a[0])/.0025));
+   for(let j=0;j<count;j++){const t=j/count;rows.push(a.map((v,k)=>T.MathUtils.lerp(v,b[k],t)));}
+  }
+  rows.push(keys[keys.length-1]);
+  const upperMat=shoe.clone();upperMat.vertexColors=true;upperMat.color.set(0xffffff);
+  upperMat.roughness=.83;upperMat.clearcoat=.025;upperMat.specularIntensity=.25;
+  const upper=shoeRings(rows,upperMat,80),g=upper.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),colors=new Float32Array(p.count*3);
+  const base=shoe.color.clone(),panel=shoePanel.color.clone(),edge=new T.Color(0x827498),laceColor=new T.Color(0xf1e8f7),c=new T.Color();
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i)/sw,y=p.getY(i),z=p.getZ(i)/sl,ax=Math.abs(x);
+   const toe=T.MathUtils.smoothstep(z,.115,.145);
+   const sidePanel=T.MathUtils.smoothstep(ax,.060,.088)*(1-T.MathUtils.smoothstep(z,.093,.125));
+   const tongue=(1-T.MathUtils.smoothstep(ax,.035,.052))*T.MathUtils.smoothstep(n.getY(i),.25,.75)*T.MathUtils.smoothstep(z,-.035,.005)*(1-T.MathUtils.smoothstep(z,.075,.11));
+   c.copy(base).lerp(panel,Math.max(toe*.68,sidePanel*.45,tongue*.55));
+   const toeSeam=Math.exp(-((z-.126)**2)/.000012)*T.MathUtils.smoothstep(n.getY(i),.05,.55);
+   const bottomSeam=Math.exp(-((y+.040)**2)/.000009);
+   c.lerp(edge,Math.max(toeSeam*.24,bottomSeam*.16));
+   let lace=0;
+   for(const lz of [.010,.033,.056,.079])lace=Math.max(lace,Math.exp(-((z-lz-.10*x)**2)/.000016));
+   c.lerp(laceColor,lace*tongue*.92);
+   c.toArray(colors,i*3);
+  }
+  g.setAttribute('color',new T.BufferAttribute(colors,3));
+ }else{
  shoeRings([[-.054,.001,.001,.042],[-.052,.093,.146,.042],[-.040,.099,.150,.042],[-.018,.098,.144,.038],[.002,.087,.127,.027],[.022,.073,.098,.004],[.048,.065,.073,-.021],[.061,.050,.052,-.025],[.066,.001,.001,-.025]],shoe);
  // Toe cap and padded tongue are fitted to the continuous shoe upper.
  oval(foot,shoePanel,0,-.025,.145,.083*sw,.026,.040*sl);
@@ -521,6 +572,7 @@ for(const s of [-1,1]){
  for(const sign of [-1,1]){
   const pts=[new T.Vector3(sign*.084*sw,.005,-.047),new T.Vector3(sign*.098*sw,-.012,.004),new T.Vector3(sign*.098*sw,-.022,.067)];
   mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.004,6,false),shoePanel,foot);
+ }
  }
  joints[s===1?'right':'left']={shoulder,elbow,hip,knee,foot};
 }
