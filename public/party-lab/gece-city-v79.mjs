@@ -1,6 +1,35 @@
 // V79: opt-in GLB bridge. The city retains ownership of world position and collisions.
 // The GLB clips encode direction on the root; do not apply an additional yaw.
-export const GECE_MODEL_URL='./gece/Gece_V73_Uzak.glb';
+export const GECE_MODEL_URL=new URL('./gece/Gece_V73_Uzak.glb',import.meta.url).href;
+export const GECE_ASSET=Object.freeze({bytes:9199576,sha256:'e21343f17eb8bcb123865b5eccc11c41520ef3b9cadd27b77304516460c703d2',animations:288,bones:42});
+export function validateGeceBytes(buffer){
+ const v=new DataView(buffer);
+ if(v.byteLength!==GECE_ASSET.bytes||v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==v.byteLength||v.getUint32(16,true)!==0x4e4f534a)throw Error('Invalid Gece V73 GLB');
+ const n=v.getUint32(12,true);
+ if(n>v.byteLength-20)throw Error('Invalid JSON chunk');
+ const json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,n)));
+ if(json.animations?.length!==GECE_ASSET.animations||json.skins?.[0]?.joints?.length!==GECE_ASSET.bones)throw Error('Wrong Gece version');
+ const names=new Set(json.animations.map(a=>a.name));
+ for(const action of Object.keys(actions))for(let i=0;i<8;i++)if(!names.has(clipName(action,i*Math.PI/4)))throw Error('Missing directional clip '+action);
+ if(!names.has('Gece_Idle_Gaze_Blink'))throw Error('Missing facial animation');
+ return json;
+}
+// Loader is injected by the host so its Three.js version stays consistent.
+// An absent or corrupt asset must not disable the existing city avatar.
+export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto,...options}={}){
+ if(!loader?.parseAsync||typeof fetchImpl!=='function'||!cryptoImpl?.subtle)throw Error('Gece loader requires GLTFLoader and secure SHA-256 support');
+ const response=await fetchImpl(url,{signal});
+ if(!response.ok)throw Error('Gece asset HTTP '+response.status);
+ const buffer=await response.arrayBuffer();
+ validateGeceBytes(buffer);
+ const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',buffer)),x=>x.toString(16).padStart(2,'0')).join('');
+ if(digest!==GECE_ASSET.sha256)throw Error('Gece asset hash mismatch');
+ if(signal?.aborted)throw new Error('Gece loading cancelled');
+ const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
+ const actor=createGeceCityActor({THREE,gltf,...options});
+ if(signal?.aborted){actor.dispose();throw new Error('Gece loading cancelled');}
+ return actor;
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=(x,n)=>((x%n)+n)%n;
 const actions=Object.freeze({idle:'IdleBreath',walk:'Walk',run:'Run',jump:'Jump',runJump:'RunJump_Straight',sit:'SitDown',seated:'SeatedIdle',stand:'StandUp',carry:'CarryHold',pickup:'PickUp',putdown:'PutDown',cast:'FishCast',wait:'FishWait',reel:'FishReel',fishEnd:'FishEnd',wave:'Wave',clap:'Clap',cheer:'Cheer',dance:'Dance'});
