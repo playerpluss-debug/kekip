@@ -257,6 +257,21 @@ if(city30Requested){
  const requestJump=()=>{if(!city30Failed&&!activity&&city30Bridge)return city30Bridge.jump();return false;};
  jumpButton.addEventListener('click',requestJump);
  addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog'))return;e.preventDefault();requestJump();});
+ // Explicit offline QA mode: use real world interaction approach and public interaction handler.
+ if(cityGeceRequested&&new URLSearchParams(location.search).get('geceqa')==='1'&&['localhost','127.0.0.1'].includes(location.hostname)){
+  window.KEKIPGeceQA=Object.freeze({
+   approach(kind){
+    if(window.CityOnline?.online||!['sit','fish'].includes(kind))return false;
+    for(const target of W.objects.filter(o=>o.action===kind&&o.entry)){
+     const candidate={x:target.entry.x,y:target.entry.y};
+     const entry=W.interactionApproach(candidate,target);
+     if(!entry||W.nearby(candidate)?.id!==target.id)continue;
+     activity=null;Object.assign(p,entry);frameKey='';city30Bridge?.reset();return true;
+    }
+    return false;
+   }
+  });
+ }
  const pilotLabel=document.createElement('span');pilotLabel.textContent='Avatar 30 · yükleniyor';pilotLabel.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#24182e;color:white;padding:6px 10px;border-radius:6px;font:12px system-ui;pointer-events:none';
  document.body.append(pilotLabel);
  const pilotTimer=setInterval(()=>{pilotLabel.textContent=city30Failed?'Avatar 30 · hata: '+city30Stats.error:city30Stats.draws?'Avatar 30 · aktif ('+city30Stats.draws+')':'Avatar 30 · '+(city30Stats.ready?'çizim bekleniyor':'yükleniyor');},500);
@@ -284,7 +299,7 @@ function drawCity30(x,y,dx,dy,dt){
   if(!frame)return false;
   city30Clock+=dt;
   const character=selected,visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
-  city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;
+  city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;city30Stats.position={x:p.x,y:p.y};city30Stats.motionMode=frame.mode;city30Stats.activity=activity?.kind??null;city30Stats.yaw=frame.yaw;
   city30IdleAge=visualMode==='idle'&&!changed?city30IdleAge+dt:0;
   // Smooth frame timing and use hysteresis to avoid oscillating quality on short stalls.
   city30FrameMean+=(Math.min(.1,dt)-city30FrameMean)*(1-Math.exp(-dt*3));
