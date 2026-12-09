@@ -9,7 +9,7 @@ const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,r
 // Per-vertex colour on the head keeps blush integrated without floating decals.
 const skinTone=gece?0xf0bda8:0xdcb09a;
 // P111: soft dielectric skin response, with a subtle warm grazing-light lobe.
-const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
+const skin=physical(skinTone,gece?.64:.76,{specularIntensity:gece?.32:.26,ior:1.38,sheen:gece?.22:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:.25});
@@ -267,24 +267,24 @@ function createGeceEye(side){
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
- const group=new T.Group();group.position.set(side*.238,-.059,-.004);group.rotation.y=side*.20;head.add(group);
+ const group=new T.Group();group.position.set(side*.235,-.086,-.010);group.rotation.y=side*.24;head.add(group);
  const verts=[],colors=[],indices=[],N=48,M=32;
  const base=new T.Color(0xffffff),recess=new T.Color(0xe3b2a6);
  for(let i=0;i<=M;i++){
   const p=Math.PI*i/M,rad=Math.sin(p),front=Math.cos(p);
   for(let j=0;j<N;j++){
    const t=j/N*Math.PI*2,ct=Math.cos(t),st=Math.sin(t);
-   const x=side*(.010+.032*rad*ct*(1+.12*st)),y=.048*rad*st;
+   const x=side*(.014+.039*rad*ct*(1+.10*st)),y=.055*rad*st;
    const bowl=Math.exp(-Math.pow((rad*ct-.13)/.48,2)-Math.pow((rad*st+.04)/.60,2));
    const rim=Math.exp(-Math.pow((rad-.76)/.16,2));
-   const z=.027*front-(front>0?.011*bowl*front:0)+(front>0?.005*rim*front:0);
+   const fold=Math.exp(-((rad*ct+.25)**2)/.035-((rad*st+.05)**2)/.21);const z=.030*front+(front>0?(-.017*bowl+.007*rim+.004*fold)*front:0);
    verts.push(x,y,z);
-   const color=base.clone().lerp(recess,Math.max(0,front)*bowl*.55);colors.push(color.r,color.g,color.b);
+   const color=base.clone().lerp(recess,Math.max(0,front)*bowl*.72);colors.push(color.r,color.g,color.b);
   }
  }
  for(let i=0;i<M;i++)for(let j=0;j<N;j++){
   const a=i*N+j,b=i*N+(j+1)%N,c=b+N,d=a+N;
-  if(side>0)indices.push(a,d,b,b,d,c);else indices.push(a,b,d,b,c,d);
+  if(side>0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
  mesh(g,faceSkin,group);
