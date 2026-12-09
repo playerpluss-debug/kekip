@@ -1,6 +1,6 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=146';
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=181';
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
@@ -19,7 +19,7 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   motion.setMode(mode);motion.setGaitRate(rate);
   const raw=motion.update(dt),headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
   const pose=motion.action?raw:applyTurnBalance(applyBodyBalance(raw,balance),headingError,speed);
-  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action};
+  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
  return Object.freeze({advance,reset,jump:motion.jump});
 }
