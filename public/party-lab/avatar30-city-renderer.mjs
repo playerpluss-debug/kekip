@@ -111,11 +111,15 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
      // This also adapts unlit facial materials without changing their textures.
      if(rig.geceGLB){
       const r=readback[from]*k,g=readback[from+1]*k,b=readback[from+2]*k;
-      const l=.2126*r+.7152*g+.0722*b,sat=1.055;
-      const warm=power*.035,shade=1-night*.12;
-      dst[to]=Math.max(0,Math.min(255,Math.round((l+(r-l)*sat)*shade*(1+warm))));
-      dst[to+1]=Math.max(0,Math.min(255,Math.round((l+(g-l)*sat)*shade)));
-      dst[to+2]=Math.max(0,Math.min(255,Math.round((l+(b-l)*sat)*shade*(1+night*.045-warm))));
+      const l=.2126*r+.7152*g+.0722*b;
+      // Soft peach midtone correction, limited to warm skin-like pixels.
+      const smooth=(v)=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+      const skin=smooth((r-b-5)/25)*smooth((r-g+4)/18)*smooth((l-65)/65)*smooth((255-l)/35);
+      const sat=1.055,shade=1-night*(.12-.04*skin),warm=power*.035;
+      const lift=skin*5*(1-l/255);
+      dst[to]=Math.max(0,Math.min(255,Math.round((l+(r-l)*sat)*shade*(1+warm)+skin*7+lift)));
+      dst[to+1]=Math.max(0,Math.min(255,Math.round((l+(g-l)*sat)*shade+skin*2+lift)));
+      dst[to+2]=Math.max(0,Math.min(255,Math.round((l+(b-l)*sat)*shade*(1+night*.045-warm)-skin*3+lift)));
      }else{
       dst[to]=Math.min(255,Math.round(readback[from]*k));
       dst[to+1]=Math.min(255,Math.round(readback[from+1]*k));
