@@ -5459,7 +5459,7 @@ function geceOcclusionStep(o,actor,afterActor,dt){
  const q=P(o.x,o.y),p0=P(actor.x,actor.y);
  const halfWidth=(o.w+o.h)*24*zoom,top=(o.w+o.h)*24*zoom+75*zoom;
  const covered=afterActor&&Math.abs(p0[0]-q[0])<halfWidth&&p0[1]-40*zoom<q[1]+16*zoom&&p0[1]>q[1]-top;
- const old=geceOcclusionAlpha.get(o.id)??1,target=covered?.30:1;
+ const old=geceOcclusionAlpha.get(o.id)??1,target=covered?.14:1;
  const next=old+(target-old)*(1-Math.exp(-Math.max(0,dt)*12));
  if(!covered&&next>.995){geceOcclusionAlpha.delete(o.id);return 1;}
  geceOcclusionAlpha.set(o.id,next);return next;
