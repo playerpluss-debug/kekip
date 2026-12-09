@@ -104,8 +104,42 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    data[j+2]=clamp(blue*(1-.20*glare),0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
-  temp?.dispose();
+  // V99: actual lighting for facial skin, with a continuous blend back to the
+  // original unlit detail colors. Avoid a second full-strength baked shadow.
   o.geometry.setAttribute('color',new THREE.BufferAttribute(data,source.itemSize));
+  if(!o.geometry.getAttribute('normal'))o.geometry.computeVertexNormals();
+  const pos=o.geometry.getAttribute('position'),normal=o.geometry.getAttribute('normal');
+  // Weld normals at coincident positions without welding skin weights or morphs.
+  const groups=new Map(),keys=new Array(pos.count);
+  for(let i=0;i<pos.count;i++){
+   const k=[pos.getX(i),pos.getY(i),pos.getZ(i)].map(x=>Math.round(x*100000)).join(':');
+   keys[i]=k;let v=groups.get(k);if(!v){v=new THREE.Vector3();groups.set(k,v);}
+   v.x+=normal.getX(i);v.y+=normal.getY(i);v.z+=normal.getZ(i);
+  }
+  for(const v of groups.values())v.normalize();
+  for(let i=0;i<pos.count;i++){const v=groups.get(keys[i]);normal.setXYZ(i,v.x,v.y,v.z);}
+  normal.needsUpdate=true;
+  const weights=new Float32Array(source.count);
+  for(let i=0;i<source.count;i++){
+   const r=source.getX(i),g=source.getY(i),b=source.getZ(i);
+   const warm=clamp((r-g-.02)/.10,0,1)*clamp((r-b-.02)/.10,0,1)*clamp((r-.35)/.35,0,1);
+   weights[i]=warm;
+  }
+  o.geometry.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
+  const old=o.material;
+  if(!Array.isArray(old)&&old?.isMeshBasicMaterial){
+   const lit=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,metalness:0,side:old.side,transparent:old.transparent,opacity:old.opacity,alphaTest:old.alphaTest,depthWrite:old.depthWrite});
+   lit.name='Gece hybrid skin lighting V99';
+   lit.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float geceSkinWeight; varying float vGeceSkinWeight;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceSkinWeight = geceSkinWeight;');
+    shader.fragmentShader='varying float vGeceSkinWeight;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.72, clamp(vGeceSkinWeight * 0.70, 0.0, 0.70));\n#include <opaque_fragment>');
+   };
+   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v99';
+   o.material=lit;
+  }
+  temp?.dispose();
  });
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
