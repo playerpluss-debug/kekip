@@ -74,7 +74,14 @@ try{
  assert.equal(initial.renderer?.geceLoads,1,JSON.stringify(initial));
  assert.equal(initial.failed,false);
  await page.screenshot({path:resolve(out,'city-idle.png')});
- await page.keyboard.down('ArrowRight');await page.waitForTimeout(1200);await page.keyboard.up('ArrowRight');
+ await page.bringToFront();
+ await page.locator('canvas').first().click({position:{x:300,y:250}});
+ const start=await page.evaluate(()=>window.KEKIPCity30Pilot.stats.position);
+ await page.keyboard.down('ArrowRight');
+ try{
+  await page.waitForFunction(origin=>{const p=window.KEKIPCity30Pilot.stats.position;return p&&Math.hypot(p.x-origin.x,p.y-origin.y)>.05;},start,{timeout:15000});
+ }finally{await page.keyboard.up('ArrowRight');}
+
  await page.screenshot({path:resolve(out,'city-after-move.png')});
  const final=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
  assert.equal(final.failed,false);assert.ok(final.draws>initial.draws);
