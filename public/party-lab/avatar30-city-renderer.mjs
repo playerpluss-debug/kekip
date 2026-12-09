@@ -107,9 +107,20 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
      dst[to+3]=a;
      if(!a){dst[to]=dst[to+1]=dst[to+2]=0;continue;}
      const k=premultiplied?255/a:1;
-     dst[to]=Math.min(255,Math.round(readback[from]*k));
-     dst[to+1]=Math.min(255,Math.round(readback[from+1]*k));
-     dst[to+2]=Math.min(255,Math.round(readback[from+2]*k));
+     // Apply a restrained, alpha-safe grade to the baked GLB colors only.
+     // This also adapts unlit facial materials without changing their textures.
+     if(rig.geceGLB){
+      const r=readback[from]*k,g=readback[from+1]*k,b=readback[from+2]*k;
+      const l=.2126*r+.7152*g+.0722*b,sat=1.055;
+      const warm=power*.035,shade=1-night*.12;
+      dst[to]=Math.max(0,Math.min(255,Math.round((l+(r-l)*sat)*shade*(1+warm))));
+      dst[to+1]=Math.max(0,Math.min(255,Math.round((l+(g-l)*sat)*shade)));
+      dst[to+2]=Math.max(0,Math.min(255,Math.round((l+(b-l)*sat)*shade*(1+night*.045-warm))));
+     }else{
+      dst[to]=Math.min(255,Math.round(readback[from]*k));
+      dst[to+1]=Math.min(255,Math.round(readback[from+1]*k));
+      dst[to+2]=Math.min(255,Math.round(readback[from+2]*k));
+     }
     }
     raster.ctx.putImageData(raster.pixels,0,0);raster.key=key;
    }
