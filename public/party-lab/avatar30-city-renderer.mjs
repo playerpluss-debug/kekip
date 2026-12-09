@@ -56,7 +56,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
   const targetPixels=size*Math.max(1,pixelScale);
-  const desired=rig.geceGLB?Math.min(384,Math.max(128,Math.ceil(targetPixels*.75/32)*32)):targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
+  const desired=rig.geceGLB?Math.min(384,Math.max(160,Math.ceil(targetPixels/32)*32)):targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
   // Deterministic 64px resolution buckets: returning to the same zoom must restore the same raster size.
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
