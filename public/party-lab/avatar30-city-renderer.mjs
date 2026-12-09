@@ -71,7 +71,21 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    {
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
     if(raster.canvas.width!==rasterResolution){raster.canvas.width=raster.canvas.height=rasterResolution;}
-    raster.ctx.clearRect(0,0,rasterResolution,rasterResolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
+    raster.ctx.clearRect(0,0,rasterResolution,rasterResolution);
+    if(key!==null){
+     // A cached frame must be an owned, synchronous pixel snapshot, not a deferred
+     // GPU-backed drawImage of a shared WebGL canvas that will be reused.
+     const gl=renderer.getContext(),n=rasterResolution,raw=new Uint8Array(n*n*4);
+     gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,raw);
+     const frame=raster.ctx.createImageData(n,n),pixels=frame.data,premultiplied=gl.getContextAttributes()?.premultipliedAlpha!==false;
+     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const src=((n-1-y)*n+x)*4,dst=(y*n+x)*4,a=raw[src+3];
+      pixels[dst+3]=a;
+      if(a){const factor=premultiplied?255/a:1;for(let k=0;k<3;k++)pixels[dst+k]=Math.min(255,Math.round(raw[src+k]*factor));}
+     }
+     raster.ctx.putImageData(frame,0,0);
+    }else raster.ctx.drawImage(renderer.domElement,0,0);
+    raster.key=key;
    }
   }
   if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
