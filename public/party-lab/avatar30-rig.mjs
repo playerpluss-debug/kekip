@@ -464,35 +464,38 @@ for(const s of [-1,1]){
  const side=s===1?'right':'left';const shoulder=bone(side+'_shoulder',chestBone,s*(gece?.166:.216),gece?-.039:-.025,0);shoulder.rotation.z=s*.095;
  // Sleeve is now part of the continuous torso surface; arm begins inside it.
  // P108: soft forearm and upper-arm volume with continuous rounded taper.
- const armSurface=sectionCurve([[-.622,.001,.001],[-.607,.041,.035],[-.583,.058,.054],[-.53,.077,.069],[-.45,.087,.081],[-.37,.083,.078],[-.32,.079,.074],[-.26,.091,.084],[-.19,.097,.089],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
+ // P156: independent Gece arm profile, with a smoother elbow and fitted wrist.
+ const armSurface=gece?sectionCurve([[-.639,.001,.001],[-.628,.025,.023],[-.612,.034,.030],[-.585,.043,.040],[-.54,.056,.051],[-.48,.066,.061],[-.42,.070,.065],[-.36,.065,.061],[-.32,.064,.060],[-.27,.073,.067],[-.20,.079,.073],[-.13,.074,.068],[-.06,.059,.055],[-.02,.038,.035],[.005,.001,.001]],skin,shoulder,48):sectionCurve([[-.622,.001,.001],[-.607,.041,.035],[-.583,.058,.054],[-.53,.077,.069],[-.45,.087,.081],[-.37,.083,.078],[-.32,.079,.074],[-.26,.091,.084],[-.19,.097,.089],[-.11,.081,.075],[-.055,.070,.066],[-.020,.043,.041],[.005,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.84,.91,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18))),z*(gece?T.MathUtils.lerp(.85,.92,T.MathUtils.smoothstep(y,-.59,-.20)):T.MathUtils.lerp(.91,1.02,T.MathUtils.smoothstep(y,-.59,-.18)))]),skin,shoulder);
  const elbow=bone(side+'_elbow',shoulder,0,-.32,0);
- continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:.19});
+ continuous.push({surface:armSurface,upper:shoulder,lower:elbow,hinge:-.32,width:gece?.16:.19});
  // P95: connected wrist/palm and individually deformable rounded digits.
  const hand=bone(side+'_hand',elbow,0,-.28,0);
  // P120: readable chibi hands, preserving finger joint names and grip compatibility.
  // P134: readable rounded chibi hands, without changing their attachment bones.
  const handScale=gece?1.13:1.19;
- sectionCurve([[-.068,.001,.001],[-.060,.046,.030],[-.044,.053,.038],[-.021,.049,.036],[.004,.037,.032],[.023,.031,.029],[.034,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
+ // P156: a rounded palm with a narrower wrist and a flatter knuckle line.
+ sectionCurve((gece?[[-.070,.001,.001],[-.064,.036,.024],[-.052,.047,.030],[-.036,.048,.032],[-.015,.043,.032],[.005,.033,.028],[.024,.028,.026],[.039,.001,.001]]:[[-.068,.001,.001],[-.060,.046,.030],[-.044,.053,.038],[-.021,.049,.036],[.004,.037,.032],[.023,.031,.029],[.034,.001,.001]]).map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,hand);
  for(let i=0;i<4;i++){
-  const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*.023*handScale,-.052*handScale,.002);
-  const length=[.048,.057,.054,.043][i]*handScale;
+  const finger=bone(side+'_finger_'+i,hand,s*(i-1.5)*(gece?.0215:.023)*handScale,-(gece?.049:.052)*handScale,.002);
+  const length=(gece?[.043,.050,.048,.037]:[.048,.057,.054,.043])[i]*handScale;
   finger.rotation.x=-.12;finger.rotation.z=s*(i-1.5)*.035;
   const digit=sectionCurve([[-length,.001,.001],[-length*.90,.009*handScale,.009*handScale],[-length*.68,.0105*handScale,.011*handScale],[-length*.40,.011*handScale,.011*handScale],[-length*.12,.012*handScale,.012*handScale],[.008,.009*handScale,.009*handScale],[.012,.001,.001]],skin,finger);
   const tip=bone(side+'_finger_tip_'+i,finger,0,-length*.52,0);
-  continuous.push({surface:digit,upper:finger,lower:tip,hinge:-length*.52,width:length*.62});
+  continuous.push({surface:digit,upper:finger,lower:tip,hinge:-length*.52,width:length*.62,rootBlend:gece?hand:null});
  }
  const thumb=bone(side+'_thumb',hand,-s*.037*handScale,-.018*handScale,.016);thumb.rotation.z=-s*.46;thumb.rotation.x=-.20;
  sectionCurve([[-.051,.001,.001],[-.043,.010,.010],[-.030,.014,.013],[-.012,.017,.016],[.009,.012,.013],[.016,.001,.001]].map(([y,x,z])=>[y*handScale,x*handScale,z*handScale]),skin,thumb);
  const hip=bone(side+'_hip',pelvisBone,s*(gece?.135:.125),0,0);
- const legSurface=sectionCurve([[-.70,.001,.001],[-.68,.073,.068],[-.61,.089,.083],[-.54,.102,.095],[-.46,.106,.100],[-.38,.096,.093],[-.32,.100,.096],[-.24,.113,.109],[-.14,.116,.112],[-.06,.110,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
+ // Separate thigh, knee, calf and cuff contours; preserve IK segment lengths.
+ const legSurface=gece?sectionCurve([[-.724,.001,.001],[-.710,.053,.049],[-.686,.066,.061],[-.64,.073,.068],[-.58,.083,.078],[-.51,.095,.089],[-.45,.097,.091],[-.39,.088,.084],[-.35,.087,.083],[-.30,.096,.092],[-.22,.109,.101],[-.14,.115,.109],[-.065,.110,.104],[.025,.092,.087],[.06,.001,.001]],pants,hip,48):sectionCurve([[-.70,.001,.001],[-.68,.073,.068],[-.61,.089,.083],[-.54,.102,.095],[-.46,.106,.100],[-.38,.096,.093],[-.32,.100,.096],[-.24,.113,.109],[-.14,.116,.112],[-.06,.110,.106],[.025,.095,.091],[.06,.001,.001]].map(([y,x,z])=>[y,x*(gece?T.MathUtils.lerp(.87,1.025,T.MathUtils.smoothstep(y,-.50,-.12)):T.MathUtils.lerp(.94,1.02,T.MathUtils.smoothstep(y,-.55,-.14))),z*(gece?T.MathUtils.lerp(.89,.99,T.MathUtils.smoothstep(y,-.48,-.12)):T.MathUtils.lerp(.95,1.02,T.MathUtils.smoothstep(y,-.55,-.14)))]),pants,hip);
  // Rounded cloth creases at knee and ankle; keep the same skinning weights.
  const lp=legSurface.geometry.getAttribute('position');
  // Sculpt front knee and rear calf volumes independently while retaining the rig axes.
- for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);const knee=Math.exp(-Math.pow((y+.35)/.065,2)),calf=Math.exp(-Math.pow((y+.49)/.095,2)),thigh=Math.exp(-Math.pow((y+.18)/.12,2));const profile=z>=0?.010*knee+.007*thigh:-.013*calf;lp.setZ(i,z+profile*T.MathUtils.smoothstep(Math.abs(z),.018,.075));}
- for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=.0035*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
+ for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i);const knee=Math.exp(-Math.pow((y+.35)/.065,2)),calf=Math.exp(-Math.pow((y+.49)/.095,2)),thigh=Math.exp(-Math.pow((y+.18)/.12,2));const profile=z>=0?(gece?.007:.010)*knee+.007*thigh:-(gece?.010:.013)*calf;lp.setZ(i,z+profile*T.MathUtils.smoothstep(Math.abs(z),.018,.075));}
+ for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),r=Math.hypot(x,z);if(r<.01)continue;const kneeFold=Math.exp(-Math.pow((y+.35)/.085,2)),cuffFold=Math.exp(-Math.pow((y+.62)/.047,2));const d=(gece?.0022:.0035)*Math.sin(y*83+x*24)*(kneeFold+cuffFold);lp.setXYZ(i,x*(1+d/r),y,z*(1+d/r));}
  lp.needsUpdate=true;legSurface.geometry.computeVertexNormals();
  const knee=bone(side+'_knee',hip,0,-.35,0);
- continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:.21});
+ continuous.push({surface:legSurface,upper:hip,lower:knee,hinge:-.35,width:gece?.18:.21});
  const foot=bone(side+'_foot',knee,0,-.345,.035);
  // P110: continuous sneaker shell with a flat layered sole and rounded toe.
  // Preserve the original lowest sole point (-.099) and foot bone offset.
@@ -560,19 +563,21 @@ bindSurface(torso,p=>{
  return [[arm,armWeight],[chestBone,(1-armWeight)*chestWeight],[spineBone,(1-armWeight)*(1-chestWeight)*spineWeight],[pelvisBone,(1-armWeight)*(1-chestWeight)*(1-spineWeight)]];
 });
 // Each limb is a continuous mesh, with a smooth two-bone transition at the hinge.
-for(const {surface,upper,lower,hinge,width} of continuous){
+for(const {surface,upper,lower,hinge,width,rootBlend} of continuous){
  const inverse=new T.Matrix4().copy(upper.matrixWorld).invert().multiply(avatar.matrixWorld);
  // P135: blend the enlarged wrist into the moving palm, so a bent grip does not expose a seam.
  const palm=upper.name.endsWith('_shoulder')?lower.children.find(b=>b.isBone&&b.name.endsWith('_hand')):null;
  bindSurface(surface,p=>{
   const y=p.clone().applyMatrix4(inverse).y;
   const lowerWeight=1-blend(hinge-width/2,hinge+width/2,y);
-  const palmWeight=palm?1-blend(-.624,-.557,y):0;
+  const palmWeight=palm?1-blend(gece?-.628:-.624,gece?-.563:-.557,y):0;
   // P136: distribute ankle deformation into the foot rather than leaving the cuff rigid on the shin.
   const foot=upper.name.endsWith('_hip')?lower.children.find(b=>b.isBone&&b.name.endsWith('_foot')):null;
-  const ankleWeight=foot?1-blend(-.705,-.625,y):0;
+  const ankleWeight=foot?1-blend(gece?-.714:-.705,gece?-.650:-.625,y):0;
   const distalWeight=palmWeight+ankleWeight;
-  return [[upper,(1-lowerWeight)*(1-distalWeight)],[lower,lowerWeight*(1-distalWeight)],[palm,palmWeight],[foot,ankleWeight]];
+  // Finger roots follow the palm at the knuckle before transitioning into the digit.
+  const rootWeight=rootBlend?blend(-.014,.009,y)*.85:0;
+  return [[upper,(1-lowerWeight)*(1-distalWeight)*(1-rootWeight)],[lower,lowerWeight*(1-distalWeight)*(1-rootWeight)],[palm,palmWeight],[foot,ankleWeight],[rootBlend,rootWeight]];
  });
 }
 // Rigid accessories and facial surfaces follow their attachment bone.
