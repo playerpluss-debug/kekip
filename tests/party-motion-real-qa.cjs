@@ -124,6 +124,27 @@ async function main(){
    assert.equal(pilot.failed,false);assert.ok(pilot.renderer.renders>0);
    assert.deepEqual(cityErrors,[]);
    console.log('PASS Avatar30 active city actor rendering '+JSON.stringify(pilot));
+   // Gece GLB network pilot: same authenticated party, two real browser clients.
+   for(const page of [a,b]){
+    await page.goto(base+'/party-lab/city.html?avatar22=1&gece3d=1',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&window.KEKIPCity30Pilot?.ready,null,{timeout:60000});
+    await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.renderer?.geceLoads>=1,null,{timeout:90000});
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
+    await page.locator('#cityOnlineToggle').click();
+    await page.waitForFunction(()=>window.CityOnline?.online,null,{timeout:30000});
+    await page.getByRole('button',{name:'Kapat',exact:true}).click();
+   }
+   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&x.motion22)&&window.KEKIPCity30Pilot.stats.renderer.geceLoads>=2,null,{timeout:90000});
+   const remoteOrigin=await a.evaluate(()=>{const x=window.CityOnline.remotes(1/60).find(x=>x.state.name==='qa_motion_b');return {x:x.state.x,y:x.state.y};});
+   await b.bringToFront();await b.keyboard.down('ArrowRight');
+   try{await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),remoteOrigin,{timeout:30000});}finally{await b.keyboard.up('ArrowRight');}
+   await a.bringToFront();await a.screenshot({path:'qa-gece-network.png'});
+   await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
+   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).length===0,null,{timeout:30000});
+   assert.equal(await a.evaluate(()=>window.KEKIPCity30Pilot.stats.failed),false);
+   assert.deepEqual(cityErrors,[]);
+   console.log('PASS Gece real authenticated two-client motion and disconnect');
+
 
   }finally{for(const ctx of cityContexts)await ctx.close();await browser.close();browser=null;isolated.disconnect();}
   for(const i of [1,0,2])await party(i,'leave');
