@@ -75,7 +75,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const rawR=source.getX(i),rawG=source.getY(i),rawB=source.getZ(i);
    const decode=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
    const mask=clamp((rawR-rawG-.025)/.12,0,1)*clamp((rawR-rawB-.025)/.12,0,1)*clamp((rawR-.40)/.25,0,1);
-   const mix=.68*mask;
+   const mix=.85*mask;
    const r=rawR+(decode(rawR)-rawR)*mix,g=rawG+(decode(rawG)-rawG)*mix,b=rawB+(decode(rawB)-rawB)*mix;
    const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
    const l=.2126*r+.7152*g+.0722*b;
@@ -88,9 +88,16 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    // Retain the original baked red variation and deepen existing warm midtones.
    // Do not infer cheek position from unknown mesh coordinates.
    const blush=skin*smooth((r-g-.10)/.18)*(1-smooth((l-.65)/.22));
-   data[j]=clamp(r*(1-.045*highlight)*volume+blush*.025,0,1);
-   data[j+1]=clamp(g*(1-.065*highlight)*volume-blush*.012,0,1);
-   data[j+2]=clamp(b*(1-.075*highlight)*volume+blush*.008,0,1);
+   // Anchor bright facial skin to the measured warm neck/arm palette.
+   // Preserve luminance variation and keep eyes, brows and neutral highlights outside the mask.
+   const match=skin*.42;
+   const peak=clamp(l/.65,.65,1.16);
+   const rr=r*(1-.045*highlight)*volume+blush*.025;
+   const gg=g*(1-.065*highlight)*volume-blush*.012;
+   const bb=b*(1-.075*highlight)*volume+blush*.008;
+   data[j]=clamp(rr+(peak*.82-rr)*match,0,1);
+   data[j+1]=clamp(gg+(peak*.55-gg)*match,0,1);
+   data[j+2]=clamp(bb+(peak*.47-bb)*match,0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
   temp?.dispose();
