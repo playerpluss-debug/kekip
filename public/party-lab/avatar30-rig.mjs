@@ -1,6 +1,7 @@
 // Reusable Avatar 30 geometry and skeleton; no DOM or renderer ownership.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-export function createAvatar30Rig(character='golge'){
+import {createGeceSculpt} from './gece-sculpt.mjs';
+export function createAvatar30Rig(character='golge', {faceModel='sculpt'}={}){
 character=character==='gece'?'gece':'golge';const gece=character==='gece';
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
 // City palette: soft skin sheen, matte woven fabrics and restrained leather highlights.
@@ -147,7 +148,7 @@ let headSurface=sectionCurve(gece?
  [[-.25,.001,.001],[-.244,.096,.086],[-.227,.154,.133],[-.195,.194,.163],[-.15,.217,.185],[-.095,.234,.199],[-.035,.249,.208],[.045,.260,.216],[.105,.259,.213],[.165,.243,.199],[.215,.205,.171],[.253,.148,.126],[.277,.083,.073],[.286,.001,.001]],skin,head,64);
 // P147: Gece prototype uses an independently authored front/back contour cage.
 // Separate horizontal facial depth and rear skull depth at each anatomical landmark.
-if(gece){
+if(gece&&faceModel==='legacy'){
  // Latitude cage: exact shared poles, round crown and an anterior chin.
  // Width/depth coefficients multiply sin(latitude), not linear-height radii.
  const rows=[[0,.296,.218,.140,.088],[.12,.307,.231,.170,.062],[.25,.287,.237,.195,.026],[.50,.274,.239,.216,.014],[.70,.290,.267,.229,.008],[.88,.308,.272,.234,.002],[1,.310,.257,.227,-.005]];
@@ -166,6 +167,10 @@ if(gece){
  for(let i=0;i<M-2;i++)for(let j=0;j<N;j++){const a=1+i*N+j,b=1+i*N+(j+1)%N,c=b+N,d=a+N;idx.push(a,d,b,b,d,c);}
  const last=1+(M-2)*N;for(let j=0;j<N;j++)idx.push(last+j,top,last+(j+1)%N);
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+ headSurface.removeFromParent();headSurface.geometry.dispose();headSurface=mesh(geo,skin,head);
+}
+if(gece&&faceModel!=='legacy'){
+ const geo=createGeceSculpt(T);
  headSurface.removeFromParent();headSurface.geometry.dispose();headSurface=mesh(geo,skin,head);
 }
 headSurface.material=faceSkin;
