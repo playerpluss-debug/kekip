@@ -51,7 +51,11 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  const bounds=new THREE.Box3().setFromObject(model,true),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<=0)throw Error('Invalid model height');
  const scale=modelHeight/height;
- model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;avatar.add(model);
+ const normalization=new THREE.Group();normalization.scale.setScalar(scale);normalization.position.y=-bounds.min.y*scale;normalization.add(model);avatar.add(normalization);
+ const pelvis=model.getObjectByName('pelvis');if(!pelvis?.isBone)throw Error('Missing Gece pelvis');
+ // The reference GLB contains baked vertex colors and KHR_materials_unlit.
+ // Preserve those colors, but allow the city lights to affect the character.
+ const materials=new Map();model.traverse(o=>{if(!o.isMesh)return;const convert=m=>{if(!m?.isMeshBasicMaterial)return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});for(const m of materials.keys())m.dispose();
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -74,5 +78,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,update,dispose,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,character:'gece',modelHeight});
 }
