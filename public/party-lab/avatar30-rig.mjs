@@ -139,7 +139,7 @@ const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.106,.086],[1.40,.0
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.158,.104],[.735,.203,.127],[.78,.217,.139],[.82,.216,.141],[.86,.200,.130],[.90,.174,.113],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);head.position.y=-.065;
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.10:1.23,gece?1.22:1.12,gece?1.25:1.15);head.position.y=-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 let headSurface=sectionCurve(gece?
@@ -148,10 +148,10 @@ let headSurface=sectionCurve(gece?
 // P147: Gece prototype uses an independently authored front/back contour cage.
 // Separate horizontal facial depth and rear skull depth at each anatomical landmark.
 if(gece){
- const rows=[[-.250,.001,.047,.047],[-.238,.092,.130,.075],[-.216,.151,.168,.111],[-.183,.188,.190,.139],[-.145,.225,.206,.157],[-.100,.245,.217,.173],[-.055,.251,.213,.183],[.000,.251,.205,.190],[.045,.257,.211,.194],[.090,.260,.219,.198],[.140,.250,.216,.192],[.190,.222,.189,.169],[.235,.176,.151,.135],[.267,.106,.093,.087],[.285,.001,.008,.008]];
+ const rows=[[-.250,.001,.001,.001],[-.238,.075,.080,.067],[-.216,.137,.135,.115],[-.183,.180,.167,.153],[-.145,.213,.187,.178],[-.100,.233,.199,.195],[-.055,.247,.205,.207],[.000,.253,.211,.218],[.045,.259,.218,.224],[.090,.260,.219,.225],[.140,.249,.210,.215],[.190,.221,.188,.192],[.235,.173,.148,.151],[.267,.103,.090,.092],[.285,.001,.001,.001]];
  const sample=(y,k)=>{let i=0;while(i<rows.length-2&&y>rows[i+1][0])i++;const a=rows[i],b=rows[i+1],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1);const p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)];const d=b[0]-a[0],m0=(b[k]-p[k])/(b[0]-p[0])*d,m1=(q[k]-a[k])/(q[0]-a[0])*d;return (2*t**3-3*t*t+1)*a[k]+(t**3-2*t*t+t)*m0+(-2*t**3+3*t*t)*b[k]+(t**3-t*t)*m1;};
  const v=[],idx=[],N=96,M=96;
- for(let i=0;i<=M;i++){const y=-.250+.535*i/M,rx=Math.max(.001,sample(y,1));for(let j=0;j<N;j++){const a=j/N*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);const x=rx*c;const depth=sample(y,sn>=0?2:3);const z=depth*Math.sign(sn)*Math.pow(Math.abs(sn),sn>=0?.66:1);v.push(x,y,z);}}
+ for(let i=0;i<=M;i++){const y=-.250+.535*i/M,rx=Math.max(.001,sample(y,1));for(let j=0;j<N;j++){const a=j/N*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);const x=rx*c;const depth=sample(y,sn>=0?2:3);const z=depth*Math.sign(sn)*Math.pow(Math.abs(sn),sn>=0?.88:1);v.push(x,y,z);}}
  for(let i=0;i<M;i++)for(let j=0;j<N;j++){const a=i*N+j,b=i*N+(j+1)%N,c=b+N,d=a+N;idx.push(a,d,b,b,d,c);}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
  headSurface.removeFromParent();headSurface.geometry.dispose();headSurface=mesh(geo,skin,head);
@@ -173,7 +173,7 @@ for(let i=0;i<facePositions.count;i++){
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
  const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
  const jawShade=Math.exp(-Math.pow((y+.205)/.06,2));
- tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.56:.29)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.38:.29)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
  tint.toArray(faceColors,i*3);
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
@@ -202,7 +202,7 @@ for(let i=0;i<facePositions.count;i++){
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.030:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+(gece?.008:.017)*muzzle+(gece?.013:.023)*chin+(gece?.006:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.042:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece? .009*alar-.006*nostril-.002*philtrum+.006*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.012:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.012:.023)*lowerCheek+(gece?.008:.017)*muzzle+(gece?.013:.023)*chin+(gece?.010:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.026:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece? .009*alar-.006*nostril-.002*philtrum+.006*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -267,7 +267,7 @@ function createGeceEye(side){
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
- const group=new T.Group();group.position.set(side*.235,-.086,-.010);group.rotation.y=side*.24;head.add(group);
+ const group=new T.Group();group.position.set(side*.242,-.087,.016);group.rotation.y=side*.45;head.add(group);
  const verts=[],colors=[],indices=[],N=48,M=32;
  const base=new T.Color(0xffffff),recess=new T.Color(0xe3b2a6);
  for(let i=0;i<=M;i++){
@@ -284,7 +284,7 @@ function createGeceEar(side){
  }
  for(let i=0;i<M;i++)for(let j=0;j<N;j++){
   const a=i*N+j,b=i*N+(j+1)%N,c=b+N,d=a+N;
-  if(side>0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);
+  if(side>0)indices.push(a,d,b,b,d,c);else indices.push(a,b,d,b,c,d);
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
  mesh(g,faceSkin,group);
