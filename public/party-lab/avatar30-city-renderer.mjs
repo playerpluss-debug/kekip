@@ -17,6 +17,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap();let disposed=false,active=null;
  const pending=new Map(),failed=new Set();
+ function frameUpdate(rig,frame,last){const elapsed=Number.isFinite(last)?Math.max(0,Math.min(.1,frame.faceTime-last)):frame.dt;rig.update({...frame,dt:elapsed});rig.lastAnimationTime=frame.faceTime;}
  let generation=0;
  function cancelLoad(id){const job=pending.get(id);if(job){job.controller.abort();pending.delete(id);}failed.delete(id);}
  function requestGece(id){
@@ -55,12 +56,12 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
   const targetPixels=size*Math.max(1,pixelScale);
-  const desired=targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
+  const desired=rig.geceGLB?Math.min(384,Math.max(128,Math.ceil(targetPixels*.75/32)*32)):targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
   // Deterministic 64px resolution buckets: returning to the same zoom must restore the same raster size.
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
-  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){rig.update(cityFrameToGece({...animationFrame,yaw},dt));}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
+  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime;frameUpdate(rig,frame,last);}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);lamp.updateMatrixWorld(true);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
@@ -70,7 +71,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  rim.intensity=1.10-night*.18;
  renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
-  const key=rig.geceGLB||cacheKey==null?null:character+':'+yaw+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution;
+  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
