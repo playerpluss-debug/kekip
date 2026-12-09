@@ -8,6 +8,8 @@ on:
       - 'public/party-lab/avatar30*.mjs'
       - 'public/party-lab/city-avatar-30-adapter.mjs'
       - 'public/party-lab/city.html'
+      - 'public/party-lab/city-art-1501.js'
+      - 'public/party-lab/city-scene-order.js'
       - 'scripts/gece-city-browser.mjs'
       - 'test/gece-city-integration.test.mjs'
       - '.github/workflows/gece-city-qa.yml'
