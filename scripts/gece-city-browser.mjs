@@ -73,6 +73,32 @@ try{
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
  assert.equal(initial.renderer?.geceLoads,1,JSON.stringify(initial));
  assert.equal(initial.failed,false);
+ await page.waitForFunction(()=>typeof window.KEKIPGeceOcclusionQA==='function',null,{timeout:10000});
+ const occlusion=await page.evaluate(async()=>{
+  const original={x:p.x,y:p.y};
+  try{
+   // Find a collision-free tile immediately behind a building in projected depth.
+   for(const o of W.objects.filter(o=>o.kind==='building')){
+    for(const offset of [0.6,1.2,1.8]){
+     const x=o.x-o.w/2-offset,y=o.y-o.h/2-offset;
+     if(x<1||y<1)continue;
+     // Move only through the world's collision-aware movement API.
+     p.x=original.x;p.y=original.y;
+     W.move(p,x-p.x,y-p.y);
+     if(Math.hypot(p.x-x,p.y-y)>.15)continue;
+     await new Promise(r=>setTimeout(r,850));
+     const faded=window.KEKIPGeceOcclusionQA();
+     if(faded.some(([id,alpha])=>id===o.id&&alpha<.5))return {building:o.id,faded,position:{x:p.x,y:p.y},original};
+    }
+   }
+   return {building:null,faded:window.KEKIPGeceOcclusionQA(),original};
+  }finally{}
+ });
+ assert.ok(occlusion.building,'No verified occluded accessible position: '+JSON.stringify(occlusion));
+ await page.screenshot({path:resolve(out,'city-occlusion-faded.png')});
+ await page.evaluate(origin=>{p.x=origin.x;p.y=origin.y;},occlusion.original);
+ await page.waitForFunction(id=>!window.KEKIPGeceOcclusionQA().some(([key,alpha])=>key===id&&alpha<.95),occlusion.building,{timeout:10000});
+ await page.screenshot({path:resolve(out,'city-occlusion-restored.png')});
  await page.screenshot({path:resolve(out,'city-idle.png')});
  await page.bringToFront();
  await page.locator('canvas').first().click({position:{x:300,y:250}});
@@ -131,7 +157,7 @@ try{
  return {counts,before,after,stats:renderer.stats};
  }finally{renderer.dispose();}
  });
- report.city={initial,final,errors,interactions,remote};
+ report.city={initial,final,errors,interactions,remote,occlusion};
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
