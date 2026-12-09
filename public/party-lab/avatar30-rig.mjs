@@ -168,7 +168,7 @@ for(let i=0;i<facePositions.count;i++){
  const forehead=Math.exp(-Math.pow((y-.128)/.085,2));
  const temporal=Math.exp(-Math.pow((y-.026)/.083,2))*T.MathUtils.smoothstep(Math.abs(x),.17,.25);
  facePositions.setX(i,x*(1-.025*temporal+.018*forehead));
- const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
+ const cheek=Math.exp(-Math.pow((Math.abs(x)-(gece?.157:.149))/(gece?.067:.060),2)-Math.pow((y+(gece?.112:.103))/(gece?.049:.048),2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
  const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
@@ -178,8 +178,8 @@ for(let i=0;i<facePositions.count;i++){
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
  const ax=Math.abs(x);
- const orbit=Math.exp(-Math.pow((ax-.109)/.071,2)-Math.pow((y-.022)/.055,2));
- const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-.087)/.032,2));
+ const orbit=Math.exp(-Math.pow((ax-(gece?.105:.109))/(gece?.080:.071),2)-Math.pow((y-(gece?-.025:.022))/(gece?.061:.055),2));
+ const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-(gece?.100:.087))/.032,2));
  const lowerCheek=Math.exp(-Math.pow((ax-.127)/.079,2)-Math.pow((y+.112)/.063,2));
  const muzzle=Math.exp(-Math.pow(x/.073,2)-Math.pow((y+.125)/.045,2));
  const chin=Math.exp(-Math.pow(x/(gece?.085:.102),2)-Math.pow((y+.203)/.043,2));
@@ -190,19 +190,19 @@ for(let i=0;i<facePositions.count;i++){
  // P130: asymmetric cranial profile, with a shorter occiput and fuller facial plane.
  const rear=T.MathUtils.smoothstep(-z,.015,.16),crown=Math.exp(-Math.pow((y-.095)/.18,2));
  const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
- const noseTip=Math.exp(-Math.pow(x/(gece?.029:.033),2)-Math.pow((y+.074)/.027,2));
+ const noseTip=Math.exp(-Math.pow(x/(gece?.023:.033),2)-Math.pow((y+(gece?.100:.074))/(gece?.019:.027),2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
  // P149: separate the nasal bridge, tip, alar wings and philtrum in Gece's facial mesh.
- const alar=Math.exp(-Math.pow((ax-.022)/.015,2)-Math.pow((y+.079)/.016,2));
- const nostril=Math.exp(-Math.pow((ax-.019)/.009,2)-Math.pow((y+.091)/.008,2));
- const philtrum=Math.exp(-Math.pow(x/.012,2)-Math.pow((y+.112)/.016,2));
+ const alar=Math.exp(-Math.pow((ax-.022)/.015,2)-Math.pow((y+(gece?.105:.079))/.016,2));
+ const nostril=Math.exp(-Math.pow((ax-.019)/.009,2)-Math.pow((y+(gece?.114:.091))/.008,2));
+ const philtrum=Math.exp(-Math.pow(x/.012,2)-Math.pow((y+(gece?.126:.112))/.016,2));
  const chinPad=Math.exp(-Math.pow(x/.080,2)-Math.pow((y+.195)/.027,2));
  if(gece&&z>0){
-  const shade=front*(.22*nostril+.045*philtrum);
+  const shade=front*(.14*nostril+.025*philtrum);
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+.017*muzzle+(gece?.020:.023)*chin+.012*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.033:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece? .013*alar-.009*nostril-.004*philtrum+.010*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.030:.019)*cheek-.008*temple-.018*orbit+.009*browRidge+(gece?.029:.023)*lowerCheek+(gece?.008:.017)*muzzle+(gece?.013:.023)*chin+(gece?.006:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.042:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece? .009*alar-.006*nostril-.002*philtrum+.006*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -350,12 +350,12 @@ else {
  const v=[],c=[],idx=[],steps=40,rows=8;
  const crease=new T.Color(0x98564e),upper=new T.Color(0xd58e80),lower=new T.Color(0xefad9b),edge=new T.Color(skinTone);
  for(let k=0;k<=steps;k++){
-  const u=k/steps*2-1,x=u*smileWidth,y=-.143+.016*u*u;
+  const u=k/steps*2-1,x=u*smileWidth,y=-.151+.013*u*u;
   const taper=Math.pow(Math.max(0,1-u*u),.8);
   for(let j=0;j<=rows;j++){
    const t=j/rows*2-1;
    const bow=.003*Math.exp(-Math.pow((Math.abs(u)-.28)/.22,2));
-   const yy=y+t*taper*(t>0?.007+bow:.010);
+   const yy=y+t*taper*(t>0?.0045+bow*.6:.007);
    v.push(x,yy,surfaceZ(x,yy)+.001+.0025*taper*Math.sin(Math.PI*Math.abs(t)));
    const base=(t>=0?upper:lower).clone().lerp(crease,Math.exp(-Math.pow(t/.19,2))).lerp(edge,T.MathUtils.smoothstep(Math.abs(t),.62,1));
    c.push(base.r,base.g,base.b);
