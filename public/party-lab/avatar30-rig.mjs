@@ -7,7 +7,7 @@ const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,meta
 const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
 // P96: warm diffuse skin, restrained specular response and subtle sculpt tint.
 // Per-vertex colour on the head keeps blush integrated without floating decals.
-const skinTone=gece?0xe3b5a2:0xdcb09a;
+const skinTone=gece?0xf0bda8:0xdcb09a;
 // P111: soft dielectric skin response, with a subtle warm grazing-light lobe.
 const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
@@ -224,35 +224,34 @@ function surfaceZ(x,y){
 // P148: project Gece's entire eye opening onto the sculpted facial surface.
 // The eye is a shallow continuous patch, not a rotated protruding sphere.
 function createGeceEye(side){
- const cx=side*.108,cy=.023,cz=surfaceZ(cx,cy);
+ const cx=side*.108,cy=.012,cz=surfaceZ(cx,cy);
  const eye=new T.Group();eye.position.set(cx,cy,cz);eye.userData.facialDynamic=true;head.add(eye);
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
+ const ex=.079,ey=.065,N=64,R=14;
  const localZ=(x,y)=>surfaceZ(cx+x,cy+y)-cz;
- const ex=.077,ey=.056;
- function patch(parent,rx,ry,dy,offset,material,colorAt){
-  const v=[],colors=[],indices=[],N=48,R=8;
-  for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
-   const q=r/R,t=j/N*Math.PI*2,x=rx*q*Math.cos(t);
-   const y=dy+ry*q*Math.sin(t)*(1-.20*(x/rx)**2)+side*x*.065;
-   v.push(x,y,localZ(x,y)+offset+.002*(1-q*q));
-   if(colorAt){const c=colorAt(q,t);colors.push(c.r,c.g,c.b);}
-  }
-  for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,c=b+N,d=a+N;indices.push(a,d,c,a,c,b);}
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(indices);if(colorAt)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();mesh(geo,material,parent);
+ // Shared convex surface: continuous sclera, iris and pupil, with a flush perimeter.
+ const shape=(q,t)=>{const x=ex*q*Math.cos(t),y=ey*q*Math.sin(t)*(1-.14*(x/ex)**2)+side*x*.09;return [x,y];};
+ const dome=(x,y)=>{const q2=(x/ex)**2+((y-side*x*.09)/(ey*(1-.14*(x/ex)**2)))**2;return .003+.018*Math.max(0,1-q2)**1.4;};
+ const dark=new T.Color(0x244c36),mid=new T.Color(0x63a16b),inner=new T.Color(0xb7d58b),black=new T.Color(0x18191a),sclera=new T.Color(0xfff8ef);
+ const v=[],c=[],idx=[];
+ for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
+  const q=r/R,t=j/N*Math.PI*2,[x,y]=shape(q,t);v.push(x,y,localZ(x,y)+dome(x,y));
+  const ir=Math.hypot(x/.050,(y-.002)/.055),ang=Math.atan2(y-.002,x);
+  let color=sclera.clone().lerp(new T.Color(0xe3c6c1),.22*T.MathUtils.smoothstep(q,.82,1));
+  if(ir<1.04){let iris=inner.clone().lerp(mid,T.MathUtils.smoothstep(ir,.40,.83)).lerp(dark,T.MathUtils.smoothstep(ir,.78,1));iris.multiplyScalar(.95+.12*Math.sin(ang*29+ir*9)*Math.cos(ang*17-ir*4));iris.lerp(black,1-T.MathUtils.smoothstep(ir,.40,.47));color.lerp(iris,1-T.MathUtils.smoothstep(ir,.97,1.04));}
+  c.push(color.r,color.g,color.b);
  }
- patch(aperture,ex,ey,0,.003,white);
- const dark=new T.Color(0x274b40),mid=new T.Color(0x609878),inner=new T.Color(0xa1c38b),black=new T.Color(0x211b24);
- patch(gaze,.044,.044,.001,.008,physical(0xffffff,.46,{vertexColors:true,specularIntensity:.25}),(q,t)=>{
-  if(q<.43)return black;const c=inner.clone().lerp(mid,T.MathUtils.smoothstep(q,.43,.82)).lerp(dark,T.MathUtils.smoothstep(q,.81,1));return c.multiplyScalar(.94+.10*Math.sin(t*23+q*8)*Math.cos(t*17-q*5));
- });
- for(const [x,y,r] of [[-.012,.017,.008],[.014,-.012,.0035]])oval(gaze,glint,x,y,localZ(x,y)+.013,r,r,.0012);
- function line(points,r,material,parent=aperture){
-  const curve=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y,localZ(x,y)+.005)));
-  mesh(new T.TubeGeometry(curve,24,r,6,false),material,parent);
+ for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,d=a+N,e=b+N;idx.push(a,d,e,a,e,b);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,physical(0xffffff,.32,{vertexColors:true,specularIntensity:.45,clearcoat:.15}),gaze);
+ for(const [x,y,rx,ry] of [[-.015,.023,.009,.011],[.016,-.019,.004,.004]])oval(gaze,glint,x,y,localZ(x,y)+dome(x,y)+.002,rx,ry,.001);
+ // Tapered lash and brow ribbons follow the actual skin instead of floating tubes.
+ function ribbon(path,width,material,parent,offset){
+  const p=[],ii=[];for(let i=0;i<=40;i++){const u=i/40,[x,y]=path(u),w=width(u);for(const k of [-1,1]){const yy=y+k*w*.5;p.push(x,yy,localZ(x,yy)+offset);}}
+  for(let i=0;i<40;i++){const a=i*2;ii.push(a,a+2,a+1,a+1,a+2,a+3);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ii);g.computeVertexNormals();mesh(g,material,parent);
  }
- const rim=(upper)=>Array.from({length:17},(_,i)=>{const t=i*Math.PI/16,x=ex*Math.cos(t),y=(upper?1:-1)*ey*Math.sin(t)*(1-.20*(x/ex)**2)+side*x*.065;return [x,y];});
- line(rim(true),.0038,lash);line(rim(false),.003,skin);
- line([[-.051,.075],[-.025,.084],[0,.087],[.026,.082],[.050,.072]],.0045,brow,eye);
+ ribbon(u=>shape(1,Math.PI*(1-u)),u=>.001+.010*Math.sin(Math.PI*u)**.65,physical(0x35232a,.72),aperture,.006);
+ ribbon(u=>{const x=(u*2-1)*.060;return [x,.090+.014*Math.sin(Math.PI*u)+side*x*.025];},u=>.001+.014*Math.sin(Math.PI*u)**.65,brow,eye,.003);
  return {aperture,gaze,projected:true};
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
@@ -329,7 +328,7 @@ for(const s of [-1,1]){
 // Nose bridge and tip now belong to the continuous sculpted head surface.
 // P106: project the mouth to the actual sculpted face, keeping lip contours flush.
 // Sample the front-facing head triangles at a given XY rather than guessing Z.
-const smileWidth=gece?.048:.045;
+const smileWidth=gece?.042:.045;
 const smilePoints=Array.from({length:9},(_,i)=>{
  const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
