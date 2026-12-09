@@ -150,7 +150,7 @@ let headSurface=sectionCurve(gece?
 if(gece){
  // Latitude cage: exact shared poles, round crown and an anterior chin.
  // Width/depth coefficients multiply sin(latitude), not linear-height radii.
- const rows=[[0,.325,.215,.160,.071],[.12,.320,.240,.185,.047],[.25,.293,.238,.198,.023],[.50,.277,.240,.215,.014],[.70,.278,.264,.225,.010],[.88,.275,.266,.225,.003],[1,.280,.252,.222,-.005]];
+ const rows=[[0,.296,.218,.140,.088],[.12,.307,.231,.170,.062],[.25,.287,.237,.195,.026],[.50,.274,.239,.216,.014],[.70,.290,.267,.229,.008],[.88,.308,.272,.234,.002],[1,.310,.257,.227,-.005]];
  function sample(u,k){
   let i=0;while(i<rows.length-2&&u>rows[i+1][0])i++;
   const a=rows[i],b=rows[i+1],p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)],d=b[0]-a[0],t=T.MathUtils.clamp((u-a[0])/d,0,1),m=(b[k]-p[k])/(b[0]-p[0])*d,n=(q[k]-a[k])/(q[0]-a[0])*d;
@@ -202,7 +202,7 @@ for(let i=0;i<facePositions.count;i++){
  // P130: asymmetric cranial profile, with a shorter occiput and fuller facial plane.
  const rear=T.MathUtils.smoothstep(-z,.015,.16),crown=Math.exp(-Math.pow((y-.095)/.18,2));
  const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
- const noseTip=gece?Math.exp(-Math.pow(Math.hypot(x/.027,(y+.105)/.018),2)):Math.exp(-Math.pow(x/.033,2)-Math.pow((y+.074)/.027,2));
+ const noseTip=gece?Math.exp(-Math.pow(Math.hypot(x/.031,(y+.105)/.027),2.8)):Math.exp(-Math.pow(x/.033,2)-Math.pow((y+.074)/.027,2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
  // P149: separate the nasal bridge, tip, alar wings and philtrum in Gece's facial mesh.
  const alar=Math.exp(-Math.pow((ax-.022)/.015,2)-Math.pow((y+(gece?.105:.079))/.016,2));
@@ -212,12 +212,12 @@ for(let i=0;i<facePositions.count;i++){
  if(gece&&z>0){
   const mouthU=T.MathUtils.clamp(x/.047,-1,1);
   const lipTint=front*Math.exp(-Math.pow((y+.155-.017*mouthU*mouthU+.004)/.012,2))*Math.exp(-Math.pow(x/.045,4));
-  const shade=front*(.13*nostril+.004*philtrum);
+  const shade=front*(.19*nostril+.004*philtrum);
   faceColors[i*3]*=1-.018*lipTint;faceColors[i*3+1]*=1-.11*lipTint-.09*noseWarm*front;faceColors[i*3+2]*=1-.09*lipTint-.04*noseWarm*front;
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.016:.018)*orbit+(gece?.015:.009)*browRidge+(gece?.027:.023)*lowerCheek+(gece?.025:.017)*muzzle+(gece?.018:.023)*chin+(gece?.004:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.031:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?   .010*alar-.004*nostril-.0005*philtrum+.012*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.016:.018)*orbit+(gece?.015:.009)*browRidge+(gece?.027:.023)*lowerCheek+(gece?.024:.017)*muzzle+(gece?.023:.023)*chin+(gece?.004:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.022:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?   .009*alar-.0025*nostril-.0005*philtrum+.013*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -313,33 +313,33 @@ function createGeceEye(side){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ii);g.computeVertexNormals();mesh(g,material,parent);
  }
  const liner=physical(0x2d1a19,.76);
- ribbon(u=>outline(Math.PI*(1-u)),u=>.0015+.012*Math.sin(Math.PI*u)**.7+.006*Math.sin(Math.PI*u)*Math.max(0,side*(2*u-1)),liner,aperture,.005);
+ ribbon(u=>outline(Math.PI*(1-u)),u=>.0015+.013*Math.sin(Math.PI*u)**.72+.015*Math.sin(Math.PI*u)**.48*Math.max(0,side*(2*u-1)),liner,aperture,.005);
  for(let k=0;k<3;k++){
   const t=side>0?.14+k*.18:Math.PI-.14-k*.18,[x,y]=outline(t);
-  ribbon(u=>[x+side*(.019-k*.003)*u,y+.004*u+.009*u*u],u=>.009*(1-u)**1.3+.0003,liner,aperture,.006);
+  ribbon(u=>[x+side*(.021-k*.004)*u,y+.006*u+.009*u*u],u=>.013*(1-u)**1.2+.0003,liner,aperture,.006);
  }
- ribbon(u=>{const x=(u*2-1)*.061;return [x,.099+.019*Math.sin(Math.PI*u)-side*x*.08];},u=>.001+.021*Math.sin(Math.PI*u)**.42*(1-.25*side*(2*u-1)),brow,eye,.003);
+ ribbon(u=>{const x=(u*2-1)*.061;return [x,.104+.016*Math.sin(Math.PI*u)-side*x*.10];},u=>.001+.022*Math.sin(Math.PI*u)**.45*(1-.37*side*(2*u-1)),brow,eye,.003);
  return {aperture,gaze,projected:true};
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
- const group=new T.Group();group.position.set(side*.264,-.099,.048);group.rotation.y=side*.51;head.add(group);
+ const group=new T.Group();group.position.set(side*.262,-.109,.041);group.rotation.y=side*.58;head.add(group);
  const verts=[],colors=[],indices=[],N=64,M=48;
  const base=new T.Color(0xffffff),recess=new T.Color(0xe9937b);
  for(let i=0;i<=M;i++){
   const p=Math.PI*i/M,r=Math.sin(p),f=Math.cos(p);
   for(let j=0;j<N;j++){
    const t=j/N*Math.PI*2,u=r*Math.cos(t),v=r*Math.sin(t);
-   const x=side*(.001+.057*u*(1+.11*v)+.004*v),y=.065*v;
+   const x=side*(.003+.062*u*(1+.11*v)+.004*v),y=.066*v;
    const concha=Math.exp(-(((u-.08)/.54)**2)-((v+.05)/.62)**2);
    const helix=Math.exp(-(((r-.77)/.17)**2));
    const antihelix=Math.exp(-(((u-.35+.17*v)/.15)**2)-((v-.13)/.51)**2);
    const tragus=Math.exp(-(((u+.48)/.16)**2)-((v+.17)/.23)**2);
    const lobule=Math.exp(-(((u+.04)/.45)**2)-((v+.68)/.26)**2);
-   const front=f>0?T.MathUtils.smoothstep(f,0,.30)*(.013*helix-.016*concha+.010*antihelix+.012*tragus+.008*lobule):0;
+   const front=f>0?T.MathUtils.smoothstep(f,0,.30)*(.015*helix-.019*concha+.010*antihelix+.014*tragus+.011*lobule):0;
    const z=(f>0?.027:.026)*f+front;
    verts.push(x,y,z);
-   const c=base.clone().lerp(recess,Math.max(0,f)*concha*.67);colors.push(c.r,c.g,c.b);
+   const c=base.clone().lerp(recess,Math.max(0,f)*concha*.79);colors.push(c.r,c.g,c.b);
   }
  }
  for(let i=0;i<M;i++)for(let j=0;j<N;j++){
