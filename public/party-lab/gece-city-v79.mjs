@@ -70,7 +70,13 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   // Use a private floating-point attribute; preserve alpha and all non-color geometry.
   const data=new Float32Array(source.count*source.itemSize);
   for(let i=0;i<source.count;i++){
-   const r=source.getX(i),g=source.getY(i),b=source.getZ(i);
+   // Experimental reference bake uses unusually bright RGB samples.
+   // Blend toward sRGB-decoded values on skin only, preserving non-skin details.
+   const rawR=source.getX(i),rawG=source.getY(i),rawB=source.getZ(i);
+   const decode=c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);
+   const mask=clamp((rawR-rawG-.025)/.12,0,1)*clamp((rawR-rawB-.025)/.12,0,1)*clamp((rawR-.40)/.25,0,1);
+   const mix=.68*mask;
+   const r=rawR+(decode(rawR)-rawR)*mix,g=rawG+(decode(rawG)-rawG)*mix,b=rawB+(decode(rawB)-rawB)*mix;
    const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
    const l=.2126*r+.7152*g+.0722*b;
    const skin=smooth((r-g-.025)/.10)*smooth((r-b-.025)/.12)*smooth((l-.35)/.25);
@@ -78,13 +84,13 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const j=i*source.itemSize;
    // Bounded soft shading baked in local space, restricted to skin.
    const facing=normals?clamp(normals.getX(i)*key.x+normals.getY(i)*key.y+normals.getZ(i)*key.z,-1,1):0;
-   const volume=normals?1-skin*(.025+.19*(1-facing)/2):1;
+   const volume=normals?1-skin*(.015+.12*(1-facing)/2):1;
    // Retain the original baked red variation and deepen existing warm midtones.
    // Do not infer cheek position from unknown mesh coordinates.
    const blush=skin*smooth((r-g-.10)/.18)*(1-smooth((l-.65)/.22));
-   data[j]=clamp(r*(1-.10*highlight)*volume+blush*.025,0,1);
-   data[j+1]=clamp(g*(1-.19*highlight)*volume-blush*.012,0,1);
-   data[j+2]=clamp(b*(1-.23*highlight)*volume+blush*.008,0,1);
+   data[j]=clamp(r*(1-.045*highlight)*volume+blush*.025,0,1);
+   data[j+1]=clamp(g*(1-.065*highlight)*volume-blush*.012,0,1);
+   data[j+2]=clamp(b*(1-.075*highlight)*volume+blush*.008,0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
   temp?.dispose();
