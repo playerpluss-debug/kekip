@@ -161,46 +161,32 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
- // V105: fixed_eye is a baked face patch, not a standalone eyeball.
- // Preserve the patch topology (it seals the head socket) and iris/sclera.
- // Reconstruct the skin-colored perimeter from its actual open boundary.
+ // V106: rebuild the outer eye patch surface, retaining its original rig.
+ // Move only pale peripheral vertices, never iris or dark lash vertices.
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_fixed_eye_[LR]$/.test(o.name))return;
-  const g=o.geometry,src=g.getAttribute('color'),pos=g.getAttribute('position'),idx=g.index;
-  if(!src||!pos||src.itemSize<3)return;
+  const g=o.geometry,src=g.getAttribute('color'),p=g.getAttribute('position');
+  if(!src||!p||src.itemSize<3)return;
   const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
-  // Weld positional duplicates for topological boundary detection only.
-  const ids=[],unique=[],lookup=new Map();
-  for(let i=0;i<pos.count;i++){
-   const xyz=[pos.getX(i),pos.getY(i),pos.getZ(i)],key=xyz.map(v=>Math.round(v*100000)).join(':');
-   if(!lookup.has(key)){lookup.set(key,unique.length);unique.push(xyz);}
-   ids.push(lookup.get(key));
+  const positions=new Float32Array(p.count*3),colors=new Float32Array(src.count*src.itemSize);
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=src.getX(i),gg=src.getY(i),b=src.getZ(i);
+   const wing=smooth((Math.abs(x)-.135)/.055)*(1-smooth((z-.10)/.085));
+   const pale=smooth((Math.min(r,gg,b)-.42)/.35);
+   const w=wing*pale;
+   // Retract the protruding outer wing toward the facial shell.
+   positions[i*3]=x-Math.sign(x)*.012*w;
+   positions[i*3+1]=y;
+   positions[i*3+2]=z-.018*w;
+   const j=i*src.itemSize;
+   colors[j]=r+(.59-r)*w;colors[j+1]=gg+(.34-gg)*w;colors[j+2]=b+(.28-b)*w;
+   if(src.itemSize===4)colors[j+3]=src.getW(i);
   }
-  const edges=new Map();
-  const add=(a,b)=>{if(a===b)return;const k=a<b?a+':'+b:b+':'+a;edges.set(k,(edges.get(k)||0)+1);};
-  for(let i=0;i<(idx?idx.count:pos.count);i+=3){
-   const a=ids[idx?idx.getX(i):i],b=ids[idx?idx.getX(i+1):i+1],c=ids[idx?idx.getX(i+2):i+2];
-   add(a,b);add(b,c);add(c,a);
-  }
-  const border=new Set();for(const [k,n] of edges)if(n===1)for(const id of k.split(':'))border.add(Number(id));
-  const boundary=[...border].map(i=>unique[i]);
-  const out=new Float32Array(src.count*src.itemSize);
-  for(let i=0;i<src.count;i++){
-   const r=src.getX(i),gg=src.getY(i),b=src.getZ(i),j=i*src.itemSize;
-   const x=Math.abs(pos.getX(i)),y=pos.getY(i),z=pos.getZ(i);
-   let d2=Infinity;for(const q of boundary)d2=Math.min(d2,(pos.getX(i)-q[0])**2+(y-q[1])**2+(z-q[2])**2);
-   const rim=1-smooth(Math.sqrt(d2)/.028);
-   // Actual patch spans |x|=.042-.219, z=.021-.217.
-   // Rear outer wing is skin, not sclera; the forward eye center is protected.
-   const wing=smooth((x-.158)/.042)*(1-smooth((z-.085)/.075));
-   const pale=smooth((Math.min(r,gg,b)-.52)/.27);
-   const w=pale*Math.max(rim*.92,wing);
-   // Approximate adjacent V100 lit skin in linear color; preserve dark eyeliner.
-   const target=[.59,.34,.28];
-   out[j]=r+(target[0]-r)*w;out[j+1]=gg+(target[1]-gg)*w;out[j+2]=b+(target[2]-b)*w;
-   if(src.itemSize===4)out[j+3]=src.getW(i);
-  }
-  g.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
+  // Keep indices, skin weights, joints and relative facial morphs intact.
+  g.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  g.setAttribute('color',new THREE.BufferAttribute(colors,src.itemSize));
+  if(g.hasAttribute('normal'))g.computeVertexNormals();
+  g.computeBoundingBox();g.computeBoundingSphere();
  });
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
