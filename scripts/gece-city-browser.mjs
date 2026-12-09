@@ -65,6 +65,43 @@ try{
  const materialAudit=[];
  actor.model.traverse(o=>{if(!o.isMesh)return;const colors=o.geometry?.getAttribute('color');const sample=[];if(colors){const stride=Math.max(1,Math.floor(colors.count/128));for(let i=0;i<colors.count;i+=stride)sample.push([colors.getX(i),colors.getY(i),colors.getZ(i)]);}
  materialAudit.push({name:o.name,vertices:o.geometry?.getAttribute('position')?.count,normal:!!o.geometry?.getAttribute('normal'),materials:(Array.isArray(o.material)?o.material:[o.material]).map(m=>({name:m.name,type:m.type,color:m.color?.toArray(),vertexColors:m.vertexColors,map:!!m.map})),sample:sample.slice(0,128)});});
+ // V104: independent head-only depth-tested mesh attribution renders.
+ // Every row uses identical camera and pose, changing only visible facial meshes.
+ const diagnostic=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+ diagnostic.setSize(320,320);diagnostic.setClearColor(0x24202c,1);
+ const scene=new THREE.Scene();
+ scene.add(new THREE.AmbientLight(0xffffff,2));
+ const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-2,4,5);scene.add(light);
+ scene.add(actor.model);
+ actor.model.updateMatrixWorld(true);
+ const head=actor.model.getObjectByName('Gece_head_reference');
+ if(!head)throw Error('Missing head');
+ const bounds=new THREE.Box3().setFromObject(head),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+ const span=Math.max(size.x,size.y,size.z)*.65;
+ const camera=new THREE.OrthographicCamera(-span,span,span,-span,.01,100);
+ const sheetCanvas=document.createElement('canvas');sheetCanvas.width=960;sheetCanvas.height=6*348;
+ const dctx=sheetCanvas.getContext('2d');dctx.fillStyle='#24202c';dctx.fillRect(0,0,sheetCanvas.width,sheetCanvas.height);
+ const allMeshes=[];actor.model.traverse(o=>{if(o.isMesh)allMeshes.push(o);});
+ const original=allMeshes.map(o=>({o,visible:o.visible,material:o.material}));
+ const modes=[['baseline',null],['without eyes',/fixed_eye/],['without lids',/_(upper|lower)_lid$/],['without lash backing',/LashBacking/],['head only',/^(?!Gece_head_reference$)/],['mesh identity',null]];
+ const debugMaterials=[];
+ try{
+ for(const [row,[label,hide]] of modes.entries()){
+  for(const {o,visible,material} of original){
+   o.visible=visible&&!(hide&&hide.test(o.name));o.material=material;
+   if(label==='mesh identity'){
+    const color=/fixed_eye/.test(o.name)?0x22ee44:/_(upper|lower)_lid$/.test(o.name)?0xff3322:/LashBacking/.test(o.name)?0x3366ff:0x999999;
+    const m=new THREE.MeshBasicMaterial({color,side:material.side});debugMaterials.push(m);o.material=m;
+   }
+  }
+  dctx.fillStyle='#ffffff';dctx.font='18px sans-serif';dctx.fillText(label,8,row*348+20);
+  for(const [col,yaw] of [0,Math.PI/4,-Math.PI/4].entries()){
+   camera.position.copy(center).add(new THREE.Vector3(Math.sin(yaw)*3,.45,Math.cos(yaw)*3));camera.lookAt(center);
+   diagnostic.render(scene,camera);dctx.drawImage(diagnostic.domElement,col*320,row*348+28);
+  }
+ }
+ }finally{for(const {o,visible,material} of original){o.visible=visible;o.material=material;}for(const m of debugMaterials)m.dispose();scene.remove(actor.model);diagnostic.dispose();}
+ const attribution=sheetCanvas.toDataURL('image/png').split(',')[1];
  const transitions=[];
  try{
   for(const [from,to] of [['idle','walk'],['walk','run'],['run','idle'],['idle','jump'],['idle','sit'],['seated','stand'],['idle','cast'],['wait','reel']]){
@@ -94,12 +131,13 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,transitions,materialAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
  writeFileSync(resolve(out,'ambient-grades.png'),Buffer.from(report.grades,'base64'));delete report.grades;
  writeFileSync(resolve(out,'face-review.png'),Buffer.from(report.faces,'base64'));delete report.faces;
+ writeFileSync(resolve(out,'face-attribution.png'),Buffer.from(report.attribution,'base64'));delete report.attribution;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
