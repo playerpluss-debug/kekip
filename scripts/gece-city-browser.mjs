@@ -47,10 +47,20 @@ try{
  if(count<200)throw Error('blank character '+d);
  samples.push({run,d,ms,count});
  }
- return {samples,stats:renderer.stats};
+ const sheet=canvas.toDataURL('image/png').split(',')[1];
+ const frame=bridge.advance({dt}),base={character:'gece',pose:frame.pose,yaw:frame.yaw,x:120,y:200,height:150,animationFrame:frame,dt,cacheKey:'cache-test'};
+ const capture=options=>{ctx.clearRect(0,0,960,640);const t=performance.now();if(!renderer.draw(ctx,options))throw Error('cache draw failed');return {ms:performance.now()-t,pixels:ctx.getImageData(0,0,960,640).data};};
+ const first=capture(base),before=renderer.stats,cached=[];
+ for(let i=0;i<10;i++){const next=capture(base);if(!next.pixels.every((v,j)=>v===first.pixels[j]))throw Error('cached pixels differ');cached.push(next.ms);}
+ const after=renderer.stats;
+ if(after.hits-before.hits!==10||after.renders!==before.renders)throw Error('cache missed');
+ capture({...base,ambient:{night:1}});
+ if(renderer.stats.renders!==after.renders+1)throw Error('night cache invalidation failed');
+ const uncached=[];for(let i=0;i<5;i++)uncached.push(capture({...base,cacheKey:null}).ms);
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet};
  }finally{renderer.dispose();}
  });
- await page.screenshot({path:resolve(out,'directions.png')});
+ writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
