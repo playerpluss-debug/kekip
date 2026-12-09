@@ -7,9 +7,9 @@ const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,meta
 const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
 // P96: warm diffuse skin, restrained specular response and subtle sculpt tint.
 // Per-vertex colour on the head keeps blush integrated without floating decals.
-const skinTone=gece?0xf3b39b:0xdcb09a;
+const skinTone=gece?0xf4b9a4:0xdcb09a;
 // P111: soft dielectric skin response, with a subtle warm grazing-light lobe.
-const skin=physical(skinTone,gece?.64:.76,{specularIntensity:gece?.32:.26,ior:1.38,sheen:gece?.22:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
+const skin=physical(skinTone,gece?.72:.76,{specularIntensity:gece?.25:.26,ior:1.38,sheen:gece?.32:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:.25});
@@ -217,7 +217,7 @@ for(let i=0;i<facePositions.count;i++){
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.007:.018)*orbit+(gece?.011:.009)*browRidge+(gece?.012:.023)*lowerCheek+(gece?.026:.017)*muzzle+(gece?.018:.023)*chin+(gece?.006:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.027:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?  .008*alar-.002*nostril-.0005*philtrum+.012*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.016:.018)*orbit+(gece?.015:.009)*browRidge+(gece?.018:.023)*lowerCheek+(gece?.021:.017)*muzzle+(gece?.018:.023)*chin+(gece?.004:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.034:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?  .008*alar-.002*nostril-.0005*philtrum+.012*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -244,54 +244,86 @@ function createGeceEye(side){
  const cx=side*.105,cy=-.046,cz=surfaceZ(cx,cy);
  const eye=new T.Group();eye.position.set(cx,cy,cz);eye.userData.facialDynamic=true;head.add(eye);
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
- const ex=.084,ey=.064,N=80,R=30;
+ const N=96,R=30,ex=.081,ey=.064;
  const localZ=(x,y)=>surfaceZ(cx+x,cy+y)-cz;
- // Shared convex surface: continuous sclera, iris and pupil, with a flush perimeter.
- const shape=(q,t)=>{const x=ex*q*Math.cos(t),sn=Math.sin(t),y=ey*q*sn*(1-.13*(x/ex)**2)*(sn>0?.98:.88)+side*x*.040;return [x,y];};
- // Form a convex cap from the actual aperture perimeter, rather than copying skin relief.
- const perimeter=Array.from({length:N},(_,j)=>{const [x,y]=shape(1,j/N*Math.PI*2);return localZ(x,y);});
- const capZ=(x,y)=>{
-  const dy=y-side*x*.040,X=x/ex,Y=dy/(ey*(1-.13*X*X)*(dy>0?.98:.88));
-  const q=T.MathUtils.clamp(Math.hypot(X,Y),0,1),t=(Math.atan2(Y,X)+Math.PI*2)%(Math.PI*2),j=t*N/(Math.PI*2),k=Math.floor(j);
-  const edge=T.MathUtils.lerp(perimeter[k%N],perimeter[(k+1)%N],j-k);
-  const w=1-q*q,skinZ=localZ(x,y);const cap=edge*q*q+.012*w;
-  // A softly convex corneal surface with a bounded projection and flush lid junction.
-  return skinZ+.0022+(.004*w+.006*w*w+T.MathUtils.clamp(cap-skinZ,0,.005))*T.MathUtils.smoothstep(w,0,.28);
- };
- const dark=new T.Color(0x173b28),mid=new T.Color(0x4a8751),inner=new T.Color(0xc0da7d),black=new T.Color(0x101813),sclera=new T.Color(0xfffaf4);
- const v=[],c=[],idx=[];
- for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
-  const q=r/R,t=j/N*Math.PI*2,[x,y]=shape(q,t);v.push(x,y,capZ(x,y));
-  const ir=Math.hypot((x+side*.002)/.053,(y-.003)/.056),ang=Math.atan2(y-.003,x+side*.002);
-  let color=sclera.clone().lerp(new T.Color(0xe3c6c1),.22*T.MathUtils.smoothstep(q,.82,1));
-  if(ir<1.04){let iris=inner.clone().lerp(mid,T.MathUtils.smoothstep(ir,.40,.83)).lerp(dark,T.MathUtils.smoothstep(ir,.78,1));iris.multiplyScalar(.98+.065*Math.sin(ang*29+ir*9)*Math.cos(ang*17-ir*4));iris.lerp(black,1-T.MathUtils.smoothstep(ir,.54,.60));iris.multiplyScalar(1-.72*T.MathUtils.smoothstep(y,-.030,.039));color.lerp(iris,1-T.MathUtils.smoothstep(ir,.97,1.04));}
-  c.push(color.r,color.g,color.b);
+ // A shared almond aperture with lifted outer corner and soft upper arch.
+ function outline(t){
+  const c=Math.cos(t),sn=Math.sin(t),x=ex*c;
+  return [x,ey*sn*(sn>0?.96:.89)*(1-.16*c*c)+side*x*.045];
  }
- for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,d=a+N,e=b+N;idx.push(a,d,e,a,e,b);}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,physical(0xffffff,.25,{vertexColors:true,specularIntensity:.22,clearcoat:.13,clearcoatRoughness:.28}),gaze);
- for(const [x,y,rx,ry] of [[-.013,.027,.010,.011],[.017,-.021,.0045,.004]])oval(gaze,glint,x,y,capZ(x,y)+.002,rx,ry,.001);
- // Tapered lash and brow ribbons follow the actual skin instead of floating tubes.
+ const boundary=Array.from({length:N},(_,j)=>{const [x,y]=outline(j*2*Math.PI/N);return [x,y,localZ(x,y)];});
+ // Interpolate a smooth orbital plane from the opening, with limited central relief.
+ const slope=(localZ(ex*.7,0)-localZ(-ex*.7,0))/(1.4*ex);
+ function cap(x,y,q,edge){
+  const w=1-q*q,skinZ=localZ(x,y),plane=slope*x+.008;
+  const target=edge*q*q+plane*w+.018*w;
+  return skinZ+.0015+T.MathUtils.clamp(target-skinZ,0,.022)*T.MathUtils.smoothstep(w,0,.35);
+ }
+ const v=[],c=[],idx=[];
+ const dark=new T.Color(0x163a28),mid=new T.Color(0x477e47),inner=new T.Color(0xc1dc82),black=new T.Color(0x111814),sclera=new T.Color(0xfff9f4),corner=new T.Color(0xe7b7ad);
+ function eyeColor(x,y,q){
+  const xx=x+side*.002,yy=y-.004,ir=Math.hypot(xx/.053,yy/.055),ang=Math.atan2(yy,xx);
+  const color=sclera.clone().lerp(corner,.22*T.MathUtils.smoothstep(q,.76,1));
+  if(ir<1.02){
+   const iris=inner.clone().lerp(mid,T.MathUtils.smoothstep(ir,.50,.83)).lerp(dark,T.MathUtils.smoothstep(ir,.82,1));
+   const fibre=.96+.06*Math.sin(ang*37+ir*8)*Math.cos(ang*19-ir*3);
+   iris.multiplyScalar(fibre*(1-.67*T.MathUtils.smoothstep(y,-.025,.042)));
+   iris.lerp(black,1-T.MathUtils.smoothstep(ir,.54,.59));
+   color.lerp(iris,1-T.MathUtils.smoothstep(ir,.98,1.02));
+  }
+  return color;
+ }
+ // One center vertex, no collapsed rings.
+ v.push(0,0,cap(0,0,0,0));let col=eyeColor(0,0,0);c.push(col.r,col.g,col.b);
+ for(let i=1;i<=R;i++)for(let j=0;j<N;j++){
+  const q=i/R,[bx,by,bz]=boundary[j],x=bx*q,y=by*q;
+  v.push(x,y,cap(x,y,q,bz));col=eyeColor(x,y,q);c.push(col.r,col.g,col.b);
+ }
+ for(let j=0;j<N;j++)idx.push(0,1+j,1+(j+1)%N);
+ for(let i=1;i<R;i++)for(let j=0;j<N;j++){const a=1+(i-1)*N+j,b=1+(i-1)*N+(j+1)%N,d=a+N,e=b+N;idx.push(a,d,e,a,e,b);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();
+ mesh(geo,physical(0xffffff,.30,{vertexColors:true,specularIntensity:.18,clearcoat:.18,clearcoatRoughness:.22}),gaze);
+ // Locate reflections on the actual triangulated eye surface.
+ const eyeRay=new T.Raycaster(),rayDir=new T.Vector3(0,0,-1);
+ const eyeMesh=gaze.children[0];eyeMesh.updateWorldMatrix(true,false);
+ function eyeZ(x,y){
+  const p=eyeMesh.localToWorld(new T.Vector3(x,y,1)),d=rayDir.clone().transformDirection(eyeMesh.matrixWorld);
+  eyeRay.set(p,d);const hit=eyeRay.intersectObject(eyeMesh,false)[0];
+  return hit?eyeMesh.worldToLocal(hit.point.clone()).z:localZ(x,y)+.009;
+ }
+ for(const [x,y,rx,ry] of [[-.014,.025,.0085,.010],[.016,-.019,.004,.004]])oval(gaze,glint,x,y,eyeZ(x,y)+.0014,rx,ry,.0008);
+ // A true rolled eyelid band: inner edge follows the opening, outer edge merges into skin.
+ const lidV=[],lidC=[],lidI=[],L=8;
+ const lidBase=new T.Color(0xffffff),lidPink=new T.Color(0xd49a90);
+ for(let k=0;k<=L;k++)for(let j=0;j<N;j++){
+  const t=j*2*Math.PI/N,[x,y,z]=boundary[j],u=k/L,upper=Math.max(0,Math.sin(t));
+  const width=(.009+.008*upper)*Math.pow(Math.abs(Math.sin(t)),.65)+.002;
+  const nx=Math.cos(t),ny=Math.sin(t),xx=x+nx*width*u,yy=y+ny*width*u;
+  const roll=.004*Math.sin(Math.PI*u)*(.6+.4*upper);
+  lidV.push(xx,yy,localZ(xx,yy)+.002*(1-u)+roll+.0005);
+  const tint=lidBase.clone().lerp(lidPink,.43*Math.pow(1-u,2));lidC.push(tint.r,tint.g,tint.b);
+ }
+ for(let k=0;k<L;k++)for(let j=0;j<N;j++){const a=k*N+j,b=k*N+(j+1)%N,d=a+N,e=b+N;lidI.push(a,d,e,a,e,b);}
+ const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lidV,3));lg.setAttribute('color',new T.Float32BufferAttribute(lidC,3));lg.setIndex(lidI);lg.computeVertexNormals();mesh(lg,faceSkin,aperture);
+ // Surface-following tapered upper liner and eyebrow, independent of the sclera.
  function ribbon(path,width,material,parent,offset){
-  const p=[],ii=[];for(let i=0;i<=40;i++){const u=i/40,[x,y]=path(u),w=width(u);for(const k of [-1,1]){const yy=y+k*w*.5;p.push(x,yy,localZ(x,yy)+offset);}}
-  for(let i=0;i<40;i++){const a=i*2;const forward=p[(a+2)*3]>=p[a*3];if(forward)ii.push(a,a+2,a+1,a+1,a+2,a+3);else ii.push(a,a+1,a+2,a+1,a+3,a+2);}
+  const p=[],ii=[],steps=48;
+  for(let i=0;i<=steps;i++){const u=i/steps,[x,y]=path(u),w=width(u);for(const k of [-1,1]){const yy=y+k*w*.5;p.push(x,yy,localZ(x,yy)+offset);}}
+  for(let i=0;i<steps;i++){const a=i*2,forward=p[(a+2)*3]>=p[a*3];if(forward)ii.push(a,a+2,a+1,a+1,a+2,a+3);else ii.push(a,a+1,a+2,a+1,a+3,a+2);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ii);g.computeVertexNormals();mesh(g,material,parent);
  }
- const lidMat=physical(0xeeb09a,.73,{specularIntensity:.18});
- ribbon(u=>{const [x,y]=shape(1,Math.PI*(1-u));return [x,y+.004*Math.sin(Math.PI*u)];},u=>.002+.014*Math.sin(Math.PI*u)**.8,lidMat,aperture,.005);
- ribbon(u=>shape(1,Math.PI*(1+u)),u=>.001+.008*Math.sin(Math.PI*u)**.8,lidMat,aperture,.004);
- ribbon(u=>shape(1,Math.PI*(1-u)),u=>.002+.017*Math.sin(Math.PI*u)**.65+.010*Math.sin(Math.PI*u)**.8*Math.max(0,side*(2*u-1)),physical(0x241719,.72),aperture,.007);
- ribbon(u=>{const x=(u*2-1)*.060;return [x,.105+.021*Math.sin(Math.PI*u)-side*x*.11];},u=>.0015+.017*Math.sin(Math.PI*u)**.42*(1-.34*side*(2*u-1)),brow,eye,.004);
- // Outer corner lash silhouette, tapered into the upper lid.
+ const liner=physical(0x2d1a19,.76);
+ ribbon(u=>outline(Math.PI*(1-u)),u=>.0015+.012*Math.sin(Math.PI*u)**.7+.006*Math.sin(Math.PI*u)*Math.max(0,side*(2*u-1)),liner,aperture,.005);
  for(let k=0;k<3;k++){
-  const t=side>0?.15+k*.17:Math.PI-.15-k*.17;
-  const [x,y]=shape(1,t);
-  ribbon(u=>[x+side*(.016-k*.003)*u,y+(.005+k*.003)*u+.006*u*u],u=>.012*(1-u)**1.2+.0003,physical(0x291a1d,.75),aperture,.008);
+  const t=side>0?.14+k*.18:Math.PI-.14-k*.18,[x,y]=outline(t);
+  ribbon(u=>[x+side*(.019-k*.003)*u,y+.004*u+.009*u*u],u=>.009*(1-u)**1.3+.0003,liner,aperture,.006);
  }
+ ribbon(u=>{const x=(u*2-1)*.061;return [x,.108+.020*Math.sin(Math.PI*u)-side*x*.08];},u=>.001+.019*Math.sin(Math.PI*u)**.53*(1-.25*side*(2*u-1)),brow,eye,.003);
  return {aperture,gaze,projected:true};
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
- const group=new T.Group();group.position.set(side*.238,-.099,.034);group.rotation.y=side*.67;head.add(group);
+ const group=new T.Group();group.position.set(side*.239,-.098,.029);group.rotation.y=side*.62;head.add(group);
  const verts=[],colors=[],indices=[],N=64,M=48;
  const base=new T.Color(0xffffff),recess=new T.Color(0xe9937b);
  for(let i=0;i<=M;i++){
@@ -304,7 +336,7 @@ function createGeceEar(side){
    const antihelix=Math.exp(-(((u-.35+.17*v)/.15)**2)-((v-.13)/.51)**2);
    const tragus=Math.exp(-(((u+.48)/.16)**2)-((v+.17)/.23)**2);
    const lobule=Math.exp(-(((u+.04)/.45)**2)-((v+.68)/.26)**2);
-   const front=f>0?T.MathUtils.smoothstep(f,0,.30)*(.020*helix-.018*concha+.016*antihelix+.016*tragus+.011*lobule):0;
+   const front=f>0?T.MathUtils.smoothstep(f,0,.30)*(.017*helix-.023*concha+.013*antihelix+.015*tragus+.010*lobule):0;
    const z=(f>0?.024:.021)*f+front;
    verts.push(x,y,z);
    const c=base.clone().lerp(recess,Math.max(0,f)*concha*.82);colors.push(c.r,c.g,c.b);
@@ -378,7 +410,7 @@ else {
  const v=[],idx=[],steps=48;
  for(let k=0;k<=steps;k++){
   const u=k/steps*2-1,x=u*smileWidth,y=-.155+.015*u*u;
-  const half=.00165*Math.pow(Math.max(0,1-u*u),.7)+.0002;
+  const half=.0019*Math.pow(Math.max(0,1-u*u),.7)+.0002;
   for(const side of [-1,1]){
    const yy=y+side*half;
    v.push(x,yy,surfaceZ(x,yy)+.0018);
