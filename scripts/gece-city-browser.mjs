@@ -66,8 +66,8 @@ try{
  // Exercise the real city HTML, not only the isolated renderer.
  await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
  // GLTFLoader's bare three import must be resolvable in the full city page.
- await page.route(url+'/party-lab/city.html?gece3d=1',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
- await page.goto(url+'/party-lab/city.html?gece3d=1');
+ await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
+ await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1');
  await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
  await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
@@ -78,7 +78,29 @@ try{
  await page.screenshot({path:resolve(out,'city-after-move.png')});
  const final=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
  assert.equal(final.failed,false);assert.ok(final.draws>initial.draws);
- report.city={initial,final,errors};
+ const distance=Math.hypot(final.position.x-initial.position.x,final.position.y-initial.position.y);
+ assert.ok(distance>.05,'Keyboard did not move character');
+ const interactions={distance};
+ const stats=()=>page.evaluate(()=>window.KEKIPCity30Pilot.stats);
+ await page.locator('#city30Jump').click();
+ await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action==='jump',null,{timeout:5000});
+ await page.screenshot({path:resolve(out,'city-jump.png')});
+ await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
+ interactions.jump=true;
+ for(const [kind,expected] of [['sit','seated'],['fish','wait']]){
+  assert.equal(await page.evaluate(k=>window.KEKIPGeceQA.approach(k),kind),true,'No valid interaction approach: '+kind);
+  await page.locator('#act').waitFor({state:'visible'});
+  await page.waitForFunction(k=>document.querySelector('#act').textContent===(k==='sit'?'Otur':'Balık tut'),kind,{timeout:10000});
+  await page.locator('#act').click();
+  await page.waitForFunction(k=>window.KEKIPCity30Pilot.stats.action===k,expected,{timeout:20000});
+  const during=await stats();
+  assert.equal(during.activity,kind);assert.equal(during.failed,false);assert.equal(during.renderer.geceFailures,0);
+  await page.screenshot({path:resolve(out,'city-'+kind+'.png')});
+  await page.locator('#act').click();
+  await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.activity===null&&window.KEKIPCity30Pilot.stats.action===null,null,{timeout:20000});
+  interactions[kind]={action:during.action,position:during.position};
+ }
+ report.city={initial,final,errors,interactions};
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
