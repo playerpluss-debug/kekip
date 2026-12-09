@@ -7,9 +7,9 @@ const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,meta
 const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
 // P96: warm diffuse skin, restrained specular response and subtle sculpt tint.
 // Per-vertex colour on the head keeps blush integrated without floating decals.
-const skinTone=gece?0xf4b9a4:0xdcb09a;
+const skinTone=gece?0xf2ab95:0xdcb09a;
 // P111: soft dielectric skin response, with a subtle warm grazing-light lobe.
-const skin=physical(skinTone,gece?.72:.76,{specularIntensity:gece?.25:.26,ior:1.38,sheen:gece?.32:.16,sheenColor:0xffc8b2,sheenRoughness:.92});
+const skin=physical(skinTone,gece?.58:.76,{specularIntensity:gece?.34:.26,ior:1.38,sheen:gece?.25:.16,sheenColor:0xffc8b2,sheenRoughness:.88});
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:.25});
@@ -150,7 +150,7 @@ let headSurface=sectionCurve(gece?
 if(gece){
  // Latitude cage: exact shared poles, round crown and an anterior chin.
  // Width/depth coefficients multiply sin(latitude), not linear-height radii.
- const rows=[[0,.258,.210,.160,.071],[.12,.265,.232,.183,.047],[.25,.271,.230,.198,.023],[.50,.277,.240,.215,.014],[.70,.284,.264,.225,.010],[.88,.285,.266,.225,.003],[1,.280,.252,.222,-.005]];
+ const rows=[[0,.325,.215,.160,.071],[.12,.320,.240,.185,.047],[.25,.293,.238,.198,.023],[.50,.277,.240,.215,.014],[.70,.278,.264,.225,.010],[.88,.275,.266,.225,.003],[1,.280,.252,.222,-.005]];
  function sample(u,k){
   let i=0;while(i<rows.length-2&&u>rows[i+1][0])i++;
   const a=rows[i],b=rows[i+1],p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+2)],d=b[0]-a[0],t=T.MathUtils.clamp((u-a[0])/d,0,1),m=(b[k]-p[k])/(b[0]-p[0])*d,n=(q[k]-a[k])/(q[0]-a[0])*d;
@@ -183,15 +183,15 @@ for(let i=0;i<facePositions.count;i++){
  const cheek=Math.exp(-Math.pow((Math.abs(x)-(gece?.148:.149))/(gece?.075:.060),2)-Math.pow((y+(gece?.116:.103))/(gece?.043:.048),2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
  const noseWarm=Math.exp(-Math.pow(x/(gece?.031:.056),2)-Math.pow((y+(gece?.104:.073))/(gece?.025:.055),2));
- const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
+ const eyeShade=Math.exp(-Math.pow((Math.abs(x)-(gece?.127:.11))/.077,2)-Math.pow((y+.015)/.046,2));
  const jawShade=Math.exp(-Math.pow((y+.205)/.06,2));
- tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.52:.29)).lerp(warmTint,front*noseWarm*(gece?.28:.24)).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.66:.29)).lerp(warmTint,front*noseWarm*(gece?.28:.24)).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
  tint.toArray(faceColors,i*3);
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
  const ax=Math.abs(x);
- const orbit=Math.exp(-Math.pow((ax-(gece?.105:.109))/(gece?.080:.071),2)-Math.pow((y-(gece?-.046:.022))/(gece?.061:.055),2));
- const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-(gece?.100:.087))/.032,2));
+ const orbit=Math.exp(-Math.pow((ax-(gece?.127:.109))/(gece?.084:.071),2)-Math.pow((y-(gece?-.046:.022))/(gece?.061:.055),2));
+ const browRidge=Math.exp(-Math.pow((ax-(gece?.127:.110))/.084,2)-Math.pow((y-(gece?.100:.087))/.032,2));
  const lowerCheek=Math.exp(-Math.pow((ax-.127)/.079,2)-Math.pow((y+.112)/.063,2));
  const muzzle=Math.exp(-Math.pow(x/.073,2)-Math.pow((y+.125)/.045,2));
  const chin=Math.exp(-Math.pow(x/(gece?.085:.102),2)-Math.pow((y+.203)/.043,2));
@@ -202,7 +202,7 @@ for(let i=0;i<facePositions.count;i++){
  // P130: asymmetric cranial profile, with a shorter occiput and fuller facial plane.
  const rear=T.MathUtils.smoothstep(-z,.015,.16),crown=Math.exp(-Math.pow((y-.095)/.18,2));
  const facePlane=Math.exp(-Math.pow((y+.065)/.16,2))*Math.exp(-Math.pow(x/.22,4));
- const noseTip=gece?Math.exp(-Math.pow(Math.hypot(x/.031,(y+.103)/.026),2.4)):Math.exp(-Math.pow(x/.033,2)-Math.pow((y+.074)/.027,2));
+ const noseTip=gece?Math.exp(-Math.pow(Math.hypot(x/.027,(y+.105)/.018),2)):Math.exp(-Math.pow(x/.033,2)-Math.pow((y+.074)/.027,2));
  const noseRoot=Math.exp(-Math.pow(x/.026,2)-Math.pow((y+.028)/.06,2));
  // P149: separate the nasal bridge, tip, alar wings and philtrum in Gece's facial mesh.
  const alar=Math.exp(-Math.pow((ax-.022)/.015,2)-Math.pow((y+(gece?.105:.079))/.016,2));
@@ -211,13 +211,13 @@ for(let i=0;i<facePositions.count;i++){
  const chinPad=Math.exp(-Math.pow(x/.080,2)-Math.pow((y+.195)/.027,2));
  if(gece&&z>0){
   const mouthU=T.MathUtils.clamp(x/.047,-1,1);
-  const lipTint=front*Math.exp(-Math.pow((y+.155-.015*mouthU*mouthU+.004)/.012,2))*Math.exp(-Math.pow(x/.045,4));
+  const lipTint=front*Math.exp(-Math.pow((y+.155-.017*mouthU*mouthU+.004)/.012,2))*Math.exp(-Math.pow(x/.045,4));
   const shade=front*(.13*nostril+.004*philtrum);
   faceColors[i*3]*=1-.018*lipTint;faceColors[i*3+1]*=1-.11*lipTint-.09*noseWarm*front;faceColors[i*3+2]*=1-.09*lipTint-.04*noseWarm*front;
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.016:.018)*orbit+(gece?.015:.009)*browRidge+(gece?.018:.023)*lowerCheek+(gece?.025:.017)*muzzle+(gece?.018:.023)*chin+(gece?.004:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.025:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?  .008*alar-.002*nostril-.0005*philtrum+.012*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.007:.019)*cheek-.008*temple-(gece?.016:.018)*orbit+(gece?.015:.009)*browRidge+(gece?.027:.023)*lowerCheek+(gece?.025:.017)*muzzle+(gece?.018:.023)*chin+(gece?.004:.012)*bridge+.006*lipVolume-.004*mouthCorner-.003*nasolabial+(gece?.031:.025)*noseTip+(gece?.010:.008)*noseRoot+(gece?   .010*alar-.004*nostril-.0005*philtrum+.012*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -241,15 +241,15 @@ function surfaceZ(x,y){
 // P148: project Gece's entire eye opening onto the sculpted facial surface.
 // The eye is a shallow continuous patch, not a rotated protruding sphere.
 function createGeceEye(side){
- const cx=side*.105,cy=-.046,cz=surfaceZ(cx,cy);
+ const cx=side*.127,cy=-.046,cz=surfaceZ(cx,cy);
  const eye=new T.Group();eye.position.set(cx,cy,cz);eye.userData.facialDynamic=true;head.add(eye);
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
- const N=96,R=30,ex=.080,ey=.061;
+ const N=96,R=30,ex=.081,ey=.064;
  const localZ=(x,y)=>surfaceZ(cx+x,cy+y)-cz;
  // A shared almond aperture with lifted outer corner and soft upper arch.
  function outline(t){
   const c=Math.cos(t),sn=Math.sin(t),x=ex*c;
-  return [x,ey*sn*(sn>0?.94:.94)*(1-.19*c*c)+side*x*.045];
+  return [x,ey*sn*(sn>0?.97:.92)*(1-.13*c*c)+side*x*.05];
  }
  const boundary=Array.from({length:N},(_,j)=>{const [x,y]=outline(j*2*Math.PI/N);return [x,y,localZ(x,y)];});
  // Interpolate a smooth orbital plane from the opening, with limited central relief.
@@ -260,14 +260,14 @@ function createGeceEye(side){
   return skinZ+.0015+T.MathUtils.clamp(target-skinZ,0,.010)*T.MathUtils.smoothstep(w,0,.35);
  }
  const v=[],c=[],idx=[];
- const dark=new T.Color(0x163a28),mid=new T.Color(0x477e47),inner=new T.Color(0xc1dc82),black=new T.Color(0x111814),sclera=new T.Color(0xfff9f4),corner=new T.Color(0xe7b7ad);
+ const dark=new T.Color(0x102c21),mid=new T.Color(0x376b49),inner=new T.Color(0xa3c877),black=new T.Color(0x111814),sclera=new T.Color(0xfff9f4),corner=new T.Color(0xe7b7ad);
  function eyeColor(x,y,q){
-  const xx=x+side*.002,yy=y-.004,ir=Math.hypot(xx/.051,yy/.057),ang=Math.atan2(yy,xx);
+  const xx=x+side*.002,yy=y-.004,ir=Math.hypot(xx/.052,yy/.059),ang=Math.atan2(yy,xx);
   const color=sclera.clone().lerp(corner,.22*T.MathUtils.smoothstep(q,.76,1));
   if(ir<1.02){
    const iris=inner.clone().lerp(mid,T.MathUtils.smoothstep(ir,.50,.83)).lerp(dark,T.MathUtils.smoothstep(ir,.82,1));
    const fibre=.96+.06*Math.sin(ang*37+ir*8)*Math.cos(ang*19-ir*3);
-   iris.multiplyScalar(fibre*(1-.67*T.MathUtils.smoothstep(y,-.025,.042)));
+   iris.multiplyScalar(fibre*(1-.75*T.MathUtils.smoothstep(y,-.028,.044)));
    iris.lerp(black,1-T.MathUtils.smoothstep(ir,.54,.59));
    color.lerp(iris,1-T.MathUtils.smoothstep(ir,.98,1.02));
   }
@@ -291,7 +291,7 @@ function createGeceEye(side){
   eyeRay.set(p,d);const hit=eyeRay.intersectObject(eyeMesh,false)[0];
   return hit?eyeMesh.worldToLocal(hit.point.clone()).z:localZ(x,y)+.009;
  }
- for(const [x,y,rx,ry] of [[-.014,.025,.0085,.010],[.016,-.019,.004,.004]])oval(gaze,glint,x,y,eyeZ(x,y)+.0014,rx,ry,.0008);
+ for(const [x,y,rx,ry] of [[.016,.026,.0095,.011],[-.018,-.020,.005,.0045]])oval(gaze,glint,x,y,eyeZ(x,y)+.0014,rx,ry,.0008);
  // A true rolled eyelid band: inner edge follows the opening, outer edge merges into skin.
  const lidV=[],lidC=[],lidI=[],L=8;
  const lidBase=new T.Color(0xffffff),lidPink=new T.Color(0xd49a90);
@@ -318,12 +318,12 @@ function createGeceEye(side){
   const t=side>0?.14+k*.18:Math.PI-.14-k*.18,[x,y]=outline(t);
   ribbon(u=>[x+side*(.019-k*.003)*u,y+.004*u+.009*u*u],u=>.009*(1-u)**1.3+.0003,liner,aperture,.006);
  }
- ribbon(u=>{const x=(u*2-1)*.061;return [x,.108+.020*Math.sin(Math.PI*u)-side*x*.08];},u=>.001+.019*Math.sin(Math.PI*u)**.53*(1-.25*side*(2*u-1)),brow,eye,.003);
+ ribbon(u=>{const x=(u*2-1)*.061;return [x,.099+.019*Math.sin(Math.PI*u)-side*x*.08];},u=>.001+.021*Math.sin(Math.PI*u)**.42*(1-.25*side*(2*u-1)),brow,eye,.003);
  return {aperture,gaze,projected:true};
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
- const group=new T.Group();group.position.set(side*.260,-.098,.047);group.rotation.y=side*.46;head.add(group);
+ const group=new T.Group();group.position.set(side*.264,-.099,.048);group.rotation.y=side*.51;head.add(group);
  const verts=[],colors=[],indices=[],N=64,M=48;
  const base=new T.Color(0xffffff),recess=new T.Color(0xe9937b);
  for(let i=0;i<=M;i++){
@@ -337,7 +337,7 @@ function createGeceEar(side){
    const tragus=Math.exp(-(((u+.48)/.16)**2)-((v+.17)/.23)**2);
    const lobule=Math.exp(-(((u+.04)/.45)**2)-((v+.68)/.26)**2);
    const front=f>0?T.MathUtils.smoothstep(f,0,.30)*(.013*helix-.016*concha+.010*antihelix+.012*tragus+.008*lobule):0;
-   const z=(f>0?.029:.028)*f+front;
+   const z=(f>0?.027:.026)*f+front;
    verts.push(x,y,z);
    const c=base.clone().lerp(recess,Math.max(0,f)*concha*.67);colors.push(c.r,c.g,c.b);
   }
@@ -409,8 +409,8 @@ else {
  // Single tapered smile crease; lip warmth is integrated into the head colors.
  const v=[],idx=[],steps=48;
  for(let k=0;k<=steps;k++){
-  const u=k/steps*2-1,x=u*smileWidth,y=-.155+.015*u*u;
-  const half=.00165*Math.pow(Math.max(0,1-u*u),.7)+.0002;
+  const u=k/steps*2-1,x=u*smileWidth,y=-.155+.017*u*u;
+  const half=.0019*Math.pow(Math.max(0,1-u*u),.7)+.0002;
   for(const side of [-1,1]){
    const yy=y+side*half;
    v.push(x,yy,surfaceZ(x,yy)+.0018);
