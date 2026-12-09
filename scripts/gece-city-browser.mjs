@@ -57,10 +57,37 @@ try{
  capture({...base,ambient:{night:1}});
  if(renderer.stats.renders!==after.renders+1)throw Error('night cache invalidation failed');
  const uncached=[];for(let i=0;i<5;i++)uncached.push(capture({...base,cacheKey:null}).ms);
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet};
+ // Capture a deterministic contact sheet of actual blended poses and ambient grades.
+ const {loadGeceCityActor:loadTransitionActor}=await import('/party-lab/gece-city-v79.mjs');
+ const THREE=await import('/three/build/three.module.js');
+ const actor=await loadTransitionActor({THREE,loader:new GLTFLoader()});
+ const transitions=[];
+ try{
+  for(const [from,to] of [['idle','walk'],['walk','run'],['run','idle'],['idle','jump'],['idle','sit'],['seated','stand'],['idle','cast'],['wait','reel']]){
+   actor.update({action:from,yaw:0,phase:.3,dt:.1});
+   actor.update({action:from,yaw:0,phase:.4,dt:.1});
+   const blends=[];
+   for(let i=0;i<12;i++){
+    const result=actor.update({action:to,yaw:0,phase:i/12,dt:1/60});
+    if(!Number.isFinite(result.blend)||result.blend<0||result.blend>1)throw Error('Invalid blend '+from+' '+to);
+    if(blends.length&&result.blend<blends.at(-1))throw Error('Nonmonotonic transition');
+    blends.push(result.blend);
+   }
+   if(blends[0]>=1||blends.at(-1)<.999)throw Error('Incomplete transition '+from+' '+to);
+   transitions.push({from,to,blends});
+  }
+ }finally{actor.dispose();}
+ ctx.clearRect(0,0,960,640);
+ for(const [i,ambient,lighting] of [[0,{night:0},{power:0}],[1,{night:1},{power:0}],[2,{night:1},{power:1,side:1}]]){
+  if(!renderer.draw(ctx,{...base,x:160+i*320,y:420,height:260,ambient,lighting,cacheKey:'grade-'+i}))throw Error('Ambient grade draw');
+ }
+ const grades=canvas.toDataURL('image/png').split(',')[1];
+
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,transitions};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
+ writeFileSync(resolve(out,'ambient-grades.png'),Buffer.from(report.grades,'base64'));delete report.grades;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
