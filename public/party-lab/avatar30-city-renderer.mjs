@@ -137,7 +137,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
  }
- function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-1)return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
+ function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}
  return Object.freeze({draw,remove,dispose,prepareGece,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
