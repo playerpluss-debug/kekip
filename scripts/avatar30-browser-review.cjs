@@ -60,6 +60,60 @@ const server=http.createServer((req,res)=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar30.html');
  await page.waitForFunction(()=>!!window.KEKIPAvatar30,{},{timeout:30000});
  await page.waitForTimeout(700);
+ // P160: exercise the raster cache before the lengthy animation screenshot suite.
+ // Keep these exact-pixel comparisons independent of the later visual review.
+ report.rasterSmoke=await page.evaluate(async()=>{
+  const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+  const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=320;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const renderer=createAvatar30CityRenderer({resolution:256,maxActors:2});
+  const capture=(options)=>{
+   ctx.clearRect(0,0,320,320);
+   const started=performance.now();
+   const ok=renderer.draw(ctx,options),ms=performance.now()-started;
+   if(!ok)throw Error('P160 renderer draw failed');
+   return {pixels:ctx.getImageData(0,0,320,320).data,ms};
+  };
+  const diff=(a,b)=>{
+   let pixels=0,max=0,alpha=0;
+   for(let i=0;i<a.length;i+=4){
+    let changed=false;
+    for(let j=0;j<4;j++){const d=Math.abs(a[i+j]-b[i+j]);if(d){changed=true;max=Math.max(max,d);if(j===3)alpha++;}}
+    if(changed)pixels++;
+   }
+   return {pixels,max,alpha};
+  };
+  const results=[];
+  try{
+   for(const character of ['golge','gece']){
+    const base={id:character,character,pose:idlePose(0),yaw:Math.PI/4,x:160,y:240,height:108,cacheKey:'p160-idle'};
+    const first=capture(base),before=renderer.stats;
+    const repeated=capture(base),after=renderer.stats;
+    const rainy=capture({...base,weather:{rain:1},wetGround:true,lighting:{power:.8,side:1}});
+    const restored=capture(base);
+    capture({...base,height:190,ambient:{night:1}});
+    const resized=capture(base);
+    const direct=capture({...base,cacheKey:null});
+    const samples={cachedRepeat:diff(first.pixels,repeated.pixels),weatherChange:diff(first.pixels,rainy.pixels),dryRestore:diff(first.pixels,restored.pixels),resizeRestore:diff(first.pixels,resized.pixels),directRepeat:diff(first.pixels,direct.pixels)};
+    const timings={cached:[],uncached:[]};
+    capture(base);
+    for(let i=0;i<5;i++)timings.cached.push(capture(base).ms);
+    for(let i=0;i<5;i++)timings.uncached.push(capture({...base,cacheKey:null}).ms);
+    const median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+    results.push({character,samples,cacheHit:after.hits===before.hits+1&&after.renders===before.renders,medianDrawMs:{cached:median(timings.cached),uncached:median(timings.uncached)}});
+   }
+   return {results,stats:renderer.stats};
+  }finally{renderer.dispose();}
+ });
+ console.log('RASTER SMOKE '+JSON.stringify(report.rasterSmoke));
+ for(const r of report.rasterSmoke.results){
+  assert.ok(r.cacheHit,r.character+' raster cache hit');
+  assert.ok(r.samples.weatherChange.pixels>0,r.character+' weather response');
+  for(const key of ['cachedRepeat','dryRestore','resizeRestore','directRepeat']){
+   assert.equal(r.samples[key].pixels,0,r.character+' '+key+' '+JSON.stringify(r.samples[key]));
+  }
+ }
  report.rig=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {bones:r.bones.length,unique:new Set(r.bones.map(b=>b.name)).size,finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),canvas:!!document.querySelector('canvas')};});
  assert.equal(report.rig.bones,36);assert.equal(report.rig.unique,36);assert.ok(report.rig.finite&&report.rig.canvas);
  report.deformation=await page.evaluate(()=>window.KEKIPAvatar30.auditDeformation());
