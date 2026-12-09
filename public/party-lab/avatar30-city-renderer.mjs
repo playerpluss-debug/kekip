@@ -5,7 +5,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false});
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setPixelRatio(1);renderer.setSize(resolution,resolution,false);renderer.setClearColor(0,0);
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
  // P112: fixed camera-space portrait lighting, independent of avatar facing.
@@ -18,6 +18,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
  const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0};
  // P113: retain the requested baseline but increase raster resolution at close zoom.
  let rasterResolution=resolution;
+ // P159: reuse a CPU readback buffer, so the first raster after a resize and
+ // every cached raster have the same pixel representation.
+ let readback=null;
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
@@ -67,11 +70,26 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24}={}){
    renderer.setRenderTarget(null);renderer.clear(true,true,true);
    renderer.render(scene,camera);stats.renders++;
    // Synchronize the WebGL readback before copying the first frame after a resize.
-   renderer.getContext().finish();
    {
-    if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=rasterResolution;raster={canvas,ctx:canvas.getContext('2d'),key:null};rasters.set(id,raster);}
-    if(raster.canvas.width!==rasterResolution){raster.canvas.width=raster.canvas.height=rasterResolution;}
-    raster.ctx.clearRect(0,0,rasterResolution,rasterResolution);raster.ctx.drawImage(renderer.domElement,0,0);raster.key=key;
+    const gl=renderer.getContext(),n=rasterResolution,bytes=n*n*4;
+    if(!readback||readback.length!==bytes)readback=new Uint8Array(bytes);
+    // Synchronous readPixels also resolves the multisampled default framebuffer.
+    // WebGL rows are bottom-up and premultiplied; ImageData is top-down and straight alpha.
+    gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,readback);
+    if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=n;raster={canvas,ctx:canvas.getContext('2d',{willReadFrequently:true}),key:null,pixels:null};rasters.set(id,raster);}
+    if(raster.canvas.width!==n){raster.canvas.width=raster.canvas.height=n;raster.pixels=null;}
+    if(!raster.pixels)raster.pixels=raster.ctx.createImageData(n,n);
+    const dst=raster.pixels.data,premultiplied=gl.getContextAttributes().premultipliedAlpha;
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+     const from=((n-1-y)*n+x)*4,to=(y*n+x)*4,a=readback[from+3];
+     dst[to+3]=a;
+     if(!a){dst[to]=dst[to+1]=dst[to+2]=0;continue;}
+     const k=premultiplied?255/a:1;
+     dst[to]=Math.min(255,Math.round(readback[from]*k));
+     dst[to+1]=Math.min(255,Math.round(readback[from+1]*k));
+     dst[to+2]=Math.min(255,Math.round(readback[from+2]*k));
+    }
+    raster.ctx.putImageData(raster.pixels,0,0);raster.key=key;
    }
   }
   if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);x-=hip.x*size/2;y-=(ground.y-hip.y)*size/2;}
