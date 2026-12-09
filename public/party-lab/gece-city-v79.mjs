@@ -123,20 +123,23 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   for(let i=0;i<source.count;i++){
    const r=source.getX(i),g=source.getY(i),b=source.getZ(i);
    const warm=clamp((r-g-.02)/.10,0,1)*clamp((r-b-.02)/.10,0,1)*clamp((r-.35)/.35,0,1);
-   weights[i]=warm;
+   // Smooth transitions at pale skin/detail boundaries; keep neutral eye whites unlit.
+   weights[i]=warm*warm*(3-2*warm);
   }
   o.geometry.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
   const old=o.material;
-  if(!Array.isArray(old)&&old?.isMeshBasicMaterial){
+  // Eyelids need to retain their original baked shading during morph animation:
+  // generated static normals do not track the original lid morph targets.
+  if(!Array.isArray(old)&&old?.isMeshBasicMaterial&&!/_[LR]_(upper|lower)_lid$/.test(o.name)){
    const lit=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,metalness:0,side:old.side,transparent:old.transparent,opacity:old.opacity,alphaTest:old.alphaTest,depthWrite:old.depthWrite});
    lit.name='Gece hybrid skin lighting V99';
    lit.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float geceSkinWeight; varying float vGeceSkinWeight;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceSkinWeight = geceSkinWeight;');
     shader.fragmentShader='varying float vGeceSkinWeight;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.72, clamp(vGeceSkinWeight * 0.70, 0.0, 0.70));\n#include <opaque_fragment>');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.62, clamp(vGeceSkinWeight * 0.82, 0.0, 0.82));\n#include <opaque_fragment>');
    };
-   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v99';
+   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v100';
    o.material=lit;
   }
   temp?.dispose();
