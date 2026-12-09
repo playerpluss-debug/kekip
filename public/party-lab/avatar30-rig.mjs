@@ -207,9 +207,11 @@ for(let i=0;i<facePositions.count;i++){
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 const faceIndex=headSurface.geometry.index.array;
+const faceCell=.025,faceBins=new Map(),faceKey=(x,y)=>x+':'+y;
+for(let i=0;i<faceIndex.length;i+=3){const ids=[faceIndex[i],faceIndex[i+1],faceIndex[i+2]],xs=ids.map(k=>facePositions.getX(k)),ys=ids.map(k=>facePositions.getY(k));for(let x=Math.floor(Math.min(...xs)/faceCell);x<=Math.floor(Math.max(...xs)/faceCell);x++)for(let y=Math.floor(Math.min(...ys)/faceCell);y<=Math.floor(Math.max(...ys)/faceCell);y++){const key=faceKey(x,y);if(!faceBins.has(key))faceBins.set(key,[]);faceBins.get(key).push(i);}}
 function surfaceZ(x,y){
  let best=-Infinity;
- for(let i=0;i<faceIndex.length;i+=3){
+ for(const i of (faceBins.get(faceKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[])){
   const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
   const ax=facePositions.getX(a),ay=facePositions.getY(a),bx=facePositions.getX(b),by=facePositions.getY(b),cx=facePositions.getX(c),cy=facePositions.getY(c);
   const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
@@ -247,10 +249,13 @@ function createGeceEye(side){
  // Tapered lash and brow ribbons follow the actual skin instead of floating tubes.
  function ribbon(path,width,material,parent,offset){
   const p=[],ii=[];for(let i=0;i<=40;i++){const u=i/40,[x,y]=path(u),w=width(u);for(const k of [-1,1]){const yy=y+k*w*.5;p.push(x,yy,localZ(x,yy)+offset);}}
-  for(let i=0;i<40;i++){const a=i*2;ii.push(a,a+2,a+1,a+1,a+2,a+3);}
+  for(let i=0;i<40;i++){const a=i*2;const forward=p[(a+2)*3]>=p[a*3];if(forward)ii.push(a,a+2,a+1,a+1,a+2,a+3);else ii.push(a,a+1,a+2,a+1,a+3,a+2);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ii);g.computeVertexNormals();mesh(g,material,parent);
  }
- ribbon(u=>shape(1,Math.PI*(1-u)),u=>.002+.014*Math.sin(Math.PI*u)**.65,physical(0x35232a,.72),aperture,.006);
+ const lidMat=physical(0xd99b89,.78,{specularIntensity:.18});
+ ribbon(u=>{const [x,y]=shape(1,Math.PI*(1-u));return [x,y+.004*Math.sin(Math.PI*u)];},u=>.001+.017*Math.sin(Math.PI*u)**.8,lidMat,aperture,.004);
+ ribbon(u=>shape(1,Math.PI*(1+u)),u=>.001+.008*Math.sin(Math.PI*u)**.8,lidMat,aperture,.004);
+ ribbon(u=>shape(1,Math.PI*(1-u)),u=>.002+.012*Math.sin(Math.PI*u)**.65,physical(0x35232a,.72),aperture,.007);
  ribbon(u=>{const x=(u*2-1)*.060;return [x,.112+.018*Math.sin(Math.PI*u)-side*x*.065];},u=>.001+.018*Math.sin(Math.PI*u)**.65,brow,eye,.003);
  // Outer corner lash silhouette, tapered into the upper lid.
  for(let k=0;k<3;k++){
@@ -343,7 +348,7 @@ if(!gece)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.00
 else {
  // Two surface-conforming lip patches with a tapered mouth crease and Cupid's bow.
  const v=[],c=[],idx=[],steps=40,rows=8;
- const crease=new T.Color(0x975b60),upper=new T.Color(0xc98a89),lower=new T.Color(0xe0a4a0),edge=new T.Color(skinTone);
+ const crease=new T.Color(0x98564e),upper=new T.Color(0xd58e80),lower=new T.Color(0xefad9b),edge=new T.Color(skinTone);
  for(let k=0;k<=steps;k++){
   const u=k/steps*2-1,x=u*smileWidth,y=-.143+.016*u*u;
   const taper=Math.pow(Math.max(0,1-u*u),.8);
