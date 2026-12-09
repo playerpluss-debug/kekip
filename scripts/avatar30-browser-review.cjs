@@ -83,6 +83,50 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>window.KEKIPAvatar30?.character==='gece');
  report.gece=await page.evaluate(()=>{const r=window.KEKIPAvatar30;return {character:r.character,bones:r.bones.length,shoulderWidth:r.joints.right.shoulder.position.x-r.joints.left.shoulder.position.x,deformation:r.auditDeformation()};});
  assert.equal(report.gece.bones,36);assert.ok(report.gece.shoulderWidth<.45);
+ // P158: test the actual new Gece geometry and blink morphs, not just pose math.
+ report.geceGeometry=await page.evaluate(async()=>{
+  const {createAvatar30Rig}=await import('/party-lab/avatar30-rig.mjs');
+  const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
+  const rig=createAvatar30Rig('gece');
+  try{
+   const morphs=[],surfaces=[];
+   rig.avatar.traverse(o=>{
+    if(!o.isMesh)return;
+    const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
+    const finite=a=>!a||a.array.every(Number.isFinite);
+    surfaces.push({vertices:p.count,finite:finite(p)&&finite(n)&&finite(g.getAttribute('color')),indexValid:!g.index||g.index.array.every(i=>i>=0&&i<p.count)});
+    if(o.morphTargetInfluences?.length)morphs.push(o);
+   });
+   const sample=t=>{
+    rig.applyPose({...idlePose(0),faceTime:t});rig.avatar.updateMatrixWorld(true);
+    return {influences:morphs.map(m=>m.morphTargetInfluences[0]),headScale:rig.head.getWorldScale(rig.head.scale.clone()).toArray(),finite:rig.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite))};
+   };
+   const open=sample(0),closed=sample(4.17),reopen=sample(4.35);
+   const morphValid=morphs.every(m=>{
+    const g=m.geometry,p=g.getAttribute('position'),target=g.morphAttributes.position[0];
+    return target.count===p.count&&target.array.every(Number.isFinite);
+   });
+   // Measure maximum real vertex displacement in mesh-local units, accounting
+   // for each dynamic facial mesh's authored scale.
+   let maxBlinkDisplacement=0;
+   for(const m of morphs){
+    const p=m.geometry.getAttribute('position'),q=m.geometry.morphAttributes.position[0];
+    for(let i=0;i<p.count;i++)maxBlinkDisplacement=Math.max(maxBlinkDisplacement,Math.hypot((q.getX(i)-p.getX(i))*m.scale.x,(q.getY(i)-p.getY(i))*m.scale.y,(q.getZ(i)-p.getZ(i))*m.scale.z));
+   }
+   return {surfaceCount:surfaces.length,vertexCount:surfaces.reduce((a,v)=>a+v.vertices,0),allFinite:surfaces.every(v=>v.finite&&v.indexValid),morphCount:morphs.length,morphValid,maxBlinkDisplacement,open,closed,reopen};
+  }finally{rig.dispose();}
+ });
+ const g=report.geceGeometry;
+ assert.ok(g.surfaceCount>10&&g.vertexCount>1000&&g.allFinite);
+ assert.ok(g.morphCount>=4&&g.morphValid&&g.maxBlinkDisplacement>0);
+ assert.ok(g.open.influences.every(v=>Math.abs(v)<1e-6));
+ assert.ok(g.closed.influences.every(v=>v>.99));
+ assert.ok(g.reopen.influences.every(v=>Math.abs(v)<1e-6));
+ for(const sample of [g.open,g.closed,g.reopen]){
+  assert.ok(sample.finite&&sample.headScale.every(v=>Math.abs(v-1)<1e-6));
+ }
+ console.log('GECE GEOMETRY '+JSON.stringify(g));
+
  for(const [name,r] of Object.entries(report.gece.deformation.results)){
   assert.equal(r.samples,25);assert.ok(r.finite,name);assert.ok(r.maxScaleError<1e-6);assert.ok(r.maxHeadError<1e-5);assert.ok(r.maxWeightError<1e-5);assert.ok(Number.isFinite(r.maxEdgeRatio));
  }
