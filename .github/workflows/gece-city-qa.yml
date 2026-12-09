@@ -1,0 +1,24 @@
+name: Gece city integration QA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/gece/**'
+      - 'public/party-lab/gece-city-*.mjs'
+      - 'public/party-lab/avatar30*.mjs'
+      - 'public/party-lab/city-avatar-30-adapter.mjs'
+      - 'public/party-lab/city.html'
+      - 'test/gece-city-integration.test.mjs'
+      - '.github/workflows/gece-city-qa.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/gece-city-integration.test.mjs
