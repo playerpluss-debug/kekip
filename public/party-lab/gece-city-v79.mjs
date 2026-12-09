@@ -62,6 +62,11 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  model.traverse(o=>{
   if(!o.isMesh||!skinMeshes.test(o.name))return;
   const source=o.geometry.getAttribute('color');if(!source||source.itemSize<3)return;
+  // Generate temporary normals on a clone; never alter the skinned source geometry.
+  const temp=o.name==='Gece_head_reference'?o.geometry.clone():null;
+  if(temp&&!temp.getAttribute('normal'))temp.computeVertexNormals();
+  const normals=temp?.getAttribute('normal');
+  const key=new THREE.Vector3(-.30,.82,.48).normalize();
   // Use a private floating-point attribute; preserve alpha and all non-color geometry.
   const data=new Float32Array(source.count*source.itemSize);
   for(let i=0;i<source.count;i++){
@@ -71,11 +76,15 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const skin=smooth((r-g-.025)/.10)*smooth((r-b-.025)/.12)*smooth((l-.35)/.25);
    const highlight=skin*smooth((l-.53)/.30);
    const j=i*source.itemSize;
-   data[j]=clamp(r*(1-.10*highlight),0,1);
-   data[j+1]=clamp(g*(1-.19*highlight),0,1);
-   data[j+2]=clamp(b*(1-.23*highlight),0,1);
+   // Bounded soft shading baked in local space, restricted to skin.
+   const facing=normals?clamp(normals.getX(i)*key.x+normals.getY(i)*key.y+normals.getZ(i)*key.z,-1,1):0;
+   const volume=normals?1-skin*(.045+.075*(1-facing)/2):1;
+   data[j]=clamp(r*(1-.10*highlight)*volume,0,1);
+   data[j+1]=clamp(g*(1-.19*highlight)*volume,0,1);
+   data[j+2]=clamp(b*(1-.23*highlight)*volume,0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
+  temp?.dispose();
   o.geometry.setAttribute('color',new THREE.BufferAttribute(data,source.itemSize));
  });
  const mixer=new THREE.AnimationMixer(model),active=new Map();
