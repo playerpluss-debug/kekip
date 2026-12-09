@@ -95,9 +95,13 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const rr=r*(1-.045*highlight)*volume+blush*.025;
    const gg=g*(1-.065*highlight)*volume-blush*.012;
    const bb=b*(1-.075*highlight)*volume+blush*.008;
-   data[j]=clamp(rr+(peak*.82-rr)*match,0,1);
-   data[j+1]=clamp(gg+(peak*.55-gg)*match,0,1);
-   data[j+2]=clamp(bb+(peak*.47-bb)*match,0,1);
+   // Select only very bright reddish/pink baked head highlights missed by the warm skin mask.
+   // Leave neutral white, green eyes, dark brows and all other meshes unchanged.
+   const glare=o.name==='Gece_head_reference'?smooth((rawR-.91)/.07)*smooth((rawG-.76)/.17)*smooth((rawR-rawG-.035)/.08)*smooth((rawB-.72)/.18)*(1-smooth((rawG-rawB-.09)/.10)):0;
+   const red=rr+(peak*.82-rr)*match,green=gg+(peak*.55-gg)*match,blue=bb+(peak*.47-bb)*match;
+   data[j]=clamp(red*(1-.075*glare),0,1);
+   data[j+1]=clamp(green*(1-.14*glare),0,1);
+   data[j+2]=clamp(blue*(1-.20*glare),0,1);
    if(source.itemSize===4)data[j+3]=source.getW(i);
   }
   temp?.dispose();
