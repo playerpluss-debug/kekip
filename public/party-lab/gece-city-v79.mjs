@@ -161,6 +161,28 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
+ // V103: the asset audit found neutral white vertices on the outer lash
+ // backing, which V101's warm-only mask could never select.
+ model.traverse(o=>{
+  if(!o.isMesh||!/^Gece_(LashBacking|fixed_eye)_[LR]$/.test(o.name))return;
+  const src=o.geometry.getAttribute('color'),pos=o.geometry.getAttribute('position');
+  if(!src||!pos||src.itemSize<3)return;
+  const backing=o.name.includes('LashBacking');
+  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  const out=new Float32Array(src.count*src.itemSize);
+  for(let i=0;i<src.count;i++){
+   const r=src.getX(i),g=src.getY(i),b=src.getZ(i),j=i*src.itemSize;
+   const pale=smooth((Math.min(r,g,b)-.60)/.22);
+   // Limit eye correction to the outermost corner in original model coordinates.
+   // Iris and central sclera remain untouched.
+   const outer=smooth((Math.abs(pos.getX(i))-.155)/.033);
+   const w=pale*(backing?1:outer*.85);
+   const target=backing?[.23,.115,.085]:[.78,.43,.36];
+   out[j]=r+(target[0]-r)*w;out[j+1]=g+(target[1]-g)*w;out[j+2]=b+(target[2]-b)*w;
+   if(src.itemSize===4)out[j+3]=src.getW(i);
+  }
+  o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
+ });
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
