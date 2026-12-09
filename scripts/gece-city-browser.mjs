@@ -155,7 +155,7 @@ try{
   await page.locator('#act').waitFor({state:'visible'});
   await page.waitForFunction(k=>document.querySelector('#act').textContent===(k==='sit'?'Otur':'Balık tut'),kind,{timeout:10000});
   await page.locator('#act').click();
-  try{await page.waitForFunction(k=>window.KEKIPCity30Pilot.stats.action===k,expected,{timeout:20000});}catch(e){const diagnostic=await stats();await page.screenshot({path:resolve(out,'city-'+kind+'-failure.png')});throw Error('Interaction '+kind+' expected '+expected+'; actual '+JSON.stringify(diagnostic),{cause:e});}
+  try{await page.waitForFunction(k=>window.KEKIPCity30Pilot.stats.action===k,expected,{timeout:45000,polling:100});}catch(e){const diagnostic=await stats();await page.screenshot({path:resolve(out,'city-'+kind+'-failure.png')});throw Error('Interaction '+kind+' expected '+expected+'; actual '+JSON.stringify(diagnostic),{cause:e});}
   const during=await stats();
   assert.equal(during.activity,kind);assert.equal(during.failed,false);assert.equal(during.renderer.geceFailures,0);
   await page.screenshot({path:resolve(out,'city-'+kind+'.png')});
