@@ -227,7 +227,7 @@ export function createMotionController({blendTime=.25}={}){
   if(mode==='walk'||mode==='run')gaitPhase=(gaitPhase+dt*gaitRate/(mode==='walk'?WALK.cycle:RUN.cycle))%1;
   elapsed+=dt;current=mixPose(from,sample(),elapsed/duration);return current;
  }
- return Object.freeze({setMode,setGaitRate,jump,sit,stand,startActivity,bite,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;},get gaitPhase(){return gaitPhase;}});
+ return Object.freeze({setMode,setGaitRate,jump,sit,stand,startActivity,bite,reel,stopActivity,cancelAction,update,get activity(){return activity?.kind??null;},get seated(){return !!seat;},get mode(){return mode;},get action(){return activity?activity.kind:seat?seat.phase:action?'jump':null;},get pose(){return current;},get time(){return time;},get gaitPhase(){return gaitPhase;},get actionTime(){return activity?.time??seat?.time??action?.time??0;},get jumpVariant(){return action?.variant??null;}});
 }
 
 export const DIRECTIONS=Object.freeze(['front','front-right','right','back-right','back','back-left','left','front-left']);
@@ -331,7 +331,7 @@ export function createAvatarController(options){
  pivotPhase=(pivotPhase+Math.abs(yaw-oldYaw)/Math.PI)%1;
  let pose=blocked||motion.action&&motion.action!=='carry'?rawPose:applyTurnBalance(applyBodyBalance(rawPose,balance),headingError,speed);
  if(pivotWeight>.001)pose=applyPivotSteps(pose,pivotPhase,pivotWeight);
- return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(gaitMode,gaitRate):0};
+ return {yaw,velocity:{...velocity},mode:motion.mode,action:motion.action,pose,modelGroundSpeed:!motion.action||motion.action==='carry'?plantedFootSpeed(gaitMode,gaitRate):0,animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
  return Object.freeze({motion,move,face,resetMovement,update,jump:motion.jump,sit:motion.sit,stand:motion.stand,startActivity:motion.startActivity,bite:motion.bite,reel:motion.reel,stopActivity:motion.stopActivity,get yaw(){return yaw;},get target(){return target;}});
 }
