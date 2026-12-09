@@ -13,10 +13,10 @@ export function createGeceSculpt(T){
  [.010,.274,.258,.239,-.014,-.227],
  [.065,.272,.263,.238,-.015,-.232],
  [.120,.257,.251,.218,-.015,-.216],
- [.175,.222,.218,.186,-.012,-.184],
- [.220,.171,.170,.145,-.008,-.141],
- [.255,.108,.110,.090,-.006,-.090],
- [.278,.044,.047,.038,-.004,-.043],
+ [.175,.226,.218,.186,-.012,-.184],
+ [.220,.185,.178,.153,-.008,-.151],
+ [.255,.131,.129,.105,-.006,-.106],
+ [.278,.068,.066,.055,-.004,-.059],
  [.285,0,-.004,-.004,-.004,-.004]
  ];
  // Shape-preserving cubic interpolation avoids overshoot at chin and crown.
@@ -26,18 +26,23 @@ export function createGeceSculpt(T){
   function slope(j){if(j===0||j===rings.length-1)return d;const p=rings[j-1],q=rings[j],r=rings[j+1],l=(q[k]-p[k])/(q[0]-p[0]),n=(r[k]-q[k])/(r[0]-q[0]);return l*n<=0?0:2*l*n/(l+n);}
   return (2*t*t*t-3*t*t+1)*a[k]+(t*t*t-2*t*t+t)*h*slope(i)+(-2*t*t*t+3*t*t)*b[k]+(t*t*t-t*t)*h*slope(i+1);
  }
- const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;};
+ // Elliptical angular parameter with a smooth front/back blend.
+ // Unlike the piecewise Bezier quadrants, this has continuous normals at the temples.
  const N=128,M=128,v=[0,rings[0][0],rings[0][2]],idx=[];
+ const smooth=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
  for(let i=1;i<M;i++){
   const y=-.250+.535*(1-Math.cos(Math.PI*i/M))/2;
   const w=sample(y,1),f=sample(y,2),c=sample(y,3),s=sample(y,4),r=sample(y,5);
   for(let j=0;j<N;j++){
-   const theta=j*2*Math.PI/N,side=Math.sin(theta)>=0?1:-1,angle=Math.acos(Math.cos(theta)),front=angle<=Math.PI/2;
-   const t=front?angle/(Math.PI/2):(angle-Math.PI/2)/(Math.PI/2);
-   const x=front?bez(0,w*.48,w,w,t):bez(w,w,w*.55,0,t);
-   const z=front?bez(f,f,c,s,t):bez(s,r*.60,r,r,t);
-   // Start angle at front; mirror the two independently sculpted halves.
-   v.push(side*x,y,z);
+   const theta=j*2*Math.PI/N,cs=Math.cos(theta),sn=Math.sin(theta);
+   // Match the front depth and cheek landmark, but fade correction to zero at both ends.
+   const cheekCorrection=(c-(s+(f-s)*Math.SQRT1_2))*4*cs*cs*(1-cs*cs);
+   const z=s+(cs>=0?(f-s)*cs+cheekCorrection:(s-r)*cs);
+   // Front and rear depth are blended near the side to remove the normal discontinuity.
+   const blend=T.MathUtils.smoothstep(cs,-.18,.18);
+   const nearSide=s+cs*((r<s?s-r:0)*(1-blend)+(f-s)*blend);
+   const sideWeight=1-T.MathUtils.smoothstep(Math.abs(cs),.07,.20);
+   v.push(w*sn,y,T.MathUtils.lerp(z,nearSide,sideWeight));
   }
  }
  const top=v.length/3;v.push(0,.285,-.004);
