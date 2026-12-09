@@ -55,7 +55,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  const pelvis=model.getObjectByName('pelvis');if(!pelvis?.isBone)throw Error('Missing Gece pelvis');
  // The reference GLB contains baked vertex colors and KHR_materials_unlit.
  // Preserve those colors, but allow the city lights to affect the character.
- const materials=new Map();model.traverse(o=>{if(!o.isMesh)return;const convert=m=>{if(!m?.isMeshBasicMaterial)return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});for(const m of materials.keys())m.dispose();
+ const materials=new Map();model.traverse(o=>{if(!o.isMesh)return;const convert=m=>{if(!m?.isMeshBasicMaterial||!o.geometry?.getAttribute('normal'))return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});for(const m of materials.keys())m.dispose();
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
