@@ -207,9 +207,23 @@ for(let i=0;i<facePositions.count;i++){
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 const faceIndex=headSurface.geometry.index.array;
+// P152: exact front-surface projection with a spatial triangle index.
+// Build once per head; eyelid morphs can reuse the same barycentric surface.
+const faceCell=.025,faceBins=new Map();
+const faceKey=(x,y)=>x+','+y;
+for(let i=0;i<faceIndex.length;i+=3){
+ const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
+ const xs=[facePositions.getX(a),facePositions.getX(b),facePositions.getX(c)];
+ const ys=[facePositions.getY(a),facePositions.getY(b),facePositions.getY(c)];
+ for(let x=Math.floor(Math.min(...xs)/faceCell);x<=Math.floor(Math.max(...xs)/faceCell);x++)
+  for(let y=Math.floor(Math.min(...ys)/faceCell);y<=Math.floor(Math.max(...ys)/faceCell);y++){
+   const key=faceKey(x,y);let bin=faceBins.get(key);if(!bin)faceBins.set(key,bin=[]);bin.push(i);
+  }
+}
 function surfaceZ(x,y){
  let best=-Infinity;
- for(let i=0;i<faceIndex.length;i+=3){
+ const bin=faceBins.get(faceKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
+ for(const i of bin){
   const a=faceIndex[i],b=faceIndex[i+1],c=faceIndex[i+2];
   const ax=facePositions.getX(a),ay=facePositions.getY(a),bx=facePositions.getX(b),by=facePositions.getY(b),cx=facePositions.getX(c),cy=facePositions.getY(c);
   const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
@@ -229,18 +243,20 @@ function createGeceEye(side){
  const aperture=new T.Group(),gaze=new T.Group();eye.add(aperture);aperture.add(gaze);
  const localZ=(x,y)=>surfaceZ(cx+x,cy+y)-cz;
  const ex=.077,ey=.056;
- function patch(parent,rx,ry,dy,offset,material,colorAt){
+ // The lower lid is shallower and the outer corners remain tapered.
+ const eyeY=(x,t)=>ey*Math.sin(t)*(1-.20*(x/ex)**2)*(Math.sin(t)<0?.92:1)+side*x*.065;
+ function patch(parent,rx,ry,dy,offset,material,colorAt,opening=false){
   const v=[],colors=[],indices=[],N=48,R=8;
   for(let r=0;r<=R;r++)for(let j=0;j<N;j++){
    const q=r/R,t=j/N*Math.PI*2,x=rx*q*Math.cos(t);
-   const y=dy+ry*q*Math.sin(t)*(1-.20*(x/rx)**2)+side*x*.065;
+   const y=dy+(opening?q*(eyeY(x,t)-side*x*.065)+side*x*.065:ry*q*Math.sin(t)*(1-.20*(x/rx)**2)+side*x*.065);
    v.push(x,y,localZ(x,y)+offset+.002*(1-q*q));
    if(colorAt){const c=colorAt(q,t);colors.push(c.r,c.g,c.b);}
   }
   for(let r=0;r<R;r++)for(let j=0;j<N;j++){const a=r*N+j,b=r*N+(j+1)%N,c=b+N,d=a+N;indices.push(a,d,c,a,c,b);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(indices);if(colorAt)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();mesh(geo,material,parent);
  }
- patch(aperture,ex,ey,0,.003,white);
+ patch(aperture,ex,ey,0,.003,white,undefined,true);
  const dark=new T.Color(0x274b40),mid=new T.Color(0x609878),inner=new T.Color(0xa1c38b),black=new T.Color(0x211b24);
  patch(gaze,.044,.044,.001,.008,physical(0xffffff,.46,{vertexColors:true,specularIntensity:.25}),(q,t)=>{
   if(q<.43)return black;const c=inner.clone().lerp(mid,T.MathUtils.smoothstep(q,.43,.82)).lerp(dark,T.MathUtils.smoothstep(q,.81,1));return c.multiplyScalar(.94+.10*Math.sin(t*23+q*8)*Math.cos(t*17-q*5));
@@ -250,10 +266,45 @@ function createGeceEye(side){
   const curve=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y,localZ(x,y)+.005)));
   mesh(new T.TubeGeometry(curve,24,r,6,false),material,parent);
  }
- const rim=(upper)=>Array.from({length:17},(_,i)=>{const t=i*Math.PI/16,x=ex*Math.cos(t),y=(upper?1:-1)*ey*Math.sin(t)*(1-.20*(x/ex)**2)+side*x*.065;return [x,y];});
+ const rim=(upper)=>Array.from({length:25},(_,i)=>{const t=(upper?1:-1)*i*Math.PI/24,x=ex*Math.cos(t);return [x,eyeY(x,t)];});
  line(rim(true),.0038,lash);line(rim(false),.003,skin);
- line([[-.051,.075],[-.025,.084],[0,.087],[.026,.082],[.050,.072]],.0045,brow,eye);
- return {aperture,gaze,projected:true};
+ // P152: tapered, surface-conforming eyebrow with a softer inner root.
+ const bv=[],bi=[],BC=28,BR=4;
+ for(let i=0;i<=BC;i++){
+  const u=i/BC*2-1,x=u*.055,y=.075+.012*(1-u*u)+side*x*.045;
+  const taper=Math.pow(Math.max(0,1-u*u),.65);
+  const width=(.0038+.0018*(1-side*u)*.5)*taper;
+  for(let j=0;j<=BR;j++){
+   const v=j/BR*2-1,yy=y+width*v;
+   bv.push(x,yy,localZ(x,yy)+.0025+.0014*taper*(1-v*v));
+  }
+ }
+ for(let i=0;i<BC;i++)for(let j=0;j<BR;j++){const a=i*(BR+1)+j,b=a+BR+1;bi.push(a,b,a+1,b,b+1,a+1);}
+ const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(bv,3));bg.setIndex(bi);bg.computeVertexNormals();mesh(bg,brow,eye);
+ // Instead of scaling a curved eye in screen-space, precompute a closed-eye
+ // morph against the actual cheek/orbital surface. No per-frame projection.
+ aperture.updateWorldMatrix(true,true);
+ const apertureInverse=new T.Matrix4().copy(aperture.matrixWorld).invert();
+ const blinkMeshes=[],p=new T.Vector3();
+ aperture.traverse(m=>{
+  if(!m.isMesh)return;
+  const toEye=new T.Matrix4().multiplyMatrices(apertureInverse,m.matrixWorld);
+  const fromEye=toEye.clone().invert(),g=m.geometry,src=g.getAttribute('position');
+  const closed=new Float32Array(src.count*3);
+  for(let i=0;i<src.count;i++){
+   p.fromBufferAttribute(src,i).applyMatrix4(toEye);
+   const y=p.y,yy=side*p.x*.065+(y-side*p.x*.065)*.06;
+   p.z+=localZ(p.x,yy)-localZ(p.x,y);
+   p.y=yy;p.applyMatrix4(fromEye);p.toArray(closed,i*3);
+  }
+  g.morphAttributes.position=[new T.Float32BufferAttribute(closed,3)];
+  m.updateMorphTargets();m.frustumCulled=false;blinkMeshes.push(m);
+ });
+ function setBlink(amount){
+  for(const m of blinkMeshes)m.morphTargetInfluences[0]=amount;
+  gaze.visible=amount<.90;
+ }
+ return {aperture,gaze,projected:true,setBlink};
 }
 // P150: sculpt the pinna as a continuous closed surface with a recessed concha.
 function createGeceEar(side){
@@ -582,7 +633,10 @@ function applyFace(time){
  const blink=phase<.18?Math.sin(Math.PI*phase/.18)**2:0;
  // Keep the shallow iris within the redesigned eyelid opening during idle gaze.
  const look=Math.sin(t*.83)*.003,vertical=Math.sin(t*.51+.7)*.0015;
- for(const {aperture,gaze,projected} of facialEyes){aperture.scale.y=1-.94*blink;gaze.position.set(projected?0:look,projected?0:vertical,0);}
+ for(const {aperture,gaze,projected,setBlink} of facialEyes){
+  if(projected&&setBlink)setBlink(blink);else aperture.scale.y=1-.94*blink;
+  gaze.position.set(projected?0:look,projected?0:vertical,0);
+ }
 }
 // P114: retarget original sagittal leg poses to the actual shortened bone lengths.
 // Preserve the intended foot orientation and proportionally scale the ankle trajectory.
