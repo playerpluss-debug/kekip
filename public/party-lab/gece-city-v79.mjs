@@ -144,6 +144,23 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   temp?.dispose();
  });
+ // V101: suppress pale skin-colored seams on the actual lash backing meshes.
+ // Preserve dark lash pigment and neutral eye whites; leave eye geometry untouched.
+ model.traverse(o=>{
+  if(!o.isMesh||!/^Gece_LashBacking_[LR]$/.test(o.name))return;
+  const src=o.geometry.getAttribute('color');if(!src||src.itemSize<3)return;
+  const out=new Float32Array(src.count*src.itemSize);
+  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  for(let i=0;i<src.count;i++){
+   const r=src.getX(i),g=src.getY(i),b=src.getZ(i),j=i*src.itemSize;
+   const warm=smooth((r-g-.025)/.13)*smooth((r-b-.025)/.13);
+   const pale=warm*smooth((r-.45)/.40);
+   const amount=.48*pale;
+   out[j]=r*(1-amount);out[j+1]=g*(1-amount*.92);out[j+2]=b*(1-amount*.83);
+   if(src.itemSize===4)out[j+3]=src.getW(i);
+  }
+  o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
+ });
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
