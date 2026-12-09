@@ -1,0 +1,58 @@
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {resolve,extname,sep} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve('public'),three=resolve('node_modules/three'),out=resolve('gece-qa');
+mkdirSync(out,{recursive:true});
+const server=createServer((req,res)=>{
+ try{const u=new URL(req.url,'http://localhost');const base=u.pathname.startsWith('/three/')?three:root;
+ const file=resolve(base,'.'+(base===three?u.pathname.slice(6):u.pathname));
+ if(!file.startsWith(base+sep))throw Error('path');
+ const bytes=readFileSync(file);res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.glb':'model/gltf-binary'})[extname(file)]||'application/octet-stream');res.end(bytes);
+ }catch{res.writeHead(404);res.end();}
+});
+let browser;
+try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1024,height:768}});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',r=>r.fulfill({path:resolve(three,'build',new URL(r.request().url()).pathname.split('/').pop()),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
+ const url='http://127.0.0.1:'+server.address().port;
+ await page.route(url+'/gece-test',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><canvas id="stage" width="960" height="640"></canvas>'}));
+ await page.goto(url+'/gece-test');
+ const report=await page.evaluate(async()=>{
+ const {GLTFLoader}=await import('/three/examples/jsm/loaders/GLTFLoader.js');
+ const {loadGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
+ const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+ const {createCityAvatar30Adapter}=await import('/party-lab/city-avatar-30-adapter.mjs');
+ const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const renderer=createAvatar30CityRenderer({maxActors:1,geceFactory:({THREE,signal})=>loadGeceCityActor({THREE,signal,loader:new GLTFLoader()})});
+ const bridge=createCityAvatar30Adapter(),dt=1/60;
+ const draw=(x,y,options={})=>{const frame=bridge.advance({dt,...options});const t=performance.now();if(!renderer.draw(ctx,{character:'gece',pose:frame.pose,yaw:frame.yaw,x,y,height:150,animationFrame:frame,dt}))throw Error('draw failed');return performance.now()-t;};
+ try{
+ draw(100,200);
+ const deadline=performance.now()+30000;
+ while(!renderer.stats.geceLoads&&!renderer.stats.geceFailures&&performance.now()<deadline)await new Promise(r=>setTimeout(r,50));
+ if(renderer.stats.geceLoads!==1)throw Error('GLB did not load: '+JSON.stringify(renderer.stats));
+ ctx.clearRect(0,0,960,640);
+ const samples=[];
+ for(const run of [false,true])for(let d=0;d<8;d++){
+ const yaw=d*Math.PI/4;const options={dx:Math.sin(yaw)*.7,dy:Math.cos(yaw)*.2,run};
+ const x=120+(d%4)*240,y=155+(Math.floor(d/4)+(run?2:0))*150;
+ for(let i=0;i<15;i++)bridge.advance({dt,...options});
+ const ms=draw(x,y,options);const rgba=ctx.getImageData(x-70,y-140,140,140).data;
+ let count=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0)count++;
+ if(count<200)throw Error('blank character '+d);
+ samples.push({run,d,ms,count});
+ }
+ return {samples,stats:renderer.stats};
+ }finally{renderer.dispose();}
+ });
+ await page.screenshot({path:resolve(out,'directions.png')});
+ assert.deepEqual(errors,[]);
+ writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report));
+}catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
+finally{await browser?.close();server.close();}
