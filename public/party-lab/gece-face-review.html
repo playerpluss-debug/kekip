@@ -1,0 +1,21 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gece | Yüz prototipi</title><style>body{margin:0;background:#171322;color:#eee;font:15px system-ui}header{padding:18px}button{padding:10px 16px;border:0;border-radius:8px;margin:4px;background:#61458e;color:white}canvas{display:block;width:100%;height:100%}#views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}.panel{min-width:0;background:#302740;border-radius:12px;overflow:hidden}h3{margin:12px}#status{padding:12px} @media(max-width:700px){#views{grid-template-columns:1fr}}</style><header><b>KEKIP • Gece gerçek 3D yüz prototipi</b><p>Aynı model, aynı ışık, üç kamera.</p><button id="studio">Stüdyo</button><button id="night">Gece</button><button id="full">Kafa / tam vücut</button></header><div id="status">Model hazırlanıyor…</div><div id="views"></div><script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createAvatar30Rig} from './avatar30-rig.mjs';
+try {
+ const rig=createAvatar30Rig('gece'),scene=new T.Scene();scene.background=new T.Color(0xeae0ef);scene.add(rig.avatar);rig.avatar.updateMatrixWorld(true);
+ const target=rig.head.getWorldPosition(new T.Vector3());target.y-=.025;
+ const hemi=new T.HemisphereLight(0xfff4ed,0x9a82b6,2.1);scene.add(hemi);
+ const key=new T.DirectionalLight(0xffe5d5,2.5);key.position.set(-3,4,5);scene.add(key);
+ const fill=new T.DirectionalLight(0xded2ff,1.0);fill.position.set(4,2,3);scene.add(fill);
+ const rim=new T.DirectionalLight(0xe2caff,1.7);rim.position.set(0,3,-4);scene.add(rim);
+ const views=[['Ön',0],['Çapraz',Math.PI/4],['Yan',Math.PI/2]].map(([name,a])=>{
+ const panel=document.createElement('div');panel.className='panel';const h=document.createElement('h3');h.textContent=name;panel.append(h);document.querySelector('#views').append(panel);
+ const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;panel.append(renderer.domElement);
+ return {panel,renderer,camera:new T.OrthographicCamera(-.5,.5,.5,-.5,.01,20),a};
+ });let full=false;
+ function draw(){for(const {panel,renderer,camera,a} of views){const w=Math.max(120,panel.clientWidth),h=Math.round(w*1.12),aspect=w/h,span=full?1.32:.47;renderer.setSize(w,h);camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();const t=full?new T.Vector3(0,1.02,0):target;camera.position.copy(t).add(new T.Vector3(Math.sin(a)*4,0,Math.cos(a)*4));camera.lookAt(t);renderer.render(scene,camera);}}
+ document.querySelector('#studio').onclick=()=>{scene.background.set(0xeae0ef);key.color.set(0xffe5d5);key.intensity=2.5;hemi.intensity=2.1;draw();};
+ document.querySelector('#night').onclick=()=>{scene.background.set(0x28203e);key.color.set(0xffd2a0);key.intensity=2;hemi.intensity=1.2;draw();};
+ document.querySelector('#full').onclick=()=>{full=!full;draw();};window.addEventListener('resize',draw);draw();document.querySelector('#status').textContent='Gerçek Three.js geometrisi • '+rig.bones.length+' kemik';
+}catch(e){document.querySelector('#status').textContent='Hata: '+e.message;console.error(e);}
+</script></html>
