@@ -107,7 +107,31 @@ try{
   await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.activity===null&&window.KEKIPCity30Pilot.stats.action===null,null,{timeout:20000});
   interactions[kind]={action:during.action,position:during.position};
  }
- report.city={initial,final,errors,interactions};
+ // Remote actor lifecycle smoke: real renderer and separate actors, no simulated claim of network transport.
+ const remote=await page.evaluate(async()=>{
+ const {GLTFLoader}=await import('/three/examples/jsm/loaders/GLTFLoader.js');
+ const {loadGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
+ const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+ const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
+ const renderer=createAvatar30CityRenderer({maxActors:3,geceFactory:({THREE,signal})=>loadGeceCityActor({THREE,signal,loader:new GLTFLoader()})});
+ const canvas=document.createElement('canvas');canvas.width=640;canvas.height=320;const ctx=canvas.getContext('2d');
+ try{
+ const draw=(id,x,mode,yaw)=>renderer.draw(ctx,{id,character:'gece',pose:idlePose(0),yaw,x,y:240,height:100,dt:1/30,animationFrame:{yaw,animation:{mode,action:null,time:1,actionTime:0,gaitPhase:.25,jumpVariant:null}}});
+ if(!draw('local',100,'idle',0))throw Error('local draw');
+ renderer.prepareGece('remote-a');renderer.prepareGece('remote-b');
+ const deadline=performance.now()+60000;
+ while(renderer.stats.geceLoads<3&&!renderer.stats.geceFailures&&performance.now()<deadline)await new Promise(r=>setTimeout(r,50));
+ if(renderer.stats.geceLoads!==3)throw Error('remote loading '+JSON.stringify(renderer.stats));
+ ctx.clearRect(0,0,640,320);
+ for(const [id,x,mode,yaw] of [['local',100,'idle',0],['remote-a',320,'walk',Math.PI/4],['remote-b',540,'run',Math.PI]])if(!draw(id,x,mode,yaw))throw Error('actor draw '+id);
+ const counts=[100,320,540].map(x=>{const data=ctx.getImageData(x-70,100,140,140).data;let n=0;for(let i=3;i<data.length;i+=4)if(data[i])n++;return n;});
+ if(counts.some(n=>n<200))throw Error('blank remote');
+ const before=renderer.actorCount;renderer.remove('remote-a');renderer.remove('remote-b');const after=renderer.actorCount;
+ if(before!==3||after!==1)throw Error('remote cleanup');
+ return {counts,before,after,stats:renderer.stats};
+ }finally{renderer.dispose();}
+ });
+ report.city={initial,final,errors,interactions,remote};
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
