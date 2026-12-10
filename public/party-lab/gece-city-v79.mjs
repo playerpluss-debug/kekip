@@ -319,6 +319,18 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const front=clamp((z+1)/.65,0,1);
    dz=Math.max(dz,Math.min(rx,ry)*.24*t*t*(3-2*t)*front);
   }
+  if(orbitalProfile==='corner'){
+   let extraZ=0,shiftX=0;
+   for(const {center,rx,ry} of orbitCenters){
+    const side=Math.sign(center.x-(orbitCenters[0].center.x+orbitCenters[1].center.x)*.5);
+    const x=(q.x-center.x)*side/rx,y=(q.y-center.y)/ry,z=(q.z-center.z)/Math.max(rx,ry);
+    const t=clamp(1-Math.hypot((x-.72)/.65,y/.85,z/.95),0,1);
+    const w=t*t*(3-2*t);
+    extraZ+=Math.min(rx,ry)*.25*w;
+    shiftX-=side*rx*.12*w;
+   }
+   q.x+=shiftX*amount;dz+=extraZ;
+  }
   q.z-=dz*amount;return q;
  }
  function setOrbitalShape(amount=0){
@@ -347,6 +359,22 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   orbitalAmount=amount;return orbitalAmount;
  }
  function getOrbitalShape(){return {amount:orbitalAmount,centers:orbitCenters.length,layers:orbitalLayers.length};}
+ // V132: optional outer-corner refinement using the same spatial field for
+ // face, eyelids and lashes, including absolute and relative morph endpoints.
+ // Keep the broad V128 profile available as a separate A/B baseline.
+ let orbitalProfile='broad';
+ function setOrbitalProfile(profile='broad'){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!['broad','corner'].includes(profile))throw RangeError('Invalid orbital profile');
+  if(profile===orbitalProfile)return profile;
+  const amount=orbitalAmount;
+  if(amount!==0)setOrbitalShape(0);
+  orbitalProfile=profile;
+  if(amount!==0)setOrbitalShape(amount);
+  return orbitalProfile;
+ }
+ function getOrbitalProfile(){return orbitalProfile;}
+
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -548,5 +576,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,character:'gece',modelHeight});
 }
