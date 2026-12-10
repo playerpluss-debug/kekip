@@ -357,6 +357,29 @@ try{
  }
  for(const profile of ['corner','cheek'])assert.ok(profileCaptures.some(x=>x.profile===profile&&x.changed),'No visible change: '+profile);
  report.orbitalProfiles={captures:profileCaptures,rollback:true};
+ // V141: actual eye-collar topology A/B and exact pixel rollback.
+ const topologyCaptures=[];
+ assert.ok(await page.locator('#collar-topology').isEnabled(),'Collar control unavailable');
+ const topologyStats=await page.locator('#collar-stats').textContent();
+ for(const faceTime of [0,1]){
+  await page.locator('#face-time').fill(String(faceTime));
+  for(const view of [0,1,2,6,7]){
+   await page.locator('#views button').nth(view).click();
+   await page.waitForFunction(v=>document.querySelector('#status').textContent.includes(v*45+'° · head'),view);
+   await page.locator('#collar-topology').uncheck();await settle();
+   const baseline=await shot();
+   await page.locator('#collar-topology').check();await settle();
+   const candidate=await shot();
+   const prefix='collar-'+view*45+'deg-t'+faceTime;
+   writeFileSync(resolve(out,prefix+'-original.png'),baseline);
+   writeFileSync(resolve(out,prefix+'-new.png'),candidate);
+   await page.locator('#collar-topology').uncheck();await settle();
+   assert.ok((await shot()).equals(baseline),'Collar rollback differs at '+prefix);
+   topologyCaptures.push({view:view*45,faceTime,original:prefix+'-original.png',candidate:prefix+'-new.png',changed:!candidate.equals(baseline)});
+  }
+ }
+ report.collarTopology={stats:topologyStats,captures:topologyCaptures,rollback:true,visibleChange:topologyCaptures.some(x=>x.changed)};
+
  await page.selectOption('#orbital-profile','broad');
  await page.locator('#face-time').fill('0');
 
