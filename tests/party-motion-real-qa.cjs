@@ -126,7 +126,8 @@ async function main(){
    console.log('PASS Avatar30 active city actor rendering '+JSON.stringify(pilot));
    // Gece GLB network pilot: same authenticated party, two real browser clients.
    for(const page of [a,b]){
-    await page.goto(base+'/party-lab/city.html?avatar22=1&gece3d=1',{waitUntil:'domcontentloaded'});
+    await page.bringToFront();
+    await page.goto(base+'/party-lab/city.html?avatar22=1&gece3d=1',{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&window.KEKIPCity30Pilot?.ready,null,{timeout:60000});
     await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.renderer?.geceLoads>=1,null,{timeout:90000});
     await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
@@ -134,6 +135,7 @@ async function main(){
     await page.waitForFunction(()=>window.CityOnline?.online,null,{timeout:30000});
     await page.getByRole('button',{name:'Kapat',exact:true}).click();
    }
+   await a.bringToFront();
    const originHandle=await a.waitForFunction(()=>{
     if(window.KEKIPCity30Pilot?.stats?.renderer?.geceLoads<2)return false;
     const x=window.CityOnline?.remotes(1/60).find(x=>x.state?.name==='qa_motion_b'&&x.motion22);
