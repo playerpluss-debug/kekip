@@ -766,6 +766,48 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
  }
  function getLateralSocketRepair(){return lateralSocketRepair.map(x=>({...x}));}
+ // V153: refine the neck silhouette and continuous clothing surface.
+ // Preserve the neck attachment rings, garment openings, joint weights,
+ // animation clips and any relative morph displacement.
+ model.traverse(o=>{
+  if(!o.isMesh||!['Neck','Top_continuous_sleeves','Pants_continuous_hips_legs'].includes(o.name))return;
+  const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
+  if(!p||!n||p.isInterleavedBufferAttribute||p.itemSize!==3)return;
+  const morphs=g.morphAttributes.position||[];
+  if(morphs.some(a=>a.isInterleavedBufferAttribute||a.count!==p.count||a.itemSize!==3))return;
+  g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+  if(size.y<=1e-8||size.length()<=1e-8)return;
+  if(o.name==='Neck'){
+   for(let i=0;i<p.count;i++){
+    const h=clamp((p.getY(i)-b.min.y)/size.y,0,1);
+    // Shape the middle only: both existing head/shirt attachments stay fixed.
+    const taper=1-.095*Math.sin(Math.PI*h)**2;
+    const x=center.x+(p.getX(i)-center.x)*taper,z=center.z+(p.getZ(i)-center.z)*taper;
+    const dx=x-p.getX(i),dz=z-p.getZ(i);
+    p.setXYZ(i,x,p.getY(i),z);
+    if(!g.morphTargetsRelative)for(const a of morphs)a.setXYZ(i,a.getX(i)+dx,a.getY(i),a.getZ(i)+dz);
+   }
+   p.needsUpdate=true;for(const a of morphs)a.needsUpdate=true;
+   g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+  }
+  // Smooth duplicate-position normal seams, but retain genuinely sharp
+  // hems and sleeve edges by an angle guard.
+  const eps=Math.max(1e-9,size.length()*.00002),groups=new Map();
+  for(let i=0;i<p.count;i++){
+   const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v/eps)).join(':');
+   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
+  }
+  const normals=Float32Array.from(n.array);
+  for(const ids of groups.values()){
+   if(ids.length<2)continue;
+   for(const i of ids){
+    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
+    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
+    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
+   }
+  }
+  n.needsUpdate=true;
+ });
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
