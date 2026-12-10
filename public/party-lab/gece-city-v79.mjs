@@ -319,6 +319,35 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  }
  function resetAppearance(){return setAppearancePreset('original');}
  function listAppearanceStyles(){return {eyes:Object.keys(eyeProfiles),lashes:Object.keys(lashProfiles),presets:Object.keys(appearancePresets)};}
+ // V116: versioned, character-scoped appearance snapshots; storage is host-owned.
+ function appearanceSnapshot(){
+  if(disposed)throw Error('Gece actor disposed');
+  return Object.freeze({schema:1,character:'gece',eye:eyeStyle,lash:lashStyle});
+ }
+ function serializeAppearance(){return JSON.stringify(appearanceSnapshot());}
+ function restoreAppearance(snapshot){
+  if(disposed)throw Error('Gece actor disposed');
+  const value=typeof snapshot==='string'?JSON.parse(snapshot):snapshot;
+  if(!value||typeof value!=='object'||Array.isArray(value)||value.schema!==1||value.character!=='gece'||
+    typeof value.eye!=='string'||typeof value.lash!=='string'||
+    !Object.hasOwn(eyeProfiles,value.eye)||!Object.hasOwn(lashProfiles,value.lash))throw RangeError('Invalid Gece appearance snapshot');
+  return setAppearance({eye:value.eye,lash:value.lash});
+ }
+ function appearanceStorageKey(playerId){
+  if(typeof playerId!=='string'||!playerId.trim()||playerId.length>256)throw TypeError('Invalid player ID');
+  return 'kekip:avatar:gece:v1:'+encodeURIComponent(playerId);
+ }
+ function saveAppearance(storage,playerId){
+  if(typeof storage?.setItem!=='function')throw TypeError('Invalid appearance storage');
+  const key=appearanceStorageKey(playerId);
+  storage.setItem(key,serializeAppearance());return key;
+ }
+ function loadAppearance(storage,playerId){
+  if(disposed)throw Error('Gece actor disposed');
+  if(typeof storage?.getItem!=='function')throw TypeError('Invalid appearance storage');
+  const value=storage.getItem(appearanceStorageKey(playerId));
+  return value===null?null:restoreAppearance(value);
+ }
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -341,5 +370,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,character:'gece',modelHeight});
 }
