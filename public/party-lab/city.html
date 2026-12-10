@@ -279,7 +279,7 @@ if(city30Requested){
  }
  const pilotLabel=document.createElement('span');pilotLabel.textContent=cityGeceRequested?'Gece 3D · yükleniyor':'Avatar 30 · yükleniyor';pilotLabel.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#24182e;color:white;padding:6px 10px;border-radius:6px;font:12px system-ui;pointer-events:none';
  document.body.append(pilotLabel);
- const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&selected==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';},500);
+ const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&(window.CityOnline?.character||selected)==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
  Promise.all([import('./city-avatar-30-adapter.mjs?v=84'),import('./avatar30-city-renderer.mjs?v=84')]).then(([adapter,view])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
@@ -303,7 +303,7 @@ function drawCity30(x,y,dx,dy,dt){
   const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing,activity:activity?.kind??null});
   if(!frame)return false;
   city30Clock+=dt;
-  const character=selected,visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
+  const character=window.CityOnline?.character||selected,visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
   city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;city30Stats.position={x:p.x,y:p.y};city30Stats.motionMode=frame.mode;city30Stats.activity=activity?.kind??null;city30Stats.yaw=frame.yaw;
   city30IdleAge=visualMode==='idle'&&!changed?city30IdleAge+dt:0;
   // Smooth frame timing and use hysteresis to avoid oscillating quality on short stalls.
@@ -329,7 +329,7 @@ const city22Looks={gece:{},golge:{}};let city22LookEpoch=0;
 async function refreshCity22Looks(){if(!cityOnlineRequested)return;const epoch=++city22LookEpoch;for(const character of ['gece','golge']){try{const response=await fetch('/api/account/avatar22-wardrobe',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({character})});if(!response.ok)continue;const data=await response.json();if(epoch!==city22LookEpoch)return;city22Looks[character]=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(character,data.active)).map(([key,item])=>[key,item.id]));}catch{if(epoch!==city22LookEpoch)return;}}}
 
 function drawCity22(x,y,dx,dy,dt){
- if(!city22Requested||city22Failed||!window.KEKIPCityAvatar22||!window.KEKIPBaseAvatar){city22State=null;return false;}
+ if(!cityOnlineRequested||city22Failed||!window.KEKIPCityAvatar22||!window.KEKIPBaseAvatar){city22State=null;return false;}
  const seated=activity?.kind==='sit';
  const resting=activity?.kind==='rest',fishing=activity?.kind==='fish';
  if(activity&&!seated&&!resting&&!fishing){if(city22State)city22State=window.KEKIPCityAvatar22.advance(city22State,{reset:true});return false;}
