@@ -304,6 +304,33 @@ try{
  }
  assert.ok(depthCaptures.some(x=>x.depth===1&&x.changed),'Eye depth adjustment produced no visible change');
  report.eyeDepth={captures:depthCaptures,rollback:true};
+ // V130: compare integrated orbital anatomy at multiple angles and facial times.
+ const orbitalCaptures=[];
+ await page.locator('#orbital-shape').waitFor({state:'visible'});
+ assert.ok(await page.locator('#orbital-shape').isEnabled(),'Orbital geometry unavailable');
+ for(const faceTime of [0,.5,1,2]){
+  await page.locator('#face-time').fill(String(faceTime));
+  for(const view of [0,1,2,6,7]){
+   await page.locator('#views button').nth(view).click();
+   await page.waitForFunction(v=>document.querySelector('#status').textContent.includes(v*45+'° · head'),view);
+   let baseline;
+   for(const amount of [0,.5,1,0]){
+    await page.locator('#orbital-shape').fill(String(amount));
+    await page.waitForFunction(a=>document.querySelector('#orbital-value').textContent===Math.round(a*100)+'%',amount);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const png=await page.locator('#stage canvas').screenshot();
+    if(amount===0&&baseline){assert.ok(png.equals(baseline),'Orbital rollback differs at '+view*45+' degrees / '+faceTime);continue;}
+    if(amount===0)baseline=png;
+    const file='orbital-'+view*45+'deg-t'+faceTime+'-'+Math.round(amount*100)+'.png';
+    writeFileSync(resolve(out,file),png);
+    orbitalCaptures.push({view:view*45,faceTime,amount,file,changed:!png.equals(baseline)});
+   }
+  }
+ }
+ assert.ok(orbitalCaptures.some(x=>x.amount===1&&x.changed),'Orbital adjustment produced no visible change');
+ report.orbital={captures:orbitalCaptures,rollback:true};
+ await page.locator('#face-time').fill('0');
+
  await page.selectOption('#region','body');
  await page.selectOption('#lighting','night');
  await page.selectOption('#action','run');
