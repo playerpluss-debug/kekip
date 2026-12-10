@@ -264,6 +264,37 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   eyeStyle=style;return ++appearanceRevision;
  }
  function getEyeStyle(){return {style:eyeStyle,revision:appearanceRevision,irisVertices:irisLayers.map(l=>l.mask.reduce((n,w)=>n+(w>0?1:0),0))};}
+ // V114: reversible lash pigment module, independent from iris profiles.
+ // Never recolor skin or pale backing vertices; preserve all facial morphs.
+ const lashLayers=[];
+ model.traverse(o=>{
+  if(!o.isMesh||!/^Gece_LashBacking_[LR]$/.test(o.name))return;
+  const c=o.geometry.getAttribute('color');if(!c)return;
+  const base=Float32Array.from(c.array),mask=new Float32Array(c.count);
+  for(let i=0;i<c.count;i++){
+   const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
+   mask[i]=clamp((.24-Math.max(r,g,b))/.16,0,1);
+  }
+  lashLayers.push({c,base,mask});
+ });
+ const lashProfiles=Object.freeze({original:null,brown:[.15,.065,.035],plum:[.14,.045,.17]});
+ let lashStyle='original';
+ function setLashStyle(style='original'){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!Object.prototype.hasOwnProperty.call(lashProfiles,style))throw RangeError('Unknown lash style');
+  if(style===lashStyle)return appearanceRevision;
+  const tint=lashProfiles[style];
+  for(const {c,base,mask} of lashLayers){
+   c.array.set(base);
+   if(tint)for(let i=0;i<c.count;i++){
+    const j=i*c.itemSize,w=mask[i];
+    for(let k=0;k<3;k++)c.array[j+k]=clamp(base[j+k]*(1-w)+tint[k]*w,0,1);
+   }
+   c.needsUpdate=true;
+  }
+  lashStyle=style;return ++appearanceRevision;
+ }
+ function getLashStyle(){return {style:lashStyle,revision:appearanceRevision,vertices:lashLayers.map(l=>l.mask.reduce((n,w)=>n+(w>0?1:0),0))};}
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -286,5 +317,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,character:'gece',modelHeight});
 }
