@@ -284,7 +284,7 @@ if(city30Requested){
  Promise.all([import('./city-avatar-30-adapter.mjs?v=84'),import('./avatar30-city-renderer.mjs?v=84')]).then(([adapter,view])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=165'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=167'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory});city30Stats.ready=true;jumpButton.disabled=false;
