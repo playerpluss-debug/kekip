@@ -262,6 +262,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  // Interpolate rather than copying a single vertex to avoid patchy color boundaries.
  model.updateMatrixWorld(true);
  const eyePatches=[];model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyePatches.push(o);});
+ const collarTopology=[];
  for(const eye of eyePatches){
   const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index;
   const hp=faceShell?.geometry.getAttribute('position'),hc=faceShell?.geometry.getAttribute('color'),hw=faceShell?.geometry.getAttribute('geceSkinWeight');
@@ -310,7 +311,51 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   g.setIndex(inner.concat(collar));g.clearGroups();
   if(inner.length)g.addGroup(0,inner.length,0);
   if(collar.length)g.addGroup(inner.length,collar.length,0);
+  // V139: retriangulate only pairs of adjacent skin-collar triangles.
+  // Keep the boundary, vertex attributes, skinning and morph indices intact.
+  const candidate=collar.slice(),edges=new Map(),used=new Set();
+  const point=i=>new THREE.Vector3().fromBufferAttribute(p,i);
+  const quality=(a,b,c)=>{
+   const A=point(a),B=point(b),C=point(c);
+   const u=B.clone().sub(A),v=C.clone().sub(A);
+   return 2*Math.sqrt(3)*u.clone().cross(v).length()/Math.max(1e-15,u.lengthSq()+v.lengthSq()+B.distanceToSquared(C));
+  };
+  const normal=(a,b,c)=>point(b).sub(point(a)).cross(point(c).sub(point(a))).normalize();
+  const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a;
+  // Include all mesh edges to prevent introducing a duplicate diagonal.
+  const allEdges=new Set();
+  for(const indices of [inner,collar])for(let i=0;i<indices.length;i+=3)
+   for(let k=0;k<3;k++)allEdges.add(edgeKey(indices[i+k],indices[i+(k+1)%3]));
+  for(let i=0;i<collar.length;i+=3)for(let k=0;k<3;k++){
+   const a=collar[i+k],b=collar[i+(k+1)%3],c=collar[i+(k+2)%3],key=edgeKey(a,b);
+   if(!edges.has(key))edges.set(key,[]);edges.get(key).push({i,a,b,c});
+  }
+  let flips=0;
+  for(const pair of edges.values()){
+   if(pair.length!==2)continue;
+   const [u,v]=pair;
+   if(used.has(u.i)||used.has(v.i)||u.a!==v.b||u.b!==v.a||u.c===v.c)continue;
+   const {a,b,c}=u,d=v.c,newEdge=edgeKey(c,d);
+   if(allEdges.has(newEdge))continue;
+   const oldQ=Math.min(quality(a,b,c),quality(b,a,d));
+   const newQ=Math.min(quality(c,a,d),quality(c,d,b));
+   if(oldQ>=.48||newQ<oldQ+.12)continue;
+   const n1=normal(a,b,c),n2=normal(b,a,d);
+   if(n1.dot(n2)<.85||normal(c,a,d).dot(n1)<.85||normal(c,d,b).dot(n2)<.85)continue;
+   candidate.splice(u.i,3,c,a,d);candidate.splice(v.i,3,c,d,b);
+   used.add(u.i);used.add(v.i);allEdges.add(newEdge);flips++;
+  }
+  collarTopology.push({g,original:inner.concat(collar),candidate:inner.concat(candidate),mesh:eye.name,flips});
  }
+ let collarTopologyEnabled=false;
+ function setEyeCollarTopology(enabled=false){
+  if(disposed)throw Error('Gece actor disposed');
+  if(typeof enabled!=='boolean')throw TypeError('Expected boolean');
+  if(enabled===collarTopologyEnabled)return enabled;
+  for(const layer of collarTopology)layer.g.setIndex(enabled?layer.candidate:layer.original);
+  collarTopologyEnabled=enabled;return enabled;
+ }
+ function getEyeCollarTopology(){return {enabled:collarTopologyEnabled,meshes:collarTopology.map(({mesh,flips})=>({mesh,flips}))};}
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -659,5 +704,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,character:'gece',modelHeight});
 }
