@@ -459,6 +459,21 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
     dz-=Math.min(rx,ry)*.12*w;
    }
   }
+  // V143: independent rounded socket profile. Compress the lateral tail
+  // smoothly across the entire outer half, not just a narrow central bump.
+  if(orbitalProfile==='rounded'&&orbitCenters.length===2){
+   dz=0;
+   const mid=(orbitCenters[0].center.x+orbitCenters[1].center.x)*.5;
+   for(const {center,rx,ry} of orbitCenters){
+    const side=Math.sign(center.x-mid);
+    const x=(q.x-center.x)*side/rx,y=(q.y-center.y)/ry,z=(q.z-center.z)/Math.max(rx,ry);
+    const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    const w=smooth((x-.35)/.55)*(1-smooth((x-1.05)/.65))*(1-smooth((Math.abs(y)-.45)/1.05))*(1-smooth(Math.abs(z)/1.4));
+    q.x-=side*rx*.36*w*amount;
+    q.y-=y*ry*.18*w*amount;
+    dz+=Math.min(rx,ry)*.32*w;
+   }
+  }
   q.z-=dz*amount;return q;
  }
  function setOrbitalShape(amount=0){
@@ -493,7 +508,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  let orbitalProfile='broad';
  function setOrbitalProfile(profile='broad'){
   if(disposed)throw Error('Gece actor disposed');
-  if(!['broad','corner','cheek'].includes(profile))throw RangeError('Invalid orbital profile');
+  if(!['broad','corner','cheek','rounded'].includes(profile))throw RangeError('Invalid orbital profile');
   if(profile===orbitalProfile)return profile;
   const amount=orbitalAmount;
   if(amount!==0)setOrbitalShape(0);
