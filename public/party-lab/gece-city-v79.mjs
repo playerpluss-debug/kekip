@@ -217,19 +217,26 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   let rx=0,ry=0;
   for(let i=0;i<c.count;i++)if(mask[i]>.3){rx=Math.max(rx,Math.abs(p.getX(i)-cx));ry=Math.max(ry,Math.abs(p.getY(i)-cy));}
   for(let i=0;i<c.count;i++){uv[i*2]=(p.getX(i)-cx)/Math.max(rx,.0001);uv[i*2+1]=(p.getY(i)-cy)/Math.max(ry,.0001);}
-  return {c,base,mask,uv};
+  // Pupil selection uses only dark central eye pigment, never the outer liner.
+  const pupil=new Float32Array(c.count);
+  for(let i=0;i<c.count;i++){
+   const x=uv[i*2],y=uv[i*2+1],j=i*c.itemSize;
+   const l=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
+   pupil[i]=clamp((.22-l)/.15,0,1)*clamp((.72-Math.hypot(x,y))/.22,0,1)*(1-clamp((skin?.getX(i)||0)*2,0,1));
+  }
+  return {c,base,mask,uv,pupil};
  }).filter(Boolean);
  let eyeStyle='original',appearanceRevision=0;
- const eyeProfiles=Object.freeze({original:null,blue:{hue:[.20,.54,.93]},violet:{hue:[.66,.30,.90]},amber:{hue:[.89,.50,.15]},'violet-star':{hue:[.66,.30,.90],pattern:'star'},'amber-ring':{hue:[.89,.50,.15],pattern:'ring'},'blue-spiral':{hue:[.20,.54,.93],pattern:'spiral'}});
+ const eyeProfiles=Object.freeze({original:null,blue:{hue:[.20,.54,.93]},violet:{hue:[.66,.30,.90]},amber:{hue:[.89,.50,.15]},'violet-star':{hue:[.66,.30,.90],pattern:'star'},'amber-ring':{hue:[.89,.50,.15],pattern:'ring'},'blue-spiral':{hue:[.20,.54,.93],pattern:'spiral'},'amber-cat':{hue:[.89,.50,.15],pupil:'slit'},'violet-diamond':{hue:[.66,.30,.90],pupil:'diamond'}});
  function setEyeStyle(style='original'){
   if(disposed)throw Error('Gece actor disposed');
   if(!Object.prototype.hasOwnProperty.call(eyeProfiles,style))throw RangeError('Unknown eye style');
   if(style===eyeStyle)return appearanceRevision;
   const profile=eyeProfiles[style];
-  for(const {c,base,mask,uv} of irisLayers){
+  for(const {c,base,mask,uv,pupil} of irisLayers){
    c.array.set(base);
    if(profile)for(let i=0;i<c.count;i++){
-    const j=i*c.itemSize,w=mask[i];if(w===0)continue;
+    const j=i*c.itemSize,w=mask[i];if(w===0&&!(profile.pupil&&pupil[i]>0))continue;
     const hue=profile.hue,x=uv[i*2],y=uv[i*2+1],radius=Math.hypot(x,y),angle=Math.atan2(y,x);
     let motif=0;
     if(profile.pattern==='star'){const edge=.45+.20*Math.cos(5*angle-Math.PI/2);motif=clamp(1-Math.abs(radius-edge)/.12,0,1);}
@@ -238,6 +245,19 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
     const luminance=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
     const scale=luminance/(.2126*hue[0]+.7152*hue[1]+.0722*hue[2]);
     for(let k=0;k<3;k++){const tinted=clamp(hue[k]*scale,0,1);c.array[j+k]=clamp(base[j+k]*(1-w)+(tinted+(1-tinted)*motif*.55)*w,0,1);}
+   }
+   // Repaint only the existing iris and central pupil footprint.
+   if(profile?.pupil)for(let i=0;i<c.count;i++){
+    const j=i*c.itemSize,x=uv[i*2],y=uv[i*2+1],r=Math.hypot(x,y);
+    const area=Math.max(mask[i],pupil[i])*clamp((.85-r)/.18,0,1);
+    if(area<=0)continue;
+    const shape=profile.pupil==='slit'?Math.hypot(x/.14,y/.55):Math.abs(x)/.32+Math.abs(y)/.48;
+    const ink=clamp((1.12-shape)/.24,0,1);
+    const recover=pupil[i]*(1-ink);
+    for(let k=0;k<3;k++){
+     const filled=c.array[j+k]+(profile.hue[k]*.65-c.array[j+k])*recover;
+     c.array[j+k]=clamp(filled+(.018-filled)*ink*area,0,1);
+    }
    }
    c.needsUpdate=true;
   }
