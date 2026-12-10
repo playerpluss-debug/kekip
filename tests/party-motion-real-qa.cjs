@@ -149,7 +149,12 @@ async function main(){
     await b.waitForFunction(start=>{const s=window.KEKIPCity30Pilot.stats;return Math.hypot(s.position.x-start.x,s.position.y-start.y)>.04&&s.motionMode==='walk';},senderOrigin,{timeout:30000,polling:100});
     // The observing tab is backgrounded while the sender owns keyboard
     // focus. Timer polling does not depend on its animation-frame cadence.
-    await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state?.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),remoteOrigin,{timeout:45000,polling:100});
+    try{
+     await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state?.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.state.mode==='walk'&&x.motion22),remoteOrigin,{timeout:45000,polling:100});
+    }catch(error){
+     const diagnostic=await a.evaluate(()=>({online:window.CityOnline?.online,stats:window.KEKIPCity30Pilot?.stats,remotes:window.CityOnline?.remotes(1/60).map(x=>({name:x.state?.name,mode:x.state?.mode,x:x.state?.x,y:x.state?.y,visualMode:x.motion22?.mode}))}));
+     console.error('GECE REMOTE MOVEMENT',JSON.stringify({origin:remoteOrigin,...diagnostic}));throw error;
+    }
    }finally{await b.keyboard.up('ArrowRight');}
    await a.bringToFront();await a.screenshot({path:'qa-gece-network.png'});
    await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
