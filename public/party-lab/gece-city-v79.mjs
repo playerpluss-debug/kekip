@@ -646,6 +646,12 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const inv=faceShell.matrixWorld.clone().invert();
    faceShell.geometry.computeBoundingBox();
    const radius=faceShell.geometry.boundingBox.getSize(new THREE.Vector3()).length()*.065;
+   const bins=new Map(),cell=q=>[Math.floor(q.x/radius),Math.floor(q.y/radius),Math.floor(q.z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
+   if(radius>1e-8)for(let j=0;j<hp.count;j++){
+    if(hw.getX(j)<.8)continue;
+    const k=key(...cell(new THREE.Vector3().fromBufferAttribute(hp,j)));
+    if(!bins.has(k))bins.set(k,[]);bins.get(k).push(j);
+   }
    if(radius>1e-8)for(const eye of eyePatches){
     const g=eye.geometry,p=g.getAttribute('position'),w=g.getAttribute('geceSkinWeight');
     if(!p||!w||p.isInterleavedBufferAttribute)continue;
@@ -657,10 +663,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
      const mask=clamp((w.getX(i)-.65)/.35,0,1);if(mask<=0)continue;
      const local=new THREE.Vector3().fromBufferAttribute(p,i),q=local.clone().applyMatrix4(toHead);
      let best=radius*radius,near=-1;
-     for(let j=0;j<hp.count;j++){
-      if(hw.getX(j)<.8)continue;
+     const [x,y,z]=cell(q);
+     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of bins.get(key(x+a,y+b,z+c))||[]){
       const d=(q.x-hp.getX(j))**2+(q.y-hp.getY(j))**2+(q.z-hp.getZ(j))**2;
-      if(d<best){best=d;near=j;}
+      if(d<best||(near>=0&&d===best&&j<near)){best=d;near=j;}
      }
      if(near<0)continue;
      const normal=new THREE.Vector3().fromBufferAttribute(hn,near).normalize();
@@ -798,6 +804,12 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       if(Math.abs(q.x-center.x)>outer+reach+radius||Math.abs(q.y-center.y)>ry+radius)continue;
       candidates.push({j,q});
      }
+     const grid=(items,step,point)=>{
+      const bins=new Map(),cell=q=>[Math.floor(q.x/step),Math.floor(q.y/step),Math.floor(q.z/step)],key=(x,y,z)=>x+':'+y+':'+z;
+      for(const item of items){const k=key(...cell(point(item)));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(item);}
+      return q=>{const [x,y,z]=cell(q),out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const item of bins.get(key(x+a,y+b,z+c))||[])out.push(item);return out;};
+     };
+     const nearbyHead=grid(candidates,radius,e=>e.q);
      // Preserve the actual open boundary of the eye shell. Quantize
      // positions first so UV splits and non-indexed triangles share edges.
      const eps=Math.max(radius*1e-5,1e-9),weld=new Map(),ids=[],representatives=[];
@@ -814,9 +826,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
      const border=new Set();
      for(const [key,count] of edges)if(count===1)for(const id of key.split(':'))border.add(Number(id));
      const boundary=Array.from(border,i=>representatives[i]),fade=radius*.13;
+     const nearbyBorder=grid(boundary,fade,q=>q);
      function interiorWeight(q){
       let d=fade*fade;
-      for(const b of boundary){const dd=q.distanceToSquared(b);if(dd<d)d=dd;}
+      for(const b of nearbyBorder(q)){const dd=q.distanceToSquared(b);if(dd<d)d=dd;}
       return smooth(Math.sqrt(d)/fade);
      }
      let changed=0;
@@ -828,9 +841,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       const tail=smooth((x-outer)/(reach*.72))*(1-smooth((y-1.15)/.85));
       if(tail<.001)continue;
       const near=[];
-      for(const e of candidates){
-       const d=e.q.distanceToSquared(q);if(d>radius*radius||(near.length===6&&d>=near[5].d))continue;
-       near.push({...e,d});near.sort((a,b)=>a.d-b.d);if(near.length>6)near.pop();
+      for(const e of nearbyHead(q)){
+       const d=e.q.distanceToSquared(q);if(d>radius*radius||(near.length===6&&(d>near[5].d||(d===near[5].d&&e.j>=near[5].j))))continue;
+       near.push({...e,d});near.sort((a,b)=>a.d-b.d||a.j-b.j);if(near.length>6)near.pop();
       }
       if(near.length<3)continue;
       let sum=0;const surface=new THREE.Vector3(),normal=new THREE.Vector3(),color=new THREE.Vector3();
