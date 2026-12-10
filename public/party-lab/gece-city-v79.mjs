@@ -161,55 +161,45 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
- // V107: reconstruct a new facial socket collar from the actual eye patch rim.
- // The head has open eye sockets; do not delete the head or the complete eye.
+ // V108: unify the new collar and its mixed-triangle rim with the head shader.
+ // Preserve topology, original skin indices/weights and every facial morph.
  const faceShell=model.getObjectByName('Gece_head_reference');
  const eyePatches=[];model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyePatches.push(o);});
  for(const eye of eyePatches){
   const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index;
-  const hp=faceShell?.geometry.getAttribute('position'),hc=faceShell?.geometry.getAttribute('color');
-  if(!p||!c||!hp||!hc)continue;
-  // Identify the perimeter skin fabric by its warm pink baked pigment.
-  // The neutral sclera, green iris and dark eyeliner are excluded.
-  const skin=i=>{const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);return r>.68&&r-gg>.035&&r-b>.035&&gg>.42;};
-  const original=[],collar=[],used=new Map(),positions=[],colors=[],sources=[];
-  const add=i=>{
-   if(used.has(i))return used.get(i);
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const hp=faceShell?.geometry.getAttribute('position'),hc=faceShell?.geometry.getAttribute('color'),hw=faceShell?.geometry.getAttribute('geceSkinWeight');
+  if(!p||!c||!hp||!hc||!hw||!faceShell.material?.isMeshStandardMaterial)continue;
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const mask=new Float32Array(p.count),weights=new Float32Array(p.count),colors=new Float32Array(p.count*c.itemSize);
+  for(let i=0;i<p.count;i++){
+   const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);
+   // Pink perimeter only; neutral sclera, green iris and dark liner stay unlit.
+   const w=smooth((r-.58)/.16)*smooth((r-gg-.018)/.045)*smooth((r-b-.018)/.045)*smooth((gg-.35)/.15);
+   mask[i]=w;
    let best=Infinity,near=0;
-   for(let j=0;j<hp.count;j++){
-    const d=(x-hp.getX(j))**2+(y-hp.getY(j))**2+(z-hp.getZ(j))**2;
-    if(d<best){best=d;near=j;}
-   }
-   const k=positions.length/3;used.set(i,k);sources.push(i);
-   // Rebuild the collar with the original edge positions, so there is no hole.
-   positions.push(x,y,z);
-   colors.push(hc.getX(near),hc.getY(near),hc.getZ(near));
-   return k;
-  };
+   if(w>0){for(let j=0;j<hp.count;j++){const d=(p.getX(i)-hp.getX(j))**2+(p.getY(i)-hp.getY(j))**2+(p.getZ(i)-hp.getZ(j))**2;if(d<best){best=d;near=j;}}}
+   const k=i*c.itemSize;
+   colors[k]=r+(hc.getX(near)-r)*w;colors[k+1]=gg+(hc.getY(near)-gg)*w;colors[k+2]=b+(hc.getZ(near)-b)*w;
+   if(c.itemSize===4)colors[k+3]=c.getW(i);
+   weights[i]=hw.getX(near)*w;
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(colors,c.itemSize));
+  g.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
+  if(!g.hasAttribute('normal'))g.computeVertexNormals();
+  // Match the head's shader, not a separately lit standard material.
+  const mat=faceShell.material.clone();mat.onBeforeCompile=faceShell.material.onBeforeCompile;
+  mat.customProgramCacheKey=faceShell.material.customProgramCacheKey;mat.side=eye.material.side;
+  eye.material=mat;
+  // Rebuild the socket collar as a distinct draw group on the SAME skinned mesh.
+  // No detached mesh means all joint weights and all morph channels stay intact.
+  const inner=[],collar=[];
   for(let i=0;i<(idx?idx.count:p.count);i+=3){
    const t=[0,1,2].map(k=>idx?idx.getX(i+k):i+k);
-   if(t.every(skin))collar.push(...t.map(add));else original.push(...t);
+   (t.every(v=>mask[v]>.65)?collar:inner).push(...t);
   }
-  if(!collar.length)continue;
-  const patch=new THREE.BufferGeometry();
-  patch.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  patch.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  patch.setIndex(collar);patch.computeVertexNormals();
-  // Copy the original facial morph deltas to the new surface.
-  patch.morphTargetsRelative=g.morphTargetsRelative;
-  for(const [name,attrs] of Object.entries(g.morphAttributes)){
-   if(name!=='position')continue;
-   patch.morphAttributes[name]=attrs.map(attr=>{
-    const values=[];for(const i of sources)values.push(attr.getX(i),attr.getY(i),attr.getZ(i));
-    return new THREE.Float32BufferAttribute(values,3);
-   });
-  }
-  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,side:eye.material.side});
-  const mesh=new THREE.Mesh(patch,material);mesh.name=eye.name+'_SocketCollar_V107';
-  // Maintain the same local coordinate space and morph influence array.
-  eye.add(mesh);if(eye.morphTargetInfluences)mesh.morphTargetInfluences=eye.morphTargetInfluences;
-  g.setIndex(original);
+  g.setIndex(inner.concat(collar));g.clearGroups();
+  if(inner.length)g.addGroup(0,inner.length,0);
+  if(collar.length)g.addGroup(inner.length,collar.length,0);
  }
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
