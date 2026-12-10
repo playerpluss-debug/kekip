@@ -280,6 +280,31 @@ try{
    captures.push(file);
   }
  }
+ // V126: compare eye depth at fixed pose and lighting, then verify exact rollback.
+ await page.selectOption('#region','head');
+ await page.selectOption('#action','idle');
+ await page.locator('#play').uncheck();
+ await page.locator('#phase').fill('0.25');
+ const depthCaptures=[];
+ for(const view of [0,1,2,6,7]){
+  await page.locator('#views button').nth(view).click();
+  await page.waitForFunction(v=>document.querySelector('#status').textContent.includes(v*45+'° · head'),view);
+  let baseline;
+  for(const depth of [0,.25,.5,.75,1,0]){
+   await page.locator('#eye-depth').fill(String(depth));
+   await page.waitForFunction(d=>document.querySelector('#depth-value').textContent===Math.round(d*100)+'%',depth);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const png=await page.locator('#stage canvas').screenshot();
+   if(depth===0&&baseline){assert.ok(png.equals(baseline),'Eye depth rollback differs at '+view*45+' degrees');continue;}
+   if(depth===0)baseline=png;
+   const file='eye-depth-'+view*45+'deg-'+Math.round(depth*100)+'.png';
+   writeFileSync(resolve(out,file),png);
+   depthCaptures.push({view:view*45,depth,file,changed:!png.equals(baseline)});
+  }
+ }
+ assert.ok(depthCaptures.some(x=>x.depth===1&&x.changed),'Eye depth adjustment produced no visible change');
+ report.eyeDepth={captures:depthCaptures,rollback:true};
+ await page.selectOption('#region','body');
  await page.selectOption('#lighting','night');
  await page.selectOption('#action','run');
  await page.locator('#phase').fill('0.5');
