@@ -295,6 +295,30 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   lashStyle=style;return ++appearanceRevision;
  }
  function getLashStyle(){return {style:lashStyle,revision:appearanceRevision,vertices:lashLayers.map(l=>l.mask.reduce((n,w)=>n+(w>0?1:0),0))};}
+ // V115: validate a complete appearance preset before touching either pigment layer.
+ const appearancePresets=Object.freeze({
+  original:Object.freeze({eye:'original',lash:'original'}),
+  amethyst:Object.freeze({eye:'violet',lash:'plum'}),
+  amber:Object.freeze({eye:'amber',lash:'brown'}),
+  starlight:Object.freeze({eye:'violet-star',lash:'plum'})
+ });
+ function getAppearance(){return {eye:eyeStyle,lash:lashStyle,revision:appearanceRevision};}
+ function setAppearance(options={}){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!options||typeof options!=='object'||Array.isArray(options))throw TypeError('Invalid Gece appearance');
+  const {eye=eyeStyle,lash=lashStyle}=options;
+  if(!Object.hasOwn(eyeProfiles,eye)||!Object.hasOwn(lashProfiles,lash))throw RangeError('Unknown appearance style');
+  const revision=appearanceRevision;
+  setEyeStyle(eye);setLashStyle(lash);
+  if(appearanceRevision!==revision)appearanceRevision=revision+1;
+  return getAppearance();
+ }
+ function setAppearancePreset(name='original'){
+  if(!Object.hasOwn(appearancePresets,name))throw RangeError('Unknown appearance preset');
+  return setAppearance(appearancePresets[name]);
+ }
+ function resetAppearance(){return setAppearancePreset('original');}
+ function listAppearanceStyles(){return {eyes:Object.keys(eyeProfiles),lashes:Object.keys(lashProfiles),presets:Object.keys(appearancePresets)};}
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -317,5 +341,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,character:'gece',modelHeight});
 }
