@@ -201,34 +201,43 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(inner.length)g.addGroup(0,inner.length,0);
   if(collar.length)g.addGroup(inner.length,collar.length,0);
  }
- // V109: immutable iris selection from the original baked eye colors.
- // Cosmetic changes only rewrite selected color channels; no geometry or rig rebuild.
+ // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
-  const g=eye.geometry,c=g.getAttribute('color'),skin=g.getAttribute('geceSkinWeight');
-  if(!c)return null;
-  const base=Float32Array.from(c.array),mask=new Float32Array(c.count);
+  const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
+  if(!c||!p)return null;
+  const base=Float32Array.from(c.array),mask=new Float32Array(c.count),uv=new Float32Array(c.count*2);
+  let sx=0,sy=0,sum=0;
   for(let i=0;i<c.count;i++){
    const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);
    const green=clamp((gg-r-.025)/.10,0,1)*clamp((gg-b-.015)/.09,0,1);
-   mask[i]=green*(1-clamp((skin?.getX(i)||0)*2,0,1));
+   const w=mask[i]=green*(1-clamp((skin?.getX(i)||0)*2,0,1));
+   sx+=p.getX(i)*w;sy+=p.getY(i)*w;sum+=w;
   }
-  return {c,base,mask};
+  const cx=sx/(sum||1),cy=sy/(sum||1);
+  let rx=0,ry=0;
+  for(let i=0;i<c.count;i++)if(mask[i]>.3){rx=Math.max(rx,Math.abs(p.getX(i)-cx));ry=Math.max(ry,Math.abs(p.getY(i)-cy));}
+  for(let i=0;i<c.count;i++){uv[i*2]=(p.getX(i)-cx)/Math.max(rx,.0001);uv[i*2+1]=(p.getY(i)-cy)/Math.max(ry,.0001);}
+  return {c,base,mask,uv};
  }).filter(Boolean);
  let eyeStyle='original',appearanceRevision=0;
- const eyePalettes=Object.freeze({original:null,blue:[.20,.54,.93],violet:[.66,.30,.90],amber:[.89,.50,.15]});
+ const eyeProfiles=Object.freeze({original:null,blue:{hue:[.20,.54,.93]},violet:{hue:[.66,.30,.90]},amber:{hue:[.89,.50,.15]},'violet-star':{hue:[.66,.30,.90],pattern:'star'},'amber-ring':{hue:[.89,.50,.15],pattern:'ring'},'blue-spiral':{hue:[.20,.54,.93],pattern:'spiral'}});
  function setEyeStyle(style='original'){
   if(disposed)throw Error('Gece actor disposed');
-  if(!Object.prototype.hasOwnProperty.call(eyePalettes,style))throw RangeError('Unknown eye style');
+  if(!Object.prototype.hasOwnProperty.call(eyeProfiles,style))throw RangeError('Unknown eye style');
   if(style===eyeStyle)return appearanceRevision;
-  const hue=eyePalettes[style];
-  for(const {c,base,mask} of irisLayers){
+  const profile=eyeProfiles[style];
+  for(const {c,base,mask,uv} of irisLayers){
    c.array.set(base);
-   if(hue)for(let i=0;i<c.count;i++){
-    const j=i*c.itemSize,w=mask[i];
-    if(w===0)continue;
+   if(profile)for(let i=0;i<c.count;i++){
+    const j=i*c.itemSize,w=mask[i];if(w===0)continue;
+    const hue=profile.hue,x=uv[i*2],y=uv[i*2+1],radius=Math.hypot(x,y),angle=Math.atan2(y,x);
+    let motif=0;
+    if(profile.pattern==='star'){const edge=.45+.20*Math.cos(5*angle-Math.PI/2);motif=clamp(1-Math.abs(radius-edge)/.12,0,1);}
+    if(profile.pattern==='ring')motif=clamp(1-Math.abs(radius-.70)/.12,0,1);
+    if(profile.pattern==='spiral')motif=Math.pow(.5+.5*Math.cos(2*angle-radius*9),7)*clamp(1-radius,0,1);
     const luminance=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
     const scale=luminance/(.2126*hue[0]+.7152*hue[1]+.0722*hue[2]);
-    for(let k=0;k<3;k++)c.array[j+k]=clamp(base[j+k]*(1-w)+hue[k]*scale*w,0,1);
+    for(let k=0;k<3;k++){const tinted=clamp(hue[k]*scale,0,1);c.array[j+k]=clamp(base[j+k]*(1-w)+(tinted+(1-tinted)*motif*.55)*w,0,1);}
    }
    c.needsUpdate=true;
   }
