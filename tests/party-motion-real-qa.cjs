@@ -142,8 +142,15 @@ async function main(){
     return x&&Number.isFinite(x.state.x)&&Number.isFinite(x.state.y)?{x:x.state.x,y:x.state.y}:false;
    },null,{timeout:90000});
    const remoteOrigin=await originHandle.jsonValue();await originHandle.dispose();
-   await b.bringToFront();await b.keyboard.down('ArrowRight');
-   try{await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),remoteOrigin,{timeout:30000});}finally{await b.keyboard.up('ArrowRight');}
+   await b.bringToFront();
+   const senderOrigin=await b.evaluate(()=>({...window.KEKIPCity30Pilot.stats.position}));
+   await b.keyboard.down('ArrowRight');
+   try{
+    await b.waitForFunction(start=>{const s=window.KEKIPCity30Pilot.stats;return Math.hypot(s.position.x-start.x,s.position.y-start.y)>.04&&s.motionMode==='walk';},senderOrigin,{timeout:30000,polling:100});
+    // The observing tab is backgrounded while the sender owns keyboard
+    // focus. Timer polling does not depend on its animation-frame cadence.
+    await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state?.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),remoteOrigin,{timeout:45000,polling:100});
+   }finally{await b.keyboard.up('ArrowRight');}
    await a.bringToFront();await a.screenshot({path:'qa-gece-network.png'});
    await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
    await a.waitForFunction(()=>window.CityOnline.remotes(1/60).length===0,null,{timeout:30000});
