@@ -167,6 +167,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   temp?.dispose();
  });
+ // V134: match pale lash backing to nearby actual dark lash pigment rather
+ // than darkening the entire eyelid. Cache the correction before cosmetic masks.
+ const lashSeamStats=[];
  // V101: suppress pale skin-colored seams on the actual lash backing meshes.
  // Preserve dark lash pigment and neutral eye whites; leave eye geometry untouched.
  model.traverse(o=>{
@@ -182,8 +185,34 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    out[j]=r*(1-amount);out[j+1]=g*(1-amount*.92);out[j+2]=b*(1-amount*.83);
    if(src.itemSize===4)out[j+3]=src.getW(i);
   }
+  const p=o.geometry.getAttribute('position');
+  let corrected=0;
+  if(p&&p.count===src.count){
+   const dark=[];
+   for(let i=0;i<src.count;i++)if(Math.max(src.getX(i),src.getY(i),src.getZ(i))<.19)dark.push(i);
+   o.geometry.computeBoundingBox();
+   const size=o.geometry.boundingBox.getSize(new THREE.Vector3());
+   const reach=Math.max(size.x,size.y,size.z)*.12;
+   if(reach>0&&dark.length)for(let i=0;i<src.count;i++){
+    const r=src.getX(i),g=src.getY(i),b=src.getZ(i);
+    const warm=smooth((r-g-.018)/.10)*smooth((r-b-.018)/.10)*smooth((r-.32)/.28);
+    if(warm<.001)continue;
+    let best=reach*reach,near=-1;
+    for(const k of dark){
+     const d=(p.getX(i)-p.getX(k))**2+(p.getY(i)-p.getY(k))**2+(p.getZ(i)-p.getZ(k))**2;
+     if(d<best){best=d;near=k;}
+    }
+    if(near<0)continue;
+    const w=.70*warm*smooth(1-Math.sqrt(best)/reach),j=i*src.itemSize;
+    if(w<=0)continue;
+    for(let k=0;k<3;k++){const target=[src.getX(near),src.getY(near),src.getZ(near)][k];out[j+k]+=(target-out[j+k])*w;}
+    corrected++;
+   }
+  }
+  lashSeamStats.push({mesh:o.name,corrected,vertices:src.count});
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
+ function getLashSeamStats(){return lashSeamStats.map(x=>({...x}));}
  // V108: unify the new collar and its mixed-triangle rim with the head shader.
  // Preserve topology, original skin indices/weights and every facial morph.
  const faceShell=model.getObjectByName('Gece_head_reference');
@@ -576,5 +605,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,character:'gece',modelHeight});
 }
