@@ -172,7 +172,7 @@ try{
  await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
  // GLTFLoader's bare three import must be resolvable in the full city page.
  await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
- await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1');
+ await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1',{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
  await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
@@ -267,7 +267,7 @@ try{
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/**',r=>r.fulfill({path:resolve(three,'examples/jsm',new URL(r.request().url()).pathname.split('/examples/jsm/')[1]),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
  const inspectionErrors=[];
  page.on('pageerror',e=>inspectionErrors.push(String(e)));
- await page.goto(url+'/party-lab/gece-inspection.html');
+ await page.goto(url+'/party-lab/gece-inspection.html',{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('V121'),null,{timeout:60000});
  const captures=[];
  for(const region of ['head','body']){
