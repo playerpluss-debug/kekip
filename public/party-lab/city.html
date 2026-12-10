@@ -382,9 +382,12 @@ function prepareGeceRemotes(remotes){
 }
 function drawRemoteGece(actor,t,x,y){
  if(!city30RemoteBudget.has(actor.id)||!city30Renderer)return false;
- const m=actor.motion22,mode=['walk','run'].includes(m.mode)?m.mode:'idle';
- const yaw=Number.isFinite(m.angle)?m.angle:0,time=t/1000;
- const gaitPhase=Number.isFinite(m.phase)?m.phase:0;
+ const m=actor.motion22,net=actor.state.avatar22;
+ // Server motion is authoritative; interpolation can momentarily report idle
+ // when a snapshot arrives or the observing browser resumes rendering.
+ const mode=['walk','run'].includes(actor.state.mode)?actor.state.mode:'idle';
+ const yaw=Number.isFinite(net?.angle)?net.angle:Number.isFinite(m.angle)?m.angle:0,time=t/1000;
+ const gaitPhase=Number.isFinite(net?.phase)?((net.phase%1)+1)%1:Number.isFinite(m.phase)?m.phase:0;
  const animationFrame={yaw,animation:{mode,action:null,time,actionTime:0,gaitPhase,jumpVariant:null}};
  // Pending model loads use the existing 22 renderer, not an intermediate rig.
  // The renderer exposes readiness for this actor; draw once per tick to initiate loading.
