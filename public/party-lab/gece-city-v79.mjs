@@ -58,6 +58,32 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  // V117: leave facial surfaces to their dedicated lighting passes.
  const dedicatedFace=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR])$/;
  const materials=new Map();model.traverse(o=>{if(!o.isMesh||dedicatedFace.test(o.name))return;const convert=m=>{if(!m?.isMeshBasicMaterial||!o.geometry?.getAttribute('normal'))return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});const retainedMaterials=new Set();model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])retainedMaterials.add(m);});for(const m of materials.keys())if(!retainedMaterials.has(m))m.dispose();
+ // V118: use the same diffuse response for exposed skin on face and body.
+ // Limit body treatment to explicitly named skin surfaces; never infer clothing from hue.
+ const bodySkin=/^Gece_(neck|torso_skin|body_skin|arm_[LR]|forearm_[LR]|hand_[LR]|leg_[LR]|foot_[LR])$/i;
+ const skinResponse='outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.72, clamp(vGeceSkinWeight * 0.65, 0.0, 0.65));';
+ function applySkinResponse(mat){
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='attribute float geceSkinWeight; varying float vGeceSkinWeight;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceSkinWeight = geceSkinWeight;');
+   shader.fragmentShader='varying float vGeceSkinWeight;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',skinResponse+'\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey=()=> 'gece-hybrid-skin-v118';
+ }
+ model.traverse(o=>{
+  if(!o.isMesh||!bodySkin.test(o.name)||!o.material?.isMeshStandardMaterial)return;
+  const c=o.geometry.getAttribute('color');if(!c||!o.geometry.getAttribute('normal'))return;
+  const weights=new Float32Array(c.count);
+  for(let i=0;i<c.count;i++){
+   const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
+   const w=clamp((r-g-.02)/.10,0,1)*clamp((r-b-.02)/.10,0,1)*clamp((r-.25)/.30,0,1);
+   weights[i]=w*w*(3-2*w);
+  }
+  o.geometry.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
+  const material=o.material.clone();material.roughness=.94;material.metalness=0;
+  applySkinResponse(material);o.material=material;
+ });
  // V98.3: baked skin highlights are stored as very bright linear vertex colors.
  // Correct only warm skin vertices of named facial meshes, once at load time.
  const skinMeshes=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid)$/;
@@ -135,13 +161,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(!Array.isArray(old)&&(old?.isMeshBasicMaterial||old?.isMeshStandardMaterial)&&!/_[LR]_(upper|lower)_lid$/.test(o.name)){
    const lit=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,metalness:0,side:old.side,transparent:old.transparent,opacity:old.opacity,alphaTest:old.alphaTest,depthWrite:old.depthWrite});
    lit.name='Gece hybrid skin lighting V99';
-   lit.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute float geceSkinWeight; varying float vGeceSkinWeight;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceSkinWeight = geceSkinWeight;');
-    shader.fragmentShader='varying float vGeceSkinWeight;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.62, clamp(vGeceSkinWeight * 0.82, 0.0, 0.82));\n#include <opaque_fragment>');
-   };
-   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v117';
+   applySkinResponse(lit);
    o.material=lit;
   }
   temp?.dispose();
