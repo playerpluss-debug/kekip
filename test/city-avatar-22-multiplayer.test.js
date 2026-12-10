@@ -62,3 +62,22 @@ test('cosmetics remain server-owned, character-scoped and party-isolated',()=>{
  assert.equal(get('a','b').lookRevision,2);
  rooms.leave('b');assert.equal(rooms.updateLook(2,'golge',{}),false);
 });
+
+test('background city sessions retain their slot without continuing stale movement and expire at a bounded deadline',()=>{
+ let now=0,party='party';
+ const rooms=createCityRooms({roomFor:()=>party,now:()=>now,sessionIdleMs:120000});
+ rooms.join('a',1,'A','gece');rooms.join('b',2,'B','gece');
+ assert.equal(rooms.input('a',{seq:0,x:1,y:0,run:false}),true);
+ now=50;rooms.tick(.05);
+ const before=rooms.view('a').players.find(p=>p.id==='a');
+ now=1600;rooms.tick(.05);
+ const stopped=rooms.view('a').players.find(p=>p.id==='a');
+ assert.equal(stopped.mode,'idle');assert.equal(stopped.x,before.x);assert.equal(stopped.y,before.y);
+ now=61000;rooms.tick(.05);
+ assert.equal(rooms.size,2);assert.equal(rooms.view('a').players.length,2);
+ assert.equal(rooms.input('a',{seq:1,x:0,y:0,run:false}),true);
+ now=120001;rooms.tick(.05);
+ assert.equal(rooms.size,1);assert.equal(rooms.view('b'),null);assert.ok(rooms.view('a'));
+ party='another-party';now+=50;rooms.tick(.05);
+ assert.equal(rooms.size,0);
+});
