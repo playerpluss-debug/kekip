@@ -268,6 +268,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  function setEyeDepth(amount=0){
   if(disposed)throw Error('Gece actor disposed');
   if(!Number.isFinite(amount)||amount<0||amount>1)throw RangeError('Invalid eye depth');
+  if(orbitalAmount!==0&&amount!==0)throw Error('Reset orbital shape before eye depth comparison');
   if(amount===eyeDepth)return eyeDepth;
   for(const {g,p,base,weights,span} of eyeDepthLayers){
    p.array.set(base);
@@ -277,6 +278,75 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   eyeDepth=amount;return eyeDepth;
  }
  function getEyeDepth(){return {amount:eyeDepth,layers:eyeDepthLayers.length};}
+ // V128: shared orbital deformation in head space, including lid and lash surfaces.
+ // Experimental only: the city keeps the approved baseline until visual QA.
+ const orbitCenters=[];
+ if(faceShell){
+  const inv=faceShell.matrixWorld.clone().invert();
+  for(const eye of eyePatches){
+   const p=eye.geometry.getAttribute('position'),c=eye.geometry.getAttribute('color');
+   if(!p||!c)continue;
+   const transform=inv.clone().multiply(eye.matrixWorld),center=new THREE.Vector3(),q=new THREE.Vector3();let total=0;
+   for(let i=0;i<p.count;i++){
+    const w=clamp((c.getY(i)-c.getX(i)-.025)/.10,0,1)*clamp((c.getY(i)-c.getZ(i)-.015)/.09,0,1);
+    if(w>0){q.fromBufferAttribute(p,i).applyMatrix4(transform);center.addScaledVector(q,w);total+=w;}
+   }
+   if(total<1e-5)continue;
+   center.multiplyScalar(1/total);let rx=0,ry=0;
+   for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(transform);rx=Math.max(rx,Math.abs(q.x-center.x));ry=Math.max(ry,Math.abs(q.y-center.y));}
+   if(rx>1e-5&&ry>1e-5)orbitCenters.push({center,rx,ry});
+  }
+ }
+ const orbitalLayers=[];
+ if(faceShell&&orbitCenters.length===2){
+  const inv=faceShell.matrixWorld.clone().invert();
+  model.traverse(o=>{
+   if(!o.isMesh||!/^Gece_(head_reference|fixed_eye_[LR]|[LR]_(upper|lower)_lid|LashBacking_[LR])$/.test(o.name))return;
+   const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
+   if(!p||p.itemSize!==3||p.isInterleavedBufferAttribute)return;
+   const morphs=(g.morphAttributes.position||[]).map(a=>({a,base:Float32Array.from(a.array)}));
+   if(morphs.some(({a})=>a.isInterleavedBufferAttribute||a.count!==p.count||a.itemSize!==3))return;
+   const toHead=inv.clone().multiply(o.matrixWorld);
+   orbitalLayers.push({g,p,n,base:Float32Array.from(p.array),normal:n?Float32Array.from(n.array):null,morphs,toHead,fromHead:toHead.clone().invert()});
+  });
+ }
+ let orbitalAmount=0;
+ function orbitalWarp(q,amount){
+  let dz=0;
+  for(const {center,rx,ry} of orbitCenters){
+   const x=(q.x-center.x)/(rx*1.35),y=(q.y-center.y)/(ry*1.65),z=(q.z-center.z)/Math.max(rx,ry);
+   const t=clamp(1-Math.hypot(x,y,z*.65),0,1);
+   const front=clamp((z+1)/.65,0,1);
+   dz=Math.max(dz,Math.min(rx,ry)*.24*t*t*(3-2*t)*front);
+  }
+  q.z-=dz*amount;return q;
+ }
+ function setOrbitalShape(amount=0){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!Number.isFinite(amount)||amount<0||amount>1)throw RangeError('Invalid orbital shape');
+  if(eyeDepth!==0&&amount!==0)throw Error('Reset eye depth before orbital comparison');
+  if(amount===orbitalAmount)return orbitalAmount;
+  const q=new THREE.Vector3(),v=new THREE.Vector3(),original=new THREE.Vector3();
+  for(const {g,p,n,base,normal,morphs,toHead,fromHead} of orbitalLayers){
+   p.array.set(base);
+   for(const {a,base:src} of morphs)a.array.set(src);
+   if(amount!==0)for(let i=0;i<p.count;i++){
+    const j=i*3;original.fromArray(base,j);
+    q.copy(original).applyMatrix4(toHead);orbitalWarp(q,amount).applyMatrix4(fromHead);p.setXYZ(i,q.x,q.y,q.z);
+    for(const {a,base:src} of morphs){
+     v.fromArray(src,j);if(g.morphTargetsRelative)v.add(original);
+     v.applyMatrix4(toHead);orbitalWarp(v,amount).applyMatrix4(fromHead);
+     if(g.morphTargetsRelative)v.sub(q);
+     a.setXYZ(i,v.x,v.y,v.z);
+    }
+   }
+   p.needsUpdate=true;for(const {a} of morphs)a.needsUpdate=true;
+   if(amount===0&&n&&normal){n.array.set(normal);n.needsUpdate=true;}else g.computeVertexNormals();
+   g.computeBoundingBox();g.computeBoundingSphere();
+  }
+  orbitalAmount=amount;return orbitalAmount;
+ }
+ function getOrbitalShape(){return {amount:orbitalAmount,centers:orbitCenters.length,layers:orbitalLayers.length};}
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -478,5 +548,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,character:'gece',modelHeight});
 }
