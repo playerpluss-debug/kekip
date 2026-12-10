@@ -478,6 +478,47 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   surfaceRepair.push({mesh:o.name,vertices:changed,maxDelta});
  });
  function getSurfaceRepair(){return surfaceRepair.map(x=>({...x}));}
+ // V147: blend the skin-facing socket and lid normals to the head normal field.
+ // A common diffuse response alone cannot remove a hard normal discontinuity.
+ const seamNormalRepair=[];
+ if(faceShell){
+  const hp=faceShell.geometry.getAttribute('position'),hn=faceShell.geometry.getAttribute('normal'),hw=faceShell.geometry.getAttribute('geceSkinWeight');
+  if(hp&&hn&&hw){
+   const inv=faceShell.matrixWorld.clone().invert();
+   faceShell.geometry.computeBoundingBox();
+   const radius=faceShell.geometry.boundingBox.getSize(new THREE.Vector3()).length()*.095;
+   const cells=new Map(),cell=q=>[Math.floor(q.x/radius),Math.floor(q.y/radius),Math.floor(q.z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
+   if(radius>1e-8){
+    for(let i=0;i<hp.count;i++){
+     if(hw.getX(i)<.65)continue;
+     const q=new THREE.Vector3().fromBufferAttribute(hp,i),k=key(...cell(q));
+     if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i);
+    }
+    model.traverse(o=>{
+     if(!o.isMesh||!/^Gece_(fixed_eye_[LR]|[LR]_(upper|lower)_lid)$/.test(o.name))return;
+     const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),w=g.getAttribute('geceSkinWeight');
+     if(!p||!n||!w||n.count!==p.count)return;
+     const toHead=inv.clone().multiply(o.matrixWorld),normalToHead=new THREE.Matrix3().getNormalMatrix(toHead),normalBack=normalToHead.clone().invert();
+     let changed=0;
+     for(let i=0;i<p.count;i++){
+      const mask=clamp((w.getX(i)-.45)/.55,0,1);if(mask<=0)continue;
+      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[x,y,z]=cell(q),sum=new THREE.Vector3();let total=0;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of cells.get(key(x+a,y+b,z+c))||[]){
+       const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(hp,j))/radius;if(d>=1)continue;
+       const k=(1-d)**2;sum.addScaledVector(new THREE.Vector3().fromBufferAttribute(hn,j),k);total+=k;
+      }
+      if(total<1e-8||sum.lengthSq()<1e-8)continue;
+      const normal=new THREE.Vector3().fromBufferAttribute(n,i).applyMatrix3(normalToHead).normalize();
+      sum.normalize();if(normal.dot(sum)<.25)continue;
+      normal.lerp(sum,.75*mask).normalize().applyMatrix3(normalBack).normalize();
+      n.setXYZ(i,normal.x,normal.y,normal.z);changed++;
+     }
+     n.needsUpdate=true;seamNormalRepair.push({mesh:o.name,vertices:changed});
+    });
+   }
+  }
+ }
+ function getSeamNormalRepair(){return seamNormalRepair.map(x=>({...x}));}
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -841,5 +882,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,character:'gece',modelHeight});
 }
