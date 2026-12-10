@@ -4,7 +4,9 @@ const {performance}=require('node:perf_hooks');
 const {clock}=require('./public/party-lab/motion-smooth-693');
 function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
  const ns=io.of('/city-motion');
- const rooms=createCityRooms({now,roomFor:id=>parties.motionRoom(id),keepAlive:(id,key)=>{if(parties.motionRoom(id)===key)parties.motionRoom(id,true);}});
+ // Browser background timers may be throttled for a minute; keep the party slot
+ // while stopping stale movement after 1.5s in the authoritative simulation.
+ const rooms=createCityRooms({now,sessionIdleMs:120000,roomFor:id=>parties.motionRoom(id),keepAlive:(id,key)=>{if(parties.motionRoom(id)===key)parties.motionRoom(id,true);}});
  const sessions=new WeakMap();
  ns.use(async(s,next)=>{
   try{
