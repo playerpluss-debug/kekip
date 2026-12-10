@@ -689,6 +689,83 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
   c.needsUpdate=true;w.needsUpdate=true;
  }
+ // V152: reconstruct the lateral socket tail against the neighboring head
+ // surface, using measured iris extent rather than a broad eye deformation.
+ const lateralSocketRepair=[];
+ if(faceShell&&eyePatches.length===2){
+  const hg=faceShell.geometry,hp=hg.getAttribute('position'),hn=hg.getAttribute('normal'),hc=hg.getAttribute('color'),hw=hg.getAttribute('geceSkinWeight');
+  if(hp&&hn&&hc&&hw){
+   const inv=faceShell.matrixWorld.clone().invert(),eyes=[];
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   for(const mesh of eyePatches){
+    const g=mesh.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight'),n=g.getAttribute('normal');
+    if(!p||!c||!w||!n||p.isInterleavedBufferAttribute)continue;
+    const toHead=inv.clone().multiply(mesh.matrixWorld),pts=[],iris=[],center=new THREE.Vector3();let total=0;
+    for(let i=0;i<p.count;i++){
+     const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead);pts.push(q);
+     const weight=smooth((c.getY(i)-c.getX(i)-.025)/.075)*smooth((c.getY(i)-c.getZ(i)-.015)/.075);
+     if(weight>.2){iris.push(q);center.addScaledVector(q,weight);total+=weight;}
+    }
+    if(total>0&&iris.length>8)eyes.push({mesh,g,p,c,w,n,toHead,pts,iris,center:center.multiplyScalar(1/total)});
+   }
+   if(eyes.length===2){
+    const mid=(eyes[0].center.x+eyes[1].center.x)/2;
+    for(const {mesh,g,p,c,w,n,toHead,pts,iris,center} of eyes){
+     const side=Math.sign(center.x-mid),outer=Math.max(...iris.map(q=>(q.x-center.x)*side));
+     const ry=Math.max(...iris.map(q=>Math.abs(q.y-center.y)));
+     const reach=Math.max(...pts.map(q=>(q.x-center.x)*side))-outer;
+     if(!side||outer<=1e-8||ry<=1e-8||reach<=1e-8)continue;
+     const morphs=g.morphAttributes.position||[];
+     if(morphs.some(a=>a.isInterleavedBufferAttribute||a.count!==p.count))continue;
+     const fromHead=toHead.clone().invert(),backNormal=new THREE.Matrix3().getNormalMatrix(fromHead);
+     const radius=Math.max(outer,ry)*1.5,candidates=[];
+     for(let j=0;j<hp.count;j++){
+      if(hw.getX(j)<.72)continue;
+      const q=new THREE.Vector3().fromBufferAttribute(hp,j);
+      if(Math.abs(q.x-center.x)>outer+reach+radius||Math.abs(q.y-center.y)>ry+radius)continue;
+      candidates.push({j,q});
+     }
+     let changed=0;
+     for(let i=0;i<p.count;i++){
+      const q=pts[i],x=(q.x-center.x)*side,y=Math.abs(q.y-center.y)/ry;
+      const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);
+      // Do not disturb the iris, white highlights, or main lash arc.
+      if(gg>r+.012&&gg>b+.012)continue;
+      const tail=smooth((x-outer)/(reach*.72))*(1-smooth((y-1.15)/.85));
+      if(tail<.001)continue;
+      const near=[];
+      for(const e of candidates){
+       const d=e.q.distanceToSquared(q);if(d>radius*radius||(near.length===6&&d>=near[5].d))continue;
+       near.push({...e,d});near.sort((a,b)=>a.d-b.d);if(near.length>6)near.pop();
+      }
+      if(near.length<3)continue;
+      let sum=0;const surface=new THREE.Vector3(),normal=new THREE.Vector3(),color=new THREE.Vector3();
+      for(const {j,q:point,d} of near){
+       const k=1/Math.max(d,radius*radius*.012);
+       sum+=k;surface.addScaledVector(point,k);normal.addScaledVector(new THREE.Vector3().fromBufferAttribute(hn,j),k);
+       color.addScaledVector(new THREE.Vector3(hc.getX(j),hc.getY(j),hc.getZ(j)),k);
+      }
+      surface.multiplyScalar(1/sum);normal.normalize();color.multiplyScalar(1/sum);
+      // Project toward the local tangent plane, retaining a tiny outward
+      // offset to avoid opening a gap. Bound displacement to iris size.
+      const gap=q.clone().sub(surface).dot(normal);
+      const correction=clamp(gap-radius*.018,-radius*.15,radius*.35)*tail*.85;
+      const old=new THREE.Vector3().fromBufferAttribute(p,i),next=q.clone().addScaledVector(normal,-correction).applyMatrix4(fromHead),delta=next.clone().sub(old);
+      p.setXYZ(i,next.x,next.y,next.z);
+      if(!g.morphTargetsRelative)for(const a of morphs)a.setXYZ(i,a.getX(i)+delta.x,a.getY(i)+delta.y,a.getZ(i)+delta.z);
+      const blend=tail*.96;
+      c.setXYZ(i,r+(color.x-r)*blend,gg+(color.y-gg)*blend,b+(color.z-b)*blend);
+      w.setX(i,w.getX(i)+(1-w.getX(i))*blend);
+      const nn=new THREE.Vector3().fromBufferAttribute(n,i).normalize().lerp(normal.applyMatrix3(backNormal).normalize(),tail*.85).normalize();
+      n.setXYZ(i,nn.x,nn.y,nn.z);changed++;
+     }
+     if(changed){p.needsUpdate=c.needsUpdate=w.needsUpdate=n.needsUpdate=true;for(const a of morphs)a.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();}
+     lateralSocketRepair.push({mesh:mesh.name,vertices:changed});
+    }
+   }
+  }
+ }
+ function getLateralSocketRepair(){return lateralSocketRepair.map(x=>({...x}));}
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -1052,5 +1129,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,character:'gece',modelHeight});
 }
