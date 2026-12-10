@@ -116,7 +116,7 @@ try{
  if(blinkLidAudit.length!==4)throw Error('Missing eyelid layers');
  for(const {mesh} of blinkLidAudit){
   const lid=actor.model.getObjectByName(mesh);
-  if(!lid?.material?.isMeshBasicMaterial||lid.material.toneMapped)throw Error('Animated lid lighting not isolated: '+mesh);
+  if(!lid?.material?.isMeshStandardMaterial||!lid.geometry.getAttribute('geceSkinWeight')||lid.geometry.morphAttributes.normal?.length!==lid.geometry.morphAttributes.position?.length||!lid.geometry.morphAttributes.normal?.length)throw Error('Animated lid lighting or normal targets missing: '+mesh);
  }
 
  // Sample over 12 seconds so a short or long idle facial loop is exercised.

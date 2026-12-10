@@ -1159,20 +1159,42 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   opticalAudit.push({mesh:eye.name,restored,white,iris,groups:groups.length});
  }
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
- // V159: animated lids have authored position morphs, not necessarily matching
- // normal morphs. Do not use the static skin lighting shader on closing lids.
- // Preserve sampled skin pigment, depth, skinning and all animation channels.
+ // V160: rebuild normal targets from the final edited lid geometry.
+ // Match the surrounding skin response rather than using an unlit pink patch.
  const blinkLidAudit=[];
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
-  const g=o.geometry,c=g.getAttribute('color'),old=o.material;
-  if(!c||Array.isArray(old))throw Error('Invalid animated eyelid '+o.name);
-  const material=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true,toneMapped:false});
-  material.name='Gece animated skin eyelid V159';
-  // Skin colors were already matched to the head. Keep them independent of
-  // dynamically reversing normals, and never reuse the optical material.
+  const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
+  if(!p||!c||Array.isArray(old))throw Error('Invalid animated eyelid '+o.name);
+  const targets=g.morphAttributes.position||[];
+  g.computeVertexNormals();
+  const base=g.getAttribute('normal');
+  g.morphAttributes.normal=targets.map(a=>{
+   const temp=new THREE.BufferGeometry();
+   const values=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){
+    const k=i*3;
+    values[k]=a.getX(i)+(g.morphTargetsRelative?p.getX(i):0);
+    values[k+1]=a.getY(i)+(g.morphTargetsRelative?p.getY(i):0);
+    values[k+2]=a.getZ(i)+(g.morphTargetsRelative?p.getZ(i):0);
+   }
+   temp.setAttribute('position',new THREE.BufferAttribute(values,3));
+   if(g.index)temp.setIndex(g.index.clone());
+   temp.computeVertexNormals();
+   const n=temp.getAttribute('normal'),out=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){
+    const k=i*3;
+    out[k]=n.getX(i)-(g.morphTargetsRelative?base.getX(i):0);
+    out[k+1]=n.getY(i)-(g.morphTargetsRelative?base.getY(i):0);
+    out[k+2]=n.getZ(i)-(g.morphTargetsRelative?base.getZ(i):0);
+   }
+   temp.dispose();return new THREE.BufferAttribute(out,3);
+  });
+  const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
+  material.name='Gece animated skin eyelid V160';
+  applySkinResponse(material);
   o.material=material;
-  blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:g.morphAttributes.position?.length||0,normalMorphs:g.morphAttributes.normal?.length||0});
+  blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:targets.length,normalMorphs:g.morphAttributes.normal.length});
  });
  function getBlinkLidAudit(){return blinkLidAudit.map(x=>({...x}));}
 
