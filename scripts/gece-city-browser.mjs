@@ -344,7 +344,7 @@ try{
    const baselineFile='profile-baseline-'+view*45+'deg-t'+faceTime+'.png';
    writeFileSync(resolve(out,baselineFile),baseline);
    profileCaptures.push({profile:'baseline',view:view*45,faceTime,file:baselineFile,changed:false});
-   for(const profile of ['broad','corner','cheek']){
+   for(const profile of ['broad','corner','cheek','rounded']){
     await page.selectOption('#orbital-profile',profile);
     await page.locator('#orbital-shape').fill('1');await settle();
     const png=await shot(),file='profile-'+profile+'-'+view*45+'deg-t'+faceTime+'.png';
@@ -355,7 +355,7 @@ try{
    }
   }
  }
- for(const profile of ['corner','cheek'])assert.ok(profileCaptures.some(x=>x.profile===profile&&x.changed),'No visible change: '+profile);
+ for(const profile of ['corner','cheek','rounded'])assert.ok(profileCaptures.some(x=>x.profile===profile&&x.changed),'No visible change: '+profile);
  report.orbitalProfiles={captures:profileCaptures,rollback:true};
  // V141: actual eye-collar topology A/B and exact pixel rollback.
  const topologyCaptures=[];
@@ -384,6 +384,22 @@ try{
  await page.locator('#face-time').fill('0');
 
 
+ // Completion package: verify all eight actual motion headings, not camera angles.
+ await page.selectOption('#region','body');
+ const movementCaptures=[];
+ for(const action of ['walk','run','jump','seated','idle','wave']){
+  await page.selectOption('#action',action);
+  for(let heading=0;heading<8;heading++){
+   await page.selectOption('#motion-yaw',String(heading));
+   await page.locator('#phase').fill('0.35');
+   await settle();
+   const file='motion-'+action+'-'+heading*45+'.png';
+   writeFileSync(resolve(out,file),await shot());
+   movementCaptures.push({action,heading:heading*45,file});
+  }
+ }
+ report.motionInspection={captures:movementCaptures};
+ await page.selectOption('#motion-yaw','0');
  await page.selectOption('#region','body');
  await page.selectOption('#lighting','night');
  await page.selectOption('#action','run');
