@@ -263,6 +263,36 @@ try{
  }finally{renderer.dispose();}
  });
  report.city={initial,final,errors,interactions,remote,occlusion};
+ // V122: exercise the actual inspection page, not a duplicate renderer.
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/**',r=>r.fulfill({path:resolve(three,'examples/jsm',new URL(r.request().url()).pathname.split('/examples/jsm/')[1]),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
+ const inspectionErrors=[];
+ page.on('pageerror',e=>inspectionErrors.push(String(e)));
+ await page.goto(url+'/party-lab/gece-inspection.html');
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('V121'),null,{timeout:60000});
+ const captures=[];
+ for(const region of ['head','body']){
+  await page.selectOption('#region',region);
+  for(let view=0;view<8;view++){
+   await page.locator('#views button').nth(view).click();
+   await page.waitForFunction(({view,region})=>document.querySelector('#status').textContent.includes(view*45+'° · '+region),{view,region});
+   const file='inspection-'+region+'-'+view*45+'.png';
+   await page.locator('#stage canvas').screenshot({path:resolve(out,file)});
+   captures.push(file);
+  }
+ }
+ await page.selectOption('#lighting','night');
+ await page.selectOption('#action','run');
+ await page.locator('#phase').fill('0.5');
+ await page.selectOption('#appearance','amethyst');
+ await page.waitForTimeout(150);
+ await page.locator('#stage canvas').screenshot({path:resolve(out,'inspection-night-run.png')});
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(200);
+ assert.ok(await page.locator('#stage canvas').isVisible());
+ await page.screenshot({path:resolve(out,'inspection-mobile.png'),fullPage:true});
+ assert.deepEqual(inspectionErrors,[]);
+ report.inspection={captures,inspectionErrors,mobile:true};
+
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify(report));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
