@@ -756,6 +756,27 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       if(Math.abs(q.x-center.x)>outer+reach+radius||Math.abs(q.y-center.y)>ry+radius)continue;
       candidates.push({j,q});
      }
+     // Preserve the actual open boundary of the eye shell. Quantize
+     // positions first so UV splits and non-indexed triangles share edges.
+     const eps=Math.max(radius*1e-5,1e-9),weld=new Map(),ids=[],representatives=[];
+     for(let i=0;i<p.count;i++){
+      const q=pts[i],k=[q.x,q.y,q.z].map(v=>Math.round(v/eps)).join(':');
+      if(!weld.has(k)){weld.set(k,representatives.length);representatives.push(q);}
+      ids.push(weld.get(k));
+     }
+     const edges=new Map(),idx=g.index,count=idx?idx.count:p.count;
+     for(let t=0;t+2<count;t+=3){
+      const v=[0,1,2].map(k=>ids[idx?idx.getX(t+k):t+k]);
+      for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3];if(a===b)continue;const key=a<b?a+':'+b:b+':'+a;edges.set(key,(edges.get(key)||0)+1);}
+     }
+     const border=new Set();
+     for(const [key,count] of edges)if(count===1)for(const id of key.split(':'))border.add(Number(id));
+     const boundary=Array.from(border,i=>representatives[i]),fade=radius*.13;
+     function interiorWeight(q){
+      let d=fade*fade;
+      for(const b of boundary){const dd=q.distanceToSquared(b);if(dd<d)d=dd;}
+      return smooth(Math.sqrt(d)/fade);
+     }
      let changed=0;
      for(let i=0;i<p.count;i++){
       const q=pts[i],x=(q.x-center.x)*side,y=Math.abs(q.y-center.y)/ry;
@@ -780,7 +801,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       // Project toward the local tangent plane, retaining a tiny outward
       // offset to avoid opening a gap. Bound displacement to iris size.
       const gap=q.clone().sub(surface).dot(normal);
-      const correction=clamp(gap-radius*.018,-radius*.15,radius*.35)*tail*.85;
+      const correction=clamp(gap-radius*.018,-radius*.15,radius*.35)*tail*.85*interiorWeight(q);
       const old=new THREE.Vector3().fromBufferAttribute(p,i),next=q.clone().addScaledVector(normal,-correction).applyMatrix4(fromHead),delta=next.clone().sub(old);
       p.setXYZ(i,next.x,next.y,next.z);
       if(!g.morphTargetsRelative)for(const a of morphs)a.setXYZ(i,a.getX(i)+delta.x,a.getY(i)+delta.y,a.getZ(i)+delta.z);
