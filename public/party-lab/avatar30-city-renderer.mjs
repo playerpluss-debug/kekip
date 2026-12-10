@@ -71,7 +71,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  rim.intensity=1.10-night*.18;
  renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
-  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution;
+  const appearance=rig.geceGLB?(rig.getEyeStyle?.().revision??0):0;
+  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
@@ -152,7 +153,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
  }
+ function setEyeStyle(id,style){const rig=actors.get(id);if(!rig?.geceGLB||typeof rig.setEyeStyle!=='function')return false;rig.setEyeStyle(style);return true;}
+ function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}
- return Object.freeze({draw,remove,dispose,prepareGece,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,remove,dispose,prepareGece,setEyeStyle,getEyeStyle,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
