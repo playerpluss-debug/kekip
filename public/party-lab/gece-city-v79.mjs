@@ -1259,8 +1259,52 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const l=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
    pupil[i]=clamp((.22-l)/.15,0,1)*clamp((.72-Math.hypot(x,y))/.22,0,1)*(1-clamp((skin?.getX(i)||0)*2,0,1));
   }
-  return {c,base,mask,uv,pupil};
+  return {eye,c,base,mask,uv,pupil};
  }).filter(Boolean);
+ // V163: fixed-eye baked outer eyeliner remains visible even with static
+ // lash backing hidden. Replace ONLY peripheral dark pigment at closure;
+ // keep the central pupil, iris, underlying socket and open-eye appearance.
+ const blinkOptical=[];
+ for(const {eye,c,base,mask,uv,pupil} of irisLayers){
+  const g=eye.geometry,p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
+  const mat=Array.isArray(eye.material)?eye.material[0]:null;
+  const side=eye.name.endsWith('_L')?'L':'R',lid=model.getObjectByName('Gece_'+side+'_upper_lid');
+  if(!mat||!lid||!p||!skin)continue;
+  const samples=[];
+  for(let i=0;i<c.count;i++)if(skin.getX(i)>.45&&base[i*c.itemSize]>.38&&base[i*c.itemSize]-base[i*c.itemSize+1]>.025)samples.push(i);
+  if(!samples.length)continue;
+  const weights=new Float32Array(c.count),tones=new Float32Array(c.count*3);
+  let vertices=0;
+  for(let i=0;i<c.count;i++){
+   const j=i*c.itemSize,x=uv[i*2],y=uv[i*2+1],radius=Math.hypot(x,y);
+   const lum=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
+   const w=clamp((radius-.90)/.28,0,1)*clamp((.48-lum)/.24,0,1)*(1-clamp(mask[i]*3,0,1))*(1-clamp(pupil[i]*3,0,1))*(1-clamp(skin.getX(i)*2,0,1));
+   weights[i]=w;if(w<.001)continue;vertices++;
+   const nearest=[];
+   for(const k of samples){
+    const d=(p.getX(i)-p.getX(k))**2+(p.getY(i)-p.getY(k))**2+(p.getZ(i)-p.getZ(k))**2;
+    if(nearest.length===4&&d>=nearest[3].d)continue;
+    nearest.push({k,d});nearest.sort((a,b)=>a.d-b.d);if(nearest.length>4)nearest.pop();
+   }
+   let total=0;
+   for(const {k,d} of nearest){const q=1/Math.max(d,1e-8);total+=q;for(let n=0;n<3;n++)tones[i*3+n]+=base[k*c.itemSize+n]*q;}
+   if(total)for(let n=0;n<3;n++)tones[i*3+n]/=total;
+  }
+  g.setAttribute('geceBlinkRimWeight',new THREE.BufferAttribute(weights,1));
+  g.setAttribute('geceBlinkRimTone',new THREE.BufferAttribute(tones,3));
+  const closure={value:0};
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.geceBlinkClosure=closure;
+   shader.vertexShader='attribute float geceBlinkRimWeight; attribute vec3 geceBlinkRimTone; varying float vGeceBlinkRimWeight; varying vec3 vGeceBlinkRimTone;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceBlinkRimWeight=geceBlinkRimWeight; vGeceBlinkRimTone=geceBlinkRimTone;');
+   shader.fragmentShader='uniform float geceBlinkClosure; varying float vGeceBlinkRimWeight; varying vec3 vGeceBlinkRimTone;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceBlinkRimTone,clamp(vGeceBlinkRimWeight*geceBlinkClosure,0.0,1.0));');
+  };
+  mat.customProgramCacheKey=()=> 'gece-blink-rim-v163';
+  mat.needsUpdate=true;
+  blinkOptical.push({lid,closure,mesh:eye.name,vertices});
+ }
+ function getBlinkRimAudit(){return blinkOptical.map(({mesh,vertices,closure})=>({mesh,vertices,closure:closure.value}));}
  let eyeStyle='original',appearanceRevision=0;
  const eyeProfiles=Object.freeze({original:null,blue:{hue:[.20,.54,.93]},violet:{hue:[.66,.30,.90]},amber:{hue:[.89,.50,.15]},'violet-star':{hue:[.66,.30,.90],pattern:'star'},'amber-ring':{hue:[.89,.50,.15],pattern:'ring'},'blue-spiral':{hue:[.20,.54,.93],pattern:'spiral'},'amber-cat':{hue:[.89,.50,.15],pupil:'slit'},'violet-diamond':{hue:[.66,.30,.90],pupil:'diamond'}});
  function setEyeStyle(style='original'){
@@ -1433,7 +1477,12 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(previous&&w<1){keep.add(previous);setLayer(previous,previousTime,1-w);}else previous=null;
   setLayer(current,p,w);setLayer(facial.name,wrap(faceTime/facial.duration,1),1);
   for(const [n,a] of active)if(!keep.has(n)){a.stop();active.delete(n);}
-  mixer.update(0);updateBlinkBacking();avatar.updateMatrixWorld(true);
+  mixer.update(0);updateBlinkBacking();
+  for(const {lid,closure} of blinkOptical){
+   const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
+   const t=clamp((close-.5)/.38,0,1);closure.value=t*t*(3-2*t);
+  }
+  avatar.updateMatrixWorld(true);
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
@@ -1481,5 +1530,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,getBlinkLidAudit,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,getBlinkLidAudit,getBlinkRimAudit,character:'gece',modelHeight});
 }
