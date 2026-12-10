@@ -650,6 +650,45 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   pigmentPass(faceShell,true);
   for(const eye of eyePatches)pigmentPass(eye,false);
  }
+ // V151: finish the pale eye/socket fringe with a continuous local skin
+ // transition. Keep isolated catchlights and the central sclera intact.
+ for(const eye of eyePatches){
+  const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight');
+  if(!p||!c||!w||p.count!==c.count)continue;
+  g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3());
+  const radius=Math.max(size.x,size.y,size.z)*.065;
+  if(radius<=1e-8)continue;
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const bins=new Map(),colors=new Float32Array(p.count*3),weights=new Float32Array(p.count);
+  const cell=i=>[Math.floor(p.getX(i)/radius),Math.floor(p.getY(i)/radius),Math.floor(p.getZ(i)/radius)],key=(a,b,d)=>a+':'+b+':'+d;
+  for(let i=0;i<p.count;i++){
+   colors.set([c.getX(i),c.getY(i),c.getZ(i)],i*3);weights[i]=w.getX(i);
+   const k=key(...cell(i));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+  }
+  for(let i=0;i<p.count;i++){
+   const r=colors[i*3],gg=colors[i*3+1],b=colors[i*3+2];
+   // Green pigment, dark liner and central white catchlights are excluded.
+   if(gg>r+.012&&gg>b+.012)continue;
+   const pale=smooth((Math.min(r,gg,b)-.54)/.24);
+   if(pale<=.001||weights[i]>.9)continue;
+   const [x,y,z]=cell(i);let total=0,skinTotal=0,sr=0,sg=0,sb=0;
+   for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
+    const dist=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+    if(dist>=1)continue;const k=(1-dist)**2;total+=k;
+    const sw=k*smooth((weights[j]-.55)/.4);
+    skinTotal+=sw;sr+=sw*colors[j*3];sg+=sw*colors[j*3+1];sb+=sw*colors[j*3+2];
+   }
+   if(total<1e-8||skinTotal<1e-8)continue;
+   const contact=skinTotal/total;
+   // A bright pixel must physically border the skin collar; isolated eye
+   // highlights cannot be selected by their color alone.
+   const amount=.85*pale*smooth((contact-.12)/.32);
+   if(amount<.001)continue;
+   c.setXYZ(i,r+(sr/skinTotal-r)*amount,gg+(sg/skinTotal-gg)*amount,b+(sb/skinTotal-b)*amount);
+   w.setX(i,weights[i]+(1-weights[i])*amount);
+  }
+  c.needsUpdate=true;w.needsUpdate=true;
+ }
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
