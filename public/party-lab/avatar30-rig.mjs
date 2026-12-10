@@ -14,7 +14,7 @@ const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheen
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 // Golge V2: the accepted Gece skin response softly balances directional
 // shadows with baked diffuse colour. Apply to the head only.
-if(headV1){faceSkin.roughness=.94;faceSkin.specularIntensity=.19;faceSkin.sheen=.06;faceSkin.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(diffuseColor.rgb,outgoingLight*0.80,0.70);\n#include <opaque_fragment>');};faceSkin.customProgramCacheKey=()=> 'golge-v2-head-skin';}
+if(headV1){faceSkin.roughness=.94;faceSkin.specularIntensity=.19;faceSkin.sheen=.06;faceSkin.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(diffuseColor.rgb,outgoingLight*0.80,0.78);\n#include <opaque_fragment>');};faceSkin.customProgramCacheKey=()=> 'golge-v3-head-skin';}
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:gece?.28:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:gece?.19:.25});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
@@ -161,7 +161,7 @@ const neckSurface=sectionCurve(gece?[[1.34,.001,.001],[1.365,.094,.078],[1.40,.0
 const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.158,.104],[.735,.203,.127],[.78,.217,.139],[.82,.216,.141],[.86,.200,.130],[.90,.174,.113],[.925,.001,.001]]:[[.675,.001,.001],[.70,.155,.100],[.735,.198,.116],[.78,.209,.129],[.82,.207,.132],[.86,.199,.126],[.90,.182,.115],[.925,.001,.001]],pants);
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
-const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:1.23,gece?1.11:1.12,1.15);// A small independent rest offset opens the chin-to-collar gap without changing bone lengths.
+const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:headV1?1.15:1.23,gece?1.11:1.12,headV1?1.12:1.15);// A small independent rest offset opens the chin-to-collar gap without changing bone lengths.
 head.position.y=gece?-.042:-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
@@ -217,18 +217,18 @@ for(let i=0;i<facePositions.count;i++){
  // A rounded cheek-to-jaw transition is confined below the eye landmarks.
  const jawTaper=gece||headV1?Math.exp(-((y+.174)**2)/.0038)*T.MathUtils.smoothstep(Math.abs(x),.065,.19)*(headV1?.48:1):0;
  facePositions.setX(i,x*(1-.025*temporal+.018*forehead-.045*jawTaper));
- const cheek=Math.exp(-Math.pow((Math.abs(x)-.149)/.060,2)-Math.pow((y+.103)/.048,2));
+ const cheek=Math.exp(-Math.pow((Math.abs(x)-(headV1?.145:.149))/(headV1?.074:.060),2)-Math.pow((y+(headV1?.080:.103))/(headV1?.060:.048),2));
  const temple=Math.exp(-Math.pow((Math.abs(x)-.185)/.05,2)-Math.pow((y-.045)/.065,2));
  const noseWarm=Math.exp(-Math.pow(x/.056,2)-Math.pow((y+.073)/.055,2));
  const eyeShade=Math.exp(-Math.pow((Math.abs(x)-.11)/.077,2)-Math.pow((y+.015)/.046,2));
  const jawShade=Math.exp(-Math.pow((y+.205)/.06,2));
- tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.42:headV1?.24:.29)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
+ tint.copy(neutralTint).lerp(cheekTint,front*cheek*(gece?.42:headV1?.35:.29)).lerp(warmTint,front*noseWarm*.24).lerp(eyeTint,front*eyeShade*.09).lerp(jawTint,jawShade*.12);
  tint.toArray(faceColors,i*3);
  // P104: sculpt a continuous facial mask rather than stacking spherical features.
  // Paired orbital recesses, cheek pads, brow ridge and muzzle transition.
  const ax=Math.abs(x);
- const orbit=Math.exp(-Math.pow((ax-.109)/.071,2)-Math.pow((y-.022)/.055,2));
- const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-.087)/.032,2));
+ const orbit=Math.exp(-Math.pow((ax-.109)/.071,2)-Math.pow((y-(headV1?.004:.022))/.055,2));
+ const browRidge=Math.exp(-Math.pow((ax-.110)/.084,2)-Math.pow((y-(headV1?.075:.087))/.032,2));
  const lowerCheek=Math.exp(-Math.pow((ax-.127)/.079,2)-Math.pow((y+.112)/.063,2));
  const muzzle=Math.exp(-Math.pow(x/.073,2)-Math.pow((y+.125)/.045,2));
  const chin=Math.exp(-Math.pow(x/(gece?.085:.102),2)-Math.pow((y+.203)/.043,2));
@@ -252,7 +252,7 @@ for(let i=0;i<facePositions.count;i++){
   faceColors[i*3]*=1-shade;faceColors[i*3+1]*=1-shade;faceColors[i*3+2]*=1-shade;
  }
  if(z<0)facePositions.setZ(i,z+rear*crown*(gece?.008:headV1?.012:.042));
- else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:headV1?.018:.019)*cheek-(headV1?.004:.008)*temple-(headV1?.009:.018)*orbit+(headV1?.006:.009)*browRidge+(gece?.019:headV1?.012:.023)*lowerCheek+(gece?.008:headV1?.009:.017)*muzzle+(gece?.013:headV1?.014:.023)*chin+(gece?.008:.012)*bridge+(gece?.004:.006)*lipVolume-(gece?.002:.004)*mouthCorner-(gece?.0015:.003)*nasolabial+(gece?.033:headV1?.032:.025)*noseTip+(gece?.011:headV1?.010:.008)*noseRoot+(gece? .009*alar-.005*nostril-.002*philtrum+.005*chinPad:headV1?.008*alar-.004*nostril-.002*philtrum+.004*chinPad:0)));
+ else facePositions.setZ(i,z+front*(.009*forehead+.012*facePlane+(gece?.024:headV1?.018:.019)*cheek-(headV1?.004:.008)*temple-(headV1?.009:.018)*orbit+(headV1?.006:.009)*browRidge+(gece?.019:headV1?.012:.023)*lowerCheek+(gece?.008:headV1?.009:.017)*muzzle+(gece?.013:headV1?.014:.023)*chin+(gece?.008:.012)*bridge+(gece?.004:.006)*lipVolume-(gece?.002:.004)*mouthCorner-(gece?.0015:.003)*nasolabial+(gece?.033:headV1?.027:.025)*noseTip+(gece?.011:headV1?.010:.008)*noseRoot+(gece? .009*alar-.005*nostril-.002*philtrum+.005*chinPad:headV1?.008*alar-.004*nostril-.002*philtrum+.004*chinPad:0)));
 }
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
@@ -389,7 +389,7 @@ for(const side of [-1,1]){createSculptedEar(side);facialEyes.push(headV1?createG
 // Nose bridge and tip now belong to the continuous sculpted head surface.
 // P106: project the mouth to the actual sculpted face, keeping lip contours flush.
 // Sample the front-facing head triangles at a given XY rather than guessing Z.
-const smileWidth=gece?.047:.045;
+const smileWidth=gece?.047:headV1?.050:.045;
 const smilePoints=Array.from({length:9},(_,i)=>{
  const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
@@ -403,7 +403,7 @@ else {
  for(let k=0;k<=steps;k++){
   const u=k/steps*2-1,x=u*smileWidth;
   const taper=Math.pow(Math.max(0,1-u*u),.85);
-  const curve=-.143+.009*u*u-.0015*Math.exp(-((Math.abs(u)-.30)**2)/.025);
+  const curve=(headV1?-.150:-.143)+(headV1?.012:.009)*u*u-.0015*Math.exp(-((Math.abs(u)-.30)**2)/.025);
   const bow=(headV1?.0015:.0025)*Math.exp(-((Math.abs(u)-.29)**2)/.040);
   for(let j=0;j<=rows;j++){
    const t=j/rows*2-1,yy=curve+t*taper*(t>0?(headV1?.0048:.0065)+bow:headV1?.0075:.0105);
@@ -750,5 +750,5 @@ function dispose(){
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v1',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
+return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v3',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
 }
