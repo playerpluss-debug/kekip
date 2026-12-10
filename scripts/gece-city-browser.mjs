@@ -185,6 +185,33 @@ try{
   }
  }finally{closureScene.remove(actor.avatar);closureRenderer.dispose();actor.update({action:'idle',yaw:0,phase:0,faceTime:0,dt:0});}
  const closureAttribution=closureCanvas.toDataURL('image/png').split(',')[1];
+ // V166: check the actual blink at all eight viewing angles, not merely
+ // the default front view. Reuse identical authored closure timestamps.
+ const angleRenderer=new THREE.WebGLRenderer({alpha:false,antialias:true,preserveDrawingBuffer:true});
+ angleRenderer.setSize(320,320);angleRenderer.setClearColor(0x24202c,1);
+ const angleScene=new THREE.Scene();angleScene.add(new THREE.AmbientLight(0xffffff,2));
+ const angleLight=new THREE.DirectionalLight(0xffffff,2);angleLight.position.set(-2,4,5);angleScene.add(angleLight);
+ angleScene.add(actor.avatar);
+ const angleCamera=new THREE.OrthographicCamera(-1,1,1,-1,.001,100);
+ const angleCanvas=document.createElement('canvas');angleCanvas.width=320*8;angleCanvas.height=348*5;
+ const ac=angleCanvas.getContext('2d');ac.fillStyle='#24202c';ac.fillRect(0,0,angleCanvas.width,angleCanvas.height);
+ const angleFrames=[];
+ try{
+  for(let row=0;row<5;row++){
+   const target=row/4;
+   const frame=blinkFrames.reduce((a,b)=>Math.abs(b.close-target)<Math.abs(a.close-target)?b:a);
+   actor.update({action:'idle',yaw:0,phase:0,faceTime:frame.faceTime,dt:0});
+   for(let view=0;view<8;view++){
+    actor.frameInspection(angleCamera,{view,region:'head',padding:1.1});
+    angleRenderer.render(angleScene,angleCamera);
+    ac.drawImage(angleRenderer.domElement,view*320,row*348+28);
+    ac.fillStyle='#fff';ac.font='15px sans-serif';ac.fillText(view*45+' deg / '+Math.round(frame.close*100)+'%',view*320+8,row*348+20);
+    angleFrames.push({view,closure:frame.close,time:frame.faceTime});
+   }
+  }
+ }finally{angleScene.remove(actor.avatar);angleRenderer.dispose();actor.update({action:'idle',yaw:0,phase:0,faceTime:0,dt:0});}
+ const blinkAngles=angleCanvas.toDataURL('image/png').split(',')[1];
+
 
  // V111: prove the cosmetic API is reversible, isolated and cache-safe.
  const eyeMeshes=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyeMeshes.push(o);});
@@ -252,7 +279,7 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet,blinkLidAudit,closureAttribution};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet,blinkLidAudit,closureAttribution,blinkAngles,angleFrames};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
@@ -261,6 +288,7 @@ try{
  writeFileSync(resolve(out,'face-attribution.png'),Buffer.from(report.attribution,'base64'));delete report.attribution;
  writeFileSync(resolve(out,'eye-animation-sweep.png'),Buffer.from(report.blinkSheet,'base64'));delete report.blinkSheet;
  writeFileSync(resolve(out,'eye-closure-attribution.png'),Buffer.from(report.closureAttribution,'base64'));delete report.closureAttribution;
+ writeFileSync(resolve(out,'eye-blink-eight-views.png'),Buffer.from(report.blinkAngles,'base64'));delete report.blinkAngles;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
