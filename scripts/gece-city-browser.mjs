@@ -156,6 +156,36 @@ try{
   }
  }finally{blinkScene.remove(actor.avatar);blinkRenderer.dispose();}
  const blinkSheet=blinkCanvas.toDataURL('image/png').split(',')[1];
+ // V162: attribute protruding geometry at actual open, half and closed poses.
+ const closureRenderer=new THREE.WebGLRenderer({alpha:false,antialias:true,preserveDrawingBuffer:true});
+ closureRenderer.setSize(400,400);closureRenderer.setClearColor(0x24202c,1);
+ const closureScene=new THREE.Scene();closureScene.add(new THREE.AmbientLight(0xffffff,2));
+ const closureLight=new THREE.DirectionalLight(0xffffff,2);closureLight.position.set(-2,4,5);closureScene.add(closureLight);
+ closureScene.add(actor.avatar);
+ const closureCamera=new THREE.OrthographicCamera(-1,1,1,-1,.001,100);
+ const closureCanvas=document.createElement('canvas');closureCanvas.width=400*3;closureCanvas.height=428*6;
+ const cc=closureCanvas.getContext('2d');cc.fillStyle='#24202c';cc.fillRect(0,0,closureCanvas.width,closureCanvas.height);
+ const closureModes=[['original',null],['without fixed eyes',/fixed_eye/],['without lash backing',/LashBacking/],['without upper lids',/_upper_lid$/],['without lower lids',/_lower_lid$/],['head only',/^(?!Gece_head_reference$)/]];
+ const closureMeshes=[];actor.model.traverse(o=>{if(o.isMesh)closureMeshes.push(o);});
+ const closureTimes=[0,.5,1].map(target=>blinkFrames.reduce((a,b)=>Math.abs(b.close-target)<Math.abs(a.close-target)?b:a).faceTime);
+ try{
+  for(let col=0;col<closureTimes.length;col++){
+   actor.update({action:'idle',yaw:0,phase:0,faceTime:closureTimes[col],dt:0});
+   actor.frameInspection(closureCamera,{view:0,region:'head',padding:1.1});
+   const saved=closureMeshes.map(o=>[o,o.visible]);
+   try{
+    for(let row=0;row<closureModes.length;row++){
+     const [label,hide]=closureModes[row];
+     for(const [o,visible] of saved)o.visible=visible&&!(hide&&hide.test(o.name));
+     closureRenderer.render(closureScene,closureCamera);
+     cc.drawImage(closureRenderer.domElement,col*400,row*428+28);
+     cc.fillStyle='#fff';cc.font='16px sans-serif';cc.fillText(label+' / '+closureTimes[col].toFixed(3)+'s',col*400+8,row*428+20);
+    }
+   }finally{for(const [o,visible] of saved)o.visible=visible;}
+  }
+ }finally{closureScene.remove(actor.avatar);closureRenderer.dispose();actor.update({action:'idle',yaw:0,phase:0,faceTime:0,dt:0});}
+ const closureAttribution=closureCanvas.toDataURL('image/png').split(',')[1];
+
  // V111: prove the cosmetic API is reversible, isolated and cache-safe.
  const eyeMeshes=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyeMeshes.push(o);});
  const beforeEyes=eyeMeshes.map(o=>({o,colors:Array.from(o.geometry.getAttribute('color').array),positions:Array.from(o.geometry.getAttribute('position').array),indices:Array.from(o.geometry.index.array)}));
@@ -222,7 +252,7 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet,blinkLidAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet,blinkLidAudit,closureAttribution};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
@@ -230,6 +260,7 @@ try{
  writeFileSync(resolve(out,'face-review.png'),Buffer.from(report.faces,'base64'));delete report.faces;
  writeFileSync(resolve(out,'face-attribution.png'),Buffer.from(report.attribution,'base64'));delete report.attribution;
  writeFileSync(resolve(out,'eye-animation-sweep.png'),Buffer.from(report.blinkSheet,'base64'));delete report.blinkSheet;
+ writeFileSync(resolve(out,'eye-closure-attribution.png'),Buffer.from(report.closureAttribution,'base64'));delete report.closureAttribution;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
