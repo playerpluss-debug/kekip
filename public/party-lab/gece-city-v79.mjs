@@ -1167,7 +1167,24 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
   if(!p||!c||Array.isArray(old))throw Error('Invalid animated eyelid '+o.name);
   const targets=g.morphAttributes.position||[];
-  g.computeVertexNormals();
+  // V161: preserve socket seam normals; add only welded deformation deltas.
+  const seamBase=g.getAttribute('normal')?.clone();
+  const weldNormals=geometry=>{
+   geometry.computeVertexNormals();
+   const pos=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),groups=new Map(),keys=[];
+   for(let i=0;i<pos.count;i++){
+    const key=[pos.getX(i),pos.getY(i),pos.getZ(i)].map(v=>Math.round(v*100000)).join(':');
+    keys.push(key);
+    if(!groups.has(key))groups.set(key,new THREE.Vector3());
+    groups.get(key).add(new THREE.Vector3().fromBufferAttribute(n,i));
+   }
+   for(const v of groups.values())v.normalize();
+   for(let i=0;i<pos.count;i++){const v=groups.get(keys[i]);n.setXYZ(i,v.x,v.y,v.z);}
+   n.needsUpdate=true;
+  };
+  weldNormals(g);
+  const geometricBase=g.getAttribute('normal').clone();
+  if(seamBase)g.setAttribute('normal',seamBase);
   const base=g.getAttribute('normal');
   g.morphAttributes.normal=targets.map(a=>{
    const temp=new THREE.BufferGeometry();
@@ -1180,23 +1197,44 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
    temp.setAttribute('position',new THREE.BufferAttribute(values,3));
    if(g.index)temp.setIndex(g.index.clone());
-   temp.computeVertexNormals();
+   weldNormals(temp);
    const n=temp.getAttribute('normal'),out=new Float32Array(p.count*3);
    for(let i=0;i<p.count;i++){
     const k=i*3;
-    out[k]=n.getX(i)-(g.morphTargetsRelative?base.getX(i):0);
-    out[k+1]=n.getY(i)-(g.morphTargetsRelative?base.getY(i):0);
-    out[k+2]=n.getZ(i)-(g.morphTargetsRelative?base.getZ(i):0);
+    const v=new THREE.Vector3().fromBufferAttribute(base,i).add(new THREE.Vector3().fromBufferAttribute(n,i).sub(new THREE.Vector3().fromBufferAttribute(geometricBase,i))).normalize();
+    out[k]=v.x-(g.morphTargetsRelative?base.getX(i):0);
+    out[k+1]=v.y-(g.morphTargetsRelative?base.getY(i):0);
+    out[k+2]=v.z-(g.morphTargetsRelative?base.getZ(i):0);
    }
    temp.dispose();return new THREE.BufferAttribute(out,3);
   });
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
-  material.name='Gece animated skin eyelid V160';
+  material.name='Gece animated skin eyelid V161';
   applySkinResponse(material);
   o.material=material;
   blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:targets.length,normalMorphs:g.morphAttributes.normal.length});
  });
  function getBlinkLidAudit(){return blinkLidAudit.map(x=>({...x}));}
+ // Static lash backing belongs to the open eye silhouette. Fade only
+ // that layer near closure, leaving the moving lids and optical mesh intact.
+ const blinkBacking=['L','R'].map(side=>{
+  const lid=model.getObjectByName('Gece_'+side+'_upper_lid');
+  const mesh=model.getObjectByName('Gece_LashBacking_'+side);
+  if(!lid||!mesh||Array.isArray(mesh.material))return null;
+  mesh.material=mesh.material.clone();
+  return {lid,mesh,opacity:mesh.material.opacity,visible:mesh.visible,transparent:mesh.material.transparent,depthWrite:mesh.material.depthWrite};
+ }).filter(Boolean);
+ function updateBlinkBacking(){
+  for(const {lid,mesh,opacity,visible,transparent,depthWrite} of blinkBacking){
+   const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
+   const t=clamp((close-.35)/.5,0,1),fade=1-t*t*(3-2*t);
+   mesh.visible=visible&&fade>.001;
+   mesh.material.opacity=opacity*fade;
+   const blending=fade<.999;
+   if(mesh.material.transparent!==(transparent||blending)){mesh.material.transparent=transparent||blending;mesh.material.needsUpdate=true;}
+   mesh.material.depthWrite=depthWrite&&!blending;
+  }
+ }
 
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
@@ -1395,7 +1433,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(previous&&w<1){keep.add(previous);setLayer(previous,previousTime,1-w);}else previous=null;
   setLayer(current,p,w);setLayer(facial.name,wrap(faceTime/facial.duration,1),1);
   for(const [n,a] of active)if(!keep.has(n)){a.stop();active.delete(n);}
-  mixer.update(0);avatar.updateMatrixWorld(true);
+  mixer.update(0);updateBlinkBacking();avatar.updateMatrixWorld(true);
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
