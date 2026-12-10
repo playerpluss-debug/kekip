@@ -1,7 +1,8 @@
 // Reusable Avatar 30 geometry and skeleton; no DOM or renderer ownership.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-export function createAvatar30Rig(character='golge'){
-character=character==='gece'?'gece':'golge';const gece=character==='gece';
+import {createGolgeHeadEye} from './avatar30-golge-head-v1.mjs';
+export function createAvatar30Rig(character='golge',{golgeHeadV1=false}={}){
+character=character==='gece'?'gece':'golge';const gece=character==='gece',headV1=!gece&&golgeHeadV1===true;
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
 // City palette: soft skin sheen, matte woven fabrics and restrained leather highlights.
 const physical=(color,roughness,options={})=>new T.MeshPhysicalMaterial({color,roughness,metalness:0,...options});
@@ -166,8 +167,8 @@ let headSurface=sectionCurve(gece?
  [[-.25,.001,.001],[-.244,.096,.086],[-.227,.154,.133],[-.195,.194,.163],[-.15,.217,.185],[-.095,.234,.199],[-.035,.249,.208],[.045,.260,.216],[.105,.259,.213],[.165,.243,.199],[.215,.205,.171],[.253,.148,.126],[.277,.083,.073],[.286,.001,.001]],skin,head,64);
 // P153: Gece's rounded cranium, tapered jaw and continuous closed chin.
 // Keep the facial landmark heights and shared head bone unchanged.
-if(gece){
- const rows=[[-.250,0,0,0,.025],[-.244,.049,.073,.045,.022],[-.230,.093,.123,.075,.014],[-.211,.135,.164,.107,.006],[-.183,.173,.190,.137,0],[-.145,.207,.207,.158,0],[-.100,.235,.220,.177,0],[-.055,.248,.216,.190,0],[.000,.253,.207,.200,0],[.045,.260,.211,.207,0],[.090,.263,.218,.212,0],[.140,.256,.216,.209,0],[.190,.233,.190,.188,0],[.235,.185,.151,.148,0],[.267,.110,.093,.092,0],[.280,.052,.045,.043,0],[.285,0,0,0,0]];
+if(gece||headV1){
+ const rows=headV1?[[-.250,0,0,0,.035],[-.244,.062,.080,.050,.029],[-.230,.108,.127,.082,.018],[-.211,.151,.162,.117,.010],[-.183,.188,.186,.146,.004],[-.145,.218,.202,.170,0],[-.100,.237,.211,.185,0],[-.055,.249,.211,.194,0],[.000,.255,.209,.201,0],[.045,.260,.213,.205,0],[.090,.259,.216,.207,0],[.140,.248,.207,.203,0],[.190,.226,.184,.183,0],[.235,.176,.146,.141,0],[.267,.106,.090,.086,0],[.280,.048,.042,.040,0],[.285,0,0,0,0]]:[[-.250,0,0,0,.025],[-.244,.049,.073,.045,.022],[-.230,.093,.123,.075,.014],[-.211,.135,.164,.107,.006],[-.183,.173,.190,.137,0],[-.145,.207,.207,.158,0],[-.100,.235,.220,.177,0],[-.055,.248,.216,.190,0],[.000,.253,.207,.200,0],[.045,.260,.211,.207,0],[.090,.263,.218,.212,0],[.140,.256,.216,.209,0],[.190,.233,.190,.188,0],[.235,.185,.151,.148,0],[.267,.110,.093,.092,0],[.280,.052,.045,.043,0],[.285,0,0,0,0]];
  // Monotone Hermite slopes prevent dents or bulges between contour landmarks.
  const sample=(y,k)=>{
   let i=0;while(i<rows.length-2&&y>rows[i+1][0])i++;
@@ -183,7 +184,7 @@ if(gece){
   // Cosine spacing preserves smooth normals around the rounded chin and crown.
   const y=-.250+.535*(1-Math.cos(Math.PI*i/M))*.5,rx=sample(y,1),shift=sample(y,4);
   const frontDepth=sample(y,2),rearDepth=sample(y,3);
-  const plane=.78-.10*Math.exp(-((y-.015)**2)/.010);
+  const plane=(headV1?.85:.78)-.10*Math.exp(-((y-.015)**2)/.010);
   for(let j=0;j<N;j++){
    const a=j/N*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);
    const x=rx*c,z=shift+(sn>=0?frontDepth*sn**plane:-rearDepth*(-sn));
@@ -253,6 +254,7 @@ for(let i=0;i<facePositions.count;i++){
 headSurface.geometry.setAttribute('color',new T.BufferAttribute(faceColors,3));
 facePositions.needsUpdate=true;headSurface.geometry.computeVertexNormals();headSurface.geometry.computeBoundingSphere();
 const faceIndex=headSurface.geometry.index.array;
+if(headV1)headSurface.name='Golge_head_surface_v1';
 // P152: exact front-surface projection with a spatial triangle index.
 // Build once per head; eyelid morphs can reuse the same barycentric surface.
 const faceCell=.025,faceBins=new Map();
@@ -266,7 +268,7 @@ for(let i=0;i<faceIndex.length;i+=3){
    const key=faceKey(x,y);let bin=faceBins.get(key);if(!bin)faceBins.set(key,bin=[]);bin.push(i);
   }
 }
-function surfaceZ(x,y){
+function surfaceZ(x,y,sample=null){
  let best=-Infinity;
  const bin=faceBins.get(faceKey(Math.floor(x/faceCell),Math.floor(y/faceCell)))||[];
  for(const i of bin){
@@ -276,7 +278,8 @@ function surfaceZ(x,y){
   if(Math.abs(d)<1e-10)continue;
   const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d,w=1-u-v;
   if(Math.min(u,v,w)<-1e-6)continue;
-  best=Math.max(best,u*facePositions.getZ(a)+v*facePositions.getZ(b)+w*facePositions.getZ(c));
+  const z=u*facePositions.getZ(a)+v*facePositions.getZ(b)+w*facePositions.getZ(c);
+  if(z>best){best=z;if(sample){const n=headSurface.geometry.getAttribute('normal');sample.color.setRGB(u*faceColors[a*3]+v*faceColors[b*3]+w*faceColors[c*3],u*faceColors[a*3+1]+v*faceColors[b*3+1]+w*faceColors[c*3+1],u*faceColors[a*3+2]+v*faceColors[b*3+2]+w*faceColors[c*3+2]);sample.normal.set(u*n.getX(a)+v*n.getX(b)+w*n.getX(c),u*n.getY(a)+v*n.getY(b)+w*n.getY(c),u*n.getZ(a)+v*n.getZ(b)+w*n.getZ(c)).normalize();sample.valid=true;}}
  }
  return Number.isFinite(best)?best:.18;
 }
@@ -379,7 +382,7 @@ function createSculptedEar(side){
 }
 // Gölge uses the same surface-conforming geometry contract, but independent male proportions, brown iris and stronger brows.
 const facialEyes=[];
-for(const side of [-1,1]){createSculptedEar(side);facialEyes.push(createProjectedEye(side));}
+for(const side of [-1,1]){createSculptedEar(side);facialEyes.push(headV1?createGolgeHeadEye({T,head,side,surfaceZ,faceSkin,brow}):createProjectedEye(side));}
 // Nose bridge and tip now belong to the continuous sculpted head surface.
 // P106: project the mouth to the actual sculpted face, keeping lip contours flush.
 // Sample the front-facing head triangles at a given XY rather than guessing Z.
@@ -388,19 +391,19 @@ const smilePoints=Array.from({length:9},(_,i)=>{
  const u=i/4-1,x=u*smileWidth,y=-.143+(gece?.016:.013)*u*u;
  return new T.Vector3(x,y,surfaceZ(x,y)+.002);
 });
-if(!gece)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0028:.0027,6,false),lip,head);
+if(!gece&&!headV1)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(smilePoints),20,gece?.0028:.0027,6,false),lip,head);
 else {
  // P154: one soft lip surface with a shallow, slightly asymmetric vertical
  // profile (upper vs lower lip), a relaxed smile and a fine closing crease.
  const v=[],c=[],idx=[],steps=48,rows=16;
- const crease=new T.Color(0xa56e70),upper=new T.Color(0xc28b87),lower=new T.Color(0xd39b94),edge=new T.Color(skinTone);
+ const crease=new T.Color(headV1?0x96635c:0xa56e70),upper=new T.Color(headV1?0xb98275:0xc28b87),lower=new T.Color(headV1?0xc48c7c:0xd39b94),edge=new T.Color(skinTone);
  for(let k=0;k<=steps;k++){
   const u=k/steps*2-1,x=u*smileWidth;
   const taper=Math.pow(Math.max(0,1-u*u),.85);
   const curve=-.143+.009*u*u-.0015*Math.exp(-((Math.abs(u)-.30)**2)/.025);
-  const bow=.0025*Math.exp(-((Math.abs(u)-.29)**2)/.040);
+  const bow=(headV1?.0015:.0025)*Math.exp(-((Math.abs(u)-.29)**2)/.040);
   for(let j=0;j<=rows;j++){
-   const t=j/rows*2-1,yy=curve+t*taper*(t>0?.0065+bow:.0105);
+   const t=j/rows*2-1,yy=curve+t*taper*(t>0?(headV1?.0048:.0065)+bow:headV1?.0075:.0105);
    const fullness=Math.sin(Math.PI*Math.abs(t));
    // Very low relief follows the skull; fade the patch edges into facial skin.
    v.push(x,yy,surfaceZ(x,yy)+.0009+.002*taper*fullness);
@@ -414,7 +417,7 @@ else {
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);g.computeVertexNormals();mesh(g,physical(0xffffff,.79,{vertexColors:true,specularIntensity:.16}),head);
 }
 // P125: Gölge retains its original lower lip ribbon.
-if(!gece){
+if(!gece&&!headV1){
 const lipVerts=[],lipIndices=[],lipColors=[],lipSteps=24;
 const lipBase=new T.Color(gece?0xc68886:0xb78175),lipEdge=new T.Color(skinTone);
 for(let i=0;i<=lipSteps;i++){
@@ -744,5 +747,5 @@ function dispose(){
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-return Object.freeze({...rig,avatar,applyPose,dispose});
+return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v1',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
 }
