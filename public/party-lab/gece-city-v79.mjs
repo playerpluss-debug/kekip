@@ -397,7 +397,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
      if(!o.isMesh||o===faceShell||!(/^Gece_[LR]_(upper|lower)_lid$/.test(o.name)||/^Gece_fixed_eye_[LR]$/.test(o.name)||/^Gece_ear_[LR]$/.test(o.name)||bodySkin.test(o.name)))return;
      const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color');if(!p||!c||p.count!==c.count)return;
      const lid=/_lid$/.test(o.name),eye=/fixed_eye/.test(o.name),neck=bodySkin.test(o.name),ear=/ear_/.test(o.name);
-     const toHead=inv.clone().multiply(o.matrixWorld),out=Float32Array.from(c.array),weights=new Float32Array(c.count);let changed=0;
+     const toHead=inv.clone().multiply(o.matrixWorld),out=new Float32Array(c.count*c.itemSize),weights=new Float32Array(c.count);let changed=0;
+     // BufferAttribute.getX/Y/Z/W decodes normalized integer colors into [0,1].
+     // Copying the underlying Uint8 array directly caused white neck and hands.
+     for(let i=0;i<c.count;i++){const j=i*c.itemSize;out[j]=c.getX(i);out[j+1]=c.getY(i);out[j+2]=c.getZ(i);if(c.itemSize===4)out[j+3]=c.getW(i);}
      for(let i=0;i<c.count;i++){
       const r=c.getX(i),gg=c.getY(i),b=c.getZ(i),j=i*c.itemSize;
       // Lid and neck meshes are dedicated skin; eye patches are mixed pigment.
@@ -405,7 +408,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       if(mask<=.001)continue;
       const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),target=sample(q);
       const strength=mask*(lid?.98:eye?.96:neck?.90:ear?.48:.65);
-      for(let k=0;k<3;k++)out[j+k]=out[j+k]*(1-strength)+target[k]*strength;
+      for(let k=0;k<3;k++)out[j+k]=clamp(out[j+k]*(1-strength)+target[k]*strength,0,1);
       weights[i]=mask;changed++;
      }
      if(!changed)return;
