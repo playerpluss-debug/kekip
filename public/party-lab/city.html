@@ -282,7 +282,7 @@ if(city30Requested){
  Promise.all([import('./city-avatar-30-adapter.mjs?v=84'),import('./avatar30-city-renderer.mjs?v=84')]).then(([adapter,view])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=155'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=156'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory});city30Stats.ready=true;jumpButton.disabled=false;
@@ -376,9 +376,12 @@ function drawCity22(x,y,dx,dy,dt){
  }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
 function prepareGeceRemotes(remotes){
- const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?remotes.filter(a=>a.state.character!=='golge'&&a.motion22).map(a=>({a,d:Math.hypot(a.x-p.x,a.y-p.y)})).filter(v=>v.d<12).sort((a,b)=>a.d-b.d||a.a.id.localeCompare(b.a.id)).slice(0,2):[];
+ const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?remotes.filter(a=>a.state.character!=='golge'&&a.motion22).map(a=>({a,d:Math.hypot(a.state.x-p.x,a.state.y-p.y)})).filter(v=>v.d<(city30RemoteIds.has(v.a.id)?15:12)).sort((a,b)=>a.d-b.d||a.a.id.localeCompare(b.a.id)).slice(0,2):[];
  city30RemoteBudget=new Set(candidates.map(v=>v.a.id));
  for(const id of city30RemoteIds)if(!city30RemoteBudget.has(id)){city30Renderer?.remove(id);city30RemoteIds.delete(id);}
+ // Prepare eligible actors even when their screen projection is culled.
+ // Keep nearby actors alive across the edge of the loading radius.
+ for(const {a} of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareGece(a.id);}
 }
 function drawRemoteGece(actor,t,x,y){
  if(!city30RemoteBudget.has(actor.id)||!city30Renderer)return false;
