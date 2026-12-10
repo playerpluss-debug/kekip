@@ -102,6 +102,34 @@ try{
  }
  }finally{for(const {o,visible,material} of original){o.visible=visible;o.material=material;}for(const m of debugMaterials)m.dispose();scene.remove(actor.model);diagnostic.dispose();}
  const attribution=sheetCanvas.toDataURL('image/png').split(',')[1];
+ // V111: prove the cosmetic API is reversible, isolated and cache-safe.
+ const eyeMeshes=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyeMeshes.push(o);});
+ const beforeEyes=eyeMeshes.map(o=>({o,colors:Array.from(o.geometry.getAttribute('color').array),positions:Array.from(o.geometry.getAttribute('position').array),indices:Array.from(o.geometry.index.array)}));
+ const initialEye=actor.getEyeStyle();
+ if(initialEye.irisVertices.length!==2||initialEye.irisVertices.some(n=>n<10))throw Error('Missing iris selection');
+ const cosmeticAudit=[];
+ for(const style of ['blue','violet','amber','original']){
+  actor.setEyeStyle(style);
+  let changed=0;
+  for(const {o,colors,positions,indices} of beforeEyes){
+   const g=o.geometry,c=g.getAttribute('color');
+   if(!positions.every((v,i)=>v===g.getAttribute('position').array[i])||!indices.every((v,i)=>v===g.index.array[i]))throw Error('Cosmetic changed topology');
+   for(let i=0;i<c.array.length;i++)if(c.array[i]!==colors[i])changed++;
+  }
+  if(style==='original'?changed!==0:changed===0)throw Error('Cosmetic color change/restoration failed '+style);
+  cosmeticAudit.push({style,changed,revision:actor.getEyeStyle().revision});
+ }
+ const cosmeticBase={...base,cacheKey:'cosmetic-proof'};
+ const originalPixels=capture(cosmeticBase).pixels;
+ const styleStats=renderer.stats;
+ if(!renderer.setEyeStyle('local','blue'))throw Error('Renderer cosmetic API unavailable');
+ const bluePixels=capture(cosmeticBase).pixels;
+ if(renderer.stats.renders!==styleStats.renders+1)throw Error('Cosmetic cache did not invalidate');
+ if(bluePixels.every((v,i)=>v===originalPixels[i]))throw Error('Cosmetic did not change rendered pixels');
+ const blueStats=renderer.stats;capture(cosmeticBase);
+ if(renderer.stats.hits!==blueStats.hits+1)throw Error('Cosmetic cache did not reuse');
+ renderer.setEyeStyle('local','original');capture(cosmeticBase);
+ if(renderer.stats.renders!==blueStats.renders+1)throw Error('Reset cache did not invalidate');
  const transitions=[];
  try{
   for(const [from,to] of [['idle','walk'],['walk','run'],['run','idle'],['idle','jump'],['idle','sit'],['seated','stand'],['idle','cast'],['wait','reel']]){
@@ -131,7 +159,7 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
