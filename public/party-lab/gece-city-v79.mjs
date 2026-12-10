@@ -55,7 +55,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  const pelvis=model.getObjectByName('pelvis');if(!pelvis?.isBone)throw Error('Missing Gece pelvis');
  // The reference GLB contains baked vertex colors and KHR_materials_unlit.
  // Preserve those colors, but allow the city lights to affect the character.
- const materials=new Map();model.traverse(o=>{if(!o.isMesh)return;const convert=m=>{if(!m?.isMeshBasicMaterial||!o.geometry?.getAttribute('normal'))return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});for(const m of materials.keys())m.dispose();
+ // V117: leave facial surfaces to their dedicated lighting passes.
+ const dedicatedFace=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR])$/;
+ const materials=new Map();model.traverse(o=>{if(!o.isMesh||dedicatedFace.test(o.name))return;const convert=m=>{if(!m?.isMeshBasicMaterial||!o.geometry?.getAttribute('normal'))return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});const retainedMaterials=new Set();model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])retainedMaterials.add(m);});for(const m of materials.keys())if(!retainedMaterials.has(m))m.dispose();
  // V98.3: baked skin highlights are stored as very bright linear vertex colors.
  // Correct only warm skin vertices of named facial meshes, once at load time.
  const skinMeshes=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid)$/;
@@ -130,7 +132,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   const old=o.material;
   // Eyelids need to retain their original baked shading during morph animation:
   // generated static normals do not track the original lid morph targets.
-  if(!Array.isArray(old)&&old?.isMeshBasicMaterial&&!/_[LR]_(upper|lower)_lid$/.test(o.name)){
+  if(!Array.isArray(old)&&(old?.isMeshBasicMaterial||old?.isMeshStandardMaterial)&&!/_[LR]_(upper|lower)_lid$/.test(o.name)){
    const lit=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.94,metalness:0,side:old.side,transparent:old.transparent,opacity:old.opacity,alphaTest:old.alphaTest,depthWrite:old.depthWrite});
    lit.name='Gece hybrid skin lighting V99';
    lit.onBeforeCompile=shader=>{
@@ -139,7 +141,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
     shader.fragmentShader='varying float vGeceSkinWeight;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.62, clamp(vGeceSkinWeight * 0.82, 0.0, 0.82));\n#include <opaque_fragment>');
    };
-   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v100';
+   lit.customProgramCacheKey=()=> 'gece-hybrid-skin-v117';
    o.material=lit;
   }
   temp?.dispose();
