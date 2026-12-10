@@ -201,6 +201,40 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(inner.length)g.addGroup(0,inner.length,0);
   if(collar.length)g.addGroup(inner.length,collar.length,0);
  }
+ // V109: immutable iris selection from the original baked eye colors.
+ // Cosmetic changes only rewrite selected color channels; no geometry or rig rebuild.
+ const irisLayers=eyePatches.map(eye=>{
+  const g=eye.geometry,c=g.getAttribute('color'),skin=g.getAttribute('geceSkinWeight');
+  if(!c)return null;
+  const base=Float32Array.from(c.array),mask=new Float32Array(c.count);
+  for(let i=0;i<c.count;i++){
+   const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);
+   const green=clamp((gg-r-.025)/.10,0,1)*clamp((gg-b-.015)/.09,0,1);
+   mask[i]=green*(1-clamp((skin?.getX(i)||0)*2,0,1));
+  }
+  return {c,base,mask};
+ }).filter(Boolean);
+ let eyeStyle='original',appearanceRevision=0;
+ const eyePalettes=Object.freeze({original:null,blue:[.20,.54,.93],violet:[.66,.30,.90],amber:[.89,.50,.15]});
+ function setEyeStyle(style='original'){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!Object.prototype.hasOwnProperty.call(eyePalettes,style))throw RangeError('Unknown eye style');
+  if(style===eyeStyle)return appearanceRevision;
+  const hue=eyePalettes[style];
+  for(const {c,base,mask} of irisLayers){
+   c.array.set(base);
+   if(hue)for(let i=0;i<c.count;i++){
+    const j=i*c.itemSize,w=mask[i];
+    if(w===0)continue;
+    const luminance=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
+    const scale=luminance/(.2126*hue[0]+.7152*hue[1]+.0722*hue[2]);
+    for(let k=0;k<3;k++)c.array[j+k]=clamp(base[j+k]*(1-w)+hue[k]*scale*w,0,1);
+   }
+   c.needsUpdate=true;
+  }
+  eyeStyle=style;return ++appearanceRevision;
+ }
+ function getEyeStyle(){return {style:eyeStyle,revision:appearanceRevision,irisVertices:irisLayers.map(l=>l.mask.reduce((n,w)=>n+(w>0?1:0),0))};}
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -223,5 +257,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,character:'gece',modelHeight});
 }
