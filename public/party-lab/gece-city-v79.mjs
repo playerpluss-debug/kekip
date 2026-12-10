@@ -1198,7 +1198,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
     }
     if(!total||near<0)continue;
     const t=clamp(1-best/seamReach,0,1),w=t*t*(3-2*t);
-    seamWeight[i]=w; tone.multiplyScalar(1/total);tone.toArray(seamTone,i*3);
+    seamWeight[i]=w; tone.multiplyScalar(w/total);tone.toArray(seamTone,i*3);
     // Only near the head surface: correct the normal-direction step, never
     // drag the eyelid toward a distant rim or modify the open base mesh.
     const n=new THREE.Vector3().fromBufferAttribute(shn,near).normalize();
@@ -1262,7 +1262,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    temp.dispose();return new THREE.BufferAttribute(out,3);
   });
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
-  material.name='Gece animated skin eyelid V165';
+  material.name='Gece animated skin eyelid V167';
   applySkinResponse(material);
   const seamClosure={value:0},skinShader=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
@@ -1271,9 +1271,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    shader.vertexShader='attribute vec3 geceLidSeamTone; attribute float geceLidSeamWeight; varying vec3 vGeceLidSeamTone; varying float vGeceLidSeamWeight;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceLidSeamTone=geceLidSeamTone; vGeceLidSeamWeight=geceLidSeamWeight;');
    shader.fragmentShader='uniform float geceLidSeamClosure; varying vec3 vGeceLidSeamTone; varying float vGeceLidSeamWeight;\n'+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceLidSeamTone,clamp(vGeceLidSeamWeight*geceLidSeamClosure*0.8,0.0,1.0));');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceLidSeamTone/max(vGeceLidSeamWeight,0.0001),clamp(vGeceLidSeamWeight*geceLidSeamClosure*0.8,0.0,1.0));');
   };
-  material.customProgramCacheKey=()=> 'gece-lid-seam-v165';
+  material.customProgramCacheKey=()=> 'gece-lid-seam-v167';
   const drivingLid=model.getObjectByName(o.name.replace('_lower_lid','_upper_lid'))||o;
   closedSeams.push({lid:drivingLid,closure:seamClosure});
   // V164: derive the closed lash crease from the authored upper-lid
@@ -1318,7 +1318,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       outgoingLight=mix(outgoingLight,vec3(0.16,0.065,0.052),creaseBand*creaseTaper*geceCreaseClosure*0.78);
       #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey=()=> 'gece-hybrid-skin-closed-crease-v165';
+    material.customProgramCacheKey=()=> 'gece-hybrid-skin-closed-crease-v167';
     closedLidLines.push({lid:o,closure});
    }
   }
@@ -1389,7 +1389,11 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   for(let i=0;i<c.count;i++){
    const j=i*c.itemSize,x=uv[i*2],y=uv[i*2+1],radius=Math.hypot(x,y);
    const lum=.2126*base[j]+.7152*base[j+1]+.0722*base[j+2];
-   const w=clamp((radius-.90)/.28,0,1)*clamp((.48-lum)/.24,0,1)*(1-clamp(mask[i]*3,0,1))*(1-clamp(pupil[i]*3,0,1))*(1-clamp(skin.getX(i)*2,0,1));
+   // V167: mask peripheral sclera fragments in addition to dark liner.
+   const darkRim=clamp((radius-.90)/.28,0,1)*clamp((.48-lum)/.24,0,1);
+   const neutral=Math.max(base[j],base[j+1],base[j+2])-Math.min(base[j],base[j+1],base[j+2]);
+   const paleCorner=clamp((Math.abs(x)-1.12)/.36,0,1)*clamp((lum-.32)/.23,0,1)*(1-clamp((neutral-.10)/.18,0,1));
+   const w=Math.max(darkRim,paleCorner)*(1-clamp(mask[i]*3,0,1))*(1-clamp(pupil[i]*3,0,1))*(1-clamp(skin.getX(i)*2,0,1));
    weights[i]=w;if(w<.001)continue;vertices++;
    const nearest=[];
    for(const k of samples){
@@ -1399,7 +1403,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
    let total=0;
    for(const {k,d} of nearest){const q=1/Math.max(d,1e-8);total+=q;for(let n=0;n<3;n++)tones[i*3+n]+=base[k*c.itemSize+n]*q;}
-   if(total)for(let n=0;n<3;n++)tones[i*3+n]/=total;
+   if(total)for(let n=0;n<3;n++)tones[i*3+n]*=w/total;
   }
   g.setAttribute('geceBlinkRimWeight',new THREE.BufferAttribute(weights,1));
   g.setAttribute('geceBlinkRimTone',new THREE.BufferAttribute(tones,3));
@@ -1409,9 +1413,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    shader.vertexShader='attribute float geceBlinkRimWeight; attribute vec3 geceBlinkRimTone; varying float vGeceBlinkRimWeight; varying vec3 vGeceBlinkRimTone;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceBlinkRimWeight=geceBlinkRimWeight; vGeceBlinkRimTone=geceBlinkRimTone;');
    shader.fragmentShader='uniform float geceBlinkClosure; varying float vGeceBlinkRimWeight; varying vec3 vGeceBlinkRimTone;\n'+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceBlinkRimTone,clamp(vGeceBlinkRimWeight*geceBlinkClosure,0.0,1.0));');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceBlinkRimTone/max(vGeceBlinkRimWeight,0.0001),clamp(vGeceBlinkRimWeight*geceBlinkClosure,0.0,1.0));');
   };
-  mat.customProgramCacheKey=()=> 'gece-blink-rim-v163';
+  mat.customProgramCacheKey=()=> 'gece-blink-rim-v167';
   mat.needsUpdate=true;
   blinkOptical.push({lid,closure,mesh:eye.name,vertices});
  }
