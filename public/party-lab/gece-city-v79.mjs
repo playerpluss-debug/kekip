@@ -1159,6 +1159,23 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   opticalAudit.push({mesh:eye.name,restored,white,iris,groups:groups.length});
  }
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
+ // V159: animated lids have authored position morphs, not necessarily matching
+ // normal morphs. Do not use the static skin lighting shader on closing lids.
+ // Preserve sampled skin pigment, depth, skinning and all animation channels.
+ const blinkLidAudit=[];
+ model.traverse(o=>{
+  if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
+  const g=o.geometry,c=g.getAttribute('color'),old=o.material;
+  if(!c||Array.isArray(old))throw Error('Invalid animated eyelid '+o.name);
+  const material=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true,toneMapped:false});
+  material.name='Gece animated skin eyelid V159';
+  // Skin colors were already matched to the head. Keep them independent of
+  // dynamically reversing normals, and never reuse the optical material.
+  o.material=material;
+  blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:g.morphAttributes.position?.length||0,normalMorphs:g.morphAttributes.normal?.length||0});
+ });
+ function getBlinkLidAudit(){return blinkLidAudit.map(x=>({...x}));}
+
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -1404,5 +1421,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,getBlinkLidAudit,character:'gece',modelHeight});
 }
