@@ -330,6 +330,36 @@ try{
  assert.ok(orbitalCaptures.some(x=>x.amount===1&&x.changed),'Orbital adjustment produced no visible change');
  report.orbital={captures:orbitalCaptures,rollback:true};
  await page.locator('#face-time').fill('0');
+ // V136: compare broad, corner and cheek anatomy at identical camera/pose.
+ const profileCaptures=[];
+ const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const shot=()=>page.locator('#stage canvas').screenshot();
+ for(const faceTime of [0,1]){
+  await page.locator('#face-time').fill(String(faceTime));
+  for(const view of [0,1,2,6,7]){
+   await page.locator('#views button').nth(view).click();
+   await page.waitForFunction(v=>document.querySelector('#status').textContent.includes(v*45+'° · head'),view);
+   await page.locator('#orbital-shape').fill('0');await settle();
+   const baseline=await shot();
+   const baselineFile='profile-baseline-'+view*45+'deg-t'+faceTime+'.png';
+   writeFileSync(resolve(out,baselineFile),baseline);
+   profileCaptures.push({profile:'baseline',view:view*45,faceTime,file:baselineFile,changed:false});
+   for(const profile of ['broad','corner','cheek']){
+    await page.selectOption('#orbital-profile',profile);
+    await page.locator('#orbital-shape').fill('1');await settle();
+    const png=await shot(),file='profile-'+profile+'-'+view*45+'deg-t'+faceTime+'.png';
+    writeFileSync(resolve(out,file),png);
+    profileCaptures.push({profile,view:view*45,faceTime,file,changed:!png.equals(baseline)});
+    await page.locator('#orbital-shape').fill('0');await settle();
+    assert.ok((await shot()).equals(baseline),'Profile rollback differs: '+profile+' / '+view+' / '+faceTime);
+   }
+  }
+ }
+ for(const profile of ['corner','cheek'])assert.ok(profileCaptures.some(x=>x.profile===profile&&x.changed),'No visible change: '+profile);
+ report.orbitalProfiles={captures:profileCaptures,rollback:true};
+ await page.selectOption('#orbital-profile','broad');
+ await page.locator('#face-time').fill('0');
+
 
  await page.selectOption('#region','body');
  await page.selectOption('#lighting','night');
