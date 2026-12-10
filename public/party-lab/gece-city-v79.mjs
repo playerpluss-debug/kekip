@@ -186,24 +186,40 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  // V108: unify the new collar and its mixed-triangle rim with the head shader.
  // Preserve topology, original skin indices/weights and every facial morph.
  const faceShell=model.getObjectByName('Gece_head_reference');
+ // V119: blend socket skin against nearby head samples in a common coordinate space.
+ // Interpolate rather than copying a single vertex to avoid patchy color boundaries.
+ model.updateMatrixWorld(true);
  const eyePatches=[];model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyePatches.push(o);});
  for(const eye of eyePatches){
   const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index;
   const hp=faceShell?.geometry.getAttribute('position'),hc=faceShell?.geometry.getAttribute('color'),hw=faceShell?.geometry.getAttribute('geceSkinWeight');
   if(!p||!c||!hp||!hc||!hw||!faceShell.material?.isMeshStandardMaterial)continue;
   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  const eyeToHead=faceShell.matrixWorld.clone().invert().multiply(eye.matrixWorld);
   const mask=new Float32Array(p.count),weights=new Float32Array(p.count),colors=new Float32Array(p.count*c.itemSize);
   for(let i=0;i<p.count;i++){
    const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);
    // Pink perimeter only; neutral sclera, green iris and dark liner stay unlit.
    const w=smooth((r-.58)/.16)*smooth((r-gg-.018)/.045)*smooth((r-b-.018)/.045)*smooth((gg-.35)/.15);
    mask[i]=w;
-   let best=Infinity,near=0;
-   if(w>0){for(let j=0;j<hp.count;j++){const d=(p.getX(i)-hp.getX(j))**2+(p.getY(i)-hp.getY(j))**2+(p.getZ(i)-hp.getZ(j))**2;if(d<best){best=d;near=j;}}}
    const k=i*c.itemSize;
-   colors[k]=r+(hc.getX(near)-r)*w;colors[k+1]=gg+(hc.getY(near)-gg)*w;colors[k+2]=b+(hc.getZ(near)-b)*w;
+   let rr=r,gr=gg,br=b,skinWeight=0;
+   if(w>0){
+    const point=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(eyeToHead);
+    const nearest=[];
+    for(let j=0;j<hp.count;j++){
+     if(hw.getX(j)<.25)continue;
+     const d=(point.x-hp.getX(j))**2+(point.y-hp.getY(j))**2+(point.z-hp.getZ(j))**2;
+     if(nearest.length===4&&d>=nearest[3].d)continue;
+     nearest.push({j,d});nearest.sort((a,b)=>a.d-b.d);if(nearest.length>4)nearest.pop();
+    }
+    let total=0,sr=0,sg=0,sb=0,sw=0;
+    for(const {j,d} of nearest){const q=1/Math.max(d,1e-8);total+=q;sr+=hc.getX(j)*q;sg+=hc.getY(j)*q;sb+=hc.getZ(j)*q;sw+=hw.getX(j)*q;}
+    if(total>0){rr=sr/total;gr=sg/total;br=sb/total;skinWeight=sw/total;}
+   }
+   colors[k]=r+(rr-r)*w;colors[k+1]=gg+(gr-gg)*w;colors[k+2]=b+(br-b)*w;
    if(c.itemSize===4)colors[k+3]=c.getW(i);
-   weights[i]=hw.getX(near)*w;
+   weights[i]=skinWeight*w;
   }
   g.setAttribute('color',new THREE.BufferAttribute(colors,c.itemSize));
   g.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
