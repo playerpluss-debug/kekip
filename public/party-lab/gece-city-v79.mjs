@@ -541,7 +541,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const t=clamp(1-radius/.62,0,1);
    weights[i]=t*t*(3-2*t)*(1-clamp(skin.getX(i)*4,0,1));
   }
-  return {g,p,base,weights,span};
+  const n=g.getAttribute('normal');return {g,p,base,weights,span,n,normal:n?Float32Array.from(n.array):null};
  }).filter(Boolean);
  let eyeDepth=0;
  function setEyeDepth(amount=0){
@@ -549,10 +549,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(!Number.isFinite(amount)||amount<0||amount>1)throw RangeError('Invalid eye depth');
   if(orbitalAmount!==0&&amount!==0)throw Error('Reset orbital shape before eye depth comparison');
   if(amount===eyeDepth)return eyeDepth;
-  for(const {g,p,base,weights,span} of eyeDepthLayers){
+  for(const {g,p,base,weights,span,n,normal} of eyeDepthLayers){
    p.array.set(base);
    for(let i=0;i<p.count;i++)p.setZ(i,base[i*p.itemSize+2]-span*.08*weights[i]*amount);
-   p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+   p.needsUpdate=true;if(amount===0&&n&&normal){n.array.set(normal);n.needsUpdate=true;}else g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
   }
   eyeDepth=amount;return eyeDepth;
  }
