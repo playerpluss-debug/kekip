@@ -60,7 +60,8 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  const materials=new Map();model.traverse(o=>{if(!o.isMesh||dedicatedFace.test(o.name))return;const convert=m=>{if(!m?.isMeshBasicMaterial||!o.geometry?.getAttribute('normal'))return m;if(!materials.has(m)){const lit=new THREE.MeshStandardMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,roughness:1,metalness:0});materials.set(m,lit);}return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});const retainedMaterials=new Set();model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])retainedMaterials.add(m);});for(const m of materials.keys())if(!retainedMaterials.has(m))m.dispose();
  // V118: use the same diffuse response for exposed skin on face and body.
  // Limit body treatment to explicitly named skin surfaces; never infer clothing from hue.
- const bodySkin=/^Gece_(neck|torso_skin|body_skin|arm_[LR]|forearm_[LR]|hand_[LR]|leg_[LR]|foot_[LR])$/i;
+ // V123: actual GLB mesh names confirmed by V122 material audit.
+ const bodySkin=/^(?:Neck|Arm_hand_[LR]|Gece_(neck|torso_skin|body_skin|arm_[LR]|forearm_[LR]|hand_[LR]|leg_[LR]|foot_[LR]))$/i;
  const skinResponse='outgoingLight = mix(diffuseColor.rgb, outgoingLight * 0.72, clamp(vGeceSkinWeight * 0.65, 0.0, 0.65));';
  function applySkinResponse(mat){
   mat.onBeforeCompile=shader=>{
