@@ -105,6 +105,15 @@ try{
  // V111: prove the cosmetic API is reversible, isolated and cache-safe.
  const eyeMeshes=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyeMeshes.push(o);});
  const beforeEyes=eyeMeshes.map(o=>({o,colors:Array.from(o.geometry.getAttribute('color').array),positions:Array.from(o.geometry.getAttribute('position').array),indices:Array.from(o.geometry.index.array)}));
+ const opticalAudit=actor.getOpticalAudit();
+ if(opticalAudit.length!==2)throw Error('Both optical layers required');
+ for(const entry of opticalAudit){
+  if(entry.white<10||entry.iris<10||entry.restored<20||entry.groups<2)throw Error('Missing original optical pigment: '+JSON.stringify(entry));
+  const mesh=eyeMeshes.find(o=>o.name===entry.mesh);
+  if(!Array.isArray(mesh?.material)||mesh.material.length!==2||!mesh.material[0].isMeshBasicMaterial||mesh.material[0].toneMapped||!mesh.material[0].vertexColors||!mesh.material[1].isMeshStandardMaterial)throw Error('Optical/skin material isolation failed: '+entry.mesh);
+  const g=mesh.geometry;
+  if(g.groups[0].materialIndex!==0||g.groups.slice(1).some(x=>x.materialIndex!==1))throw Error('Optical draw groups not isolated: '+entry.mesh);
+ }
  const initialEye=actor.getEyeStyle();
  if(initialEye.irisVertices.length!==2||initialEye.irisVertices.some(n=>n<10))throw Error('Missing iris selection');
  const cosmeticAudit=[];
@@ -159,7 +168,7 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
