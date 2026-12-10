@@ -6,8 +6,8 @@ const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
 const Cosmetics22=require('./public/party-lab/avatar-cosmetics-22');
 function sanitizeLook(ch,selection){return Object.freeze(Object.fromEntries(Object.entries(Cosmetics22.resolve(ch,selection)).map(([slot,item])=>[slot,item.id])));}
 const VERSION=1, SPEED=Object.freeze({walk:2.45,run:4.2});
-function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}){
- if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>8)throw Error('Invalid city configuration');
+function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,sessionIdleMs=15000}={}){
+ if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>8||!Number.isSafeInteger(sessionIdleMs)||sessionIdleMs<15000||sessionIdleMs>120000)throw Error('Invalid city configuration');
  const rooms=new Map(),members=new Map(),accounts=new Map();
  function leave(id){
   const p=members.get(id);if(!p)return false;
@@ -63,7 +63,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8}={}
  function tick(dt){
   if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(.05,dt);const t=now();
   for(const p of members.values()){
-   if(roomFor(p.account)!==p.key||t-p.seen>15000){leave(p.id);continue;}
+   if(roomFor(p.account)!==p.key||t-p.seen>sessionIdleMs){leave(p.id);continue;}
    if(t-p.seen>1500)p.input={x:0,y:0,run:false};
    const {x,y,run}=p.input,speed=run?SPEED.run:SPEED.walk,ox=p.x,oy=p.y;
    p.regions.facade.move(p,x*speed*dt,y*speed*dt);
