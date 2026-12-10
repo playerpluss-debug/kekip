@@ -245,7 +245,9 @@ function approximateCitySeat(image,direction){
 }
 const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1';
 // Avatar 30 local-player pilot: explicitly opt in; legacy rendering is always available.
-const cityGeceRequested=new URLSearchParams(location.search).get('gece3d')==='1';
+const cityAvatarParams=new URLSearchParams(location.search);
+// Gece GLB is the default city renderer; explicit legacy modes remain available.
+const cityGeceRequested=cityAvatarParams.get('gece3d')==='1'||(!cityAvatarParams.has('gece3d')&&!city22Requested&&cityAvatarParams.get('avatar30')!=='1');
 const city30Requested=cityGeceRequested||new URLSearchParams(location.search).get('avatar30')==='1';
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
 const city30RemoteIds=new Set();let city30RemoteBudget=new Set();
@@ -273,14 +275,14 @@ if(city30Requested){
    }
   });
  }
- const pilotLabel=document.createElement('span');pilotLabel.textContent='Avatar 30 · yükleniyor';pilotLabel.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#24182e;color:white;padding:6px 10px;border-radius:6px;font:12px system-ui;pointer-events:none';
+ const pilotLabel=document.createElement('span');pilotLabel.textContent=cityGeceRequested?'Gece 3D · yükleniyor':'Avatar 30 · yükleniyor';pilotLabel.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#24182e;color:white;padding:6px 10px;border-radius:6px;font:12px system-ui;pointer-events:none';
  document.body.append(pilotLabel);
- const pilotTimer=setInterval(()=>{pilotLabel.textContent=city30Failed?'Avatar 30 · hata: '+city30Stats.error:city30Stats.draws?'Avatar 30 · aktif ('+city30Stats.draws+')':'Avatar 30 · '+(city30Stats.ready?'çizim bekleniyor':'yükleniyor');},500);
+ const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&selected==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
  Promise.all([import('./city-avatar-30-adapter.mjs?v=84'),import('./avatar30-city-renderer.mjs?v=84')]).then(([adapter,view])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=84'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=144'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory});city30Stats.ready=true;jumpButton.disabled=false;
