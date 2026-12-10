@@ -72,6 +72,7 @@ try{
  const scene=new THREE.Scene();
  scene.add(new THREE.AmbientLight(0xffffff,2));
  const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-2,4,5);scene.add(light);
+ const originalModelParent=actor.model.parent;
  scene.add(actor.model);
  actor.model.updateMatrixWorld(true);
  const head=actor.model.getObjectByName('Gece_head_reference');
@@ -100,7 +101,7 @@ try{
    diagnostic.render(scene,camera);dctx.drawImage(diagnostic.domElement,col*320,row*348+28);
   }
  }
- }finally{for(const {o,visible,material} of original){o.visible=visible;o.material=material;}for(const m of debugMaterials)m.dispose();scene.remove(actor.model);diagnostic.dispose();}
+ }finally{for(const {o,visible,material} of original){o.visible=visible;o.material=material;}for(const m of debugMaterials)m.dispose();scene.remove(actor.model);originalModelParent.add(actor.model);actor.avatar.updateMatrixWorld(true);diagnostic.dispose();}
  const attribution=sheetCanvas.toDataURL('image/png').split(',')[1];
  // V158: inspect an entire facial clip instead of three hand-picked timestamps.
  // A closed lid may hide the iris, but must not turn the whole eye into black.
@@ -121,22 +122,37 @@ try{
  // Sample over 12 seconds so a short or long idle facial loop is exercised.
  // The adapter wraps the actual authored clip duration internally.
  try{
-  for(let i=0;i<36;i++){
-   const faceTime=i/3;
+  // The GLB's actual facial clip is seven seconds and short blinks are
+  // easily missed by evenly spaced snapshots. Read the four authored weights
+  // every 1/60s and select each quarter-closure state, including full closure.
+  const lid=actor.model.getObjectByName('Gece_L_upper_lid');
+  const candidates=[];
+  for(let i=0;i<420;i++){
+   const t=i/60;actor.update({action:'idle',yaw:0,phase:0,faceTime:t,dt:1/60});
+   const w=lid.morphTargetInfluences||[],close=w.reduce((sum,v,k)=>sum+v*(k+1)/4,0);
+   candidates.push({t,close});
+  }
+  const ranked=candidates.filter(x=>x.close>.03);
+  if(!ranked.length||Math.max(...ranked.map(x=>x.close))<.9)throw Error('No full authored blink captured');
+  const selected=Array.from({length:36},(_,i)=>i<12?candidates[Math.floor(i*419/11)]:ranked.reduce((a,b)=>Math.abs(b.close-(i-12)/23)<Math.abs(a.close-(i-12)/23)?b:a,ranked[0]));
+  for(let i=0;i<selected.length;i++){
+   const {t:faceTime,close}=selected[i];
    actor.update({action:'idle',yaw:0,phase:0,faceTime,dt:.1});
    actor.frameInspection(blinkCamera,{view:0,region:'head',padding:1.15});
    blinkRenderer.render(blinkScene,blinkCamera);
    const x=(i%6)*320,y=Math.floor(i/6)*320;
    blinkCtx.drawImage(blinkRenderer.domElement,x,y);
    const pixels=blinkCtx.getImageData(x,y,320,320).data;
-   let green=0,dark=0;
+   let green=0,dark=0,skin=0;
    for(let yy=110;yy<205;yy++)for(let xx=65;xx<255;xx++){
     const k=(yy*320+xx)*4,r=pixels[k],g=pixels[k+1],b=pixels[k+2];
     if(g>r+14&&g>b+10&&g>45)green++;
     if(r<22&&g<22&&b<22)dark++;
+    if(r>90&&r>g+8&&r>b+8)skin++;
    }
-   blinkFrames.push({faceTime,green,dark});
-   blinkCtx.fillStyle='#fff';blinkCtx.font='15px sans-serif';blinkCtx.fillText(faceTime.toFixed(2)+' s',x+8,y+20);
+   if(skin<300)throw Error('Blank or misframed blink image '+faceTime+' / '+skin);
+   blinkFrames.push({faceTime,close,green,dark,skin});
+   blinkCtx.fillStyle='#fff';blinkCtx.font='15px sans-serif';blinkCtx.fillText(faceTime.toFixed(2)+' s / '+Math.round(close*100)+'%',x+8,y+20);
   }
  }finally{blinkScene.remove(actor.avatar);blinkRenderer.dispose();}
  const blinkSheet=blinkCanvas.toDataURL('image/png').split(',')[1];
