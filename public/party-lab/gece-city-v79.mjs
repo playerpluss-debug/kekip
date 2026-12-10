@@ -1321,5 +1321,49 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
+ // Final head-only shading: the inherited hybrid response still creates a
+ // visible horizontal lighting boundary on the upper skull. Use a continuous
+ // local-space diffuse field there; leave all other facial surfaces and their
+ // animation/materials on the original shader.
+ if(faceShell?.material?.isMeshStandardMaterial){
+  const g=faceShell.geometry,p=g.getAttribute('position'),c=g.getAttribute('color');
+  g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+  if(p&&c&&size.y>1e-8&&size.x>1e-8&&size.z>1e-8){
+   const colors=[[],[],[]];
+   for(let i=0;i<p.count;i++){
+    const h=(p.getY(i)-b.min.y)/size.y,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+    if(h<.77||r<.50||gg>r+.04||bl>r+.04)continue;
+    colors[0].push(r);colors[1].push(gg);colors[2].push(bl);
+   }
+   if(colors[0].length>10){
+    const tone=colors.map(a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)];});
+    const mat=faceShell.material,original=mat.onBeforeCompile;
+    mat.onBeforeCompile=function(shader,renderer){
+     original.call(this,shader,renderer);
+     shader.uniforms.geceScalpTone={value:new THREE.Vector3(...tone)};
+     shader.uniforms.geceScalpMin={value:b.min.clone()};
+     shader.uniforms.geceScalpSize={value:size.clone()};
+     shader.uniforms.geceScalpCenter={value:center.clone()};
+     shader.vertexShader='varying vec3 vGeceHeadLocal;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceHeadLocal = position;');
+     shader.fragmentShader='varying vec3 vGeceHeadLocal;\nuniform vec3 geceScalpTone;\nuniform vec3 geceScalpMin;\nuniform vec3 geceScalpSize;\nuniform vec3 geceScalpCenter;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float scalpH = (vGeceHeadLocal.y-geceScalpMin.y)/geceScalpSize.y;
+      float scalpPigment = smoothstep(0.36,0.62,diffuseColor.r) *
+          (1.0-smoothstep(0.0,0.09,diffuseColor.g-diffuseColor.r));
+      float scalpMask = smoothstep(0.48,0.77,scalpH) *
+          mix(scalpPigment,1.0,smoothstep(0.68,0.81,scalpH));
+      vec3 scalpQ = (vGeceHeadLocal-geceScalpCenter)/geceScalpSize;
+      float scalpLight = 0.78 + 0.12*smoothstep(-0.08,0.48,scalpQ.y)
+          + 0.05*(1.0-smoothstep(0.05,0.5,abs(scalpQ.x)));
+      vec3 scalpColor = geceScalpTone * scalpLight;
+      outgoingLight = mix(outgoingLight,scalpColor,scalpMask);
+      #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey=()=> 'gece-head-continuous-scalp-v157';
+    mat.needsUpdate=true;
+   }
+  }
+ }
  return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,character:'gece',modelHeight});
 }
