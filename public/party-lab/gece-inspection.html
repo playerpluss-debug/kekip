@@ -8,7 +8,7 @@
 <label>Görüntü alanı<select id="region"><option value="head">Yüz yakın plan</option><option value="body">Tam vücut</option></select></label>
 <label>Kamera yüksekliği<input id="elevation" type="range" min="-30" max="30" value="0"></label>
 <label>Işık<select id="lighting"><option value="neutral">Nötr stüdyo</option><option value="day">Gündüz</option><option value="night">Gece</option></select></label>
-<label>Animasyon<select id="action"><option value="idle">Bekleme</option><option value="walk">Yürüme</option><option value="run">Koşma</option><option value="jump">Zıplama</option><option value="seated">Oturma</option><option value="wave">Selam</option></select></label>
+<label>Hareket yönü<select id="motion-yaw"><option value="0">0°</option><option value="1">45°</option><option value="2">90°</option><option value="3">135°</option><option value="4">180°</option><option value="5">225°</option><option value="6">270°</option><option value="7">315°</option></select></label><label>Animasyon<select id="action"><option value="idle">Bekleme</option><option value="walk">Yürüme</option><option value="run">Koşma</option><option value="jump">Zıplama</option><option value="seated">Oturma</option><option value="wave">Selam</option></select></label>
 <label><input id="play" type="checkbox"> Animasyonu oynat</label>
 <label>Kare / animasyon evresi<input id="phase" type="range" min="0" max="1" step=".005" value="0"></label>
 <label>Yüz animasyonu zamanı (s)<input id="face-time" type="range" min="0" max="12" step=".05" value="0"></label>
@@ -16,7 +16,7 @@
 <label>Göz derinliği (deneysel) <output id="depth-value">0%</output><input id="eye-depth" type="range" min="0" max="1" step=".05" value="0" disabled></label>
 <button id="depth-original" disabled>Orijinal</button> <button id="depth-adjusted" disabled>Düzeltilmiş</button>
 <p><small>Karşılaştırma için animasyon evresi ve kamera sabit tutulur.</small></p>
-<label>Göz çevresi profili<select id="orbital-profile" disabled><option value="broad">Genel düzenleme</option><option value="corner">Göz köşesi düzeltmesi</option><option value="cheek">Göz köşesi ve yanak</option></select></label>
+<label>Göz çevresi profili<select id="orbital-profile" disabled><option value="broad">Genel düzenleme</option><option value="corner">Göz köşesi düzeltmesi</option><option value="cheek">Göz köşesi ve yanak</option><option value="rounded">Yuvarlatılmış göz yuvası</option></select></label>
 <label>Bütünleşik göz çukuru (deneysel) <output id="orbital-value">0%</output><input id="orbital-shape" type="range" min="0" max="1" step=".05" value="0" disabled></label>
 <button id="orbital-original" disabled>Orijinal anatomi</button> <button id="orbital-adjusted" disabled>Yeni anatomi</button>
 <p><small>İki deneysel geometri ayarı aynı anda uygulanmaz.</small></p>
@@ -24,7 +24,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadGeceCityActor} from './gece-city-v79.mjs?v=140';
+import {loadGeceCityActor} from './gece-city-v79.mjs?v=144';
 const $=id=>document.getElementById(id);
 let actor,renderer,observer,raf=0,closed=false,view=0,dirty=true,poseDirty=true,t=0,last=performance.now();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x292432);
@@ -38,7 +38,7 @@ for(let i=0;i<8;i++){const b=document.createElement('button');b.textContent=i*45
 for(const id of ['region','elevation'])$(id).addEventListener('input',()=>dirty=true);
 $('lighting').addEventListener('change',lights);
 $('face-time').oninput=()=>{$('play').checked=false;t=Number($('face-time').value);poseDirty=true;};
-for(const id of ['action','phase','play'])$(id).addEventListener('input',()=>{poseDirty=true;});
+for(const id of ['action','phase','play','motion-yaw'])$(id).addEventListener('input',()=>{poseDirty=true;});
 $('appearance').onchange=()=>{if(actor){actor.setAppearancePreset($('appearance').value);dirty=true;}};
 function changeDepth(value){
  if(!actor)return;
@@ -71,9 +71,9 @@ $('collar-topology').onchange=()=>{if(actor){$('play').checked=false;actor.setEy
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(w<1||h<1)return;renderer.setSize(w,h,false);camera.aspect=w/h;dirty=true;}
 function draw(now){if(closed)return;raf=requestAnimationFrame(draw);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!actor)return;
 if($('play').checked){t+=dt;$('face-time').value=t%12;const phase=(t/1.2)%1;$('phase').value=phase;poseDirty=true;}
-if(poseDirty){actor.update({action:$('action').value,yaw:0,phase:Number($('phase').value),faceTime:t,dt:.16});poseDirty=false;dirty=true;}
+if(poseDirty){actor.update({action:$('action').value,yaw:Number($('motion-yaw').value)*Math.PI/4,phase:Number($('phase').value),faceTime:t,dt:.16});poseDirty=false;dirty=true;}
 if(dirty){const info=actor.frameInspection(camera,{view,region:$('region').value,elevation:Number($('elevation').value)*Math.PI/180});renderer.render(scene,camera);$('status').textContent='V121 · '+view*45+'° · '+info.region+' · '+info.size.map(x=>x.toFixed(3)).join(' × ')+' m';dirty=false;}}
-$('capture').onclick=()=>{if(!actor)return;renderer.render(scene,camera);renderer.domElement.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='gece-v140-'+$('region').value+'-'+view*45+'deg-'+$('lighting').value+'-'+$('action').value+'-'+Number($('phase').value).toFixed(3)+'-depth'+Math.round(actor.getEyeDepth().amount*100)+'-orbital'+Math.round(actor.getOrbitalShape().amount*100)+'-'+actor.getOrbitalProfile()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');};
+$('capture').onclick=()=>{if(!actor)return;renderer.render(scene,camera);renderer.domElement.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='gece-v144-'+$('region').value+'-'+view*45+'deg-'+$('lighting').value+'-'+$('action').value+'-'+Number($('phase').value).toFixed(3)+'-depth'+Math.round(actor.getEyeDepth().amount*100)+'-orbital'+Math.round(actor.getOrbitalShape().amount*100)+'-'+actor.getOrbitalProfile()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');};
 function dispose(){if(closed)return;closed=true;controller.abort();cancelAnimationFrame(raf);observer?.disconnect();actor?.dispose();renderer?.dispose();}
 window.addEventListener('pagehide',e=>{if(!e.persisted)dispose();});
 try{renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('stage').append(renderer.domElement);observer=new ResizeObserver(resize);observer.observe($('stage'));resize();actor=await loadGeceCityActor({THREE,loader:new GLTFLoader(),signal:controller.signal});if(!closed){scene.add(actor.avatar);const topology=actor.getEyeCollarTopology();$('collar-stats').textContent=topology.meshes.map(x=>x.mesh+': '+x.flips+' bağlantı').join(' · ');$('collar-topology').disabled=false;$('appearance').replaceChildren(...actor.listAppearanceStyles().presets.map(x=>new Option(x,x)));$('capture').disabled=false;for(const id of ['eye-depth','depth-original','depth-adjusted'])$(id).disabled=false;changeDepth(0);const orbital=actor.getOrbitalShape();if(orbital.centers===2&&orbital.layers>=3){for(const id of ['orbital-shape','orbital-original','orbital-adjusted','orbital-profile'])$(id).disabled=false;changeOrbital(0);}else{$('orbital-value').textContent='Geometri bulunamadı';}last=performance.now();raf=requestAnimationFrame(draw);}}catch(e){if(!closed){$('status').textContent='Yükleme hatası: '+e.message;dispose();}}
