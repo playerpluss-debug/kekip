@@ -127,7 +127,7 @@ async function main(){
    // Gece GLB network pilot: same authenticated party, two real browser clients.
    for(const page of [a,b]){
     await page.bringToFront();
-    await page.goto(base+'/party-lab/city.html?avatar22=1&gece3d=1',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.goto(base+'/party-lab/city.html',{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&window.KEKIPCity30Pilot?.ready,null,{timeout:60000});
     await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.renderer?.geceLoads>=1,null,{timeout:90000});
     await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
@@ -136,11 +136,16 @@ async function main(){
     await page.getByRole('button',{name:'Kapat',exact:true}).click();
    }
    await a.bringToFront();
-   const originHandle=await a.waitForFunction(()=>{
+   let originHandle;
+   try{originHandle=await a.waitForFunction(()=>{
     if(window.KEKIPCity30Pilot?.stats?.renderer?.geceLoads<2)return false;
     const x=window.CityOnline?.remotes(1/60).find(x=>x.state?.name==='qa_motion_b'&&x.motion22);
     return x&&Number.isFinite(x.state.x)&&Number.isFinite(x.state.y)?{x:x.state.x,y:x.state.y}:false;
    },null,{timeout:90000});
+   }catch(error){
+    const states=await Promise.all([a,b].map(page=>page.evaluate(()=>({visible:!document.hidden,online:window.CityOnline?.online,character:window.CityOnline?.character,stats:window.KEKIPCity30Pilot?.stats,remotes:window.CityOnline?.remotes(1/60).map(x=>({name:x.state?.name,character:x.state?.character,x:x.state?.x,y:x.state?.y,mode:x.state?.mode,hasMotion:!!x.motion22}))}))));
+    console.error('GECE REMOTE LOAD',JSON.stringify(states));throw error;
+   }
    const remoteOrigin=await originHandle.jsonValue();await originHandle.dispose();
    await b.bringToFront();
    const senderOrigin=await b.evaluate(()=>({...window.KEKIPCity30Pilot.stats.position}));
