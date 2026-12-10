@@ -523,6 +523,37 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
+ // V154: normalize the upper forehead as one continuous skin field.
+ // Previous warm-only masks missed near-neutral baked highlights, leaving a
+ // horizontal boundary in both albedo and lighting weight.
+ if(faceShell){
+  const g=faceShell.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight');
+  if(p&&c&&w){
+   g.computeBoundingBox();const b=g.boundingBox,h=b.max.y-b.min.y;
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   if(h>1e-8){
+    const palette=[[],[],[]];
+    for(let i=0;i<p.count;i++){
+     const y=(p.getY(i)-b.min.y)/h,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+     if(y<.78||r<.55||gg>r+.025||bl>r+.035)continue;
+     palette[0].push(r);palette[1].push(gg);palette[2].push(bl);
+    }
+    if(palette[0].length>10){
+     const median=palette.map(a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)];});
+     for(let i=0;i<p.count;i++){
+      const y=(p.getY(i)-b.min.y)/h,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+      // Preserve dark eyebrow pigment, cool eye colors and all lower face.
+      const eligible=smooth((r-.40)/.22)*(1-smooth((gg-r-.01)/.07))*(1-smooth((bl-r-.015)/.07));
+      const amount=eligible*smooth((y-.59)/.12);
+      if(amount<=.001)continue;
+      c.setXYZ(i,r+(median[0]-r)*amount,gg+(median[1]-gg)*amount,bl+(median[2]-bl)*amount);
+      w.setX(i,w.getX(i)+(1-w.getX(i))*amount);
+     }
+     c.needsUpdate=true;w.needsUpdate=true;
+    }
+   }
+  }
+ }
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
