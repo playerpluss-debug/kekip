@@ -28,15 +28,16 @@ export function createGolgeHeadEye({T,head,side,surfaceZ,faceSkin,brow}){
     float shape=pow(max(0.0,1.0-p.x*p.x),0.64);
     float aa=max(0.007,fwidth(p.y)*0.75);
     // The coverage boundary is the open eye outline, never an opaque pink rectangle.
-    float baseTop=shape,baseBottom=-0.91*shape;
+    float baseTop=0.96*shape,baseBottom=-0.83*shape;
     float outer=min(baseTop-p.y,p.y-baseBottom);
     if(abs(p.x)>1.0 || outer < -aa)discard;
     float close=clamp(golgeClosure,0.0,1.0),meet=-0.12*shape;
     float top=mix(baseTop,meet,close),bottom=mix(baseBottom,meet,close);
     float opening=min(top-p.y,p.y-bottom);
     float visibleEye=smoothstep(-aa,aa,opening)*(1.0-smoothstep(0.94,1.0,close));
-    vec3 sclera=mix(${rgb(0xd8c9c3)},${rgb(0xf9efe7)},smoothstep(0.0,0.4,opening));
-    vec2 irisP=vec2(p.x*0.079,p.y*0.058-0.001)/0.045;
+    vec3 sclera=mix(${rgb(0xcbbab1)},${rgb(0xf3e7dd)},smoothstep(0.0,0.45,opening));
+    sclera*=mix(0.82,1.0,smoothstep(0.0,0.35,top-p.y));
+    vec2 irisP=vec2(p.x*0.079,p.y*0.058-0.002)/0.050;
     float r=length(irisP),angle=atan(irisP.y,irisP.x);
     vec3 iris=mix(${rgb(0xc49359)},${rgb(0x80532e)},smoothstep(0.36,0.85,r));
     iris=mix(iris,${rgb(0x433027)},smoothstep(0.82,1.0,r));
@@ -48,15 +49,17 @@ export function createGolgeHeadEye({T,head,side,surfaceZ,faceSkin,brow}){
     vec3 result=mix(diffuseColor.rgb,optical,visibleEye);
     // Taper the moving upper line at both corners; it becomes the closed crease.
     float edgeTaper=1.0-smoothstep(0.80,1.0,abs(p.x));
-    float creaseWidth=mix(0.110,0.045,close);
-    float lineY=top-mix(0.045,0.0,close)*shape;
+    float creaseWidth=mix(0.150,0.045,close);
+    float lineY=top-mix(0.065,0.0,close)*shape;
     float crease=(1.0-smoothstep(0.022,creaseWidth+aa,abs(p.y-lineY)))*edgeTaper;
-    result=mix(result,mix(${rgb(0x513431)},${rgb(0x73504a)},close),crease*mix(0.95,0.70,close));
+    result=mix(result,mix(${rgb(0x47312b)},${rgb(0x73504a)},close),crease*mix(0.95,0.70,close));
+    float lowerLine=(1.0-smoothstep(0.018,0.08+aa,abs(p.y-bottom)))*edgeTaper*(1.0-close);
+    result=mix(result,${rgb(0xb08978)},lowerLine*0.30);
     diffuseColor.rgb=result;
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(diffuseColor.rgb,outgoingLight*0.80,0.78);\n#include <opaque_fragment>');
  };
- material.customProgramCacheKey=()=> 'golge-head-v3-eye';
+ material.customProgramCacheKey=()=> 'golge-head-v4-eye';
  const patch=new T.Mesh(g,material);patch.name='Golge_projected_aperture';patch.castShadow=false;patch.receiveShadow=true;aperture.add(patch);
  // Independent male eyebrow. Same skull projection, no detached tube.
  const bv=[],bi=[],BN=32,BR=5;
@@ -67,6 +70,7 @@ export function createGolgeHeadEye({T,head,side,surfaceZ,faceSkin,brow}){
  }
  for(let i=0;i<BN;i++)for(let j=0;j<BR;j++){const a=i*(BR+1)+j,b=a+BR+1;bi.push(a,b,a+1,b,b+1,a+1);}
  const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(bv,3));bg.setIndex(bi);bg.computeVertexNormals();
- const eyebrow=new T.Mesh(bg,brow);eyebrow.name='Golge_projected_brow';eyebrow.castShadow=false;eye.add(eyebrow);
+ const eyebrowMaterial=brow.clone();eyebrowMaterial.color.set(0x715044);eyebrowMaterial.roughness=.96;
+ const eyebrow=new T.Mesh(bg,eyebrowMaterial);eyebrow.name='Golge_projected_brow';eyebrow.castShadow=false;eye.add(eyebrow);
  return {aperture,gaze,projected:true,setBlink(amount){closure.value=T.MathUtils.clamp(amount,0,1);},audit(){return {side,closure:closure.value,vertices:g.getAttribute('position').count,finite:vertices.every(Number.isFinite)&&normals.every(Number.isFinite),separateBacking:false};}};
 }

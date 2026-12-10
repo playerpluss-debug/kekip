@@ -14,7 +14,7 @@ const skin=physical(skinTone,.76,{specularIntensity:.26,ior:1.38,sheen:.16,sheen
 const faceSkin=skin.clone();faceSkin.vertexColors=true;
 // Golge V2: the accepted Gece skin response softly balances directional
 // shadows with baked diffuse colour. Apply to the head only.
-if(headV1){faceSkin.roughness=.94;faceSkin.specularIntensity=.19;faceSkin.sheen=.06;faceSkin.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(diffuseColor.rgb,outgoingLight*0.80,0.78);\n#include <opaque_fragment>');};faceSkin.customProgramCacheKey=()=> 'golge-v3-head-skin';}
+if(headV1){faceSkin.roughness=.94;faceSkin.specularIntensity=.19;faceSkin.sheen=.06;faceSkin.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(diffuseColor.rgb,outgoingLight*0.80,0.78);\n#include <opaque_fragment>');};faceSkin.customProgramCacheKey=()=> 'golge-v4-head-skin';}
 const lip=physical(gece?0xa86970:0xa66e68,.79,{specularIntensity:.21}),ear=physical(gece?0xca968b:0xc69281,.83,{specularIntensity:.18,ior:1.38});
 const shirt=physical(gece?0xb19bd5:0x82719d,.87,{sheen:gece?.28:.48,sheenColor:0xc4b1e1,sheenRoughness:.90,specularIntensity:gece?.19:.25});
 const trim=physical(gece?0x66547e:0x493c62,.93,{sheen:.4,sheenColor:0xa998c4,specularIntensity:.2});
@@ -162,7 +162,7 @@ const pelvisCloth=sectionCurve(gece?[[.675,.001,.001],[.70,.158,.104],[.735,.203
 const irisRim=mat(gece?0x26483f:0x382b25,.52),irisLight=mat(gece?0x78ac91:0xb18b62,.48);
 const lash=mat(0x513641,.85),glint=new T.MeshBasicMaterial({color:0xfff6ed});
 const head=new T.Group();headBone.add(head);head.scale.set(gece?1.26:headV1?1.15:1.23,gece?1.11:1.12,headV1?1.12:1.15);// A small independent rest offset opens the chin-to-collar gap without changing bone lengths.
-head.position.y=gece?-.042:-.065;
+head.position.y=gece?-.042:headV1?-.044:-.065;
 // P90: sculpted continuous head, with distinct jaw silhouettes and subtle cheek volume.
 // Keep feature attachment coordinates and head bone unchanged for the next face pass.
 let headSurface=sectionCurve(gece?
@@ -171,7 +171,7 @@ let headSurface=sectionCurve(gece?
 // P153: Gece's rounded cranium, tapered jaw and continuous closed chin.
 // Keep the facial landmark heights and shared head bone unchanged.
 if(gece||headV1){
- const rows=headV1?[[-.250,0,0,0,.031],[-.244,.048,.069,.047,.024],[-.230,.095,.116,.077,.016],[-.211,.139,.150,.112,.009],[-.183,.174,.179,.143,.004],[-.145,.205,.196,.168,0],[-.100,.230,.209,.184,0],[-.055,.245,.214,.198,0],[.000,.255,.215,.207,0],[.045,.260,.219,.214,0],[.090,.259,.221,.216,0],[.140,.251,.212,.208,0],[.190,.230,.190,.188,0],[.235,.182,.150,.148,0],[.267,.110,.093,.091,0],[.280,.052,.045,.044,0],[.285,0,0,0,0]]:[[-.250,0,0,0,.025],[-.244,.049,.073,.045,.022],[-.230,.093,.123,.075,.014],[-.211,.135,.164,.107,.006],[-.183,.173,.190,.137,0],[-.145,.207,.207,.158,0],[-.100,.235,.220,.177,0],[-.055,.248,.216,.190,0],[.000,.253,.207,.200,0],[.045,.260,.211,.207,0],[.090,.263,.218,.212,0],[.140,.256,.216,.209,0],[.190,.233,.190,.188,0],[.235,.185,.151,.148,0],[.267,.110,.093,.092,0],[.280,.052,.045,.043,0],[.285,0,0,0,0]];
+ const rows=headV1?[[-.250,0,0,0,.031],[-.244,.043,.065,.045,.024],[-.230,.083,.113,.075,.016],[-.211,.126,.149,.111,.009],[-.183,.166,.179,.143,.004],[-.145,.201,.196,.168,0],[-.100,.230,.209,.184,0],[-.055,.245,.214,.198,0],[.000,.255,.215,.207,0],[.045,.260,.219,.214,0],[.090,.259,.221,.216,0],[.140,.248,.212,.208,0],[.190,.224,.190,.188,0],[.235,.176,.150,.148,0],[.267,.110,.093,.091,0],[.280,.052,.045,.044,0],[.285,0,0,0,0]]:[[-.250,0,0,0,.025],[-.244,.049,.073,.045,.022],[-.230,.093,.123,.075,.014],[-.211,.135,.164,.107,.006],[-.183,.173,.190,.137,0],[-.145,.207,.207,.158,0],[-.100,.235,.220,.177,0],[-.055,.248,.216,.190,0],[.000,.253,.207,.200,0],[.045,.260,.211,.207,0],[.090,.263,.218,.212,0],[.140,.256,.216,.209,0],[.190,.233,.190,.188,0],[.235,.185,.151,.148,0],[.267,.110,.093,.092,0],[.280,.052,.045,.043,0],[.285,0,0,0,0]];
  // Monotone Hermite slopes prevent dents or bulges between contour landmarks.
  const sample=(y,k)=>{
   let i=0;while(i<rows.length-2&&y>rows[i+1][0])i++;
@@ -399,7 +399,7 @@ else {
  // P154: one soft lip surface with a shallow, slightly asymmetric vertical
  // profile (upper vs lower lip), a relaxed smile and a fine closing crease.
  const v=[],c=[],idx=[],steps=48,rows=16;
- const crease=new T.Color(headV1?0x96635c:0xa56e70),upper=new T.Color(headV1?0xb98275:0xc28b87),lower=new T.Color(headV1?0xc48c7c:0xd39b94),edge=new T.Color(skinTone);
+ const crease=new T.Color(headV1?0xa36c62:0xa56e70),upper=new T.Color(headV1?0xc28c7d:0xc28b87),lower=new T.Color(headV1?0xce9987:0xd39b94),edge=new T.Color(skinTone);
  for(let k=0;k<=steps;k++){
   const u=k/steps*2-1,x=u*smileWidth;
   const taper=Math.pow(Math.max(0,1-u*u),.85);
@@ -410,7 +410,7 @@ else {
    const fullness=Math.sin(Math.PI*Math.abs(t));
    // Very low relief follows the skull; fade the patch edges into facial skin.
    v.push(x,yy,surfaceZ(x,yy)+.0009+.002*taper*fullness);
-   const centerWeight=.72*Math.exp(-((t/.15)**2))*taper;
+   const centerWeight=(headV1?.56:.72)*Math.exp(-((t/.15)**2))*taper;
    const border=Math.max(T.MathUtils.smoothstep(Math.abs(t),.56,1),T.MathUtils.smoothstep(Math.abs(u),.72,1));
    const base=(t>=0?upper:lower).clone().lerp(crease,centerWeight).lerp(edge,border);
    c.push(base.r,base.g,base.b);
@@ -750,5 +750,5 @@ function dispose(){
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v3',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
+return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v4',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
 }
