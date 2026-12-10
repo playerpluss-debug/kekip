@@ -356,6 +356,71 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   collarTopologyEnabled=enabled;return enabled;
  }
  function getEyeCollarTopology(){return {enabled:collarTopologyEnabled,meshes:collarTopology.map(({mesh,flips})=>({mesh,flips}))};}
+ // V145: coherent skin palette across scalp, lids, socket, ears and neck.
+ // Preserve eye pigment and expression morphs; remove the independent baked lid shading.
+ const skinRepair=[];
+ if(faceShell){
+  const hg=faceShell.geometry,hp=hg.getAttribute('position'),hc=hg.getAttribute('color'),hw=hg.getAttribute('geceSkinWeight');
+  if(hp&&hc&&hw){
+   const base=Float32Array.from(hc.array),inv=faceShell.matrixWorld.clone().invert();
+   hg.computeBoundingBox();const box=hg.boundingBox,span=box.getSize(new THREE.Vector3()).length();
+   const radius=span*.075,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
+   const bins=new Map(),skin=[];
+   for(let i=0;i<hp.count;i++){
+    const j=i*hc.itemSize,r=base[j],g=base[j+1],b=base[j+2];
+    if(r<.48||r-g<.045||r-b<.045)continue;
+    skin.push(i);const k=key(...cell(hp.getX(i),hp.getY(i),hp.getZ(i)));
+    if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+   }
+   const palette=[0,0,0];
+   for(const i of skin)for(let k=0;k<3;k++)palette[k]+=base[i*hc.itemSize+k]/Math.max(1,skin.length);
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   function sample(q){
+    const [x,y,z]=cell(q.x,q.y,q.z);let total=0,rr=0,gg=0,bb=0;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+b,z+c))||[]){
+     const d=Math.hypot(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z)/radius;
+     if(d>=1)continue;const w=(1-d)**2,j=i*hc.itemSize;total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;
+    }
+    return total>1e-8?[rr/total,gg/total,bb/total]:palette;
+   }
+   if(skin.length&&radius>0){
+    // Flatten abrupt baked bands on scalp while retaining local facial detail.
+    for(const i of skin){
+     const q=new THREE.Vector3().fromBufferAttribute(hp,i),j=i*hc.itemSize,h=(q.y-box.min.y)/Math.max(1e-8,box.max.y-box.min.y);
+     const w=.68*smooth((h-.52)/.26),target=sample(q);
+     for(let k=0;k<3;k++)hc.array[j+k]=base[j+k]*(1-w)+(.45*target[k]+.55*palette[k])*w;
+     hw.setX(i,Math.max(hw.getX(i),.92));
+    }
+    hc.needsUpdate=true;hw.needsUpdate=true;
+    skinRepair.push({mesh:faceShell.name,vertices:skin.length});
+    model.traverse(o=>{
+     if(!o.isMesh||o===faceShell||!(/^Gece_[LR]_(upper|lower)_lid$/.test(o.name)||/^Gece_fixed_eye_[LR]$/.test(o.name)||/^Gece_ear_[LR]$/.test(o.name)||bodySkin.test(o.name)))return;
+     const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color');if(!p||!c||p.count!==c.count)return;
+     const lid=/_lid$/.test(o.name),eye=/fixed_eye/.test(o.name),neck=bodySkin.test(o.name),ear=/ear_/.test(o.name);
+     const toHead=inv.clone().multiply(o.matrixWorld),out=Float32Array.from(c.array),weights=new Float32Array(c.count);let changed=0;
+     for(let i=0;i<c.count;i++){
+      const r=c.getX(i),gg=c.getY(i),b=c.getZ(i),j=i*c.itemSize;
+      // Lid and neck meshes are dedicated skin; eye patches are mixed pigment.
+      const mask=lid||neck?1:smooth((r-.40)/.22)*smooth((r-gg-.015)/.07)*smooth((r-b-.015)/.07);
+      if(mask<=.001)continue;
+      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),target=sample(q);
+      const strength=mask*(lid?.98:eye?.96:neck?.90:ear?.48:.65);
+      for(let k=0;k<3;k++)out[j+k]=out[j+k]*(1-strength)+target[k]*strength;
+      weights[i]=mask;changed++;
+     }
+     if(!changed)return;
+     g.setAttribute('color',new THREE.BufferAttribute(out,c.itemSize));
+     g.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
+     if(!g.hasAttribute('normal'))g.computeVertexNormals();
+     const old=o.material;if(!Array.isArray(old)){
+      const mat=faceShell.material.clone();mat.side=old.side;mat.onBeforeCompile=faceShell.material.onBeforeCompile;mat.customProgramCacheKey=faceShell.material.customProgramCacheKey;o.material=mat;
+     }
+     skinRepair.push({mesh:o.name,vertices:changed});
+    });
+   }
+  }
+ }
+ function getSkinRepair(){return skinRepair.map(x=>({...x}));}
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -719,5 +784,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,character:'gece',modelHeight});
 }
