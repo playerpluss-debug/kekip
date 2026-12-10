@@ -1161,12 +1161,65 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
  // V160: rebuild normal targets from the final edited lid geometry.
  // Match the surrounding skin response rather than using an unlit pink patch.
- const blinkLidAudit=[],closedLidLines=[];
+ const blinkLidAudit=[],closedLidLines=[],closedSeams=[];
+ // V165: use final head skin samples in shared model coordinates.
+ const seamHead=faceShell?.geometry,shp=seamHead?.getAttribute('position'),shc=seamHead?.getAttribute('color'),shn=seamHead?.getAttribute('normal'),shw=seamHead?.getAttribute('geceSkinWeight');
+ const seamBins=new Map();
+ if(seamHead)seamHead.computeBoundingBox();
+ const seamSpan=seamHead?.boundingBox?.getSize(new THREE.Vector3()).length()||0,seamReach=seamSpan*.065;
+ const seamCell=q=>[Math.floor(q.x/seamReach),Math.floor(q.y/seamReach),Math.floor(q.z/seamReach)];
+ if(shp&&shc&&shn&&shw&&seamReach>1e-8)for(let i=0;i<shp.count;i++){
+  if(shw.getX(i)<.7||shc.getX(i)<.38||shc.getX(i)-shc.getY(i)<.025)continue;
+  const k=seamCell(new THREE.Vector3().fromBufferAttribute(shp,i)).join(':');
+  if(!seamBins.has(k))seamBins.set(k,[]);seamBins.get(k).push(i);
+ }
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
   const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
   if(!p||!c||Array.isArray(old))throw Error('Invalid animated eyelid '+o.name);
   const targets=g.morphAttributes.position||[];
+  let seamVertices=0,maxSeamShift=0;
+  const seamTone=new Float32Array(p.count*3),seamWeight=new Float32Array(p.count);
+  if(seamBins.size&&targets.length){
+   const toHead=faceShell.matrixWorld.clone().invert().multiply(o.matrixWorld),fromHead=toHead.clone().invert();
+   const last=targets[targets.length-1];
+   for(let i=0;i<p.count;i++){
+    const orig=new THREE.Vector3().fromBufferAttribute(p,i);
+    const local=new THREE.Vector3().fromBufferAttribute(last,i);
+    if(g.morphTargetsRelative)local.add(orig);
+    const q=local.clone().applyMatrix4(toHead),[x,y,z]=seamCell(q);
+    let total=0,best=Infinity,near=-1;const tone=new THREE.Vector3();
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(const j of seamBins.get([x+dx,y+dy,z+dz].join(':'))||[]){
+     const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(shp,j));
+     if(d>=seamReach)continue;
+     if(d<best){best=d;near=j;}
+     const w=(1-d/seamReach)**2;
+     tone.addScaledVector(new THREE.Vector3(shc.getX(j),shc.getY(j),shc.getZ(j)),w);total+=w;
+    }
+    if(!total||near<0)continue;
+    const t=clamp(1-best/seamReach,0,1),w=t*t*(3-2*t);
+    seamWeight[i]=w; tone.multiplyScalar(1/total);tone.toArray(seamTone,i*3);
+    // Only near the head surface: correct the normal-direction step, never
+    // drag the eyelid toward a distant rim or modify the open base mesh.
+    const n=new THREE.Vector3().fromBufferAttribute(shn,near).normalize();
+    const h=new THREE.Vector3().fromBufferAttribute(shp,near);
+    const distance=q.clone().sub(h).dot(n);
+    if(Math.abs(distance)<seamSpan*.012&&w>.25){
+     const shift=clamp(-distance*.4,-seamSpan*.002,seamSpan*.002)*w;
+     const adjusted=q.clone().addScaledVector(n,shift).applyMatrix4(fromHead);
+     const delta=adjusted.sub(local);
+     for(let k=Math.max(0,targets.length-2);k<targets.length;k++){
+      const attr=targets[k],factor=k===targets.length-1?1:.35;
+      attr.setXYZ(i,attr.getX(i)+delta.x*factor,attr.getY(i)+delta.y*factor,attr.getZ(i)+delta.z*factor);
+      attr.needsUpdate=true;
+     }
+     maxSeamShift=Math.max(maxSeamShift,Math.abs(shift));
+    }
+    if(w>.05)seamVertices++;
+   }
+  }
+  g.setAttribute('geceLidSeamTone',new THREE.BufferAttribute(seamTone,3));
+  g.setAttribute('geceLidSeamWeight',new THREE.BufferAttribute(seamWeight,1));
   // V161: preserve socket seam normals; add only welded deformation deltas.
   const seamBase=g.getAttribute('normal')?.clone();
   const weldNormals=geometry=>{
@@ -1209,8 +1262,20 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    temp.dispose();return new THREE.BufferAttribute(out,3);
   });
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
-  material.name='Gece animated skin eyelid V164';
+  material.name='Gece animated skin eyelid V165';
   applySkinResponse(material);
+  const seamClosure={value:0},skinShader=material.onBeforeCompile;
+  material.onBeforeCompile=function(shader,renderer){
+   skinShader.call(this,shader,renderer);
+   shader.uniforms.geceLidSeamClosure=seamClosure;
+   shader.vertexShader='attribute vec3 geceLidSeamTone; attribute float geceLidSeamWeight; varying vec3 vGeceLidSeamTone; varying float vGeceLidSeamWeight;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceLidSeamTone=geceLidSeamTone; vGeceLidSeamWeight=geceLidSeamWeight;');
+   shader.fragmentShader='uniform float geceLidSeamClosure; varying vec3 vGeceLidSeamTone; varying float vGeceLidSeamWeight;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vGeceLidSeamTone,clamp(vGeceLidSeamWeight*geceLidSeamClosure*0.8,0.0,1.0));');
+  };
+  material.customProgramCacheKey=()=> 'gece-lid-seam-v165';
+  const drivingLid=model.getObjectByName(o.name.replace('_lower_lid','_upper_lid'))||o;
+  closedSeams.push({lid:drivingLid,closure:seamClosure});
   // V164: derive the closed lash crease from the authored upper-lid
   // closure target, not from a detached overlay or arbitrary screen position.
   if(/_upper_lid$/.test(o.name)&&targets.length){
@@ -1253,12 +1318,12 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
       outgoingLight=mix(outgoingLight,vec3(0.16,0.065,0.052),creaseBand*creaseTaper*geceCreaseClosure*0.78);
       #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey=()=> 'gece-hybrid-skin-closed-crease-v164';
+    material.customProgramCacheKey=()=> 'gece-hybrid-skin-closed-crease-v165';
     closedLidLines.push({lid:o,closure});
    }
   }
   o.material=material;
-  blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:targets.length,normalMorphs:g.morphAttributes.normal.length});
+  blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:targets.length,normalMorphs:g.morphAttributes.normal.length,seamVertices,maxSeamShift});
  });
  function getBlinkLidAudit(){return blinkLidAudit.map(x=>({...x}));}
  // Static lash backing belongs to the open eye silhouette. Fade only
@@ -1527,6 +1592,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   for(const {lid,closure} of blinkOptical){
    const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
    const t=clamp((close-.5)/.38,0,1);closure.value=t*t*(3-2*t);
+  }
+  for(const {lid,closure} of closedSeams){
+   const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
+   const t=clamp((close-.45)/.5,0,1);closure.value=t*t*(3-2*t);
   }
   for(const {lid,closure} of closedLidLines){
    const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
