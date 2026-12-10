@@ -348,7 +348,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    const front=clamp((z+1)/.65,0,1);
    dz=Math.max(dz,Math.min(rx,ry)*.24*t*t*(3-2*t)*front);
   }
-  if(orbitalProfile==='corner'){
+  if(orbitalProfile==='corner'||orbitalProfile==='cheek'){
    let extraZ=0,shiftX=0;
    for(const {center,rx,ry} of orbitCenters){
     const side=Math.sign(center.x-(orbitCenters[0].center.x+orbitCenters[1].center.x)*.5);
@@ -359,6 +359,18 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
     shiftX-=side*rx*.12*w;
    }
    q.x+=shiftX*amount;dz+=extraZ;
+  }
+  // V135: bilateral cheek transition, confined below the orbital rim.
+  // Keep the centerline (nose/mouth) and rear skull out of the deformation.
+  if(orbitalProfile==='cheek'&&orbitCenters.length===2){
+   const mid=(orbitCenters[0].center.x+orbitCenters[1].center.x)*.5;
+   for(const {center,rx,ry} of orbitCenters){
+    const side=Math.sign(center.x-mid),x=(q.x-center.x)*side/rx,y=(q.y-center.y)/ry,z=(q.z-center.z)/Math.max(rx,ry);
+    const t=clamp(1-Math.hypot((x-.55)/.95,(y+1.05)/.82,z/1.2),0,1);
+    const w=t*t*(3-2*t)*clamp(Math.abs(q.x-mid)/rx,0,1);
+    q.x-=side*rx*.09*w*amount;
+    dz-=Math.min(rx,ry)*.12*w;
+   }
   }
   q.z-=dz*amount;return q;
  }
@@ -394,7 +406,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  let orbitalProfile='broad';
  function setOrbitalProfile(profile='broad'){
   if(disposed)throw Error('Gece actor disposed');
-  if(!['broad','corner'].includes(profile))throw RangeError('Invalid orbital profile');
+  if(!['broad','corner','cheek'].includes(profile))throw RangeError('Invalid orbital profile');
   if(profile===orbitalProfile)return profile;
   const amount=orbitalAmount;
   if(amount!==0)setOrbitalShape(0);
