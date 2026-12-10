@@ -478,6 +478,51 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   surfaceRepair.push({mesh:o.name,vertices:changed,maxDelta});
  });
  function getSurfaceRepair(){return surfaceRepair.map(x=>({...x}));}
+ // V149: remove split-normal seams left by local surface relaxation and
+ // flatten the baked forehead band without touching brows, iris or mouth.
+ if(faceShell){
+  const g=faceShell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight');
+  if(p&&n&&c&&w){
+   g.computeBoundingBox();const box=g.boundingBox,extent=box.getSize(new THREE.Vector3()),span=extent.length();
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   const epsilon=Math.max(1e-9,span*.000015),groups=new Map();
+   for(let i=0;i<p.count;i++){
+    const key=[p.getX(i),p.getY(i),p.getZ(i)].map(x=>Math.round(x/epsilon)).join(':');
+    if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
+   }
+   const source=Float32Array.from(n.array);
+   for(const ids of groups.values()){
+    if(ids.length<2)continue;
+    for(const i of ids){
+     const v=new THREE.Vector3(source[i*3],source[i*3+1],source[i*3+2]).normalize(),sum=v.clone();
+     for(const j of ids){if(i===j)continue;const a=new THREE.Vector3(source[j*3],source[j*3+1],source[j*3+2]).normalize();if(v.dot(a)>.5)sum.add(a);}
+     sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
+    }
+   }
+   n.needsUpdate=true;
+   // Establish a uniform scalp pigment from the upper forehead, retaining
+   // continuous normal-driven light and the original pigment below the brow.
+   const palette=[0,0,0];let total=0;
+   const skin=i=>smooth((c.getX(i)-.45)/.18)*smooth((c.getX(i)-c.getY(i)-.025)/.07)*smooth((c.getX(i)-c.getZ(i)-.025)/.07);
+   if(extent.y>0){
+    for(let i=0;i<p.count;i++){
+     const h=(p.getY(i)-box.min.y)/extent.y,k=skin(i)*smooth((h-.72)/.12);
+     if(k<=0)continue;total+=k;palette[0]+=c.getX(i)*k;palette[1]+=c.getY(i)*k;palette[2]+=c.getZ(i)*k;
+    }
+    if(total>0){
+     for(let j=0;j<3;j++)palette[j]/=total;
+     for(let i=0;i<p.count;i++){
+      const h=(p.getY(i)-box.min.y)/extent.y,k=skin(i)*smooth((h-.57)/.16);
+      if(k<=0)continue;
+      const f=.88*k;
+      c.setXYZ(i,c.getX(i)*(1-f)+palette[0]*f,c.getY(i)*(1-f)+palette[1]*f,c.getZ(i)*(1-f)+palette[2]*f);
+      w.setX(i,w.getX(i)*(1-f)+f);
+     }
+     c.needsUpdate=true;w.needsUpdate=true;
+    }
+   }
+  }
+ }
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
