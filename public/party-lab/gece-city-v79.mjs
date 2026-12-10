@@ -240,6 +240,43 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(inner.length)g.addGroup(0,inner.length,0);
   if(collar.length)g.addGroup(inner.length,collar.length,0);
  }
+ // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
+ // Leave the socket rim, lid meshes and their morph animation untouched.
+ // Work in mesh-local coordinates and preserve the original geometry for rollback.
+ const eyeDepthLayers=eyePatches.map(eye=>{
+  const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),skin=g.getAttribute('geceSkinWeight');
+  if(!p||!c||!skin)return null;
+  const base=Float32Array.from(p.array),weights=new Float32Array(p.count);
+  let cx=0,cy=0,total=0;
+  for(let i=0;i<p.count;i++){
+   const w=clamp((c.getY(i)-c.getX(i)-.025)/.10,0,1)*clamp((c.getY(i)-c.getZ(i)-.015)/.09,0,1);
+   cx+=p.getX(i)*w;cy+=p.getY(i)*w;total+=w;
+  }
+  if(total<1e-5)return null;
+  cx/=total;cy/=total;
+  let rx=0,ry=0;
+  for(let i=0;i<p.count;i++){rx=Math.max(rx,Math.abs(p.getX(i)-cx));ry=Math.max(ry,Math.abs(p.getY(i)-cy));}
+  const span=Math.min(rx,ry);if(!(span>0))return null;
+  for(let i=0;i<p.count;i++){
+   const radius=Math.hypot((p.getX(i)-cx)/rx,(p.getY(i)-cy)/ry);
+   const t=clamp(1-radius/.62,0,1);
+   weights[i]=t*t*(3-2*t)*(1-clamp(skin.getX(i)*4,0,1));
+  }
+  return {g,p,base,weights,span};
+ }).filter(Boolean);
+ let eyeDepth=0;
+ function setEyeDepth(amount=0){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!Number.isFinite(amount)||amount<0||amount>1)throw RangeError('Invalid eye depth');
+  if(amount===eyeDepth)return eyeDepth;
+  for(const {g,p,base,weights,span} of eyeDepthLayers){
+   p.array.set(base);
+   for(let i=0;i<p.count;i++)p.setZ(i,base[i*p.itemSize+2]-span*.08*weights[i]*amount);
+   p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+  }
+  eyeDepth=amount;return eyeDepth;
+ }
+ function getEyeDepth(){return {amount:eyeDepth,layers:eyeDepthLayers.length};}
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -441,5 +478,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,character:'gece',modelHeight});
 }
