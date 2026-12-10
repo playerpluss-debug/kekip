@@ -554,6 +554,48 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
+ // V155: continuous cranial shading, independent of the original
+ // horizontally split vertex-color/normal bake. Blend only the upper skull.
+ if(faceShell){
+  const g=faceShell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight');
+  if(p&&n&&c&&w){
+   g.computeBoundingBox();const b=g.boundingBox,sz=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   if(Math.min(sz.x,sz.y,sz.z)>1e-8){
+    const radius=new THREE.Vector3(sz.x*.5,sz.y*.57,sz.z*.5);
+    center.y=b.min.y+sz.y*.46;
+    const sums=[0,0,0];let total=0;
+    for(let i=0;i<p.count;i++){
+     const h=(p.getY(i)-b.min.y)/sz.y,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+     if(h<.76||r<.50||gg>r+.02||bl>r+.04)continue;
+     const k=smooth((h-.76)/.12);
+     total+=k;sums[0]+=r*k;sums[1]+=gg*k;sums[2]+=bl*k;
+    }
+    if(total>1e-8){
+     const target=sums.map(x=>x/total);
+     for(let i=0;i<p.count;i++){
+      const h=(p.getY(i)-b.min.y)/sz.y,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+      // Broad transition rather than a narrow horizontal strip. Protect
+      // dark pigment and green/blue facial detail from the skin treatment.
+      const skin=smooth((r-.35)/.24)*(1-smooth((gg-r-.005)/.07))*(1-smooth((bl-r-.02)/.08));
+      const strength=skin*smooth((h-.48)/.26);
+      if(strength<.001)continue;
+      c.setXYZ(i,r+(target[0]-r)*strength,gg+(target[1]-gg)*strength,bl+(target[2]-bl)*strength);
+      w.setX(i,w.getX(i)+(1-w.getX(i))*strength);
+      const old=new THREE.Vector3().fromBufferAttribute(n,i).normalize();
+      const analytic=new THREE.Vector3((p.getX(i)-center.x)/(radius.x**2),(p.getY(i)-center.y)/(radius.y**2),(p.getZ(i)-center.z)/(radius.z**2)).normalize();
+      // Restrict to compatible outward normals; never replace the eyelid,
+      // nose or ear silhouette. Smoothly increase above the brow line.
+      if(old.dot(analytic)>.30){
+       old.lerp(analytic,.88*strength*smooth((h-.54)/.18)).normalize();
+       n.setXYZ(i,old.x,old.y,old.z);
+      }
+     }
+     c.needsUpdate=w.needsUpdate=n.needsUpdate=true;
+    }
+   }
+  }
+ }
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
