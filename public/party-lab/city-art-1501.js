@@ -4558,7 +4558,7 @@ function remoteRig(ch){
  }).catch(()=>{record.failed=true;});return record;
 }
 function paintRemoteActor(o,t){
- if(typeof city22Requested!=='undefined'&&city22Requested&&o.motion22&&typeof drawRemote22==='function'){drawRemote22(o,t);return;}
+ if(typeof cityOnlineRequested!=='undefined'&&cityOnlineRequested&&o.motion22&&typeof drawRemote22==='function'){drawRemote22(o,t);return;}
  const [x,y]=P(o.x,o.y),v=root.CityMotionView.frameKey(o.state),rig=remoteRig(v.ch);
  if(!lightVisible([x,y],width,height,130*zoom))return;
  ellipse(x,y,17,8,'#273b3688');let im=remoteFrames.get(v.key);
