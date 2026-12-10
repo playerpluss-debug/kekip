@@ -111,6 +111,13 @@ try{
  const blinkCamera=new THREE.OrthographicCamera(-1,1,1,-1,.001,100);
  const blinkCanvas=document.createElement('canvas');blinkCanvas.width=320*6;blinkCanvas.height=320*6;
  const blinkCtx=blinkCanvas.getContext('2d',{willReadFrequently:true}),blinkFrames=[];
+ const blinkLidAudit=actor.getBlinkLidAudit();
+ if(blinkLidAudit.length!==4)throw Error('Missing eyelid layers');
+ for(const {mesh} of blinkLidAudit){
+  const lid=actor.model.getObjectByName(mesh);
+  if(!lid?.material?.isMeshBasicMaterial||lid.material.toneMapped)throw Error('Animated lid lighting not isolated: '+mesh);
+ }
+
  // Sample over 12 seconds so a short or long idle facial loop is exercised.
  // The adapter wraps the actual authored clip duration internally.
  try{
@@ -199,7 +206,7 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet,blinkLidAudit};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
