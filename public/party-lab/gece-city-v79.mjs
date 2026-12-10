@@ -606,6 +606,50 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   }
  }
  function getSocketRepair(){return socketRepair.map(x=>({...x}));}
+ // V150: soften baked brow and eye perimeter pigment boundaries on the
+ // actual meshes, before appearance snapshots. Keep green iris and highlights.
+ if(faceShell){
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+  function pigmentPass(mesh,isHead){
+   const g=mesh.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),skin=g.getAttribute('geceSkinWeight');
+   if(!p||!c||!skin||c.count!==p.count)return;
+   g.computeBoundingBox();const box=g.boundingBox,extent=box.getSize(new THREE.Vector3());
+   const radius=Math.max(extent.x,extent.y,extent.z)*(isHead?.019:.042);
+   if(radius<=1e-9||extent.y<=1e-9)return;
+   const bins=new Map(),coords=i=>[Math.floor(p.getX(i)/radius),Math.floor(p.getY(i)/radius),Math.floor(p.getZ(i)/radius)],key=(x,y,z)=>x+':'+y+':'+z;
+   const pigment=new Float32Array(p.count),colors=new Float32Array(p.count*3);
+   for(let i=0;i<p.count;i++){
+    const r=c.getX(i),gg=c.getY(i),b=c.getZ(i),h=(p.getY(i)-box.min.y)/extent.y;
+    colors.set([r,gg,b],i*3);
+    const green=gg>r+.015&&gg>b+.015;
+    const dark=smooth((.52-Math.max(r,gg,b))/.20);
+    pigment[i]=isHead?(h>.48&&h<.81?dark*smooth((r-b+.025)/.10):0):skin.getX(i);
+    if(green||(!isHead&&r>.78&&gg>.78&&b>.78))continue;
+    const k=key(...coords(i));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+   }
+   for(let i=0;i<p.count;i++){
+    const h=(p.getY(i)-box.min.y)/extent.y,r=colors[i*3],gg=colors[i*3+1],b=colors[i*3+2];
+    if(isHead&&(h<=.48||h>=.81))continue;
+    if(!isHead&&(gg>r+.015&&gg>b+.015))continue;
+    const [x,y,z]=coords(i);let total=0,marked=0,sr=0,sg=0,sb=0;
+    for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
+     const distance=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+     if(distance>=1)continue;const w=(1-distance)**2;
+     total+=w;marked+=w*pigment[j];sr+=w*colors[j*3];sg+=w*colors[j*3+1];sb+=w*colors[j*3+2];
+    }
+    if(total<=1e-8)continue;
+    const boundary=marked/total;
+    if(boundary<.06||boundary>.94)continue;
+    // Only soften mixed-pigment borders; untouched central brow, sclera and iris.
+    const amount=(isHead?.48:.54)*smooth(boundary/.24)*smooth((1-boundary)/.24);
+    if(!isHead&&Math.max(r,gg,b)<.25)continue;
+    c.setXYZ(i,r+(sr/total-r)*amount,gg+(sg/total-gg)*amount,b+(sb/total-b)*amount);
+   }
+   c.needsUpdate=true;
+  }
+  pigmentPass(faceShell,true);
+  for(const eye of eyePatches)pigmentPass(eye,false);
+ }
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
