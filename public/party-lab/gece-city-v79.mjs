@@ -262,6 +262,14 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  // Interpolate rather than copying a single vertex to avoid patchy color boundaries.
  model.updateMatrixWorld(true);
  const eyePatches=[];model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyePatches.push(o);});
+ // Keep immutable GLB pigments before any socket/skin repair.
+ const rawEyePigments=new Map(eyePatches.map(eye=>{
+  const c=eye.geometry.getAttribute('color');
+  if(!c)return [eye,null];
+  const data=new Float32Array(c.count*c.itemSize);
+  for(let i=0;i<c.count;i++){const j=i*c.itemSize;data[j]=c.getX(i);data[j+1]=c.getY(i);data[j+2]=c.getZ(i);if(c.itemSize===4)data[j+3]=c.getW(i);}
+  return [eye,{data,itemSize:c.itemSize,count:c.count,material:eye.material}];
+ }));
  const collarTopology=[];
  for(const eye of eyePatches){
   const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index;
@@ -1120,6 +1128,37 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  }
  function getOrbitalProfile(){return orbitalProfile;}
 
+ // V158: separate optical pigment from the skin shader at the draw-call level.
+ // Keep the original skinned topology and morph channels: a new floating
+ // eyeball would not automatically follow the authored blink animation.
+ const opticalAudit=[];
+ for(const eye of eyePatches){
+  const raw=rawEyePigments.get(eye),g=eye.geometry,c=g.getAttribute('color'),w=g.getAttribute('geceSkinWeight');
+  const layer=collarTopology.find(x=>x.g===g);
+  if(!raw||!c||!w||!layer||raw.count!==c.count||raw.itemSize!==c.itemSize)throw Error('Gece eye pigment contract '+eye.name);
+  const original=raw.material,skinMaterial=eye.material;
+  const optical=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true,toneMapped:false});
+  optical.name='Gece isolated optical pigment V158';
+  let restored=0,white=0,iris=0;
+  for(let i=0;i<c.count;i++){
+   const j=i*c.itemSize,r=raw.data[j],gg=raw.data[j+1],bl=raw.data[j+2];
+   const warm=r>.40&&r-gg>.035&&r-bl>.035;
+   if(warm)continue;
+   c.setXYZ(i,r,gg,bl);w.setX(i,0);restored++;
+   if(Math.min(r,gg,bl)>.55&&Math.max(r,gg,bl)-Math.min(r,gg,bl)<.13)white++;
+   if(gg>r+.025&&gg>bl+.015)iris++;
+  }
+  c.needsUpdate=w.needsUpdate=true;
+  // Existing inner/collar groups are contiguous and their index offsets
+  // remain unchanged when the optional collar triangulation is switched.
+  const groups=g.groups;
+  if(!groups.length)throw Error('Missing Gece optical draw group');
+  const first=groups[0];first.materialIndex=0;
+  for(let i=1;i<groups.length;i++)groups[i].materialIndex=1;
+  eye.material=[optical,skinMaterial];
+  opticalAudit.push({mesh:eye.name,restored,white,iris,groups:groups.length});
+ }
+ function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -1365,5 +1404,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,character:'gece',modelHeight});
 }
