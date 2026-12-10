@@ -1161,7 +1161,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
  // V160: rebuild normal targets from the final edited lid geometry.
  // Match the surrounding skin response rather than using an unlit pink patch.
- const blinkLidAudit=[];
+ const blinkLidAudit=[],closedLidLines=[];
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
   const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
@@ -1209,8 +1209,54 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    temp.dispose();return new THREE.BufferAttribute(out,3);
   });
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
-  material.name='Gece animated skin eyelid V161';
+  material.name='Gece animated skin eyelid V164';
   applySkinResponse(material);
+  // V164: derive the closed lash crease from the authored upper-lid
+  // closure target, not from a detached overlay or arbitrary screen position.
+  if(/_upper_lid$/.test(o.name)&&targets.length){
+   const last=targets[targets.length-1],coords=[];
+   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+   for(let i=0;i<p.count;i++){
+    const x=last.getX(i)+(g.morphTargetsRelative?p.getX(i):0);
+    const y=last.getY(i)+(g.morphTargetsRelative?p.getY(i):0);
+    coords.push([x,y]);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   }
+   const width=maxX-minX,height=maxY-minY;
+   if(width>1e-8&&height>1e-8){
+    const bins=32,edge=Array(bins+1).fill(Infinity);
+    for(const [x,y] of coords){const k=Math.round(clamp((x-minX)/width,0,1)*bins);edge[k]=Math.min(edge[k],(y-minY)/height);}
+    for(let k=0;k<=bins;k++)if(!Number.isFinite(edge[k])){
+     let left=k-1,right=k+1;
+     while(left>=0&&!Number.isFinite(edge[left]))left--;
+     while(right<=bins&&!Number.isFinite(edge[right]))right++;
+     edge[k]=left<0?edge[right]:right>bins?edge[left]:edge[left]+(edge[right]-edge[left])*(k-left)/(right-left);
+    }
+    const curve=edge.map((v,k)=>(edge[Math.max(0,k-1)]+2*v+edge[Math.min(bins,k+1)])/4);
+    const uv=new Float32Array(p.count*2);
+    for(let i=0;i<coords.length;i++){
+     const [x,y]=coords[i],u=clamp((x-minX)/width,0,1),q=u*bins,k=Math.min(bins-1,Math.floor(q));
+     const bottom=curve[k]+(curve[k+1]-curve[k])*(q-k);
+     uv[i*2]=u;uv[i*2+1]=(y-minY)/height-bottom;
+    }
+    g.setAttribute('geceClosedCrease',new THREE.BufferAttribute(uv,2));
+    const closure={value:0},original=material.onBeforeCompile;
+    material.onBeforeCompile=function(shader,renderer){
+     original.call(this,shader,renderer);
+     shader.uniforms.geceCreaseClosure=closure;
+     shader.vertexShader='attribute vec2 geceClosedCrease; varying vec2 vGeceClosedCrease;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGeceClosedCrease=geceClosedCrease;');
+     shader.fragmentShader='uniform float geceCreaseClosure; varying vec2 vGeceClosedCrease;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float creaseU=vGeceClosedCrease.x;
+      float creaseTaper=smoothstep(0.06,0.18,creaseU)*(1.0-smoothstep(0.82,0.94,creaseU));
+      float creaseBand=1.0-smoothstep(0.012,0.045,abs(vGeceClosedCrease.y-0.032));
+      outgoingLight=mix(outgoingLight,vec3(0.16,0.065,0.052),creaseBand*creaseTaper*geceCreaseClosure*0.78);
+      #include <opaque_fragment>`);
+    };
+    material.customProgramCacheKey=()=> 'gece-hybrid-skin-closed-crease-v164';
+    closedLidLines.push({lid:o,closure});
+   }
+  }
   o.material=material;
   blinkLidAudit.push({mesh:o.name,vertices:c.count,morphs:targets.length,normalMorphs:g.morphAttributes.normal.length});
  });
@@ -1481,6 +1527,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   for(const {lid,closure} of blinkOptical){
    const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
    const t=clamp((close-.5)/.38,0,1);closure.value=t*t*(3-2*t);
+  }
+  for(const {lid,closure} of closedLidLines){
+   const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
+   const t=clamp((close-.76)/.20,0,1);closure.value=t*t*(3-2*t);
   }
   avatar.updateMatrixWorld(true);
   return {clip:current,phase:p,blend:w};
