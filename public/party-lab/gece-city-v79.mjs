@@ -596,6 +596,49 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
+ // Final scalp continuity: the original head has a broad baked color
+ // boundary above the brows. Treat the upper skull as a single surface,
+ // rather than repeatedly testing the original warm-pigment mask.
+ if(faceShell){
+  const g=faceShell.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),n=g.getAttribute('normal'),w=g.getAttribute('geceSkinWeight');
+  if(p&&c&&n&&w){
+   g.computeBoundingBox();const b=g.boundingBox,sz=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   if(Math.min(sz.x,sz.y,sz.z)>1e-8){
+    const samples=[[],[],[]];
+    for(let i=0;i<p.count;i++){
+     const h=(p.getY(i)-b.min.y)/sz.y,r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+     if(h<.78||r<.48||gg>r+.04||bl>r+.04)continue;
+     samples[0].push(r);samples[1].push(gg);samples[2].push(bl);
+    }
+    if(samples[0].length>10){
+     const skin=samples.map(a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length*.5)];});
+     const cx=center.x,cy=b.min.y+sz.y*.45,cz=center.z;
+     const rx=sz.x*.5,ry=sz.y*.55,rz=sz.z*.5;
+     for(let i=0;i<p.count;i++){
+      const h=(p.getY(i)-b.min.y)/sz.y;
+      if(h<=.56)continue;
+      const r=c.getX(i),gg=c.getY(i),bl=c.getZ(i);
+      // In the transition zone retain darker detail. Above it, there is
+      // only scalp: even neutral bake vertices get the same treatment.
+      const pigment=smooth((r-.40)/.20)*(1-smooth((gg-r-.01)/.08));
+      const upper=smooth((h-.66)/.08);
+      const amount=smooth((h-.56)/.18)*(pigment+(1-pigment)*upper);
+      c.setXYZ(i,r+(skin[0]-r)*amount,gg+(skin[1]-gg)*amount,bl+(skin[2]-bl)*amount);
+      w.setX(i,w.getX(i)+(1-w.getX(i))*amount);
+      const analytic=new THREE.Vector3((p.getX(i)-cx)/(rx*rx),(p.getY(i)-cy)/(ry*ry),(p.getZ(i)-cz)/(rz*rz)).normalize();
+      const old=new THREE.Vector3().fromBufferAttribute(n,i).normalize();
+      const blend=smooth((h-.59)/.16)*.96;
+      if(analytic.lengthSq()>0&&blend>0){
+       old.lerp(analytic,blend).normalize();
+       n.setXYZ(i,old.x,old.y,old.z);
+      }
+     }
+     c.needsUpdate=w.needsUpdate=n.needsUpdate=true;
+    }
+   }
+  }
+ }
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
