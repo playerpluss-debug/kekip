@@ -386,6 +386,38 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   const value=storage.getItem(appearanceStorageKey(playerId));
   return value===null?null:restoreAppearance(value);
  }
+ // V120: opt-in inspection camera, independent from the city's gameplay camera.
+ // Frame actual mesh bounds, including current skinning and facial animation.
+ function frameInspection(camera,{view=0,region='head',padding=1.18,elevation=0}={}){
+  if(disposed)throw Error('Gece actor disposed');
+  if(!camera?.isOrthographicCamera&&!camera?.isPerspectiveCamera)throw TypeError('Invalid inspection camera');
+  if(!Number.isInteger(view)||view<0||view>7||!['head','body'].includes(region)||!Number.isFinite(padding)||padding<1||padding>3||!Number.isFinite(elevation)||Math.abs(elevation)>Math.PI/3)throw RangeError('Invalid inspection view');
+  avatar.updateWorldMatrix(true,true);
+  const subject=region==='head'?model.getObjectByName('Gece_head_reference'):avatar;
+  if(!subject)throw Error('Missing inspection subject');
+  const box=new THREE.Box3().setFromObject(subject,true);
+  const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+  const radius=size.length()*.5;
+  if(!Number.isFinite(radius)||radius<=0)throw Error('Invalid inspection bounds');
+  const angle=view*Math.PI/4;
+  const direction=new THREE.Vector3(Math.sin(angle)*Math.cos(elevation),Math.sin(elevation),Math.cos(angle)*Math.cos(elevation));
+  let distance=radius*3*padding;
+  if(camera.isPerspectiveCamera){
+   const vfov=camera.fov*Math.PI/180,aspect=camera.aspect;
+   if(!(vfov>0&&vfov<Math.PI&&aspect>0&&Number.isFinite(aspect)&&camera.zoom>0))throw RangeError('Invalid perspective projection');
+   const half=Math.atan(Math.tan(vfov/2)/camera.zoom*Math.min(1,aspect));
+   distance=radius*padding/Math.sin(half);
+  }else{
+   const width=camera.right-camera.left,height=camera.top-camera.bottom;
+   if(!(width>0&&height>0))throw RangeError('Invalid orthographic projection');
+   camera.zoom=Math.min(width,height)/(2*radius*padding);
+  }
+  const position=center.clone().addScaledVector(direction,distance);
+  if(camera.parent){camera.parent.updateWorldMatrix(true,false);camera.position.copy(camera.parent.worldToLocal(position));}else camera.position.copy(position);
+  camera.near=Math.max(.001,distance-radius*1.5);camera.far=distance+radius*2;
+  camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  return {view,region,center:center.toArray(),size:size.toArray(),distance};
+ }
  const mixer=new THREE.AnimationMixer(model),active=new Map();
  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
  const smooth=t=>t*t*(3-2*t);
@@ -408,5 +440,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {clip:current,phase:p,blend:w};
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();active.clear();}
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,character:'gece',modelHeight});
 }
