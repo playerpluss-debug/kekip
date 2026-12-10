@@ -134,8 +134,12 @@ async function main(){
     await page.waitForFunction(()=>window.CityOnline?.online,null,{timeout:30000});
     await page.getByRole('button',{name:'Kapat',exact:true}).click();
    }
-   await a.waitForFunction(()=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&x.motion22)&&window.KEKIPCity30Pilot.stats.renderer.geceLoads>=2,null,{timeout:90000});
-   const remoteOrigin=await a.evaluate(()=>{const x=window.CityOnline.remotes(1/60).find(x=>x.state.name==='qa_motion_b');return {x:x.state.x,y:x.state.y};});
+   const originHandle=await a.waitForFunction(()=>{
+    if(window.KEKIPCity30Pilot?.stats?.renderer?.geceLoads<2)return false;
+    const x=window.CityOnline?.remotes(1/60).find(x=>x.state?.name==='qa_motion_b'&&x.motion22);
+    return x&&Number.isFinite(x.state.x)&&Number.isFinite(x.state.y)?{x:x.state.x,y:x.state.y}:false;
+   },null,{timeout:90000});
+   const remoteOrigin=await originHandle.jsonValue();await originHandle.dispose();
    await b.bringToFront();await b.keyboard.down('ArrowRight');
    try{await a.waitForFunction(start=>window.CityOnline.remotes(1/60).some(x=>x.state.name==='qa_motion_b'&&Math.hypot(x.state.x-start.x,x.state.y-start.y)>.04&&x.motion22?.mode==='walk'),remoteOrigin,{timeout:30000});}finally{await b.keyboard.up('ArrowRight');}
    await a.bringToFront();await a.screenshot({path:'qa-gece-network.png'});
