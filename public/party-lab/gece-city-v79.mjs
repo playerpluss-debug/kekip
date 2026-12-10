@@ -155,6 +155,48 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    // Smooth transitions at pale skin/detail boundaries; keep neutral eye whites unlit.
    weights[i]=warm*warm*(3-2*warm);
   }
+  // V138: reduce abrupt baked forehead bands by spatially smoothing warm skin
+  // pigment, including duplicate vertices at UV seams. Never blend dark details.
+  if(o.name==='Gece_head_reference'){
+   o.geometry.computeBoundingBox();
+   const box=o.geometry.boundingBox,extent=box.getSize(new THREE.Vector3());
+   const radius=extent.y*.045;
+   if(radius>0){
+    const cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+    const bins=new Map(),key=(x,y,z)=>x+':'+y+':'+z;
+    const base=Float32Array.from(data),originalWeights=Float32Array.from(weights);
+    for(let i=0;i<pos.count;i++){
+     if(weights[i]<.25)continue;
+     const k=key(...cell(pos.getX(i),pos.getY(i),pos.getZ(i)));
+     if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+    }
+    for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+     const h=(y-box.min.y)/extent.y;
+     const t=clamp((h-.58)/.16,0,1);
+     const strength=.55*t*t*(3-2*t)*originalWeights[i];
+     if(strength<=0)continue;
+     const [cx,cy,cz]=cell(x,y,z);
+     let total=0,rr=0,gg=0,bb=0,ww=0;
+     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+      for(const k of bins.get(key(cx+a,cy+b,cz+c))||[]){
+       const d=Math.hypot(pos.getX(k)-x,pos.getY(k)-y,pos.getZ(k)-z)/radius;
+       if(d>=1)continue;
+       const w=(1-d)**2*originalWeights[k],j=k*source.itemSize;
+       total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;ww+=originalWeights[k]*w;
+      }
+     }
+     if(total>0){
+      const j=i*source.itemSize;
+      data[j]+=(rr/total-data[j])*strength;
+      data[j+1]+=(gg/total-data[j+1])*strength;
+      data[j+2]+=(bb/total-data[j+2])*strength;
+      weights[i]+=(ww/total-weights[i])*strength;
+     }
+    }
+    o.geometry.getAttribute('color').needsUpdate=true;
+   }
+  }
   o.geometry.setAttribute('geceSkinWeight',new THREE.BufferAttribute(weights,1));
   const old=o.material;
   // Eyelids need to retain their original baked shading during morph animation:
