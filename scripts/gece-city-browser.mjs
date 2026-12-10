@@ -102,6 +102,37 @@ try{
  }
  }finally{for(const {o,visible,material} of original){o.visible=visible;o.material=material;}for(const m of debugMaterials)m.dispose();scene.remove(actor.model);diagnostic.dispose();}
  const attribution=sheetCanvas.toDataURL('image/png').split(',')[1];
+ // V158: inspect an entire facial clip instead of three hand-picked timestamps.
+ // A closed lid may hide the iris, but must not turn the whole eye into black.
+ const blinkRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+ blinkRenderer.setSize(320,320);blinkRenderer.setClearColor(0x24202c,1);
+ const blinkScene=new THREE.Scene();blinkScene.add(new THREE.AmbientLight(0xffffff,2));
+ const blinkLight=new THREE.DirectionalLight(0xffffff,2);blinkLight.position.set(-2,4,5);blinkScene.add(blinkLight);blinkScene.add(actor.avatar);
+ const blinkCamera=new THREE.OrthographicCamera(-1,1,1,-1,.001,100);
+ const blinkCanvas=document.createElement('canvas');blinkCanvas.width=320*6;blinkCanvas.height=320*6;
+ const blinkCtx=blinkCanvas.getContext('2d',{willReadFrequently:true}),blinkFrames=[];
+ // Sample over 12 seconds so a short or long idle facial loop is exercised.
+ // The adapter wraps the actual authored clip duration internally.
+ try{
+  for(let i=0;i<36;i++){
+   const faceTime=i/3;
+   actor.update({action:'idle',yaw:0,phase:0,faceTime,dt:.1});
+   actor.frameInspection(blinkCamera,{view:0,region:'head',padding:1.15});
+   blinkRenderer.render(blinkScene,blinkCamera);
+   const x=(i%6)*320,y=Math.floor(i/6)*320;
+   blinkCtx.drawImage(blinkRenderer.domElement,x,y);
+   const pixels=blinkCtx.getImageData(x,y,320,320).data;
+   let green=0,dark=0;
+   for(let yy=110;yy<205;yy++)for(let xx=65;xx<255;xx++){
+    const k=(yy*320+xx)*4,r=pixels[k],g=pixels[k+1],b=pixels[k+2];
+    if(g>r+14&&g>b+10&&g>45)green++;
+    if(r<22&&g<22&&b<22)dark++;
+   }
+   blinkFrames.push({faceTime,green,dark});
+   blinkCtx.fillStyle='#fff';blinkCtx.font='15px sans-serif';blinkCtx.fillText(faceTime.toFixed(2)+' s',x+8,y+20);
+  }
+ }finally{blinkScene.remove(actor.avatar);blinkRenderer.dispose();}
+ const blinkSheet=blinkCanvas.toDataURL('image/png').split(',')[1];
  // V111: prove the cosmetic API is reversible, isolated and cache-safe.
  const eyeMeshes=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_fixed_eye_[LR]$/.test(o.name))eyeMeshes.push(o);});
  const beforeEyes=eyeMeshes.map(o=>({o,colors:Array.from(o.geometry.getAttribute('color').array),positions:Array.from(o.geometry.getAttribute('position').array),indices:Array.from(o.geometry.index.array)}));
@@ -168,13 +199,14 @@ try{
  const faces=canvas.toDataURL('image/png').split(',')[1];
  
 
- return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit};
+ return {samples,cache:{cached,uncached,hits:after.hits-before.hits},stats:renderer.stats,sheet,grades,faces,attribution,transitions,materialAudit,cosmeticAudit,opticalAudit,blinkFrames,blinkSheet};
  }finally{renderer.dispose();}
  });
  writeFileSync(resolve(out,'directions.png'),Buffer.from(report.sheet,'base64'));delete report.sheet;
  writeFileSync(resolve(out,'ambient-grades.png'),Buffer.from(report.grades,'base64'));delete report.grades;
  writeFileSync(resolve(out,'face-review.png'),Buffer.from(report.faces,'base64'));delete report.faces;
  writeFileSync(resolve(out,'face-attribution.png'),Buffer.from(report.attribution,'base64'));delete report.attribution;
+ writeFileSync(resolve(out,'eye-animation-sweep.png'),Buffer.from(report.blinkSheet,'base64'));delete report.blinkSheet;
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
