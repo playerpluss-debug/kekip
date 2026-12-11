@@ -23,6 +23,11 @@ export function createGolgeCityActor({THREE:T,gltf,modelHeight=1.75}){
  const bounds=new T.Box3().setFromObject(model,true),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<=0||!Number.isFinite(modelHeight)||modelHeight<=0)throw Error('Invalid Golge dimensions');
  const scale=modelHeight/height;
+ // Offline calibration of this exact SHA-256 asset: 128 equal intervals,
+ // choose the lower of the two toe joints at each interval midpoint and
+ // average its backward Z velocity. All 128 selected velocities are negative.
+ // This is a toe-joint estimate, not a skinned-sole contact measurement.
+ const walkingProfile=Object.freeze({modelSpeed:1.1080726588*scale,duration:walk.duration});
  normalization.scale.setScalar(scale);normalization.position.y=-bounds.min.y*scale;normalization.add(model);avatar.add(normalization);
  const rest=[...bones.values()].map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
  const mixer=new T.AnimationMixer(model),blinkAction=mixer.clipAction(blink),walkAction=mixer.clipAction(walk);
@@ -65,5 +70,5 @@ export function createGolgeCityActor({THREE:T,gltf,modelHeight=1.75}){
   avatar.updateMatrixWorld(true);
  }
  function dispose(){if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();const gs=new Set(),ms=new Set(),ss=new Set(),ts=new Set();model.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.skeleton)ss.add(o.skeleton);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());ss.forEach(x=>x.dispose());ts.forEach(x=>x.dispose());}
- return Object.freeze({character:'golge',avatar,model,pelvis:bones.get('pelvis'),update,dispose,modelHeight,walkDuration:walk.duration});
+ return Object.freeze({character:'golge',avatar,model,pelvis:bones.get('pelvis'),update,dispose,modelHeight,walkDuration:walk.duration,walkingProfile});
 }
