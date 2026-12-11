@@ -1581,11 +1581,12 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   let a=active.get(name);if(!a){a=mixer.clipAction(clips.get(name));a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();active.set(name,a);}
   a.enabled=true;a.paused=true;a.time=clamp(phase,0,1)*a.getClip().duration;a.setEffectiveWeight(weight);
  }
- function update({action='idle',yaw=0,phase=0,faceTime=0,dt=0}={}){
+ function update({action='idle',yaw=0,phase=0,faceTime=0,dt=0,immediate=false}={}){
   if(disposed)throw Error('Gece actor disposed');
   if(![yaw,phase,faceTime,dt].every(Number.isFinite)||dt<0)throw RangeError('Invalid Gece frame');
   const name=clipName(action,yaw),p=loops.has(action)?wrap(phase,1):clamp(phase,0,1);
   if(name!==current){previous=current;previousTime=lastPhase;current=name;elapsed=0;}
+  if(immediate){previous=null;elapsed=transition;}
   lastPhase=p;elapsed=Math.min(transition,elapsed+Math.min(.1,dt));
   const w=previous&&transition>0?smooth(elapsed/transition):1;
   const keep=new Set([current,facial.name]);
