@@ -163,6 +163,41 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    await page.locator('main').screenshot({path:path.join(out,'mixamo-walking-'+view+'-'+Math.round(phase*100)+'.png')});
   }
  }
+ // Exercise the actual city adapter + renderer path on an isolated canvas.
+ const cityPilot=await page.evaluate(async()=>{
+  const {createCityAvatar30Adapter}=await import('/party-lab/city-avatar-30-adapter.mjs');
+  const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+  const {createEmbeddedWalking}=await import('/party-lab/avatar30-mixamo.mjs');
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d'),view=createAvatar30CityRenderer({resolution:128,maxActors:1,walkingFactory:createEmbeddedWalking});
+  const bridge=createCityAvatar30Adapter({height:76});
+  let key=0;
+  function draw(f,character='golge'){return view.draw(ctx,{character,pose:{...f.pose,faceTime:key/30},yaw:f.yaw,x:128,y:190,height:76,cacheKey:++key,animationFrame:f,dt:1/30});}
+  try{
+   const initial=draw(bridge.advance({dt:1/30}));
+   const profile=view.getWalkingProfile();
+   if(!profile||!bridge.setWalkingProfile(profile))return {initial,profile,stats:view.stats};
+   const dx=profile.modelSpeed*(1/30)*76/1.75;
+   const first=bridge.advance({dt:1/30,dx}),firstDraw=draw(first);
+   const second=bridge.advance({dt:1/30,dx}),secondDraw=draw(second);
+   const expected=dx*1.75/76/(profile.modelSpeed*profile.duration);
+   const phaseError=Math.abs(((second.mixamoWalking.phase-first.mixamoWalking.phase+1)%1)-expected);
+   const walkingFrames=view.stats.mixamoFrames;
+   const stopped=bridge.advance({dt:1/30});draw(stopped);
+   const running=bridge.advance({dt:1/30,dx,run:true});draw(running);
+   bridge.jump();const jumping=bridge.advance({dt:1/30,dx});draw(jumping);
+   const activityFrames=view.stats.mixamoFrames;
+   bridge.reset();bridge.setWalkingProfile(null);
+   const geceDraw=draw(bridge.advance({dt:1/30}),'gece');
+   return {initial,profile,firstDraw,secondDraw,phaseError,walkingFrames,activityFrames,stopped:stopped.mixamoWalking.active,running:running.mixamoWalking.active,jumping:jumping.mixamoWalking.active,geceDraw,geceProfile:view.getWalkingProfile(),stats:view.stats};
+  }finally{view.dispose();}
+ });
+ fs.writeFileSync(path.join(out,'walking-city-pilot.json'),JSON.stringify(cityPilot,null,2));
+ assert.ok(cityPilot.initial&&cityPilot.firstDraw&&cityPilot.secondDraw,JSON.stringify(cityPilot));
+ assert.ok(cityPilot.phaseError<1e-6&&cityPilot.walkingFrames===2,JSON.stringify(cityPilot));
+ assert.equal(cityPilot.activityFrames,cityPilot.walkingFrames);
+ assert.equal(cityPilot.stopped,false);assert.equal(cityPilot.running,false);assert.equal(cityPilot.jumping,false);
+ assert.ok(cityPilot.geceDraw);assert.equal(cityPilot.geceProfile,null);assert.equal(cityPilot.stats.mixamoFailures,0);
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.KEKIPMotionCompare.setPhase(.5));await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].every(c=>Math.abs(c.width-c.clientWidth)<2));
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({samples,views:8,modes:4,mixamoSyntheticSamples:31,embeddedWalkingSamples:63,embeddedWalkingScreenshots:32,unchangedBoneScale:true,errors},null,2));console.log('Motion comparison: '+samples+' synchronized samples');
  }catch(e){console.error(e);process.exitCode=1;fs.writeFileSync(path.join(out,'errors.json'),JSON.stringify({errors,error:String(e),samples},null,2));}finally{await browser?.close();server.close();}})();
