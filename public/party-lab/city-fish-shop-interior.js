@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=10').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=11').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -254,7 +254,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   const v=[P(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h),P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)];
   const minX=Math.min(...v.map(q=>q[0])),maxX=Math.max(...v.map(q=>q[0])),minY=Math.min(...v.map(q=>q[1])),maxY=Math.max(...v.map(q=>q[1]));
   if(px+18*zoom<minX||px-18*zoom>maxX||py<minY||py-95*zoom>maxY)return 1;
-  const near=Math.min(Math.abs(p.x-x),Math.abs(p.x-(x+w)),Math.abs(p.y-y),Math.abs(p.y-(y+h)));
+  const near=Math.hypot(Math.max(x-p.x,0,p.x-(x+w)),Math.max(y-p.y,0,p.y-(y+h)));
   return Math.min(1,.25+near*.28);
  }
  for(const [x,y,w,h] of [[-.14,13.72,6.48,.46],[9.66,13.72,6.48,.46],[15.72,0,.46,13.72]]){
