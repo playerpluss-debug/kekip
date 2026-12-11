@@ -56,7 +56,7 @@ function create(city){
   {id:'fish-shop-back-stock',kind:'fish-wall-stock',x:3.65,y:1,w:3.1,h:1.55},
   {id:'fish-shop-bait',kind:'fish-bait',x:13,y:1.15,w:4.65,h:1.65},
   {id:'fish-shop-crates',kind:'fish-crates',x:14.45,y:4.6,w:2.1,h:2.75},
-  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.95,w:0.9,h:0.9},
+  {id:'fish-shop-seller',kind:'fish-seller',x:6.65,y:1.95,w:0.9,h:0.9},
   {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:4.5,h:1.45},
   {id:'fish-shop-tackle-display',kind:'fish-tackle-display',x:1.45,y:8.45,w:2.1,h:3},
   {id:'fish-shop-barrel',kind:'fish-barrel',x:1.25,y:11.25,w:1.45,h:1.45},
