@@ -71,7 +71,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
-  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime;frameUpdate(rig,frame,last);}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);const clip=walkingClips.get(id),walking=animationFrame?.mixamoWalking;if(clip&&walking?.active&&Number.isFinite(walking.phase)){clip.sample(walking.phase*clip.duration);stats.mixamoFrames++;}}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
+  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime;frameUpdate(rig,frame,last);}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);const clip=walkingClips.get(id),walking=animationFrame?.mixamoWalking;if(clip&&walking?.active&&Number.isFinite(walking.phase)){try{clip.sample(walking.phase*clip.duration);stats.mixamoFrames++;}catch(error){clip.dispose();walkingClips.delete(id);walkingFailed.add(id);stats.mixamoFailures++;rig.applyPose(pose);console.warn('Mixamo playback fallback',error);}}}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);lamp.updateMatrixWorld(true);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
@@ -82,7 +82,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
   const appearance=rig.geceGLB?(rig.getEyeStyle?.().revision??0):0;
-  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance;
+  const mixamoKey=walkingClips.has(id)&&animationFrame?.mixamoWalking?.active?'mixamo':'standard';
+  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
