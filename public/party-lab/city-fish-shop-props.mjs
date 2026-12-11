@@ -106,7 +106,7 @@ async function load(){
     const f=uniformModelFit([v.x,v.y,v.z],[mw,mh,md]);
     if(!Number.isFinite(f)||f<=0)throw Error('Invalid model scale');wrap.scale.setScalar(f);
     wrap.updateMatrixWorld(true);b=new T.Box3().setFromObject(wrap);const center=b.getCenter(new T.Vector3());
-    wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);audit.parts.push({file,selector:String(selector),ok:true,scale:f,width:fitted.max.x-fitted.min.x,height:fitted.max.y-fitted.min.y,depth:fitted.max.z-fitted.min.z,support:y,bottom:fitted.min.y});return fitted.max.y;
+    wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);audit.parts.push({file,selector:String(selector),ok:true,scale:f,width:fitted.max.x-fitted.min.x,height:fitted.max.y-fitted.min.y,depth:fitted.max.z-fitted.min.z,support:y,bottom:fitted.min.y,top:fitted.max.y,minX:fitted.min.x,maxX:fitted.max.x,minZ:fitted.min.z,maxZ:fitted.max.z});return fitted.max.y;
    }catch(e){audit.parts.push({file,selector:String(selector),ok:false,error:String(e.message||e)});console.warn('Retail asset part',key,file,String(selector),e);return false;}
   }
   const shop='tackle-shop-counter.glb',gear='low-poly-fishing-gear.glb';
@@ -116,7 +116,14 @@ async function load(){
   // KayKit meshes contain real legs, bevelled planks and wood atlas details.
   const furniture=(name,x,z,y,mw,md,mh,turn=0)=>place(name+'.gltf',null,x,z,y,mw,md,mh,turn);
   async function table(name,x,z,mw,md,turn=0){
-   return furniture(name,x,z,0,mw,md,1.45,turn);
+   const top=await furniture(name,x,z,0,mw,md,1.45,turn);
+   if(top===false)return {x,z,w:mw,d:md,top:base(.62)};
+   const p=audit.parts.at(-1);
+   // KayKit tabletop edge is inset 0.025 source units; leave additional safety clearance.
+   return {x,z,w:p.width*.90,d:p.depth*.90,top};
+  }
+  async function onTable(t,fn,fx,fz,fw,fd,mh){
+   return fn(t.x+t.w*fx,t.z+t.d*fz,t.top,t.w*fw,t.d*fd,mh);
   }
   function base(height=.58){
    box(0,0,0,w-.1,.1,d-.1,dark);
@@ -130,57 +137,59 @@ async function load(){
    }return height;
   }
   if(key==='fish-counter'){
-   // Use the original uninterrupted counter body, till, coins and real tackle accessories.
-   const ok=await place(shop,/^(Counter_|CashBox|Bell_|Coin_)/,0,0,0,w,d,2.05);
-   if(!ok)base(1.42);
-  }else if(key==='fish-rods'){
-   // Original GLB includes all five rods AND the rack; rotate as a unit against the left wall.
-   base(.20);
-   box(-w/2+.09,.2,0,.16,2.55,d-.08,dark);
-   box(-w/2+.14,2.7,0,.24,.08,d,edge);
-   for(let j=0;j<6;j++){
-    const zz=-d*.40+j*d*.16;
-    const ok=await place(shop,new RegExp('^Rod_'+(j%5)+'_'),.12,zz,.20,w*.63,d*.13,2.40,Math.PI/2);
-    if(!ok)await dock('fishingrod',.12,zz,.20,w*.63,d*.13,2.40);
+   // The source aquarium belongs on the counter: preserve its native relation to the worktop.
+   const ok=await place(shop,/^(Counter_|CashBox|Bell_|Coin_|Tank_|TankFish_)/,0,0,0,w,d,2.70);
+   if(ok===false){
+    const t=await table('table_long',0,0,w,d,Math.PI/2);
+    await onTable(t,(...a)=>place(shop,/^(CashBox|Bell_|Coin_)/,...a),-.22,0,.42,.80,.65);
+    await onTable(t,(...a)=>place(shop,/^(Tank_|TankFish_)/,...a),.25,0,.43,.80,1.05);
    }
-   box(-.52,1.67,0,.14,.09,d-.18,edge);
+  }else if(key==='fish-rods'){
+   // Keep original trough, bar and five complete rods in their authored relative positions.
+   const ok=await place(shop,/^(Rod_[0-4]_|RodRack_)/,0,0,0,w*.92,d*.94,2.65,Math.PI/2);
+   if(ok===false){
+    for(let j=0;j<5;j++){
+     const zz=d*(-.38+j*.19);
+     await place(shop,new RegExp('^Rod_'+j+'_'),.05,zz,0,w*.62,d*.15,2.40,Math.PI/2);
+    }
+   }
   }else if(key==='fish-wall-stock'){
-   // Complete KayKit cabinet: original geometry, including its integrated shelf decorations.
-   // Asset native extent is 4 x 4 x 1.3676. Fit it upright, without stretching.
    const shelf=await furniture('wall_shelves',0,-d*.08,0,w-.12,d*.76,2.95);
    if(shelf===false)base(.62);
   }else if(key==='fish-bait'){
-   // Real wall-mounted shelves over a genuine worktable. No opaque imitation cabinet.
-   let surface=await table('table_long',0,d*.08,w-.16,d*.84,Math.PI/2);
-   if(surface===false)surface=base(.62);
-   for(let i=0;i<4;i++){
-    const x=-w*.30+i*w*.20;
-    await g(i%2?'TackleBox':'Bucket',x,d*.12,surface,w*.17,d*.34,.47);
-   }
-   // The shelf top is the measured highest Y of the fitted asset; the rear edge is at the wall.
+   const t=await table('table_long',0,d*.08,w-.16,d*.84,Math.PI/2);
+   // Products fit within the *actual* uniform-scaled tabletop, not the collision slot.
+   await onTable(t,(...a)=>g('TackleBox',...a),-.29,0,.38,.76,.49);
+   await onTable(t,(...a)=>place(shop,/^BaitTin/, ...a),.11,-.18,.22,.35,.39);
+   await onTable(t,(...a)=>place(shop,'LineSpool', ...a),.28,.17,.23,.36,.36);
    for(let row=0;row<2;row++)for(let col=0;col<2;col++){
-    const x=(col?1:-1)*w*.235,z=-d*.25,baseY=1.22+row*.83;
+    const x=(col?1:-1)*w*.235,z=-d*.25,baseY=Math.max(1.12,t.top+.35)+row*.79;
     const top=await furniture('shelf_large',x,z,baseY,w*.45,d*.45,.55);
     if(top===false)continue;
+    const p=audit.parts.at(-1),sx=p.width*.90,sd=p.depth*.78;
     for(let i=0;i<2;i++){
-     const px=x+(i?1:-1)*w*.092;
-     if(row===0)await g(i?'TackleBox':'Bucket',px,z,top,w*.15,d*.29,.33);
-     else await dock('glassfloat',px,z,top,w*.14,d*.25,.38);
+     const n=col*2+i,px=x+(i?1:-1)*sx*.24;
+     if(row===0)await place(shop,new RegExp('^Lure_'+n+'(?:_|$)'),px,z,top,sx*.40,sd,.35);
+     else if(n<3)await place(shop,new RegExp('^Bobber_'+n+'_'),px,z,top,sx*.36,sd,.40);
+     else await dock('glassfloat',px,z,top,sx*.36,sd,.40);
     }
    }
   }else if(key==='fish-tackle-display'){
-   let surface=await table('table_long',0,0,w*.94,d*.96);
-   if(surface===false)surface=base(.54);
-   await g('TackleBox',-w*.20,-d*.25,surface,w*.40,d*.34,.48);
-   await g('Cooler',w*.20,-d*.25,surface,w*.40,d*.34,.48);
-   await g('Bucket',-w*.20,d*.21,surface,w*.38,d*.34,.48);
-   await g('TackleBox',w*.20,d*.21,surface,w*.38,d*.34,.42);
-  }else if(key.startsWith('fish-front-cabinet')){
-   let surface=await table('table_long',0,0,w*.96,d*.93,Math.PI/2);
-   if(surface===false)surface=base(.52);
-   await crate(-w*.26,0,surface,w*.31,d*.73,.65);
-   await dock('barrel',w*.05,0,surface,w*.22,d*.70,.52);
-   await dock('fishcrate',w*.30,0,surface,w*.26,d*.70,.40);
+   const t=await table('table_long',0,0,w*.94,d*.96);
+   await onTable(t,(...a)=>g('TackleBox',...a),-.22,-.25,.43,.40,.48);
+   await onTable(t,(...a)=>g('Cooler',...a),.22,-.25,.40,.40,.48);
+   await onTable(t,(...a)=>g('Bucket',...a),-.22,.22,.40,.40,.48);
+   await onTable(t,(...a)=>place(shop,/^TackleBox_Red/, ...a),.22,.22,.40,.40,.42);
+  }else if(key==='fish-front-cabinet-left'){
+   const t=await table('table_long',0,0,w*.96,d*.93,Math.PI/2);
+   await onTable(t,crate,-.24,0,.42,.76,.65);
+   await onTable(t,(...a)=>dock('fishcrate',...a),.24,0,.42,.76,.48);
+  }else if(key==='fish-front-cabinet-right'){
+   // Workbench with net gear; use the medium table and a separate floor barrel.
+   const t=await table('table_medium',-w*.22,0,w*.49,d*.93);
+   await onTable(t,(...a)=>g('TackleBox',...a),0,0,.76,.76,.50);
+   await dock('barrel',w*.26,0,0,w*.38,d*.73,.87);
+   await dock('ropecoil',w*.25,d*.32,0,w*.24,d*.26,.18);
   }else if(key==='fish-storage'){
    await crate(-w*.23,-d*.22,0,w*.5,d*.5,1.10);
    await crate(w*.22,d*.20,0,w*.5,d*.46,1.10);
