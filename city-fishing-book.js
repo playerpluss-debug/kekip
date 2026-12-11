@@ -1,6 +1,7 @@
 'use strict';
 // Account-bound catch ledger. Public routes are read-only until server-side
 // fishing round validation is connected. Never accept a catch from browser JSON.
+const {ensureInventorySchema,grantInventoryItem}=require('./city-inventory');
 const schemas=new WeakMap();
 function ensureFishingSchema(db){
  let pending=schemas.get(db);if(!pending){
@@ -32,21 +33,31 @@ async function validateCatch(fish){
 // Stable round UUID makes retries idempotent; another account cannot claim it.
 async function recordVerifiedCatch(db,accountId,roundId,fish){
  if(typeof accountId!=='string'||!accountId||typeof roundId!=='string'||!/^[a-f0-9-]{36}$/i.test(roundId))throw invalid();
- const f=await validateCatch(fish);await ensureFishingSchema(db);
- const result=await db.query(`INSERT INTO kekip_city_fish_catches(id,account_id,species,habitat,rarity,length_mm,weight_g)
- VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING RETURNING id`,[roundId,accountId,f.species,f.habitat,f.rarity,f.lengthMm,f.weightG]);
- if(result.rowCount)return {id:roundId,created:true};
- const prior=await db.query('SELECT id FROM kekip_city_fish_catches WHERE id=$1 AND account_id=$2 AND species=$3 AND habitat=$4 AND rarity=$5 AND length_mm=$6 AND weight_g=$7',[roundId,accountId,f.species,f.habitat,f.rarity,f.lengthMm,f.weightG]);
- if(!prior.rowCount)throw Object.assign(new Error('Balık kaydı çakıştı.'),{status:409});
- return {id:roundId,created:false};
+ const f=await validateCatch(fish);await ensureFishingSchema(db);await ensureInventorySchema(db);
+ const {FISH_CATALOG}=await catalog(),definition=FISH_CATALOG.find(x=>x.id===f.species);
+ const client=await db.connect();
+ try{
+  await client.query('BEGIN');
+  const args=[roundId,accountId,f.species,f.habitat,f.rarity,f.lengthMm,f.weightG];
+  const result=await client.query(`INSERT INTO kekip_city_fish_catches(id,account_id,species,habitat,rarity,length_mm,weight_g)
+  VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING RETURNING id`,args);
+  if(!result.rowCount){
+   const prior=await client.query('SELECT id FROM kekip_city_fish_catches WHERE id=$1 AND account_id=$2 AND species=$3 AND habitat=$4 AND rarity=$5 AND length_mm=$6 AND weight_g=$7',args);
+   if(!prior.rowCount)throw Object.assign(new Error('Balık kaydı çakıştı.'),{status:409});
+   // Original transaction already granted the item. Never recreate a sold item.
+  }else{
+   await grantInventoryItem(client,{id:'fish:'+roundId,accountId,definition:{key:f.species,category:'fish',stackable:false},metadata:{name:definition.name,habitat:f.habitat,rarity:f.rarity,lengthMm:f.lengthMm,weightG:f.weightG},source:'fishing'});
+  }
+  await client.query('COMMIT');return {id:roundId,created:!!result.rowCount};
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }
 async function readFishingBook(db,accountId,{limit=50,offset=0}={}){
- await ensureFishingSchema(db);
+ await ensureFishingSchema(db);await ensureInventorySchema(db);
  const {FISH_CATALOG,FISH_RARITIES}=await catalog();
  const [inventory,stats,total]=await Promise.all([
- db.query(`SELECT id,species,habitat,rarity,length_mm AS "lengthMm",weight_g AS "weightG",caught_at AS "caughtAt" FROM kekip_city_fish_catches WHERE account_id=$1 AND sold_at IS NULL ORDER BY caught_at DESC,id DESC LIMIT $2 OFFSET $3`,[accountId,limit,offset]),
- db.query(`SELECT species,count(*)::int AS "caughtCount",count(*) FILTER(WHERE sold_at IS NULL)::int AS "ownedCount",max(length_mm)::int AS "recordLengthMm",max(weight_g)::int AS "recordWeightG",min(caught_at) AS "firstCaughtAt" FROM kekip_city_fish_catches WHERE account_id=$1 GROUP BY species`,[accountId]),
- db.query('SELECT count(*)::int AS total FROM kekip_city_fish_catches WHERE account_id=$1 AND sold_at IS NULL',[accountId])
+ db.query(`SELECT c.id,c.species,c.habitat,c.rarity,c.length_mm AS "lengthMm",c.weight_g AS "weightG",c.caught_at AS "caughtAt" FROM kekip_city_fish_catches c JOIN kekip_city_inventory i ON i.id='fish:'||c.id AND i.account_id=c.account_id AND i.quantity>0 WHERE c.account_id=$1 ORDER BY c.caught_at DESC,c.id DESC LIMIT $2 OFFSET $3`,[accountId,limit,offset]),
+ db.query(`SELECT c.species,count(*)::int AS "caughtCount",count(*) FILTER(WHERE i.quantity>0)::int AS "ownedCount",max(c.length_mm)::int AS "recordLengthMm",max(c.weight_g)::int AS "recordWeightG",min(c.caught_at) AS "firstCaughtAt" FROM kekip_city_fish_catches c LEFT JOIN kekip_city_inventory i ON i.id='fish:'||c.id AND i.account_id=c.account_id WHERE c.account_id=$1 GROUP BY c.species`,[accountId]),
+ db.query(`SELECT count(*)::int AS total FROM kekip_city_fish_catches c JOIN kekip_city_inventory i ON i.id='fish:'||c.id AND i.account_id=c.account_id AND i.quantity>0 WHERE c.account_id=$1`,[accountId])
  ]);
  const bySpecies=new Map(stats.rows.map(x=>[x.species,x]));
  return {inventory:inventory.rows,inventoryTotal:total.rows[0].total,limit,offset,collection:FISH_CATALOG.map(f=>({id:f.id,name:f.name,habitat:f.waterBody,rarity:f.rarity,rarityLabel:FISH_RARITIES[f.rarity].label,rarityColor:FISH_RARITIES[f.rarity].color,...(bySpecies.get(f.id)??{caughtCount:0,ownedCount:0,recordLengthMm:null,recordWeightG:null,firstCaughtAt:null})})),discovered:stats.rows.filter(x=>FISH_CATALOG.some(f=>f.id===x.species)).length,totalSpecies:FISH_CATALOG.length};
