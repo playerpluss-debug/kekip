@@ -1,0 +1,4 @@
+Bamboo Fishing Rod — Grab3D, CC0 1.0 (source GLB metadata)
+https://grab3d.com/models/sports/bamboo-fishing-rod/
+https://creativecommons.org/publicdomain/zero/1.0/
+KEKIP modifications: detached float; removed baked line and weights; grip origin and guide/tip sockets. Original PBR textures retained.

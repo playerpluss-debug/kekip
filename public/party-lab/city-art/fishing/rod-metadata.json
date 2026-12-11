@@ -1,0 +1,73 @@
+{
+  "id": "bamboo",
+  "source": "https://grab3d.com/models/sports/bamboo-fishing-rod/",
+  "license": "CC0-1.0",
+  "originalTriangles": 15836,
+  "rodTriangles": 13916,
+  "floatTriangles": 808,
+  "removedBakedLineTriangles": 912,
+  "removedWeightsTriangles": 200,
+  "grip": [
+    0,
+    0,
+    0
+  ],
+  "tip": [
+    1.746,
+    -0.0172,
+    0.0
+  ],
+  "guides": [
+    [
+      0.43000000000000005,
+      -0.0040999999999999995,
+      0.025
+    ],
+    [
+      0.65,
+      -0.0063,
+      0.0228
+    ],
+    [
+      0.8700000000000001,
+      -0.0085,
+      0.0207
+    ],
+    [
+      1.09,
+      -0.010700000000000001,
+      0.0183
+    ],
+    [
+      1.31,
+      -0.0129,
+      0.0165
+    ],
+    [
+      1.51,
+      -0.014700000000000001,
+      0.0147
+    ],
+    [
+      1.746,
+      -0.0172,
+      0.0
+    ]
+  ],
+  "reelPivot": [
+    0.1899999856948853,
+    -0.016338117212057114,
+    0.06761452555656433
+  ],
+  "reelAxis": [
+    0,
+    1,
+    0
+  ],
+  "forwardAxis": [
+    1,
+    0,
+    0
+  ],
+  "note": "Grip and guide positions derived from mesh bounds; in-hand fit and reel rotation require visual verification. Source materials retained."
+}
