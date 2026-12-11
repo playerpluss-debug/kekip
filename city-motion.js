@@ -68,7 +68,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
   return p;
  }
  function beginFishing(account,token,id,target,rod,ttl){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.beginFishing(account,id,target,rod,ttl);}
- function updateFishing(account,token,id,phase,ttl,rod){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.updateFishing(account,id,phase,ttl,rod);}
+ function updateFishing(account,token,id,phase,ttl,rod,fish){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.updateFishing(account,id,phase,ttl,rod,fish);}
  return {updateLook,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
 }
 module.exports={attachCityMotion};
