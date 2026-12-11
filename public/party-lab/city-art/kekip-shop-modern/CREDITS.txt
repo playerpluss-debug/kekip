@@ -1,0 +1,5 @@
+KEKIP Mağaza — game-specific rendered artwork, not a standalone asset library.
+Vinish.dev: Boutique Cash Desk, Boutique Clothing Rack, Fitting Room Row, Shoe Wall, Three-Way Fitting Mirror, Wall Cubby Shelving. https://vinish.dev/free-3d-models/clothing-store — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Changes: normalization, palette adjustments, rotations, game-specific rendering.
+3DAssets.dev Retail Store Fixtures and Mall: Female/Male mannequin, Feature display podium, Folded stock cube unit, Mid-floor gondola. CC0 1.0 https://3dassets.dev/packs/retail-store-fixtures-and-mall
+Shuriken Studio Jewellery Store Set: rings and watches display cases, rendered for KEKIP City only. https://shuriken.studio/models/furniture/jewellery-store-set — https://shuriken.studio/legal/models . Do not redistribute as standalone assets.
+Architecture: original KEKIP project geometry.
