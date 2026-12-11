@@ -54,7 +54,7 @@ function createDirectionRetargeter(rigs,source){
   const targetBasis=basis(bones.get('left_hip').getWorldPosition(new T.Vector3()),bones.get('right_hip').getWorldPosition(new T.Vector3()),dir(p,s),new T.Vector3(0,0,1).applyQuaternion(qWorld(rig.avatar)));
   const transform=v=>new T.Vector3().addScaledVector(targetBasis.x,v.x).addScaledVector(targetBasis.y,v.y).addScaledVector(targetBasis.z,v.z).normalize();
   const feet=[bones.get('left_foot'),bones.get('right_foot')];
-  const ground=()=>Math.min(...feet.map(b=>b.getWorldPosition(new T.Vector3()).y));
+  const ground=()=>source.soleContact&&rig.soleGroundY?rig.soleGroundY():Math.min(...feet.map(b=>b.getWorldPosition(new T.Vector3()).y));
   const floor=ground();
   const rest=rig.bones.map(b=>({b,q:b.quaternion.clone(),p:b.position.clone(),s:b.scale.clone()}));
   const links=pairs.flatMap(([name,a,b])=>{
@@ -88,8 +88,8 @@ function createDirectionRetargeter(rigs,source){
     const parent=qWorld(bone.parent).invert();bone.quaternion.copy(parent.multiply(desired)).normalize();
     bone.updateWorldMatrix(false,true);
    }
-   // In-place walking: use the lowest ankle as a vertical reference.
-   // Sole contact and horizontal locking require subsequent visual QA.
+   // Embedded walking uses the actual sole support; legacy parsed-source
+   // mode retains ankle reference. Horizontal locking remains separate.
    const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
   }
  }
@@ -106,7 +106,7 @@ export function createEmbeddedWalking(rigs){
  if(data.length!==33*17*3)throw Error('Invalid Walking direction data');
  const duration=31/30,vector=(f,i)=>new T.Vector3().fromArray(data,(f*17+i)*3).normalize();
  const restDirections=new Map(pairs.map(([name],i)=>[name,vector(0,i)]));
- return createDirectionRetargeter(rigs,{duration,bones:65,tracks:159,missing:[],restDirections,
+ return createDirectionRetargeter(rigs,{duration,bones:65,tracks:159,missing:[],restDirections,soleContact:true,
   frame(t){const f=T.MathUtils.clamp(t*30,0,31),a=Math.floor(f),b=Math.min(31,a+1);return new Map(pairs.map(([name],i)=>[name,vector(a+1,i).lerp(vector(b+1,i),f-a).normalize()]));},
   dispose(){}
  });
