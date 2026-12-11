@@ -1,4 +1,4 @@
-import {prepare as prepareShopProps,portrait as selectedMerchantPortrait} from './city-fish-shop-props.mjs?v=10';
+import {prepare as prepareShopProps,portrait as selectedMerchantPortrait} from './city-fish-shop-props.mjs?v=11';
 import {mountFishPortrait} from './city-fish-portraits.mjs?v=1';
 // Fishing shop: server-authoritative prices, ownership, purchases and equipment selection.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
