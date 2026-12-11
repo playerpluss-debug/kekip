@@ -21,10 +21,10 @@ export function createGeceCityWalking(actor){
  }
  function shiftY(delta){root.getWorldPosition(v);v.y+=delta;root.position.copy(root.parent.worldToLocal(v));actor.avatar.updateMatrixWorld(true);}
  const n=64,corrections=[],positions=[];
- let modelSpeed;
+ let modelSpeed,soleVertexCount=0;
  try{
   actor.update({action:'idle',yaw:0,phase:0,faceTime:0,dt:.16});
-  const sole=createGeceSoleProbe(T,actor),baseline=sole.measure(),floor=Math.min(baseline.left,baseline.right);
+  const sole=createGeceSoleProbe(T,actor),baseline=sole.measure(),floor=Math.min(baseline.left,baseline.right);soleVertexCount=sole.counts.L+sole.counts.R;
   for(let i=0;i<=n;i++){
    raw(i/n);
    const height=sole.measure(),offset=floor-Math.min(height.left,height.right);
@@ -40,7 +40,7 @@ export function createGeceCityWalking(actor){
   modelSpeed=velocities.reduce((a,b)=>a+b,0)/n;
   if(!Number.isFinite(modelSpeed)||modelSpeed<.1||modelSpeed>3)throw Error('Invalid Gece stride speed');
  }catch(e){preview.dispose();throw e;}finally{restore();actor.avatar.updateMatrixWorld(true);}
- const profile=Object.freeze({modelSpeed,duration:preview.duration});
+ const profile=Object.freeze({modelSpeed,duration:preview.duration,soleSamples:n+1,soleVertices:soleVertexCount,maxSoleCorrection:Math.max(...corrections.map(Math.abs)),calibration:'skinned-sole-contact'});
  function apply(phase){
   if(disposed||!Number.isFinite(phase))throw Error('Invalid Gece walking phase');
   try{raw(phase);const f=((phase%1+1)%1)*n,i=Math.floor(f);shiftY(T.MathUtils.lerp(corrections[i],corrections[Math.min(n,i+1)],f-i));}
