@@ -52,17 +52,20 @@ function create(city){
  register({id:'shop-interior',name:'KEKIP Mağaza',world:shopWorld,gates:[]});
  // Fishing shop: a distinct scene shared by the browser and authoritative city server.
  const fishObjects=[
-  {id:'fish-shop-rods',kind:'fish-rods',x:1.8,y:3.8,w:1.5,h:5.2},
-  {id:'fish-shop-bait',kind:'fish-bait',x:13,y:1.8,w:4.1,h:1.35},
-  {id:'fish-shop-crates',kind:'fish-crates',x:13.55,y:5.2,w:2.5,h:2.4},
-  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.55,w:.9,h:.9},
-  {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:5.8,h:1.45},
-  {id:'fish-shop-barrel',kind:'fish-barrel',x:1.6,y:11.5,w:1.35,h:1.35},
-  {id:'fish-shop-net',kind:'fish-net',x:14.6,y:11.1,w:1.4,h:1.2},
-  {id:'fish-shop-tackle-display',kind:'fish-tackle-display',x:3.2,y:8.1,w:2.6,h:2.4},
-  {id:'fish-shop-storage',kind:'fish-storage',x:12.75,y:9.0,w:2.4,h:2.1},
-  {id:'fish-shop-planter-left',kind:'fish-planter',x:3.8,y:12.5,w:1.2,h:1.2},
-  {id:'fish-shop-planter-right',kind:'fish-planter',x:11.9,y:12.5,w:1.2,h:1.2}
+  {id:'fish-shop-rods',kind:'fish-rods',x:1.15,y:4.15,w:1.65,h:5},
+  {id:'fish-shop-back-stock',kind:'fish-wall-stock',x:3.65,y:1,w:3.1,h:1.55},
+  {id:'fish-shop-bait',kind:'fish-bait',x:13,y:1.15,w:4.65,h:1.65},
+  {id:'fish-shop-crates',kind:'fish-crates',x:14.45,y:4.6,w:2.1,h:2.75},
+  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.95,w:0.9,h:0.9},
+  {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:4.5,h:1.45},
+  {id:'fish-shop-tackle-display',kind:'fish-tackle-display',x:1.45,y:8.45,w:2.1,h:3},
+  {id:'fish-shop-barrel',kind:'fish-barrel',x:1.25,y:11.25,w:1.45,h:1.45},
+  {id:'fish-shop-storage',kind:'fish-storage',x:14.35,y:8,w:2.25,h:3.35},
+  {id:'fish-shop-net',kind:'fish-net',x:14.55,y:10.75,w:1.55,h:1.7},
+  {id:'fish-shop-front-left',kind:'fish-front-cabinet',x:3.55,y:12.65,w:3.1,h:1.65},
+  {id:'fish-shop-front-right',kind:'fish-front-cabinet',x:12.4,y:12.65,w:3.2,h:1.65},
+  {id:'fish-shop-planter-left',kind:'fish-planter',x:5.65,y:12.55,w:0.85,h:0.85},
+  {id:'fish-shop-planter-right',kind:'fish-planter',x:10.35,y:12.55,w:0.85,h:0.85}
  ];
  const fishWorld={...shopWorld,objects:fishObjects,districtName:()=> 'Balıkçı Dükkânı'};
  fishWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!fishObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
