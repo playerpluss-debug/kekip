@@ -14,9 +14,9 @@ import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTF
 import {loadGeceCityActor} from './gece-city-v79.mjs?v=168';
 import {loadGolgeCityActor} from './golge-city-glb.mjs?v=7';
 import {idlePose} from './avatar30-motion.mjs?v=181';
-import {createCityFishing} from './avatar30-city-fishing.mjs?v=2';
-import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=2';
-import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=2';
+import {createCityFishing} from './avatar30-city-fishing.mjs?v=3';
+import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=3';
+import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=3';
 const el=id=>document.getElementById(id),view=el('view'),status=el('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x302a43);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;view.prepend(renderer.domElement);
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,.01,50);cam.position.set(0,4.65,6);cam.lookAt(0,.85,0);

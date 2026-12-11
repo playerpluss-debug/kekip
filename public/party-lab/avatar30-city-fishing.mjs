@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createDirectionRetargeter} from './avatar30-mixamo.mjs?v=8';
 import {createFishingLibrary} from './avatar30-fishing-source.mjs?v=2';
-import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=2';
+import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=3';
 import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,name] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=name+'_'+suffix;
@@ -119,6 +119,45 @@ export function createCityFishing(actor,dataset){
   }
   actor.avatar.updateMatrixWorld(true);
  }
+ // Distinct loss reaction: slumped chest, lowered head, dropped arms,
+ // then a small disappointed head shake. No victory arm motion is reused.
+ function disappointed(state,forward){
+  const duration=state.phaseDuration??2.4,u=clamp(state.time/duration,0,1);
+  const slump=smooth(u/.18)*(1-smooth((u-.78)/.22));
+  const shake=smooth((u-.28)/.10)*(1-smooth((u-.68)/.10))*Math.sin((u-.28)*Math.PI*9);
+  const up=new T.Vector3(0,1,0),f=forward?.isVector3?forward.clone().setY(0).normalize():new T.Vector3(0,0,1);
+  if(f.lengthSq()<.9)f.set(0,0,1);
+  const axis=new T.Vector3().crossVectors(up,f).normalize();
+  const tilt=(name,dir,angle)=>{
+   const b=bone(name);
+   const q=new T.Quaternion().setFromAxisAngle(dir,angle);
+   b.quaternion.copy(worldQ(b.parent).invert().multiply(q.multiply(worldQ(b))).normalize());
+   b.updateWorldMatrix(false,true);
+  };
+  // Positive rotation about up × forward tilts the vertical axis forward.
+  // Distribute the lean across the torso so the head does not snap.
+  tilt('spine',axis,.12*slump);
+  tilt('chest',axis,.18*slump);
+  tilt('neck',axis,.13*slump);
+  tilt('head',axis,.25*slump);
+  tilt('head',up,.13*shake);
+  const sideAxis=world(bone('shoulder_R')).sub(world(bone('shoulder_L'))).setY(0).normalize();
+  if(sideAxis.lengthSq()<.9)sideAxis.copy(axis);
+  for(const [suffix,sign] of [['L',-1],['R',1]]){
+   const shoulder=bone('shoulder_'+suffix),elbow=bone('elbow_'+suffix),wrist=bone('wrist_'+suffix);
+   const a=world(shoulder),b=world(elbow),c=world(wrist),upper=a.distanceTo(b),lower=b.distanceTo(c);
+   const out=sideAxis.clone().multiplyScalar(sign);
+   // Keep both elbows and wrists below their parent joints. The hands
+   // hang alongside the thighs; no outward fist pumps or lifted arms.
+   const upperDir=up.clone().negate().addScaledVector(out,.22).addScaledVector(f,.08+.12*slump).normalize();
+   const foreDir=up.clone().negate().addScaledVector(out,.08).addScaledVector(f,.10+.10*slump).normalize();
+   align(shoulder,elbow,a.clone().addScaledVector(upperDir,upper),slump);
+   align(elbow,wrist,world(elbow).addScaledVector(foreDir,lower),slump);
+   const i=targets.findIndex(x=>x.b===wrist);
+   if(i>=0)wrist.quaternion.slerp(saved.q[i],slump);
+  }
+  actor.avatar.updateMatrixWorld(true);
+ }
  function display(state,weight,forward){
   if(!state?.fish||!forward?.isVector3)throw Error('Display requires a fish and world-facing vector');
   const l=bone('shoulder_L'),r=bone('shoulder_R'),le=bone('elbow_L'),re=bone('elbow_R'),lw=bone('wrist_L'),rw=bone('wrist_R');
@@ -146,7 +185,7 @@ export function createCityFishing(actor,dataset){
     actor.avatar.updateMatrixWorld(true);grip=display(state,w,forward);
    }else if(kind==='disappointed'){
     for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(transition.from[i]).slerp(saved.q[i],w);
-    actor.avatar.updateMatrixWorld(true);safeReaction(kind,state,forward);
+    actor.avatar.updateMatrixWorld(true);disappointed(state,forward);
    }else{
     const r=clips.get(kind),f=fishingClipTime(kind,state.clipTime,r.duration)/r.duration*r.N,i=Math.min(r.N-1,Math.floor(f)),u=f-i;
     for(let k=0;k<targets.length;k++){q.slerpQuaternions(r.poses[i][k],r.poses[i+1][k],u);targets[k].b.quaternion.copy(transition.from[k]).slerp(q,w);}

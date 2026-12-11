@@ -1,5 +1,5 @@
 // Presentation only. Catch result comes from the game, never this clock.
-export function createFishingPresentation(profiles,{displaySeconds=3,castSeconds=1.65,castSourceEnd=2.7,disappointedSeconds=1.5}={}){
+export function createFishingPresentation(profiles,{displaySeconds=3,castSeconds=1.65,castSourceEnd=2.7,disappointedSeconds=2.4}={}){
  const duration=k=>{const d=profiles?.[k]?.duration;if(!Number.isFinite(d)||d<=0)throw Error('Missing clip '+k);return d;};
  const castEnd=Math.min(duration('cast'),Math.max(.1,castSourceEnd));
  const lengths={cast:Math.min(castEnd,Math.max(.1,castSeconds)),reel:duration('reel'),failed:duration('failed'),disappointed:Math.max(.5,Math.min(5,disappointedSeconds)),victory:duration('victory'),display:Math.max(.5,Math.min(15,displaySeconds))};duration('idle');
