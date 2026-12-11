@@ -1,0 +1,61 @@
+/* Quiet Lake Fishing — 3D Assets, CC0 1.0.
+   https://3dassets.dev/packs/quiet-lake-fishing
+   Optional decorative GLBs only. No economy, collisions or player model changes.
+   Bake once into transparent 2D sprites; never create a renderer per frame. */
+const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,cooler:22407});
+const sprites=new Map();
+let loading=null;
+function disposeModel(model){
+ const geometries=new Set(),materials=new Set();
+ model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
+ for(const g of geometries)g.dispose();
+ for(const m of materials)m.dispose();
+}
+async function load(){
+ const [T,{GLTFLoader}]=await Promise.all([
+  import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
+  import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')
+ ]);
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+ renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ const loader=new GLTFLoader();
+ try{
+  for(const [key,id] of Object.entries(sources)){
+   let model;
+   try{
+    const response=await fetch('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb',{signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    model=(await loader.parseAsync(await response.arrayBuffer(),'')).scene;
+    model.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+    if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
+    model.position.sub(new T.Vector3(center.x,box.min.y,center.z));model.updateMatrixWorld(true);
+    const scene=new T.Scene();scene.add(model);
+    scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
+    const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
+    const fill=new T.DirectionalLight(0xc9bcff,1.3);fill.position.set(4,3,-4);scene.add(fill);
+    const span=Math.max(size.x,size.y,size.z)*1.8;
+    const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);
+    const target=new T.Vector3(0,size.y*.5,0);camera.position.copy(target).add(new T.Vector3(5,4.0825,5));camera.lookAt(target);camera.updateMatrixWorld(true);
+    renderer.render(scene,camera);
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
+    const pixels=ctx.getImageData(0,0,320,320).data;let l=320,r=-1,t=320,b=-1;
+    for(let y=0;y<320;y++)for(let x=0;x<320;x++)if(pixels[(y*320+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    if(r<l||b<t)throw Error('Empty prop image');
+    l=Math.max(0,l-2);t=Math.max(0,t-2);r=Math.min(319,r+2);b=Math.min(319,b+2);
+    const anchor=new T.Vector3(0,0,0).project(camera),cropped=document.createElement('canvas');cropped.width=r-l+1;cropped.height=b-t+1;
+    cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
+    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t});
+   }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
+   finally{if(model)disposeModel(model);}
+  }
+ }finally{renderer.dispose();renderer.forceContextLoss();}
+}
+export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
+export function draw(g,key,x,y,zoom,maxWidth,maxHeight){
+ const sprite=sprites.get(key);if(!sprite)return false;
+ const s=Math.min(maxWidth/sprite.canvas.width,maxHeight/sprite.canvas.height)*zoom;
+ if(!Number.isFinite(s)||s<=0)return false;
+ g.drawImage(sprite.canvas,x-sprite.ax*s,y-sprite.ay*s,sprite.canvas.width*s,sprite.canvas.height*s);return true;
+}
