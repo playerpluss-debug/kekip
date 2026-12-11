@@ -47,7 +47,7 @@ export function createMixamoSource(source,rigs){
   dispose(){mixer.stopAllAction();mixer.uncacheRoot(source);source.traverse(o=>{o.geometry?.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose();});}
  });
 }
-function createDirectionRetargeter(rigs,source){
+export function createDirectionRetargeter(rigs,source){
  const targets=rigs.map(rig=>{
   const bones=new Map(rig.bones.map(b=>[b.name,b]));rig.avatar.updateMatrixWorld(true);
   const p=bones.get('pelvis'),s=bones.get('spine');
@@ -70,11 +70,12 @@ function createDirectionRetargeter(rigs,source){
    const axis=child?dir(bone,child).applyQuaternion(qWorld(bone).invert()):new T.Vector3(0,name.endsWith('_hand')?-1:name==='head'?1:0,name.endsWith('_foot')?1:0);
    return [{bone,axis,sourceRest:transform(sourceRest),restWorld:initialInverse.clone().multiply(qWorld(bone))}];
   });
-  return {rig,transform,rest,links,ground,floor,feet,forward:localBasis.z,profile:null};
+  const hipHeight=p.getWorldPosition(new T.Vector3()).y-rig.avatar.getWorldPosition(new T.Vector3()).y-floor;
+  return {rig,transform,rest,links,ground,floor,feet,hipHeight,forward:localBasis.z,profile:null};
  });
  function sampleRaw(seconds){
   const t=((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
-  for(const {rig,transform,rest,links,ground,floor} of targets){
+  for(const {rig,transform,rest,links,ground,floor,hipHeight} of targets){
    for(const {b,q,p,s} of rest){b.quaternion.copy(q);b.position.copy(p);b.scale.copy(s);}
    rig.avatar.updateWorldMatrix(true,true);
    const orientation=qWorld(rig.avatar);
@@ -96,7 +97,7 @@ function createDirectionRetargeter(rigs,source){
    }
    // Embedded walking uses the actual sole support; legacy parsed-source
    // mode retains ankle reference. Horizontal locking remains separate.
-   const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor+rig.avatar.getWorldPosition(new T.Vector3()).y-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
+   const root=rig.root,world=root.getWorldPosition(new T.Vector3());const lift=source.flightLift?source.flightLift(t)*hipHeight:0;world.y+=floor+rig.avatar.getWorldPosition(new T.Vector3()).y-ground()+lift;root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
   }
  }
  // Calibrate a constant ground speed from stance-foot velocity, then use
