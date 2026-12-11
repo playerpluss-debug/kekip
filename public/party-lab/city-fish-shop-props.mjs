@@ -64,9 +64,24 @@ async function load(){
  const BAKE=512;renderer.setSize(BAKE,BAKE,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader(),buffers=new Map(),parsedSources=new Map(),composites=[];
+ async function fetchWithRetry(url,timeout){
+  let last;
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.max(12000,timeout)*(attempt+1));
+   try{
+    const r=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default'});
+    if(!r.ok)throw Error('HTTP '+r.status+' '+url);
+    return await r.arrayBuffer();
+   }catch(e){last=e;}finally{clearTimeout(timer);}
+  }
+  throw last;
+ }
  function fetchBuffer(url,timeout){
   const key=String(url);
-  if(!buffers.has(key))buffers.set(key,fetch(url,{signal:AbortSignal.timeout(timeout)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();}));
+  if(!buffers.has(key)){
+   const task=fetchWithRetry(url,timeout).catch(e=>{buffers.delete(key);throw e;});
+   buffers.set(key,task);
+  }
   return buffers.get(key);
  }
  // Fetch the local packs concurrently; render models one at a time on one WebGL context.
@@ -78,7 +93,10 @@ async function load(){
  async function loadPart(file,selector){
   const url=new URL(folder+file,location.href);
   const urlKey=String(url);
-  if(!parsedSources.has(urlKey))parsedSources.set(urlKey,fetchBuffer(url,6000).then(buf=>loader.parseAsync(buf,new URL('.',url).href)).then(gltf=>gltf.scene));
+  if(!parsedSources.has(urlKey)){
+   const task=fetchBuffer(url,15000).then(buf=>loader.parseAsync(buf,new URL('.',url).href)).then(gltf=>gltf.scene).catch(e=>{parsedSources.delete(urlKey);buffers.delete(urlKey);throw e;});
+   parsedSources.set(urlKey,task);
+  }
   // Clone transforms for every placement. Mesh buffers/materials are shared and freed only after all sprites are baked.
   const scene=(await parsedSources.get(urlKey)).clone(true);
   if(!selector)return scene;
@@ -157,7 +175,7 @@ async function load(){
    if(ok===false){
     for(let j=0;j<5;j++){
      const zz=d*(-.38+j*.19);
-     await place(shop,new RegExp('^Rod_'+j+'_'),.05,zz,0,w*.62,d*.15,2.40,Math.PI/2);
+     if(await place(shop,new RegExp('^Rod_'+j+'_'),.05,zz,0,w*.62,d*.15,2.40,Math.PI/2)===false)await dock('fishingrod',.05,zz,0,w*.62,d*.15,2.40);
     }
    }
   }else if(key==='fish-wall-stock'){
@@ -229,7 +247,7 @@ async function load(){
   root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);audit.bounds={min:bounds.min.toArray(),max:bounds.max.toArray()};audit.missing=audit.parts.filter(p=>!p.ok).length;root.userData.remainders=garbage;return root;
  }
  try{
-  for(const key of ['merchant',...merchantAngles.filter(a=>a!==0).map(a=>'merchantYaw'+a),'floor','floorDark',...Object.keys(retail),...Object.keys(selected).filter(k=>!k.startsWith('floor')&&k!=='merchant')]){
+  for(const key of ['merchant','floor','fish-counter','fish-rods','fish-bait',...Object.keys(retail).filter(k=>!['fish-counter','fish-rods','fish-bait'].includes(k)),...Object.keys(selected).filter(k=>k!=='floor'&&k!=='merchant'),...merchantAngles.filter(a=>a!==0).map(a=>'merchantYaw'+a)]){
    const id=sources[key];
    let model,full,detached=[];
    try{
@@ -327,14 +345,14 @@ async function load(){
  }
 }
 export function prepare(){
- if(!loading){phase='loading';loading=load().then(()=>{phase=essential.every(k=>sprites.has(k))?'ready':'partial';}).catch(e=>{phase='failed';loadError=String(e.message||e);console.warn('Fish shop asset preparation unavailable',e);});}
+ if(!loading){phase='loading';loading=load().then(()=>{phase=essential.every(k=>sprites.has(k))&&!getAssetAudit().some(a=>a.missing>0)?'ready':'partial';}).catch(e=>{phase='failed';loadError=String(e.message||e);console.warn('Fish shop asset preparation unavailable',e);});}
  return loading;
 }
 export function drawMerchant(g,x,y,zoom,yaw=0){
  const sprite=sprites.get(merchantViewKey(yaw))||sprites.get('merchant');
  if(!sprite)return false;
  // Source height is held constant across all views; both feet remain on the same world anchor.
- const scale=zoom*145/(sprite.pixelsPerUnit*sprite.sourceHeight);
+ const scale=zoom*90/(sprite.pixelsPerUnit*sprite.sourceHeight);
  g.drawImage(sprite.canvas,x-sprite.ax*scale,y-sprite.ay*scale,sprite.canvas.width*scale,sprite.canvas.height*scale);return true;
 }
 export function draw(g,key,x,y,zoom,maxWidth,maxHeight,anchor='ground'){
