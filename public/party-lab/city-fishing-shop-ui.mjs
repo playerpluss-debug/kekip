@@ -6,63 +6,72 @@ import {cityItemIcon} from './city-item-icons.mjs?v=1';
 const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
 export function shopFishRows(items){return (Array.isArray(items)?items:[]).filter(x=>x.category==='fish'&&x.quantity>0).map(x=>{const m=x.metadata||{},f=FISH_CATALOG.find(f=>f.id===x.itemKey),r=FISH_RARITIES[m.rarity||f?.rarity];return {id:x.id,fishId:f?.id,name:m.name||f?.name||x.itemKey,rarity:r?.label||'—',color:r?.color||'#bda4e8',length:Number.isFinite(m.lengthMm)?fmt(m.lengthMm/10)+' cm':'—',weight:Number.isFinite(m.weightG)?m.weightG<1000?fmt(m.weightG)+' g':fmt(m.weightG/1000)+' kg':'—'};});}
 const css=`
-#cityFishingShopDialog{--fs-bg:#201b2c;--fs-panel:#2c253b;--fs-border:#ffffff15;--fs-text:#f6f2ff;--fs-muted:#b8adca;--fs-accent:#a879ed;width:min(830px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:0;margin:auto;border:1px solid #66527e;border-radius:22px;background:var(--fs-bg);color:var(--fs-text);box-shadow:0 24px 90px #0b0715b0;font:500 14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:auto;scrollbar-color:#67577e transparent}
-#cityFishingShopDialog::backdrop{background:#100c1db5;backdrop-filter:blur(5px)}
+#cityFishingShopDialog{--ink:#f8f5ff;--muted:#b5b0c6;--accent:#c4a0ff;--edge:#ffffff12;width:min(1080px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #61516e;border-radius:26px;background:#191622;color:var(--ink);font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 28px 100px #07050cbf;overflow:auto;color-scheme:dark}
+#cityFishingShopDialog::backdrop{background:#100c1c99;backdrop-filter:blur(6px)}
 #cityFishingShopDialog *{box-sizing:border-box}
 #cityFishingShopDialog [hidden]{display:none!important}
-#cityFishingShopDialog .fs-wrap{display:grid;gap:14px;padding:24px}
+#cityFishingShopDialog button{font:650 13px/1.3 system-ui;color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:10px;min-height:40px;padding:9px 13px;cursor:pointer}
+#cityFishingShopDialog button:not(:disabled):hover{background:#ffffff0d}
+#cityFishingShopDialog button:disabled{opacity:.4;cursor:default}
+#cityFishingShopDialog button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#cityFishingShopDialog .fs-wrap{display:grid;grid-template-columns:222px minmax(0,1fr);min-height:540px}
+#cityFishingShopDialog .fs-sidebar{display:flex;flex-direction:column;gap:22px;padding:24px 18px;background:linear-gradient(155deg,#342344,#251d32 60%,#221a2e);border-right:1px solid var(--edge)}
+#cityFishingShopDialog .fs-brand{color:#d0b7f5;font-size:10px;letter-spacing:.18em;font-weight:800}
+#cityFishingShopDialog .fs-hero{display:grid;gap:10px}
+#cityFishingShopDialog .fs-emblem{height:126px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 55%,#9571b25e,transparent 70%)}
+#cityFishingShopDialog .fs-emblem img{width:100%;height:100%;object-fit:contain}
+#cityFishingShopDialog .fs-hero strong{display:block;font-size:17px;letter-spacing:-.02em}
+#cityFishingShopDialog .fs-muted{font-size:12px;color:var(--muted)}
+#cityFishingShopDialog .fs-tabs{display:grid;gap:5px}
+#cityFishingShopDialog .fs-tabs button{display:flex;align-items:center;gap:10px;text-align:left;border-color:transparent;color:#c9bfd9;padding:12px;min-height:46px}
+#cityFishingShopDialog .fs-tabs button[aria-pressed=true]{background:#b48af324;color:#f9f2ff;border-color:#b48af343}
+#cityFishingShopDialog .fs-tab-icon{display:grid;place-items:center;width:22px;height:22px;color:var(--accent);flex:none}
+#cityFishingShopDialog .fs-tab-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#cityFishingShopDialog .fs-wallet{margin-top:auto;padding:16px 0 0;border-top:1px solid var(--edge);display:grid;gap:6px}
+#cityFishingShopDialog .fs-wallet-label,#cityFishingShopDialog .fs-wallet-limit{font-size:11px;color:var(--muted)}
+#cityFishingShopDialog .fs-wallet-value{font-size:25px;line-height:1.1;font-weight:800;color:#f8eaff;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#cityFishingShopDialog .fs-progress{height:5px;background:#ffffff15;border-radius:6px;overflow:hidden}
+#cityFishingShopDialog .fs-progress i{display:block;height:100%;border-radius:6px;background:#ba92f7}
+#cityFishingShopDialog .fs-main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:16px;min-width:0;padding:26px}
 #cityFishingShopDialog .fs-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#cityFishingShopDialog .fs-kicker{font-size:10px;letter-spacing:.14em;font-weight:750;color:#bca2e8}
-#cityFishingShopDialog .fs-head h2{font:750 clamp(24px,4vw,30px)/1.18 system-ui;margin:4px 0 5px;letter-spacing:-.035em;color:var(--fs-text)}
-#cityFishingShopDialog .fs-muted{font-size:12px;color:var(--fs-muted);line-height:1.45}
-#cityFishingShopDialog button{min-width:0;min-height:38px;padding:9px 14px;border:1px solid #ffffff19;border-radius:10px;background:#ffffff08;color:var(--fs-text);font:650 13px/1.25 system-ui;cursor:pointer;transition:background .16s,border-color .16s}
-#cityFishingShopDialog button:not(:disabled):hover{background:#ffffff15;border-color:#bba1e8}
-#cityFishingShopDialog button:disabled{opacity:.45;cursor:default}
-#cityFishingShopDialog button:focus-visible{outline:2px solid #d2b5ff;outline-offset:2px}
-#cityFishingShopDialog .fs-close{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;font-size:25px;line-height:1;color:#c9bedb}
-#cityFishingShopDialog .fs-hero{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(150px,auto);align-items:center;gap:14px;padding:13px 15px;background:#2d253d;border:1px solid #ffffff12;border-radius:14px}
-#cityFishingShopDialog .fs-emblem{width:62px;height:68px;border-radius:11px;background:radial-gradient(ellipse at 50% 30%,#675280,#3d304e);overflow:hidden}
-#cityFishingShopDialog .fs-emblem img{width:100%;height:100%;object-fit:contain;padding:3px}
-#cityFishingShopDialog .fs-hero strong{display:block;font-size:15px;font-weight:700;margin-bottom:3px}
-#cityFishingShopDialog .fs-wallet{display:grid;gap:4px;padding-left:15px;border-left:1px solid #ffffff17;min-width:0}
-#cityFishingShopDialog .fs-wallet-label{color:var(--fs-muted);font-size:11px}
-#cityFishingShopDialog .fs-wallet-value{font-size:20px;font-weight:750;letter-spacing:-.02em;color:#e9d7ff;font-variant-numeric:tabular-nums}
-#cityFishingShopDialog .fs-wallet-limit{font-size:11px;color:var(--fs-muted)}
-#cityFishingShopDialog .fs-progress{height:4px;border-radius:8px;background:#ffffff12;overflow:hidden}
-#cityFishingShopDialog .fs-progress i{display:block;height:100%;background:#b58bf5;border-radius:8px}
-#cityFishingShopDialog .fs-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#15111f;border:1px solid #ffffff0c;border-radius:12px}
-#cityFishingShopDialog .fs-tabs button{background:transparent;border-color:transparent;color:#bdb1ce;min-height:40px}
-#cityFishingShopDialog .fs-tabs button[aria-pressed=true]{color:#f8f2ff;background:#594174;border-color:#a47bd54a}
-#cityFishingShopDialog .fs-state{font-size:12px;color:#c8b9de;padding:4px 2px;min-height:24px}
-#cityFishingShopDialog .fs-list{display:grid;gap:8px;max-height:min(48dvh,490px);overflow:auto;padding:1px 4px 3px 1px;scrollbar-width:thin;scrollbar-color:#67577e transparent}
-#cityFishingShopDialog .fs-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 12px;border:1px solid #ffffff12;border-radius:12px;background:#2b2438}
-#cityFishingShopDialog .fs-row:focus-within{border-color:#a879ed85}
-#cityFishingShopDialog .fs-image{position:relative;display:grid;place-items:center;width:64px;height:60px;border-radius:9px;background:#191422;overflow:hidden;font-size:24px}
-#cityFishingShopDialog .fs-image img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;object-position:center}
-#cityFishingShopDialog .fs-name{font-size:15px;font-weight:730;color:#f6f1ff;overflow-wrap:anywhere;margin-bottom:3px}
-#cityFishingShopDialog .fs-rarity{display:inline-block;font-size:11px;font-weight:700;margin-bottom:2px}
-#cityFishingShopDialog .fs-row>button,#cityFishingShopDialog .fs-gear-controls button:first-child{background:#a879ed;color:#20132e;border-color:transparent;font-weight:750;white-space:normal}
-#cityFishingShopDialog .fs-row>button:not(:disabled):hover,#cityFishingShopDialog .fs-gear-controls button:first-child:not(:disabled):hover{background:#c29cf7;border-color:transparent}
-#cityFishingShopDialog .fs-gear-controls{display:grid;gap:5px;max-width:156px}
-#cityFishingShopDialog .fs-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #ffffff12}
+#cityFishingShopDialog .fs-head h2{font:750 clamp(23px,3vw,32px)/1.15 system-ui;margin:4px 0 6px;letter-spacing:-.045em}
+#cityFishingShopDialog .fs-kicker{font-size:10px;font-weight:750;letter-spacing:.12em;color:#bfa5ef}
+#cityFishingShopDialog .fs-close{width:38px;height:38px;min-height:38px;padding:0;font-size:24px;flex:none}
+#cityFishingShopDialog .fs-state{font-size:12px;color:#c5b8d7;min-height:20px}
+#cityFishingShopDialog .fs-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start;max-height:min(58dvh,540px);overflow:auto;padding:1px 4px 4px 1px;scrollbar-width:thin;scrollbar-color:#68547d transparent}
+#cityFishingShopDialog .fs-row{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--edge);border-radius:15px;overflow:hidden;background:#24202f}
+#cityFishingShopDialog .fs-row[data-confirm=true]{border-color:#c5a0ff;box-shadow:0 0 0 1px #c5a0ff44}
+#cityFishingShopDialog .fs-image{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1.55;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--rarity,#9b7fc7) 23%,transparent),transparent 75%),#1d1927;font-size:36px}
+#cityFishingShopDialog .fs-image img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;object-position:center}
+#cityFishingShopDialog .fs-image .ki-real-fish{filter:brightness(1.23) saturate(1.08)}
+#cityFishingShopDialog .fs-info{padding:11px 12px 7px;flex:1}
+#cityFishingShopDialog .fs-name{font-size:15px;font-weight:750;letter-spacing:-.015em;overflow-wrap:anywhere}
+#cityFishingShopDialog .fs-rarity{position:absolute;left:9px;top:9px;padding:3px 7px;border-radius:6px;background:#17131edc;font-size:10px;font-weight:750}
+#cityFishingShopDialog .fs-meta{margin-top:5px;font-size:11px;color:var(--muted)}
+#cityFishingShopDialog .fs-pricebar{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 12px 12px}
+#cityFishingShopDialog .fs-price{font-size:17px;font-weight:800;white-space:nowrap;color:#f6eaff;letter-spacing:-.025em}
+#cityFishingShopDialog .fs-pricebar button,#cityFishingShopDialog .fs-gear-controls button:first-child{background:#c3a0fb;color:#221334;border-color:transparent;font-weight:750}
+#cityFishingShopDialog .fs-pricebar button:not(:disabled):hover,#cityFishingShopDialog .fs-gear-controls button:first-child:not(:disabled):hover{background:#d6bfff}
+#cityFishingShopDialog .fs-pricebar button{min-height:34px;padding:7px 10px;font-size:12px}
+#cityFishingShopDialog .fs-gear-controls{display:grid;gap:6px;padding:7px 12px 12px}
+#cityFishingShopDialog .fs-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:11px;border-top:1px solid var(--edge)}
 #cityFishingShopDialog .fs-footer>div{display:flex;gap:5px}
-@media(max-width:560px){#cityFishingShopDialog{width:calc(100vw - 14px);max-height:calc(100dvh - 14px);border-radius:16px}#cityFishingShopDialog .fs-wrap{padding:13px;gap:10px}#cityFishingShopDialog .fs-head h2{font-size:24px}#cityFishingShopDialog .fs-hero{grid-template-columns:48px minmax(0,1fr);padding:10px;gap:9px}#cityFishingShopDialog .fs-emblem{width:48px;height:54px}#cityFishingShopDialog .fs-wallet{grid-column:1/-1;border-left:0;border-top:1px solid #ffffff15;padding:8px 0 0;grid-template-columns:1fr auto;align-items:center}#cityFishingShopDialog .fs-wallet-value{font-size:17px}#cityFishingShopDialog .fs-wallet-limit,#cityFishingShopDialog .fs-progress{grid-column:1/-1}#cityFishingShopDialog .fs-tabs button{font-size:12px;padding:6px}#cityFishingShopDialog .fs-list{max-height:42dvh}#cityFishingShopDialog .fs-row{grid-template-columns:48px minmax(0,1fr) auto;gap:8px;padding:8px}#cityFishingShopDialog .fs-image{width:48px;height:48px}#cityFishingShopDialog .fs-name{font-size:13px}#cityFishingShopDialog .fs-row>button,#cityFishingShopDialog .fs-gear-controls{max-width:96px}#cityFishingShopDialog .fs-row button{padding:7px;font-size:11px}#cityFishingShopDialog .fs-footer{flex-wrap:wrap}#cityFishingShopDialog .fs-footer button{padding:7px 9px}}
-@media(max-width:360px){#cityFishingShopDialog .fs-row{grid-template-columns:44px minmax(0,1fr)}#cityFishingShopDialog .fs-row>button,#cityFishingShopDialog .fs-gear-controls{grid-column:2;max-width:none} }
-@media(prefers-reduced-motion:reduce){#cityFishingShopDialog button{transition:none}}
+@media(max-width:760px){#cityFishingShopDialog .fs-wrap{grid-template-columns:174px minmax(0,1fr)}#cityFishingShopDialog .fs-sidebar{padding:18px 12px}#cityFishingShopDialog .fs-main{padding:18px}#cityFishingShopDialog .fs-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#cityFishingShopDialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);border-radius:16px}#cityFishingShopDialog .fs-wrap{display:flex;flex-direction:column;min-height:0}#cityFishingShopDialog .fs-sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-right:0;border-bottom:1px solid var(--edge)}#cityFishingShopDialog .fs-brand{grid-column:1/-1}#cityFishingShopDialog .fs-hero{display:flex;align-items:center;gap:8px}#cityFishingShopDialog .fs-emblem{height:55px;width:45px;flex:none}#cityFishingShopDialog .fs-hero strong{font-size:13px}#cityFishingShopDialog .fs-hero .fs-muted{display:none}#cityFishingShopDialog .fs-wallet{margin:0;padding:0;border:0;gap:3px}#cityFishingShopDialog .fs-wallet-value{font-size:18px}#cityFishingShopDialog .fs-tabs{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;grid-row:3}#cityFishingShopDialog .fs-tabs button{justify-content:center;gap:5px;padding:6px;font-size:11px;min-height:39px}#cityFishingShopDialog .fs-tab-icon{width:16px;height:16px}#cityFishingShopDialog .fs-tab-icon svg{width:16px;height:16px}#cityFishingShopDialog .fs-main{padding:12px;gap:10px}#cityFishingShopDialog .fs-head h2{font-size:22px}#cityFishingShopDialog .fs-list{max-height:46dvh;gap:7px}#cityFishingShopDialog .fs-info{padding:8px}#cityFishingShopDialog .fs-name{font-size:13px}#cityFishingShopDialog .fs-pricebar{padding:7px;gap:4px}#cityFishingShopDialog .fs-price{font-size:14px}#cityFishingShopDialog .fs-pricebar button{padding:6px;font-size:11px}#cityFishingShopDialog .fs-footer{flex-wrap:wrap}#cityFishingShopDialog .fs-footer button{padding:7px 9px}}
 `;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const btn=(label,fn)=>{const b=el('button','',label);b.type='button';if(fn)b.onclick=fn;return b;};
 export function createFishingShopUI({getPortrait=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},request=async (url,options={})=>{const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const d=await r.json();if(!r.ok)throw Error(d.error||'Dükkân yüklenemedi.');return d;}}={}){
  const style=el('style');style.textContent=css;document.head.append(style);
  const dialog=el('dialog');dialog.id='cityFishingShopDialog';dialog.setAttribute('aria-label','Balıkçı dükkânı');
- const wrap=el('div','fs-wrap'),head=el('div','fs-head'),title=el('div');title.append(el('div','fs-kicker','KEKIP CITY / KIYI TİCARETİ'),el('h2','','Balıkçı dükkânı'),el('div','fs-muted','Avını değerlendir, yeni maceralara hazırlan.'));const close=btn('×',()=>dialog.close());close.className='fs-close';close.setAttribute('aria-label','Alışverişi kapat');close.title='Alışverişi kapat';head.append(title,close);
+ const wrap=el('div','fs-wrap'),head=el('div','fs-head'),title=el('div');title.append(el('div','fs-kicker','KIYI TİCARETİ'),el('h2','fs-section-title','Balık satışı'),el('div','fs-muted fs-section-subtitle','Envanterindeki avları değerlendir.'));const close=btn('×',()=>dialog.close());close.className='fs-close';close.setAttribute('aria-label','Alışverişi kapat');close.title='Alışverişi kapat';head.append(title,close);
  const hero=el('div','fs-hero'),welcome=el('div');welcome.append(el('strong','','Balıkçı'),el('div','fs-muted','Balıklarını sat, ekipmanını yenile.'));const portrait=el('div','fs-emblem'),merchant=el('img');merchant.src='./city-art/fish-shop-merchant.svg?v=1';merchant.alt='Balıkçı';portrait.append(merchant);hero.append(portrait,welcome);
- const tabs=el('div','fs-tabs'),state=el('div','fs-state'),list=el('div','fs-list'),footer=el('div','fs-footer'),page=el('span','fs-muted'),nav=el('div'),prev=btn('‹ Önceki',()=>load(Math.max(0,offset-limit))),next=btn('Sonraki ›',()=>load(offset+limit)),refresh=btn('Yenile',()=>load(offset));nav.append(prev,next,refresh);footer.append(page,nav);wrap.append(head,hero,tabs,state,list,footer);dialog.append(wrap);document.body.append(dialog);
+ const tabs=el('div','fs-tabs'),state=el('div','fs-state'),list=el('div','fs-list'),footer=el('div','fs-footer'),page=el('span','fs-muted'),nav=el('div'),prev=btn('‹ Önceki',()=>load(Math.max(0,offset-limit))),next=btn('Sonraki ›',()=>load(offset+limit)),refresh=btn('Yenile',()=>load(offset));nav.append(prev,next,refresh);footer.append(page,nav);const sidebar=el('aside','fs-sidebar'),main=el('section','fs-main');sidebar.append(el('div','fs-brand','KEKIP CITY'),hero,tabs);main.append(head,state,list,footer);wrap.append(sidebar,main);dialog.append(wrap);document.body.append(dialog);
  let tab='sell',offset=0,total=0,limit=24,seq=0,loading=false,selling=false,quote=null,confirmId=null,gear=null,gearRequestIds=new Map();
- state.setAttribute('role','status');state.setAttribute('aria-live','polite');const wallet=el('div','fs-wallet');wallet.setAttribute('aria-live','polite');hero.append(wallet);
- function renderTabs(){tabs.replaceChildren();for(const [id,label] of [['sell','Balık satışı'],['rods','Oltalar'],['bait','Yemler']]){const b=btn(label,()=>{if(tab===id||selling)return;tab=id;confirmId=null;load(0);});b.setAttribute('aria-pressed',String(id===tab));b.disabled=selling;tabs.append(b);}}
+ state.setAttribute('role','status');state.setAttribute('aria-live','polite');const wallet=el('div','fs-wallet');wallet.setAttribute('aria-live','polite');sidebar.append(wallet);
+ function renderTabs(){tabs.replaceChildren();title.querySelector('.fs-section-title').textContent=tab==='sell'?'Balık satışı':tab==='rods'?'Oltalar':'Yemler';title.querySelector('.fs-section-subtitle').textContent=tab==='sell'?'Envanterindeki avları değerlendir.':tab==='rods'?'Bir sonraki avın için oltanı seç.':'Avına uygun yemi hazırla.';for(const [id,label] of [['sell','Balık satışı'],['rods','Oltalar'],['bait','Yemler']]){const b=btn(label,()=>{if(tab===id||selling)return;tab=id;confirmId=null;load(0);});const ico=el('span','fs-tab-icon');ico.setAttribute('aria-hidden','true');ico.innerHTML=id==='sell'?'<svg viewBox="0 0 24 24"><path d="M3 12c4-6 11-6 15 0-4 6-11 6-15 0ZM18 12l4-4v8zM7 11h.01"/></svg>':id==='rods'?'<svg viewBox="0 0 24 24"><path d="m4 21 14-18 3 2-4 6v6a3 3 0 0 1-6 0v-2"/></svg>':'<svg viewBox="0 0 24 24"><path d="M5 5c0 8 14 1 14 10a5 5 0 0 1-10 0v-2M5 5V3"/></svg>';b.replaceChildren(ico,el('span','',label));b.setAttribute('aria-pressed',String(id===tab));b.disabled=selling;tabs.append(b);}}
  function paginate(){footer.hidden=false;prev.hidden=next.hidden=tab!=='sell';prev.disabled=loading||selling||offset===0;next.disabled=loading||selling||offset+limit>=total;refresh.disabled=loading||selling;page.textContent=tab!=='sell'?'Ekipman ve stok':total?fmt(offset+1)+'–'+fmt(Math.min(offset+limit,total))+' / '+fmt(total):'0 balık';}
- function renderRows(rows){list.replaceChildren();for(const f of rows){const row=el('div','fs-row'),image=el('div','fs-image'),info=el('div'),name=el('div','fs-name',f.name),rare=el('div','fs-rarity',f.rarity),sell=btn(confirmId===f.id?'Onayla · '+fmt(f.price)+' KC':fmt(f.price)+' KC · Sat',()=>{if(selling)return;if(confirmId!==f.id){confirmId=f.id;renderRows(rows);return;}sellOne(f);});rare.style.color=f.color;mountFishPortrait(image,f.fishId,getPortrait);info.append(name,rare,el('div','fs-muted',f.length+' · '+f.weight));sell.disabled=selling||!quote?.enabled||f.price>quote.remaining;if(!quote?.enabled)sell.textContent=fmt(f.price)+' KC · Taslak';else if(f.price>quote.remaining)sell.textContent=fmt(f.price)+' KC · Limit dolu';row.append(image,info,sell);list.append(row);}}
+ function renderRows(rows){list.replaceChildren();for(const f of rows){const row=el('div','fs-row'),image=el('div','fs-image'),info=el('div','fs-info'),name=el('div','fs-name',f.name),rare=el('div','fs-rarity',f.rarity),sell=btn(confirmId===f.id?'Onayla':'Sat',()=>{if(selling)return;if(confirmId!==f.id){confirmId=f.id;renderRows(rows);return;}sellOne(f);});rare.style.color=f.color;row.style.setProperty('--rarity',f.color);row.dataset.confirm=String(confirmId===f.id);mountFishPortrait(image,f.fishId,getPortrait);info.append(name,el('div','fs-meta',f.length+' · '+f.weight));sell.disabled=selling||!quote?.enabled||f.price>quote.remaining;if(!quote?.enabled)sell.textContent='Taslak';else if(f.price>quote.remaining)sell.textContent='Limit dolu';const pricebar=el('div','fs-pricebar');pricebar.append(el('span','fs-price',fmt(f.price)+' KC'),sell);sell.setAttribute('aria-label',(confirmId===f.id?'Satışı onayla: ':'Sat: ')+f.name+' · '+fmt(f.price)+' KC');row.append(image,rare,info,pricebar);list.append(row);}}
  function quoteRows(data){return (data.items||[]).map(f=>{const r=FISH_RARITIES[f.rarity];return {id:f.id,fishId:f.species,name:f.name,rarity:r?.label||'—',color:r?.color||'#bda4e8',length:fmt(f.lengthMm/10)+' cm',weight:f.weightG<1000?fmt(f.weightG)+' g':fmt(f.weightG/1000)+' kg',price:f.price};});}
  function showWallet(q){
   wallet.replaceChildren(el('span','fs-wallet-label','Cüzdan'),el('strong','fs-wallet-value',fmt(q.balance)+' KC'));
@@ -81,8 +90,8 @@ export function createFishingShopUI({getPortrait=()=>null,canOpen=()=>true,onOpe
  function renderGear(){
   list.replaceChildren();const slot=tab==='rods'?'rod':'bait',category=slot==='rod'?'equipment':'consumable';
   for(const p of gear.products.filter(p=>p.category===category)){
-   const row=el('div','fs-row'),image=el('div','fs-image',slot==='rod'?'🎣':'🪱'),info=el('div'),controls=el('div');controls.className='fs-gear-controls';const src=cityItemIcon(p.key);if(src){const img=el('img');img.src=src;img.alt='';image.replaceChildren(img);}
-   const owned=p.owned>0,active=owned&&gear.loadout[slot]===p.key;info.append(el('div','fs-name',p.name),el('div','fs-muted',p.description),el('div','fs-muted',(slot==='rod'?'Sahiplik: '+(owned?'Var':'Yok'):'Envanter: '+fmt(p.owned)+' adet')+(active?' · Seçili':'')));
+   const row=el('div','fs-row'),image=el('div','fs-image',slot==='rod'?'🎣':'🪱'),info=el('div','fs-info'),controls=el('div');controls.className='fs-gear-controls';const src=cityItemIcon(p.key);if(src){const img=el('img');img.src=src;img.alt='';image.replaceChildren(img);}
+   row.dataset.confirm=String(confirmId===p.key);const owned=p.owned>0,active=owned&&gear.loadout[slot]===p.key;info.append(el('div','fs-name',p.name),el('div','fs-muted',p.description),el('div','fs-muted',(slot==='rod'?'Sahiplik: '+(owned?'Var':'Yok'):'Envanter: '+fmt(p.owned)+' adet')+(active?' · Seçili':'')));
    if(p.price>0&&(slot==='bait'||!owned)){
     const buy=btn(confirmId===p.key?'Onayla · '+fmt(p.price)+' KC':fmt(p.price)+' KC · Satın al',()=>{if(selling)return;if(confirmId!==p.key){confirmId=p.key;renderGear();return;}if(!gearRequestIds.has(p.key))gearRequestIds.set(p.key,crypto.randomUUID());gearAction('buy',{key:p.key,expectedPrice:p.price,requestId:gearRequestIds.get(p.key)},p.key);});
     buy.disabled=selling||!gear.enabled||gear.balance<p.price;if(!gear.enabled)buy.textContent='Satış kapalı · '+fmt(p.price)+' KC';else if(gear.balance<p.price)buy.textContent='Yetersiz KC · '+fmt(p.price);else if(slot==='bait'&&confirmId!==p.key)buy.textContent=fmt(p.price)+' KC · '+fmt(p.quantity)+' adet';controls.append(buy);
