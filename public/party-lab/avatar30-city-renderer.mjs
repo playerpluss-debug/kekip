@@ -2,7 +2,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
-export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null}={}){
+export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -16,7 +16,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const rim=new T.DirectionalLight(0xc7afff,1.10);rim.position.set(1.8,3.5,-4);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap();let disposed=false,active=null;
- const pending=new Map(),failed=new Set(),walkingClips=new Map(),walkingFailed=new Set();
+ const pending=new Map(),failed=new Set(),walkingClips=new Map(),walkingFailed=new Set(),geceWalks=new Map();
  function frameUpdate(rig,frame,last){const elapsed=Number.isFinite(last)?Math.max(0,Math.min(.1,frame.faceTime-last)):frame.dt;rig.update({...frame,dt:elapsed});rig.lastAnimationTime=frame.faceTime;}
  let generation=0;
  function cancelLoad(id){const job=pending.get(id);if(job){job.controller.abort();pending.delete(id);}failed.delete(id);}
@@ -33,7 +33,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    releaseRig(id);const rig={...actor,pelvis,geceGLB:true};actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;
   }).catch(()=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;}});
  }
- const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0};
+ const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0,geceMixamoFrames:0,geceMixamoFailures:0};
  // P113: retain the requested baseline but increase raster resolution at close zoom.
  let rasterResolution=resolution;
  // P159: reuse a CPU readback buffer, so the first raster after a resize and
@@ -42,7 +42,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
- function releaseRig(id){walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
+ function releaseRig(id){geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
  function remove(id){cancelLoad(id);releaseRig(id);}
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,animationFrame=null,dt=0}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
@@ -62,6 +62,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   // Only callers supplying authoritative animation timing opt into the new rig.
   if(character==='gece'&&animationFrame&&!rig.geceGLB)requestGece(id);
   if(rig.geceGLB&&!animationFrame){remove(id);rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
+  if(id==='local'&&rig.geceGLB&&animationFrame&&typeof geceWalkingFactory==='function'&&!geceWalks.has(id)&&!walkingFailed.has(id)){
+   try{const walk=geceWalkingFactory(rig);if(!walk?.profile||typeof walk.apply!=='function'||typeof walk.restore!=='function'){walk?.dispose?.();throw Error('Invalid Gece walk adapter');}geceWalks.set(id,walk);}
+   catch(error){walkingFailed.add(id);stats.geceMixamoFailures++;console.warn('Gece Mixamo calibration fallback',error);}
+  }
   const size=height*sizeFactor,footY=footFactor*size;
   const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
@@ -71,7 +75,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
-  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime;frameUpdate(rig,frame,last);}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);const clip=walkingClips.get(id),walking=animationFrame?.mixamoWalking;if(clip&&walking?.active&&Number.isFinite(walking.phase)){try{clip.sample(walking.phase*clip.duration);stats.mixamoFrames++;}catch(error){clip.dispose();walkingClips.delete(id);walkingFailed.add(id);stats.mixamoFailures++;rig.applyPose(pose);console.warn('Mixamo playback fallback',error);}}}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
+  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
+   walk?.restore();
+   const useMixamo=walk&&frame.action==='walk'&&walking?.active&&Number.isFinite(walking.phase);
+   frameUpdate(rig,useMixamo?{...frame,action:'idle',phase:0,dt:.16}:frame,last);
+   if(useMixamo){try{walk.apply(walking.phase);stats.geceMixamoFrames++;}catch(error){walk.dispose();geceWalks.delete(id);walkingFailed.add(id);stats.geceMixamoFailures++;rig.update({...frame,dt:.16});console.warn('Gece Mixamo playback fallback',error);}}}else{rig.avatar.rotation.y=yaw;rig.applyPose(pose);const clip=walkingClips.get(id),walking=animationFrame?.mixamoWalking;if(clip&&walking?.active&&Number.isFinite(walking.phase)){try{clip.sample(walking.phase*clip.duration);stats.mixamoFrames++;}catch(error){clip.dispose();walkingClips.delete(id);walkingFailed.add(id);stats.mixamoFailures++;rig.applyPose(pose);console.warn('Mixamo playback fallback',error);}}}rig.avatar.updateMatrixWorld(true);posed=true;stats.poseUpdates++;};
   const power=Math.round(T.MathUtils.clamp(Number(lighting?.power)||0,0,1)*12)/12,side=Math.round(T.MathUtils.clamp(Number(lighting?.side)||0,-1,1)*8)/8;
   lamp.intensity=power*1.65;lamp.position.set(side*3,2.2,2.5);lamp.updateMatrixWorld(true);
   const night=Math.round(T.MathUtils.clamp(Number(ambient?.night)||0,0,1)*8)/8;
@@ -82,7 +90,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  renderer.toneMappingExposure=1.02-night*.10;
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
   const appearance=rig.geceGLB?(rig.getEyeStyle?.().revision??0):0;
-  const mixamoKey=walkingClips.has(id)&&animationFrame?.mixamoWalking?.active?'mixamo':'standard';
+  const mixamoKey=(walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.mixamoWalking?.active?'mixamo':'standard';
   const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
@@ -165,7 +173,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
  }
  function setEyeStyle(id,style){const rig=actors.get(id);if(!rig?.geceGLB||typeof rig.setEyeStyle!=='function')return false;rig.setEyeStyle(style);return true;}
- function getWalkingProfile(id='local'){const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
+ function getWalkingProfile(id='local',character=null){if(character&&actors.get(id)?.character!==character)return null;const walk=geceWalks.get(id);if(walk)return walk.profile;const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}

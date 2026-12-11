@@ -5,6 +5,8 @@ on:
     paths:
       - 'public/party-lab/gece-mixamo-walk.html'
       - 'public/party-lab/gece-walk-sole.mjs'
+      - 'public/party-lab/gece-city-walking.mjs'
+      - 'public/party-lab/avatar30-city-renderer.mjs'
       - 'public/party-lab/avatar30-gece-mixamo-preview.mjs'
       - 'public/party-lab/avatar30-mixamo.mjs'
       - 'scripts/gece-walk-browser.mjs'

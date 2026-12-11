@@ -46,8 +46,35 @@ try{
   await page.selectOption('#heading',String(heading));await page.locator('#phase').fill('0.25');await settle();
   await page.locator('#stage canvas').screenshot({path:resolve(out,'heading-'+heading*45+'.png')});
  }
+ const city=await page.evaluate(async()=>{
+  const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {loadGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
+  const {createGeceCityWalking}=await import('/party-lab/gece-city-walking.mjs');
+  const {createAvatar30CityRenderer}=await import('/party-lab/avatar30-city-renderer.mjs');
+  const {createCityAvatar30Adapter}=await import('/party-lab/city-avatar-30-adapter.mjs');
+  const canvas=document.createElement('canvas');canvas.width=400;canvas.height=400;const ctx=canvas.getContext('2d');
+  const renderer=createAvatar30CityRenderer({maxActors:1,geceFactory:({THREE,signal})=>loadGeceCityActor({THREE,signal,loader:new GLTFLoader()}),geceWalkingFactory:createGeceCityWalking});
+  const clock=createCityAvatar30Adapter({height:76});
+  let tick=0;function draw(opts={}){const frame=clock.advance({dx:0,dy:0,dt:1/60,...opts});if(!renderer.draw(ctx,{character:'gece',pose:frame.pose,animationFrame:frame,yaw:frame.yaw,x:200,y:200,height:120,dt:1/60,cacheKey:tick++}))throw Error('City draw failed');return frame;}
+  try{
+   draw();const deadline=performance.now()+30000;
+   while(!renderer.stats.geceLoads&&performance.now()<deadline){await new Promise(r=>setTimeout(r,50));}
+   if(renderer.stats.geceLoads!==1)throw Error('Gece city model did not load');
+   draw();const profile=renderer.getWalkingProfile('local','gece');if(!profile)throw Error('Missing calibrated city walking profile');
+   clock.setWalkingProfile(profile);
+   // Explicitly choose projected movement speed below the adapter's 2x cap.
+   const samples=[];for(let i=0;i<12;i++){const f=draw({dx:0,dy:.12});samples.push(f.mixamoWalking);}
+   const walking=renderer.stats.geceMixamoFrames;if(walking<2)throw Error('Gece walking not rendered '+JSON.stringify(samples));
+   draw();if(renderer.stats.geceMixamoFrames!==walking)throw Error('Walking did not stop');
+   for(let i=0;i<4;i++)draw({dx:0,dy:.3,run:true});
+   if(renderer.stats.geceMixamoFrames!==walking)throw Error('Walking leaked into run');
+   clock.jump();draw({dx:0,dy:.12});if(renderer.stats.geceMixamoFrames!==walking)throw Error('Walking leaked into jump');
+   if(renderer.stats.geceMixamoFailures)throw Error('Walking fallback triggered');
+   return {profile,walking,stats:renderer.stats};
+  }finally{renderer.dispose();}
+ });
  assert.deepEqual(errors,[]);
- writeFileSync(resolve(out,'report.json'),JSON.stringify({corrected,raw,errors},null,2));
- console.log(JSON.stringify({corrected:{...corrected,gait:undefined},raw:{...raw,gait:undefined}}));
+ writeFileSync(resolve(out,'report.json'),JSON.stringify({corrected,raw,city,errors},null,2));
+ console.log(JSON.stringify({corrected:{...corrected,gait:undefined},raw:{...raw,gait:undefined},city}));
 }catch(e){writeFileSync(resolve(out,'error.txt'),String(e.stack||e));throw e;}
 finally{await browser?.close();server.close();}
