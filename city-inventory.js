@@ -1,6 +1,6 @@
 'use strict';
 // Shared city inventory: unique items and stackable lots use the same ledger.
-// All grants are internal server calls; clients have read-only access.
+// Grants remain internal; client layout mutations never change ownership or quantities.
 const schemas=new WeakMap();
 const CATEGORY_LABELS=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilir',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const token=/^[a-z][a-z0-9_-]{0,63}$/;
@@ -64,31 +64,79 @@ const asSlot=r=>({...r,quantity:Number(r.quantity)});
 const hotbarSchemas=new WeakMap();
 async function ensureHotbar(db){
  await ensureInventorySchema(db);let p=hotbarSchemas.get(db);
- if(!p){p=db.query(`CREATE TABLE IF NOT EXISTS kekip_city_inventory_hotbar (
+ if(!p){p=(async()=>{await db.query(`CREATE TABLE IF NOT EXISTS kekip_city_inventory_hotbar (
  account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,
  slot_index integer NOT NULL CHECK(slot_index BETWEEN 0 AND 9),slot_key text NOT NULL,
- PRIMARY KEY(account_id,slot_index),UNIQUE(account_id,slot_key))`).catch(e=>{hotbarSchemas.delete(db);throw e;});hotbarSchemas.set(db,p);}await p;
+ PRIMARY KEY(account_id,slot_index),UNIQUE(account_id,slot_key))`);
+ await db.query(`CREATE TABLE IF NOT EXISTS kekip_city_inventory_layout(account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,slot_key text NOT NULL,position integer NOT NULL CHECK(position BETWEEN 0 AND 100029),PRIMARY KEY(account_id,slot_key),UNIQUE(account_id,position))`);
+ })().catch(e=>{hotbarSchemas.delete(db);throw e;});hotbarSchemas.set(db,p);}await p;
+}
+// Layout is separate from the item ledger. Only currently owned slot keys are placed.
+const layoutError=(message,status=400)=>Object.assign(Error(message),{status});
+const slotKeyValid=k=>typeof k==='string'&&k.length<=300&&/^(item:|stack:)/.test(k);
+const MAX_POSITION=100029;
+function buildInventoryLayout(rows,saved=[]){
+ const owned=new Map(rows.map(x=>[x.id,asSlot(x)])),placed=new Map(),seen=new Set();
+ for(const p of saved){const n=Number(p.position);if(owned.has(p.slot_key)&&Number.isInteger(n)&&n>=0&&n<=MAX_POSITION&&!placed.has(n)&&!seen.has(p.slot_key)){placed.set(n,owned.get(p.slot_key));seen.add(p.slot_key);}}
+ let free=0;for(const [key,item] of owned){if(seen.has(key))continue;while(placed.has(free))free++;if(free>MAX_POSITION)throw layoutError('Envanter düzeni çok büyük.',409);placed.set(free,item);}
+ return [...placed].sort((a,b)=>a[0]-b[0]).map(([position,item])=>({...item,position}));
+}
+function moveInventoryLayout(layout,{key,from,to,target}){
+ if(!slotKeyValid(key)||!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>MAX_POSITION||to>MAX_POSITION||!(target===null||slotKeyValid(target)))throw layoutError('Geçersiz eşya yuvası.');
+ const max=layout.reduce((n,x)=>Math.max(n,x.position),0);if(to>=Math.min(MAX_POSITION+1,(Math.floor(max/30)+1)*30))throw layoutError('Bu sayfa henüz açık değil.',409);
+ const src=layout.find(x=>x.position===from),dst=layout.find(x=>x.position===to);
+ if(src?.id!==key||(dst?.id??null)!==target)throw layoutError('Envanter değişti. Listeyi yenile ve tekrar dene.',409);
+ return layout.map(x=>x.id===key?{...x,position:to}:dst&&x.id===dst.id?{...x,position:from}:x).sort((a,b)=>a.position-b.position);
+}
+function sortInventoryLayout(layout,mode){
+ const rarity=['common','uncommon','rare','epic','legendary','mythic'];
+ if(!['category','name','rarity','newest'].includes(mode))throw layoutError('Geçersiz sıralama.');
+ const name=x=>String(x.metadata?.name||x.itemKey),cmp=(a,b)=>name(a).localeCompare(name(b),'tr'),category=(a,b)=>String(a.category).localeCompare(String(b.category),'tr'),newest=(a,b)=>new Date(b.acquiredAt||0)-new Date(a.acquiredAt||0),rank=x=>rarity.indexOf(x.metadata?.rarity);
+ return [...layout].sort((a,b)=>(mode==='category'?category(a,b)||cmp(a,b):mode==='name'?cmp(a,b):mode==='rarity'?rank(b)-rank(a)||cmp(a,b):newest(a,b))||a.id.localeCompare(b.id)).map((x,position)=>({...x,position}));
+}
+async function readLayout(db,id){
+ const [rows,positions]=await Promise.all([db.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at DESC,slot_key`,[id]),db.query('SELECT slot_key,position FROM kekip_city_inventory_layout WHERE account_id=$1',[id])]);
+ return buildInventoryLayout(rows.rows,positions.rows);
 }
 async function readInventorySlots(db,accountId,{category=null,limit=30,offset=0}={}){
  await ensureHotbar(db);
- const [items,counts,hotbar,wallet]=await Promise.all([
- db.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots WHERE ($2::text IS NULL OR category=$2) ORDER BY acquired_at DESC,slot_key LIMIT $3 OFFSET $4`,[accountId,category,limit,offset]),
- db.query(SLOT_ROWS+' SELECT category,count(*)::int AS slots,sum(quantity)::bigint AS units FROM slots GROUP BY category ORDER BY category',[accountId]),
+ const [layout,hotbar,wallet]=await Promise.all([
+ readLayout(db,accountId),
  db.query(SLOT_ROWS+` SELECT h.slot_index AS index,${SLOT_FIELDS} FROM kekip_city_inventory_hotbar h JOIN slots s ON h.slot_key=s.slot_key WHERE h.account_id=$1 ORDER BY h.slot_index`.replace('slot_key AS id','s.slot_key AS id'),[accountId]),
  db.query('SELECT coalesce(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[accountId])
  ]);
- const categories=counts.rows.map(x=>({...x,label:CATEGORY_LABELS[x.category]||x.category,units:Number(x.units)}));
- return {items:items.rows.map(asSlot),categories,total:categories.filter(x=>!category||x.category===category).reduce((n,x)=>n+Number(x.slots),0),usedSlots:categories.reduce((n,x)=>n+Number(x.slots),0),balance:Number(wallet.rows[0].balance),hotbar:hotbar.rows.map(asSlot),limit,offset};
+ const counts=new Map();for(const x of layout){const c=counts.get(x.category)||{category:x.category,label:CATEGORY_LABELS[x.category]||x.category,slots:0,units:0};c.slots++;c.units+=x.quantity;counts.set(x.category,c);}
+ const filtered=category?layout.filter(x=>x.category===category):layout;
+ const layoutSize=category?filtered.length:layout.length?layout[layout.length-1].position+1:0;
+ const items=category?filtered.slice(offset,offset+limit):filtered.filter(x=>x.position>=offset&&x.position<offset+limit);
+ return {items,categories:[...counts.values()],total:filtered.length,usedSlots:layout.length,layoutSize,balance:Number(wallet.rows[0].balance),hotbar:hotbar.rows.map(asSlot),limit,offset};
 }
-async function setInventoryHotbar(db,accountId,index,key){
+async function readHotbar(db,accountId){
+ await ensureHotbar(db);
+ const q=await db.query(SLOT_ROWS+` SELECT h.slot_index AS index,${SLOT_FIELDS} FROM kekip_city_inventory_hotbar h JOIN slots s ON h.slot_key=s.slot_key WHERE h.account_id=$1 ORDER BY h.slot_index`.replace('slot_key AS id','s.slot_key AS id'),[accountId]);
+ return {hotbar:q.rows.map(asSlot)};
+}
+async function changeInventoryLayout(db,accountId,body){
+ await ensureHotbar(db);const c=await db.connect();
+ try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[accountId]);if(!lock.rowCount)throw layoutError('Hesap erişimi kapalı.',403);
+ const current=await readLayout(c,accountId),next=body?.action==='move'?moveInventoryLayout(current,body):body?.action==='sort'?sortInventoryLayout(current,body.mode):null;if(!next)throw layoutError('Geçersiz düzenleme.');
+ await c.query('DELETE FROM kekip_city_inventory_layout WHERE account_id=$1',[accountId]);
+ if(next.length)await c.query(`INSERT INTO kekip_city_inventory_layout(account_id,slot_key,position) SELECT $1,x.slot_key,x.position FROM jsonb_to_recordset($2::jsonb) AS x(slot_key text,position integer)`,[accountId,JSON.stringify(next.map(x=>({slot_key:x.id,position:x.position})))]);
+ await c.query('COMMIT');return {ok:true};
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
+}
+async function setInventoryHotbar(db,accountId,index,key,{fromIndex=null,expectedTarget=undefined}={}){
  if(!Number.isInteger(index)||index<0||index>9||!(key===null||typeof key==='string'&&key.length<=300&&/^(item:|stack:)/.test(key)))throw Object.assign(Error('Geçersiz hızlı erişim yuvası.'),{status:400});
+ if(fromIndex!==null&&(!Number.isInteger(fromIndex)||fromIndex<0||fromIndex>9||key===null||!(expectedTarget===null||slotKeyValid(expectedTarget))))throw layoutError('Geçersiz hızlı erişim taşıması.');
  await ensureHotbar(db);const c=await db.connect();
  try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[accountId]);if(!lock.rowCount)throw Object.assign(Error('Hesap erişimi kapalı.'),{status:403});
  if(key===null)await c.query('DELETE FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_index=$2',[accountId,index]);
  else{
  const owned=await c.query(SLOT_ROWS+' SELECT slot_key FROM slots WHERE slot_key=$2',[accountId,key]);if(!owned.rowCount)throw Object.assign(Error('Bu eşya artık envanterinde yok.'),{status:409});
+ let displaced=null;if(fromIndex!==null){const q=await c.query('SELECT slot_index,slot_key FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_index IN ($2,$3)',[accountId,fromIndex,index]);const src=q.rows.find(x=>x.slot_index===fromIndex),dst=q.rows.find(x=>x.slot_index===index);if(src?.slot_key!==key||(dst?.slot_key??null)!==expectedTarget)throw layoutError('Hızlı erişim değişti. Listeyi yenile.',409);if(fromIndex===index){await c.query('COMMIT');return {ok:true};}displaced=dst?.slot_key||null;}
  await c.query('DELETE FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND (slot_key=$2 OR slot_index=$3)',[accountId,key,index]);
  await c.query('INSERT INTO kekip_city_inventory_hotbar(account_id,slot_index,slot_key) VALUES($1,$2,$3)',[accountId,index,key]);
+ if(displaced)await c.query('INSERT INTO kekip_city_inventory_hotbar(account_id,slot_index,slot_key) VALUES($1,$2,$3)',[accountId,fromIndex,displaced]);
  }
  await c.query('COMMIT');return {ok:true};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
@@ -98,12 +146,16 @@ function attachCityInventory(app,accounts){
   try{res.set('Cache-Control','no-store');const db=await accounts.database(),a=await accounts.requireAccount(db,req),category=req.query.category??null;
    if(category!==null&&(typeof category!=='string'||!token.test(category)))return res.status(400).json({error:'Geçersiz kategori.'});
    const limit=Math.max(1,Math.min(100,parseInt(req.query.limit,10)||50)),offset=Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0));
-   res.json(await (req.query.view==='slots'?readInventorySlots:readInventory)(db,a.id,{category,limit,offset}));
+   res.json(await (req.query.view==='hotbar'?readHotbar(db,a.id):(req.query.view==='slots'?readInventorySlots:readInventory)(db,a.id,{category,limit,offset})));
   }catch(e){res.status(e.status||503).json({error:e.status?e.message:'Envanter şu anda yüklenemiyor.'});}
  });
  app.post('/api/city/inventory/hotbar',require('express').json({limit:'4kb'}),async(req,res)=>{
-  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await setInventoryHotbar(db,a.id,req.body?.index,req.body?.key));}
+  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await setInventoryHotbar(db,a.id,req.body?.index,req.body?.key,{fromIndex:req.body?.fromIndex??null,expectedTarget:req.body?.expectedTarget}));}
   catch(e){res.status(e.status||503).json({error:e.status?e.message:'Hızlı erişim kaydedilemedi.'});}
  });
+ app.post('/api/city/inventory/layout',require('express').json({limit:'4kb'}),async(req,res)=>{
+  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await changeInventoryLayout(db,a.id,req.body));}
+  catch(e){res.status(e.status||503).json({error:e.status?e.message:'Envanter düzeni kaydedilemedi.'});}
+ });
 }
-module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,attachCityInventory};
+module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,buildInventoryLayout,moveInventoryLayout,sortInventoryLayout,changeInventoryLayout,attachCityInventory};
