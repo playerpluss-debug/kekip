@@ -87,9 +87,15 @@ async function load(){
     scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
     const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
     const fill=new T.DirectionalLight(0xc9bcff,1.3);fill.position.set(4,3,-4);scene.add(fill);
-    const span=Math.max(size.x,size.y,size.z)*1.95;
-    const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);
-    const target=new T.Vector3(0,size.y*.5,0);camera.position.copy(target).add(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(3,1.3,6):new T.Vector3(5,4.0825,5));camera.lookAt(target);camera.updateMatrixWorld(true);
+    // Fit the complete projected model instead of assuming all source packs share one scale.
+    const extent=Math.max(size.x,size.y,size.z),distance=Math.max(6,extent*3);
+    const camera=new T.OrthographicCamera(-extent,extent,extent,-extent,.001,distance+extent*4);
+    const target=new T.Vector3(0,size.y*.5,0),direction=(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(1.6,.7,6):new T.Vector3(5,4.0825,5)).normalize();
+    camera.position.copy(target).addScaledVector(direction,distance);camera.lookAt(target);camera.updateMatrixWorld(true);
+    const fitted=new T.Box3().setFromObject(model),view=fitted.clone().applyMatrix4(camera.matrixWorldInverse);
+    const half=Math.max(view.max.x-view.min.x,view.max.y-view.min.y)*.56;
+    const midX=(view.min.x+view.max.x)/2,midY=(view.min.y+view.max.y)/2;
+    camera.left=midX-half;camera.right=midX+half;camera.bottom=midY-half;camera.top=midY+half;camera.updateProjectionMatrix();
     renderer.render(scene,camera);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
     const pixels=ctx.getImageData(0,0,320,320).data;let l=320,r=-1,t=320,b=-1;
@@ -105,9 +111,10 @@ async function load(){
  }finally{buffers.clear();renderer.dispose();renderer.forceContextLoss();}
 }
 export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
-export function draw(g,key,x,y,zoom,maxWidth,maxHeight){
+export function draw(g,key,x,y,zoom,maxWidth,maxHeight,anchor='ground'){
  const sprite=sprites.get(key);if(!sprite)return false;
  const s=Math.min(maxWidth/sprite.canvas.width,maxHeight/sprite.canvas.height)*zoom;
  if(!Number.isFinite(s)||s<=0)return false;
- g.drawImage(sprite.canvas,x-sprite.ax*s,y-sprite.ay*s,sprite.canvas.width*s,sprite.canvas.height*s);return true;
+ const ax=anchor==='center'?sprite.canvas.width/2:sprite.ax,ay=anchor==='center'?sprite.canvas.height/2:sprite.ay;
+ g.drawImage(sprite.canvas,x-ax*s,y-ay*s,sprite.canvas.width*s,sprite.canvas.height*s);return true;
 }
