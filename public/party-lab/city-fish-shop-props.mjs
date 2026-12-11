@@ -28,7 +28,8 @@ const retail=Object.freeze({
  'fish-front-cabinet-left':[3.1,1.65], 'fish-front-cabinet-right':[3.2,1.65],
  'fish-barrel':[1.45,1.45], 'fish-net':[1.55,1.7], 'fish-planter':[.85,.85]
 });
-const sprites=new Map();
+const sprites=new Map(),fitAudit=new Map();
+export function getAssetAudit(){return [...fitAudit.values()].map(x=>({...x,parts:x.parts.map(p=>({...p}))}));}
 export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('image/png')||null;}
 
 let loading=null,revision=0;
@@ -78,37 +79,38 @@ async function load(){
   return result;
  }
  async function buildRetail(key){
-  const [w,d]=retail[key],root=new T.Group(),garbage=[];
+  const [w,d]=retail[key],root=new T.Group(),garbage=[],audit={key,width:w,depth:d,parts:[]};fitAudit.set(key,audit);
   const wood=0x976744,edge=0xc9965b,dark=0x573b37,purple=0x765589,brass=0xe3bb78;
   const mat=color=>new T.MeshStandardMaterial({color,roughness:.82});
   const box=(x,y,z,a,h,b,color)=>{const m=new T.Mesh(new T.BoxGeometry(a,h,b),mat(color));m.position.set(x,y+h/2,z);root.add(m);return m;};
   const cyl=(x,y,z,r,h,color)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,12),mat(color));m.position.set(x,y+h/2,z);root.add(m);return m;};
-  async function place(file,selector,x,z,y,mw,md,mh,turn=0){
+  async function place(file,selector,x,z,y,mw,md,mh,turn=0,tilt=0){
    try{
     const src=await loadPart(file,selector),wrap=new T.Group();if(src.userData.remainder)garbage.push(src.userData.remainder);
-    wrap.add(src);src.rotation.y+=turn;wrap.updateMatrixWorld(true);
+    wrap.add(src);src.rotation.y+=turn;src.rotation.z+=tilt;wrap.updateMatrixWorld(true);
     let b=new T.Box3().setFromObject(wrap),v=b.getSize(new T.Vector3());
     if(v.x<=0||v.y<=0||v.z<=0)throw Error('Empty asset');
     const f=Math.min(mw/v.x,md/v.z,mh/v.y);
     if(!Number.isFinite(f)||f<=0)throw Error('Invalid model scale');wrap.scale.setScalar(f);
     wrap.updateMatrixWorld(true);b=new T.Box3().setFromObject(wrap);const center=b.getCenter(new T.Vector3());
-    wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);return true;
-   }catch(e){console.warn('Retail asset part',key,file,String(selector),e);return false;}
+    wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);audit.parts.push({file,selector:String(selector),ok:true,scale:f,width:fitted.max.x-fitted.min.x,height:fitted.max.y-fitted.min.y,depth:fitted.max.z-fitted.min.z,support:y,bottom:fitted.min.y});return fitted.max.y;
+   }catch(e){audit.parts.push({file,selector:String(selector),ok:false,error:String(e.message||e)});console.warn('Retail asset part',key,file,String(selector),e);return false;}
   }
   const shop='tackle-shop-counter.glb',gear='low-poly-fishing-gear.glb';
-  const g=(part,x,z,y,mw,md,mh,turn=0)=>place(gear,part,x,z,y,mw,md,mh,turn);
+  const g=(part,x,z,y,mw,md,mh,turn=0,tilt=0)=>place(gear,part,x,z,y,mw,md,mh,turn,tilt);
   const dock=(name,x,z,y,mw,md,mh)=>place('dock-'+name+'.glb',null,x,z,y,mw,md,mh);
   const crate=(x,z,y,mw,md,mh)=>place('crates_stacked.gltf',null,x,z,y,mw,md,mh);
   function base(height=.58){
    box(0,0,0,w-.1,.1,d-.1,dark);
    box(0,.1,0,w-.14,height-.14,d-.14,wood);
-   box(0,height-.05,0,w,.09,d,edge);
+   box(0,height-.09,0,w,.09,d,edge);returnBaseDetails();
+   function returnBaseDetails(){
    const n=Math.max(2,Math.round(w));
    for(let j=0;j<n;j++){
     const x=-w/2+(j+.5)*w/n;
     box(x,.16,d/2-.055,w/n-.1,Math.max(.1,height-.26),.06,purple);
     box(x,height*.56,d/2-.015,.12,.045,.045,brass);
-   }
+   }}return height;
   }
   if(key==='fish-counter'){
    // Use the original uninterrupted counter body, till, coins and real tackle accessories.
@@ -124,53 +126,55 @@ async function load(){
     const ok=await place(shop,new RegExp('^Rod_'+(j%5)+'_'),.12,zz,.24,w*.63,d*.13,2.40,Math.PI/2);
     if(!ok)await dock('fishingrod',.12,zz,.24,w*.63,d*.13,2.40);
    }
-   box(-.17,1.67,0,.18,.09,d-.18,edge);
+   box(-.52,1.67,0,.14,.09,d-.18,edge);
   }else if(key==='fish-bait'||key==='fish-wall-stock'){
    base(.62);
    // Open shelves with a shared contact-plane height and no opaque canopy.
    box(0,.62,-d/2+.07,w-.08,1.78,.14,dark);
    for(const x of [-w/2+.08,w/2-.08])box(x,.62,-d*.22,.14,1.78,d*.48,wood);
-   const levels=[.71,1.31,1.91];
-   for(const y of levels)box(0,y-.08,-d*.10,w-.12,.08,d*.78,edge);
+   const levels=[.71,1.42,2.13];
+   // Lower shelves project farther forward; the top shelf is shallow to expose the merchandise below.
+   for(let i=0;i<levels.length;i++){const depth=d*[.91,.66,.40][i];box(0,levels[i]-.08,-d/2+.12+depth/2,w-.12,.08,depth,edge);}
    if(key==='fish-bait'){
     for(let i=0;i<4;i++){
      const x=-w*.36+i*w*.24;
-     await g(i%2?'TackleBox':'Bucket',x,d*.10,levels[0],w*.21,d*.36,.45);
-     await place(shop,new RegExp('^Lure_'+i+'(?:_|$)'),x,d*.10,levels[1],w*.18,d*.31,.32);
-     await place(shop,new RegExp('^Bobber_'+(i%3)+'_'),x,d*.10,levels[2],w*.16,d*.30,.40);
+     await g(i%2?'TackleBox':'Bucket',x,d*.19,levels[0],w*.21,d*.36,.45);
+     await place(shop,new RegExp('^Lure_'+i+'(?:_|$)'),x,-d*.02,levels[1],w*.18,d*.31,.32);
+     await place(shop,new RegExp('^Bobber_'+(i%3)+'_'),x,-d*.23,levels[2],w*.16,d*.30,.40);
     }
    }else{
-    await place(shop,/^(Tank_|TankFish_)/,0,d*.04,levels[0],w*.86,d*.65,.54);
-    await g('Cooler',-w*.25,d*.10,levels[1],w*.42,d*.36,.43);
-    await g('TackleBox',w*.25,d*.10,levels[1],w*.42,d*.36,.43);
-    await dock('glassfloat',-w*.25,d*.10,levels[2],w*.32,d*.36,.42);
-    await g('Bucket',w*.25,d*.10,levels[2],w*.32,d*.36,.42);
+    await place(shop,/^(Tank_|TankFish_)/,0,d*.10,levels[0],w*.86,d*.65,.54);
+    await g('Cooler',-w*.25,-d*.02,levels[1],w*.42,d*.36,.43);
+    await g('TackleBox',w*.25,-d*.02,levels[1],w*.42,d*.36,.43);
+    await dock('glassfloat',-w*.25,-d*.23,levels[2],w*.32,d*.26,.42);
+    await g('Bucket',w*.25,-d*.23,levels[2],w*.32,d*.26,.42);
    }
   }else if(key==='fish-tackle-display'){
-   base(.54);
-   await g('TackleBox',-w*.20,-d*.25,.60,w*.49,d*.39,.42);
-   await g('Cooler',w*.22,-d*.25,.60,w*.43,d*.39,.47);
-   await g('Bucket',-w*.20,d*.21,.60,w*.40,d*.36,.45);
-   await g('TackleBox',w*.22,d*.21,.60,w*.43,d*.36,.40);
+   const surface=base(.54);
+   await g('TackleBox',-w*.20,-d*.25,surface,w*.49,d*.39,.42);
+   await g('Cooler',w*.22,-d*.25,surface,w*.43,d*.39,.47);
+   await g('Bucket',-w*.20,d*.21,surface,w*.40,d*.36,.45);
+   await g('TackleBox',w*.22,d*.21,surface,w*.43,d*.36,.40);
   }else if(key.startsWith('fish-front-cabinet')){
-   base(.52);
-   await crate(-w*.29,0,.57,w*.36,d*.84,.64);
-   await dock('barrel',w*.08,0,.57,w*.25,d*.80,.52);
-   await dock('fishcrate',w*.33,0,.57,w*.30,d*.8,.40);
+   const surface=base(.52);
+   await crate(-w*.29,0,surface,w*.36,d*.84,.64);
+   await dock('barrel',w*.08,0,surface,w*.25,d*.80,.52);
+   await dock('fishcrate',w*.33,0,surface,w*.30,d*.8,.40);
   }else if(key==='fish-storage'){
    await crate(-w*.23,-d*.22,0,w*.5,d*.5,1.10);
    await crate(w*.22,d*.20,0,w*.5,d*.46,1.10);
    await dock('barrel',-w*.25,d*.30,0,w*.38,d*.30,.67);
   }else if(key==='fish-crates'){
-   await dock('fishcrate',0,-d*.24,0,w*.86,d*.45,.56);
+   const support=await dock('fishcrate',0,-d*.24,0,w*.86,d*.45,.56);
    await dock('fishcrate',0,d*.24,0,w*.86,d*.45,.56);
-   await g('Cooler',0,-d*.24,.45,w*.73,d*.40,.42);
+   if(support!==false)await g('Cooler',0,-d*.24,support,w*.73,d*.40,.42);
   }else if(key==='fish-barrel'){
    await dock('barrel',-.17,-.16,0,w*.68,d*.68,.86);
    await g('Bucket',.35,.33,0,w*.42,d*.42,.40);
   }else if(key==='fish-net'){
    await g('CampStool',-.21,.14,0,w*.60,d*.60,.62);
-   await g('LandingNet',.24,-.18,0,w*.50,d*.78,1.45,Math.PI/2);
+   // Source landing net is horizontal (long axis X). Stand it upright about Z.
+   await g('LandingNet',.26,-.18,0,w*.48,d*.72,2.05,0,Math.PI/2);
    await dock('ropecoil',-.22,-.35,0,w*.39,d*.38,.20);
   }else if(key==='fish-planter'){
    cyl(0,0,0,.30,.33,purple);cyl(0,.30,0,.34,.06,edge);cyl(0,.34,0,.27,.035,dark);
@@ -180,7 +184,7 @@ async function load(){
     const flower=new T.Mesh(new T.IcosahedronGeometry(.105,1),mat([0xc694e3,0xe7b6ed,0x9c71c4][i%3]));flower.position.set(xx,yy,zz);root.add(flower);
    }
   }
-  root.userData.remainders=garbage;return root;
+  root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);audit.bounds={min:bounds.min.toArray(),max:bounds.max.toArray()};audit.missing=audit.parts.filter(p=>!p.ok).length;root.userData.remainders=garbage;return root;
  }
  try{
   for(const key of [...Object.keys(retail),...Object.keys(selected)]){
