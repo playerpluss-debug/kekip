@@ -24,7 +24,7 @@ try{
  await page.locator('#audit').click();
  assert.match(await page.locator('#status').textContent(),/33 evre kontrolü geçti/);
  const corrected=await page.evaluate(()=>window.KEKIPGeceWalkAudit);
- assert.equal(corrected.samples,33);assert.ok(corrected.maxGroundError<=.002);
+ assert.equal(corrected.samples,33);assert.ok(corrected.maxGroundError<=.002);assert.equal(corrected.headings.length,8);assert.ok(corrected.headings.every(h=>h.maxGroundError<=.002));assert.ok(Number.isFinite(corrected.estimatedModelSpeed));
  await page.selectOption('#ground','off');await page.locator('#audit').click();
  assert.match(await page.locator('#status').textContent(),/33 evre kontrolü geçti/);
  const raw=await page.evaluate(()=>window.KEKIPGeceWalkAudit);
@@ -40,6 +40,11 @@ try{
     await page.locator('#stage canvas').screenshot({path:resolve(out,mode+'-'+view*45+'-'+phase+'.png')});
    }
   }
+ }
+ await page.selectOption('#view','0');await page.selectOption('#mode','mixamo');
+ for(let heading=0;heading<8;heading++){
+  await page.selectOption('#heading',String(heading));await page.locator('#phase').fill('0.25');await settle();
+  await page.locator('#stage canvas').screenshot({path:resolve(out,'heading-'+heading*45+'.png')});
  }
  assert.deepEqual(errors,[]);
  writeFileSync(resolve(out,'report.json'),JSON.stringify({corrected,raw,errors},null,2));

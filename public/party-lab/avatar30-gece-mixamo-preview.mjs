@@ -48,5 +48,5 @@ export function createGeceWalkingPreview(actor){
   // position remain authoritative. Head and neck rotations are not exported.
   return {joints,rootOffset:root.position.toArray()};
  }
- return Object.freeze({duration:clip.duration,boneCount:bones.length,bindings:GECE_WALK_BINDINGS,sample,dispose(){if(disposed)return;disposed=true;clip.dispose();avatar.clear();}});
+ return Object.freeze({duration:clip.duration,boneCount:bones.length,bindings:GECE_WALK_BINDINGS,sample,contactWeights(phase){if(disposed||!Number.isFinite(phase))throw Error('Invalid contact phase');return clip.contactWeights(phase*clip.duration);},dispose(){if(disposed)return;disposed=true;clip.dispose();avatar.clear();}});
 }
