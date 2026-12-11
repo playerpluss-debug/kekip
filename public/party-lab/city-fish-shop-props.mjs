@@ -44,7 +44,9 @@ export function uniformModelFit(size,slot){
 export function getAssetAudit(){return [...fitAudit.values()].map(x=>({...x,parts:x.parts.map(p=>({...p}))}));}
 export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('image/png')||null;}
 
-let loading=null,revision=0;
+let loading=null,revision=0,phase='idle',loadError=null;
+const essential=['merchant','floor',...Object.keys(retail)];
+export function getStatus(){return {phase,error:loadError,ready:essential.filter(k=>sprites.has(k)),missing:essential.filter(k=>!sprites.has(k)),parts:getAssetAudit().flatMap(a=>a.parts.filter(p=>!p.ok).map(p=>({fixture:a.key,...p})))};}
 export function getRevision(){return revision;}
 export function has(key){return sprites.has(key);}
 function disposeModel(model){
@@ -168,7 +170,10 @@ async function load(){
    await onTable(t,(...a)=>place(shop,/^BaitTin/, ...a),.11,-.18,.22,.35,.39);
    await onTable(t,(...a)=>place(shop,'LineSpool', ...a),.28,.17,.23,.36,.36);
    for(let row=0;row<2;row++)for(let col=0;col<2;col++){
-    const x=(col?1:-1)*w*.235,z=-d*.25,baseY=Math.max(1.12,t.top+.35)+row*.79;
+    const x=(col?1:-1)*w*.235,baseY=Math.max(1.12,t.top+.35)+row*.79;
+    // The rear wall is at world y=0 and this fixture's center is y=1.15.
+    const shelfScale=uniformModelFit([2,.45,.5],[w*.45,.55,d*.45]);
+    const z=-1.15+.045+.5*shelfScale/2;
     const top=await furniture('shelf_large',x,z,baseY,w*.45,d*.45,.55);
     if(top===false)continue;
     const p=audit.parts.at(-1),sx=p.width*.90,sd=p.depth*.78;
@@ -321,7 +326,10 @@ async function load(){
   disposeModel(resources);parsedSources.clear();buffers.clear();renderer.dispose();renderer.forceContextLoss();
  }
 }
-export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
+export function prepare(){
+ if(!loading){phase='loading';loading=load().then(()=>{phase=essential.every(k=>sprites.has(k))?'ready':'partial';}).catch(e=>{phase='failed';loadError=String(e.message||e);console.warn('Fish shop asset preparation unavailable',e);});}
+ return loading;
+}
 export function drawMerchant(g,x,y,zoom,yaw=0){
  const sprite=sprites.get(merchantViewKey(yaw))||sprites.get('merchant');
  if(!sprite)return false;
