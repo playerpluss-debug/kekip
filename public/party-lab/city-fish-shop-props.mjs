@@ -188,11 +188,11 @@ async function load(){
    // Workbench with net gear; use the medium table and a separate floor barrel.
    const t=await table('table_medium',-w*.22,0,w*.49,d*.93);
    await onTable(t,(...a)=>g('TackleBox',...a),0,0,.76,.76,.50);
-   await dock('barrel',w*.26,0,0,w*.38,d*.73,.87);
-   await dock('ropecoil',w*.25,d*.32,0,w*.24,d*.26,.18);
+   await dock('barrel',w*.26,-d*.14,0,w*.38,d*.52,.87);
+   await dock('ropecoil',w*.26,d*.32,0,w*.24,d*.24,.18);
   }else if(key==='fish-storage'){
-   await crate(-w*.23,-d*.22,0,w*.5,d*.5,1.10);
-   await crate(w*.22,d*.20,0,w*.5,d*.46,1.10);
+   await crate(-w*.23,-d*.24,0,w*.46,d*.44,1.10);
+   await crate(w*.23,d*.20,0,w*.45,d*.46,1.10);
    await dock('barrel',-w*.25,d*.30,0,w*.38,d*.30,.67);
   }else if(key==='fish-crates'){
    // Cooler has its own floor contact instead of being balanced on fish.
@@ -200,14 +200,14 @@ async function load(){
    await dock('fishcrate',-w*.20,d*.15,0,w*.48,d*.37,.64);
    await g('Cooler',w*.24,d*.19,0,w*.44,d*.37,.64);
   }else if(key==='fish-barrel'){
-   await dock('barrel',-.17,-.16,0,w*.68,d*.68,.86);
-   await g('Bucket',.35,.33,0,w*.42,d*.42,.40);
+   await dock('barrel',-w*.13,-d*.20,0,w*.68,d*.55,.86);
+   await g('Bucket',w*.24,d*.29,0,w*.39,d*.36,.40);
   }else if(key==='fish-net'){
-   const chair=await furniture('chair',-.25,.20,0,w*.54,d*.55,1.32,Math.PI/2);
-   if(chair===false)await g('CampStool',-.21,.14,0,w*.60,d*.60,.62);
+   const chair=await furniture('chair',-w*.21,d*.20,0,w*.47,d*.45,1.32,Math.PI/2);
+   if(chair===false)await g('CampStool',-w*.21,d*.20,0,w*.47,d*.45,.62);
    // Source landing net is horizontal (long axis X). Stand it upright about Z.
-   await g('LandingNet',.26,-.18,0,w*.48,d*.72,2.05,0,Math.PI/2);
-   await dock('ropecoil',-.22,-.35,0,w*.39,d*.38,.20);
+   await g('LandingNet',w*.24,-d*.16,0,w*.42,d*.64,2.05,0,Math.PI/2);
+   await dock('ropecoil',-w*.22,-d*.30,0,w*.39,d*.26,.20);
   }else if(key==='fish-planter'){
    cyl(0,0,0,.30,.33,purple);cyl(0,.30,0,.34,.06,edge);cyl(0,.34,0,.27,.035,dark);
    for(let i=0;i<7;i++){
