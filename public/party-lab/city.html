@@ -741,11 +741,12 @@ if(cityGeceRequested){
   canOpen:canOpenCityItems,
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
- import('./city-inventory-ui.mjs?v=10').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
+ import('./city-inventory-ui.mjs?v=11').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
  import('./city-fish-book-ui.mjs?v=2').then(({createFishBookUI})=>{cityFishBookUI=createFishBookUI(itemUIOptions);}).catch(e=>console.warn('City fish book UI unavailable',e));
  import('./city-fishing-shop-ui.mjs?v=5').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI(itemUIOptions);}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
   if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
+  if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
   if(cityInventoryUI?.isOpen||cityFishBookUI?.isOpen||cityFishingShopUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
    if(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)){const n=Number(e.code.slice(-1));if(cityInventoryUI?.selectWorld((n+9)%10)){e.preventDefault();e.stopImmediatePropagation();}return;}
