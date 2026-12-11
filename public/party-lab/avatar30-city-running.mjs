@@ -1,7 +1,7 @@
 // Shared original-GLB running overlay: the city owns direction, position and collision.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createEmbeddedRunning,createRunningSource,RUNNING_SOURCE} from './avatar30-mixamo-running.mjs';
-import {createGeceSoleProbe} from './gece-walk-sole.mjs';
+import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,name] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=name+'_'+suffix;
 const wrap=x=>((x%1)+1)%1;
@@ -41,7 +41,7 @@ export function createCityRunning(actor){
  const N=42,world=new T.Vector3();
  let profile;
  try{
-  const sole=createGeceSoleProbe(T,actor),base=sole.measure(),floor=Math.min(base.left,base.right);
+  const sole=createLocomotionGroundProbe(T,actor),base=sole.measure(),floor=Math.min(base.left,base.right);let warning=sole.warning;
   const hipHeight=actor.model.getObjectByName('pelvis').getWorldPosition(world).y-floor;
   if(!Number.isFinite(hipHeight)||hipHeight<=0)throw Error('Invalid running hip height');
   saved={root:original.position.clone(),q:targets.map(t=>t.b.quaternion.clone())};
@@ -51,14 +51,14 @@ export function createCityRunning(actor){
    original.position.copy(restRoot);actor.avatar.updateMatrixWorld(true);
    const h=sole.measure(),lift=source.flightLift(phase*clip.duration)*hipHeight;
    const shift=(floor+lift-Math.min(h.left,h.right))/parentScale;
-   if(!Number.isFinite(shift)||Math.abs(shift*parentScale)>.32*actor.modelHeight)throw Error('Running sole calibration out of range');
-   snapshots.push(qs);offsets.push(shift);
+   if(!Number.isFinite(shift))throw Error('Non-finite running correction');
+   const limit=.32*actor.modelHeight/parentScale;if(Math.abs(shift)>limit)warning=warning??'Running sole correction capped';snapshots.push(qs);offsets.push(T.MathUtils.clamp(shift,-limit,limit));
    feet.push(['ankle_L','ankle_R'].map(name=>actor.avatar.worldToLocal(actor.model.getObjectByName(name).getWorldPosition(world)).z));
   }
   const velocities=[];for(let i=0;i<N;i++){const t=(i+.5)*clip.duration/N;if(source.flightLift(t)>.005)continue;const w=source.contactWeights(t);const v=-feet[i].reduce((sum,z,k)=>sum+w[k]*(feet[i+1][k]-z),0)/(clip.duration/N*(w[0]+w[1]));if(Number.isFinite(v)&&v>.05)velocities.push(v);}
   velocities.sort((x,y)=>x-y);const estimate=velocities.length>=4?velocities[Math.floor(velocities.length/2)]:null;
   const modelSpeed=estimate!==null&&estimate>=.1&&estimate<=6?estimate:null;
-  profile=Object.freeze({modelSpeed,duration:RUNNING_SOURCE.duration,samples:N+1,stanceSamples:velocities.length,soleVertices:sole.counts.L+sole.counts.R,source:RUNNING_SOURCE.sha256});
+  profile=Object.freeze({modelSpeed,duration:RUNNING_SOURCE.duration,samples:N+1,stanceSamples:velocities.length,soleVertices:sole.counts.L+sole.counts.R,source:RUNNING_SOURCE.sha256,calibration:sole.method,warning:warning??(modelSpeed===null?'Stride speed uncalibrated':null)});
  }catch(e){clip.dispose();avatar.clear();throw e;}finally{restore();}
  function apply(phase){
   if(disposed||!Number.isFinite(phase))throw Error('Invalid running phase');
