@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=13').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=14').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -261,6 +261,11 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
    merchantYaw+=(desired-merchantYaw)*(1-Math.exp(-dt*6));
    if(props?.drawMerchant(g,x,y,zoom,merchantYaw))return;
   }
+  // Baked models already have transparent cropped bounds and exact world anchors.
+  // Draw directly: no second rasterisation and no clipping in an arbitrary fixture canvas.
+  const modelKey=o.kind==='fish-front-cabinet'?(o.id.endsWith('left')?'fish-front-cabinet-left':'fish-front-cabinet-right'):o.kind;
+  const [ax,ay]=P(o.x,o.y,0);
+  if(o.kind!=='fish-seller'&&props?.draw(g,modelKey,ax,ay,zoom,0,0,'world'))return;
   let sprite=fixtures.sprites.get(o.id);
   if(!sprite){
    const center=W.project(o.x,o.y),corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([a,b])=>W.project(o.x+a*(o.w/2+.2),o.y+b*(o.h/2+.2)));
@@ -309,5 +314,5 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  rect(g,P,6.6,13.78,2.8,.36,3,'#cba370','#efd3a0');
  line(g,P(6.62,14.12,4),P(9.38,14.12,4),'#e6bd83',2);
 }
-root.CityFishShopInterior={paint,depthOrder};
+root.CityFishShopInterior={paint,depthOrder,assetStatus:()=>props?.getStatus?.()||{phase:'loading',ready:[],missing:[],parts:[]}};
 })(globalThis);
