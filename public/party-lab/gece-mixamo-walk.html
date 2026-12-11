@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP · Gece yürüyüş laboratuvarı</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#18121f;color:#eee7ff}*{box-sizing:border-box}body{margin:0}header,aside{padding:16px}h1{font-size:20px;margin:0 0 6px}small{color:#bcb0ce}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:75vh}#stage{height:70vh;min-height:330px;background:#292432}canvas{display:block;width:100%;height:100%}aside{display:grid;align-content:start;gap:14px;background:#21182b}label{display:grid;gap:5px}select,button{font:inherit;padding:8px;border:1px solid #655278;border-radius:8px;background:#30233f;color:inherit}input{accent-color:#b38aff;width:100%}#status{white-space:pre-wrap;font-size:13px;line-height:1.5}button:disabled{opacity:.5}@media(max-width:700px){main{grid-template-columns:1fr}#stage{height:50vh}}
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><header><h1>Gece · Mixamo yürüyüş karşılaştırması</h1><small>Bağımsız deneysel önizleme. Şehir ve onaylı yüz sistemi değişmez.</small></header><main><div id="stage"></div><aside>
+<label>Hareket<select id="mode"><option value="mixamo">Mixamo Walking</option><option value="walk">Mevcut yürüyüş</option><option value="idle">Sabit duruş</option></select></label>
+<label>Kamera açısı<select id="view"></select></label>
+<label>Evre <output id="phaseValue">0.000</output><input id="phase" type="range" min="0" max="1" step=".001" value="0"></label>
+<label>Oynatma hızı <select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select></label>
+<button id="play" disabled>Duraklat</button><button id="audit" disabled>Hareket kontrolü</button><div id="status" role="status">Gece modeli yükleniyor…</div><small>Kamera sekiz açıdan inceler; bu ekran şehirde sekiz yönlü hareketin doğrulandığı anlamına gelmez.</small>
+</aside></main><script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadGeceCityActor} from './gece-city-v79.mjs?v=167';
+import {createGeceWalkingPreview,GECE_WALK_BINDINGS} from './avatar30-gece-mixamo-preview.mjs';
+const $=id=>document.getElementById(id);
+for(let i=0;i<8;i++)$('view').add(new Option(i*45+'°',i));
+const scene=new T.Scene();scene.background=new T.Color(0x292432);
+const camera=new T.PerspectiveCamera(35,1,.01,100);
+const hemi=new T.HemisphereLight(0xffffff,0x888292,1.6);
+const key=new T.DirectionalLight(0xffffff,2);key.position.set(3,5,4);
+const fill=new T.DirectionalLight(0xffffff,.7);fill.position.set(-4,2,-2);scene.add(hemi,key,fill);
+const grid=new T.GridHelper(5,20,0x827299,0x494050);grid.position.y=-.005;scene.add(grid);
+const controller=new AbortController();
+let actor,preview,renderer,observer,raf=0,closed=false,playing=true,phase=0,faceTime=0,last=0,dirty=true,saved=[],root,targets;
+function restore(){for(const s of saved){s.b.quaternion.copy(s.q);s.b.position.copy(s.p);}saved=[];}
+function remember(b){saved.push({b,q:b.quaternion.clone(),p:b.position.clone()});}
+function frame(mode,p,ft){
+ restore();
+ actor.update({action:mode==='mixamo'?'idle':mode,yaw:0,phase:mode==='mixamo'?0:p,faceTime:ft,dt:.16});
+ if(mode==='mixamo'){
+  const pose=preview.sample(p);
+  if(!pose.rootOffset.every(Number.isFinite))throw Error('Geçersiz kök konumu');
+  for(const [name,q] of Object.entries(pose.joints)){
+   if(!targets.has(name)||q.length!==4||!q.every(Number.isFinite)||Math.abs(Math.hypot(...q)-1)>.001)throw Error('Geçersiz kemik: '+name);
+  }
+  if(Object.keys(pose.joints).length!==targets.size)throw Error('Eksik yürüyüş kemiği');
+  for(const [name,q] of Object.entries(pose.joints)){const b=targets.get(name);remember(b);b.quaternion.fromArray(q);}
+  // Only the retargeter's vertical ankle-ground compensation is shown.
+  // No horizontal displacement, root yaw, scale, head or neck overrides.
+  remember(root);root.position.y+=pose.rootOffset[1];
+  actor.avatar.updateMatrixWorld(true);
+ }
+}
+function cameraFrame(){const a=Number($('view').value)*Math.PI/4;const h=actor?.modelHeight??1.75;camera.position.set(Math.sin(a)*4.0,h*.83,Math.cos(a)*4.0);camera.lookAt(0,h*.52,0);camera.updateProjectionMatrix();}
+function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(w&&h&&renderer){renderer.setSize(w,h,false);camera.aspect=w/h;cameraFrame();dirty=true;}}
+function play(value){playing=value;$('play').textContent=value?'Duraklat':'Oynat';}
+$('play').onclick=()=>play(!playing);
+$('phase').oninput=()=>{play(false);phase=Number($('phase').value);dirty=true;};
+$('mode').onchange=()=>{dirty=true;};$('view').onchange=()=>{cameraFrame();dirty=true;};
+function report(){const samples=32,head=actor.model.getObjectByName('head'),neck=actor.model.getObjectByName('neck');let maxRepeat=0,maxAngle=0;
+ if(!head?.isBone||!neck?.isBone)throw Error('Baş/boyun kemiği bulunamadı');
+ for(let i=0;i<=samples;i++){
+  const p=i/samples;
+  frame('idle',0,0);const h=head.quaternion.clone(),n=neck.quaternion.clone(),hs=head.scale.clone(),ns=neck.scale.clone();
+  frame('mixamo',p,0);
+  if(head.quaternion.angleTo(h)>1e-6||neck.quaternion.angleTo(n)>1e-6||!head.scale.equals(hs)||!neck.scale.equals(ns))throw Error('Baş/boyun yerel dönüşümü değişti');
+  const a=preview.sample(p),b=preview.sample(p+1);
+  for(const name of Object.keys(a.joints)){const qa=new T.Quaternion().fromArray(a.joints[name]),qb=new T.Quaternion().fromArray(b.joints[name]);maxRepeat=Math.max(maxRepeat,qa.angleTo(qb));maxAngle=Math.max(maxAngle,qa.angleTo(new T.Quaternion()));}
+ }
+ if(maxRepeat>1e-5||maxAngle<.05)throw Error('Döngü veya hareket kontrolü başarısız');
+ $('status').textContent='33 evre kontrolü geçti.\n42 kemik · '+targets.size+' hareket kemiği\nBaş/boyun yerel dönüşümleri korundu.\nDöngü farkı: '+maxRepeat.toExponential(2)+' rad\nGörsel kalite ve ayak tabanı teması ayrıca incelenmeli.';
+}
+$('audit').onclick=()=>{play(false);try{report();}catch(e){$('status').textContent='Kontrol hatası: '+e.message;}finally{restore();dirty=true;}};
+function draw(now){if(closed)return;raf=requestAnimationFrame(draw);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(playing){const step=dt*Number($('speed').value);faceTime+=step;phase=(phase+step/preview.duration)%1;dirty=true;}if(!dirty)return;try{frame($('mode').value,phase,faceTime);$('phase').value=phase;$('phaseValue').value=phase.toFixed(3);renderer.render(scene,camera);dirty=false;}catch(e){restore();play(false);$('status').textContent='Önizleme hatası: '+e.message;$('mode').value='idle';dirty=false;}}
+function dispose(){if(closed)return;closed=true;controller.abort();cancelAnimationFrame(raf);observer?.disconnect();restore();preview?.dispose();actor?.dispose();grid.geometry.dispose();grid.material.dispose();renderer?.dispose();}
+window.addEventListener('pagehide',e=>{if(!e.persisted)dispose();});
+try{
+ renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;$('stage').append(renderer.domElement);
+ observer=new ResizeObserver(resize);observer.observe($('stage'));resize();
+ actor=await loadGeceCityActor({THREE:T,loader:new GLTFLoader(),signal:controller.signal});
+ if(!closed){scene.add(actor.avatar);preview=createGeceWalkingPreview(actor);root=actor.model.getObjectByName('root');targets=new Map(Object.entries(GECE_WALK_BINDINGS).filter(([k])=>!['root','head','neck'].includes(k)).map(([,name])=>[name,actor.model.getObjectByName(name)]));if(!root?.isBone||[...targets.values()].some(b=>!b?.isBone))throw Error('Gece yürüyüş kemikleri eksik');
+ cameraFrame();$('play').disabled=false;$('audit').disabled=false;$('status').textContent='Model hazır · '+preview.boneCount+' kemik\nMixamo döngüsü: '+preview.duration.toFixed(3)+' sn';last=performance.now();raf=requestAnimationFrame(draw);}
+}catch(e){if(!closed){$('status').textContent='Yükleme hatası: '+e.message;dispose();}}
+</script></body></html>
