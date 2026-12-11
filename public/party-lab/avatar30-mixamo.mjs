@@ -74,7 +74,7 @@ export function createDirectionRetargeter(rigs,source){
   return {rig,transform,rest,links,ground,floor,feet,hipHeight,forward:localBasis.z,profile:null};
  });
  function sampleRaw(seconds){
-  const t=((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
+  const t=source.loop===false?T.MathUtils.clamp(seconds,0,source.duration):((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
   for(const {rig,transform,rest,links,ground,floor,hipHeight} of targets){
    for(const {b,q,p,s} of rest){b.quaternion.copy(q);b.position.copy(p);b.scale.copy(s);}
    rig.avatar.updateWorldMatrix(true,true);
