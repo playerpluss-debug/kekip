@@ -1,7 +1,6 @@
 // Experimental Mixamo FBX walking retargeter. Files remain local to the browser.
 // Uses animated segment directions rather than copying Euler angles across rigs.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {FBXLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FBXLoader.js';
 const pairs=[['pelvis','Hips','Spine'],['spine','Spine','Spine1'],['chest','Spine2','Neck'],['neck','Neck','Head'],['head','Head','HeadTop_End']];
 for(const [side,prefix] of [['left','Left'],['right','Right']]){
  pairs.push([side+'_shoulder',prefix+'Arm',prefix+'ForeArm'],[side+'_elbow',prefix+'ForeArm',prefix+'Hand'],[side+'_hand',prefix+'Hand',prefix+'HandMiddle1'],[side+'_hip',prefix+'UpLeg',prefix+'Leg'],[side+'_knee',prefix+'Leg',prefix+'Foot'],[side+'_foot',prefix+'Foot',prefix+'ToeBase']);
@@ -17,7 +16,8 @@ const qWorld=o=>o.getWorldQuaternion(new T.Quaternion());
   return {x,y,z};
  }
 
-export function createMixamoWalking(buffer,rigs){
+export async function createMixamoWalking(buffer,rigs){
+ const {FBXLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/FBXLoader.js');
  return createMixamoSource(new FBXLoader().parse(buffer,''),rigs);
 }
 // Separate parsed-source entry point for deterministic browser QA.
