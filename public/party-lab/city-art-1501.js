@@ -6261,10 +6261,11 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  if(['shop-interior','fish-shop-interior'].includes(W.sceneId)){
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
-  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+150)/2;
+  const fishRoom=W.sceneId==='fish-shop-interior';
+  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:150))/2;
   const mx=Math.max(0,rx-(width-28)/(2*zoom)),my=Math.max(0,ry-(height-100)/(2*zoom));
   tx=mid.x+Math.max(-mx,Math.min(mx,q.x-mid.x));
-  const centerY=mid.y-65;
+  const centerY=mid.y-(fishRoom?87:65);
   ty=centerY+Math.max(-my,Math.min(my,q.y-centerY));
   if(change){cam.x=tx;cam.y=ty;}
  }
