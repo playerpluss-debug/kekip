@@ -7,7 +7,7 @@
 <section><div class="controls"><button id="remote">Depodaki asetleri yükle</button><label>Yerel 3 dosya: <input id="files" type="file" multiple accept=".json,.glb"></label></div><small>fishing-motion-data.json, bamboo-rod.glb, bamboo-float.glb. Yerel seçim dosyaları sunucuya yüklemez.</small><p id="status" role="status">Asetler bekleniyor.</p></section>
 <div id="view"><div id="overlay">Hazır değil</div><div id="result" role="status" aria-live="polite" hidden>Balık kaçtı!<small>Balık oltadan kurtuldu.</small></div><aside id="catchCard" hidden role="status" aria-live="polite"><div class="eyebrow">BALIK YAKALANDI!</div><img id="catchImage" alt=""><h2 id="catchName"></h2><div class="stats"><div><span>Uzunluk</span><strong id="catchLength"></strong></div><div><span>Ağırlık</span><strong id="catchWeight"></strong></div></div><small>Prova · örnek yakalama bilgileri</small></aside></div>
 <section class="controls"><select id="character"><option value="gece">Gece</option><option value="golge">Gölge</option></select><select id="angle"><option value="0">Ön</option><option value="45">Sağ çapraz</option><option value="-45">Sol çapraz</option><option value="90">Sağ</option><option value="-90">Sol</option><option value="135">Arka sağ çapraz</option><option value="180">Arka</option><option value="-135">Arka sol çapraz</option></select><select id="fishType" aria-label="Deneme balığı"><option value="koi">Koi</option><option value="goldfish">Japon balığı</option><option value="clownfish">Palyaço balığı</option></select><button id="start" disabled>Oltayı at</button><button id="win" disabled>Başarılı çekiş</button><button id="fail" disabled>Balık kaçtı</button><button id="reset" disabled>Sıfırla</button></section>
-<p>Başarılı çekişten sonra Victory ve iki elle sergileme pozu oynatılır. Quaternius balıkları gerçek 3D modelleri ve hafif çırpınma animasyonuyla gösterilir. Deneme balığını menüden seçebilirsin.</p></main>
+<p>Başarılı çekişten sonra yakalanan balık doğrudan sergilenir. Quaternius balıkları gerçek 3D modelleri ve hafif çırpınma animasyonuyla gösterilir. Deneme balığını menüden seçebilirsin.</p></main>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0';
@@ -16,7 +16,7 @@ import {loadGolgeCityActor} from './golge-city-glb.mjs?v=7';
 import {idlePose} from './avatar30-motion.mjs?v=181';
 import {createCityFishing} from './avatar30-city-fishing.mjs?v=5';
 import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=5';
-import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=5';
+import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
 import {PREVIEW_FISH,createFishDisplay} from './avatar30-fish-display.mjs?v=2';
 const el=id=>document.getElementById(id),view=el('view'),status=el('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x302a43);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;view.prepend(renderer.domElement);
@@ -49,7 +49,7 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,Math.max(0,
   line.visible=!!prop?.frame.line;if(float)float.visible=line.visible;
   if(line.visible){const tip=prop.tipWorld,end=tip.clone().lerp(forward.clone().multiplyScalar(1.85).setY(.02),prop.frame.waterProgress);for(let i=0;i<=20;i++){const u=i/20,p=tip.clone().lerp(end,u);p.y-=.12*4*u*(1-u)*prop.frame.waterProgress;p.toArray(lineArray,i*3);}lineGeometry.attributes.position.needsUpdate=true;float.position.copy(end);}
   for(const [id,display] of fishDisplays){if(state.fish?.id===id)display.update({state,pose,forward,dt});else display.hide();}
-  const phaseLabels={ready:'Hazır',cast:'Olta atılıyor',idle:'Balık bekleniyor',reel:'Balık çekiliyor',failed:'Balık oltadan kurtuldu',disappointed:'Hayal kırıklığı',victory:'Sevinç',display:'Balık sergileme',done:'Tur tamamlandı'};
+  const phaseLabels={ready:'Hazır',cast:'Olta atılıyor',idle:'Balık bekleniyor',reel:'Balık çekiliyor',failed:'Balık oltadan kurtuldu',disappointed:'Hayal kırıklığı',display:'Balık sergileme',done:'Tur tamamlandı'};
   el('overlay').textContent=phaseLabels[state.phase]+(state.fish?' · '+state.fish.name+' · '+state.fish.lengthCm+' cm':'')+' · '+state.time.toFixed(2)+' sn'+(prop?' · sap hatası '+(prop.gripError*1000).toFixed(1)+' mm':'');buttons();
  }catch(e){status.textContent='Oynatma durduruldu: '+e.message;clearActor();buttons();}}
  renderer.render(scene,cam);
