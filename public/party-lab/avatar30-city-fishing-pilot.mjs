@@ -66,16 +66,19 @@ export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1
  function update(dt){const s=clock.update(dt);if(game){let left=Math.min(dt,.1);while(game&&left>1e-8){const h=Math.min(left,1/120);step(h);left-=h;}}else if(s.phase==='idle'&&s.time>=biteAt+biteWindow)finish(false);return snapshot();}
  return Object.freeze({start,input,setHeld,update,snapshot,cancel(){candidate=null;game=null;held=false;clock.cancel();}});
 }
-export async function prepareCityFishingActor(actor,renderer,{persistent=false}={}){
+export async function prepareCityFishingActor(actor,renderer,{persistent=false,remote=false}={}){
  const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;const variants=new Map(),sources=[];
  try{
   rod=(await loader.parseAsync(src.rod.slice(0),'')).scene;
   motion=createCityFishing(actor,src.data);sources.push(rod);equipment=createFishingEquipment(actor,{rodScene:rod});variants.set('bamboo_rod',equipment);
   if(persistent)for(const key of ['river_rod','ocean_rod']){try{const model=buildFishingRodVariant(rod,key);sources.push(model);variants.set(key,createFishingEquipment(actor,{rodScene:model}));}catch(e){console.warn('Fishing rod variant unavailable',key,e);}}
-  for(let i=0;i<fishList.length;i++){const f=fishList[i],d=createFishDisplay(await loader.parseAsync(src.fish[i].slice(0),''));props.push({id:f.id,d});actor.avatar.add(d.group);try{portraits.set(f.id,d.portrait(renderer));}catch(e){console.warn('Fishing portrait unavailable',e);}}
-  const round=persistent?createPersistentFishingRound(motion.profiles):createCityFishingRound(motion.profiles);
+  for(let i=0;!remote&&i<fishList.length;i++){const f=fishList[i],d=createFishDisplay(await loader.parseAsync(src.fish[i].slice(0),''));props.push({id:f.id,d});actor.avatar.add(d.group);try{portraits.set(f.id,d.portrait(renderer));}catch(e){console.warn('Fishing portrait unavailable',e);}}
+  const round=remote?null:persistent?createPersistentFishingRound(motion.profiles):createCityFishingRound(motion.profiles);
+  let disposed=false;const remotePending=new Set();
+  function loadRemoteFish(id){if(!remote||disposed||remotePending.has(id)||props.some(p=>p.id===id))return;const i=fishList.findIndex(f=>f.id===id);if(i<0)return;remotePending.add(id);loader.parseAsync(src.fish[i].slice(0),'').then(model=>{const d=createFishDisplay(model);if(disposed){d.dispose();return;}props.push({id,d});actor.avatar.add(d.group);}).catch(e=>console.warn('Remote fish prop unavailable',e));}
   function restore(){for(const e of variants.values()){e.restoreHands();e.hide();}motion.restore();for(const {d} of props)d.hide();}
   function apply(state,{yaw,dt}){
+   if(remote&&state.fish?.id)loadRemoteFish(state.fish.id);
    const forward=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),pose=motion.apply(state,{dt,forward}),active=variants.get(state.loadout?.rod)||equipment,prop=active.update(state,{forward});
    for(const {id,d} of props){
     if(id!==state.fish?.id){d.hide();continue;}
@@ -85,7 +88,7 @@ export async function prepareCityFishingActor(actor,renderer,{persistent=false}=
    }
    return {prop,pose};
   }
-  return {round,portraits,restore,apply,dispose(){round.cancel();restore();for(const e of variants.values())e.dispose();motion.dispose();for(const {d} of props)d.dispose();disposeRodSources();}};
+  return {round,profiles:motion.profiles,portraits,restore,apply,dispose(){disposed=true;round?.cancel();restore();for(const e of variants.values())e.dispose();motion.dispose();for(const {d} of props)d.dispose();disposeRodSources();}};
  }catch(error){for(const e of variants.values())e.dispose();motion?.dispose();for(const {d} of props)d.dispose();disposeRodSources();throw error;}
  function disposeRodSources(){const geos=new Set(),mats=new Set(),textures=new Set();for(const model of sources)model.traverse(n=>{if(n.geometry)geos.add(n.geometry);for(const m of [].concat(n.material||[])){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures)x.dispose();}
 }
