@@ -2,6 +2,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
+import {idlePose as golgeIdlePose} from './avatar30-motion.mjs';
 export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
@@ -88,7 +89,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
-  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.golgeGLB){const a=animationFrame.animation;const walking=a?.mode==='walk'&&!a.action;const phase=walking?(animationFrame.mixamoWalking?.active?animationFrame.mixamoWalking.phase:a.gaitPhase):null;rig.update({pose,yaw,faceTime:a?.time??pose.faceTime??0,walkPhase:phase});if(walking)stats.golgeMixamoFrames++;}else if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
+  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.golgeGLB){const a=animationFrame.animation;const walking=a?.mode==='walk'&&!a.action;const phase=walking?(animationFrame.mixamoWalking?.active?animationFrame.mixamoWalking.phase:a.gaitPhase):null;const standingIdle=a?.mode==='idle'&&!a.action;const faceTime=a?.time??pose.faceTime??0;rig.update({pose,yaw,faceTime,walkPhase:phase,standingIdle,idlePose:standingIdle?golgeIdlePose(faceTime):null});if(walking)stats.golgeMixamoFrames++;}else if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
    walk?.restore();
    const useMixamo=walk&&frame.action==='walk'&&walking?.active&&Number.isFinite(walking.phase);
    frameUpdate(rig,useMixamo?{...frame,action:'idle',phase:0,dt:.16}:frame,last);
