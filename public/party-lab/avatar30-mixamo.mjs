@@ -130,7 +130,7 @@ function createDirectionRetargeter(rigs,source){
   const phase=((seconds%source.duration)+source.duration)%source.duration/source.duration*steps;
   const i=Math.floor(phase),u=phase-i;
   for(const target of targets){
-   const p=target.profile;if(!p)continue;
+   const p=target.profile;if(!p||source.slipCorrection===false)continue;
    const correction=T.MathUtils.lerp(p.offsets[i],p.offsets[Math.min(steps,i+1)],u);
    const root=target.rig.root,world=root.getWorldPosition(new T.Vector3()).addScaledVector(target.forward,correction);
    root.position.copy(root.parent.worldToLocal(world));target.rig.avatar.updateMatrixWorld(true);
@@ -147,12 +147,12 @@ function createDirectionRetargeter(rigs,source){
 // during extraction, root translation intentionally excluded. Game-specific
 // direction samples, not a redistributable FBX skeleton or original asset.
 const walkingData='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';
-export function createEmbeddedWalking(rigs){
+export function createEmbeddedWalking(rigs,{slipCorrection=true}={}){
  const data=Int8Array.from(atob(walkingData),c=>c.charCodeAt(0));
  if(data.length!==33*17*3)throw Error('Invalid Walking direction data');
  const duration=31/30,vector=(f,i)=>new T.Vector3().fromArray(data,(f*17+i)*3).normalize();
  const restDirections=new Map(pairs.map(([name],i)=>[name,vector(0,i)]));
- return createDirectionRetargeter(rigs,{duration,bones:65,tracks:159,missing:[],restDirections,soleContact:true,
+ return createDirectionRetargeter(rigs,{duration,bones:65,tracks:159,missing:[],restDirections,soleContact:true,slipCorrection,
   frame(t){const f=T.MathUtils.clamp(t*30,0,31),a=Math.floor(f),b=Math.min(31,a+1);return new Map(pairs.map(([name],i)=>[name,vector(a+1,i).lerp(vector(b+1,i),f-a).normalize()]));},
   dispose(){}
  });
