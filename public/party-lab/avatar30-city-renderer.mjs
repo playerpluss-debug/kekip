@@ -241,5 +241,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
  function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}
- return Object.freeze({draw,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ // Read the already rendered local avatar without changing animation, rig or WebGL state.
+ function drawPreview(ctx,x,y,width,height){
+  const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
+  const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
+ }
+ return Object.freeze({draw,drawPreview,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
