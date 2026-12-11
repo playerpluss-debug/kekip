@@ -54,8 +54,8 @@ async function load(){
   import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')
  ]);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
- renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ const BAKE=512;renderer.setSize(BAKE,BAKE,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader(),buffers=new Map(),parsedSources=new Map(),composites=[];
  function fetchBuffer(url,timeout){
   const key=String(url);
@@ -258,9 +258,22 @@ async function load(){
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
     if(!retail[key])model.position.sub(new T.Vector3(center.x,key.startsWith('floor')?box.max.y:box.min.y,center.z));model.updateMatrixWorld(true);
     const scene=new T.Scene();scene.add(model);
-    scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
-    const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
-    const fill=new T.DirectionalLight(0xc9bcff,1.3);fill.position.set(4,3,-4);scene.add(fill);
+    // Warm neutral shop light, with restrained cool bounce. Bake self-shadowing once.
+    scene.add(new T.HemisphereLight(0xfff2dd,0x8b7992,1.65));
+    const keyLight=new T.DirectionalLight(0xffe1b6,2.45);
+    const lightSpan=Math.max(size.x,size.y,size.z,.5),focus=box.getCenter(new T.Vector3());
+    if(!retail[key])focus.set(0,key.startsWith('floor')?-size.y*.5:size.y*.5,0);
+    keyLight.target.position.copy(focus);
+    keyLight.position.copy(focus).addScaledVector(new T.Vector3(-.65,1.6,-.9),lightSpan*2);
+    scene.add(keyLight,keyLight.target);
+    if(retail[key]){
+     keyLight.castShadow=true;const sh=keyLight.shadow;
+     sh.mapSize.set(1024,1024);sh.camera.left=-lightSpan;sh.camera.right=lightSpan;
+     sh.camera.top=lightSpan;sh.camera.bottom=-lightSpan;sh.camera.near=.01;sh.camera.far=lightSpan*8;
+     sh.camera.updateProjectionMatrix();sh.bias=-.00025;sh.normalBias=lightSpan*.003;
+     model.traverse(o=>{if(o.isMesh){const materials=Array.isArray(o.material)?o.material:[o.material];o.castShadow=materials.every(m=>m&&!m.transparent&&m.opacity>=.95);o.receiveShadow=true;}});
+    }
+    const fill=new T.DirectionalLight(0xc4d2ff,.85);fill.position.set(4,3,5);scene.add(fill);
     // Fit the complete projected model instead of assuming all source packs share one scale.
     const extent=Math.max(size.x,size.y,size.z),distance=Math.max(6,extent*3);
     const camera=new T.OrthographicCamera(-extent,extent,extent,-extent,.001,distance+extent*4);
@@ -271,14 +284,15 @@ async function load(){
     const midX=(view.min.x+view.max.x)/2,midY=(view.min.y+view.max.y)/2;
     camera.left=midX-half;camera.right=midX+half;camera.bottom=midY-half;camera.top=midY+half;camera.updateProjectionMatrix();
     renderer.render(scene,camera);
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
-    const pixels=ctx.getImageData(0,0,320,320).data;let l=320,r=-1,t=320,b=-1;
-    for(let y=0;y<320;y++)for(let x=0;x<320;x++)if(pixels[(y*320+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=BAKE;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
+    const pixels=ctx.getImageData(0,0,BAKE,BAKE).data;let l=BAKE,r=-1,t=BAKE,b=-1;
+    for(let y=0;y<BAKE;y++)for(let x=0;x<BAKE;x++)if(pixels[(y*BAKE+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
     if(r<l||b<t)throw Error('Empty prop image');
-    l=Math.max(0,l-2);t=Math.max(0,t-2);r=Math.min(319,r+2);b=Math.min(319,b+2);
+    l=Math.max(0,l-2);t=Math.max(0,t-2);r=Math.min(BAKE-1,r+2);b=Math.min(BAKE-1,b+2);
     const anchor=new T.Vector3(0,0,0).project(camera),cropped=document.createElement('canvas');cropped.width=r-l+1;cropped.height=b-t+1;
     cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
-    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t,pixelsPerUnit:320/(half*2)});revision++;
+    keyLight.shadow.map?.dispose();
+    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*BAKE/2-l,ay:(1-anchor.y)*BAKE/2-t,pixelsPerUnit:BAKE/(half*2)});revision++;
    }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
    finally{
     // Composite sprites can reference a shared parsed GLB. Releasing its material/texture before other composites finish causes inconsistent rendering.
