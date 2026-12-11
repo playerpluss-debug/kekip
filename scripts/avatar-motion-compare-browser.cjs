@@ -52,6 +52,42 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
  assert.equal(mixamo.duration,1);assert.deepEqual(mixamo.missing,[]);assert.equal(mixamo.frames.length,31);
  for(const pair of mixamo.frames)for(const f of pair){assert.ok(f.scales&&f.finite);assert.ok(f.floorError<1e-5);}
  for(let i=0;i<2;i++){assert.notDeepEqual(mixamo.frames[0][i].hip,mixamo.frames[7][i].hip);assert.deepEqual(mixamo.frames[0][i].hip,mixamo.frames[30][i].hip);}
+ // Exercise the embedded Walking clip through the same UI used by players.
+ await page.locator('#builtin').click();
+ await page.waitForFunction(()=>document.querySelector('#mode').value==='mixamo',{},{timeout:30000});
+ await page.evaluate(()=>window.KEKIPMotionCompare.setPhase(0));
+ const walkingFrames=await page.evaluate(()=>{
+  const a=window.KEKIPMotionCompare;
+  return Array.from({length:63},(_,i)=>{a.setPhase(i/62);return a.audit();});
+ });
+ for(const pair of walkingFrames){
+  assert.equal(pair.length,2);
+  for(let i=0;i<2;i++){
+   assert.equal(pair[i].revision,rest[i].revision);
+   assert.equal(pair[i].bones.length,rest[i].bones.length);
+   for(let j=0;j<pair[i].bones.length;j++){
+    const b=pair[i].bones[j],ref=rest[i].bones[j];
+    assert.equal(b.name,ref.name);
+    assert.deepEqual(b.scale,ref.scale);
+    assert.ok(b.quaternion.every(Number.isFinite));
+    assert.ok(Math.abs(Math.hypot(...b.quaternion)-1)<1e-5);
+   }
+  }
+ }
+ for(let i=0;i<2;i++){
+  const hip=f=>f[i].bones.find(b=>b.name==='left_hip').quaternion;
+  assert.ok(walkingFrames.some(f=>Math.abs(hip(f).reduce((s,v,k)=>s+v*hip(walkingFrames[0])[k],0))<.999));
+  for(let j=0;j<rest[i].bones.length;j++){
+   const a=walkingFrames[0][i].bones[j].quaternion,b=walkingFrames.at(-1)[i].bones[j].quaternion;
+   assert.ok(Math.abs(Math.abs(a.reduce((s,v,k)=>s+v*b[k],0))-1)<1e-5);
+  }
+ }
+ for(let view=0;view<8;view++){
+  for(const phase of [0,.25,.5,.75]){
+   await page.evaluate(({view,phase})=>{const a=window.KEKIPMotionCompare;a.setView(view);a.setPhase(phase);},{view,phase});
+   await page.locator('main').screenshot({path:path.join(out,'mixamo-walking-'+view+'-'+Math.round(phase*100)+'.png')});
+  }
+ }
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.KEKIPMotionCompare.setPhase(.5));await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].every(c=>Math.abs(c.width-c.clientWidth)<2));
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({samples,views:8,modes:4,mixamoSyntheticSamples:31,unchangedBoneScale:true,errors},null,2));console.log('Motion comparison: '+samples+' synchronized samples');
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({samples,views:8,modes:4,mixamoSyntheticSamples:31,embeddedWalkingSamples:63,embeddedWalkingScreenshots:32,unchangedBoneScale:true,errors},null,2));console.log('Motion comparison: '+samples+' synchronized samples');
  }catch(e){console.error(e);process.exitCode=1;fs.writeFileSync(path.join(out,'errors.json'),JSON.stringify({errors,error:String(e),samples},null,2));}finally{await browser?.close();server.close();}})();
