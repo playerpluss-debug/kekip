@@ -127,16 +127,24 @@ async function load(){
    box(-.17,1.67,0,.18,.09,d-.18,edge);
   }else if(key==='fish-bait'||key==='fish-wall-stock'){
    base(.62);
-   // Solid backing and side frame; genuine shelves/items have correct occlusion.
-   box(0,.62,-d/2+.07,w-.08,1.18,.14,dark);
-   for(const x of [-w/2+.08,w/2-.08])box(x,.62,0,.14,1.18,d-.08,wood);
-   for(const y of [.66,1.05,1.44,1.8])box(0,y,0,w-.07,.07,d-.06,edge);
+   // Open shelves with a shared contact-plane height and no opaque canopy.
+   box(0,.62,-d/2+.07,w-.08,1.78,.14,dark);
+   for(const x of [-w/2+.08,w/2-.08])box(x,.62,-d*.22,.14,1.78,d*.48,wood);
+   const levels=[.71,1.31,1.91];
+   for(const y of levels)box(0,y-.08,-d*.10,w-.12,.08,d*.78,edge);
    if(key==='fish-bait'){
-    await place(shop,/^(LureShelf_|Lure_[0-9]|Bobber_)/,0,-d*.23,.72,w-.30,d*.45,1.02,0,true);
-    for(let i=0;i<4;i++){const x=-w*.36+i*w*.24;await g(i%2?'TackleBox':'Bucket',x,d*.18,.73,w*.21,d*.43,.29);await g('Bobber_Red',x,d*.22,1.12,w*.11,d*.20,.22);await dock('glassfloat',x,d*.18,1.51,w*.15,d*.34,.26);}
+    for(let i=0;i<4;i++){
+     const x=-w*.36+i*w*.24;
+     await g(i%2?'TackleBox':'Bucket',x,d*.10,levels[0],w*.21,d*.36,.45);
+     await place(shop,new RegExp('^Lure_'+i+'(?:_|$)'),x,d*.10,levels[1],w*.18,d*.31,.32);
+     await place(shop,new RegExp('^Bobber_'+(i%3)+'_'),x,d*.10,levels[2],w*.16,d*.30,.40);
+    }
    }else{
-    await place(shop,/^(Tank_|TankFish_)/,0,0,.73,w*.67,d*.85,.68);
-    await g('Cooler',-w*.35,0,1.51,w*.25,d*.7,.29);await g('TackleBox',w*.33,0,1.51,w*.26,d*.7,.29);
+    await place(shop,/^(Tank_|TankFish_)/,0,d*.04,levels[0],w*.86,d*.65,.54);
+    await g('Cooler',-w*.25,d*.10,levels[1],w*.42,d*.36,.43);
+    await g('TackleBox',w*.25,d*.10,levels[1],w*.42,d*.36,.43);
+    await dock('glassfloat',-w*.25,d*.10,levels[2],w*.32,d*.36,.42);
+    await g('Bucket',w*.25,d*.10,levels[2],w*.32,d*.36,.42);
    }
   }else if(key==='fish-tackle-display'){
    base(.54);
