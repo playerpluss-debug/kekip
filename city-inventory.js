@@ -1,6 +1,7 @@
 'use strict';
 // Shared city inventory: unique items and stackable lots use the same ledger.
 // Grants remain internal; client layout mutations never change ownership or quantities.
+const {randomUUID}=require('node:crypto');
 const schemas=new WeakMap();
 const CATEGORY_LABELS=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilir',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const token=/^[a-z][a-z0-9_-]{0,63}$/;
@@ -16,6 +17,7 @@ function ensureInventorySchema(db){
     source text NOT NULL, acquired_at timestamptz NOT NULL DEFAULT now(),
     CHECK(stackable OR granted_quantity=1)
    )`);
+   await db.query('ALTER TABLE kekip_city_inventory ADD COLUMN IF NOT EXISTS stack_group text');
    await db.query('CREATE INDEX IF NOT EXISTS kekip_city_inventory_account ON kekip_city_inventory(account_id,acquired_at DESC,id DESC) WHERE quantity>0');
    await db.query('CREATE INDEX IF NOT EXISTS kekip_city_inventory_category ON kekip_city_inventory(account_id,category,item_key) WHERE quantity>0');
   })().catch(e=>{schemas.delete(db);throw e;});schemas.set(db,pending);
@@ -53,8 +55,10 @@ async function readInventory(db,accountId,{category=null,limit=50,offset=0}={}){
  return {items:items.rows,categories:counts.rows.map(x=>({...x,label:CATEGORY_LABELS[x.category]||x.category,units:Number(x.units)})),total:total.rows[0].total,limit,offset};
 }
 // UI slots aggregate only identical stackable items; unique fish retain their own records.
+const BASE_STACK_SQL="'stack:'||category||':'||item_key||':'||md5(metadata::text)";
+const SLOT_KEY_SQL="CASE WHEN stackable THEN ("+BASE_STACK_SQL+")||coalesce(':'||stack_group,'') ELSE 'item:'||id END";
 const SLOT_ROWS=`WITH slots AS (
- SELECT CASE WHEN stackable THEN 'stack:'||category||':'||item_key||':'||md5(metadata::text) ELSE 'item:'||id END AS slot_key,
+ SELECT ${SLOT_KEY_SQL} AS slot_key,
  item_key,category,stackable,metadata,sum(quantity)::bigint AS quantity,max(acquired_at) AS acquired_at
  FROM kekip_city_inventory WHERE account_id=$1 AND quantity>0
  GROUP BY 1,item_key,category,stackable,metadata
@@ -141,6 +145,56 @@ async function setInventoryHotbar(db,accountId,index,key,{fromIndex=null,expecte
  await c.query('COMMIT');return {ok:true};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
 }
+// Splitting changes only the distribution of owned units. Grant IDs and their
+// original granted_quantity remain immutable, so retrying a purchase cannot restore spent units.
+function planStackSplit(lots,amount){
+ const total=lots.reduce((n,x)=>n+Number(x.quantity),0);
+ if(!Number.isSafeInteger(amount)||amount<1||amount>=total)throw layoutError('Bölünecek miktar 1 ile '+Math.max(0,total-1)+' arasında olmalı.');
+ let remaining=amount;const moves=[];
+ for(const lot of lots){if(!remaining)break;const take=Math.min(remaining,Number(lot.quantity));moves.push({id:lot.id,take,whole:take===Number(lot.quantity)});remaining-=take;}
+ return moves;
+}
+async function stackLots(c,account,key){
+ const q=await c.query(`SELECT id,quantity,stack_group,(${BASE_STACK_SQL}) AS base FROM kekip_city_inventory WHERE account_id=$1 AND stackable AND quantity>0 AND (${SLOT_KEY_SQL})=$2 ORDER BY acquired_at,id FOR UPDATE`,[account,key]);return q.rows;
+}
+async function changeInventoryStack(db,account,body,{uuid=randomUUID}={}){
+ const {action,key,target,amount,expectedQuantity,expectedTargetQuantity}=body||{};
+ if(!['split','merge'].includes(action)||!slotKeyValid(key)||!key.startsWith('stack:')||!Number.isSafeInteger(expectedQuantity)||expectedQuantity<1||
+ (action==='merge'&&(!slotKeyValid(target)||!target.startsWith('stack:')||target===key||!Number.isSafeInteger(expectedTargetQuantity)||expectedTargetQuantity<1)))throw layoutError('Geçersiz yığın işlemi.');
+ await ensureHotbar(db);const c=await db.connect();
+ try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[account]);if(!lock.rowCount)throw layoutError('Hesap erişimi kapalı.',403);
+ const layout=await readLayout(c,account),source=await stackLots(c,account,key);
+ const sum=rows=>rows.reduce((n,x)=>n+Number(x.quantity),0);
+ if(!source.length||sum(source)!==expectedQuantity)throw layoutError('Yığın değişti. Envanteri yenile.',409);
+ let resultKey=key,next=layout;
+ if(action==='split'){
+  const moves=planStackSplit(source,amount),group=uuid();resultKey=source[0].base+':'+group;
+  for(const m of moves){
+   if(m.whole)await c.query('UPDATE kekip_city_inventory SET stack_group=$3 WHERE account_id=$1 AND id=$2',[account,m.id,group]);
+   else{
+    await c.query('UPDATE kekip_city_inventory SET quantity=quantity-$3 WHERE account_id=$1 AND id=$2',[account,m.id,m.take]);
+    await c.query(`INSERT INTO kekip_city_inventory(id,account_id,item_key,category,stackable,granted_quantity,quantity,metadata,source,acquired_at,stack_group)
+     SELECT $3,account_id,item_key,category,true,$4,$4,metadata,'inventory_split',acquired_at,$5 FROM kekip_city_inventory WHERE account_id=$1 AND id=$2`,[account,m.id,'split:'+uuid(),m.take,group]);
+   }
+  }
+ }else{
+  const dest=await stackLots(c,account,target);
+  if(!dest.length||sum(dest)!==expectedTargetQuantity)throw layoutError('Hedef yığın değişti. Envanteri yenile.',409);
+  if(source[0].base!==dest[0].base)throw layoutError('Yalnızca aynı tür ve özellikteki eşyalar birleşebilir.',409);
+  await c.query(`UPDATE kekip_city_inventory SET stack_group=$3 WHERE account_id=$1 AND stackable AND quantity>0 AND (${SLOT_KEY_SQL})=$2`,[account,key,dest[0].stack_group]);
+  // Keep the destination's shortcut; otherwise transfer the source shortcut.
+  await c.query('DELETE FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_key=$2 AND EXISTS(SELECT 1 FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_key=$3)',[account,key,target]);
+  await c.query('UPDATE kekip_city_inventory_hotbar SET slot_key=$3 WHERE account_id=$1 AND slot_key=$2',[account,key,target]);
+  resultKey=target;next=layout.filter(x=>x.id!==key);
+ }
+ // Save existing positions, then fill a free slot for any new stack.
+ const rows=await c.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at DESC,slot_key`,[account]);
+ next=buildInventoryLayout(rows.rows,next.map(x=>({slot_key:x.id,position:x.position})));
+ await c.query('DELETE FROM kekip_city_inventory_layout WHERE account_id=$1',[account]);
+ if(next.length)await c.query(`INSERT INTO kekip_city_inventory_layout(account_id,slot_key,position) SELECT $1,x.slot_key,x.position FROM jsonb_to_recordset($2::jsonb) AS x(slot_key text,position integer)`,[account,JSON.stringify(next.map(x=>({slot_key:x.id,position:x.position})))]);
+ await c.query('COMMIT');return {ok:true,key:resultKey,position:next.find(x=>x.id===resultKey)?.position??null};
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
+}
 function attachCityInventory(app,accounts){
  app.get('/api/city/inventory',async(req,res)=>{
   try{res.set('Cache-Control','no-store');const db=await accounts.database(),a=await accounts.requireAccount(db,req),category=req.query.category??null;
@@ -157,5 +211,9 @@ function attachCityInventory(app,accounts){
   try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await changeInventoryLayout(db,a.id,req.body));}
   catch(e){res.status(e.status||503).json({error:e.status?e.message:'Envanter düzeni kaydedilemedi.'});}
  });
+ app.post('/api/city/inventory/stack',require('express').json({limit:'4kb'}),async(req,res)=>{
+  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await changeInventoryStack(db,a.id,req.body));}
+  catch(e){res.status(e.status||503).json({error:e.status?e.message:'Yığın işlemi yapılamadı.'});}
+ });
 }
-module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,buildInventoryLayout,moveInventoryLayout,sortInventoryLayout,changeInventoryLayout,attachCityInventory};
+module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,buildInventoryLayout,moveInventoryLayout,sortInventoryLayout,changeInventoryLayout,planStackSplit,changeInventoryStack,attachCityInventory};
