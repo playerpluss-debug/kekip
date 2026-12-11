@@ -282,14 +282,14 @@ if(city30Requested){
  document.body.append(pilotLabel);
  const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&(window.CityOnline?.character||selected)==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):cityGeceRequested&&(window.CityOnline?.character||selected)==='golge'?(stats?.golgeLoads?'Gölge 3D · aktif':stats?.golgeFailures?'Gölge 3D · yükleme hatası (yedek model)':'Gölge 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';if(cityMixamoRequested){const n=(stats?.geceMixamoFrames||0)+(stats?.mixamoFrames||0)+(stats?.golgeMixamoFrames||0);pilotLabel.textContent+=' · Mixamo '+(city30Stats.mixamoActive?'yürüyüş':'beklemede')+' · '+n+' kare';}},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
- Promise.all([import('./city-avatar-30-adapter.mjs?v=86'),import('./avatar30-city-renderer.mjs?v=89'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk])=>{
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=86'),import('./avatar30-city-renderer.mjs?v=90'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=2').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=167'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=5'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=6'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null});city30Stats.ready=true;jumpButton.disabled=false;
@@ -306,7 +306,7 @@ function drawCity30(x,y,dx,dy,dt){
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
   const character=window.CityOnline?.character||selected;
-  if(cityMixamoRequested)city30Bridge.setWalkingProfile(city30Renderer.getWalkingProfile('local',character));
+  if(cityMixamoRequested){const profile=city30Renderer.getWalkingProfile('local',character);city30Bridge.setWalkingProfile(profile);city30Stats.walkingProfile=profile?{...profile}:null;}
   const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing,activity:activity?.kind??null});
   if(!frame)return false;
   city30Clock+=dt;
