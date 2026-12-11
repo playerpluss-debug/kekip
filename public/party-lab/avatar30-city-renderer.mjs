@@ -3,6 +3,19 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.modul
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
 import {idlePose as golgeIdlePose} from './avatar30-motion.mjs';
+// Convert authoritative network phase age to the same animation timings used locally.
+export function remoteFishingPose(net,profiles){
+ const age=Math.max(0,Number(net?.age)||0),phase=net?.phase,rod=net?.rod||'bamboo_rod';
+ const duration=k=>Math.max(.1,Number(profiles?.[k]?.duration)||1);
+ let p=phase,time=age,clip=phase,clipTime=age,fish=null;
+ const castEnd=Math.min(duration('cast'),2.7),castDuration=Math.min(castEnd,1.65);
+ if(phase==='cast'){time=Math.min(age,castDuration);clipTime=time/castDuration*castEnd;}
+ else if(phase==='idle')clipTime=time%duration('idle');
+ else if(phase==='reel'&&age>=duration('reel')){p='display';clip=null;time=Math.min(3,age-duration('reel'));clipTime=time;fish=net.fish;if(!fish)return null;}
+ else if(phase==='failed'&&age>=duration('failed')){p='disappointed';clip=null;time=Math.min(2.4,age-duration('failed'));clipTime=time;}
+ else if(phase!=='reel'&&phase!=='failed')return null;
+ return {phase:p,time,clip,clipTime,castDuration,castRelease:Math.min(.9,1.9/castEnd),phaseDuration:p==='cast'?castDuration:p==='display'?3:p==='disappointed'?2.4:duration(p),rodVisible:['cast','idle','reel','failed'].includes(p),fishVisible:p==='display',fish,faceCamera:p==='display',loadout:{rod}};
+}
 export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
@@ -63,7 +76,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
- function prepareFishing(rig,id){if(id!=='local'||typeof fishingFactory!=='function'||rig.fishing||rig.fishingPending||rig.fishingError||!(rig.geceGLB||rig.golgeGLB))return;rig.fishingPending=true;Promise.resolve().then(()=>fishingFactory(rig,renderer)).then(f=>{if(disposed||actors.get(id)!==rig){f.dispose();return;}rig.fishing=f;rig.fishingPending=false;stats.fishingError=null;rasters.delete(id);}).catch(error=>{rig.fishingPending=false;rig.fishingError=String(error);stats.fishingError=String(error);console.warn('City fishing preparation failed',error);});}
+ function prepareFishing(rig,id){if(typeof fishingFactory!=='function'||rig.fishing||rig.fishingPending||rig.fishingError||!(rig.geceGLB||rig.golgeGLB))return;rig.fishingPending=true;Promise.resolve().then(()=>fishingFactory(rig,renderer,{remote:id!=='local'})).then(f=>{if(disposed||actors.get(id)!==rig){f.dispose();return;}rig.fishing=f;rig.fishingPending=false;stats.fishingError=null;rasters.delete(id);}).catch(error=>{rig.fishingPending=false;rig.fishingError=String(error);stats.fishingError=String(error);console.warn('City fishing preparation failed',error);});}
  function releaseRig(id){geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
  function remove(id){cancelLoad(id);releaseRig(id);}
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
@@ -90,7 +103,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    try{const walk=geceWalkingFactory(rig);if(!walk?.profile||typeof walk.apply!=='function'||typeof walk.restore!=='function'){walk?.dispose?.();throw Error('Invalid Gece walk adapter');}geceWalks.set(id,walk);}
    catch(error){walkingFailed.add(id);stats.geceMixamoFailures++;stats.walkingError=String(error);console.warn('Gece Mixamo calibration fallback',error);}
   }
-  prepareFishing(rig,id);const fishActive=!!(fishingState&&rig.fishing);if(id==='local'&&(rig.geceGLB||rig.golgeGLB))rig.fishingVisual=null;
+  if(id==='local'||fishingState)prepareFishing(rig,id);if(fishingState?.network&&rig.fishing)fishingState=remoteFishingPose(fishingState.network,rig.fishing.profiles);const fishActive=!!(fishingState&&rig.fishing&&!rig.fishingError);rig.fishingVisual=null;
   const size=height*sizeFactor,footY=footFactor*size;
   const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
@@ -220,10 +233,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getRunningProfile(id='local',character=null){const actor=actors.get(id);return actor&&(!character||actor.character===character)?actor.runner?.profile??null:null;}
  function getWalkingProfile(id='local',character=null){const actor=actors.get(id);if(character&&actor?.character!==character)return null;if(actor?.golgeGLB)return actor.walkingProfile;const walk=geceWalks.get(id);if(walk)return walk.profile;const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
+ function prepareRemote(id,character='gece'){if(disposed)return false;character=character==='golge'?'golge':'gece';let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
- function getFishingVisual(){return actors.get('local')?.fishingVisual??null;}
- return Object.freeze({draw,remove,dispose,prepareGece,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}
+ return Object.freeze({draw,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
