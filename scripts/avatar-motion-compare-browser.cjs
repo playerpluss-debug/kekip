@@ -82,6 +82,25 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    assert.ok(Math.abs(Math.abs(a.reduce((s,v,k)=>s+v*b[k],0))-1)<1e-5);
   }
  }
+ // Measure the actual near-seam sample, not only phase=1 which wraps to 0.
+ const nearSeam=await page.evaluate(()=>{const a=window.KEKIPMotionCompare;a.setPhase(1-1e-5);return a.audit();});
+ const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ const walkingDiagnostics=rest.map((r,i)=>{
+  const samples=walkingFrames.map(f=>f[i]),first=samples[0],foot=(frame,side)=>frame.bones.find(b=>b.name===side+'_foot').worldPosition;
+  const lowest=samples.map(f=>Math.min(foot(f,'left')[1],foot(f,'right')[1]));
+  const seamAngles=first.bones.map((b,j)=>2*Math.acos(Math.min(1,Math.abs(b.quaternion.reduce((sum,v,k)=>sum+v*nearSeam[i].bones[j].quaternion[k],0)))));
+  const feet=Object.fromEntries(['left','right'].map(side=>{
+   const p=samples.map(f=>foot(f,side));
+   // Local ankle motion in an in-place clip is expected; actual world
+   // sliding also depends on the city movement speed and contact phase.
+   return [side,{verticalRange:Math.max(...p.map(v=>v[1]))-Math.min(...p.map(v=>v[1])),forwardRange:Math.max(...p.map(v=>v[2]))-Math.min(...p.map(v=>v[2])),lateralRange:Math.max(...p.map(v=>v[0]))-Math.min(...p.map(v=>v[0])),nearSeamDistance:distance(p[0],foot(nearSeam[i],side))}];
+  }));
+  const result={character:r.character,lowestAnkleRange:Math.max(...lowest)-Math.min(...lowest),rootVerticalRange:Math.max(...samples.map(f=>f.rootPosition[1]))-Math.min(...samples.map(f=>f.rootPosition[1])),maxNearSeamAngleRad:Math.max(...seamAngles),feet};
+  assert.ok(samples.every(f=>f.rootPosition.every(Number.isFinite)&&f.bones.every(b=>b.worldPosition.every(Number.isFinite))));
+  assert.ok(result.lowestAnkleRange<1e-4);
+  return result;
+ });
+ fs.writeFileSync(path.join(out,'walking-diagnostics.json'),JSON.stringify(walkingDiagnostics,null,2));
  for(let view=0;view<8;view++){
   for(const phase of [0,.25,.5,.75]){
    await page.evaluate(({view,phase})=>{const a=window.KEKIPMotionCompare;a.setView(view);a.setPhase(phase);},{view,phase});
