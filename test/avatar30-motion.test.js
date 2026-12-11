@@ -132,3 +132,30 @@ test('city avatar adapter completes jump, seated transition, stand and fishing w
  f=a.advance({dt:.05,activity:'rest',facing:Math.PI});assert.equal(f.action,null);
  assert.equal(f.yaw,Math.PI);
 });
+
+test('Mixamo pilot limits real projected city input in every heading without changing run or default movement',async()=>{
+ const {createCityAvatar30Adapter}=await import('../public/party-lab/city-avatar-30-adapter.mjs');
+ const profile={modelSpeed:.6519643983928701,duration:31/30};
+ const project=(x,y)=>({x:(x-y)*48,y:(x+y)*24});
+ const speed=2.45,dt=1/60;
+ for(let heading=0;heading<8;heading++){
+  const x=Math.sin(heading*Math.PI/4),y=Math.cos(heading*Math.PI/4);
+  const a=createCityAvatar30Adapter({height:76});a.setWalkingProfile(profile);
+  const input=a.limitWalkingInput({x,y,profile,project,worldSpeed:speed});
+  const len=Math.hypot(input.x,input.y);assert.ok(len>0&&len<1);
+  const pos=project((input.x+input.y)/Math.SQRT2*speed*dt,(input.y-input.x)/Math.SQRT2*speed*dt);
+  const first=a.advance({dx:pos.x,dy:pos.y,dt}),second=a.advance({dx:pos.x,dy:pos.y,dt});
+  assert.ok(first.mixamoWalking.active&&second.mixamoWalking.active);
+  assert.ok(second.mixamoWalking.rate<=1.650001);
+  assert.ok(second.mixamoWalking.rate>1.64);
+  assert.notEqual(first.mixamoWalking.phase,second.mixamoWalking.phase);
+  assert.deepEqual(a.limitWalkingInput({x,y,run:true,profile,project,worldSpeed:speed}),{x,y});
+  assert.deepEqual(a.limitWalkingInput({x,y,profile:null,project,worldSpeed:speed}),{x,y});
+ }
+ const a=createCityAvatar30Adapter({height:76});
+ assert.deepEqual(a.limitWalkingInput({x:0,y:0,profile,project,worldSpeed:speed}),{x:0,y:0});
+ const input=a.limitWalkingInput({x:.01,y:0,profile,project,worldSpeed:speed});
+ assert.deepEqual(input,{x:.01,y:0});
+ const diagonal=a.limitWalkingInput({x:1,y:1,profile,project,worldSpeed:speed});
+ assert.ok(diagonal.x===diagonal.y&&Math.hypot(diagonal.x,diagonal.y)<1);
+});

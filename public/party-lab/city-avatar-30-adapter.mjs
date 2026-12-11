@@ -14,6 +14,21 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   if(walkingProfile?.modelSpeed===modelSpeed&&walkingProfile?.duration===duration)return true;
   walkingProfile={modelSpeed,duration};walkingPhase=0;walkingActive=false;return true;
  }
+ // Match the local analog input to the measured stride in the experimental
+ // mode. The same reduced input goes to the authoritative online simulation.
+ // Default movement, run speed and collision processing are not modified.
+ function limitWalkingInput({x,y,run=false,profile,project,worldSpeed,maxRate=1.65}={}){
+  if(![x,y].every(Number.isFinite))throw new TypeError('Invalid input');
+  const unchanged={x,y};
+  if(run||!profile||typeof project!=='function'||!Number.isFinite(worldSpeed)||worldSpeed<=0||!Number.isFinite(maxRate)||maxRate<=0||maxRate>2||!Number.isFinite(profile.modelSpeed)||profile.modelSpeed<.1||profile.modelSpeed>3)return unchanged;
+  const length=Math.hypot(x,y);if(!length)return unchanged;
+  const magnitude=Math.min(1,length),wx=(x+y)/(Math.SQRT2*length)*worldSpeed*magnitude,wy=(y-x)/(Math.SQRT2*length)*worldSpeed*magnitude;
+  const a=project(0,0),b=project(wx,wy);
+  const modelSpeed=Math.hypot(b.x-a.x,(b.y-a.y)/depth)*modelHeight/height;
+  if(!Number.isFinite(modelSpeed)||modelSpeed<=0||modelSpeed<=profile.modelSpeed*maxRate)return unchanged;
+  const factor=profile.modelSpeed*maxRate/modelSpeed*magnitude/length;
+  return {x:x*factor,y:y*factor};
+ }
  function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;}
  function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
@@ -40,5 +55,5 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   walkingActive=eligible;
   return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
- return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile});
+ return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile,limitWalkingInput});
 }
