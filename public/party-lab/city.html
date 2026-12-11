@@ -143,7 +143,7 @@ async function selectAvatar(ch,attempt=0){
 }
 let activity=null,notice='',noticeUntil=0;const act=document.getElementById('act');
 let shoreFishingCache=null,shoreFishButton=null;
-function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.challenge||['reel','failed','disappointed','display'].includes(state.phase)));}
+function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||['reel','failed','disappointed','display'].includes(state.phase)));}
 function cityShoreTarget(){
  if(!cityFishingPilot||window.CityOnline?.online||W.sceneId!=='city'||typeof W.fishingShoreTarget!=='function')return null;
  const key=p.x+':'+p.y+':'+W.spatialRevision;
@@ -164,7 +164,7 @@ function startShoreFishing(target){
  if(!target||activity||window.CityOnline?.online||W.sceneId!=='city')return false;
  const now=performance.now(),fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);
  if(!fishing){const state=city30Renderer?.getFishingStatus(window.CityOnline?.character||selected);notice=state?.status==='error'?'Balıkçılık yükleme hatası: '+state.error:'Balıkçılık hazırlanıyor…';noticeUntil=now+3500;return false;}
- fishing.round.cancel();if(!fishing.round.start(target.waterBody))return false;
+ fishing.round.cancel();if(!fishing.round.start(target.waterBody,{x:p.x,y:p.y}))return false;
  activity={kind:'fish',id:target.id,start:now,entry:{x:p.x,y:p.y},cast:{...target.cast},waterBody:target.waterBody,direction:target.direction,fishingRound:fishing.round};frameKey='';return true;
 }
 function updateCityInteraction(t,near){updateShoreFishingButton(near);
@@ -176,7 +176,7 @@ function updateCityInteraction(t,near){updateShoreFishingButton(near);
    message=target?.kind==='cafeSeat'?(activity?'Sandalyede oturuyorsun.':'Kafe sandalyesi'):(activity?'Bankta oturuyorsun.':'Bank');
    break;
   case 'fish':
-   if(cityFishingPilot&&activity?.fishingRound){const f=activity.fishingRound.snapshot();label=f.challenge?'Balığı takip et':f.phase==='done'?'Tekrar olta at':f.bite?'ÇEK!':f.phase==='idle'?'Bekle':'Balık tutma';message=f.challenge?'Yeşil alanı balığın üzerinde tut!':f.bite?'Balık oltaya vurdu! Şimdi çek!':({cast:'Olta atılıyor…',idle:'Balık bekleniyor…',reel:'Balık çekiliyor…',failed:'Balık oltadan kurtuldu!',disappointed:'Balık kaçtı!',victory:'Balık yakalandı!',display:'Balık yakalandı!',done:'Tekrar at veya yürüyerek ayrıl.'})[f.phase]||'Balık tut';break;}
+   if(cityFishingPilot&&activity?.fishingRound){const f=activity.fishingRound.snapshot();label=f.pending?'İşleniyor…':f.phase==='ready'?'Tekrar olta at':f.challenge?'Balığı takip et':f.phase==='done'?'Tekrar olta at':f.bite?'ÇEK!':f.phase==='idle'?'Bekle':'Balık tutma';message=f.error?f.error:f.pending?({start:'Sunucu balıkçılık turunu hazırlıyor…',hook:'Balık takip oyunu hazırlanıyor…',save:'Tur sunucuda doğrulanıyor…'})[f.pending]:f.challenge?'Yeşil alanı balığın üzerinde tut!':f.bite?'Balık oltaya vurdu! Şimdi çek!':({cast:'Olta atılıyor…',idle:'Balık bekleniyor…',reel:'Balık çekiliyor…',failed:'Balık oltadan kurtuldu!',disappointed:'Balık kaçtı!',victory:'Balık yakalandı!',display:'Balık yakalandı!',done:'Tekrar at veya yürüyerek ayrıl.'})[f.phase]||'Balık tut';break;}
    label=activity?'Oltayı topla':'Balık tut';
    message=activity?(t-activity.start>6000?'Balık bekleniyor…':'Olta atıldı…'):near?.waterBody==='pond'?'Gölet · Olta atabilirsin':near?.waterBody==='sea'?'Deniz · Olta atabilirsin':'Balık tutma iskelesi';
    break;
@@ -258,7 +258,7 @@ function interact(){
   noticeUntil=now+3500;
   return;
  }
- if(cityFishingPilot&&target.action==='fish'){const fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);if(!fishing){const state=city30Renderer?.getFishingStatus(window.CityOnline?.character||selected);notice=state?.status==='error'?'Balıkçılık yükleme hatası: '+state.error:'Balıkçılık hazırlanıyor…';noticeUntil=now+3500;return;}Object.assign(p,entry);fishing.round.cancel();if(!fishing.round.start(target.waterBody??(target.coastal?'sea':'pond')))return;activity={kind:'fish',id:target.id,start:now,entry,cast:{...fishingCast(target)},waterBody:target.waterBody??(target.coastal?'sea':'pond'),direction:interactionDirection(target),fishingRound:fishing.round};frameKey='';return;}
+ if(cityFishingPilot&&target.action==='fish'){const fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);if(!fishing){const state=city30Renderer?.getFishingStatus(window.CityOnline?.character||selected);notice=state?.status==='error'?'Balıkçılık yükleme hatası: '+state.error:'Balıkçılık hazırlanıyor…';noticeUntil=now+3500;return;}Object.assign(p,entry);fishing.round.cancel();if(!fishing.round.start(target.waterBody??(target.coastal?'sea':'pond'),{x:p.x,y:p.y}))return;activity={kind:'fish',id:target.id,start:now,entry,cast:{...fishingCast(target)},waterBody:target.waterBody??(target.coastal?'sea':'pond'),direction:interactionDirection(target),fishingRound:fishing.round};frameKey='';return;}
  Object.assign(p,entry);
  activity={kind:target.action,id:target.id,start:now,entry,direction:interactionDirection(target),...(target.kind==='bench'&&target.seatStyle==='coast'?{seatSlot:0}:{})};
  frameKey='';
@@ -324,7 +324,8 @@ const cityRunningRequested=cityGeceRequested&&cityAvatarParams.get('mixamorun')!
 const cityJumpingRequested=cityGeceRequested&&cityAvatarParams.get('mixamojump')!=='0';
 const cityIdleTurnRequested=cityGeceRequested&&cityAvatarParams.get('mixamoidle')!=='0';
 const citySeatRequested=cityGeceRequested&&cityAvatarParams.get('mixamoseat')!=='0';
-const cityFishingPilot=cityGeceRequested&&cityAvatarParams.get('fishpilot')==='1';
+const cityFishingPersistent=cityGeceRequested&&cityAvatarParams.get('fishrewards')==='1';
+const cityFishingPilot=cityGeceRequested&&(cityAvatarParams.get('fishpilot')==='1'||cityFishingPersistent);
 // Party transport is available on the normal Gece city, not just Avatar 22 QA.
 const cityOnlineRequested=cityGeceRequested||city22Requested;
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
@@ -368,7 +369,7 @@ if(city30Requested){
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=7'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
-  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer)=>(await import('./avatar30-city-fishing-pilot.mjs?v=5')).prepareCityFishingActor(rig,renderer):null});city30Stats.ready=true;jumpButton.disabled=false;
+  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer)=>(await import('./avatar30-city-fishing-pilot.mjs?v=6')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent}):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -406,6 +407,7 @@ function updateCityFishingCard(state,owner){
  const key=state.serial+':'+f.id;
  if(!cityFishingCard){const a=document.createElement('aside');a.id='cityFishingCatch';a.className='kf-panel';a.setAttribute('role','status');a.innerHTML='<div class="kf-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z"/></svg> KEKIP BALIKÇILIK</div><div class="kf-title">Balık yakalandı!</div><div class="kf-catch-body"><div class="kf-portrait"><img alt="" decoding="async"></div><div><div class="kf-name" data-name></div><div class="kf-stats"><div class="kf-stat"><span>Nadirlik</span><strong data-rarity></strong></div><div class="kf-stat"><span>Bölge</span><strong data-habitat></strong></div><div class="kf-stat"><span>Uzunluk</span><strong data-length></strong></div><div class="kf-stat"><span>Ağırlık</span><strong data-weight></strong></div></div></div></div><p class="kf-note">Test modu · Envantere eklenmedi</p><button type="button" class="kf-cta" data-continue>DEVAM ET <span aria-hidden="true">›</span></button>';a.querySelector('[data-continue]').onclick=()=>{cityFishingCardDismissed=true;a.hidden=true;};document.body.append(a);cityFishingCard=a;}
  if(key!==cityFishingCardKey||owner!==cityFishingCardOwner){const img=cityFishingCard.querySelector('img'),src=owner?.portraits.get(f.id);img.hidden=!src;if(src){img.src=src;img.alt=f.name;}else{img.removeAttribute('src');img.alt='';}cityFishingCard.querySelector('[data-name]').textContent=f.name;cityFishingCard.querySelector('[data-rarity]').textContent=f.rarityLabel;cityFishingCard.style.setProperty('--kf-rarity',f.rarityColor);cityFishingCard.querySelector('[data-habitat]').textContent=f.waterBody==='sea'?'Deniz':'Gölet';cityFishingCard.querySelector('[data-length]').textContent=f.lengthCm.toLocaleString('tr-TR',{maximumFractionDigits:1})+' cm';cityFishingCard.querySelector('[data-weight]').textContent=f.weightKg<1?Math.round(f.weightKg*1000).toLocaleString('tr-TR')+' g':f.weightKg.toLocaleString('tr-TR',{maximumFractionDigits:2})+' kg';cityFishingCardKey=key;cityFishingCardOwner=owner;cityFishingCardDismissed=false;}
+ cityFishingCard.querySelector('.kf-note').textContent=state.saved?'Ortak envantere eklendi':state.persistent?'Kayıt doğrulanmadı':'Test modu · Envantere eklenmedi';
  cityFishingCard.hidden=cityFishingCardDismissed;
 }
 
