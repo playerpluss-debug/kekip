@@ -633,6 +633,17 @@ avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
   for(let i=0;i<p.count;i++)points.push(new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(toFoot));
   soleContacts.push({foot,points});
  });
+ // Per-foot sole heights distinguish stance from swing even when the ankle
+ // rises during toe-off. Used by the isolated walking calibration only.
+ function soleSupportHeights(){
+  avatar.updateWorldMatrix(true,true);
+  const heights={left:Infinity,right:Infinity};
+  for(const {foot,points} of soleContacts){
+   const side=foot.name.startsWith('left_')?'left':'right',e=foot.matrixWorld.elements;
+   for(const p of points)heights[side]=Math.min(heights[side],e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13]);
+  }
+  return heights;
+ }
  function soleGroundY(){
   avatar.updateWorldMatrix(true,true);
   let min=Infinity;
@@ -789,5 +800,5 @@ function dispose(){
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-return Object.freeze({...rig,avatar,applyPose,dispose,soleGroundY,...(headV1?{headRevision:'golge-v4',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
+return Object.freeze({...rig,avatar,applyPose,dispose,soleGroundY,soleSupportHeights,...(headV1?{headRevision:'golge-v4',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
 }
