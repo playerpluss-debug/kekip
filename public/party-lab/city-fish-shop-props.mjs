@@ -29,6 +29,11 @@ const retail=Object.freeze({
  'fish-barrel':[1.45,1.45], 'fish-net':[1.55,1.7], 'fish-planter':[.85,.85]
 });
 const sprites=new Map(),fitAudit=new Map();
+// Source asset dimensions are X, Y (up), Z. Preserve proportions and never exceed a slot.
+export function uniformModelFit(size,slot){
+ if(!Array.isArray(size)||!Array.isArray(slot)||size.length!==3||slot.length!==3||![...size,...slot].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid model dimensions');
+ return Math.min(...slot.map((v,i)=>v/size[i]));
+}
 export function getAssetAudit(){return [...fitAudit.values()].map(x=>({...x,parts:x.parts.map(p=>({...p}))}));}
 export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('image/png')||null;}
 
@@ -48,7 +53,7 @@ async function load(){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
- const loader=new GLTFLoader(),buffers=new Map();
+ const loader=new GLTFLoader(),buffers=new Map(),parsedSources=new Map(),composites=[];
  function fetchBuffer(url,timeout){
   const key=String(url);
   if(!buffers.has(key))buffers.set(key,fetch(url,{signal:AbortSignal.timeout(timeout)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();}));
@@ -60,7 +65,10 @@ async function load(){
  // A model is fitted to tile units; asset orientation is preserved unless a rack needs a quarter turn.
  async function loadPart(file,selector){
   const url=new URL(folder+file,location.href);
-  const scene=(await loader.parseAsync(await fetchBuffer(url,6000),new URL('.',url).href)).scene;
+  const urlKey=String(url);
+  if(!parsedSources.has(urlKey))parsedSources.set(urlKey,fetchBuffer(url,6000).then(buf=>loader.parseAsync(buf,new URL('.',url).href)).then(gltf=>gltf.scene));
+  // Clone transforms for every placement. Mesh buffers/materials are shared and freed only after all sprites are baked.
+  const scene=(await parsedSources.get(urlKey)).clone(true);
   if(!selector)return scene;
   scene.updateMatrixWorld(true);
   const result=new T.Group();
@@ -75,7 +83,7 @@ async function load(){
   }
   // The detached objects may share materials with the remainder. Defer cleanup until the composite is baked.
   result.userData.remainder=scene;
-  if(!result.children.length){disposeModel(scene);throw Error('No matching model parts: '+selector);}
+  if(!result.children.length)throw Error('No matching model parts: '+selector);
   return result;
  }
  async function buildRetail(key){
@@ -90,7 +98,7 @@ async function load(){
     wrap.add(src);src.rotation.y+=turn;src.rotation.z+=tilt;wrap.updateMatrixWorld(true);
     let b=new T.Box3().setFromObject(wrap),v=b.getSize(new T.Vector3());
     if(v.x<=0||v.y<=0||v.z<=0)throw Error('Empty asset');
-    const f=Math.min(mw/v.x,md/v.z,mh/v.y);
+    const f=uniformModelFit([v.x,v.y,v.z],[mw,mh,md]);
     if(!Number.isFinite(f)||f<=0)throw Error('Invalid model scale');wrap.scale.setScalar(f);
     wrap.updateMatrixWorld(true);b=new T.Box3().setFromObject(wrap);const center=b.getCenter(new T.Vector3());
     wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);audit.parts.push({file,selector:String(selector),ok:true,scale:f,width:fitted.max.x-fitted.min.x,height:fitted.max.y-fitted.min.y,depth:fitted.max.z-fitted.min.z,support:y,bottom:fitted.min.y});return fitted.max.y;
@@ -103,14 +111,13 @@ async function load(){
   function base(height=.58){
    box(0,0,0,w-.1,.1,d-.1,dark);
    box(0,.1,0,w-.14,height-.14,d-.14,wood);
-   box(0,height-.09,0,w,.09,d,edge);returnBaseDetails();
-   function returnBaseDetails(){
+   box(0,height-.09,0,w,.09,d,edge);
    const n=Math.max(2,Math.round(w));
    for(let j=0;j<n;j++){
     const x=-w/2+(j+.5)*w/n;
     box(x,.16,d/2-.055,w/n-.1,Math.max(.1,height-.26),.06,purple);
     box(x,height*.56,d/2-.015,.12,.045,.045,brass);
-   }}return height;
+   }return height;
   }
   if(key==='fish-counter'){
    // Use the original uninterrupted counter body, till, coins and real tackle accessories.
@@ -123,8 +130,8 @@ async function load(){
    box(-w/2+.14,2.7,0,.24,.08,d,edge);
    for(let j=0;j<6;j++){
     const zz=-d*.40+j*d*.16;
-    const ok=await place(shop,new RegExp('^Rod_'+(j%5)+'_'),.12,zz,.24,w*.63,d*.13,2.40,Math.PI/2);
-    if(!ok)await dock('fishingrod',.12,zz,.24,w*.63,d*.13,2.40);
+    const ok=await place(shop,new RegExp('^Rod_'+(j%5)+'_'),.12,zz,.20,w*.63,d*.13,2.40,Math.PI/2);
+    if(!ok)await dock('fishingrod',.12,zz,.20,w*.63,d*.13,2.40);
    }
    box(-.52,1.67,0,.14,.09,d-.18,edge);
   }else if(key==='fish-bait'||key==='fish-wall-stock'){
@@ -192,7 +199,7 @@ async function load(){
    let model,full,detached=[];
    try{
 
-    if(retail[key]){model=await buildRetail(key);full=model;}
+    if(retail[key]){model=await buildRetail(key);full=model;composites.push(model);}
     else{
     const [file,part]=selected[key];
     try{
@@ -248,9 +255,18 @@ async function load(){
     cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
     sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t,pixelsPerUnit:320/(half*2)});revision++;
    }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
-   finally{if(model?.userData.remainders)for(const rem of model.userData.remainders)disposeModel(rem);if(full&&full!==model)disposeModel(full);if(model)disposeModel(model);for(const child of detached)disposeModel(child);}
+   finally{
+    // Composite sprites can reference a shared parsed GLB. Releasing its material/texture before other composites finish causes inconsistent rendering.
+    if(retail[key]){/* shared resources stay alive until the entire bake ends */}
+    else{if(full&&full!==model)disposeModel(full);if(model)disposeModel(model);for(const child of detached)disposeModel(child);}
+   }
   }
- }finally{buffers.clear();renderer.dispose();renderer.forceContextLoss();}
+ }finally{
+  // Dispose each shared geometry/material/texture exactly once across source and generated fixture trees.
+  const resources=new T.Group();for(const composite of composites)resources.add(composite);
+  for(const source of await Promise.allSettled(parsedSources.values()))if(source.status==='fulfilled')resources.add(source.value);
+  disposeModel(resources);parsedSources.clear();buffers.clear();renderer.dispose();renderer.forceContextLoss();
+ }
 }
 export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
 export function draw(g,key,x,y,zoom,maxWidth,maxHeight,anchor='ground'){
