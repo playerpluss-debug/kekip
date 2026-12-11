@@ -14,7 +14,7 @@ function createFishingRounds({now=Date.now,random=secureRandom,seed=()=>crypto.r
  function sweep(t){for(const [id,r] of rounds)if(!r.saving&&t>r.expiresAt){if(r.online)city?.updateFishing(id,r.session,r.id,'cancel');rounds.delete(id);}for(const [id,until] of cooldowns)if(t>=until)cooldowns.delete(id);}
  function owned(accountId,session,roundId){const t=now();sweep(t);const r=rounds.get(accountId);if(!r||r.session!==session||r.id!==roundId)throw error('Balıkçılık turu bulunamadı.',404);if(r.online&&!r.saved){const p=city?.fishingPosition(accountId,session);if(!p||p.denied||p.id!==r.cityId||p.scene!=='city'||p.fishingId!==r.id)throw error('Şehir bağlantısı sona erdi.',409);}return r;}
  async function start(accountId,session,position,db,requireOnline=false){
-  const t=now();sweep(t);const oldOnline=rounds.get(accountId);if(oldOnline?.online&&!oldOnline.saving&&!oldOnline.saved){const p=city?.fishingPosition(accountId,oldOnline.session);if(!p||p.denied||p.id!==oldOnline.cityId||p.fishingId!==oldOnline.id)rounds.delete(accountId);}if(rounds.get(accountId)?.phase==='finished'&&!cooldowns.has(accountId)){const old=rounds.get(accountId);if(old.online)city?.updateFishing(accountId,old.session,old.id,'cancel');rounds.delete(accountId);}if(rounds.size>=512&&!rounds.has(accountId))throw error('Balıkçılık şu anda yoğun.',429);
+  const t=now();sweep(t);const oldOnline=rounds.get(accountId);if(oldOnline?.online&&!oldOnline.saving&&!oldOnline.saved){const p=city?.fishingPosition(accountId,oldOnline.session);if(!p||p.denied||p.id!==oldOnline.cityId||p.fishingId!==oldOnline.id)rounds.delete(accountId);}if(rounds.get(accountId)?.phase==='finished'&&!cooldowns.has(accountId)){const old=rounds.get(accountId);if(old.online)city?.updateFishing(accountId,old.session,old.id,'cancel');rounds.delete(accountId);}if(rounds.size+starting.size>=512&&!rounds.has(accountId))throw error('Balıkçılık şu anda yoğun.',429);
   if(rounds.has(accountId)||cooldowns.has(accountId)||starting.has(accountId))throw error('Önce mevcut turu tamamla veya biraz bekle.',409);
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.y<0||position.x>128||position.y>128)throw error('Geçersiz kıyı konumu.');
   const online=city?.fishingPosition(accountId,session);if(requireOnline&&!online)throw error('Parti şehri bağlantısı bulunamadı.',409);if(online?.denied)throw error('Bu şehir oturumu farklı bir cihazda açık.',409);if(online&&online.scene!=='city')throw error('Balık tutmak için şehre dön.',409);
@@ -61,7 +61,7 @@ function attachCityFishingRounds(app,accounts,{city=null}={}){
  const express=require('express'),rounds=createFishingRounds({city}),json=express.json({limit:'48kb'});
  // Opt-in until browser integration is validated; no impact on existing pilot.
  const route=(path,fn)=>app.post('/api/city/fishing/round/'+path,json,async(req,res)=>{
-  try{if(process.env.KEKIP_FISHING_REWARDS_ENABLED!=='true')throw error('Kalıcı balıkçılık henüz etkin değil.',503);
+  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);if(process.env.KEKIP_FISHING_REWARDS_ENABLED!=='true')throw error('Kalıcı balıkçılık henüz etkin değil.',503);
    const db=await accounts.database(),a=await accounts.requireAccount(db,req),session=accounts.sessionToken(req);
    if(!session)throw error('Oturum bulunamadı.',401);
    res.json(await fn(db,a.id,session,req.body??{}));
