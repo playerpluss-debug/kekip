@@ -14,6 +14,14 @@ export function cityJumpSourceTime(kind,time){
  const i=t<clock[1]?0:t<clock[2]?1:2;
  return T.MathUtils.lerp(marks[i],marks[i+1],(t-clock[i])/(clock[i+1]-clock[i]));
 }
+// The standing Mixamo jump has a deep human-scale crouch. Short chibi
+// limbs and large heads need shallower compression, especially on landing.
+// Preserve airborne poses and leave the approved running jump untouched.
+export function standingJumpCompression(kind,hipRise,lift){
+ if(kind!=='jump')return 0;
+ const dip=clamp((-hipRise-.025)/.38,0,1),ground=1-clamp(lift/.09,0,1);
+ return .65*dip*dip*(3-2*dip)*ground;
+}
 export function createCityJumping(actor){
  const original=actor.model.getObjectByName('root'),expected=actor.character==='gece'?42:20;
  if(!original?.isBone)throw Error('Jump root missing');
@@ -29,6 +37,18 @@ export function createCityJumping(actor){
  const originalRoot=original.position.clone(),parentScale=original.parent.getWorldScale(new T.Vector3()).y;
  if(!Number.isFinite(parentScale)||parentScale<=0||targets.some(t=>!t.b?.isBone))throw Error('Invalid jump rig');
  const restHead=byName.get('head').quaternion.clone(),restNeck=byName.get('neck').quaternion.clone();
+ const torsoNames=['pelvis','spine','chest'],legNames=['hip_L','knee_L','ankle_L','hip_R','knee_R','ankle_R'];
+ const bindQ=new Map([...byName].map(([name,b])=>[name,b.quaternion.clone()]));
+ avatar.updateMatrixWorld(true);
+ const spine=byName.get('spine'),head=byName.get('head');
+ const relativeQ=(node)=>root.getWorldQuaternion(new T.Quaternion()).invert().multiply(node.getWorldQuaternion(new T.Quaternion()));
+ const uprightSpine=relativeQ(spine),uprightHead=relativeQ(head);
+ function limitWorldTilt(node,rest,maxAngle){
+  avatar.updateMatrixWorld(true);
+  const rootQ=root.getWorldQuaternion(new T.Quaternion()),neutral=rootQ.multiply(rest),current=node.getWorldQuaternion(new T.Quaternion());
+  const angle=neutral.angleTo(current);
+  if(angle>maxAngle){const desired=neutral.slerp(current,maxAngle/angle);node.quaternion.copy(node.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(desired)).normalize();node.updateWorldMatrix(false,true);}
+ }
  const records=new Map(),errors={};let saved=null,disposed=false;
  function remember(){saved={root:original.position.clone(),q:targets.map(t=>t.b.quaternion.clone())};}
  function restore(){if(!saved)return;original.position.copy(saved.root);for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(saved.q[i]);saved=null;actor.avatar.updateMatrixWorld(true);}
@@ -49,6 +69,13 @@ export function createCityJumping(actor){
      const t=source.duration*i/N;clip.sample(t);
      // Retain authored torso and limb motion but damp extreme head/neck rotations.
      byName.get('head').quaternion.slerp(restHead,.75);byName.get('neck').quaternion.slerp(restNeck,.65);
+     if(kind==='jump'){
+      const compression=standingJumpCompression(kind,source.hipRise(t),source.flightLift(t));
+      for(const name of [...torsoNames,...legNames])byName.get(name).quaternion.slerp(bindQ.get(name),compression);
+      // Bound inherited torso/head tilt, not just the head's local rotation.
+      limitWorldTilt(spine,uprightSpine,12*Math.PI/180);
+      limitWorldTilt(head,uprightHead,10*Math.PI/180);
+     }
      const qs=targets.map(t=>t.src.quaternion.clone().normalize());
      for(let j=0;j<targets.length;j++)targets[j].b.quaternion.copy(qs[j]);original.position.copy(originalRoot);actor.avatar.updateMatrixWorld(true);
      const lift=Math.min(JUMP.height,Math.max(0,source.flightLift(t)-.005)*hipHeight);
