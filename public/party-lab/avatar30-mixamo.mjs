@@ -52,10 +52,14 @@ function createDirectionRetargeter(rigs,source){
   const bones=new Map(rig.bones.map(b=>[b.name,b]));rig.avatar.updateMatrixWorld(true);
   const p=bones.get('pelvis'),s=bones.get('spine');
   const targetBasis=basis(bones.get('left_hip').getWorldPosition(new T.Vector3()),bones.get('right_hip').getWorldPosition(new T.Vector3()),dir(p,s),new T.Vector3(0,0,1).applyQuaternion(qWorld(rig.avatar)));
-  const transform=v=>new T.Vector3().addScaledVector(targetBasis.x,v.x).addScaledVector(targetBasis.y,v.y).addScaledVector(targetBasis.z,v.z).normalize();
+  // Keep the target basis in avatar-local orientation so changing city yaw
+  // does not turn the limbs back toward the initial inspection camera.
+  const initialInverse=qWorld(rig.avatar).invert();
+  const localBasis={x:targetBasis.x.clone().applyQuaternion(initialInverse),y:targetBasis.y.clone().applyQuaternion(initialInverse),z:targetBasis.z.clone().applyQuaternion(initialInverse)};
+  const transform=v=>new T.Vector3().addScaledVector(localBasis.x,v.x).addScaledVector(localBasis.y,v.y).addScaledVector(localBasis.z,v.z).normalize();
   const feet=[bones.get('left_foot'),bones.get('right_foot')];
   const ground=()=>source.soleContact&&rig.soleGroundY?rig.soleGroundY():Math.min(...feet.map(b=>b.getWorldPosition(new T.Vector3()).y));
-  const floor=ground();
+  const floor=ground()-rig.avatar.getWorldPosition(new T.Vector3()).y;
   const rest=rig.bones.map(b=>({b,q:b.quaternion.clone(),p:b.position.clone(),s:b.scale.clone()}));
   const links=pairs.flatMap(([name,a,b])=>{
    const bone=bones.get(name),sourceRest=source.restDirections.get(name);if(!bone||!sourceRest)return [];
@@ -64,15 +68,16 @@ function createDirectionRetargeter(rigs,source){
    const next=name==='pelvis'?'spine':name==='spine'?'chest':name==='chest'?'neck':name==='neck'?'head':name.endsWith('_shoulder')?name.replace('_shoulder','_elbow'):name.endsWith('_elbow')?name.replace('_elbow','_hand'):name.endsWith('_hip')?name.replace('_hip','_knee'):name.endsWith('_knee')?name.replace('_knee','_foot'):null;
    const child=next&&bones.get(next);
    const axis=child?dir(bone,child).applyQuaternion(qWorld(bone).invert()):new T.Vector3(0,name.endsWith('_hand')?-1:name==='head'?1:0,name.endsWith('_foot')?1:0);
-   return [{bone,axis,sourceRest:transform(sourceRest),restWorld:qWorld(bone)}];
+   return [{bone,axis,sourceRest:transform(sourceRest),restWorld:initialInverse.clone().multiply(qWorld(bone))}];
   });
-  return {rig,transform,rest,links,ground,floor,feet,forward:targetBasis.z,profile:null};
+  return {rig,transform,rest,links,ground,floor,feet,forward:localBasis.z,profile:null};
  });
  function sampleRaw(seconds){
   const t=((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
   for(const {rig,transform,rest,links,ground,floor} of targets){
    for(const {b,q,p,s} of rest){b.quaternion.copy(q);b.position.copy(p);b.scale.copy(s);}
-   rig.avatar.updateMatrixWorld(true);
+   rig.avatar.updateWorldMatrix(true,true);
+   const orientation=qWorld(rig.avatar);
    for(const {bone,axis,sourceRest,restWorld} of links){
     const v=frame.get(bone.name);if(!v)continue;let goal=transform(v);
     // Preserve the chibi head's neutral axis rather than forcing the
@@ -82,6 +87,7 @@ function createDirectionRetargeter(rigs,source){
      // Transfer their angular change, not that inherent toe slope.
      goal=axis.clone().applyQuaternion(restWorld).applyQuaternion(new T.Quaternion().setFromUnitVectors(sourceRest,goal));
     }
+    goal.applyQuaternion(orientation);
     const current=axis.clone().applyQuaternion(qWorld(bone));
     if(current.lengthSq()<.9||goal.lengthSq()<.9)continue;
     const desired=new T.Quaternion().setFromUnitVectors(current.normalize(),goal.normalize()).multiply(qWorld(bone));
@@ -90,7 +96,7 @@ function createDirectionRetargeter(rigs,source){
    }
    // Embedded walking uses the actual sole support; legacy parsed-source
    // mode retains ankle reference. Horizontal locking remains separate.
-   const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
+   const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor+rig.avatar.getWorldPosition(new T.Vector3()).y-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
   }
  }
  // Calibrate a constant ground speed from stance-foot velocity, then use
@@ -103,7 +109,7 @@ function createDirectionRetargeter(rigs,source){
    sampleRaw(i*dt);
    targets.forEach((target,j)=>{
     const heights=target.rig.soleSupportHeights();
-    frames[j].push({heights:[heights.left,heights.right],z:target.feet.map(b=>b.getWorldPosition(new T.Vector3()).dot(target.forward))});
+    frames[j].push({heights:[heights.left,heights.right],z:target.feet.map(b=>b.getWorldPosition(new T.Vector3()).dot(target.forward.clone().applyQuaternion(qWorld(target.rig.avatar))))});
    });
   }
   targets.forEach((target,j)=>{
@@ -132,7 +138,7 @@ function createDirectionRetargeter(rigs,source){
   for(const target of targets){
    const p=target.profile;if(!p||source.slipCorrection===false)continue;
    const correction=T.MathUtils.lerp(p.offsets[i],p.offsets[Math.min(steps,i+1)],u);
-   const root=target.rig.root,world=root.getWorldPosition(new T.Vector3()).addScaledVector(target.forward,correction);
+   const root=target.rig.root,world=root.getWorldPosition(new T.Vector3()).addScaledVector(target.forward.clone().applyQuaternion(qWorld(target.rig.avatar)),correction);
    root.position.copy(root.parent.worldToLocal(world));target.rig.avatar.updateMatrixWorld(true);
   }
  }
