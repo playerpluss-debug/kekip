@@ -66,7 +66,11 @@ export function createMixamoSource(source,rigs){
     let goal=transform(dir(sa,sb));
     // Preserve the chibi head's neutral axis rather than forcing the
     // elongated source skull geometry onto our approved head.
-    if(bone.name==='head')goal=axis.clone().applyQuaternion(restWorld).applyQuaternion(new T.Quaternion().setFromUnitVectors(sourceRest,goal));
+    if(bone.name==='head'||bone.name.endsWith('_foot')){
+     // Source ankle-to-toe vectors slope downward in the FBX bind pose.
+     // Transfer their angular change, not that inherent toe slope.
+     goal=axis.clone().applyQuaternion(restWorld).applyQuaternion(new T.Quaternion().setFromUnitVectors(sourceRest,goal));
+    }
     const current=axis.clone().applyQuaternion(qWorld(bone));
     if(current.lengthSq()<.9||goal.lengthSq()<.9)continue;
     const desired=new T.Quaternion().setFromUnitVectors(current.normalize(),goal.normalize()).multiply(qWorld(bone));
