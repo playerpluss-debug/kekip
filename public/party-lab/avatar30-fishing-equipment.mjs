@@ -1,7 +1,7 @@
 // Equipment adapter for the approved Bamboo Fishing Rod asset.
 // The city owns water coordinates; the offscreen avatar renderer owns the rod.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {solveFishingElbow} from './avatar30-city-fishing.mjs?v=1';
+import {solveFishingElbow} from './avatar30-city-fishing.mjs?v=2';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
 const phases=new Set(['cast','idle','reel','failed']);
@@ -16,8 +16,10 @@ export const BAMBOO_ROD=Object.freeze({
 export function fishingEquipmentFrame(state,{castRelease=.42,castDuration=263/30,reelDuration=69/30,failedDuration=83/30}={}){
  if(!state||!phases.has(state.phase)||!state.rodVisible)return {visible:false,line:false,reelAngle:0,waterProgress:0,leftGrip:0};
  const t=Math.max(0,Number.isFinite(state.time)?state.time:0),p=state.phase;
- const release=clamp(castRelease,.1,.9)*Math.max(.1,castDuration);
- const castProgress=smooth((t-release)/Math.max(.15,castDuration-release));
+ const actualCast=Number.isFinite(state.castDuration)?state.castDuration:castDuration;
+ const actualRelease=Number.isFinite(state.castRelease)?state.castRelease:castRelease;
+ const release=clamp(actualRelease,.1,.9)*Math.max(.1,actualCast);
+ const castProgress=smooth((t-release)/Math.max(.15,actualCast-release));
  const retrieve=p==='reel'?smooth(t/Math.max(.1,reelDuration)):p==='failed'?smooth(t/Math.max(.1,failedDuration)):0;
  return {visible:true,line:p!=='cast'||t>=release,waterProgress:p==='cast'?castProgress:1-retrieve,
  reelAngle:(p==='reel'?t*8:p==='failed'?t*3.2:p==='cast'?-castProgress*2*Math.PI:0),

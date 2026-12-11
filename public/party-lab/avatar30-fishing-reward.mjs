@@ -1,15 +1,16 @@
 // Presentation only. Catch result comes from the game, never this clock.
-export function createFishingPresentation(profiles,{displaySeconds=3,castSeconds=Infinity}={}){
+export function createFishingPresentation(profiles,{displaySeconds=3,castSeconds=1.65,castSourceEnd=2.7,disappointedSeconds=1.5}={}){
  const duration=k=>{const d=profiles?.[k]?.duration;if(!Number.isFinite(d)||d<=0)throw Error('Missing clip '+k);return d;};
- const lengths={cast:Math.min(duration('cast'),Math.max(.1,castSeconds)),reel:duration('reel'),failed:duration('failed'),victory:duration('victory'),display:Math.max(.5,Math.min(15,displaySeconds))};duration('idle');
+ const castEnd=Math.min(duration('cast'),Math.max(.1,castSourceEnd));
+ const lengths={cast:Math.min(castEnd,Math.max(.1,castSeconds)),reel:duration('reel'),failed:duration('failed'),disappointed:Math.max(.5,Math.min(5,disappointedSeconds)),victory:duration('victory'),display:Math.max(.5,Math.min(15,displaySeconds))};duration('idle');
  if(Object.values(lengths).some(v=>!Number.isFinite(v)))throw Error('Invalid presentation timing');
- let phase='ready',time=0,fish=null,serial=0;
+ let phase='ready',time=0,fish=null,serial=0,resultKind=null;
  const enter=k=>{phase=k;time=0;};
- function start(){if(phase!=='ready'&&phase!=='done')return false;fish=null;serial++;enter('cast');return true;}
- function resolve(result){if(phase!=='idle'||typeof result?.success!=='boolean')return false;if(result.success&&(!result.fish||typeof result.fish.id!=='string'||!result.fish.id||!Number.isFinite(result.fish.lengthCm)||result.fish.lengthCm<=0))return false;fish=result.success?Object.freeze({...result.fish}):null;enter(result.success?'reel':'failed');return true;}
- function update(dt){if(!Number.isFinite(dt)||dt<0)throw Error('Invalid fishing delta');let remain=Math.min(dt,.1);while(remain>1e-9){if(phase==='ready'||phase==='done')break;if(phase==='idle'){time+=remain;break;}const left=Math.max(0,lengths[phase]-time),step=Math.min(left,remain);time+=step;remain-=step;if(time+1e-9>=lengths[phase])enter(({cast:'idle',reel:'victory',victory:'display',display:'done',failed:'done'})[phase]);else break;}return snapshot();}
- function snapshot(){const clip=['cast','idle','reel','failed','victory'].includes(phase)?phase:null;return Object.freeze({serial,phase,time,clip,clipTime:phase==='idle'?time%duration('idle'):time,rodVisible:['cast','idle','reel','failed'].includes(phase),fishVisible:phase==='display',fish:phase==='display'?fish:null,faceCamera:phase==='victory'||phase==='display'});}
- function cancel(){fish=null;enter('ready');}
+ function start(){if(phase!=='ready'&&phase!=='done')return false;fish=null;resultKind=null;serial++;enter('cast');return true;}
+ function resolve(result){if(phase!=='idle'||typeof result?.success!=='boolean')return false;if(result.success&&(!result.fish||typeof result.fish.id!=='string'||!result.fish.id||!Number.isFinite(result.fish.lengthCm)||result.fish.lengthCm<=0))return false;resultKind=result.success?'success':'escaped';fish=result.success?Object.freeze({...result.fish}):null;enter(result.success?'reel':'failed');return true;}
+ function update(dt){if(!Number.isFinite(dt)||dt<0)throw Error('Invalid fishing delta');let remain=Math.min(dt,.1);while(remain>1e-9){if(phase==='ready'||phase==='done')break;if(phase==='idle'){time+=remain;break;}const left=Math.max(0,lengths[phase]-time),step=Math.min(left,remain);time+=step;remain-=step;if(time+1e-9>=lengths[phase])enter(({cast:'idle',reel:'victory',victory:'display',display:'done',failed:'disappointed',disappointed:'done'})[phase]);else break;}return snapshot();}
+ function snapshot(){const clip=['cast','idle','reel','failed','victory'].includes(phase)?phase:null;return Object.freeze({serial,phase,time,clip,clipTime:phase==='idle'?time%duration('idle'):phase==='cast'?time/lengths.cast*castEnd:time,castDuration:lengths.cast,castRelease:Math.min(.9,1.9/castEnd),phaseDuration:lengths[phase]??null,resultKind,rodVisible:['cast','idle','reel','failed'].includes(phase),fishVisible:phase==='display',fish:phase==='display'?fish:null,faceCamera:phase==='victory'||phase==='display'||phase==='disappointed'});}
+ function cancel(){fish=null;resultKind=null;enter('ready');}
  return Object.freeze({start,resolve,update,snapshot,cancel});
 }
 // Compute display targets from shoulder geometry in world-space metres. The

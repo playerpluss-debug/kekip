@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createDirectionRetargeter} from './avatar30-mixamo.mjs?v=8';
 import {createFishingLibrary} from './avatar30-fishing-source.mjs?v=2';
-import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=1';
+import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=2';
 import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,name] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=name+'_'+suffix;
@@ -77,6 +77,48 @@ export function createCityFishing(actor,dataset){
   const local=worldQ(b.parent).invert().multiply(new T.Quaternion().setFromUnitVectors(now,goal).multiply(worldQ(b)));
   b.quaternion.slerp(local.normalize(),weight);b.updateWorldMatrix(false,true);
  };
+ // Chibi-safe gesture: never raise an upper arm beside the head. Use the
+ // actual shoulder axis, arm lengths and a downward/outward elbow plane.
+ // Victory retains source torso/legs and timing but replaces both arm chains.
+ function safeReaction(kind,state,forward){
+  const L=world(bone('shoulder_L')),R=world(bone('shoulder_R')),sideAxis=R.clone().sub(L).normalize(),up=new T.Vector3(0,1,0);
+  const f=forward?.isVector3?forward.clone():new T.Vector3(0,0,1);
+  f.addScaledVector(sideAxis,-f.dot(sideAxis));f.y=0;f.normalize();
+  if(f.lengthSq()<.9)f.crossVectors(sideAxis,up).normalize();
+  const t=state.time,win=kind==='victory';
+  // Source rises at ~0.5 s and lowers at ~3.5 s. Replace overhead
+  // reach with small outward double fist pumps, safely below the jaw.
+  const intensity=win?smooth((t-.18)/.42)*(1-smooth((t-3.15)/.65)):smooth(t/.35)*(1-smooth((t-1.15)/.35));
+  const pump=win?intensity*(.5+.5*Math.sin(t*7)):0;
+  for(const [suffix,sign] of [['L',-1],['R',1]]){
+   const shoulder=bone('shoulder_'+suffix),elbow=bone('elbow_'+suffix),wrist=bone('wrist_'+suffix);
+   const a=world(shoulder),b=world(elbow),c=world(wrist),upper=a.distanceTo(b),lower=b.distanceTo(c),out=sideAxis.clone().multiplyScalar(sign);
+   // Both segments have an outward component. Wrist height stays at
+   // or below shoulder height; no mesh hiding, scaling, or bone removal.
+   const down=win?.85-.28*intensity:.94;
+   const elbowDir=out.clone().multiplyScalar(win?.38+.34*intensity:.30+.24*intensity).addScaledVector(up,-down).addScaledVector(f,.14).normalize();
+   const elbowTarget=a.clone().addScaledVector(elbowDir,upper);
+   align(shoulder,elbow,elbowTarget,1);
+   const e=world(elbow);
+   const fore=win?out.clone().multiplyScalar(.18+.2*intensity).addScaledVector(f,.28+.36*intensity).addScaledVector(up,-.78+1.28*intensity+.15*pump):out.clone().multiplyScalar(.18+.48*intensity).addScaledVector(f,.20+.30*intensity).addScaledVector(up,-.82+.68*intensity);
+   fore.normalize();
+   // Cap wrist height against the actual shoulder and a small clearance
+   // for the hand mesh, including unusually short upper arms.
+   const maxY=Math.min(.12,(a.y-e.y)/Math.max(lower,1e-6)-.08);
+   if(fore.y>maxY){fore.y=0;fore.normalize().multiplyScalar(Math.sqrt(Math.max(0,1-clamp(maxY,-.98,.98)**2)));fore.y=clamp(maxY,-.98,.98);}
+   align(elbow,wrist,e.clone().addScaledVector(fore,lower),1);
+   // Reset wrist twist to the original avatar's idle rotation rather
+   // than the source's overhead wrist orientation.
+   const index=targets.findIndex(x=>x.b===wrist);if(index>=0)wrist.quaternion.copy(saved.q[index]);
+  }
+  if(!win){
+   const head=bone('head'),axis=new T.Vector3().crossVectors(up,f).normalize();
+   const tilt=new T.Quaternion().setFromAxisAngle(axis,.28*intensity);
+   const local=worldQ(head.parent).invert().multiply(tilt.multiply(worldQ(head)));
+   head.quaternion.copy(local.normalize());
+  }
+  actor.avatar.updateMatrixWorld(true);
+ }
  function display(state,weight,forward){
   if(!state?.fish||!forward?.isVector3)throw Error('Display requires a fish and world-facing vector');
   const l=bone('shoulder_L'),r=bone('shoulder_R'),le=bone('elbow_L'),re=bone('elbow_R'),lw=bone('wrist_L'),rw=bone('wrist_R');
@@ -91,9 +133,9 @@ export function createCityFishing(actor,dataset){
  function apply(state,{dt=0,forward=null}={}){
   if(disposed)throw Error('Fishing overlay disposed');
   restore();
-  if(!state||!kinds.includes(state.clip)&&state.phase!=='display'){last=null;transition=null;output=null;return null;}
+  if(!state||!kinds.includes(state.clip)&&!['display','disappointed'].includes(state.phase)){last=null;transition=null;output=null;return null;}
   remember();
-  const kind=state.phase==='display'?'display':state.clip;
+  const kind=['display','disappointed'].includes(state.phase)?state.phase:state.clip;
   if(last!==kind){transition={age:0,from:output?.map(q=>q.clone())??saved.q.map(q=>q.clone())};last=kind;}
   transition.age+=clamp(Number.isFinite(dt)?dt:0,0,.1);
   const w=smooth(transition.age/.22);let grip=null;
@@ -102,10 +144,14 @@ export function createCityFishing(actor,dataset){
     // Blend from the previous celebration pose before solving the hands.
     for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(transition.from[i]).slerp(saved.q[i],w);
     actor.avatar.updateMatrixWorld(true);grip=display(state,w,forward);
+   }else if(kind==='disappointed'){
+    for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(transition.from[i]).slerp(saved.q[i],w);
+    actor.avatar.updateMatrixWorld(true);safeReaction(kind,state,forward);
    }else{
     const r=clips.get(kind),f=fishingClipTime(kind,state.clipTime,r.duration)/r.duration*r.N,i=Math.min(r.N-1,Math.floor(f)),u=f-i;
     for(let k=0;k<targets.length;k++){q.slerpQuaternions(r.poses[i][k],r.poses[i+1][k],u);targets[k].b.quaternion.copy(transition.from[k]).slerp(q,w);}
    }
+   if(kind==='victory'){actor.avatar.updateMatrixWorld(true);safeReaction(kind,state,forward);}
    // Keep the original model on the ground. Preserve current facial morphs.
    actor.avatar.updateMatrixWorld(true);
    const h=sole.measure(),delta=(floor-Math.min(h.left,h.right))/parentScale;
