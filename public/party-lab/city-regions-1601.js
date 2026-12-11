@@ -50,12 +50,28 @@ function create(city){
  shopWorld.nearby=p=>shopStations.filter(s=>Math.hypot(p.x-s.x,p.y-s.y)<=.85).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
  shopWorld.visible=()=>({minX:0,maxX:16,minY:0,maxY:14});
  register({id:'shop-interior',name:'KEKIP Mağaza',world:shopWorld,gates:[]});
+ // Fishing shop: a distinct scene shared by the browser and authoritative city server.
+ const fishObjects=[
+  {id:'fish-shop-rods',kind:'fish-rods',x:2.1,y:4.5,w:1.3,h:4.8},
+  {id:'fish-shop-bait',kind:'fish-bait',x:12.9,y:2.1,w:3.6,h:1.2},
+  {id:'fish-shop-crates',kind:'fish-crates',x:13.9,y:5.3,w:1.5,h:2.1},
+  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.75,w:.9,h:.9},
+  {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:5,h:1.45},
+  {id:'fish-shop-barrel',kind:'fish-barrel',x:2.05,y:10.6,w:1.1,h:1.1},
+  {id:'fish-shop-net',kind:'fish-net',x:13.9,y:10.6,w:1.4,h:1.2}
+ ];
+ const fishWorld={...shopWorld,objects:fishObjects,districtName:()=> 'Balıkçı Dükkânı'};
+ fishWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!fishObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
+ fishWorld.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(fishWorld.free(p.x+dx/n,p.y))p.x+=dx/n;if(fishWorld.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
+ fishWorld.stations=[{id:'fish-shop-trade',kind:'fish-trader',x:8,y:4.55,label:'Balıkçı · Alışveriş',direction:'back-left'},{id:'fish-shop-exit',kind:'exit',x:8,y:12.8,label:'Şehre dön'}];
+ fishWorld.nearby=p=>fishWorld.stations.filter(s=>Math.hypot(p.x-s.x,p.y-s.y)<= (s.kind==='fish-trader'?1.25:.85)).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
+ register({id:'fish-shop-interior',name:'Balıkçı Dükkânı',world:fishWorld,gates:[]});
  let pendingShop=null,shopReturn=null;
- function requestShop(p){
-  if(current.id!=='city'||!city.free(p.x,p.y))return false;
-  pendingShop={x:p.x,y:p.y};return true;
+ function requestShop(p,scene='shop-interior'){
+  if(current.id!=='city'||!['shop-interior','fish-shop-interior'].includes(scene)||!city.free(p.x,p.y))return false;
+  pendingShop={x:p.x,y:p.y,scene};return true;
  }
- function requestShopExit(){if(current.id!=='shop-interior'||!shopReturn)return false;pendingShop='exit';return true;}
+ function requestShopExit(){if(!['shop-interior','fish-shop-interior'].includes(current.id)||!shopReturn)return false;pendingShop='exit';return true;}
  function validate(){for(const s of scenes.values())for(const gate of s.gates){const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y)||!s.world.free(gate.x+gate.w/2,gate.y+gate.h/2)||target.gates.some(g=>bounds(gate.spawn.x,gate.spawn.y,g)))throw Error('Invalid gate '+gate.id);}return true;}
  validate();
  let current=scenes.get('city'),blockedUntil=-Infinity,arrivalAt=-Infinity;
@@ -65,10 +81,10 @@ function create(city){
   const request=pendingShop;pendingShop=null;
   const from=current.id;
   if(request==='exit'){current=scenes.get('city');Object.assign(p,shopReturn);shopReturn=null;}
-  else{shopReturn=request;current=scenes.get('shop-interior');p.x=8;p.y=12;}
+  else{shopReturn={x:request.x,y:request.y};current=scenes.get(request.scene);p.x=8;p.y=12;}
   arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};
  }
- if(current.id==='shop-interior'&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
+ if(['shop-interior','fish-shop-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
  if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
