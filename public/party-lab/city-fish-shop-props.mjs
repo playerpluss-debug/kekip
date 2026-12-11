@@ -2,9 +2,10 @@
    https://3dassets.dev/packs/quiet-lake-fishing
    Optional decorative GLBs only. No economy, collisions or player model changes.
    Bake once into transparent 2D sprites; never create a renderer per frame. */
-const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,cooler:22407});
+const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,cooler:22407,rod:22406});
 const sprites=new Map();
-let loading=null;
+let loading=null,revision=0;
+export function getRevision(){return revision;}
 function disposeModel(model){
  const geometries=new Set(),materials=new Set();
  model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
@@ -46,7 +47,7 @@ async function load(){
     l=Math.max(0,l-2);t=Math.max(0,t-2);r=Math.min(319,r+2);b=Math.min(319,b+2);
     const anchor=new T.Vector3(0,0,0).project(camera),cropped=document.createElement('canvas');cropped.width=r-l+1;cropped.height=b-t+1;
     cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
-    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t});
+    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t});revision++;
    }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
    finally{if(model)disposeModel(model);}
   }
