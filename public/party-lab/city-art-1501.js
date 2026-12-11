@@ -6262,10 +6262,10 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
   const fishRoom=W.sceneId==='fish-shop-interior';
-  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:400))/2;
+  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:166))/2;
   const mx=Math.max(0,rx-(width-28)/(2*zoom)),my=Math.max(0,ry-(height-100)/(2*zoom));
   tx=mid.x+Math.max(-mx,Math.min(mx,q.x-mid.x));
-  const centerY=mid.y-(fishRoom?87:195);
+  const centerY=mid.y-(fishRoom?87:80);
   ty=centerY+Math.max(-my,Math.min(my,q.y-centerY));
   if(change){cam.x=tx;cam.y=ty;}
  }
@@ -6285,7 +6285,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
  const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.kind==='shop-lounge'&&Math.abs(o.x-activeStation.x)<.1):null;
  const shopActors=root.CityOnline?.remotes(dt)||[];
- if(root.CityKekipShopAssets?.status().phase==='ready'){
+ if(root.CityKekipShopAssets){
   if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(shopActors);
   if(root.CityKekipShopAssets.paint({g,P,W,zoom,width,height,p,actors:shopActors,seatedFixture,drawPlayer:anchor=>paintActor(t,p.x-px,p.y-py,dt,null,anchor),drawRemote:o=>paintRemoteActor(o,t)})){
    const station=W.nearby(p),district=document.getElementById('district');
