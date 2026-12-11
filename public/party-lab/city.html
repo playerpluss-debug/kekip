@@ -298,7 +298,7 @@ if(city30Requested){
  const jumpButton=document.getElementById('city30Jump');jumpButton.hidden=false;
  const requestJump=()=>{if(!city30Failed&&!activity&&city30Bridge){const accepted=city30Bridge.jump();if(accepted)city30Stats.jumpRequests=(city30Stats.jumpRequests||0)+1;return accepted;}return false;};
  jumpButton.addEventListener('click',requestJump);
- addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog'))return;e.preventDefault();requestJump();});
+ addEventListener('keydown',e=>{if(e.defaultPrevented||activity?.fishingRound?.snapshot().challenge||e.code!=='Space'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog'))return;e.preventDefault();requestJump();});
  // Explicit offline QA mode: use real world interaction approach and public interaction handler.
  if(cityGeceRequested&&new URLSearchParams(location.search).get('geceqa')==='1'&&['localhost','127.0.0.1'].includes(location.hostname)){
   window.KEKIPGeceQA=Object.freeze({
@@ -350,7 +350,7 @@ function updateCityFishingChallenge(state,round){
   const b=a.querySelector('[data-hold]'),sync=()=>cityFishingControl?.setHeld(cityFishingKeyHeld||cityFishingPointer!==null);
   b.addEventListener('pointerdown',e=>{if(cityFishingPointer!==null||!cityFishingControl)return;e.preventDefault();cityFishingPointer=e.pointerId;b.setPointerCapture(e.pointerId);sync();});
   const up=e=>{if(e.pointerId===cityFishingPointer){cityFishingPointer=null;sync();}};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
-  addEventListener('keydown',e=>{if(e.code==='Space'&&cityFishingControl?.snapshot().challenge&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){e.preventDefault();cityFishingKeyHeld=true;sync();}},true);
+  addEventListener('keydown',e=>{if(e.code==='Space'&&cityFishingControl?.snapshot().challenge&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){e.preventDefault();e.stopImmediatePropagation();cityFishingKeyHeld=true;sync();}},true);
   addEventListener('keyup',e=>{if(e.code==='Space'&&cityFishingKeyHeld){e.preventDefault();cityFishingKeyHeld=false;sync();}},true);
   addEventListener('blur',releaseCityFishingControl);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseCityFishingControl();});
   document.body.append(a);cityFishingChallenge=a;
