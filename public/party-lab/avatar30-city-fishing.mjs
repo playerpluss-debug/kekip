@@ -12,6 +12,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
 const kinds=['cast','idle','reel','failed','victory'];
+// Standing idle from each approved avatar is the lower-body reference.
+// Foreign fishing idle clips must not rotate the pelvis, knees or ankles.
+export function fishingUsesStandingJoint(kind,name){return kind==='idle'&&(name==='pelvis'||/^(hip|knee|ankle)_[LR]$/.test(name));}
 export function fishingClipTime(kind,time,duration){
  if(!kinds.includes(kind)||!Number.isFinite(time)||!Number.isFinite(duration)||duration<=0)throw Error('Invalid fishing clock');
  return kind==='idle'?((time%duration)+duration)%duration:clamp(time,0,duration);
@@ -188,7 +191,13 @@ export function createCityFishing(actor,dataset){
     actor.avatar.updateMatrixWorld(true);disappointed(state,forward);
    }else{
     const r=clips.get(kind),f=fishingClipTime(kind,state.clipTime,r.duration)/r.duration*r.N,i=Math.min(r.N-1,Math.floor(f)),u=f-i;
-    for(let k=0;k<targets.length;k++){q.slerpQuaternions(r.poses[i][k],r.poses[i+1][k],u);targets[k].b.quaternion.copy(transition.from[k]).slerp(q,w);}
+    for(let k=0;k<targets.length;k++){
+     // Cast/reel/failure retain their authored poses. Waiting blends back to
+     // the character's own standing legs instead of retargeted fishing legs.
+     if(fishingUsesStandingJoint(kind,targets[k].name))q.copy(saved.q[k]);
+     else q.slerpQuaternions(r.poses[i][k],r.poses[i+1][k],u);
+     targets[k].b.quaternion.copy(transition.from[k]).slerp(q,w);
+    }
    }
    if(kind==='victory'){actor.avatar.updateMatrixWorld(true);safeReaction(kind,state,forward);}
    // Keep the original model on the ground. Preserve current facial morphs.
