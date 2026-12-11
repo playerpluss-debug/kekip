@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=5').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=6').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  prepareProps();
  if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
@@ -111,6 +111,10 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   }
  }
  function fixture(o,g,P){
+  // Each furniture assembly has a real 3D depth buffer; the old canvas drawing is only a load-failure fallback.
+  const modelKey=o.kind==='fish-front-cabinet'?(o.id.endsWith('left')?'fish-front-cabinet-left':'fish-front-cabinet-right'):o.kind;
+  const [fx,fy]=P(o.x,o.y,0);
+  if(o.kind!=='fish-seller'&&props?.draw(g,modelKey,fx,fy,zoom,0,0,'world'))return;
   const prop=(key,x,y,z,w,h)=>{const [a,b]=P(x,y,z);return props?.draw(g,key,a,b,zoom,w,h)||false;};
   const x=o.x-o.w/2,y=o.y-o.h/2,w=o.w,h=o.h;
   const block=(xx,yy,ww,hh,z,top='#c49969',front='#825138',side='#634039',b=0)=>solid(g,P,xx,yy,ww,hh,z,top,front,side,b);
@@ -199,7 +203,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   if(!sprite){
    const center=W.project(o.x,o.y),corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([a,b])=>W.project(o.x+a*(o.w/2+.2),o.y+b*(o.h/2+.2)));
    const l=Math.floor(Math.min(...corners.map(q=>(q.x-center.x)*zoom))-55*zoom-4);
-   const top=Math.floor(Math.min(...corners.map(q=>(q.y-center.y-120)*zoom))-20*zoom-4);
+   const top=Math.floor(Math.min(...corners.map(q=>(q.y-center.y-220)*zoom))-20*zoom-4);
    const right=Math.ceil(Math.max(...corners.map(q=>(q.x-center.x)*zoom))+55*zoom+4);
    const bottom=Math.ceil(Math.max(...corners.map(q=>(q.y-center.y)*zoom))+24*zoom+4);
    const canvas=document.createElement('canvas');canvas.width=Math.ceil((right-l)*dpr);canvas.height=Math.ceil((bottom-top)*dpr);
@@ -209,7 +213,18 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   }
   const [x,y]=P(o.x,o.y);g.drawImage(sprite.canvas,x+sprite.l,y+sprite.top,sprite.canvas.width/dpr,sprite.canvas.height/dpr);
  }
- const sorted=[...W.objects,...actors,{id:'fish-local-player',x:p.x,y:p.y}].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ // Compare a walking actor against the actual furniture footprint along its projected screen ray.
+ const isActor=o=>o.id==='fish-local-player'||o.kind==='remoteActor';
+ function relative(actor,obj){
+  const ray=actor.x-actor.y,loX=obj.x-obj.w/2,hiX=obj.x+obj.w/2,loY=obj.y-obj.h/2,hiY=obj.y+obj.h/2;
+  const lo=Math.max(loX,loY+ray),hi=Math.min(hiX,hiY+ray);
+  return lo<=hi?(actor.x+actor.y)-(2*hi-ray):(actor.x+actor.y)-(obj.x+obj.y);
+ }
+ const sorted=[...W.objects,...actors,{id:'fish-local-player',x:p.x,y:p.y}].sort((a,b)=>{
+  if(isActor(a)&&!isActor(b))return relative(a,b);
+  if(!isActor(a)&&isActor(b))return -relative(b,a);
+  return (a.x+a.y)-(b.x+b.y);
+ });
  for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else paintFixture(o);}
  // Front and right cutaway walls retain the architectural footprint and leave the actual doorway open.
  for(const [x,y,w,h] of [[-.14,13.72,6.48,.46],[9.66,13.72,6.48,.46],[15.72,0,.46,13.72]]){
