@@ -4070,7 +4070,7 @@ function paintUnoccupiedPaintedBench(o){
 }
 // 19.3.2 occupied painted bench pilot. Normal seating retains the proven layered renderer.
 const paintedSeatCalibration=Object.freeze({coast:{front:[.57,.67]},classic:{front:[.53,.69],rear:[.50,.66]},royal:{front:[.55,.70],rear:[.46,.65]},modern:{front:[.49,.65],rear:[.51,.65]},curved:{front:[.51,.68],rear:[.49,.62]}});
-function paintedSeatAnchor(profile,r){const uv=profile.seatCenter||paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'];if(!uv)return null;return [r.x+r.w*(profile.mirror?1-uv[0]:uv[0]),r.y+r.h*uv[1]];}
+function paintedSeatAnchor(profile,r,slot=null){const uv=(Number.isInteger(slot)?profile.seatSlots?.[slot]:null)||profile.seatCenter||paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'];if(!uv)return null;return [r.x+r.w*(profile.mirror?1-uv[0]:uv[0]),r.y+r.h*uv[1]];}
 // Keep the seat anchor and foreground mask in identical mirrored sprite coordinates.
 const paintedSeatMasks=Object.freeze({
  coast:{front:[[[.28,.64],[.36,.62],[.43,.69],[.45,.92],[.35,.96],[.32,.78]]]},
@@ -4092,7 +4092,7 @@ function paintOccupiedPaintedBench(o,t,dt=0){
  const profile=paintedBenchProfile(o,W,true);if(!profile)return false;
  if(!profile.seatCenter&&!paintedSeatCalibration[profile.model]?.[profile.rear?'rear':'front'])return false;
  const [x,y]=P(o.x,o.y),candidate=source(profile.src,assetPriority(x,y,width,height));if(candidate.state!=='ready')return false;
- const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r);if(!anchor)return false;
+ const r=geometry({width:profile.width,anchorX:profile.anchorX??.5,anchorY:profile.anchorY},candidate.image,x,y,zoom),anchor=paintedSeatAnchor(profile,r,profile.model==='victorian'?(activity?.seatSlot??0):null);if(!anchor)return false;
  paintPremiumBenchContact(o,x,y);
  drawLampSprite(g,heritageLitPlant(premiumBenchMaterial(profile,candidate.image),x,y,false,profile.mirror),r,profile.mirror);
  paintActor(t,0,0,dt,o,anchor);
