@@ -165,6 +165,7 @@ function updateShoreFishingButton(near){
  if(shoreFishButton)shoreFishButton.hidden=!show;
 }
 function startShoreFishing(target){
+ if(cityInventoryUI?.isEquipmentBusy||document.querySelector('dialog[open]'))return false;
  if(!target||activity||(window.CityOnline?.online&&!cityFishingPersistent)||W.sceneId!=='city')return false;
  const now=performance.now(),fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);
  if(!fishing){const state=city30Renderer?.getFishingStatus(window.CityOnline?.character||selected);notice=state?.status==='error'?'Balıkçılık yükleme hatası: '+state.error:'Balıkçılık hazırlanıyor…';noticeUntil=now+3500;return false;}
@@ -227,6 +228,7 @@ function interactionDirection(target){
  return Math.abs(across)>=Math.abs(down)?(across<0?'left':'right'):(down<0?'back':'front');
 }
 function interact(){
+ if(cityInventoryUI?.isEquipmentBusy||document.querySelector('dialog[open]'))return;
  if(W.sceneId==='shop-interior'){
   const station=W.nearby(p);
   if(activity){activity=null;frameKey='';return;}
@@ -421,6 +423,7 @@ function updateCityFishingCard(state,owner){
  cityFishingCard.hidden=cityFishingCardDismissed;
 }
 
+let cityInventoryCastLoadout=null;
 function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
  if(!city30Requested||city30Failed||!city30Renderer||!city30Bridge)return false;
  const seatLayer=activity?.kind==='sit',mixamoSeat=isMixamoCitySeat(),seated=seatLayer&&!(mixamoSeat&&activity.leaving);
@@ -430,7 +433,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
   const character=window.CityOnline?.character||selected;
-  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||!!window.CityOnline?.online!==!!activity.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);const netFish=activity.online?window.CityOnline.position?.fishing:null;if(netFish){activity.cast=netFish.cast;activity.direction=netFish.direction;facing=Math.max(0,dirs.indexOf(netFish.direction))*Math.PI/4;}if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);}
+  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||!!window.CityOnline?.online!==!!activity.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);const netFish=activity.online?window.CityOnline.position?.fishing:null;if(netFish){activity.cast=netFish.cast;activity.direction=netFish.direction;facing=Math.max(0,dirs.indexOf(netFish.direction))*Math.PI/4;}if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){const castLoadout=fishingState?.persistent?fishingState.loadout:null;if(castLoadout&&castLoadout!==cityInventoryCastLoadout){cityInventoryCastLoadout=castLoadout;cityInventoryUI?.refresh();}else if(!castLoadout)cityInventoryCastLoadout=null;updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);}
   if(cityMixamoRequested){const profile=city30Renderer.getWalkingProfile('local',character);city30Bridge.setWalkingProfile(profile);city30Stats.walkingProfile=profile?{...profile}:null;}
   if(cityRunningRequested){const profile=city30Renderer.getRunningProfile('local',character);city30Bridge.setRunningProfile(profile);city30Stats.runningProfile=profile?{...profile}:null;}
   const intent=W.project(inputX+inputY,inputY-inputX);const intentYaw=Math.hypot(inputX,inputY)>.01?Math.atan2(intent.x-a.x,(intent.y-a.y)/.28):null;
@@ -673,7 +676,7 @@ document.addEventListener('visibilitychange',()=>{
  }
  last=0;
  scheduleCityFrame();
-});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat)interact();if(cityFishingPilot&&e.key.toLowerCase()==='f'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog')){if(activity?.fishingRound)activity.fishingRound.input();else startShoreFishing(cityShoreTarget());}});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
+});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!e.repeat)interact();if(cityFishingPilot&&!cityInventoryUI?.isEquipmentBusy&&e.key.toLowerCase()==='f'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&(!e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog')||e.target?.closest?.('#cityQuickbar'))){if(activity?.fishingRound)activity.fishingRound.input();else startShoreFishing(cityShoreTarget());}});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
 (function(){
  const view=window.CityMotionView.createView(cityOnlineRequested?window.KEKIPCityAvatar22:null);let client=null,joining=false,first=true;
  const statusText={offline:'Tek oyunculu',connecting:'Bağlanıyor…',online:'Parti şehri',error:'Bağlantı hatası',ended:'Oturum sona erdi'};
@@ -730,7 +733,7 @@ let cityInventoryUI=null,cityFishBookUI=null,cityFishingShopUI=null;
 if(cityGeceRequested){
  const clearItemInput=()=>{keys.clear();resetJoy();window.CityOnline?.input(0,0,false);};
  const canOpenCityItems=()=>{
-  if(document.querySelector('dialog[open]'))return false;
+  if(cityInventoryUI?.isEquipmentBusy||document.querySelector('dialog[open]'))return false;
   if(!activity)return true;
   const state=activity.fishingRound?.snapshot();
   return !!(state&&!state.pending&&!state.challenge&&['ready','done'].includes(state.phase));
@@ -741,7 +744,7 @@ if(cityGeceRequested){
   canOpen:canOpenCityItems,
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
- import('./city-inventory-ui.mjs?v=11').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
+ import('./city-inventory-ui.mjs?v=12').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
  import('./city-fish-book-ui.mjs?v=2').then(({createFishBookUI})=>{cityFishBookUI=createFishBookUI(itemUIOptions);}).catch(e=>console.warn('City fish book UI unavailable',e));
  import('./city-fishing-shop-ui.mjs?v=5').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI(itemUIOptions);}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
@@ -749,6 +752,7 @@ if(cityGeceRequested){
   if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
   if(cityInventoryUI?.isOpen||cityFishBookUI?.isOpen||cityFishingShopUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
+   if(e.code==='KeyR'&&cityInventoryUI?.useSelectedWorld()){e.preventDefault();e.stopImmediatePropagation();return;}
    if(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)){const n=Number(e.code.slice(-1));if(cityInventoryUI?.selectWorld((n+9)%10)){e.preventDefault();e.stopImmediatePropagation();}return;}
    const ui=e.code==='KeyI'?cityInventoryUI:e.code==='KeyB'?cityFishBookUI:null;
    if(ui?.open()){e.preventDefault();e.stopImmediatePropagation();}
