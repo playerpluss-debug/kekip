@@ -1,8 +1,8 @@
 // Offline fishing pilot. No inventory, currency or network writes.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0';
-import {createCityFishing} from './avatar30-city-fishing.mjs?v=5';
-import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=5';
+import {createCityFishing} from './avatar30-city-fishing.mjs?v=6';
+import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=6';
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
 import {createFishDisplay} from './avatar30-fish-display.mjs?v=2';
 import {FISH_CATALOG,rollCityFish} from './avatar30-fish-catalog.mjs?v=1';
