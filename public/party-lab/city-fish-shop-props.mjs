@@ -7,6 +7,7 @@ const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,co
 const folder='./city-art/fish-shop-selected/';
 const selected={
  floor:['floor_wood_large.gltf'],floorDark:['floor_wood_large_dark.gltf'],
+ rug:['quaternius-rug.gltf'],
  wallShelfSmall:['shelf_small.gltf'],
  merchant:['cozy-villager-fisherman.glb'],
  counter:['tackle-shop-counter.glb','counter'],
@@ -45,7 +46,7 @@ export function getAssetAudit(){return [...fitAudit.values()].map(x=>({...x,part
 export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('image/png')||null;}
 
 let loading=null,revision=0,phase='idle',loadError=null;
-const essential=['merchant','floor',...Object.keys(retail)];
+const essential=['merchant','floor','rug',...Object.keys(retail)];
 export function getStatus(){return {phase,error:loadError,ready:essential.filter(k=>sprites.has(k)),missing:essential.filter(k=>!sprites.has(k)),parts:getAssetAudit().flatMap(a=>a.parts.filter(p=>!p.ok).map(p=>({fixture:a.key,...p})))};}
 export function getRevision(){return revision;}
 export function has(key){return sprites.has(key);}
@@ -283,6 +284,12 @@ async function load(){
     }
     model.updateMatrixWorld(true);
     const isMerchant=key.startsWith('merchant');
+    if(key==='rug'){
+     // Quaternius original geometry: keep both materials and fit uniformly into the central aisle.
+     const v=new T.Box3().setFromObject(model).getSize(new T.Vector3());
+     model.scale.multiplyScalar(uniformModelFit([v.x,v.y,v.z],[2.75,.12,3.95]));
+     model.updateMatrixWorld(true);
+    }
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
     if(!retail[key])model.position.sub(new T.Vector3(center.x,key.startsWith('floor')?box.max.y:box.min.y,center.z));
