@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=4').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=5').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  prepareProps();
  if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
@@ -88,8 +88,8 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  g.drawImage(cache.canvas,origin[0]+left-base.x*zoom,origin[1]+top-base.y*zoom,cache.canvas.width/dpr,cache.canvas.height/dpr);
  // Mounted trophies and a rope coil are decorative, outside movement geometry.
  if(props){
-  for(const [k,x,y,z,w,h] of [['trophyBass',11.55,0,55,52,38],['trophyMarlin',14.15,0,49,58,44],['trophyGold',0,5.1,48,42,45],['rope',0,11.8,44,40,32]]){
-   const [a,b]=P(x,y,z);props.draw(g,k,a,b,zoom,w,h);
+  for(const [k,x,y,z,w,h] of [['trophyBass',11.55,0,45,43,30],['trophyMarlin',14.5,0,43,52,32],['trophyGold',0,5.1,68,39,40],['rope',0,11.8,52,40,32]]){
+   const [a,b]=P(x,y,z);props.draw(g,k,a,b,zoom,w,h,'center');
   }
  }
  function fixture(o,g,P){
@@ -113,7 +113,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
    crate(x,y,w,h);crate(x+.09,y+.12,w*.49,h*.71,18);sack(x+w*.8,y+h*.35,18);sack(x+w*.75,y+h*.75,18);local(g,P,x+w*.32,y+h*.48,37,c=>{round(c,-12,-11,24,11,3,'#829a98','#e3c095');ellipse(c,0,-11,12,4,'#adcdc1');});return;
   }
   if(o.kind==='fish-seller'){
-   if(prop('merchant',o.x,o.y,0,79,102))return;
+   if(prop('merchant',o.x,o.y,0,82,102))return;
    if(merchantReady){const [a,b]=P(o.x,o.y,0),height=102*zoom,width=height*120/180;g.drawImage(merchant,a-width/2,b-height,width,height);return;}
    local(g,P,o.x,o.y,0,c=>{
     ellipse(c,0,-2,19,6,'#24162655');round(c,-12,-40,24,33,8,'#69537b','#422e4e');round(c,-14,-59,28,30,9,'#596b7b','#3b344e');round(c,-10,-55,20,26,4,'#9670b0','#e5b77d');
