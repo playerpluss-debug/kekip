@@ -40,3 +40,9 @@ export function createGeceSoleProbe(T,actor){
  }
  return Object.freeze({counts,measure});
 }
+
+// A failed sole measurement must not prevent playback of the selected clip.
+export function createLocomotionGroundProbe(T,actor){
+ try{const probe=createGeceSoleProbe(T,actor);probe.measure();return {...probe,method:'skinned-sole',warning:null};}
+ catch(error){const left=actor.model.getObjectByName('ankle_L'),right=actor.model.getObjectByName('ankle_R'),v=new T.Vector3();if(!left?.isBone||!right?.isBone)throw error;return {counts:{L:0,R:0},method:'ankle-estimate',warning:String(error),measure(){actor.avatar.updateWorldMatrix(true,true);return {left:left.getWorldPosition(v).y,right:right.getWorldPosition(v).y};}};}
+}
