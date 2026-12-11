@@ -1,3 +1,4 @@
+import {cityItemIcon} from './city-item-icons.mjs?v=1';
 // Account-bound fish discovery journal. Ownership and discovery are distinct.
 const format=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
 export function summarizeFishBook(collection,habitat=null){
@@ -58,7 +59,7 @@ export function createFishBookUI({getPortrait=()=>null,canOpen=()=>true,onOpen=(
  const refresh=button('Yenile',load);foot.append(node('span','fb-muted','Keşifler, balık satıldığında silinmez.'),refresh);main.append(state,grid);layout.append(main,detail);wrap.append(head,overview,tabs,layout,foot);dialog.append(wrap);document.body.append(dialog);
  const openButton=button('📖 Balık defteri',open);openButton.id='cityFishBookOpen';openButton.setAttribute('aria-haspopup','dialog');document.body.append(openButton);
  let collection=[],habitat=null,selected=null,seq=0;
- function image(f,d){const v=node('div','fb-image');let src;if(d.discovered)try{src=getPortrait(f.id);}catch{}if(src){const img=node('img');img.src=src;img.alt='';v.append(img);img.onerror=()=>v.replaceChildren(node('span','','🐟'));}else v.textContent=d.discovered?'🐟':'🔒';return v;}
+ function image(f,d){const v=node('div','fb-image');let src;if(d.discovered)try{src=cityItemIcon(f.id)||getPortrait(f.id);}catch{}if(src){const img=node('img');img.src=src;img.alt='';v.append(img);img.onerror=()=>v.replaceChildren(node('span','','🐟'));}else v.textContent=d.discovered?'🐟':'🔒';return v;}
  function renderOverview(){overview.replaceChildren();const total=summarizeFishBook(collection);for(const [label,value] of [['Keşfedilen tür',total.discovered+' / '+total.total],['Toplam av',format(total.caught)],['Envanterde',format(total.owned)]]){const c=node('div','fb-counter');c.append(node('span','fb-muted',label),node('strong','',value));if(label==='Keşfedilen tür'){const bar=node('div','fb-progress'),fill=node('span');fill.style.width=(total.total?total.discovered/total.total*100:0)+'%';bar.append(fill);c.append(bar);}overview.append(c);}}
  function renderTabs(){tabs.replaceChildren();for(const [id,name] of [[null,'Tümü'],['pond','Gölet'],['sea','Deniz']]){const s=summarizeFishBook(collection,id),b=button(name+' · '+s.discovered+'/'+s.total,()=>{habitat=id;selected=null;render();});b.setAttribute('aria-pressed',String(habitat===id));tabs.append(b);}}
  function renderDetail(){detail.replaceChildren();const f=collection.find(x=>x.id===selected);if(!f){detail.append(node('div','fb-state','Ayrıntılarını görmek için bir tür seç.'));return;}const d=describeFishDiscovery(f);detail.append(image(f,d),node('h3','',d.name));for(const [k,v] of d.details){const row=node('div','fb-row');row.append(node('span','',k),node('strong','',v));detail.append(row);}detail.append(node('p','fb-muted',d.description));}
