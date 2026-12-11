@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=16').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=17').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -45,7 +45,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  const origin=P(0,0),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
  const left=(Math.min(...corners.map(q=>q.x))-45)*zoom-12,top=(Math.min(...corners.map(q=>q.y))-208)*zoom-12;
  const sw=Math.ceil((Math.max(...corners.map(q=>q.x))+45)*zoom-left+12),sh=Math.ceil((Math.max(...corners.map(q=>q.y))+40)*zoom-top+12);
- const key=zoom.toFixed(6)+'|'+dpr+'|retail-v9|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
+ const key=zoom.toFixed(6)+'|'+dpr+'|retail-v10|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'))+'|'+Number(!!props?.has('rug'));
  if(cache.key!==key){
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(sw*dpr);canvas.height=Math.ceil(sh*dpr);const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const Q=(x,y,z=0)=>{const q=W.project(x,y);return [q.x*zoom-left,(q.y-z)*zoom-top];};
@@ -135,7 +135,11 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
   line(c,wall(5.12,(95)+29),wall(10.69,(95)+29),'#f0c48b',3.5);line(c,wall(5.12,(46)+29),wall(10.69,(46)+29),'#9b643e',5);
   line(c,wall(7.9,(48)+29),wall(7.9,(93)+29),'#e5c493',3);line(c,wall(5.25,(71)+29),wall(10.55,(71)+29),'#e5c493',3);
   for(const [x,y] of [[4.7,0],[15.3,0],[0,4.5],[0,10]])lantern(c,Q,x,y,111);
-  // Keep the wooden floor uncovered until the player selects a real rug asset.
+  // Quaternius original 3D rug, ground-anchored and cached beneath all actors.
+  // No hand-drawn replacement when the asset is unavailable.
+  if(props?.has('rug')){
+   const [rx,ry]=Q(8,8.25,.03);props.draw(c,'rug',rx,ry,zoom,0,0,'world');
+  }
   rect(c,Q,6.45,13.75,3.1,.25,2,'#d4a16a','#885a40');
   // Project warm pools onto the wood floor. Window bounce is cooler and much softer.
   c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.clip();
