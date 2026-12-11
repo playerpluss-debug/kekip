@@ -1,6 +1,6 @@
 // One-shot jump overlay for the approved original GLB rigs. No world movement.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createEmbeddedJump,createJumpSource,JUMP_SOURCES} from './avatar30-mixamo-jump.mjs';
+import {createEmbeddedJump,createJumpSource,JUMP_SOURCES} from './avatar30-mixamo-jump.mjs?v=2';
 import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 import {JUMP} from './avatar30-motion.mjs?v=181';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
@@ -29,18 +29,21 @@ export function createCityJumping(actor){
  const originalRoot=original.position.clone(),parentScale=original.parent.getWorldScale(new T.Vector3()).y;
  if(!Number.isFinite(parentScale)||parentScale<=0||targets.some(t=>!t.b?.isBone))throw Error('Invalid jump rig');
  const restHead=byName.get('head').quaternion.clone(),restNeck=byName.get('neck').quaternion.clone();
- const records=new Map();let saved=null,disposed=false;
+ const records=new Map(),errors={};let saved=null,disposed=false;
  function remember(){saved={root:original.position.clone(),q:targets.map(t=>t.b.quaternion.clone())};}
  function restore(){if(!saved)return;original.position.copy(saved.root);for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(saved.q[i]);saved=null;actor.avatar.updateMatrixWorld(true);}
- const sole=createLocomotionGroundProbe(T,actor),base=sole.measure(),floor=Math.min(base.left,base.right);
+ let sole=createLocomotionGroundProbe(T,actor),base=sole.measure(),floor=Math.min(base.left,base.right);
  const hipHeight=actor.pelvis.getWorldPosition(new T.Vector3()).y-floor;
  if(!Number.isFinite(hipHeight)||hipHeight<=0)throw Error('Invalid jump hip height');
+ const ankleL=actor.model.getObjectByName('ankle_L'),ankleR=actor.model.getObjectByName('ankle_R');
+ const v=new T.Vector3(),ankleHeight=()=>{actor.avatar.updateWorldMatrix(true,true);return Math.min(ankleL.getWorldPosition(v).y,ankleR.getWorldPosition(v).y);};
+ const ankleFloor=ankleHeight();
  try{
   for(const kind of ['jump','runJump']){
    for(const {b,p,q,s} of bind){b.position.copy(p);b.quaternion.copy(q);b.scale.copy(s);}avatar.updateMatrixWorld(true);
-   const source=createJumpSource(kind),clip=createEmbeddedJump([{avatar,root,bones,character:actor.character+'-'+kind}],kind);
-   const N=Math.round(source.duration*30),poses=[],offsets=[];let peak=0;
-   try{
+   let clip;try{
+    const source=createJumpSource(kind);clip=createEmbeddedJump([{avatar,root,bones,character:actor.character+'-'+kind}],kind);
+    const N=Math.round(source.duration*30),poses=[],offsets=[];let peak=0,calibration=sole.method;
     remember();
     for(let i=0;i<=N;i++){
      const t=source.duration*i/N;clip.sample(t);
@@ -48,17 +51,18 @@ export function createCityJumping(actor){
      byName.get('head').quaternion.slerp(restHead,.75);byName.get('neck').quaternion.slerp(restNeck,.65);
      const qs=targets.map(t=>t.src.quaternion.clone().normalize());
      for(let j=0;j<targets.length;j++)targets[j].b.quaternion.copy(qs[j]);original.position.copy(originalRoot);actor.avatar.updateMatrixWorld(true);
-     const h=sole.measure(),lift=Math.min(JUMP.height,Math.max(0,source.flightLift(t)-.005)*hipHeight);
-     const shift=(floor+lift-Math.min(h.left,h.right))/parentScale;
-     if(!Number.isFinite(shift))throw Error('Non-finite jump correction');
+     const lift=Math.min(JUMP.height,Math.max(0,source.flightLift(t)-.005)*hipHeight);
+     let shift;try{const h=sole.measure();shift=(floor+lift-Math.min(h.left,h.right))/parentScale;if(!Number.isFinite(shift))throw Error('Invalid sole height');}catch(error){calibration='ankle-estimate';shift=(ankleFloor+lift-ankleHeight())/parentScale;}
+     if(!Number.isFinite(shift)||qs.some(q=>![q.x,q.y,q.z,q.w].every(Number.isFinite)))throw Error('Non-finite jump pose');
      const bound=.65*actor.modelHeight/parentScale;
      poses.push(qs);offsets.push(clamp(shift,-bound,bound));peak=Math.max(peak,lift);
     }
-    records.set(kind,{N,poses,offsets,duration:source.duration,peak});
-   }finally{restore();clip.dispose();}
+    records.set(kind,{N,poses,offsets,duration:source.duration,peak,calibration});
+   }catch(error){errors[kind]=String(error);}finally{restore();clip?.dispose();}
   }
  }finally{avatar.clear();}
- const profile=Object.freeze(Object.fromEntries([...records].map(([k,r])=>[k,Object.freeze({name:JUMP_SOURCES[k].name,duration:r.duration,samples:r.N+1,peakHeight:r.peak,calibration:sole.method})])));
+ if(!records.size)throw Error('Jump clips unavailable: '+JSON.stringify(errors));
+ const profile=Object.freeze(Object.fromEntries([...records].map(([k,r])=>[k,Object.freeze({name:JUMP_SOURCES[k].name,duration:r.duration,samples:r.N+1,peakHeight:r.peak,calibration:r.calibration})])));
  function apply(kind,time){
   if(disposed||!Number.isFinite(time)||!records.has(kind))throw Error('Invalid jump sample');
   restore();remember();
@@ -67,5 +71,5 @@ export function createCityJumping(actor){
   // Preserve directional root rotation and horizontal translation from the city.
   original.position.y=originalRoot.y+T.MathUtils.lerp(r.offsets[i],r.offsets[i+1],u);actor.avatar.updateMatrixWorld(true);
  }
- return Object.freeze({profile,apply,restore,dispose(){if(disposed)return;restore();disposed=true;records.clear();}});
+ return Object.freeze({profile,errors:Object.freeze(errors),has(kind){return !disposed&&records.has(kind);},apply,restore,dispose(){if(disposed)return;restore();disposed=true;records.clear();}});
 }
