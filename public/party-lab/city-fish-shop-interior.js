@@ -1,8 +1,8 @@
 /* KEKIP City — original fishing shop cutaway. Original room art + optional CC0 fishing props.
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
-const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=12').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=13').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -29,7 +29,7 @@ function depthOrder(items){
  }
  return out;
 }
-function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
+function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=performance.now()}){
  prepareProps();
  if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
  const poly=(ctx,pts,fill,stroke)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.6,zoom);ctx.stroke();}};
@@ -252,6 +252,15 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  const fixtureKey=key+'|'+Number(merchantReady)+'|'+(props?.getRevision?.()||0);
  if(fixtures.key!==fixtureKey){fixtures.key=fixtureKey;fixtures.sprites.clear();}
  function paintFixture(o){
+  if(o.kind==='fish-seller'){
+   const [x,y]=P(o.x,o.y),dx=p.x-o.x,dy=p.y-o.y,dist=Math.hypot(dx,dy);
+   const nearby=dist<5.5&&dy>0;
+   // Rigid source mesh: only rotate, never stretch/bob the body or invent a skeletal animation.
+   const desired=nearby?Math.max(-36,Math.min(36,Math.atan2(dx,dy)*180/Math.PI)):0;
+   const dt=Math.min(.1,Math.max(0,(t-merchantAt)/1000));merchantAt=t;
+   merchantYaw+=(desired-merchantYaw)*(1-Math.exp(-dt*6));
+   if(props?.drawMerchant(g,x,y,zoom,merchantYaw))return;
+  }
   let sprite=fixtures.sprites.get(o.id);
   if(!sprite){
    const center=W.project(o.x,o.y),corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([a,b])=>W.project(o.x+a*(o.w/2+.2),o.y+b*(o.h/2+.2)));
