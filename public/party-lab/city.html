@@ -248,7 +248,8 @@ const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1'
 const cityAvatarParams=new URLSearchParams(location.search);
 // Gece GLB is the default city renderer; explicit legacy modes remain available.
 const cityGeceRequested=cityAvatarParams.get('gece3d')==='1'||(!cityAvatarParams.has('gece3d')&&!city22Requested&&cityAvatarParams.get('avatar30')!=='1');
-const city30Requested=cityGeceRequested||new URLSearchParams(location.search).get('avatar30')==='1';
+const city30Requested=cityGeceRequested||cityAvatarParams.get('avatar30')==='1';
+const cityMixamoRequested=cityAvatarParams.get('mixamowalk')==='1';
 // Party transport is available on the normal Gece city, not just Avatar 22 QA.
 const cityOnlineRequested=cityGeceRequested||city22Requested;
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
@@ -281,13 +282,13 @@ if(city30Requested){
  document.body.append(pilotLabel);
  const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&(window.CityOnline?.character||selected)==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
- Promise.all([import('./city-avatar-30-adapter.mjs?v=84'),import('./avatar30-city-renderer.mjs?v=84')]).then(([adapter,view])=>{
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=85'),import('./avatar30-city-renderer.mjs?v=85'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=167'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
-  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory});city30Stats.ready=true;jumpButton.disabled=false;
+  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,walkingFactory:mixamo?.createEmbeddedWalking??null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -300,10 +301,12 @@ function drawCity30(x,y,dx,dy,dt){
  const facing=activity?Math.max(0,dirs.indexOf(activity.direction||interactionDirection(W.objects.find(o=>o.id===activity.id))))*Math.PI/4:null;
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
+  const character=window.CityOnline?.character||selected;
+  if(cityMixamoRequested)city30Bridge.setWalkingProfile(character==='golge'?city30Renderer.getWalkingProfile():null);
   const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing,activity:activity?.kind??null});
   if(!frame)return false;
   city30Clock+=dt;
-  const character=window.CityOnline?.character||selected,visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
+  const visualMode=frame.action||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
   city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;city30Stats.position={x:p.x,y:p.y};city30Stats.motionMode=frame.mode;city30Stats.activity=activity?.kind??null;city30Stats.yaw=frame.yaw;
   city30IdleAge=visualMode==='idle'&&!changed?city30IdleAge+dt:0;
   // Smooth frame timing and use hysteresis to avoid oscillating quality on short stalls.
@@ -316,7 +319,7 @@ function drawCity30(x,y,dx,dy,dt){
   const interval=visualMode==='idle'&&city30IdleAge>.35?(city30Quality==='economy'?1/8:1/12):(city30Quality==='economy'?1/20:1/30);
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=visualMode;city30LastCharacter=character;
-  const ok=city30Renderer.draw(g,{character,animationFrame:cityGeceRequested?frame:null,dt,pose:{...frame.pose,faceTime:city30Clock},yaw:frame.yaw,x,y,height:CITY30_HEIGHT*zoom,seatAnchor:seated,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,ambient:{night:typeof fxNight==='number'?fxNight:0},wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
+  const ok=city30Renderer.draw(g,{character,animationFrame:cityGeceRequested||(cityMixamoRequested&&character==='golge')?frame:null,dt,pose:{...frame.pose,faceTime:city30Clock},yaw:frame.yaw,x,y,height:CITY30_HEIGHT*zoom,seatAnchor:seated,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,ambient:{night:typeof fxNight==='number'?fxNight:0},wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
   if(ok)city30Stats.draws++;else city30Stats.fallbacks++;
   return ok;
  }catch(error){city30Failed=true;city30Stats.error=String(error);city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return false;}
