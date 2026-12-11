@@ -19,33 +19,250 @@ function create(city){
  register({id:'forest',name:'Orman',world:forest,gates:[{id:'forest-east',label:'Şehir',x:30.6,y:11,w:1.16,h:3,to:'city',spawn:{x:3,y:14}}]});
  // Offline interior pilot: a separate physical room, no product or economy integration.
  const shopObjects=[
-  {id:'shop-left-display',kind:'shop-display',x:3,y:5,w:1.4,h:5},
-  {id:'shop-right-display',kind:'shop-display',x:13,y:5,w:1.4,h:5},
-  {id:'shop-counter',kind:'shop-counter',x:8,y:2,w:4,h:1.2},
-  {id:'shop-fitting-left',kind:'shop-fitting',x:3,y:10,w:2,h:2},
-  {id:'shop-fitting-right',kind:'shop-fitting',x:13,y:10,w:2,h:2},
-  {id:'shop-mannequin-left',kind:'shop-mannequin',x:5,y:2.2,w:1.1,h:1.1,character:'gece'},
-  {id:'shop-mannequin-right',kind:'shop-mannequin',x:11,y:2.2,w:1.1,h:1.1,character:'golge'},
-  {id:'shop-plant-left',kind:'shop-plant',x:1.2,y:12,w:.7,h:.7},
-  {id:'shop-plant-right',kind:'shop-plant',x:14.8,y:12,w:.7,h:.7},
-  {id:'shop-lounge-left',kind:'shop-lounge',x:3,y:12.6,w:2.2,h:.7},
-  {id:'shop-lounge-right',kind:'shop-lounge',x:13,y:12.6,w:2.2,h:.7}
- ];
+ {
+  "id": "shop-left-display",
+  "kind": "shop-display",
+  "x": 1.65,
+  "y": 4,
+  "w": 0.76,
+  "h": 2.7,
+  "asset": "kiyafet-askisi",
+  "yaw": 90,
+  "scale": 1.2
+ },
+ {
+  "id": "shop-right-display",
+  "kind": "shop-display",
+  "x": 14.2,
+  "y": 4,
+  "w": 0.76,
+  "h": 2.7,
+  "asset": "kiyafet-askisi",
+  "yaw": 90,
+  "scale": 1.2
+ },
+ {
+  "id": "shop-counter",
+  "kind": "shop-counter",
+  "x": 8,
+  "y": 2.15,
+  "w": 3.48,
+  "h": 1.46,
+  "asset": "kasa",
+  "yaw": 0,
+  "scale": 1.25
+ },
+ {
+  "id": "shop-fitting-left",
+  "kind": "shop-fitting",
+  "x": 2.25,
+  "y": 10,
+  "w": 2.61,
+  "h": 2.07,
+  "asset": "deneme-kabini",
+  "yaw": 0,
+  "scale": 1.15
+ },
+ {
+  "id": "shop-fitting-right",
+  "kind": "shop-fitting",
+  "x": 13.7,
+  "y": 10,
+  "w": 2.61,
+  "h": 2.07,
+  "asset": "deneme-kabini",
+  "yaw": 0,
+  "scale": 1.15
+ },
+ {
+  "id": "shop-mannequin-left",
+  "kind": "shop-mannequin",
+  "x": 4.45,
+  "y": 1.75,
+  "w": 2.12,
+  "h": 2.12,
+  "asset": "manken-platformu",
+  "yaw": 0,
+  "scale": 1
+ },
+ {
+  "id": "shop-mannequin-right",
+  "kind": "shop-mannequin",
+  "x": 11.55,
+  "y": 1.75,
+  "w": 2.12,
+  "h": 2.12,
+  "asset": "manken-platformu",
+  "yaw": 0,
+  "scale": 1
+ },
+ {
+  "id": "shop-lounge-left",
+  "kind": "shop-lounge",
+  "x": 3,
+  "y": 12.5,
+  "w": 1.9,
+  "h": 0.74,
+  "asset": "bekleme-koltugu",
+  "yaw": 0,
+  "scale": 1.3
+ },
+ {
+  "id": "shop-lounge-right",
+  "kind": "shop-lounge",
+  "x": 13,
+  "y": 12.5,
+  "w": 1.9,
+  "h": 0.74,
+  "asset": "bekleme-koltugu",
+  "yaw": 0,
+  "scale": 1.3
+ },
+ {
+  "id": "shop-shoes-left",
+  "kind": "shop-display",
+  "x": 1.6,
+  "y": 6.75,
+  "w": 0.72,
+  "h": 1.85,
+  "asset": "ayakkabi-rafi",
+  "yaw": 90,
+  "scale": 1.3
+ },
+ {
+  "id": "shop-hair-right",
+  "kind": "shop-display",
+  "x": 14.25,
+  "y": 6.75,
+  "w": 0.65,
+  "h": 2.43,
+  "asset": "sac-sergileme",
+  "yaw": 90,
+  "scale": 1.2
+ },
+ {
+  "id": "shop-accessory-left",
+  "kind": "shop-display",
+  "x": 5,
+  "y": 6,
+  "w": 2.6,
+  "h": 1.64,
+  "asset": "aksesuar-standi",
+  "yaw": 0,
+  "scale": 1.2
+ },
+ {
+  "id": "shop-accessory-right",
+  "kind": "shop-display",
+  "x": 11,
+  "y": 6,
+  "w": 2.6,
+  "h": 1.64,
+  "asset": "aksesuar-standi",
+  "yaw": 0,
+  "scale": 1.2
+ }
+];
  const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
  shopWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!shopObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
  shopWorld.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(shopWorld.free(p.x+dx/n,p.y))p.x+=dx/n;if(shopWorld.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
  const shopStations=[
-  {id:'shop-display-gece',kind:'display',x:4.2,y:5,label:'Gece koleksiyonu',direction:'left'},
-  {id:'shop-display-golge',kind:'display',x:11.8,y:5,label:'Gölge koleksiyonu',direction:'right'},
-  {id:'shop-mirror-gece',kind:'mirror',x:4.6,y:1,label:'Ayna',direction:'back-left'},
-  {id:'shop-mirror-golge',kind:'mirror',x:11.4,y:1,label:'Ayna',direction:'back-left'},
-  {id:'shop-fitting-gece',kind:'fitting',x:4.5,y:10,label:'Deneme kabini',direction:'left'},
-  {id:'shop-fitting-golge',kind:'fitting',x:11.5,y:10,label:'Deneme kabini',direction:'right'},
-  {id:'shop-lounge-gece',kind:'lounge',x:3,y:11.9,label:'Dinlenme alanı',direction:'front-right'},
-  {id:'shop-lounge-golge',kind:'lounge',x:13,y:11.9,label:'Dinlenme alanı',direction:'front-right'},
-  {id:'shop-cashier',kind:'counter',x:8,y:3.2,label:'Kasa',direction:'back-left'},
-  {id:'shop-door',kind:'exit',x:8,y:12.8,label:'Şehre dön'}
- ];
+ {
+  "id": "shop-display-gece",
+  "kind": "display",
+  "x": 2.6,
+  "y": 4,
+  "label": "Kıyafet askılığı",
+  "direction": "left"
+ },
+ {
+  "id": "shop-display-golge",
+  "kind": "display",
+  "x": 13.25,
+  "y": 4,
+  "label": "Kıyafet askılığı",
+  "direction": "right"
+ },
+ {
+  "id": "shop-shoe-station",
+  "kind": "display",
+  "x": 2.6,
+  "y": 6.75,
+  "label": "Ayakkabı rafı",
+  "direction": "left"
+ },
+ {
+  "id": "shop-hair-station",
+  "kind": "display",
+  "x": 13.25,
+  "y": 6.75,
+  "label": "Saç sergileme",
+  "direction": "right"
+ },
+ {
+  "id": "shop-accessory-station-left",
+  "kind": "display",
+  "x": 6.65,
+  "y": 6,
+  "label": "Aksesuar standı",
+  "direction": "left"
+ },
+ {
+  "id": "shop-accessory-station-right",
+  "kind": "display",
+  "x": 9.35,
+  "y": 6,
+  "label": "Aksesuar standı",
+  "direction": "right"
+ },
+ {
+  "id": "shop-fitting-gece",
+  "kind": "fitting",
+  "x": 4,
+  "y": 10,
+  "label": "Deneme kabini",
+  "direction": "left"
+ },
+ {
+  "id": "shop-fitting-golge",
+  "kind": "fitting",
+  "x": 12,
+  "y": 10,
+  "label": "Deneme kabini",
+  "direction": "right"
+ },
+ {
+  "id": "shop-lounge-gece",
+  "kind": "lounge",
+  "x": 3,
+  "y": 11.65,
+  "label": "Dinlenme alanı",
+  "direction": "front-right"
+ },
+ {
+  "id": "shop-lounge-golge",
+  "kind": "lounge",
+  "x": 13,
+  "y": 11.65,
+  "label": "Dinlenme alanı",
+  "direction": "front-right"
+ },
+ {
+  "id": "shop-cashier",
+  "kind": "counter",
+  "x": 8,
+  "y": 3.35,
+  "label": "Kasa",
+  "direction": "back-left"
+ },
+ {
+  "id": "shop-door",
+  "kind": "exit",
+  "x": 8,
+  "y": 12.8,
+  "label": "Şehre dön"
+ }
+];
  shopWorld.stations=shopStations;
  shopWorld.nearby=p=>shopStations.filter(s=>Math.hypot(p.x-s.x,p.y-s.y)<=.85).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
  shopWorld.visible=()=>({minX:0,maxX:16,minY:0,maxY:14});
