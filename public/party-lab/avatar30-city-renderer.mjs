@@ -2,7 +2,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
-export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null}={}){
+export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -33,7 +33,18 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    releaseRig(id);const rig={...actor,pelvis,geceGLB:true};actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;
   }).catch(()=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;}});
  }
- const stats={renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0,geceMixamoFrames:0,geceMixamoFailures:0};
+ function requestGolge(id){
+  if(typeof golgeFactory!=='function'||pending.has(id)||failed.has(id))return;
+  const job={controller:new AbortController(),generation:++generation};pending.set(id,job);
+  Promise.resolve().then(()=>golgeFactory({THREE:T,signal:job.controller.signal})).then(actor=>{
+   if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
+   if(!actor?.avatar||!actor.pelvis||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Golge actor');}
+   pending.delete(id);const old=actors.get(id);
+   if(!old||old.character!=='golge'){actor.dispose();return;}
+   releaseRig(id);const rig={...actor,golgeGLB:true};actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.golgeLoads++;
+  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.golgeFailures++;console.warn('Golge GLB fallback',error);}});
+ }
+ const stats={golgeLoads:0,golgeFailures:0,golgeMixamoFrames:0,renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0,geceMixamoFrames:0,geceMixamoFailures:0};
  // P113: retain the requested baseline but increase raster resolution at close zoom.
  let rasterResolution=resolution;
  // P159: reuse a CPU readback buffer, so the first raster after a resize and
@@ -50,7 +61,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
   if(!rig){if(actors.size>=maxActors)return false;rig=createAvatar30Rig(character,{golgeHeadV1:id==='local'&&character==='golge'&&typeof walkingFactory==='function'});actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
   // Isolated Gölge pilot: calibration runs once per local actor, never for Gece.
-  if(id==='local'&&character==='golge'&&typeof walkingFactory==='function'&&!walkingClips.has(id)&&!walkingFailed.has(id)){
+  if(id==='local'&&character==='golge'&&!rig.golgeGLB&&typeof walkingFactory==='function'&&!walkingClips.has(id)&&!walkingFailed.has(id)){
    let clip;
    try{
     rig.applyPose({joints:{},root:[0,0,0]});clip=walkingFactory([rig]);
@@ -61,6 +72,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   // Only callers supplying authoritative animation timing opt into the new rig.
   if(character==='gece'&&animationFrame&&!rig.geceGLB)requestGece(id);
+  if(character==='golge'&&animationFrame&&!rig.golgeGLB)requestGolge(id);
+  if(rig.golgeGLB&&!animationFrame){remove(id);rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
   if(rig.geceGLB&&!animationFrame){remove(id);rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
   if(id==='local'&&rig.geceGLB&&animationFrame&&typeof geceWalkingFactory==='function'&&!geceWalks.has(id)&&!walkingFailed.has(id)){
    try{const walk=geceWalkingFactory(rig);if(!walk?.profile||typeof walk.apply!=='function'||typeof walk.restore!=='function'){walk?.dispose?.();throw Error('Invalid Gece walk adapter');}geceWalks.set(id,walk);}
@@ -75,7 +88,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
-  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
+  let posed=false;const ensurePose=()=>{if(posed)return;if(rig.golgeGLB){const a=animationFrame.animation;const walking=a?.mode==='walk'&&!a.action;const phase=walking?(animationFrame.mixamoWalking?.active?animationFrame.mixamoWalking.phase:a.gaitPhase):null;rig.update({pose,yaw,faceTime:a?.time??pose.faceTime??0,walkPhase:phase});if(walking)stats.golgeMixamoFrames++;}else if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
    walk?.restore();
    const useMixamo=walk&&frame.action==='walk'&&walking?.active&&Number.isFinite(walking.phase);
    frameUpdate(rig,useMixamo?{...frame,action:'idle',phase:0,dt:.16}:frame,last);
@@ -91,7 +104,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const wet=Math.round(T.MathUtils.clamp(Number(weather?.rain)||0,0,1)*8)/8;
   const appearance=rig.geceGLB?(rig.getEyeStyle?.().revision??0):0;
   const mixamoKey=(walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.mixamoWalking?.active?'mixamo':'standard';
-  const key=cacheKey==null?null:(rig.geceGLB?'glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey;
+  const key=cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
@@ -156,7 +169,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const radius=scale*.29*spread,shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
   shadow.addColorStop(0,'rgba(28,19,39,'+opacity+')');shadow.addColorStop(.55,'rgba(28,19,39,'+(opacity*.55)+')');shadow.addColorStop(1,'rgba(28,19,39,0)');
   ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
-  if(lift<.09&&!rig.geceGLB){
+  if(lift<.09&&!rig.geceGLB&&!rig.golgeGLB){
    ensurePose();
    for(const {foot} of Object.values(rig.joints)){
     soleCenter.set(0,-.099,.038);foot.localToWorld(soleCenter);
