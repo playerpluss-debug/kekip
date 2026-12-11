@@ -9,7 +9,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // Compress the long source crouch/recovery into the existing city action clock.
 export function cityJumpSourceTime(kind,time){
  const t=clamp(time,0,JUMP.duration);
- const marks=kind==='runJump'?[0,.067,.60,.90]:[0,.80,1.40,2.60];
+ const marks=kind==='runJump'?[0,.067,.60,.90]:[0,.7333333333,1.40,2.60];
  const clock=[0,JUMP.prepare,JUMP.prepare+JUMP.air,JUMP.duration];
  const i=t<clock[1]?0:t<clock[2]?1:2;
  return T.MathUtils.lerp(marks[i],marks[i+1],(t-clock[i])/(clock[i+1]-clock[i]));
@@ -48,7 +48,7 @@ export function createCityJumping(actor){
      byName.get('head').quaternion.slerp(restHead,.75);byName.get('neck').quaternion.slerp(restNeck,.65);
      const qs=targets.map(t=>t.src.quaternion.clone().normalize());
      for(let j=0;j<targets.length;j++)targets[j].b.quaternion.copy(qs[j]);original.position.copy(originalRoot);actor.avatar.updateMatrixWorld(true);
-     const h=sole.measure(),lift=Math.min(JUMP.height,source.flightLift(t)*hipHeight);
+     const h=sole.measure(),lift=Math.min(JUMP.height,Math.max(0,source.flightLift(t)-.005)*hipHeight);
      const shift=(floor+lift-Math.min(h.left,h.right))/parentScale;
      if(!Number.isFinite(shift))throw Error('Non-finite jump correction');
      const bound=.65*actor.modelHeight/parentScale;
