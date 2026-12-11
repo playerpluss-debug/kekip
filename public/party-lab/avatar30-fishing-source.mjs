@@ -4,7 +4,7 @@ export function createFishingLibrary(T, dataset) {
  const names=['pelvis','spine','chest','neck','head','left_shoulder','left_elbow','left_hand','left_hip','left_knee','left_foot','right_shoulder','right_elbow','right_hand','right_hip','right_knee','right_foot'];
  if(dataset?.version!==1 || dataset.names?.join(',')!==names.join(','))throw Error('Invalid fishing data format');
  const decoded=new Map();
- for(const kind of ['cast','idle','reel','failed']){
+ for(const kind of ['cast','idle','reel','failed',...(dataset.clips?.victory?['victory']:[])]){
   const r=dataset.clips?.[kind];
   if(!r||r.fps!==30||!Number.isInteger(r.frames)||r.frames<2||Math.abs(r.duration-(r.frames-1)/30)>1e-5)throw Error('Invalid fishing clip '+kind);
   const d=Int8Array.from(atob(r.encoded),c=>c.charCodeAt(0));
