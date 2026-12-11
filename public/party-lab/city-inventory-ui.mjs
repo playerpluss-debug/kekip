@@ -1,6 +1,6 @@
 // Shared inventory: cozy illustrated slot grid with account-persistent quick access.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
-import {fishingGearIcon} from './city-fishing-gear-icons.mjs?v=1';
+import {cityItemIcon} from './city-item-icons.mjs?v=1';
 export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const icons={fish:'🐟',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
 const tr=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
@@ -101,7 +101,7 @@ const css=`
 #cityInventoryDialog .ki-item{padding:2px;min-height:0}
 #cityInventoryDialog .ki-item[aria-pressed=true]{background:radial-gradient(ellipse,#e6c9ff,#a66ed6);border-color:#a45acb;box-shadow:inset 0 0 0 2px #fff3ff,0 0 0 2px #b571df,0 0 13px #b36ceb99}
 #cityInventoryDialog .ki-image{position:relative;overflow:hidden}
-.ki-fish-image img{transform:scale(1.38)}
+.ki-fish-image img{transform:none}
 #cityInventoryDialog .ki-bag{background:radial-gradient(ellipse at 50% 15%,#a277c5,#56346f 64%,#382249);padding:12px 8px;gap:10px;position:relative;overflow:hidden}
 #cityInventoryDialog .ki-bag-art{height:clamp(100px,18vh,185px);position:relative;z-index:1}
 #cityInventoryDialog .ki-count{padding:12px 10px;border-radius:9px}
@@ -206,7 +206,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
  let category=null,offset=0,limit=30,total=0,seq=0,selected=null,items=[],counts=[],hotbar=[],loading=false,saving=false,assigning=false,activeSlot=0,hudSeq=0,hudBusy=false;
  const worldBar=node('div','ki-world-bar');worldBar.id='cityQuickbar';worldBar.setAttribute('role','group');worldBar.setAttribute('aria-label','Şehir hızlı erişim');const worldName=node('div','ki-world-name','Hızlı erişim'),worldSlots=node('div','ki-world-slots');worldBar.append(worldName,worldSlots);document.body.append(worldBar);
  const selectedItem=()=>items.find(x=>x.id===selected)||hotbar.find(x=>x.id===selected);
- function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':''));let src;try{src=d.fishId?getPortrait(d.fishId):fishingGearIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
+ function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':''));let src;try{src=cityItemIcon(d.itemKey)||cityItemIcon(d.fishId)||(d.fishId?getPortrait(d.fishId):null);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;img.decoding='async';v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
  function decorate(b,item){const d=describeInventoryItem(item);b.append(image(d));if(item.stackable||Number(item.quantity)>1)b.append(node('span','ki-qty',tr(item.quantity)));if(item.metadata?.rarity){const dot=node('span','ki-rarity');dot.style.setProperty('--item-color',d.color);b.style.setProperty('--item-color',d.color);b.dataset.rarity=item.metadata.rarity;b.append(dot);}b.title=d.name+(item.stackable?' × '+tr(item.quantity):'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(selected===item.id));}
  function choose(item){selected=item.id;assigning=false;hint.textContent='Eşyayı seç, ardından hızlı erişim yuvasına yerleştir.';renderItems();renderQuick();renderDetail();}
  function renderTabs(){tabs.replaceChildren();const labels=new Map(Object.entries(INVENTORY_CATEGORIES));for(const c of counts)labels.set(c.category,c.label||labels.get(c.category)||c.category);const add=(id,label,n)=>{const b=button('',()=>{if(category===id||saving)return;category=id;selected=null;assigning=false;load(0);});b.append(categoryImage(id),node('span','ki-tab-text',label),node('span','ki-tab-count',tr(n)));b.disabled=saving;b.setAttribute('aria-pressed',String(category===id));tabs.append(b);};add(null,'Tümü',counts.reduce((a,b)=>a+Number(b.slots||0),0));for(const [id,label] of labels)add(id,label,counts.find(c=>c.category===id)?.slots||0);}
