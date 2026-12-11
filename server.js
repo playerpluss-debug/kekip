@@ -259,6 +259,7 @@ accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onAvatar22Cha
 football.attachFootball(app);
 require('./city-fishing-book').attachCityFishingBook(app,accounts);
 require('./city-inventory').attachCityInventory(app,accounts);
+require('./city-fishing-rounds').attachCityFishingRounds(app,accounts);
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 const rooms = new Map();
