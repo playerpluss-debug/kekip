@@ -1,5 +1,6 @@
 // Shared inventory UI: categories are server-driven; no item mutation here.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
+import {fishingGearIcon} from './city-fishing-gear-icons.mjs?v=1';
 export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const icons={fish:'🐟',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
 const tr=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
@@ -13,7 +14,7 @@ export function describeInventoryItem(item){
  const labels={durability:'Dayanıklılık',level:'Seviye',uses:'Kalan kullanım'};
  for(const [key,label] of Object.entries(labels))if(Number.isFinite(m[key]))details.push([label,tr(m[key])]);
  if(item.acquiredAt){const d=new Date(item.acquiredAt);if(!Number.isNaN(+d))details.push(['Kazanılma',d.toLocaleDateString('tr-TR')]);}
- return {name:typeof m.name==='string'&&m.name?m.name:fish?.name||item.itemKey,category:item.category,icon:icons[item.category]||'◇',color:rarity?.color||'#bf9ee9',description:typeof m.description==='string'?m.description:'',details,fishId:fish?.id};
+ return {name:typeof m.name==='string'&&m.name?m.name:fish?.name||item.itemKey,category:item.category,icon:icons[item.category]||'◇',color:rarity?.color||'#bf9ee9',description:typeof m.description==='string'?m.description:'',details,itemKey:item.itemKey,fishId:fish?.id};
 }
 const css=`
 #cityInventoryDialog{width:min(890px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:0;border:1px solid #c2a0ef99;border-radius:24px;background:radial-gradient(ellipse at 50% 0,#7945ac55,transparent 55%),linear-gradient(150deg,#38264e,#211a37);color:#faf2ff;box-shadow:0 24px 80px #10091dbb;font:500 14px/1.4 system-ui;overflow:auto}
@@ -61,7 +62,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
  main.append(state,grid);layout.append(main,detail);nav.append(prev,next,refresh);foot.append(page,nav);wrap.append(head,tabs,layout,foot);dialog.append(wrap);document.body.append(dialog);
  const openButton=button('🎒 Envanter',open);openButton.id='cityInventoryOpen';openButton.setAttribute('aria-haspopup','dialog');document.body.append(openButton);
  let category=null,offset=0,limit=24,total=0,seq=0,selected=null,items=[],counts=[],loading=false;
- function image(d){const v=node('div','ki-image');let src;try{src=d.fishId&&getPortrait(d.fishId);}catch{}if(src){const img=node('img');img.src=src;img.alt='';v.append(img);img.onerror=()=>{v.replaceChildren(node('span','',d.icon));};}else v.textContent=d.icon;return v;}
+ function image(d){const v=node('div','ki-image');let src;try{src=d.fishId?getPortrait(d.fishId):fishingGearIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';v.append(img);img.onerror=()=>{v.replaceChildren(node('span','',d.icon));};}else v.textContent=d.icon;return v;}
  function renderTabs(){tabs.replaceChildren();const all=counts.reduce((a,b)=>a+Number(b.units||0),0);const labels=new Map(Object.entries(INVENTORY_CATEGORIES));for(const c of counts)labels.set(c.category,c.label||labels.get(c.category)||c.category);const add=(id,label,n)=>{const b=button(label+' · '+tr(n),()=>{if(category===id)return;category=id;selected=null;load(0);});b.setAttribute('aria-pressed',String(category===id));tabs.append(b);};add(null,'Tümü',all);for(const [id,label] of labels)add(id,label,counts.find(c=>c.category===id)?.units||0);}
  function renderDetail(){detail.replaceChildren();const item=items.find(x=>x.id===selected);if(!item){detail.append(node('div','ki-state','Ayrıntılarını görmek için bir eşya seç.'));return;}const d=describeInventoryItem(item);detail.append(image(d),node('h3','',d.name));if(d.description)detail.append(node('p','ki-muted',d.description));for(const [label,val] of d.details){const row=node('div','ki-row');row.append(node('span','',label),node('strong','',val));detail.append(row);}}
  function renderItems(){grid.replaceChildren();for(const item of items){const d=describeInventoryItem(item),b=button('',()=>{selected=item.id;renderItems();renderDetail();});b.className='ki-item';b.style.setProperty('--item-color',d.color);b.setAttribute('aria-pressed',String(selected===item.id));b.append(image(d),node('span','ki-item-name',d.name),node('span','ki-item-qty',item.stackable?'× '+tr(item.quantity):'Tekil eşya'));grid.append(b);}renderDetail();}
