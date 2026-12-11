@@ -4,9 +4,10 @@ import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTF
 import {createCityFishing} from './avatar30-city-fishing.mjs?v=5';
 import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=5';
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=5';
-import {PREVIEW_FISH,createFishDisplay} from './avatar30-fish-display.mjs?v=2';
+import {createFishDisplay} from './avatar30-fish-display.mjs?v=2';
+import {FISH_CATALOG,rollCityFish} from './avatar30-fish-catalog.mjs?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const fishList=Object.values(PREVIEW_FISH);
+const fishList=FISH_CATALOG;
 let assetsPromise;
 async function assets(){
  if(!assetsPromise)assetsPromise=(async()=>{
@@ -16,12 +17,12 @@ async function assets(){
 }
 export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1.6}={}){
  const clock=createFishingPresentation(profiles);
- let biteAt=0;
- function start(){if(!clock.start())return false;biteAt=2.5+clamp(random(),0,1)*2.5;return true;}
- function snapshot(){const s=clock.snapshot(),bite=s.phase==='idle'&&s.time>=biteAt&&s.time<biteAt+biteWindow;return Object.freeze({...s,bite,biteRemaining:bite?Math.max(0,biteAt+biteWindow-s.time):0});}
- function input(){const s=snapshot();if(s.phase==='done'||s.phase==='ready')return start()?'cast':'busy';if(s.phase!=='idle')return 'busy';if(!s.bite)return 'early';const f=fishList[Math.min(fishList.length-1,Math.floor(clamp(random(),0,1)*fishList.length))];clock.resolve({success:true,fish:{...f}});return 'caught';}
+ let biteAt=0,waterBody='pond',candidate=null;
+ function start(habitat=waterBody){if(!['pond','sea'].includes(habitat)||!clock.start())return false;waterBody=habitat;biteAt=2.5+clamp(random(),0,1)*2.5;candidate=rollCityFish(waterBody,random);return true;}
+ function snapshot(){const s=clock.snapshot(),bite=s.phase==='idle'&&s.time>=biteAt&&s.time<biteAt+biteWindow;return Object.freeze({...s,waterBody,bite,biteRemaining:bite?Math.max(0,biteAt+biteWindow-s.time):0});}
+ function input(){const s=snapshot();if(s.phase==='done'||s.phase==='ready')return start()?'cast':'busy';if(s.phase!=='idle')return 'busy';if(!s.bite)return 'early';clock.resolve({success:true,fish:candidate});return 'caught';}
  function update(dt){const s=clock.update(dt);if(s.phase==='idle'&&s.time>=biteAt+biteWindow)clock.resolve({success:false});return snapshot();}
- return Object.freeze({start,input,update,snapshot,cancel:()=>clock.cancel()});
+ return Object.freeze({start,input,update,snapshot,cancel(){candidate=null;clock.cancel();}});
 }
 export async function prepareCityFishingActor(actor,renderer){
  const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;

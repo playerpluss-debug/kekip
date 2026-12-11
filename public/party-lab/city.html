@@ -125,7 +125,7 @@ function startShoreFishing(target){
  if(!target||activity||window.CityOnline?.online||W.sceneId!=='city')return false;
  const now=performance.now(),fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);
  if(!fishing){notice=city30Renderer?.stats.fishingError?'Balıkçılık yükleme hatası.':'Balıkçılık hazırlanıyor…';noticeUntil=now+2000;return false;}
- fishing.round.cancel();fishing.round.start();
+ fishing.round.cancel();fishing.round.start(target.waterBody);
  activity={kind:'fish',id:target.id,start:now,entry:{x:p.x,y:p.y},cast:{...target.cast},waterBody:target.waterBody,direction:target.direction,fishingRound:fishing.round};frameKey='';return true;
 }
 function updateCityInteraction(t,near){updateShoreFishingButton(near);
@@ -219,7 +219,7 @@ function interact(){
   noticeUntil=now+3500;
   return;
  }
- if(cityFishingPilot&&target.action==='fish'){const fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);if(!fishing){notice=city30Renderer?.stats.fishingError?'Balıkçılık yükleme hatası.':'Balıkçılık hazırlanıyor…';noticeUntil=now+2000;return;}Object.assign(p,entry);fishing.round.cancel();fishing.round.start();activity={kind:'fish',id:target.id,start:now,entry,cast:{...fishingCast(target)},waterBody:target.coastal?'sea':'pond',direction:interactionDirection(target),fishingRound:fishing.round};frameKey='';return;}
+ if(cityFishingPilot&&target.action==='fish'){const fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);if(!fishing){notice=city30Renderer?.stats.fishingError?'Balıkçılık yükleme hatası.':'Balıkçılık hazırlanıyor…';noticeUntil=now+2000;return;}Object.assign(p,entry);fishing.round.cancel();fishing.round.start(target.coastal?'sea':'pond');activity={kind:'fish',id:target.id,start:now,entry,cast:{...fishingCast(target)},waterBody:target.coastal?'sea':'pond',direction:interactionDirection(target),fishingRound:fishing.round};frameKey='';return;}
  Object.assign(p,entry);
  activity={kind:target.action,id:target.id,start:now,entry,direction:interactionDirection(target),...(target.kind==='bench'&&target.seatStyle==='coast'?{seatSlot:0}:{})};
  frameKey='';
@@ -328,7 +328,7 @@ if(city30Requested){
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=7'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
-  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer)=>(await import('./avatar30-city-fishing-pilot.mjs?v=1')).prepareCityFishingActor(rig,renderer):null});city30Stats.ready=true;jumpButton.disabled=false;
+  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer)=>(await import('./avatar30-city-fishing-pilot.mjs?v=2')).prepareCityFishingActor(rig,renderer):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -341,8 +341,8 @@ function updateCityFishingCard(state,owner){
  const f=state?.rewardFish;
  if(!f){if(cityFishingCard)cityFishingCard.hidden=true;cityFishingCardKey=null;cityFishingCardOwner=null;return;}
  const key=state.serial+':'+f.id;
- if(!cityFishingCard){const a=document.createElement('aside');a.id='cityFishingCatch';a.setAttribute('role','status');a.style.cssText='position:fixed;right:14px;top:120px;z-index:90;width:min(200px,42vw);padding:12px;border:1px solid #bd9ee5;border-radius:14px;background:#302140f2;color:white;text-align:center;font:600 14px system-ui;pointer-events:none;box-shadow:0 8px 24px #0004';a.innerHTML='<div style="font-size:11px;color:#dbc4fa">BALIK YAKALANDI!</div><img alt="" style="width:100%;max-height:120px;object-fit:contain"><div data-name style="font-size:19px;margin:5px"></div><div data-stats></div><small style="font-size:10px;color:#cdbbe0">Prova · envanter ödülü verilmez</small>';document.body.append(a);cityFishingCard=a;}
- if(key!==cityFishingCardKey||owner!==cityFishingCardOwner){const img=cityFishingCard.querySelector('img'),src=owner?.portraits.get(f.id);img.hidden=!src;if(src){img.src=src;img.alt=f.name;}cityFishingCard.querySelector('[data-name]').textContent=f.name;cityFishingCard.querySelector('[data-stats]').textContent=f.lengthCm+' cm · '+Number(f.weightKg).toLocaleString('tr-TR',{minimumFractionDigits:2})+' kg';cityFishingCardKey=key;cityFishingCardOwner=owner;}
+ if(!cityFishingCard){const a=document.createElement('aside');a.id='cityFishingCatch';a.setAttribute('role','status');a.style.cssText='position:fixed;right:14px;top:120px;z-index:90;width:min(200px,42vw);padding:12px;border:1px solid #bd9ee5;border-radius:14px;background:#302140f2;color:white;text-align:center;font:600 14px system-ui;pointer-events:none;box-shadow:0 8px 24px #0004';a.innerHTML='<div style="font-size:11px;color:#dbc4fa">BALIK YAKALANDI!</div><img alt="" style="width:100%;max-height:120px;object-fit:contain"><div data-name style="font-size:19px;margin:5px"></div><div data-rarity style="font-size:12px;font-weight:700;margin-bottom:5px"></div><div data-stats></div><small style="font-size:10px;color:#cdbbe0">Prova · envanter ödülü verilmez</small>';document.body.append(a);cityFishingCard=a;}
+ if(key!==cityFishingCardKey||owner!==cityFishingCardOwner){const img=cityFishingCard.querySelector('img'),src=owner?.portraits.get(f.id);img.hidden=!src;if(src){img.src=src;img.alt=f.name;}cityFishingCard.querySelector('[data-name]').textContent=f.name;const rarity=cityFishingCard.querySelector('[data-rarity]');rarity.textContent=f.rarityLabel+' · '+(f.waterBody==='sea'?'Deniz':'Gölet');rarity.style.color=f.rarityColor;cityFishingCard.style.borderColor=f.rarityColor;cityFishingCard.querySelector('[data-stats]').textContent=f.lengthCm.toLocaleString('tr-TR',{maximumFractionDigits:1})+' cm · '+(f.weightKg<1?Math.round(f.weightKg*1000).toLocaleString('tr-TR')+' g':f.weightKg.toLocaleString('tr-TR',{maximumFractionDigits:2})+' kg');cityFishingCardKey=key;cityFishingCardOwner=owner;}
  cityFishingCard.hidden=false;
 }
 
