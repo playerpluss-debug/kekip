@@ -289,7 +289,7 @@ if(city30Requested){
    return bridge.loadGeceCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=2'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=3'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null});city30Stats.ready=true;jumpButton.disabled=false;
