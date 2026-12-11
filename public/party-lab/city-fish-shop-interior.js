@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=15').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=16').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -45,7 +45,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  const origin=P(0,0),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
  const left=(Math.min(...corners.map(q=>q.x))-45)*zoom-12,top=(Math.min(...corners.map(q=>q.y))-208)*zoom-12;
  const sw=Math.ceil((Math.max(...corners.map(q=>q.x))+45)*zoom-left+12),sh=Math.ceil((Math.max(...corners.map(q=>q.y))+40)*zoom-top+12);
- const key=zoom.toFixed(6)+'|'+dpr+'|retail-v8|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
+ const key=zoom.toFixed(6)+'|'+dpr+'|retail-v9|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
  if(cache.key!==key){
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(sw*dpr);canvas.height=Math.ceil(sh*dpr);const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const Q=(x,y,z=0)=>{const q=W.project(x,y);return [q.x*zoom-left,(q.y-z)*zoom-top];};
@@ -135,25 +135,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
   line(c,wall(5.12,(95)+29),wall(10.69,(95)+29),'#f0c48b',3.5);line(c,wall(5.12,(46)+29),wall(10.69,(46)+29),'#9b643e',5);
   line(c,wall(7.9,(48)+29),wall(7.9,(93)+29),'#e5c493',3);line(c,wall(5.25,(71)+29),wall(10.55,(71)+29),'#e5c493',3);
   for(const [x,y] of [[4.7,0],[15.3,0],[0,4.5],[0,10]])lantern(c,Q,x,y,111);
-  // Compact woven natural-fibre rug: cream ground, muted plum and clay border.
-  const rug=(x,y,w,h)=>{
-   rect(c,Q,x-.035,y-.035,w+.07,h+.07,.6,'#51372d55');
-   rect(c,Q,x,y,w,h,1,'#694b59','#6d4a43');
-   rect(c,Q,x+.10,y+.10,w-.20,h-.20,1,'#d6bf9a','#b49a79');
-   rect(c,Q,x+.19,y+.19,w-.38,h-.38,1,'#81566a');
-   rect(c,Q,x+.27,y+.27,w-.54,h-.54,1,'#e2cfad');
-   for(let i=.36;i<h-.30;i+=.12)line(c,Q(x+.29,y+i,1.1),Q(x+w-.29,y+i,1.1),'#947d6527',.48);
-   for(let i=.42;i<w-.36;i+=.27)line(c,Q(x+i,y+.29,1.1),Q(x+i,y+h-.29,1.1),'#fff2d728',.45);
-   for(const yy of [y+.43,y+h-.43]){
-    line(c,Q(x+.40,yy,1.2),Q(x+w-.40,yy,1.2),'#aa7865',1.3);
-    for(let i=.50;i<w-.40;i+=.40)poly(c,[Q(x+i-.08,yy,1.2),Q(x+i,yy-.065,1.2),Q(x+i+.08,yy,1.2),Q(x+i,yy+.065,1.2)],'#785368');
-   }
-   for(let i=.10;i<w-.05;i+=.14)for(const yy of [y,y+h]){
-    const d=yy===y?-.12:.12;line(c,Q(x+i,yy,1),Q(x+i+.025,yy+d,1),'#dbc4a0',1.1);
-   }
-  };
-  rug(6.55,6.35,2.90,3.85);
-  rug(7.02,12.12,1.96,.98);
+  // Keep the wooden floor uncovered until the player selects a real rug asset.
   rect(c,Q,6.45,13.75,3.1,.25,2,'#d4a16a','#885a40');
   // Project warm pools onto the wood floor. Window bounce is cooler and much softer.
   c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.clip();
@@ -198,7 +180,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
    block(x,y,w,h,25,'#b58059','#956348','#674438');block(x-.03,y-.03,w+.06,h+.06,30,'#d9aa74','#aa744c','#7d523e',25);
    for(let k=0;k<2;k++){const xx=x+.18+k*.83;crate(xx,y+.2,.68,.8,30);for(let j=0;j<3;j++)local(g,P,xx+.16+j*.23,y+.56,49,c=>{ellipse(c,0,-3,4.5,7,['#ad80cb','#b1c5bd','#d9b978'][j]);ellipse(c,0,-9,2,2,'#fff1c8');});}
    if(!prop('tackle',x+w*.7,y+h*.76,30,62,38))crate(x+w*.52,y+h*.53,.85,.66,30);
-   prop('floats',x+w*.25,y+h*.77,30,41,30);prop('bucket',x+w*.75,y+h*.36,30,48,42);prop('net',x+w*.24,y+h*.38,30,36,58);label('TAKIMLAR',o.x,y+h,13);return;
+   prop('floats',x+w*.25,y+h*.77,30,41,30);prop('bucket',x+w*.75,y+h*.36,30,48,42);prop('net',x+w*.24,y+h*.38,30,36,58);/* upper wall label is shared */return;
   }
   if(o.kind==='fish-storage'){
    const stock=[['storage',.25,.24,105,90],['storage',.65,.68,105,90],['barrel',.28,.80,54,60]];
@@ -206,8 +188,8 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
    crate(x,y,w,h);crate(x+.09,y+.12,w*.49,h*.71,18);sack(x+w*.8,y+h*.35,18);sack(x+w*.75,y+h*.75,18);local(g,P,x+w*.32,y+h*.48,37,c=>{round(c,-12,-11,24,11,3,'#829a98','#e3c095');ellipse(c,0,-11,12,4,'#adcdc1');});return;
   }
   if(o.kind==='fish-seller'){
-   if(prop('merchant',o.x,o.y,0,100,132))return;
-   if(merchantReady){const [a,b]=P(o.x,o.y,0),height=126*zoom,width=height*120/180;g.drawImage(merchant,a-width/2,b-height,width,height);return;}
+   if(prop('merchant',o.x,o.y,0,76,86))return;
+   if(merchantReady){const [a,b]=P(o.x,o.y,0),height=84*zoom,width=height*120/180;g.drawImage(merchant,a-width/2,b-height,width,height);return;}
    local(g,P,o.x,o.y,0,c=>{
     ellipse(c,0,-2,19,6,'#24162655');round(c,-12,-40,24,33,8,'#69537b','#422e4e');round(c,-14,-59,28,30,9,'#596b7b','#3b344e');round(c,-10,-55,20,26,4,'#9670b0','#e5b77d');
     for(const k of [-1,1]){round(c,k*16-4,-57,8,24,4,'#536879','#41364f');ellipse(c,k*16,-34,4.5,6,'#e1b28e');round(c,k*7-4,-15,9,15,3,'#5b4039');}
@@ -242,7 +224,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
     line(g,a,b,'#3c2b37',4.6);line(g,a,b,['#d6b06a','#7db6b6','#a98bd2'][j%3],2.9);
     const t=P(x+w*.61,yy,38);ellipse(g,t[0],t[1],4.8*zoom,4.8*zoom,'#b7a18c');ellipse(g,t[0],t[1],2.4*zoom,2.4*zoom,'#554552');
     if(j%2===0)prop('rod',x+w*.5,yy,13,44,92);
-   }local(g,P,o.x,y+h,31,c=>{round(c,-23,-9,46,18,4,'#6c477c','#e3b77e');c.fillStyle='#fff0cc';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('OLTALAR',0,3);});return;
+   }local(g,P,o.x,y+h,31,c=>{round(c,-23,-9,46,18,4,'#6c477c','#e3b77e');c.fillStyle='#fff0cc';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('',0,3);});return;
   }
   if(o.kind==='fish-bait'){
    block(x,y,w,h,18,'#ba8c63','#9f6c4d','#76503e');block(x,y,.14,h,108,'#d5a777','#80533c','#69413d',18);block(x+w-.14,y,.14,h,108,'#d5a777','#80533c','#69413d',18);block(x,y,w,.14,107,'#986b51','#80533c','#69413d',18);for(const z of [40,67,94]){block(x,y,w,h,z,'#ceaa79','#976c4b','#79503c',z-4);for(let j=0;j<5;j++)local(g,P,x+.35+j*.68,y+.6,z,c=>{round(c,-6,-16,12,16,4,shade(c,[-6,-16],[6,0],j%2?'#a5d8c1':'#d0a6d9',j%2?'#4d8f8f':'#885891'),'#65546d');round(c,-7,-19,14,5,2,'#dfb27c','#8d6247');round(c,-5,-10,10,6,1,'#ead8b8','#ab8c70');ellipse(c,-3,-13,1.2,2.5,'#ffefdb');});}for(const xx of [x,x+w-.12])block(xx,y,.12,h,70,'#c69b70','#80533c','#69413d',18);prop('floats',x+w*.5,y+.58,70,36,30);block(x+.2,y+.13,.72,.76,26,'#d2a174','#976343','#674439',18);block(x+w-.95,y+.13,.72,.76,26,'#d2a174','#976343','#674439',18);local(g,P,o.x,y+h,12,c=>{round(c,-26,-8,52,16,4,'#6c477c','#e3b77e');c.fillStyle='#fff0cc';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('YEMLER',0,3);});return;
