@@ -52,13 +52,17 @@ function create(city){
  register({id:'shop-interior',name:'KEKIP Mağaza',world:shopWorld,gates:[]});
  // Fishing shop: a distinct scene shared by the browser and authoritative city server.
  const fishObjects=[
-  {id:'fish-shop-rods',kind:'fish-rods',x:2.1,y:4.5,w:1.3,h:4.8},
-  {id:'fish-shop-bait',kind:'fish-bait',x:12.9,y:2.1,w:3.6,h:1.2},
-  {id:'fish-shop-crates',kind:'fish-crates',x:13.9,y:5.3,w:1.5,h:2.1},
-  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.75,w:.9,h:.9},
-  {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:5,h:1.45},
-  {id:'fish-shop-barrel',kind:'fish-barrel',x:2.05,y:10.6,w:1.1,h:1.1},
-  {id:'fish-shop-net',kind:'fish-net',x:13.9,y:10.6,w:1.4,h:1.2}
+  {id:'fish-shop-rods',kind:'fish-rods',x:1.8,y:3.8,w:1.5,h:5.2},
+  {id:'fish-shop-bait',kind:'fish-bait',x:13,y:1.8,w:4.1,h:1.35},
+  {id:'fish-shop-crates',kind:'fish-crates',x:13.55,y:5.2,w:2.5,h:2.4},
+  {id:'fish-shop-seller',kind:'fish-seller',x:8,y:1.55,w:.9,h:.9},
+  {id:'fish-shop-counter',kind:'fish-counter',x:8,y:3.25,w:5.8,h:1.45},
+  {id:'fish-shop-barrel',kind:'fish-barrel',x:1.6,y:11.5,w:1.35,h:1.35},
+  {id:'fish-shop-net',kind:'fish-net',x:14.6,y:11.1,w:1.4,h:1.2},
+  {id:'fish-shop-tackle-display',kind:'fish-tackle-display',x:3.2,y:8.1,w:2.6,h:2.4},
+  {id:'fish-shop-storage',kind:'fish-storage',x:12.75,y:9.0,w:2.4,h:2.1},
+  {id:'fish-shop-planter-left',kind:'fish-planter',x:3.8,y:12.5,w:1.2,h:1.2},
+  {id:'fish-shop-planter-right',kind:'fish-planter',x:11.9,y:12.5,w:1.2,h:1.2}
  ];
  const fishWorld={...shopWorld,objects:fishObjects,districtName:()=> 'Balıkçı Dükkânı'};
  fishWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=15.35&&y<=13.35&&!fishObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
