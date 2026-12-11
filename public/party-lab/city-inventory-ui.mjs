@@ -145,7 +145,7 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 #cityInventoryDialog .ki-tabs button{background:linear-gradient(#fff1da,#e6bc96);font-family:Georgia,serif;font-weight:700;box-shadow:0 2px 0 #57332d,inset 0 0 0 1px #ffefda;gap:5px}
 #cityInventoryDialog .ki-tabs button[aria-pressed=true]{background:linear-gradient(#c78bf1,#8653b5 60%,#6d4298);box-shadow:0 0 0 1px #f0cbff,0 2px 5px #33194b,inset 0 0 0 1px #edc8ff}
 .ki-tab-art{width:21px;height:21px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 0 #fff5d7)}
-#cityInventoryDialog .ki-wood{background:#925c3d url('./city-art/inventory-wood-v3.svg') center/360px 72px repeat;border:0;padding:10px;border-radius:13px;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 11px stretch;box-shadow:0 3px 4px #2a183a99}
+#cityInventoryDialog .ki-wood{background:#925c3d url('./city-art/inventory-wood-v3.svg') center/360px 72px repeat;border:2px solid transparent;padding:10px;border-radius:13px;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 11px stretch;box-shadow:0 3px 4px #2a183a99}
 #cityInventoryDialog .ki-paper{border:1px solid #cd9d72;border-radius:8px;background:radial-gradient(ellipse at 48% 10%,#fff5e2,#f3dbb8 84%,#ebc9a5);box-shadow:inset 0 0 0 2px #fff0d5,inset 0 0 18px #c98e5b22}
 #cityInventoryDialog .ki-bag{background:radial-gradient(ellipse at 50% 15%,#a579c0,#57366e 70%,#402a55);position:relative;overflow:hidden;padding:10px 7px;gap:10px}
 #cityInventoryDialog .ki-bag-art{height:clamp(120px,20vh,205px);filter:drop-shadow(0 6px 7px #2d184d88)}
@@ -161,7 +161,7 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 #cityInventoryDialog .ki-item:hover{transform:translateY(-1px);z-index:2}
 #cityInventoryDialog .ki-rarity,#cityQuickbar .ki-rarity{width:7px;height:7px;border-radius:2px;transform:rotate(45deg);bottom:5px;left:5px}
 #cityInventoryDialog .ki-detail{padding:12px;gap:8px}
-#cityInventoryDialog .ki-preview{position:relative;border:0;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 10px stretch;border-radius:12px;background:radial-gradient(ellipse at 48% 45%,#b69ae7,#65458d 62%,#422c5e);box-shadow:0 4px 5px #895e6744,inset 0 0 20px #281a4c66;padding:15px}
+#cityInventoryDialog .ki-preview{position:relative;border:2px solid transparent;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 10px stretch;border-radius:12px;background:radial-gradient(ellipse at 48% 45%,#b69ae7,#65458d 62%,#422c5e);box-shadow:0 4px 5px #895e6744,inset 0 0 20px #281a4c66;padding:15px}
 #cityInventoryDialog .ki-detail h3{border:2px solid #c69063;box-shadow:0 2px 0 #b88d61,inset 0 0 0 1px #ffe8bf;font-size:23px}
 #cityInventoryDialog .ki-row{font-size:13px;line-height:1.35;padding:6px 0}
 #cityInventoryDialog .ki-primary{background:linear-gradient(#ca92ee,#9b64c9 45%,#7844a7);border:1.5px solid #dcadf4;box-shadow:0 2px 0 #5c367e,inset 0 1px 0 #f5d9ff}
@@ -171,7 +171,7 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 #cityInventoryDialog .ki-quick-slot{max-width:none;width:100%;border-radius:7px;border:1.5px solid #c09268;box-shadow:inset 0 2px 4px #8b553e33,inset 0 -2px 0 #fff0d7;background:linear-gradient(145deg,#f9e7cd,#e7c19b)}
 #cityInventoryDialog .ki-quick-slot[aria-pressed=true]{background:radial-gradient(ellipse,#efd9ff,#ad76d6);box-shadow:0 0 0 2px #c48cf5,inset 0 0 0 1px #fff1ff}
 #cityInventoryDialog .ki-wallet{border:3px double #f5ce8d;background:linear-gradient(#9462bb,#53316d);box-shadow:0 2px 0 #4b2d42,inset 0 1px 0 #e2b9fc}
-#cityQuickbar{background:#875338 url('./city-art/inventory-wood-v3.svg') center/360px 72px repeat;border:0;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 8px stretch;box-shadow:0 4px 12px #140c26bb;padding:8px 9px}
+#cityQuickbar{background:#875338 url('./city-art/inventory-wood-v3.svg') center/360px 72px repeat;border:2px solid transparent;border-image:url('./city-art/inventory-frame-v3.svg') 15 / 8px stretch;box-shadow:0 4px 12px #140c26bb;padding:8px 9px}
 #cityQuickbar .ki-world-slots{gap:3px}
 #cityQuickbar .ki-world-slot{border:1.5px solid #c2936a;background:linear-gradient(145deg,#f9e7cd,#e7c19b);border-radius:7px;box-shadow:inset 0 2px 3px #8b553e33,inset 0 -2px 0 #fff0d7}
 #cityQuickbar .ki-world-slot[aria-pressed=true]{background:radial-gradient(ellipse,#edd3ff,#a46bd2);box-shadow:0 0 0 2px #c88af2,inset 0 0 0 1px #fff2ff}
