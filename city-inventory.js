@@ -83,7 +83,7 @@ const slotKeyValid=k=>typeof k==='string'&&k.length<=300&&/^(item:|stack:)/.test
 const MAX_POSITION=100019;
 function buildInventoryLayout(rows,saved=[]){
  const owned=new Map(rows.map(x=>[x.id,asSlot(x)])),placed=new Map(),seen=new Set();
- for(const p of saved){const n=Number(p.position);if(owned.has(p.slot_key)&&Number.isInteger(n)&&n>=0&&n<=MAX_POSITION&&!placed.has(n)&&!seen.has(p.slot_key)){placed.set(n,owned.get(p.slot_key));seen.add(p.slot_key);}}
+ for(const p of saved){const n=Number(p.position);if(p.position!==null&&p.position!==undefined&&owned.has(p.slot_key)&&Number.isInteger(n)&&n>=0&&n<=MAX_POSITION&&!placed.has(n)&&!seen.has(p.slot_key)){placed.set(n,owned.get(p.slot_key));seen.add(p.slot_key);}}
  let free=0;for(const [key,item] of owned){if(seen.has(key))continue;while(placed.has(free))free++;if(free>MAX_POSITION)throw layoutError('Envanter düzeni çok büyük.',409);placed.set(free,item);}
  return [...placed].sort((a,b)=>a[0]-b[0]).map(([position,item])=>({...item,position}));
 }
@@ -101,8 +101,8 @@ function sortInventoryLayout(layout,mode){
  return [...layout].sort((a,b)=>(mode==='category'?category(a,b)||cmp(a,b):mode==='name'?cmp(a,b):mode==='rarity'?rank(b)-rank(a)||cmp(a,b):newest(a,b))||a.id.localeCompare(b.id)).map((x,position)=>({...x,position}));
 }
 async function readLayout(db,id){
- const [rows,positions]=await Promise.all([db.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at DESC,slot_key`,[id]),db.query('SELECT slot_key,position FROM kekip_city_inventory_layout WHERE account_id=$1',[id])]);
- return buildInventoryLayout(rows.rows,positions.rows);
+ const q=await db.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS.replace('slot_key AS id','s.slot_key AS id')},l.position FROM slots s LEFT JOIN kekip_city_inventory_layout l ON l.account_id=$1 AND l.slot_key=s.slot_key ORDER BY acquired_at ASC,s.slot_key`,[id]);
+ return buildInventoryLayout(q.rows.map(({position,...item})=>item),q.rows.filter(x=>x.position!==null&&x.position!==undefined).map(x=>({slot_key:x.id,position:x.position})));
 }
 async function readBagLevel(db,account){const q=await db.query('SELECT level FROM kekip_city_inventory_bags WHERE account_id=$1',[account]);return BAG_TIERS[Number(q.rows[0]?.level)||0]||BAG_TIERS[0];}
 function bagSummary(tier,used){return {...tier,used,free:Math.max(0,tier.capacity-used),overflow:Math.max(0,used-tier.capacity),next:BAG_TIERS[tier.level+1]||null};}
@@ -197,7 +197,7 @@ async function changeInventoryStack(db,account,body,{uuid=randomUUID}={}){
   resultKey=target;next=layout.filter(x=>x.id!==key);
  }
  // Save existing positions, then fill a free slot for any new stack.
- const rows=await c.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at DESC,slot_key`,[account]);
+ const rows=await c.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at ASC,slot_key`,[account]);
  next=buildInventoryLayout(rows.rows,next.map(x=>({slot_key:x.id,position:x.position})));
  await c.query('DELETE FROM kekip_city_inventory_layout WHERE account_id=$1',[account]);
  if(next.length)await c.query(`INSERT INTO kekip_city_inventory_layout(account_id,slot_key,position) SELECT $1,x.slot_key,x.position FROM jsonb_to_recordset($2::jsonb) AS x(slot_key text,position integer)`,[account,JSON.stringify(next.map(x=>({slot_key:x.id,position:x.position})))]);
