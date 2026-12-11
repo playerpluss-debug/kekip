@@ -1,0 +1,30 @@
+name: Avatar motion QA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/avatar30-*.mjs'
+      - 'public/party-lab/avatar-motion-compare.html'
+      - 'scripts/avatar-motion-compare-browser.cjs'
+      - '.github/workflows/avatar-motion-qa.yml'
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated QA dependencies
+        run: npm install --no-save --package-lock=false three@0.170.0 playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/avatar-motion-compare-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avatar-motion-qa
+          path: avatar-motion-qa/
+          retention-days: 7
