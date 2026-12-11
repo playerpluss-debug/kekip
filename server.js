@@ -259,7 +259,7 @@ accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onAvatar22Cha
 football.attachFootball(app);
 require('./city-fishing-book').attachCityFishingBook(app,accounts);
 require('./city-inventory').attachCityInventory(app,accounts);
-require('./city-fishing-rounds').attachCityFishingRounds(app,accounts);
+require('./city-fishing-rounds').attachCityFishingRounds(app,accounts,{city:cityMotion});
 require('./city-fish-sales').attachCityFishSales(app,accounts);
 require('./city-fishing-equipment').attachFishingEquipment(app,accounts);
 app.get('/health', (_req, res) => res.json({ ok: true }));
