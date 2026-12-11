@@ -52,6 +52,45 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
  assert.equal(mixamo.duration,1);assert.deepEqual(mixamo.missing,[]);assert.equal(mixamo.frames.length,31);
  for(const pair of mixamo.frames)for(const f of pair){assert.ok(f.scales&&f.finite);assert.ok(f.floorError<1e-5);}
  for(let i=0;i<2;i++){assert.notDeepEqual(mixamo.frames[0][i].hip,mixamo.frames[7][i].hip);assert.deepEqual(mixamo.frames[0][i].hip,mixamo.frames[30][i].hip);}
+ // Compare forward stance slip at the same calibrated constant travel speed.
+ const slipComparison=await page.evaluate(async()=>{
+  const {createAvatar30Rig}=await import('/party-lab/avatar30-rig.mjs?v=golge4');
+  const {createEmbeddedWalking}=await import('/party-lab/avatar30-mixamo.mjs');
+  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+  const results=[];
+  for(const character of ['gece','golge']){
+   const rig=createAvatar30Rig(character,{golgeHeadV1:character==='golge'});
+   let raw,corrected;
+   try{
+    raw=createEmbeddedWalking([rig],{slipCorrection:false});
+    rig.applyPose({joints:{},root:[0,0,0]});
+    corrected=createEmbeddedWalking([rig]);
+    const profile=corrected.gaitProfiles[0],speed=profile.modelSpeed;
+    function measure(clip){
+     const n=124,dt=clip.duration/n,frames=[];
+     for(let i=0;i<=n;i++){
+      clip.sample(i*dt);
+      const h=rig.soleSupportHeights();
+      frames.push({h:[h.left,h.right],z:['left','right'].map(side=>rig.bones.find(b=>b.name===side+'_foot').getWorldPosition(new T.Vector3()).z)});
+     }
+     let sum=0,weight=0;
+     for(let i=0;i<n;i++){
+      const a=frames[i],b=frames[i+1],h=a.h.map((v,j)=>(v+b.h[j])*.5),low=Math.min(...h);
+      for(let j=0;j<2;j++){const w=Math.exp(-(h[j]-low)/.012),v=(b.z[j]-a.z[j])/dt+speed;sum+=w*v*v;weight+=w;}
+     }
+     return Math.sqrt(sum/weight);
+    }
+    results.push({character,speed,correctionRange:profile.correctionRange,rawRms:measure(raw),correctedRms:measure(corrected)});
+   }finally{raw?.dispose();corrected?.dispose();rig.dispose();}
+  }
+  return results;
+ });
+ fs.writeFileSync(path.join(out,'walking-slip-comparison.json'),JSON.stringify(slipComparison,null,2));
+ for(const result of slipComparison){
+  assert.ok(Number.isFinite(result.speed)&&result.speed>0&&result.speed<3,JSON.stringify(result));
+  assert.ok(result.correctionRange<=.111,JSON.stringify(result));
+  assert.ok(Number.isFinite(result.correctedRms)&&result.correctedRms<=result.rawRms+1e-5,JSON.stringify(result));
+ }
  // Exercise the embedded Walking clip through the same UI used by players.
  await page.locator('#builtin').click();
  await page.waitForFunction(()=>document.querySelector('#mode').value==='mixamo',{},{timeout:30000});
