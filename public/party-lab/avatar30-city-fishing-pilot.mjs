@@ -6,6 +6,7 @@ import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=5';
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
 import {createFishDisplay} from './avatar30-fish-display.mjs?v=2';
 import {FISH_CATALOG,rollCityFish} from './avatar30-fish-catalog.mjs?v=1';
+import {createPersistentFishingRound} from './avatar30-fishing-persistent.mjs?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fishList=FISH_CATALOG;
 let assetsPromise;
@@ -64,13 +65,13 @@ export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1
  function update(dt){const s=clock.update(dt);if(game){let left=Math.min(dt,.1);while(game&&left>1e-8){const h=Math.min(left,1/120);step(h);left-=h;}}else if(s.phase==='idle'&&s.time>=biteAt+biteWindow)finish(false);return snapshot();}
  return Object.freeze({start,input,setHeld,update,snapshot,cancel(){candidate=null;game=null;held=false;clock.cancel();}});
 }
-export async function prepareCityFishingActor(actor,renderer){
+export async function prepareCityFishingActor(actor,renderer,{persistent=false}={}){
  const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;
  try{
   rod=(await loader.parseAsync(src.rod.slice(0),'')).scene;
   motion=createCityFishing(actor,src.data);equipment=createFishingEquipment(actor,{rodScene:rod});
   for(let i=0;i<fishList.length;i++){const f=fishList[i],d=createFishDisplay(await loader.parseAsync(src.fish[i].slice(0),''));props.push({id:f.id,d});actor.avatar.add(d.group);try{portraits.set(f.id,d.portrait(renderer));}catch(e){console.warn('Fishing portrait unavailable',e);}}
-  const round=createCityFishingRound(motion.profiles);
+  const round=persistent?createPersistentFishingRound(motion.profiles):createCityFishingRound(motion.profiles);
   function restore(){equipment.restoreHands();motion.restore();equipment.hide();for(const {d} of props)d.hide();}
   function apply(state,{yaw,dt}){
    const forward=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),pose=motion.apply(state,{dt,forward}),prop=equipment.update(state,{forward});
@@ -82,6 +83,6 @@ export async function prepareCityFishingActor(actor,renderer){
    }
    return {prop,pose};
   }
-  return {round,portraits,restore,apply,dispose(){restore();equipment.dispose();motion.dispose();for(const {d} of props)d.dispose();rod.traverse(n=>{n.geometry?.dispose();for(const m of [].concat(n.material||[])){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}};
+  return {round,portraits,restore,apply,dispose(){round.cancel();restore();equipment.dispose();motion.dispose();for(const {d} of props)d.dispose();rod.traverse(n=>{n.geometry?.dispose();for(const m of [].concat(n.material||[])){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});}};
  }catch(error){equipment?.dispose();motion?.dispose();for(const {d} of props)d.dispose();throw error;}
 }
