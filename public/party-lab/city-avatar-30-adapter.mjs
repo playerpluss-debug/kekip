@@ -4,7 +4,17 @@ import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBody
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
- function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};}
+ // Optional Mixamo clock. Its phase is driven by collision-resolved distance,
+ // not elapsed time or raw keyboard input. The existing pose stays untouched.
+ let walkingProfile=null,walkingPhase=0,walkingActive=false;
+ function setWalkingProfile(profile){
+  if(profile==null){walkingProfile=null;walkingPhase=0;walkingActive=false;return false;}
+  const {modelSpeed,duration}=profile;
+  if(!Number.isFinite(modelSpeed)||modelSpeed<.1||modelSpeed>3||!Number.isFinite(duration)||duration<.2||duration>5){walkingProfile=null;walkingPhase=0;walkingActive=false;return false;}
+  if(walkingProfile?.modelSpeed===modelSpeed&&walkingProfile?.duration===duration)return true;
+  walkingProfile={modelSpeed,duration};walkingPhase=0;walkingActive=false;return true;
+ }
+ function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;}
  function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
   if(seated){if(!motion.seated||motion.action==='standing'){motion.cancelAction();motion.sit();}if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;}else if(motion.seated)motion.stand();
@@ -19,7 +29,16 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   motion.setMode(mode);motion.setGaitRate(rate);
   const raw=motion.update(dt),headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
   const pose=motion.action?raw:applyTurnBalance(applyBodyBalance(raw,balance),headingError,speed);
-  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
+  // Only walking without an activity is eligible; stop the Mixamo clock
+  // when blocked, seated, jumping, running, or travelling too fast for the clip.
+  const walkingRate=walkingProfile?speed/walkingProfile.modelSpeed:0;
+  const eligible=!!walkingProfile&&mode==='walk'&&!motion.action&&!seated&&!activity&&walkingRate<=2;
+  if(eligible){
+   if(!walkingActive)walkingPhase=motion.gaitPhase;
+   else walkingPhase=(walkingPhase+distance/(walkingProfile.modelSpeed*walkingProfile.duration))%1;
+  }
+  walkingActive=eligible;
+  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
- return Object.freeze({advance,reset,jump:motion.jump});
+ return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile});
 }
