@@ -6,7 +6,8 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
  // Optional Mixamo clock. Its phase is driven by collision-resolved distance,
  // not elapsed time or raw keyboard input. The existing pose stays untouched.
- let walkingProfile=null,walkingPhase=0,walkingActive=false;
+ let walkingProfile=null,walkingPhase=0,walkingActive=false,runningProfile=null,runningPhase=0,runningActive=false;
+ function setRunningProfile(profile){const speed=profile?.modelSpeed,duration=profile?.duration;if(!Number.isFinite(speed)||speed<.1||speed>6||!Number.isFinite(duration)||duration<.2||duration>5){runningProfile=null;runningPhase=0;runningActive=false;return false;}if(runningProfile?.modelSpeed===speed&&runningProfile?.duration===duration)return true;runningProfile={modelSpeed:speed,duration};runningPhase=0;runningActive=false;return true;}
  function setWalkingProfile(profile){
   if(profile==null){walkingProfile=null;walkingPhase=0;walkingActive=false;return false;}
   const {modelSpeed,duration}=profile;
@@ -17,10 +18,10 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
  // Match the local analog input to the measured stride in the experimental
  // mode. The same reduced input goes to the authoritative online simulation.
  // Default movement, run speed and collision processing are not modified.
- function limitWalkingInput({x,y,run=false,profile,project,worldSpeed,maxRate=1.65}={}){
+ function limitWalkingInput({x,y,run=false,profile,project,worldSpeed,maxRate=1.65,allowRunning=false}={}){
   if(![x,y].every(Number.isFinite))throw new TypeError('Invalid input');
   const unchanged={x,y};
-  if(run||!profile||typeof project!=='function'||!Number.isFinite(worldSpeed)||worldSpeed<=0||!Number.isFinite(maxRate)||maxRate<=0||maxRate>2||!Number.isFinite(profile.modelSpeed)||profile.modelSpeed<.1||profile.modelSpeed>3)return unchanged;
+  if((run&&!allowRunning)||!profile||typeof project!=='function'||!Number.isFinite(worldSpeed)||worldSpeed<=0||!Number.isFinite(maxRate)||maxRate<=0||maxRate>2||!Number.isFinite(profile.modelSpeed)||profile.modelSpeed<.1||profile.modelSpeed>(allowRunning?6:3))return unchanged;
   const length=Math.hypot(x,y);if(!length)return unchanged;
   const magnitude=Math.min(1,length),wx=(x+y)/(Math.SQRT2*length)*worldSpeed*magnitude,wy=(y-x)/(Math.SQRT2*length)*worldSpeed*magnitude;
   const a=project(0,0),b=project(wx,wy);
@@ -29,7 +30,7 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   const factor=profile.modelSpeed*maxRate/modelSpeed*magnitude/length;
   return {x:x*factor,y:y*factor};
  }
- function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;}
+ function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;runningPhase=0;runningActive=false;}
  function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
   if(seated){if(!motion.seated||motion.action==='standing'){motion.cancelAction();motion.sit();}if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;}else if(motion.seated)motion.stand();
@@ -49,11 +50,14 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   const walkingRate=walkingProfile?speed/walkingProfile.modelSpeed:0;
   const eligible=!!walkingProfile&&mode==='walk'&&!motion.action&&!seated&&!activity&&walkingRate<=2;
   if(eligible){
-   if(!walkingActive)walkingPhase=motion.gaitPhase;
+   if(!walkingActive)walkingPhase=runningActive?runningPhase:motion.gaitPhase;
    else walkingPhase=(walkingPhase+distance/(walkingProfile.modelSpeed*walkingProfile.duration))%1;
   }
-  walkingActive=eligible;
-  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
+  const runRate=runningProfile?speed/runningProfile.modelSpeed:0;
+  const runEligible=!!runningProfile&&mode==='run'&&!motion.action&&!seated&&!activity&&runRate<=2;
+  if(runEligible){if(!runningActive)runningPhase=walkingActive?walkingPhase:motion.gaitPhase;runningPhase=(runningPhase+distance/(runningProfile.modelSpeed*runningProfile.duration))%1;}
+  runningActive=runEligible;walkingActive=eligible;
+  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
- return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile,limitWalkingInput});
+ return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile,setRunningProfile,limitWalkingInput});
 }
