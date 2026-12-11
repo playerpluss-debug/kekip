@@ -62,6 +62,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    const rig=createAvatar30Rig(character,{golgeHeadV1:character==='golge'});
    let raw,corrected;
    try{
+    rig.applyPose({joints:{},root:[0,0,0]});
     raw=createEmbeddedWalking([rig],{slipCorrection:false});
     rig.applyPose({joints:{},root:[0,0,0]});
     corrected=createEmbeddedWalking([rig]);
@@ -76,7 +77,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
      let sum=0,weight=0;
      for(let i=0;i<n;i++){
       const a=frames[i],b=frames[i+1],h=a.h.map((v,j)=>(v+b.h[j])*.5),low=Math.min(...h);
-      for(let j=0;j<2;j++){const w=Math.exp(-(h[j]-low)/.012),v=(b.z[j]-a.z[j])/dt+speed;sum+=w*v*v;weight+=w;}
+      for(let j=0;j<2;j++){const w=clip.contactWeights((i+.5)*dt)[j],v=(b.z[j]-a.z[j])/dt+speed;sum+=w*v*v;weight+=w;}
      }
      return Math.sqrt(sum/weight);
     }
