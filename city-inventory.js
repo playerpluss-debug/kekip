@@ -3,6 +3,7 @@
 // Grants remain internal; client layout mutations never change ownership or quantities.
 const {randomUUID}=require('node:crypto');
 const schemas=new WeakMap();
+const BAG_TIERS=Object.freeze([{level:0,capacity:30,name:'Başlangıç çantası',price:0},{level:1,capacity:60,name:'Gezgin çantası',price:150},{level:2,capacity:90,name:'Usta çantası',price:300}].map(Object.freeze));
 const CATEGORY_LABELS=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilir',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const token=/^[a-z][a-z0-9_-]{0,63}$/;
 function ensureInventorySchema(db){
@@ -18,6 +19,7 @@ function ensureInventorySchema(db){
     CHECK(stackable OR granted_quantity=1)
    )`);
    await db.query('ALTER TABLE kekip_city_inventory ADD COLUMN IF NOT EXISTS stack_group text');
+   await db.query(`CREATE TABLE IF NOT EXISTS kekip_city_inventory_bags(account_id text PRIMARY KEY REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,level integer NOT NULL DEFAULT 0 CHECK(level BETWEEN 0 AND 2))`);
    await db.query('CREATE INDEX IF NOT EXISTS kekip_city_inventory_account ON kekip_city_inventory(account_id,acquired_at DESC,id DESC) WHERE quantity>0');
    await db.query('CREATE INDEX IF NOT EXISTS kekip_city_inventory_category ON kekip_city_inventory(account_id,category,item_key) WHERE quantity>0');
   })().catch(e=>{schemas.delete(db);throw e;});schemas.set(db,pending);
@@ -85,9 +87,9 @@ function buildInventoryLayout(rows,saved=[]){
  let free=0;for(const [key,item] of owned){if(seen.has(key))continue;while(placed.has(free))free++;if(free>MAX_POSITION)throw layoutError('Envanter düzeni çok büyük.',409);placed.set(free,item);}
  return [...placed].sort((a,b)=>a[0]-b[0]).map(([position,item])=>({...item,position}));
 }
-function moveInventoryLayout(layout,{key,from,to,target}){
+function moveInventoryLayout(layout,{key,from,to,target},capacity=30){
  if(!slotKeyValid(key)||!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>MAX_POSITION||to>MAX_POSITION||!(target===null||slotKeyValid(target)))throw layoutError('Geçersiz eşya yuvası.');
- const max=layout.reduce((n,x)=>Math.max(n,x.position),0);if(to>=Math.min(MAX_POSITION+1,(Math.floor(max/30)+1)*30))throw layoutError('Bu sayfa henüz açık değil.',409);
+ const max=layout.reduce((n,x)=>Math.max(n,x.position),0);if(to>=Math.min(MAX_POSITION+1,Math.max(capacity,(Math.floor(max/30)+1)*30)))throw layoutError('Bu sayfa henüz açık değil.',409);
  const src=layout.find(x=>x.position===from),dst=layout.find(x=>x.position===to);
  if(src?.id!==key||(dst?.id??null)!==target)throw layoutError('Envanter değişti. Listeyi yenile ve tekrar dene.',409);
  return layout.map(x=>x.id===key?{...x,position:to}:dst&&x.id===dst.id?{...x,position:from}:x).sort((a,b)=>a.position-b.position);
@@ -102,18 +104,24 @@ async function readLayout(db,id){
  const [rows,positions]=await Promise.all([db.query(SLOT_ROWS+` SELECT ${SLOT_FIELDS} FROM slots ORDER BY acquired_at DESC,slot_key`,[id]),db.query('SELECT slot_key,position FROM kekip_city_inventory_layout WHERE account_id=$1',[id])]);
  return buildInventoryLayout(rows.rows,positions.rows);
 }
+async function readBagLevel(db,account){const q=await db.query('SELECT level FROM kekip_city_inventory_bags WHERE account_id=$1',[account]);return BAG_TIERS[Number(q.rows[0]?.level)||0]||BAG_TIERS[0];}
+function bagSummary(tier,used){return {...tier,used,free:Math.max(0,tier.capacity-used),overflow:Math.max(0,used-tier.capacity),next:BAG_TIERS[tier.level+1]||null};}
+async function readBagState(db,account){const [tier,q]=await Promise.all([readBagLevel(db,account),db.query(SLOT_ROWS+' SELECT count(*)::int AS used FROM slots',[account])]);return bagSummary(tier,Number(q.rows[0].used));}
+// Caller holds the account row lock. Existing identical stacks need no additional slot.
+async function requireInventorySpace(c,account,definition=null,metadata={}){const bag=await readBagState(c,account);if(bag.free>0)return bag;if(definition?.stackable){const q=await c.query('SELECT 1 FROM kekip_city_inventory WHERE account_id=$1 AND stackable AND stack_group IS NULL AND category=$2 AND item_key=$3 AND metadata=$4::jsonb AND quantity>0 LIMIT 1',[account,definition.category,definition.key,JSON.stringify(metadata)]);if(q.rowCount)return bag;}throw layoutError('Çantan dolu. Eşya sat, yığınları birleştir veya çantanı yükselt.',409);}
+async function upgradeInventoryBag(db,account,{level,expectedPrice}={}){const tier=BAG_TIERS[level];if(!Number.isInteger(level)||level<1||!tier||expectedPrice!==tier.price)throw layoutError('Geçersiz çanta yükseltmesi.');await ensureInventorySchema(db);const c=await db.connect();try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[account]);if(!lock.rowCount)throw layoutError('Hesap erişimi kapalı.',403);const current=await readBagLevel(c,account);if(current.level>=level){await c.query('COMMIT');return {ok:true,alreadyOwned:true};}if(level!==current.level+1)throw layoutError('Önce bir önceki çantayı yükselt.',409);const balance=await c.query('SELECT coalesce(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[account]);if(Number(balance.rows[0].balance)<tier.price)throw layoutError('Yeterli KC yok.',409);await c.query("INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,'city_bag_upgrade',$2,$3,$4)",[account,'bag:'+level,tier.name,-tier.price]);await c.query('INSERT INTO kekip_city_inventory_bags(account_id,level) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET level=EXCLUDED.level',[account,level]);await c.query('COMMIT');return {ok:true};}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}}
 async function readInventorySlots(db,accountId,{category=null,limit=30,offset=0}={}){
  await ensureHotbar(db);
- const [layout,hotbar,wallet]=await Promise.all([
+ const [layout,hotbar,wallet,tier]=await Promise.all([
  readLayout(db,accountId),
  db.query(SLOT_ROWS+` SELECT h.slot_index AS index,${SLOT_FIELDS} FROM kekip_city_inventory_hotbar h JOIN slots s ON h.slot_key=s.slot_key WHERE h.account_id=$1 ORDER BY h.slot_index`.replace('slot_key AS id','s.slot_key AS id'),[accountId]),
- db.query('SELECT coalesce(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[accountId])
+ db.query('SELECT coalesce(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[accountId]),readBagLevel(db,accountId)
  ]);
  const counts=new Map();for(const x of layout){const c=counts.get(x.category)||{category:x.category,label:CATEGORY_LABELS[x.category]||x.category,slots:0,units:0};c.slots++;c.units+=x.quantity;counts.set(x.category,c);}
  const filtered=category?layout.filter(x=>x.category===category):layout;
- const layoutSize=category?filtered.length:layout.length?layout[layout.length-1].position+1:0;
+ const layoutSize=category?filtered.length:Math.max(tier.capacity,layout.length?layout[layout.length-1].position+1:0);
  const items=category?filtered.slice(offset,offset+limit):filtered.filter(x=>x.position>=offset&&x.position<offset+limit);
- return {items,categories:[...counts.values()],total:filtered.length,usedSlots:layout.length,layoutSize,balance:Number(wallet.rows[0].balance),hotbar:hotbar.rows.map(asSlot),limit,offset};
+ return {items,categories:[...counts.values()],total:filtered.length,usedSlots:layout.length,layoutSize,bag:bagSummary(tier,layout.length),balance:Number(wallet.rows[0].balance),hotbar:hotbar.rows.map(asSlot),limit,offset};
 }
 async function readHotbar(db,accountId){
  await ensureHotbar(db);
@@ -123,7 +131,7 @@ async function readHotbar(db,accountId){
 async function changeInventoryLayout(db,accountId,body){
  await ensureHotbar(db);const c=await db.connect();
  try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[accountId]);if(!lock.rowCount)throw layoutError('Hesap erişimi kapalı.',403);
- const current=await readLayout(c,accountId),next=body?.action==='move'?moveInventoryLayout(current,body):body?.action==='sort'?sortInventoryLayout(current,body.mode):null;if(!next)throw layoutError('Geçersiz düzenleme.');
+ const current=await readLayout(c,accountId),tier=await readBagLevel(c,accountId),next=body?.action==='move'?moveInventoryLayout(current,body,tier.capacity):body?.action==='sort'?sortInventoryLayout(current,body.mode):null;if(!next)throw layoutError('Geçersiz düzenleme.');
  await c.query('DELETE FROM kekip_city_inventory_layout WHERE account_id=$1',[accountId]);
  if(next.length)await c.query(`INSERT INTO kekip_city_inventory_layout(account_id,slot_key,position) SELECT $1,x.slot_key,x.position FROM jsonb_to_recordset($2::jsonb) AS x(slot_key text,position integer)`,[accountId,JSON.stringify(next.map(x=>({slot_key:x.id,position:x.position})))]);
  await c.query('COMMIT');return {ok:true};
@@ -168,6 +176,7 @@ async function changeInventoryStack(db,account,body,{uuid=randomUUID}={}){
  if(!source.length||sum(source)!==expectedQuantity)throw layoutError('Yığın değişti. Envanteri yenile.',409);
  let resultKey=key,next=layout;
  if(action==='split'){
+  await requireInventorySpace(c,account);
   const moves=planStackSplit(source,amount),group=uuid();resultKey=source[0].base+':'+group;
   for(const m of moves){
    if(m.whole)await c.query('UPDATE kekip_city_inventory SET stack_group=$3 WHERE account_id=$1 AND id=$2',[account,m.id,group]);
@@ -215,5 +224,9 @@ function attachCityInventory(app,accounts){
   try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await changeInventoryStack(db,a.id,req.body));}
   catch(e){res.status(e.status||503).json({error:e.status?e.message:'Yığın işlemi yapılamadı.'});}
  });
+ app.post('/api/city/inventory/bag/upgrade',require('express').json({limit:'4kb'}),async(req,res)=>{
+  try{res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await upgradeInventoryBag(db,a.id,req.body));}
+  catch(e){res.status(e.status||503).json({error:e.status?e.message:'Çanta yükseltilemedi.'});}
+ });
 }
-module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,buildInventoryLayout,moveInventoryLayout,sortInventoryLayout,changeInventoryLayout,planStackSplit,changeInventoryStack,attachCityInventory};
+module.exports={CATEGORY_LABELS,ensureInventorySchema,normalizeGrant,grantInventoryItem,readInventory,readInventorySlots,setInventoryHotbar,buildInventoryLayout,moveInventoryLayout,sortInventoryLayout,changeInventoryLayout,planStackSplit,changeInventoryStack,BAG_TIERS,bagSummary,readBagState,requireInventorySpace,upgradeInventoryBag,attachCityInventory};
