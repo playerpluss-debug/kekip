@@ -56,7 +56,9 @@ export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1
    }
    if(Math.abs(next-g.fish)<.22)next=opposite;g.target=clamp(next,b.low,b.high);g.pace=pace;g.untilTurn=g.turn*b.tempo*tempo*(.9+v*.55);}
   const speed=g.speed*g.behavior.speedScale*g.pace,desired=clamp((g.target-g.fish)*4,-speed,speed);g.fishVelocity+=(desired-g.fishVelocity)*Math.min(1,h*9);g.fish=clamp(g.fish+g.fishVelocity*h,.03,.97);
-  g.velocity=clamp(g.velocity+(held?3.5:-3.1)*h,-.83,.83);const half=g.width/2;g.center=clamp(g.center+g.velocity*h,half,1-half);if((g.center<=half&&g.velocity<0)||(g.center>=1-half&&g.velocity>0))g.velocity=0;
+  // Damped, speed-limited input: no accumulated acceleration or long reverse drift.
+  const level=(g.difficulty-1)/5,up=.46+.26*level,down=.34+.30*level,targetVelocity=held?up:-down;
+  g.velocity+=(targetVelocity-g.velocity)*(1-Math.exp(-h*10));const half=g.width/2;g.center=clamp(g.center+g.velocity*h,half,1-half);if((g.center<=half&&g.velocity<0)||(g.center>=1-half&&g.velocity>0))g.velocity=0;
   const inside=Math.abs(g.fish-g.center)<=half;if(g.elapsed>.65)g.progress=clamp(g.progress+(inside?g.gain:-g.loss)*h,0,1);if(g.progress>=1)finish(true);else if(g.progress<=0||g.elapsed>=45)finish(false);
  }
  function update(dt){const s=clock.update(dt);if(game){let left=Math.min(dt,.1);while(game&&left>1e-8){const h=Math.min(left,1/120);step(h);left-=h;}}else if(s.phase==='idle'&&s.time>=biteAt+biteWindow)finish(false);return snapshot();}
