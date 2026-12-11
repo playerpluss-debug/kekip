@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=11').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=12').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -45,7 +45,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  const origin=P(0,0),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
  const left=(Math.min(...corners.map(q=>q.x))-45)*zoom-12,top=(Math.min(...corners.map(q=>q.y))-208)*zoom-12;
  const sw=Math.ceil((Math.max(...corners.map(q=>q.x))+45)*zoom-left+12),sh=Math.ceil((Math.max(...corners.map(q=>q.y))+40)*zoom-top+12);
- const key=zoom.toFixed(6)+'|'+dpr+'|retail-v6|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
+ const key=zoom.toFixed(6)+'|'+dpr+'|retail-v7|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
  if(cache.key!==key){
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(sw*dpr);canvas.height=Math.ceil(sh*dpr);const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const Q=(x,y,z=0)=>{const q=W.project(x,y);return [q.x*zoom-left,(q.y-z)*zoom-top];};
@@ -70,7 +70,23 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   }
   // Perimeter trim and a fitted threshold, matching the cutaway silhouette.
   for(const [x,y,w,h] of [[0,0,16,.19],[0,0,.19,14],[15.81,0,.19,14],[0,13.81,6.45,.19],[9.55,13.81,6.45,.19]])rect(c,Q,x,y,w,h,1,'#775039','#d6a16b');
-  for(const o of W.objects){if(o.kind==='fish-seller')continue;const [sx,sy]=Q(o.x+.1,o.y+.14,0);c.save();c.translate(sx,sy);c.scale(1,.5);const rr=Math.max(28,Math.min(100,(o.w+o.h)*13))*zoom;const shade=c.createRadialGradient(0,0,0,0,0,rr);shade.addColorStop(0,'#3b233a77');shade.addColorStop(1,'#3b233a00');c.fillStyle=shade;c.fillRect(-rr,-rr,rr*2,rr*2);c.restore();}
+  // Ground ambient occlusion stays inside the floor footprint and follows long furniture shapes.
+  c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.clip();
+  for(let i=0;i<7;i++){
+   const d=.12+i*.17,alpha=(.062-i*.007).toFixed(3);
+   rect(c,Q,0,0,16,d,.2,'rgba(36,24,32,'+alpha+')');
+   rect(c,Q,0,0,d,14,.2,'rgba(36,24,32,'+alpha+')');
+   rect(c,Q,16-d,0,d,14,.2,'rgba(36,24,32,'+alpha+')');
+   rect(c,Q,0,14-d,16,d,.2,'rgba(36,24,32,'+alpha+')');
+  }
+  for(const o of W.objects){
+   const {x,y,w,h}=o;
+   // Layered projected footprints, not one circular blob around every fixture.
+   for(let i=0;i<6;i++){const spread=.09+i*.075,alpha=(.085-i*.012).toFixed(3);
+    rect(c,Q,x-w/2-spread+.08,y-h/2-spread+.12,w+spread*2,h+spread*2,.3,'rgba(43,28,37,'+alpha+')');
+   }
+  }
+  c.restore();
   // Thick architectural walls with cornice and storage ledges.
   const H=177,th=.38;
   for(const [axis,n] of [['x',16],['y',14]]){
@@ -117,7 +133,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   for(let i=0;i<5;i++)line(c,wall(5.5+i*.94,(54+i%2*4)+29),wall(6.2+i*.94,(54+i%2*4)+29),'#d4e9de',1);
   // Distant moonlit coast, reflection and thicker window frame.
   const moon=wall(9.7,(82)+29);ellipse(c,moon[0],moon[1],8*zoom,8*zoom,'#ffe8af');
-  for(let i=0;i<8;i++){const x=5.3+i*.64;line(c,wall(x,(58+i%3*3)+29),wall(Math.min(x+.42,(10.5)+29),58+i%3*3),'#b7ebe377',1);}
+  for(let i=0;i<8;i++){const x=5.3+i*.64;line(c,wall(x,(58+i%3*3)+29),wall(Math.min(x+.42,10.5),58+i%3*3+29),'#b7ebe377',1);}
   for(const x of [5.13,7.9,10.67])line(c,wall(x,(47)+29),wall(x,(94)+29),'#e5c493',3.5);
   line(c,wall(5.12,(95)+29),wall(10.69,(95)+29),'#f0c48b',3.5);line(c,wall(5.12,(46)+29),wall(10.69,(46)+29),'#9b643e',5);
   line(c,wall(7.9,(48)+29),wall(7.9,(93)+29),'#e5c493',3);line(c,wall(5.25,(71)+29),wall(10.55,(71)+29),'#e5c493',3);
@@ -129,12 +145,17 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   rect(c,Q,6.45,12.2,3.1,1.5,1,'#50354e','#e4b87e');rect(c,Q,6.6,12.35,2.8,1.2,1,'#805e91','#c29d77');local(c,Q,8,12.75,2,c=>fish(c,0,0,.75,'#e9bb81'));
   rect(c,Q,6.45,13.75,3.1,.25,2,'#d4a16a','#885a40');
   local(c,Q,8,13.65,3,c=>{round(c,-33,-8,66,16,4,'#5b3d68','#e4b67b');c.fillStyle='#fff0cf';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('ŞEHRE DÖN',0,3);});
-  // Warm floor pools add depth without a dynamic lighting cost.
-  c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.clip();for(const [x,y] of [[2.5,2.4],[12.7,2.8],[2.5,9.8]]){const [lx,ly]=Q(x,y);c.save();c.translate(lx,ly);c.scale(1,.5);const r=125*zoom,glow=c.createRadialGradient(0,0,0,0,0,r);glow.addColorStop(0,'#ffce7d36');glow.addColorStop(1,'#ffce7d00');c.fillStyle=glow;c.fillRect(-r,-r,r*2,r*2);c.restore();}c.restore();
+  // Project warm pools onto the wood floor. Window bounce is cooler and much softer.
+  c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.clip();
+  c.globalCompositeOperation='screen';
+  for(const [x,y,r,inner,middle] of [[4.7,2.1,175,'#e5a55b45','#b7732c18'],[13.2,2.8,175,'#e5a55b40','#b7732c14'],[2.2,9.8,145,'#e5a55b36','#b7732c12'],[8,3.5,145,'#9fc5ee24','#6686c40c']]){
+   const [lx,ly]=Q(x,y);c.save();c.translate(lx,ly);c.scale(1,.5);
+   const radius=r*zoom,glow=c.createRadialGradient(0,0,0,0,0,radius);glow.addColorStop(0,inner);glow.addColorStop(.48,middle);glow.addColorStop(1,'#00000000');c.fillStyle=glow;c.fillRect(-radius,-radius,radius*2,radius*2);c.restore();
+  }c.restore();
   cache.key=key;cache.canvas=canvas;
  }
  const base=W.project(0,0);
- const ambient=g.createRadialGradient(width*.5,height*.43,0,width*.5,height*.48,Math.max(width,height)*.7);ambient.addColorStop(0,'#4c365b');ambient.addColorStop(.63,'#251d36');ambient.addColorStop(1,'#171224');g.fillStyle=ambient;g.fillRect(0,0,width,height);
+ const ambient=g.createRadialGradient(width*.5,height*.43,0,width*.5,height*.48,Math.max(width,height)*.7);ambient.addColorStop(0,'#30273c');ambient.addColorStop(.63,'#211b2b');ambient.addColorStop(1,'#16121e');g.fillStyle=ambient;g.fillRect(0,0,width,height);
  g.drawImage(cache.canvas,origin[0]+left-base.x*zoom,origin[1]+top-base.y*zoom,cache.canvas.width/dpr,cache.canvas.height/dpr);
  // Mounted trophies and a rope coil are decorative, outside movement geometry.
  if(props){
