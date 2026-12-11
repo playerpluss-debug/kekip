@@ -1,12 +1,11 @@
 /* KEKIP City — original fishing shop cutaway. Original room art + optional CC0 fishing props.
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
-const cache={key:'',canvas:null};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
+const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
 function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=2').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  prepareProps();
  if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
- const prop=(key,x,y,z,w,h)=>{const [a,b]=P(x,y,z);return props?.draw(g,key,a,b,zoom,w,h)||false;};
  const poly=(ctx,pts,fill,stroke)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.6,zoom);ctx.stroke();}};
  const line=(ctx,a,b,color,w=1)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineWidth=w*zoom;ctx.strokeStyle=color;ctx.stroke();};
  const rect=(ctx,project,x,y,w,h,z,color,edge)=>poly(ctx,[project(x,y,z),project(x+w,y,z),project(x+w,y+h,z),project(x,y+h,z)],color,edge);
@@ -59,7 +58,8 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  const base=W.project(0,0);
  g.fillStyle='#21182e';g.fillRect(0,0,width,height);
  g.drawImage(cache.canvas,origin[0]+left-base.x*zoom,origin[1]+top-base.y*zoom,cache.canvas.width/dpr,cache.canvas.height/dpr);
- function fixture(o){
+ function fixture(o,g,P){
+  const prop=(key,x,y,z,w,h)=>{const [a,b]=P(x,y,z);return props?.draw(g,key,a,b,zoom,w,h)||false;};
   const x=o.x-o.w/2,y=o.y-o.h/2,w=o.w,h=o.h;
   const block=(xx,yy,ww,hh,z,top='#c49969',front='#825138',side='#634039',b=0)=>solid(g,P,xx,yy,ww,hh,z,top,front,side,b);
   if(o.kind==='fish-seller'){
@@ -99,8 +99,26 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   if(o.kind==='fish-net'&&prop('net',o.x,o.y,0,72,100))return;
   local(g,P,o.x,o.y,0,c=>{ellipse(c,0,-2,24,9,'#33243b55');if(o.kind==='fish-barrel'){round(c,-17,-32,34,31,7,'#9e6749','#68433b');ellipse(c,0,-32,17,7,'#c89b6a');ellipse(c,0,-32,12,4,'#685149');for(const yy of [-26,-9])round(c,-18,yy,36,4,2,'#b7a08c','#70564b');}else{round(c,-21,-11,42,11,4,'#9f7654','#68433b');c.strokeStyle='#d5b991';c.lineWidth=1.5;for(let j=0;j<6;j++){c.beginPath();c.moveTo(-18+j*7,-46);c.lineTo(-18+j*7,-12);c.stroke();}for(let j=0;j<5;j++){c.beginPath();c.moveTo(-18,-46+j*8);c.lineTo(18,-46+j*8);c.stroke();}round(c,-22,-49,44,5,2,'#a77a50','#67463c');}});
  }
+ // Cache each fixture separately to retain depth ordering with walking avatars.
+ const fixtureKey=key+'|'+Number(merchantReady)+'|'+(props?.getRevision?.()||0);
+ if(fixtures.key!==fixtureKey){fixtures.key=fixtureKey;fixtures.sprites.clear();}
+ function paintFixture(o){
+  let sprite=fixtures.sprites.get(o.id);
+  if(!sprite){
+   const center=W.project(o.x,o.y),corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([a,b])=>W.project(o.x+a*(o.w/2+.2),o.y+b*(o.h/2+.2)));
+   const l=Math.floor(Math.min(...corners.map(q=>(q.x-center.x)*zoom))-55*zoom-4);
+   const top=Math.floor(Math.min(...corners.map(q=>(q.y-center.y-120)*zoom))-20*zoom-4);
+   const right=Math.ceil(Math.max(...corners.map(q=>(q.x-center.x)*zoom))+55*zoom+4);
+   const bottom=Math.ceil(Math.max(...corners.map(q=>(q.y-center.y)*zoom))+24*zoom+4);
+   const canvas=document.createElement('canvas');canvas.width=Math.ceil((right-l)*dpr);canvas.height=Math.ceil((bottom-top)*dpr);
+   const ctx=canvas.getContext('2d');if(!ctx){fixture(o,g,P);return;}ctx.setTransform(dpr,0,0,dpr,0,0);
+   const Q=(x,y,z=0)=>{const q=W.project(x,y);return [(q.x-center.x)*zoom-l,(q.y-center.y-z)*zoom-top];};
+   fixture(o,ctx,Q);sprite={canvas,l,top};fixtures.sprites.set(o.id,sprite);
+  }
+  const [x,y]=P(o.x,o.y);g.drawImage(sprite.canvas,x+sprite.l,y+sprite.top,sprite.canvas.width/dpr,sprite.canvas.height/dpr);
+ }
  const sorted=[...W.objects,...actors,{id:'fish-local-player',x:p.x,y:p.y}].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
- for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else fixture(o);}
+ for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else paintFixture(o);}
 }
 root.CityFishShopInterior={paint};
 })(globalThis);
