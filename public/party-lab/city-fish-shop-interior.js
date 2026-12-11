@@ -3,6 +3,32 @@
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false;
 function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=10').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+// Stable topological painter order for an isometric X/Z ground plane.
+// A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
+function depthOrder(items){
+ const n=items.length,edges=Array.from({length:n},()=>new Set()),incoming=Array(n).fill(0);
+ const bounds=items.map(o=>{const w=o.w||0,h=o.h||0;return {x0:o.x-w/2,x1:o.x+w/2,y0:o.y-h/2,y1:o.y+h/2,depth:o.x+o.y};});
+ const eps=.0001;
+ function edge(a,b){if(!edges[a].has(b)){edges[a].add(b);incoming[b]++;}}
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+  const a=bounds[i],b=bounds[j];
+  // Screen-horizontal ranges in tile units. A small margin covers character shoulders.
+  if(a.x1-a.y0+.45<b.x0-b.y1||b.x1-b.y0+.45<a.x0-a.y1)continue;
+  const aBefore=a.x1<=b.x0+eps||a.y1<=b.y0+eps;
+  const bBefore=b.x1<=a.x0+eps||b.y1<=a.y0+eps;
+  if(aBefore&&!bBefore)edge(i,j);
+  else if(bBefore&&!aBefore)edge(j,i);
+ }
+ const remaining=new Set(items.map((_,i)=>i)),out=[];
+ const stable=(a,b)=>bounds[a].depth-bounds[b].depth||String(items[a].id).localeCompare(String(items[b].id));
+ while(remaining.size){
+  const available=[...remaining].filter(i=>incoming[i]===0).sort(stable);
+  // Degenerate overlapping silhouettes may cycle; choose a deterministic fallback.
+  const i=available[0]??[...remaining].sort(stable)[0];
+  remaining.delete(i);out.push(items[i]);for(const j of edges[i])incoming[j]--;
+ }
+ return out;
+}
 function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
  prepareProps();
  if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
@@ -219,35 +245,39 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote}){
   }
   const [x,y]=P(o.x,o.y);g.drawImage(sprite.canvas,x+sprite.l,y+sprite.top,sprite.canvas.width/dpr,sprite.canvas.height/dpr);
  }
- // Compare a walking actor against the actual furniture footprint along its projected screen ray.
- const isActor=o=>o.id==='fish-local-player'||o.kind==='remoteActor';
- function relative(actor,obj){
-  const ray=actor.x-actor.y,loX=obj.x-obj.w/2,hiX=obj.x+obj.w/2,loY=obj.y-obj.h/2,hiY=obj.y+obj.h/2;
-  const lo=Math.max(loX,loY+ray),hi=Math.min(hiX,hiY+ray);
-  return lo<=hi?(actor.x+actor.y)-(2*hi-ray):(actor.x+actor.y)-(obj.x+obj.y);
- }
- const sorted=[...W.objects,...actors,{id:'fish-local-player',x:p.x,y:p.y}].sort((a,b)=>{
-  if(isActor(a)&&!isActor(b))return relative(a,b);
-  if(!isActor(a)&&isActor(b))return -relative(b,a);
-  return (a.x+a.y)-(b.x+b.y);
- });
+ // Order by spatial separation with stable dependencies, not an inconsistent Array.sort comparator.
+ const sorted=depthOrder([...W.objects,...actors.map(a=>({...a,w:0,h:0})),{id:'fish-local-player',x:p.x,y:p.y,w:0,h:0}]);
  for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else paintFixture(o);}
- // Front and right cutaway walls retain the architectural footprint and leave the actual doorway open.
+ // Low cutaway walls occlude objects normally. Fade each segment near the player's projected body.
+ const [px,py]=P(p.x,p.y);
+ function facadeAlpha(x,y,w,h,z){
+  const v=[P(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h),P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)];
+  const minX=Math.min(...v.map(q=>q[0])),maxX=Math.max(...v.map(q=>q[0])),minY=Math.min(...v.map(q=>q[1])),maxY=Math.max(...v.map(q=>q[1]));
+  if(px+18*zoom<minX||px-18*zoom>maxX||py<minY||py-95*zoom>maxY)return 1;
+  const near=Math.min(Math.abs(p.x-x),Math.abs(p.x-(x+w)),Math.abs(p.y-y),Math.abs(p.y-(y+h)));
+  return Math.min(1,.25+near*.28);
+ }
  for(const [x,y,w,h] of [[-.14,13.72,6.48,.46],[9.66,13.72,6.48,.46],[15.72,0,.46,13.72]]){
-  solid(g,P,x,y,w,h,45,'#b98b65','#6d5066','#64483e');
+  // Short segments prevent the entire facade fading when only a single corner is approached.
   const along=w>h,n=along?w:h;
-  for(let t=.28;t<n-.13;t+=.72){const a=along?P(x+t,y+h,5):P(x+w,y+t,5),b=along?P(x+t,y+h,37):P(x+w,y+t,37);line(g,a,b,'#d6ae824d',1.2);}
-  line(g,along?P(x,y+h,39):P(x+w,y,39),P(x+w,y+h,39),'#e0b57e',3);
+  for(let t=0;t<n;t+=1.6){
+   const len=Math.min(1.6,n-t),xx=along?x+t:x,yy=along?y:y+t,ww=along?len:w,hh=along?h:len;
+   g.save();g.globalAlpha*=facadeAlpha(xx,yy,ww,hh,45);
+   solid(g,P,xx,yy,ww,hh,45,'#b98b65','#6d5066','#64483e');
+   line(g,along?P(xx,yy+hh,39):P(xx+ww,yy,39),P(xx+ww,yy+hh,39),'#e0b57e',2);
+   g.restore();
+  }
  }
  for(const [x,y,z] of [[-.16,13.56,83],[15.55,13.55,86],[15.55,-.08,177],[6.12,13.62,73],[9.46,13.62,73]]){
+  g.save();g.globalAlpha*=facadeAlpha(x,y,.64,.64,z);
   solid(g,P,x,y,.48,.48,z,'#e2b681','#956943','#69473f');
   solid(g,P,x-.08,y-.08,.64,.64,z+5,'#efca8f','#a8784c','#79523f',z-3);
-  solid(g,P,x-.07,y-.07,.62,.62,8,'#c99b66','#79503d','#61403d');
+  solid(g,P,x-.07,y-.07,.62,.62,8,'#c99b66','#79503d','#61403d');g.restore();
  }
  // Timber threshold recessed into the front wall; no opaque lintel across the player.
  rect(g,P,6.6,13.48,2.8,.66,2,'#715047','#c19a72');
  rect(g,P,6.6,13.78,2.8,.36,3,'#cba370','#efd3a0');
  line(g,P(6.62,14.12,4),P(9.38,14.12,4),'#e6bd83',2);
 }
-root.CityFishShopInterior={paint};
+root.CityFishShopInterior={paint,depthOrder};
 })(globalThis);
