@@ -61,6 +61,14 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
   for(const s of ns.sockets.values()){const session=sessions.get(s);if(session?.account===account&&session.character===ch)session.look22=selection;}
   return rooms.updateLook(account,ch,selection);
  }
- return {updateLook,disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
+ function fishingPosition(account,token){
+  const p=rooms.fishingPosition(account);if(!p)return null;
+  const socket=ns.sockets.get(p.id),session=socket&&sessions.get(socket);
+  if(!session?.joined||session.token!==token)return {denied:true};
+  return p;
+ }
+ function beginFishing(account,token,id,target,rod,ttl){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.beginFishing(account,id,target,rod,ttl);}
+ function updateFishing(account,token,id,phase,ttl){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.updateFishing(account,id,phase,ttl);}
+ return {updateLook,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>disconnectWhere(s=>s.account===id),disconnectSession:token=>{if(token)disconnectWhere(s=>s.token===token);},close(){unschedule(timer);disconnectWhere(()=>true);},get size(){return rooms.size;}};
 }
 module.exports={attachCityMotion};
