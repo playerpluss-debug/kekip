@@ -9,7 +9,7 @@ import {createAvatar30Rig} from './avatar30-rig.mjs?v=golge4';
 import {idlePose,walkPose,runPose,jumpPose,WALK,RUN,JUMP} from './avatar30-motion.mjs';
 const $=id=>document.getElementById(id), modes={idle:[idlePose,4.2],walk:[walkPose,WALK.cycle],run:[runPose,RUN.cycle],jump:[jumpPose,JUMP.duration]};
 for(let i=0;i<8;i++)$('view').add(new Option(i*45+'°',String(i)));
-let phase=0,playing=true,last=null;
+let phase=0,playing=true,last=null,ready=false;
 const panels=['gece','golge'].map(id=>{
  const stage=$(id),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
  scene.background=new T.Color(0x211a31);
@@ -18,7 +18,7 @@ const panels=['gece','golge'].map(id=>{
  const rig=createAvatar30Rig(id,id==='golge'?{golgeHeadV1:true}:{});scene.add(rig.avatar);rig.applyPose(idlePose(0));rig.avatar.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(rig.avatar),center=box.getCenter(new T.Vector3());const floor=new T.GridHelper(4,16,0x7e619e,0x463653);floor.position.y=box.min.y;scene.add(floor);
  function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),half=1.4;camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
- new ResizeObserver(resize).observe(stage);resize();
+ new ResizeObserver(()=>{resize();if(!playing&&ready)draw();}).observe(stage);resize();
  return {rig,scene,camera,renderer,center};
 });
 function draw(){const [fn,duration]=modes[$('mode').value],t=phase*duration,angle=Number($('view').value)*Math.PI/4;
@@ -27,6 +27,6 @@ function draw(){const [fn,duration]=modes[$('mode').value],t=phase*duration,angl
 }
 function play(v){playing=v;$('play').textContent=v?'Duraklat':'Oynat';last=null;}
 $('play').onclick=()=>play(!playing);$('phase').oninput=()=>{play(false);phase=Number($('phase').value);draw();};$('mode').onchange=()=>{phase=0;last=null;draw();};$('view').onchange=draw;
-window.KEKIPMotionCompare={setPhase(v){play(false);phase=Math.max(0,Math.min(1,v));draw();},setMode(v){if(!modes[v])throw Error('Invalid mode');$('mode').value=v;phase=0;draw();},audit(){return panels.map(({rig})=>({character:rig.character,revision:rig.headRevision??null,bones:rig.bones.map(b=>({name:b.name,scale:b.scale.toArray(),quaternion:b.quaternion.toArray()}))}));}};
-function frame(ms){if(playing){if(last!==null)phase=(phase+Math.min(.05,(ms-last)/1000)*Number($('speed').value)/modes[$('mode').value][1])%1;last=ms;draw();}requestAnimationFrame(frame);}draw();requestAnimationFrame(frame);
+window.KEKIPMotionCompare={setPhase(v){play(false);phase=Math.max(0,Math.min(1,Number.isFinite(v)?v:0));draw();},setView(v){if(!Number.isInteger(v)||v<0||v>7)throw Error('Invalid view');$('view').value=String(v);draw();},setMode(v){if(!Object.hasOwn(modes,v))throw Error('Invalid mode');$('mode').value=v;phase=0;draw();},audit(){return panels.map(({rig})=>({character:rig.character,revision:rig.headRevision??null,bones:rig.bones.map(b=>({name:b.name,scale:b.scale.toArray(),quaternion:b.quaternion.toArray()}))}));}};
+function frame(ms){if(playing){if(last!==null)phase=(phase+Math.min(.05,(ms-last)/1000)*Number($('speed').value)/modes[$('mode').value][1])%1;last=ms;draw();}requestAnimationFrame(frame);}ready=true;draw();requestAnimationFrame(frame);
 </script></body></html>
