@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP · Hareket Karşılaştırması</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#f5eefc;font:15px system-ui}header,footer{padding:16px;background:#261d36}h1{font-size:20px;margin:0 0 12px}label{display:inline-flex;gap:8px;align-items:center;margin:6px 14px 6px 0}select,button{background:#352947;color:inherit;border:1px solid #594673;border-radius:8px;padding:9px}input{accent-color:#b28af4}main{display:grid;grid-template-columns:1fr 1fr;gap:2px}section{min-width:0;text-align:center;background:#211a31}h2{font-size:16px;margin:12px}.stage{height:60vh;min-height:260px}canvas{display:block;width:100%;height:100%}#status{font-variant-numeric:tabular-nums;color:#c7b8db}a{color:#d0b9ff}</style></head>
+<body><header><h1>Gece / Gölge V4 · Hareket karşılaştırması</h1><label>Hareket <select id="mode"><option value="idle">Bekleme</option><option value="walk">Yürüme</option><option value="run">Koşma</option><option value="jump">Zıplama</option></select></label><label>Açı <select id="view"></select></label><label>Hız <select id="speed"><option value="1">Normal</option><option value=".5">Yarım</option><option value=".25">Çeyrek</option></select></label><button id="play">Duraklat</button><label>Faz <input id="phase" type="range" min="0" max="1" step=".001" value="0"></label></header>
+<main><section><h2>Gece · Referans</h2><div class="stage" id="gece"></div></section><section><h2>Gölge · Kafa V4</h2><div class="stage" id="golge"></div></section></main><footer><p id="status">Yükleniyor</p><a href="./golge-head-inspection.html">Kafa incelemesi</a></footer>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {createAvatar30Rig} from './avatar30-rig.mjs?v=golge4';
+import {idlePose,walkPose,runPose,jumpPose,WALK,RUN,JUMP} from './avatar30-motion.mjs';
+const $=id=>document.getElementById(id), modes={idle:[idlePose,4.2],walk:[walkPose,WALK.cycle],run:[runPose,RUN.cycle],jump:[jumpPose,JUMP.duration]};
+for(let i=0;i<8;i++)$('view').add(new Option(i*45+'°',String(i)));
+let phase=0,playing=true,last=null;
+const panels=['gece','golge'].map(id=>{
+ const stage=$(id),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
+ scene.background=new T.Color(0x211a31);
+ const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.append(renderer.domElement);
+ scene.add(new T.HemisphereLight(0xfff5eb,0x8c7da8,2));const key=new T.DirectionalLight(0xffe8d8,2.25);key.position.set(-3,4,5);scene.add(key);const fill=new T.DirectionalLight(0xe1d6ff,1.2);fill.position.set(4,1,-2);scene.add(fill);
+ const rig=createAvatar30Rig(id,id==='golge'?{golgeHeadV1:true}:{});scene.add(rig.avatar);rig.applyPose(idlePose(0));rig.avatar.updateMatrixWorld(true);
+ const box=new T.Box3().setFromObject(rig.avatar),center=box.getCenter(new T.Vector3());const floor=new T.GridHelper(4,16,0x7e619e,0x463653);floor.position.y=box.min.y;scene.add(floor);
+ function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),half=1.4;camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+ new ResizeObserver(resize).observe(stage);resize();
+ return {rig,scene,camera,renderer,center};
+});
+function draw(){const [fn,duration]=modes[$('mode').value],t=phase*duration,angle=Number($('view').value)*Math.PI/4;
+ for(const p of panels){p.rig.applyPose({...fn(t),faceTime:t});p.rig.avatar.updateMatrixWorld(true);p.camera.position.copy(p.center).add(new T.Vector3(Math.sin(angle)*5,.18,Math.cos(angle)*5));p.camera.lookAt(p.center);p.renderer.render(p.scene,p.camera);}
+ $('phase').value=phase;$('status').textContent='Ortak faz: '+Math.round(phase*100)+'% · '+t.toFixed(3)+' sn · aynı kamera ölçeği';
+}
+function play(v){playing=v;$('play').textContent=v?'Duraklat':'Oynat';last=null;}
+$('play').onclick=()=>play(!playing);$('phase').oninput=()=>{play(false);phase=Number($('phase').value);draw();};$('mode').onchange=()=>{phase=0;last=null;draw();};$('view').onchange=draw;
+window.KEKIPMotionCompare={setPhase(v){play(false);phase=Math.max(0,Math.min(1,v));draw();},setMode(v){if(!modes[v])throw Error('Invalid mode');$('mode').value=v;phase=0;draw();},audit(){return panels.map(({rig})=>({character:rig.character,revision:rig.headRevision??null,bones:rig.bones.map(b=>({name:b.name,scale:b.scale.toArray(),quaternion:b.quaternion.toArray()}))}));}};
+function frame(ms){if(playing){if(last!==null)phase=(phase+Math.min(.05,(ms-last)/1000)*Number($('speed').value)/modes[$('mode').value][1])%1;last=ms;draw();}requestAnimationFrame(frame);}draw();requestAnimationFrame(frame);
+</script></body></html>
