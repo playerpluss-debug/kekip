@@ -28,7 +28,7 @@ export function createCityRunning(actor){
  const restRoot=original.position.clone(),parentScale=original.parent.getWorldScale(new T.Vector3()).y;
  if(!Number.isFinite(parentScale)||parentScale<=0)throw Error('Invalid running scale');
  const clip=createEmbeddedRunning([{avatar,root,bones,character:actor.character+'-run'}]),source=createRunningSource();
- const snapshots=[],offsets=[];let saved=null,disposed=false;
+ const snapshots=[],offsets=[],feet=[];let saved=null,disposed=false;
  function restore(){if(!saved)return;original.position.copy(saved.root);for(let i=0;i<targets.length;i++)targets[i].b.quaternion.copy(saved.q[i]);saved=null;actor.avatar.updateMatrixWorld(true);}
  function sample(phase){
   clip.sample(wrap(phase)*clip.duration);
@@ -38,7 +38,7 @@ export function createCityRunning(actor){
   for(const [b,q] of upper)b.quaternion.copy(q);
   return targets.map(t=>t.src.quaternion.clone().normalize());
  }
- const N=21,world=new T.Vector3();
+ const N=42,world=new T.Vector3();
  let profile;
  try{
   const sole=createGeceSoleProbe(T,actor),base=sole.measure(),floor=Math.min(base.left,base.right);
@@ -53,8 +53,12 @@ export function createCityRunning(actor){
    const shift=(floor+lift-Math.min(h.left,h.right))/parentScale;
    if(!Number.isFinite(shift)||Math.abs(shift*parentScale)>.32*actor.modelHeight)throw Error('Running sole calibration out of range');
    snapshots.push(qs);offsets.push(shift);
+   feet.push(['ankle_L','ankle_R'].map(name=>actor.avatar.worldToLocal(actor.model.getObjectByName(name).getWorldPosition(world)).z));
   }
-  profile=Object.freeze({duration:RUNNING_SOURCE.duration,samples:N+1,soleVertices:sole.counts.L+sole.counts.R,source:RUNNING_SOURCE.sha256});
+  const velocities=[];for(let i=0;i<N;i++){const t=(i+.5)*clip.duration/N;if(source.flightLift(t)>.005)continue;const w=source.contactWeights(t);const v=-feet[i].reduce((sum,z,k)=>sum+w[k]*(feet[i+1][k]-z),0)/(clip.duration/N*(w[0]+w[1]));if(Number.isFinite(v)&&v>.05)velocities.push(v);}
+  velocities.sort((x,y)=>x-y);const estimate=velocities.length>=4?velocities[Math.floor(velocities.length/2)]:null;
+  const modelSpeed=estimate!==null&&estimate>=.1&&estimate<=6?estimate:null;
+  profile=Object.freeze({modelSpeed,duration:RUNNING_SOURCE.duration,samples:N+1,stanceSamples:velocities.length,soleVertices:sole.counts.L+sole.counts.R,source:RUNNING_SOURCE.sha256});
  }catch(e){clip.dispose();avatar.clear();throw e;}finally{restore();}
  function apply(phase){
   if(disposed||!Number.isFinite(phase))throw Error('Invalid running phase');
