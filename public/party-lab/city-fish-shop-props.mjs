@@ -83,16 +83,16 @@ async function load(){
   const mat=color=>new T.MeshStandardMaterial({color,roughness:.82});
   const box=(x,y,z,a,h,b,color)=>{const m=new T.Mesh(new T.BoxGeometry(a,h,b),mat(color));m.position.set(x,y+h/2,z);root.add(m);return m;};
   const cyl=(x,y,z,r,h,color)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,12),mat(color));m.position.set(x,y+h/2,z);root.add(m);return m;};
-  async function place(file,selector,x,z,y,mw,md,mh,turn=0,stretch=false){
+  async function place(file,selector,x,z,y,mw,md,mh,turn=0){
    try{
     const src=await loadPart(file,selector),wrap=new T.Group();if(src.userData.remainder)garbage.push(src.userData.remainder);
     wrap.add(src);src.rotation.y+=turn;wrap.updateMatrixWorld(true);
     let b=new T.Box3().setFromObject(wrap),v=b.getSize(new T.Vector3());
     if(v.x<=0||v.y<=0||v.z<=0)throw Error('Empty asset');
     const f=Math.min(mw/v.x,md/v.z,mh/v.y);
-    wrap.scale.set(stretch?mw/v.x:f,stretch?mh/v.y:f,stretch?md/v.z:f);
+    if(!Number.isFinite(f)||f<=0)throw Error('Invalid model scale');wrap.scale.setScalar(f);
     wrap.updateMatrixWorld(true);b=new T.Box3().setFromObject(wrap);const center=b.getCenter(new T.Vector3());
-    wrap.position.set(x-center.x,y-b.min.y,z-center.z);root.add(wrap);return true;
+    wrap.position.set(x-center.x,y-b.min.y,z-center.z);wrap.updateMatrixWorld(true);const fitted=new T.Box3().setFromObject(wrap),eps=.001;if(Math.abs(fitted.min.y-y)>eps||fitted.max.x>x+mw/2+eps||fitted.min.x<x-mw/2-eps||fitted.max.z>z+md/2+eps||fitted.min.z<z-md/2-eps||fitted.max.y>y+mh+eps)throw Error('Asset fit exceeds requested bounds');root.add(wrap);return true;
    }catch(e){console.warn('Retail asset part',key,file,String(selector),e);return false;}
   }
   const shop='tackle-shop-counter.glb',gear='low-poly-fishing-gear.glb';
@@ -112,15 +112,19 @@ async function load(){
   }
   if(key==='fish-counter'){
    // Use the original uninterrupted counter body, till, coins and real tackle accessories.
-   const ok=await place(shop,/^(Counter_|CashBox|Bell_|Coin_|BaitBucket|BaitTin|TackleBox_|LineSpool|Bobber_)/,0,0,0,w,d,1.18,0,true);
-   if(!ok)base(.78);
+   const ok=await place(shop,/^(Counter_|CashBox|Bell_|Coin_)/,0,0,0,w,d,2.05);
+   if(!ok)base(1.42);
   }else if(key==='fish-rods'){
    // Original GLB includes all five rods AND the rack; rotate as a unit against the left wall.
    base(.20);
-   box(-w/2+.09,.2,0,.16,1.32,d-.08,dark);
-   box(-w/2+.14,1.45,0,.24,.08,d,edge);
-   const ok=await place(shop,/^(Rod_[0-9]|RodRack_)/,0,0,.2,w-.16,d-.24,1.62,Math.PI/2,true);
-   if(!ok)for(let j=0;j<5;j++)await dock('fishingrod',0,-d*.4+j*d*.2,.2,.35,.35,1.55);
+   box(-w/2+.09,.2,0,.16,2.55,d-.08,dark);
+   box(-w/2+.14,2.7,0,.24,.08,d,edge);
+   for(let j=0;j<6;j++){
+    const zz=-d*.40+j*d*.16;
+    const ok=await place(shop,new RegExp('^Rod_'+(j%5)+'_'),.12,zz,.24,w*.63,d*.13,2.40,Math.PI/2);
+    if(!ok)await dock('fishingrod',.12,zz,.24,w*.63,d*.13,2.40);
+   }
+   box(-.17,1.67,0,.18,.09,d-.18,edge);
   }else if(key==='fish-bait'||key==='fish-wall-stock'){
    base(.62);
    // Solid backing and side frame; genuine shelves/items have correct occlusion.
@@ -208,7 +212,7 @@ async function load(){
     model.updateMatrixWorld(true);
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
-    model.position.sub(new T.Vector3(center.x,box.min.y,center.z));model.updateMatrixWorld(true);
+    if(!retail[key])model.position.sub(new T.Vector3(center.x,box.min.y,center.z));model.updateMatrixWorld(true);
     const scene=new T.Scene();scene.add(model);
     scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
     const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
