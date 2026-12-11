@@ -6271,7 +6271,10 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='fish-shop-interior'&&root.CityFishShopInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityFishShopInterior.paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
- const station=W.nearby(p);msg.textContent=station?.kind==='fish-trader'?'Balıkçı · Balık sat, olta veya yem al':station?.kind==='exit'?'Şehre dön':'Balıkçı Dükkânı · Tezgâha yaklaş';
+ const station=W.nearby(p);
+ if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
+ const district=document.getElementById('district');if(district)district.textContent='Balıkçı Dükkânı';
+ msg.textContent=t<noticeUntil&&notice!=='Balıkçı Dükkânı'?notice:station?.kind==='fish-trader'?'Balıkçı · Balık sat, olta veya yem al':station?.kind==='exit'?'Şehre dön':'Balıkçı Dükkânı · Tezgâha yaklaş';
  act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Balıkçıyla konuş';
  return;
 }if(W.sceneId==='shop-interior'){
