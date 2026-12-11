@@ -326,7 +326,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
    message(remove?'Yem çıkarıldı.':describeInventoryItem(item).name+(slot==='rod'?' kuşanıldı.':' seçildi.'));
    return true;
   }catch(e){message(e.message||'Ekipman seçilemedi.');return false;}
-  finally{gearBusy=false;saving=false;if(dialog.open){renderTabs();renderItems();renderQuick();renderDetail();pagination();}renderWorld();refreshWorld();readEquipmentState();}
+  finally{gearBusy=false;saving=false;if(dialog.open){renderTabs();renderItems();renderQuick();renderDetail();pagination();}renderWorld();refreshWorld(true);readEquipmentState();}
  }
  function dragData(e){try{return JSON.parse(e.dataTransfer.getData('text/plain'));}catch{return null;}}
  function dragStart(e,data){hideMenu();hideTip();if(saving||loading){e.preventDefault();return;}e.dataTransfer.setData('text/plain',JSON.stringify(data));e.dataTransfer.effectAllowed='move';}
@@ -364,9 +364,9 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
   if(active&&slot==='rod'){worldMessage='Bu olta zaten kuşanılmış.';renderWorld();return true;}
   useEquipment(item,active&&slot==='bait');return true;
  }
- async function refreshWorld(){
+ async function refreshWorld(keepMessage=false){
   if(dialog.open||saving||hudBusy)return false;hudBusy=true;const id=++hudSeq;
-  try{const data=await request('/api/city/inventory?view=hotbar');if(id!==hudSeq||dialog.open||saving)return false;hotbar=Array.isArray(data.hotbar)?data.hotbar:[];worldMessage='';renderWorld();return true;}
+  try{const data=await request('/api/city/inventory?view=hotbar');if(id!==hudSeq||dialog.open||saving)return false;hotbar=Array.isArray(data.hotbar)?data.hotbar:[];if(!keepMessage)worldMessage='';renderWorld();return true;}
   catch{return false;}finally{hudBusy=false;}
  }
  function pagination(){prev.disabled=loading||saving||offset===0;next.disabled=loading||saving||offset+limit>=layoutSize;refresh.disabled=loading||saving;sortButton.disabled=loading||saving||category!==null||total===0;sortSelect.disabled=sortButton.disabled;page.textContent='Sayfa '+(Math.floor(offset/limit)+1)+' / '+Math.max(1,Math.ceil(layoutSize/limit))+' · '+tr(total)+' dolu yuva';}
