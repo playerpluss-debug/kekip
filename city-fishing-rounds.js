@@ -13,7 +13,7 @@ function createFishingRounds({now=Date.now,random=secureRandom,seed=()=>crypto.r
  function sweep(t){for(const [id,r] of rounds)if(!r.saving&&t>r.expiresAt)rounds.delete(id);for(const [id,until] of cooldowns)if(t>=until)cooldowns.delete(id);}
  function owned(accountId,session,roundId){const t=now();sweep(t);const r=rounds.get(accountId);if(!r||r.session!==session||r.id!==roundId)throw error('Balıkçılık turu bulunamadı.',404);return r;}
  async function start(accountId,session,position){
-  const t=now();sweep(t);if(rounds.size>=512&&!rounds.has(accountId))throw error('Balıkçılık şu anda yoğun.',429);
+  const t=now();sweep(t);if(rounds.get(accountId)?.phase==='finished'&&!cooldowns.has(accountId))rounds.delete(accountId);if(rounds.size>=512&&!rounds.has(accountId))throw error('Balıkçılık şu anda yoğun.',429);
   if(rounds.has(accountId)||cooldowns.has(accountId))throw error('Önce mevcut turu tamamla veya biraz bekle.',409);
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.y<0||position.x>128||position.y>128)throw error('Geçersiz kıyı konumu.');
   const target=shore(position);if(!target||!['pond','sea'].includes(target.waterBody))throw error('Olta atmak için kıyıya yaklaş.');
