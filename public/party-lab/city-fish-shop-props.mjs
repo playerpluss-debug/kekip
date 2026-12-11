@@ -26,7 +26,7 @@ const selected={
 // Every shelf, item and cabinet in a fixture is rendered together with a depth buffer.
 const retail=Object.freeze({
  'fish-rods':[1.65,5], 'fish-wall-stock':[3.1,1.55], 'fish-bait':[4.65,1.65],
- 'fish-crates':[2.1,2.75], 'fish-counter':[4.5,1.45],
+ 'fish-crates':[2.1,2.75], 'fish-counter':[3.85,1.30],
  'fish-tackle-display':[2.1,3], 'fish-storage':[2.25,3.35],
  'fish-front-cabinet-left':[3.1,1.65], 'fish-front-cabinet-right':[3.2,1.65],
  'fish-barrel':[1.45,1.45], 'fish-net':[1.55,1.7], 'fish-planter':[.85,.85]
