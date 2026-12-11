@@ -9,6 +9,16 @@ export function createGeceCityWalking(actor){
  const preview=createGeceWalkingPreview(actor);
  let saved=[],disposed=false;
  const v=new T.Vector3();
+ const spine=targets.get('spine'),chest=targets.get('chest');
+ if(!spine?.parent||!chest)throw Error('Missing Gece torso');
+ // Preserve the neutral torso orientation in the directional root frame.
+ // Root yaw remains the city's responsibility; pelvis rotation stays on the legs.
+ actor.avatar.updateMatrixWorld(true);
+ const rootQ=new T.Quaternion(),parentQ=new T.Quaternion(),desiredQ=new T.Quaternion();
+ const spineRest=root.getWorldQuaternion(new T.Quaternion()).invert().multiply(spine.getWorldQuaternion(new T.Quaternion()));
+ const chestRest=chest.quaternion.clone();
+ const pitch=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-1.5*Math.PI/180);
+ function stabilizeTorso(){root.getWorldQuaternion(rootQ);spine.parent.getWorldQuaternion(parentQ);desiredQ.copy(rootQ).multiply(pitch).multiply(spineRest);spine.quaternion.copy(parentQ.invert()).multiply(desiredQ);chest.quaternion.copy(chestRest);}
  function restore(){for(const {b,q,p} of saved){b.quaternion.copy(q);b.position.copy(p);}saved=[];}
  function remember(b){saved.push({b,q:b.quaternion.clone(),p:b.position.clone()});}
  function raw(phase){
@@ -17,7 +27,7 @@ export function createGeceCityWalking(actor){
   if(Object.keys(pose.joints).length!==targets.size||!pose.rootOffset.every(Number.isFinite))throw Error('Invalid retargeted pose');
   for(const [name,q] of Object.entries(pose.joints))if(!targets.has(name)||q.length!==4||!q.every(Number.isFinite)||Math.abs(Math.hypot(...q)-1)>.001)throw Error('Invalid retargeted joint');
   for(const [name,q] of Object.entries(pose.joints)){const b=targets.get(name);remember(b);b.quaternion.fromArray(q);}
-  remember(root);root.position.y+=pose.rootOffset[1];actor.avatar.updateMatrixWorld(true);
+  remember(root);root.position.y+=pose.rootOffset[1];actor.avatar.updateMatrixWorld(true);stabilizeTorso();actor.avatar.updateMatrixWorld(true);
  }
  function shiftY(delta){root.getWorldPosition(v);v.y+=delta;root.position.copy(root.parent.worldToLocal(v));actor.avatar.updateMatrixWorld(true);}
  const n=64,corrections=[],positions=[];
