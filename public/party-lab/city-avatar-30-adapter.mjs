@@ -48,14 +48,14 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   // Only walking without an activity is eligible; stop the Mixamo clock
   // when blocked, seated, jumping, running, or travelling too fast for the clip.
   const walkingRate=walkingProfile?speed/walkingProfile.modelSpeed:0;
-  const eligible=!!walkingProfile&&mode==='walk'&&!motion.action&&!seated&&!activity&&walkingRate<=2;
+  const eligible=!!walkingProfile&&mode==='walk'&&!motion.action&&!seated&&!activity;
   if(eligible){
    if(!walkingActive)walkingPhase=runningActive?runningPhase:motion.gaitPhase;
-   else walkingPhase=(walkingPhase+distance/(walkingProfile.modelSpeed*walkingProfile.duration))%1;
+   else walkingPhase=(walkingPhase+Math.min(distance,2*dt*walkingProfile.modelSpeed)/(walkingProfile.modelSpeed*walkingProfile.duration))%1;
   }
   const runRate=runningProfile?speed/runningProfile.modelSpeed:0;
-  const runEligible=!!runningProfile&&mode==='run'&&!motion.action&&!seated&&!activity&&runRate<=2;
-  if(runEligible){if(!runningActive)runningPhase=walkingActive?walkingPhase:motion.gaitPhase;runningPhase=(runningPhase+distance/(runningProfile.modelSpeed*runningProfile.duration))%1;}
+  const runEligible=!!runningProfile&&mode==='run'&&!motion.action&&!seated&&!activity;
+  if(runEligible){if(!runningActive)runningPhase=walkingActive?walkingPhase:motion.gaitPhase;runningPhase=(runningPhase+Math.min(distance,2*dt*runningProfile.modelSpeed)/(runningProfile.modelSpeed*runningProfile.duration))%1;}
   runningActive=runEligible;walkingActive=eligible;
   return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
