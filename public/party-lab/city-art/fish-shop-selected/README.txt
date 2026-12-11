@@ -1,0 +1,1 @@
+KEKIP City fishing shop project files. KayKit Dungeon by Kay Lousberg (CC0); North Atlantic Dock by Cor-sys. Four other GLBs supplied by project owner; verify original licenses before public distribution. Files belong in public/party-lab/city-art/fish-shop-selected/.
