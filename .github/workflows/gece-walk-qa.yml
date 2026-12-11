@@ -1,0 +1,31 @@
+name: Gece Mixamo walking QA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/gece-mixamo-walk.html'
+      - 'public/party-lab/gece-walk-sole.mjs'
+      - 'public/party-lab/avatar30-gece-mixamo-preview.mjs'
+      - 'public/party-lab/avatar30-mixamo.mjs'
+      - 'scripts/gece-walk-browser.mjs'
+      - '.github/workflows/gece-walk-qa.yml'
+permissions:
+  contents: read
+jobs:
+  walking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/gece-walk-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gece-walk-qa
+          path: gece-walk-qa/
+          retention-days: 3
