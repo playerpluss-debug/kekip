@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP · Hareket Karşılaştırması</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#f5eefc;font:15px system-ui}header,footer{padding:16px;background:#261d36}h1{font-size:20px;margin:0 0 12px}label{display:inline-flex;gap:8px;align-items:center;margin:6px 14px 6px 0}select,button{background:#352947;color:inherit;border:1px solid #594673;border-radius:8px;padding:9px}input{accent-color:#b28af4}main{display:grid;grid-template-columns:1fr 1fr;gap:2px}section{min-width:0;text-align:center;background:#211a31}h2{font-size:16px;margin:12px}.stage{height:60vh;min-height:260px}canvas{display:block;width:100%;height:100%}#status{font-variant-numeric:tabular-nums;color:#c7b8db}a{color:#d0b9ff}</style></head>
-<body><header><h1>Gece / Gölge V4 · Hareket karşılaştırması</h1><label>Hareket <select id="mode"><option value="idle">Bekleme</option><option value="walk">Yürüme</option><option value="run">Koşma</option><option value="jump">Zıplama</option></select></label><label>Açı <select id="view"></select></label><label>Hız <select id="speed"><option value="1">Normal</option><option value=".5">Yarım</option><option value=".25">Çeyrek</option></select></label><button id="play">Duraklat</button><label>Faz <input id="phase" type="range" min="0" max="1" step=".001" value="0"></label></header>
+<body><header><h1>Gece / Gölge V4 · Hareket karşılaştırması</h1><label>Hareket <select id="mode"><option value="idle">Bekleme</option><option value="walk">Yürüme</option><option value="run">Koşma</option><option value="jump">Zıplama</option><option value="mixamo" disabled>Mixamo FBX</option></select></label><label>Açı <select id="view"></select></label><label>Hız <select id="speed"><option value="1">Normal</option><option value=".5">Yarım</option><option value=".25">Çeyrek</option></select></label><button id="play">Duraklat</button><label>Faz <input id="phase" type="range" min="0" max="1" step=".001" value="0"></label><label>Mixamo dosyası <input type="file" id="fbx" accept=".fbx"></label><small id="fbxStatus" role="status">FBX seçilmedi · dosya tarayıcıda kalır</small></header>
 <main><section><h2>Gece · Referans</h2><div class="stage" id="gece"></div></section><section><h2>Gölge · Kafa V4 / Hareket V1</h2><div class="stage" id="golge"></div></section></main><footer><p id="status">Yükleniyor</p><a href="./golge-head-inspection.html">Kafa incelemesi</a></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs?v=golge4';
 import {idlePose,walkPose,runPose,jumpPose,WALK,RUN,JUMP} from './avatar30-motion.mjs';
 const $=id=>document.getElementById(id), modes={idle:[idlePose,4.2],walk:[walkPose,WALK.cycle],run:[runPose,RUN.cycle],jump:[jumpPose,JUMP.duration]};
 for(let i=0;i<8;i++)$('view').add(new Option(i*45+'°',String(i)));
-let phase=0,playing=true,last=null,ready=false;
+let phase=0,playing=true,last=null,ready=false,mixamo=null,loadToken=0;
 const panels=['gece','golge'].map(id=>{
  const stage=$(id),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
  scene.background=new T.Color(0x211a31);
@@ -22,9 +23,10 @@ const panels=['gece','golge'].map(id=>{
  return {rig,scene,camera,renderer,center};
 });
 function draw(){const [fn,duration]=modes[$('mode').value],t=phase*duration,angle=Number($('view').value)*Math.PI/4;
- for(const p of panels){p.rig.applyPose({...fn(t),faceTime:t});p.rig.avatar.updateMatrixWorld(true);p.camera.position.copy(p.center).add(new T.Vector3(Math.sin(angle)*5,.18,Math.cos(angle)*5));p.camera.lookAt(p.center);p.renderer.render(p.scene,p.camera);}
+ for(const p of panels)p.rig.applyPose({...fn(t),faceTime:t});if($('mode').value==='mixamo'&&mixamo)mixamo.sample(t);for(const p of panels){p.rig.avatar.updateMatrixWorld(true);p.camera.position.copy(p.center).add(new T.Vector3(Math.sin(angle)*5,.18,Math.cos(angle)*5));p.camera.lookAt(p.center);p.renderer.render(p.scene,p.camera);}
  $('phase').value=phase;$('status').textContent='Ortak faz: '+Math.round(phase*100)+'% · '+t.toFixed(3)+' sn · aynı kamera ölçeği';
 }
+$('fbx').onchange=async()=>{const file=$('fbx').files?.[0];if(!file)return;const token=++loadToken;try{if(file.size>20*1024*1024)throw Error('FBX 20 MB sınırını aşıyor.');$('fbxStatus').textContent='FBX okunuyor…';const [{createMixamoWalking},buffer]=await Promise.all([import('./avatar30-mixamo.mjs'),file.arrayBuffer()]);if(token!==loadToken)return;play(false);for(const p of panels)p.rig.applyPose({joints:{},root:[0,0,0],faceTime:0});const next=createMixamoWalking(buffer,panels.map(p=>p.rig));mixamo?.dispose();mixamo=next;modes.mixamo=[idlePose,next.duration];$('mode').querySelector('option[value=mixamo]').disabled=false;$('mode').value='mixamo';phase=0;draw();$('fbxStatus').textContent=next.bones+' kemik · '+next.tracks+' kanal · '+next.duration.toFixed(2)+' sn · deneysel aktarım';}catch(e){$('fbxStatus').textContent='FBX yüklenemedi: '+e.message;draw();}};
 function play(v){playing=v;$('play').textContent=v?'Duraklat':'Oynat';last=null;}
 $('play').onclick=()=>play(!playing);$('phase').oninput=()=>{play(false);phase=Number($('phase').value);draw();};$('mode').onchange=()=>{phase=0;last=null;draw();};$('view').onchange=draw;
 window.KEKIPMotionCompare={setPhase(v){play(false);phase=Math.max(0,Math.min(1,Number.isFinite(v)?v:0));draw();},setView(v){if(!Number.isInteger(v)||v<0||v>7)throw Error('Invalid view');$('view').value=String(v);draw();},setMode(v){if(!Object.hasOwn(modes,v))throw Error('Invalid mode');$('mode').value=v;phase=0;draw();},audit(){return panels.map(({rig})=>({character:rig.character,revision:rig.headRevision??null,bones:rig.bones.map(b=>({name:b.name,scale:b.scale.toArray(),quaternion:b.quaternion.toArray()}))}));}};
