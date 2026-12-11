@@ -334,7 +334,7 @@ export function drawMerchant(g,x,y,zoom,yaw=0){
  const sprite=sprites.get(merchantViewKey(yaw))||sprites.get('merchant');
  if(!sprite)return false;
  // Source height is held constant across all views; both feet remain on the same world anchor.
- const scale=zoom*111/(sprite.pixelsPerUnit*sprite.sourceHeight);
+ const scale=zoom*145/(sprite.pixelsPerUnit*sprite.sourceHeight);
  g.drawImage(sprite.canvas,x-sprite.ax*scale,y-sprite.ay*scale,sprite.canvas.width*scale,sprite.canvas.height*scale);return true;
 }
 export function draw(g,key,x,y,zoom,maxWidth,maxHeight,anchor='ground'){
