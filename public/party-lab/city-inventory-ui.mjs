@@ -307,6 +307,37 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 @media(min-width:761px) and (max-height:820px){#cityInventoryDialog{--ki-cell:clamp(34px,calc((100dvh - 305px)/5),76px)}#cityInventoryDialog .ki-head{min-height:94px}#cityInventoryDialog.ki-atlas-ready .ki-head{min-height:clamp(86px,14vh,119px)}#cityInventoryDialog .ki-bag-art{height:clamp(85px,16vh,142px)}#cityInventoryDialog .ki-preview{height:clamp(80px,15vh,130px)}#cityInventoryDialog .ki-row{padding:4px 0}#cityInventoryDialog .ki-detail{gap:4px}}
 @media(max-width:760px){#cityInventoryDialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);--ki-cell:90px}#cityInventoryDialog .ki-wrap{padding:5px}#cityInventoryDialog .ki-head{min-height:93px}#cityInventoryDialog.ki-atlas-ready .ki-head{min-height:clamp(96px,23vw,150px);background-size:326.80851% 335.80247%;background-position:78.79925% 44.50262%}#cityInventoryDialog .ki-close{width:32px;height:32px;min-height:32px;font-size:24px;right:5px;top:5px}#cityInventoryDialog .ki-body{grid-template-columns:minmax(0,1fr) minmax(130px,.72fr);gap:5px}#cityInventoryDialog .ki-wood{padding:4px;border-width:2px}#cityInventoryDialog .ki-bag-art,#cityInventoryDialog.ki-atlas-ready .ki-bag-art{width:80px;height:64px;aspect-ratio:auto}#cityInventoryDialog .ki-bag{gap:5px;padding:5px}#cityInventoryDialog .ki-ribbon{font-size:13px;padding:5px}#cityInventoryDialog .ki-count{padding:5px;min-width:95px}#cityInventoryDialog .ki-count strong{font-size:19px}#cityInventoryDialog .ki-bag-scene{display:none}#cityInventoryDialog .ki-tabs button{min-height:30px;font-size:11px;padding:4px 5px}#cityInventoryDialog .ki-tab-art{width:17px;height:17px}#cityInventoryDialog .ki-main{padding:5px}#cityInventoryDialog .ki-grid{max-width:none;gap:3px}#cityInventoryDialog .ki-detail{padding:6px;gap:4px}#cityInventoryDialog .ki-preview{width:min(100%,120px);height:88px}#cityInventoryDialog .ki-row{font-size:11px;padding:4px 0}#cityInventoryDialog .ki-quick-label{font-size:11px;padding:4px}#cityInventoryDialog .ki-wallet{font-size:14px;padding:5px 8px}#cityInventoryDialog .ki-bottom{gap:5px;padding:6px}#cityInventoryDialog .ki-key,#cityQuickbar .ki-key{font-size:8px}}
 @media(max-width:480px){#cityInventoryDialog .ki-body{grid-template-columns:1fr}#cityInventoryDialog .ki-bottom{grid-template-columns:1fr}#cityInventoryDialog .ki-preview{height:85px;width:85px}#cityInventoryDialog .ki-quick-slot{max-width:none}#cityInventoryDialog .ki-quick-wrap{gap:3px}}
+
+/* V4.1: fill the reference layout instead of centering a miniature grid. */
+#cityInventoryDialog .ki-grid{width:100%;max-width:none;margin:6px 0 auto;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start}
+#cityInventoryDialog .ki-grid .ki-item,#cityInventoryDialog .ki-grid .ki-empty{width:100%;max-width:none;min-width:0;aspect-ratio:auto;height:var(--ki-cell);min-height:0;border-radius:10px}
+#cityInventoryDialog .ki-main{padding:10px;gap:5px}
+#cityInventoryDialog .ki-sortbar{margin:0;justify-content:space-between}
+#cityInventoryDialog .ki-sortbar select{font-size:12px;padding:5px 8px}
+#cityInventoryDialog .ki-sortbar button{font-size:12px}
+#cityInventoryDialog .ki-footer{margin-top:6px}
+#cityInventoryDialog .ki-detail{gap:6px;padding:10px}
+#cityInventoryDialog .ki-preview{width:min(100%,240px);height:clamp(96px,17vh,166px);max-height:none}
+#cityInventoryDialog .ki-row{font-size:13px}
+#cityInventoryDialog .ki-stat-symbol{font-size:14px;width:18px}
+#cityInventoryDialog .ki-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#cityInventoryDialog .ki-actions .ki-primary,#cityInventoryDialog .ki-actions .ki-split,#cityInventoryDialog .ki-actions .ki-equipped{grid-column:1/-1}
+#cityInventoryDialog .ki-actions .ki-primary{order:-1;min-height:34px;font-size:13px}
+#cityInventoryDialog .ki-actions button:not(.ki-primary){font-size:11px;line-height:1.2;min-height:29px}
+#cityInventoryDialog .ki-quick-wrap{justify-content:center;gap:10px}
+#cityInventoryDialog .ki-quick{flex:0 1 760px;max-width:760px;width:100%;gap:5px;grid-template-columns:repeat(10,minmax(0,1fr));justify-content:center}
+#cityInventoryDialog .ki-quick-slot{max-width:none;width:100%;height:clamp(38px,6vh,62px);aspect-ratio:auto}
+#cityInventoryDialog .ki-key,#cityQuickbar .ki-key{font-size:11px;min-width:19px;padding:2px 4px}
+#cityInventoryDialog .ki-image img.ki-real-fish,#cityQuickbar .ki-image img.ki-real-fish{transform:scale(1.32);filter:brightness(1.3) saturate(1.13) drop-shadow(0 2px 2px #4b304833)}
+#cityInventoryDialog .ki-preview .ki-image img.ki-real-fish{transform:scale(1.32);filter:brightness(1.35) saturate(1.13) drop-shadow(0 3px 4px #271d4155)}
+#cityInventoryDialog .ki-preview .ki-image{overflow:hidden}
+#cityInventoryDialog .ki-bag{gap:7px}
+#cityInventoryDialog .ki-count{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+#cityInventoryDialog .ki-count strong{line-height:1.2}
+#cityInventoryDialog .ki-bag-scene{margin-top:0}
+@media(min-width:761px) and (max-height:820px){#cityInventoryDialog .ki-grid{gap:5px}#cityInventoryDialog .ki-main{padding:7px}#cityInventoryDialog .ki-preview{height:clamp(80px,15vh,130px)}#cityInventoryDialog .ki-row{font-size:12px;padding:4px 0}}
+@media(max-width:760px){#cityInventoryDialog .ki-grid{margin:3px 0 auto;gap:4px}#cityInventoryDialog .ki-grid .ki-item,#cityInventoryDialog .ki-grid .ki-empty{height:auto;aspect-ratio:1}#cityInventoryDialog .ki-main{padding:5px}#cityInventoryDialog .ki-sortbar select,#cityInventoryDialog .ki-sortbar button{font-size:10px}#cityInventoryDialog .ki-detail{padding:6px;gap:4px}#cityInventoryDialog .ki-preview{width:min(100%,125px);height:88px}#cityInventoryDialog .ki-row{font-size:11px}#cityInventoryDialog .ki-actions{grid-template-columns:1fr}#cityInventoryDialog .ki-actions .ki-primary{font-size:11px;min-height:29px}#cityInventoryDialog .ki-quick{flex:1;gap:3px}#cityInventoryDialog .ki-quick-slot{height:auto;aspect-ratio:1}#cityInventoryDialog .ki-key,#cityQuickbar .ki-key{font-size:8px;min-width:12px;padding:1px 2px}#cityInventoryDialog .ki-count{display:block}}
+@media(max-width:480px){#cityInventoryDialog .ki-preview{width:85px;height:85px}#cityInventoryDialog .ki-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
