@@ -6262,10 +6262,10 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
   const fishRoom=W.sceneId==='fish-shop-interior';
-  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:150))/2;
+  const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:400))/2;
   const mx=Math.max(0,rx-(width-28)/(2*zoom)),my=Math.max(0,ry-(height-100)/(2*zoom));
   tx=mid.x+Math.max(-mx,Math.min(mx,q.x-mid.x));
-  const centerY=mid.y-(fishRoom?87:65);
+  const centerY=mid.y-(fishRoom?87:195);
   ty=centerY+Math.max(-my,Math.min(my,q.y-centerY));
   if(change){cam.x=tx;cam.y=ty;}
  }
@@ -6284,6 +6284,21 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  const shopStarted=performance.now();
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
  const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.kind==='shop-lounge'&&Math.abs(o.x-activeStation.x)<.1):null;
+ const shopActors=root.CityOnline?.remotes(dt)||[];
+ if(root.CityKekipShopAssets?.status().phase==='ready'){
+  if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(shopActors);
+  if(root.CityKekipShopAssets.paint({g,P,W,zoom,width,height,p,actors:shopActors,seatedFixture,drawPlayer:anchor=>paintActor(t,p.x-px,p.y-py,dt,null,anchor),drawRemote:o=>paintRemoteActor(o,t)})){
+   const station=W.nearby(p),district=document.getElementById('district');
+   if(district)district.textContent='KEKIP Mağaza';
+   if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
+   msg.textContent=activeStation?(activeStation.kind==='counter'?'Kasa · Satış sistemi hazırlanıyor.':activeStation.kind==='fitting'?'Deneme alanı':activeStation.label):station?.label||'KEKIP Mağaza';
+   act.hidden=!(station||activeStation);act.disabled=act.hidden;
+   act.textContent=activeStation?'Bitir':station?.kind==='exit'?'Şehre dön':station?.kind==='lounge'?'Otur':'İncele';
+   const cost=performance.now()-shopStarted;perf.count++;perf.sum+=cost;perf.peak=Math.max(perf.peak,cost);perf.samples.push(cost);if(perf.samples.length>240)perf.samples.shift();
+   return;
+  }
+ }
+
  const poly=(points,fill,stroke)=>{g.beginPath();points.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.stroke();}};
  const tile=(x,y,w,h,z=0)=>[P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)];
  const line=(a,b,color,w=1)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=color;g.lineWidth=w;g.stroke();g.lineWidth=1;};
@@ -6405,7 +6420,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    solid(x+.35,y+.3,.7,.45,52,'#44344d','#241c30',40);
   }
  }
- const interiorRemotes=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(interiorRemotes);
+ const interiorRemotes=shopActors;if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(interiorRemotes);
  for(const o of [...W.objects,...interiorRemotes,{id:'actor',x:p.x,y:p.y}].sort((a,b)=>a.x+a.y-b.x-b.y)){
   if(o.kind==='remoteActor'){paintRemoteActor(o,t);continue;}
   if(o.id==='actor'){if(!seatedFixture)paintActor(t,p.x-px,p.y-py,dt,null);continue;}
