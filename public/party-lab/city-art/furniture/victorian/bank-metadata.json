@@ -1,0 +1,126 @@
+{
+  "model": "victorian-bank-kekip.glb",
+  "dimensionsMetres": [
+    1.8,
+    0.887461,
+    0.73453
+  ],
+  "seatHeightMetres": 0.47,
+  "seatAnchorModel": [
+    0,
+    0.47,
+    0.04
+  ],
+  "seatAnchorCandidates": [
+    [
+      -0.43,
+      0.47,
+      0.04
+    ],
+    [
+      0.43,
+      0.47,
+      0.04
+    ]
+  ],
+  "front": "+Z",
+  "views": {
+    "east": {
+      "pixelSize": [
+        459,
+        405
+      ],
+      "groundAnchor": [
+        0.49455337690631807,
+        0.7555555555555555
+      ],
+      "seatCenter": [
+        0.5105749684626146,
+        0.49380189142317377
+      ],
+      "seatLeft": [
+        0.33834285923242713,
+        0.5810963710297972
+      ],
+      "seatRight": [
+        0.6828070776928019,
+        0.40650741181655037
+      ],
+      "pixelsPerMetre": 260,
+      "azimuth": -45
+    },
+    "south": {
+      "pixelSize": [
+        459,
+        405
+      ],
+      "groundAnchor": [
+        0.5054466230936819,
+        0.7555555555555555
+      ],
+      "seatCenter": [
+        0.48942503153738537,
+        0.49380189142317377
+      ],
+      "seatLeft": [
+        0.31719292230719803,
+        0.40650741181655037
+      ],
+      "seatRight": [
+        0.6616571407675729,
+        0.5810963710297972
+      ],
+      "pixelsPerMetre": 260,
+      "azimuth": 45
+    },
+    "north": {
+      "pixelSize": [
+        459,
+        361
+      ],
+      "groundAnchor": [
+        0.49455337690631807,
+        0.7174515235457064
+      ],
+      "seatCenter": [
+        0.5105749684626146,
+        0.4055740401474658
+      ],
+      "seatLeft": [
+        0.6828070776928019,
+        0.5035082901216554
+      ],
+      "seatRight": [
+        0.3383428592324272,
+        0.3076397901732761
+      ],
+      "pixelsPerMetre": 260,
+      "azimuth": -135
+    },
+    "west": {
+      "pixelSize": [
+        459,
+        361
+      ],
+      "groundAnchor": [
+        0.5054466230936819,
+        0.7174515235457064
+      ],
+      "seatCenter": [
+        0.48942503153738537,
+        0.4055740401474658
+      ],
+      "seatLeft": [
+        0.6616571407675728,
+        0.3076397901732761
+      ],
+      "seatRight": [
+        0.31719292230719803,
+        0.5035082901216554
+      ],
+      "pixelsPerMetre": 260,
+      "azimuth": 135
+    }
+  },
+  "note": "Projection anchors derived from mesh; character fit and city angle require live verification."
+}
