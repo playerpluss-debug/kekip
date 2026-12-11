@@ -31,7 +31,8 @@ function clearActor(){equipment?.dispose();overlay?.dispose();if(actor){scene.re
 function disposeAsset(obj){if(!obj)return;obj.traverse(n=>{n.geometry?.dispose();for(const m of [].concat(n.material||[])){for(const value of Object.values(m))if(value?.isTexture)value.dispose();m.dispose();}});}
 async function loadActor(){if(!data||!rod)return;const token=++epoch;busy=true;buttons();clearActor();let next=null,nextOverlay=null,nextEquipment=null;try{const kind=el('character').value;status.textContent='Karakter iskeleti ve hareketler hazırlanıyor…';next=await (kind==='gece'?loadGeceCityActor:loadGolgeCityActor)({THREE:T,loader});if(token!==epoch){next.dispose();return;}nextOverlay=createCityFishing(next,data);nextEquipment=createFishingEquipment(next,{rodScene:rod});const nextClock=createFishingPresentation(nextOverlay.profiles);actor=next;overlay=nextOverlay;equipment=nextEquipment;clock=nextClock;scene.add(actor.avatar);status.textContent=kind+' · 5 klip hazır. Başarılı/başarısız sonuçlar yalnızca test düğmeleriyle seçilir.';}catch(e){nextEquipment?.dispose();nextOverlay?.dispose();next?.dispose();status.textContent='Karakter hazırlığı başarısız: '+e.message;}finally{if(token===epoch){busy=false;buttons();}}}
 async function parseInputs(read){if(busy)return;busy=true;buttons();status.textContent='Asetler doğrulanıyor…';let newRod=null,newFloat=null;try{const [d,rb,fb]=await Promise.all([read('fishing-motion-data.json','json'),read('bamboo-rod.glb','buffer'),read('bamboo-float.glb','buffer')]);newRod=(await loader.parseAsync(rb,'')).scene;newFloat=(await loader.parseAsync(fb,'')).scene;clearActor();disposeAsset(rod);if(float){scene.remove(float);disposeAsset(float);}data=d;rod=newRod;float=newFloat;float.visible=false;scene.add(float);busy=false;await loadActor();}catch(e){disposeAsset(newRod);disposeAsset(newFloat);status.textContent='Aset yükleme başarısız: '+e.message;busy=false;buttons();}}
-el('remote').onclick=()=>parseInputs(async (name,type)=>{const r=await fetch('./city-art/fishing/'+name,{cache:'no-store'});if(!r.ok)throw Error(name+' HTTP '+r.status);return type==='json'?r.json():r.arrayBuffer();});
+const loadRepositoryAssets=()=>parseInputs(async (name,type)=>{const r=await fetch('./city-art/fishing/'+name,{cache:'no-store'});if(!r.ok)throw Error(name+' HTTP '+r.status);return type==='json'?r.json():r.arrayBuffer();});
+el('remote').onclick=loadRepositoryAssets;
 el('files').onchange=e=>{const files=new Map([...e.target.files].map(f=>[f.name,f]));parseInputs(async(name,type)=>{const f=files.get(name);if(!f)throw Error(name+' seçilmedi');return type==='json'?JSON.parse(await f.text()):f.arrayBuffer();});};
 el('character').onchange=()=>{if(!busy)loadActor();};
 el('start').onclick=()=>{clock?.start();buttons();};el('win').onclick=()=>{clock?.resolve({success:true,fish:{id:'preview-only',lengthCm:42}});buttons();};el('fail').onclick=()=>{clock?.resolve({success:false});buttons();};el('reset').onclick=()=>{clock?.cancel();buttons();};
@@ -49,4 +50,6 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,Math.max(0,
  }catch(e){status.textContent='Oynatma durduruldu: '+e.message;clearActor();buttons();}}
  renderer.render(scene,cam);
 }requestAnimationFrame(tick);
+// Missing repository assets remain recoverable via the local file picker.
+loadRepositoryAssets();
 </script></html>
