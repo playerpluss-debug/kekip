@@ -38,6 +38,7 @@ async function recordVerifiedCatch(db,accountId,roundId,fish){
  const client=await db.connect();
  try{
   await client.query('BEGIN');
+  const lock=await client.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[accountId]);if(!lock.rowCount)throw Object.assign(new Error('Hesap erişimi kapalı.'),{status:403});
   const args=[roundId,accountId,f.species,f.habitat,f.rarity,f.lengthMm,f.weightG];
   const result=await client.query(`INSERT INTO kekip_city_fish_catches(id,account_id,species,habitat,rarity,length_mm,weight_g)
   VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING RETURNING id`,args);
@@ -64,7 +65,7 @@ async function readFishingBook(db,accountId,{limit=50,offset=0}={}){
 }
 function attachCityFishingBook(app,accounts){
  app.get('/api/city/fishing/book',async(req,res)=>{
-  try{const db=await accounts.database(),account=await accounts.requireAccount(db,req);
+  try{res.set('Cache-Control','no-store');const db=await accounts.database(),account=await accounts.requireAccount(db,req);
    const limit=Math.max(1,Math.min(100,parseInt(req.query.limit,10)||50)),offset=Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0));
    res.json(await readFishingBook(db,account.id,{limit,offset}));
   }catch(e){res.status(e.status||503).json({error:e.status?e.message:'Balıkçılık kayıtları şu anda yüklenemiyor.'});}
