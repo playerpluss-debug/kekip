@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createDirectionRetargeter} from './avatar30-mixamo.mjs?v=8';
 import {createFishingLibrary} from './avatar30-fishing-source.mjs?v=2';
-import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=4';
+import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=5';
 import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,name] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=name+'_'+suffix;
@@ -85,7 +85,7 @@ export function createCityFishing(actor,dataset){
   const f=forward?.isVector3?forward.clone():new T.Vector3(0,0,1);
   f.addScaledVector(sideAxis,-f.dot(sideAxis));f.y=0;f.normalize();
   if(f.lengthSq()<.9)f.crossVectors(sideAxis,up).normalize();
-  const t=state.time,win=kind==='victory';
+  const win=kind==='victory',t=win?state.clipTime:state.time;
   // Source rises at ~0.5 s and lowers at ~3.5 s. Replace overhead
   // reach with small outward double fist pumps, safely below the jaw.
   const intensity=win?smooth((t-.18)/.42)*(1-smooth((t-3.15)/.65)):smooth(t/.35)*(1-smooth((t-1.15)/.35));
