@@ -25,10 +25,10 @@ export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('ima
 let loading=null,revision=0;
 export function getRevision(){return revision;}
 function disposeModel(model){
- const geometries=new Set(),materials=new Set();
+ const geometries=new Set(),materials=new Set(),textures=new Set();
  model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
  for(const g of geometries)g.dispose();
- for(const m of materials)m.dispose();
+ for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}for(const texture of textures)texture.dispose();
 }
 async function load(){
  const [T,{GLTFLoader}]=await Promise.all([
@@ -38,25 +38,28 @@ async function load(){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
- const loader=new GLTFLoader();
+ const loader=new GLTFLoader(),buffers=new Map();
+ function fetchBuffer(url,timeout){
+  const key=String(url);
+  if(!buffers.has(key))buffers.set(key,fetch(url,{signal:AbortSignal.timeout(timeout)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();}));
+  return buffers.get(key);
+ }
+ // Fetch the local packs concurrently; render models one at a time on one WebGL context.
+ for(const [file] of Object.values(selected)){const url=new URL(folder+file,location.href);fetchBuffer(url,6000).catch(()=>{});}
+
  try{
   for(const key of Object.keys(selected)){
    const id=sources[key];
-   let model;
+   let model,full,detached=[];
    try{
 
     const [file,part]=selected[key];
-    let full;
     try{
      const url=new URL(folder+file,location.href);
-     const response=await fetch(url,{signal:AbortSignal.timeout(6000)});
-     if(!response.ok)throw Error('HTTP '+response.status);
-     full=(await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href)).scene;
+     full=(await loader.parseAsync(await fetchBuffer(url,6000),new URL('.',url).href)).scene;
     }catch(error){
      if(!id)continue;
-     const response=await fetch('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb',{signal:AbortSignal.timeout(12000)});
-     if(!response.ok)throw Error('HTTP '+response.status);
-     full=(await loader.parseAsync(await response.arrayBuffer(),'')).scene;
+     full=(await loader.parseAsync(await fetchBuffer('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb',12000),'')).scene;
      model=full;
     }
     if(!model){
@@ -66,14 +69,14 @@ async function load(){
       if(!group)throw Error('Missing counter group');
       for(const child of [...group.children]){
        if(!/^(Counter_|CashBox|Bell_|Coin_)/.test(child.name)){
-        group.remove(child);disposeModel(child);
+        group.remove(child);detached.push(child);
        }
       }
      }else if(part){
       const chosen=full.getObjectByName(part);
       if(!chosen)throw Error('Missing selected prop '+part);
       chosen.removeFromParent();chosen.position.set(0,0,0);
-      disposeModel(full);model=chosen;
+      model=chosen;
      }
     }
     model.updateMatrixWorld(true);
@@ -84,7 +87,7 @@ async function load(){
     scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
     const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
     const fill=new T.DirectionalLight(0xc9bcff,1.3);fill.position.set(4,3,-4);scene.add(fill);
-    const span=Math.max(size.x,size.y,size.z)*1.8;
+    const span=Math.max(size.x,size.y,size.z)*1.95;
     const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);
     const target=new T.Vector3(0,size.y*.5,0);camera.position.copy(target).add(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(3,1.3,6):new T.Vector3(5,4.0825,5));camera.lookAt(target);camera.updateMatrixWorld(true);
     renderer.render(scene,camera);
@@ -97,9 +100,9 @@ async function load(){
     cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
     sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*160-l,ay:(1-anchor.y)*160-t});revision++;
    }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
-   finally{if(model)disposeModel(model);}
+   finally{if(full&&full!==model)disposeModel(full);if(model)disposeModel(model);for(const child of detached)disposeModel(child);}
   }
- }finally{renderer.dispose();renderer.forceContextLoss();}
+ }finally{buffers.clear();renderer.dispose();renderer.forceContextLoss();}
 }
 export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
 export function draw(g,key,x,y,zoom,maxWidth,maxHeight){
