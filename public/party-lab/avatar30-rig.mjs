@@ -1,7 +1,7 @@
 // Reusable Avatar 30 geometry and skeleton; no DOM or renderer ownership.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createGolgeHeadEye} from './avatar30-golge-head-v1.mjs';
-export function createAvatar30Rig(character='golge',{golgeHeadV1=false}={}){
+export function createAvatar30Rig(character='golge',{golgeHeadV1=false,golgeMotionV1=false}={}){
 character=character==='gece'?'gece':'golge';const gece=character==='gece',headV1=!gece&&golgeHeadV1===true;
 const mat=(color,roughness=.7)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
 // City palette: soft skin sheen, matte woven fabrics and restrained leather highlights.
@@ -724,7 +724,24 @@ function retargetLegs(pose){
 }
 function applyPose(pose){
  applyFace(pose.faceTime);
- const retargeted=retargetLegs(pose);
+ // Optional Gölge-only locomotion refinement. Preserve contact timing and
+ // original pose inputs; never apply this to Gece or non-locomotion activities.
+ let refined=pose;
+ if(!gece&&golgeMotionV1&&pose.contacts&&!pose.phase){
+  const joints={...pose.joints};
+  // Distinguish the authored walk/run by their elbow flexion, with a smooth
+  // weight so transitions do not abruptly switch the correction.
+  const elbow=Math.max(Math.abs(joints.left_elbow?.[0]??0),Math.abs(joints.right_elbow?.[0]??0));
+  const run=T.MathUtils.smoothstep(elbow,.4,.9);
+  for(const side of ['left','right']){
+   const key=side+'_shoulder',a=joints[key]||zero;
+   joints[key]=[a[0]*T.MathUtils.lerp(.94,1.04,run),a[1],a[2]*1.12];
+  }
+  const chest=joints.chest||zero;
+  joints.chest=[chest[0],chest[1]*.92,chest[2]*.9];
+  refined={...pose,joints};
+ }
+ const retargeted=retargetLegs(refined);
  const rootHeight=Number.isFinite(pose.root?.[1])?pose.root[1]:0;
  const airMix=pose.phase==='air'?T.MathUtils.smoothstep(rootHeight,0,.22):0;
  const gripValue=v=>Number.isFinite(v)?T.MathUtils.clamp(v,0,1):0;
