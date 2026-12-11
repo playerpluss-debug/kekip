@@ -5,6 +5,12 @@ import {cityItemIcon} from './city-item-icons.mjs?v=1';
 export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const icons={fish:'🐟',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
 const tr=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
+// Icon geometry is independent of item rarity, slot markers and aspect ratio.
+const ITEM_ICON_TWEAKS=Object.freeze(Object.fromEntries([
+ ['bamboo_rod',.94,-1],['river_rod',.94,-1],['ocean_rod',.94,-1],
+ ['worm_bait',.94,0],['glow_bait',.94,0]
+].map(([key,scale,y])=>[key,Object.freeze({scale,y})])));
+export function inventoryIconFit(key){return Object.hasOwn(ITEM_ICON_TWEAKS,key)?ITEM_ICON_TWEAKS[key]:{scale:1,y:0};}
 export function describeInventoryItem(item){
  const m=item.metadata||{},fish=item.category==='fish'?FISH_CATALOG.find(f=>f.id===item.itemKey):null,rarity=FISH_RARITIES[m.rarity];
  const details=[['Kategori',INVENTORY_CATEGORIES[item.category]||item.category],['Adet',tr(item.quantity)]];
@@ -417,6 +423,22 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 @media(min-width:1100px) and (min-height:821px){#cityInventoryDialog .ki-wallet{min-width:185px;padding:6px 14px 6px 10px}}
 @media(max-width:760px){#cityInventoryDialog .ki-head > button.ki-close{inset:6px 6px auto auto}#cityInventoryDialog .ki-quick-slot .ki-image,#cityInventoryDialog .ki-quick-slot .ki-image.ki-equipment-image,#cityQuickbar .ki-world-slot .ki-image,#cityQuickbar .ki-world-slot .ki-image.ki-equipment-image{inset:2px}#cityInventoryDialog .ki-quick-slot .ki-key,#cityQuickbar .ki-world-slot .ki-key{font-size:8px;min-width:11px;padding:1px 2px;left:1px;top:1px}#cityInventoryDialog .ki-rarity-label{min-height:23px;min-width:80px;font-size:11px;padding:3px 9px;gap:4px}#cityInventoryDialog .ki-rarity-label::before{font-size:10px}#cityInventoryDialog .ki-quick-label{min-height:29px;padding:4px 6px}}
 @media(max-width:480px){#cityInventoryDialog .ki-rarity-label{justify-self:start;align-self:center}}
+
+/* V4.4: a bounded, out-of-flow artwork stage. An intrinsic SVG/PNG size
+   must never participate in grid track sizing or push artwork downward.
+   Key, quantity and rarity indicators remain independent overlays. */
+#cityInventoryDialog .ki-grid .ki-item,#cityInventoryDialog .ki-quick .ki-quick-slot,#cityQuickbar .ki-world-slots .ki-world-slot{position:relative;overflow:hidden;min-width:0;min-height:0;padding:0}
+#cityInventoryDialog .ki-grid .ki-item > .ki-image,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image{position:absolute;inset:4px;width:auto;height:auto;min-width:0;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;pointer-events:none}
+#cityInventoryDialog .ki-grid .ki-item > .ki-image > img,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image > img,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image > img{position:absolute;inset:0;display:block;margin:0;padding:0;border:0;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:50% 50%;transform:translateY(var(--ki-icon-offset-y,0px)) scale(var(--ki-icon-scale,1));transform-origin:center;pointer-events:none}
+#cityInventoryDialog .ki-grid .ki-item > .ki-image.ki-fish-image,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image.ki-fish-image,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image.ki-fish-image{inset:1px}
+#cityInventoryDialog .ki-grid .ki-item > .ki-image.ki-fish-image > img.ki-real-fish,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image.ki-fish-image > img.ki-real-fish,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image.ki-fish-image > img.ki-real-fish{transform:none}
+#cityInventoryDialog .ki-preview > .ki-image{position:absolute;inset:6px;width:auto;height:auto;min-width:0;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}
+#cityInventoryDialog .ki-preview > .ki-image > img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;margin:0;transform:translateY(var(--ki-icon-offset-y,0px)) scale(var(--ki-icon-scale,1));transform-origin:center}
+#cityInventoryDialog .ki-preview > .ki-image > img.ki-real-fish{transform:none}
+#cityInventoryDialog .ki-preview{position:relative}
+#cityInventoryDialog .ki-grid .ki-item > .ki-image > span,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image > span,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image > span{max-width:100%;max-height:100%;line-height:1;text-align:center;overflow:hidden}
+#cityInventoryDialog .ki-quick-slot > .ki-key,#cityQuickbar .ki-world-slot > .ki-key{pointer-events:none;z-index:4}
+@media(max-width:760px){#cityInventoryDialog .ki-grid .ki-item > .ki-image,#cityInventoryDialog .ki-quick .ki-quick-slot > .ki-image,#cityQuickbar .ki-world-slots .ki-world-slot > .ki-image{inset:2px}#cityInventoryDialog .ki-preview > .ki-image{inset:3px}}
 `;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
@@ -449,7 +471,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
  // Optional local illustrated atlas, cropped from the approved reference. If it has not yet been uploaded, preserve the existing artwork.
  const atlas=node('img');atlas.onload=()=>{dialog.classList.add('ki-atlas-ready');worldBar.classList.add('ki-atlas-ready');};atlas.src='./city-art/inventory-v4-atlas.webp';
  const selectedItem=()=>items.find(x=>x.id===selected)||hotbar.find(x=>x.id===selected);
- function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':'')+(d.category==='equipment'?' ki-equipment-image':''));if(d.fishId||d.category==='fish'){mountFishPortrait(v,d.fishId||d.itemKey,getPortrait);return v;}let src;try{src=cityItemIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;img.decoding='async';v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
+ function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':'')+(d.category==='equipment'?' ki-equipment-image':''));const fit=inventoryIconFit(d.itemKey);v.style.setProperty('--ki-icon-scale',String(fit.scale));v.style.setProperty('--ki-icon-offset-y',fit.y+'px');if(d.fishId||d.category==='fish'){mountFishPortrait(v,d.fishId||d.itemKey,getPortrait);return v;}let src;try{src=cityItemIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;img.decoding='async';v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
  function decorate(b,item){const d=describeInventoryItem(item);b.append(image(d));if(item.stackable||Number(item.quantity)>1)b.append(node('span','ki-qty',tr(item.quantity)));if(item.metadata?.rarity){const dot=node('span','ki-rarity');dot.style.setProperty('--item-color',d.color);b.style.setProperty('--item-color',d.color);b.dataset.rarity=item.metadata.rarity;b.append(dot);}b.title=d.name+(item.stackable?' × '+tr(item.quantity):'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(selected===item.id));}
  function choose(item){hideMenu();hideTip();selected=item.id;assigning=false;moving=null;splitting=null;hint.textContent='Eşyayı seç, ardından hızlı erişim yuvasına yerleştir.';renderItems();renderQuick();renderDetail();}
  function renderTabs(){tabs.replaceChildren();const labels=new Map(Object.entries(INVENTORY_CATEGORIES));for(const c of counts)labels.set(c.category,c.label||labels.get(c.category)||c.category);const add=(id,label,n)=>{const b=button('',()=>{if(category===id||saving)return;category=id;selected=null;assigning=false;moving=null;load(0);});b.append(categoryImage(id),node('span','ki-tab-text',label),node('span','ki-tab-count',tr(n)));b.disabled=saving;b.setAttribute('aria-pressed',String(category===id));tabs.append(b);};add(null,'Tümü',counts.reduce((a,b)=>a+Number(b.slots||0),0));for(const [id,label] of labels)add(id,label,counts.find(c=>c.category===id)?.slots||0);}
