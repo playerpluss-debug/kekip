@@ -6,7 +6,7 @@ import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=5';
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
 import {createFishDisplay} from './avatar30-fish-display.mjs?v=2';
 import {FISH_CATALOG,rollCityFish} from './avatar30-fish-catalog.mjs?v=1';
-import {createPersistentFishingRound} from './avatar30-fishing-persistent.mjs?v=4';
+import {createPersistentFishingRound} from './avatar30-fishing-persistent.mjs?v=5';
 import {buildFishingRodVariant} from './avatar30-fishing-rod-variants.mjs?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fishList=FISH_CATALOG;
