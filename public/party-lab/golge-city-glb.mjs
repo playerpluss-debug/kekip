@@ -43,13 +43,13 @@ export function createGolgeCityActor({THREE:T,gltf,modelHeight=1.75}){
  const previous=rest.map(({b})=>({p:b.position.clone(),q:b.quaternion.clone()}));
  let disposed=false,lastWalking=null,lastTime=null,transition=null;
  function stabilizeTorso(){avatar.updateMatrixWorld(true);avatar.getWorldQuaternion(avatarQ);spine.parent.getWorldQuaternion(parentQ);desiredQ.copy(avatarQ).multiply(pitchQ).multiply(spineRest);spine.quaternion.copy(parentQ.invert()).multiply(desiredQ);for(const [bone,rotation] of upperRest)bone.quaternion.copy(rotation);}
- function update({pose,yaw=0,faceTime=0,walkPhase=null,standingIdle=false,idlePose=null,calibratedWalk=false}={}){
+ function update({pose,yaw=0,faceTime=0,walkPhase=null,standingIdle=false,idlePose=null,calibratedWalk=false,skipWalkEntryBlend=false}={}){
   if(disposed||!pose||![yaw,faceTime].every(Number.isFinite))throw Error('Invalid Golge frame');
   avatar.rotation.y=yaw;
   const walking=Number.isFinite(walkPhase);
   const dt=lastTime===null?0:Math.max(0,Math.min(.1,faceTime-lastTime));lastTime=faceTime;
   if(lastWalking!==null&&walking!==lastWalking)transition=walking?{elapsed:0,from:previous.map(v=>({p:v.p.clone(),q:v.q.clone()}))}:null;
-  if(standingIdle)transition=null;
+  if(standingIdle||skipWalkEntryBlend)transition=null;
   lastWalking=walking;
   // Reset mixer bindings before applying procedural joints to avoid stale gait rotations.
   walkAction.enabled=true;walkAction.setEffectiveWeight(walking?1:0);
