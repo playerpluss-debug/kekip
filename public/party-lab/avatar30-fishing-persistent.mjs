@@ -7,20 +7,20 @@ async function requestRound(action,body){
 }
 export function createPersistentFishingRound(profiles,{request=requestRound,now=()=>performance.now()}={}){
  const clock=createFishingPresentation(profiles);
- let generation=0,waterBody='pond',position=null,roundId=null,biteAt=0,biteEnd=0,game=null,held=false,lastHeld=false,events=[],pending=null,error=null,saved=false,hookedAt=0;
+ let generation=0,waterBody='pond',position=null,roundId=null,biteAt=0,biteEnd=0,game=null,held=false,lastHeld=false,events=[],pending=null,error=null,saved=false,hookedAt=0,loadout=null;
  const remoteCancel=id=>{if(id)Promise.resolve(request('cancel',{id})).catch(()=>{});};
  function snapshot(){
   const s=clock.snapshot(),t=now(),bite=!pending&&!game&&!!roundId&&s.phase==='idle'&&t>=biteAt&&t<biteEnd;
-  return Object.freeze({...s,waterBody,bite,biteRemaining:bite?(biteEnd-t)/1000:0,challenge:game&&!game.snapshot().result?game.snapshot():null,pending,error,saved,persistent:true});
+  return Object.freeze({...s,waterBody,bite,biteRemaining:bite?(biteEnd-t)/1000:0,challenge:game&&!game.snapshot().result?game.snapshot():null,pending,error,saved,loadout,persistent:true});
  }
- function reset(){game=null;held=lastHeld=false;events=[];pending=null;error=null;saved=false;roundId=null;}
+ function reset(){game=null;held=lastHeld=false;events=[];pending=null;error=null;saved=false;roundId=null;loadout=null;}
  function cancel(){const id=roundId;generation++;reset();clock.cancel();remoteCancel(id);}
  function start(habitat=waterBody,entry=position){
   if(pending||!['ready','done'].includes(clock.snapshot().phase)||!entry||!Number.isFinite(entry.x)||!Number.isFinite(entry.y))return false;
   const g=++generation;reset();waterBody=habitat;position={x:entry.x,y:entry.y};pending='start';
   Promise.resolve(request('start',{position})).then(r=>{
    if(g!==generation){remoteCancel(r.id);return;}
-   roundId=r.id;waterBody=r.habitat;biteAt=now()+r.biteInMs;biteEnd=biteAt+r.biteWindowMs;pending=null;clock.start();
+   roundId=r.id;loadout=r.loadout??null;waterBody=r.habitat;biteAt=now()+r.biteInMs;biteEnd=biteAt+r.biteWindowMs;pending=null;clock.start();
   }).catch(e=>{if(g===generation){pending=null;error=e.message||'Olta atılamadı.';}});
   return true;
  }
