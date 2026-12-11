@@ -31,6 +31,11 @@ const retail=Object.freeze({
  'fish-barrel':[1.45,1.45], 'fish-net':[1.55,1.7], 'fish-planter':[.85,.85]
 });
 const sprites=new Map(),fitAudit=new Map();
+const merchantAngles=[-36,-24,-12,0,12,24,36];
+export function merchantViewKey(yaw){
+ const i=Math.max(0,Math.min(6,Math.round((Number.isFinite(yaw)?yaw:0)/12)+3));
+ return i===3?'merchant':'merchantYaw'+merchantAngles[i];
+}
 // Source asset dimensions are X, Y (up), Z. Preserve proportions and never exceed a slot.
 export function uniformModelFit(size,slot){
  if(!Array.isArray(size)||!Array.isArray(slot)||size.length!==3||slot.length!==3||![...size,...slot].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid model dimensions');
@@ -219,14 +224,14 @@ async function load(){
   root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);audit.bounds={min:bounds.min.toArray(),max:bounds.max.toArray()};audit.missing=audit.parts.filter(p=>!p.ok).length;root.userData.remainders=garbage;return root;
  }
  try{
-  for(const key of ['floor','floorDark',...Object.keys(retail),...Object.keys(selected).filter(k=>!k.startsWith('floor'))]){
+  for(const key of ['merchant',...merchantAngles.filter(a=>a!==0).map(a=>'merchantYaw'+a),'floor','floorDark',...Object.keys(retail),...Object.keys(selected).filter(k=>!k.startsWith('floor')&&k!=='merchant')]){
    const id=sources[key];
    let model,full,detached=[];
    try{
 
     if(retail[key]){model=await buildRetail(key);full=model;composites.push(model);}
     else{
-    const [file,part]=selected[key];
+    const [file,part]=selected[key.startsWith('merchantYaw')?'merchant':key];
     try{
      const url=new URL(folder+file,location.href);
      full=(await loader.parseAsync(await fetchBuffer(url,6000),new URL('.',url).href)).scene;
@@ -254,10 +259,18 @@ async function load(){
     }
     }
     model.updateMatrixWorld(true);
+    const isMerchant=key.startsWith('merchant');
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
-    if(!retail[key])model.position.sub(new T.Vector3(center.x,key.startsWith('floor')?box.max.y:box.min.y,center.z));model.updateMatrixWorld(true);
-    const scene=new T.Scene();scene.add(model);
+    if(!retail[key])model.position.sub(new T.Vector3(center.x,key.startsWith('floor')?box.max.y:box.min.y,center.z));
+    model.updateMatrixWorld(true);
+    const scene=new T.Scene();
+    if(isMerchant){
+     const pivot=new T.Group();pivot.add(model);
+     pivot.rotation.y=(key==='merchant'?0:Number(key.slice('merchantYaw'.length)))*Math.PI/180;
+     scene.add(pivot);
+    }else scene.add(model);
+    scene.updateMatrixWorld(true);
     // Warm neutral shop light, with restrained cool bounce. Bake self-shadowing once.
     scene.add(new T.HemisphereLight(0xfff2dd,0x8b7992,1.65));
     const keyLight=new T.DirectionalLight(0xffe1b6,2.45);
@@ -277,11 +290,12 @@ async function load(){
     // Fit the complete projected model instead of assuming all source packs share one scale.
     const extent=Math.max(size.x,size.y,size.z),distance=Math.max(6,extent*3);
     const camera=new T.OrthographicCamera(-extent,extent,extent,-extent,.001,distance+extent*4);
-    const target=new T.Vector3(0,key.startsWith('floor')?-size.y*.5:size.y*.5,0),direction=(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(1.6,.7,6):new T.Vector3(5,4.0825,5)).normalize();
+    const target=new T.Vector3(0,key.startsWith('floor')?-size.y*.5:size.y*.5,0),direction=(isMerchant?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(1.6,.7,6):new T.Vector3(5,4.0825,5)).normalize();
     camera.position.copy(target).addScaledVector(direction,distance);camera.lookAt(target);camera.updateMatrixWorld(true);
     const fitted=new T.Box3().setFromObject(model),view=fitted.clone().applyMatrix4(camera.matrixWorldInverse);
-    const half=Math.max(view.max.x-view.min.x,view.max.y-view.min.y)*.56;
-    const midX=(view.min.x+view.max.x)/2,midY=(view.min.y+view.max.y)/2;
+    // A fixed square around the grounded NPC prevents size changes when yaw changes.
+    const half=isMerchant?Math.hypot(size.x,size.y,size.z)*.66:Math.max(view.max.x-view.min.x,view.max.y-view.min.y)*.56;
+    const midX=isMerchant?0:(view.min.x+view.max.x)/2,midY=isMerchant?0:(view.min.y+view.max.y)/2;
     camera.left=midX-half;camera.right=midX+half;camera.bottom=midY-half;camera.top=midY+half;camera.updateProjectionMatrix();
     renderer.render(scene,camera);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=BAKE;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
@@ -292,7 +306,7 @@ async function load(){
     const anchor=new T.Vector3(0,0,0).project(camera),cropped=document.createElement('canvas');cropped.width=r-l+1;cropped.height=b-t+1;
     cropped.getContext('2d').drawImage(canvas,l,t,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
     keyLight.shadow.map?.dispose();
-    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*BAKE/2-l,ay:(1-anchor.y)*BAKE/2-t,pixelsPerUnit:BAKE/(half*2)});revision++;
+    sprites.set(key,{canvas:cropped,ax:(anchor.x+1)*BAKE/2-l,ay:(1-anchor.y)*BAKE/2-t,pixelsPerUnit:BAKE/(half*2),sourceHeight:size.y});revision++;
    }catch(e){console.warn('Fish shop optional prop unavailable:',key,e);}
    finally{
     // Composite sprites can reference a shared parsed GLB. Releasing its material/texture before other composites finish causes inconsistent rendering.
@@ -308,6 +322,13 @@ async function load(){
  }
 }
 export function prepare(){if(!loading)loading=load().catch(e=>console.warn('Fish shop asset preparation unavailable',e));return loading;}
+export function drawMerchant(g,x,y,zoom,yaw=0){
+ const sprite=sprites.get(merchantViewKey(yaw))||sprites.get('merchant');
+ if(!sprite)return false;
+ // Source height is held constant across all views; both feet remain on the same world anchor.
+ const scale=zoom*111/(sprite.pixelsPerUnit*sprite.sourceHeight);
+ g.drawImage(sprite.canvas,x-sprite.ax*scale,y-sprite.ay*scale,sprite.canvas.width*scale,sprite.canvas.height*scale);return true;
+}
 export function draw(g,key,x,y,zoom,maxWidth,maxHeight,anchor='ground'){
  const sprite=sprites.get(key);if(!sprite)return false;
  const s=(anchor==='world'?Math.SQRT2*48/sprite.pixelsPerUnit:Math.min(maxWidth/sprite.canvas.width,maxHeight/sprite.canvas.height))*zoom;
