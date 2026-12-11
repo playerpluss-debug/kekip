@@ -364,7 +364,7 @@ if(city30Requested){
  if(cityFishingPilot){const fishingStatus=document.createElement('div');fishingStatus.setAttribute('role','status');fishingStatus.style.cssText='position:fixed;left:12px;top:74px;z-index:85;max-width:min(330px,72vw);padding:6px 9px;border-radius:8px;background:#302343ed;color:#e9d8ff;font:12px system-ui;pointer-events:none';document.body.append(fishingStatus);const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);fishingStatus.textContent=window.CityOnline?.online?'Balıkçılık testi · tek oyunculuya dön':city30Failed?'Balıkçılık · karakter motoru hatası':st?.status==='error'?'Balıkçılık · '+st.error:st?.status==='ready'?'Balıkçılık testi · hazır · gölet/deniz kıyısına yaklaş':'Balıkçılık testi · yükleniyor';};update();const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
  const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&(window.CityOnline?.character||selected)==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):cityGeceRequested&&(window.CityOnline?.character||selected)==='golge'?(stats?.golgeLoads?'Gölge 3D · aktif':stats?.golgeFailures?'Gölge 3D · yükleme hatası (yedek model)':'Gölge 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';if(cityMixamoRequested){const n=(stats?.geceMixamoFrames||0)+(stats?.mixamoFrames||0)+(stats?.golgeMixamoFrames||0);pilotLabel.textContent+=' · Mixamo '+(city30Stats.mixamoActive?'yürüyüş':'beklemede')+' · '+n+' kare';}if(cityRunningRequested)pilotLabel.textContent+=' · Koşu '+(stats?.runningFailures?'yedek':stats?.runningReady?'hazır':'yükleniyor')+' · '+(stats?.runningFrames||0)+' kare';if(stats?.activeClip)pilotLabel.textContent+=' · Klip: '+stats.activeClip;if(cityJumpingRequested)pilotLabel.textContent+=' · Zıplama '+(stats?.jumpingFailures||city30Stats.jumpImportError?'yedek':stats?.jumpingReady?'hazır':'yükleniyor')+' · '+(stats?.jumpingFrames||0)+' kare · İstek '+(city30Stats.jumpRequests||0)+(stats?.lastJumpClip?' · Son zıplama: '+stats.lastJumpClip:'');if(cityIdleTurnRequested)pilotLabel.textContent+=' · Bekleme '+(stats?.idleFrames||0)+' · Dönüş '+(stats?.turnFrames||0)+(stats?.lastTurnClip?' · '+stats.lastTurnClip:'');if(citySeatRequested)pilotLabel.textContent+=' · Oturma '+(stats?.seatingFrames||0)+' kare';const issue=stats?.seatingError||city30Stats.seatImportError||stats?.idleTurnError||city30Stats.idleTurnImportError||stats?.idleTurnErrors?.idle||stats?.idleTurnErrors?.left||stats?.idleTurnErrors?.right||stats?.jumpingError||stats?.jumpClipErrors?.jump||stats?.jumpClipErrors?.runJump||city30Stats.jumpImportError||stats?.runningError||stats?.walkingError;if(issue)pilotLabel.textContent+=' · '+issue.slice(0,130);},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
- Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=103'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=104'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=168'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
@@ -374,7 +374,7 @@ if(city30Requested){
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=7'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
-  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer)=>(await import('./avatar30-city-fishing-pilot.mjs?v=8')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent}):null});city30Stats.ready=true;jumpButton.disabled=false;
+  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=9')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -508,12 +508,12 @@ function drawCity22(x,y,dx,dy,dt){
  }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
 function prepareGeceRemotes(remotes){
- const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?remotes.filter(a=>a.state.character!=='golge'&&a.motion22).map(a=>({a,d:Math.hypot(a.state.x-p.x,a.state.y-p.y)})).sort((a,b)=>a.d-b.d||a.a.id.localeCompare(b.a.id)).slice(0,2):[];
+ const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?remotes.filter(a=>(a.state.character!=='golge'||(cityFishingPersistent&&a.state.fishing))&&a.motion22).map(a=>({a,d:Math.hypot(a.state.x-p.x,a.state.y-p.y)})).sort((a,b)=>a.d-b.d||a.a.id.localeCompare(b.a.id)).slice(0,2):[];
  city30RemoteBudget=new Set(candidates.map(v=>v.a.id));
  for(const id of city30RemoteIds)if(!city30RemoteBudget.has(id)){city30Renderer?.remove(id);city30RemoteIds.delete(id);}
  // Prepare eligible actors even when their screen projection is culled.
  // Retain the two closest Gece party members regardless of camera distance.
- for(const {a} of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareGece(a.id);}
+ for(const {a} of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareRemote(a.id,a.state.character);}
 }
 function drawRemoteGece(actor,t,x,y){
  if(!city30RemoteBudget.has(actor.id)||!city30Renderer)return false;
@@ -521,16 +521,26 @@ function drawRemoteGece(actor,t,x,y){
  // Server motion is authoritative; interpolation can momentarily report idle
  // when a snapshot arrives or the observing browser resumes rendering.
  const mode=['walk','run'].includes(actor.state.mode)?actor.state.mode:'idle';
- const yaw=Number.isFinite(net?.angle)?net.angle:Number.isFinite(m.angle)?m.angle:0,time=t/1000;
+ const fishing=cityFishingPersistent?actor.state.fishing:null,dirs=['front','front-right','right','back-right','back','back-left','left','front-left'];
+ const yaw=fishing?Math.max(0,dirs.indexOf(fishing.direction))*Math.PI/4:Number.isFinite(net?.angle)?net.angle:Number.isFinite(m.angle)?m.angle:0,time=t/1000;
  const gaitPhase=Number.isFinite(net?.phase)?((net.phase%1)+1)%1:Number.isFinite(m.phase)?m.phase:0;
  const animationFrame={yaw,animation:{mode,action:null,time,actionTime:0,gaitPhase,jumpVariant:null}};
  // Pending model loads use the existing 22 renderer, not an intermediate rig.
  // The renderer exposes readiness for this actor; draw once per tick to initiate loading.
  city30RemoteIds.add(actor.id);
- if(!city30Renderer.prepareGece(actor.id))return false;
- const ok=city30Renderer.draw(g,{id:actor.id,character:'gece',pose:{root:[0,0,0]},yaw,x,y,height:CITY30_HEIGHT*zoom,animationFrame,dt:1/30,cacheKey:mode+':'+Math.floor(time*(mode==='idle'?8:20)),ambient:{night:typeof fxNight==='number'?fxNight:0}});
- if(ok)city30RemoteIds.add(actor.id);
+ if(!city30Renderer.prepareRemote(actor.id,actor.state.character))return false;
+ const ok=city30Renderer.draw(g,{id:actor.id,character:actor.state.character,pose:{root:[0,0,0],joints:{}},fishingState:fishing?{network:fishing}:null,yaw,x,y,height:CITY30_HEIGHT*zoom,animationFrame,dt:1/30,cacheKey:mode+':'+Math.floor(time*(mode==='idle'?8:20)),ambient:{night:typeof fxNight==='number'?fxNight:0}});
+ if(ok){city30RemoteIds.add(actor.id);if(fishing)drawRemoteFishingLine(actor,x,y,t,city30Renderer.getFishingVisual(actor.id));}
  return ok;
+}
+function drawRemoteFishingLine(actor,x,y,t,visual=null){
+ const f=actor.state.fishing;if(!f||!f.cast||![f.cast.x,f.cast.y].every(Number.isFinite))return;
+ const age=Math.max(0,Number(f.age)||0);if((f.phase==='reel'||f.phase==='failed')&&age>2.5&&!visual?.line)return;
+ if(visual&&!visual.line)return;
+ if(f.phase==='cast'&&age<.7&&!visual)return;
+ const [tx,ty]=P(f.cast.x,f.cast.y),start=visual?.tip||[x+(tx>=x?17:-17)*zoom,y-39*zoom],u=visual?.progress??(f.phase==='cast'?Math.min(1,(age-.7)/.95):f.phase==='reel'||f.phase==='failed'?Math.max(0,1-age/2.5):1),bx=start[0]+(tx-start[0])*u,by=start[1]+(ty-start[1])*u+Math.sin(t/240)*zoom*u;
+ g.save();if(!visual){g.strokeStyle=f.rod==='ocean_rod'?'#b49ae8':f.rod==='river_rod'?'#72c5cb':'#d7bc82';g.lineWidth=2.5*zoom;g.beginPath();g.moveTo(x,y-26*zoom);g.lineTo(start[0],start[1]);g.stroke();}
+ g.strokeStyle='#e7d9bd';g.lineWidth=1;g.beginPath();g.moveTo(...start);g.quadraticCurveTo((start[0]+bx)/2,(start[1]+by)/2+6*zoom*u,bx,by);g.stroke();g.fillStyle='#db8e8f';g.beginPath();g.ellipse(bx,by,2.5*zoom,1.5*zoom,0,0,Math.PI*2);g.fill();g.restore();
 }
 function drawRemote22(actor,t){
  const [x,y]=P(actor.x,actor.y),m=actor.motion22,api=window.KEKIPCityAvatar22;
@@ -548,7 +558,7 @@ function drawRemote22(actor,t){
   const angle=Number.isFinite(m.angle)?m.angle:0;
   const angularDelta=Number.isFinite(cache.angle)?Math.abs(Math.atan2(Math.sin(angle-cache.angle),Math.cos(angle-cache.angle))):Infinity;
   if(cache.key!==key||(moving&&t-cache.at>=33)||(!moving&&angularDelta>.01&&t-cache.at>=33)||(!moving&&cache.moving)){cache.ctx.clearRect(0,0,size,size);window.KEKIPBaseAvatar.render(cache.ctx,{character:ch,selection:cache.selection,dir:m.dir,mode:m.mode||'idle',phase:m.phase,motion:m,height:api.HEIGHT,x:size/2,y:footY,shadow:false});cache.at=t;cache.key=key;cache.angle=angle;cache.moving=moving;}
-  g.drawImage(cache.canvas,x-size*zoom/2,y-footY*zoom,size*zoom,size*zoom);}
+  g.drawImage(cache.canvas,x-size*zoom/2,y-footY*zoom,size*zoom,size*zoom);if(cityFishingPersistent&&actor.state.fishing)drawRemoteFishingLine(actor,x,y,t);}
  }
  catch(error){g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);}
  g.save();g.font='600 '+Math.max(10,12*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='#24182e';g.lineWidth=3;
