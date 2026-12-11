@@ -27,14 +27,14 @@ function createFishingRounds({now=Date.now,random=secureRandom,seed=()=>crypto.r
   const r={id:roundId,session,online:!!online,cityId:online?.id,habitat:target.waterBody,fish:rollCityFish(target.waterBody,random),seed:seed()>>>0,loadout,biteAt,expiresAt:biteAt+2500,phase:'waiting'};
   if(online&&!city.updateFishing(accountId,session,r.id,'cast',Math.max(1000,r.expiresAt-startedAt),loadout.rod))throw error('Kıyıda sabit dur ve tekrar dene.',409);
   rounds.set(accountId,r);cooldowns.set(accountId,startedAt+7500);
-  return {id:r.id,habitat:r.habitat,biteInMs:biteAt-startedAt,biteWindowMs:2500,loadout};
+  return {id:r.id,habitat:r.habitat,biteInMs:biteAt-now(),biteWindowMs:2500,loadout};
   }catch(e){if(reserved)city.updateFishing(accountId,session,roundId,'cancel');throw e;}finally{starting.delete(accountId);}
  }
  async function hook(accountId,session,id){
-  const r=owned(accountId,session,id),t=now();if(r.phase!=='waiting')throw error('Tur zaten başladı.',409);
+  const r=owned(accountId,session,id),t=now();if(r.phase==='tracking')return {id:r.id,seed:r.seed,candidate:{id:r.fish.id,difficulty:r.fish.difficulty,zoneBonus:r.loadout.zoneBonus},maxTicks:5400};if(r.phase!=='waiting')throw error('Tur zaten başladı.',409);
   if(t<r.biteAt-150)throw error('Balık henüz oltaya vurmadı.',409);
-  if(r.online&&!city.updateFishing(accountId,session,id,'idle',50000))throw error('Şehirdeki av sona erdi.',409);
-  r.phase='tracking';r.hookedAt=t;r.expiresAt=t+50000;
+  if(r.online&&!city.updateFishing(accountId,session,id,'idle',60000))throw error('Şehirdeki av sona erdi.',409);
+  r.phase='tracking';r.hookedAt=t;r.expiresAt=t+60000;
   return {id:r.id,seed:r.seed,candidate:{id:r.fish.id,difficulty:r.fish.difficulty,zoneBonus:r.loadout.zoneBonus},maxTicks:5400};
  }
  async function finish(db,accountId,session,id,payload){
