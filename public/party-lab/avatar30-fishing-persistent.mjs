@@ -1,6 +1,6 @@
 // Opt-in persistent fishing mode. The offline pilot remains independent.
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
-import {createFishTracking,trackingRandom} from './avatar30-fish-tracking.mjs?v=1';
+import {createFishTracking,trackingRandom} from './avatar30-fish-tracking.mjs?v=2';
 async function requestRound(action,body){
  const res=await fetch('/api/city/fishing/round/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
  const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Balıkçılık bağlantısı kurulamadı.'),{status:res.status});return data;
