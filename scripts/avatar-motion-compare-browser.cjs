@@ -97,7 +97,10 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
   }));
   const result={character:r.character,lowestAnkleRange:Math.max(...lowest)-Math.min(...lowest),rootVerticalRange:Math.max(...samples.map(f=>f.rootPosition[1]))-Math.min(...samples.map(f=>f.rootPosition[1])),maxNearSeamAngleRad:Math.max(...seamAngles),feet};
   assert.ok(samples.every(f=>f.rootPosition.every(Number.isFinite)&&f.bones.every(b=>b.worldPosition.every(Number.isFinite))));
-  assert.ok(result.lowestAnkleRange<1e-4);
+  const sole=samples.map(f=>f.soleGroundY);
+  assert.ok(sole.every(Number.isFinite));
+  result.lowestSoleRange=Math.max(...sole)-Math.min(...sole);
+  assert.ok(result.lowestSoleRange<1e-4);
   return result;
  });
  fs.writeFileSync(path.join(out,'walking-diagnostics.json'),JSON.stringify(walkingDiagnostics,null,2));
