@@ -49,7 +49,7 @@ async function sellFish(db,accountId,id,expectedPrice){
 }
 function attachCityFishSales(app,accounts){
  const enabled=()=>process.env.KEKIP_FISHING_REWARDS_ENABLED==='true'&&process.env.KEKIP_FISHING_SALES_ENABLED==='true';
- const handle=fn=>async(req,res)=>{try{const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await fn(db,a.id,req));}catch(e){res.status(e.status||503).json({error:e.status?e.message:'Balık satış işlemi şu anda yapılamıyor.'});}};
+ const handle=fn=>async(req,res)=>{try{res.set('Cache-Control','no-store');if(req.method==='POST')accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await fn(db,a.id,req));}catch(e){res.status(e.status||503).json({error:e.status?e.message:'Balık satış işlemi şu anda yapılamıyor.'});}};
  app.get('/api/city/fishing/sales',handle((db,id,req)=>quoteFishSales(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(100,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0))})));
  app.post('/api/city/fishing/sales',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık satışı henüz etkin değil.',503);return sellFish(db,id,req.body?.id,req.body?.expectedPrice);}));
 }
