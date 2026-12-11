@@ -757,7 +757,7 @@ if(cityGeceRequested){
  };
  import('./city-inventory-ui.mjs?v=20').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
  import('./city-fish-book-ui.mjs?v=3').then(({createFishBookUI})=>{cityFishBookUI=createFishBookUI(itemUIOptions);}).catch(e=>console.warn('City fish book UI unavailable',e));
- import('./city-fishing-shop-ui.mjs?v=23').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
+ import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
   if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
