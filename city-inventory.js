@@ -54,7 +54,7 @@ async function readInventory(db,accountId,{category=null,limit=50,offset=0}={}){
 }
 function attachCityInventory(app,accounts){
  app.get('/api/city/inventory',async(req,res)=>{
-  try{const db=await accounts.database(),a=await accounts.requireAccount(db,req),category=req.query.category??null;
+  try{res.set('Cache-Control','no-store');const db=await accounts.database(),a=await accounts.requireAccount(db,req),category=req.query.category??null;
    if(category!==null&&(typeof category!=='string'||!token.test(category)))return res.status(400).json({error:'Geçersiz kategori.'});
    const limit=Math.max(1,Math.min(100,parseInt(req.query.limit,10)||50)),offset=Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0));
    res.json(await readInventory(db,a.id,{category,limit,offset}));
