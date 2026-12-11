@@ -6,6 +6,7 @@ const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,co
 // User-selected local models take precedence. Original assets remain fallbacks.
 const folder='./city-art/fish-shop-selected/';
 const selected={
+ floor:['floor_wood_large.gltf'],floorDark:['floor_wood_large_dark.gltf'],
  merchant:['cozy-villager-fisherman.glb'],
  counter:['tackle-shop-counter.glb','counter'],
  trophyBass:['fish-trophy-mounts.glb','Trophy_Bass'],
@@ -39,6 +40,7 @@ export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('ima
 
 let loading=null,revision=0;
 export function getRevision(){return revision;}
+export function has(key){return sprites.has(key);}
 function disposeModel(model){
  const geometries=new Set(),materials=new Set(),textures=new Set();
  model.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
@@ -194,7 +196,7 @@ async function load(){
   root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);audit.bounds={min:bounds.min.toArray(),max:bounds.max.toArray()};audit.missing=audit.parts.filter(p=>!p.ok).length;root.userData.remainders=garbage;return root;
  }
  try{
-  for(const key of [...Object.keys(retail),...Object.keys(selected)]){
+  for(const key of ['floor','floorDark',...Object.keys(retail),...Object.keys(selected).filter(k=>!k.startsWith('floor'))]){
    const id=sources[key];
    let model,full,detached=[];
    try{
@@ -231,7 +233,7 @@ async function load(){
     model.updateMatrixWorld(true);
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
-    if(!retail[key])model.position.sub(new T.Vector3(center.x,box.min.y,center.z));model.updateMatrixWorld(true);
+    if(!retail[key])model.position.sub(new T.Vector3(center.x,key.startsWith('floor')?box.max.y:box.min.y,center.z));model.updateMatrixWorld(true);
     const scene=new T.Scene();scene.add(model);
     scene.add(new T.HemisphereLight(0xffeedb,0x776486,2.0));
     const keyLight=new T.DirectionalLight(0xffe2b5,3.2);keyLight.position.set(-3,6,4);scene.add(keyLight);
@@ -239,7 +241,7 @@ async function load(){
     // Fit the complete projected model instead of assuming all source packs share one scale.
     const extent=Math.max(size.x,size.y,size.z),distance=Math.max(6,extent*3);
     const camera=new T.OrthographicCamera(-extent,extent,extent,-extent,.001,distance+extent*4);
-    const target=new T.Vector3(0,size.y*.5,0),direction=(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(1.6,.7,6):new T.Vector3(5,4.0825,5)).normalize();
+    const target=new T.Vector3(0,key.startsWith('floor')?-size.y*.5:size.y*.5,0),direction=(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(1.6,.7,6):new T.Vector3(5,4.0825,5)).normalize();
     camera.position.copy(target).addScaledVector(direction,distance);camera.lookAt(target);camera.updateMatrixWorld(true);
     const fitted=new T.Box3().setFromObject(model),view=fitted.clone().applyMatrix4(camera.matrixWorldInverse);
     const half=Math.max(view.max.x-view.min.x,view.max.y-view.min.y)*.56;
