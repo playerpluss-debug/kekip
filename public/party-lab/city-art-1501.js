@@ -6279,6 +6279,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Balıkçıyla konuş';
  return;
 }if(W.sceneId==='shop-interior'){
+ root.CityKekipShopAssets?.prepare();
  const perf=root.ShopPerf22??={samples:[],count:0,sum:0,peak:0,reset(){this.samples=[];this.count=0;this.sum=0;this.peak=0;},report(){const s=[...this.samples].sort((a,b)=>a-b);return {frames:this.count,mean:this.count?this.sum/this.count:0,p95:s[Math.floor((s.length-1)*.95)]||0,peak:this.peak};}};
  const shopStarted=performance.now();
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
@@ -6567,7 +6568,7 @@ function miniMapLayout(world,width,height){
  return {columns,rows,scale,left:(width-columns*scale)/2,top:(height-rows*scale)/2};
 }
 const miniMapBuildingIcons={'fishing-shop':'shop',cinema:'cinema',shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
-const miniMapBuildingNames={'fishing-shop':'KEKIP Balıkçı',cinema:'KEKIP Sinema',shop:'Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
+const miniMapBuildingNames={'fishing-shop':'KEKIP Balıkçı',cinema:'KEKIP Sinema',shop:'KEKIP Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
 const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
  cinema:[[[-4,-3],[4,-3],[4,3],[-4,3],[-4,-3]],[[-2,-3],[-2,3]],[[2,-3],[2,3]],[[-4,0],[-2,0]],[[2,0],[4,0]]],
