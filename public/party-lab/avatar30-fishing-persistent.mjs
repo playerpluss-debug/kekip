@@ -2,7 +2,7 @@
 import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=6';
 import {createFishTracking,trackingRandom} from './avatar30-fish-tracking.mjs?v=2';
 async function requestRound(action,body){
- const res=await fetch('/api/city/fishing/round/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
+ const res=await fetch('/api/city/fishing/round/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
  const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Balıkçılık bağlantısı kurulamadı.'),{status:res.status});return data;
 }
 export function createPersistentFishingRound(profiles,{request=requestRound,now=()=>performance.now()}={}){
@@ -27,7 +27,8 @@ export function createPersistentFishingRound(profiles,{request=requestRound,now=
  function input(){
   const s=snapshot();if(pending||game)return 'busy';if(s.phase==='ready'||s.phase==='done')return start()?'cast':'busy';
   if(!s.bite)return 'early';const g=generation,id=roundId;pending='hook';
-  Promise.resolve(request('hook',{id})).then(r=>{
+  async function hookRequest(){try{return await request('hook',{id});}catch(e){if(e.status&&e.status<500)throw e;return request('hook',{id});}}
+  hookRequest().then(r=>{
    if(g!==generation)return;game=createFishTracking(r.candidate,{random:trackingRandom(r.seed)});held=lastHeld=false;events=[];hookedAt=now();pending=null;
   }).catch(e=>{if(g!==generation)return;pending=null;error=e.message;remoteCancel(id);roundId=null;clock.resolve({success:false});});
   return 'challenge';
@@ -36,10 +37,11 @@ export function createPersistentFishingRound(profiles,{request=requestRound,now=
  function finish(){
   const g=generation,id=roundId,payload={id,ticks:game.snapshot().tick,events:[...events]};pending='save';game=null;held=false;
   async function submit(){try{return await request('finish',payload);}catch(e){if(e.status&&e.status<500&&e.status!==409)throw e;return request('finish',payload);}}
-  submit().then(r=>{if(g!==generation)return;pending=null;saved=!!r.success;clock.resolve(r.success?{success:true,fish:r.fish}:{success:false});}).catch(e=>{if(g!==generation)return;pending=null;error=e.message||'Balık kaydedilemedi.';clock.resolve({success:false});});
+  submit().then(r=>{if(g!==generation)return;pending=null;saved=!!r.success;clock.resolve(r.success?{success:true,fish:r.fish}:{success:false});}).catch(e=>{if(g!==generation)return;pending=null;error=(e.message||'Balık kaydedilemedi.')+' · Envanterini kontrol et.';remoteCancel(id);roundId=null;clock.resolve({success:false});});
  }
  function update(dt){
   const s=clock.update(dt);
+  if(game&&now()-hookedAt>55000){const id=roundId;game=null;held=false;roundId=null;error='Mini oyun süresi doldu.';remoteCancel(id);clock.resolve({success:false});return snapshot();}
   if(game){
    const q=game.snapshot(),maxTicks=Math.max(0,Math.floor((now()-hookedAt)*120/1000)),n=Math.min(12,Math.max(0,maxTicks-q.tick));
    if(n){
