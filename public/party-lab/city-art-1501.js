@@ -6258,7 +6258,7 @@ let traceButton=null,traceCopy=null,traceReport=null,traceMeta=null;
 function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=performance.now(),tracing=frameTrace.active;let traceAt=start;const ms=last?Math.max(0,t-last):0,dt=Math.min(.05,ms/1000);last=t;applyQuality(t,ms);let px=p.x,py=p.y;let sx=Number(keys.has('right'))-Number(keys.has('left'))+joyX,sy=Number(keys.has('down'))-Number(keys.has('up'))+joyY;if(typeof advanceCitySeatExit==='function')advanceCitySeatExit(dt);if((sx||sy)&&typeof requestCitySeatExit==='function'&&requestCitySeatExit()){sx=sy=0;}if((typeof cityFishingMovementLocked==='function'&&cityFishingMovementLocked())||document.querySelector('dialog[open]')){sx=sy=0;}if(sx||sy){activity?.fishingRound?.cancel();activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)));}const online=root.CityOnline?.online;root.CityOnline?.input(sx,sy,running);const change=online?root.CityOnline.sync(p,t,dt,!!(sx||sy)):root.CityRegions1601?.advance(p,t,Math.hypot(p.x-px,p.y-py)>1e-6);if(change){if(typeof city22State!=='undefined')city22State=null;records.clear();surfaceCache.clear();resetStreetCache();plazaTiles.clear();gardenTiles.clear();coastTiles.clear();weatherTiles=new WeakMap();groundProfiles.clear();clearGroundRasterResidents();groundWorld=null;viewKey=null;viewIndex=null;clearSceneOrder();proximity.clear();waterGeometryCache=new WeakMap();pierVisualCache=new WeakMap();bindWorld(W);rebuildRegionMap?.();activity?.fishingRound?.cancel();activity=null;frameKey="";px=p.x;py=p.y;const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;notice=change.label;noticeUntil=t+2200;}if(change){zoom=citySceneZoom();}
  const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);
  let tx=q.x,ty=q.y;
- if(W.sceneId==='shop-interior'){
+ if(['shop-interior','fish-shop-interior'].includes(W.sceneId)){
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
   const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+150)/2;
@@ -6268,7 +6268,13 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   ty=centerY+Math.max(-my,Math.min(my,q.y-centerY));
   if(change){cam.x=tx;cam.y=ty;}
  }
- cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='shop-interior'){
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='fish-shop-interior'&&root.CityFishShopInterior){
+ const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
+ root.CityFishShopInterior.paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
+ const station=W.nearby(p);msg.textContent=station?.kind==='fish-trader'?'Balıkçı · Balık sat, olta veya yem al':station?.kind==='exit'?'Şehre dön':'Balıkçı Dükkânı · Tezgâha yaklaş';
+ act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Balıkçıyla konuş';
+ return;
+}if(W.sceneId==='shop-interior'){
  const perf=root.ShopPerf22??={samples:[],count:0,sum:0,peak:0,reset(){this.samples=[];this.count=0;this.sum=0;this.peak=0;},report(){const s=[...this.samples].sort((a,b)=>a-b);return {frames:this.count,mean:this.count?this.sum/this.count:0,p95:s[Math.floor((s.length-1)*.95)]||0,peak:this.peak};}};
  const shopStarted=performance.now();
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
