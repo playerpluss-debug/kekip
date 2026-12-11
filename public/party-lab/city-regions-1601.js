@@ -88,7 +88,16 @@ function create(city){
  if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
- const changed=current!==target,from=current.id;current=target;p.x=x;p.y=y;
+ const changed=current!==target,from=current.id;
+ // Client may lose its party connection indoors. Retain an accessible
+ // outdoor doorway for a local exit without trusting remote room coordinates.
+ if(changed&&['shop-interior','fish-shop-interior'].includes(scene)){
+  const action=scene==='fish-shop-interior'?'fishShop':'shop';
+  const entry=city.objects.find(o=>o.action===action)?.entry;
+  shopReturn=entry&&city.free(entry.x,entry.y)?{...entry}:city.free(p.x,p.y)&&from==='city'?{x:p.x,y:p.y}:{x:17,y:16};
+  pendingShop=null;
+ }
+ current=target;p.x=x;p.y=y;
  if(changed&&scene==='city'){pendingShop=null;shopReturn=null;}
  if(changed){arrivalAt=t;blockedUntil=t+900;return {from,to:scene,label:target.name};}
  return null;
