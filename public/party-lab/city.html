@@ -143,11 +143,12 @@ async function selectAvatar(ch,attempt=0){
 }
 let activity=null,notice='',noticeUntil=0;const act=document.getElementById('act');
 let shoreFishingCache=null,shoreFishButton=null;
-function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||['reel','failed','disappointed','display'].includes(state.phase)));}
+function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||(activity?.online&&['cast','idle'].includes(state.phase))||['reel','failed','disappointed','display'].includes(state.phase)));}
 function cityShoreTarget(){
- if(!cityFishingPilot||window.CityOnline?.online||W.sceneId!=='city'||typeof W.fishingShoreTarget!=='function')return null;
- const key=p.x+':'+p.y+':'+W.spatialRevision;
- if(shoreFishingCache?.key!==key)shoreFishingCache={key,target:W.fishingShoreTarget(p)};
+ if(!cityFishingPilot||(window.CityOnline?.online&&!cityFishingPersistent)||W.sceneId!=='city'||typeof W.fishingShoreTarget!=='function')return null;
+ const position=window.CityOnline?.online?window.CityOnline.position:p;if(!position)return null;
+ const key=position.x+':'+position.y+':'+W.spatialRevision;
+ if(shoreFishingCache?.key!==key)shoreFishingCache={key,target:W.fishingShoreTarget(position)};
  return shoreFishingCache.target;
 }
 function cityInteractionTarget(){
@@ -161,11 +162,11 @@ function updateShoreFishingButton(near){
  if(shoreFishButton)shoreFishButton.hidden=!show;
 }
 function startShoreFishing(target){
- if(!target||activity||window.CityOnline?.online||W.sceneId!=='city')return false;
+ if(!target||activity||(window.CityOnline?.online&&!cityFishingPersistent)||W.sceneId!=='city')return false;
  const now=performance.now(),fishing=city30Renderer?.getFishing(window.CityOnline?.character||selected);
  if(!fishing){const state=city30Renderer?.getFishingStatus(window.CityOnline?.character||selected);notice=state?.status==='error'?'Balıkçılık yükleme hatası: '+state.error:'Balıkçılık hazırlanıyor…';noticeUntil=now+3500;return false;}
- fishing.round.cancel();if(!fishing.round.start(target.waterBody,{x:p.x,y:p.y}))return false;
- activity={kind:'fish',id:target.id,start:now,entry:{x:p.x,y:p.y},cast:{...target.cast},waterBody:target.waterBody,direction:target.direction,fishingRound:fishing.round};frameKey='';return true;
+ const online=!!window.CityOnline?.online;fishing.round.cancel();if(!fishing.round.start(target.waterBody,{x:p.x,y:p.y,online}))return false;
+ activity={online,kind:'fish',id:target.id,start:now,entry:{x:p.x,y:p.y},cast:{...target.cast},waterBody:target.waterBody,direction:target.direction,fishingRound:fishing.round};frameKey='';return true;
 }
 function updateCityInteraction(t,near){updateShoreFishingButton(near);
  let label='Etkileşim',message='Sokaklarda dolaş.';
@@ -235,6 +236,7 @@ function interact(){
  const target=cityInteractionTarget(),now=performance.now();
  if(!target)return;
  if(target.kind==='shoreFishing'){startShoreFishing(target);return;}
+ if(target.action==='fish'&&window.CityOnline?.online&&cityFishingPersistent){const shore=cityShoreTarget();if(shore)startShoreFishing(shore);else{notice='Su kıyısına biraz daha yaklaş.';noticeUntil=now+2000;}return;}
  if(target.action==='fishShop'){
   if(!W.interactionApproach(p,target)){notice='Balıkçı dükkânının kapısına yaklaş.';noticeUntil=now+1800;return;}
   if(!cityFishingShopUI?.open()){notice='Balıkçı dükkânı hazırlanıyor…';noticeUntil=now+1800;}return;
@@ -361,7 +363,7 @@ if(city30Requested){
  }
  const pilotLabel=document.createElement('span');pilotLabel.textContent=cityGeceRequested?'Gece 3D · yükleniyor':'Avatar 30 · yükleniyor';pilotLabel.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#24182e;color:white;padding:6px 10px;border-radius:6px;font:12px system-ui;pointer-events:none';
  document.body.append(pilotLabel);
- if(cityFishingPilot){const fishingStatus=document.createElement('div');fishingStatus.setAttribute('role','status');fishingStatus.style.cssText='position:fixed;left:12px;top:74px;z-index:85;max-width:min(330px,72vw);padding:6px 9px;border-radius:8px;background:#302343ed;color:#e9d8ff;font:12px system-ui;pointer-events:none';document.body.append(fishingStatus);const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);fishingStatus.textContent=window.CityOnline?.online?'Balıkçılık testi · tek oyunculuya dön':city30Failed?'Balıkçılık · karakter motoru hatası':st?.status==='error'?'Balıkçılık · '+st.error:st?.status==='ready'?'Balıkçılık testi · hazır · gölet/deniz kıyısına yaklaş':'Balıkçılık testi · yükleniyor';};update();const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
+ if(cityFishingPilot){const fishingStatus=document.createElement('div');fishingStatus.setAttribute('role','status');fishingStatus.style.cssText='position:fixed;left:12px;top:74px;z-index:85;max-width:min(330px,72vw);padding:6px 9px;border-radius:8px;background:#302343ed;color:#e9d8ff;font:12px system-ui;pointer-events:none';document.body.append(fishingStatus);const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);fishingStatus.textContent=window.CityOnline?.online&&!cityFishingPersistent?'Balıkçılık testi · tek oyunculuya dön':city30Failed?'Balıkçılık · karakter motoru hatası':st?.status==='error'?'Balıkçılık · '+st.error:st?.status==='ready'?'Balıkçılık testi · hazır · gölet/deniz kıyısına yaklaş':'Balıkçılık testi · yükleniyor';};update();const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
  const pilotTimer=setInterval(()=>{const stats=city30Renderer?.stats;pilotLabel.textContent=city30Failed?'Karakter · hata: '+city30Stats.error:cityGeceRequested&&(window.CityOnline?.character||selected)==='gece'?(stats?.geceLoads?'Gece 3D · aktif':stats?.geceFailures?'Gece 3D · yükleme hatası (yedek model)':'Gece 3D · yükleniyor'):cityGeceRequested&&(window.CityOnline?.character||selected)==='golge'?(stats?.golgeLoads?'Gölge 3D · aktif':stats?.golgeFailures?'Gölge 3D · yükleme hatası (yedek model)':'Gölge 3D · yükleniyor'):city30Stats.draws?'Avatar 30 · aktif':'Avatar 30 · yükleniyor';if(cityMixamoRequested){const n=(stats?.geceMixamoFrames||0)+(stats?.mixamoFrames||0)+(stats?.golgeMixamoFrames||0);pilotLabel.textContent+=' · Mixamo '+(city30Stats.mixamoActive?'yürüyüş':'beklemede')+' · '+n+' kare';}if(cityRunningRequested)pilotLabel.textContent+=' · Koşu '+(stats?.runningFailures?'yedek':stats?.runningReady?'hazır':'yükleniyor')+' · '+(stats?.runningFrames||0)+' kare';if(stats?.activeClip)pilotLabel.textContent+=' · Klip: '+stats.activeClip;if(cityJumpingRequested)pilotLabel.textContent+=' · Zıplama '+(stats?.jumpingFailures||city30Stats.jumpImportError?'yedek':stats?.jumpingReady?'hazır':'yükleniyor')+' · '+(stats?.jumpingFrames||0)+' kare · İstek '+(city30Stats.jumpRequests||0)+(stats?.lastJumpClip?' · Son zıplama: '+stats.lastJumpClip:'');if(cityIdleTurnRequested)pilotLabel.textContent+=' · Bekleme '+(stats?.idleFrames||0)+' · Dönüş '+(stats?.turnFrames||0)+(stats?.lastTurnClip?' · '+stats.lastTurnClip:'');if(citySeatRequested)pilotLabel.textContent+=' · Oturma '+(stats?.seatingFrames||0)+' kare';const issue=stats?.seatingError||city30Stats.seatImportError||stats?.idleTurnError||city30Stats.idleTurnImportError||stats?.idleTurnErrors?.idle||stats?.idleTurnErrors?.left||stats?.idleTurnErrors?.right||stats?.jumpingError||stats?.jumpClipErrors?.jump||stats?.jumpClipErrors?.runJump||city30Stats.jumpImportError||stats?.runningError||stats?.walkingError;if(issue)pilotLabel.textContent+=' · '+issue.slice(0,130);},500);
  addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(pilotTimer);});
  Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=104'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
@@ -374,7 +376,7 @@ if(city30Requested){
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=7'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
   }:null;
-  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=9')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;jumpButton.disabled=false;
+  city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=10')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});
  window.KEKIPCity30Pilot=Object.freeze({get ready(){return city30Stats.ready&&!city30Failed;},get stats(){return {...city30Stats,failed:city30Failed,renderer:city30Renderer?.stats??null,quality:city30Quality,estimatedFrameRate:1/city30FrameMean};}});
@@ -425,7 +427,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
   const character=window.CityOnline?.character||selected;
-  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||window.CityOnline?.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);}
+  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||!!window.CityOnline?.online!==!!activity.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);const netFish=activity.online?window.CityOnline.position?.fishing:null;if(netFish){activity.cast=netFish.cast;activity.direction=netFish.direction;facing=Math.max(0,dirs.indexOf(netFish.direction))*Math.PI/4;}if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);}
   if(cityMixamoRequested){const profile=city30Renderer.getWalkingProfile('local',character);city30Bridge.setWalkingProfile(profile);city30Stats.walkingProfile=profile?{...profile}:null;}
   if(cityRunningRequested){const profile=city30Renderer.getRunningProfile('local',character);city30Bridge.setRunningProfile(profile);city30Stats.runningProfile=profile?{...profile}:null;}
   const intent=W.project(inputX+inputY,inputY-inputX);const intentYaw=Math.hypot(inputX,inputY)>.01?Math.atan2(intent.x-a.x,(intent.y-a.y)/.28):null;
@@ -676,7 +678,7 @@ document.addEventListener('visibilitychange',()=>{
   const button=document.getElementById('cityOnlineToggle'),label=document.getElementById('cityOnlineStatus');
   if(button){button.disabled=event.status==='connecting';button.textContent=event.status==='online'?'Parti şehrinden ayrıl':'Parti şehrine katıl';button.setAttribute('aria-pressed',String(event.status==='online'));}
   if(label)label.textContent=event.message||statusText[event.status]||event.status;
-  if(event.status!=='online'&&event.status!=='connecting'){view.clear();first=true;}
+  if(event.status!=='online'&&event.status!=='connecting'){view.clear();first=true;if(activity?.online&&activity.fishingRound){activity.fishingRound.cancel();activity=null;frameKey='';}}
   if(event.message){notice=event.message;noticeUntil=performance.now()+3500;}
  }
  function loadSocket(){
@@ -698,7 +700,7 @@ document.addEventListener('visibilitychange',()=>{
  }
  window.CityOnline={
   shop(action){return client?.shop(action,(ok,error)=>{if(!ok){notice=error;noticeUntil=performance.now()+3500;}});},
-  toggle,get online(){return client?.status==='online';},get character(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.character:null;},get look22(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.look22:null;},
+  toggle,get online(){return client?.status==='online';},get position(){return this.online?client.state?.players.find(a=>a.id===client.state.self):null;},get character(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.character:null;},get look22(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.look22:null;},
   input(sx,sy,run){if(!this.online)return;const length=Math.hypot(sx,sy),m=Math.min(1,length);client.setInput(length?(sx+sy)/(Math.SQRT2*length)*m:0,length?(sy-sx)/(Math.SQRT2*length)*m:0,run);},
   sync(position,t,dt,moving){
    if(!this.online||!client.state)return null;
@@ -733,6 +735,7 @@ if(cityGeceRequested){
  import('./city-fish-book-ui.mjs?v=1').then(({createFishBookUI})=>{cityFishBookUI=createFishBookUI(itemUIOptions);}).catch(e=>console.warn('City fish book UI unavailable',e));
  import('./city-fishing-shop-ui.mjs?v=4').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI(itemUIOptions);}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
   if(cityInventoryUI?.isOpen||cityFishBookUI?.isOpen||cityFishingShopUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)){if(!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();}else if(e.key===' '||e.key==='Enter'){e.stopPropagation();}return;}
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
    const ui=e.code==='KeyI'?cityInventoryUI:e.code==='KeyB'?cityFishBookUI:null;
