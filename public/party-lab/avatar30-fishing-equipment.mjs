@@ -1,7 +1,7 @@
 // Equipment adapter for the approved Bamboo Fishing Rod asset.
 // The city owns water coordinates; the offscreen avatar renderer owns the rod.
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {solveFishingElbow} from './avatar30-city-fishing.mjs?v=3';
+import {solveFishingElbow} from './avatar30-city-fishing.mjs?v=4';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
 const phases=new Set(['cast','idle','reel','failed']);

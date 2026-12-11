@@ -3,7 +3,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createDirectionRetargeter} from './avatar30-mixamo.mjs?v=8';
 import {createFishingLibrary} from './avatar30-fishing-source.mjs?v=2';
-import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=3';
+import {fishDisplayTargets} from './avatar30-fishing-reward.mjs?v=4';
 import {createLocomotionGroundProbe} from './gece-walk-sole.mjs?v=2';
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,name] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=name+'_'+suffix;

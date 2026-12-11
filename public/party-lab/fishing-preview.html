@@ -6,7 +6,7 @@
 <main><h1>KEKIP Balıkçılık · Karakter provası</h1><p>Bu sayfa şehirden bağımsızdır. Orijinal Gece ve Gölge modelleri, beş hareket, bambu olta ve şamandıra ile deneme yapılır. Balık envanteri veya KC ödülü vermez.</p>
 <section><div class="controls"><button id="remote">Depodaki asetleri yükle</button><label>Yerel 3 dosya: <input id="files" type="file" multiple accept=".json,.glb"></label></div><small>fishing-motion-data.json, bamboo-rod.glb, bamboo-float.glb. Yerel seçim dosyaları sunucuya yüklemez.</small><p id="status" role="status">Asetler bekleniyor.</p></section>
 <div id="view"><div id="overlay">Hazır değil</div><div id="result" role="status" aria-live="polite" hidden>Balık kaçtı!<small>Balık oltadan kurtuldu.</small></div></div>
-<section class="controls"><select id="character"><option value="gece">Gece</option><option value="golge">Gölge</option></select><select id="angle"><option value="0">Ön</option><option value="45">Sağ çapraz</option><option value="-45">Sol çapraz</option><option value="90">Sağ</option><option value="-90">Sol</option><option value="180">Arka</option></select><button id="start" disabled>Oltayı at</button><button id="win" disabled>Başarılı çekiş</button><button id="fail" disabled>Balık kaçtı</button><button id="reset" disabled>Sıfırla</button></section>
+<section class="controls"><select id="character"><option value="gece">Gece</option><option value="golge">Gölge</option></select><select id="angle"><option value="0">Ön</option><option value="45">Sağ çapraz</option><option value="-45">Sol çapraz</option><option value="90">Sağ</option><option value="-90">Sol</option><option value="135">Arka sağ çapraz</option><option value="180">Arka</option><option value="-135">Arka sol çapraz</option></select><button id="start" disabled>Oltayı at</button><button id="win" disabled>Başarılı çekiş</button><button id="fail" disabled>Balık kaçtı</button><button id="reset" disabled>Sıfırla</button></section>
 <p>Başarılı çekişten sonra Victory ve iki elle sergileme pozu oynatılır. Gerçek balık modeli henüz seçilmediğinden sergilemede yalnızca iki el hedefi görülür.</p></main>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -14,9 +14,9 @@ import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTF
 import {loadGeceCityActor} from './gece-city-v79.mjs?v=168';
 import {loadGolgeCityActor} from './golge-city-glb.mjs?v=7';
 import {idlePose} from './avatar30-motion.mjs?v=181';
-import {createCityFishing} from './avatar30-city-fishing.mjs?v=3';
-import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=3';
-import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=3';
+import {createCityFishing} from './avatar30-city-fishing.mjs?v=4';
+import {createFishingEquipment} from './avatar30-fishing-equipment.mjs?v=4';
+import {createFishingPresentation} from './avatar30-fishing-reward.mjs?v=4';
 const el=id=>document.getElementById(id),view=el('view'),status=el('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x302a43);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;view.prepend(renderer.domElement);
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,.01,50);cam.position.set(0,4.65,6);cam.lookAt(0,.85,0);
