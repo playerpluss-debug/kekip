@@ -48,5 +48,16 @@
   }
   return true;
  }
- root.CityKekipShopAssets=Object.freeze({prepare,paint,status:()=>({name:'KEKIP Mağaza',version:2,phase,error,loaded:images.size,total:keys.length+1})});
+ function inspect({g,width,height,station,drawAvatar,character}){
+  if(!station||!['mirror','fitting'].includes(station.kind))return;
+  const mobile=width<600,w=Math.min(mobile?164:228,width-28),h=Math.min(mobile?224:300,height*.48),x=width-w-14,y=Math.max(75,Math.min(mobile?height*.22:height*.31,height-h-95));
+  g.save();g.fillStyle='#211a2ef2';g.strokeStyle='#a98bc9';g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,16);g.fill();g.stroke();
+  g.fillStyle='#f3eaff';g.textAlign='center';g.font='600 14px system-ui';g.fillText(station.kind==='mirror'?'Karakter önizlemesi':'Deneme alanı',x+w/2,y+24);
+  g.fillStyle='#b6a4ca';g.font='12px system-ui';g.fillText(character==='golge'?'Gölge':'Gece',x+w/2,y+43);
+  const ix=x+10,iy=y+50,iw=w-20,ih=Math.max(20,h-83);
+  g.fillStyle='#382944';g.beginPath();g.roundRect(ix,iy,iw,ih,10);g.fill();
+  if(!drawAvatar?.(g,ix,iy,iw,ih)){g.fillStyle='#d6c8e7';g.font='11px system-ui';g.fillText('Karakter hazırlanıyor…',x+w/2,iy+ih/2);}
+  g.fillStyle='#d5c4e7';g.font='11px system-ui';g.fillText('Bitir veya hareket et',x+w/2,y+h-12);g.restore();
+ }
+ root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:2,phase,error,loaded:images.size,total:keys.length+1})});
 })(window);
