@@ -487,7 +487,7 @@ for(const s of [-1,1]){
  const sw=gece?1.015:1.12,sl=gece?1.00:1.06;
  // P121: shared sole surface with material bands, no overlapping coplanar caps.
  const soleRows=gece?[[-.099,.001,.001,.038],[-.099,.077,.125,.038],[-.098,.089,.143,.038],[-.094,.098,.153,.038],[-.088,.101,.157,.038],[-.082,.102,.158,.038],[-.076,.102,.158,.038],[-.066,.101,.156,.038],[-.057,.099,.153,.038],[-.049,.094,.147,.038],[-.049,.001,.001,.038]]:[[-.099,.001,.001,.038],[-.099,.080,.132,.038],[-.098,.092,.145,.038],[-.095,.099,.154,.038],[-.089,.103,.159,.038],[-.081,.104,.160,.038],[-.078,.104,.160,.038],[-.072,.104,.160,.038],[-.061,.103,.159,.038],[-.053,.100,.155,.038],[-.049,.095,.149,.038],[-.049,.001,.001,.038]];
- const soleMesh=ringMesh(soleRows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),sole,foot,48);
+ const soleMesh=ringMesh(soleRows.map(([y,rx,rz,z])=>[y,rx*sw,rz*sl,0,z]),sole,foot,48);soleMesh.userData.soleSide=side;
  // Use vertex colours on a single material so the existing single-material skinning
  // and wet-weather pipeline can keep treating every shoe as one surface.
  const soleGeo=soleMesh.geometry,sp=soleGeo.getAttribute('position'),sc=new Float32Array(sp.count*3);
@@ -564,7 +564,7 @@ function bindSurface(source,weightFor){
   for(let j=0;j<4;j++){indices.push(raw[j]?boneIndex.get(raw[j][0]):0);weights.push(raw[j]?raw[j][1]/sum:0);}
  }
  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
- const result=new T.SkinnedMesh(geometry,source.material);result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
+ const result=new T.SkinnedMesh(geometry,source.material);if(source.userData.soleSide)result.userData.soleSide=source.userData.soleSide;result.castShadow=true;result.receiveShadow=true;result.frustumCulled=false;
  avatar.add(result);result.updateMatrixWorld(true);result.bind(skeleton);source.removeFromParent();source.geometry.dispose();return result;
 }
 bindSurface(collar,p=>{const n=blend(1.39,1.48,p.y)*.18;return [[chestBone,1-n],[neckBone,n]];});
@@ -622,6 +622,23 @@ avatar.traverse(o=>{
 // Explicitly refresh the transformed head and limb hierarchy before rebinding.
  avatar.updateMatrixWorld(true);skeleton.calculateInverses();
 avatar.traverse(o=>{if(o.isSkinnedMesh)o.bind(skeleton);});
+ // Capture actual rigid sole geometry in foot-bone space after compaction.
+ // Sampling these vertices needs no skinning or whole-avatar bounding box per frame.
+ const soleContacts=[];
+ avatar.traverse(o=>{
+  if(!o.isSkinnedMesh||!o.userData.soleSide)return;
+  const foot=joints[o.userData.soleSide].foot;
+  const toFoot=foot.matrixWorld.clone().invert().multiply(o.matrixWorld);
+  const p=o.geometry.getAttribute('position'),points=[];
+  for(let i=0;i<p.count;i++)points.push(new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(toFoot));
+  soleContacts.push({foot,points});
+ });
+ function soleGroundY(){
+  avatar.updateWorldMatrix(true,true);
+  let min=Infinity;
+  for(const {foot,points} of soleContacts){const e=foot.matrixWorld.elements;for(const p of points)min=Math.min(min,e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13]);}
+  return min;
+ }
 // P143: named attachment sockets are created after proportion remapping.
  // Socket transforms remain bone-local; props are owned by the calling game.
 const sockets=Object.create(null),attachments=new Map();
@@ -772,5 +789,5 @@ function dispose(){
  avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material))materials.add(m);});
  avatar.removeFromParent();skeleton.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-return Object.freeze({...rig,avatar,applyPose,dispose,...(headV1?{headRevision:'golge-v4',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
+return Object.freeze({...rig,avatar,applyPose,dispose,soleGroundY,...(headV1?{headRevision:'golge-v4',setHeadBlink(value){const v=T.MathUtils.clamp(Number.isFinite(value)?value:0,0,1);for(const eye of facialEyes)eye.setBlink(v);},headAudit(){return facialEyes.map(eye=>eye.audit());}}:{})});
 }
