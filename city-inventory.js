@@ -74,7 +74,7 @@ async function ensureHotbar(db){
 // Layout is separate from the item ledger. Only currently owned slot keys are placed.
 const layoutError=(message,status=400)=>Object.assign(Error(message),{status});
 const slotKeyValid=k=>typeof k==='string'&&k.length<=300&&/^(item:|stack:)/.test(k);
-const MAX_POSITION=100029;
+const MAX_POSITION=100019;
 function buildInventoryLayout(rows,saved=[]){
  const owned=new Map(rows.map(x=>[x.id,asSlot(x)])),placed=new Map(),seen=new Set();
  for(const p of saved){const n=Number(p.position);if(owned.has(p.slot_key)&&Number.isInteger(n)&&n>=0&&n<=MAX_POSITION&&!placed.has(n)&&!seen.has(p.slot_key)){placed.set(n,owned.get(p.slot_key));seen.add(p.slot_key);}}
@@ -133,7 +133,7 @@ async function setInventoryHotbar(db,accountId,index,key,{fromIndex=null,expecte
  if(key===null)await c.query('DELETE FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_index=$2',[accountId,index]);
  else{
  const owned=await c.query(SLOT_ROWS+' SELECT slot_key FROM slots WHERE slot_key=$2',[accountId,key]);if(!owned.rowCount)throw Object.assign(Error('Bu eşya artık envanterinde yok.'),{status:409});
- let displaced=null;if(fromIndex!==null){const q=await c.query('SELECT slot_index,slot_key FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND slot_index IN ($2,$3)',[accountId,fromIndex,index]);const src=q.rows.find(x=>x.slot_index===fromIndex),dst=q.rows.find(x=>x.slot_index===index);if(src?.slot_key!==key||(dst?.slot_key??null)!==expectedTarget)throw layoutError('Hızlı erişim değişti. Listeyi yenile.',409);if(fromIndex===index){await c.query('COMMIT');return {ok:true};}displaced=dst?.slot_key||null;}
+ let displaced=null;if(fromIndex!==null){const q=await c.query(SLOT_ROWS+' SELECT h.slot_index,h.slot_key FROM kekip_city_inventory_hotbar h JOIN slots s ON h.slot_key=s.slot_key WHERE h.account_id=$1 AND h.slot_index IN ($2,$3)',[accountId,fromIndex,index]);const src=q.rows.find(x=>x.slot_index===fromIndex),dst=q.rows.find(x=>x.slot_index===index);if(src?.slot_key!==key||(dst?.slot_key??null)!==expectedTarget)throw layoutError('Hızlı erişim değişti. Listeyi yenile.',409);if(fromIndex===index){await c.query('COMMIT');return {ok:true};}displaced=dst?.slot_key||null;}
  await c.query('DELETE FROM kekip_city_inventory_hotbar WHERE account_id=$1 AND (slot_key=$2 OR slot_index=$3)',[accountId,key,index]);
  await c.query('INSERT INTO kekip_city_inventory_hotbar(account_id,slot_index,slot_key) VALUES($1,$2,$3)',[accountId,index,key]);
  if(displaced)await c.query('INSERT INTO kekip_city_inventory_hotbar(account_id,slot_index,slot_key) VALUES($1,$2,$3)',[accountId,fromIndex,displaced]);
