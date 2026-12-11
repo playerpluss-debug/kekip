@@ -80,7 +80,19 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
      }
      return Math.sqrt(sum/weight);
     }
-    results.push({character,speed,correctionRange:profile.correctionRange,rawRms:measure(raw),correctedRms:measure(corrected)});
+    const rawRms=measure(raw),correctedRms=measure(corrected);
+    const pose=()=>rig.bones.map(b=>rig.avatar.worldToLocal(b.getWorldPosition(new T.Vector3())).toArray());
+    let maxDirectionError=0;
+    for(const phase of [0,.25,.5,.75]){
+     rig.avatar.rotation.y=0;rig.avatar.position.set(0,0,0);corrected.sample(phase*corrected.duration);
+     const reference=pose();
+     for(let direction=0;direction<8;direction++){
+      rig.avatar.rotation.y=direction*Math.PI/4;rig.avatar.position.set(2,.4,-3);corrected.sample(phase*corrected.duration);
+      const current=pose();
+      for(let j=0;j<reference.length;j++)maxDirectionError=Math.max(maxDirectionError,Math.hypot(...reference[j].map((v,k)=>v-current[j][k])));
+     }
+    }
+    results.push({character,speed,correctionRange:profile.correctionRange,rawRms,correctedRms,maxDirectionError});
    }finally{raw?.dispose();corrected?.dispose();rig.dispose();}
   }
   return results;
@@ -90,6 +102,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
   assert.ok(Number.isFinite(result.speed)&&result.speed>0&&result.speed<3,JSON.stringify(result));
   assert.ok(result.correctionRange<=.111,JSON.stringify(result));
   assert.ok(Number.isFinite(result.correctedRms)&&result.correctedRms<=result.rawRms+1e-5,JSON.stringify(result));
+  assert.ok(Number.isFinite(result.maxDirectionError)&&result.maxDirectionError<1e-4,JSON.stringify(result));
  }
  // Exercise the embedded Walking clip through the same UI used by players.
  await page.locator('#builtin').click();
