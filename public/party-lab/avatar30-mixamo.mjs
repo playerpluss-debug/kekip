@@ -66,9 +66,9 @@ function createDirectionRetargeter(rigs,source){
    const axis=child?dir(bone,child).applyQuaternion(qWorld(bone).invert()):new T.Vector3(0,name.endsWith('_hand')?-1:name==='head'?1:0,name.endsWith('_foot')?1:0);
    return [{bone,axis,sourceRest:transform(sourceRest),restWorld:qWorld(bone)}];
   });
-  return {rig,transform,rest,links,ground,floor};
+  return {rig,transform,rest,links,ground,floor,feet,forward:targetBasis.z,profile:null};
  });
- function sample(seconds){
+ function sampleRaw(seconds){
   const t=((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
   for(const {rig,transform,rest,links,ground,floor} of targets){
    for(const {b,q,p,s} of rest){b.quaternion.copy(q);b.position.copy(p);b.scale.copy(s);}
@@ -93,7 +93,53 @@ function createDirectionRetargeter(rigs,source){
    const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
   }
  }
- return {duration:source.duration,bones:source.bones,tracks:source.tracks,missing:source.missing,sample,dispose:()=>source.dispose()};
+ // Calibrate a constant ground speed from stance-foot velocity, then use
+ // a bounded periodic pelvis correction to reduce residual forward slip.
+ // This is a visual gait adjustment; never change the game's world position.
+ const steps=62,dt=source.duration/steps;
+ if(source.soleContact&&targets.every(t=>typeof t.rig.soleSupportHeights==='function')){
+  const frames=targets.map(()=>[]);
+  for(let i=0;i<=steps;i++){
+   sampleRaw(i*dt);
+   targets.forEach((target,j)=>{
+    const heights=target.rig.soleSupportHeights();
+    frames[j].push({heights:[heights.left,heights.right],z:target.feet.map(b=>b.getWorldPosition(new T.Vector3()).dot(target.forward))});
+   });
+  }
+  targets.forEach((target,j)=>{
+   const f=frames[j],velocities=[];
+   for(let i=0;i<steps;i++){
+    const a=f[i],b=f[i+1],h=a.heights.map((v,k)=>(v+b.heights[k])*.5),low=Math.min(...h);
+    const w=h.map(v=>Math.exp(-Math.max(0,v-low)/.012));
+    const v=-a.z.reduce((sum,z,k)=>sum+w[k]*(b.z[k]-z),0)/(dt*(w[0]+w[1]));
+    velocities.push(v);
+   }
+   // Circular smoothing limits abrupt stance changes in double support.
+   const smooth=velocities.map((_,i)=>(velocities[(i+steps-1)%steps]+2*velocities[i]+velocities[(i+1)%steps])/4);
+   const speed=smooth.reduce((a,b)=>a+b,0)/steps;
+   if(!Number.isFinite(speed)||speed<=0||speed>3)return;
+   const offsets=[0];for(const v of smooth)offsets.push(offsets.at(-1)+(v-speed)*dt);
+   const mean=offsets.slice(0,steps).reduce((a,b)=>a+b,0)/steps;
+   const peak=Math.max(...offsets.map(v=>Math.abs(v-mean)));
+   const strength=Math.min(1,.055/Math.max(peak,1e-6));
+   target.profile={speed,offsets:offsets.map(v=>(v-mean)*strength),strength};
+  });
+ }
+ function sample(seconds){
+  sampleRaw(seconds);
+  const phase=((seconds%source.duration)+source.duration)%source.duration/source.duration*steps;
+  const i=Math.floor(phase),u=phase-i;
+  for(const target of targets){
+   const p=target.profile;if(!p)continue;
+   const correction=T.MathUtils.lerp(p.offsets[i],p.offsets[Math.min(steps,i+1)],u);
+   const root=target.rig.root,world=root.getWorldPosition(new T.Vector3()).addScaledVector(target.forward,correction);
+   root.position.copy(root.parent.worldToLocal(world));target.rig.avatar.updateMatrixWorld(true);
+  }
+ }
+ sample(0);
+ return {duration:source.duration,bones:source.bones,tracks:source.tracks,missing:source.missing,sample,
+  gaitProfiles:targets.map(t=>({character:t.rig.character,modelSpeed:t.profile?.speed??null,correctionRange:t.profile?Math.max(...t.profile.offsets)-Math.min(...t.profile.offsets):0,strength:t.profile?.strength??0})),
+  dispose:()=>source.dispose()};
 }
 
 // Walking.fbx supplied for KEKIP: bind directions + 32 actual animation frames,
