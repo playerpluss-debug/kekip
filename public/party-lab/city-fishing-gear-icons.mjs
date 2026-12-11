@@ -1,10 +1,3 @@
-// Original lightweight equipment illustrations, shared by shop and inventory.
-const rod=(a,b,c,heavy=false)=>`<path d="M15 84Q42 45 82 14" fill="none" stroke="#121c2f" stroke-width="6" stroke-linecap="round"/><path d="M15 84Q42 45 82 14" fill="none" stroke="${a}" stroke-width="3.5" stroke-linecap="round"/><path d="M14 85l13-18" stroke="${b}" stroke-width="9" stroke-linecap="round"/><path d="m16 79 4 3m2-11 4 3" stroke="${c}" stroke-width="2"/><path d="m31 64 6 4m13-24 4 4m10-16 4 4" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="70" r="${heavy?10:8}" fill="${a}" stroke="${c}" stroke-width="3"/><circle cx="34" cy="70" r="3" fill="${c}"/><path d="m36 71 8 6 4-4" fill="none" stroke="${c}" stroke-width="2.5"/><path d="M82 14Q89 41 82 66v7q0 7-6 6" fill="none" stroke="#bddcf0" stroke-width="1.4" stroke-linecap="round"/>`;
-const art={
- bamboo_rod:rod('#c6aa66','#765034','#e8d69e'),
- river_rod:rod('#58b9c7','#815638','#c3e5ed'),
- ocean_rod:rod('#9673d6','#332b47','#edc47c',true),
- worm_bait:'<ellipse cx="50" cy="75" rx="35" ry="12" fill="#22142d" opacity=".4"/><path d="M25 72C4 57 41 40 49 59S83 75 75 40 51 17 43 27" fill="none" stroke="#703a4b" stroke-width="17" stroke-linecap="round"/><path d="M25 72C4 57 41 40 49 59S83 75 75 40 51 17 43 27" fill="none" stroke="#de8d83" stroke-width="12" stroke-linecap="round"/><path d="m21 61 6 8m11-18 4 9m16 4 3-8m13-15-9 2m-2-17-6 8" stroke="#a65262" stroke-width="2" stroke-linecap="round"/>',
- glow_bait:'<circle cx="50" cy="49" r="37" fill="#c6a1ff" opacity=".13"/><path d="M38 19h24l-2 16 15 40q0 10-25 10T25 75l15-40z" fill="#5a477c" stroke="#d0b1ff" stroke-width="2.5"/><path d="M33 60q17-9 34 0l7 15q-2 7-24 7t-23-7z" fill="#75e8d0" opacity=".85"/><rect x="37" y="14" width="26" height="10" rx="4" fill="#e2c4ff"/><path d="m49 42 3 8 8 3-8 3-3 8-3-8-8-3 8-3zm24-19 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff3c4"/>'
-};
-export function fishingGearIcon(key){const body=art[key];if(typeof body!=='string')return null;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'+body+'</svg>');}
+// Compatibility adapter for earlier shop and inventory consumers.
+import {cityItemIcon} from './city-item-icons.mjs?v=1';
+export function fishingGearIcon(key){return ['bamboo_rod','river_rod','ocean_rod','worm_bait','glow_bait'].includes(key)?cityItemIcon(key):null;}
