@@ -1,5 +1,5 @@
 'use strict';
-const {ensureInventorySchema,grantInventoryItem}=require('./city-inventory');
+const {ensureInventorySchema,grantInventoryItem,requireInventorySpace}=require('./city-inventory');
 const PRODUCTS=Object.freeze([
  {key:'bamboo_rod',name:'Bambu olta',category:'equipment',price:0,quantity:1,zoneBonus:0,description:'Ücretsiz başlangıç oltası.'},
  {key:'river_rod',name:'Akarsu oltası',category:'equipment',price:80,quantity:1,zoneBonus:.035,description:'Yakalama alanı 3,5 yüzde puan genişler.'},
@@ -25,7 +25,8 @@ async function buyEquipment(db,id,key,requestId,expectedPrice){
   if(prior.rowCount)return {ok:true,alreadyPurchased:true};
   if(p.category==='equipment'){const q=await c.query('SELECT 1 FROM kekip_city_inventory WHERE account_id=$1 AND item_key=$2 AND category=$3 AND quantity>0',[id,key,p.category]);if(q.rowCount)fail('Bu oltaya zaten sahipsin.',409);}
   const balance=await c.query('SELECT coalesce(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[id]);if(Number(balance.rows[0].balance)<p.price)fail('Yeterli KC yok.',409);
-  await grantInventoryItem(c,{id:'gear:'+id+':'+ledgerId,accountId:id,definition:{key,category:p.category,stackable:p.category==='consumable'},quantity:p.quantity,metadata:{name:p.name,description:p.description},source});
+  const definition={key,category:p.category,stackable:p.category==='consumable'},metadata={name:p.name,description:p.description};await requireInventorySpace(c,id,definition,metadata);
+  await grantInventoryItem(c,{id:'gear:'+id+':'+ledgerId,accountId:id,definition,quantity:p.quantity,metadata,source});
   await c.query("INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,'city_fish_purchase',$2,$3,$4)",[id,ledgerId,'Balıkçı · '+p.name,-p.price]);return {ok:true};
  });
 }
@@ -35,7 +36,8 @@ async function selectEquipment(db,id,slot,key){if(slot!=='rod'&&slot!=='bait')fa
  await c.query(slot==='rod'?'UPDATE kekip_city_fishing_loadouts SET rod_key=$2 WHERE account_id=$1':'UPDATE kekip_city_fishing_loadouts SET bait_key=$2 WHERE account_id=$1',[id,key]);return {ok:true};});
 }
 // Snapshot trusted loadout and consume exactly one bait when a server cast starts.
-async function prepareCast(db,id){if(!enabled())return {zoneBonus:0,biteFactor:1,rod:'bamboo_rod',bait:null};return transaction(db,id,async c=>{
+async function prepareCast(db,id){return transaction(db,id,async c=>{
+ await requireInventorySpace(c,id);if(!enabled())return {zoneBonus:0,biteFactor:1,rod:'bamboo_rod',bait:null};
  const q=await c.query('SELECT rod_key AS rod,bait_key AS bait FROM kekip_city_fishing_loadouts WHERE account_id=$1',[id]),l=q.rows[0]||{},rod=byKey.get(l.rod)||PRODUCTS[0],bait=byKey.get(l.bait);let activeRod=PRODUCTS[0],activeBait=null;
  if(rod.category==='equipment'&&(rod.price===0||(await c.query("SELECT 1 FROM kekip_city_inventory WHERE account_id=$1 AND item_key=$2 AND category='equipment' AND quantity>0",[id,rod.key])).rowCount))activeRod=rod;
  if(bait?.category==='consumable'){const lot=await c.query("SELECT id FROM kekip_city_inventory WHERE account_id=$1 AND item_key=$2 AND category='consumable' AND quantity>0 ORDER BY acquired_at,id LIMIT 1 FOR UPDATE",[id,bait.key]);if(lot.rowCount){await c.query('UPDATE kekip_city_inventory SET quantity=quantity-1 WHERE account_id=$1 AND id=$2',[id,lot.rows[0].id]);activeBait=bait;}}
