@@ -2,7 +2,7 @@
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
 const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=14').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=15').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -45,7 +45,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  const origin=P(0,0),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
  const left=(Math.min(...corners.map(q=>q.x))-45)*zoom-12,top=(Math.min(...corners.map(q=>q.y))-208)*zoom-12;
  const sw=Math.ceil((Math.max(...corners.map(q=>q.x))+45)*zoom-left+12),sh=Math.ceil((Math.max(...corners.map(q=>q.y))+40)*zoom-top+12);
- const key=zoom.toFixed(6)+'|'+dpr+'|retail-v7|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
+ const key=zoom.toFixed(6)+'|'+dpr+'|retail-v8|'+Number(!!props?.has('floor'))+'|'+Number(!!props?.has('floorDark'));
  if(cache.key!==key){
   const canvas=document.createElement('canvas');canvas.width=Math.ceil(sw*dpr);canvas.height=Math.ceil(sh*dpr);const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const Q=(x,y,z=0)=>{const q=W.project(x,y);return [q.x*zoom-left,(q.y-z)*zoom-top];};
@@ -118,9 +118,6 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
   // Sea-view window and nautical wall sign.
   const wall=(x,z)=>Q(x,0,z);
   const board=(x,z,w,h,fill,edge)=>poly(c,[wall(x,z),wall(x+w,z),wall(x+w,z+h),wall(x,z+h)],fill,edge);
-  // Store sign above the rear furniture, no drawn merchandise behind the real shelves.
-  board(.8,119,3.8,18,'#5c3a67','#d9b481');
-  local(c,Q,2.7,0,128,cc=>{cc.fillStyle='#ffe1b2';cc.font='bold 11px Georgia';cc.textAlign='center';cc.fillText('KIYI TEDARİK',0,3);});
   // Left wall: framed nautical chart, ropes and inset timber trim.
   const leftBoard=(y,z,w,h,color,edge)=>poly(c,[Q(0,y,z),Q(0,y+w,z),Q(0,y+w,z+h),Q(0,y,z+h)],color,edge);
   leftBoard(1.1,46,2.6,49,'#6a4239','#e7b77d');leftBoard(1.25,49,2.3,43,'#e3c69a','#a57d5c');
@@ -137,14 +134,27 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
   for(const x of [5.13,7.9,10.67])line(c,wall(x,(47)+29),wall(x,(94)+29),'#e5c493',3.5);
   line(c,wall(5.12,(95)+29),wall(10.69,(95)+29),'#f0c48b',3.5);line(c,wall(5.12,(46)+29),wall(10.69,(46)+29),'#9b643e',5);
   line(c,wall(7.9,(48)+29),wall(7.9,(93)+29),'#e5c493',3);line(c,wall(5.25,(71)+29),wall(10.55,(71)+29),'#e5c493',3);
-  local(c,Q,12.9,0,138,c=>{round(c,-44,-18,88,36,7,'#5c3769','#f4c98d');c.fillStyle='#ffe9c6';c.font='bold 11px Georgia';c.textAlign='center';c.fillText('BALIKÇI',0,-2);fish(c,0,9,.65,'#d7b674');});
   for(const [x,y] of [[4.7,0],[15.3,0],[0,4.5],[0,10]])lantern(c,Q,x,y,111);
-  // Central runner leads straight to seller; entrance mat has a fish emblem.
-  rect(c,Q,5.8,5.5,4.4,5.8,1,'#513456','#e2b67b');rect(c,Q,6,5.7,4,5.4,1,'#71508c','#c9a276');rect(c,Q,6.14,5.84,3.72,5.12,1,'#805d96','#a481ad');for(const xx of [6.23,9.77])for(let j=0;j<10;j++){const yy=6+j*.5;poly(c,[Q(xx-.09,yy,1),Q(xx,yy-.13,1),Q(xx+.09,yy,1),Q(xx,yy+.13,1)],'#d9b682');}
-  for(let j=6;j<11;j++){poly(c,[Q(8,j-.3,1),Q(8.45,j,1),Q(8,j+.3,1),Q(7.55,j,1)],'#bb94be','#d1ad85');}
-  rect(c,Q,6.45,12.2,3.1,1.5,1,'#50354e','#e4b87e');rect(c,Q,6.6,12.35,2.8,1.2,1,'#805e91','#c29d77');local(c,Q,8,12.75,2,c=>fish(c,0,0,.75,'#e9bb81'));
+  // Compact woven natural-fibre rug: cream ground, muted plum and clay border.
+  const rug=(x,y,w,h)=>{
+   rect(c,Q,x-.035,y-.035,w+.07,h+.07,.6,'#51372d55');
+   rect(c,Q,x,y,w,h,1,'#694b59','#6d4a43');
+   rect(c,Q,x+.10,y+.10,w-.20,h-.20,1,'#d6bf9a','#b49a79');
+   rect(c,Q,x+.19,y+.19,w-.38,h-.38,1,'#81566a');
+   rect(c,Q,x+.27,y+.27,w-.54,h-.54,1,'#e2cfad');
+   for(let i=.36;i<h-.30;i+=.12)line(c,Q(x+.29,y+i,1.1),Q(x+w-.29,y+i,1.1),'#947d6527',.48);
+   for(let i=.42;i<w-.36;i+=.27)line(c,Q(x+i,y+.29,1.1),Q(x+i,y+h-.29,1.1),'#fff2d728',.45);
+   for(const yy of [y+.43,y+h-.43]){
+    line(c,Q(x+.40,yy,1.2),Q(x+w-.40,yy,1.2),'#aa7865',1.3);
+    for(let i=.50;i<w-.40;i+=.40)poly(c,[Q(x+i-.08,yy,1.2),Q(x+i,yy-.065,1.2),Q(x+i+.08,yy,1.2),Q(x+i,yy+.065,1.2)],'#785368');
+   }
+   for(let i=.10;i<w-.05;i+=.14)for(const yy of [y,y+h]){
+    const d=yy===y?-.12:.12;line(c,Q(x+i,yy,1),Q(x+i+.025,yy+d,1),'#dbc4a0',1.1);
+   }
+  };
+  rug(6.55,6.35,2.90,3.85);
+  rug(7.02,12.12,1.96,.98);
   rect(c,Q,6.45,13.75,3.1,.25,2,'#d4a16a','#885a40');
-  local(c,Q,8,13.65,3,c=>{round(c,-33,-8,66,16,4,'#5b3d68','#e4b67b');c.fillStyle='#fff0cf';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('ŞEHRE DÖN',0,3);});
   // Project warm pools onto the wood floor. Window bounce is cooler and much softer.
   c.save();c.beginPath();[Q(0,0),Q(16,0),Q(16,14),Q(0,14)].forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.clip();
   c.globalCompositeOperation='screen';
@@ -157,12 +167,6 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  const base=W.project(0,0);
  const ambient=g.createRadialGradient(width*.5,height*.43,0,width*.5,height*.48,Math.max(width,height)*.7);ambient.addColorStop(0,'#30273c');ambient.addColorStop(.63,'#211b2b');ambient.addColorStop(1,'#16121e');g.fillStyle=ambient;g.fillRect(0,0,width,height);
  g.drawImage(cache.canvas,origin[0]+left-base.x*zoom,origin[1]+top-base.y*zoom,cache.canvas.width/dpr,cache.canvas.height/dpr);
- // Mounted trophies and a rope coil are decorative, outside movement geometry.
- if(props){
-  for(const [k,x,y,z,w,h] of [['trophyBass',11.45,0,115,55,42],['trophyMarlin',14.2,0,105,64,42],['trophyGold',0,5.9,107,47,48],['rope',0,11.8,104,48,45]]){
-   const [a,b]=P(x,y,z);props.draw(g,k,a,b,zoom,w,h,'center');
-  }
- }
  function fixture(o,g,P){
   // Each furniture assembly has a real 3D depth buffer; the old canvas drawing is only a load-failure fallback.
   const modelKey=o.kind==='fish-front-cabinet'?(o.id.endsWith('left')?'fish-front-cabinet-left':'fish-front-cabinet-right'):o.kind;
@@ -202,8 +206,8 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
    crate(x,y,w,h);crate(x+.09,y+.12,w*.49,h*.71,18);sack(x+w*.8,y+h*.35,18);sack(x+w*.75,y+h*.75,18);local(g,P,x+w*.32,y+h*.48,37,c=>{round(c,-12,-11,24,11,3,'#829a98','#e3c095');ellipse(c,0,-11,12,4,'#adcdc1');});return;
   }
   if(o.kind==='fish-seller'){
-   if(prop('merchant',o.x,o.y,0,82,102))return;
-   if(merchantReady){const [a,b]=P(o.x,o.y,0),height=102*zoom,width=height*120/180;g.drawImage(merchant,a-width/2,b-height,width,height);return;}
+   if(prop('merchant',o.x,o.y,0,100,132))return;
+   if(merchantReady){const [a,b]=P(o.x,o.y,0),height=126*zoom,width=height*120/180;g.drawImage(merchant,a-width/2,b-height,width,height);return;}
    local(g,P,o.x,o.y,0,c=>{
     ellipse(c,0,-2,19,6,'#24162655');round(c,-12,-40,24,33,8,'#69537b','#422e4e');round(c,-14,-59,28,30,9,'#596b7b','#3b344e');round(c,-10,-55,20,26,4,'#9670b0','#e5b77d');
     for(const k of [-1,1]){round(c,k*16-4,-57,8,24,4,'#536879','#41364f');ellipse(c,k*16,-34,4.5,6,'#e1b28e');round(c,k*7-4,-15,9,15,3,'#5b4039');}
@@ -260,6 +264,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
    const dt=Math.min(.1,Math.max(0,(t-merchantAt)/1000));merchantAt=t;
    merchantYaw+=(desired-merchantYaw)*(1-Math.exp(-dt*6));
    if(props?.drawMerchant(g,x,y,zoom,merchantYaw))return;
+   fixture(o,g,P);return;
   }
   // Baked models already have transparent cropped bounds and exact world anchors.
   // Draw directly: no second rasterisation and no clipping in an arbitrary fixture canvas.
@@ -283,6 +288,23 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  // Order by spatial separation with stable dependencies, not an inconsistent Array.sort comparator.
  const sorted=depthOrder([...W.objects,...actors.map(a=>({...a,w:0,h:0})),{id:'fish-local-player',x:p.x,y:p.y,w:0,h:0}]);
  for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else paintFixture(o);}
+ // Upper-wall labels and mounted decorations are deliberately above the product silhouettes.
+ function plaque(title,x,y,z,wide=74){
+  local(g,P,x,y,z,c=>{
+   round(c,-wide/2,-10,wide,20,3,'#50384a','#c7a077');
+   c.fillStyle='#f7e6c9';c.font='bold 10px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText(title,0,0);
+  });
+ }
+ plaque('BALIKÇI',8,0,151,96);
+ plaque('OLTALAR',0,4.4,161,70);
+ plaque('TAKIMLAR',0,8.55,135,78);
+ plaque('YEMLER',13.15,0,163,72);
+ // Move wall fish trophies to free wall sections; the horizontal rope belongs on the floor.
+ if(props)for(const [k,x,y,z,w,h] of [
+  ['trophyGold',0,6.15,113,39,40],
+  ['trophyBass',0,10.65,133,47,36],
+  ['trophyMarlin',0,12.4,104,53,36]
+ ]){const [a,b]=P(x,y,z);props.draw(g,k,a,b,zoom,w,h,'center');}
  // Low cutaway walls occlude objects normally. Fade each segment near the player's projected body.
  const [px,py]=P(p.x,p.y);
  function facadeAlpha(x,y,w,h,z){
@@ -313,6 +335,8 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  rect(g,P,6.6,13.48,2.8,.66,2,'#715047','#c19a72');
  rect(g,P,6.6,13.78,2.8,.36,3,'#cba370','#efd3a0');
  line(g,P(6.62,14.12,4),P(9.38,14.12,4),'#e6bd83',2);
+ // Exit marker stays on the clear central approach, away from the door jambs.
+ local(g,P,8,12.15,3,c=>{c.fillStyle='#50354e';c.font='bold 10px Georgia';c.textAlign='center';c.fillText('ŞEHRE DÖN',0,3);});
 }
 root.CityFishShopInterior={paint,depthOrder,assetStatus:()=>props?.getStatus?.()||{phase:'loading',ready:[],missing:[],parts:[]}};
 })(globalThis);
