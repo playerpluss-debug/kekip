@@ -103,7 +103,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    try{const walk=geceWalkingFactory(rig);if(!walk?.profile||typeof walk.apply!=='function'||typeof walk.restore!=='function'){walk?.dispose?.();throw Error('Invalid Gece walk adapter');}geceWalks.set(id,walk);}
    catch(error){walkingFailed.add(id);stats.geceMixamoFailures++;stats.walkingError=String(error);console.warn('Gece Mixamo calibration fallback',error);}
   }
-  if(id==='local'||fishingState)prepareFishing(rig,id);if(fishingState?.network&&rig.fishing)fishingState=remoteFishingPose(fishingState.network,rig.fishing.profiles);if(id!=='local'&&fishingState?.faceCamera)yaw=0;const fishActive=!!(fishingState&&rig.fishing&&!rig.fishingError);rig.fishingVisual=null;
+  if(id==='local'||fishingState)prepareFishing(rig,id);if(fishingState?.network&&rig.fishing)fishingState=remoteFishingPose(fishingState.network,rig.fishing.profiles);if(id!=='local'&&fishingState?.faceCamera)yaw=0;const fishActive=!!(fishingState&&rig.fishing&&!rig.fishingError);
+  // Placeholder rigs are frozen. Fishing visuals belong only to loaded GLB wrappers.
+  if(rig.geceGLB||rig.golgeGLB)rig.fishingVisual=null;
   const size=height*sizeFactor,footY=footFactor*size;
   const transform=typeof ctx.getTransform==='function'?ctx.getTransform():null;
   const pixelScale=transform?Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d)):1;
