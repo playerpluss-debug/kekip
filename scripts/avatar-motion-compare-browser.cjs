@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1200,height:800},deviceScaleFactor:1});
  page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const file=path.resolve('node_modules/three/build',new URL(route.request().url()).pathname.split('/').pop());if(!fs.existsSync(file))return route.abort();await route.fulfill({path:file,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});});
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',async route=>{const file=path.resolve('node_modules/three',new URL(route.request().url()).pathname.split('/three@0.170.0/')[1]);if(!fs.existsSync(file))return route.abort();await route.fulfill({path:file,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});});
  await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/avatar-motion-compare.html');
  await page.waitForFunction(()=>!!window.KEKIPMotionCompare,{},{timeout:45000});
  const rest=await page.evaluate(()=>{const a=window.KEKIPMotionCompare;a.setPhase(0);return a.audit();});
@@ -19,6 +19,39 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
    await page.evaluate(()=>window.KEKIPMotionCompare.setPhase(.375));await page.locator('main').screenshot({path:path.join(out,mode+'-'+view+'.png')});
   }
  }
+ // Exercise the parsed-source retargeter with a synthetic mirrored humanoid.
+ // The fixture is deliberately not a copy of the user's licensed FBX asset.
+ const mixamo=await page.evaluate(async()=>{
+  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+  const {createAvatar30Rig}=await import('/party-lab/avatar30-rig.mjs?v=golge4');
+  const {createMixamoSource}=await import('/party-lab/avatar30-mixamo.mjs');
+  const source=new T.Group(),add=(name,parent,x,y,z)=>{const b=new T.Bone();b.name='mixamorig'+name;b.position.set(x,y,z);parent.add(b);return b;};
+  const hips=add('Hips',source,0,100,0),spine=add('Spine',hips,0,10,0),spine1=add('Spine1',spine,0,10,0),spine2=add('Spine2',spine1,0,10,0),neck=add('Neck',spine2,0,8,0),head=add('Head',neck,0,8,0);add('HeadTop_End',head,0,10,0);
+  const tracks=[];
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+   const arm=add(side+'Arm',spine2,sign*15,0,0),elbow=add(side+'ForeArm',arm,sign*25,0,0),hand=add(side+'Hand',elbow,sign*20,0,0);add(side+'HandMiddle1',hand,sign*6,0,0);
+   const leg=add(side+'UpLeg',hips,sign*9,-5,0),knee=add(side+'Leg',leg,0,-44,0),foot=add(side+'Foot',knee,0,-44,0);add(side+'ToeBase',foot,0,-4,12);
+   for(const [bone,amplitude] of [[leg,.35*sign],[knee,.24],[arm,.15*sign]]){
+    const values=[0,amplitude,0,-amplitude,0].flatMap(a=>new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),a).toArray());
+    tracks.push(new T.QuaternionKeyframeTrack(bone.name+'.quaternion',[0,.25,.5,.75,1],values));
+   }
+  }
+  source.animations=[new T.AnimationClip('synthetic-walk',1,tracks)];
+  const rigs=[createAvatar30Rig('gece'),createAvatar30Rig('golge',{golgeHeadV1:true})];
+  let retarget;
+  try{
+   const rest=rigs.map(r=>r.bones.map(b=>b.scale.toArray()));
+   const ankle=r=>Math.min(...r.bones.filter(b=>/_foot$/.test(b.name)).map(b=>b.getWorldPosition(new T.Vector3()).y));
+   const floors=rigs.map(r=>{r.avatar.updateMatrixWorld(true);return ankle(r);});
+   retarget=createMixamoSource(source,rigs);
+   const frames=[];
+   for(let i=0;i<=30;i++){retarget.sample(i/30);frames.push(rigs.map((r,j)=>({scales:r.bones.every((b,k)=>b.scale.toArray().every((v,a)=>v===rest[j][k][a])),finite:r.bones.every(b=>b.quaternion.toArray().every(Number.isFinite)),floorError:Math.abs(ankle(r)-floors[j]),hip:r.bones.find(b=>b.name==='left_hip').quaternion.toArray()})));}
+   return {frames,duration:retarget.duration,missing:retarget.missing};
+  }finally{retarget?.dispose();rigs.forEach(r=>r.dispose());}
+ });
+ assert.equal(mixamo.duration,1);assert.deepEqual(mixamo.missing,[]);assert.equal(mixamo.frames.length,31);
+ for(const pair of mixamo.frames)for(const f of pair){assert.ok(f.scales&&f.finite);assert.ok(f.floorError<1e-5);}
+ for(let i=0;i<2;i++){assert.notDeepEqual(mixamo.frames[0][i].hip,mixamo.frames[7][i].hip);assert.deepEqual(mixamo.frames[0][i].hip,mixamo.frames[30][i].hip);}
  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.KEKIPMotionCompare.setPhase(.5));await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].every(c=>Math.abs(c.width-c.clientWidth)<2));
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({samples,views:8,modes:4,unchangedBoneScale:true,errors},null,2));console.log('Motion comparison: '+samples+' synchronized samples');
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({samples,views:8,modes:4,mixamoSyntheticSamples:31,unchangedBoneScale:true,errors},null,2));console.log('Motion comparison: '+samples+' synchronized samples');
  }catch(e){console.error(e);process.exitCode=1;fs.writeFileSync(path.join(out,'errors.json'),JSON.stringify({errors,error:String(e),samples},null,2));}finally{await browser?.close();server.close();}})();
