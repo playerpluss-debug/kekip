@@ -1,3 +1,4 @@
+import {prepare as prepareShopProps,portrait as selectedMerchantPortrait} from './city-fish-shop-props.mjs?v=3';
 import {mountFishPortrait} from './city-fish-portraits.mjs?v=1';
 // Fishing shop: server-quoted prices and confirmed sales; equipment remains gated.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
@@ -74,7 +75,7 @@ export function createFishingShopUI({getPortrait=()=>null,canOpen=()=>true,onOpe
  const style=el('style');style.textContent=css;document.head.append(style);
  const dialog=el('dialog');dialog.id='cityFishingShopDialog';dialog.setAttribute('aria-label','Balıkçı dükkânı');
  const wrap=el('div','fs-wrap'),head=el('div','fs-head'),title=el('div');title.append(el('div','fs-kicker','KEKIP CITY · KIYI TİCARETİ'),el('h2','','Balıkçı dükkânı'),el('div','fs-muted','Avını değerlendir, yeni maceralara hazırlan.'));const close=btn('×',()=>dialog.close());close.className='fs-close';close.setAttribute('aria-label','Alışverişi kapat');close.title='Alışverişi kapat';head.append(title,close);
- const hero=el('div','fs-hero'),welcome=el('div');welcome.append(el('strong','','Balıkçıya hoş geldin!'),el('div','fs-muted','Balık satışı, olta ve yem bölümleri.'));const portrait=el('div','fs-emblem'),merchant=el('img');merchant.src='./city-art/fish-shop-merchant.svg?v=1';merchant.alt='Balıkçı';portrait.append(merchant);hero.append(portrait,welcome);
+ const hero=el('div','fs-hero'),welcome=el('div');welcome.append(el('strong','','Balıkçıya hoş geldin!'),el('div','fs-muted','Balık satışı, olta ve yem bölümleri.'));const portrait=el('div','fs-emblem'),merchant=el('img');merchant.src='./city-art/fish-shop-merchant.svg?v=1';merchant.alt='Balıkçı';portrait.append(merchant);prepareShopProps().then(()=>{const src=selectedMerchantPortrait();if(src)merchant.src=src;});hero.append(portrait,welcome);
  const tabs=el('div','fs-tabs'),state=el('div','fs-state'),list=el('div','fs-list'),footer=el('div','fs-footer'),page=el('span','fs-muted'),nav=el('div'),prev=btn('‹ Önceki',()=>load(Math.max(0,offset-limit))),next=btn('Sonraki ›',()=>load(offset+limit)),refresh=btn('Yenile',()=>load(offset));nav.append(prev,next,refresh);footer.append(page,nav);wrap.append(head,hero,tabs,state,list,footer);dialog.append(wrap);document.body.append(dialog);
  let tab='sell',offset=0,total=0,limit=24,seq=0,loading=false,selling=false,quote=null,confirmId=null,gear=null,gearRequestIds=new Map();
  const wallet=el('div','fs-wallet');wallet.setAttribute('aria-live','polite');welcome.append(wallet);
