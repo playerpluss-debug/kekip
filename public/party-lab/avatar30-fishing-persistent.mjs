@@ -17,8 +17,8 @@ export function createPersistentFishingRound(profiles,{request=requestRound,now=
  function cancel(){const id=roundId;generation++;reset();clock.cancel();remoteCancel(id);}
  function start(habitat=waterBody,entry=position){
   if(pending||!['ready','done'].includes(clock.snapshot().phase)||!entry||!Number.isFinite(entry.x)||!Number.isFinite(entry.y))return false;
-  const g=++generation;reset();waterBody=habitat;position={x:entry.x,y:entry.y};pending='start';
-  Promise.resolve(request('start',{position})).then(r=>{
+  const g=++generation;reset();waterBody=habitat;position={x:entry.x,y:entry.y,online:entry.online===true};pending='start';
+  Promise.resolve(request('start',{position,online:position.online})).then(r=>{
    if(g!==generation){remoteCancel(r.id);return;}
    roundId=r.id;loadout=r.loadout??null;waterBody=r.habitat;biteAt=now()+r.biteInMs;biteEnd=biteAt+r.biteWindowMs;pending=null;clock.start();
   }).catch(e=>{if(g===generation){pending=null;error=e.message||'Olta atılamadı.';}});
