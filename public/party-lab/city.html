@@ -706,5 +706,20 @@ if(cityOnlineRequested){refreshCity22Looks();addEventListener('focus',refreshCit
  }
  addEventListener('storage',event=>{if(event.key==='kekip-avatar22-look-change')refreshCity22Looks();});
  const tag=document.createElement('span');tag.textContent=cityGeceRequested?'Gece 3D':'Avatar 22 · Deneme';tag.title='Parti üyeleriyle şehre katıl.';const toggle=document.createElement('button');toggle.id='cityOnlineToggle';toggle.type='button';toggle.textContent='Parti şehrine katıl';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>window.CityOnline.toggle();const status=document.createElement('span');status.id='cityOnlineStatus';status.textContent='Tek oyunculu';document.querySelector('header')?.append(tag,toggle,status);}
+let cityInventoryUI=null;
+if(cityGeceRequested){
+ import('./city-inventory-ui.mjs?v=1').then(({createCityInventoryUI})=>{
+  const clearInput=()=>{keys.clear();joyX=joyY=0;const stick=document.getElementById('stick');if(stick)stick.style.transform='';};
+  cityInventoryUI=createCityInventoryUI({
+   getPortrait:id=>city30Renderer?.getFishing(window.CityOnline?.character||selected)?.portraits.get(id),
+   canOpen:()=>!activity&&!document.querySelector('dialog[open]'),
+   onOpen:clearInput,onClose:clearInput
+  });
+  addEventListener('keydown',e=>{
+   if(cityInventoryUI.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)){if(!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();}else if(e.key===' '||e.key==='Enter'){e.stopPropagation();}return;}
+   if(e.code==='KeyI'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){if(cityInventoryUI.open()){e.preventDefault();e.stopImmediatePropagation();}}
+  },true);
+ }).catch(e=>console.warn('City inventory UI unavailable',e));
+}
 selectAvatar(selected);loadCityAccountAvatar(serial);scheduleCityFrame();
 </script></html>
