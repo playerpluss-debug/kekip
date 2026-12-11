@@ -9,6 +9,14 @@ for(const [side,prefix] of [['left','Left'],['right','Right']]){
 const norm=n=>n.replace(/^.*[:|]/,'').replace(/^mixamorig\d*/i,'');
 const dir=(a,b)=>b.getWorldPosition(new T.Vector3()).sub(a.getWorldPosition(new T.Vector3())).normalize();
 const qWorld=o=>o.getWorldQuaternion(new T.Quaternion());
+ function basis(left,right,up,forward){
+  const x=right.clone().sub(left).normalize(),y=up.clone().addScaledVector(x,-up.dot(x)).normalize();
+  const z=new T.Vector3().crossVectors(x,y).normalize();
+  if(z.lengthSq()<.9||Math.abs(z.dot(forward))<.1)throw Error('Geçersiz iskelet eksenleri.');
+  if(z.dot(forward)<0)z.negate();
+  return {x,y,z};
+ }
+
 export function createMixamoWalking(buffer,rigs){
  return createMixamoSource(new FBXLoader().parse(buffer,''),rigs);
 }
@@ -21,13 +29,6 @@ export function createMixamoSource(source,rigs){
  source.updateMatrixWorld(true);
  // Source left/right and up establish a canonical anatomical frame; target
  // rig defines its own handed frame. No hard-coded FBX Euler axis assumption.
- function basis(left,right,up,forward){
-  const x=right.clone().sub(left).normalize(),y=up.clone().addScaledVector(x,-up.dot(x)).normalize();
-  const z=new T.Vector3().crossVectors(x,y).normalize();
-  if(z.lengthSq()<.9||Math.abs(z.dot(forward))<.1)throw Error('Geçersiz iskelet eksenleri.');
-  if(z.dot(forward)<0)z.negate();
-  return {x,y,z};
- }
  // Mixamo and KEKIP can disagree on the handedness of anatomical side
  // labels. Determine forward from the actual toes, allowing a reflection.
  const leftFoot=map.get('LeftFoot'),rightFoot=map.get('RightFoot'),leftToe=map.get('LeftToeBase'),rightToe=map.get('RightToeBase');
@@ -37,33 +38,43 @@ export function createMixamoSource(source,rigs){
  const missing=pairs.filter(([,a,b])=>!map.has(a)||!map.has(b)).map(([,a])=>a);
  const required=pairs.filter(([n])=>!n.endsWith('_hand')&&n!=='head');if(required.some(([,a,b])=>!map.has(a)||!map.has(b)))throw Error('Gerekli Mixamo kemikleri eksik: '+missing.join(', '));
  const mixer=new T.AnimationMixer(source);mixer.clipAction(clip).play();
+ const available=pairs.filter(([,a,b])=>map.has(a)&&map.has(b));
+ const canonical=(a,b)=>{const v=dir(map.get(a),map.get(b));return new T.Vector3(v.dot(srcBasis.x),v.dot(srcBasis.y),v.dot(srcBasis.z));};
+ const restDirections=new Map(available.map(([name,a,b])=>[name,canonical(a,b)]));
+ return createDirectionRetargeter(rigs,{
+  duration:clip.duration,bones:map.size,tracks:clip.tracks.length,missing,
+  restDirections,frame(t){mixer.setTime(t);source.updateMatrixWorld(true);return new Map(available.map(([name,a,b])=>[name,canonical(a,b)]));},
+  dispose(){mixer.stopAllAction();mixer.uncacheRoot(source);source.traverse(o=>{o.geometry?.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose();});}
+ });
+}
+function createDirectionRetargeter(rigs,source){
  const targets=rigs.map(rig=>{
   const bones=new Map(rig.bones.map(b=>[b.name,b]));rig.avatar.updateMatrixWorld(true);
   const p=bones.get('pelvis'),s=bones.get('spine');
   const targetBasis=basis(bones.get('left_hip').getWorldPosition(new T.Vector3()),bones.get('right_hip').getWorldPosition(new T.Vector3()),dir(p,s),new T.Vector3(0,0,1).applyQuaternion(qWorld(rig.avatar)));
-  const transform=v=>new T.Vector3().addScaledVector(targetBasis.x,v.dot(srcBasis.x)).addScaledVector(targetBasis.y,v.dot(srcBasis.y)).addScaledVector(targetBasis.z,v.dot(srcBasis.z)).normalize();
+  const transform=v=>new T.Vector3().addScaledVector(targetBasis.x,v.x).addScaledVector(targetBasis.y,v.y).addScaledVector(targetBasis.z,v.z).normalize();
   const feet=[bones.get('left_foot'),bones.get('right_foot')];
   const ground=()=>Math.min(...feet.map(b=>b.getWorldPosition(new T.Vector3()).y));
   const floor=ground();
   const rest=rig.bones.map(b=>({b,q:b.quaternion.clone(),p:b.position.clone(),s:b.scale.clone()}));
   const links=pairs.flatMap(([name,a,b])=>{
-   const bone=bones.get(name),sa=map.get(a),sb=map.get(b);if(!bone||!sa||!sb)return [];
+   const bone=bones.get(name),sourceRest=source.restDirections.get(name);if(!bone||!sourceRest)return [];
    // Target bone segment follows its actual child. Feet and hands use their
    // local forward and down axes, as they lack equivalent toe/middle bones.
    const next=name==='pelvis'?'spine':name==='spine'?'chest':name==='chest'?'neck':name==='neck'?'head':name.endsWith('_shoulder')?name.replace('_shoulder','_elbow'):name.endsWith('_elbow')?name.replace('_elbow','_hand'):name.endsWith('_hip')?name.replace('_hip','_knee'):name.endsWith('_knee')?name.replace('_knee','_foot'):null;
    const child=next&&bones.get(next);
    const axis=child?dir(bone,child).applyQuaternion(qWorld(bone).invert()):new T.Vector3(0,name.endsWith('_hand')?-1:name==='head'?1:0,name.endsWith('_foot')?1:0);
-   return [{bone,sa,sb,axis,sourceRest:transform(dir(sa,sb)),restWorld:qWorld(bone),restQ:bone.quaternion.clone()}];
+   return [{bone,axis,sourceRest:transform(sourceRest),restWorld:qWorld(bone)}];
   });
   return {rig,transform,rest,links,ground,floor};
  });
  function sample(seconds){
-  const t=((seconds%clip.duration)+clip.duration)%clip.duration;mixer.setTime(t);source.updateMatrixWorld(true);
+  const t=((seconds%source.duration)+source.duration)%source.duration,frame=source.frame(t);
   for(const {rig,transform,rest,links,ground,floor} of targets){
    for(const {b,q,p,s} of rest){b.quaternion.copy(q);b.position.copy(p);b.scale.copy(s);}
    rig.avatar.updateMatrixWorld(true);
-   for(const {bone,sa,sb,axis,sourceRest,restWorld} of links){
-    let goal=transform(dir(sa,sb));
+   for(const {bone,axis,sourceRest,restWorld} of links){
+    const v=frame.get(bone.name);if(!v)continue;let goal=transform(v);
     // Preserve the chibi head's neutral axis rather than forcing the
     // elongated source skull geometry onto our approved head.
     if(bone.name==='head'||bone.name.endsWith('_foot')){
@@ -82,5 +93,21 @@ export function createMixamoSource(source,rigs){
    const root=rig.root,world=root.getWorldPosition(new T.Vector3());world.y+=floor-ground();root.position.copy(root.parent.worldToLocal(world));rig.avatar.updateMatrixWorld(true);
   }
  }
- return {duration:clip.duration,bones:map.size,tracks:clip.tracks.length,missing,sample,dispose(){mixer.stopAllAction();mixer.uncacheRoot(source);source.traverse(o=>{o.geometry?.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose();});}};
+ return {duration:source.duration,bones:source.bones,tracks:source.tracks,missing:source.missing,sample,dispose:()=>source.dispose()};
+}
+
+// Walking.fbx supplied for KEKIP: bind directions + 32 actual animation frames,
+// 17 segments, signed 8-bit normalized coordinates. FBX pre-rotations applied
+// during extraction, root translation intentionally excluded. Game-specific
+// direction samples, not a redistributable FBX skeleton or original asset.
+const walkingData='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';
+export function createEmbeddedWalking(rigs){
+ const data=Int8Array.from(atob(walkingData),c=>c.charCodeAt(0));
+ if(data.length!==33*17*3)throw Error('Invalid Walking direction data');
+ const duration=31/30,vector=(f,i)=>new T.Vector3().fromArray(data,(f*17+i)*3).normalize();
+ const restDirections=new Map(pairs.map(([name],i)=>[name,vector(0,i)]));
+ return createDirectionRetargeter(rigs,{duration,bones:65,tracks:159,missing:[],restDirections,
+  frame(t){const f=T.MathUtils.clamp(t*30,0,31),a=Math.floor(f),b=Math.min(31,a+1);return new Map(pairs.map(([name],i)=>[name,vector(a+1,i).lerp(vector(b+1,i),f-a).normalize()]));},
+  dispose(){}
+ });
 }
