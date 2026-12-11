@@ -1,5 +1,6 @@
 // Fishing shop: server-quoted prices and confirmed sales; equipment remains gated.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
+import {fishingGearIcon} from './city-fishing-gear-icons.mjs?v=1';
 const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
 export function shopFishRows(items){return (Array.isArray(items)?items:[]).filter(x=>x.category==='fish'&&x.quantity>0).map(x=>{const m=x.metadata||{},f=FISH_CATALOG.find(f=>f.id===x.itemKey),r=FISH_RARITIES[m.rarity||f?.rarity];return {id:x.id,fishId:f?.id,name:m.name||f?.name||x.itemKey,rarity:r?.label||'—',color:r?.color||'#bda4e8',length:Number.isFinite(m.lengthMm)?fmt(m.lengthMm/10)+' cm':'—',weight:Number.isFinite(m.weightG)?m.weightG<1000?fmt(m.weightG)+' g':fmt(m.weightG/1000)+' kg':'—'};});}
 const css=`
@@ -51,7 +52,7 @@ export function createFishingShopUI({getPortrait=()=>null,canOpen=()=>true,onOpe
  function renderGear(){
   list.replaceChildren();const slot=tab==='rods'?'rod':'bait',category=slot==='rod'?'equipment':'consumable';
   for(const p of gear.products.filter(p=>p.category===category)){
-   const row=el('div','fs-row'),image=el('div','fs-image',slot==='rod'?'🎣':'🪱'),info=el('div'),controls=el('div');controls.style.cssText='display:grid;gap:5px';
+   const row=el('div','fs-row'),image=el('div','fs-image',slot==='rod'?'🎣':'🪱'),info=el('div'),controls=el('div');controls.style.cssText='display:grid;gap:5px';const src=fishingGearIcon(p.key);if(src){const img=el('img');img.src=src;img.alt='';image.replaceChildren(img);}
    const active=gear.loadout[slot]===p.key,owned=p.owned>0;info.append(el('div','fs-name',p.name),el('div','fs-muted',p.description),el('div','fs-muted',(slot==='rod'?'Sahiplik: '+(owned?'Var':'Yok'):'Envanter: '+fmt(p.owned)+' adet')+(active?' · Seçili':'')));
    if(p.price>0&&(slot==='bait'||!owned)){
     const buy=btn(confirmId===p.key?'Onayla · '+fmt(p.price)+' KC':fmt(p.price)+' KC · Satın al',()=>{if(selling)return;if(confirmId!==p.key){confirmId=p.key;renderGear();return;}if(!gearRequestIds.has(p.key))gearRequestIds.set(p.key,crypto.randomUUID());gearAction('buy',{key:p.key,expectedPrice:p.price,requestId:gearRequestIds.get(p.key)},p.key);});
