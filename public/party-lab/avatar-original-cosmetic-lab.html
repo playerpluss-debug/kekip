@@ -1,0 +1,25 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KEKIP · Özgün Kozmetik Laboratuvarı</title><style>body{margin:0;background:#191425;color:#f5eefc;font:16px system-ui}header,aside{padding:16px;background:#261d36}main{display:grid;grid-template-columns:1fr 260px}#stage{height:75vh;min-height:300px}canvas{display:block}button,select{font:inherit;padding:10px;margin:5px;background:#44315d;color:white;border:1px solid #8063a4;border-radius:8px}small{display:block;overflow-wrap:anywhere}@media(max-width:700px){main{grid-template-columns:1fr}#stage{height:55vh}}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><header><b>KEKIP · Gece & Gölge — Kozmetik pilotu</b></header><main><div id="stage"></div><aside><select id="character"><option value="golge">Gölge</option><option value="gece">Gece</option></select><button id="toggle">Taç aç / kapat</button><label>Bakış açısı <input id="yaw" type="range" min="0" max="360" value="0"></label><small id="status">Yükleniyor…</small></aside></main><script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createAvatar30Rig} from './avatar30-rig.mjs';
+import {idlePose} from './avatar30-motion.mjs';
+import {loadGeceCityActor} from './gece-city-v79.mjs';
+import {createCosmeticMounts} from './avatar-original-cosmetics.mjs';
+import {measureOriginalHead,createOriginalCrown,disposeOriginalAccessory} from './avatar-original-accessory-pilot.mjs';
+const $=id=>document.getElementById(id),scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.01,100),renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;$('stage').append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,2));const light=new T.DirectionalLight(0xffe8d8,2.6);light.position.set(3,5,4);scene.add(light);
+const center=new T.Vector3();let radius=2,actor,mounts,crown,visible=true,request=0,controller;
+function clear(){mounts?.dispose();disposeOriginalAccessory(crown?.object);actor?.dispose();actor=mounts=crown=null;}
+async function load(){const token=++request;controller?.abort();controller=new AbortController();clear();$('status').textContent='Yükleniyor…';try{
+ const type=$('character').value,next=type==='gece'?await loadGeceCityActor({THREE:T,loader:new GLTFLoader(),signal:controller.signal}):createAvatar30Rig('golge',{golgeHeadV1:true});
+ if(token!==request){next.dispose();return;}actor=next;scene.add(actor.avatar);
+ if(type==='gece')actor.update({action:'idle'});else actor.applyPose(idlePose(0));
+ const fit=measureOriginalHead(T,actor);mounts=createCosmeticMounts(actor);crown=createOriginalCrown(T,fit);visible=true;mounts.mount('hat',crown.object,{position:crown.position});
+ const head=actor.avatar.getObjectByName('head');head.updateWorldMatrix(true,false);center.copy(head.localToWorld(fit.center.clone()));const s=head.getWorldScale(new T.Vector3());radius=Math.max(fit.size.x*s.x,fit.size.y*s.y,fit.size.z*s.z)*3.1;
+ $('status').textContent='Özgün kafa ölçüleri: '+fit.size.toArray().map(n=>n.toFixed(3)).join(' × ')+' · Taç takılı';
+ }catch(e){if(token===request){clear();$('status').textContent=e.message;}}}
+$('character').onchange=load;$('toggle').onclick=()=>{if(!mounts)return;if(visible)mounts.detach('hat');else mounts.mount('hat',crown.object,{position:crown.position});visible=!visible;};
+function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe($('stage'));resize();
+renderer.setAnimationLoop(()=>{const a=Number($('yaw').value)*Math.PI/180;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*radius,radius*.12,Math.cos(a)*radius));camera.lookAt(center);renderer.render(scene,camera);});load();
+</script></html>
