@@ -1,0 +1,2804 @@
+{
+  "source": "Nasha's Cozy 3D: Costume Shop v1.0",
+  "source_url": "https://nanasha.itch.io/nashas-cozy-3d-costume-shop",
+  "format": "game-specific rendered RGBA sprites; no source geometry",
+  "projection": {
+    "right": [
+      0.7071067811865475,
+      0.0,
+      -0.7071067811865475
+    ],
+    "up": [
+      -0.35355339059327373,
+      0.8660254037844386,
+      -0.35355339059327373
+    ],
+    "camera": [
+      0.6123724356957945,
+      0.4999999999999999,
+      0.6123724356957945
+    ],
+    "pixels_per_meter": 128,
+    "angle_degrees": [
+      0,
+      90,
+      180,
+      270
+    ],
+    "anchor": "original model origin, pixels from image top left; Y up"
+  },
+  "models": {
+    "zemin": {
+      "role": "zemin",
+      "source_model": "Terrazzo_Threshold_Floor.glb",
+      "triangles": 2340,
+      "views": {
+        "0": {
+          "file": "zemin-000.png",
+          "size_px": [
+            1460,
+            760
+          ],
+          "anchor_px": [
+            730.0,
+            359.0
+          ],
+          "bounds_m": [
+            [
+              -4.35,
+              -0.37,
+              -3.75
+            ],
+            [
+              4.35,
+              0.024,
+              3.75
+            ]
+          ]
+        },
+        "90": {
+          "file": "zemin-090.png",
+          "size_px": [
+            1460,
+            760
+          ],
+          "anchor_px": [
+            730.0,
+            359.0
+          ],
+          "bounds_m": [
+            [
+              -3.75,
+              -0.37,
+              -4.35
+            ],
+            [
+              3.75,
+              0.024,
+              4.35
+            ]
+          ]
+        },
+        "180": {
+          "file": "zemin-180.png",
+          "size_px": [
+            1460,
+            760
+          ],
+          "anchor_px": [
+            730.0,
+            359.0
+          ],
+          "bounds_m": [
+            [
+              -4.35,
+              -0.37,
+              -3.75
+            ],
+            [
+              4.35,
+              0.024,
+              3.75
+            ]
+          ]
+        },
+        "270": {
+          "file": "zemin-270.png",
+          "size_px": [
+            1460,
+            760
+          ],
+          "anchor_px": [
+            730.0,
+            359.0
+          ],
+          "bounds_m": [
+            [
+              -3.75,
+              -0.37,
+              -4.35
+            ],
+            [
+              3.75,
+              0.024,
+              4.35
+            ]
+          ]
+        }
+      }
+    },
+    "duvar": {
+      "role": "duvar",
+      "source_model": "Boutique_Wall_Panelling.glb",
+      "triangles": 3996,
+      "views": {
+        "0": {
+          "file": "duvar-000.png",
+          "size_px": [
+            1442,
+            1121
+          ],
+          "anchor_px": [
+            719.0,
+            761.0
+          ],
+          "bounds_m": [
+            [
+              -4.31,
+              0.0,
+              -3.71
+            ],
+            [
+              4.34,
+              3.6,
+              3.6
+            ]
+          ]
+        },
+        "90": {
+          "file": "duvar-090.png",
+          "size_px": [
+            1444,
+            1121
+          ],
+          "anchor_px": [
+            722.0,
+            761.0
+          ],
+          "bounds_m": [
+            [
+              -3.71,
+              0.0,
+              -4.34
+            ],
+            [
+              3.6,
+              3.6,
+              4.31
+            ]
+          ]
+        },
+        "180": {
+          "file": "duvar-180.png",
+          "size_px": [
+            1442,
+            795
+          ],
+          "anchor_px": [
+            723.0,
+            433.0
+          ],
+          "bounds_m": [
+            [
+              -4.34,
+              0.0,
+              -3.6
+            ],
+            [
+              4.31,
+              3.6,
+              3.71
+            ]
+          ]
+        },
+        "270": {
+          "file": "duvar-270.png",
+          "size_px": [
+            1444,
+            1122
+          ],
+          "anchor_px": [
+            722.0,
+            760.0
+          ],
+          "bounds_m": [
+            [
+              -3.6,
+              0.0,
+              -4.31
+            ],
+            [
+              3.71,
+              3.6,
+              4.34
+            ]
+          ]
+        }
+      }
+    },
+    "pencere": {
+      "role": "pencere",
+      "source_model": "Arched_Display_Window.glb",
+      "triangles": 894,
+      "views": {
+        "0": {
+          "file": "pencere-000.png",
+          "size_px": [
+            311,
+            447
+          ],
+          "anchor_px": [
+            67.0,
+            712.0
+          ],
+          "bounds_m": [
+            [
+              -3.84,
+              0.73,
+              -3.72
+            ],
+            [
+              -0.96,
+              3.39,
+              -3.12
+            ]
+          ]
+        },
+        "90": {
+          "file": "pencere-090.png",
+          "size_px": [
+            312,
+            448
+          ],
+          "anchor_px": [
+            679.0,
+            495.0
+          ],
+          "bounds_m": [
+            [
+              -3.72,
+              0.73,
+              0.96
+            ],
+            [
+              -3.12,
+              3.39,
+              3.84
+            ]
+          ]
+        },
+        "180": {
+          "file": "pencere-180.png",
+          "size_px": [
+            311,
+            427
+          ],
+          "anchor_px": [
+            244.0,
+            168.0
+          ],
+          "bounds_m": [
+            [
+              0.96,
+              0.73,
+              3.12
+            ],
+            [
+              3.84,
+              3.39,
+              3.72
+            ]
+          ]
+        },
+        "270": {
+          "file": "pencere-270.png",
+          "size_px": [
+            312,
+            427
+          ],
+          "anchor_px": [
+            -367.0,
+            386.0
+          ],
+          "bounds_m": [
+            [
+              3.12,
+              0.73,
+              -3.84
+            ],
+            [
+              3.72,
+              3.39,
+              -0.96
+            ]
+          ]
+        }
+      }
+    },
+    "giris": {
+      "role": "giris",
+      "source_model": "Boutique_Entry_Door.glb",
+      "triangles": 1300,
+      "views": {
+        "0": {
+          "file": "giris-000.png",
+          "size_px": [
+            134,
+            338
+          ],
+          "anchor_px": [
+            6.0,
+            274.0
+          ],
+          "bounds_m": [
+            [
+              0.0,
+              0.0,
+              -0.035
+            ],
+            [
+              1.35,
+              2.44,
+              0.112
+            ]
+          ]
+        },
+        "90": {
+          "file": "giris-090.png",
+          "size_px": [
+            134,
+            338
+          ],
+          "anchor_px": [
+            6.0,
+            335.0
+          ],
+          "bounds_m": [
+            [
+              -0.035,
+              0.0,
+              -1.35
+            ],
+            [
+              0.112,
+              2.44,
+              0.0
+            ]
+          ]
+        },
+        "180": {
+          "file": "giris-180.png",
+          "size_px": [
+            134,
+            338
+          ],
+          "anchor_px": [
+            128.0,
+            335.0
+          ],
+          "bounds_m": [
+            [
+              -1.35,
+              0.0,
+              -0.112
+            ],
+            [
+              0.0,
+              2.44,
+              0.035
+            ]
+          ]
+        },
+        "270": {
+          "file": "giris-270.png",
+          "size_px": [
+            134,
+            338
+          ],
+          "anchor_px": [
+            128.0,
+            274.0
+          ],
+          "bounds_m": [
+            [
+              -0.112,
+              0.0,
+              -0.0
+            ],
+            [
+              0.035,
+              2.44,
+              1.35
+            ]
+          ]
+        }
+      }
+    },
+    "cephe": {
+      "role": "cephe",
+      "source_model": "Shopfront_Facade.glb",
+      "triangles": 1552,
+      "views": {
+        "0": {
+          "file": "cephe-000.png",
+          "size_px": [
+            791,
+            764
+          ],
+          "anchor_px": [
+            725.0,
+            401.0
+          ],
+          "bounds_m": [
+            [
+              -4.255,
+              0.0,
+              3.54
+            ],
+            [
+              4.255,
+              3.39,
+              3.77
+            ]
+          ]
+        },
+        "90": {
+          "file": "cephe-090.png",
+          "size_px": [
+            791,
+            764
+          ],
+          "anchor_px": [
+            66.0,
+            401.0
+          ],
+          "bounds_m": [
+            [
+              3.54,
+              0.0,
+              -4.255
+            ],
+            [
+              3.77,
+              3.39,
+              4.255
+            ]
+          ]
+        },
+        "180": {
+          "file": "cephe-180.png",
+          "size_px": [
+            791,
+            763
+          ],
+          "anchor_px": [
+            66.0,
+            730.0
+          ],
+          "bounds_m": [
+            [
+              -4.255,
+              0.0,
+              -3.77
+            ],
+            [
+              4.255,
+              3.39,
+              -3.54
+            ]
+          ]
+        },
+        "270": {
+          "file": "cephe-270.png",
+          "size_px": [
+            791,
+            763
+          ],
+          "anchor_px": [
+            725.0,
+            730.0
+          ],
+          "bounds_m": [
+            [
+              -3.77,
+              0.0,
+              -4.255
+            ],
+            [
+              -3.54,
+              3.39,
+              4.255
+            ]
+          ]
+        }
+      }
+    },
+    "aydinlatma": {
+      "role": "aydinlatma",
+      "source_model": "Amber_Boutique_Lamps.glb",
+      "triangles": 2952,
+      "views": {
+        "0": {
+          "file": "aydinlatma-000.png",
+          "size_px": [
+            274,
+            182
+          ],
+          "anchor_px": [
+            -180.0,
+            531.0
+          ],
+          "bounds_m": [
+            [
+              -1.11,
+              2.46,
+              -3.5125
+            ],
+            [
+              1.51,
+              2.91,
+              -3.07
+            ]
+          ]
+        },
+        "90": {
+          "file": "aydinlatma-090.png",
+          "size_px": [
+            274,
+            181
+          ],
+          "anchor_px": [
+            418.0,
+            549.0
+          ],
+          "bounds_m": [
+            [
+              -3.5125,
+              2.46,
+              -1.51
+            ],
+            [
+              -3.07,
+              2.91,
+              1.11
+            ]
+          ]
+        },
+        "180": {
+          "file": "aydinlatma-180.png",
+          "size_px": [
+            274,
+            160
+          ],
+          "anchor_px": [
+            454.0,
+            240.0
+          ],
+          "bounds_m": [
+            [
+              -1.51,
+              2.46,
+              3.07
+            ],
+            [
+              1.11,
+              2.91,
+              3.5125
+            ]
+          ]
+        },
+        "270": {
+          "file": "aydinlatma-270.png",
+          "size_px": [
+            274,
+            160
+          ],
+          "anchor_px": [
+            -144.0,
+            222.0
+          ],
+          "bounds_m": [
+            [
+              3.07,
+              2.46,
+              -1.11
+            ],
+            [
+              3.5125,
+              2.91,
+              1.51
+            ]
+          ]
+        }
+      }
+    },
+    "kasa": {
+      "role": "kasa",
+      "source_model": "Haberdasher_Counter.glb",
+      "triangles": 3808,
+      "views": {
+        "0": {
+          "file": "kasa-000.png",
+          "size_px": [
+            358,
+            298
+          ],
+          "anchor_px": [
+            179.0,
+            216.0
+          ],
+          "bounds_m": [
+            [
+              -1.39,
+              0.0,
+              -0.575
+            ],
+            [
+              1.39,
+              1.15,
+              0.587
+            ]
+          ]
+        },
+        "90": {
+          "file": "kasa-090.png",
+          "size_px": [
+            358,
+            298
+          ],
+          "anchor_px": [
+            179.0,
+            216.0
+          ],
+          "bounds_m": [
+            [
+              -0.575,
+              0.0,
+              -1.39
+            ],
+            [
+              0.587,
+              1.15,
+              1.39
+            ]
+          ]
+        },
+        "180": {
+          "file": "kasa-180.png",
+          "size_px": [
+            358,
+            298
+          ],
+          "anchor_px": [
+            179.0,
+            216.0
+          ],
+          "bounds_m": [
+            [
+              -1.39,
+              0.0,
+              -0.587
+            ],
+            [
+              1.39,
+              1.15,
+              0.575
+            ]
+          ]
+        },
+        "270": {
+          "file": "kasa-270.png",
+          "size_px": [
+            358,
+            298
+          ],
+          "anchor_px": [
+            179.0,
+            216.0
+          ],
+          "bounds_m": [
+            [
+              -0.587,
+              0.0,
+              -1.39
+            ],
+            [
+              0.575,
+              1.15,
+              1.39
+            ]
+          ]
+        }
+      }
+    },
+    "yazar-kasa": {
+      "role": "yazar-kasa",
+      "source_model": "Vintage_Boutique_Till.glb",
+      "triangles": 2088,
+      "views": {
+        "0": {
+          "file": "yazar-kasa-000.png",
+          "size_px": [
+            104,
+            103
+          ],
+          "anchor_px": [
+            52.0,
+            77.0
+          ],
+          "bounds_m": [
+            [
+              -0.31,
+              0.0,
+              -0.245
+            ],
+            [
+              0.31,
+              0.515,
+              0.2685
+            ]
+          ]
+        },
+        "90": {
+          "file": "yazar-kasa-090.png",
+          "size_px": [
+            104,
+            103
+          ],
+          "anchor_px": [
+            52.0,
+            77.0
+          ],
+          "bounds_m": [
+            [
+              -0.245,
+              0.0,
+              -0.31
+            ],
+            [
+              0.2685,
+              0.515,
+              0.31
+            ]
+          ]
+        },
+        "180": {
+          "file": "yazar-kasa-180.png",
+          "size_px": [
+            104,
+            93
+          ],
+          "anchor_px": [
+            52.0,
+            67.0
+          ],
+          "bounds_m": [
+            [
+              -0.31,
+              0.0,
+              -0.2685
+            ],
+            [
+              0.31,
+              0.515,
+              0.245
+            ]
+          ]
+        },
+        "270": {
+          "file": "yazar-kasa-270.png",
+          "size_px": [
+            104,
+            93
+          ],
+          "anchor_px": [
+            52.0,
+            67.0
+          ],
+          "bounds_m": [
+            [
+              -0.2685,
+              0.0,
+              -0.31
+            ],
+            [
+              0.245,
+              0.515,
+              0.31
+            ]
+          ]
+        }
+      }
+    },
+    "kiyafet-askisi": {
+      "role": "kiyafet-askisi",
+      "source_model": "Rolling_Costume_Rail.glb",
+      "triangles": 580,
+      "views": {
+        "0": {
+          "file": "kiyafet-askisi-000.png",
+          "size_px": [
+            264,
+            371
+          ],
+          "anchor_px": [
+            132.0,
+            306.0
+          ],
+          "bounds_m": [
+            [
+              -1.105,
+              0.0,
+              -0.3125
+            ],
+            [
+              1.105,
+              2.28,
+              0.3125
+            ]
+          ]
+        },
+        "90": {
+          "file": "kiyafet-askisi-090.png",
+          "size_px": [
+            264,
+            371
+          ],
+          "anchor_px": [
+            132.0,
+            306.0
+          ],
+          "bounds_m": [
+            [
+              -0.3125,
+              0.0,
+              -1.105
+            ],
+            [
+              0.3125,
+              2.28,
+              1.105
+            ]
+          ]
+        },
+        "180": {
+          "file": "kiyafet-askisi-180.png",
+          "size_px": [
+            264,
+            371
+          ],
+          "anchor_px": [
+            132.0,
+            306.0
+          ],
+          "bounds_m": [
+            [
+              -1.105,
+              0.0,
+              -0.3125
+            ],
+            [
+              1.105,
+              2.28,
+              0.3125
+            ]
+          ]
+        },
+        "270": {
+          "file": "kiyafet-askisi-270.png",
+          "size_px": [
+            264,
+            371
+          ],
+          "anchor_px": [
+            132.0,
+            306.0
+          ],
+          "bounds_m": [
+            [
+              -0.3125,
+              0.0,
+              -1.105
+            ],
+            [
+              0.3125,
+              2.28,
+              1.105
+            ]
+          ]
+        }
+      }
+    },
+    "ayakkabi-rafi": {
+      "role": "ayakkabi-rafi",
+      "source_model": "Boot_And_Shoe_Etagere.glb",
+      "triangles": 540,
+      "views": {
+        "0": {
+          "file": "ayakkabi-rafi-000.png",
+          "size_px": [
+            184,
+            205
+          ],
+          "anchor_px": [
+            92.0,
+            161.0
+          ],
+          "bounds_m": [
+            [
+              -0.71,
+              0.0,
+              -0.275
+            ],
+            [
+              0.71,
+              1.03,
+              0.275
+            ]
+          ]
+        },
+        "90": {
+          "file": "ayakkabi-rafi-090.png",
+          "size_px": [
+            184,
+            205
+          ],
+          "anchor_px": [
+            92.0,
+            161.0
+          ],
+          "bounds_m": [
+            [
+              -0.275,
+              0.0,
+              -0.71
+            ],
+            [
+              0.275,
+              1.03,
+              0.71
+            ]
+          ]
+        },
+        "180": {
+          "file": "ayakkabi-rafi-180.png",
+          "size_px": [
+            184,
+            205
+          ],
+          "anchor_px": [
+            92.0,
+            161.0
+          ],
+          "bounds_m": [
+            [
+              -0.71,
+              0.0,
+              -0.275
+            ],
+            [
+              0.71,
+              1.03,
+              0.275
+            ]
+          ]
+        },
+        "270": {
+          "file": "ayakkabi-rafi-270.png",
+          "size_px": [
+            184,
+            205
+          ],
+          "anchor_px": [
+            92.0,
+            161.0
+          ],
+          "bounds_m": [
+            [
+              -0.275,
+              0.0,
+              -0.71
+            ],
+            [
+              0.275,
+              1.03,
+              0.71
+            ]
+          ]
+        }
+      }
+    },
+    "aksesuar-standi": {
+      "role": "aksesuar-standi",
+      "source_model": "Millinery_Display_Island.glb",
+      "triangles": 672,
+      "views": {
+        "0": {
+          "file": "aksesuar-standi-000.png",
+          "size_px": [
+            232,
+            211
+          ],
+          "anchor_px": [
+            116.0,
+            164.0
+          ],
+          "bounds_m": [
+            [
+              -1.08,
+              0.0,
+              -0.68
+            ],
+            [
+              1.08,
+              0.94,
+              0.68
+            ]
+          ]
+        },
+        "90": {
+          "file": "aksesuar-standi-090.png",
+          "size_px": [
+            232,
+            211
+          ],
+          "anchor_px": [
+            116.0,
+            164.0
+          ],
+          "bounds_m": [
+            [
+              -0.68,
+              0.0,
+              -1.08
+            ],
+            [
+              0.68,
+              0.94,
+              1.08
+            ]
+          ]
+        },
+        "180": {
+          "file": "aksesuar-standi-180.png",
+          "size_px": [
+            232,
+            211
+          ],
+          "anchor_px": [
+            116.0,
+            164.0
+          ],
+          "bounds_m": [
+            [
+              -1.08,
+              0.0,
+              -0.68
+            ],
+            [
+              1.08,
+              0.94,
+              0.68
+            ]
+          ]
+        },
+        "270": {
+          "file": "aksesuar-standi-270.png",
+          "size_px": [
+            232,
+            211
+          ],
+          "anchor_px": [
+            116.0,
+            164.0
+          ],
+          "bounds_m": [
+            [
+              -0.68,
+              0.0,
+              -1.08
+            ],
+            [
+              0.68,
+              0.94,
+              1.08
+            ]
+          ]
+        }
+      }
+    },
+    "sac-sergileme": {
+      "role": "sac-sergileme",
+      "source_model": "Wig_Head_Console.glb",
+      "triangles": 648,
+      "views": {
+        "0": {
+          "file": "sac-sergileme-000.png",
+          "size_px": [
+            238,
+            232
+          ],
+          "anchor_px": [
+            119.0,
+            178.0
+          ],
+          "bounds_m": [
+            [
+              -1.01,
+              0.0,
+              -0.27
+            ],
+            [
+              1.01,
+              1.065,
+              0.27
+            ]
+          ]
+        },
+        "90": {
+          "file": "sac-sergileme-090.png",
+          "size_px": [
+            238,
+            232
+          ],
+          "anchor_px": [
+            119.0,
+            178.0
+          ],
+          "bounds_m": [
+            [
+              -0.27,
+              0.0,
+              -1.01
+            ],
+            [
+              0.27,
+              1.065,
+              1.01
+            ]
+          ]
+        },
+        "180": {
+          "file": "sac-sergileme-180.png",
+          "size_px": [
+            238,
+            232
+          ],
+          "anchor_px": [
+            119.0,
+            178.0
+          ],
+          "bounds_m": [
+            [
+              -1.01,
+              0.0,
+              -0.27
+            ],
+            [
+              1.01,
+              1.065,
+              0.27
+            ]
+          ]
+        },
+        "270": {
+          "file": "sac-sergileme-270.png",
+          "size_px": [
+            238,
+            232
+          ],
+          "anchor_px": [
+            119.0,
+            178.0
+          ],
+          "bounds_m": [
+            [
+              -0.27,
+              0.0,
+              -1.01
+            ],
+            [
+              0.27,
+              1.065,
+              1.01
+            ]
+          ]
+        }
+      }
+    },
+    "aksesuar-panosu": {
+      "role": "aksesuar-panosu",
+      "source_model": "Mask_Wall_Pegboard.glb",
+      "triangles": 324,
+      "views": {
+        "0": {
+          "file": "aksesuar-panosu-000.png",
+          "size_px": [
+            203,
+            318
+          ],
+          "anchor_px": [
+            102.0,
+            156.0
+          ],
+          "bounds_m": [
+            [
+              -1.05,
+              -1.01,
+              -0.05
+            ],
+            [
+              1.05,
+              0.95,
+              0.0875
+            ]
+          ]
+        },
+        "90": {
+          "file": "aksesuar-panosu-090.png",
+          "size_px": [
+            203,
+            318
+          ],
+          "anchor_px": [
+            101.0,
+            156.0
+          ],
+          "bounds_m": [
+            [
+              -0.05,
+              -1.01,
+              -1.05
+            ],
+            [
+              0.0875,
+              0.95,
+              1.05
+            ]
+          ]
+        },
+        "180": {
+          "file": "aksesuar-panosu-180.png",
+          "size_px": [
+            203,
+            318
+          ],
+          "anchor_px": [
+            101.0,
+            156.0
+          ],
+          "bounds_m": [
+            [
+              -1.05,
+              -1.01,
+              -0.0875
+            ],
+            [
+              1.05,
+              0.95,
+              0.05
+            ]
+          ]
+        },
+        "270": {
+          "file": "aksesuar-panosu-270.png",
+          "size_px": [
+            203,
+            318
+          ],
+          "anchor_px": [
+            102.0,
+            156.0
+          ],
+          "bounds_m": [
+            [
+              -0.0875,
+              -1.01,
+              -1.05
+            ],
+            [
+              0.05,
+              0.95,
+              1.05
+            ]
+          ]
+        }
+      }
+    },
+    "deneme-kabini": {
+      "role": "deneme-kabini",
+      "source_model": "Fitting_Corner_Canopy.glb",
+      "triangles": 408,
+      "views": {
+        "0": {
+          "file": "deneme-kabini-000.png",
+          "size_px": [
+            370,
+            443
+          ],
+          "anchor_px": [
+            185.0,
+            349.0
+          ],
+          "bounds_m": [
+            [
+              -1.135,
+              0.0,
+              -0.9
+            ],
+            [
+              1.135,
+              3.01,
+              0.9
+            ]
+          ]
+        },
+        "90": {
+          "file": "deneme-kabini-090.png",
+          "size_px": [
+            370,
+            519
+          ],
+          "anchor_px": [
+            185.0,
+            425.0
+          ],
+          "bounds_m": [
+            [
+              -0.9,
+              0.0,
+              -1.135
+            ],
+            [
+              0.9,
+              3.01,
+              1.135
+            ]
+          ]
+        },
+        "180": {
+          "file": "deneme-kabini-180.png",
+          "size_px": [
+            370,
+            520
+          ],
+          "anchor_px": [
+            185.0,
+            426.0
+          ],
+          "bounds_m": [
+            [
+              -1.135,
+              0.0,
+              -0.9
+            ],
+            [
+              1.135,
+              3.01,
+              0.9
+            ]
+          ]
+        },
+        "270": {
+          "file": "deneme-kabini-270.png",
+          "size_px": [
+            370,
+            520
+          ],
+          "anchor_px": [
+            185.0,
+            426.0
+          ],
+          "bounds_m": [
+            [
+              -0.9,
+              0.0,
+              -1.135
+            ],
+            [
+              0.9,
+              3.01,
+              1.135
+            ]
+          ]
+        }
+      }
+    },
+    "perde": {
+      "role": "perde",
+      "source_model": "Gathered_Fitting_Curtain.glb",
+      "triangles": 1500,
+      "views": {
+        "0": {
+          "file": "perde-000.png",
+          "size_px": [
+            72,
+            354
+          ],
+          "anchor_px": [
+            36.0,
+            346.0
+          ],
+          "bounds_m": [
+            [
+              -0.353,
+              0.1,
+              -0.06
+            ],
+            [
+              0.353,
+              2.963,
+              0.084
+            ]
+          ]
+        },
+        "90": {
+          "file": "perde-090.png",
+          "size_px": [
+            72,
+            353
+          ],
+          "anchor_px": [
+            36.0,
+            346.0
+          ],
+          "bounds_m": [
+            [
+              -0.06,
+              0.1,
+              -0.353
+            ],
+            [
+              0.084,
+              2.963,
+              0.353
+            ]
+          ]
+        },
+        "180": {
+          "file": "perde-180.png",
+          "size_px": [
+            72,
+            354
+          ],
+          "anchor_px": [
+            36.0,
+            346.0
+          ],
+          "bounds_m": [
+            [
+              -0.353,
+              0.1,
+              -0.084
+            ],
+            [
+              0.353,
+              2.963,
+              0.06
+            ]
+          ]
+        },
+        "270": {
+          "file": "perde-270.png",
+          "size_px": [
+            72,
+            353
+          ],
+          "anchor_px": [
+            36.0,
+            346.0
+          ],
+          "bounds_m": [
+            [
+              -0.084,
+              0.1,
+              -0.353
+            ],
+            [
+              0.06,
+              2.963,
+              0.353
+            ]
+          ]
+        }
+      }
+    },
+    "paravan": {
+      "role": "paravan",
+      "source_model": "Folding_Dressing_Screen.glb",
+      "triangles": 1502,
+      "views": {
+        "0": {
+          "file": "paravan-000.png",
+          "size_px": [
+            136,
+            259
+          ],
+          "anchor_px": [
+            87.0,
+            214.0
+          ],
+          "bounds_m": [
+            [
+              -0.70241,
+              0.0,
+              -0.022
+            ],
+            [
+              0.70241,
+              1.7436,
+              0.22991
+            ]
+          ]
+        },
+        "90": {
+          "file": "paravan-090.png",
+          "size_px": [
+            136,
+            258
+          ],
+          "anchor_px": [
+            49.0,
+            213.0
+          ],
+          "bounds_m": [
+            [
+              -0.022,
+              0.0,
+              -0.70241
+            ],
+            [
+              0.22991,
+              1.7436,
+              0.70241
+            ]
+          ]
+        },
+        "180": {
+          "file": "paravan-180.png",
+          "size_px": [
+            136,
+            252
+          ],
+          "anchor_px": [
+            49.0,
+            226.0
+          ],
+          "bounds_m": [
+            [
+              -0.70241,
+              0.0,
+              -0.22991
+            ],
+            [
+              0.70241,
+              1.7436,
+              0.022
+            ]
+          ]
+        },
+        "270": {
+          "file": "paravan-270.png",
+          "size_px": [
+            136,
+            252
+          ],
+          "anchor_px": [
+            87.0,
+            226.0
+          ],
+          "bounds_m": [
+            [
+              -0.22991,
+              0.0,
+              -0.70241
+            ],
+            [
+              0.022,
+              1.7436,
+              0.70241
+            ]
+          ]
+        }
+      }
+    },
+    "deneme-pufu": {
+      "role": "deneme-pufu",
+      "source_model": "Fitting_Seat.glb",
+      "triangles": 1072,
+      "views": {
+        "0": {
+          "file": "deneme-pufu-000.png",
+          "size_px": [
+            126,
+            107
+          ],
+          "anchor_px": [
+            63.0,
+            74.0
+          ],
+          "bounds_m": [
+            [
+              -0.55,
+              -0.00665,
+              -0.31
+            ],
+            [
+              0.55,
+              0.47,
+              0.31
+            ]
+          ]
+        },
+        "90": {
+          "file": "deneme-pufu-090.png",
+          "size_px": [
+            126,
+            107
+          ],
+          "anchor_px": [
+            63.0,
+            74.0
+          ],
+          "bounds_m": [
+            [
+              -0.31,
+              -0.00665,
+              -0.55
+            ],
+            [
+              0.31,
+              0.47,
+              0.55
+            ]
+          ]
+        },
+        "180": {
+          "file": "deneme-pufu-180.png",
+          "size_px": [
+            126,
+            107
+          ],
+          "anchor_px": [
+            63.0,
+            74.0
+          ],
+          "bounds_m": [
+            [
+              -0.55,
+              -0.00665,
+              -0.31
+            ],
+            [
+              0.55,
+              0.47,
+              0.31
+            ]
+          ]
+        },
+        "270": {
+          "file": "deneme-pufu-270.png",
+          "size_px": [
+            126,
+            107
+          ],
+          "anchor_px": [
+            63.0,
+            74.0
+          ],
+          "bounds_m": [
+            [
+              -0.31,
+              -0.00665,
+              -0.55
+            ],
+            [
+              0.31,
+              0.47,
+              0.55
+            ]
+          ]
+        }
+      }
+    },
+    "bekleme-koltugu": {
+      "role": "bekleme-koltugu",
+      "source_model": "Shopping_Bench.glb",
+      "triangles": 1780,
+      "views": {
+        "0": {
+          "file": "bekleme-koltugu-000.png",
+          "size_px": [
+            184,
+            172
+          ],
+          "anchor_px": [
+            92.0,
+            132.0
+          ],
+          "bounds_m": [
+            [
+              -0.72465,
+              0.0,
+              -0.28
+            ],
+            [
+              0.72465,
+              0.775,
+              0.28
+            ]
+          ]
+        },
+        "90": {
+          "file": "bekleme-koltugu-090.png",
+          "size_px": [
+            184,
+            172
+          ],
+          "anchor_px": [
+            92.0,
+            132.0
+          ],
+          "bounds_m": [
+            [
+              -0.28,
+              0.0,
+              -0.72465
+            ],
+            [
+              0.28,
+              0.775,
+              0.72465
+            ]
+          ]
+        },
+        "180": {
+          "file": "bekleme-koltugu-180.png",
+          "size_px": [
+            184,
+            172
+          ],
+          "anchor_px": [
+            92.0,
+            132.0
+          ],
+          "bounds_m": [
+            [
+              -0.72465,
+              0.0,
+              -0.28
+            ],
+            [
+              0.72465,
+              0.775,
+              0.28
+            ]
+          ]
+        },
+        "270": {
+          "file": "bekleme-koltugu-270.png",
+          "size_px": [
+            184,
+            172
+          ],
+          "anchor_px": [
+            92.0,
+            132.0
+          ],
+          "bounds_m": [
+            [
+              -0.28,
+              0.0,
+              -0.72465
+            ],
+            [
+              0.28,
+              0.775,
+              0.72465
+            ]
+          ]
+        }
+      }
+    },
+    "kasa-halisi": {
+      "role": "kasa-halisi",
+      "source_model": "Counter_Herringbone_Carpet.glb",
+      "triangles": 612,
+      "views": {
+        "0": {
+          "file": "kasa-halisi-000.png",
+          "size_px": [
+            540,
+            274
+          ],
+          "anchor_px": [
+            270.0,
+            137.0
+          ],
+          "bounds_m": [
+            [
+              -1.55,
+              -0.003,
+              -1.4
+            ],
+            [
+              1.55,
+              0.006,
+              1.4
+            ]
+          ]
+        },
+        "90": {
+          "file": "kasa-halisi-090.png",
+          "size_px": [
+            540,
+            274
+          ],
+          "anchor_px": [
+            270.0,
+            137.0
+          ],
+          "bounds_m": [
+            [
+              -1.4,
+              -0.003,
+              -1.55
+            ],
+            [
+              1.4,
+              0.006,
+              1.55
+            ]
+          ]
+        },
+        "180": {
+          "file": "kasa-halisi-180.png",
+          "size_px": [
+            540,
+            274
+          ],
+          "anchor_px": [
+            270.0,
+            137.0
+          ],
+          "bounds_m": [
+            [
+              -1.55,
+              -0.003,
+              -1.4
+            ],
+            [
+              1.55,
+              0.006,
+              1.4
+            ]
+          ]
+        },
+        "270": {
+          "file": "kasa-halisi-270.png",
+          "size_px": [
+            540,
+            274
+          ],
+          "anchor_px": [
+            270.0,
+            137.0
+          ],
+          "bounds_m": [
+            [
+              -1.4,
+              -0.003,
+              -1.55
+            ],
+            [
+              1.4,
+              0.006,
+              1.55
+            ]
+          ]
+        }
+      }
+    },
+    "salon-halisi": {
+      "role": "salon-halisi",
+      "source_model": "Patchwork_Floor_Rug.glb",
+      "triangles": 384,
+      "views": {
+        "0": {
+          "file": "salon-halisi-000.png",
+          "size_px": [
+            302,
+            156
+          ],
+          "anchor_px": [
+            151.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -1.31,
+              -0.004,
+              -0.97
+            ],
+            [
+              1.31,
+              0.004,
+              0.97
+            ]
+          ]
+        },
+        "90": {
+          "file": "salon-halisi-090.png",
+          "size_px": [
+            302,
+            156
+          ],
+          "anchor_px": [
+            151.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -0.97,
+              -0.004,
+              -1.31
+            ],
+            [
+              0.97,
+              0.004,
+              1.31
+            ]
+          ]
+        },
+        "180": {
+          "file": "salon-halisi-180.png",
+          "size_px": [
+            302,
+            156
+          ],
+          "anchor_px": [
+            151.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -1.31,
+              -0.004,
+              -0.97
+            ],
+            [
+              1.31,
+              0.004,
+              0.97
+            ]
+          ]
+        },
+        "270": {
+          "file": "salon-halisi-270.png",
+          "size_px": [
+            302,
+            156
+          ],
+          "anchor_px": [
+            151.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -0.97,
+              -0.004,
+              -1.31
+            ],
+            [
+              0.97,
+              0.004,
+              1.31
+            ]
+          ]
+        }
+      }
+    },
+    "manken-platformu": {
+      "role": "manken-platformu",
+      "source_model": "Autumn_Queen_Stage.glb",
+      "triangles": 212,
+      "views": {
+        "0": {
+          "file": "manken-platformu-000.png",
+          "size_px": [
+            278,
+            170
+          ],
+          "anchor_px": [
+            139.0,
+            100.0
+          ],
+          "bounds_m": [
+            [
+              -1.06,
+              0.0,
+              -1.06
+            ],
+            [
+              1.06,
+              0.3425,
+              1.06
+            ]
+          ]
+        },
+        "90": {
+          "file": "manken-platformu-090.png",
+          "size_px": [
+            278,
+            170
+          ],
+          "anchor_px": [
+            139.0,
+            100.0
+          ],
+          "bounds_m": [
+            [
+              -1.06,
+              0.0,
+              -1.06
+            ],
+            [
+              1.06,
+              0.3425,
+              1.06
+            ]
+          ]
+        },
+        "180": {
+          "file": "manken-platformu-180.png",
+          "size_px": [
+            278,
+            170
+          ],
+          "anchor_px": [
+            139.0,
+            100.0
+          ],
+          "bounds_m": [
+            [
+              -1.06,
+              0.0,
+              -1.06
+            ],
+            [
+              1.06,
+              0.3425,
+              1.06
+            ]
+          ]
+        },
+        "270": {
+          "file": "manken-platformu-270.png",
+          "size_px": [
+            278,
+            170
+          ],
+          "anchor_px": [
+            139.0,
+            100.0
+          ],
+          "bounds_m": [
+            [
+              -1.06,
+              0.0,
+              -1.06
+            ],
+            [
+              1.06,
+              0.3425,
+              1.06
+            ]
+          ]
+        }
+      }
+    },
+    "sergileme-platformu": {
+      "role": "sergileme-platformu",
+      "source_model": "Children_Costume_Podium.glb",
+      "triangles": 256,
+      "views": {
+        "0": {
+          "file": "sergileme-platformu-000.png",
+          "size_px": [
+            198,
+            124
+          ],
+          "anchor_px": [
+            99.0,
+            73.0
+          ],
+          "bounds_m": [
+            [
+              -0.83,
+              0.0,
+              -0.65
+            ],
+            [
+              0.83,
+              0.2,
+              0.65
+            ]
+          ]
+        },
+        "90": {
+          "file": "sergileme-platformu-090.png",
+          "size_px": [
+            198,
+            124
+          ],
+          "anchor_px": [
+            99.0,
+            73.0
+          ],
+          "bounds_m": [
+            [
+              -0.65,
+              0.0,
+              -0.83
+            ],
+            [
+              0.65,
+              0.2,
+              0.83
+            ]
+          ]
+        },
+        "180": {
+          "file": "sergileme-platformu-180.png",
+          "size_px": [
+            198,
+            124
+          ],
+          "anchor_px": [
+            99.0,
+            73.0
+          ],
+          "bounds_m": [
+            [
+              -0.83,
+              0.0,
+              -0.65
+            ],
+            [
+              0.83,
+              0.2,
+              0.65
+            ]
+          ]
+        },
+        "270": {
+          "file": "sergileme-platformu-270.png",
+          "size_px": [
+            198,
+            124
+          ],
+          "anchor_px": [
+            99.0,
+            73.0
+          ],
+          "bounds_m": [
+            [
+              -0.65,
+              0.0,
+              -0.83
+            ],
+            [
+              0.65,
+              0.2,
+              0.83
+            ]
+          ]
+        }
+      }
+    },
+    "katli-kumas": {
+      "role": "katli-kumas",
+      "source_model": "Folded_Costume_Linens.glb",
+      "triangles": 648,
+      "views": {
+        "0": {
+          "file": "katli-kumas-000.png",
+          "size_px": [
+            184,
+            110
+          ],
+          "anchor_px": [
+            92.0,
+            64.0
+          ],
+          "bounds_m": [
+            [
+              -0.79,
+              0.0,
+              -0.2
+            ],
+            [
+              0.79,
+              0.16,
+              0.2
+            ]
+          ]
+        },
+        "90": {
+          "file": "katli-kumas-090.png",
+          "size_px": [
+            184,
+            110
+          ],
+          "anchor_px": [
+            92.0,
+            64.0
+          ],
+          "bounds_m": [
+            [
+              -0.2,
+              0.0,
+              -0.79
+            ],
+            [
+              0.2,
+              0.16,
+              0.79
+            ]
+          ]
+        },
+        "180": {
+          "file": "katli-kumas-180.png",
+          "size_px": [
+            184,
+            110
+          ],
+          "anchor_px": [
+            92.0,
+            64.0
+          ],
+          "bounds_m": [
+            [
+              -0.79,
+              0.0,
+              -0.2
+            ],
+            [
+              0.79,
+              0.16,
+              0.2
+            ]
+          ]
+        },
+        "270": {
+          "file": "katli-kumas-270.png",
+          "size_px": [
+            184,
+            110
+          ],
+          "anchor_px": [
+            92.0,
+            64.0
+          ],
+          "bounds_m": [
+            [
+              -0.2,
+              0.0,
+              -0.79
+            ],
+            [
+              0.2,
+              0.16,
+              0.79
+            ]
+          ]
+        }
+      }
+    },
+    "kurdeleler": {
+      "role": "kurdeleler",
+      "source_model": "Ribbon_Spools.glb",
+      "triangles": 1680,
+      "views": {
+        "0": {
+          "file": "kurdeleler-000.png",
+          "size_px": [
+            77,
+            58
+          ],
+          "anchor_px": [
+            46.0,
+            33.0
+          ],
+          "bounds_m": [
+            [
+              -0.265,
+              0.0,
+              -0.085
+            ],
+            [
+              0.265,
+              0.142,
+              0.28736
+            ]
+          ]
+        },
+        "90": {
+          "file": "kurdeleler-090.png",
+          "size_px": [
+            78,
+            57
+          ],
+          "anchor_px": [
+            31.0,
+            33.0
+          ],
+          "bounds_m": [
+            [
+              -0.085,
+              0.0,
+              -0.265
+            ],
+            [
+              0.28736,
+              0.142,
+              0.265
+            ]
+          ]
+        },
+        "180": {
+          "file": "kurdeleler-180.png",
+          "size_px": [
+            77,
+            50
+          ],
+          "anchor_px": [
+            31.0,
+            33.0
+          ],
+          "bounds_m": [
+            [
+              -0.265,
+              0.0,
+              -0.28736
+            ],
+            [
+              0.265,
+              0.142,
+              0.085
+            ]
+          ]
+        },
+        "270": {
+          "file": "kurdeleler-270.png",
+          "size_px": [
+            78,
+            50
+          ],
+          "anchor_px": [
+            47.0,
+            33.0
+          ],
+          "bounds_m": [
+            [
+              -0.28736,
+              0.0,
+              -0.265
+            ],
+            [
+              0.085,
+              0.142,
+              0.265
+            ]
+          ]
+        }
+      }
+    },
+    "makas": {
+      "role": "makas",
+      "source_model": "Tailor_Scissors.glb",
+      "triangles": 1176,
+      "views": {
+        "0": {
+          "file": "makas-000.png",
+          "size_px": [
+            52,
+            30
+          ],
+          "anchor_px": [
+            23.0,
+            17.0
+          ],
+          "bounds_m": [
+            [
+              -0.107,
+              -0.0,
+              -0.25044
+            ],
+            [
+              0.107,
+              0.023,
+              0.132
+            ]
+          ]
+        },
+        "90": {
+          "file": "makas-090.png",
+          "size_px": [
+            52,
+            31
+          ],
+          "anchor_px": [
+            29.0,
+            18.0
+          ],
+          "bounds_m": [
+            [
+              -0.25044,
+              -0.0,
+              -0.107
+            ],
+            [
+              0.132,
+              0.023,
+              0.107
+            ]
+          ]
+        },
+        "180": {
+          "file": "makas-180.png",
+          "size_px": [
+            52,
+            31
+          ],
+          "anchor_px": [
+            29.0,
+            15.0
+          ],
+          "bounds_m": [
+            [
+              -0.107,
+              -0.0,
+              -0.132
+            ],
+            [
+              0.107,
+              0.023,
+              0.25044
+            ]
+          ]
+        },
+        "270": {
+          "file": "makas-270.png",
+          "size_px": [
+            52,
+            30
+          ],
+          "anchor_px": [
+            23.0,
+            15.0
+          ],
+          "bounds_m": [
+            [
+              -0.132,
+              -0.0,
+              -0.107
+            ],
+            [
+              0.25044,
+              0.023,
+              0.107
+            ]
+          ]
+        }
+      }
+    },
+    "mezura": {
+      "role": "mezura",
+      "source_model": "Measuring_Tape.glb",
+      "triangles": 1612,
+      "views": {
+        "0": {
+          "file": "mezura-000.png",
+          "size_px": [
+            46,
+            39
+          ],
+          "anchor_px": [
+            18.0,
+            16.0
+          ],
+          "bounds_m": [
+            [
+              -0.115,
+              0.0,
+              -0.115
+            ],
+            [
+              0.34236,
+              0.056,
+              0.115
+            ]
+          ]
+        },
+        "90": {
+          "file": "mezura-090.png",
+          "size_px": [
+            62,
+            29
+          ],
+          "anchor_px": [
+            18.0,
+            18.0
+          ],
+          "bounds_m": [
+            [
+              -0.115,
+              0.0,
+              -0.34236
+            ],
+            [
+              0.115,
+              0.056,
+              0.115
+            ]
+          ]
+        },
+        "180": {
+          "file": "mezura-180.png",
+          "size_px": [
+            46,
+            37
+          ],
+          "anchor_px": [
+            28.0,
+            26.0
+          ],
+          "bounds_m": [
+            [
+              -0.34236,
+              0.0,
+              -0.115
+            ],
+            [
+              0.115,
+              0.056,
+              0.115
+            ]
+          ]
+        },
+        "270": {
+          "file": "mezura-270.png",
+          "size_px": [
+            62,
+            31
+          ],
+          "anchor_px": [
+            44.0,
+            16.0
+          ],
+          "bounds_m": [
+            [
+              -0.115,
+              0.0,
+              -0.115
+            ],
+            [
+              0.115,
+              0.056,
+              0.34236
+            ]
+          ]
+        }
+      }
+    },
+    "alisveris-cantalari": {
+      "role": "alisveris-cantalari",
+      "source_model": "Shopping_Bag_Pair.glb",
+      "triangles": 1640,
+      "views": {
+        "0": {
+          "file": "alisveris-cantalari-000.png",
+          "size_px": [
+            102,
+            104
+          ],
+          "anchor_px": [
+            52.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -0.443,
+              0.0,
+              -0.093
+            ],
+            [
+              0.423,
+              0.53376,
+              0.099
+            ]
+          ]
+        },
+        "90": {
+          "file": "alisveris-cantalari-090.png",
+          "size_px": [
+            102,
+            98
+          ],
+          "anchor_px": [
+            52.0,
+            71.0
+          ],
+          "bounds_m": [
+            [
+              -0.093,
+              0.0,
+              -0.423
+            ],
+            [
+              0.099,
+              0.53376,
+              0.443
+            ]
+          ]
+        },
+        "180": {
+          "file": "alisveris-cantalari-180.png",
+          "size_px": [
+            102,
+            98
+          ],
+          "anchor_px": [
+            50.0,
+            71.0
+          ],
+          "bounds_m": [
+            [
+              -0.423,
+              0.0,
+              -0.099
+            ],
+            [
+              0.443,
+              0.53376,
+              0.093
+            ]
+          ]
+        },
+        "270": {
+          "file": "alisveris-cantalari-270.png",
+          "size_px": [
+            102,
+            104
+          ],
+          "anchor_px": [
+            50.0,
+            78.0
+          ],
+          "bounds_m": [
+            [
+              -0.099,
+              0.0,
+              -0.443
+            ],
+            [
+              0.093,
+              0.53376,
+              0.423
+            ]
+          ]
+        }
+      }
+    },
+    "paket": {
+      "role": "paket",
+      "source_model": "Folded_Order_Parcel.glb",
+      "triangles": 1284,
+      "views": {
+        "0": {
+          "file": "paket-000.png",
+          "size_px": [
+            74,
+            58
+          ],
+          "anchor_px": [
+            37.0,
+            39.0
+          ],
+          "bounds_m": [
+            [
+              -0.21,
+              0.0,
+              -0.185
+            ],
+            [
+              0.21,
+              0.24619,
+              0.1885
+            ]
+          ]
+        },
+        "90": {
+          "file": "paket-090.png",
+          "size_px": [
+            74,
+            58
+          ],
+          "anchor_px": [
+            37.0,
+            39.0
+          ],
+          "bounds_m": [
+            [
+              -0.185,
+              0.0,
+              -0.21
+            ],
+            [
+              0.1885,
+              0.24619,
+              0.21
+            ]
+          ]
+        },
+        "180": {
+          "file": "paket-180.png",
+          "size_px": [
+            74,
+            58
+          ],
+          "anchor_px": [
+            37.0,
+            39.0
+          ],
+          "bounds_m": [
+            [
+              -0.21,
+              0.0,
+              -0.1885
+            ],
+            [
+              0.21,
+              0.24619,
+              0.185
+            ]
+          ]
+        },
+        "270": {
+          "file": "paket-270.png",
+          "size_px": [
+            74,
+            58
+          ],
+          "anchor_px": [
+            37.0,
+            39.0
+          ],
+          "bounds_m": [
+            [
+              -0.1885,
+              0.0,
+              -0.21
+            ],
+            [
+              0.185,
+              0.24619,
+              0.21
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
