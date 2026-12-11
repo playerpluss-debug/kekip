@@ -3,7 +3,7 @@
 import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance} from './avatar30-motion.mjs?v=181';
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
- const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0};
+ const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0},stationaryTurn=null;
  // Optional Mixamo clock. Its phase is driven by collision-resolved distance,
  // not elapsed time or raw keyboard input. The existing pose stays untouched.
  let walkingProfile=null,walkingPhase=0,walkingActive=false,runningProfile=null,runningPhase=0,runningActive=false;
@@ -30,14 +30,23 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   const factor=profile.modelSpeed*maxRate/modelSpeed*magnitude/length;
   return {x:x*factor,y:y*factor};
  }
- function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;runningPhase=0;runningActive=false;}
- function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null}={}){
+ function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;runningPhase=0;runningActive=false;stationaryTurn=null;}
+ function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null,intentYaw=null,idleTurn=false}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
   if(seated){if(!motion.seated||motion.action==='standing'){motion.cancelAction();motion.sit();}if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;}else if(motion.seated)motion.stand();
   if(!seated&&activity){if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;if(activity==='fish'&&!motion.activity&&!motion.seated){if(motion.action)motion.cancelAction();motion.startActivity('cast');}else if(activity!=='fish'&&motion.activity)motion.stopActivity();}else if(motion.activity)motion.stopActivity();
   const x=dx*modelHeight/height,z=dy/depth*modelHeight/height,distance=Math.hypot(x,z);
   const speed=distance/dt,mode=distance>.00001?(run?'run':'walk'):'idle';
   if(mode!=='idle')target=Math.atan2(x,z);
+  else if(idleTurn&&!seated&&!activity&&!motion.action&&Number.isFinite(intentYaw))target=intentYaw;
+  const errorBefore=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
+  if(idleTurn&&mode==='idle'&&!seated&&!activity&&!motion.action){
+   if(Math.abs(errorBefore)>.14){
+    const kind=errorBefore>0?'left':'right';
+    if(!stationaryTurn||stationaryTurn.kind!==kind||Math.abs(Math.atan2(Math.sin(target-stationaryTurn.target),Math.cos(target-stationaryTurn.target)))>.2)stationaryTurn={kind,target,time:0,duration:Math.max(.18,Math.min(.55,Math.abs(errorBefore)/10+.12))};
+   }
+   if(stationaryTurn){stationaryTurn.time+=dt;if(stationaryTurn.time>=stationaryTurn.duration)stationaryTurn=null;}
+  }else stationaryTurn=null;
   yaw=advanceYaw(yaw,target,dt);
   const velocity={x:x/dt,z:z/dt},desired=bodyBalance(previous,velocity,yaw,dt),blend=1-Math.exp(-10*dt);
   balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};previous=velocity;
@@ -57,7 +66,7 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   const runEligible=!!runningProfile&&mode==='run'&&!motion.action&&!seated&&!activity;
   if(runEligible){if(!runningActive)runningPhase=walkingActive?walkingPhase:motion.gaitPhase;runningPhase=(runningPhase+Math.min(distance,2*dt*runningProfile.modelSpeed)/(runningProfile.modelSpeed*runningProfile.duration))%1;}
   runningActive=runEligible;walkingActive=eligible;
-  return {pose,yaw,mode,rate,speed,distance,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
+  return {pose,yaw,mode,rate,speed,distance,mixamoTurn:stationaryTurn?{kind:stationaryTurn.kind,phase:stationaryTurn.time/stationaryTurn.duration}:null,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
  return Object.freeze({advance,reset,jump:motion.jump,setWalkingProfile,setRunningProfile,limitWalkingInput});
 }
