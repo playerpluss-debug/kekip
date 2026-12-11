@@ -713,7 +713,9 @@ function retargetLegs(pose){
   if(Math.abs(h[1])+Math.abs(h[2])+Math.abs(k[1])+Math.abs(k[2])>1e-6)continue;
   const hk=h[0]+k[0],dy=.35*Math.cos(h[0])+.345*Math.cos(hk)-.035*Math.sin(hk);
   const dz=-.35*Math.sin(h[0])-.345*Math.sin(hk)+.035*Math.cos(hk);
-  const y=dy*legScale,targetZ=dz*legScale+.035*(1-legScale);
+  // Raise the pelvis and extend the target by the same amount, retaining
+  // planted ankle height. Do not change horizontal stride or contact timing.
+  const y=dy*legScale+(pose.golgeLegExtension??0),targetZ=dz*legScale+.035*(1-legScale);
   const B=Math.hypot(b,z),phi=Math.atan2(z,b),r=T.MathUtils.clamp(Math.hypot(y,targetZ),Math.abs(a-B)+.0001,a+B-.0001);
   const bend=Math.acos(T.MathUtils.clamp((r*r-a*a-B*B)/(2*a*B),-1,1));
   const hip=Math.atan2(-targetZ,y)-Math.atan2(B*Math.sin(bend),a+B*Math.cos(bend));
@@ -739,7 +741,10 @@ function applyPose(pose){
   }
   const chest=joints.chest||zero;
   joints.chest=[chest[0],chest[1]*.92,chest[2]*.9];
-  refined={...pose,joints};
+  // Small, bounded rise in ground gait. The same displacement is applied
+  // to both root and ankle targets so the foot does not float.
+  const extension=T.MathUtils.lerp(.012,.018,run)*T.MathUtils.smoothstep(elbow,.10,.22);
+  refined={...pose,joints,golgeLegExtension:extension};
  }
  const retargeted=retargetLegs(refined);
  const rootHeight=Number.isFinite(pose.root?.[1])?pose.root[1]:0;
@@ -758,7 +763,7 @@ function applyPose(pose){
  bodyBones.position.copy(restRoot).add(offset.fromArray(pose.root));
  // Existing gait IK uses the original leg lengths. Scale vertical and forward root
  // displacement only for ground locomotion; preserve full jump height.
- if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*legScale;
+ if(pose.phase!=='air')bodyBones.position.y=restRoot.y+(pose.root[1]??0)*legScale+(refined.golgeLegExtension??0);
 }
 function dispose(){
  // Caller-owned prop resources must not be disposed with the avatar.
