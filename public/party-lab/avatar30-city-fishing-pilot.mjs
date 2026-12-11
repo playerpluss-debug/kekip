@@ -15,14 +15,24 @@ async function assets(){
   const [data,rod,...fish]=await Promise.all([read('fishing-motion-data.json','json'),read('bamboo-rod.glb','buffer'),...fishList.map(f=>read('fish/'+f.file,'buffer'))]);return {data,rod,fish};
  })().catch(error=>{assetsPromise=null;throw error;});return assetsPromise;
 }
+// Six difficulty tiers: target width, sweep frequency, required hits, time limit.
+export const FISH_CHALLENGE=Object.freeze([
+ [.42,.65,1,7],[.34,.78,2,9],[.28,.92,2,9],[.22,1.05,3,11],[.17,1.18,3,11],[.12,1.32,4,13]
+].map(([width,speed,hits,seconds])=>Object.freeze({width,speed,hits,seconds})));
 export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1.6}={}){
  const clock=createFishingPresentation(profiles);
- let biteAt=0,waterBody='pond',candidate=null;
- function start(habitat=waterBody){if(!['pond','sea'].includes(habitat)||!clock.start())return false;waterBody=habitat;biteAt=2.5+clamp(random(),0,1)*2.5;candidate=rollCityFish(waterBody,random);return true;}
- function snapshot(){const s=clock.snapshot(),bite=s.phase==='idle'&&s.time>=biteAt&&s.time<biteAt+biteWindow;return Object.freeze({...s,waterBody,bite,biteRemaining:bite?Math.max(0,biteAt+biteWindow-s.time):0});}
- function input(){const s=snapshot();if(s.phase==='done'||s.phase==='ready')return start()?'cast':'busy';if(s.phase!=='idle')return 'busy';if(!s.bite)return 'early';clock.resolve({success:true,fish:candidate});return 'caught';}
- function update(dt){const s=clock.update(dt);if(s.phase==='idle'&&s.time>=biteAt+biteWindow)clock.resolve({success:false});return snapshot();}
- return Object.freeze({start,input,update,snapshot,cancel(){candidate=null;clock.cancel();}});
+ let biteAt=0,waterBody='pond',candidate=null,game=null;
+ const target=width=>width/2+.08+clamp(random(),0,1)*(.84-width);
+ const cursor=g=>1-Math.abs((g.elapsed*g.speed*2%2)-1);
+ function start(habitat=waterBody){if(!['pond','sea'].includes(habitat)||!clock.start())return false;waterBody=habitat;game=null;biteAt=2.5+clamp(random(),0,1)*2.5;candidate=rollCityFish(waterBody,random);return true;}
+ function snapshot(){const s=clock.snapshot(),bite=!game&&s.phase==='idle'&&s.time>=biteAt&&s.time<biteAt+biteWindow;return Object.freeze({...s,waterBody,bite,biteRemaining:bite?Math.max(0,biteAt+biteWindow-s.time):0,challenge:game?Object.freeze({...game,cursor:cursor(game),remaining:Math.max(0,game.seconds-game.elapsed)}):null});}
+ function finish(success){game=null;clock.resolve(success?{success:true,fish:candidate}:{success:false});}
+ function input(){const s=snapshot();if(s.phase==='done'||s.phase==='ready')return start()?'cast':'busy';if(s.phase!=='idle')return 'busy';
+  if(game){if(game.elapsed-game.lastInput<.22)return 'busy';game.lastInput=game.elapsed;if(Math.abs(cursor(game)-game.center)<=game.width/2){game.score++;if(game.score>=game.hits){finish(true);return 'caught';}game.center=target(game.width);return 'hit';}game.misses++;if(game.misses>=3){finish(false);return 'escaped';}return 'miss';}
+  if(!s.bite)return 'early';const difficulty=clamp(candidate.difficulty||1,1,6),config=FISH_CHALLENGE[difficulty-1];game={...config,difficulty,elapsed:0,score:0,misses:0,lastInput:0,center:target(config.width)};return 'challenge';
+ }
+ function update(dt){const s=clock.update(dt);if(game){game.elapsed+=Math.min(dt,.1);if(game.elapsed>=game.seconds)finish(false);}else if(s.phase==='idle'&&s.time>=biteAt+biteWindow)finish(false);return snapshot();}
+ return Object.freeze({start,input,update,snapshot,cancel(){candidate=null;game=null;clock.cancel();}});
 }
 export async function prepareCityFishingActor(actor,renderer){
  const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;
