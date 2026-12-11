@@ -19,7 +19,8 @@ export const FISH_BEHAVIORS=Object.freeze(Object.fromEntries([
 ].map(([id,pattern,low,high,tempo,speedScale])=>[id,Object.freeze({pattern,low,high,tempo,speedScale})])));
 export function createFishTracking(candidate,{random=Math.random}={}){
  const rand=()=>clamp(random(),0,1),difficulty=clamp(candidate.difficulty||1,1,6),config=FISH_CHALLENGE[difficulty-1];
- let game={...config,difficulty,behavior:FISH_BEHAVIORS[candidate.id]??FISH_BEHAVIORS.tetra,fish:.5,center:.5,velocity:0,fishVelocity:0,target:.78,untilTurn:1.05,progress:.32,elapsed:0,turnIndex:0,pace:1};
+ const zoneBonus=Number.isFinite(candidate.zoneBonus)?clamp(candidate.zoneBonus,0,.065):0;
+ let game={...config,width:config.width+zoneBonus,difficulty,behavior:FISH_BEHAVIORS[candidate.id]??FISH_BEHAVIORS.tetra,fish:.5,center:.5,velocity:0,fishVelocity:0,target:.78,untilTurn:1.05,progress:.32,elapsed:0,turnIndex:0,pace:1};
  let held=false,result=null,tick=0,carry=0;
  function finish(success){result=success?'success':'escaped';held=false;}
  function step(h){const g=game;g.elapsed+=h;g.untilTurn-=h;if(g.untilTurn<=0){const b=g.behavior,span=b.high-b.low,i=++g.turnIndex,u=rand(),v=rand(),opposite=g.fish<(b.low+b.high)/2?b.high:b.low;let next=b.low+span*u,tempo=1,pace=1;
