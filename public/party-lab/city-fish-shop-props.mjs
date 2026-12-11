@@ -3,7 +3,25 @@
    Optional decorative GLBs only. No economy, collisions or player model changes.
    Bake once into transparent 2D sprites; never create a renderer per frame. */
 const sources=Object.freeze({net:22400,tackle:22412,bucket:22410,floats:22411,cooler:22407,rod:22406});
+// User-selected local models take precedence. Original assets remain fallbacks.
+const folder='./city-art/fish-shop-selected/';
+const selected={
+ merchant:['cozy-villager-fisherman.glb'],
+ counter:['tackle-shop-counter.glb','counter'],
+ trophyBass:['fish-trophy-mounts.glb','Trophy_Bass'],
+ trophyMarlin:['fish-trophy-mounts.glb','Trophy_Marlin'],
+ trophyGold:['fish-trophy-mounts.glb','Trophy_GoldenFish'],
+ tackle:['low-poly-fishing-gear.glb','TackleBox'],
+ bucket:['low-poly-fishing-gear.glb','Bucket'],
+ cooler:['low-poly-fishing-gear.glb','Cooler'],
+ net:['low-poly-fishing-gear.glb','LandingNet'],
+ rod:['dock-fishingrod.glb'],floats:['dock-glassfloat.glb'],
+ barrel:['dock-barrel.glb'],fishcrate:['dock-fishcrate.glb'],
+ rope:['dock-ropecoil.glb'],storage:['crates_stacked.gltf']
+};
 const sprites=new Map();
+export function portrait(){return sprites.get('merchant')?.canvas.toDataURL('image/png')||null;}
+
 let loading=null,revision=0;
 export function getRevision(){return revision;}
 function disposeModel(model){
@@ -22,12 +40,42 @@ async function load(){
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  const loader=new GLTFLoader();
  try{
-  for(const [key,id] of Object.entries(sources)){
+  for(const key of Object.keys(selected)){
+   const id=sources[key];
    let model;
    try{
-    const response=await fetch('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb',{signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw Error('HTTP '+response.status);
-    model=(await loader.parseAsync(await response.arrayBuffer(),'')).scene;
+
+    const [file,part]=selected[key];
+    let full;
+    try{
+     const url=new URL(folder+file,location.href);
+     const response=await fetch(url,{signal:AbortSignal.timeout(6000)});
+     if(!response.ok)throw Error('HTTP '+response.status);
+     full=(await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href)).scene;
+    }catch(error){
+     if(!id)continue;
+     const response=await fetch('https://cdn.3dassets.dev/assets/'+id+'/v1/model.glb',{signal:AbortSignal.timeout(12000)});
+     if(!response.ok)throw Error('HTTP '+response.status);
+     full=(await loader.parseAsync(await response.arrayBuffer(),'')).scene;
+     model=full;
+    }
+    if(!model){
+     model=full;
+     if(part==='counter'){
+      const group=full.getObjectByName('TackleShopCounter');
+      if(!group)throw Error('Missing counter group');
+      for(const child of [...group.children]){
+       if(!/^(Counter_|CashBox|Bell_|Coin_)/.test(child.name)){
+        group.remove(child);disposeModel(child);
+       }
+      }
+     }else if(part){
+      const chosen=full.getObjectByName(part);
+      if(!chosen)throw Error('Missing selected prop '+part);
+      chosen.removeFromParent();chosen.position.set(0,0,0);
+      disposeModel(full);model=chosen;
+     }
+    }
     model.updateMatrixWorld(true);
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!Number.isFinite(size.length())||size.length()<=0)throw Error('Invalid prop geometry');
@@ -38,7 +86,7 @@ async function load(){
     const fill=new T.DirectionalLight(0xc9bcff,1.3);fill.position.set(4,3,-4);scene.add(fill);
     const span=Math.max(size.x,size.y,size.z)*1.8;
     const camera=new T.OrthographicCamera(-span/2,span/2,span/2,-span/2,.01,100);
-    const target=new T.Vector3(0,size.y*.5,0);camera.position.copy(target).add(new T.Vector3(5,4.0825,5));camera.lookAt(target);camera.updateMatrixWorld(true);
+    const target=new T.Vector3(0,size.y*.5,0);camera.position.copy(target).add(key==='merchant'?new T.Vector3(3.3,2.0,6):key.startsWith('trophy')?new T.Vector3(3,1.3,6):new T.Vector3(5,4.0825,5));camera.lookAt(target);camera.updateMatrixWorld(true);
     renderer.render(scene,camera);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');ctx.drawImage(renderer.domElement,0,0);
     const pixels=ctx.getImageData(0,0,320,320).data;let l=320,r=-1,t=320,b=-1;
