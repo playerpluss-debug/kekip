@@ -12,21 +12,23 @@ const secureRandom=()=>crypto.randomInt(0,0x100000000)/0x100000000;
 function createFishingRounds({now=Date.now,random=secureRandom,seed=()=>crypto.randomBytes(4).readUInt32LE(),uuid=crypto.randomUUID,save=recordVerifiedCatch,gear=prepareCast,city=null,shore=position=>world.fishingShoreTarget(position)}={}){
  const rounds=new Map(),cooldowns=new Map(),starting=new Set();
  function sweep(t){for(const [id,r] of rounds)if(!r.saving&&t>r.expiresAt){if(r.online)city?.updateFishing(id,r.session,r.id,'cancel');rounds.delete(id);}for(const [id,until] of cooldowns)if(t>=until)cooldowns.delete(id);}
- function owned(accountId,session,roundId){const t=now();sweep(t);const r=rounds.get(accountId);if(!r||r.session!==session||r.id!==roundId)throw error('Balıkçılık turu bulunamadı.',404);if(r.online&&!r.saved){const p=city?.fishingPosition(accountId,session);if(!p||p.denied||p.id!==r.cityId||p.scene!=='city')throw error('Şehir bağlantısı sona erdi.',409);}return r;}
+ function owned(accountId,session,roundId){const t=now();sweep(t);const r=rounds.get(accountId);if(!r||r.session!==session||r.id!==roundId)throw error('Balıkçılık turu bulunamadı.',404);if(r.online&&!r.saved){const p=city?.fishingPosition(accountId,session);if(!p||p.denied||p.id!==r.cityId||p.scene!=='city'||p.fishingId!==r.id)throw error('Şehir bağlantısı sona erdi.',409);}return r;}
  async function start(accountId,session,position,db){
   const t=now();sweep(t);if(rounds.get(accountId)?.phase==='finished'&&!cooldowns.has(accountId))rounds.delete(accountId);if(rounds.size>=512&&!rounds.has(accountId))throw error('Balıkçılık şu anda yoğun.',429);
   if(rounds.has(accountId)||cooldowns.has(accountId)||starting.has(accountId))throw error('Önce mevcut turu tamamla veya biraz bekle.',409);
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.y<0||position.x>128||position.y>128)throw error('Geçersiz kıyı konumu.');
   const online=city?.fishingPosition(accountId,session);if(online?.denied)throw error('Bu şehir oturumu farklı bir cihazda açık.',409);if(online&&online.scene!=='city')throw error('Balık tutmak için şehre dön.',409);
   const target=shore(online||position);if(!target||!['pond','sea'].includes(target.waterBody))throw error('Olta atmak için kıyıya yaklaş.');
-  starting.add(accountId);try{
-  const {rollCityFish}=await catalog();const loadout=await gear(db,accountId);
+  starting.add(accountId);let reserved=false,roundId=uuid();try{
+  const {rollCityFish}=await catalog();
+  if(online){if(!city.beginFishing(accountId,session,roundId,target,null,20000))throw error('Kıyıda sabit dur ve tekrar dene.',409);reserved=true;}
+  const loadout=await gear(db,accountId);
   const startedAt=now(),biteAt=startedAt+Math.round((3500+Math.floor(random()*2500))*loadout.biteFactor);
-  const r={id:uuid(),session,online:!!online,cityId:online?.id,habitat:target.waterBody,fish:rollCityFish(target.waterBody,random),seed:seed()>>>0,loadout,biteAt,expiresAt:biteAt+2500,phase:'waiting'};
-  if(online&&!city.beginFishing(accountId,session,r.id,target,loadout.rod,Math.max(1000,r.expiresAt-startedAt)))throw error('Kıyıda sabit dur ve tekrar dene.',409);
+  const r={id:roundId,session,online:!!online,cityId:online?.id,habitat:target.waterBody,fish:rollCityFish(target.waterBody,random),seed:seed()>>>0,loadout,biteAt,expiresAt:biteAt+2500,phase:'waiting'};
+  if(online&&!city.updateFishing(accountId,session,r.id,'cast',Math.max(1000,r.expiresAt-startedAt),loadout.rod))throw error('Kıyıda sabit dur ve tekrar dene.',409);
   rounds.set(accountId,r);cooldowns.set(accountId,startedAt+7500);
   return {id:r.id,habitat:r.habitat,biteInMs:biteAt-startedAt,biteWindowMs:2500,loadout};
-  }finally{starting.delete(accountId);}
+  }catch(e){if(reserved)city.updateFishing(accountId,session,roundId,'cancel');throw e;}finally{starting.delete(accountId);}
  }
  async function hook(accountId,session,id){
   const r=owned(accountId,session,id),t=now();if(r.phase!=='waiting')throw error('Tur zaten başladı.',409);
