@@ -288,7 +288,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
  }
  function showTip(item,anchor){if(loading||saving||!menu.hidden||!dialog.open)return;const d=describeInventoryItem(item);tooltip.replaceChildren(node('strong','',d.name));if(d.rarityLabel){const rarity=node('span','ki-tip-rarity',d.rarityLabel);rarity.style.color=d.color;tooltip.append(rarity);}for(const [label,value] of d.details){if(label==='Nadirlik'||label==='Kazanılma')continue;const row=node('div','ki-tip-row');row.append(node('span','',label),node('b','',value));tooltip.append(row);}placePopup(tooltip,anchor);}
  function showMenu(item,anchor,x,y){
-  if(saving||loading||!dialog.open)return;choose(item);hideTip();menu.replaceChildren(node('div','ki-context-title',describeInventoryItem(item).name));
+  if(saving||loading||!dialog.open)return;const rect=anchor.getBoundingClientRect();x=x??rect.right+6;y=y??rect.top;choose(item);hideTip();menu.replaceChildren(node('div','ki-context-title',describeInventoryItem(item).name));
   const add=(label,fn,disabled=false)=>{const b=button(label,()=>{hideMenu();fn();});b.disabled=disabled;menu.append(b);};
   const slot=inventoryEquipmentSlot(item),active=slot&&equipment?.loadout?.[slot]===item.itemKey;
   if(slot)add(active&&slot==='bait'?'Yemi çıkar':slot==='rod'?'Kuşan':'Yemi seç',()=>useEquipment(item,active&&slot==='bait'),equipment?.enabled!==true||(active&&slot==='rod'));
