@@ -14,8 +14,8 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=7';
 import {idlePose} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=6';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=2';
-import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=collection1';
-import {readCityHair,saveCityHair} from './city-hair-selection.mjs?v=1';
+import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection2';
+import {readCityHair,saveCityHair} from './city-hair-selection.mjs?v=3';
 import {makeFacePreviewStore} from './avatar-face-preview-store.mjs?v=1';
 import {readCityFace,saveCityFace} from './city-face-selection.mjs?v=1';
 import {CLOTHING_COLORS,CLOTHING_SLOTS,bindClothing,readClothing,saveClothing} from './avatar-clothing-3d.mjs?v=1';
@@ -44,7 +44,7 @@ $('equipHair').onclick=()=>{if($('equipHair').disabled)return;try{const look=hai
 function resetFit(){const values=fitDefaults(hairId);fitIds.forEach((id,i)=>$(id).value=String(values[i]));updateFit();}
 $('hairScalpVisible').onchange=()=>{hairControl?.setScalpVisible($('hairScalpVisible').checked);dirty=true;};
 fitIds.forEach(id=>{$(id).oninput=updateFit;$(id).onchange=saveFit;});$('hairReset').onclick=()=>{resetFit();saveFit();};
-function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([,h])=>h.character===character).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
+function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
  if(!actor||(id!=='none'&&HAIR_CATALOG[id]?.character!==character))return;if(id!=='none'&&id===hairId&&!hairPending&&!hairFiles.has(HAIR_CATALOG[id].file))return;const token=++hairRequest,owner=actor;hairFetch?.abort();hairFetch=null;hairPending=false;hairWanted=id;
@@ -53,7 +53,7 @@ async function selectHair(id){
  hairPending=true;const request=new AbortController();hairFetch=request;$('hairStatus').textContent=item.label+' yükleniyor…';renderHairChoices();let candidate=null;
  try{
   const file=hairFiles.get(item.file);let buffer;
-  if(file)buffer=await file.arrayBuffer();else if(hairBuffers.has(item.file)){buffer=hairBuffers.get(item.file).slice(0);}else{const res=await fetch(new URL('./quaternius-hair/'+item.file,location.href),{signal:request.signal});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('GLB sunucuda yok; yerel dosya seç.');buffer=await res.arrayBuffer();if(buffer.byteLength>=12&&new DataView(buffer).getUint32(0,true)===0x46546c67&&buffer.byteLength<=8*1024*1024)hairBuffers.set(item.file,buffer.slice(0));}
+  if(file)buffer=await file.arrayBuffer();else if(hairBuffers.has(item.file)){buffer=hairBuffers.get(item.file).slice(0);}else{const res=await fetch(hairAssetUrl(id,location.href),{signal:request.signal});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('GLB sunucuda yok; yerel dosya seç.');buffer=await res.arrayBuffer();if(buffer.byteLength>=12&&new DataView(buffer).getUint32(0,true)===0x46546c67&&buffer.byteLength<=8*1024*1024)hairBuffers.set(item.file,buffer.slice(0));}
   if(token!==hairRequest||actor!==owner||disposed)return;
   if(buffer.byteLength<12||new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error('Dosya geçerli bir GLB değil.');
   candidate=(await loader.parseAsync(buffer,'')).scene;

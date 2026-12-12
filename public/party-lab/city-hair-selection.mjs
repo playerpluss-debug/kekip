@@ -1,4 +1,4 @@
-import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=collection1';
+import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection2';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 export const CITY_HAIR_KEY='kekip.city.hair.v1';
 export function validateHairLook(ch,look){
@@ -26,7 +26,7 @@ export async function mountCityHair({THREE,loader,actor,character,signal,look=re
  let candidate=null,control=null;
  try{
   check();const item=HAIR_CATALOG[look.style];
-  const res=await fetchImpl(new URL('./quaternius-hair/'+item.file,import.meta.url),{signal});
+  const res=await fetchImpl(hairAssetUrl(look.style,import.meta.url),{signal});
   if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('Saç dosyası bulunamadı.');
   const bytes=await res.arrayBuffer();check();
   if(bytes.byteLength<12||bytes.byteLength>8*1024*1024||new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('Geçersiz saç GLB.');

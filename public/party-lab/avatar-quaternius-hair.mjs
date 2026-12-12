@@ -2,13 +2,16 @@ import {attachHairDye,HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
 export {HAIR_DYES};
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
- bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',fitTag:'gece-natural-50-final-v1'},
- longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',fitTag:'gece-natural-50-final-v1'},
- ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',fitTag:'gece-natural-50-final-v1'},
- bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',fitTag:'gece-natural-50-final-v1'},
- partedNatural:{label:'Yandan ayrılmış',character:'golge',file:'Golge_Yandan_Ayrilmis.glb',fitTag:'golge-ortak-core-v1'},
- messyNatural:{label:'Dağınık saç',character:'golge',file:'Golge_Daginik.glb',fitTag:'golge-ortak-core-v1'},
- shortNatural:{label:'Modern kısa',character:'golge',file:'Golge_Modern_Kisa.glb',fitTag:'golge-ortak-core-v1'},
+ bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',assetVersion:'08f8d862d310',fitTag:'gece-natural-50-final-v1'},
+ longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',assetVersion:'4133d65fd944',fitTag:'gece-natural-50-final-v1'},
+ ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',assetVersion:'98c15f38c318',fitTag:'gece-natural-50-final-v1'},
+ bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',assetVersion:'13d9fb745c0c',fitTag:'gece-natural-50-final-v1'},
+ messyNatural:{label:'Dağınık katmanlı',character:'golge',file:'Golge_Daginik.glb',assetVersion:'29e3af60a124',fitTag:'golge-ortak-core-v1'},
+ curtainNatural:{label:'Orta ayrım (Curtain)',character:'golge',file:'Golge_Orta_Ayrim.glb',assetVersion:'c61d6f018db9',fitTag:'golge-ortak-core-v1'},
+ shortNatural:{label:'Modern kesim (Fade)',character:'golge',file:'Golge_Modern_Kisa.glb',assetVersion:'62ad38f2486e',fitTag:'golge-ortak-core-v1'},
+ manBunNatural:{label:'Erkek topuzu (Man Bun)',character:'golge',file:'Golge_Topuz.glb',assetVersion:'2d5184f52e54',fitTag:'golge-ortak-core-v1'},
+ wolfNatural:{label:'Kurt kesim (Wolf Cut)',character:'golge',file:'Golge_Kurt_Kesim.glb',assetVersion:'2ae50fa0421f',fitTag:'golge-ortak-core-v1'},
+ partedNatural:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Golge_Yandan_Ayrilmis.glb',assetVersion:'8fca24fc3923',fitTag:'golge-ortak-core-v1',archived:true},
  long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb'},
  buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb'},
  parted:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Hair_SimpleParted.glb'}
@@ -19,6 +22,13 @@ export const HAIR_FIT_PRESETS=Object.freeze({
  buns:Object.freeze({width:.99,height:.96,depth:1.01,lift:-.04,forward:-.02}),
  parted:Object.freeze({width:.99,height:.98,depth:1,lift:-.03,forward:0})
 });
+export function hairAssetUrl(id,base=import.meta.url){
+ const item=Object.hasOwn(HAIR_CATALOG,id)?HAIR_CATALOG[id]:null;
+ if(!item)throw Error('Geçersiz saç modeli.');
+ const url=new URL('./quaternius-hair/'+item.file,base);
+ if(item.assetVersion)url.searchParams.set('asset',item.assetVersion);
+ return url;
+}
 const neutralFit=Object.freeze({width:1,height:1,depth:1,lift:0,forward:0});
 export function defaultHairFit(id){return {...(HAIR_FIT_PRESETS[id]||neutralFit)};}
 const source=Object.freeze({
