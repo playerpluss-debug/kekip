@@ -204,11 +204,19 @@ try{
    const legacyBounds=new T.Box3().setFromObject(oldHead,true);
    const neck=trial.scene.getObjectByName('Neck'),neckBounds=neck?new T.Box3().setFromObject(neck,true):null;
    const candidateBounds=new T.Box3().setFromObject(candidate,true);
-   // Candidate neck reaches y=.917, matching the existing neck bottom (.920), but its depth center is offset by ~.035.
-   // Keep a single visible neck surface, align its lower portion to the collar, and retain the original face unchanged.
-   const shell=candidate.getObjectByName('head_neck_implicit'),p=shell.geometry.getAttribute('position');
-   for(let i=0;i<p.count;i++){const y=p.getY(i),w=smooth01((.991-y)/.046);if(w>0)p.setZ(i,p.getZ(i)+.034*w);}
-   p.needsUpdate=true;shell.geometry.computeVertexNormals();shell.geometry.computeBoundingBox();shell.geometry.computeBoundingSphere();
+   // Preserve the original skinned neck and remove ONLY the donor's lower neck.
+   // The exported donor section at y=.965-.975 spans x=+/- .064,
+   // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
+   const shell=candidate.getObjectByName('head_neck_implicit'),geo=shell.geometry,p=geo.getAttribute('position');
+   const normals=geo.getAttribute('normal'),priorNormals=normals.array.slice(),kept=[],cut=.975;
+   for(let i=0;i<p.count;i++){const y=p.getY(i),w=smooth01((1.012-y)/.037);if(w>0){p.setZ(i,p.getZ(i)+.025*w);p.setX(i,p.getX(i)*(1-.06*w));}}
+   const idx=geo.index;
+   for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(Math.max(p.getY(a),p.getY(b),p.getY(c))>=cut)kept.push(a,b,c);}
+   geo.setIndex(kept);p.needsUpdate=true;geo.computeVertexNormals();
+   const nn=geo.getAttribute('normal');for(let i=0;i<p.count;i++)if(p.getY(i)>=1.012)nn.setXYZ(i,priorNormals[i*3],priorNormals[i*3+1],priorNormals[i*3+2]);
+   nn.needsUpdate=true;
+   // Use the retained triangle set for bounds rather than the unused lower vertices.
+   const used=new T.Box3();for(const k of kept)used.expandByPoint(new T.Vector3().fromBufferAttribute(p,k));geo.boundingBox=used;geo.computeBoundingSphere();
    candidate.updateMatrixWorld(true);candidateBounds.setFromObject(candidate,true);
    // Candidate vertices already use legacy model world coordinates in rest pose.
    // Keep them in that frame while inheriting the head bone's animated transform.
@@ -218,9 +226,15 @@ try{
    const retired=/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/;
    const hidden=[];trial.scene.traverse(o=>{if(o.isMesh&&retired.test(o.name)){o.visible=false;hidden.push(o.name);}});
    if(hidden.length<9)throw Error('Legacy face incomplete: '+hidden.join(','));
-   if(neck){neck.visible=false;hidden.push(neck.name);}
-   // Match the lighting response of exposed skin, not clothes. Keep all original vertex pigments.
-   const litSkin=[];trial.scene.traverse(o=>{if(!o.isMesh||!/^Arm_hand_[LR]$/.test(o.name)||!o.geometry.getAttribute('color'))return;const old=o.material;if(!old?.isMeshBasicMaterial)return;if(!o.geometry.getAttribute('normal'))o.geometry.computeVertexNormals();o.material=new T.MeshStandardMaterial({color:old.color,vertexColors:true,side:old.side,roughness:1,metalness:0});litSkin.push(o.name);});
+   // Use a single neck surface at the collar. The original neck remains animated.
+   if(neck)neck.visible=true;
+   // Soft diffuse fill is limited to exposed skin; iris and clothing shaders stay intact.
+   const skinFill=mat=>{
+    mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.86, 0.48);\n#include <opaque_fragment>');};
+    mat.customProgramCacheKey=()=> 'gece-facecore-soft-skin-v36';mat.needsUpdate=true;
+   };
+   candidate.traverse(o=>{if(o.isMesh&&!/^eye_/.test(o.name)&&o.material?.isMeshStandardMaterial)skinFill(o.material);});
+   const litSkin=[];trial.scene.traverse(o=>{if(!o.isMesh||! /^(?:Neck|Arm_hand_[LR])$/.test(o.name)||!o.geometry.getAttribute('color'))return;const old=o.material;if(old?.isMeshBasicMaterial){if(!o.geometry.getAttribute('normal'))o.geometry.computeVertexNormals();o.material=new T.MeshStandardMaterial({color:old.color,vertexColors:true,side:old.side,roughness:1,metalness:0});}if(o.material?.isMeshStandardMaterial){skinFill(o.material);litSkin.push(o.name);}});
    trial.scene.updateMatrixWorld(true);
    const mountedBounds=new T.Box3().setFromObject(candidate,true);
    if(mountedBounds.min.distanceTo(candidateBounds.min)>1e-4||mountedBounds.max.distanceTo(candidateBounds.max)>1e-4)throw Error('Rest pose head mount drift');
@@ -228,7 +242,7 @@ try{
    const models=[old,trial],mixers=models.map(g=>new T.AnimationMixer(g.scene));
    const sceneList=models.map(g=>{const sc=new T.Scene();sc.add(g.scene,new T.HemisphereLight(0xffffff,0xada4cf,2));const l=new T.DirectionalLight(0xfff0e1,2.1);l.position.set(2,3,4);sc.add(l);return sc;});
    const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4],['Body_SeatedIdle_000',.35,0],['Body_FishCast_000',.45,Math.PI/4]];
-   const report={headBone:headBone.name,hidden,litSkin,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
+   const report={headBone:headBone.name,hidden,litSkin,neckRetained:neck?.visible===true,retainedHeadTriangles:kept.length/3,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
    const neutral=headBone.matrixWorld.clone();
    renderer.setSize(1080,360*samples.length);
    for(let row=0;row<samples.length;row++){
