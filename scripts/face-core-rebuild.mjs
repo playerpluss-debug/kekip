@@ -204,40 +204,10 @@ try{
    const legacyBounds=new T.Box3().setFromObject(oldHead,true);
    const neck=trial.scene.getObjectByName('Neck'),neckBounds=neck?new T.Box3().setFromObject(neck,true):null;
    const candidateBounds=new T.Box3().setFromObject(candidate,true);
-   // Preserve the original skinned neck and remove ONLY the donor's lower neck.
-   // The exported donor section at y=.965-.975 spans x=+/- .064,
-   // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
-   const shell=candidate.getObjectByName('head_neck_implicit'),geo=shell.geometry,p=geo.getAttribute('position');
-   const normals=geo.getAttribute('normal'),priorNormals=normals.array.slice(),kept=[],cut=.975;
-   for(let i=0;i<p.count;i++){const y=p.getY(i),w=smooth01((1.012-y)/.037);if(w>0){p.setZ(i,p.getZ(i)+.025*w);p.setX(i,p.getX(i)*(1-.06*w));}}
-   const idx=geo.index;
-   for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(Math.max(p.getY(a),p.getY(b),p.getY(c))>=cut)kept.push(a,b,c);}
-   geo.setIndex(kept);p.needsUpdate=true;geo.computeVertexNormals();
-   const nn=geo.getAttribute('normal');for(let i=0;i<p.count;i++)if(p.getY(i)>=1.012)nn.setXYZ(i,priorNormals[i*3],priorNormals[i*3+1],priorNormals[i*3+2]);
-   nn.needsUpdate=true;
-   // Use the retained triangle set for bounds rather than the unused lower vertices.
-   const used=new T.Box3();for(const k of kept)used.expandByPoint(new T.Vector3().fromBufferAttribute(p,k));geo.boundingBox=used;geo.computeBoundingSphere();
-   // Restore the visible neck length: raise the head while preserving the existing animated neck.
-   candidate.position.y+=.034;
-   // Upper lid pigment is independent of its morph geometry. Soften the wide
-   // warm dark band while leaving the globe's lashes, iris and pupils alone.
-   for(const name of ['Golge_lid_upper_L','Golge_lid_upper_R']){
-    const lid=candidate.getObjectByName(name),c=lid.geometry.getAttribute('color');
-    for(let i=0;i<c.count;i++){
-     const r=c.getX(i),g=c.getY(i),b=c.getZ(i),w=.55*smooth01((r-.22)/.20)*(1-smooth01((r-.69)/.24))*smooth01((r-g-.06)/.11);
-     c.setXYZ(i,r+(Math.min(.99,r+.23)-r)*w,g+(.67-g)*w,b+(.55-b)*w);
-    }
-    c.needsUpdate=true;
-   }
-   candidate.updateMatrixWorld(true);candidateBounds.setFromObject(candidate,true);
-   // Candidate vertices already use legacy model world coordinates in rest pose.
-   // Keep them in that frame while inheriting the head bone's animated transform.
-   const mount=new T.Group();mount.name='Gece_FaceCore_TrialMount';
-   mount.matrixAutoUpdate=false;mount.matrix.copy(headBone.matrixWorld).invert();
-   headBone.add(mount);mount.add(candidate);
-   const retired=/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/;
-   const hidden=[];trial.scene.traverse(o=>{if(o.isMesh&&retired.test(o.name)){o.visible=false;hidden.push(o.name);}});
-   if(hidden.length<9)throw Error('Legacy face incomplete: '+hidden.join(','));
+   const {prepareGeceFaceCandidate,mountGeceFaceCore}=await import('/party-lab/gece-face-core-mount.mjs');
+   const prepared=prepareGeceFaceCandidate(T,candidate);
+   candidateBounds.setFromObject(candidate,true);
+   const mounted=mountGeceFaceCore(T,trial.scene,candidate),hidden=mounted.hidden;
    // Use a single neck surface at the collar. The original neck remains animated.
    if(neck)neck.visible=true;
    // Soft diffuse fill is limited to exposed skin; iris and clothing shaders stay intact.
@@ -250,11 +220,11 @@ try{
    trial.scene.updateMatrixWorld(true);
    const mountedBounds=new T.Box3().setFromObject(candidate,true);
    if(mountedBounds.min.distanceTo(candidateBounds.min)>1e-4||mountedBounds.max.distanceTo(candidateBounds.max)>1e-4)throw Error('Rest pose head mount drift');
-   const control=bindEyeCore(candidate,EYE_PROFILES.golge);
+   const control=mounted;
    const models=[old,trial],mixers=models.map(g=>new T.AnimationMixer(g.scene));
    const sceneList=models.map(g=>{const sc=new T.Scene();sc.add(g.scene,new T.HemisphereLight(0xffffff,0xada4cf,2));const l=new T.DirectionalLight(0xfff0e1,2.1);l.position.set(2,3,4);sc.add(l);return sc;});
    const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4],['Body_SeatedIdle_000',.35,0],['Body_FishCast_000',.45,Math.PI/4]];
-   const report={headBone:headBone.name,hidden,litSkin,neckRetained:neck?.visible===true,headLift:candidate.position.y,retainedHeadTriangles:kept.length/3,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
+   const report={headBone:headBone.name,hidden,litSkin,neckRetained:neck?.visible===true,headLift:candidate.position.y,retainedHeadTriangles:prepared.retainedHeadTriangles,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
    const neutral=headBone.matrixWorld.clone();
    renderer.setSize(1080,360*samples.length);
    for(let row=0;row<samples.length;row++){
@@ -281,7 +251,9 @@ try{
     cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
     renderer.setViewport(col*540,0,540,540);renderer.setScissor(col*540,0,540,540);renderer.render(sceneList[col],cam);
    }
-   return {body,close:renderer.domElement.toDataURL('image/png').split(',')[1],report};
+   const close=renderer.domElement.toDataURL('image/png').split(',')[1];
+   mounted.detach();if(candidate.parent||hidden.some(name=>!trial.scene.getObjectByName(name)?.visible))throw Error('Face detach did not restore legacy visibility');
+   report.detachRestored=true;return {body,close,report};
   };
   return {stats,sheet};
  });
