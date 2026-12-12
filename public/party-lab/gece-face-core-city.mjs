@@ -30,3 +30,27 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
  dispose(){if(disposed)return;disposed=true;try{if(active)mounted.detach();active=false;disposeCandidate(candidate);}finally{actor.dispose();}}
  });
 }
+
+export const FACE_CORE_PREVIEW_ASSET=Object.freeze({url:new URL('./gece/Gece_FaceCore_332.glb',import.meta.url).href,bytes:13509736,sha256:'ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf'});
+// Load the existing city actor first. A missing or corrupt optional head must
+// never prevent the player from using the original Gece.
+export async function loadGeceFaceCorePreview({THREE,loader,actor,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto}={}){
+ let candidate;
+ try{
+  if(signal?.aborted)throw Error('Face preview cancelled');
+  const res=await fetchImpl(FACE_CORE_PREVIEW_ASSET.url,{signal});
+  if(!res.ok)throw Error('Optional face asset HTTP '+res.status);
+  const bytes=await res.arrayBuffer();
+  if(bytes.byteLength!==FACE_CORE_PREVIEW_ASSET.bytes)throw Error('Unexpected face asset size');
+  const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(digest!==FACE_CORE_PREVIEW_ASSET.sha256)throw Error('Unexpected face asset hash');
+  candidate=(await loader.parseAsync(bytes,new URL('.',FACE_CORE_PREVIEW_ASSET.url).href)).scene;
+  if(signal?.aborted)throw Error('Face preview cancelled');
+  return attachGeceFaceCoreActor(THREE,actor,candidate);
+ }catch(error){
+  if(candidate&&!candidate.parent)disposeCandidate(candidate);
+  if(signal?.aborted){actor.dispose();throw error;}
+  console.warn('Face Core preview fallback',error);
+  return actor;
+ }
+}
