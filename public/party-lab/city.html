@@ -424,14 +424,14 @@ if(city30Requested){
    const loader=new loaders.GLTFLoader();
    if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader});
    // Skip all old facial repair stages for the replacement head.
-   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=49');
+   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=50');
    const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true});
    city30Stats.geceBodyPrepareMs=performance.now()-start;
    let result;
    try{
     await new Promise(resolve=>setTimeout(resolve,0));
     if(signal?.aborted)throw Error('Avatar switch cancelled');
-    result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal});
+    result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal,natural:true});
     if(result.faceCoreActive===true){city30Stats.faceCorePreview='active';return result;}
    }catch(error){if(signal?.aborted){actor.dispose();throw error;}console.warn('Face Core unavailable',error);}
    // Never show the raw body-only legacy face. Only a fully prepared
