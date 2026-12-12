@@ -25,6 +25,25 @@ export function interpolateCrownBand(bands,t){
  const i=levels.findIndex(v=>v>=t),f=(t-levels[i-1])/(levels[i]-levels[i-1]),s=f*f*(3-2*f);
  return bands[i-1].map((v,k)=>v+(bands[i][k]-v)*s);
 }
+// Local adjustments preserve the original hairstyle and use the measured scalp envelope.
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+export function refineHairRegion(id,x,z,t,band){
+ const [left,right,back,front]=band,halfDepth=(front-back)/2,midZ=(front+back)/2;
+ const nz=(z-midZ)/halfDepth;
+ let lift=0;
+ if(id==='long'){
+  // Lift the forward fringe near eye level; leave the long back and ends intact.
+  lift=.20*smooth(.50,1.05,nz)*smooth(-.75,-.3,t)*(1-smooth(.25,.8,t));
+  if(z>front){z-=(z-front)*.22*smooth(.05,.5,t);}
+ }else if(id==='buns'){
+  // Reduce only excess volume behind the measured crown, not the buns' attachment.
+  if(z<back)z+=(back-z)*.18*smooth(-.35,.15,t);
+ }else if(id==='parted'){
+  // Tuck the projecting rear lower edge, preserving the swept top.
+  if(z<back)z+=(back-z)*.32*(1-smooth(.1,.65,t))*smooth(-1.4,-.8,t);
+ }
+ return {x,z,lift};
+}
 export function disposeHairAsset(scene){
  const gs=new Set(),ms=new Set(),ts=new Set();
  scene?.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
@@ -54,7 +73,7 @@ export function bindQuaterniusHair(T,model,character){
  const target=new T.Vector3(center.x,eyeY,center.z),s0=ref.bands[0];
  const base=new T.Vector3(size.x/(s0[1]-s0[0])*1.025,eyeToTop/sourceRise*1.015,size.z/(s0[3]-s0[2])*1.025);
  const origin=new T.Vector3((s0[0]+s0[1])/2,ref.eyeY,(s0[2]+s0[3])/2);
- function fitGeometry(g){
+ function fitGeometry(g,id){
   const a=g.getAttribute('position');
   for(let i=0;i<a.count;i++){
    const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=(y-ref.eyeY)/sourceRise;
@@ -62,7 +81,8 @@ export function bindQuaterniusHair(T,model,character){
    const sx=(d[1]-d[0])/(s[1]-s[0])*1.025,sz=(d[3]-d[2])/(s[3]-s[2])*1.025;
    const xx=(x-(s[0]+s[1])/2)*sx+(d[0]+d[1])/2;
    const zz=(z-(s[2]+s[3])/2)*sz+(d[2]+d[3])/2;
-   a.setXYZ(i,(xx-target.x)/base.x,y-origin.y,(zz-target.z)/base.z);
+   const regional=refineHairRegion(id,xx,zz,t,d);
+   a.setXYZ(i,(regional.x-target.x)/base.x,y-origin.y+regional.lift*eyeToTop/base.y,(regional.z-target.z)/base.z);
   }
   a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
  }
@@ -84,7 +104,7 @@ export function bindQuaterniusHair(T,model,character){
   g.applyMatrix4(src.matrixWorld);g.computeBoundingBox();
   const dim=g.boundingBox.getSize(new T.Vector3());
   if(![dim.x,dim.y,dim.z].every(n=>Number.isFinite(n)&&n>.03&&n<.5)){g.dispose();throw Error('Kaynak saç ölçüsü beklenen aralıkta değil.');}
-  fitGeometry(g);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit(defaultHairFit(id));
+  fitGeometry(g,id);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit(defaultHairFit(id));
  }
  return Object.freeze({mount,clear,fit,group,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
