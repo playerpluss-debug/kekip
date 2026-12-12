@@ -73,7 +73,41 @@ try{
   }finally{ui?.close();renderer.dispose();HTMLCanvasElement.prototype.getContext=original;}
  });
  if(glbRequests.length!==3)throw Error('Unexpected GLB requests: '+glbRequests.length);
- writeFileSync(resolve(out,'report.json'),JSON.stringify({...result,sheet:undefined,glbRequests:glbRequests.length},null,2));
+ // Independent real-asset fishing preparation. The five node tests cover
+ // inventory/round logic; this covers actual GLB parsing and reward portraits.
+ const orbitGLBRequests=glbRequests.length;
+ const origin='http://127.0.0.1:'+server.address().port;
+ await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+origin+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
+ const fishingAssets=[];
+ const track=r=>{const p=new URL(r.url()).pathname;if(p.includes('/city-art/fishing/'))fishingAssets.push(p);};
+ page.on('request',track);
+ const fishing=await page.evaluate(async()=>{
+  const T=await import('/three/build/three.module.js'),{GLTFLoader}=await import('/three/examples/jsm/loaders/GLTFLoader.js');
+  const {loadGolgeCityActor}=await import('/party-lab/golge-city-glb.mjs');
+  const {prepareCityFishingActor}=await import('/party-lab/avatar30-city-fishing-pilot.mjs');
+  const loader=new GLTFLoader(),actor=await loadGolgeCityActor({THREE:T,loader});
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setSize(192,192,false);
+  let remote,local;
+  try{
+   remote=await prepareCityFishingActor(actor,renderer,{remote:true,persistent:true});
+   if(remote.round!==null||remote.portraits.size!==0)throw Error('Remote fishing eagerly prepared reward images');
+   remote.dispose();remote=null;
+   const start=performance.now();
+   local=await prepareCityFishingActor(actor,renderer,{persistent:false});
+   const ids=[...local.portraits.keys()];
+   if(ids.length!==12||new Set(ids).size!==12||[...local.portraits.values()].some(v=>!v.startsWith('data:image/png;base64,')))throw Error('Incomplete fishing reward images');
+   if(!local.round.start('pond'))throw Error('Pond fishing failed to start');local.round.cancel();
+   if(!local.round.start('sea'))throw Error('Sea fishing failed to start');local.round.cancel();
+   return {rewardPortraits:ids.length,pond:true,sea:true,remotePortraits:0,prepareMs:Math.round(performance.now()-start)};
+  }finally{local?.dispose();remote?.dispose();actor.dispose();renderer.dispose();}
+ });
+ page.off('request',track);
+ const fishRequests=fishingAssets.filter(p=>p.includes('/fish/')&&p.endsWith('.glb'));
+ if(fishRequests.length!==12||new Set(fishRequests).size!==12)throw Error('Fishing asset download duplication or missing fish: '+JSON.stringify(fishRequests));
+ console.log('Fishing visual asset QA: '+JSON.stringify({...fishing,fishRequests:fishRequests.length}));
+ writeFileSync(resolve(out,'fishing-assets.json'),JSON.stringify({...fishing,fishRequests:fishRequests.length},null,2));
+
+ writeFileSync(resolve(out,'report.json'),JSON.stringify({...result,sheet:undefined,glbRequests:orbitGLBRequests},null,2));
  writeFileSync(resolve(out,'shop-orbit.png'),Buffer.from(result.sheet,'base64'));
- console.log('Shop orbit QA: '+JSON.stringify({report:result.report,loads:result.loads,glbRequests:glbRequests.length}));
+ console.log('Shop orbit QA: '+JSON.stringify({report:result.report,loads:result.loads,glbRequests:orbitGLBRequests}));
 }finally{await browser?.close();server.close();}
