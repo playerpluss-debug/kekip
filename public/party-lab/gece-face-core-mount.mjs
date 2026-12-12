@@ -67,13 +67,24 @@ export function prepareGeceFaceCandidate(T,candidate){
    // The exported donor section at y=.965-.975 spans x=+/- .064,
    // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
    const shell=candidate.getObjectByName('head_neck_implicit'),geo=shell.geometry,p=geo.getAttribute('position');
-   const normals=geo.getAttribute('normal'),priorNormals=normals.array.slice(),kept=[],cut=.975;
-   for(let i=0;i<p.count;i++){const y=p.getY(i),w=smooth01((1.012-y)/.037);if(w>0){p.setZ(i,p.getZ(i)+.025*w);p.setX(i,p.getX(i)*(1-.06*w));}}
+   const normals=geo.getAttribute('normal'),kept=[],cut=.975;
+   // Keep authored smooth normals through the lower jaw. Recomputing only
+   // the lower section produced a hard lighting band at y=1.012 because
+   // the donor contains split vertices. Transform normals with the exact
+   // inverse-transpose of the existing neck fit instead.
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=(1.012-y)/.037,w=smooth01(t);
+    if(w<=0)continue;
+    const dw=t>0&&t<1?-6*t*(1-t)/.037:0,sx=1-.06*w;
+    const nx=normals.getX(i)/sx,nz=normals.getZ(i);
+    const ny=normals.getY(i)+.06*x*dw*nx-.025*dw*nz;
+    const inv=1/(Math.hypot(nx,ny,nz)||1);
+    p.setXYZ(i,x*sx,y,z+.025*w);
+    normals.setXYZ(i,nx*inv,ny*inv,nz*inv);
+   }
    const idx=geo.index;
    for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(Math.max(p.getY(a),p.getY(b),p.getY(c))>=cut)kept.push(a,b,c);}
-   geo.setIndex(kept);p.needsUpdate=true;geo.computeVertexNormals();
-   const nn=geo.getAttribute('normal');for(let i=0;i<p.count;i++)if(p.getY(i)>=1.012)nn.setXYZ(i,priorNormals[i*3],priorNormals[i*3+1],priorNormals[i*3+2]);
-   nn.needsUpdate=true;
+   geo.setIndex(kept);p.needsUpdate=normals.needsUpdate=true;
    // Use the retained triangle set for bounds rather than the unused lower vertices.
    const used=new T.Box3();for(const k of kept)used.expandByPoint(new T.Vector3().fromBufferAttribute(p,k));geo.boundingBox=used;geo.computeBoundingSphere();
    // Restore the visible neck length: raise the head while preserving the existing animated neck.
