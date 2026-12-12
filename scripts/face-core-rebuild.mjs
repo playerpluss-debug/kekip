@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_1';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_2';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -57,7 +57,16 @@ try{
    const eyeHeight=.34*t*aperture;
    const forehead=.061*smooth01((y-1.46)/.245);
    const cheekRound=.007*Math.exp(-(((ax-.146)/.100)**2)-(((y-1.31)/.100)**2))*smooth01((z-.02)/.18);
-   return [.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear+eyeWiden+Math.sign(x)*cheekRound,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift+forehead+eyeHeight,z*.94-.040-.009*orbital-eyeDepth+noseTip];
+   const p=[.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear+eyeWiden+Math.sign(x)*cheekRound,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift+forehead+eyeHeight,z*.94-.040-.009*orbital-eyeDepth+noseTip];
+   // Exported 3.1 lip seam: corners at x=.04,y=1.047,z=.1895;
+   // inner seam at x=.03,y=1.049,z=.193. Apply a local smooth correction
+   // in the measured output frame, avoiding changes to the nose and eyes.
+   const mouthRegion=Math.exp(-((p[0]/.059)**4)-(((p[1]-1.048)/.020)**2))*smooth01((p[2]-.150)/.032);
+   p[1]+=(-.004+.021*smooth01(Math.abs(p[0])/.044))*mouthRegion;
+   // Reduce the inward brow slope without introducing a discontinuity.
+   const innerBrow=Math.exp(-(((Math.abs(p[0])-.060)/.033)**2)-(((p[1]-1.286)/.030)**2))*smooth01((p[2]-.10)/.08);
+   p[1]+=.010*innerBrow;
+   return p;
   }
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
@@ -85,8 +94,8 @@ try{
     let rgb=[r,gr,b];
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
     else {const skin=smooth01((r-.24)/.20)*smooth01((gr-.14)/.16)*smooth01((b-.10)/.15)*smooth01((r-gr-.015)/.075);rgb=[clamp(r*(1+(skinTone.x-1)*skin)),clamp(gr*(1+(skinTone.y-1)*skin)),clamp(b*(1+(skinTone.z-1)*skin))];}
-    if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.68*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=1.045+.012*smooth01(Math.abs(p[0])/.042);const lipMask=Math.exp(-((p[0]/.047)**4)-(((p[1]-lipY)/.009)**2))*smooth01((p[2]-.165)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.12+.58*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
-    if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.72*dark*upper*smooth01((outer-.24)/.50);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.30,.17,.12][j]*edgeWeight);}
+    if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.68*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=1.044+.016*smooth01(Math.abs(p[0])/.044);const lipMask=Math.exp(-((p[0]/.047)**4)-(((p[1]-lipY)/.009)**2))*smooth01((p[2]-.165)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.08+.66*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
+    if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.78*dark*upper*smooth01((outer-.18)/.46);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.30,.17,.12][j]*edgeWeight);}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
      v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
@@ -106,7 +115,7 @@ try{
      const k=i*3,x=pp[k],y=pp[k+1],z=pp[k+2],dx=x-cx,dy=y-cy;
      const mask=.58*(1-smooth01((Math.abs(dx)-.040)/.020))*(1-smooth01((Math.abs(dy)-.040)/.021))*smooth01((z-.096)/.026);
      if(mask<.01)continue;
-     const sx=cx+dx*.78,sy=cy+dy*1.20,bx=Math.floor(sx/cell),by=Math.floor(sy/cell);let sum=0,acc=[0,0,0];
+     const sx=cx+dx*.65,sy=cy+dy*1.31,bx=Math.floor(sx/cell),by=Math.floor(sy/cell);let sum=0,acc=[0,0,0];
      for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const j of bins.get((bx+a)+','+(by+b))||[]){const q=j*3,dist=(pp[q]-sx)**2+(pp[q+1]-sy)**2+.14*(pp[q+2]-z)**2;if(dist>.00009)continue;const w=1/((dist+0.000001)**1.7);sum+=w;for(let c=0;c<3;c++)acc[c]+=source[q+c]*w;}
      if(sum)for(let c=0;c<3;c++)cc[k+c]=source[k+c]*(1-mask)+mask*acc[c]/sum;
     }
@@ -158,5 +167,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-1.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-2.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
