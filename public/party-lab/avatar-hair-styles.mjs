@@ -5,7 +5,7 @@ export const HAIR_STYLES=Object.freeze({
  bob:Object.freeze({label:'Küt Bob',characters:['gece']}),
  sidepart:Object.freeze({label:'Yandan Ayrılmış',characters:['gece']}),
  swept:Object.freeze({label:'Yana Taralı',characters:['golge']}),
- tousled:Object.freeze({label:'Dağınık',characters:['golge']})
+ tousled:Object.freeze({label:'Hacimli Undercut',characters:['golge']})
 });
 export const HAIR_COLORS=Object.freeze({espresso:0x302029,chestnut:0x714333,black:0x262531,blonde:0xc49a62,plum:0x754668});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -58,6 +58,47 @@ export function bindHairStyle(T,model,character){
  function setStyle(id){
   if(disposed||!Object.hasOwn(HAIR_STYLES,id)||!HAIR_STYLES[id].characters.includes(character))throw Error('Incompatible hair style');
   if(id===style)return;clear();style='none';if(id==='none')return;
+  if(id==='tousled'){
+   // Distinct undercut: close-cropped sides/back, an elevated irregular crown,
+   // and broad three-dimensional pointed locks. No swept ribbon layout.
+   const limit=phi=>.90+.65*Math.pow((1-Math.cos(phi))*.5,.8);
+   mesh('Undercut_base',32,72,(u,t)=>{
+    const phi=(u*2-1)*Math.PI,theta=.002+(limit(phi)-.002)*t;
+    return [point(phi,theta,.021+.006*Math.sin(phi*29+theta*16)**2),.65+.14*Math.sin(phi*29+theta*16)**2];
+   });
+   // Full crown beneath the tufts, sharply tapered toward the temples.
+   mesh('Undercut_crown',26,64,(u,t)=>{
+    const phi=(u*2-1)*Math.PI,theta=.002+(.88+.10*(1-Math.cos(phi))*.5)*t;
+    const lift=.09+.24*Math.pow(Math.max(0,Math.cos(theta*Math.PI/1.8)),1.6);
+    return [point(phi,theta,lift),.85+.10*Math.sin(phi*13+theta*9)**2];
+   });
+   // Elliptical cross-sections along curved centerlines give actual closed
+   // volumes with individualized heights and tips rather than flat ribbons.
+   const locks=[
+    [-.62,.65,-.30,.22,.18,.38],[-.31,.78,-.12,.16,.22,.50],
+    [.02,.83,.22,.10,.20,.55],[.40,.73,.63,.15,.17,.44],
+    [.75,.64,1.06,.23,.14,.35],[-1.26,.57,-1.65,.19,.18,.31],
+    [1.40,.56,1.76,.25,.16,.30],[-2.35,.60,-2.68,.20,.15,.30],
+    [2.65,.59,2.92,.23,.15,.32]
+   ];
+   for(let k=0;k<locks.length;k++){
+    const [phi0,theta0,phi1,theta1,w,h]=locks[k];
+    const start=point(phi0,theta0,.035),end=point(phi1,theta1,h);
+    const mid=point((phi0+phi1)/2,(theta0+theta1)/2,h*.93);
+    const curve=new T.QuadraticBezierCurve3(start,mid,end);
+    mesh('Undercut_tuft_'+k,24,20,(u,t)=>{
+     const q=curve.getPoint(t),tangent=curve.getTangent(t).normalize();
+     const side=new T.Vector3(Math.cos(phi0),0,-Math.sin(phi0));
+     side.addScaledVector(tangent,-side.dot(tangent)).normalize();
+     const up=new T.Vector3().crossVectors(tangent,side).normalize();
+     const taper=Math.pow(1-t,.72)*(.76+.30*Math.sin(Math.PI*t));
+     const a=u*Math.PI*2;
+     q.addScaledVector(side,Math.cos(a)*rx*w*taper).addScaledVector(up,Math.sin(a)*ry*w*.70*taper);
+     return [q,.78+.20*(.5+.5*Math.cos(a))];
+    });
+   }
+   style=id;return;
+  }
   const long=id==='bob'||id==='sidepart';
   // Front hairline remains above the eye region. Side/back extend lower.
   const line=phi=>{const back=(1-Math.cos(phi))*.5;return (long?1.06:.96)+(long?1.16:.72)*Math.pow(back,.72)+.045*Math.sin(phi*3);};
