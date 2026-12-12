@@ -187,6 +187,7 @@ try{
   const eye=bindEyeCore(reload.scene,EYE_PROFILES.golge);for(const phase of [0,.125,.25,.375,.5,.625,.75,.875,1,0]){eye.setBlink(phase);for(const name of Object.values(EYE_PROFILES.golge.nodes)){const mesh=reload.scene.getObjectByName(name),expected=blinkWeights(phase);if(expected.some((w,j)=>Math.abs(mesh.morphTargetInfluences[j]-w)>1e-6))throw Error('Shared eye control '+name);}}eye.dispose();
   if(!reload.animations.some(a=>a.name===EYE_PROFILES.golge.clip&&a.tracks.length===6))throw Error('Missing canonical blink clip');
   globalThis.faceCoreCandidate=reload.scene;
+  globalThis.faceCoreBytes=bytes;
   console.log('GLB round trip and shared eye control verified: '+stats.length+' meshes, 6 tracks');
   const arr=new Uint8Array(bytes);let binary='';for(let i=0;i<arr.length;i+=32768)binary+=String.fromCharCode(...arr.subarray(i,i+32768));
   return btoa(binary);
@@ -255,9 +256,41 @@ try{
    mounted.detach();if(candidate.parent||hidden.some(name=>!trial.scene.getObjectByName(name)?.visible))throw Error('Face detach did not restore legacy visibility');
    report.detachRestored=true;return {body,close,report};
   };
+  globalThis.faceCoreCityPreview=async()=>{
+   const {createGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
+   const {attachGeceFaceCoreActor}=await import('/party-lab/gece-face-core-city.mjs');
+   const [legacy,candidateGLTF]=await Promise.all([loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),loader.parseAsync(globalThis.faceCoreBytes,'')]);
+   const old=createGeceCityActor({THREE:T,gltf:legacy});
+   const actor=attachGeceFaceCoreActor(T,old,candidateGLTF.scene);
+   const candidate=candidateGLTF.scene,checks=[];
+   try{
+    const scene=new T.Scene();scene.add(actor.avatar,new T.HemisphereLight(0xeee3ff,0x64516f,1.12));
+    for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
+    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.setSize(1280,960);
+    for(const action of ['idle','walk','run','jump','seated','cast','wait','reel'])for(let d=0;d<8;d++){
+     const yaw=d*Math.PI/4,phase=.35,faceTime=d===0?3.84:1;
+     const result=actor.update({action,yaw,phase,faceTime,dt:.016,immediate:true});actor.avatar.updateMatrixWorld(true);
+     const matrix=candidate.matrixWorld.elements;
+     if(!matrix.every(Number.isFinite))throw Error('Invalid city face transform '+action+d);
+     const mesh=candidate.getObjectByName('eye_L'),w=mesh.morphTargetInfluences[mesh.morphTargetDictionary.Blink100];
+     if(Math.abs(w-(d===0?1:0))>1e-5)throw Error('City blink mismatch '+action+d);
+     checks.push({action,direction:d,clip:result.clip,blink:w});
+    }
+    for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+     const actions=['idle','walk','run'],yaw=col*Math.PI/4;
+     actor.update({action:actions[row],yaw,phase:.32,faceTime:col===3?3.84:1,dt:.016,immediate:true});
+     const cam=new T.OrthographicCamera(-1.2,1.2,1.2,-1.2,.01,100);cam.position.set(0,4.65,6);cam.lookAt(0,.92,0);cam.updateMatrixWorld(true);
+     renderer.setViewport(col*320,(2-row)*320,320,320);renderer.setScissor(col*320,(2-row)*320,320,320);renderer.render(scene,cam);
+    }
+    const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
+    actor.detachFaceCore();if(actor.faceCoreActive||candidate.parent||!actor.model.getObjectByName('Gece_head_reference').visible)throw Error('City rollback failed');
+    return {sheet,checks,rollback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
+   }finally{actor.dispose();}
+  };
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
  const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
+ const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,rollback:city.rollback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback);
 }finally{await browser?.close();server.close();}
