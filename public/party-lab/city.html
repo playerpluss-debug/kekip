@@ -424,7 +424,7 @@ if(city30Requested){
    const loader=new loaders.GLTFLoader();
    if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader});
    // Skip all old facial repair stages for the replacement head.
-   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=48');
+   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=49');
    const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true});
    city30Stats.geceBodyPrepareMs=performance.now()-start;
    let result;
