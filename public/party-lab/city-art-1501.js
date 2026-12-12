@@ -6287,18 +6287,18 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  const perf=root.ShopPerf22??={samples:[],count:0,sum:0,peak:0,reset(){this.samples=[];this.count=0;this.sum=0;this.peak=0;},report(){const s=[...this.samples].sort((a,b)=>a-b);return {frames:this.count,mean:this.count?this.sum/this.count:0,p95:s[Math.floor((s.length-1)*.95)]||0,peak:this.peak};}};
  const shopStarted=performance.now();
  const activeStation=activity&&W.stations?.find(s=>s.id===activity.id);
- const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.kind==='shop-lounge'&&Math.abs(o.x-activeStation.x)<.1):null;
+ const seatedFixture=activeStation?.kind==='lounge'?W.objects.find(o=>o.id===activeStation.fixtureId):null;
  const shopActors=root.CityOnline?.remotes(dt)||[];
  if(root.CityKekipShopAssets){
   if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(shopActors);
-  if(root.CityKekipShopAssets.paint({g,P,W,zoom,width,height,p,actors:shopActors,seatedFixture,drawPlayer:anchor=>paintActor(t,p.x-px,p.y-py,dt,null,anchor),drawRemote:o=>paintRemoteActor(o,t)})){
+  if(root.CityKekipShopAssets.paint({g,P,W,zoom,width,height,p,actors:shopActors,seatedFixture,activeStation,drawPlayer:anchor=>paintActor(t,p.x-px,p.y-py,dt,null,anchor),drawRemote:o=>paintRemoteActor(o,t)})){
    if(root.CityKekipShopAssets.status().phase==='ready'&&activeStation){root.CityKekipShopAssets.inspect({g,width,height,station:activeStation,character:root.CityOnline?.character||selected,drawAvatar:(ctx,x,y,w,h)=>typeof city30Renderer!=='undefined'&&city30Renderer?.drawPreview?.(ctx,x,y,w,h)});}
    const station=W.nearby(p),district=document.getElementById('district');
    if(district)district.textContent='KEKIP Mağaza';
    if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
    msg.textContent=activeStation?(activeStation.kind==='counter'?'Kasa · Satış sistemi hazırlanıyor.':activeStation.kind==='fitting'?'Deneme alanı · Karakter önizlemesi':activeStation.kind==='mirror'?'Ayna · Karakter önizlemesi':activeStation.label):station?.label||'KEKIP Mağaza';
    act.hidden=!(station||activeStation);act.disabled=act.hidden;
-   act.textContent=activeStation?'Bitir':station?.kind==='exit'?'Şehre dön':station?.kind==='mirror'?'Aynaya bak':station?.kind==='fitting'?'Deneme alanı':station?.kind==='lounge'?'Otur':'İncele';
+   act.textContent=activeStation?(activeStation.kind==='lounge'?'Kalk':'Bitir'):station?.kind==='exit'?'Şehre dön':station?.kind==='mirror'?'Aynaya bak':station?.kind==='fitting'?'Deneme alanı':station?.kind==='lounge'?'Otur':'İncele';
    const cost=performance.now()-shopStarted;perf.count++;perf.sum+=cost;perf.peak=Math.max(perf.peak,cost);perf.samples.push(cost);if(perf.samples.length>240)perf.samples.shift();
    return;
   }
