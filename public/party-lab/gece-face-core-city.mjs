@@ -1,7 +1,7 @@
 // Opt-in bridge: does not replace the default city factory.
-import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=43';
+import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=44';
 import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=43';
-export const FACE_CORE_CITY_VERSION='4.3-preview';
+export const FACE_CORE_CITY_VERSION='4.4-preview';
 export function commonBlinkAt(time){
  if(!Number.isFinite(time))throw new RangeError('Invalid face time');
  const p=((time%4.6)+4.6)%4.6;
