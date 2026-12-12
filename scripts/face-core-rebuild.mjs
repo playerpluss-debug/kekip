@@ -204,6 +204,12 @@ try{
    const legacyBounds=new T.Box3().setFromObject(oldHead,true);
    const neck=trial.scene.getObjectByName('Neck'),neckBounds=neck?new T.Box3().setFromObject(neck,true):null;
    const candidateBounds=new T.Box3().setFromObject(candidate,true);
+   // Candidate neck reaches y=.917, matching the existing neck bottom (.920), but its depth center is offset by ~.035.
+   // Keep a single visible neck surface, align its lower portion to the collar, and retain the original face unchanged.
+   const shell=candidate.getObjectByName('head_neck_implicit'),p=shell.geometry.getAttribute('position');
+   for(let i=0;i<p.count;i++){const y=p.getY(i),w=smooth01((.991-y)/.046);if(w>0)p.setZ(i,p.getZ(i)+.034*w);}
+   p.needsUpdate=true;shell.geometry.computeVertexNormals();shell.geometry.computeBoundingBox();shell.geometry.computeBoundingSphere();
+   candidate.updateMatrixWorld(true);candidateBounds.setFromObject(candidate,true);
    // Candidate vertices already use legacy model world coordinates in rest pose.
    // Keep them in that frame while inheriting the head bone's animated transform.
    const mount=new T.Group();mount.name='Gece_FaceCore_TrialMount';
@@ -212,17 +218,19 @@ try{
    const retired=/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/;
    const hidden=[];trial.scene.traverse(o=>{if(o.isMesh&&retired.test(o.name)){o.visible=false;hidden.push(o.name);}});
    if(hidden.length<9)throw Error('Legacy face incomplete: '+hidden.join(','));
-   // Retain the original neck until the seam is visually checked.
+   if(neck){neck.visible=false;hidden.push(neck.name);}
+   // Match the lighting response of exposed skin, not clothes. Keep all original vertex pigments.
+   const litSkin=[];trial.scene.traverse(o=>{if(!o.isMesh||!/^Arm_hand_[LR]$/.test(o.name)||!o.geometry.getAttribute('color'))return;const old=o.material;if(!old?.isMeshBasicMaterial)return;if(!o.geometry.getAttribute('normal'))o.geometry.computeVertexNormals();o.material=new T.MeshStandardMaterial({color:old.color,vertexColors:true,side:old.side,roughness:1,metalness:0});litSkin.push(o.name);});
    trial.scene.updateMatrixWorld(true);
    const mountedBounds=new T.Box3().setFromObject(candidate,true);
    if(mountedBounds.min.distanceTo(candidateBounds.min)>1e-4||mountedBounds.max.distanceTo(candidateBounds.max)>1e-4)throw Error('Rest pose head mount drift');
    const control=bindEyeCore(candidate,EYE_PROFILES.golge);
    const models=[old,trial],mixers=models.map(g=>new T.AnimationMixer(g.scene));
    const sceneList=models.map(g=>{const sc=new T.Scene();sc.add(g.scene,new T.HemisphereLight(0xffffff,0xada4cf,2));const l=new T.DirectionalLight(0xfff0e1,2.1);l.position.set(2,3,4);sc.add(l);return sc;});
-   const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4]];
-   const report={headBone:headBone.name,hidden,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
+   const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4],['Body_SeatedIdle_000',.35,0],['Body_FishCast_000',.45,Math.PI/4]];
+   const report={headBone:headBone.name,hidden,litSkin,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
    const neutral=headBone.matrixWorld.clone();
-   renderer.setSize(1080,1440);
+   renderer.setSize(1080,360*samples.length);
    for(let row=0;row<samples.length;row++){
     const [name,fraction,yaw]=samples[row];
     for(let col=0;col<2;col++){
@@ -233,7 +241,7 @@ try{
      if(col===1){control.setBlink(row===3?1:0);report.clips.push({name,time:clip.duration*fraction,headPosition:new T.Vector3().setFromMatrixPosition(headBone.matrixWorld).toArray(),headMatrixDelta:headBone.matrixWorld.elements.reduce((a,v,i)=>a+Math.abs(v-neutral.elements[i]),0)});}
      const center=new T.Vector3(0,.78,0),cam=new T.OrthographicCamera(-1.22,1.22,.813,-.813,.01,10);
      cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,0,Math.cos(yaw)*3));cam.lookAt(center);
-     renderer.setViewport(col*540,(3-row)*360,540,360);renderer.setScissor(col*540,(3-row)*360,540,360);renderer.render(sceneList[col],cam);
+     renderer.setViewport(col*540,(samples.length-1-row)*360,540,360);renderer.setScissor(col*540,(samples.length-1-row)*360,540,360);renderer.render(sceneList[col],cam);
     }
    }
    report.clips.forEach(c=>{if(!c.headPosition.every(Number.isFinite))throw Error('Nonfinite animated head');});
