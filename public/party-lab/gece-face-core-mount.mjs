@@ -33,25 +33,30 @@ export function prepareGeceFaceCandidate(T,candidate){
     c.needsUpdate=true;
    }
 
- // The donor eye patch follows the face surface, but the enlarged outer
- // sclera sits up to ~7.6 mm forward of the nearby shell in the corner band.
- // Feather a small depth correction only at the temple-side boundary.
- // Apply the same displacement to absolute morph endpoints (relative GLB
- // morph deltas remain unchanged), so blink travel is not rewritten.
+ // Rounded sclera aperture. The source GLB has 1,212 neutral-light
+ // vertices per eye; the outer white corners sit 1–8.3 mm in front of
+ // the head shell. Retract only peripheral sclera, not green iris,
+ // dark lashes or central specular highlights. Keep relative blink deltas.
  const eyeEdgeReport=[];
  for(const side of ['L','R']){
-  const eye=candidate.getObjectByName('eye_'+side),g=eye.geometry,p=g.getAttribute('position'),morphs=g.morphAttributes.position||[];
-  if(morphs.length!==4)throw Error('Eye morph count mismatch');
-  let count=0,maxShift=0;
+  const eye=candidate.getObjectByName('eye_'+side),g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),morphs=g.morphAttributes.position||[];
+  if(morphs.length!==4||!c||c.count!==p.count)throw Error('Eye attributes mismatch');
+  let count=0,maxShift=0,protectedIris=0;
   for(let i=0;i<p.count;i++){
-   const x=Math.abs(p.getX(i)),w=smooth01((x-.146)/.034),shift=.0075*w;
+   const x=Math.abs(p.getX(i)),y=p.getY(i),r=c.getX(i),gg=c.getY(i),blue=c.getZ(i);
+   if(gg>r+.035&&gg>blue+.015){protectedIris++;continue;}
+   const pale=smooth01((Math.min(r,gg,blue)-.33)/.16)*(1-smooth01((Math.max(r,gg,blue)-Math.min(r,gg,blue)-.14)/.14));
+   const radius=Math.hypot((x-.112)/.054,(y-1.166)/.059);
+   const corner=Math.max(smooth01((Math.abs(x-.112)-.024)/.018),smooth01((1.137-y)/.022));
+   const shift=.012*pale*corner*smooth01((radius-.78)/.32);
    if(shift<.000001)continue;
    p.setZ(i,p.getZ(i)-shift);
    if(!g.morphTargetsRelative)for(const m of morphs)m.setZ(i,m.getZ(i)-shift);
    count++;maxShift=Math.max(maxShift,shift);
   }
+  if(!count||protectedIris<100)throw Error('Unexpected eye perimeter pigment');
   p.needsUpdate=true;for(const m of morphs)m.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
-  eyeEdgeReport.push({side,count,maxShift});
+  eyeEdgeReport.push({side,count,maxShift,protectedIris});
  }
  candidate.userData.eyeEdgeReport=eyeEdgeReport;
  candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
