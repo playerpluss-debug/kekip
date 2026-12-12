@@ -1,7 +1,7 @@
 // Opt-in bridge: does not replace the default city factory.
 import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs';
 import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=42';
-export const FACE_CORE_CITY_VERSION='4.2-preview';
+export const FACE_CORE_CITY_VERSION='4.2.1-preview';
 export function commonBlinkAt(time){
  if(!Number.isFinite(time))throw new RangeError('Invalid face time');
  const p=((time%4.6)+4.6)%4.6;
@@ -11,6 +11,12 @@ export function commonBlinkAt(time){
 }
 function disposeCandidate(candidate){
  const gs=new Set(),ms=new Set(),ts=new Set();
+ candidate.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
+ for(const g of gs)g.dispose();for(const m of ms)m.dispose();for(const t of ts)t.dispose();
+}
+export function attachGeceFaceCoreActor(THREE,actor,candidate){
+ if(!actor?.model||!actor.avatar||typeof actor.update!=='function'||typeof actor.dispose!=='function')throw Error('Invalid existing Gece actor');
+ prepareGeceFaceCandidate(THREE,candidate);
  const skin=unifyGeceSkin(THREE,actor.model,candidate);
  let mounted;
  try{mounted=mountGeceFaceCore(THREE,actor.model,candidate);}catch(error){skin.restore();throw error;}
