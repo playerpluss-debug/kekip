@@ -148,7 +148,22 @@ try{
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
   const candidate=(await loader.parseAsync(globalThis.faceCoreBytes,'')).scene;
   const headShell=candidate.getObjectByName('head_neck_implicit'),originalColor=headShell.geometry.getAttribute('color').array.slice(),originalMaterial=headShell.material;
+  const originalPosition=headShell.geometry.getAttribute('position').array.slice(),originalNormal=headShell.geometry.getAttribute('normal').array.slice();
+  const immutableEyes=[];candidate.traverse(m=>{if(m.isMesh&&m!==headShell)immutableEyes.push({mesh:m,material:m.material,attributes:[...Object.values(m.geometry.attributes),...Object.values(m.geometry.morphAttributes).flat()].map(a=>[a,a.array.slice()])});});
+
   const actor=attachGeceFaceCoreActor(T,old,candidate);
+  const joined=candidate.getObjectByName('head_neck_implicit'),fit=candidate.userData.neckFit;
+  if(!joined.isSkinnedMesh||!fit||!fit.adjusted||fit.base[0]>=fit.base[1])throw Error('Lower neck not seated in body');
+  const pp=joined.geometry.getAttribute('position'),nn=joined.geometry.getAttribute('normal'),ww=joined.geometry.getAttribute('skinWeight');
+  let locked=0;const samples=[];
+  for(let i=0;i<pp.count;i++){if(originalPosition[i*3+1]<.985)continue;locked++;
+   for(let j=0;j<3;j++)if(pp.array[i*3+j]!==originalPosition[i*3+j]||nn.array[i*3+j]!==originalNormal[i*3+j])throw Error('Approved head position/normal changed');
+   if(ww.getX(i)!==1||ww.getY(i)!==0)throw Error('Head must be rigidly attached');
+   if(locked%2000===0)samples.push(i);
+  }
+  for(const x of immutableEyes){if(x.mesh.material!==x.material||x.attributes.some(([a,src])=>!a.array.every((v,i)=>v===src[i])))throw Error('Approved facial feature changed: '+x.mesh.name);}
+  console.log('Neck fit: '+JSON.stringify({...fit,lockedHeadVertices:locked,unchangedFaceMeshes:immutableEyes.length}));
+
   if(!candidate.userData.naturalContinuousNeck||old.model.getObjectByName('Neck').visible)throw Error('Natural head must keep continuous donor neck and hide legacy neck');
   if(!actor.faceCoreSkinReport.natural||headShell.material!==originalMaterial||!headShell.geometry.getAttribute('color').array.every((v,i)=>v===originalColor[i]))throw Error('Natural donor face pigment must remain intact after body skin matching');
   if(!candidate.getObjectByName('Gece_Natural_50')||candidate.userData.proportionReport||candidate.userData.eyeEdgeReport||Math.abs(candidate.scale.z-1)>1e-6)throw Error('Natural head must bypass all old eye and skull deformation patches');
@@ -162,6 +177,12 @@ try{
     actor.update({action,yaw:d*Math.PI/4,phase:.35,faceTime:d===0?3.84:1,dt:.016,immediate:true});
     const eye=candidate.getObjectByName('eye_L');if(Math.abs(eye.morphTargetInfluences[eye.morphTargetDictionary.Blink100]-(d===0?1:0))>1e-5)throw Error('Natural blink mismatch');
     if(!candidate.matrixWorld.elements.every(Number.isFinite))throw Error('Head transform');
+    actor.avatar.updateMatrixWorld(true);
+    for(const i of samples){
+     const rigid=new T.Vector3().fromBufferAttribute(pp,i),actual=joined.getVertexPosition(i,new T.Vector3());
+     if(actual.distanceTo(rigid)>2e-5)throw Error('Head skinning changed approved rigid pose');
+    }
+
     checks++;
    }
    actor.update({action:'idle',yaw:0,phase:0,faceTime:1,dt:0,immediate:true});
@@ -187,10 +208,10 @@ try{
      renderer.setViewport(col*384,(1-row)*384,384,384);renderer.setScissor(col*384,(1-row)*384,384,384);renderer.render(scene,cam);
     }
    }
-   return {heads,body:renderer.domElement.toDataURL('image/png').split(',')[1],checks,active:actor.faceCoreActive};
+   return {heads,body:renderer.domElement.toDataURL('image/png').split(',')[1],checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));
  writeFileSync(resolve(out,'natural-body-comparison.png'),Buffer.from(body.body,'base64'));
- console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length}));
+ console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
