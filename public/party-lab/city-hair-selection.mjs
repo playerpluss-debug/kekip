@@ -1,4 +1,5 @@
 import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=collection1';
+import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 export const CITY_HAIR_KEY='kekip.city.hair.v1';
 export function validateHairLook(ch,look){
  if(!['gece','golge'].includes(ch)||!look||typeof look!=='object')return null;
@@ -33,6 +34,7 @@ export async function mountCityHair({THREE,loader,actor,character,signal,look=re
   control=bindQuaterniusHair(THREE,actor.model,character);
   control.mount(look.style,candidate);candidate=null;
   control.setColor(look.color);const [width,height,depth,lift,forward]=look.fit;control.fit({width,height,depth,lift,forward});check();
-  return control;
+  const motion=attachCityHairMotion(control.group,look.style);
+  return Object.freeze({updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();control.dispose();}});
  }catch(error){disposeHairAsset(candidate);control?.dispose();throw error;}
 }
