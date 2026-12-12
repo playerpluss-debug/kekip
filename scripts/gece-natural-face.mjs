@@ -296,7 +296,7 @@ try{
      }
      shape.set('default');
      if(snapshots.some(([at,src])=>!values(at).every((v,i)=>v===src[i])))throw Error('Original eye shape not restored');
-     shapeReports.push({character,variants,blinkPhases:5});
+     shapeReports.push({character,variants,blinkPhases:5,positionOnlyMorphs:surfaces.filter(m=>(m.geometry.morphAttributes.position?.length??0)>0&&!(m.geometry.morphAttributes.normal?.length)).map(m=>m.name)});
     }finally{blink.dispose();shape.dispose();}
    }
    return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:renderer.domElement.toDataURL('image/png').split(',')[1],shapeReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
