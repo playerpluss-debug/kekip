@@ -1,4 +1,4 @@
-/* KEKIP Mağaza V2 — game-specific offline renders, no runtime 3D dependencies.
+/* KEKIP Mağaza V5 — game-specific offline renders, no runtime 3D dependencies.
    Attribution and license notices: city-art/kekip-shop-modern/CREDITS.txt */
 (function(root){'use strict';
  const folder='./city-art/kekip-shop-modern/',keys=['shoe-wall','fitting','cubby','folded','rack','gondola','mirror','cash','rings','watches','mannequins'];
@@ -59,12 +59,25 @@
   const path=pts=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();};
   const floor=[point(0,0),point(16,0),point(16,14),point(0,14)];
   g.save();path(floor);g.clip();
-  g.fillStyle='#b6a3c4';g.globalAlpha=.15;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;
-  // Soft warm pools on the stone, retaining the tile geometry.
+  // Replace the overly bright small checkerboard with large, low-contrast stone slabs.
+  // All strokes are clipped to the room floor and baked into the existing room raster.
+  for(let y=0;y<14;y+=2)for(let x=0;x<16;x+=2){
+   const q=[point(x,y),point(x+2,y),point(x+2,y+2),point(x,y+2)];
+   const n=(x*13+y*7)%5;
+   const grad=g.createLinearGradient(...q[0],...q[2]);
+   grad.addColorStop(0,['#e0d9df','#ded5df','#e4dce2','#e2d8dd','#ded6e1'][n]);grad.addColorStop(1,'#cfc5d5');
+   path(q);g.fillStyle=grad;g.fill();g.strokeStyle='#b6a8be';g.lineWidth=1.5;g.stroke();
+   g.save();path(q);g.clip();
+   // Sparse, translucent mineral veining instead of a high-contrast grid.
+   const a=point(x+.1,y+.45+n*.13),b=point(x+.62,y+.82),c1=point(x+1.3,y+1.35),d=point(x+2.1,y+1.6-n*.1);
+   g.beginPath();g.moveTo(...a);g.bezierCurveTo(...b,...c1,...d);g.strokeStyle='#b2a5bb35';g.lineWidth=2.2;g.stroke();
+   g.beginPath();g.moveTo(a[0]+2,a[1]+3);g.bezierCurveTo(b[0]+4,b[1]+1,c1[0]-3,c1[1]+5,d[0]+2,d[1]+3);g.strokeStyle='#f6edf54d';g.lineWidth=1;g.stroke();g.restore();
+  }
+  // Warm light pools, placed beneath the displays and checkout.
   for(const [x,y,r] of [[3,3,2.3],[8,2.5,2.8],[12.4,3.2,2.4],[4.5,7,2.6],[11,8,2.6],[8,11.5,2.8]]){
    const [px,py]=point(x,y);g.save();g.translate(px,py);g.scale(1,.50);
    const radius=r*unit,glow=g.createRadialGradient(0,0,0,0,0,radius);
-   glow.addColorStop(0,'#ffdfab42');glow.addColorStop(.45,'#ffedca20');glow.addColorStop(1,'#ffedca00');
+   glow.addColorStop(0,'#ffdfab70');glow.addColorStop(.45,'#ffedca36');glow.addColorStop(1,'#ffedca00');
    g.fillStyle=glow;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();
   }
   g.restore();
@@ -74,15 +87,22 @@
    g.shadowBlur=0;g.strokeStyle='#d9bca2';g.lineWidth=6;g.stroke();g.strokeStyle='#fff2d6';g.lineWidth=3;g.stroke();g.restore();
   }
   for(const [a,b] of [[.8,4.3],[5.0,9.0],[9.7,13.2]])rail(point(0,a,128),point(0,b,128));
-  for(const [a,b] of [[.8,4.8],[5.5,10.2],[10.9,15.2]])rail(point(a,0,128),point(b,0,128));
+  for(const [a,b] of [[.8,4.8],[10.9,15.2]])rail(point(a,0,128),point(b,0,128));
+  // A single wall-mounted store identity, in the wall plane above the checkout.
+  const [lx,ly]=point(7.85,0,119);
+  g.save();g.transform(1,.5,0,1,lx,ly);
+  g.fillStyle='#55446d';g.strokeStyle='#b6a3d0';g.lineWidth=2;
+  g.beginPath();g.roundRect(-141,-31,282,64,10);g.fill();g.stroke();
+  g.textAlign='center';g.textBaseline='middle';g.font='750 34px system-ui,sans-serif';g.fillStyle='#fff0e9';g.shadowColor='#ffdbbf';g.shadowBlur=14;g.fillText('KEKIP',0,-5);
+  g.shadowBlur=0;g.font='600 12px system-ui,sans-serif';g.fillStyle='#e0ccf3';g.fillText('M A Ğ A Z A',0,20);g.restore();
   styled.set('room',c);
  }
  function prepareStyle(){
   try{styleRoom();styleCase('rings');styleCase('watches');}catch(e){stylingWarning=String(e.message||e);}
  }
- function draw(g,key,x,y,zoom){
+ function draw(g,key,x,y,zoom,scale=1){
   const v=key==='room'?manifest?.room:(manifest?.models?.[key]||decorManifest?.models?.[key]),img=styled.get(key)||images.get(key);if(!v||!img)return false;
-  const sc=Math.SQRT2*48*zoom/128;
+  const sc=Math.SQRT2*48*zoom/128*scale;
   g.drawImage(img,x-v.anchor[0]*sc,y-v.anchor[1]*sc,v.size[0]*sc,v.size[1]*sc);return true;
  }
  function paint({g,P,W,zoom,width,height,p,actors=[],drawPlayer,drawRemote}){
@@ -91,14 +111,14 @@
    g.save();g.font='600 15px system-ui';g.fillStyle='#e5d6f6';g.textAlign='center';g.fillText(phase==='waiting'?'Mağaza modelleri yüklenemedi. Yeniden deneniyor…':'KEKIP Mağaza hazırlanıyor…',width/2,height/2);g.restore();return true;
   }
   draw(g,'room',...P(8,7),zoom);
-  draw(g,'rug',...P(7.8,10.2,.6),zoom);
+  const lobby=W.objects.find(o=>o.asset==='lobby');if(lobby)draw(g,'rug',...P(lobby.x,lobby.y,.6),zoom,.76);
   for(const o of W.objects){const q=P(o.x,o.y,.4);g.save();g.translate(...q);g.scale(1,.49);const radius=Math.max(16,Math.hypot(o.w,o.h)*24)*zoom;const grad=g.createRadialGradient(0,0,0,0,0,radius);grad.addColorStop(0,'#4c3d6230');grad.addColorStop(1,'#4c3d6200');g.fillStyle=grad;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();}
   const player={id:'@shop-player',x:p.x,y:p.y};
   const depth=o=>o.x+o.y+(o.asset?Math.min(o.w,o.h)*.15:0);
   for(const o of [...W.objects,...actors,player].sort((a,b)=>depth(a)-depth(b))){
    if(o===player){drawPlayer();continue;}
    if(o.kind==='remoteActor'){drawRemote(o);continue;}
-   if(o.asset)draw(g,o.asset,...P(o.x,o.y,.8),zoom);
+   if(o.asset)draw(g,o.asset,...P(o.x,o.y,.8),zoom,o.scale||1);
   }
   return true;
  }
@@ -113,5 +133,5 @@
   if(!drawAvatar?.(g,ix,iy,iw,ih)){g.fillStyle='#d6c8e7';g.font='11px system-ui';g.fillText('Karakter hazırlanıyor…',x+w/2,iy+ih/2);}
   g.fillStyle='#d5c4e7';g.font='11px system-ui';g.fillText('Bitir veya hareket et',x+w/2,y+h-12);g.restore();
  }
- root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:4,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+decorKeys.length+1})});
+ root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:5,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+decorKeys.length+1})});
 })(window);
