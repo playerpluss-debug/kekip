@@ -316,6 +316,30 @@ function create(city){
   "x": 8,
   "y": 12.8,
   "label": "Şehre dön"
+ },
+ {
+  "id": "shop-seat-lobby",
+  "kind": "lounge",
+  "fixtureId": "shop-lobby",
+  "x": 7.7,
+  "y": 11.57,
+  "seatX": 8.12,
+  "seatY": 10.77,
+  "seatZ": 25,
+  "direction": "front",
+  "label": "Oturma alanı"
+ },
+ {
+  "id": "shop-seat-pouf",
+  "kind": "lounge",
+  "fixtureId": "shop-pouf",
+  "x": 11.9,
+  "y": 4.14,
+  "seatX": 11.9,
+  "seatY": 3.25,
+  "seatZ": 30,
+  "direction": "front",
+  "label": "Puf"
  }
 ];
  shopWorld.stations=shopStations;
