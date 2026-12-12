@@ -245,7 +245,8 @@ try{
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
     const eyeMeshes=['eye_L','eye_R'].map(n=>root.getObjectByName(n));
-    const snapshots=eyeMeshes.map(m=>({c:m.geometry.getAttribute('color'),original:m.geometry.getAttribute('color').array.slice(),attrs:[...Object.entries(m.geometry.attributes).filter(([k])=>k!=='color').map(([,v])=>v),...Object.values(m.geometry.morphAttributes).flat()].map(v=>[v,v.array.slice()])}));
+    const values=a=>Array.from({length:a.count*a.itemSize},(_,i)=>a.getComponent(Math.floor(i/a.itemSize),i%a.itemSize));
+    const snapshots=eyeMeshes.map(m=>({c:m.geometry.getAttribute('color'),original:values(m.geometry.getAttribute('color')),attrs:[...Object.entries(m.geometry.attributes).filter(([k])=>k!=='color').map(([,v])=>v),...Object.values(m.geometry.morphAttributes).flat()].map(v=>[v,values(v)])}));
     const control=bindIrisCosmetic(a.model,character);
     try{
      scene.updateMatrixWorld(true);
@@ -253,15 +254,15 @@ try{
      for(let col=0;col<ids.length;col++){
       const id=ids[col];control.set(id);
       for(const snap of snapshots){
-       if(id!=='default'&&snap.c.array.every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
-       if(snap.attrs.some(([a,src])=>!a.array.every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
-       for(let i=0;i<snap.c.count;i++){const k=i*3,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.array[k+j]!==snap.original[k+j]))throw Error('Neutral eye pigment modified');}
+       if(id!=='default'&&values(snap.c).every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
+       if(snap.attrs.some(([a,src])=>!values(a).every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
+       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');}
       }
       const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
       renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
      }
      control.set('default');
-     if(snapshots.some(s=>!s.c.array.every((v,i)=>v===s.original[i])))throw Error('Original iris not restored');
+     if(snapshots.some(s=>!values(s.c).every((v,i)=>v===s.original[i])))throw Error('Original iris not restored');
      irisReports.push({character,presets:ids.length,eyes:control.report});
     }finally{control.dispose();}
    }
