@@ -447,9 +447,9 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 #cityQuickbar .ki-world-top{gap:6px;margin-bottom:4px}
 #cityQuickbar .ki-world-name{margin:0;min-width:0;text-overflow:ellipsis;overflow:hidden}
 @media(max-width:760px){
- #cityQuickbar{box-sizing:border-box;width:min(330px,calc(100vw - 32px));max-width:calc(100vw - 32px);bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 112px);padding:3px 5px 5px;border-width:2px;border-radius:10px}
+ #cityQuickbar{box-sizing:border-box;width:min(310px,calc(100vw - 24px));max-width:calc(100vw - 24px);bottom:var(--ki-footer-clearance,calc(max(14px,env(safe-area-inset-bottom,0px)) + 96px));padding:3px 4px 4px;border-width:2px;border-radius:10px}
  #cityQuickbar .ki-world-top{gap:4px;margin-bottom:3px}
- #cityQuickbar #cityInventoryOpen{flex-basis:36px;width:36px;min-width:36px;height:34px;min-height:34px;padding:4px;border-radius:7px}
+ #cityQuickbar #cityInventoryOpen{flex-basis:34px;width:34px;min-width:34px;height:32px;min-height:32px;padding:4px;border-radius:7px}
  #cityQuickbar #cityInventoryOpen svg{width:20px;height:20px}
  #cityQuickbar .ki-world-name{font-size:10px;line-height:1.2;margin:0}
  #cityQuickbar .ki-world-use{min-height:25px;min-width:0;font-size:9px;padding:3px 5px;border-width:1px}
@@ -494,6 +494,20 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
  openButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V4a3 3 0 0 1 6 0v1M7 6h10a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a4 4 0 0 1 4-4Z"/><path d="M7 13h10v5H7zM7 9h10"/></svg>';
  let category=null,offset=0,limit=30,total=0,layoutSize=0,bagState=null,bagBalance=0,bagConfirm=false,seq=0,selected=null,items=[],counts=[],hotbar=[],loading=false,saving=false,assigning=false,moving=null,splitting=null,activeSlot=0,hudSeq=0,hudBusy=false,equipment=null,gearSeq=0,gearBusy=false,worldMessage='',hudQueued=false;
  const worldBar=node('div','ki-world-bar');worldBar.id='cityQuickbar';worldBar.setAttribute('role','group');worldBar.setAttribute('aria-label','Şehir hızlı erişim');const worldName=node('div','ki-world-name','Hızlı erişim'),worldSlots=node('div','ki-world-slots');const worldTop=node('div','ki-world-top'),worldUse=button('Kullan · R',()=>useSelectedWorld());worldUse.className='ki-world-use';worldUse.hidden=true;worldTop.append(openButton,worldName,worldUse);worldBar.append(worldTop,worldSlots);worldName.setAttribute('aria-live','polite');document.body.append(worldBar);
+ // Anchor the compact portrait bar just above the actual movement controls.
+ const movementFooter=document.querySelector('footer');
+ const syncWorldBarPosition=()=>{
+  if(!movementFooter)return;
+  const bottom=parseFloat(getComputedStyle(movementFooter).bottom);
+  const height=movementFooter.getBoundingClientRect().height;
+  if(Number.isFinite(bottom)&&height>0){
+   const clearance=Math.ceil(bottom+height+8);
+   worldBar.style.setProperty('--ki-footer-clearance',clearance+'px');
+   document.body.style.setProperty('--ki-footer-clearance',clearance+'px');
+  }
+ };
+ if(movementFooter&&typeof ResizeObserver==='function'){const observer=new ResizeObserver(syncWorldBarPosition);observer.observe(movementFooter);}
+ addEventListener('resize',syncWorldBarPosition);syncWorldBarPosition();
  // Optional local illustrated atlas, cropped from the approved reference. If it has not yet been uploaded, preserve the existing artwork.
  const atlas=node('img');atlas.onload=()=>{dialog.classList.add('ki-atlas-ready');worldBar.classList.add('ki-atlas-ready');};atlas.src='./city-art/inventory-v4-atlas.webp';
  const selectedItem=()=>items.find(x=>x.id===selected)||hotbar.find(x=>x.id===selected);
