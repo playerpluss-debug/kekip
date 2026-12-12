@@ -25,16 +25,21 @@ export function unifyGeceSkin(T,model,candidate){
  model.traverse(o=>{if(o.isMesh&&bodyPattern.test(o.name)&&o.geometry?.getAttribute('color')&&!Array.isArray(o.material))body.push(o);});
  candidate.traverse(o=>{if(o.isMesh&&facePattern.test(o.name)&&o.geometry?.getAttribute('color')&&!Array.isArray(o.material))face.push(o);});
  if(body.length<3||face.length<7)throw Error('Missing skin surfaces');
- const target=sample(body),headBase=sample(face.filter(o=>o.name==='head_neck_implicit'),true),changes=[];
+ const bodyBase=sample(body),headBase=sample(face.filter(o=>o.name==='head_neck_implicit'),true),changes=[];
+ const natural=!!candidate.getObjectByName('Gece_Natural_50');
+ // The natural head has coherent donor colors. Match the exposed body to
+ // it instead of flattening the head's pigment/contrast through a mask.
+ const target=natural?headBase:bodyBase;
  try{
- for(const mesh of [...body,...face]){
+ for(const mesh of natural?body:[...body,...face]){
   const isFace=face.includes(mesh),oldGeometry=mesh.geometry,oldMaterial=mesh.material,geo=oldGeometry.clone(),c=geo.getAttribute('color');
-  const base=isFace?headBase:target,ir=1/Math.max(.05,base[0]),ig=1/Math.max(.05,base[1]),ib=1/Math.max(.05,base[2]);
+  const base=isFace?headBase:bodyBase,ir=1/Math.max(.05,base[0]),ig=1/Math.max(.05,base[1]),ib=1/Math.max(.05,base[2]);
   const tint=oldMaterial.color,rr=tint?.r??1,gg=tint?.g??1,bb=tint?.b??1;
   for(let i=0;i<c.count;i++){
    const r=c.getX(i)*rr,g=c.getY(i)*gg,b=c.getZ(i)*bb,w=isFace?weight(r,g,b):1;
    const light=(r*ir+g*ig+b*ib)/3,shade=1+Math.max(-.30,Math.min(.20,light-1))*(isFace?.72:.55),inv=1-w;
-   c.setXYZ(i,clamp(r*inv+target[0]*shade*w),clamp(g*inv+target[1]*shade*w),clamp(b*inv+target[2]*shade*w));
+   if(natural)c.setXYZ(i,clamp(r*ir*target[0]),clamp(g*ig*target[1]),clamp(b*ib*target[2]));
+   else c.setXYZ(i,clamp(r*inv+target[0]*shade*w),clamp(g*inv+target[1]*shade*w),clamp(b*inv+target[2]*shade*w));
   }
   c.needsUpdate=true;
   if(!geo.getAttribute('normal'))geo.computeVertexNormals();
@@ -46,5 +51,5 @@ export function unifyGeceSkin(T,model,candidate){
  }
  }catch(error){for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}throw error;}
  let restored=false;
- return Object.freeze({report:{lighting:'golge-standard-pbr',target,headBase,body:body.map(o=>o.name),face:face.map(o=>o.name)},restore(){if(restored)return;restored=true;for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}}});
+ return Object.freeze({report:{lighting:'golge-standard-pbr',natural,bodyBase,target,headBase,body:body.map(o=>o.name),face:face.map(o=>o.name)},restore(){if(restored)return;restored=true;for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}}});
 }
