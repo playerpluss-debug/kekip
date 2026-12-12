@@ -269,10 +269,15 @@ try{
    const actor=await loadGeceFaceCorePreview({THREE:T,loader,actor:old});
    const skin=actor.faceCoreSkinReport;
    if(!skin||skin.body.length<3||skin.face.length<7||!skin.target.every(Number.isFinite))throw Error('Shared skin palette unavailable');
-   if(neck.material.customProgramCacheKey()!=='gece-unified-skin-v41')throw Error('Body skin shader mismatch');
+   if(skin.lighting!=='golge-standard-pbr'||!neck.material.isMeshStandardMaterial||neck.material.onBeforeCompile!==T.Material.prototype.onBeforeCompile||neck.material.metalness!==0||!neck.material.vertexColors)throw Error('Body must use native PBR lighting, not the retired flat color shader');
    if(!actor.faceCoreActive)throw Error('Published Face Core asset failed to activate');
    const candidate=actor.model.getObjectByName('Gece_FaceCore_Mount')?.children[0],checks=[];
    if(!candidate)throw Error('Published candidate missing');
+   for(const name of skin.face){
+    const mat=candidate.getObjectByName(name)?.material;
+    if(!mat?.isMeshStandardMaterial||mat.onBeforeCompile!==T.Material.prototype.onBeforeCompile||mat.roughness!==neck.material.roughness||mat.metalness!==neck.material.metalness)throw Error('Face and body PBR mismatch '+name);
+   }
+   if(Math.abs(candidate.scale.z-1/.94)>1e-6)throw Error('Donor head depth restoration missing');
    const retired=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/.test(o.name))retired.push(o);});
    if(retired.length<9||retired.some(o=>o.visible))throw Error('Retired face not hidden on mount');
    const assertRetired=()=>{const leaked=retired.filter(o=>o.visible);if(leaked.length)throw Error('Retired face visible: '+leaked.map(o=>o.name).join(','));};
