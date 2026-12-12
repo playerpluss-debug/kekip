@@ -10,7 +10,7 @@ import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTF
 import {loadGeceCityActor} from './gece-city-v79.mjs?v=172';
 import {loadGeceFaceCorePreview} from './gece-face-core-city.mjs?v=505';
 import {loadGolgeCityActor} from './golge-city-glb.mjs?v=8';
-import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=1';
+import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=2';
 import {idlePose} from './avatar30-motion.mjs';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
