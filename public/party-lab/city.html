@@ -415,7 +415,7 @@ if(city30Requested){
    const loader=new loaders.GLTFLoader(),actor=await bridge.loadGeceCityActor({THREE,signal,loader});
    if(cityAvatarParams.get('facecore')!=='1')return actor;
    try{
-    const faceCore=await import('./gece-face-core-city.mjs?v=39');
+    const faceCore=await import('./gece-face-core-city.mjs?v=42');
     const result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal});
     city30Stats.faceCorePreview=result.faceCoreActive===true?'active':'legacy-fallback';
     return result;
@@ -789,7 +789,7 @@ if(cityGeceRequested){
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
  import('./city-inventory-ui.mjs?v=22').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
- import('./city-kekip-shop-ui.mjs?v=4').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});}).catch(e=>console.warn('KEKIP shop UI unavailable',e));
+ import('./city-kekip-shop-ui.mjs?v=5').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,useFaceCore:()=>cityAvatarParams.get('facecore')==='1',drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});}).catch(e=>console.warn('KEKIP shop UI unavailable',e));
  // Fish book module retained for future integration into the fish shop; no world launcher.
  import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
