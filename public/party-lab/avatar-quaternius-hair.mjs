@@ -27,6 +27,11 @@ export function interpolateCrownBand(bands,t){
 }
 // Local adjustments preserve the original hairstyle and use the measured scalp envelope.
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Temple/ear collar: use head-relative axes, protect front locks, free ends and crown.
+export function bunEarWeight(side,t,frontness){
+ return smooth(.54,.91,side)*smooth(-.95,-.48,t)*(1-smooth(.15,.65,t))*
+ smooth(-1.30,-.70,frontness)*(1-smooth(.12,.63,frontness));
+}
 export function refineHairRegion(id,x,z,t,band){
  const [left,right,back,front]=band,halfDepth=(front-back)/2,midZ=(front+back)/2;
  const nz=(z-midZ)/halfDepth;
@@ -38,6 +43,15 @@ export function refineHairRegion(id,x,z,t,band){
  }else if(id==='buns'){
   // Reduce only excess volume behind the measured crown, not the buns' attachment.
   if(z<back)z+=(back-z)*.18*smooth(-.35,.15,t);
+  const midX=(left+right)/2,halfWidth=Math.max(.0001,(right-left)/2);
+  const side=Math.abs(x-midX)/halfWidth;
+  const ear=bunEarWeight(side,t,nz);
+  // Do not pull the rim deeper than the measured lateral envelope.
+  const excess=Math.max(0,Math.abs(x-midX)-halfWidth*1.015);
+  x-=Math.sign(x-midX)*Math.min(excess*.62,halfWidth*.075)*ear;
+  // Pull the back of the collar slightly forward, without moving the fringe.
+  z+=Math.max(0,midZ-z)*.12*ear;
+  lift+=.055*ear;
  }else if(id==='parted'){
   // Tuck the projecting rear lower edge, preserving the swept top.
   const nape=smooth(.25,.9,-nz)*(1-smooth(-.15,.40,t))*smooth(-1.7,-1.05,t);

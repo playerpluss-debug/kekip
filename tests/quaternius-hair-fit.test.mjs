@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle,rootContact,scalpClearance} from '../public/party-lab/avatar-quaternius-hair.mjs';
+import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle,rootContact,scalpClearance,bunEarWeight} from '../public/party-lab/avatar-quaternius-hair.mjs';
 const bands=[[0,1,2,3],[1,2,3,4],[2,3,4,5],[3,4,5,6],[4,5,6,7]];
 assert.deepEqual(interpolateCrownBand(bands,-1),bands[0]);
 assert.deepEqual(interpolateCrownBand(bands,1),bands[4]);
@@ -57,3 +57,14 @@ console.log('Shallow scalp clearance protects embedded roots and long fringe');
 assert.ok(refineHairRegion('parted',0,-1.3,-.5,scalp).lift>0);
 assert.equal(refineHairRegion('parted',0,1.2,-.5,scalp).lift,0);
 assert.equal(refineHairRegion('parted',0,-1.3,.9,scalp).lift,0);
+
+assert.ok(bunEarWeight(1,0,-.3)>.5);
+assert.equal(bunEarWeight(1,.9,-.3),0);
+assert.equal(bunEarWeight(1,-1.2,-.3),0);
+assert.equal(bunEarWeight(1,0,.8),0);
+assert.equal(bunEarWeight(.2,0,-.3),0);
+const earFit=refineHairRegion('buns',1.15,-.35,0,scalp);
+assert.ok(earFit.x<1.15&&earFit.x>1.015);
+assert.ok(earFit.lift>0);
+assert.equal(refineHairRegion('buns',1.15,.9,0,scalp).x,1.15);
+console.log('Bun ear collar fit protects fringe, tips and crown');
