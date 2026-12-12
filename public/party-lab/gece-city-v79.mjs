@@ -1575,7 +1575,8 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return {view,region,center:center.toArray(),size:size.toArray(),distance};
  }
  const mixer=new THREE.AnimationMixer(model),active=new Map();
- let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
+ let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false,legacyFaceActive=true;
+ function setLegacyFaceActive(value){legacyFaceActive=!!value;if(!legacyFaceActive){active.get(facial.name)?.stop();active.delete(facial.name);}return legacyFaceActive;}
  const smooth=t=>t*t*(3-2*t);
  function setLayer(name,phase,weight){
   let a=active.get(name);if(!a){a=mixer.clipAction(clips.get(name));a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();active.set(name,a);}
@@ -1589,11 +1590,11 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   if(immediate){previous=null;elapsed=transition;}
   lastPhase=p;elapsed=Math.min(transition,elapsed+Math.min(.1,dt));
   const w=previous&&transition>0?smooth(elapsed/transition):1;
-  const keep=new Set([current,facial.name]);
+  const keep=new Set([current]);if(legacyFaceActive)keep.add(facial.name);
   if(previous&&w<1){keep.add(previous);setLayer(previous,previousTime,1-w);}else previous=null;
-  setLayer(current,p,w);setLayer(facial.name,wrap(faceTime/facial.duration,1),1);
+  setLayer(current,p,w);if(legacyFaceActive)setLayer(facial.name,wrap(faceTime/facial.duration,1),1);
   for(const [n,a] of active)if(!keep.has(n)){a.stop();active.delete(n);}
-  mixer.update(0);updateBlinkBacking();
+  mixer.update(0);if(legacyFaceActive){updateBlinkBacking();
   for(const {lid,closure} of blinkOptical){
    const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
    const t=clamp((close-.5)/.38,0,1);closure.value=t*t*(3-2*t);
@@ -1605,6 +1606,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   for(const {lid,closure} of closedLidLines){
    const close=clamp((lid.morphTargetInfluences||[]).reduce((sum,v,k)=>sum+v*(k+1)/4,0),0,1);
    const t=clamp((close-.76)/.20,0,1);closure.value=t*t*(3-2*t);
+  }
   }
   avatar.updateMatrixWorld(true);
   return {clip:current,phase:p,blend:w};
@@ -1654,5 +1656,5 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    }
   }
  }
- return Object.freeze({avatar,model,pelvis,update,dispose,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,getBlinkLidAudit,getBlinkRimAudit,character:'gece',modelHeight});
+ return Object.freeze({avatar,model,pelvis,update,dispose,setLegacyFaceActive,setEyeStyle,getEyeStyle,setLashStyle,getLashStyle,getAppearance,setAppearance,setAppearancePreset,resetAppearance,listAppearanceStyles,appearanceSnapshot,serializeAppearance,restoreAppearance,saveAppearance,loadAppearance,frameInspection,setEyeDepth,getEyeDepth,setOrbitalShape,getOrbitalShape,setOrbitalProfile,getOrbitalProfile,getLashSeamStats,setEyeCollarTopology,getEyeCollarTopology,getSkinRepair,getSurfaceRepair,getSeamNormalRepair,getSocketRepair,getLateralSocketRepair,getOpticalAudit,getBlinkLidAudit,getBlinkRimAudit,character:'gece',modelHeight});
 }
