@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion} from '../public/party-lab/avatar-quaternius-hair.mjs';
+import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle} from '../public/party-lab/avatar-quaternius-hair.mjs';
 const bands=[[0,1,2,3],[1,2,3,4],[2,3,4,5],[3,4,5,6],[4,5,6,7]];
 assert.deepEqual(interpolateCrownBand(bands,-1),bands[0]);
 assert.deepEqual(interpolateCrownBand(bands,1),bands[4]);
@@ -28,3 +28,13 @@ for(const id of ['buns','parted']){const z=refineHairRegion(id,0,-1.5,0,scalp).z
 assert.equal(refineHairRegion('parted',0,-1.5,.9,scalp).z,-1.5);
 assert.equal(refineHairRegion('buns',0,-.5,.2,scalp).z,-.5);
 console.log('Regional adjustments preserve untouched hair and remain outside the scalp envelope');
+
+assert.ok(scalpHairline(1)>scalpHairline(0));
+assert.ok(scalpHairline(0)>scalpHairline(-1));
+const p=(x,d)=>({p:[x,0,0],n:[0,1,0],d});
+assert.equal(clipScalpTriangle([p(0,-1),p(1,-1),p(2,-1)]).length,0);
+assert.equal(clipScalpTriangle([p(0,1),p(1,1),p(2,1)]).length,3);
+const clipped=clipScalpTriangle([p(0,-1),p(1,1),p(2,1)]);
+assert.equal(clipped.length,4);assert.ok(clipped.every(v=>v.d>=0));
+assert.deepEqual(clipped[0].p,[.5,0,0]);
+console.log('Scalp hairline and triangle clipping verified');

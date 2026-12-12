@@ -44,6 +44,73 @@ export function refineHairRegion(id,x,z,t,band){
  }
  return {x,z,lift};
 }
+// Hairline in eye-relative scalp coordinates. The front is deliberately high;
+// the temples remain clear of the ears, and the nape tapers down at the back.
+export function scalpHairline(frontness){
+ return frontness>=0?.44+.30*smooth(0,1,frontness):.44-.64*smooth(0,1,-frontness);
+}
+export function clipScalpTriangle(vertices){
+ const out=[];
+ for(let i=0;i<3;i++){
+  const a=vertices[i],b=vertices[(i+1)%3],inside=a.d>=0,next=b.d>=0;
+  if(inside)out.push(a);
+  if(inside!==next){
+   const f=a.d/(a.d-b.d);
+   out.push({p:a.p.map((v,k)=>v+(b.p[k]-v)*f),n:a.n.map((v,k)=>v+(b.n[k]-v)*f),d:0});
+  }
+ }
+ return out;
+}
+const hairLook={
+ long:{tint:0x9e8172,scalp:0x594238},
+ buns:{tint:0x9e8172,scalp:0x594238},
+ parted:{tint:0x8b7767,scalp:0x493b33}
+};
+function buildScalpGeometry(T,shell,eyeY,rise,center,size){
+ const pos=shell.geometry.getAttribute('position'),idx=shell.geometry.index;
+ const points=[],normals=[],data=[];
+ const v=new T.Vector3(),n=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
+ for(let i=0;i<pos.count;i++){
+  shell.getVertexPosition(i,v);points.push(v.clone());normals.push(new T.Vector3());
+ }
+ const count=idx?idx.count:pos.count,at=i=>idx?idx.getX(i):i;
+ for(let i=0;i+2<count;i+=3){
+  const j=at(i),k=at(i+1),l=at(i+2);
+  n.crossVectors(a.subVectors(points[k],points[j]),b.subVectors(points[l],points[j]));
+  normals[j].add(n);normals[k].add(n);normals[l].add(n);
+ }
+ const offset=rise*.009;
+ for(let i=0;i<points.length;i++){
+  const p=points[i],x=(p.x-center.x)/(size.x/2),z=(p.z-center.z)/(size.z/2);
+  const frontness=z/Math.max(.0001,Math.hypot(x,z));
+  n.copy(normals[i]).normalize();
+  // Degenerate triangles must not produce invalid positions.
+  if(n.lengthSq()<.1)n.set(x,(p.y-eyeY)/rise,z).normalize();
+  data.push({p:p.clone().addScaledVector(n,offset).toArray(),n:n.toArray(),d:(p.y-eyeY)/rise-scalpHairline(frontness)});
+ }
+ const vertices=[],normal=[];
+ for(let i=0;i+2<count;i+=3){
+  const poly=clipScalpTriangle([data[at(i)],data[at(i+1)],data[at(i+2)]]);
+  for(let j=1;j+1<poly.length;j++)for(const q of [poly[0],poly[j],poly[j+1]]){
+   vertices.push(...q.p);normal.push(...n.fromArray(q.n).normalize().toArray());
+  }
+ }
+ if(!vertices.length)throw Error('Saç tabanı için kafa yüzeyi bulunamadı.');
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+ g.computeBoundingSphere();return g;
+}
+function styleHairMaterial(material,id){
+ for(const m of [].concat(material)){
+  if(m.color)m.color.multiply(new m.color.constructor(hairLook[id].tint));
+  if('roughness' in m)m.roughness=.88;
+  if('metalness' in m)m.metalness=0;
+  if('clearcoat' in m)m.clearcoat=0;
+  if('envMapIntensity' in m)m.envMapIntensity=.35;
+  m.needsUpdate=true;
+ }
+}
 export function disposeHairAsset(scene){
  const gs=new Set(),ms=new Set(),ts=new Set();
  scene?.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
@@ -88,8 +155,8 @@ export function bindQuaterniusHair(T,model,character){
  }
  const group=new T.Group();group.name='Quaternius_Hair_Pilot';group.matrixAutoUpdate=false;
  group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);head.add(group);
- let asset=null,mesh=null,disposed=false;
- function clear(){if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh=null;}if(asset){disposeHairAsset(asset);asset=null;}}
+ let asset=null,mesh=null,scalp=null,disposed=false;
+ function clear(){if(scalp){scalp.removeFromParent();scalp.geometry.dispose();scalp.material.dispose();scalp=null;}if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh=null;}if(asset){disposeHairAsset(asset);asset=null;}}
  function fit({width=1,height=1,depth=1,lift=0,forward=0}={}){
   if(![width,height,depth].every(n=>Number.isFinite(n)&&n>=.75&&n<=1.35)||![lift,forward].every(n=>Number.isFinite(n)&&Math.abs(n)<=.35))throw Error('Saç ayarı geçersiz.');
   if(!mesh)return;
@@ -104,7 +171,14 @@ export function bindQuaterniusHair(T,model,character){
   g.applyMatrix4(src.matrixWorld);g.computeBoundingBox();
   const dim=g.boundingBox.getSize(new T.Vector3());
   if(![dim.x,dim.y,dim.z].every(n=>Number.isFinite(n)&&n>.03&&n<.5)){g.dispose();throw Error('Kaynak saç ölçüsü beklenen aralıkta değil.');}
-  fitGeometry(g,id);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit(defaultHairFit(id));
+  let scalpGeo;
+  try{fitGeometry(g,id);scalpGeo=buildScalpGeometry(T,shell,eyeY,eyeToTop,center,size);}
+  catch(error){g.dispose();scalpGeo?.dispose();throw error;}
+  styleHairMaterial(src.material,id);
+  const next=new T.Mesh(g,src.material);next.name='Hair_'+id;
+  const cap=new T.Mesh(scalpGeo,new T.MeshStandardMaterial({color:hairLook[id].scalp,roughness:.95,metalness:0}));
+  cap.name='Hair_Scalp_'+id;
+  clear();asset=scene;mesh=next;scalp=cap;group.add(cap,next);fit(defaultHairFit(id));
  }
  return Object.freeze({mount,clear,fit,group,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
