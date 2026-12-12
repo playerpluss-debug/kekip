@@ -53,3 +53,17 @@ test('online cast cannot fall back to client position after disconnect',async()=
  const service=createFishingRounds({city:{fishingPosition:()=>null},shore:()=>({waterBody:'pond'}),gear:async()=>({rod:'bamboo_rod',zoneBonus:0,biteFactor:1})});
  await assert.rejects(service.start('a','s',{x:1,y:2},{},true),e=>e.status===409);
 });
+
+test('normal city and Face Core preserve inventory-backed fishing without extra URL flags',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/party-lab/city.html'),'utf8');
+ const source=['city22Requested','cityAvatarParams','cityGeceRequested','cityFishingPersistent','cityFishingPilot'].map(name=>{
+  const line=html.match(new RegExp('const '+name+'=[^;]+;'));
+  assert.ok(line,'Missing city flag '+name);return line[0];
+ }).join('\n');
+ const flags=search=>new Function('location',source+'\nreturn {cityFishingPersistent,cityFishingPilot};')({search});
+ for(const search of ['', '?facecore=1','?fishrewards=1','?facecore=1&fishrewards=1']){
+  assert.deepEqual(flags(search),{cityFishingPersistent:true,cityFishingPilot:true},search);
+ }
+ assert.deepEqual(flags('?fishpilot=1'),{cityFishingPersistent:false,cityFishingPilot:true});
+ for(const search of ['?fishrewards=0','?avatar22=1','?avatar30=1'])assert.deepEqual(flags(search),{cityFishingPersistent:false,cityFishingPilot:false},search);
+});
