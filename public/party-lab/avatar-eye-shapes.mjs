@@ -38,10 +38,13 @@ export function bindEyeShape(T,model,character){
   v.set(x,y,z).applyMatrix4(part.to);q.set(nx,ny,nz).applyMatrix3(part.nt);
   const c=v.x<0?(centers.find(c=>c.x<0)??centers[0]):(centers.find(c=>c.x>=0)??centers[1]);
   const dx=v.x-c.x,dy=v.y-c.y,sign=Math.sign(c.x)||1;
-  const a=(.104-Math.abs(dx))/.045,b=(.102-Math.abs(dy))/.040,d=(v.z-(c.z-.155))/.065;
+  // The upper eyelid ends about .050 above eye center; the brow starts above .073.
+  // Fade the field between those surfaces so eye shapes never deform brows.
+  const ySpan=dy>=0?.020:.040,yLimit=dy>=0?.070:.102;
+  const a=(.104-Math.abs(dx))/.045,b=(yLimit-Math.abs(dy))/ySpan,d=(v.z-(c.z-.155))/.065;
   const ax=smooth(a),ay=smooth(b),az=smooth(d),w=ax*ay*az;
   if(w===0){outP.set(x,y,z);outN.set(nx,ny,nz);return false;}
-  const wx=-Math.sign(dx)*deriv(a)/.045*ay*az,wy=-Math.sign(dy)*deriv(b)/.040*ax*az,wz=deriv(d)/.065*ax*ay;
+  const wx=-Math.sign(dx)*deriv(a)/.045*ay*az,wy=-Math.sign(dy)*deriv(b)/ySpan*ax*az,wz=deriv(d)/.065*ax*ay;
   const shift=style.height*dy+style.tilt*sign*dx;
   const jx=wx*shift+w*style.tilt*sign,jy=1+wy*shift+w*style.height,jz=wz*shift;
   if(jy<.35)throw Error('Eye deformation folded');
