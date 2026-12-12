@@ -24,8 +24,10 @@ export function bindIrisCosmetic(model,character){
    const r=c.getX(i),g=c.getY(i),b=c.getZ(i);rgb.set([r,g,b],i*3);
    // The source Golge iris is amber; Natural Gece derives its green iris
    // from that same pigment. Do not recolor neutral sclera/glints or dark pupil.
-   const hue=character==='gece'?smooth(.025,.07,g-r)*smooth(.012,.045,g-b):smooth(.025,.085,r-b)*(1-smooth(.20,.30,b));
-   const w=hue*smooth(.025,.075,lum(r,g,b))*(1-smooth(.78,.92,Math.max(r,g,b)));
+   // Use chromatic contrast instead of a brightness cutoff. The bright
+   // golden lower iris is still pigment, not a white specular highlight.
+   const hue=character==='gece'?smooth(.018,.065,g-r)*smooth(.012,.05,g-b):smooth(.018,.085,r-b)*smooth(.035,.16,Math.max(r,g)-b);
+   const w=hue*smooth(.018,.055,lum(r,g,b));
    mask[i]=w;if(w>.10)selected++;
   }
   if(selected<100||selected>c.count*.85)throw Error('Unexpected iris pigment coverage '+name+': '+selected+'/'+c.count);
