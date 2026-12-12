@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#161124;color:#eee9ff;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:20px}h1{font-size:23px;margin:0 0 6px}p{color:#c4b7db;line-height:1.5}section{display:flex;flex-wrap:wrap;gap:16px;padding:14px;background:#251a3b;border:1px solid #433460;border-radius:12px;align-items:center}label{display:flex;align-items:center;gap:9px}input{accent-color:#ba94ff;width:150px}button{background:#422c65;color:white;border:1px solid #795aa4;padding:8px 13px;border-radius:7px;cursor:pointer}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.panel{border:1px solid #433460;background:#201a30;border-radius:10px;overflow:hidden}.panel h2{font-size:14px;margin:0;padding:12px}.view{height:clamp(180px,36vw,380px)}#stage{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace;color:#d8ccf0}#status{min-height:1.4em}@media(max-width:650px){main{padding:12px}.panels{gap:4px}.panel h2{font-size:11px;padding:6px}.view{height:210px}input{width:100px}}
 </style>
 <main><h1>Eye Core · Ortak geometri adayı</h1><p>Bağımsız laboratuvar. Orijinal Gece GLB, Gölge referansı ve Gölge'nin altı gerçek göz parçasından üretilen Gece adayı. Şehir motoru ve kaynak GLB dosyaları değişmez. Gece'nin özgün pigmentleri aday üzerinde örneklenir; kaynak renk biçimi desteklenmiyorsa ilgili katman değiştirilmez. Yüz birleşimleri ve kirpik biçimi görsel onay gerektirir.</p>
-<section><label>Kapanma <input id="blink" type="range" min="0" max="100" value="0"><output id="bv">0%</output></label><label>Açı <input id="yaw" type="range" min="-180" max="180" value="0"><output id="yv">0°</output></label><label><input id="palette" type="checkbox" checked style="width:auto"> Gece pigmenti</label><button id="play">Otomatik kırp</button><button id="reset">Sıfırla</button><label><input id="repair" type="checkbox" style="width:auto"> Deneysel kapak birleşimi</label><label>Gece kirpik <select id="geceLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Gölge kirpik <select id="golgeLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Kirpik rengi <select id="lashColor"><option value="original">Koyu</option><option value="brown">Kahve</option><option value="plum">Mürdüm</option></select></label><label>Gece göz şekli <select id="geceShape"><option value="original">Orijinal</option><option value="almond">Badem</option><option value="round">Yuvarlak</option><option value="sharp">Çekik</option><option value="sleepy">Uykulu</option></select></label><label>Gölge göz şekli <select id="golgeShape"><option value="original">Orijinal</option><option value="almond">Badem</option><option value="round">Yuvarlak</option><option value="sharp">Çekik</option><option value="sleepy">Uykulu</option></select></label><label>Gece iris <select id="geceIris"><option value="original">Orijinal</option><option value="green">Yeşil</option><option value="blue">Mavi</option><option value="violet">Mor</option><option value="amber">Kehribar</option></select></label><label>Gölge iris <select id="golgeIris"><option value="original">Orijinal</option><option value="green">Yeşil</option><option value="blue">Mavi</option><option value="violet">Mor</option><option value="amber">Kehribar</option></select></label><button id="measure" disabled>Kapak birleşimini ölç</button><label><input id="wire" type="checkbox" style="width:auto"> Aday tel kafes</label></section>
+<section><label>Kapanma <input id="blink" type="range" min="0" max="100" value="0"><output id="bv">0%</output></label><label>Açı <input id="yaw" type="range" min="-180" max="180" value="0"><output id="yv">0°</output></label><label><input id="palette" type="checkbox" checked style="width:auto"> Gece pigmenti</label><button id="play">Otomatik kırp</button><button id="reset">Sıfırla</button><label><input id="repair" type="checkbox" style="width:auto"> Deneysel kapak birleşimi</label><label>Gece kirpik <select id="geceLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Gölge kirpik <select id="golgeLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Kirpik rengi <select id="lashColor"><option value="original">Koyu</option><option value="brown">Kahve</option><option value="plum">Mürdüm</option></select></label><label>Gece göz şekli <select id="geceShape"><option value="original">Orijinal</option><option value="almond">Badem</option><option value="round">Yuvarlak</option><option value="sharp">Çekik</option><option value="sleepy">Uykulu</option></select></label><label>Gölge göz şekli <select id="golgeShape"><option value="original">Orijinal</option><option value="almond">Badem</option><option value="round">Yuvarlak</option><option value="sharp">Çekik</option><option value="sleepy">Uykulu</option></select></label><label>Gece iris <select id="geceIris"><option value="original">Orijinal</option><option value="green">Yeşil</option><option value="blue">Mavi</option><option value="violet">Mor</option><option value="amber">Kehribar</option></select></label><label>Gölge iris <select id="golgeIris"><option value="original">Orijinal</option><option value="green">Yeşil</option><option value="blue">Mavi</option><option value="violet">Mor</option><option value="amber">Kehribar</option></select></label><label>Kafa sağ/sol <input id="headYaw" type="range" min="-30" max="30" value="0"></label><label>Kafa yukarı/aşağı <input id="headPitch" type="range" min="-20" max="20" value="0"></label><label>Kafa eğimi <input id="headRoll" type="range" min="-15" max="15" value="0"></label><button id="headMotion">Kafa hareketi</button><button id="measure" disabled>Kapak birleşimini ölç</button><label><input id="wire" type="checkbox" style="width:auto"> Aday tel kafes</label></section>
 <div id="stage"><div class="panels"><article class="panel"><h2>Gece · ham GLB / açık</h2><div class="view"></div></article><article class="panel"><h2>Gölge · ortak geometri</h2><div class="view"></div></article><article class="panel"><h2>Gece · ortak aday</h2><div class="view"></div></article></div></div>
 <p id="status" role="status">Modeller yükleniyor…</p><pre id="audit"></pre><pre id="seams" aria-live="polite"></pre></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -211,7 +211,7 @@ function buildCandidate(donor,target,control,targetProfile=oldProfile){
      const pa=new T.BufferAttribute(delta(p,base),3),na=new T.BufferAttribute(delta(n,bn),3);pa.name=na.name=BLINK_TARGETS[i];pos.push(pa);norm.push(na);
     }
     g.setAttribute('position',new T.BufferAttribute(base,3));g.setAttribute('normal',new T.BufferAttribute(bn,3));g.morphAttributes.position=pos;g.morphAttributes.normal=norm;g.computeBoundingBox();g.computeBoundingSphere();
-    const mesh=new T.Mesh(g,source.material);mesh.name=donorProfile.nodes[role];mesh.frustumCulled=false;group.add(mesh);
+    const mesh=new T.Mesh(g,Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone());mesh.name=donorProfile.nodes[role];mesh.frustumCulled=false;group.add(mesh);
     const palette=targetProfile===oldProfile?paletteLayer(mesh,source,tm[role],target.getObjectByName('Gece_LashBacking_'+side),role):{stats:{skin:0,iris:0,lash:0,skipped:[]},set(){}};palettes.push(palette);
     stats.push({role,vertices:base.length/3,morphs:pos.length,pigment:palette.stats});
    }catch(e){g.dispose();throw e;}
@@ -310,7 +310,7 @@ function pickLashAnchors(rows,minX,maxX,outerSign,count){
  return picked;
 }
 const LASH_STYLES=Object.freeze({none:null,short:{length:.075,width:.010,fan:.20},natural:{length:.115,width:.011,fan:.30},wing:{length:.155,width:.012,fan:.46}});
-function createLashModule(model,profile,controller){
+function createLashModule(model,profile,controller,attachmentParent=model){
  // Same factory for both avatars. Roots are actual moving upper-lid boundary
  // vertices, not a detached eyelid decal. The optional tips are procedural.
  const meshes=parts(model,profile),original=controller;original.setBlink(0);prepare(model);
@@ -318,8 +318,8 @@ function createLashModule(model,profile,controller){
  const sign=Math.sign(center.z-new T.Box3().setFromObject(model,true).getCenter(new T.Vector3()).z);
  assert(sign!==0,'Kirpik yönü belirlenemedi');
  original.setBlink(1);const closed=snapshot(model,meshes);original.setBlink(0);prepare(model);
- const inv=model.matrixWorld.clone().invert(),basis=new T.Matrix3().setFromMatrix4(inv);
- const root=new T.Group();root.name='EyeCore_LashCosmetics';model.add(root);
+ const inv=attachmentParent.matrixWorld.clone().invert(),basis=new T.Matrix3().setFromMatrix4(inv);
+ const root=new T.Group();root.name='EyeCore_LashCosmetics';attachmentParent.add(root);
  const layers=[],report=[],material=new T.MeshBasicMaterial({color:0x211726,side:T.DoubleSide,depthWrite:true,depthTest:true,toneMapped:false});
  for(const side of ['L','R']){
   const role='upper_'+side,mesh=meshes[role],g=mesh.geometry,neutral=open[role],end=closed[role],box=bounds([open['eye_'+side]]);
@@ -356,7 +356,7 @@ function createLashModule(model,profile,controller){
   if(lastStyle===style&&lastAmount===amount&&lastRevision===revision&&lastPalette===palette)return;
   lastStyle=style;lastAmount=amount;lastRevision=revision;lastPalette=palette;
   material.color.set(palette==='plum'?0x51314f:palette==='brown'?0x4b3026:0x211726);
-  const cfg=LASH_STYLES[style];prepare(model);const currentInv=model.matrixWorld.clone().invert();
+  const cfg=LASH_STYLES[style];prepare(model);const currentInv=root.matrixWorld.clone().invert();
   for(const {mesh,positions,anchors,width,outerSign} of layers){
    const point=new T.Vector3(),off=(x,y,z)=>new T.Vector3(x*width,y*width,z*width).applyMatrix3(basis);
    let offset=0;
@@ -463,6 +463,31 @@ function createIrisModule(group){
  }};
 }
 
+// Rigid head attachment is a prototype: the six eye meshes retain their
+// morphs and local shape matrices. No city actor or source GLB is altered.
+function attachEyeCoreToHead(model,group){
+ prepare(model);
+ const bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);});
+ const named=bones.filter(b=>/^(?:head|mixamorig[:_]?head)$/i.test(b.name));
+ if(named.length!==1)return {ok:false,reason:'Tekil kafa kemiği bulunamadı',pose(){},reset(){},name:null};
+ const bone=named[0],oldParent=group.parent,oldMatrix=group.matrix.clone(),oldAuto=group.matrixAutoUpdate;
+ const neutral=bone.quaternion.clone(),world=group.matrixWorld.clone();
+ const local=bone.matrixWorld.clone().invert().multiply(world);
+ if(!local.elements.every(Number.isFinite)||Math.abs(bone.matrixWorld.determinant())<1e-10)return {ok:false,reason:'Geçersiz kafa dönüşümü',pose(){},reset(){},name:bone.name};
+ bone.add(group);group.matrixAutoUpdate=false;group.matrix.copy(local);group.matrixWorldNeedsUpdate=true;prepare(model);
+ const error=Math.max(...world.elements.map((v,i)=>Math.abs(v-group.matrixWorld.elements[i])));
+ if(error>1e-5){
+  oldParent.add(group);group.matrixAutoUpdate=oldAuto;group.matrix.copy(oldMatrix);group.matrixWorldNeedsUpdate=true;prepare(model);
+  return {ok:false,reason:'Bağlantı nötr konumu korumadı',pose(){},reset(){},name:bone.name};
+ }
+ let previous=null;const euler=new T.Euler(0,0,0,'YXZ'),q=new T.Quaternion();
+ return {ok:true,name:bone.name,error,pose(yaw=0,pitch=0,roll=0){
+  const key=[yaw,pitch,roll].join(':');if(key===previous)return;previous=key;
+  bone.quaternion.copy(neutral).multiply(q.setFromEuler(euler.set(pitch*Math.PI/180,yaw*Math.PI/180,roll*Math.PI/180,'YXZ')));
+  prepare(model);
+ },reset(){this.pose(0,0,0);}};
+}
+
 function setupPanel(model,profile){
  const meshes=parts(model,profile);prepare(model);
  const all=bounds(roles.map(r=>positions(meshes[r]))), center=all.getCenter(new T.Vector3()),size=all.getSize(new T.Vector3());
@@ -484,18 +509,22 @@ try{
  const geceShape=createShapeModule(built.group,ec.matrixWorld),golgeShape=createShapeModule(gb.group,g.matrixWorld),geceIris=createIrisModule(built.group),golgeIris=createIrisModule(gb.group);
  // Frame candidate using its replacement parts (old hidden parts are excluded from eye measurement).
  const donorAudit=makeClosureAudit(g,donorProfile,donor),candidateAudit=makeClosureAudit(ec,donorProfile,built.candidate);
- const golgeLashes=createLashModule(g,donorProfile,donor),geceLashes=createLashModule(ec,donorProfile,built.candidate);
+ const golgeLashes=createLashModule(g,donorProfile,donor,gb.group),geceLashes=createLashModule(ec,donorProfile,built.candidate,built.group);
+ const golgeHead=attachEyeCoreToHead(g,gb.group),geceHead=attachEyeCoreToHead(ec,built.group);
+ if(!golgeHead.ok||!geceHead.ok){$('headYaw').disabled=true;$('headPitch').disabled=true;$('headRoll').disabled=true;$('headMotion').disabled=true;}
  const panels=[setupPanel(e,oldProfile),setupPanel(g,donorProfile),setupPanel(ec,donorProfile)];
  const wireMaterials=new Map();built.group.traverse(o=>{if(!o.isMesh)return;const materials=[].concat(o.material);const clones=materials.map(m=>m.clone());wireMaterials.set(o,{original:o.material,wire:Array.isArray(o.material)?clones:clones[0]});clones.forEach(m=>{m.wireframe=true;});});
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x201a30,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const stage=$('stage');stage.append(renderer.domElement);const views=[...document.querySelectorAll('.view')];
- let playing=false,started=0,raf=0,dirty=true,dead=false,lastW=0,lastH=0;
+ let playing=false,headMoving=false,headStarted=0,started=0,raf=0,dirty=true,dead=false,lastW=0,lastH=0;
+ function headPose(t){const phase=(t-headStarted)/1000;const yaw=Number($('headYaw').value)+(headMoving?Math.sin(phase*2)*15:0),pitch=Number($('headPitch').value)+(headMoving?Math.sin(phase*1.3)*8:0),roll=Number($('headRoll').value)+(headMoving?Math.sin(phase*1.7)*6:0);golgeHead.pose(yaw,pitch,roll);geceHead.pose(yaw,pitch,roll);}
  function draw(t=0){
   raf=0;if(dead)return;
   if(playing){const phase=((t-started)%2300+2300)%2300;const x=phase<120?phase/120:phase<160?1:phase<310?1-(phase-160)/150:0;$('blink').value=Math.round(x*100);dirty=true;}
+  if(headMoving)dirty=true;
   if(dirty){
    dirty=false;const amount=Number($('blink').value)/100,yaw=Number($('yaw').value);
-   $('bv').value=Math.round(amount*100)+'%';$('yv').value=yaw+'°';donor.setBlink(amount);built.candidate.setBlink(amount);geceIris.set($('geceIris').value,$('palette').checked,built.setPalette);golgeIris.set($('golgeIris').value,true);built.repair.set($('repair').checked);geceShape.set($('geceShape').value);golgeShape.set($('golgeShape').value);golgeLashes.update($('golgeLash').value,amount,golgeShape.style,$('lashColor').value);geceLashes.update($('geceLash').value,amount,geceShape.style+':'+$('repair').checked,$('lashColor').value);
+   $('bv').value=Math.round(amount*100)+'%';$('yv').value=yaw+'°';donor.setBlink(amount);built.candidate.setBlink(amount);geceIris.set($('geceIris').value,$('palette').checked,built.setPalette);golgeIris.set($('golgeIris').value,true);built.repair.set($('repair').checked);geceShape.set($('geceShape').value);golgeShape.set($('golgeShape').value);headPose(t);golgeLashes.update($('golgeLash').value,amount,golgeShape.style,$('lashColor').value);geceLashes.update($('geceLash').value,amount,geceShape.style+':'+$('repair').checked,$('lashColor').value);
    const outer=stage.getBoundingClientRect(),w=Math.max(1,Math.round(outer.width)),h=Math.max(1,Math.round(outer.height));
    if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
    renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
@@ -504,19 +533,21 @@ try{
     renderer.setViewport(x,y,vw,vh);renderer.setScissor(x,y,vw,vh);renderer.render(p.scene,p.camera);});
    renderer.setScissorTest(false);
   }
-  if(playing)raf=requestAnimationFrame(draw);
+  if(playing||headMoving)raf=requestAnimationFrame(draw);
  }
  function request(){dirty=true;if(!raf)raf=requestAnimationFrame(draw);}
  $('blink').addEventListener('input',()=>{playing=false;$('play').textContent='Otomatik kırp';request();});$('yaw').addEventListener('input',request);$('palette').addEventListener('change',request);$('repair').addEventListener('change',request);for(const id of ['geceLash','golgeLash','lashColor','geceShape','golgeShape','geceIris','golgeIris'])$(id).addEventListener('change',request);
+ for(const id of ['headYaw','headPitch','headRoll'])$(id).addEventListener('input',request);
+ $('headMotion').onclick=()=>{headMoving=!headMoving;headStarted=performance.now();$('headMotion').textContent=headMoving?'Kafayı durdur':'Kafa hareketi';request();};
  $('wire').addEventListener('change',()=>{for(const [o,m] of wireMaterials)o.material=$('wire').checked?m.wire:m.original;request();});
  $('measure').disabled=false;$('measure').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';const amount=Number($('blink').value)/100;$('measure').disabled=true;
-  try{geceIris.set($('geceIris').value,$('palette').checked,built.setPalette);golgeIris.set($('golgeIris').value,true);geceShape.set('original');golgeShape.set('original');const d=donorAudit();built.repair.set(false);const raw=candidateAudit();built.repair.set(true);const c=candidateAudit();const fmt=(r)=>r.exposed+'/'+r.coverage+' | beyaz '+(r.white===null?'ölçülemedi':r.white+'/'+r.whiteCoverage);$('seams').textContent='Ön açı / göz kapağı örtüşmesi · 32×24 örnek\nGöz, kapanma | Gölge açıkta kalan | Gece ham aday | Gece birleşim düzeltmeli\n'+d.map((r,i)=>r.side+' '+Math.round(r.amount*100)+'% | '+fmt(r)+' | '+fmt(raw[i])+' | '+fmt(c[i])).join('\n')+'\nNot: ölçüm orijinal göz şeklinde yapılır. Yalnızca göz ve kapak üçgenleri karşılaştırılır; baş kabuğu, alfa, ışık ve yan açı bu ölçüme dahil değildir. Sayılar görsel onay değildir.';}catch(e){$('seams').textContent='Ölçüm yapılamadı: '+e.message;}finally{geceShape.set($('geceShape').value);golgeShape.set($('golgeShape').value);built.repair.set($('repair').checked);donor.setBlink(amount);built.candidate.setBlink(amount);$('measure').disabled=false;request();}
+  try{golgeHead.reset();geceHead.reset();geceIris.set($('geceIris').value,$('palette').checked,built.setPalette);golgeIris.set($('golgeIris').value,true);geceShape.set('original');golgeShape.set('original');const d=donorAudit();built.repair.set(false);const raw=candidateAudit();built.repair.set(true);const c=candidateAudit();const fmt=(r)=>r.exposed+'/'+r.coverage+' | beyaz '+(r.white===null?'ölçülemedi':r.white+'/'+r.whiteCoverage);$('seams').textContent='Ön açı / göz kapağı örtüşmesi · 32×24 örnek\nGöz, kapanma | Gölge açıkta kalan | Gece ham aday | Gece birleşim düzeltmeli\n'+d.map((r,i)=>r.side+' '+Math.round(r.amount*100)+'% | '+fmt(r)+' | '+fmt(raw[i])+' | '+fmt(c[i])).join('\n')+'\nNot: ölçüm nötr kafa konumunda ve orijinal göz şeklinde yapılır. Yalnızca göz ve kapak üçgenleri karşılaştırılır; baş kabuğu, alfa, ışık ve yan açı bu ölçüme dahil değildir. Sayılar görsel onay değildir.';}catch(e){$('seams').textContent='Ölçüm yapılamadı: '+e.message;}finally{geceShape.set($('geceShape').value);golgeShape.set($('golgeShape').value);built.repair.set($('repair').checked);donor.setBlink(amount);built.candidate.setBlink(amount);$('measure').disabled=false;request();}
  };
  $('play').onclick=()=>{playing=!playing;started=performance.now();$('play').textContent=playing?'Durdur':'Otomatik kırp';request();};
- $('reset').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';$('blink').value=0;$('yaw').value=0;$('palette').checked=true;$('repair').checked=false;$('geceLash').value=$('golgeLash').value='none';$('lashColor').value='original';for(const id of ['geceShape','golgeShape','geceIris','golgeIris'])$(id).value='original';$('wire').checked=false;for(const [o,m] of wireMaterials)o.material=m.original;request();};
+ $('reset').onclick=()=>{playing=false;headMoving=false;$('headMotion').textContent='Kafa hareketi';for(const id of ['headYaw','headPitch','headRoll'])$(id).value=0;$('play').textContent='Otomatik kırp';$('blink').value=0;$('yaw').value=0;$('palette').checked=true;$('repair').checked=false;$('geceLash').value=$('golgeLash').value='none';$('lashColor').value='original';for(const id of ['geceShape','golgeShape','geceIris','golgeIris'])$(id).value='original';$('wire').checked=false;for(const [o,m] of wireMaterials)o.material=m.original;request();};
  const ro=new ResizeObserver(request);ro.observe(stage);addEventListener('pagehide',()=>{dead=true;if(raf)cancelAnimationFrame(raf);ro.disconnect();geceLashes.dispose();golgeLashes.dispose();for(const m of wireMaterials.values())for(const x of [].concat(m.wire))x.dispose();renderer.dispose();},{once:true});
  status.textContent='6 parça ve 24 konum morfu adayda hazır. Ham Gece açık konumda sabit; diğer iki panel aynı kırpma kontrolünü kullanır.';
- audit.textContent='Gölge standardı: uyumlu\nGece eski altyapı: '+(ea.inspection.compatible?'uyumlu':'uyumsuz')+'\n'+ea.inspection.issues.join('\n')+'\n\nAday: '+built.stats.map(s=>s.role+' / '+s.vertices+' verteks / '+s.morphs+' morf / pigment: ten '+s.pigment.skin+', iris '+s.pigment.iris+', kirpik '+s.pigment.lash+(s.pigment.skipped.length?' / '+s.pigment.skipped.join('; '):'')).join('\n')+'\n\nKapak kenarı adayı: '+built.repair.report.map(r=>r.side+' / '+r.pairs+' eşleşme / '+(r.reason||('en büyük aralık %'+r.maxGapPercent.toFixed(2)))).join('; ')+'\n\nKirpik modülü: '+[['Gölge',golgeLashes],['Gece',geceLashes]].map(([name,l])=>name+': '+l.report.map(r=>r.side+' '+r.anchors+' kök'+(r.reason?' ('+r.reason+')':'')).join(', ')).join(' | ')+'\n\nIris maskesi: '+[['Gölge',golgeIris],['Gece',geceIris]].map(([name,m])=>name+': '+m.report.map(r=>r.side+' '+r.count+' verteks').join(', ')).join(' | ')+'\nGöz şekli prototipleri baş kabuğunu değiştirmez; yuva birleşimi görsel doğrulama ister.\n\nKontrol: açık, ara ve kapalı göz; yan açı; yüz kabuğu çakışması; renk/kirpik. Bu statik aday şehir iskeletine henüz bağlı değildir.';
+ audit.textContent='Gölge standardı: uyumlu\nGece eski altyapı: '+(ea.inspection.compatible?'uyumlu':'uyumsuz')+'\n'+ea.inspection.issues.join('\n')+'\n\nAday: '+built.stats.map(s=>s.role+' / '+s.vertices+' verteks / '+s.morphs+' morf / pigment: ten '+s.pigment.skin+', iris '+s.pigment.iris+', kirpik '+s.pigment.lash+(s.pigment.skipped.length?' / '+s.pigment.skipped.join('; '):'')).join('\n')+'\n\nKapak kenarı adayı: '+built.repair.report.map(r=>r.side+' / '+r.pairs+' eşleşme / '+(r.reason||('en büyük aralık %'+r.maxGapPercent.toFixed(2)))).join('; ')+'\n\nKirpik modülü: '+[['Gölge',golgeLashes],['Gece',geceLashes]].map(([name,l])=>name+': '+l.report.map(r=>r.side+' '+r.anchors+' kök'+(r.reason?' ('+r.reason+')':'')).join(', ')).join(' | ')+'\n\nIris maskesi: '+[['Gölge',golgeIris],['Gece',geceIris]].map(([name,m])=>name+': '+m.report.map(r=>r.side+' '+r.count+' verteks').join(', ')).join(' | ')+'\nKafa bağlantısı: '+[['Gölge',golgeHead],['Gece',geceHead]].map(([name,h])=>name+': '+(h.ok?h.name+' / nötr matris farkı '+h.error.toExponential(2):h.reason)).join(' | ')+'\nGöz şekli prototipleri baş kabuğunu değiştirmez; yuva birleşimi görsel doğrulama ister.\n\nKontrol: açık, ara ve kapalı göz; yan açı; yüz kabuğu çakışması; renk/kirpik. Kafa kemiği bağlantısı yalnızca bu laboratuvarda denenir; şehir motoruna henüz entegre edilmedi.';
  request();
 }catch(err){status.textContent='Aday oluşturulamadı: '+err.message;console.error(err);}
 </script></html>
