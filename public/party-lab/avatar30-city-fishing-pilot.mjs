@@ -10,13 +10,22 @@ import {createPersistentFishingRound} from './avatar30-fishing-persistent.mjs?v=
 import {buildFishingRodVariant} from './avatar30-fishing-rod-variants.mjs?v=1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fishList=FISH_CATALOG;
-let assetsPromise;
-async function assets(){
- if(!assetsPromise)assetsPromise=(async()=>{
-  const root=new URL('./city-art/fishing/',import.meta.url),read=async(name,type)=>{const r=await fetch(new URL(name,root));if(!r.ok)throw Error(name+' HTTP '+r.status);return type==='json'?r.json():r.arrayBuffer();};
-  const [data,rod,...fish]=await Promise.all([read('fishing-motion-data.json','json'),read('bamboo-rod.glb','buffer'),...fishList.map(f=>read('fish/'+f.file,'buffer'))]);return {data,rod,fish};
- })().catch(error=>{assetsPromise=null;throw error;});return assetsPromise;
+// Shared immutable downloads. Only the rod and motion data are required
+// to prepare the fishing rig. A remote actor never downloads all 12 fish.
+const assetRoot=new URL('./city-art/fishing/',import.meta.url),assetCache=new Map();
+function readAsset(name,type='buffer'){
+ if(!assetCache.has(name)){
+  const pending=fetch(new URL(name,assetRoot)).then(r=>{if(!r.ok)throw Error(name+' HTTP '+r.status);return type==='json'?r.json():r.arrayBuffer();}).catch(error=>{assetCache.delete(name);throw error;});
+  assetCache.set(name,pending);
+ }
+ return assetCache.get(name);
 }
+async function assets(){
+ const [data,rod]=await Promise.all([readAsset('fishing-motion-data.json','json'),readAsset('bamboo-rod.glb')]);
+ return {data,rod};
+}
+// Yield to paint and input between large model parses and PNG readbacks.
+function yieldToCity(){return new Promise(resolve=>setTimeout(resolve,0));}
 // Tracking challenge: zone size, fish speed, direction interval, gain, loss.
 export const FISH_CHALLENGE=Object.freeze([
  [.38,.24,1.40,.25,.11],[.33,.31,1.20,.22,.13],[.29,.40,1.00,.20,.15],
@@ -66,16 +75,28 @@ export function createCityFishingRound(profiles,{random=Math.random,biteWindow=1
  function update(dt){const s=clock.update(dt);if(game){let left=Math.min(dt,.1);while(game&&left>1e-8){const h=Math.min(left,1/120);step(h);left-=h;}}else if(s.phase==='idle'&&s.time>=biteAt+biteWindow)finish(false);return snapshot();}
  return Object.freeze({start,input,setHeld,update,snapshot,cancel(){candidate=null;game=null;held=false;clock.cancel();}});
 }
-export async function prepareCityFishingActor(actor,renderer,{persistent=false,remote=false}={}){
- const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;const variants=new Map(),sources=[];
+export async function prepareCityFishingActor(actor,renderer,{persistent=false,remote=false,signal}={}){
+ const src=await assets(),loader=new GLTFLoader(),props=[],portraits=new Map();let motion,equipment,rod;const variants=new Map(),sources=[];const check=()=>{if(signal?.aborted)throw Error('Fishing actor preparation cancelled');};check();
  try{
-  rod=(await loader.parseAsync(src.rod.slice(0),'')).scene;
-  motion=createCityFishing(actor,src.data);sources.push(rod);equipment=createFishingEquipment(actor,{rodScene:rod});variants.set('bamboo_rod',equipment);
+  rod=(await loader.parseAsync(src.rod.slice(0),'')).scene;sources.push(rod);check();await yieldToCity();check();
+  motion=createCityFishing(actor,src.data);equipment=createFishingEquipment(actor,{rodScene:rod});variants.set('bamboo_rod',equipment);
   if(persistent)for(const key of ['river_rod','ocean_rod']){try{const model=buildFishingRodVariant(rod,key);sources.push(model);variants.set(key,createFishingEquipment(actor,{rodScene:model}));}catch(e){console.warn('Fishing rod variant unavailable',key,e);}}
-  for(let i=0;!remote&&i<fishList.length;i++){const f=fishList[i],d=createFishDisplay(await loader.parseAsync(src.fish[i].slice(0),''));props.push({id:f.id,d});actor.avatar.add(d.group);try{portraits.set(f.id,d.portrait(renderer));}catch(e){console.warn('Fishing portrait unavailable',e);}}
+  // Preserve the complete local catalogue and reward images before marking
+  // the round ready, but fetch/parse in bounded batches rather than a burst.
+  for(let i=0;!remote&&i<fishList.length;i+=2){
+   check();const batch=fishList.slice(i,i+2);
+   const buffers=await Promise.all(batch.map(f=>readAsset('fish/'+f.file)));
+   for(let j=0;j<batch.length;j++){
+    check();await yieldToCity();check();const f=batch[j],d=createFishDisplay(await loader.parseAsync(buffers[j].slice(0),''));
+    props.push({id:f.id,d});check();actor.avatar.add(d.group);
+    await yieldToCity();check();
+    try{portraits.set(f.id,d.portrait(renderer));}catch(e){console.warn('Fishing portrait unavailable',e);}
+   }
+  }
+  check();
   const round=remote?null:persistent?createPersistentFishingRound(motion.profiles):createCityFishingRound(motion.profiles);
   let disposed=false;const remotePending=new Set();
-  function loadRemoteFish(id){if(!remote||disposed||remotePending.has(id)||props.some(p=>p.id===id))return;const i=fishList.findIndex(f=>f.id===id);if(i<0)return;remotePending.add(id);loader.parseAsync(src.fish[i].slice(0),'').then(model=>{const d=createFishDisplay(model);if(disposed){d.dispose();return;}props.push({id,d});actor.avatar.add(d.group);}).catch(e=>console.warn('Remote fish prop unavailable',e));}
+  function loadRemoteFish(id){if(!remote||disposed||remotePending.has(id)||props.some(p=>p.id===id))return;const i=fishList.findIndex(f=>f.id===id);if(i<0)return;remotePending.add(id);readAsset('fish/'+fishList[i].file).then(bytes=>loader.parseAsync(bytes.slice(0),'')).then(model=>{const d=createFishDisplay(model);if(disposed){d.dispose();return;}props.push({id,d});actor.avatar.add(d.group);}).catch(e=>console.warn('Remote fish prop unavailable',e)).finally(()=>remotePending.delete(id));}
   function restore(){for(const e of variants.values()){e.restoreHands();e.hide();}motion.restore();for(const {d} of props)d.hide();}
   function apply(state,{yaw,dt}){
    if(remote&&state.fish?.id)loadRemoteFish(state.fish.id);
