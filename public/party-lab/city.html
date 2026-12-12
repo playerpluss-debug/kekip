@@ -377,7 +377,7 @@ const cityAvatarParams=new URLSearchParams(location.search);
 // Optional free iris preview: no change to account inventory or the default face.
 async function applyCityIrisPreview(actor,ch){
  const id=cityAvatarParams.get('iris');if(!id||id==='default')return actor;
- try{const {bindIrisCosmetic,IRIS_PRESETS}=await import('./avatar-iris-cosmetics.mjs?v=1');
+ try{const {bindIrisCosmetic,IRIS_PRESETS}=await import('./avatar-iris-cosmetics.mjs?v=2');
   if(!Object.hasOwn(IRIS_PRESETS,id))return actor;
   if(ch==='gece'&&!actor.faceCoreActive)return actor;
   const control=bindIrisCosmetic(actor.model,ch);control.set(id);
