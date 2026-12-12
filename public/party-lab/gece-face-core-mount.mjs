@@ -65,22 +65,13 @@ export function prepareGeceFaceCandidate(T,candidate){
  const probe=bindEyeCore(candidate,EYE_PROFILES.golge);probe.dispose();
  const natural=candidate.name==='Gece_Natural_50'||!!candidate.getObjectByName('Gece_Natural_50');
  if(natural){
-  // The donor's head AND neck are a continuous surface. Keep the full
-  // neck; extend its base into the shirt instead of cutting a flat flange
-  // under the chin and overlapping it with the old cylinder neck.
-  const shell=candidate.getObjectByName('head_neck_implicit'),g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
-  for(let i=0;i<p.count;i++){
-   const y=p.getY(i),t=(.985-y)/.067,w=smooth01(t);
-   if(w<=0)continue;
-   const dw=t>0&&t<1?-6*t*(1-t)/.067:0,x=p.getX(i),z=p.getZ(i),sx=1-.10*w;
-   const yy=1-.045*dw,nx=n.getX(i)/sx,nz=n.getZ(i),ny=(n.getY(i)+.10*x*dw*nx-.025*dw*nz)/yy;
-   const inv=1/(Math.hypot(nx,ny,nz)||1);
-   p.setXYZ(i,x*sx,y-.045*w,z+.025*w);n.setXYZ(i,nx*inv,ny*inv,nz*inv);
-  }
-  p.needsUpdate=n.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
-  candidate.position.y+=.034;candidate.userData.faceCorePrepared=true;candidate.userData.naturalContinuousNeck=true;
+  // The approved donor is already continuous. Do not pre-stretch the
+  // neck; fit it once, against the actual garment in mountGeceFaceCore.
+  const shell=candidate.getObjectByName('head_neck_implicit');
+  candidate.position.y+=.034;
+  candidate.userData.faceCorePrepared=true;candidate.userData.naturalContinuousNeck=true;
   candidate.updateMatrixWorld(true);
-  return {retainedHeadTriangles:g.index.count/3,natural:true};
+  return {retainedHeadTriangles:shell.geometry.index.count/3,natural:true};
  }
    // Preserve the original skinned neck and remove ONLY the donor's lower neck.
    // The exported donor section at y=.965-.975 spans x=+/- .064,
@@ -161,27 +152,36 @@ export function prepareGeceFaceCandidate(T,candidate){
 // Fit only the lower neck to the original animated body attachment.
 // Preserve all approved face positions, normals, colors and eye morphs.
 function fitNaturalNeck(T,model,candidate,head){
- const legacy=model.getObjectByName('Neck'),shell=candidate.getObjectByName('head_neck_implicit');
- if(!legacy?.isMesh||!shell?.isMesh||shell.isSkinnedMesh)throw Error('Natural neck attachment missing');
- const g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),lp=legacy.geometry.getAttribute('position');
- model.updateWorldMatrix(true,true);
- const invModel=new T.Matrix4().copy(model.matrixWorld).invert(),v=new T.Vector3(),points=[];
- for(let i=0;i<lp.count;i++){
-  legacy.getVertexPosition(i,v);v.applyMatrix4(legacy.matrixWorld).applyMatrix4(invModel);points.push(v.clone());
- }
+ const legacy=model.getObjectByName('Neck'),shirt=model.getObjectByName('Top_continuous_sleeves'),shell=candidate.getObjectByName('head_neck_implicit');
+ if(!legacy?.isMesh||!shirt?.isMesh||!shell?.isMesh||shell.isSkinnedMesh)throw Error('Natural neck attachment missing');
+ const g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),lp=legacy.geometry.getAttribute('position'),sp=shirt.geometry.getAttribute('position');
+ // Both original body meshes have model-space rest vertices. The old
+ // posed neck measurement included the skin transform twice, so its
+ // apparent base was 1.046 instead of the actual 0.920. Use bind geometry.
+ const points=[],v=new T.Vector3();
+ for(let i=0;i<lp.count;i++)points.push(v.fromBufferAttribute(lp,i).clone());
  const legacyBox=new T.Box3().setFromPoints(points),h=legacyBox.max.y-legacyBox.min.y;
- if(h<.03||h>.4)throw Error('Unexpected original neck height');
- const band=points.filter(v=>v.y<=legacyBox.min.y+h*.23),target=new T.Box3().setFromPoints(band);
+ shirt.geometry.computeBoundingBox();
+ const collarY=shirt.geometry.boundingBox.max.y;
+ if(h<.12||h>.25||collarY<.94||collarY>.99)throw Error('Unexpected rest collar/neck');
+ const target=new T.Box3().setFromPoints(points.filter(v=>Math.abs(v.y-collarY)<.012));
  const targetCenter=target.getCenter(new T.Vector3()),targetSize=target.getSize(new T.Vector3());
- const base=new T.Box3();g.computeBoundingBox();const bottom=g.boundingBox.min.y;
- for(let i=0;i<p.count;i++)if(p.getY(i)<=bottom+.012)base.expandByPoint(v.fromBufferAttribute(p,i));
- const center=base.getCenter(new T.Vector3()),size=base.getSize(new T.Vector3());
+ const base=new T.Box3(),upper=new T.Box3();g.computeBoundingBox();const bottom=g.boundingBox.min.y;
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i);if(y<=bottom+.012)base.expandByPoint(v.fromBufferAttribute(p,i));
+  if(y>=.962&&y<=.974)upper.expandByPoint(v.fromBufferAttribute(p,i));
+ }
+ const center=base.getCenter(new T.Vector3()),size=base.getSize(new T.Vector3()),upperCenter=upper.getCenter(new T.Vector3());
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
- const sx=clamp(targetSize.x/size.x,.72,1.18),sz=clamp(targetSize.z/size.z,.72,1.18);
- const dx=clamp(targetCenter.x-center.x,-.045,.045),dz=clamp(targetCenter.z-center.z,-.065,.065);
- // Bury the base just inside the existing shirt opening. Do not move
- // the head, jaw, ears, or the upper neck.
- const dy=clamp(legacyBox.min.y-.012-(bottom+candidate.position.y),-.05,.025);
+ // Align the complete approved head rigidly above the body, eliminating
+ // the backwards offset inherited from the donor. No facial vertex moves
+ // relative to any other facial vertex, and the approved y height stays.
+ const headZ=clamp(targetCenter.z-upperCenter.z,-.045,.045);
+ candidate.position.z+=headZ;
+ const sx=clamp(targetSize.x/size.x,.62,1.12),sz=clamp(targetSize.z/size.z,.62,1.12);
+ const dx=clamp(targetCenter.x-center.x-candidate.position.x,-.025,.025),dz=clamp(targetCenter.z-center.z-candidate.position.z,-.045,.045);
+ const dy=collarY-.014-(bottom+candidate.position.y);
+ if(Math.abs(dy)>.04)throw Error('Unexpected neck base fit');
  const cut=.985,span=cut-bottom,ids=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
  let adjusted=0;
  for(let i=0;i<p.count;i++){
@@ -209,9 +209,9 @@ function fitNaturalNeck(T,model,candidate,head){
  if(!anchor?.isBone||anchor===head)throw Error('Invalid lower neck bone');
  const skinned=new T.SkinnedMesh(g,shell.material);skinned.name=shell.name;skinned.position.copy(shell.position);skinned.quaternion.copy(shell.quaternion);skinned.scale.copy(shell.scale);skinned.frustumCulled=false;
  const parent=shell.parent;parent.add(skinned);parent.remove(shell);
- skinned.updateWorldMatrix(true,false);
+ model.updateMatrixWorld(true);
  const skeleton=new T.Skeleton([head,anchor]);skinned.bind(skeleton,skinned.matrixWorld.clone());
- candidate.userData.neckFit={adjusted,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,legacyBox.min.y],scale:[sx,sz],offset:[dx,dy,dz]};
+ candidate.userData.neckFit={adjusted,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,collarY],scale:[sx,sz],offset:[dx,dy,dz],headAlignmentZ:headZ,restNeck:[legacyBox.min.y,legacyBox.max.y],collarCenter:targetCenter.toArray()};
  return {dispose(){skeleton.dispose();}};
 }
 export function mountGeceFaceCore(T,model,candidate){
@@ -220,7 +220,7 @@ export function mountGeceFaceCore(T,model,candidate){
  const legacy=[];model.traverse(o=>{if(o.isMesh&&(retired.test(o.name)||(candidate.userData.naturalContinuousNeck&&o.name==='Neck')))legacy.push({mesh:o,visible:o.visible});});
  if(legacy.length<9)throw Error('Incomplete legacy face');
  const control=bindEyeCore(candidate,EYE_PROFILES.golge);
- model.updateWorldMatrix(true,true);
+ model.updateMatrixWorld(true);
  const headInModel=new T.Matrix4().copy(model.matrixWorld).invert().multiply(head.matrixWorld);
  if(Math.abs(headInModel.determinant())<1e-10){control.dispose();throw Error('Invalid head transform');}
  const mount=new T.Group();mount.name='Gece_FaceCore_Mount';mount.matrixAutoUpdate=false;mount.matrix.copy(headInModel).invert();
