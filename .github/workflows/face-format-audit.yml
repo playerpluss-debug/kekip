@@ -1,0 +1,27 @@
+name: Face Core source analysis
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/face-format-audit.mjs'
+      - '.github/workflows/face-format-audit.yml'
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/face-format-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-format-audit
+          path: face-format-qa/
+          retention-days: 3
