@@ -29,7 +29,7 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
  });
 }
 
-export const FACE_CORE_PREVIEW_ASSET=Object.freeze({url:new URL('./gece/Gece_FaceCore_332.glb',import.meta.url).href,bytes:13509736,sha256:'ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf'});
+export const FACE_CORE_PREVIEW_ASSET=Object.freeze({url:new URL('./gece/Gece_FaceCore_332.glb?asset=ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf',import.meta.url).href,bytes:13509736,sha256:'ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf'});
 // Load the existing city actor first. A missing or corrupt optional head must
 // never prevent the player from using the original Gece.
 export async function loadGeceFaceCorePreview({THREE,loader,actor,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto}={}){
