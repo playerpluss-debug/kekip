@@ -1,0 +1,27 @@
+name: City fishing regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/city.html'
+      - 'public/party-lab/avatar30-city-renderer.mjs'
+      - 'public/party-lab/avatar30-*fish*.mjs'
+      - 'public/party-lab/city-art/fishing/**'
+      - 'public/party-lab/city-fishing-shop-ui.mjs'
+      - 'city-fishing-*.js'
+      - 'city-fish-*.js'
+      - 'test/city-fishing-regression.test.js'
+      - '.github/workflows/city-fishing-regression.yml'
+permissions:
+  contents: read
+jobs:
+  fishing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test test/city-fishing-regression.test.js
