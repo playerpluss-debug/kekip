@@ -265,7 +265,11 @@ try{
    if(missing!==old||!old.model.getObjectByName('Gece_head_reference').visible)throw Error('Missing asset fallback failed');
    const corrupt=await loadGeceFaceCorePreview({THREE:T,loader,actor:old,fetchImpl:async()=>new Response(new Uint8Array(12))});
    if(corrupt!==old||!old.model.getObjectByName('Gece_head_reference').visible)throw Error('Corrupt asset fallback failed');
+   const neck=old.model.getObjectByName('Neck'),originalNeckGeometry=neck.geometry,originalNeckMaterial=neck.material;
    const actor=await loadGeceFaceCorePreview({THREE:T,loader,actor:old});
+   const skin=actor.faceCoreSkinReport;
+   if(!skin||skin.body.length<3||skin.face.length<7||!skin.target.every(Number.isFinite))throw Error('Shared skin palette unavailable');
+   if(neck.material.customProgramCacheKey()!=='gece-unified-skin-v41')throw Error('Body skin shader mismatch');
    if(!actor.faceCoreActive)throw Error('Published Face Core asset failed to activate');
    const candidate=actor.model.getObjectByName('Gece_FaceCore_Mount')?.children[0],checks=[];
    if(!candidate)throw Error('Published candidate missing');
@@ -290,13 +294,34 @@ try{
     }
     const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
     actor.detachFaceCore();if(actor.faceCoreActive||candidate.parent||!actor.model.getObjectByName('Gece_head_reference').visible)throw Error('City rollback failed');
-    return {sheet,checks,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
+    if(neck.geometry!==originalNeckGeometry||neck.material!==originalNeckMaterial)throw Error('Skin rollback failed');
+    return {sheet,checks,skin,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
    }finally{actor.dispose();}
+  };
+  globalThis.faceCoreShopPreview=async()=>{
+   const {createShopTurntable}=await import('/party-lab/city-kekip-shop-preview.mjs');
+   const {createGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
+   const {loadGeceFaceCorePreview}=await import('/party-lab/gece-face-core-city.mjs');
+   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=320;
+   const sheet=document.createElement('canvas');sheet.width=1280;sheet.height=640;
+   const ctx=canvas.getContext('2d'),out=sheet.getContext('2d');
+   const dependencies=async(character,faceCore)=>({T,loader,loadActor:async options=>{
+     if(character!=='gece'||!faceCore)throw Error('Shop variant not propagated');
+     const gltf=await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb');
+     return loadGeceFaceCorePreview({...options,actor:createGeceCityActor({THREE:T,gltf})});
+   }});
+   const view=await createShopTurntable({character:'gece',faceCore:true,dependencies});
+   try{
+    if(!view.faceCoreActive)throw Error('Shop loaded legacy character');
+    for(let i=0;i<8;i++){if(!view.draw(ctx,i*Math.PI/4))throw Error('Shop turntable failed at '+i);out.drawImage(canvas,(i%4)*320,Math.floor(i/4)*320);}
+    return {sheet:sheet.toDataURL('image/png').split(',')[1],angles:8,faceCoreActive:true};
+   }finally{view.dispose();}
   };
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
  const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
- const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
+ const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,skin:city.skin,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
+ const shop=await page.evaluate(()=>globalThis.faceCoreShopPreview());writeFileSync(resolve(out,'shop-turntable-8-directions.png'),Buffer.from(shop.sheet,'base64'));console.log('Unified skin palette: '+JSON.stringify(city.skin));console.log('Shop preview: '+shop.angles+' angles; faceCoreActive='+shop.faceCoreActive);
 }finally{await browser?.close();server.close();}
