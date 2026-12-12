@@ -114,12 +114,47 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }).finally(()=>{rig.fishingPending=false;if(rig.fishingController===controller)rig.fishingController=null;});
  }
 
- function releaseRig(id){geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
+ // At most one inactive, fully prepared local character. Keep animation
+ // calibration and GPU resources across switches, not a second scene actor.
+ let parkedLocal=null;
+ function disposeRig(rig){
+  rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();
+  if(active===rig)active=null;
+  const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();environments.delete(rig);}
+  rig.dispose();
+ }
+ function releaseRig(id){
+  geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);
+  const rig=actors.get(id);if(!rig)return;disposeRig(rig);actors.delete(id);rasters.delete(id);
+ }
  function remove(id){cancelLoad(id);releaseRig(id);}
+ function disposeParked(record){if(!record)return;record.walk?.dispose();disposeRig(record.rig);}
+ function switchLocalCharacter(character){
+  if(disposed)return false;
+  character=character==='golge'?'golge':'gece';
+  const rig=actors.get('local');
+  if(rig?.character===character&&!failed.has('local'))return !!(rig.geceGLB||rig.golgeGLB);
+  const next=parkedLocal?.rig.character===character?parkedLocal:null;
+  if(next)parkedLocal=null;
+  cancelLoad('local');
+  if(rig&&(rig.geceGLB||rig.golgeGLB)){
+   // No asynchronous work or visual state may continue on the parked actor.
+   rig.fishingController?.abort();rig.fishing?.round?.cancel();rig.fishing?.restore();
+   rig.seater?.restore();rig.idleTurn?.restore();rig.jumper?.restore();rig.runner?.restore();
+   const walk=geceWalks.get('local');walk?.restore();
+   geceWalks.delete('local');walkingClips.get('local')?.dispose();walkingClips.delete('local');walkingFailed.delete('local');
+   rig.avatar.visible=false;rig.avatar.removeFromParent();if(active===rig)active=null;actors.delete('local');rasters.delete('local');
+   disposeParked(parkedLocal);parkedLocal={rig,walk};
+  }else releaseRig('local');
+  if(!next)return false;
+  const resumed=next.rig;resumed.avatar.visible=false;resumed.lastAnimationTime=undefined;resumed.locomotionMode=null;resumed.locomotionBlend=null;resumed.locomotionSnapshot=null;resumed.jumpVisualMode=null;resumed.jumpBlend=null;resumed.jumpSnapshot=null;resumed.wasMixamo=false;resumed.fishingVisual=null;
+  actors.set('local',resumed);scene.add(resumed.avatar);if(next.walk)geceWalks.set('local',next.walk);posedYaw.delete(resumed);rasters.delete('local');stats.localActorReuses=(stats.localActorReuses||0)+1;
+  return true;
+ }
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
-  let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
+  let rig=actors.get(id);if(rig&&rig.character!==character){if(id==='local'){switchLocalCharacter(character);rig=actors.get(id);}else{remove(id);rig=null;}}
   if(!rig){if(actors.size>=maxActors)return false;rig=animationFrame&&typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character,{golgeHeadV1:id==='local'&&character==='golge'&&typeof walkingFactory==='function'});actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
   if(rig.pendingGLB){if(character==='gece')requestGece(id);else requestGolge(id);return false;}
   // Isolated Gölge pilot: calibration runs once per local actor, never for Gece.
@@ -275,7 +310,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
  function prepareRemote(id,character='gece'){if(disposed)return false;character=character==='golge'?'golge':'gece';let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
- function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}
+ function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
  function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}
@@ -322,5 +357,5 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,dispose,getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,dispose,getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
