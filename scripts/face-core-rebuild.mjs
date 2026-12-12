@@ -273,6 +273,10 @@ try{
    if(!actor.faceCoreActive)throw Error('Published Face Core asset failed to activate');
    const candidate=actor.model.getObjectByName('Gece_FaceCore_Mount')?.children[0],checks=[];
    if(!candidate)throw Error('Published candidate missing');
+   const retired=[];actor.model.traverse(o=>{if(o.isMesh&&/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/.test(o.name))retired.push(o);});
+   if(retired.length<9||retired.some(o=>o.visible))throw Error('Retired face not hidden on mount');
+   const assertRetired=()=>{const leaked=retired.filter(o=>o.visible);if(leaked.length)throw Error('Retired face visible: '+leaked.map(o=>o.name).join(','));};
+
    try{
     const scene=new T.Scene();scene.add(actor.avatar,new T.HemisphereLight(0xeee3ff,0x64516f,1.12));
     for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -280,6 +284,7 @@ try{
     for(const action of ['idle','walk','run','jump','seated','cast','wait','reel'])for(let d=0;d<8;d++){
      const yaw=d*Math.PI/4,phase=.35,faceTime=d===0?3.84:1;
      const result=actor.update({action,yaw,phase,faceTime,dt:.016,immediate:true});actor.avatar.updateMatrixWorld(true);
+     assertRetired();
      const matrix=candidate.matrixWorld.elements;
      if(!matrix.every(Number.isFinite))throw Error('Invalid city face transform '+action+d);
      const mesh=candidate.getObjectByName('eye_L'),w=mesh.morphTargetInfluences[mesh.morphTargetDictionary.Blink100];
@@ -293,9 +298,18 @@ try{
      renderer.setViewport(col*320,(2-row)*320,320,320);renderer.setScissor(col*320,(2-row)*320,320,320);renderer.render(scene,cam);
     }
     const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
+    renderer.setSize(1280,640);
+    for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+     const yaw=col*Math.PI/4;
+     actor.update({action:'idle',yaw,phase:0,faceTime:row?3.84:1,dt:0,immediate:true});assertRetired();actor.avatar.updateMatrixWorld(true);
+     const center=new T.Box3().setFromObject(candidate,true).getCenter(new T.Vector3());
+     const cam=new T.OrthographicCamera(-.39,.39,.39,-.39,.01,10);cam.position.copy(center).add(new T.Vector3(0,.09,3));cam.lookAt(center);
+     renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
+    }
+    const eyeCloseup=renderer.domElement.toDataURL('image/png').split(',')[1];
     actor.detachFaceCore();if(actor.faceCoreActive||candidate.parent||!actor.model.getObjectByName('Gece_head_reference').visible)throw Error('City rollback failed');
     if(neck.geometry!==originalNeckGeometry||neck.material!==originalNeckMaterial)throw Error('Skin rollback failed');
-    return {sheet,checks,skin,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
+    return {sheet,eyeCloseup,checks,skin,retiredHidden:true,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
    }finally{actor.dispose();}
   };
   globalThis.faceCoreShopPreview=async()=>{
@@ -322,6 +336,6 @@ try{
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
  const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
- const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,skin:city.skin,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
+ const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-eye-closeup.png'),Buffer.from(city.eyeCloseup,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,skin:city.skin,retiredHidden:city.retiredHidden,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
  const shop=await page.evaluate(()=>globalThis.faceCoreShopPreview());writeFileSync(resolve(out,'shop-turntable-8-directions.png'),Buffer.from(shop.sheet,'base64'));console.log('Unified skin palette: '+JSON.stringify(city.skin));console.log('Shop preview: '+shop.angles+' angles; faceCoreActive='+shop.faceCoreActive);
 }finally{await browser?.close();server.close();}
