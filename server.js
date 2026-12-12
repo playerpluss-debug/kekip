@@ -197,6 +197,9 @@ app.use(async (req,res,next)=>{
   return next(err);
  }
 });
+// Legacy duplicate download name: keep links valid without keeping a second 9 MB GLB.
+app.get('/party-lab/gece/Gece_V73_Uzak%20%281%29.glb',(_req,res)=>res.redirect(302,'/party-lab/gece/Gece_V73_Uzak.glb'));
+app.use((req,res,next)=>{if(['GET','HEAD'].includes(req.method)){let p;try{p=decodeURIComponent(req.path);}catch{return next();}if(p==='/party-lab/gece/Gece_V73_Uzak (1).glb')return res.redirect(302,'/party-lab/gece/Gece_V73_Uzak.glb');}next();});
 app.use(express.static(path.join(__dirname, 'public'),{redirect:false,setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
 // Admin monitoring: sanitized snapshot only; no private room codes, player IDs or board data.
 function adminBattleSnapshot(){
