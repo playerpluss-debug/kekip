@@ -1,5 +1,5 @@
 // Opt-in bridge: does not replace the default city factory.
-import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=50';
+import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=501';
 import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=50';
 export const FACE_CORE_CITY_VERSION='4.6.1-preview';
 export function commonBlinkAt(time){
@@ -24,7 +24,7 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
  actor.setLegacyFaceActive?.(false);
  const suppressLegacy=()=>{for(const mesh of legacyMeshes)mesh.visible=false;};suppressLegacy();
  let disposed=false,active=true;
- return Object.freeze({...actor,faceCoreVersion:candidate.userData.naturalContinuousNeck?'5.0-preview':FACE_CORE_CITY_VERSION,faceCoreCosmeticsReady:false,faceCoreSkinReport:skin.report,
+ return Object.freeze({...actor,faceCoreVersion:candidate.userData.naturalContinuousNeck?'5.0.1-preview':FACE_CORE_CITY_VERSION,faceCoreCosmeticsReady:false,faceCoreSkinReport:skin.report,
  update(frame={}){if(disposed)throw Error('Actor disposed');const result=actor.update(frame);if(active){suppressLegacy();mounted.setBlink(commonBlinkAt(frame.faceTime??0));}return result;},
  detachFaceCore(){if(!active)return;mounted.detach();skin.restore();actor.setLegacyFaceActive?.(true);active=false;},
  get faceCoreActive(){return active;},
