@@ -148,6 +148,7 @@ try{
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
   const candidate=(await loader.parseAsync(globalThis.faceCoreBytes,'')).scene;
   const actor=attachGeceFaceCoreActor(T,old,candidate);
+  if(!candidate.getObjectByName('Gece_Natural_50')||candidate.userData.proportionReport||candidate.userData.eyeEdgeReport||Math.abs(candidate.scale.z-1)>1e-6)throw Error('Natural head must bypass all old eye and skull deformation patches');
   const golge=createGolgeCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/Golge_GUNCEL_ORTAK_CORE.glb')});
   const scene=new T.Scene();scene.add(actor.avatar,golge.avatar,new T.HemisphereLight(0xeee3ff,0x64516f,1.12));
   for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
