@@ -1,0 +1,40 @@
+name: Publish verified Face Core preview asset
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/face-core-preview-asset.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: face-core-preview-asset
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48978709854
+          artifact-ids: 16618910735
+          path: verified-face
+      - name: Verify exact tested GLB and publish only the preview asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$(find verified-face -type f -name 'gece-face-core-3-3-2.glb' -print -quit)"
+          test -n "$source"
+          test "$(stat -c %s "$source")" = 13509736
+          printf '%s  %s\n' ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf "$source" | sha256sum -c -
+          target=public/party-lab/gece/Gece_FaceCore_332.glb
+          cp "$source" "$target"
+          git add -- "$target"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish verified Face Core 3.9 optional preview GLB'
+          git push origin HEAD:main
