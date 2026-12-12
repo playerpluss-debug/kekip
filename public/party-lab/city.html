@@ -374,6 +374,16 @@ function approximateCitySeat(image,direction){
 const city22Requested=new URLSearchParams(location.search).get('avatar22')==='1';
 // Avatar 30 local-player pilot: explicitly opt in; legacy rendering is always available.
 const cityAvatarParams=new URLSearchParams(location.search);
+// Optional free iris preview: no change to account inventory or the default face.
+async function applyCityIrisPreview(actor,ch){
+ const id=cityAvatarParams.get('iris');if(!id||id==='default')return actor;
+ try{const {bindIrisCosmetic,IRIS_PRESETS}=await import('./avatar-iris-cosmetics.mjs?v=1');
+  if(!Object.hasOwn(IRIS_PRESETS,id))return actor;
+  if(ch==='gece'&&!actor.faceCoreActive)return actor;
+  const control=bindIrisCosmetic(actor.model,ch);control.set(id);
+ }catch(error){console.warn('Optional iris preview unavailable',error);}
+ return actor;
+}
 // Gece GLB is the default city renderer; explicit legacy modes remain available.
 const cityGeceRequested=cityAvatarParams.get('gece3d')==='1'||(!cityAvatarParams.has('gece3d')&&!city22Requested&&cityAvatarParams.get('avatar30')!=='1');
 const city30Requested=cityGeceRequested||cityAvatarParams.get('avatar30')==='1';
@@ -432,7 +442,7 @@ if(city30Requested){
     await new Promise(resolve=>setTimeout(resolve,0));
     if(signal?.aborted)throw Error('Avatar switch cancelled');
     result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal,natural:true});
-    if(result.faceCoreActive===true){city30Stats.faceCorePreview='active';return result;}
+    if(result.faceCoreActive===true){city30Stats.faceCorePreview='active';return applyCityIrisPreview(result,'gece');}
    }catch(error){if(signal?.aborted){actor.dispose();throw error;}console.warn('Face Core unavailable',error);}
    // Never show the raw body-only legacy face. Only a fully prepared
    // fallback is allowed if the optional model is genuinely unavailable.
@@ -442,7 +452,7 @@ if(city30Requested){
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=8'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
-   return bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()});
+   return applyCityIrisPreview(await bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()}),'golge');
   }:null;
   city30Renderer=view.createAvatar30CityRenderer({resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=15')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
