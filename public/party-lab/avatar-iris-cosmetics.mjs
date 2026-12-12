@@ -32,7 +32,7 @@ export function bindIrisCosmetic(model,character){
    // Restrict the original amber profile to the actual iris footprint.
    // Warm whites and reflections outside the iris are not cosmetics.
    let spatial=1;
-   if(character==='golge'){v.fromBufferAttribute(p,i).applyMatrix4(to);const radius=Math.hypot((Math.abs(v.x)-.1216)/.054,(v.y-1.40247)/.047);spatial=1-smooth(.88,1.16,radius);}
+   if(character==='golge'){v.fromBufferAttribute(p,i).applyMatrix4(to);const radius=Math.hypot((Math.abs(v.x)-.1216)/.054,(v.y-1.40247)/.047);spatial=radius>=1.10?0:1-smooth(.85,1.10,radius);}
    const w=hue*smooth(.018,.055,lum(r,g,b))*spatial*(1-smooth(.62,.92,Math.min(r,g,b)));
    mask[i]=w;if(w>.10)selected++;
   }
