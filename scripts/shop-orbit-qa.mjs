@@ -45,13 +45,14 @@ try{
    for(const [row,ch] of ['gece','golge'].entries()){
     character=ch;loading=null;
     const frame={character:ch,pose:idlePose(0),yaw:0,x:192,y:300,height:180,cacheKey:'shop-test',animationFrame:{yaw:0,animation:{mode:'idle',time:0,action:null,actionTime:0,gaitPhase:0}},dt:0};
-    renderer.draw(ctx,frame);await waitFor(()=>loading!==null);await loading;await waitFor(()=>ch==='gece'?renderer.stats.geceLoads>0:renderer.stats.golgeLoads>0);
+    ctx.clearRect(0,0,384,384);if(renderer.draw(ctx,frame)!==false||renderer.getActorStatus()!=='loading'||ctx.getImageData(0,0,384,384).data.some((v,i)=>i%4===3&&v))throw Error('Old avatar shown before final GLB was ready');await waitFor(()=>loading!==null);await loading;await waitFor(()=>ch==='gece'?renderer.stats.geceLoads>0:renderer.stats.golgeLoads>0);
     if(ch==='gece'&&!actor.faceCoreActive)throw Error('Face Core not active');
     ctx.clearRect(0,0,384,384);renderer.draw(ctx,frame);
     const before=snapshot(actor),cityImage=city.toDataURL(),beforeLoads=loads,beforePoses=renderer.stats.poseUpdates,beforeCalls=readyCalls,start=performance.now();
     if(!ui.open())throw Error('Shop open failed');
     const openMs=performance.now()-start;
     if(readyCalls!==beforeCalls+1)throw Error('First orbit image not ready at open');
+    if(renderer.stats.shopPreviewResolution<512)throw Error('Shop resolution below 512');
     const front=canvas.toDataURL(),visible=pctx.getImageData(0,0,384,384).data.some((v,i)=>i%4===3&&v>0);
     if(!visible)throw Error('Empty initial frame');
     // Touch drag through the actual UI, then complete a full orbit.
@@ -66,7 +67,7 @@ try{
     if(loads!==beforeLoads||glContexts.size!==1||renderer.stats.poseUpdates!==beforePoses||snapshot(actor)!==before)throw Error('Orbit mutated gameplay or loaded additional resources');
     ctx.clearRect(0,0,384,384);renderer.draw(ctx,frame);if(city.toDataURL()!==cityImage)throw Error('City raster changed after preview');
     const closed=new Promise(r=>dialog.addEventListener('close',r,{once:true}));ui.close();await closed;
-    report.push({character:ch,faceCore:actor.faceCoreActive===true,firstFrameOnOpen:true,openMs,orbitMedianMs:times.sort((a,b)=>a-b)[4],distinctAngles:angles.size,extraActorLoads:loads-beforeLoads,webglContexts:glContexts.size,posePreserved:true,cityRasterPreserved:true});
+    report.push({character:ch,faceCore:actor.faceCoreActive===true,firstFrameOnOpen:true,noLegacyFlash:true,shopResolution:renderer.stats.shopPreviewResolution,openMs,orbitMedianMs:times.sort((a,b)=>a-b)[4],distinctAngles:angles.size,extraActorLoads:loads-beforeLoads,webglContexts:glContexts.size,posePreserved:true,cityRasterPreserved:true});
    }
    return {report,loads,orbitCalls,sheet:sheet.toDataURL('image/png').split(',')[1]};
   }finally{ui?.close();renderer.dispose();HTMLCanvasElement.prototype.getContext=original;}
