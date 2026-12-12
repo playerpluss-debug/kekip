@@ -24,117 +24,120 @@ function create(city){
   "kind": "shop-display",
   "x": 3,
   "y": 1,
-  "w": 2.2,
-  "h": 0.981,
-  "asset": "shoe-wall"
+  "w": 2.002,
+  "h": 0.8927,
+  "asset": "shoe-wall",
+  "scale": 0.91
  },
  {
   "id": "shop-fitting",
   "kind": "shop-fitting",
-  "x": 11.9,
-  "y": 1,
-  "w": 2.946,
-  "h": 1.071,
-  "asset": "fitting"
+  "x": 12,
+  "y": 1.05,
+  "w": 2.5925,
+  "h": 0.9425,
+  "asset": "fitting",
+  "scale": 0.88
  },
  {
   "id": "shop-cubby",
   "kind": "shop-display",
   "x": 0.85,
   "y": 4.6,
-  "w": 0.384,
-  "h": 1.725,
-  "asset": "cubby"
+  "w": 0.3533,
+  "h": 1.587,
+  "asset": "cubby",
+  "scale": 0.92
  },
  {
   "id": "shop-folded",
   "kind": "shop-display",
   "x": 1.05,
   "y": 8.8,
-  "w": 0.643,
-  "h": 1.594,
-  "asset": "folded"
+  "w": 0.6109,
+  "h": 1.5143,
+  "asset": "folded",
+  "scale": 0.95
  },
  {
   "id": "shop-rack",
   "kind": "shop-display",
   "x": 4.55,
   "y": 4.65,
-  "w": 1.461,
-  "h": 0.632,
-  "asset": "rack"
+  "w": 1.3149,
+  "h": 0.5688,
+  "asset": "rack",
+  "scale": 0.9
  },
  {
   "id": "shop-gondola",
   "kind": "shop-display",
-  "x": 10.9,
-  "y": 4.65,
-  "w": 1.598,
-  "h": 0.78,
-  "asset": "gondola"
+  "x": 10.4,
+  "y": 6.2,
+  "w": 1.5181,
+  "h": 0.741,
+  "asset": "gondola",
+  "scale": 0.95
  },
  {
   "id": "shop-mirror",
   "kind": "shop-mirror",
-  "x": 14.4,
-  "y": 3.6,
-  "w": 1.754,
-  "h": 1.14,
-  "asset": "mirror"
+  "x": 13.75,
+  "y": 3.25,
+  "w": 1.6663,
+  "h": 1.083,
+  "asset": "mirror",
+  "scale": 0.95
  },
  {
   "id": "shop-cash",
   "kind": "shop-counter",
-  "x": 7.9,
-  "y": 1.75,
-  "w": 2.65,
-  "h": 0.997,
-  "asset": "cash"
+  "x": 7.75,
+  "y": 1.85,
+  "w": 2.173,
+  "h": 0.8175,
+  "asset": "cash",
+  "scale": 0.82
  },
  {
   "id": "shop-rings",
   "kind": "shop-display",
-  "x": 14,
-  "y": 8,
-  "w": 0.972,
-  "h": 2.2,
-  "asset": "rings"
+  "x": 13.65,
+  "y": 6.9,
+  "w": 0.8942,
+  "h": 2.024,
+  "asset": "rings",
+  "scale": 0.92
  },
  {
   "id": "shop-watches",
   "kind": "shop-display",
-  "x": 14,
-  "y": 10.65,
-  "w": 0.972,
-  "h": 2.2,
-  "asset": "watches"
+  "x": 13.65,
+  "y": 9.4,
+  "w": 0.8942,
+  "h": 2.024,
+  "asset": "watches",
+  "scale": 0.92
  },
  {
   "id": "shop-mannequins",
   "kind": "shop-mannequin",
-  "x": 3.2,
-  "y": 11,
-  "w": 1.92,
-  "h": 1.234,
-  "asset": "mannequins"
+  "x": 3.3,
+  "y": 10.4,
+  "w": 1.5744,
+  "h": 1.0119,
+  "asset": "mannequins",
+  "scale": 0.82
  },
  {
   "id": "shop-rack-2",
   "kind": "shop-display",
   "x": 4.55,
   "y": 7.6,
-  "w": 1.461,
-  "h": 0.632,
-  "asset": "rack"
- },
- {
-  "id": "shop-gondola-2",
-  "kind": "shop-display",
-  "x": 10.9,
-  "y": 7.6,
-  "w": 1.598,
-  "h": 0.78,
-  "asset": "gondola"
+  "w": 1.3149,
+  "h": 0.5688,
+  "asset": "rack",
+  "scale": 0.9
  },
  {
   "id": "shop-fig-left",
@@ -142,8 +145,9 @@ function create(city){
   "asset": "fig",
   "x": 1.05,
   "y": 1.05,
-  "w": 0.6572,
-  "h": 0.7612
+  "w": 0.7558,
+  "h": 0.8754,
+  "scale": 1.15
  },
  {
   "id": "shop-fig-right",
@@ -151,8 +155,9 @@ function create(city){
   "asset": "fig",
   "x": 15,
   "y": 1,
-  "w": 0.6572,
-  "h": 0.7612
+  "w": 0.7558,
+  "h": 0.8754,
+  "scale": 1.15
  },
  {
   "id": "shop-lily-left",
@@ -160,8 +165,9 @@ function create(city){
   "asset": "lily",
   "x": 1.15,
   "y": 12.6,
-  "w": 0.904,
-  "h": 0.849
+  "w": 1.13,
+  "h": 1.0613,
+  "scale": 1.25
  },
  {
   "id": "shop-lily-right",
@@ -169,35 +175,39 @@ function create(city){
   "asset": "lily",
   "x": 14.8,
   "y": 12.65,
-  "w": 0.904,
-  "h": 0.849
+  "w": 1.13,
+  "h": 1.0613,
+  "scale": 1.25
  },
  {
   "id": "shop-lobby",
   "kind": "shop-decor",
   "asset": "lobby",
-  "x": 7.8,
-  "y": 10.2,
-  "w": 1.8,
-  "h": 1.7902
+  "x": 7.7,
+  "y": 10.35,
+  "w": 1.71,
+  "h": 1.7007,
+  "scale": 0.95
  },
  {
   "id": "shop-pouf",
   "kind": "shop-decor",
   "asset": "pouf",
   "x": 11.9,
-  "y": 3.35,
-  "w": 0.76,
-  "h": 0.76
+  "y": 3.25,
+  "w": 0.798,
+  "h": 0.798,
+  "scale": 1.05
  },
  {
   "id": "shop-seller",
   "kind": "shop-seller",
   "asset": "seller",
-  "x": 7.9,
-  "y": 0.72,
+  "x": 9.1,
+  "y": 1,
   "w": 0.9322,
-  "h": 0.75
+  "h": 0.75,
+  "scale": 1
  }
 ];
  const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
@@ -208,15 +218,15 @@ function create(city){
   "id": "shop-station-shoe-wall",
   "kind": "display",
   "x": 3,
-  "y": 2,
+  "y": 1.95,
   "label": "Ayakkabı bölümü",
   "direction": "back-left"
  },
  {
   "id": "shop-station-fitting",
   "kind": "fitting",
-  "x": 11.9,
-  "y": 2.1,
+  "x": 12,
+  "y": 2.15,
   "label": "Deneme kabini",
   "direction": "back-left"
  },
@@ -247,48 +257,48 @@ function create(city){
  {
   "id": "shop-station-gondola",
   "kind": "display",
-  "x": 10.9,
-  "y": 5.55,
+  "x": 10.4,
+  "y": 7.15,
   "label": "Kıyafet standı",
   "direction": "back-left"
  },
  {
   "id": "shop-station-mirror",
   "kind": "mirror",
-  "x": 13.1,
-  "y": 3.6,
+  "x": 12.55,
+  "y": 3.25,
   "label": "Ayna",
   "direction": "back-left"
  },
  {
   "id": "shop-station-cash",
   "kind": "counter",
-  "x": 7.9,
-  "y": 2.8,
-  "label": "Kasa",
+  "x": 8.2,
+  "y": 2.9,
+  "label": "Satıcı",
   "direction": "back-left"
  },
  {
   "id": "shop-station-rings",
   "kind": "display",
-  "x": 13.15,
-  "y": 8,
+  "x": 12.75,
+  "y": 6.9,
   "label": "Takı vitrini",
   "direction": "back-left"
  },
  {
   "id": "shop-station-watches",
   "kind": "display",
-  "x": 13.15,
-  "y": 10.65,
+  "x": 12.75,
+  "y": 9.4,
   "label": "Aksesuar vitrini",
   "direction": "back-left"
  },
  {
   "id": "shop-station-mannequins",
   "kind": "display",
-  "x": 3.2,
-  "y": 12.05,
+  "x": 3.3,
+  "y": 11.45,
   "label": "Kombin sergileme",
   "direction": "back-left"
  },
@@ -298,14 +308,6 @@ function create(city){
   "x": 4.55,
   "y": 8.45,
   "label": "Kıyafet askılığı",
-  "direction": "back-left"
- },
- {
-  "id": "shop-station-gondola-2",
-  "kind": "display",
-  "x": 10.9,
-  "y": 8.5,
-  "label": "Kıyafet standı",
   "direction": "back-left"
  },
  {
