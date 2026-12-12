@@ -1,0 +1,24 @@
+name: City cleanup inventory
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/city-asset-inventory.mjs'
+      - '.github/workflows/city-cleanup-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/city-asset-inventory.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-cleanup-inventory
+          path: city-cleanup-qa/
+          retention-days: 7
