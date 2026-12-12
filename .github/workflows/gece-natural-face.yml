@@ -6,7 +6,7 @@ on:
       - 'scripts/gece-natural-face.mjs'
       - '.github/workflows/gece-natural-face.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   natural:
     runs-on: ubuntu-24.04
@@ -19,7 +19,20 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
       - run: npx playwright install chromium
       - run: node scripts/gece-natural-face.mjs
-      - run: sha256sum gece-natural-qa/Gece_Natural_50.glb && stat -c %s gece-natural-qa/Gece_Natural_50.glb
+      - name: Verify and publish the tested Natural 5.0 GLB to GitHub only
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=gece-natural-qa/Gece_Natural_50.glb
+          test "$(stat -c %s "$source")" = 13509692
+          printf '%s  %s\n' 3a8548757934ce78955b34e9c7530d06914476ebd8a755bec3f4c713b6863b47 "$source" | sha256sum -c -
+          target=public/party-lab/gece/Gece_Natural_50.glb
+          cp "$source" "$target"
+          git add -- "$target"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish tested Natural Gece 5.0 preview GLB'
+          git pull --rebase origin main
+          git push origin HEAD:main
       - uses: actions/upload-artifact@v4
         if: always()
         with:
