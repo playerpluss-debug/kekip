@@ -147,7 +147,9 @@ try{
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
   const candidate=(await loader.parseAsync(globalThis.faceCoreBytes,'')).scene;
+  const headShell=candidate.getObjectByName('head_neck_implicit'),originalColor=headShell.geometry.getAttribute('color').array.slice(),originalMaterial=headShell.material;
   const actor=attachGeceFaceCoreActor(T,old,candidate);
+  if(!actor.faceCoreSkinReport.natural||headShell.material!==originalMaterial||!headShell.geometry.getAttribute('color').array.every((v,i)=>v===originalColor[i]))throw Error('Natural donor face pigment must remain intact after body skin matching');
   if(!candidate.getObjectByName('Gece_Natural_50')||candidate.userData.proportionReport||candidate.userData.eyeEdgeReport||Math.abs(candidate.scale.z-1)>1e-6)throw Error('Natural head must bypass all old eye and skull deformation patches');
   const golge=createGolgeCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/Golge_GUNCEL_ORTAK_CORE.glb')});
   const scene=new T.Scene();scene.add(actor.avatar,golge.avatar,new T.HemisphereLight(0xeee3ff,0x64516f,1.12));
