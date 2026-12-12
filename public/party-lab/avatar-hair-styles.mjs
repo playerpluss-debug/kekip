@@ -61,7 +61,7 @@ export function bindHairStyle(T,model,character){
   if(id==='tousled'){
    // Distinct undercut: close-cropped sides/back, an elevated irregular crown,
    // and broad three-dimensional pointed locks. No swept ribbon layout.
-   const limit=phi=>.90+.65*Math.pow((1-Math.cos(phi))*.5,.8);
+   const limit=phi=>1.13+.80*Math.pow((1-Math.cos(phi))*.5,.8);
    mesh('Undercut_base',32,72,(u,t)=>{
     const phi=(u*2-1)*Math.PI,theta=.002+(limit(phi)-.002)*t;
     return [point(phi,theta,.021+.006*Math.sin(phi*29+theta*16)**2),.65+.14*Math.sin(phi*29+theta*16)**2];
@@ -69,7 +69,7 @@ export function bindHairStyle(T,model,character){
    // Full crown beneath the tufts, sharply tapered toward the temples.
    mesh('Undercut_crown',26,64,(u,t)=>{
     const phi=(u*2-1)*Math.PI,theta=.002+(.88+.10*(1-Math.cos(phi))*.5)*t;
-    const lift=.09+.24*Math.pow(Math.max(0,Math.cos(theta*Math.PI/1.8)),1.6);
+    const lift=.065+.12*Math.pow(Math.max(0,Math.cos(theta*Math.PI/1.8)),1.6);
     return [point(phi,theta,lift),.85+.10*Math.sin(phi*13+theta*9)**2];
    });
    // Elliptical cross-sections along curved centerlines give actual closed
@@ -83,15 +83,15 @@ export function bindHairStyle(T,model,character){
    ];
    for(let k=0;k<locks.length;k++){
     const [phi0,theta0,phi1,theta1,w,h]=locks[k];
-    const start=point(phi0,theta0,.035),end=point(phi1,theta1,h);
-    const mid=point((phi0+phi1)/2,(theta0+theta1)/2,h*.93);
+    const start=point(phi0,theta0,.065),end=point(phi1,theta1,h*.45);
+    const mid=point((phi0+phi1)/2,(theta0+theta1)/2,h*.65);
     const curve=new T.QuadraticBezierCurve3(start,mid,end);
     mesh('Undercut_tuft_'+k,24,20,(u,t)=>{
      const q=curve.getPoint(t),tangent=curve.getTangent(t).normalize();
      const side=new T.Vector3(Math.cos(phi0),0,-Math.sin(phi0));
      side.addScaledVector(tangent,-side.dot(tangent)).normalize();
      const up=new T.Vector3().crossVectors(tangent,side).normalize();
-     const taper=Math.pow(1-t,.72)*(.76+.30*Math.sin(Math.PI*t));
+     const taper=Math.pow(1-t,.52)*(.86+.32*Math.sin(Math.PI*t));
      const a=u*Math.PI*2;
      q.addScaledVector(side,Math.cos(a)*rx*w*taper).addScaledVector(up,Math.sin(a)*ry*w*.70*taper);
      return [q,.78+.20*(.5+.5*Math.cos(a))];
@@ -101,24 +101,33 @@ export function bindHairStyle(T,model,character){
   }
   const long=id==='bob'||id==='sidepart';
   // Front hairline remains above the eye region. Side/back extend lower.
-  const line=phi=>{const back=(1-Math.cos(phi))*.5;return (long?1.06:.96)+(long?1.16:.72)*Math.pow(back,.72)+.045*Math.sin(phi*3);};
+  const line=phi=>{
+   const back=(1-Math.cos(phi))*.5;
+   if(id==='bob')return 1.05+1.33*Math.pow(back,.53);
+   if(id==='sidepart')return .94+1.23*Math.pow(back,.60)+.23*Math.sin(phi)*Math.max(0,Math.cos(phi*.5));
+   return .96+.90*Math.pow(back,.72)+.035*Math.sin(phi*3);
+  };
   mesh('Scalp_cap',28,64,(u,t)=>{
    const phi=(u*2-1)*Math.PI,theta=.002+(line(phi)-.002)*t;
-   return [point(phi,theta,.065+.023*Math.sin(phi*12+theta*4)**2),.82+.12*Math.sin(phi*12+theta*4)**2];
+   const q=point(phi,theta,.065+.012*Math.sin(phi*12+theta*4)**2);
+   if(id==='bob'||id==='sidepart'){const side=Math.pow((1-Math.cos(phi))*.5,.50),end=Math.pow(t,3);q.y-=ry*side*end*(id==='bob'?.44:.20);q.x+=rx*Math.sin(phi)*side*end*(id==='bob'?.06:.03);}
+   return [q,.82+.12*Math.sin(phi*12+theta*4)**2];
   });
   // Broad, tapered sculpted locks with raised centers and narrow edges.
   // Each ribbon has a real curved surface rather than a flat billboard.
   const count=long?15:12;
   for(let k=0;k<count;k++){
    const start=(k/count*2-1)*Math.PI,front=Math.cos(start)>.45;
-   const sweep=id==='swept'?.58:id==='sidepart'?.38:id==='tousled'?.25*Math.sin(k*2.1):.12*Math.sin(k);
+   const sweep=id==='swept'?.86:id==='sidepart'?1.05:.07*Math.sin(k);
    mesh('Lock_'+k,22,10,(u,t)=>{
     const middle=start+sweep*t,theta=.09+(line(middle)+(front?(.055+.035*Math.sin(k)):long?.08:.045)-.09)*t;
     const width=(long?.28:.32)*Math.pow(Math.sin(Math.PI*clamp(t,.005,.995)),.48);
     const ridge=Math.sin(Math.PI*u)**1.4;
     const phi=middle+(u-.5)*2*width;
     const lift=(id==='tousled'?.15:.10)*Math.sin(Math.PI*t)*ridge;
-    return [point(phi,theta,.075+lift),.74+.25*ridge];
+    const q=point(phi,theta,.075+lift);
+    if(long){const side=Math.pow((1-Math.cos(phi))*.5,.50),end=Math.pow(t,3);q.y-=ry*side*end*(id==='bob'?.44:.20);q.x+=rx*Math.sin(phi)*side*end*(id==='bob'?.06:.03);}
+    return [q,.74+.25*ridge];
    });
   }
   style=id;
