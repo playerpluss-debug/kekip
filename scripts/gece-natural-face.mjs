@@ -147,7 +147,6 @@ try{
   const {bindIrisCosmetic,IRIS_PRESETS}=await import('/party-lab/avatar-iris-cosmetics.mjs');
   const {bindEyeShape,EYE_SHAPES}=await import('/party-lab/avatar-eye-shapes.mjs');
   const {bindBrowStyle,BROW_STYLES}=await import('/party-lab/avatar-brow-styles.mjs');
-  const {bindHairStyle,HAIR_STYLES,HAIR_COLORS}=await import('/party-lab/avatar-hair-styles.mjs');
   const {bindEyeCore,EYE_PROFILES}=await import('/party-lab/avatar-eye-core.mjs');
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
@@ -262,7 +261,7 @@ try{
       for(const snap of snapshots){
        if(id!=='default'&&values(snap.c).every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
        if(snap.attrs.some(([a,src])=>!values(a).every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
-       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');if(character==='golge'){const v=new T.Vector3().fromBufferAttribute(snap.m.geometry.getAttribute('position'),i).applyMatrix4(snap.to),radius=Math.hypot((Math.abs(v.x)-.1216)/.054,(v.y-1.40247)/.047);if(radius>=1.16&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Sclera pigment changed outside iris '+id+' radius='+radius+' index='+i+' old='+[r,g,b]+' new='+[snap.c.getX(i),snap.c.getY(i),snap.c.getZ(i)]);}}
+       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');if(character==='golge'){const p=snap.m.geometry.getAttribute('position'),radius=Math.hypot((Math.abs(p.getX(i))-.1216)/.054,(p.getY(i)+.09034)/.047);if((b>=.25||radius>=1.15||r<=.035||r-b<=.035)&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Protected Golge non-iris pigment changed '+id);if(id==='sapphire'&&radius<=.85&&b<.1&&r>.65&&g>.30&&r-b>.12&&snap.c.getZ(i)<=snap.c.getX(i))throw Error('Bright amber iris not recolored');}}
       }
       const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
       renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
@@ -274,7 +273,7 @@ try{
    }
     }catch(error){cosmeticErrors.push("iris"+': '+String(error));}
    const irisSheet=renderer.domElement.toDataURL('image/png').split(',')[1],shapeIds=Object.keys(EYE_SHAPES),shapeReports=[];
-   renderer.setSize(1600,1280);
+   renderer.setSize(shapeIds.length*320,1280);
    try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
@@ -335,35 +334,8 @@ try{
     }finally{brow.dispose();}
    }
     }catch(error){cosmeticErrors.push("brows"+': '+String(error));}
-   const browSheet=renderer.domElement.toDataURL('image/png').split(',')[1],hairReports=[];
-   renderer.setSize(1920,640);
-   try{
-   for(let row=0;row<2;row++){
-    const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
-    actor.avatar.visible=row===0;golge.avatar.visible=row===1;
-    const shell=root.getObjectByName('head_neck_implicit'),p=shell.geometry.getAttribute('position'),original=p.array.slice();
-    const hair=bindHairStyle(T,a.model,character),styles=Object.keys(HAIR_STYLES).filter(id=>id!=='none'&&HAIR_STYLES[id].characters.includes(character));
-    try{
-     for(let i=0;i<styles.length;i++){
-      hair.setStyle(styles[i]);hair.setColor('espresso');
-      if(!hair.group.children.length||hair.group.parent!==shell)throw Error('Hair attachment missing');
-      if(styles[i]==='tousled'&&(!hair.group.getObjectByName('Undercut_base')||hair.group.children.some(m=>m.name.startsWith('Lock_'))))throw Error('Undercut must use a distinct volumetric design');
-      for(const m of hair.group.children){const p=m.geometry.getAttribute('position');if(!p.array.every(Number.isFinite)||!m.geometry.index.count)throw Error('Invalid hair mesh');}
-      for(const color of Object.keys(HAIR_COLORS))hair.setColor(color);
-      hair.setColor('espresso');
-      scene.updateMatrixWorld(true);const center=new T.Box3().setFromObject(shell,true).getCenter(new T.Vector3());center.y+=.08;
-      for(let d=0;d<3;d++){
-       const yaw=[0,Math.PI/2,Math.PI][d],cam=new T.OrthographicCamera(-.45,.45,.45,-.45,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,.05,Math.cos(yaw)*3));cam.lookAt(center);
-       renderer.setViewport((i*3+d)*320,(1-row)*320,320,320);renderer.setScissor((i*3+d)*320,(1-row)*320,320,320);renderer.render(scene,cam);
-      }
-     }
-     hair.setStyle('none');if(hair.group.children.length||!p.array.every((v,i)=>v===original[i]))throw Error('Hair changed original head');
-     hairReports.push({character,styles,colors:Object.keys(HAIR_COLORS).length,...hair.report});
-    }finally{hair.dispose();}
-    if(shell.getObjectByName('Cosmetic_Hair'))throw Error('Hair cleanup failed');
-   }
-    }catch(error){cosmeticErrors.push("hair"+': '+String(error));}
-   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:browSheet,browReports,hair:renderer.domElement.toDataURL('image/png').split(',')[1],hairReports,cosmeticErrors,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   const browSheet=renderer.domElement.toDataURL('image/png').split(',')[1];
+   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:browSheet,browReports,cosmeticErrors,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
@@ -371,7 +343,6 @@ try{
  writeFileSync(resolve(out,'iris-cosmetics.png'),Buffer.from(body.iris,'base64'));console.log('Iris cosmetics: '+JSON.stringify(body.irisReports));
  writeFileSync(resolve(out,'eye-shapes.png'),Buffer.from(body.shapes,'base64'));console.log('Eye shapes: '+JSON.stringify(body.shapeReports));
  writeFileSync(resolve(out,'brow-styles.png'),Buffer.from(body.brows,'base64'));console.log('Brow styles: '+JSON.stringify(body.browReports));
- writeFileSync(resolve(out,'hair-styles.png'),Buffer.from(body.hair,'base64'));console.log('Hair styles: '+JSON.stringify(body.hairReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
  // Test the actual studio UI using the same pinned Three version locally.
  const studio=await browser.newPage({viewport:{width:1280,height:900}}),origin='http://127.0.0.1:'+server.address().port,uiErrors=[];
@@ -389,18 +360,18 @@ try{
   const ready=async()=>{await studio.waitForFunction(()=>/^(Hazır|Önizleme yüklenemedi)/.test(document.querySelector('#status').textContent),{},{timeout:45000});const status=await studio.locator('#status').textContent();if(!status.startsWith('Hazır'))throw Error(status);};
   const choice=(section,id)=>studio.locator('#'+section+' [data-id="'+id+'"]');
   await ready();
-  if(await choice('hair','swept').isVisible())throw Error('Male hairstyle shown on Gece');
+  if(await studio.locator('#hair').count()||await choice('shapes','sharp').count())throw Error('Rejected cosmetics remain visible');
   const available=async(section,id)=>{const item=choice(section,id);if(!await item.isEnabled())throw Error('Unavailable '+section+'/'+id);await item.click();if(await item.getAttribute('aria-pressed')!=='true')throw Error('Selection failed '+section+'/'+id);};
-  await available('colors','sapphire');await available('shapes','almond');await available('brows','arch');await available('hair','bob');await available('hairColors','plum');
+  await available('colors','sapphire');await available('shapes','almond');await available('brows','arch');
   await studio.locator('#blink').click();await studio.locator('#angle').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});await studio.locator('#body').click();await studio.locator('#closeup').click();
   await studio.screenshot({path:resolve(out,'studio-gece.png'),fullPage:true});
   await studio.locator('#golge').click();await ready();
-  if(await choice('hair','bob').isVisible())throw Error('Female hairstyle shown on Golge');
+  if(await studio.locator('#hair').count()||await choice('shapes','sharp').count())throw Error('Rejected cosmetics remain visible on Golge');
   if(await choice('colors','sapphire').getAttribute('aria-pressed')!=='true')throw Error('Shared eye selection lost');
-  await available('hair','swept');await available('hair','tousled');
+  await available('colors','emerald');await available('shapes','round');
   await studio.locator('#angle').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});await studio.screenshot({path:resolve(out,'studio-golge.png'),fullPage:true});
   await studio.locator('#gece').click();await ready();
-  if(await choice('hair','bob').getAttribute('aria-pressed')!=='true')throw Error('Character hair selection lost');
+  if(await choice('colors','emerald').getAttribute('aria-pressed')!=='true')throw Error('Character iris selection lost');
   if(uiErrors.length)throw Error(uiErrors.join('; '));
   console.log('Cosmetic studio UI: PASS');
  }catch(error){body.cosmeticErrors.push('studio UI: '+String(error)+' | '+uiErrors.join('; '));await studio.screenshot({path:resolve(out,'studio-error.png'),fullPage:true}).catch(()=>{});}
