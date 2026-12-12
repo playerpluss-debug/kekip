@@ -4,6 +4,14 @@ export const HAIR_CATALOG=Object.freeze({
  buns:{label:'Çift topuz',character:'gece',file:'Hair_Buns.glb'},
  parted:{label:'Yandan ayrılmış',character:'golge',file:'Hair_SimpleParted.glb'}
 });
+// Conservative screenshot-based calibration; final scalp clearance needs visual approval.
+export const HAIR_FIT_PRESETS=Object.freeze({
+ long:Object.freeze({width:.99,height:.98,depth:1.01,lift:-.03,forward:-.01}),
+ buns:Object.freeze({width:.99,height:.96,depth:1.01,lift:-.04,forward:-.02}),
+ parted:Object.freeze({width:.99,height:.98,depth:1,lift:-.03,forward:0})
+});
+const neutralFit=Object.freeze({width:1,height:1,depth:1,lift:0,forward:0});
+export function defaultHairFit(id){return {...(HAIR_FIT_PRESETS[id]||neutralFit)};}
 const source=Object.freeze({
  // Actual source head vertex envelopes, measured at matching eye-relative crown bands.
  gece:{eyeY:1.6560454965,top:1.7666438818,bands:[[-.08887842,.08887842,-.11289958,.11192332],[-.08887842,.08887842,-.11289958,.09089371],[-.07421009,.07421009,-.11182830,.08930658],[-.06970242,.06970242,-.10386593,.07380430],[-.05577068,.05577068,-.07087705,.05029076]]},
@@ -44,14 +52,14 @@ export function bindQuaterniusHair(T,model,character){
  if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.001&&n<5)||crown.some(b=>b.isEmpty()))throw Error('Kafa ölçüleri geçersiz.');
  const targetBands=crown.map(b=>[b.min.x,b.max.x,b.min.z,b.max.z]);
  const target=new T.Vector3(center.x,eyeY,center.z),s0=ref.bands[0];
- const base=new T.Vector3(size.x/(s0[1]-s0[0])*1.045,eyeToTop/sourceRise*1.025,size.z/(s0[3]-s0[2])*1.045);
+ const base=new T.Vector3(size.x/(s0[1]-s0[0])*1.025,eyeToTop/sourceRise*1.015,size.z/(s0[3]-s0[2])*1.025);
  const origin=new T.Vector3((s0[0]+s0[1])/2,ref.eyeY,(s0[2]+s0[3])/2);
  function fitGeometry(g){
   const a=g.getAttribute('position');
   for(let i=0;i<a.count;i++){
    const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=(y-ref.eyeY)/sourceRise;
    const s=interpolateCrownBand(ref.bands,t),d=interpolateCrownBand(targetBands,t);
-   const sx=(d[1]-d[0])/(s[1]-s[0])*1.045,sz=(d[3]-d[2])/(s[3]-s[2])*1.045;
+   const sx=(d[1]-d[0])/(s[1]-s[0])*1.025,sz=(d[3]-d[2])/(s[3]-s[2])*1.025;
    const xx=(x-(s[0]+s[1])/2)*sx+(d[0]+d[1])/2;
    const zz=(z-(s[2]+s[3])/2)*sz+(d[2]+d[3])/2;
    a.setXYZ(i,(xx-target.x)/base.x,y-origin.y,(zz-target.z)/base.z);
@@ -76,7 +84,7 @@ export function bindQuaterniusHair(T,model,character){
   g.applyMatrix4(src.matrixWorld);g.computeBoundingBox();
   const dim=g.boundingBox.getSize(new T.Vector3());
   if(![dim.x,dim.y,dim.z].every(n=>Number.isFinite(n)&&n>.03&&n<.5)){g.dispose();throw Error('Kaynak saç ölçüsü beklenen aralıkta değil.');}
-  fitGeometry(g);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit();
+  fitGeometry(g);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit(defaultHairFit(id));
  }
  return Object.freeze({mount,clear,fit,group,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
