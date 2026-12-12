@@ -200,6 +200,16 @@ app.use(async (req,res,next)=>{
 // Legacy duplicate download name: keep links valid without keeping a second 9 MB GLB.
 app.get('/party-lab/gece/Gece_V73_Uzak%20%281%29.glb',(_req,res)=>res.redirect(302,'/party-lab/gece/Gece_V73_Uzak.glb'));
 app.use((req,res,next)=>{if(['GET','HEAD'].includes(req.method)){let p;try{p=decodeURIComponent(req.path);}catch{return next();}if(p==='/party-lab/gece/Gece_V73_Uzak (1).glb')return res.redirect(302,'/party-lab/gece/Gece_V73_Uzak.glb');}next();});
+// Only known content-versioned avatar model URLs receive a long cache lifetime.
+const cityModelVersions=Object.freeze({
+ '/party-lab/gece/Gece_V73_Uzak.glb':'e21343f17eb8bcb123865b5eccc11c41520ef3b9cadd27b77304516460c703d2',
+ '/party-lab/Golge_GUNCEL_ORTAK_CORE.glb':'3f02a7fcb9024341d09e7138395e0063e21885c9b34103c16607006378a103a8',
+ '/party-lab/gece/Gece_FaceCore_332.glb':'ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf'
+});
+app.use((req,res,next)=>{
+ if(['GET','HEAD'].includes(req.method)&&Object.hasOwn(cityModelVersions,req.path)&&req.query.asset===cityModelVersions[req.path])res.set('Cache-Control','public, max-age=604800, immutable');
+ next();
+});
 app.use(express.static(path.join(__dirname, 'public'),{redirect:false,setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
 // Admin monitoring: sanitized snapshot only; no private room codes, player IDs or board data.
 function adminBattleSnapshot(){
