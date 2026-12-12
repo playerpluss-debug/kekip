@@ -24,16 +24,25 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_1';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_2';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.015,1.11,1.20);
+  const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  // Fit the brow centerline to the source head pigment itself, separately per side.
+  const skull=nodes[0],sp=skull.geometry.getAttribute('position'),sc=skull.geometry.getAttribute('color'),sv=new T.Vector3(),browBins=[[],[]];
+  for(let i=0;i<sp.count;i++){sv.fromBufferAttribute(sp,i).applyMatrix4(skull.matrixWorld);if(sv.y<1.455||sv.y>1.57||sv.z<.10||Math.max(sc.getX(i),sc.getY(i),sc.getZ(i))>.25)continue;const side=sv.x<0?0:1,k=Math.floor(Math.abs(sv.x)/.012);(browBins[side][k]??=[]).push(sv.y);}
+  const browLines=browBins.map(bins=>Object.entries(bins).map(([k,ys])=>({x:(Number(k)+.5)*.012,y:ys.sort((a,b)=>a-b)[Math.floor(ys.length/2)]})).filter(q=>Number.isFinite(q.y)));
+  function browCenter(x){const line=browLines[x<0?0:1],u=Math.abs(x);if(!line.length)return 1.49;let a=line[0],b=line[line.length-1];for(let i=1;i<line.length;i++)if(u<=line[i].x){a=line[i-1];b=line[i];break;}return a.y+(b.y-a.y)*Math.max(0,Math.min(1,(u-a.x)/Math.max(b.x-a.x,1e-5)));}
   // Continuous deformation in the donor head frame. The same map is used
   // for skull, ears, eye sockets, and EVERY blink endpoint.
   function warp(x,y,z){
    const t=y-1.40247,front=Math.exp(-(((z-.19)/.19)**2)),jaw=Math.exp(-(((y-1.23)/.095)**2));
    const brow=Math.exp(-(((y-1.49)/.07)**2)),cheek=Math.exp(-(((y-1.34)/.055)**2));
    const ex=Math.exp(-(((Math.abs(x)-.1216)/.095)**2)-((t)/.095)**2);
-   return [x*(1-.115*jaw+.028*cheek+.015*brow),1.16992+t*.945+(t*.36*ex*front),z*.94-.040];
+   const ear=smooth01((Math.abs(x)-.185)/.055)*Math.exp(-(((y-1.35)/.12)**2));
+   const browY=browCenter(x),browWeight=Math.exp(-(((y-browY)/.026)**2))*smooth01((z-.10)/.07)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);
+   const lipLift=.003*Math.exp(-((x/.055)**2)-(((y-1.287)/.025)**2))*smooth01((z-.18)/.06);
+   return [x*(1-.15*jaw+.035*cheek+.015*brow)-Math.sign(x)*.010*ear,1.16992+t*.945+(t*.36*ex*front)-.32*(y-browY)*browWeight-.12*(y-1.35)*ear+lipLift,z*.94-.040];
   }
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
@@ -56,10 +65,13 @@ try{
     const r=color.getX(i),gr=color.getY(i),b=color.getZ(i),isEye=/^eye_/.test(m.name);
     // Amber-specific hue adjustment, retaining donor optical shading and
     // glints. Warm skin regions are altered independently across ALL parts.
-    const amber=isEye&&r>.17&&r-b>.13&&gr-b>.025&&b<.19;
-    if(amber){const w=clamp((r-b-.13)/.23)*clamp((gr-b-.025)/.11),l=.2126*r+.7152*gr+.0722*b;cc.set([clamp(r*(1-w)+l*.60*w),clamp(gr*(1-w)+l*1.22*w),clamp(b*(1-w)+l*.65*w)],k);if(w>.1)green++;}
-    else if(r>.42&&gr>.25&&b>.19&&r-gr>.045)cc.set([clamp(r*skinTone.x),clamp(gr*skinTone.y),clamp(b*skinTone.z)],k);
-    else cc.set([r,gr,b],k);
+    const irisRadius=Math.hypot((Math.abs(p[0])-.102)/.047,(p[1]-1.168)/.054),irisZone=1-smooth01((irisRadius-.78)/.30);
+    const amber=isEye&&r>.035&&r-b>.035&&b<.25;
+    let rgb=[r,gr,b];
+    if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
+    else if(r>.42&&gr>.25&&b>.19&&r-gr>.045)rgb=[clamp(r*skinTone.x),clamp(gr*skinTone.y),clamp(b*skinTone.z)];
+    if(m===skull){const lipMask=Math.exp(-((p[0]/.039)**2)-(((p[1]-1.061)/.008)**2))*smooth01((p[2]-.177)/.019);const w=.22*lipMask;rgb=[rgb[0]*(1-w)+.72*w,rgb[1]*(1-w)+.27*w,rgb[2]*(1-w)+.30*w];}
+    cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
      v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
      const p2=warp(v.x,v.y,v.z);for(let a=0;a<3;a++)ps[j][k+a]=p2[a]-p[a];
@@ -102,5 +114,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-1.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-2.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
