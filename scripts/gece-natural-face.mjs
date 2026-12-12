@@ -146,6 +146,7 @@ try{
   const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
   const {bindIrisCosmetic,IRIS_PRESETS}=await import('/party-lab/avatar-iris-cosmetics.mjs');
   const {bindEyeShape,EYE_SHAPES}=await import('/party-lab/avatar-eye-shapes.mjs');
+  const {bindBrowStyle,BROW_STYLES}=await import('/party-lab/avatar-brow-styles.mjs');
   const {bindEyeCore,EYE_PROFILES}=await import('/party-lab/avatar-eye-core.mjs');
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
@@ -303,12 +304,37 @@ try{
      shapeReports.push({character,variants,blinkPhases:5,positionOnlyMorphs:surfaces.filter(m=>(m.geometry.morphAttributes.position?.length??0)>0&&!(m.geometry.morphAttributes.normal?.length)).map(m=>m.name)});
     }finally{blink.dispose();shape.dispose();}
    }
-   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:renderer.domElement.toDataURL('image/png').split(',')[1],shapeReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   const shapeSheet=renderer.domElement.toDataURL('image/png').split(',')[1],browIds=Object.keys(BROW_STYLES),browReports=[];
+   renderer.setSize(1600,640);
+   for(let row=0;row<2;row++){
+    const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
+    actor.avatar.visible=row===0;golge.avatar.visible=row===1;
+    const shell=root.getObjectByName('head_neck_implicit'),eyes=['eye_L','eye_R'].map(n=>root.getObjectByName(n));
+    const values=at=>Array.from({length:at.count*at.itemSize},(_,i)=>at.getComponent(Math.floor(i/at.itemSize),i%at.itemSize));
+    const c=shell.geometry.getAttribute('color'),original=values(c);
+    const fixed=[shell.geometry.getAttribute('position'),shell.geometry.getAttribute('normal'),...eyes.flatMap(m=>[...Object.values(m.geometry.attributes),...Object.values(m.geometry.morphAttributes).flat()])].map(at=>[at,values(at)]);
+    const brow=bindBrowStyle(a.model,character);
+    try{
+     scene.updateMatrixWorld(true);
+     const center=new T.Box3().setFromObject(eyes[0],true).getCenter(new T.Vector3()).add(new T.Box3().setFromObject(eyes[1],true).getCenter(new T.Vector3())).multiplyScalar(.5);
+     for(let col=0;col<browIds.length;col++){
+      const id=browIds[col];brow.set(id);
+      if(id!=='default'&&values(c).every((v,i)=>v===original[i]))throw Error('Brow style did not change pigment '+id);
+      if(fixed.some(([at,src])=>!values(at).every((v,i)=>v===src[i])))throw Error('Brow changed face or eye geometry');
+      const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
+      renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
+     }
+     brow.set('default');if(!values(c).every((v,i)=>v===original[i]))throw Error('Original eyebrows not restored');
+     browReports.push({character,styles:browIds.length,...brow.report});
+    }finally{brow.dispose();}
+   }
+   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:renderer.domElement.toDataURL('image/png').split(',')[1],browReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
  writeFileSync(resolve(out,'natural-body-comparison.png'),Buffer.from(body.body,'base64'));
  writeFileSync(resolve(out,'iris-cosmetics.png'),Buffer.from(body.iris,'base64'));console.log('Iris cosmetics: '+JSON.stringify(body.irisReports));
  writeFileSync(resolve(out,'eye-shapes.png'),Buffer.from(body.shapes,'base64'));console.log('Eye shapes: '+JSON.stringify(body.shapeReports));
+ writeFileSync(resolve(out,'brow-styles.png'),Buffer.from(body.brows,'base64'));console.log('Brow styles: '+JSON.stringify(body.browReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
