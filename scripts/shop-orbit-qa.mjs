@@ -33,7 +33,7 @@ try{
   let actor=null,loading=null,loads=0,character='gece';
   const loader=new GLTFLoader();
   const factory=fn=>options=>{loads++;return loading=fn({...options,loader}).then(a=>(actor=a,a));};
-  const renderer=createAvatar30CityRenderer({resolution:256,maxActors:3,geceFactory:factory(async options=>loadGeceFaceCorePreview({...options,actor:await loadGeceCityActor(options)})),golgeFactory:factory(loadGolgeCityActor)});
+  const renderer=createAvatar30CityRenderer({resolution:256,maxActors:3,geceFactory:factory(async options=>loadGeceFaceCorePreview({...options,actor:await loadGeceCityActor({...options,commonFaceBody:true})})),golgeFactory:factory(loadGolgeCityActor)});
   const city=document.querySelector('#city'),ctx=city.getContext('2d'),sheet=document.createElement('canvas');sheet.width=1536;sheet.height=768;const sc=sheet.getContext('2d');
   let ui=null,orbitCalls=0,readyCalls=0;const report=[];
   const snapshot=a=>{const out=[];a.avatar.traverse(o=>out.push([o.uuid,o.visible,...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray(),...(o.morphTargetInfluences||[])]));return JSON.stringify(out);};
@@ -69,7 +69,15 @@ try{
     const closed=new Promise(r=>dialog.addEventListener('close',r,{once:true}));ui.close();await closed;
     report.push({character:ch,faceCore:actor.faceCoreActive===true,firstFrameOnOpen:true,noLegacyFlash:true,shopResolution:renderer.stats.shopPreviewResolution,openMs,orbitMedianMs:times.sort((a,b)=>a-b)[4],distinctAngles:angles.size,extraActorLoads:loads-beforeLoads,webglContexts:glContexts.size,posePreserved:true,cityRasterPreserved:true});
    }
-   return {report,loads,orbitCalls,sheet:sheet.toDataURL('image/png').split(',')[1]};
+   const beforeReturn=loads,start=performance.now();
+   character='gece';
+   if(!renderer.switchLocalCharacter(character))throw Error('Returning Gece was not retained');
+   const frame={character:'gece',pose:idlePose(0),yaw:0,x:192,y:300,height:180,cacheKey:'return-gece',animationFrame:{yaw:0,animation:{mode:'idle',time:0,action:null,actionTime:0,gaitPhase:0}},dt:0};
+   ctx.clearRect(0,0,384,384);
+   if(!renderer.draw(ctx,frame)||loads!==beforeReturn||renderer.stats.localActorReuses!==1)throw Error('Return switch reloaded actor or displayed an empty frame');
+   if(!renderer.drawShopPreview(pctx,0,'gece')||!renderer.stats.shopPreviewFaceCore)throw Error('Returned actor lost new face');
+   const returnSwitchMs=performance.now()-start;
+   return {report,loads,orbitCalls,returnSwitchMs,localActorReuses:renderer.stats.localActorReuses,sheet:sheet.toDataURL('image/png').split(',')[1]};
   }finally{ui?.close();renderer.dispose();HTMLCanvasElement.prototype.getContext=original;}
  });
  if(glbRequests.length!==3)throw Error('Unexpected GLB requests: '+glbRequests.length);
@@ -109,5 +117,5 @@ try{
 
  writeFileSync(resolve(out,'report.json'),JSON.stringify({...result,sheet:undefined,glbRequests:orbitGLBRequests},null,2));
  writeFileSync(resolve(out,'shop-orbit.png'),Buffer.from(result.sheet,'base64'));
- console.log('Shop orbit QA: '+JSON.stringify({report:result.report,loads:result.loads,glbRequests:orbitGLBRequests}));
+ console.log('Shop orbit QA: '+JSON.stringify({report:result.report,loads:result.loads,returnSwitchMs:result.returnSwitchMs,localActorReuses:result.localActorReuses,glbRequests:orbitGLBRequests}));
 }finally{await browser?.close();server.close();}
