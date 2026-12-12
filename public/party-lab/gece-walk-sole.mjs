@@ -1,5 +1,9 @@
 // Measure the actual deformed foot geometry rather than ankle height.
+// Foot topology stays fixed for an actor. Cache only the vertex membership,
+// never the animated sole heights; all motion calibrations share this scan.
+const soleProbes=new WeakMap();
 export function createGeceSoleProbe(T,actor){
+ const cached=soleProbes.get(actor);if(cached)return cached;
  const sides=['L','R'],groups={L:[],R:[]},v=new T.Vector3();
  const ankles=Object.fromEntries(sides.map(side=>[side,actor.model.getObjectByName('ankle_'+side)]));
  if(sides.some(side=>!ankles[side]?.isBone))throw Error('Missing Gece ankle bones');
@@ -38,7 +42,7 @@ export function createGeceSoleProbe(T,actor){
   }
   return result;
  }
- return Object.freeze({counts,measure});
+ const probe=Object.freeze({counts,measure});soleProbes.set(actor,probe);return probe;
 }
 
 // A failed sole measurement must not prevent playback of the selected clip.
