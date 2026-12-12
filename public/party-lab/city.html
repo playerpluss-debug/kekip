@@ -138,7 +138,7 @@ async function selectAvatar(ch,attempt=0){
  loading?.abort();
  if(cityGeceRequested){
   loading=null;avatar?.dispose();avatar=null;frame=null;frameKey='';cityAvatarRevision++;
-  city30Renderer?.remove('local');city30Bridge?.reset();avatarRetry.hidden=true;
+  city30Renderer?.switchLocalCharacter(ch);city30Bridge?.reset();avatarRetry.hidden=true;
   avatarStatus.textContent='Karakter hazırlanıyor…';return;
  }
  const request=new AbortController();
@@ -320,7 +320,7 @@ function interact(){
  Object.assign(p,entry);
  activity={kind:target.action,id:target.id,start:now,entry,direction:interactionDirection(target),...(target.kind==='bench'&&target.seatStyle==='coast'?{seatSlot:0}:{})};
  frameKey='';
-}let selected='gece';document.getElementById('character').onclick=()=>{selected=selected==='gece'?'golge':'gece';selectAvatar(selected)};
+}let selected='gece';document.getElementById('character').onclick=()=>{if(cityGeceRequested){if(activity?.fishingRound?.snapshot().pending)return;activity?.fishingRound?.cancel();activity=null;keys.clear();resetJoy();document.getElementById('character').disabled=true;}selected=selected==='gece'?'golge':'gece';selectAvatar(selected)};
 const CITY_MOVE_SPEED=Object.freeze({walk:2.45,run:4.2});
 function motion(dx,dy,run){
  const distance=Math.hypot(dx,dy),moving=distance>1e-5;
@@ -417,18 +417,28 @@ if(city30Requested){
  }
  // Keep the inventory readiness refresh, without creating any technical overlay.
  if(cityFishingPilot){let inventoryReadyCharacter=null;const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);if(st?.status==='ready'&&inventoryReadyCharacter!==ch){inventoryReadyCharacter=ch;cityInventoryUI?.refresh();}};const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
- Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=113'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=114'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=171'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
-   const loader=new loaders.GLTFLoader(),actor=await bridge.loadGeceCityActor({THREE,signal,loader});
-   if(cityAvatarParams.get('facecore')!=='1')return actor;
+   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const loader=new loaders.GLTFLoader();
+   if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader});
+   // Skip all old facial repair stages for the replacement head.
+   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=47');
+   const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true});
+   city30Stats.geceBodyPrepareMs=performance.now()-start;
+   let result;
    try{
-    const faceCore=await import('./gece-face-core-city.mjs?v=46');
-    const result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal});
-    city30Stats.faceCorePreview=result.faceCoreActive===true?'active':'legacy-fallback';
-    return result;
-   }catch(error){if(signal?.aborted)throw error;city30Stats.faceCorePreview='legacy-fallback';console.warn('Optional Face Core unavailable',error);return actor;}
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(signal?.aborted)throw Error('Avatar switch cancelled');
+    result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal});
+    if(result.faceCoreActive===true){city30Stats.faceCorePreview='active';return result;}
+   }catch(error){if(signal?.aborted){actor.dispose();throw error;}console.warn('Face Core unavailable',error);}
+   // Never show the raw body-only legacy face. Only a fully prepared
+   // fallback is allowed if the optional model is genuinely unavailable.
+   actor.dispose();if(signal?.aborted)throw Error('Avatar switch cancelled');
+   city30Stats.faceCorePreview='legacy-fallback';
+   return bridge.loadGeceCityActor({THREE,signal,loader});
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=8'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
@@ -480,7 +490,7 @@ let cityInventoryCastLoadout=null;
 function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
  const wait=message=>{g.save();g.font='600 '+Math.max(11,13*zoom)+'px system-ui';g.textAlign='center';g.fillStyle='#f4e6ff';g.strokeStyle='#251936';g.lineWidth=3;g.strokeText(message,x,y-42*zoom);g.fillText(message,x,y-42*zoom);g.restore();return true;};
  if(cityGeceRequested&&(city30Failed||cityAccountPending||!city30Renderer||!city30Bridge)){
-  if(city30Failed)showAvatarFailure('3D karakter yüklenemedi.');
+  if(city30Failed){showAvatarFailure('3D karakter yüklenemedi.');document.getElementById('character').disabled=false;}
   return wait(city30Failed?'Karakter yüklenemedi':'Karakter hazırlanıyor…');
  }
  if(!city30Requested||city30Failed||!city30Renderer||!city30Bridge)return false;
@@ -513,8 +523,8 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=visualMode;city30LastCharacter=character;
   const ok=city30Renderer.draw(g,{character,fishingState,animationFrame:cityGeceRequested||(cityMixamoRequested&&character==='golge')?frame:null,dt,pose:{...frame.pose,faceTime:city30Clock},yaw:frame.yaw,x,y,height:CITY30_HEIGHT*zoom,seatAnchor:seatLayer,seatGround:mixamoSeat?{x:P(p.x,p.y)[0],y:P(p.x,p.y)[1]}:null,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,ambient:{night:typeof fxNight==='number'?fxNight:0},wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
-  if(ok){city30Stats.draws++;avatarRetry.hidden=true;return true;}
-   if(cityGeceRequested){const failed=city30Renderer.getActorStatus?.()==='error';if(failed)showAvatarFailure('3D karakter yüklenemedi.');return wait(failed?'Karakter yüklenemedi':'Karakter hazırlanıyor…');}
+  if(ok){city30Stats.draws++;avatarRetry.hidden=true;document.getElementById('character').disabled=false;return true;}
+   if(cityGeceRequested){const failed=city30Renderer.getActorStatus?.()==='error';if(failed){showAvatarFailure('3D karakter yüklenemedi.');document.getElementById('character').disabled=false;}return wait(failed?'Karakter yüklenemedi':'Karakter hazırlanıyor…');}
    city30Stats.fallbacks++;return false;
  }catch(error){city30Failed=true;city30Stats.error=String(error);city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return cityGeceRequested?wait('Karakter yüklenemedi'):false;}
 }
