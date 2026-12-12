@@ -104,7 +104,7 @@ const css=`
 const el=(tag,cls='',value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
 const icon=id=>{const e=el('span');e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 24 24">'+art[id]+'</svg>';return e;};
 const btn=(label,fn)=>{const b=el('button');b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b;};
-export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},getCharacter=()=> 'gece',drawAvatar=()=>false,previewProduct=()=>false,request=async()=>{const r=await fetch('/api/city/inventory?view=slots&limit=1&offset=0',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Cüzdan yüklenemedi');return r.json();}}={}){
+export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},getCharacter=()=> 'gece',useFaceCore=()=>false,drawAvatar=()=>false,previewProduct=()=>false,request=async()=>{const r=await fetch('/api/city/inventory?view=slots&limit=1&offset=0',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Cüzdan yüklenemedi');return r.json();}}={}){
  const style=el('style');style.textContent=css;document.head.append(style);
  const dialog=el('dialog');dialog.id='kekipFashionShop';dialog.setAttribute('aria-labelledby','kekipFashionTitle');
  const head=el('div','kf-head'),brand=el('div'),title=el('h2','','KEKIP Mağaza');title.id='kekipFashionTitle';brand.append(el('div','kf-brand','KEKIP CITY / MODA'),title);
@@ -137,7 +137,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   if(!dialog.open||turntable||turnJob)return;
   turnError=false;const controller=new AbortController(),job={controller,timeout:0};turnJob=job;
   job.timeout=setTimeout(()=>{if(turnJob===job){turnJob=null;controller.abort();turnError=true;dirty=true;}},30000);
-  import('./city-kekip-shop-preview.mjs?v=1').then(({createShopTurntable})=>createShopTurntable({character:getCharacter(),signal:controller.signal})).then(view=>{
+  import('./city-kekip-shop-preview.mjs?v=2').then(({createShopTurntable})=>createShopTurntable({character:getCharacter(),faceCore:useFaceCore(),signal:controller.signal})).then(view=>{
    if(turnJob!==job||!dialog.open||controller.signal.aborted){view.dispose();return;}
    turntable=view;dirty=true;
   }).catch(()=>{if(turnJob===job){turnError=true;dirty=true;}}).finally(()=>{clearTimeout(job.timeout);if(turnJob===job)turnJob=null;});
