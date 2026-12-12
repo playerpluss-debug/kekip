@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#161124;color:#eee9ff;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:20px}h1{font-size:23px;margin:0 0 6px}p{color:#c4b7db;line-height:1.5}section{display:flex;flex-wrap:wrap;gap:16px;padding:14px;background:#251a3b;border:1px solid #433460;border-radius:12px;align-items:center}label{display:flex;align-items:center;gap:9px}input{accent-color:#ba94ff;width:150px}button{background:#422c65;color:white;border:1px solid #795aa4;padding:8px 13px;border-radius:7px;cursor:pointer}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.panel{border:1px solid #433460;background:#201a30;border-radius:10px;overflow:hidden}.panel h2{font-size:14px;margin:0;padding:12px}.view{height:clamp(180px,36vw,380px)}#stage{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace;color:#d8ccf0}#status{min-height:1.4em}@media(max-width:650px){main{padding:12px}.panels{gap:4px}.panel h2{font-size:11px;padding:6px}.view{height:210px}input{width:100px}}
 </style>
 <main><h1>Eye Core · Ortak geometri adayı</h1><p>Bağımsız laboratuvar. Orijinal Gece GLB, Gölge referansı ve Gölge'nin altı gerçek göz parçasından üretilen Gece adayı. Şehir motoru ve kaynak GLB dosyaları değişmez. Gece'nin özgün pigmentleri aday üzerinde örneklenir; kaynak renk biçimi desteklenmiyorsa ilgili katman değiştirilmez. Yüz birleşimleri ve kirpik biçimi görsel onay gerektirir.</p>
-<section><label>Kapanma <input id="blink" type="range" min="0" max="100" value="0"><output id="bv">0%</output></label><label>Açı <input id="yaw" type="range" min="-180" max="180" value="0"><output id="yv">0°</output></label><label><input id="palette" type="checkbox" checked style="width:auto"> Gece pigmenti</label><button id="play">Otomatik kırp</button><button id="reset">Sıfırla</button><label><input id="repair" type="checkbox" style="width:auto"> Deneysel kapak birleşimi</label><button id="measure" disabled>Kapak birleşimini ölç</button><label><input id="wire" type="checkbox" style="width:auto"> Aday tel kafes</label></section>
+<section><label>Kapanma <input id="blink" type="range" min="0" max="100" value="0"><output id="bv">0%</output></label><label>Açı <input id="yaw" type="range" min="-180" max="180" value="0"><output id="yv">0°</output></label><label><input id="palette" type="checkbox" checked style="width:auto"> Gece pigmenti</label><button id="play">Otomatik kırp</button><button id="reset">Sıfırla</button><label><input id="repair" type="checkbox" style="width:auto"> Deneysel kapak birleşimi</label><label>Gece kirpik <select id="geceLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Gölge kirpik <select id="golgeLash"><option value="none">Kaynak</option><option value="short">Kısa</option><option value="natural">Doğal</option><option value="wing">Dışa uzayan</option></select></label><label>Kirpik rengi <select id="lashColor"><option value="original">Koyu</option><option value="brown">Kahve</option><option value="plum">Mürdüm</option></select></label><button id="measure" disabled>Kapak birleşimini ölç</button><label><input id="wire" type="checkbox" style="width:auto"> Aday tel kafes</label></section>
 <div id="stage"><div class="panels"><article class="panel"><h2>Gece · ham GLB / açık</h2><div class="view"></div></article><article class="panel"><h2>Gölge · ortak kaynak</h2><div class="view"></div></article><article class="panel"><h2>Gece · ortak aday</h2><div class="view"></div></article></div></div>
 <p id="status" role="status">Modeller yükleniyor…</p><pre id="audit"></pre><pre id="seams" aria-live="polite"></pre></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -180,13 +180,13 @@ function buildLidSeamRepair(group,rootMatrix){
     tmp.setAttribute('position',new T.BufferAttribute(absolute,3));tmp.deleteAttribute('normal');tmp.computeVertexNormals();
     const n=tmp.getAttribute('normal'),afterN=new Float32Array(after.length);
     for(let i=0;i<n.count;i++){afterN[i*3]=n.getX(i)-baseNormal.getX(i);afterN[i*3+1]=n.getY(i)-baseNormal.getY(i);afterN[i*3+2]=n.getZ(i)-baseNormal.getZ(i);}
-    tmp.dispose();changes.push({p:pos[frame],n:norm[frame],before,after,beforeN,afterN});
+    tmp.dispose();changes.push({g,p:pos[frame],n:norm[frame],before,after,beforeN,afterN});
    }
   }
   report.push({side,pairs:pairs.length,maxGapPercent:100*maxGap/width});
  }
  let enabled=false;
- return {report,set(value){if(enabled===value)return;for(const c of changes){c.p.array.set(value?c.after:c.before);c.n.array.set(value?c.afterN:c.beforeN);c.p.needsUpdate=c.n.needsUpdate=true;}enabled=value;}};
+ return {report,set(value){if(enabled===value)return;for(const c of changes){c.p.array.set(value?c.after:c.before);c.n.array.set(value?c.afterN:c.beforeN);c.p.needsUpdate=c.n.needsUpdate=true;}for(const g of new Set(changes.map(c=>c.g)))g.dispose();enabled=value;}};
 }
 
 function buildCandidate(donor,target,control){
@@ -294,6 +294,91 @@ function makeClosureAudit(model,profile,controller){
  };
 }
 
+function pickLashAnchors(rows,minX,maxX,outerSign,count){
+ const width=maxX-minX;if(!(width>0)||count<2)return [];
+ const picked=[],used=new Set();
+ for(let k=0;k<count;k++){
+  const t=.27+.60*k/(count-1),goal=minX+width*(outerSign>0?t:1-t);
+  let best=null,cost=Infinity;
+  for(const r of rows){
+   if(used.has(r.index)||Math.abs(r.x-goal)>width*.10||r.motion>=-width*.001)continue;
+   const c=Math.abs(r.x-goal)/width+r.heightRank*.12;
+   if(c<cost){best=r;cost=c;}
+  }
+  if(best){picked.push(best);used.add(best.index);}
+ }
+ return picked;
+}
+const LASH_STYLES=Object.freeze({none:null,short:{length:.075,width:.010,fan:.20},natural:{length:.115,width:.011,fan:.30},wing:{length:.155,width:.012,fan:.46}});
+function createLashModule(model,profile,controller){
+ // Same factory for both avatars. Roots are actual moving upper-lid boundary
+ // vertices, not a detached eyelid decal. The optional tips are procedural.
+ const meshes=parts(model,profile),original=controller;original.setBlink(0);prepare(model);
+ const open=snapshot(model,meshes),eyeBox=bounds([open.eye_L,open.eye_R]),center=eyeBox.getCenter(new T.Vector3());
+ const sign=Math.sign(center.z-new T.Box3().setFromObject(model,true).getCenter(new T.Vector3()).z);
+ assert(sign!==0,'Kirpik yönü belirlenemedi');
+ original.setBlink(1);const closed=snapshot(model,meshes);original.setBlink(0);prepare(model);
+ const inv=model.matrixWorld.clone().invert(),basis=new T.Matrix3().setFromMatrix4(inv);
+ const root=new T.Group();root.name='EyeCore_LashCosmetics';model.add(root);
+ const layers=[],report=[],material=new T.MeshBasicMaterial({color:0x211726,side:T.DoubleSide,depthWrite:true,depthTest:true,toneMapped:false});
+ for(const side of ['L','R']){
+  const role='upper_'+side,mesh=meshes[role],g=mesh.geometry,neutral=open[role],end=closed[role],box=bounds([open['eye_'+side]]);
+  const width=box.max.x-box.min.x,outerSign=Math.sign(box.getCenter(new T.Vector3()).x-center.x);
+  if(!(width>1e-7)||!outerSign){report.push({side,anchors:0,reason:'göz ekseni geçersiz'});continue;}
+  // Weld coincident neutral vertices and count boundary edges. Interior
+  // triangle vertices and static seams cannot act as lash roots.
+  const tolerance=width*1e-5,groups=[],keys=new Map(),ids=[];
+  for(let i=0;i<neutral.length/3;i++){
+   const p=[neutral[i*3],neutral[i*3+1],neutral[i*3+2]],key=p.map(x=>Math.round(x/tolerance)).join(':');
+   if(!keys.has(key)){keys.set(key,groups.length);groups.push({index:i,x:p[0],y:p[1],motion:end[i*3+1]-p[1]});}
+   ids.push(keys.get(key));
+  }
+  const edges=new Map(),idx=g.index,n=idx?idx.count:ids.length;
+  for(let i=0;i<n;i+=3){
+   const tri=[0,1,2].map(k=>ids[idx?idx.getX(i+k):i+k]);if(new Set(tri).size!==3)continue;
+   for(let j=0;j<3;j++){const a=tri[j],b=tri[(j+1)%3],key=Math.min(a,b)+':'+Math.max(a,b);const e=edges.get(key);if(e)e.n++;else edges.set(key,{a,b,n:1});}
+  }
+  const boundary=new Set();for(const e of edges.values())if(e.n===1){boundary.add(e.a);boundary.add(e.b);}
+  const candidates=[...boundary].map(i=>groups[i]).filter(r=>r.motion<-width*.001);
+  const low=Math.min(...candidates.map(r=>r.y)),high=Math.max(...candidates.map(r=>r.y));
+  for(const r of candidates)r.heightRank=(r.y-low)/Math.max(high-low,1e-8);
+  const anchors=pickLashAnchors(candidates,box.min.x,box.max.x,outerSign,6);
+  if(anchors.length<3){report.push({side,anchors:0,reason:'güvenilir hareketli kenar bulunamadı'});continue;}
+  const geo=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(anchors.length*9*3),3);positions.setUsage(T.DynamicDrawUsage);geo.setAttribute('position',positions);
+  const lashes=new T.Mesh(geo,material);lashes.frustumCulled=false;root.add(lashes);layers.push({mesh,lashes,positions,anchors,width,outerSign});
+  report.push({side,anchors:anchors.length});
+ }
+ let lastStyle=null,lastAmount=null,lastRevision=null,lastPalette=null;
+ function update(style,amount,revision=false,palette='original'){
+  if(!Object.hasOwn(LASH_STYLES,style))throw Error('Bilinmeyen kirpik stili');
+  root.visible=style!=='none';
+  if(!root.visible){lastStyle=style;return;}
+  if(lastStyle===style&&lastAmount===amount&&lastRevision===revision&&lastPalette===palette)return;
+  lastStyle=style;lastAmount=amount;lastRevision=revision;lastPalette=palette;
+  material.color.set(palette==='plum'?0x51314f:palette==='brown'?0x4b3026:0x211726);
+  const cfg=LASH_STYLES[style];prepare(model);const currentInv=model.matrixWorld.clone().invert();
+  for(const {mesh,positions,anchors,width,outerSign} of layers){
+   const point=new T.Vector3(),off=(x,y,z)=>new T.Vector3(x*width,y*width,z*width).applyMatrix3(basis);
+   let offset=0;
+   for(let k=0;k<anchors.length;k++){
+    // The root follows the evaluated skinned/morphed vertex, including seam
+    // correction. Tip orientation gradually tilts forward during closure.
+    mesh.getVertexPosition(anchors[k].index,point).applyMatrix4(mesh.matrixWorld).applyMatrix4(currentInv);
+    const t=k/Math.max(1,anchors.length-1),len=cfg.length*(.66+.34*t);
+    const a=point.clone().add(off(0,0,sign*.0015));
+    const b=a.clone().add(off(outerSign*len*cfg.fan*t*.40,len*(.54-.33*amount),sign*len*(.23+.25*amount)));
+    const c=a.clone().add(off(outerSign*len*cfg.fan*t,len*(.91-.58*amount),sign*len*(.44+.38*amount)));
+    const edge=off(cfg.width*.5,0,0),mid=edge.clone().multiplyScalar(.58);
+    const al=a.clone().sub(edge),ar=a.clone().add(edge),bl=b.clone().sub(mid),br=b.clone().add(mid);
+    for(const q of [al,ar,br,al,br,bl,bl,br,c])q.toArray(positions.array,offset),offset+=3;
+   }
+   positions.needsUpdate=true;
+  }
+ }
+ root.visible=false;
+ return {report,update,dispose(){root.removeFromParent();for(const x of layers)x.lashes.geometry.dispose();material.dispose();}};
+}
+
 function setupPanel(model,profile){
  const meshes=parts(model,profile);prepare(model);
  const all=bounds(roles.map(r=>positions(meshes[r]))), center=all.getCenter(new T.Vector3()),size=all.getSize(new T.Vector3());
@@ -314,6 +399,7 @@ try{
  const donor=bindEyeCore(g,donorProfile), built=buildCandidate(g,ec,donor);
  // Frame candidate using its replacement parts (old hidden parts are excluded from eye measurement).
  const donorAudit=makeClosureAudit(g,donorProfile,donor),candidateAudit=makeClosureAudit(ec,donorProfile,built.candidate);
+ const golgeLashes=createLashModule(g,donorProfile,donor),geceLashes=createLashModule(ec,donorProfile,built.candidate);
  const panels=[setupPanel(e,oldProfile),setupPanel(g,donorProfile),setupPanel(ec,donorProfile)];
  const wireMaterials=new Map();built.group.traverse(o=>{if(!o.isMesh)return;const materials=[].concat(o.material);const clones=materials.map(m=>m.clone());wireMaterials.set(o,{original:o.material,wire:Array.isArray(o.material)?clones:clones[0]});clones.forEach(m=>{m.wireframe=true;});});
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x201a30,0);renderer.outputColorSpace=T.SRGBColorSpace;
@@ -324,7 +410,7 @@ try{
   if(playing){const phase=((t-started)%2300+2300)%2300;const x=phase<120?phase/120:phase<160?1:phase<310?1-(phase-160)/150:0;$('blink').value=Math.round(x*100);dirty=true;}
   if(dirty){
    dirty=false;const amount=Number($('blink').value)/100,yaw=Number($('yaw').value);
-   $('bv').value=Math.round(amount*100)+'%';$('yv').value=yaw+'°';donor.setBlink(amount);built.candidate.setBlink(amount);built.setPalette($('palette').checked);built.repair.set($('repair').checked);
+   $('bv').value=Math.round(amount*100)+'%';$('yv').value=yaw+'°';donor.setBlink(amount);built.candidate.setBlink(amount);built.setPalette($('palette').checked);built.repair.set($('repair').checked);golgeLashes.update($('golgeLash').value,amount,false,$('lashColor').value);geceLashes.update($('geceLash').value,amount,$('repair').checked,$('lashColor').value);
    const outer=stage.getBoundingClientRect(),w=Math.max(1,Math.round(outer.width)),h=Math.max(1,Math.round(outer.height));
    if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
    renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
@@ -336,16 +422,16 @@ try{
   if(playing)raf=requestAnimationFrame(draw);
  }
  function request(){dirty=true;if(!raf)raf=requestAnimationFrame(draw);}
- $('blink').addEventListener('input',()=>{playing=false;$('play').textContent='Otomatik kırp';request();});$('yaw').addEventListener('input',request);$('palette').addEventListener('change',request);$('repair').addEventListener('change',request);
+ $('blink').addEventListener('input',()=>{playing=false;$('play').textContent='Otomatik kırp';request();});$('yaw').addEventListener('input',request);$('palette').addEventListener('change',request);$('repair').addEventListener('change',request);for(const id of ['geceLash','golgeLash','lashColor'])$(id).addEventListener('change',request);
  $('wire').addEventListener('change',()=>{for(const [o,m] of wireMaterials)o.material=$('wire').checked?m.wire:m.original;request();});
  $('measure').disabled=false;$('measure').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';const amount=Number($('blink').value)/100;$('measure').disabled=true;
   try{built.setPalette($('palette').checked);const d=donorAudit();built.repair.set(false);const raw=candidateAudit();built.repair.set(true);const c=candidateAudit();const fmt=(r)=>r.exposed+'/'+r.coverage+' | beyaz '+(r.white===null?'ölçülemedi':r.white+'/'+r.whiteCoverage);$('seams').textContent='Ön açı / göz kapağı örtüşmesi · 32×24 örnek\nGöz, kapanma | Gölge açıkta kalan | Gece ham aday | Gece birleşim düzeltmeli\n'+d.map((r,i)=>r.side+' '+Math.round(r.amount*100)+'% | '+fmt(r)+' | '+fmt(raw[i])+' | '+fmt(c[i])).join('\n')+'\nNot: yalnızca göz ve kapak üçgenleri karşılaştırılır; baş kabuğu, alfa, ışık ve yan açı bu ölçüme dahil değildir. Sayılar görsel onay değildir.';}catch(e){$('seams').textContent='Ölçüm yapılamadı: '+e.message;}finally{built.repair.set($('repair').checked);donor.setBlink(amount);built.candidate.setBlink(amount);$('measure').disabled=false;request();}
  };
  $('play').onclick=()=>{playing=!playing;started=performance.now();$('play').textContent=playing?'Durdur':'Otomatik kırp';request();};
- $('reset').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';$('blink').value=0;$('yaw').value=0;$('palette').checked=true;$('repair').checked=false;$('wire').checked=false;for(const [o,m] of wireMaterials)o.material=m.original;request();};
- const ro=new ResizeObserver(request);ro.observe(stage);addEventListener('pagehide',()=>{dead=true;if(raf)cancelAnimationFrame(raf);ro.disconnect();for(const m of wireMaterials.values())for(const x of [].concat(m.wire))x.dispose();renderer.dispose();},{once:true});
+ $('reset').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';$('blink').value=0;$('yaw').value=0;$('palette').checked=true;$('repair').checked=false;$('geceLash').value=$('golgeLash').value='none';$('lashColor').value='original';$('wire').checked=false;for(const [o,m] of wireMaterials)o.material=m.original;request();};
+ const ro=new ResizeObserver(request);ro.observe(stage);addEventListener('pagehide',()=>{dead=true;if(raf)cancelAnimationFrame(raf);ro.disconnect();geceLashes.dispose();golgeLashes.dispose();for(const m of wireMaterials.values())for(const x of [].concat(m.wire))x.dispose();renderer.dispose();},{once:true});
  status.textContent='6 parça ve 24 konum morfu adayda hazır. Ham Gece açık konumda sabit; diğer iki panel aynı kırpma kontrolünü kullanır.';
- audit.textContent='Gölge standardı: uyumlu\nGece eski altyapı: '+(ea.inspection.compatible?'uyumlu':'uyumsuz')+'\n'+ea.inspection.issues.join('\n')+'\n\nAday: '+built.stats.map(s=>s.role+' / '+s.vertices+' verteks / '+s.morphs+' morf / pigment: ten '+s.pigment.skin+', iris '+s.pigment.iris+', kirpik '+s.pigment.lash+(s.pigment.skipped.length?' / '+s.pigment.skipped.join('; '):'')).join('\n')+'\n\nKapak kenarı adayı: '+built.repair.report.map(r=>r.side+' / '+r.pairs+' eşleşme / '+(r.reason||('en büyük aralık %'+r.maxGapPercent.toFixed(2)))).join('; ')+'\n\nKontrol: açık, ara ve kapalı göz; yan açı; yüz kabuğu çakışması; renk/kirpik. Bu statik aday şehir iskeletine henüz bağlı değildir.';
+ audit.textContent='Gölge standardı: uyumlu\nGece eski altyapı: '+(ea.inspection.compatible?'uyumlu':'uyumsuz')+'\n'+ea.inspection.issues.join('\n')+'\n\nAday: '+built.stats.map(s=>s.role+' / '+s.vertices+' verteks / '+s.morphs+' morf / pigment: ten '+s.pigment.skin+', iris '+s.pigment.iris+', kirpik '+s.pigment.lash+(s.pigment.skipped.length?' / '+s.pigment.skipped.join('; '):'')).join('\n')+'\n\nKapak kenarı adayı: '+built.repair.report.map(r=>r.side+' / '+r.pairs+' eşleşme / '+(r.reason||('en büyük aralık %'+r.maxGapPercent.toFixed(2)))).join('; ')+'\n\nKirpik modülü: '+[['Gölge',golgeLashes],['Gece',geceLashes]].map(([name,l])=>name+': '+l.report.map(r=>r.side+' '+r.anchors+' kök'+(r.reason?' ('+r.reason+')':'')).join(', ')).join(' | ')+'\n\nKontrol: açık, ara ve kapalı göz; yan açı; yüz kabuğu çakışması; renk/kirpik. Bu statik aday şehir iskeletine henüz bağlı değildir.';
  request();
 }catch(err){status.textContent='Aday oluşturulamadı: '+err.message;console.error(err);}
 </script></html>
