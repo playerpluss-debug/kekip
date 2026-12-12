@@ -256,7 +256,7 @@ try{
       for(const snap of snapshots){
        if(id!=='default'&&values(snap.c).every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
        if(snap.attrs.some(([a,src])=>!values(a).every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
-       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');}
+       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');if(character==='golge'&&['sapphire','emerald','amethyst','moonlight'].includes(id)&&r-b>.16&&Math.max(r,g)-b>.20&&r>.65&&g>.30&&snap.c.getX(i)-snap.c.getZ(i)>.16)throw Error('Bright amber iris residue '+id);}
       }
       const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
       renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
