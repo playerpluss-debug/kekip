@@ -258,11 +258,17 @@ try{
   };
   globalThis.faceCoreCityPreview=async()=>{
    const {createGeceCityActor}=await import('/party-lab/gece-city-v79.mjs');
-   const {attachGeceFaceCoreActor}=await import('/party-lab/gece-face-core-city.mjs');
-   const [legacy,candidateGLTF]=await Promise.all([loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),loader.parseAsync(globalThis.faceCoreBytes,'')]);
+   const {loadGeceFaceCorePreview}=await import('/party-lab/gece-face-core-city.mjs');
+   const legacy=await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb');
    const old=createGeceCityActor({THREE:T,gltf:legacy});
-   const actor=attachGeceFaceCoreActor(T,old,candidateGLTF.scene);
-   const candidate=candidateGLTF.scene,checks=[];
+   const missing=await loadGeceFaceCorePreview({THREE:T,loader,actor:old,fetchImpl:async()=>new Response('',{status:404})});
+   if(missing!==old||!old.model.getObjectByName('Gece_head_reference').visible)throw Error('Missing asset fallback failed');
+   const corrupt=await loadGeceFaceCorePreview({THREE:T,loader,actor:old,fetchImpl:async()=>new Response(new Uint8Array(12))});
+   if(corrupt!==old||!old.model.getObjectByName('Gece_head_reference').visible)throw Error('Corrupt asset fallback failed');
+   const actor=await loadGeceFaceCorePreview({THREE:T,loader,actor:old});
+   if(!actor.faceCoreActive)throw Error('Published Face Core asset failed to activate');
+   const candidate=actor.model.getObjectByName('Gece_FaceCore_Mount')?.children[0],checks=[];
+   if(!candidate)throw Error('Published candidate missing');
    try{
     const scene=new T.Scene();scene.add(actor.avatar,new T.HemisphereLight(0xeee3ff,0x64516f,1.12));
     for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -284,7 +290,7 @@ try{
     }
     const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
     actor.detachFaceCore();if(actor.faceCoreActive||candidate.parent||!actor.model.getObjectByName('Gece_head_reference').visible)throw Error('City rollback failed');
-    return {sheet,checks,rollback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
+    return {sheet,checks,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
    }finally{actor.dispose();}
   };
   return {stats,sheet};
@@ -292,5 +298,5 @@ try{
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
  const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
- const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,rollback:city.rollback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback);
+ const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
 }finally{await browser?.close();server.close();}
