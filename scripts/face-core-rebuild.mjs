@@ -1,0 +1,93 @@
+// Face Core 2.1: a new complete head, not a transplant into the old Gece face.
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {resolve,extname,sep} from 'node:path';
+const root=resolve('public'),three=resolve('node_modules/three'),out=resolve('face-core-qa');
+mkdirSync(out,{recursive:true});
+const server=createServer((req,res)=>{
+ try{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),isThree=p.startsWith('/three/'),base=isThree?three:root;
+ if(p==='/review'){res.setHeader('Content-Type','text/html');return res.end('<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><body style="margin:0;background:#211b30"><canvas></canvas>');}
+ const f=resolve(base,'.'+(isThree?p.slice(6):p));if(!f.startsWith(base+sep))throw Error('path');
+ res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.glb':'model/gltf-binary'})[extname(f)]||'application/octet-stream');res.end(readFileSync(f));
+ }catch{res.writeHead(404);res.end();}
+});
+let browser;
+try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage({viewport:{width:1080,height:900}});
+ await page.goto('http://127.0.0.1:'+server.address().port+'/review');
+ const result=await page.evaluate(async()=>{
+  const T=await import('/three/build/three.module.js'),{GLTFLoader}=await import('/three/examples/jsm/loaders/GLTFLoader.js'),{GLTFExporter}=await import('/three/examples/jsm/exporters/GLTFExporter.js');
+  const loader=new GLTFLoader(),{scene:donor}=await loader.loadAsync('/party-lab/Golge_GUNCEL_ORTAK_CORE.glb');
+  donor.updateMatrixWorld(true);
+  const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
+  const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_1';
+  const reference=new T.Group(),stats=[];
+  const skinTone=new T.Vector3(1.015,1.11,1.20);
+  // Continuous deformation in the donor head frame. The same map is used
+  // for skull, ears, eye sockets, and EVERY blink endpoint.
+  function warp(x,y,z){
+   const t=y-1.40247,front=Math.exp(-(((z-.19)/.19)**2)),jaw=Math.exp(-(((y-1.23)/.095)**2));
+   const brow=Math.exp(-(((y-1.49)/.07)**2)),cheek=Math.exp(-(((y-1.34)/.055)**2));
+   const ex=Math.exp(-(((Math.abs(x)-.1216)/.095)**2)-((t)/.095)**2);
+   return [x*(1-.115*jaw+.028*cheek+.015*brow),1.16992+t*.945+(t*.36*ex*front),z*.94-.040];
+  }
+  const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
+  function normalAt(x,y,z,source){
+   const h=1e-4,a=warp(x+h,y,z),b=warp(x-h,y,z),c=warp(x,y+h,z),d=warp(x,y-h,z),e=warp(x,y,z+h),f=warp(x,y,z-h);
+   mn.set((a[0]-b[0])/(2*h),(c[0]-d[0])/(2*h),(e[0]-f[0])/(2*h),(a[1]-b[1])/(2*h),(c[1]-d[1])/(2*h),(e[1]-f[1])/(2*h),(a[2]-b[2])/(2*h),(c[2]-d[2])/(2*h),(e[2]-f[2])/(2*h));
+   return n.copy(source).applyMatrix3(mn.invert().transpose()).normalize();
+  }
+  function clamp(x){return Math.max(0,Math.min(1,x));}
+  for(const m of nodes){
+   const g=m.geometry,base=g.getAttribute('position'),normal=g.getAttribute('normal'),color=g.getAttribute('color'),morphs=g.morphAttributes.position||[],morphNormals=g.morphAttributes.normal||[],normalMatrix=new T.Matrix3().getNormalMatrix(m.matrixWorld);
+   if(!normal||!color||!g.index||!g.morphTargetsRelative&&morphs.length)throw Error('Unexpected face attributes '+m.name);
+   const dest=g.clone();dest.morphAttributes={};dest.morphTargetsRelative=true;
+   const pp=new Float32Array(base.count*3),nn=new Float32Array(base.count*3),cc=new Float32Array(base.count*3),ps=morphs.map(()=>new Float32Array(pp.length)),ns=morphs.map(()=>new Float32Array(pp.length));
+   let green=0;
+   for(let i=0;i<base.count;i++){
+    const k=i*3;v.fromBufferAttribute(base,i).applyMatrix4(m.matrixWorld);const [x,y,z]=v.toArray(),p=warp(x,y,z);pp.set(p,k);
+    q.fromBufferAttribute(normal,i).applyMatrix3(normalMatrix).normalize();normalAt(x,y,z,q).toArray(nn,k);
+    const r=color.getX(i),gr=color.getY(i),b=color.getZ(i),isEye=/^eye_/.test(m.name);
+    // Amber-specific hue adjustment, retaining donor optical shading and
+    // glints. Warm skin regions are altered independently across ALL parts.
+    const amber=isEye&&r>.17&&r-b>.13&&gr-b>.025&&b<.19;
+    if(amber){const w=clamp((r-b-.13)/.23)*clamp((gr-b-.025)/.11),l=.2126*r+.7152*gr+.0722*b;cc.set([clamp(r*(1-w)+l*.60*w),clamp(gr*(1-w)+l*1.22*w),clamp(b*(1-w)+l*.65*w)],k);if(w>.1)green++;}
+    else if(r>.42&&gr>.25&&b>.19&&r-gr>.045)cc.set([clamp(r*skinTone.x),clamp(gr*skinTone.y),clamp(b*skinTone.z)],k);
+    else cc.set([r,gr,b],k);
+    for(let j=0;j<morphs.length;j++){
+     v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
+     const p2=warp(v.x,v.y,v.z);for(let a=0;a<3;a++)ps[j][k+a]=p2[a]-p[a];
+     q.fromBufferAttribute(normal,i);if(morphNormals[j])q.add(n.fromBufferAttribute(morphNormals[j],i));q.applyMatrix3(normalMatrix).normalize();
+     const n2=normalAt(v.x,v.y,v.z,q);for(let a=0;a<3;a++)ns[j][k+a]=n2.getComponent(a)-nn[k+a];
+    }
+   }
+   dest.setAttribute('position',new T.BufferAttribute(pp,3));dest.setAttribute('normal',new T.BufferAttribute(nn,3));dest.setAttribute('color',new T.BufferAttribute(cc,3));dest.deleteAttribute('tangent');
+   dest.morphAttributes.position=ps.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphs[j].name;return at;});
+   dest.morphAttributes.normal=ns.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphs[j].name;return at;});
+   dest.computeBoundingBox();dest.computeBoundingSphere();
+   const mesh=new T.Mesh(dest,m.material.clone());mesh.name=m.name;mesh.frustumCulled=false;newHead.add(mesh);
+   if(morphs.length&&Object.keys(mesh.morphTargetDictionary).join(',')!==Object.keys(m.morphTargetDictionary).join(','))throw Error('Morph contract '+m.name);
+   if(!pp.every(Number.isFinite)||!nn.every(Number.isFinite)||!ps.every(a=>a.every(Number.isFinite)))throw Error('Nonfinite '+m.name);
+   const original=new T.Mesh(g,m.material);original.name=m.name;original.matrixAutoUpdate=false;original.matrix.copy(m.matrixWorld);original.frustumCulled=false;reference.add(original);
+   stats.push({name:m.name,vertices:base.count,morphs:morphs.length,green});
+  }
+  function blink(group,amount){group.traverse(o=>{if(!o.morphTargetInfluences)return;const a=amount*4;for(let j=0;j<4;j++)o.morphTargetInfluences[j]=Math.max(0,1-Math.abs(a-j-1));});}
+  const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,preserveDrawingBuffer:true});renderer.setSize(1050,900);renderer.setClearColor(0x211b30);renderer.setScissorTest(true);
+  const scenes=[reference,newHead].map(group=>{const scene=new T.Scene();scene.add(group,new T.HemisphereLight(0xffffff,0xada4cf,2));const light=new T.DirectionalLight(0xfff0e1,2.1);light.position.set(2,3,4);scene.add(light);return scene;});
+  for(let row=0;row<3;row++)for(let col=0;col<2;col++){
+   const group=col===0?reference:newHead;blink(group,row===1?1:0);
+   const center=new T.Vector3(0,col===0?1.425:1.192,0),yaw=row===2?Math.PI/4:0;
+   const cam=new T.OrthographicCamera(-.50,.50,.286,-.286,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*2,0,Math.cos(yaw)*2));cam.lookAt(center);
+   renderer.setViewport(col*525,(2-row)*300,525,300);renderer.setScissor(col*525,(2-row)*300,525,300);renderer.render(scenes[col],cam);
+  }
+  const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
+  blink(newHead,0);newHead.removeFromParent();const bytes=await new GLTFExporter().parseAsync(newHead,{binary:true});
+  const arr=new Uint8Array(bytes);let binary='';for(let i=0;i<arr.length;i+=32768)binary+=String.fromCharCode(...arr.subarray(i,i+32768));
+  return {stats,sheet,glb:btoa(binary)};
+ });
+ writeFileSync(resolve(out,'gece-face-core-2-1.glb'),Buffer.from(result.glb,'base64'));writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
+}finally{await browser?.close();server.close();}
