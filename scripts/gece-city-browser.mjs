@@ -33,7 +33,9 @@ try{
  const bridge=createCityAvatar30Adapter(),dt=1/60;
  const draw=(x,y,options={})=>{const frame=bridge.advance({dt,...options});const t=performance.now();if(!renderer.draw(ctx,{character:'gece',pose:frame.pose,yaw:frame.yaw,x,y,height:150,animationFrame:frame,dt}))throw Error('draw failed');return performance.now()-t;};
  try{
- draw(100,200);
+ const initial=bridge.advance({dt});
+ if(renderer.draw(ctx,{character:'gece',pose:initial.pose,yaw:initial.yaw,x:100,y:200,height:150,animationFrame:initial,dt})!==false)throw Error('Legacy avatar shown during GLB loading');
+ if(renderer.getActorStatus()!=='loading'||ctx.getImageData(0,0,960,640).data.some((v,i)=>i%4===3&&v))throw Error('Initial loading frame must be empty');
  const deadline=performance.now()+30000;
  while(!renderer.stats.geceLoads&&!renderer.stats.geceFailures&&performance.now()<deadline)await new Promise(r=>setTimeout(r,50));
  if(renderer.stats.geceLoads!==1)throw Error('GLB did not load: '+JSON.stringify(renderer.stats));
