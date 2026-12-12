@@ -243,8 +243,9 @@ try{
    const bodySheet=renderer.domElement.toDataURL('image/png').split(',')[1];
    // Real rendered iris samples for both characters, plus reversible color
    // contract: eye position/normal/morph data, neutral pigment and head unchanged.
-   const ids=Object.keys(IRIS_PRESETS),irisReports=[];
+   const cosmeticErrors=[],ids=Object.keys(IRIS_PRESETS),irisReports=[];
    renderer.setSize(1920,640);
+   try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
@@ -271,8 +272,10 @@ try{
      irisReports.push({character,presets:ids.length,eyes:control.report});
     }finally{control.dispose();}
    }
+    }catch(error){cosmeticErrors.push("iris"+': '+String(error));}
    const irisSheet=renderer.domElement.toDataURL('image/png').split(',')[1],shapeIds=Object.keys(EYE_SHAPES),shapeReports=[];
    renderer.setSize(1600,1280);
+   try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
@@ -305,8 +308,10 @@ try{
      shapeReports.push({character,variants,blinkPhases:5,positionOnlyMorphs:surfaces.filter(m=>(m.geometry.morphAttributes.position?.length??0)>0&&!(m.geometry.morphAttributes.normal?.length)).map(m=>m.name)});
     }finally{blink.dispose();shape.dispose();}
    }
+    }catch(error){cosmeticErrors.push("eye shapes"+': '+String(error));}
    const shapeSheet=renderer.domElement.toDataURL('image/png').split(',')[1],browIds=Object.keys(BROW_STYLES),browReports=[];
    renderer.setSize(1600,640);
+   try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
@@ -329,8 +334,10 @@ try{
      browReports.push({character,styles:browIds.length,...brow.report});
     }finally{brow.dispose();}
    }
+    }catch(error){cosmeticErrors.push("brows"+': '+String(error));}
    const browSheet=renderer.domElement.toDataURL('image/png').split(',')[1],hairReports=[];
    renderer.setSize(1536,1024);
+   try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
@@ -355,7 +362,8 @@ try{
     }finally{hair.dispose();}
     if(shell.getObjectByName('Cosmetic_Hair'))throw Error('Hair cleanup failed');
    }
-   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:browSheet,browReports,hair:renderer.domElement.toDataURL('image/png').split(',')[1],hairReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+    }catch(error){cosmeticErrors.push("hair"+': '+String(error));}
+   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:browSheet,browReports,hair:renderer.domElement.toDataURL('image/png').split(',')[1],hairReports,cosmeticErrors,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
@@ -365,4 +373,5 @@ try{
  writeFileSync(resolve(out,'brow-styles.png'),Buffer.from(body.brows,'base64'));console.log('Brow styles: '+JSON.stringify(body.browReports));
  writeFileSync(resolve(out,'hair-styles.png'),Buffer.from(body.hair,'base64'));console.log('Hair styles: '+JSON.stringify(body.hairReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
+ if(body.cosmeticErrors.length){writeFileSync(resolve(out,'cosmetic-errors.json'),JSON.stringify(body.cosmeticErrors,null,2));throw Error(body.cosmeticErrors.join('\n'));}
 }finally{await browser?.close();server.close();}
