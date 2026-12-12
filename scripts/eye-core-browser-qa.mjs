@@ -43,6 +43,7 @@ try{
  for(const n of [25,50,75,100]){await input('blink',n);await capture('blink-'+n);}
  await input('yaw',45);await capture('02-side-closed');
  await input('yaw',0);await input('blink',0);
+ await page.locator('#headOnly').check();await capture('08-head-shell-only');await page.locator('#headOnly').uncheck();
  await page.locator('#measure').click();
  report.seams=await page.locator('#seams').innerText();
  assert.match(report.seams,/32×24/,'closure measurement failed: '+report.seams);
@@ -63,6 +64,9 @@ try{
  await page.setViewportSize({width:430,height:932});
  await capture('07-mobile');
  assert.equal(report.errors.length,0,JSON.stringify(report.errors));
+ const lashLine=report.audit.split('\n').find(l=>l.startsWith('Kirpik modülü:'))||'',irisLine=report.audit.split('\n').find(l=>l.startsWith('Iris maskesi:'))||'';
+ const lashCounts=[...lashLine.matchAll(/\b[LR] (\d+) kök/g)].map(m=>Number(m[1])),irisCounts=[...irisLine.matchAll(/\b[LR] (\d+) verteks/g)].map(m=>Number(m[1]));
+ report.cosmeticCounts={lashCounts,irisCounts};assert.equal(lashCounts.length,4);assert.equal(irisCounts.length,4);assert.ok(lashCounts.every(n=>n>=3),'Missing real lash roots: '+lashLine);assert.ok(irisCounts.every(n=>n>0),'Empty real iris mask: '+irisLine);
  report.passed=true;
 }catch(e){report.failure=String(e.stack||e);if(page)try{await page.screenshot({path:resolve(out,'failure.png'),fullPage:true});}catch{}process.exitCode=1;}
 finally{writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await browser?.close();server.close();}
