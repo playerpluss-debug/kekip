@@ -9,7 +9,7 @@ const server=createServer((req,res)=>{
  try{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),isThree=p.startsWith('/three/'),base=isThree?three:root;
  if(p==='/review'){res.setHeader('Content-Type','text/html');return res.end('<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><body style="margin:0;background:#211b30"><canvas></canvas>');}
  const f=resolve(base,'.'+(isThree?p.slice(6):p));if(!f.startsWith(base+sep))throw Error('path');
- res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.glb':'model/gltf-binary'})[extname(f)]||'application/octet-stream');res.end(readFileSync(f));
+ res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.glb':'model/gltf-binary','.html':'text/html; charset=utf-8'})[extname(f)]||'application/octet-stream');res.end(readFileSync(f));
  }catch{res.writeHead(404);res.end();}
 });
 let browser;
@@ -373,5 +373,36 @@ try{
  writeFileSync(resolve(out,'brow-styles.png'),Buffer.from(body.brows,'base64'));console.log('Brow styles: '+JSON.stringify(body.browReports));
  writeFileSync(resolve(out,'hair-styles.png'),Buffer.from(body.hair,'base64'));console.log('Hair styles: '+JSON.stringify(body.hairReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
+ // Test the actual studio UI using the same pinned Three version locally.
+ const studio=await browser.newPage({viewport:{width:1280,height:900}}),origin='http://127.0.0.1:'+server.address().port,uiErrors=[];
+ studio.on('pageerror',e=>uiErrors.push(String(e)));
+ try{
+  await studio.route('https://esm.sh/**',async route=>{
+   const url=route.request().url();
+   const path=url.includes('GLTFLoader.js')?'/three/examples/jsm/loaders/GLTFLoader.js':url.startsWith('https://esm.sh/three@0.170.0')?'/three/build/three.module.js':null;
+   if(!path)return route.abort();
+   // Rewrite relative loader dependencies by redirecting to the local URL.
+   await route.fulfill({status:302,headers:{location:origin+path,'access-control-allow-origin':'*'}});
+  });
+  await studio.goto(origin+'/party-lab/cosmetic-studio.html');
+  const ready=()=>studio.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Hazır'),{},{timeout:90000});
+  const choice=(section,id)=>studio.locator('#'+section+' [data-id="'+id+'"]');
+  await ready();
+  if(await choice('hair','swept').isVisible())throw Error('Male hairstyle shown on Gece');
+  const available=async(section,id)=>{const item=choice(section,id);if(!await item.isEnabled())throw Error('Unavailable '+section+'/'+id);await item.click();if(await item.getAttribute('aria-pressed')!=='true')throw Error('Selection failed '+section+'/'+id);};
+  await available('colors','sapphire');await available('shapes','almond');await available('brows','arch');await available('hair','bob');await available('hairColors','plum');
+  await studio.locator('#blink').click();await studio.locator('#angle').fill('90');await studio.locator('#body').click();await studio.locator('#closeup').click();
+  await studio.screenshot({path:resolve(out,'studio-gece.png'),fullPage:true});
+  await studio.locator('#golge').click();await ready();
+  if(await choice('hair','bob').isVisible())throw Error('Female hairstyle shown on Golge');
+  if(await choice('colors','sapphire').getAttribute('aria-pressed')!=='true')throw Error('Shared eye selection lost');
+  await available('hair','swept');await available('hair','tousled');
+  await studio.locator('#angle').fill('0');await studio.screenshot({path:resolve(out,'studio-golge.png'),fullPage:true});
+  await studio.locator('#gece').click();await ready();
+  if(await choice('hair','bob').getAttribute('aria-pressed')!=='true')throw Error('Character hair selection lost');
+  if(uiErrors.length)throw Error(uiErrors.join('; '));
+  console.log('Cosmetic studio UI: PASS');
+ }catch(error){body.cosmeticErrors.push('studio UI: '+String(error));await studio.screenshot({path:resolve(out,'studio-error.png'),fullPage:true}).catch(()=>{});}
+ finally{await studio.close();}
  if(body.cosmeticErrors.length){writeFileSync(resolve(out,'cosmetic-errors.json'),JSON.stringify(body.cosmeticErrors,null,2));throw Error(body.cosmeticErrors.join('\n'));}
 }finally{await browser?.close();server.close();}
