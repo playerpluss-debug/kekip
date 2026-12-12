@@ -50,6 +50,8 @@ function buildCandidate(donor,target,control){
  const dm=parts(donor,donorProfile),tm=parts(target,oldProfile);
  control.setBlink(0);const neutral=snapshot(donor,dm),original=snapshot(target,tm);
  const frames=BLINK_TARGETS.map((_,i)=>{control.setBlink((i+1)/4);return snapshot(donor,dm);});control.setBlink(0);
+ const faceSign=(model,poses)=>Math.sign(bounds(Object.values(poses)).getCenter(new T.Vector3()).z-new T.Box3().setFromObject(model,true).getCenter(new T.Vector3()).z);
+ assert(faceSign(donor,neutral)===faceSign(target,original)&&faceSign(donor,neutral)!==0,'Yüz eksenleri farklı; otomatik geometri aktarımı durduruldu');
  const group=new T.Group();group.name='EyeCore_candidate';const inverse=target.matrixWorld.clone().invert(),stats=[];
  try{
  for(const side of ['L','R']){
@@ -84,7 +86,7 @@ function setupPanel(model,profile){
  assert(size.x>0,'Göz aralığı geçersiz');
  const body=new T.Box3().setFromObject(model,true), facing=center.z>=body.getCenter(new T.Vector3()).z?0:Math.PI;
  // Neutral head framing from the actual two eye sockets.
- const pivot=new T.Group(),shift=new T.Group(),scene=new T.Scene();
+ const pivot=new T.Group(),shift=new T.Group(),scene=new T.Scene();scene.background=new T.Color(0x201a30);
  shift.add(model);shift.position.copy(center).multiplyScalar(-1);shift.position.y+=size.x*.13;
  pivot.add(shift);pivot.scale.setScalar(1/size.x);scene.add(pivot);
  scene.add(new T.HemisphereLight(0xffffff,0xada4cf,2));const light=new T.DirectionalLight(0xfff0e1,2.1);light.position.set(2,3,4);scene.add(light);
@@ -98,7 +100,7 @@ try{
  const donor=bindEyeCore(g,donorProfile), built=buildCandidate(g,ec,donor);
  // Frame candidate using its replacement parts (old hidden parts are excluded from eye measurement).
  const panels=[setupPanel(e,oldProfile),setupPanel(g,donorProfile),setupPanel(ec,donorProfile)];
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x201a30,1);renderer.outputColorSpace=T.SRGBColorSpace;
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x201a30,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const stage=$('stage');stage.append(renderer.domElement);const views=[...document.querySelectorAll('.view')];
  let playing=false,started=0,raf=0,dirty=true,dead=false,lastW=0,lastH=0;
  function draw(t=0){
