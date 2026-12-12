@@ -66,7 +66,7 @@ export function createVertexNeighborSearch(position,indices){
   visit(root);return nearest;
  };
 }
-export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}){
+export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
  const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.map(c=>[c.name,c]));
  if(clips.size!==288)throw Error('Expected 288 distinct Gece clips');
@@ -112,6 +112,80 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   const material=o.material.clone();material.roughness=.94;material.metalness=0;
   applySkinResponse(material);o.material=material;
  });
+ // Common Face Core replaces the entire legacy face. Do not execute the
+ // expensive legacy repair pipeline for a head that will never be rendered.
+ if(commonFaceBody){
+ // V153: refine the neck silhouette and continuous clothing surface.
+ // Preserve the neck attachment rings, garment openings, joint weights,
+ // animation clips and any relative morph displacement.
+ model.traverse(o=>{
+  if(!o.isMesh||!['Neck','Top_continuous_sleeves','Pants_continuous_hips_legs'].includes(o.name))return;
+  const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
+  if(!p||!n||p.isInterleavedBufferAttribute||p.itemSize!==3)return;
+  const morphs=g.morphAttributes.position||[];
+  if(morphs.some(a=>a.isInterleavedBufferAttribute||a.count!==p.count||a.itemSize!==3))return;
+  g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());
+  if(size.y<=1e-8||size.length()<=1e-8)return;
+  if(o.name==='Neck'){
+   for(let i=0;i<p.count;i++){
+    const h=clamp((p.getY(i)-b.min.y)/size.y,0,1);
+    // Shape the middle only: both existing head/shirt attachments stay fixed.
+    const taper=1-.095*Math.sin(Math.PI*h)**2;
+    const x=center.x+(p.getX(i)-center.x)*taper,z=center.z+(p.getZ(i)-center.z)*taper;
+    const dx=x-p.getX(i),dz=z-p.getZ(i);
+    p.setXYZ(i,x,p.getY(i),z);
+    if(!g.morphTargetsRelative)for(const a of morphs)a.setXYZ(i,a.getX(i)+dx,a.getY(i),a.getZ(i)+dz);
+   }
+   p.needsUpdate=true;for(const a of morphs)a.needsUpdate=true;
+   g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+  }
+  // Smooth duplicate-position normal seams, but retain genuinely sharp
+  // hems and sleeve edges by an angle guard.
+  const eps=Math.max(1e-9,size.length()*.00002),groups=new Map();
+  for(let i=0;i<p.count;i++){
+   const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v/eps)).join(':');
+   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
+  }
+  const normals=Float32Array.from(n.array);
+  for(const ids of groups.values()){
+   if(ids.length<2)continue;
+   for(const i of ids){
+    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
+    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
+    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
+   }
+  }
+  n.needsUpdate=true;
+ });
+
+  const mixer=new THREE.AnimationMixer(model),active=new Map();
+  let current=null,previous=null,elapsed=transition,previousTime=0,lastPhase=0,disposed=false;
+  function setLayer(name,phase,weight){
+   let a=active.get(name);if(!a){a=mixer.clipAction(clips.get(name));a.reset().setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.play();active.set(name,a);}
+   a.enabled=true;a.paused=true;a.time=clamp(phase,0,1)*a.getClip().duration;a.setEffectiveWeight(weight);
+  }
+  function update({action='idle',yaw=0,phase=0,faceTime=0,dt=0,immediate=false}={}){
+   if(disposed)throw Error('Gece actor disposed');
+   if(![yaw,phase,faceTime,dt].every(Number.isFinite)||dt<0)throw RangeError('Invalid Gece frame');
+   const name=clipName(action,yaw),p=loops.has(action)?wrap(phase,1):clamp(phase,0,1);
+   if(name!==current){previous=current;previousTime=lastPhase;current=name;elapsed=0;}
+   if(immediate){previous=null;elapsed=transition;}
+   lastPhase=p;elapsed=Math.min(transition,elapsed+Math.min(.1,dt));
+   const t=transition>0?elapsed/transition:1,w=previous&&transition>0?t*t*(3-2*t):1;
+   const keep=new Set([current]);
+   if(previous&&w<1){keep.add(previous);setLayer(previous,previousTime,1-w);}else previous=null;
+   setLayer(current,p,w);
+   for(const [n,a] of active)if(!keep.has(n)){a.stop();active.delete(n);}
+   mixer.update(0);avatar.updateMatrixWorld(true);return {clip:current,phase:p,blend:w};
+  }
+  function dispose(){
+   if(disposed)return;disposed=true;mixer.stopAllAction();mixer.uncacheRoot(model);avatar.removeFromParent();
+   const gs=new Set(),ms=new Set(),ss=new Set(),ts=new Set();
+   model.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.skeleton)ss.add(o.skeleton);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
+   gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());ss.forEach(x=>x.dispose());ts.forEach(x=>x.dispose());active.clear();
+  }
+  return Object.freeze({avatar,model,pelvis,update,dispose,character:'gece',modelHeight,commonFaceBody:true});
+ }
  // V98.3: baked skin highlights are stored as very bright linear vertex colors.
  // Correct only warm skin vertices of named facial meshes, once at load time.
  const skinMeshes=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid)$/;
