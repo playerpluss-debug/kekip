@@ -12,16 +12,16 @@ import {loadGeceFaceCorePreview} from './gece-face-core-city.mjs?v=505';
 import {loadGolgeCityActor} from './golge-city-glb.mjs?v=8';
 import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=3';
 import {idlePose} from './avatar30-motion.mjs';
-import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=1';
+import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=2';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12));for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
 const camera=new T.OrthographicCamera(-.4,.4,.4,-.4,.01,20),center=new T.Vector3();
-let actor=null,control=null,shapeControl=null,shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0;
+let actor=null,control=null,shapeControl=null,shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0,dirty=true,wasBlinking=false,lastAngle=null;
 const palette={default:'#8a806e',sapphire:'#4583ce',emerald:'#43a66b',amber:'#b47b36',amethyst:'#9761d4',moonlight:'#a7b3c2'};
 for(const [id,item] of Object.entries(IRIS_PRESETS)){const b=document.createElement('button'),dot=document.createElement('span');dot.className='dot';dot.style.background=palette[id];b.append(dot,document.createTextNode(item.label));b.dataset.id=id;b.setAttribute('aria-pressed',String(id===preset));b.disabled=true;b.onclick=()=>{if(!control)return;try{control.set(id);preset=id;refresh();}catch(e){status.textContent='Renk uygulanamadı: '+e.message;}};$('colors').append(b);}
 for(const [id,item] of Object.entries(EYE_SHAPES)){const b=document.createElement('button');b.textContent=item.label;b.dataset.id=id;b.disabled=true;b.onclick=()=>{if(!shapeControl)return;try{shapeControl.set(id);shape=id;refresh();}catch(e){status.textContent='Şekil uygulanamadı: '+e.message;}};$('shapes').append(b);}
-function refresh(){for(const b of $('shapes').children){b.disabled=!shapeControl;b.setAttribute('aria-pressed',String(b.dataset.id===shape));}for(const ch of ['gece','golge'])$(ch).setAttribute('aria-pressed',String(ch===character));for(const b of $('colors').children){b.disabled=!control;b.setAttribute('aria-pressed',String(b.dataset.id===preset));}$('blink').disabled=!control;$('closeup').setAttribute('aria-pressed',String(close));$('body').setAttribute('aria-pressed',String(!close));if(control)status.textContent='Hazır · '+IRIS_PRESETS[preset].label+' / '+EYE_SHAPES[shape].label;}
+function refresh(){dirty=true;for(const b of $('shapes').children){b.disabled=!shapeControl;b.setAttribute('aria-pressed',String(b.dataset.id===shape));}for(const ch of ['gece','golge'])$(ch).setAttribute('aria-pressed',String(ch===character));for(const b of $('colors').children){b.disabled=!control;b.setAttribute('aria-pressed',String(b.dataset.id===preset));}$('blink').disabled=!control;$('closeup').setAttribute('aria-pressed',String(close));$('body').setAttribute('aria-pressed',String(!close));if(control)status.textContent='Hazır · '+IRIS_PRESETS[preset].label+' / '+EYE_SHAPES[shape].label;}
 function release(){shapeControl?.dispose();shapeControl=null;control?.dispose();control=null;actor?.dispose();actor=null;}
 async function select(ch){job?.abort();const current=new AbortController();job=current;character=ch;release();refresh();status.textContent='Karakter hazırlanıyor…';let next=null,iris=null,eyeShape=null;try{
  if(ch==='gece'){next=await loadGeceCityActor({THREE:T,loader,signal:current.signal,commonFaceBody:true});next=await loadGeceFaceCorePreview({THREE:T,loader,actor:next,signal:current.signal,natural:true});if(!next.faceCoreActive)throw Error('Onaylı Gece yüzü yüklenemedi');}
@@ -29,8 +29,9 @@ async function select(ch){job?.abort();const current=new AbortController();job=c
  if(current.signal.aborted||disposed){next.dispose();return;}
  iris=bindIrisCosmetic(next.model,ch);iris.set(preset);eyeShape=bindEyeShape(T,next.model,ch);eyeShape.set(shape);actor=next;control=iris;shapeControl=eyeShape;scene.add(actor.avatar);refresh();
  }catch(e){eyeShape?.dispose();iris?.dispose();next?.dispose();if(current.signal.aborted||disposed)return;status.textContent='Önizleme yüklenemedi: '+e.message;}}
-function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}const t=now/1000;
- if(actor){const elapsed=t-blinkAt,faceTime=elapsed>=0&&elapsed<.34?3.7+elapsed:1;
+function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;dirty=true;}const t=now/1000,elapsed=t-blinkAt,blinking=elapsed>=0&&elapsed<.34,angle=Number($('angle').value);
+ if(!dirty&&!blinking&&!wasBlinking&&angle===lastAngle)return;dirty=false;wasBlinking=blinking;lastAngle=angle;
+ if(actor){const faceTime=blinking?3.7+elapsed:1;
  if(character==='gece')actor.update({action:'idle',yaw:0,phase:0,faceTime,dt:0,immediate:true});
  else actor.update({pose:idlePose(0),yaw:0,faceTime,standingIdle:true,idlePose:idlePose(0)});
  scene.updateMatrixWorld(true);const root=character==='gece'?actor.model.getObjectByName('Gece_Natural_50'):actor.model;
