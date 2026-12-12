@@ -2,10 +2,16 @@ import {attachHairDye,HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
 export {HAIR_DYES};
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
- long:{label:'Uzun saç',character:'gece',file:'Hair_Long.glb'},
- bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb'},
+ bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',fitTag:'gece-natural-50-final-v1'},
+ longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',fitTag:'gece-natural-50-final-v1'},
+ ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',fitTag:'gece-natural-50-final-v1'},
+ bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',fitTag:'gece-natural-50-final-v1'},
+ partedNatural:{label:'Yandan ayrılmış',character:'golge',file:'Golge_Yandan_Ayrilmis.glb',fitTag:'golge-ortak-core-v1'},
+ messyNatural:{label:'Dağınık saç',character:'golge',file:'Golge_Daginik.glb',fitTag:'golge-ortak-core-v1'},
+ shortNatural:{label:'Modern kısa',character:'golge',file:'Golge_Modern_Kisa.glb',fitTag:'golge-ortak-core-v1'},
+ long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb'},
  buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb'},
- parted:{label:'Yandan ayrılmış',character:'golge',file:'Hair_SimpleParted.glb'}
+ parted:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Hair_SimpleParted.glb'}
 });
 // Conservative screenshot-based calibration; final scalp clearance needs visual approval.
 export const HAIR_FIT_PRESETS=Object.freeze({
@@ -317,7 +323,7 @@ function bindLegacyHair(T,model,character){
  return Object.freeze({mount,clear,fit,group,get contactCount(){return contactReport.adjusted;},get contactReport(){return {...contactReport};},setScalpVisible(value){if(scalp)scalp.visible=!!value;},report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
 
-// Authored Gece hair: bind donor-local vertices directly to the approved head.
+// Authored hair: bind character-specific donor-local vertices directly to the approved head.
 // No scalp scan, per-vertex fit, cloned geometry, secondary cap or normal recomputation.
 export function bindQuaterniusHair(T,model,character){
  let legacy=null,active=null,ready=null,disposed=false,dye=null,dyeId='original';
@@ -332,7 +338,7 @@ export function bindQuaterniusHair(T,model,character){
  }
  function fit(settings={}){
   if(disposed)return;
-  if(active!=='bunsNatural'){if(active)legacy?.fit(settings);return;}
+  if(!ready){if(active)legacy?.fit(settings);return;}
   const {width=1,height=1,depth=1,lift=0,forward=0}=settings;
   if(![width,height,depth].every(n=>Number.isFinite(n)&&n>=.75&&n<=1.35)||
      ![lift,forward].every(n=>Number.isFinite(n)&&Math.abs(n)<=.35))throw Error('Saç ayarı geçersiz.');
@@ -342,36 +348,36 @@ export function bindQuaterniusHair(T,model,character){
  }
  function mount(id,scene){
   if(disposed||HAIR_CATALOG[id]?.character!==character)throw Error('Bu saç karakterle uyumlu değil.');
-  if(id!=='bunsNatural'){
+  if(!HAIR_CATALOG[id].fitTag){
    const next=legacy||bindLegacyHair(T,model,character);
    try{next.mount(id,scene);}catch(error){if(!legacy)next.dispose();throw error;}
    legacy=next;clearReady();active=id;dye=attachHairDye(T,legacy.group);dye.set(dyeId);return;
   }
-  const root=model.getObjectByName('Gece_Natural_50');
+  const root=character==='gece'?model.getObjectByName('Gece_Natural_50'):model;
   const shell=root?.getObjectByName('head_neck_implicit');
   const head=model.getObjectByName('head');
-  if(!shell?.isMesh||!head?.isBone)throw Error('Onaylı Gece kafa bağlantısı bulunamadı.');
+  if(!shell?.isMesh||!head?.isBone)throw Error('Onaylı karakter kafa bağlantısı bulunamadı.');
   const meshes=[];scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
   const src=meshes[0],g=src?.geometry;
-  if(meshes.length!==1||src.isSkinnedMesh||src.userData.kekipHairFit!=='gece-natural-50-final-v1'||
+  if(meshes.length!==1||src.isSkinnedMesh||src.userData.kekipHairFit!==HAIR_CATALOG[id].fitTag||
      !g?.getAttribute('position')||!g?.getAttribute('uv')||!g.index||!src.material?.map)
-     throw Error('Gece için hazırlanmış final GLB dosyası gerekli.');
+     throw Error('Bu karaktere özel hazırlanmış saç GLB dosyası gerekli.');
   g.computeBoundingBox();const size=g.boundingBox.getSize(new T.Vector3());
-  if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.1&&n<.7))throw Error('Final saç ölçüsü geçersiz.');
+  if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.075&&n<1.2))throw Error('Final saç ölçüsü geçersiz.');
   model.updateWorldMatrix(true,true);
-  const group=new T.Group();group.name='Gece_PreFitted_Hair';group.matrixAutoUpdate=false;
+  const group=new T.Group();group.name=character+'_PreFitted_Hair';group.matrixAutoUpdate=false;
   group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
   const adjust=new T.Group();adjust.name='Hair_Fit_Adjust';group.add(adjust);adjust.add(scene);
-  const next={group,adjust,scene,pivot:new T.Vector3(0,1.28,-.04)};
+  const next={group,adjust,scene,pivot:character==='gece'?new T.Vector3(0,1.28,-.04):new T.Vector3(0,.02,.005)};
   clearReady();legacy?.clear();head.add(group);ready=next;active=id;fit();dye=attachHairDye(T,group,{authored:true});dye.set(dyeId);
  }
  return Object.freeze({
   mount,clear,fit,setColor,
-  get group(){return active==='bunsNatural'?ready?.group:legacy?.group;},
-  get contactCount(){return active==='bunsNatural'?0:legacy?.contactCount||0;},
-  get contactReport(){return active==='bunsNatural'?zeroReport():legacy?.contactReport||zeroReport();},
-  get report(){return active==='bunsNatural'?{preFitted:true}:legacy?.report;},
-  setScalpVisible(value){if(active!=='bunsNatural')legacy?.setScalpVisible(value);},
+  get group(){return ready?ready?.group:legacy?.group;},
+  get contactCount(){return ready?0:legacy?.contactCount||0;},
+  get contactReport(){return ready?zeroReport():legacy?.contactReport||zeroReport();},
+  get report(){return ready?{preFitted:true}:legacy?.report;},
+  setScalpVisible(value){if(!ready)legacy?.setScalpVisible(value);},
   dispose(){if(disposed)return;clearReady();legacy?.dispose();legacy=null;active=null;dye=null;disposed=true;}
  });
 }
