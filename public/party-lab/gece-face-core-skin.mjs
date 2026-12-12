@@ -33,18 +33,18 @@ export function unifyGeceSkin(T,model,candidate){
   const tint=oldMaterial.color,rr=tint?.r??1,gg=tint?.g??1,bb=tint?.b??1;
   for(let i=0;i<c.count;i++){
    const r=c.getX(i)*rr,g=c.getY(i)*gg,b=c.getZ(i)*bb,w=isFace?weight(r,g,b):1;
-   const light=(r*ir+g*ig+b*ib)/3,shade=1+Math.max(-.30,Math.min(.20,light-1))*(isFace?.24:.32),inv=1-w;
+   const light=(r*ir+g*ig+b*ib)/3,shade=1+Math.max(-.30,Math.min(.20,light-1))*(isFace?.72:.55),inv=1-w;
    c.setXYZ(i,clamp(r*inv+target[0]*shade*w),clamp(g*inv+target[1]*shade*w),clamp(b*inv+target[2]*shade*w));
   }
   c.needsUpdate=true;
   if(!geo.getAttribute('normal'))geo.computeVertexNormals();
   const material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,metalness:0,side:oldMaterial.side,transparent:oldMaterial.transparent,opacity:oldMaterial.opacity,alphaTest:oldMaterial.alphaTest,depthWrite:oldMaterial.depthWrite});
-  // Identical response for every exposed skin surface; tone mapping still applies.
-  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.86, 0.68);\n#include <opaque_fragment>');};
-  material.customProgramCacheKey=()=> 'gece-unified-skin-v41';
+  // Match donor Gölge's actual glTF PBR response (roughness .94,
+  // metallic 0). No unlit color interpolation: preserve normal-dependent
+  // cheek, temple, jaw and neck shading under identical city lighting.
   changes.push({mesh,oldGeometry,oldMaterial,geo,material});mesh.geometry=geo;mesh.material=material;
  }
  }catch(error){for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}throw error;}
  let restored=false;
- return Object.freeze({report:{target,headBase,body:body.map(o=>o.name),face:face.map(o=>o.name)},restore(){if(restored)return;restored=true;for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}}});
+ return Object.freeze({report:{lighting:'golge-standard-pbr',target,headBase,body:body.map(o=>o.name),face:face.map(o=>o.name)},restore(){if(restored)return;restored=true;for(const x of changes){x.mesh.geometry=x.oldGeometry;x.mesh.material=x.oldMaterial;x.geo.dispose();x.material.dispose();}}});
 }
