@@ -155,6 +155,12 @@ try{
   const joined=candidate.getObjectByName('head_neck_implicit'),fit=candidate.userData.neckFit;
   if(!joined.isSkinnedMesh||!fit||!fit.adjusted||fit.base[0]>=fit.base[1])throw Error('Lower neck not seated in body');
   const pp=joined.geometry.getAttribute('position'),nn=joined.geometry.getAttribute('normal'),ww=joined.geometry.getAttribute('skinWeight');
+  if(Math.abs(fit.base[1]- .965)>.003||Math.abs(fit.base[1]-fit.base[0]-.014)>1e-6||Math.abs(fit.headAlignmentZ)>.045)throw Error('Neck not fitted to actual shirt collar');
+  old.avatar.updateMatrixWorld(true);
+  const anchor=old.model.getObjectByName(fit.anchor),baseSamples=[];
+  const localToAnchor=i=>joined.getVertexPosition(i,new T.Vector3()).applyMatrix4(joined.matrixWorld).applyMatrix4(new T.Matrix4().copy(anchor.matrixWorld).invert());
+  for(let i=0;i<ww.count;i++)if(ww.getY(i)>.999999&&baseSamples.length<24)baseSamples.push({i,rest:localToAnchor(i)});
+  if(!baseSamples.length)throw Error('No anchored neck base samples');
   let locked=0;const samples=[];
   for(let i=0;i<pp.count;i++){if(originalPosition[i*3+1]<.985)continue;locked++;
    for(let j=0;j<3;j++)if(pp.array[i*3+j]!==originalPosition[i*3+j]||nn.array[i*3+j]!==originalNormal[i*3+j])throw Error('Approved head position/normal changed');
@@ -183,6 +189,7 @@ try{
      if(actual.distanceTo(rigid)>2e-5)throw Error('Head skinning changed approved rigid pose');
     }
 
+    for(const p of baseSamples)if(localToAnchor(p.i).distanceTo(p.rest)>2e-5)throw Error('Lower neck moves relative to its body anchor');
     checks++;
    }
    actor.update({action:'idle',yaw:0,phase:0,faceTime:1,dt:0,immediate:true});
@@ -199,6 +206,23 @@ try{
     }
    }
    const heads=renderer.domElement.toDataURL('image/png').split(',')[1];
+   // Inspect the connection itself, including the true side and back angles
+   // missed by the previous four-angle comparison.
+   actor.avatar.visible=true;golge.avatar.visible=false;
+   renderer.setSize(1536,768);
+   for(let row=0;row<2;row++){
+    actor.update({action:row?'walk':'idle',yaw:0,phase:.35,faceTime:1,dt:0,immediate:true});
+    actor.avatar.updateMatrixWorld(true);
+    const neckCenter=new T.Vector3(0,.99,0).applyMatrix4(actor.model.matrixWorld);
+    for(let col=0;col<4;col++){
+     const yaw=col*Math.PI/2,cam=new T.OrthographicCamera(-.30,.30,.30,-.30,.01,10);
+     cam.position.copy(neckCenter).add(new T.Vector3(Math.sin(yaw)*3,.035,Math.cos(yaw)*3));cam.lookAt(neckCenter);
+     renderer.setViewport(col*384,(1-row)*384,384,384);renderer.setScissor(col*384,(1-row)*384,384,384);renderer.render(scene,cam);
+    }
+   }
+   const collars=renderer.domElement.toDataURL('image/png').split(',')[1];
+   actor.update({action:'idle',yaw:0,phase:0,faceTime:1,dt:0,immediate:true});
+
    renderer.setSize(1536,768);
    for(let row=0;row<2;row++){
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
@@ -208,10 +232,10 @@ try{
      renderer.setViewport(col*384,(1-row)*384,384,384);renderer.setScissor(col*384,(1-row)*384,384,384);renderer.render(scene,cam);
     }
    }
-   return {heads,body:renderer.domElement.toDataURL('image/png').split(',')[1],checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   return {heads,collars,body:renderer.domElement.toDataURL('image/png').split(',')[1],checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
- writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));
+ writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
  writeFileSync(resolve(out,'natural-body-comparison.png'),Buffer.from(body.body,'base64'));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
