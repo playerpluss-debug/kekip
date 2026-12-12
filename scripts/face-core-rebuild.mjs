@@ -217,6 +217,18 @@ try{
    nn.needsUpdate=true;
    // Use the retained triangle set for bounds rather than the unused lower vertices.
    const used=new T.Box3();for(const k of kept)used.expandByPoint(new T.Vector3().fromBufferAttribute(p,k));geo.boundingBox=used;geo.computeBoundingSphere();
+   // Restore the visible neck length: raise the head while preserving the existing animated neck.
+   candidate.position.y+=.034;
+   // Upper lid pigment is independent of its morph geometry. Soften the wide
+   // warm dark band while leaving the globe's lashes, iris and pupils alone.
+   for(const name of ['Golge_lid_upper_L','Golge_lid_upper_R']){
+    const lid=candidate.getObjectByName(name),c=lid.geometry.getAttribute('color');
+    for(let i=0;i<c.count;i++){
+     const r=c.getX(i),g=c.getY(i),b=c.getZ(i),w=.55*smooth01((r-.22)/.20)*(1-smooth01((r-.69)/.24))*smooth01((r-g-.06)/.11);
+     c.setXYZ(i,r+(Math.min(.99,r+.23)-r)*w,g+(.67-g)*w,b+(.55-b)*w);
+    }
+    c.needsUpdate=true;
+   }
    candidate.updateMatrixWorld(true);candidateBounds.setFromObject(candidate,true);
    // Candidate vertices already use legacy model world coordinates in rest pose.
    // Keep them in that frame while inheriting the head bone's animated transform.
@@ -230,8 +242,8 @@ try{
    if(neck)neck.visible=true;
    // Soft diffuse fill is limited to exposed skin; iris and clothing shaders stay intact.
    const skinFill=mat=>{
-    mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.86, 0.48);\n#include <opaque_fragment>');};
-    mat.customProgramCacheKey=()=> 'gece-facecore-soft-skin-v36';mat.needsUpdate=true;
+    mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.98, 0.70);\n#include <opaque_fragment>');};
+    mat.customProgramCacheKey=()=> 'gece-facecore-soft-skin-v37';mat.needsUpdate=true;
    };
    candidate.traverse(o=>{if(o.isMesh&&!/^eye_/.test(o.name)&&o.material?.isMeshStandardMaterial)skinFill(o.material);});
    const litSkin=[];trial.scene.traverse(o=>{if(!o.isMesh||! /^(?:Neck|Arm_hand_[LR])$/.test(o.name)||!o.geometry.getAttribute('color'))return;const old=o.material;if(old?.isMeshBasicMaterial){if(!o.geometry.getAttribute('normal'))o.geometry.computeVertexNormals();o.material=new T.MeshStandardMaterial({color:old.color,vertexColors:true,side:old.side,roughness:1,metalness:0});}if(o.material?.isMeshStandardMaterial){skinFill(o.material);litSkin.push(o.name);}});
@@ -242,7 +254,7 @@ try{
    const models=[old,trial],mixers=models.map(g=>new T.AnimationMixer(g.scene));
    const sceneList=models.map(g=>{const sc=new T.Scene();sc.add(g.scene,new T.HemisphereLight(0xffffff,0xada4cf,2));const l=new T.DirectionalLight(0xfff0e1,2.1);l.position.set(2,3,4);sc.add(l);return sc;});
    const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4],['Body_SeatedIdle_000',.35,0],['Body_FishCast_000',.45,Math.PI/4]];
-   const report={headBone:headBone.name,hidden,litSkin,neckRetained:neck?.visible===true,retainedHeadTriangles:kept.length/3,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
+   const report={headBone:headBone.name,hidden,litSkin,neckRetained:neck?.visible===true,headLift:candidate.position.y,retainedHeadTriangles:kept.length/3,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
    const neutral=headBone.matrixWorld.clone();
    renderer.setSize(1080,360*samples.length);
    for(let row=0;row<samples.length;row++){
