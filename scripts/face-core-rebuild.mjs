@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_3';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_3_1';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -74,7 +74,7 @@ try{
   const xs=seam.map(p=>Math.abs(p[0])).sort((a,b)=>a-b),mouthHalf=Math.max(.025,xs[Math.floor(.98*(xs.length-1))]);
   function seamY(x){
    let sy=0,sw=0;const u=Math.abs(x);
-   for(const p of seam){const w=Math.exp(-((p[0]*p[0]-u*u)/(.00048+u*.006))**2);sy+=w*p[1];sw+=w;}
+   for(const p of seam){const w=Math.exp(-(((p[0]*p[0]-u*u)/(.00048+u*.006))**2));sy+=w*p[1];sw+=w;}
    return sw>1e-10?sy/sw:seam.reduce((a,p)=>a+p[1],0)/seam.length;
   }
   const mouthCenter=seamY(0);
@@ -188,5 +188,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-1.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
