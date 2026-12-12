@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle} from '../public/party-lab/avatar-quaternius-hair.mjs';
+import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle,rootContact} from '../public/party-lab/avatar-quaternius-hair.mjs';
 const bands=[[0,1,2,3],[1,2,3,4],[2,3,4,5],[3,4,5,6],[4,5,6,7]];
 assert.deepEqual(interpolateCrownBand(bands,-1),bands[0]);
 assert.deepEqual(interpolateCrownBand(bands,1),bands[4]);
@@ -38,3 +38,11 @@ const clipped=clipScalpTriangle([p(0,-1),p(1,1),p(2,1)]);
 assert.equal(clipped.length,4);assert.ok(clipped.every(v=>v.d>=0));
 assert.deepEqual(clipped[0].p,[.5,0,0]);
 console.log('Scalp hairline and triangle clipping verified');
+
+assert.equal(rootContact(-.1,.3,0,'buns'),0);
+assert.equal(rootContact(.5,.3,0,'buns'),0);
+assert.equal(rootContact(.08,-1,0,'long'),0);
+assert.equal(rootContact(.08,1.3,0,'buns'),0);
+assert.ok(rootContact(.08,.3,0,'parted')>0);
+assert.ok(rootContact(.08,.3,1,'long')<rootContact(.08,.3,0,'long'));
+console.log('Root contact mask protects tips and outer silhouette');

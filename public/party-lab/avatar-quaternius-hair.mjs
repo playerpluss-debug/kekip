@@ -88,18 +88,66 @@ function buildScalpGeometry(T,shell,eyeY,rise,center,size){
   if(n.lengthSq()<.1)n.set(x,(p.y-eyeY)/rise,z).normalize();
   data.push({p:p.clone().addScaledVector(n,offset).toArray(),n:n.toArray(),d:(p.y-eyeY)/rise-scalpHairline(frontness)});
  }
- const vertices=[],normal=[];
+ const vertices=[],normal=[],colors=[];
  for(let i=0;i+2<count;i+=3){
   const poly=clipScalpTriangle([data[at(i)],data[at(i+1)],data[at(i+2)]]);
   for(let j=1;j+1<poly.length;j++)for(const q of [poly[0],poly[j],poly[j+1]]){
    vertices.push(...q.p);normal.push(...n.fromArray(q.n).normalize().toArray());
+   const shade=.73+.27*smooth(0,.32,q.d);colors.push(shade,shade,shade);
   }
  }
  if(!vertices.length)throw Error('Saç tabanı için kafa yüzeyi bulunamadı.');
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
  g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  g.computeBoundingSphere();return g;
+}
+// Contact corrections only affect vertices near the fitted scalp. Free locks,
+// tips and the outer crown are deliberately excluded by a smooth distance mask.
+export function rootContact(gap,t,frontness,id){
+ if(gap<=0||!Number.isFinite(gap))return 0;
+ const near=smooth(.012,.045,gap)*(1-smooth(.14,.32,gap));
+ const region=smooth(-.35,.08,t)*(1-smooth(.70,1.12,t));
+ const fringe=id==='long'?1-.7*smooth(.45,.9,frontness):1;
+ return .55*near*region*fringe;
+}
+function refineScalpContact(T,g,cap,id,target,base,size,rise){
+ const preset=defaultHairFit(id);
+ const scale=new T.Vector3(base.x*preset.width,base.y*preset.height,base.z*preset.depth);
+ const translation=target.clone().add(new T.Vector3(0,preset.lift*rise,preset.forward*size.z));
+ const origin=target.clone().add(new T.Vector3(0,.28*rise,0));
+ const ray=new T.Raycaster(),v=new T.Vector3(),dir=new T.Vector3();
+ const p=g.getAttribute('position'),old=g.getAttribute('color'),colors=new Float32Array(p.count*3);
+ cap.updateMatrixWorld(true);
+ let adjusted=0;
+ for(let i=0;i<p.count;i++){
+  v.fromBufferAttribute(p,i).multiply(scale).add(translation);
+  const t=(v.y-target.y)/rise;
+  dir.copy(v).sub(origin);const distance=dir.length();
+  let shade=1;
+  if(distance>1e-6&&t>-.45&&t<1.35){
+   dir.divideScalar(distance);ray.set(origin,dir);
+   // The temporary double-sided cap lets rays originate inside the skull.
+   const hit=ray.intersectObject(cap,false)[0];
+   if(hit){
+    const gap=(distance-hit.distance)/rise;
+    const weight=rootContact(gap,t,dir.z,id);
+    if(weight>0){
+     const shift=Math.min(gap*weight,Math.max(0,gap-.018))*rise;
+     v.addScaledVector(dir,-shift);
+     v.sub(translation).divide(scale);p.setXYZ(i,v.x,v.y,v.z);adjusted++;
+    }
+    if(gap>=-.025)shade=1-.24*(1-smooth(.025,.28,Math.max(0,gap)))*smooth(-.42,.05,t);
+   }
+  }
+  colors[i*3]=(old?old.getX(i):1)*shade;
+  colors[i*3+1]=(old?old.getY(i):1)*shade;
+  colors[i*3+2]=(old?old.getZ(i):1)*shade;
+ }
+ p.needsUpdate=true;g.setAttribute('color',new T.BufferAttribute(colors,3));
+ g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+ return adjusted;
 }
 function styleHairMaterial(material,id){
  for(const m of [].concat(material)){
@@ -108,6 +156,7 @@ function styleHairMaterial(material,id){
   if('metalness' in m)m.metalness=0;
   if('clearcoat' in m)m.clearcoat=0;
   if('envMapIntensity' in m)m.envMapIntensity=.35;
+  m.vertexColors=true;
   m.needsUpdate=true;
  }
 }
@@ -155,8 +204,8 @@ export function bindQuaterniusHair(T,model,character){
  }
  const group=new T.Group();group.name='Quaternius_Hair_Pilot';group.matrixAutoUpdate=false;
  group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);head.add(group);
- let asset=null,mesh=null,scalp=null,disposed=false;
- function clear(){if(scalp){scalp.removeFromParent();scalp.geometry.dispose();scalp.material.dispose();scalp=null;}if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh=null;}if(asset){disposeHairAsset(asset);asset=null;}}
+ let asset=null,mesh=null,scalp=null,disposed=false,contactCount=0;
+ function clear(){contactCount=0;if(scalp){scalp.removeFromParent();scalp.geometry.dispose();scalp.material.dispose();scalp=null;}if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh=null;}if(asset){disposeHairAsset(asset);asset=null;}}
  function fit({width=1,height=1,depth=1,lift=0,forward=0}={}){
   if(![width,height,depth].every(n=>Number.isFinite(n)&&n>=.75&&n<=1.35)||![lift,forward].every(n=>Number.isFinite(n)&&Math.abs(n)<=.35))throw Error('Saç ayarı geçersiz.');
   if(!mesh)return;
@@ -174,11 +223,15 @@ export function bindQuaterniusHair(T,model,character){
   let scalpGeo;
   try{fitGeometry(g,id);scalpGeo=buildScalpGeometry(T,shell,eyeY,eyeToTop,center,size);}
   catch(error){g.dispose();scalpGeo?.dispose();throw error;}
+  const cap=new T.Mesh(scalpGeo,new T.MeshStandardMaterial({color:hairLook[id].scalp,roughness:.95,metalness:0,vertexColors:true,side:T.DoubleSide}));
+  let count;
+  try{count=refineScalpContact(T,g,cap,id,target,base,size,eyeToTop);}
+  catch(error){g.dispose();scalpGeo.dispose();cap.material.dispose();throw error;}
+  cap.material.side=T.FrontSide;cap.material.needsUpdate=true;
   styleHairMaterial(src.material,id);
   const next=new T.Mesh(g,src.material);next.name='Hair_'+id;
-  const cap=new T.Mesh(scalpGeo,new T.MeshStandardMaterial({color:hairLook[id].scalp,roughness:.95,metalness:0}));
   cap.name='Hair_Scalp_'+id;
-  clear();asset=scene;mesh=next;scalp=cap;group.add(cap,next);fit(defaultHairFit(id));
+  clear();contactCount=count;asset=scene;mesh=next;scalp=cap;group.add(cap,next);fit(defaultHairFit(id));
  }
- return Object.freeze({mount,clear,fit,group,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
+ return Object.freeze({mount,clear,fit,group,get contactCount(){return contactCount;},report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
