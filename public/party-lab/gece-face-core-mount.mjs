@@ -63,6 +63,7 @@ export function prepareGeceFaceCandidate(T,candidate){
  const required=['head_neck_implicit','Golge_lid_upper_L','Golge_lid_upper_R'];
  for(const name of required)if(!candidate.getObjectByName(name)?.isMesh)throw Error('Missing candidate '+name);
  const probe=bindEyeCore(candidate,EYE_PROFILES.golge);probe.dispose();
+ const natural=candidate.name==='Gece_Natural_50';
    // Preserve the original skinned neck and remove ONLY the donor's lower neck.
    // The exported donor section at y=.965-.975 spans x=+/- .064,
    // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
@@ -91,6 +92,12 @@ export function prepareGeceFaceCandidate(T,candidate){
    candidate.position.y+=.034;
    // Undo the donor-to-Gece global .94 depth compression uniformly.
    // All eyes, eyelids and morph endpoints share the same transform.
+   if(natural){
+    // The new asset already preserves donor depth and eye/eyelid geometry.
+    // Do not apply any of the old 3.3.2 corrective warps or pigment patches.
+    candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
+    return {retainedHeadTriangles:kept.length/3,natural:true};
+   }
    candidate.scale.z/= .94;
    // Upper lid pigment is independent of its morph geometry. Soften the wide
    // warm dark band while leaving the globe's lashes, iris and pupils alone.
