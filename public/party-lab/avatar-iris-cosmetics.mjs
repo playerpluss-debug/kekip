@@ -14,11 +14,13 @@ export function bindIrisCosmetic(model,character){
  if(!['gece','golge'].includes(character))throw Error('Unsupported iris profile');
  const root=character==='gece'?model.getObjectByName('Gece_Natural_50'):model;
  if(!root)throw Error('Approved face asset required');
+ root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();
  const eyes=['eye_L','eye_R'].map(name=>{
   const mesh=root.getObjectByName(name),c=mesh?.geometry?.getAttribute('color');
   if(!mesh?.isMesh||!c||![3,4].includes(c.itemSize))throw Error('Invalid iris attribute '+name+' size='+c?.itemSize);
   // Access only RGB components; GLTFLoader can expose interleaved or RGBA buffers.
   const rgb=new Float64Array(c.count*3),mask=new Float32Array(c.count);
+  const p=mesh.geometry.getAttribute('position'),v=mesh.position.clone(),to=inverse.clone().multiply(mesh.matrixWorld);
   let selected=0;
   for(let i=0;i<c.count;i++){
    const r=c.getX(i),g=c.getY(i),b=c.getZ(i);rgb.set([r,g,b],i*3);
@@ -27,7 +29,11 @@ export function bindIrisCosmetic(model,character){
    // Use chromatic contrast instead of a brightness cutoff. The bright
    // golden lower iris is still pigment, not a white specular highlight.
    const hue=character==='gece'?smooth(.018,.065,g-r)*smooth(.012,.05,g-b):smooth(.018,.085,r-b)*smooth(.035,.16,Math.max(r,g)-b);
-   const w=hue*smooth(.018,.055,lum(r,g,b));
+   // Restrict the original amber profile to the actual iris footprint.
+   // Warm whites and reflections outside the iris are not cosmetics.
+   let spatial=1;
+   if(character==='golge'){v.fromBufferAttribute(p,i).applyMatrix4(to);const radius=Math.hypot((Math.abs(v.x)-.1216)/.054,(v.y-1.40247)/.047);spatial=1-smooth(.88,1.16,radius);}
+   const w=hue*smooth(.018,.055,lum(r,g,b))*spatial*(1-smooth(.62,.92,Math.min(r,g,b)));
    mask[i]=w;if(w>.10)selected++;
   }
   if(selected<100||selected>c.count*.85)throw Error('Unexpected iris pigment coverage '+name+': '+selected+'/'+c.count);
