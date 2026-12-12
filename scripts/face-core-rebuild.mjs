@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_2';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_3';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -35,7 +35,7 @@ try{
   function browCenter(x){const line=browLines[x<0?0:1],u=Math.abs(x);if(!line.length)return 1.49;let a=line[0],b=line[line.length-1];for(let i=1;i<line.length;i++)if(u<=line[i].x){a=line[i-1];b=line[i];break;}return a.y+(b.y-a.y)*Math.max(0,Math.min(1,(u-a.x)/Math.max(b.x-a.x,1e-5)));}
   // Continuous deformation in the donor head frame. The same map is used
   // for skull, ears, eye sockets, and EVERY blink endpoint.
-  function warp(x,y,z){
+  function warpBase(x,y,z){
    const t=y-1.40247,front=Math.exp(-(((z-.19)/.19)**2)),jaw=Math.exp(-(((y-1.23)/.095)**2));
    const brow=Math.exp(-(((y-1.49)/.07)**2)),cheek=Math.exp(-(((y-1.34)/.055)**2));
    // Smooth bilateral field: unlike abs(x), its first derivative is zero on the nose bridge.
@@ -43,8 +43,7 @@ try{
    const ear=smooth01((Math.abs(x)-.185)/.055)*Math.exp(-(((y-1.35)/.12)**2));
    // A smooth analytic arch avoids normal discontinuities at measured brow-bin boundaries.
    const u=x*x, browY=1.49+.018*Math.exp(-(((u-.016)/.013)**2)),browWeight=Math.exp(-(((y-browY)/.038)**2))*smooth01((z-.10)/.10)*smooth01((Math.abs(x)-.035)/.05)*smooth01((.228-Math.abs(x))/.045);
-   // Measured exported mouth seam is at y=1.045, not 1.058. Lift actual corners rather than painting above it.
-   const lipLift=(.002+.013*smooth01(Math.abs(x)/.042))*Math.exp(-((x/.066)**4)-(((y-1.274)/.023)**2))*smooth01((z-.16)/.07);
+   // Mouth correction is fitted once to the donor's actual seam below.
    const noseTip=.0045*Math.exp(-((x/.035)**2)-(((y-1.329)/.028)**2))*smooth01((z-.19)/.075);
    const orbital=ex*smooth01((z-.12)/.13);
    // Continuous depth compression of the orbital surface, lids and every blink endpoint.
@@ -55,19 +54,41 @@ try{
    const aperture=Math.exp(-((dx/.130)**2)-((t/.140)**2))*smooth01((z-.035)/.14);
    const eyeWiden=Math.sign(x)*(.006+.17*dx)*aperture*smooth01(ax/.045);
    const eyeHeight=.34*t*aperture;
-   const forehead=.061*smooth01((y-1.46)/.245);
+   const forehead=.034*smooth01((y-1.46)/.245);
    const cheekRound=.007*Math.exp(-(((ax-.146)/.100)**2)-(((y-1.31)/.100)**2))*smooth01((z-.02)/.18);
-   const p=[.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear+eyeWiden+Math.sign(x)*cheekRound,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift+forehead+eyeHeight,z*.94-.040-.009*orbital-eyeDepth+noseTip];
-   // Exported 3.1 lip seam: corners at x=.04,y=1.047,z=.1895;
-   // inner seam at x=.03,y=1.049,z=.193. Apply a local smooth correction
-   // in the measured output frame, avoiding changes to the nose and eyes.
-   const mouthRegion=Math.exp(-((p[0]/.059)**4)-(((p[1]-1.048)/.020)**2))*smooth01((p[2]-.150)/.032);
-   p[1]+=(-.004+.021*smooth01(Math.abs(p[0])/.044))*mouthRegion;
+   const p=[.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear+eyeWiden+Math.sign(x)*cheekRound,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+forehead+eyeHeight,z*.94-.040-.009*orbital-eyeDepth+noseTip];
    // Reduce the inward brow slope without introducing a discontinuity.
    const innerBrow=Math.exp(-(((Math.abs(p[0])-.060)/.033)**2)-(((p[1]-1.286)/.030)**2))*smooth01((p[2]-.10)/.08);
    p[1]+=.010*innerBrow;
    return p;
   }
+  // Fit a continuous smile to actual dark seam vertices in the unmodified donor.
+  // One correction field, no stacked mouth lifts or painted second mouth.
+  const seam=[];
+  for(let i=0;i<sp.count;i++){
+   sv.fromBufferAttribute(sp,i).applyMatrix4(skull.matrixWorld);
+   if(sv.y<1.215||sv.y>1.315||sv.z<.165||Math.abs(sv.x)>.085||Math.max(sc.getX(i),sc.getY(i),sc.getZ(i))>.29)continue;
+   const p=warpBase(sv.x,sv.y,sv.z);seam.push(p);
+  }
+  if(seam.length<8)throw Error('Insufficient donor mouth seam samples: '+seam.length);
+  const xs=seam.map(p=>Math.abs(p[0])).sort((a,b)=>a-b),mouthHalf=Math.max(.025,xs[Math.floor(.98*(xs.length-1))]);
+  function seamY(x){
+   let sy=0,sw=0;const u=Math.abs(x);
+   for(const p of seam){const w=Math.exp(-((p[0]*p[0]-u*u)/(.00048+u*.006))**2);sy+=w*p[1];sw+=w;}
+   return sw>1e-10?sy/sw:seam.reduce((a,p)=>a+p[1],0)/seam.length;
+  }
+  const mouthCenter=seamY(0);
+  function smileY(x){return mouthCenter+.009*Math.min(1.35,(x/mouthHalf)**2);}
+  function warp(x,y,z){
+   const p=warpBase(x,y,z),u=Math.abs(p[0]);
+   if(u<mouthHalf+.028&&Math.abs(p[1]-mouthCenter)<.065&&p[2]>.135){
+    const current=seamY(Math.min(u,mouthHalf)),target=smileY(Math.min(u,mouthHalf));
+    const mask=(1-smooth01((u-mouthHalf-.002)/.022))*Math.exp(-(((p[1]-current)/.023)**2))*smooth01((p[2]-.135)/.035);
+    p[1]+=(target-current)*mask;
+   }
+   return p;
+  }
+  console.log('Donor mouth fit: '+JSON.stringify({samples:seam.length,half:mouthHalf,center:mouthCenter}));
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
    const h=1e-4,a=warp(x+h,y,z),b=warp(x-h,y,z),c=warp(x,y+h,z),d=warp(x,y-h,z),e=warp(x,y,z+h),f=warp(x,y,z-h);
@@ -94,7 +115,7 @@ try{
     let rgb=[r,gr,b];
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
     else {const skin=smooth01((r-.24)/.20)*smooth01((gr-.14)/.16)*smooth01((b-.10)/.15)*smooth01((r-gr-.015)/.075);rgb=[clamp(r*(1+(skinTone.x-1)*skin)),clamp(gr*(1+(skinTone.y-1)*skin)),clamp(b*(1+(skinTone.z-1)*skin))];}
-    if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.68*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=1.044+.016*smooth01(Math.abs(p[0])/.044);const lipMask=Math.exp(-((p[0]/.047)**4)-(((p[1]-lipY)/.009)**2))*smooth01((p[2]-.165)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.08+.66*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
+    if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.68*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=smileY(p[0]);const lipMask=(1-smooth01((Math.abs(p[0])-mouthHalf)/.012))*Math.exp(-(((p[1]-lipY)/.010)**2))*smooth01((p[2]-.150)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.045+.66*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
     if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.78*dark*upper*smooth01((outer-.18)/.46);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.30,.17,.12][j]*edgeWeight);}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
@@ -167,5 +188,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-2.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
