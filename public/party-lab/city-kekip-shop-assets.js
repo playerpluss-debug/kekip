@@ -3,7 +3,7 @@
 (function(root){'use strict';
  const folder='./city-art/kekip-shop-modern/',keys=['shoe-wall','fitting','cubby','folded','rack','gondola','mirror','cash','rings','watches','mannequins'];
  let manifest=null,phase='idle',error=null,pending=null,nextRetry=0;
- const images=new Map();
+ const images=new Map(),styled=new Map();let stylingWarning=null;
  function load(key,record){
   if(images.has(key))return Promise.resolve(images.get(key));
   return new Promise((resolve,reject)=>{
@@ -23,12 +23,59 @@
    if(!manifest){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
     try{const res=await fetch(folder+'manifest.json',{cache:'no-cache',signal:ctrl.signal});if(!res.ok)throw Error('Asset manifest HTTP '+res.status);const j=await res.json();if(j.version!==2||j.projection?.pixels_per_tile!==128||!valid(j.room)||!keys.every(k=>valid(j.models?.[k])))throw Error('Invalid modern shop manifest');manifest=j;}finally{clearTimeout(timer);}
    }
-   await Promise.all([load('room',manifest.room),...keys.map(k=>load(k,manifest.models[k]))]);phase='ready';return true;
+   await Promise.all([load('room',manifest.room),...keys.map(k=>load(k,manifest.models[k]))]);prepareStyle();phase='ready';return true;
   })().catch(e=>{phase='waiting';error=String(e.message||e);nextRetry=Date.now()+10000;return false;}).finally(()=>{pending=null;});
   return pending;
  }
+ // Derive a single cached colour variant of the real glass display sprites.
+ function styleCase(key){
+  const img=images.get(key),c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+  const data=g.getImageData(0,0,c.width,c.height),p=data.data;
+  for(let i=0;i<p.length;i+=4){
+   if(!p[i+3])continue;
+   const r=p[i],v=p[i+1],b=p[i+2],hi=Math.max(r,v,b),lo=Math.min(r,v,b);
+   // Preserve neutral marble and glass; recolour saturated warm trim and cabinet panels.
+   if(r>v*1.16&&r>b*1.30&&hi-lo>30){
+    const light=.2126*r+.7152*v+.0722*b;
+    const gold=v>r*.50,weight=gold?.90:.86;
+    const target=gold?[light*.88+23,light*.77+17,light*1.00+35]:[light*.72+48,light*.56+30,light*.94+65];
+    for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,p[i+j]*(1-weight)+target[j]*weight));
+   }
+  }
+  g.putImageData(data,0,0);styled.set(key,c);
+ }
+ // Architectural finishes and lighting are baked once, never per frame.
+ function styleRoom(){
+  const img=images.get('room'),v=manifest.room,c=document.createElement('canvas');c.width=v.size[0];c.height=v.size[1];
+  const g=c.getContext('2d');g.drawImage(img,0,0);
+  const unit=128/Math.SQRT2,point=(x,y,z=0)=>[v.anchor[0]+(x-y-1)*unit,v.anchor[1]+(x+y-15)*unit*.5-z*128/Math.SQRT2/48];
+  const path=pts=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();};
+  const floor=[point(0,0),point(16,0),point(16,14),point(0,14)];
+  g.save();path(floor);g.clip();
+  g.fillStyle='#b6a3c4';g.globalAlpha=.15;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;
+  // Soft warm pools on the stone, retaining the tile geometry.
+  for(const [x,y,r] of [[3,3,2.3],[8,2.5,2.8],[12.4,3.2,2.4],[4.5,7,2.6],[11,8,2.6],[8,11.5,2.8]]){
+   const [px,py]=point(x,y);g.save();g.translate(px,py);g.scale(1,.50);
+   const radius=r*unit,glow=g.createRadialGradient(0,0,0,0,0,radius);
+   glow.addColorStop(0,'#ffdfab42');glow.addColorStop(.45,'#ffedca20');glow.addColorStop(1,'#ffedca00');
+   g.fillStyle=glow;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();
+  }
+  g.restore();
+  // Integrated linear wall lights, following the exact isometric wall planes.
+  function rail(a,b){
+   g.save();g.lineCap='round';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle='#ffe1aa35';g.lineWidth=20;g.shadowColor='#ffe0ad';g.shadowBlur=22;g.stroke();
+   g.shadowBlur=0;g.strokeStyle='#d9bca2';g.lineWidth=6;g.stroke();g.strokeStyle='#fff2d6';g.lineWidth=3;g.stroke();g.restore();
+  }
+  for(const [a,b] of [[.8,4.3],[5.0,9.0],[9.7,13.2]])rail(point(0,a,128),point(0,b,128));
+  for(const [a,b] of [[.8,4.8],[5.5,10.2],[10.9,15.2]])rail(point(a,0,128),point(b,0,128));
+  styled.set('room',c);
+ }
+ function prepareStyle(){
+  try{styleRoom();styleCase('rings');styleCase('watches');}catch(e){stylingWarning=String(e.message||e);}
+ }
  function draw(g,key,x,y,zoom){
-  const v=key==='room'?manifest?.room:manifest?.models?.[key],img=images.get(key);if(!v||!img)return false;
+  const v=key==='room'?manifest?.room:manifest?.models?.[key],img=styled.get(key)||images.get(key);if(!v||!img)return false;
   const sc=Math.SQRT2*48*zoom/128;
   g.drawImage(img,x-v.anchor[0]*sc,y-v.anchor[1]*sc,v.size[0]*sc,v.size[1]*sc);return true;
  }
@@ -59,5 +106,5 @@
   if(!drawAvatar?.(g,ix,iy,iw,ih)){g.fillStyle='#d6c8e7';g.font='11px system-ui';g.fillText('Karakter hazırlanıyor…',x+w/2,iy+ih/2);}
   g.fillStyle='#d5c4e7';g.font='11px system-ui';g.fillText('Bitir veya hareket et',x+w/2,y+h-12);g.restore();
  }
- root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:2,phase,error,loaded:images.size,total:keys.length+1})});
+ root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:3,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+1})});
 })(window);
