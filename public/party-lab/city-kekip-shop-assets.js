@@ -2,6 +2,8 @@
    Attribution and license notices: city-art/kekip-shop-modern/CREDITS.txt */
 (function(root){'use strict';
  const folder='./city-art/kekip-shop-modern/',keys=['shoe-wall','fitting','cubby','folded','rack','gondola','mirror','cash','rings','watches','mannequins'];
+ const decorKeys=['fig','lily','lobby','rug','pouf','seller'];
+ let decorManifest=null;
  let manifest=null,phase='idle',error=null,pending=null,nextRetry=0;
  const images=new Map(),styled=new Map();let stylingWarning=null;
  function load(key,record){
@@ -23,7 +25,11 @@
    if(!manifest){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
     try{const res=await fetch(folder+'manifest.json',{cache:'no-cache',signal:ctrl.signal});if(!res.ok)throw Error('Asset manifest HTTP '+res.status);const j=await res.json();if(j.version!==2||j.projection?.pixels_per_tile!==128||!valid(j.room)||!keys.every(k=>valid(j.models?.[k])))throw Error('Invalid modern shop manifest');manifest=j;}finally{clearTimeout(timer);}
    }
-   await Promise.all([load('room',manifest.room),...keys.map(k=>load(k,manifest.models[k]))]);prepareStyle();phase='ready';return true;
+   if(!decorManifest){
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+    try{const res=await fetch(folder+'decor-manifest.json',{cache:'no-cache',signal:ctrl.signal});if(!res.ok)throw Error('Dekor manifest HTTP '+res.status);const j=await res.json();if(j.version!==1||!decorKeys.every(k=>valid(j.models?.[k])))throw Error('Invalid decoration manifest');decorManifest=j;}finally{clearTimeout(timer);}
+   }
+   await Promise.all([load('room',manifest.room),...keys.map(k=>load(k,manifest.models[k])),...decorKeys.map(k=>load(k,decorManifest.models[k]))]);prepareStyle();phase='ready';return true;
   })().catch(e=>{phase='waiting';error=String(e.message||e);nextRetry=Date.now()+10000;return false;}).finally(()=>{pending=null;});
   return pending;
  }
@@ -75,7 +81,7 @@
   try{styleRoom();styleCase('rings');styleCase('watches');}catch(e){stylingWarning=String(e.message||e);}
  }
  function draw(g,key,x,y,zoom){
-  const v=key==='room'?manifest?.room:manifest?.models?.[key],img=styled.get(key)||images.get(key);if(!v||!img)return false;
+  const v=key==='room'?manifest?.room:(manifest?.models?.[key]||decorManifest?.models?.[key]),img=styled.get(key)||images.get(key);if(!v||!img)return false;
   const sc=Math.SQRT2*48*zoom/128;
   g.drawImage(img,x-v.anchor[0]*sc,y-v.anchor[1]*sc,v.size[0]*sc,v.size[1]*sc);return true;
  }
@@ -85,6 +91,7 @@
    g.save();g.font='600 15px system-ui';g.fillStyle='#e5d6f6';g.textAlign='center';g.fillText(phase==='waiting'?'Mağaza modelleri yüklenemedi. Yeniden deneniyor…':'KEKIP Mağaza hazırlanıyor…',width/2,height/2);g.restore();return true;
   }
   draw(g,'room',...P(8,7),zoom);
+  draw(g,'rug',...P(7.8,10.2,.6),zoom);
   for(const o of W.objects){const q=P(o.x,o.y,.4);g.save();g.translate(...q);g.scale(1,.49);const radius=Math.max(16,Math.hypot(o.w,o.h)*24)*zoom;const grad=g.createRadialGradient(0,0,0,0,0,radius);grad.addColorStop(0,'#4c3d6230');grad.addColorStop(1,'#4c3d6200');g.fillStyle=grad;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();}
   const player={id:'@shop-player',x:p.x,y:p.y};
   const depth=o=>o.x+o.y+(o.asset?Math.min(o.w,o.h)*.15:0);
@@ -106,5 +113,5 @@
   if(!drawAvatar?.(g,ix,iy,iw,ih)){g.fillStyle='#d6c8e7';g.font='11px system-ui';g.fillText('Karakter hazırlanıyor…',x+w/2,iy+ih/2);}
   g.fillStyle='#d5c4e7';g.font='11px system-ui';g.fillText('Bitir veya hareket et',x+w/2,y+h-12);g.restore();
  }
- root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:3,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+1})});
+ root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:4,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+decorKeys.length+1})});
 })(window);
