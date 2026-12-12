@@ -1,0 +1,3 @@
+KEKIP Mağaza decoration — game-specific renders.
+Vinish.dev: Fiddle Leaf Fig, Peace Lily, Round Lobby Ottoman, Round Shag Rug, Modern Ottoman. https://vinish.dev/free-3d-models/ — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Changes: size normalization, upholstery recoloring, orthographic sprite rendering.
+Mint: Chibi Girl Character — CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ — https://mint.gg/free-3d-models/chibi-girl-character . Changes: normalization and orthographic sprite rendering.
