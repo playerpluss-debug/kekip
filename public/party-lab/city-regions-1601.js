@@ -135,6 +135,69 @@ function create(city){
   "w": 1.598,
   "h": 0.78,
   "asset": "gondola"
+ },
+ {
+  "id": "shop-fig-left",
+  "kind": "shop-decor",
+  "asset": "fig",
+  "x": 1.05,
+  "y": 1.05,
+  "w": 0.6572,
+  "h": 0.7612
+ },
+ {
+  "id": "shop-fig-right",
+  "kind": "shop-decor",
+  "asset": "fig",
+  "x": 15,
+  "y": 1,
+  "w": 0.6572,
+  "h": 0.7612
+ },
+ {
+  "id": "shop-lily-left",
+  "kind": "shop-decor",
+  "asset": "lily",
+  "x": 1.15,
+  "y": 12.6,
+  "w": 0.904,
+  "h": 0.849
+ },
+ {
+  "id": "shop-lily-right",
+  "kind": "shop-decor",
+  "asset": "lily",
+  "x": 14.8,
+  "y": 12.65,
+  "w": 0.904,
+  "h": 0.849
+ },
+ {
+  "id": "shop-lobby",
+  "kind": "shop-decor",
+  "asset": "lobby",
+  "x": 7.8,
+  "y": 10.2,
+  "w": 1.8,
+  "h": 1.7902
+ },
+ {
+  "id": "shop-pouf",
+  "kind": "shop-decor",
+  "asset": "pouf",
+  "x": 11.9,
+  "y": 3.35,
+  "w": 0.76,
+  "h": 0.76
+ },
+ {
+  "id": "shop-seller",
+  "kind": "shop-seller",
+  "asset": "seller",
+  "x": 7.9,
+  "y": 0.72,
+  "w": 0.9322,
+  "h": 0.75
  }
 ];
  const shopWorld={...forest,SIZE:16,WIDTH:16,HEIGHT:14,objects:shopObjects,roads:[],zones:[],districts:[],roadAt:()=>false,surface:()=> 'shop-floor',districtName:()=> 'KEKIP Mağaza',nearby:()=>null,interactionApproach:()=>null};
