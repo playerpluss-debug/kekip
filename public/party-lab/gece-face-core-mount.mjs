@@ -22,6 +22,9 @@ export function prepareGeceFaceCandidate(T,candidate){
    const used=new T.Box3();for(const k of kept)used.expandByPoint(new T.Vector3().fromBufferAttribute(p,k));geo.boundingBox=used;geo.computeBoundingSphere();
    // Restore the visible neck length: raise the head while preserving the existing animated neck.
    candidate.position.y+=.034;
+   // Undo the donor-to-Gece global .94 depth compression uniformly.
+   // All eyes, eyelids and morph endpoints share the same transform.
+   candidate.scale.z/= .94;
    // Upper lid pigment is independent of its morph geometry. Soften the wide
    // warm dark band while leaving the globe's lashes, iris and pupils alone.
    for(const name of ['Golge_lid_upper_L','Golge_lid_upper_R']){
