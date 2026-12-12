@@ -248,7 +248,8 @@ try{
     actor.avatar.visible=row===0;golge.avatar.visible=row===1;
     const eyeMeshes=['eye_L','eye_R'].map(n=>root.getObjectByName(n));
     const values=a=>Array.from({length:a.count*a.itemSize},(_,i)=>a.getComponent(Math.floor(i/a.itemSize),i%a.itemSize));
-    const snapshots=eyeMeshes.map(m=>({c:m.geometry.getAttribute('color'),original:values(m.geometry.getAttribute('color')),attrs:[...Object.entries(m.geometry.attributes).filter(([k])=>k!=='color').map(([,v])=>v),...Object.values(m.geometry.morphAttributes).flat()].map(v=>[v,values(v)])}));
+    root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();
+    const snapshots=eyeMeshes.map(m=>({m,to:inverse.clone().multiply(m.matrixWorld),c:m.geometry.getAttribute('color'),original:values(m.geometry.getAttribute('color')),attrs:[...Object.entries(m.geometry.attributes).filter(([k])=>k!=='color').map(([,v])=>v),...Object.values(m.geometry.morphAttributes).flat()].map(v=>[v,values(v)])}));
     const control=bindIrisCosmetic(a.model,character);
     try{
      scene.updateMatrixWorld(true);
@@ -258,7 +259,7 @@ try{
       for(const snap of snapshots){
        if(id!=='default'&&values(snap.c).every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
        if(snap.attrs.some(([a,src])=>!values(a).every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
-       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');if(character==='golge'&&['sapphire','emerald','amethyst','moonlight'].includes(id)&&r-b>.16&&Math.max(r,g)-b>.20&&r>.65&&g>.30&&snap.c.getX(i)-snap.c.getZ(i)>.16)throw Error('Bright amber iris residue '+id);}
+       for(let i=0;i<snap.c.count;i++){const k=i*snap.c.itemSize,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Neutral eye pigment modified');if(snap.c.itemSize===4&&snap.c.getW(i)!==snap.original[k+3])throw Error('Eye alpha modified');if(character==='golge'){const v=new T.Vector3().fromBufferAttribute(snap.m.geometry.getAttribute('position'),i).applyMatrix4(snap.to),radius=Math.hypot((Math.abs(v.x)-.1216)/.054,(v.y-1.40247)/.047);if(radius>=1.16&&[0,1,2].some(j=>snap.c.getComponent(i,j)!==snap.original[k+j]))throw Error('Sclera pigment changed outside iris');}}
       }
       const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
       renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
@@ -279,6 +280,8 @@ try{
     const snapshots=surfaces.flatMap(m=>[m.geometry.getAttribute('position'),m.geometry.getAttribute('normal'),...Object.values(m.geometry.morphAttributes).flat()].map(at=>[at,values(at)]));
     const pigments=surfaces.map(m=>{const at=m.geometry.getAttribute('color');return [at,values(at)];});
     const shape=bindEyeShape(T,a.model,character),blink=bindEyeCore(root,EYE_PROFILES.golge);
+    const shellP=shell.geometry.getAttribute('position'),shellN=shell.geometry.getAttribute('normal'),browCut=character==='gece'?1.241:1.475,browIndices=[];
+    for(let i=0;i<shellP.count;i++)if(shellP.getY(i)>=browCut)browIndices.push(i);
     try{
      scene.updateMatrixWorld(true);
      const center=new T.Box3().setFromObject(eyes[0],true).getCenter(new T.Vector3()).add(new T.Box3().setFromObject(eyes[1],true).getCenter(new T.Vector3())).multiplyScalar(.5);
@@ -287,6 +290,7 @@ try{
       const id=shapeIds[col];shape.set(id);
       if(id!=='default'&&snapshots.slice(0,2).every(([at,src])=>values(at).every((v,i)=>v===src[i])))throw Error('Eye shape did not affect orbital surface '+id);
       if(snapshots.some(([at])=>values(at).some(v=>!Number.isFinite(v))))throw Error('Invalid eye shape data');
+      if(character==='gece')for(const i of browIndices)for(let j=0;j<3;j++)if(shellP.getComponent(i,j)!==snapshots[0][1][i*3+j]||shellN.getComponent(i,j)!==snapshots[1][1][i*3+j])throw Error('Eye shape changed approved brow/forehead');
       if(pigments.some(([at,src])=>!values(at).every((v,i)=>v===src[i])))throw Error('Eye shape modified pigment');
       for(const phase of [0,.25,.5,.75,1])blink.setBlink(phase);
       for(let closed=0;closed<2;closed++){blink.setBlink(closed);
