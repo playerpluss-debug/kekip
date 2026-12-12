@@ -33,8 +33,29 @@ export function prepareGeceFaceCandidate(T,candidate){
     c.needsUpdate=true;
    }
 
+ // The donor eye patch follows the face surface, but the enlarged outer
+ // sclera sits up to ~7.6 mm forward of the nearby shell in the corner band.
+ // Feather a small depth correction only at the temple-side boundary.
+ // Apply the same displacement to absolute morph endpoints (relative GLB
+ // morph deltas remain unchanged), so blink travel is not rewritten.
+ const eyeEdgeReport=[];
+ for(const side of ['L','R']){
+  const eye=candidate.getObjectByName('eye_'+side),g=eye.geometry,p=g.getAttribute('position'),morphs=g.morphAttributes.position||[];
+  if(morphs.length!==4)throw Error('Eye morph count mismatch');
+  let count=0,maxShift=0;
+  for(let i=0;i<p.count;i++){
+   const x=Math.abs(p.getX(i)),w=smooth01((x-.146)/.034),shift=.0075*w;
+   if(shift<.000001)continue;
+   p.setZ(i,p.getZ(i)-shift);
+   if(!g.morphTargetsRelative)for(const m of morphs)m.setZ(i,m.getZ(i)-shift);
+   count++;maxShift=Math.max(maxShift,shift);
+  }
+  p.needsUpdate=true;for(const m of morphs)m.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+  eyeEdgeReport.push({side,count,maxShift});
+ }
+ candidate.userData.eyeEdgeReport=eyeEdgeReport;
  candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
- return {retainedHeadTriangles:kept.length/3};
+ return {retainedHeadTriangles:kept.length/3,eyeEdgeReport};
 }
 export function mountGeceFaceCore(T,model,candidate){
  if(!model?.isObject3D||!candidate?.userData.faceCorePrepared||candidate.parent)throw Error('Expected prepared standalone face and Gece model');
