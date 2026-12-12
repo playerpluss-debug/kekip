@@ -186,12 +186,72 @@ try{
   for(const item of stats){const mesh=reload.scene.getObjectByName(item.name);if(!mesh?.isMesh||mesh.geometry.getAttribute('position').count!==item.vertices)throw Error('GLB reload geometry '+item.name);if(item.morphs&&['Blink25','Blink50','Blink75','Blink100'].some((name,j)=>mesh.morphTargetDictionary?.[name]!==j))throw Error('GLB reload morph contract '+item.name);}
   const eye=bindEyeCore(reload.scene,EYE_PROFILES.golge);for(const phase of [0,.125,.25,.375,.5,.625,.75,.875,1,0]){eye.setBlink(phase);for(const name of Object.values(EYE_PROFILES.golge.nodes)){const mesh=reload.scene.getObjectByName(name),expected=blinkWeights(phase);if(expected.some((w,j)=>Math.abs(mesh.morphTargetInfluences[j]-w)>1e-6))throw Error('Shared eye control '+name);}}eye.dispose();
   if(!reload.animations.some(a=>a.name===EYE_PROFILES.golge.clip&&a.tracks.length===6))throw Error('Missing canonical blink clip');
+  globalThis.faceCoreCandidate=reload.scene;
   console.log('GLB round trip and shared eye control verified: '+stats.length+' meshes, 6 tracks');
   const arr=new Uint8Array(bytes);let binary='';for(let i=0;i<arr.length;i+=32768)binary+=String.fromCharCode(...arr.subarray(i,i+32768));
   return btoa(binary);
+  };
+  // Isolated body preview: no changes to city loader or deployed assets.
+  globalThis.faceCoreBodyPreview=async()=>{
+   const url='/party-lab/gece/Gece_V73_Uzak.glb';
+   const [old,trial]=await Promise.all([loader.loadAsync(url),loader.loadAsync(url)]);
+   const candidate=globalThis.faceCoreCandidate;if(!candidate)throw Error('Missing reloaded face');
+   const oldHead=trial.scene.getObjectByName('Gece_head_reference');if(!oldHead?.isMesh)throw Error('Missing legacy head');
+   trial.scene.updateMatrixWorld(true);old.scene.updateMatrixWorld(true);
+   const bones=[];trial.scene.traverse(o=>{if(o.isBone)bones.push(o);});
+   const headBone=bones.find(o=>/^head$/i.test(o.name))??bones.find(o=>/^(?:head|head_joint|head_bone|mixamorighead)$/i.test(o.name))??(()=>{let p=oldHead.parent;while(p&&!p.isBone)p=p.parent;return p;})();
+   if(!headBone?.isBone)throw Error('Head bone not identified: '+bones.map(b=>b.name).join(','));
+   const legacyBounds=new T.Box3().setFromObject(oldHead,true);
+   const neck=trial.scene.getObjectByName('Neck'),neckBounds=neck?new T.Box3().setFromObject(neck,true):null;
+   const candidateBounds=new T.Box3().setFromObject(candidate,true);
+   // Candidate vertices already use legacy model world coordinates in rest pose.
+   // Keep them in that frame while inheriting the head bone's animated transform.
+   const mount=new T.Group();mount.name='Gece_FaceCore_TrialMount';
+   mount.matrixAutoUpdate=false;mount.matrix.copy(headBone.matrixWorld).invert();
+   headBone.add(mount);mount.add(candidate);
+   const retired=/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/;
+   const hidden=[];trial.scene.traverse(o=>{if(o.isMesh&&retired.test(o.name)){o.visible=false;hidden.push(o.name);}});
+   if(hidden.length<9)throw Error('Legacy face incomplete: '+hidden.join(','));
+   // Retain the original neck until the seam is visually checked.
+   trial.scene.updateMatrixWorld(true);
+   const mountedBounds=new T.Box3().setFromObject(candidate,true);
+   if(mountedBounds.min.distanceTo(candidateBounds.min)>1e-4||mountedBounds.max.distanceTo(candidateBounds.max)>1e-4)throw Error('Rest pose head mount drift');
+   const control=bindEyeCore(candidate,EYE_PROFILES.golge);
+   const models=[old,trial],mixers=models.map(g=>new T.AnimationMixer(g.scene));
+   const sceneList=models.map(g=>{const sc=new T.Scene();sc.add(g.scene,new T.HemisphereLight(0xffffff,0xada4cf,2));const l=new T.DirectionalLight(0xfff0e1,2.1);l.position.set(2,3,4);sc.add(l);return sc;});
+   const samples=[['Body_IdleBreath_000',.2,0],['Body_Walk_000',.35,0],['Body_Run_045',.22,0],['Body_IdleBreath_000',.2,Math.PI/4]];
+   const report={headBone:headBone.name,hidden,bones:bones.length,legacyHead:legacyBounds,candidateHead:candidateBounds,neck:neckBounds,clips:[]};
+   const neutral=headBone.matrixWorld.clone();
+   renderer.setSize(1080,1440);
+   for(let row=0;row<samples.length;row++){
+    const [name,fraction,yaw]=samples[row];
+    for(let col=0;col<2;col++){
+     const mix=mixers[col],model=models[col],clip=model.animations.find(a=>a.name===name);
+     if(!clip)throw Error('Missing body sample '+name);
+     mix.stopAllAction();mix.clipAction(clip).reset().play();mix.setTime(clip.duration*fraction);
+     model.scene.updateMatrixWorld(true);
+     if(col===1){control.setBlink(row===3?1:0);report.clips.push({name,time:clip.duration*fraction,headPosition:new T.Vector3().setFromMatrixPosition(headBone.matrixWorld).toArray(),headMatrixDelta:headBone.matrixWorld.elements.reduce((a,v,i)=>a+Math.abs(v-neutral.elements[i]),0)});}
+     const center=new T.Vector3(0,.78,0),cam=new T.OrthographicCamera(-1.22,1.22,.813,-.813,.01,10);
+     cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,0,Math.cos(yaw)*3));cam.lookAt(center);
+     renderer.setViewport(col*540,(3-row)*360,540,360);renderer.setScissor(col*540,(3-row)*360,540,360);renderer.render(sceneList[col],cam);
+    }
+   }
+   report.clips.forEach(c=>{if(!c.headPosition.every(Number.isFinite))throw Error('Nonfinite animated head');});
+   const body=renderer.domElement.toDataURL('image/png').split(',')[1];
+   renderer.setSize(1080,540);
+   for(let col=0;col<2;col++){
+    const model=models[col],mix=mixers[col],clip=model.animations.find(a=>a.name==='Body_IdleBreath_000');
+    mix.stopAllAction();mix.clipAction(clip).reset().play();mix.setTime(0);model.scene.updateMatrixWorld(true);
+    if(col===1)control.setBlink(0);
+    const center=new T.Vector3(0,1.24,0),cam=new T.OrthographicCamera(-.43,.43,.43,-.43,.01,10);
+    cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
+    renderer.setViewport(col*540,0,540,540);renderer.setScissor(col*540,0,540,540);renderer.render(sceneList[col],cam);
+   }
+   return {body,close:renderer.domElement.toDataURL('image/png').split(',')[1],report};
   };
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
+ const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
 }finally{await browser?.close();server.close();}
