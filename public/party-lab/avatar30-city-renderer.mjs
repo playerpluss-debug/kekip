@@ -33,6 +33,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const pending=new Map(),failed=new Set(),walkingClips=new Map(),walkingFailed=new Set(),geceWalks=new Map();
  function frameUpdate(rig,frame,last){const elapsed=Number.isFinite(last)?Math.max(0,Math.min(.1,frame.faceTime-last)):frame.dt;rig.update({...frame,dt:elapsed});rig.lastAnimationTime=frame.faceTime;}
  let generation=0;
+ const nativeFactory=ch=>ch==='gece'?geceFactory:golgeFactory;
+ function pendingRig(character){return {character,avatar:new T.Group(),pendingGLB:true,dispose(){this.avatar.removeFromParent();}};}
+ function createWaitingRig(character){const rig=pendingRig(character);rig.avatar.visible=false;return rig;}
  function cancelLoad(id){const job=pending.get(id);if(job){job.controller.abort();pending.delete(id);}failed.delete(id);}
  function requestGece(id){
   if(typeof geceFactory!=='function'||pending.has(id)||failed.has(id))return;
@@ -83,7 +86,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}
-  if(!rig){if(actors.size>=maxActors)return false;rig=createAvatar30Rig(character,{golgeHeadV1:id==='local'&&character==='golge'&&typeof walkingFactory==='function'});actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
+  if(!rig){if(actors.size>=maxActors)return false;rig=animationFrame&&typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character,{golgeHeadV1:id==='local'&&character==='golge'&&typeof walkingFactory==='function'});actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}
+  if(rig.pendingGLB){if(character==='gece')requestGece(id);else requestGolge(id);return false;}
   // Isolated Gölge pilot: calibration runs once per local actor, never for Gece.
   if(id==='local'&&character==='golge'&&!rig.golgeGLB&&typeof walkingFactory==='function'&&!walkingClips.has(id)&&!walkingFailed.has(id)){
    let clip;
@@ -235,8 +239,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getRunningProfile(id='local',character=null){const actor=actors.get(id);return actor&&(!character||actor.character===character)?actor.runner?.profile??null:null;}
  function getWalkingProfile(id='local',character=null){const actor=actors.get(id);if(character&&actor?.character!==character)return null;if(actor?.golgeGLB)return actor.walkingProfile;const walk=geceWalks.get(id);if(walk)return walk.profile;const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
- function prepareRemote(id,character='gece'){if(disposed)return false;character=character==='golge'?'golge':'gece';let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
- function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
+ function prepareRemote(id,character='gece'){if(disposed)return false;character=character==='golge'?'golge':'gece';let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
+ function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
@@ -249,10 +253,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const rig=actors.get('local');
   if(disposed||!rig||!ctx||!Number.isFinite(angle)||renderer.getContext().isContextLost()||(character&&rig.character!==character))return false;
   if(!posedYaw.has(rig))return false;
-  const n=rasterResolution,lights=[hemi,mainLight,fill,rim,lamp],intensities=lights.map(l=>l.intensity),exposure=renderer.toneMappingExposure;
+  const n=Math.max(512,Math.min(640,Math.ceil(Math.max(ctx.canvas.width,ctx.canvas.height)/64)*64)),lights=[hemi,mainLight,fill,rim,lamp],intensities=lights.map(l=>l.intensity),exposure=renderer.toneMappingExposure;
   const visibility=Array.from(actors.values(),a=>[a.avatar,a.avatar.visible]);
-  const target=renderer.getRenderTarget();
+  const target=renderer.getRenderTarget(),oldSize=renderer.getSize(new T.Vector2());
   try{
+   if(oldSize.x!==n||oldSize.y!==n)renderer.setSize(n,n,false);
    for(const [avatar] of visibility)avatar.visible=avatar===rig.avatar;
    [1.12,2.45,.72,1.10,0].forEach((v,i)=>{lights[i].intensity=v;});renderer.toneMappingExposure=1.02;
    const yaw=(posedYaw.get(rig)??0)+angle,center=(Number(rig.modelHeight)||1.75)*.52;
@@ -273,15 +278,15 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    shopRaster.c.putImageData(shopRaster.pixels,0,0);
    const w=ctx.canvas.width,h=ctx.canvas.height,size=Math.min(w,h);
    ctx.save();try{ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(shopRaster.canvas,(w-size)/2,(h-size)/2,size,size);}finally{ctx.restore();}
-   stats.shopPreviewFrames=(stats.shopPreviewFrames||0)+1;stats.shopPreviewFaceCore=rig.faceCoreActive===true;
+   stats.shopPreviewResolution=n;stats.shopPreviewFrames=(stats.shopPreviewFrames||0)+1;stats.shopPreviewFaceCore=rig.faceCoreActive===true;
    return true;
   }catch(error){stats.shopPreviewError=String(error);return false;}
-  finally{for(const [avatar,visible] of visibility)avatar.visible=visible;lights.forEach((l,i)=>{l.intensity=intensities[i];});renderer.toneMappingExposure=exposure;renderer.setRenderTarget(target);}
+  finally{for(const [avatar,visible] of visibility)avatar.visible=visible;lights.forEach((l,i)=>{l.intensity=intensities[i];});renderer.toneMappingExposure=exposure;if(oldSize.x!==n||oldSize.y!==n)renderer.setSize(oldSize.x,oldSize.y,false);renderer.setRenderTarget(target);}
  }
  // Read the already rendered local avatar without changing animation, rig or WebGL state.
  function drawPreview(ctx,x,y,width,height){
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,dispose,getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
