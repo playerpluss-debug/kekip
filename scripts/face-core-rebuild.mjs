@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_8';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_9';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -44,7 +44,7 @@ try{
    // A smooth analytic arch avoids normal discontinuities at measured brow-bin boundaries.
    const u=x*x, browY=1.49+.018*Math.exp(-(((u-.016)/.013)**2)),browWeight=Math.exp(-(((y-browY)/.038)**2))*smooth01((z-.10)/.10)*smooth01((Math.abs(x)-.035)/.05)*smooth01((.228-Math.abs(x))/.045);
    const lipLift=(.001+.004*(x/.040)**2)*Math.exp(-((x/.055)**4)-(((y-1.287)/.029)**2))*smooth01((z-.16)/.07);
-   const noseTip=.012*Math.exp(-((x/.027)**2)-(((y-1.329)/.021)**2))*smooth01((z-.19)/.055);
+   const noseTip=.0045*Math.exp(-((x/.035)**2)-(((y-1.329)/.028)**2))*smooth01((z-.19)/.075);
    const orbital=ex*smooth01((z-.12)/.13);
    // Continuous depth compression of the orbital surface, lids and every blink endpoint.
    const eyeDepth=.19*ex*Math.max(0,z-.135)*smooth01((z-.135)/.085);
@@ -85,13 +85,29 @@ try{
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
     else {const skin=smooth01((r-.24)/.20)*smooth01((gr-.14)/.16)*smooth01((b-.10)/.15)*smooth01((r-gr-.015)/.075);rgb=[clamp(r*(1+(skinTone.x-1)*skin)),clamp(gr*(1+(skinTone.y-1)*skin)),clamp(b*(1+(skinTone.z-1)*skin))];}
     if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.55*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=1.058+.004*(p[0]/.04)**2;const lipMask=Math.exp(-((p[0]/.046)**4)-(((p[1]-lipY)/.013)**2))*smooth01((p[2]-.165)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.07+.68*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
-    if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.42*dark*upper*smooth01((outer-.53)/.35);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.27,.13,.085][j]*edgeWeight);}
+    if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.65*dark*upper*smooth01((outer-.32)/.43);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.30,.17,.12][j]*edgeWeight);}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
      v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
      const p2=warp(v.x,v.y,v.z);for(let a=0;a<3;a++)ps[j][k+a]=p2[a]-p[a];
      q.fromBufferAttribute(normal,i);if(morphNormals[j])q.add(n.fromBufferAttribute(morphNormals[j],i));q.applyMatrix3(normalMatrix).normalize();
      const n2=normalAt(v.x,v.y,v.z,q);for(let a=0;a<3;a++)ns[j][k+a]=n2.getComponent(a)-nn[k+a];
+    }
+   }
+   // Resample ONLY eye pigment in the frontal projection. Keep the actual mesh,
+   // eyelid geometry, UV-free material and every blink displacement unchanged.
+   if(/^eye_/.test(m.name)){
+    const source=cc.slice(),bins=new Map(),cell=.004,sign=m.name==='eye_L'?-1:1;
+    const key=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+    for(let i=0;i<base.count;i++){const k=i*3;const k2=key(pp[k],pp[k+1]);if(!bins.has(k2))bins.set(k2,[]);bins.get(k2).push(i);}
+    const cx=sign*.112,cy=1.169;
+    for(let i=0;i<base.count;i++){
+     const k=i*3,x=pp[k],y=pp[k+1],z=pp[k+2],dx=x-cx,dy=y-cy;
+     const mask=(1-smooth01((Math.abs(dx)-.040)/.020))*(1-smooth01((Math.abs(dy)-.040)/.021))*smooth01((z-.096)/.026);
+     if(mask<.01)continue;
+     const sx=cx+dx*.82,sy=cy+dy*1.06,bx=Math.floor(sx/cell),by=Math.floor(sy/cell);let sum=0,acc=[0,0,0];
+     for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const j of bins.get((bx+a)+','+(by+b))||[]){const q=j*3,dist=(pp[q]-sx)**2+(pp[q+1]-sy)**2+.14*(pp[q+2]-z)**2;if(dist>.00009)continue;const w=1/(dist+0.000001);sum+=w;for(let c=0;c<3;c++)acc[c]+=source[q+c]*w;}
+     if(sum)for(let c=0;c<3;c++)cc[k+c]=source[k+c]*(1-mask)+mask*acc[c]/sum;
     }
    }
    dest.setAttribute('position',new T.BufferAttribute(pp,3));dest.setAttribute('normal',new T.BufferAttribute(nn,3));dest.setAttribute('color',new T.BufferAttribute(cc,3));dest.deleteAttribute('tangent');
@@ -111,8 +127,8 @@ try{
   const scenes=[reference,newHead].map(group=>{const scene=new T.Scene();scene.add(group,new T.HemisphereLight(0xffffff,0xada4cf,2));const light=new T.DirectionalLight(0xfff0e1,2.1);light.position.set(2,3,4);scene.add(light);return scene;});
   for(let row=0;row<3;row++)for(let col=0;col<2;col++){
    const group=col===0?reference:newHead;blink(group,row===1?1:0);
-   const center=new T.Vector3(0,col===0?1.425:1.192,0),yaw=row===2?Math.PI/4:0;
-   const cam=new T.OrthographicCamera(-.50,.50,.286,-.286,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*2,0,Math.cos(yaw)*2));cam.lookAt(center);
+   const center=new T.Vector3(0,col===0?1.425:1.225,0),yaw=row===2?Math.PI/4:0;
+   const cam=new T.OrthographicCamera(-.58,.58,.332,-.332,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*2,0,Math.cos(yaw)*2));cam.lookAt(center);
    renderer.setViewport(col*525,(2-row)*300,525,300);renderer.setScissor(col*525,(2-row)*300,525,300);renderer.render(scenes[col],cam);
   }
   const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
@@ -129,5 +145,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-8.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-9.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
