@@ -1,4 +1,4 @@
-/* KEKIP Mağaza V5 — game-specific offline renders, no runtime 3D dependencies.
+/* KEKIP Mağaza V6 — game-specific offline renders, no runtime 3D dependencies.
    Attribution and license notices: city-art/kekip-shop-modern/CREDITS.txt */
 (function(root){'use strict';
  const folder='./city-art/kekip-shop-modern/',keys=['shoe-wall','fitting','cubby','folded','rack','gondola','mirror','cash','rings','watches','mannequins'];
@@ -74,10 +74,10 @@
    g.beginPath();g.moveTo(a[0]+2,a[1]+3);g.bezierCurveTo(b[0]+4,b[1]+1,c1[0]-3,c1[1]+5,d[0]+2,d[1]+3);g.strokeStyle='#f6edf54d';g.lineWidth=1;g.stroke();g.restore();
   }
   // Warm light pools, placed beneath the displays and checkout.
-  for(const [x,y,r] of [[3,3,2.3],[8,2.5,2.8],[12.4,3.2,2.4],[4.5,7,2.6],[11,8,2.6],[8,11.5,2.8]]){
+  for(const [x,y,r] of [[3,1.9,1.55],[7.75,2.25,1.7],[12,2.25,1.5],[4.55,4.65,1.45],[4.55,7.6,1.45],[10.4,6.2,1.55],[13.65,6.9,1.5],[13.65,9.4,1.5],[3.3,10.4,1.8],[7.7,10.35,2.0]]){
    const [px,py]=point(x,y);g.save();g.translate(px,py);g.scale(1,.50);
    const radius=r*unit,glow=g.createRadialGradient(0,0,0,0,0,radius);
-   glow.addColorStop(0,'#ffdfab70');glow.addColorStop(.45,'#ffedca36');glow.addColorStop(1,'#ffedca00');
+   glow.addColorStop(0,'#fff0c998');glow.addColorStop(.38,'#ffedca55');glow.addColorStop(1,'#ffedca00');
    g.fillStyle=glow;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();
   }
   g.restore();
@@ -105,7 +105,7 @@
   const sc=Math.SQRT2*48*zoom/128*scale;
   g.drawImage(img,x-v.anchor[0]*sc,y-v.anchor[1]*sc,v.size[0]*sc,v.size[1]*sc);return true;
  }
- function paint({g,P,W,zoom,width,height,p,actors=[],drawPlayer,drawRemote}){
+ function paint({g,P,W,zoom,width,height,p,actors=[],seatedFixture=null,activeStation=null,drawPlayer,drawRemote}){
   g.fillStyle='#211a2c';g.fillRect(0,0,width,height);
   if(phase!=='ready'){
    g.save();g.font='600 15px system-ui';g.fillStyle='#e5d6f6';g.textAlign='center';g.fillText(phase==='waiting'?'Mağaza modelleri yüklenemedi. Yeniden deneniyor…':'KEKIP Mağaza hazırlanıyor…',width/2,height/2);g.restore();return true;
@@ -116,9 +116,10 @@
   const player={id:'@shop-player',x:p.x,y:p.y};
   const depth=o=>o.x+o.y+(o.asset?Math.min(o.w,o.h)*.15:0);
   for(const o of [...W.objects,...actors,player].sort((a,b)=>depth(a)-depth(b))){
-   if(o===player){drawPlayer();continue;}
+   if(o===player){if(!seatedFixture)drawPlayer();continue;}
    if(o.kind==='remoteActor'){drawRemote(o);continue;}
    if(o.asset)draw(g,o.asset,...P(o.x,o.y,.8),zoom,o.scale||1);
+   if(o===seatedFixture&&activeStation)drawPlayer(P(activeStation.seatX,activeStation.seatY,activeStation.seatZ));
   }
   return true;
  }
@@ -133,5 +134,5 @@
   if(!drawAvatar?.(g,ix,iy,iw,ih)){g.fillStyle='#d6c8e7';g.font='11px system-ui';g.fillText('Karakter hazırlanıyor…',x+w/2,iy+ih/2);}
   g.fillStyle='#d5c4e7';g.font='11px system-ui';g.fillText('Bitir veya hareket et',x+w/2,y+h-12);g.restore();
  }
- root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:5,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+decorKeys.length+1})});
+ root.CityKekipShopAssets=Object.freeze({prepare,paint,inspect,status:()=>({name:'KEKIP Mağaza',version:6,phase,error,stylingWarning,styled:styled.size,loaded:images.size,total:keys.length+decorKeys.length+1})});
 })(window);
