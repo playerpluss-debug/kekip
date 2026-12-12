@@ -68,8 +68,10 @@ try{
     }
    }
    dest.setAttribute('position',new T.BufferAttribute(pp,3));dest.setAttribute('normal',new T.BufferAttribute(nn,3));dest.setAttribute('color',new T.BufferAttribute(cc,3));dest.deleteAttribute('tangent');
-   dest.morphAttributes.position=ps.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
-   dest.morphAttributes.normal=ns.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
+   if(morphs.length){
+    dest.morphAttributes.position=ps.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
+    dest.morphAttributes.normal=ns.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
+   }
    dest.computeBoundingBox();dest.computeBoundingSphere();
    const mesh=new T.Mesh(dest,m.material.clone());mesh.name=m.name;mesh.frustumCulled=false;newHead.add(mesh);
    if(morphs.length&&morphNames.some((name,j)=>mesh.morphTargetDictionary[name]!==j))throw Error('Morph contract '+m.name+': '+JSON.stringify(mesh.morphTargetDictionary));
@@ -77,7 +79,7 @@ try{
    const original=new T.Mesh(g,m.material);original.name=m.name;original.matrixAutoUpdate=false;original.matrix.copy(m.matrixWorld);original.frustumCulled=false;reference.add(original);
    stats.push({name:m.name,vertices:base.count,morphs:morphs.length,green});
   }
-  function blink(group,amount){group.traverse(o=>{if(!o.morphTargetInfluences)return;const a=amount*4;for(let j=0;j<4;j++)o.morphTargetInfluences[j]=Math.max(0,1-Math.abs(a-j-1));});}
+  function blink(group,amount){group.traverse(o=>{if(!o.morphTargetInfluences?.length)return;const a=amount*4;if(o.morphTargetInfluences.length!==4)throw Error('Unexpected blink weights '+o.name);for(let j=0;j<o.morphTargetInfluences.length;j++)o.morphTargetInfluences[j]=Math.max(0,1-Math.abs(a-j-1));});}
   const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true,preserveDrawingBuffer:true});renderer.setSize(1050,900);renderer.setClearColor(0x211b30);renderer.setScissorTest(true);
   const scenes=[reference,newHead].map(group=>{const scene=new T.Scene();scene.add(group,new T.HemisphereLight(0xffffff,0xada4cf,2));const light=new T.DirectionalLight(0xfff0e1,2.1);light.position.set(2,3,4);scene.add(light);return scene;});
   for(let row=0;row<3;row++)for(let col=0;col<2;col++){
@@ -87,12 +89,18 @@ try{
    renderer.setViewport(col*525,(2-row)*300,525,300);renderer.setScissor(col*525,(2-row)*300,525,300);renderer.render(scenes[col],cam);
   }
   const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
-  blink(newHead,0);newHead.removeFromParent();const bytes=await new GLTFExporter().parseAsync(newHead,{binary:true});
+  blink(newHead,0);newHead.removeFromParent();
+  globalThis.faceCoreExport=async()=>{
+  newHead.traverse(o=>{if(!o.isMesh)return;const count=o.morphTargetInfluences?.length??0;for(const attrs of Object.values(o.geometry.morphAttributes))if(attrs.length!==count)throw Error('Export preflight '+o.name+' '+attrs.length+'/'+count);});
+  const bytes=await new GLTFExporter().parseAsync(newHead,{binary:true});
   const reload=await loader.parseAsync(bytes,'');
   for(const item of stats){const mesh=reload.scene.getObjectByName(item.name);if(!mesh?.isMesh||mesh.geometry.getAttribute('position').count!==item.vertices)throw Error('GLB reload geometry '+item.name);if(item.morphs&&['Blink25','Blink50','Blink75','Blink100'].some((name,j)=>mesh.morphTargetDictionary?.[name]!==j))throw Error('GLB reload morph contract '+item.name);}
   console.log('GLB round trip verified: '+stats.length+' meshes');
   const arr=new Uint8Array(bytes);let binary='';for(let i=0;i<arr.length;i+=32768)binary+=String.fromCharCode(...arr.subarray(i,i+32768));
-  return {stats,sheet,glb:btoa(binary)};
+  return btoa(binary);
+  };
+  return {stats,sheet};
  });
- writeFileSync(resolve(out,'gece-face-core-2-1.glb'),Buffer.from(result.glb,'base64'));writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
+ writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-1.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
