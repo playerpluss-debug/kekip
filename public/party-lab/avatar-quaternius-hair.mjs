@@ -1,7 +1,7 @@
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
  long:{label:'Uzun saç',character:'gece',file:'Hair_Long.glb'},
- bunsFinal:{label:'Çift topuz',character:'gece',file:'Gece_Cift_Topuz_Final.glb'},
+ bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb'},
  buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb'},
  parted:{label:'Yandan ayrılmış',character:'golge',file:'Hair_SimpleParted.glb'}
 });
@@ -329,7 +329,7 @@ export function bindQuaterniusHair(T,model,character){
  }
  function fit(settings={}){
   if(disposed)return;
-  if(active!=='bunsFinal'){if(active)legacy?.fit(settings);return;}
+  if(active!=='bunsNatural'){if(active)legacy?.fit(settings);return;}
   const {width=1,height=1,depth=1,lift=0,forward=0}=settings;
   if(![width,height,depth].every(n=>Number.isFinite(n)&&n>=.75&&n<=1.35)||
      ![lift,forward].every(n=>Number.isFinite(n)&&Math.abs(n)<=.35))throw Error('Saç ayarı geçersiz.');
@@ -339,7 +339,7 @@ export function bindQuaterniusHair(T,model,character){
  }
  function mount(id,scene){
   if(disposed||HAIR_CATALOG[id]?.character!==character)throw Error('Bu saç karakterle uyumlu değil.');
-  if(id!=='bunsFinal'){
+  if(id!=='bunsNatural'){
    const next=legacy||bindLegacyHair(T,model,character);
    try{next.mount(id,scene);}catch(error){if(!legacy)next.dispose();throw error;}
    legacy=next;clearReady();active=id;return;
@@ -364,11 +364,11 @@ export function bindQuaterniusHair(T,model,character){
  }
  return Object.freeze({
   mount,clear,fit,
-  get group(){return active==='bunsFinal'?ready?.group:legacy?.group;},
-  get contactCount(){return active==='bunsFinal'?0:legacy?.contactCount||0;},
-  get contactReport(){return active==='bunsFinal'?zeroReport():legacy?.contactReport||zeroReport();},
-  get report(){return active==='bunsFinal'?{preFitted:true}:legacy?.report;},
-  setScalpVisible(value){if(active!=='bunsFinal')legacy?.setScalpVisible(value);},
+  get group(){return active==='bunsNatural'?ready?.group:legacy?.group;},
+  get contactCount(){return active==='bunsNatural'?0:legacy?.contactCount||0;},
+  get contactReport(){return active==='bunsNatural'?zeroReport():legacy?.contactReport||zeroReport();},
+  get report(){return active==='bunsNatural'?{preFitted:true}:legacy?.report;},
+  setScalpVisible(value){if(active!=='bunsNatural')legacy?.setScalpVisible(value);},
   dispose(){if(disposed)return;clearReady();legacy?.dispose();legacy=null;active=null;disposed=true;}
  });
 }
