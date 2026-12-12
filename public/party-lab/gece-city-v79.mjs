@@ -39,6 +39,33 @@ export function clipName(action,yaw){
  const d=wrap(Math.round(yaw*4/Math.PI),8)*45;
  return 'Body_'+actions[action]+'_'+String(d).padStart(3,'0');
 }
+// Exact nearest-neighbor search for immutable vertex positions within one repair pass.
+// Order equal distances by original vertex index, just like the ascending scan.
+export function createVertexNeighborSearch(position,indices){
+ const points=Array.from(indices,j=>({j,x:position.getX(j),y:position.getY(j),z:position.getZ(j)}));
+ const axes=['x','y','z'];
+ function build(list,depth=0){
+  if(!list.length)return null;
+  const axis=axes[depth%3];list.sort((a,b)=>a[axis]-b[axis]||a.j-b.j);
+  const mid=list.length>>1;return {point:list[mid],axis,left:build(list.slice(0,mid),depth+1),right:build(list.slice(mid+1),depth+1)};
+ }
+ const root=build(points);
+ return (x,y,z,k=4)=>{
+  const q={x,y,z},nearest=[];
+  function visit(node){
+   if(!node)return;
+   const p=node.point,delta=q[node.axis]-p[node.axis],near=delta<0?node.left:node.right,far=delta<0?node.right:node.left;
+   visit(near);
+   const d=(x-p.x)**2+(y-p.y)**2+(z-p.z)**2;
+   if(nearest.length<k||d<nearest[k-1].d||d===nearest[k-1].d&&p.j<nearest[k-1].j){
+    let i=nearest.length;while(i>0&&(d<nearest[i-1].d||d===nearest[i-1].d&&p.j<nearest[i-1].j))i--;
+    nearest.splice(i,0,{j:p.j,d});if(nearest.length>k)nearest.pop();
+   }
+   if(nearest.length<k||delta*delta<=nearest[k-1].d)visit(far);
+  }
+  visit(root);return nearest;
+ };
+}
 export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
  const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.map(c=>[c.name,c]));
@@ -271,6 +298,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
   return [eye,{data,itemSize:c.itemSize,count:c.count,material:eye.material}];
  }));
  const collarTopology=[];
+ const collarHeadPos=faceShell?.geometry.getAttribute('position'),collarHeadWeight=faceShell?.geometry.getAttribute('geceSkinWeight');
+ const collarIndices=[];if(collarHeadPos&&collarHeadWeight)for(let j=0;j<collarHeadPos.count;j++)if(collarHeadWeight.getX(j)>=.25)collarIndices.push(j);
+ const nearestCollar=collarHeadPos?createVertexNeighborSearch(collarHeadPos,collarIndices):null;
  for(const eye of eyePatches){
   const g=eye.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index;
   const hp=faceShell?.geometry.getAttribute('position'),hc=faceShell?.geometry.getAttribute('color'),hw=faceShell?.geometry.getAttribute('geceSkinWeight');
@@ -287,13 +317,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16}
    let rr=r,gr=gg,br=b,skinWeight=0;
    if(w>0){
     const point=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(eyeToHead);
-    const nearest=[];
-    for(let j=0;j<hp.count;j++){
-     if(hw.getX(j)<.25)continue;
-     const d=(point.x-hp.getX(j))**2+(point.y-hp.getY(j))**2+(point.z-hp.getZ(j))**2;
-     if(nearest.length===4&&d>=nearest[3].d)continue;
-     nearest.push({j,d});nearest.sort((a,b)=>a.d-b.d);if(nearest.length>4)nearest.pop();
-    }
+    const nearest=nearestCollar(point.x,point.y,point.z);
     let total=0,sr=0,sg=0,sb=0,sw=0;
     for(const {j,d} of nearest){const q=1/Math.max(d,1e-8);total+=q;sr+=hc.getX(j)*q;sg+=hc.getY(j)*q;sb+=hc.getZ(j)*q;sw+=hw.getX(j)*q;}
     if(total>0){rr=sr/total;gr=sg/total;br=sb/total;skinWeight=sw/total;}
