@@ -1,6 +1,6 @@
 // Opt-in bridge: does not replace the default city factory.
-import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=461';
-import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=45';
+import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=50';
+import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=50';
 export const FACE_CORE_CITY_VERSION='4.6.1-preview';
 export function commonBlinkAt(time){
  if(!Number.isFinite(time))throw new RangeError('Invalid face time');
@@ -24,7 +24,7 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
  actor.setLegacyFaceActive?.(false);
  const suppressLegacy=()=>{for(const mesh of legacyMeshes)mesh.visible=false;};suppressLegacy();
  let disposed=false,active=true;
- return Object.freeze({...actor,faceCoreVersion:FACE_CORE_CITY_VERSION,faceCoreCosmeticsReady:false,faceCoreSkinReport:skin.report,
+ return Object.freeze({...actor,faceCoreVersion:candidate.userData.naturalContinuousNeck?'5.0-preview':FACE_CORE_CITY_VERSION,faceCoreCosmeticsReady:false,faceCoreSkinReport:skin.report,
  update(frame={}){if(disposed)throw Error('Actor disposed');const result=actor.update(frame);if(active){suppressLegacy();mounted.setBlink(commonBlinkAt(frame.faceTime??0));}return result;},
  detachFaceCore(){if(!active)return;mounted.detach();skin.restore();actor.setLegacyFaceActive?.(true);active=false;},
  get faceCoreActive(){return active;},
@@ -33,19 +33,21 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
 }
 
 export const FACE_CORE_PREVIEW_ASSET=Object.freeze({url:new URL('./gece/Gece_FaceCore_332.glb?asset=ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf',import.meta.url).href,bytes:13509736,sha256:'ba8512dd7c80637fd016e0f841c93044cc4d880554e6a73b27d90b4e4ec43dcf'});
+export const NATURAL_FACE_ASSET=Object.freeze({url:new URL('./gece/Gece_Natural_50.glb?asset=3a8548757934ce78955b34e9c7530d06914476ebd8a755bec3f4c713b6863b47',import.meta.url).href,bytes:13509692,sha256:'3a8548757934ce78955b34e9c7530d06914476ebd8a755bec3f4c713b6863b47'});
 // Load the existing city actor first. A missing or corrupt optional head must
 // never prevent the player from using the original Gece.
-export async function loadGeceFaceCorePreview({THREE,loader,actor,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto}={}){
+export async function loadGeceFaceCorePreview({THREE,loader,actor,signal,natural=false,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto}={}){
+ const asset=natural?NATURAL_FACE_ASSET:FACE_CORE_PREVIEW_ASSET;
  let candidate;
  try{
   if(signal?.aborted)throw Error('Face preview cancelled');
-  const res=await fetchImpl(FACE_CORE_PREVIEW_ASSET.url,{signal});
+  const res=await fetchImpl(asset.url,{signal});
   if(!res.ok)throw Error('Optional face asset HTTP '+res.status);
   const bytes=await res.arrayBuffer();
-  if(bytes.byteLength!==FACE_CORE_PREVIEW_ASSET.bytes)throw Error('Unexpected face asset size');
+  if(bytes.byteLength!==asset.bytes)throw Error('Unexpected face asset size');
   const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-  if(digest!==FACE_CORE_PREVIEW_ASSET.sha256)throw Error('Unexpected face asset hash');
-  candidate=(await loader.parseAsync(bytes,new URL('.',FACE_CORE_PREVIEW_ASSET.url).href)).scene;
+  if(digest!==asset.sha256)throw Error('Unexpected face asset hash');
+  candidate=(await loader.parseAsync(bytes,new URL('.',asset.url).href)).scene;
   if(signal?.aborted)throw Error('Face preview cancelled');
   return attachGeceFaceCoreActor(THREE,actor,candidate);
  }catch(error){
