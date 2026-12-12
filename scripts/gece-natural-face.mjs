@@ -147,6 +147,7 @@ try{
   const {bindIrisCosmetic,IRIS_PRESETS}=await import('/party-lab/avatar-iris-cosmetics.mjs');
   const {bindEyeShape,EYE_SHAPES}=await import('/party-lab/avatar-eye-shapes.mjs');
   const {bindBrowStyle,BROW_STYLES}=await import('/party-lab/avatar-brow-styles.mjs');
+  const {bindHairStyle,HAIR_STYLES,HAIR_COLORS}=await import('/party-lab/avatar-hair-styles.mjs');
   const {bindEyeCore,EYE_PROFILES}=await import('/party-lab/avatar-eye-core.mjs');
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
@@ -328,7 +329,32 @@ try{
      browReports.push({character,styles:browIds.length,...brow.report});
     }finally{brow.dispose();}
    }
-   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:renderer.domElement.toDataURL('image/png').split(',')[1],browReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   const browSheet=renderer.domElement.toDataURL('image/png').split(',')[1],hairReports=[];
+   renderer.setSize(1536,1024);
+   for(let row=0;row<2;row++){
+    const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
+    actor.avatar.visible=row===0;golge.avatar.visible=row===1;
+    const shell=root.getObjectByName('head_neck_implicit'),p=shell.geometry.getAttribute('position'),original=p.array.slice();
+    const hair=bindHairStyle(T,a.model,character),styles=Object.keys(HAIR_STYLES).filter(id=>id!=='none'&&HAIR_STYLES[id].characters.includes(character));
+    try{
+     for(let i=0;i<styles.length;i++){
+      hair.setStyle(styles[i]);hair.setColor(i===0?'espresso':'chestnut');
+      if(!hair.group.children.length||hair.group.parent!==shell)throw Error('Hair attachment missing');
+      for(const m of hair.group.children){const p=m.geometry.getAttribute('position');if(!p.array.every(Number.isFinite)||!m.geometry.index.count)throw Error('Invalid hair mesh');}
+      for(const color of Object.keys(HAIR_COLORS))hair.setColor(color);
+      hair.setColor(i===0?'espresso':'chestnut');
+      scene.updateMatrixWorld(true);const center=new T.Box3().setFromObject(shell,true).getCenter(new T.Vector3());center.y+=.08;
+      for(let d=0;d<3;d++){
+       const yaw=[0,Math.PI/2,Math.PI][d],cam=new T.OrthographicCamera(-.45,.45,.45,-.45,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,.05,Math.cos(yaw)*3));cam.lookAt(center);
+       renderer.setViewport((i*3+d)*256,(1-row)*512,256,512);renderer.setScissor((i*3+d)*256,(1-row)*512,256,512);renderer.render(scene,cam);
+      }
+     }
+     hair.setStyle('none');if(hair.group.children.length||!p.array.every((v,i)=>v===original[i]))throw Error('Hair changed original head');
+     hairReports.push({character,styles,colors:Object.keys(HAIR_COLORS).length,...hair.report});
+    }finally{hair.dispose();}
+    if(shell.getObjectByName('Cosmetic_Hair'))throw Error('Hair cleanup failed');
+   }
+   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:shapeSheet,shapeReports,brows:browSheet,browReports,hair:renderer.domElement.toDataURL('image/png').split(',')[1],hairReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
@@ -336,5 +362,6 @@ try{
  writeFileSync(resolve(out,'iris-cosmetics.png'),Buffer.from(body.iris,'base64'));console.log('Iris cosmetics: '+JSON.stringify(body.irisReports));
  writeFileSync(resolve(out,'eye-shapes.png'),Buffer.from(body.shapes,'base64'));console.log('Eye shapes: '+JSON.stringify(body.shapeReports));
  writeFileSync(resolve(out,'brow-styles.png'),Buffer.from(body.brows,'base64'));console.log('Brow styles: '+JSON.stringify(body.browReports));
+ writeFileSync(resolve(out,'hair-styles.png'),Buffer.from(body.hair,'base64'));console.log('Hair styles: '+JSON.stringify(body.hairReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
