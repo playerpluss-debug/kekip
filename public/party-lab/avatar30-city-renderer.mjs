@@ -16,7 +16,7 @@ export function remoteFishingPose(net,profiles){
  else if(phase!=='reel'&&phase!=='failed')return null;
  return {phase:p,time,clip,clipTime,castDuration,castRelease:Math.min(.9,1.9/castEnd),phaseDuration:p==='cast'?castDuration:p==='display'?3:p==='disappointed'?2.4:duration(p),rodVisible:['cast','idle','reel','failed'].includes(p),fishVisible:p==='display',fish,faceCamera:p==='display',loadout:{rod}};
 }
-export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null}={}){
+export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -47,13 +47,16 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    const start=performance.now();prepare(rig,id);
    stats.calibrationMaxMs=Math.max(stats.calibrationMaxMs||0,performance.now()-start);
   }
+  if(id==='local'&&typeof localFaceFactory==='function'&&alive()){
+   try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}
+  }
   if(id==='local'&&typeof localHairFactory==='function'&&alive()){
    try{rig.cityHair=await localHairFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.hairError=String(error);console.warn('Optional city hair unavailable',error);}}
   }
   return alive();
  }
  function disposeUnpublished(rig){
-  rig.cityHair?.dispose();
+  rig.cityHair?.dispose();rig.cityFace?.dispose();
   rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();rig.dispose();
  }
  function requestGece(id){
@@ -125,7 +128,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();
   if(active===rig)active=null;
   const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();environments.delete(rig);}
-  rig.cityHair?.dispose();rig.dispose();
+  rig.cityHair?.dispose();rig.cityFace?.dispose();rig.dispose();
  }
  function releaseRig(id){
   geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);
