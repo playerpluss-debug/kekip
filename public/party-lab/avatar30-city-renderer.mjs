@@ -79,8 +79,24 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const soleCenter=new T.Vector3();
  const ground=new T.Vector3(0,0,0).project(camera),top=new T.Vector3(0,1.75,0).project(camera);
  const sizeFactor=2/Math.abs(top.y-ground.y),footFactor=(1-ground.y)/2;
- function prepareFishing(rig,id){if(typeof fishingFactory!=='function'||rig.fishing||rig.fishingPending||rig.fishingError||!(rig.geceGLB||rig.golgeGLB))return;rig.fishingPending=true;Promise.resolve().then(()=>fishingFactory(rig,renderer,{remote:id!=='local'})).then(f=>{if(disposed||actors.get(id)!==rig){f.dispose();return;}rig.fishing=f;rig.fishingPending=false;stats.fishingError=null;rasters.delete(id);}).catch(error=>{rig.fishingPending=false;rig.fishingError=String(error);stats.fishingError=String(error);console.warn('City fishing preparation failed',error);});}
- function releaseRig(id){geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
+ function prepareFishing(rig,id){
+  if(typeof fishingFactory!=='function'||rig.fishing||rig.fishingPending||rig.fishingError||!(rig.geceGLB||rig.golgeGLB))return;
+  const controller=new AbortController();rig.fishingController=controller;rig.fishingPending=true;
+  // Allow the first character frame to reach the screen before preparing props.
+  new Promise(resolve=>setTimeout(resolve,0)).then(()=>{
+   if(controller.signal.aborted||disposed||actors.get(id)!==rig)return null;
+   return fishingFactory(rig,renderer,{remote:id!=='local',signal:controller.signal});
+  }).then(f=>{
+   if(!f)return;
+   if(controller.signal.aborted||disposed||actors.get(id)!==rig){f.dispose();return;}
+   rig.fishing=f;stats.fishingError=null;rasters.delete(id);
+  }).catch(error=>{
+   if(controller.signal.aborted||disposed||actors.get(id)!==rig)return;
+   rig.fishingError=String(error);stats.fishingError=String(error);console.warn('City fishing preparation failed',error);
+  }).finally(()=>{rig.fishingPending=false;if(rig.fishingController===controller)rig.fishingController=null;});
+ }
+
+ function releaseRig(id){geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);const rig=actors.get(id);if(!rig)return;rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();if(active===rig)active=null;const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();}rig.dispose();actors.delete(id);rasters.delete(id);}
  function remove(id){cancelLoad(id);releaseRig(id);}
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
