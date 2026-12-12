@@ -145,6 +145,8 @@ try{
   const {createGolgeCityActor}=await import('/party-lab/golge-city-glb.mjs');
   const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
   const {bindIrisCosmetic,IRIS_PRESETS}=await import('/party-lab/avatar-iris-cosmetics.mjs');
+  const {bindEyeShape,EYE_SHAPES}=await import('/party-lab/avatar-eye-shapes.mjs');
+  const {bindEyeCore,EYE_PROFILES}=await import('/party-lab/avatar-eye-core.mjs');
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
   const candidate=(await loader.parseAsync(globalThis.faceCoreBytes,'')).scene;
@@ -266,11 +268,43 @@ try{
      irisReports.push({character,presets:ids.length,eyes:control.report});
     }finally{control.dispose();}
    }
-   return {heads,collars,body:bodySheet,iris:renderer.domElement.toDataURL('image/png').split(',')[1],irisReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   const irisSheet=renderer.domElement.toDataURL('image/png').split(',')[1],shapeIds=Object.keys(EYE_SHAPES),shapeReports=[];
+   renderer.setSize(1600,1280);
+   for(let row=0;row<2;row++){
+    const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
+    actor.avatar.visible=row===0;golge.avatar.visible=row===1;
+    const eyes=['eye_L','eye_R'].map(n=>root.getObjectByName(n)),shell=root.getObjectByName('head_neck_implicit');
+    const values=at=>Array.from({length:at.count*at.itemSize},(_,i)=>at.getComponent(Math.floor(i/at.itemSize),i%at.itemSize));
+    const surfaces=[shell,...eyes,...['Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'].map(n=>root.getObjectByName(n))];
+    const snapshots=surfaces.flatMap(m=>[m.geometry.getAttribute('position'),m.geometry.getAttribute('normal'),...Object.values(m.geometry.morphAttributes).flat()].map(at=>[at,values(at)]));
+    const pigments=surfaces.map(m=>{const at=m.geometry.getAttribute('color');return [at,values(at)];});
+    const shape=bindEyeShape(T,a.model,character),blink=bindEyeCore(root,EYE_PROFILES.golge);
+    try{
+     scene.updateMatrixWorld(true);
+     const center=new T.Box3().setFromObject(eyes[0],true).getCenter(new T.Vector3()).add(new T.Box3().setFromObject(eyes[1],true).getCenter(new T.Vector3())).multiplyScalar(.5);
+     let variants=0;
+     for(let col=0;col<shapeIds.length;col++){
+      const id=shapeIds[col];shape.set(id);
+      if(id!=='default'&&snapshots.slice(0,2).every(([at,src])=>values(at).every((v,i)=>v===src[i])))throw Error('Eye shape did not affect orbital surface '+id);
+      if(snapshots.some(([at])=>values(at).some(v=>!Number.isFinite(v))))throw Error('Invalid eye shape data');
+      if(pigments.some(([at,src])=>!values(at).every((v,i)=>v===src[i])))throw Error('Eye shape modified pigment');
+      for(const phase of [0,.25,.5,.75,1])blink.setBlink(phase);
+      for(let closed=0;closed<2;closed++){blink.setBlink(closed);
+       const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
+       renderer.setViewport(col*320,(3-row*2-closed)*320,320,320);renderer.setScissor(col*320,(3-row*2-closed)*320,320,320);renderer.render(scene,cam);
+      }variants++;
+     }
+     shape.set('default');
+     if(snapshots.some(([at,src])=>!values(at).every((v,i)=>v===src[i])))throw Error('Original eye shape not restored');
+     shapeReports.push({character,variants,blinkPhases:5});
+    }finally{blink.dispose();shape.dispose();}
+   }
+   return {heads,collars,body:bodySheet,iris:irisSheet,irisReports,shapes:renderer.domElement.toDataURL('image/png').split(',')[1],shapeReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
  writeFileSync(resolve(out,'natural-body-comparison.png'),Buffer.from(body.body,'base64'));
  writeFileSync(resolve(out,'iris-cosmetics.png'),Buffer.from(body.iris,'base64'));console.log('Iris cosmetics: '+JSON.stringify(body.irisReports));
+ writeFileSync(resolve(out,'eye-shapes.png'),Buffer.from(body.shapes,'base64'));console.log('Eye shapes: '+JSON.stringify(body.shapeReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
