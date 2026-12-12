@@ -37,28 +37,46 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function pendingRig(character){return {character,avatar:new T.Group(),pendingGLB:true,dispose(){this.avatar.removeFromParent();}};}
  function createWaitingRig(character){const rig=pendingRig(character);rig.avatar.visible=false;return rig;}
  function cancelLoad(id){const job=pending.get(id);if(job){job.controller.abort();pending.delete(id);}failed.delete(id);}
+ // Keep the final actor unpublished until all approved motion profiles are
+ // ready. Yield between calibration stages so the city remains responsive.
+ async function prepareNativeActor(rig,id,job){
+  const alive=()=>!disposed&&pending.get(id)===job&&!job.controller.signal.aborted;
+  if(id==='local')for(const prepare of [prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]){
+   await new Promise(resolve=>setTimeout(resolve,0));
+   if(!alive())return false;
+   const start=performance.now();prepare(rig,id);
+   stats.calibrationMaxMs=Math.max(stats.calibrationMaxMs||0,performance.now()-start);
+  }
+  return alive();
+ }
+ function disposeUnpublished(rig){
+  rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();rig.dispose();
+ }
  function requestGece(id){
   if(typeof geceFactory!=='function'||pending.has(id)||failed.has(id))return;
   const job={controller:new AbortController(),generation:++generation};pending.set(id,job);
-  Promise.resolve().then(()=>geceFactory({THREE:T,signal:job.controller.signal})).then(actor=>{
+  Promise.resolve().then(()=>geceFactory({THREE:T,signal:job.controller.signal})).then(async actor=>{
    if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
    if(!actor?.avatar||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Gece actor');}
-   pending.delete(id);const old=actors.get(id);
+   const old=actors.get(id);
    if(!old||old.character!=='gece'){actor.dispose();return;}
-   const pelvis=actor.pelvis??actor.model?.getObjectByName('pelvis');
-   if(!pelvis){actor.dispose();failed.add(id);stats.geceFailures++;return;}
-   releaseRig(id);const rig={...actor,pelvis,geceGLB:true};actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;prepareRunning(rig,id);prepareJumping(rig,id);prepareIdleTurn(rig,id);prepareSeating(rig,id);
+   const pelvis=actor.pelvis??actor.model?.getObjectByName('pelvis');if(!pelvis){actor.dispose();throw Error('Invalid Gece pelvis');}
+   const rig={...actor,pelvis,geceGLB:true};
+   if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
+   pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;
   }).catch(()=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;}});
  }
  function requestGolge(id){
   if(typeof golgeFactory!=='function'||pending.has(id)||failed.has(id))return;
   const job={controller:new AbortController(),generation:++generation};pending.set(id,job);
-  Promise.resolve().then(()=>golgeFactory({THREE:T,signal:job.controller.signal})).then(actor=>{
+  Promise.resolve().then(()=>golgeFactory({THREE:T,signal:job.controller.signal})).then(async actor=>{
    if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
    if(!actor?.avatar||!actor.pelvis||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Golge actor');}
-   pending.delete(id);const old=actors.get(id);
+   const old=actors.get(id);
    if(!old||old.character!=='golge'){actor.dispose();return;}
-   releaseRig(id);const rig={...actor,golgeGLB:true};actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.golgeLoads++;prepareRunning(rig,id);prepareJumping(rig,id);prepareIdleTurn(rig,id);prepareSeating(rig,id);
+   const rig={...actor,golgeGLB:true};
+   if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
+   pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.golgeLoads++;
   }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.golgeFailures++;console.warn('Golge GLB fallback',error);}});
  }
  // Crossfade only walk <-> run, never extend a stopped gait into idle.
