@@ -3,7 +3,7 @@
 export const EYE_SHAPES=Object.freeze({
  default:Object.freeze({label:'Orijinal',height:0,tilt:0}),
  almond:Object.freeze({label:'Badem',height:-.12,tilt:.07}),
- round:Object.freeze({label:'Yuvarlak',height:.20,tilt:0}),
+ round:Object.freeze({label:'Yuvarlak',height:.16,tilt:0}),
  lifted:Object.freeze({label:'Çekik',height:-.19,tilt:.19}),
  sharp:Object.freeze({label:'Keskin',height:-.16,tilt:-.17})
 });
@@ -40,7 +40,7 @@ export function bindEyeShape(T,model,character){
   const dx=v.x-c.x,dy=v.y-c.y,sign=Math.sign(c.x)||1;
   // The upper eyelid ends about .050 above eye center; the brow starts above .073.
   // Fade the field between those surfaces so eye shapes never deform brows.
-  const ySpan=dy>=0?.020:.040,yLimit=dy>=0?.070:.102;
+  const ySpan=dy>=0?.035:.040,yLimit=dy>=0?.070:.102;
   const a=(.104-Math.abs(dx))/.045,b=(yLimit-Math.abs(dy))/ySpan,d=(v.z-(c.z-.155))/.065;
   const ax=smooth(a),ay=smooth(b),az=smooth(d),w=ax*ay*az;
   if(w===0){outP.set(x,y,z);outN.set(nx,ny,nz);return false;}
