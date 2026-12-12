@@ -6296,7 +6296,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
    const station=W.nearby(p),district=document.getElementById('district');
    if(district)district.textContent='KEKIP Mağaza';
    if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
-   msg.textContent=activeStation?(activeStation.kind==='counter'?'Kasa · Satış sistemi hazırlanıyor.':activeStation.kind==='fitting'?'Deneme alanı · Karakter önizlemesi':activeStation.kind==='mirror'?'Ayna · Karakter önizlemesi':activeStation.label):station?.label||'KEKIP Mağaza';
+   msg.textContent=t<noticeUntil&&notice&&notice!=='KEKIP Mağaza'?notice:activeStation?(activeStation.kind==='lounge'?'Oturuyorsun.':activeStation.kind==='counter'?'Kasa · Satış sistemi hazırlanıyor.':activeStation.kind==='fitting'?'Deneme alanı · Karakter önizlemesi':activeStation.kind==='mirror'?'Ayna · Karakter önizlemesi':activeStation.label):station?.label||'KEKIP Mağaza';
    act.hidden=!(station||activeStation);act.disabled=act.hidden;
    act.textContent=activeStation?(activeStation.kind==='lounge'?'Kalk':'Bitir'):station?.kind==='exit'?'Şehre dön':station?.kind==='mirror'?'Aynaya bak':station?.kind==='fitting'?'Deneme alanı':station?.kind==='lounge'?'Otur':'İncele';
    const cost=performance.now()-shopStarted;perf.count++;perf.sum+=cost;perf.peak=Math.max(perf.peak,cost);perf.samples.push(cost);if(perf.samples.length>240)perf.samples.shift();
