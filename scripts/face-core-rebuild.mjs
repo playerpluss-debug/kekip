@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_7';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_8';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -48,7 +48,15 @@ try{
    const orbital=ex*smooth01((z-.12)/.13);
    // Continuous depth compression of the orbital surface, lids and every blink endpoint.
    const eyeDepth=.19*ex*Math.max(0,z-.135)*smooth01((z-.135)/.085);
-   return [.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift,z*.94-.040-.009*orbital-eyeDepth+noseTip];
+   // Legacy Gece reference audit: eye width .174, height .149; donor .145 x .078.
+   // Widen orbital region and restore vertical aperture with smoothly tapered fields.
+   const ax=Math.abs(x),dx=ax-.1216;
+   const aperture=Math.exp(-((dx/.112)**4)-((t/.090)**4))*smooth01((z-.055)/.09);
+   const eyeWiden=Math.sign(x)*(.006+.17*dx)*aperture*smooth01(ax/.045);
+   const eyeHeight=.37*t*aperture;
+   const forehead=.061*smooth01((y-1.46)/.245);
+   const cheekRound=.012*Math.exp(-(((ax-.146)/.07)**2)-(((y-1.31)/.067)**2))*smooth01((z-.06)/.12);
+   return [.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear+eyeWiden+Math.sign(x)*cheekRound,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift+forehead+eyeHeight,z*.94-.040-.009*orbital-eyeDepth+noseTip];
   }
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
@@ -71,12 +79,13 @@ try{
     const r=color.getX(i),gr=color.getY(i),b=color.getZ(i),isEye=/^eye_/.test(m.name);
     // Amber-specific hue adjustment, retaining donor optical shading and
     // glints. Warm skin regions are altered independently across ALL parts.
-    const irisRadius=Math.hypot((Math.abs(p[0])-.102)/.047,(p[1]-1.168)/.054),irisZone=1-smooth01((irisRadius-.78)/.30);
+    const irisRadius=Math.hypot((Math.abs(p[0])-.112)/.053,(p[1]-1.168)/.068),irisZone=1-smooth01((irisRadius-.78)/.30);
     const amber=isEye&&r>.035&&r-b>.035&&b<.25;
     let rgb=[r,gr,b];
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
     else {const skin=smooth01((r-.24)/.20)*smooth01((gr-.14)/.16)*smooth01((b-.10)/.15)*smooth01((r-gr-.015)/.075);rgb=[clamp(r*(1+(skinTone.x-1)*skin)),clamp(gr*(1+(skinTone.y-1)*skin)),clamp(b*(1+(skinTone.z-1)*skin))];}
     if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.55*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.36,.23,.16][j]*bw);const lipY=1.058+.004*(p[0]/.04)**2;const lipMask=Math.exp(-((p[0]/.046)**4)-(((p[1]-lipY)/.013)**2))*smooth01((p[2]-.165)/.025);const darkLine=1-smooth01((Math.max(r,gr,b)-.20)/.49);const w=lipMask*(.07+.68*darkLine);rgb=[rgb[0]*(1-w)+.78*w,rgb[1]*(1-w)+.36*w,rgb[2]*(1-w)+.28*w];const noseMask=.10*Math.exp(-((p[0]/.019)**2)-(((p[1]-1.096)/.012)**2))*smooth01((p[2]-.19)/.025);rgb=rgb.map((c,j)=>c*(1-noseMask)+[.94,.51,.44][j]*noseMask);}
+    if(isEye){const outer=Math.abs(Math.abs(x)-.1216)/.073;const upper=smooth01((y-1.403)/.023);const dark=1-smooth01((Math.max(r,gr,b)-.075)/.16);const edgeWeight=.42*dark*upper*smooth01((outer-.53)/.35);rgb=rgb.map((c,j)=>c*(1-edgeWeight)+[.27,.13,.085][j]*edgeWeight);}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
      v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
@@ -120,5 +129,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-7.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-8.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
