@@ -1,6 +1,6 @@
 // V79: opt-in GLB bridge. The city retains ownership of world position and collisions.
 // The GLB clips encode direction on the root; do not apply an additional yaw.
-export const GECE_MODEL_URL=new URL('./gece/Gece_V73_Uzak.glb',import.meta.url).href;
+export const GECE_MODEL_URL=new URL('./gece/Gece_V73_Uzak.glb?asset=e21343f17eb8bcb123865b5eccc11c41520ef3b9cadd27b77304516460c703d2',import.meta.url).href;
 export const GECE_ASSET=Object.freeze({bytes:9199576,sha256:'e21343f17eb8bcb123865b5eccc11c41520ef3b9cadd27b77304516460c703d2',animations:288,bones:42});
 export function validateGeceBytes(buffer){
  const v=new DataView(buffer);
