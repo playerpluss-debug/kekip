@@ -14,7 +14,7 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=6';
 import {idlePose} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=5';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=1';
-import {HAIR_CATALOG,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=1';
+import {HAIR_CATALOG,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=2';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12));for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -40,7 +40,7 @@ async function selectHair(id){
   if(token!==hairRequest||actor!==owner||disposed){disposeHairAsset(candidate);return;}
   if(!hairControl)hairControl=bindQuaterniusHair(T,owner.model,character);
   hairControl.mount(id,candidate);candidate=null;hairId=id;resetFit();
-  $('hairStatus').textContent=item.label+' · Otomatik kafa uyumu uygulandı. 360° görsel kontrol gerekli.';renderHairChoices();dirty=true;
+  $('hairStatus').textContent=item.label+' · Beş kafa bölgesi eşleştirildi. 360° görsel kontrol gerekli.';renderHairChoices();dirty=true;
  }catch(e){disposeHairAsset(candidate);if(token===hairRequest&&actor===owner)$('hairStatus').textContent='Saç takılamadı: '+e.message;}
  finally{if(token===hairRequest)hairPending=false;}
 }
@@ -64,7 +64,11 @@ function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const w=
  scene.updateMatrixWorld(true);const root=character==='gece'?actor.model.getObjectByName('Gece_Natural_50'):actor.model;
  if(close){const l=root.getObjectByName('eye_L'),r=root.getObjectByName('eye_R');center.copy(new T.Box3().setFromObject(l,true).getCenter(new T.Vector3())).add(new T.Box3().setFromObject(r,true).getCenter(new T.Vector3())).multiplyScalar(.5);}
  else new T.Box3().setFromObject(actor.avatar,true).getCenter(center);
- const span=close?.34:1.06,aspect=w/h,yaw=Number($('angle').value)*Math.PI/180;
+ const aspect=w/h,yaw=Number($('angle').value)*Math.PI/180;let span=close?.34:1.06;
+ if(close&&hairControl&&hairId!=='none'){
+  const shell=root.getObjectByName('head_neck_implicit'),box=new T.Box3().setFromObject(shell,true).union(new T.Box3().setFromObject(hairControl.group,true));
+  if(!box.isEmpty()){box.getCenter(center);const size=box.getSize(new T.Vector3());span=Math.max(.34,size.y*.58,Math.hypot(size.x,size.z)*.58/aspect);}
+ }
  camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();camera.position.copy(center).add(new T.Vector3(Math.sin(yaw)*4,0,Math.cos(yaw)*4));camera.lookAt(center);}
  renderer.render(scene,camera);}
 $('gece').onclick=()=>{if(character!=='gece'||!actor)select('gece');};$('golge').onclick=()=>{if(character!=='golge'||!actor)select('golge');};$('closeup').onclick=()=>{close=true;refresh();};$('body').onclick=()=>{close=false;refresh();};$('blink').onclick=()=>{blinkAt=performance.now()/1000;};

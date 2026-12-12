@@ -5,9 +5,18 @@ export const HAIR_CATALOG=Object.freeze({
  parted:{label:'Yandan ayrılmış',character:'golge',file:'Hair_SimpleParted.glb'}
 });
 const source=Object.freeze({
- gece:{eyeY:1.6559294123,min:[-.088878423,1.611095428,-.112899579],max:[.088878423,1.766643882,.111923322]},
- golge:{eyeY:1.698466761,min:[-.090635151,1.653685212,-.106143013],max:[.090635151,1.810076714,.115169115]}
+ // Actual source head vertex envelopes, measured at matching eye-relative crown bands.
+ gece:{eyeY:1.6560454965,top:1.7666438818,bands:[[-.08887842,.08887842,-.11289958,.11192332],[-.08887842,.08887842,-.11289958,.09089371],[-.07421009,.07421009,-.11182830,.08930658],[-.06970242,.06970242,-.10386593,.07380430],[-.05577068,.05577068,-.07087705,.05029076]]},
+ golge:{eyeY:1.69857198,top:1.8100767136,bands:[[-.09063515,.09063515,-.10614301,.11516912],[-.09063515,.09063515,-.10614301,.09447611],[-.07396197,.07396197,-.10610291,.09296278],[-.07098388,.07098388,-.08688005,.08181658],[-.05877685,.05877685,-.06496155,.05792241]]}
 });
+const levels=[-.4,0,.25,.5,.75];
+// Smooth interpolation avoids ridges where adjacent crown bands meet.
+export function interpolateCrownBand(bands,t){
+ if(t<=levels[0])return bands[0].slice();
+ if(t>=levels.at(-1))return bands.at(-1).slice();
+ const i=levels.findIndex(v=>v>=t),f=(t-levels[i-1])/(levels[i]-levels[i-1]),s=f*f*(3-2*f);
+ return bands[i-1].map((v,k)=>v+(bands[i][k]-v)*s);
+}
 export function disposeHairAsset(scene){
  const gs=new Set(),ms=new Set(),ts=new Set();
  scene?.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
@@ -27,15 +36,28 @@ export function bindQuaterniusHair(T,model,character){
  let top=-Infinity;
  const read=i=>shell.getVertexPosition(i,v);
  for(let i=0;i<p.count;i++)top=Math.max(top,read(i).y);
- const eyeToTop=top-eyeY,sourceRise=ref.max[1]-ref.eyeY;
+ const eyeToTop=top-eyeY,sourceRise=ref.top-ref.eyeY;
  if(!Number.isFinite(eyeToTop)||eyeToTop<=.001)throw Error('Kafa yüksekliği geçersiz.');
- const cutoff=eyeY-eyeToTop*(ref.eyeY-ref.min[1])/sourceRise;
- for(let i=0;i<p.count;i++){read(i);if(v.y>=cutoff)box.expandByPoint(v);}
- const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
- if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.001&&n<5))throw Error('Kafa ölçüleri geçersiz.');
- const target=new T.Vector3(center.x,eyeY,center.z);
- const base=new T.Vector3(size.x/(ref.max[0]-ref.min[0])*1.045,eyeToTop/sourceRise*1.025,size.z/(ref.max[2]-ref.min[2])*1.045);
- const origin=new T.Vector3((ref.min[0]+ref.max[0])/2,ref.eyeY,(ref.min[2]+ref.max[2])/2);
+ const crown=levels.map(()=>new T.Box3());
+ for(let i=0;i<p.count;i++){read(i);const t=(v.y-eyeY)/eyeToTop;for(let k=0;k<levels.length;k++)if(t>=levels[k])crown[k].expandByPoint(v);}
+ box.copy(crown[0]);const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+ if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.001&&n<5)||crown.some(b=>b.isEmpty()))throw Error('Kafa ölçüleri geçersiz.');
+ const targetBands=crown.map(b=>[b.min.x,b.max.x,b.min.z,b.max.z]);
+ const target=new T.Vector3(center.x,eyeY,center.z),s0=ref.bands[0];
+ const base=new T.Vector3(size.x/(s0[1]-s0[0])*1.045,eyeToTop/sourceRise*1.025,size.z/(s0[3]-s0[2])*1.045);
+ const origin=new T.Vector3((s0[0]+s0[1])/2,ref.eyeY,(s0[2]+s0[3])/2);
+ function fitGeometry(g){
+  const a=g.getAttribute('position');
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=(y-ref.eyeY)/sourceRise;
+   const s=interpolateCrownBand(ref.bands,t),d=interpolateCrownBand(targetBands,t);
+   const sx=(d[1]-d[0])/(s[1]-s[0])*1.045,sz=(d[3]-d[2])/(s[3]-s[2])*1.045;
+   const xx=(x-(s[0]+s[1])/2)*sx+(d[0]+d[1])/2;
+   const zz=(z-(s[2]+s[3])/2)*sz+(d[2]+d[3])/2;
+   a.setXYZ(i,(xx-target.x)/base.x,y-origin.y,(zz-target.z)/base.z);
+  }
+  a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+ }
  const group=new T.Group();group.name='Quaternius_Hair_Pilot';group.matrixAutoUpdate=false;
  group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);head.add(group);
  let asset=null,mesh=null,disposed=false;
@@ -51,10 +73,10 @@ export function bindQuaterniusHair(T,model,character){
   scene.updateMatrixWorld(true);const meshes=[];scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
   if(meshes.length!==1||meshes[0].isSkinnedMesh||!meshes[0].geometry?.getAttribute('position'))throw Error('Tek parça saç GLB dosyası gerekli.');
   const src=meshes[0],g=src.geometry.clone();
-  g.applyMatrix4(src.matrixWorld);g.translate(-origin.x,-origin.y,-origin.z);g.computeBoundingBox();g.computeBoundingSphere();
+  g.applyMatrix4(src.matrixWorld);g.computeBoundingBox();
   const dim=g.boundingBox.getSize(new T.Vector3());
   if(![dim.x,dim.y,dim.z].every(n=>Number.isFinite(n)&&n>.03&&n<.5)){g.dispose();throw Error('Kaynak saç ölçüsü beklenen aralıkta değil.');}
-  const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit();
+  fitGeometry(g);const next=new T.Mesh(g,src.material);next.name='Hair_'+id;clear();asset=scene;mesh=next;group.add(next);fit();
  }
- return Object.freeze({mount,clear,fit,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray()},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
+ return Object.freeze({mount,clear,fit,group,report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
 }
