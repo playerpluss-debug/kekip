@@ -10,9 +10,9 @@ import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTF
 import {loadGeceCityActor} from './gece-city-v79.mjs?v=172';
 import {loadGeceFaceCorePreview} from './gece-face-core-city.mjs?v=505';
 import {loadGolgeCityActor} from './golge-city-glb.mjs?v=8';
-import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=3';
+import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=4';
 import {idlePose} from './avatar30-motion.mjs';
-import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=2';
+import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=3';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12));for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
