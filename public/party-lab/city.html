@@ -382,8 +382,11 @@ const cityRunningRequested=cityGeceRequested&&cityAvatarParams.get('mixamorun')!
 const cityJumpingRequested=cityGeceRequested&&cityAvatarParams.get('mixamojump')!=='0';
 const cityIdleTurnRequested=cityGeceRequested&&cityAvatarParams.get('mixamoidle')!=='0';
 const citySeatRequested=cityGeceRequested&&cityAvatarParams.get('mixamoseat')!=='0';
-const cityFishingPersistent=cityGeceRequested&&cityAvatarParams.get('fishrewards')==='1';
-const cityFishingPilot=cityGeceRequested&&(cityAvatarParams.get('fishpilot')==='1'||cityFishingPersistent);
+// Fishing is a released city feature, independent of the avatar preview flag.
+ // Keep the explicit offline test mode, but enable the real inventory-backed
+ // fishing system for the normal city and Face Core URLs alike.
+ const cityFishingPersistent=cityGeceRequested&&cityAvatarParams.get('fishrewards')!=='0'&&(cityAvatarParams.get('fishpilot')!=='1'||cityAvatarParams.get('fishrewards')==='1');
+ const cityFishingPilot=cityGeceRequested&&(cityAvatarParams.get('fishpilot')==='1'||cityFishingPersistent);
 // Party transport is available on the normal Gece city, not just Avatar 22 QA.
 const cityOnlineRequested=cityGeceRequested||city22Requested;
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
