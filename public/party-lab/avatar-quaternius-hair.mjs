@@ -1,3 +1,5 @@
+import {attachHairDye,HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
+export {HAIR_DYES};
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
  long:{label:'Uzun saç',character:'gece',file:'Hair_Long.glb'},
@@ -318,14 +320,15 @@ function bindLegacyHair(T,model,character){
 // Authored Gece hair: bind donor-local vertices directly to the approved head.
 // No scalp scan, per-vertex fit, cloned geometry, secondary cap or normal recomputation.
 export function bindQuaterniusHair(T,model,character){
- let legacy=null,active=null,ready=null,disposed=false;
+ let legacy=null,active=null,ready=null,disposed=false,dye=null,dyeId='original';
+ function setColor(id){if(!Object.hasOwn(HAIR_DYES,id))throw Error('Geçersiz saç rengi.');dyeId=id;dye?.set(id);}
  const zeroReport=()=>({adjusted:0,intersections:0,cleared:0});
  function clearReady(){
   if(!ready)return;
   ready.group.removeFromParent();disposeHairAsset(ready.scene);ready=null;
  }
  function clear(){
-  clearReady();legacy?.clear();active=null;
+  clearReady();legacy?.clear();active=null;dye=null;
  }
  function fit(settings={}){
   if(disposed)return;
@@ -342,7 +345,7 @@ export function bindQuaterniusHair(T,model,character){
   if(id!=='bunsNatural'){
    const next=legacy||bindLegacyHair(T,model,character);
    try{next.mount(id,scene);}catch(error){if(!legacy)next.dispose();throw error;}
-   legacy=next;clearReady();active=id;return;
+   legacy=next;clearReady();active=id;dye=attachHairDye(T,legacy.group);dye.set(dyeId);return;
   }
   const root=model.getObjectByName('Gece_Natural_50');
   const shell=root?.getObjectByName('head_neck_implicit');
@@ -360,15 +363,15 @@ export function bindQuaterniusHair(T,model,character){
   group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
   const adjust=new T.Group();adjust.name='Hair_Fit_Adjust';group.add(adjust);adjust.add(scene);
   const next={group,adjust,scene,pivot:new T.Vector3(0,1.28,-.04)};
-  clearReady();legacy?.clear();head.add(group);ready=next;active=id;fit();
+  clearReady();legacy?.clear();head.add(group);ready=next;active=id;fit();dye=attachHairDye(T,group,{authored:true});dye.set(dyeId);
  }
  return Object.freeze({
-  mount,clear,fit,
+  mount,clear,fit,setColor,
   get group(){return active==='bunsNatural'?ready?.group:legacy?.group;},
   get contactCount(){return active==='bunsNatural'?0:legacy?.contactCount||0;},
   get contactReport(){return active==='bunsNatural'?zeroReport():legacy?.contactReport||zeroReport();},
   get report(){return active==='bunsNatural'?{preFitted:true}:legacy?.report;},
   setScalpVisible(value){if(active!=='bunsNatural')legacy?.setScalpVisible(value);},
-  dispose(){if(disposed)return;clearReady();legacy?.dispose();legacy=null;active=null;disposed=true;}
+  dispose(){if(disposed)return;clearReady();legacy?.dispose();legacy=null;active=null;dye=null;disposed=true;}
  });
 }
