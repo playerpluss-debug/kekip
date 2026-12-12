@@ -1,5 +1,5 @@
 // Original 11 December Gölge GLB adapter. Independent of the legacy procedural rig.
-export const GOLGE_MODEL_URL=new URL('./Golge_GUNCEL_ORTAK_CORE.glb',import.meta.url).href;
+export const GOLGE_MODEL_URL=new URL('./Golge_GUNCEL_ORTAK_CORE.glb?asset=3f02a7fcb9024341d09e7138395e0063e21885c9b34103c16607006378a103a8',import.meta.url).href;
 export const GOLGE_ASSET=Object.freeze({bytes:19260448,sha256:'3f02a7fcb9024341d09e7138395e0063e21885c9b34103c16607006378a103a8'});
 const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'neck',head:'head'};
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,target] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=target+'_'+suffix;
