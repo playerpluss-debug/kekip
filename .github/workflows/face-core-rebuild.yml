@@ -1,0 +1,27 @@
+name: Face Core Gece rebuild
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/face-core-rebuild.mjs'
+      - '.github/workflows/face-core-rebuild.yml'
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/face-core-rebuild.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gece-face-core-2-1
+          path: face-core-qa/
+          retention-days: 3
