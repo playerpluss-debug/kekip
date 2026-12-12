@@ -16,8 +16,9 @@ export function bindIrisCosmetic(model,character){
  if(!root)throw Error('Approved face asset required');
  const eyes=['eye_L','eye_R'].map(name=>{
   const mesh=root.getObjectByName(name),c=mesh?.geometry?.getAttribute('color');
-  if(!mesh?.isMesh||!c||c.itemSize!==3||c.isInterleavedBufferAttribute)throw Error('Invalid iris attribute '+name);
-  const original=c.array.slice(),rgb=new Float32Array(c.count*3),mask=new Float32Array(c.count);
+  if(!mesh?.isMesh||!c||![3,4].includes(c.itemSize))throw Error('Invalid iris attribute '+name+' size='+c?.itemSize);
+  // Access only RGB components; GLTFLoader can expose interleaved or RGBA buffers.
+  const rgb=new Float64Array(c.count*3),mask=new Float32Array(c.count);
   let selected=0;
   for(let i=0;i<c.count;i++){
    const r=c.getX(i),g=c.getY(i),b=c.getZ(i);rgb.set([r,g,b],i*3);
@@ -28,15 +29,15 @@ export function bindIrisCosmetic(model,character){
    mask[i]=w;if(w>.10)selected++;
   }
   if(selected<100||selected>c.count*.85)throw Error('Unexpected iris pigment coverage '+name+': '+selected+'/'+c.count);
-  return {c,original,rgb,mask,selected};
+  return {c,rgb,mask,selected};
  });
  let disposed=false,active='default';
  function set(id){
   if(disposed)throw Error('Iris controller disposed');
   if(!Object.hasOwn(IRIS_PRESETS,id))throw Error('Unknown iris preset');
   const target=IRIS_PRESETS[id].rgb;
-  for(const {c,original,rgb,mask} of eyes){
-   c.array.set(original);
+  for(const {c,rgb,mask} of eyes){
+   for(let i=0;i<c.count;i++)if(mask[i]>0)c.setXYZ(i,rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
    if(target){
     const tl=lum(...target),max=Math.max(...target);
     for(let i=0;i<c.count;i++){
