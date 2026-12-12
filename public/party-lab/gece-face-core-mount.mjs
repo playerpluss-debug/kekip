@@ -64,6 +64,24 @@ export function prepareGeceFaceCandidate(T,candidate){
  for(const name of required)if(!candidate.getObjectByName(name)?.isMesh)throw Error('Missing candidate '+name);
  const probe=bindEyeCore(candidate,EYE_PROFILES.golge);probe.dispose();
  const natural=candidate.name==='Gece_Natural_50'||!!candidate.getObjectByName('Gece_Natural_50');
+ if(natural){
+  // The donor's head AND neck are a continuous surface. Keep the full
+  // neck; extend its base into the shirt instead of cutting a flat flange
+  // under the chin and overlapping it with the old cylinder neck.
+  const shell=candidate.getObjectByName('head_neck_implicit'),g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal');
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),t=(.985-y)/.067,w=smooth01(t);
+   if(w<=0)continue;
+   const dw=t>0&&t<1?-6*t*(1-t)/.067:0,x=p.getX(i),z=p.getZ(i),sx=1-.10*w;
+   const yy=1-.045*dw,nx=n.getX(i)/sx,nz=n.getZ(i),ny=(n.getY(i)+.10*x*dw*nx-.025*dw*nz)/yy;
+   const inv=1/(Math.hypot(nx,ny,nz)||1);
+   p.setXYZ(i,x*sx,y-.045*w,z+.025*w);n.setXYZ(i,nx*inv,ny*inv,nz*inv);
+  }
+  p.needsUpdate=n.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+  candidate.position.y+=.034;candidate.userData.faceCorePrepared=true;candidate.userData.naturalContinuousNeck=true;
+  candidate.updateMatrixWorld(true);
+  return {retainedHeadTriangles:g.index.count/3,natural:true};
+ }
    // Preserve the original skinned neck and remove ONLY the donor's lower neck.
    // The exported donor section at y=.965-.975 spans x=+/- .064,
    // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
@@ -92,12 +110,6 @@ export function prepareGeceFaceCandidate(T,candidate){
    candidate.position.y+=.034;
    // Undo the donor-to-Gece global .94 depth compression uniformly.
    // All eyes, eyelids and morph endpoints share the same transform.
-   if(natural){
-    // The new asset already preserves donor depth and eye/eyelid geometry.
-    // Do not apply any of the old 3.3.2 corrective warps or pigment patches.
-    candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
-    return {retainedHeadTriangles:kept.length/3,natural:true};
-   }
    candidate.scale.z/= .94;
    // Upper lid pigment is independent of its morph geometry. Soften the wide
    // warm dark band while leaving the globe's lashes, iris and pupils alone.
@@ -149,7 +161,7 @@ export function prepareGeceFaceCandidate(T,candidate){
 export function mountGeceFaceCore(T,model,candidate){
  if(!model?.isObject3D||!candidate?.userData.faceCorePrepared||candidate.parent)throw Error('Expected prepared standalone face and Gece model');
  const head=model.getObjectByName('head');if(!head?.isBone)throw Error('Missing Gece head bone');
- const legacy=[];model.traverse(o=>{if(o.isMesh&&retired.test(o.name))legacy.push({mesh:o,visible:o.visible});});
+ const legacy=[];model.traverse(o=>{if(o.isMesh&&(retired.test(o.name)||(candidate.userData.naturalContinuousNeck&&o.name==='Neck')))legacy.push({mesh:o,visible:o.visible});});
  if(legacy.length<9)throw Error('Incomplete legacy face');
  const control=bindEyeCore(candidate,EYE_PROFILES.golge);
  model.updateWorldMatrix(true,true);
