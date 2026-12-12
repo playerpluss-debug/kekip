@@ -218,14 +218,10 @@ function fitNaturalNeck(T,model,candidate,head){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=clamp((cut-y)/span,0,1),w=smooth01(t);
   ids[i*4]=0;ids[i*4+1]=1;weights[i*4]=1-w;weights[i*4+1]=w;
   if(w<=0)continue;
-  // Keep the approved upper neck broad and smoothly continuous. Concentrate
-  // the radial collar fitting at the lower end, independent of rig blending.
-  // Squared smoothstep has zero first/second derivative at the locked jaw.
-  const dw=t>0&&t<1?-6*t*(1-t)/span:0,radial=w*w,dr=2*w*dw;
-  const tx=(x-center.x)*(sx-1)+dx,tz=(z-center.z)*(sz-1)+dz;
-  const nx=n.getX(i)/(1+radial*(sx-1)),nz=n.getZ(i)/(1+radial*(sz-1)),ny=(n.getY(i)-dr*(tx*nx+tz*nz))/(1+dw*dy);
+  const dw=t>0&&t<1?-6*t*(1-t)/span:0,tx=(x-center.x)*(sx-1)+dx,tz=(z-center.z)*(sz-1)+dz;
+  const nx=n.getX(i)/(1+w*(sx-1)),nz=n.getZ(i)/(1+w*(sz-1)),ny=(n.getY(i)-dw*(tx*nx+tz*nz))/(1+dw*dy);
   const norm=1/(Math.hypot(nx,ny,nz)||1);
-  p.setXYZ(i,x+radial*tx,y+w*dy,z+radial*tz);n.setXYZ(i,nx*norm,ny*norm,nz*norm);adjusted++;
+  p.setXYZ(i,x+w*tx,y+w*dy,z+w*tz);n.setXYZ(i,nx*norm,ny*norm,nz*norm);adjusted++;
  }
  // Fade the shading repair to zero before the locked jaw. The donor face and all pigment remain byte-identical.
  const neckNormals=softenAttachmentNormals(T,g,.008,i=>.68*smooth01(weights[i*4+1]/.55));
@@ -253,7 +249,7 @@ function fitNaturalNeck(T,model,candidate,head){
  try{const sp=shirtGeometry.getAttribute('position');collarNormals=softenAttachmentNormals(T,shirtGeometry,.012,i=>.65*smooth01((sp.getY(i)-.78)/.075));}
  catch(error){shirtGeometry.dispose();skeleton.dispose();throw error;}
  shirt.geometry=shirtGeometry;
- candidate.userData.neckFit={profile:'lower-collar-taper',adjusted,neckNormals,collarNormals,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,collarY],scale:[sx,sz],offset:[dx,dy,dz],headAlignmentZ:headZ,restNeck:[legacyBox.min.y,legacyBox.max.y],collarCenter:targetCenter.toArray()};
+ candidate.userData.neckFit={adjusted,neckNormals,collarNormals,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,collarY],scale:[sx,sz],offset:[dx,dy,dz],headAlignmentZ:headZ,restNeck:[legacyBox.min.y,legacyBox.max.y],collarCenter:targetCenter.toArray()};
  return {dispose(){shirt.geometry=originalShirt;shirtGeometry.dispose();skeleton.dispose();}};
 }
 export function mountGeceFaceCore(T,model,candidate){
