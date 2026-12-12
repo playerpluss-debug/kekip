@@ -58,7 +58,7 @@ function create(city){
  {
   "id": "shop-rack",
   "kind": "shop-display",
-  "x": 4.65,
+  "x": 4.55,
   "y": 4.65,
   "w": 1.461,
   "h": 0.632,
@@ -67,8 +67,8 @@ function create(city){
  {
   "id": "shop-gondola",
   "kind": "shop-display",
-  "x": 10,
-  "y": 5.15,
+  "x": 10.9,
+  "y": 4.65,
   "w": 1.598,
   "h": 0.78,
   "asset": "gondola"
@@ -85,7 +85,7 @@ function create(city){
  {
   "id": "shop-cash",
   "kind": "shop-counter",
-  "x": 7.7,
+  "x": 7.9,
   "y": 1.75,
   "w": 2.65,
   "h": 0.997,
@@ -94,7 +94,7 @@ function create(city){
  {
   "id": "shop-rings",
   "kind": "shop-display",
-  "x": 12.85,
+  "x": 14,
   "y": 8,
   "w": 0.972,
   "h": 2.2,
@@ -103,8 +103,8 @@ function create(city){
  {
   "id": "shop-watches",
   "kind": "shop-display",
-  "x": 12.85,
-  "y": 10.6,
+  "x": 14,
+  "y": 10.65,
   "w": 0.972,
   "h": 2.2,
   "asset": "watches"
@@ -112,8 +112,8 @@ function create(city){
  {
   "id": "shop-mannequins",
   "kind": "shop-mannequin",
-  "x": 4.1,
-  "y": 10.3,
+  "x": 3.2,
+  "y": 11,
   "w": 1.92,
   "h": 1.234,
   "asset": "mannequins"
@@ -121,8 +121,8 @@ function create(city){
  {
   "id": "shop-rack-2",
   "kind": "shop-display",
-  "x": 4.65,
-  "y": 7.35,
+  "x": 4.55,
+  "y": 7.6,
   "w": 1.461,
   "h": 0.632,
   "asset": "rack"
@@ -130,8 +130,8 @@ function create(city){
  {
   "id": "shop-gondola-2",
   "kind": "shop-display",
-  "x": 9.85,
-  "y": 8.3,
+  "x": 10.9,
+  "y": 7.6,
   "w": 1.598,
   "h": 0.78,
   "asset": "gondola"
@@ -176,7 +176,7 @@ function create(city){
  {
   "id": "shop-station-rack",
   "kind": "display",
-  "x": 4.65,
+  "x": 4.55,
   "y": 5.5,
   "label": "Kıyafet askılığı",
   "direction": "back-left"
@@ -184,8 +184,8 @@ function create(city){
  {
   "id": "shop-station-gondola",
   "kind": "display",
-  "x": 10,
-  "y": 6,
+  "x": 10.9,
+  "y": 5.55,
   "label": "Kıyafet standı",
   "direction": "back-left"
  },
@@ -200,7 +200,7 @@ function create(city){
  {
   "id": "shop-station-cash",
   "kind": "counter",
-  "x": 7.7,
+  "x": 7.9,
   "y": 2.8,
   "label": "Kasa",
   "direction": "back-left"
@@ -208,7 +208,7 @@ function create(city){
  {
   "id": "shop-station-rings",
   "kind": "display",
-  "x": 11.9,
+  "x": 13.15,
   "y": 8,
   "label": "Takı vitrini",
   "direction": "back-left"
@@ -216,32 +216,32 @@ function create(city){
  {
   "id": "shop-station-watches",
   "kind": "display",
-  "x": 11.9,
-  "y": 10.6,
+  "x": 13.15,
+  "y": 10.65,
   "label": "Aksesuar vitrini",
   "direction": "back-left"
  },
  {
   "id": "shop-station-mannequins",
   "kind": "display",
-  "x": 4.1,
-  "y": 11.4,
+  "x": 3.2,
+  "y": 12.05,
   "label": "Kombin sergileme",
   "direction": "back-left"
  },
  {
   "id": "shop-station-rack-2",
   "kind": "display",
-  "x": 4.65,
-  "y": 8.2,
+  "x": 4.55,
+  "y": 8.45,
   "label": "Kıyafet askılığı",
   "direction": "back-left"
  },
  {
   "id": "shop-station-gondola-2",
   "kind": "display",
-  "x": 9.85,
-  "y": 9.2,
+  "x": 10.9,
+  "y": 8.5,
   "label": "Kıyafet standı",
   "direction": "back-left"
  },
