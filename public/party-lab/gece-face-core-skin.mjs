@@ -3,16 +3,22 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 const clamp=x=>Math.max(0,Math.min(1,x));
 const bodyPattern=/^(?:Neck|Arm_hand_[LR])$/;
 const facePattern=/^(?:head_neck_implicit|ear_[LR]|Golge_lid_(?:upper|lower)_[LR])$/;
-function median(values){values.sort((a,b)=>a-b);return values[Math.floor(values.length/2)];}
-function effective(mesh,c,i){const m=mesh.material.color;return [c.getX(i)*(m?.r??1),c.getY(i)*(m?.g??1),c.getZ(i)*(m?.b??1)];}
-function weight([r,g,b]){return smooth(.22,.43,r)*smooth(.10,.26,g)*smooth(.065,.19,b)*(1-smooth(.02,.12,g-r))*(1-smooth(.03,.15,b-r));}
+// Bounded histogram median: 12-bit precision, no sorting or per-vertex arrays.
+const BINS=4096;
+function weight(r,g,b){return smooth(.22,.43,r)*smooth(.10,.26,g)*smooth(.065,.19,b)*(1-smooth(.02,.12,g-r))*(1-smooth(.03,.15,b-r));}
 function sample(meshes,face=false){
- const channels=[[],[],[]];
+ const hist=[new Uint32Array(BINS),new Uint32Array(BINS),new Uint32Array(BINS)];let count=0;
+ const bin=x=>Math.round(clamp(x)*(BINS-1));
  for(const mesh of meshes){const c=mesh.geometry.getAttribute('color');if(!c)continue;
-  for(let i=0;i<c.count;i++){const rgb=effective(mesh,c,i);if(face&&weight(rgb)<.8)continue;if(!face&&Math.max(...rgb)<.12)continue;for(let j=0;j<3;j++)channels[j].push(rgb[j]);}
+  const tint=mesh.material.color,rr=tint?.r??1,gg=tint?.g??1,bb=tint?.b??1;
+  for(let i=0;i<c.count;i++){
+   const r=c.getX(i)*rr,g=c.getY(i)*gg,b=c.getZ(i)*bb;
+   if(face?weight(r,g,b)<.8:Math.max(r,g,b)<.12)continue;
+   hist[0][bin(r)]++;hist[1][bin(g)]++;hist[2][bin(b)]++;count++;
+  }
  }
- if(channels[0].length<20)throw Error('Insufficient skin palette samples');
- return channels.map(median);
+ if(count<20)throw Error('Insufficient skin palette samples');
+ return hist.map(h=>{let n=0;for(let i=0;i<BINS;i++){n+=h[i];if(n>Math.floor(count/2))return i/(BINS-1);}return 1;});
 }
 export function unifyGeceSkin(T,model,candidate){
  const body=[],face=[];
@@ -23,14 +29,12 @@ export function unifyGeceSkin(T,model,candidate){
  try{
  for(const mesh of [...body,...face]){
   const isFace=face.includes(mesh),oldGeometry=mesh.geometry,oldMaterial=mesh.material,geo=oldGeometry.clone(),c=geo.getAttribute('color');
-  const base=isFace?headBase:target;
+  const base=isFace?headBase:target,ir=1/Math.max(.05,base[0]),ig=1/Math.max(.05,base[1]),ib=1/Math.max(.05,base[2]);
+  const tint=oldMaterial.color,rr=tint?.r??1,gg=tint?.g??1,bb=tint?.b??1;
   for(let i=0;i<c.count;i++){
-   const rgb=effective(mesh,c,i),w=isFace?weight(rgb):1;
-   // Retain freckles, lip/brow pigment and subtle original vertex shading.
-   const light=rgb.reduce((s,v,j)=>s+v/Math.max(.05,base[j]),0)/3;
-   const shade=1+Math.max(-.30,Math.min(.20,light-1))*(isFace?.24:.32);
-   const next=rgb.map((v,j)=>clamp(v*(1-w)+target[j]*shade*w));
-   c.setXYZ(i,...next);
+   const r=c.getX(i)*rr,g=c.getY(i)*gg,b=c.getZ(i)*bb,w=isFace?weight(r,g,b):1;
+   const light=(r*ir+g*ig+b*ib)/3,shade=1+Math.max(-.30,Math.min(.20,light-1))*(isFace?.24:.32),inv=1-w;
+   c.setXYZ(i,clamp(r*inv+target[0]*shade*w),clamp(g*inv+target[1]*shade*w),clamp(b*inv+target[2]*shade*w));
   }
   c.needsUpdate=true;
   if(!geo.getAttribute('normal'))geo.computeVertexNormals();
