@@ -1,7 +1,7 @@
 // Opt-in bridge: does not replace the default city factory.
-import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs';
-import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=42';
-export const FACE_CORE_CITY_VERSION='4.2.1-preview';
+import {prepareGeceFaceCandidate,mountGeceFaceCore} from './gece-face-core-mount.mjs?v=43';
+import {unifyGeceSkin} from './gece-face-core-skin.mjs?v=43';
+export const FACE_CORE_CITY_VERSION='4.3-preview';
 export function commonBlinkAt(time){
  if(!Number.isFinite(time))throw new RangeError('Invalid face time');
  const p=((time%4.6)+4.6)%4.6;
@@ -20,12 +20,15 @@ export function attachGeceFaceCoreActor(THREE,actor,candidate){
  const skin=unifyGeceSkin(THREE,actor.model,candidate);
  let mounted;
  try{mounted=mountGeceFaceCore(THREE,actor.model,candidate);}catch(error){skin.restore();throw error;}
+ const legacyMeshes=mounted.hidden.map(name=>actor.model.getObjectByName(name)).filter(Boolean);
+ actor.setLegacyFaceActive?.(false);
+ const suppressLegacy=()=>{for(const mesh of legacyMeshes)mesh.visible=false;};suppressLegacy();
  let disposed=false,active=true;
  return Object.freeze({...actor,faceCoreVersion:FACE_CORE_CITY_VERSION,faceCoreCosmeticsReady:false,faceCoreSkinReport:skin.report,
- update(frame={}){if(disposed)throw Error('Actor disposed');const result=actor.update(frame);if(active)mounted.setBlink(commonBlinkAt(frame.faceTime??0));return result;},
- detachFaceCore(){if(!active)return;mounted.detach();skin.restore();active=false;},
+ update(frame={}){if(disposed)throw Error('Actor disposed');const result=actor.update(frame);if(active){suppressLegacy();mounted.setBlink(commonBlinkAt(frame.faceTime??0));}return result;},
+ detachFaceCore(){if(!active)return;mounted.detach();skin.restore();actor.setLegacyFaceActive?.(true);active=false;},
  get faceCoreActive(){return active;},
- dispose(){if(disposed)return;disposed=true;try{if(active){mounted.detach();skin.restore();}active=false;disposeCandidate(candidate);}finally{actor.dispose();}}
+ dispose(){if(disposed)return;disposed=true;try{if(active){mounted.detach();skin.restore();actor.setLegacyFaceActive?.(true);}active=false;disposeCandidate(candidate);}finally{actor.dispose();}}
  });
 }
 
