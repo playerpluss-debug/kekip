@@ -296,8 +296,8 @@ try{
  // Exercise the real city HTML, not only the isolated renderer.
  await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
  // GLTFLoader's bare three import must be resolvable in the full city page.
- await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
- await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1',{waitUntil:'domcontentloaded',timeout:90000});
+ await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
+ await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
  await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
@@ -363,6 +363,8 @@ try{
   await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.activity===null&&window.KEKIPCity30Pilot.stats.action===null,null,{timeout:20000});
   interactions[kind]={action:during.action,position:during.position};
  }
+ // This standalone static-server test uses the explicit old interaction mode;
+ // persistent fishing is exercised by the dedicated server/client regression tests.
  // Remote actor lifecycle smoke: real renderer and separate actors, no simulated claim of network transport.
  const remote=await page.evaluate(async()=>{
  const {GLTFLoader}=await import('/three/examples/jsm/loaders/GLTFLoader.js');
@@ -373,7 +375,7 @@ try{
  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=320;const ctx=canvas.getContext('2d');
  try{
  const draw=(id,x,mode,yaw)=>renderer.draw(ctx,{id,character:'gece',pose:idlePose(0),yaw,x,y:240,height:100,dt:1/30,animationFrame:{yaw,animation:{mode,action:null,time:1,actionTime:0,gaitPhase:.25,jumpVariant:null}}});
- if(!draw('local',100,'idle',0))throw Error('local draw');
+ if(draw('local',100,'idle',0)!==false||renderer.getActorStatus()!=='loading')throw Error('Initial actor must not flash an old model');
  renderer.prepareGece('remote-a');renderer.prepareGece('remote-b');
  const deadline=performance.now()+60000;
  while(renderer.stats.geceLoads<3&&!renderer.stats.geceFailures&&performance.now()<deadline)await new Promise(r=>setTimeout(r,50));
