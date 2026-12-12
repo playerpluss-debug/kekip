@@ -40,7 +40,10 @@ export function refineHairRegion(id,x,z,t,band){
   if(z<back)z+=(back-z)*.18*smooth(-.35,.15,t);
  }else if(id==='parted'){
   // Tuck the projecting rear lower edge, preserving the swept top.
-  if(z<back)z+=(back-z)*.32*(1-smooth(.1,.65,t))*smooth(-1.4,-.8,t);
+  const nape=smooth(.25,.9,-nz)*(1-smooth(-.15,.40,t))*smooth(-1.7,-1.05,t);
+  if(z<back)z+=(back-z)*(.32*(1-smooth(.1,.65,t))*smooth(-1.4,-.8,t)+.20*nape);
+  // Round the low, rear hairline rather than moving the swept crown.
+  lift=.12*nape;
  }
  return {x,z,lift};
 }
@@ -64,7 +67,7 @@ export function clipScalpTriangle(vertices){
 const hairLook={
  long:{tint:0x9e8172,scalp:0x594238},
  buns:{tint:0x9e8172,scalp:0x594238},
- parted:{tint:0x8b7767,scalp:0x493b33}
+ parted:{tint:0xa18a79,scalp:0x554339}
 };
 function buildScalpGeometry(T,shell,eyeY,rise,center,size){
  const pos=shell.geometry.getAttribute('position'),idx=shell.geometry.index;
@@ -120,12 +123,45 @@ export function scalpClearance(gap,t,frontness,id){
  const fringe=id==='long'?1-.85*smooth(.45,.9,frontness):1;
  return Math.max(0,.008-gap)*region*inner*fringe;
 }
+// Exact triangle intersections accelerated by a local bounding-volume tree.
+// No per-vertex full-mesh Raycaster traversal or intersection-list sorting.
+function buildScalpRayQuery(T,geometry){
+ const p=geometry.getAttribute('position'),idx=geometry.index;
+ const at=i=>idx?idx.getX(i):i, count=idx?idx.count:p.count;
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3(),boxHit=new T.Vector3();
+ const triangles=[];
+ for(let i=0;i+2<count;i+=3){
+  a.fromBufferAttribute(p,at(i));b.fromBufferAttribute(p,at(i+1));c.fromBufferAttribute(p,at(i+2));
+  const bounds=new T.Box3().setFromPoints([a,b,c]);
+  triangles.push({i,bounds,center:bounds.getCenter(new T.Vector3())});
+ }
+ function build(items){
+  const bounds=new T.Box3();for(const q of items)bounds.union(q.bounds);
+  if(items.length<=12)return {bounds,items};
+  const s=bounds.getSize(new T.Vector3()),axis=s.x>=s.y&&s.x>=s.z?'x':s.y>=s.z?'y':'z';
+  items.sort((a,b)=>a.center[axis]-b.center[axis]);
+  const mid=items.length>>1;return {bounds,left:build(items.slice(0,mid)),right:build(items.slice(mid))};
+ }
+ const root=build(triangles),ray=new T.Ray();
+ return (origin,direction)=>{
+  ray.set(origin,direction);let best=Infinity;
+  function visit(node){
+   if(!ray.intersectBox(node.bounds,boxHit))return;
+   if(!node.bounds.containsPoint(origin)&&boxHit.distanceToSquared(origin)>best*best)return;
+   if(node.items){for(const q of node.items){
+    a.fromBufferAttribute(p,at(q.i));b.fromBufferAttribute(p,at(q.i+1));c.fromBufferAttribute(p,at(q.i+2));
+    if(ray.intersectTriangle(a,b,c,false,hit))best=Math.min(best,hit.distanceTo(origin));
+   }}else{visit(node.left);visit(node.right);}
+  }
+  visit(root);return best;
+ };
+}
 function refineScalpContact(T,g,cap,id,target,base,size,rise){
  const preset=defaultHairFit(id);
  const scale=new T.Vector3(base.x*preset.width,base.y*preset.height,base.z*preset.depth);
  const translation=target.clone().add(new T.Vector3(0,preset.lift*rise,preset.forward*size.z));
  const origin=target.clone().add(new T.Vector3(0,.28*rise,0));
- const ray=new T.Raycaster(),v=new T.Vector3(),dir=new T.Vector3();
+ const query=buildScalpRayQuery(T,cap.geometry),v=new T.Vector3(),dir=new T.Vector3();
  const p=g.getAttribute('position'),old=g.getAttribute('color'),colors=new Float32Array(p.count*3);
  cap.updateMatrixWorld(true);
  let adjusted=0,intersections=0,cleared=0;
@@ -135,11 +171,10 @@ function refineScalpContact(T,g,cap,id,target,base,size,rise){
   dir.copy(v).sub(origin);const distance=dir.length();
   let shade=1;
   if(distance>1e-6&&t>-.45&&t<1.35){
-   dir.divideScalar(distance);ray.set(origin,dir);
-   // The temporary double-sided cap lets rays originate inside the skull.
-   const hit=ray.intersectObject(cap,false)[0];
-   if(hit){
-    const gap=(distance-hit.distance)/rise;
+   dir.divideScalar(distance);
+   const hitDistance=query(origin,dir);
+   if(Number.isFinite(hitDistance)){
+    const gap=(distance-hitDistance)/rise;
     const weight=rootContact(gap,t,dir.z,id);
     if(gap<0)intersections++;
     const inward=Math.min(gap*weight,Math.max(0,gap-.018));
@@ -150,7 +185,7 @@ function refineScalpContact(T,g,cap,id,target,base,size,rise){
      if(inward>0)adjusted++;
      if(outward>0)cleared++;
     }
-    if(gap>=-.025)shade=1-.24*(1-smooth(.025,.28,Math.max(0,gap)))*smooth(-.42,.05,t);
+    if(gap>=-.025)shade=1-.16*(1-smooth(.025,.28,Math.max(0,gap)))*smooth(-.42,.05,t);
    }
   }
   colors[i*3]=(old?old.getX(i):1)*shade;

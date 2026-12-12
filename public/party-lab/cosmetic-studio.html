@@ -14,13 +14,13 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=6';
 import {idlePose} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=5';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=1';
-import {HAIR_CATALOG,defaultHairFit,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=7';
+import {HAIR_CATALOG,defaultHairFit,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=8';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12));for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
 const camera=new T.OrthographicCamera(-.4,.4,.4,-.4,.01,20),center=new T.Vector3();
 let actor=null,control=null,shapeControl=null,browControl=null,brow='default',shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0,dirty=true,wasBlinking=false,lastAngle=null;
-let hairControl=null,hairId='none',hairWanted='none',hairRequest=0,hairPending=false,hairFetch=null;const hairFiles=new Map();
+let hairControl=null,hairId='none',hairWanted='none',hairRequest=0,hairPending=false,hairFetch=null;const hairFiles=new Map(),hairBuffers=new Map();
 const fitIds=['hairWidth','hairHeight','hairDepth','hairLift','hairForward'];
 const fitDefaults=id=>Object.values(defaultHairFit(id)),fitMemory=new Map(),fitKey='kekip.hair-pilot.fit.v2';
 function validFit(v){return Array.isArray(v)&&v.length===5&&v.every((n,i)=>typeof n==='number'&&Number.isFinite(n)&&(i<3?n>=.75&&n<=1.35:Math.abs(n)<=.35));}
@@ -34,13 +34,13 @@ fitIds.forEach(id=>{$(id).oninput=updateFit;$(id).onchange=saveFit;});$('hairRes
 function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([,h])=>h.character===character).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}}
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
- if(!actor||(id!=='none'&&HAIR_CATALOG[id]?.character!==character))return;const token=++hairRequest,owner=actor;hairFetch?.abort();hairFetch=null;hairPending=false;hairWanted=id;
+ if(!actor||(id!=='none'&&HAIR_CATALOG[id]?.character!==character))return;if(id!=='none'&&id===hairId&&!hairPending&&!hairFiles.has(HAIR_CATALOG[id].file))return;const token=++hairRequest,owner=actor;hairFetch?.abort();hairFetch=null;hairPending=false;hairWanted=id;
  if(id==='none'){hairControl?.clear();hairId='none';resetFit();$('hairStatus').textContent='Saçsız · Temel model korunuyor.';renderHairChoices();dirty=true;return;}
  const item=HAIR_CATALOG[id];if(item?.character!==character)return;
  hairPending=true;const request=new AbortController();hairFetch=request;$('hairStatus').textContent=item.label+' yükleniyor…';renderHairChoices();let candidate=null;
  try{
   const file=hairFiles.get(item.file);let buffer;
-  if(file)buffer=await file.arrayBuffer();else{const res=await fetch(new URL('./quaternius-hair/'+item.file,location.href),{signal:request.signal});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('GLB sunucuda yok; yerel dosya seç.');buffer=await res.arrayBuffer();}
+  if(file)buffer=await file.arrayBuffer();else if(hairBuffers.has(item.file)){buffer=hairBuffers.get(item.file).slice(0);}else{const res=await fetch(new URL('./quaternius-hair/'+item.file,location.href),{signal:request.signal});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('GLB sunucuda yok; yerel dosya seç.');buffer=await res.arrayBuffer();if(buffer.byteLength>=12&&new DataView(buffer).getUint32(0,true)===0x46546c67&&buffer.byteLength<=8*1024*1024)hairBuffers.set(item.file,buffer.slice(0));}
   if(token!==hairRequest||actor!==owner||disposed)return;
   if(buffer.byteLength<12||new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error('Dosya geçerli bir GLB değil.');
   candidate=(await loader.parseAsync(buffer,'')).scene;

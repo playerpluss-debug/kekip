@@ -53,3 +53,7 @@ assert.equal(scalpClearance(-.03,-1,0,'parted'),0);
 assert.ok(scalpClearance(-.03,.3,0,'parted')>0);
 assert.ok(scalpClearance(-.03,.3,1,'long')<scalpClearance(-.03,.3,0,'long'));
 console.log('Shallow scalp clearance protects embedded roots and long fringe');
+
+assert.ok(refineHairRegion('parted',0,-1.3,-.5,scalp).lift>0);
+assert.equal(refineHairRegion('parted',0,1.2,-.5,scalp).lift,0);
+assert.equal(refineHairRegion('parted',0,-1.3,.9,scalp).lift,0);
