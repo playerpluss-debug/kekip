@@ -150,6 +150,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const idleKey=rig.idleTurn&&animationFrame?.animation?.mode==='idle'&&!animationFrame.animation.action?(animationFrame.mixamoTurn?.kind??'breathing'):null;
   const seatKey=rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(animationFrame?.animation?.action)?animationFrame.animation.action:null;
   const mixamoKey=seatKey??(jumpActive?'jump':runActive?'run':idleKey??((rig.golgeGLB||walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.mixamoWalking?.active?'mixamo':'standard'));
+  if(id==='local')rig.shopPreviewYaw=rig.geceGLB?Math.round(yaw*4/Math.PI)*Math.PI/4:yaw;
   const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey;
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
@@ -241,10 +242,25 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
  function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}
+ const shopCamera=new T.OrthographicCamera(-1.36,1.36,1.36,-1.36,.01,100);
+ function drawShopPreview(ctx,x,y,width,height,angle=0){
+  const rig=actors.get('local');
+  if(disposed||!rig||!(rig.geceGLB||rig.golgeGLB)||!rasters.has('local')||renderer.getContext().isContextLost()||!ctx||![x,y,width,height,angle].every(Number.isFinite)||width<=0||height<=0)return false;
+  const saved=[...actors.values()].map(a=>[a.avatar,a.avatar.visible]);
+  const previousTarget=renderer.getRenderTarget();
+  try{
+   for(const [avatar] of saved)avatar.visible=avatar===rig.avatar;
+   const yaw=angle+(rig.shopPreviewYaw||0);
+   shopCamera.position.set(Math.sin(yaw)*6,2.75,Math.cos(yaw)*6);shopCamera.lookAt(0,1.05,0);shopCamera.updateMatrixWorld(true);
+   renderer.setRenderTarget(null);renderer.clear(true,true,true);renderer.render(scene,shopCamera);
+   const size=Math.min(width,height);ctx.save();try{ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,x+(width-size)/2,y+(height-size)/2,size,size);}finally{ctx.restore();}
+   return true;
+  }catch{return false;}finally{for(const [avatar,visible] of saved)avatar.visible=visible;renderer.setRenderTarget(previousTarget);}
+ }
  // Read the already rendered local avatar without changing animation, rig or WebGL state.
  function drawPreview(ctx,x,y,width,height){
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,dispose,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
