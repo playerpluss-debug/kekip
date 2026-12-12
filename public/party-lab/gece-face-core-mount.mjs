@@ -2,6 +2,62 @@
 import {bindEyeCore,EYE_PROFILES} from './avatar-eye-core.mjs';
 const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const retired=/^Gece_(?:head_reference|ear_[LR]|[LR]_(?:upper|lower)_lid|fixed_eye_[LR]|LashBacking_[LR]|MouthInterior_Prototype|UpperTeeth_Prototype|Tongue_Prototype)$/;
+// One continuous, invertible shape field across the donor skull, ears,
+// eyelids and eye globe, including every absolute blink endpoint.
+// Rebalance the previous exaggerated forehead without rescaling the neck.
+export function rebalanceGeceHead(candidate){
+ const smooth=smooth01,ds=t=>t>0&&t<1?6*t*(1-t):0;
+ const out=new Float64Array(6);
+ function map(x,y,z,nx,ny,nz){
+  const a=(y-1.30)/.225,f=smooth(a),fy=ds(a)/.225;
+  const ax=Math.abs(x),sign=Math.sign(x);
+  // Taper the front-only shaping toward the temples and lower attachment.
+  const t=(z-.045)/.115,front=smooth(t),fz=ds(t)/.115;
+  const u=(ax-.045)/.055,v=(.195-ax)/.045,side=smooth(u)*smooth(v);
+  const sx=sign*(ds(u)/.055*smooth(v)-smooth(u)*ds(v)/.045);
+  const band=(y-1.085)/.045,cap=(1.165-y)/.045,cheek=smooth(band)*smooth(cap);
+  const cy=ds(band)/.045*smooth(cap)-smooth(band)*ds(cap)/.045;
+  const l=(y-1.128)/.04,h=(1.235-y)/.04,orbit=smooth(l)*smooth(h);
+  const oy=ds(l)/.04*smooth(h)-smooth(l)*ds(h)/.04;
+  const chinA=(y-1.012)/.035,chinB=(1.102-y)/.035,chin=smooth(chinA)*smooth(chinB);
+  const chinY=ds(chinA)/.035*smooth(chinB)-smooth(chinA)*ds(chinB)/.035;
+  const center=1-smooth((ax-.045)/.085),cx=-sign*ds((ax-.045)/.085)/.085;
+  const depth=-.012*f+side*(.009*cheek-.006*orbit)-.007*center*chin;
+  const dx=sx*(.009*cheek-.006*orbit)-.007*cx*chin;
+  const dy=-.012*fy+side*(.009*cy-.006*oy)-.007*center*chinY;
+  out[0]=x;out[1]=y-.026*f;out[2]=z+front*depth;
+  // Inverse-transpose Jacobian of the triangular deformation; no
+  // recomputed split normals or loss of authored surface shading.
+  const zz=1+fz*depth,yy=1-.026*fy;
+  const zn=nz/zz,yn=(ny-front*dy*zn)/yy,xn=nx-front*dx*zn;
+  const inv=1/(Math.hypot(xn,yn,zn)||1);
+  out[3]=xn*inv;out[4]=yn*inv;out[5]=zn*inv;
+ }
+ const report=[];
+ candidate.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const g=mesh.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),mp=g.morphAttributes.position||[],mn=g.morphAttributes.normal||[];
+  if(!p||!n||p.count!==n.count||mp.length&&(!g.morphTargetsRelative||mp.length!==mn.length))throw Error('Unsupported common head attributes '+mesh.name);
+  let maxShift=0;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);
+   if(y<=1.012&&!mp.length)continue;
+   map(x,y,z,nx,ny,nz);
+   const px=out[0],py=out[1],pz=out[2],qx=out[3],qy=out[4],qz=out[5];
+   maxShift=Math.max(maxShift,Math.hypot(px-x,py-y,pz-z));
+   for(let j=0;j<mp.length;j++){
+    const a=mp[j],b=mn[j];
+    map(x+a.getX(i),y+a.getY(i),z+a.getZ(i),nx+b.getX(i),ny+b.getY(i),nz+b.getZ(i));
+    a.setXYZ(i,out[0]-px,out[1]-py,out[2]-pz);b.setXYZ(i,out[3]-qx,out[4]-qy,out[5]-qz);
+   }
+   p.setXYZ(i,px,py,pz);n.setXYZ(i,qx,qy,qz);
+  }
+  p.needsUpdate=n.needsUpdate=true;for(const a of [...mp,...mn])a.needsUpdate=true;
+  g.computeBoundingBox();g.computeBoundingSphere();
+  report.push({name:mesh.name,vertices:p.count,morphs:mp.length,maxShift});
+ });
+ return report;
+}
 export function prepareGeceFaceCandidate(T,candidate){
  if(!candidate?.isObject3D||candidate.parent||candidate.userData.faceCorePrepared)throw Error('Expected fresh standalone face candidate');
  const required=['head_neck_implicit','Golge_lid_upper_L','Golge_lid_upper_R'];
@@ -61,9 +117,16 @@ export function prepareGeceFaceCandidate(T,candidate){
   p.needsUpdate=true;for(const m of morphs)m.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
   eyeEdgeReport.push({side,count,maxShift,protectedIris});
  }
+ const proportionReport=rebalanceGeceHead(candidate);
+ // The shell still contains unused original neck vertices; retain bounds
+ // from the actual indexed triangles for the portrait and mount.
+ const updated=new T.Box3(),point=new T.Vector3();
+ for(const k of kept)updated.expandByPoint(point.fromBufferAttribute(p,k));
+ geo.boundingBox=updated;
+ candidate.userData.proportionReport=proportionReport;
  candidate.userData.eyeEdgeReport=eyeEdgeReport;
  candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
- return {retainedHeadTriangles:kept.length/3,eyeEdgeReport};
+ return {retainedHeadTriangles:kept.length/3,eyeEdgeReport,proportionReport};
 }
 export function mountGeceFaceCore(T,model,candidate){
  if(!model?.isObject3D||!candidate?.userData.faceCorePrepared||candidate.parent)throw Error('Expected prepared standalone face and Gece model');
