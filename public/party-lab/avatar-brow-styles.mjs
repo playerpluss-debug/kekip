@@ -6,7 +6,10 @@ export const BROW_STYLES=Object.freeze({
  soft:Object.freeze({label:'İnce',thickness:.60,arch:.002,tilt:0}),
  straight:Object.freeze({label:'Düz',thickness:.91,arch:-.008,tilt:0}),
  arch:Object.freeze({label:'Kavisli',thickness:.82,arch:.013,tilt:.003}),
- bold:Object.freeze({label:'Dolgun',thickness:1.30,arch:.003,tilt:.002})
+ bold:Object.freeze({label:'Dolgun',thickness:1.30,arch:.003,tilt:.002}),
+ natural:Object.freeze({label:'Doğal',thickness:1.04,arch:.001,tilt:-.001,taper:.25}),
+ feather:Object.freeze({label:'Zarif',thickness:.84,arch:.006,tilt:.001,taper:.55}),
+ softarch:Object.freeze({label:'Yumuşak kavis',thickness:1.06,arch:.008,tilt:0,taper:.35})
 });
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -65,7 +68,8 @@ export function bindBrowStyle(model,character){
    let rgb=s.original;
    if(id!=='default'){
     const style=BROW_STYLES[id],curve=style.arch*Math.sin(Math.PI*s.u)+style.tilt*(2*s.u-1);
-    const radius=s.loc.radius*style.thickness*(.80+.20*Math.sin(Math.PI*s.u));
+    const taper=1-(style.taper??0)*smooth(.52,1,s.u);
+    const radius=s.loc.radius*style.thickness*(.80+.20*Math.sin(Math.PI*s.u))*taper;
     const alpha=s.end*(1-smooth(radius*.65,radius+.003,Math.abs(s.dy-curve)));
     rgb=s.clean.map((n,j)=>n+(s.loc.rgb[j]-n)*alpha);
    }

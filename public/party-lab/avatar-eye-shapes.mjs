@@ -4,7 +4,10 @@ export const EYE_SHAPES=Object.freeze({
  default:Object.freeze({label:'Orijinal',height:0,tilt:0}),
  almond:Object.freeze({label:'Badem',height:-.12,tilt:.07}),
  round:Object.freeze({label:'Yuvarlak',height:.16,tilt:0}),
- lifted:Object.freeze({label:'Çekik',height:-.19,tilt:.19})
+ lifted:Object.freeze({label:'Çekik',height:-.19,tilt:.19}),
+ softAlmond:Object.freeze({label:'Yumuşak badem',height:-.075,tilt:.035}),
+ open:Object.freeze({label:'Açık bakış',height:.105,tilt:.025}),
+ gentleLift:Object.freeze({label:'Hafif kalkık',height:-.055,tilt:.11})
 });
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};

@@ -6,7 +6,12 @@ export const IRIS_PRESETS=Object.freeze({
  emerald:Object.freeze({label:'Zümrüt',rgb:Object.freeze([.12,.65,.29])}),
  amber:Object.freeze({label:'Kehribar',rgb:Object.freeze([.76,.39,.09])}),
  amethyst:Object.freeze({label:'Ametist',rgb:Object.freeze([.46,.18,.76])}),
- moonlight:Object.freeze({label:'Ay Işığı',rgb:Object.freeze([.48,.54,.64])})
+ moonlight:Object.freeze({label:'Ay Işığı',rgb:Object.freeze([.48,.54,.64])}),
+ hazel:Object.freeze({label:'Ela',rgb:Object.freeze([.40,.37,.12])}),
+ chestnut:Object.freeze({label:'Kestane',rgb:Object.freeze([.37,.20,.095])}),
+ turquoise:Object.freeze({label:'Turkuaz',rgb:Object.freeze([.075,.52,.57])}),
+ graphite:Object.freeze({label:'Grafit',rgb:Object.freeze([.29,.31,.35])}),
+ rose:Object.freeze({label:'Gül kurusu',rgb:Object.freeze([.66,.25,.39])})
 });
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const lum=(r,g,b)=>.2126*r+.7152*g+.0722*b;
