@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_3_1';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_3_2';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -64,13 +64,18 @@ try{
   }
   // Fit a continuous smile to actual dark seam vertices in the unmodified donor.
   // One correction field, no stacked mouth lifts or painted second mouth.
-  const seam=[];
+  const seam=[],mouthCandidates=[];
   for(let i=0;i<sp.count;i++){
    sv.fromBufferAttribute(sp,i).applyMatrix4(skull.matrixWorld);
-   if(sv.y<1.215||sv.y>1.315||sv.z<.165||Math.abs(sv.x)>.085||Math.max(sc.getX(i),sc.getY(i),sc.getZ(i))>.29)continue;
-   const p=warpBase(sv.x,sv.y,sv.z);seam.push(p);
+   if(sv.y<1.215||sv.y>1.335||sv.z<.195||Math.abs(sv.x)>.072)continue;
+   const p=warpBase(sv.x,sv.y,sv.z),r=sc.getX(i),g=sc.getY(i),b=sc.getZ(i);
+   // Measured 2.1 mouth pigment: R=.341-.463, G=.098-.173, B=.055-.114.
+   if(r>.65||g>.30||b>.24||r-g<.12)continue;
+   mouthCandidates.push({p,score:Math.max(r,g,b)});
+   if(r<=.48&&g<=.19&&b<=.13)seam.push(p);
   }
-  if(seam.length<8)throw Error('Insufficient donor mouth seam samples: '+seam.length);
+  if(seam.length<8){mouthCandidates.sort((a,b)=>a.score-b.score);seam.length=0;seam.push(...mouthCandidates.slice(0,32).map(q=>q.p));}
+  if(seam.length<8)throw Error('Insufficient donor mouth seam samples: '+seam.length+' / '+mouthCandidates.length);
   const xs=seam.map(p=>Math.abs(p[0])).sort((a,b)=>a-b),mouthHalf=Math.max(.025,xs[Math.floor(.98*(xs.length-1))]);
   function seamY(x){
    let sy=0,sw=0;const u=Math.abs(x);
@@ -188,5 +193,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-1.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
