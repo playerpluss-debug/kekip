@@ -144,6 +144,7 @@ try{
   const {attachGeceFaceCoreActor}=await import('/party-lab/gece-face-core-city.mjs');
   const {createGolgeCityActor}=await import('/party-lab/golge-city-glb.mjs');
   const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
+  const {bindIrisCosmetic,IRIS_PRESETS}=await import('/party-lab/avatar-iris-cosmetics.mjs');
   const loader=new GLTFLoader();
   const old=createGeceCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/gece/Gece_V73_Uzak.glb'),commonFaceBody:true});
   const candidate=(await loader.parseAsync(globalThis.faceCoreBytes,'')).scene;
@@ -235,10 +236,40 @@ try{
      renderer.setViewport(col*384,(1-row)*384,384,384);renderer.setScissor(col*384,(1-row)*384,384,384);renderer.render(scene,cam);
     }
    }
-   return {heads,collars,body:renderer.domElement.toDataURL('image/png').split(',')[1],checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
+   const bodySheet=renderer.domElement.toDataURL('image/png').split(',')[1];
+   // Real rendered iris samples for both characters, plus reversible color
+   // contract: eye position/normal/morph data, neutral pigment and head unchanged.
+   const ids=Object.keys(IRIS_PRESETS),irisReports=[];
+   renderer.setSize(1920,640);
+   for(let row=0;row<2;row++){
+    const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
+    actor.avatar.visible=row===0;golge.avatar.visible=row===1;
+    const eyeMeshes=['eye_L','eye_R'].map(n=>root.getObjectByName(n));
+    const snapshots=eyeMeshes.map(m=>({c:m.geometry.getAttribute('color'),original:m.geometry.getAttribute('color').array.slice(),attrs:[...Object.entries(m.geometry.attributes).filter(([k])=>k!=='color').map(([,v])=>v),...Object.values(m.geometry.morphAttributes).flat()].map(v=>[v,v.array.slice()])}));
+    const control=bindIrisCosmetic(a.model,character);
+    try{
+     scene.updateMatrixWorld(true);
+     const center=new T.Box3().setFromObject(eyeMeshes[0],true).getCenter(new T.Vector3()).add(new T.Box3().setFromObject(eyeMeshes[1],true).getCenter(new T.Vector3())).multiplyScalar(.5);
+     for(let col=0;col<ids.length;col++){
+      const id=ids[col];control.set(id);
+      for(const snap of snapshots){
+       if(id!=='default'&&snap.c.array.every((v,i)=>v===snap.original[i]))throw Error('Iris preset had no effect '+character+' '+id);
+       if(snap.attrs.some(([a,src])=>!a.array.every((v,i)=>v===src[i])))throw Error('Iris changed eye geometry or morph');
+       for(let i=0;i<snap.c.count;i++){const k=i*3,r=snap.original[k],g=snap.original[k+1],b=snap.original[k+2];if(Math.max(r,g,b)-Math.min(r,g,b)<.012&&[0,1,2].some(j=>snap.c.array[k+j]!==snap.original[k+j]))throw Error('Neutral eye pigment modified');}
+      }
+      const cam=new T.OrthographicCamera(-.23,.23,.23,-.23,.01,10);cam.position.copy(center).add(new T.Vector3(0,0,3));cam.lookAt(center);
+      renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
+     }
+     control.set('default');
+     if(snapshots.some(s=>!s.c.array.every((v,i)=>v===s.original[i])))throw Error('Original iris not restored');
+     irisReports.push({character,presets:ids.length,eyes:control.report});
+    }finally{control.dispose();}
+   }
+   return {heads,collars,body:bodySheet,iris:renderer.domElement.toDataURL('image/png').split(',')[1],irisReports,checks,active:actor.faceCoreActive,neckFit:fit,lockedHeadVertices:locked};
   }finally{actor.dispose();golge.dispose();renderer.dispose();}
  });
  writeFileSync(resolve(out,'natural-head-comparison.png'),Buffer.from(body.heads,'base64'));writeFileSync(resolve(out,'natural-neck-collar.png'),Buffer.from(body.collars,'base64'));
  writeFileSync(resolve(out,'natural-body-comparison.png'),Buffer.from(body.body,'base64'));
+ writeFileSync(resolve(out,'iris-cosmetics.png'),Buffer.from(body.iris,'base64'));console.log('Iris cosmetics: '+JSON.stringify(body.irisReports));
  console.log('Natural Gece: '+JSON.stringify({checks:body.checks,active:body.active,meshes:result.stats.length,neckFit:body.neckFit,lockedHeadVertices:body.lockedHeadVertices}));
 }finally{await browser?.close();server.close();}
