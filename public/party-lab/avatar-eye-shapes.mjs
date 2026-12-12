@@ -21,10 +21,12 @@ export function bindEyeShape(T,model,character){
   const mesh=root.getObjectByName(name),g=mesh?.geometry,p=g?.getAttribute('position'),n=g?.getAttribute('normal');
   if(!mesh?.isMesh||!p||!n||p.count!==n.count)throw Error('Missing shape surface '+name);
   const mp=g.morphAttributes.position||[],mn=g.morphAttributes.normal||[];
-  if(mp.length&&(!g.morphTargetsRelative||mp.length!==mn.length))throw Error('Unsupported blink morph '+name);
+  // The original Gölge GLB may provide position-only morphs. Preserve that contract.
+  if(mn.length&&mp.length!==mn.length)throw Error('Unsupported blink morph '+name);
+  const relative=g.morphTargetsRelative;
   const to=invShell.clone().multiply(mesh.matrixWorld),from=to.clone().invert();
   const attrs=[p,n,...mp,...mn],source=attrs.map(a=>{const v=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){v[i*3]=a.getX(i);v[i*3+1]=a.getY(i);v[i*3+2]=a.getZ(i);}return v;});
-  return {mesh,g,p,n,mp,mn,to,from,nt:new T.Matrix3().getNormalMatrix(to),nf:new T.Matrix3().getNormalMatrix(from),attrs,source};
+  return {mesh,g,p,n,mp,mn,relative,to,from,nt:new T.Matrix3().getNormalMatrix(to),nf:new T.Matrix3().getNormalMatrix(from),attrs,source};
  });
  const v=new T.Vector3(),q=new T.Vector3(),outP=new T.Vector3(),outN=new T.Vector3();
  // Use rest eye bounds in the common shell coordinate system, not animated screen coordinates.
@@ -56,15 +58,15 @@ export function bindEyeShape(T,model,character){
   restore();active='default';if(id==='default')return;
   const style=EYE_SHAPES[id];
   try{for(const part of parts){
-   const {p,n,mp,mn,source}=part,[ps,ns]=source;
+   const {p,n,mp,mn,relative,source}=part,[ps,ns]=source;
    for(let i=0;i<p.count;i++){
     const k=i*3,x=ps[k],y=ps[k+1],z=ps[k+2],nx=ns[k],ny=ns[k+1],nz=ns[k+2];
     const changed=map(part,x,y,z,nx,ny,nz,style);baseP.copy(outP);baseN.copy(outN);
     if(changed){p.setXYZ(i,baseP.x,baseP.y,baseP.z);n.setXYZ(i,baseN.x,baseN.y,baseN.z);}
     for(let j=0;j<mp.length;j++){
-     const a=source[2+j],b=source[2+mp.length+j];
-     const endpointChanged=map(part,x+a[k],y+a[k+1],z+a[k+2],nx+b[k],ny+b[k+1],nz+b[k+2],style);
-     if(changed||endpointChanged){outP.sub(baseP);outN.sub(baseN);mp[j].setXYZ(i,outP.x,outP.y,outP.z);mn[j].setXYZ(i,outN.x,outN.y,outN.z);}
+     const a=source[2+j],b=mn.length?source[2+mp.length+j]:null;
+     const endpointChanged=map(part,relative?x+a[k]:a[k],relative?y+a[k+1]:a[k+1],relative?z+a[k+2]:a[k+2],b?(relative?nx+b[k]:b[k]):nx,b?(relative?ny+b[k+1]:b[k+1]):ny,b?(relative?nz+b[k+2]:b[k+2]):nz,style);
+     if(changed||endpointChanged){if(relative){outP.sub(baseP);outN.sub(baseN);}mp[j].setXYZ(i,outP.x,outP.y,outP.z);if(b)mn[j].setXYZ(i,outN.x,outN.y,outN.z);}
     }
    }
    for(const a of part.attrs)a.needsUpdate=true;part.g.computeBoundingBox();part.g.computeBoundingSphere();
