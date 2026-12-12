@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEKIP · Eye Core Geometri İncelemesi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#161124;color:#eee9ff;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:20px}h1{font-size:23px;margin:0 0 6px}p{color:#c4b7db;line-height:1.5}section{display:flex;flex-wrap:wrap;gap:16px;padding:14px;background:#251a3b;border:1px solid #433460;border-radius:12px;align-items:center}label{display:flex;align-items:center;gap:9px}input{accent-color:#ba94ff;width:150px}button{background:#422c65;color:white;border:1px solid #795aa4;padding:8px 13px;border-radius:7px;cursor:pointer}.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.panel{border:1px solid #433460;background:#201a30;border-radius:10px;overflow:hidden}.panel h2{font-size:14px;margin:0;padding:12px}.view{height:clamp(180px,36vw,380px)}#stage{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px monospace;color:#d8ccf0}#status{min-height:1.4em}@media(max-width:650px){main{padding:12px}.panels{gap:4px}.panel h2{font-size:11px;padding:6px}.view{height:210px}input{width:100px}}
+</style>
+<main><h1>Eye Core · Ortak geometri adayı</h1><p>Bağımsız laboratuvar. Orijinal Gece GLB, Gölge referansı ve Gölge'nin altı gerçek göz parçasından üretilen Gece adayı. Şehir motoru ve kaynak GLB dosyaları değişmez. Aday renkleri henüz Gölge'den gelir; yüz birleşimleri görsel onay gerektirir.</p>
+<section><label>Kapanma <input id="blink" type="range" min="0" max="100" value="0"><output id="bv">0%</output></label><label>Açı <input id="yaw" type="range" min="-180" max="180" value="0"><output id="yv">0°</output></label><button id="play">Otomatik kırp</button><button id="reset">Sıfırla</button></section>
+<div id="stage"><div class="panels"><article class="panel"><h2>Gece · ham GLB / açık</h2><div class="view"></div></article><article class="panel"><h2>Gölge · ortak kaynak</h2><div class="view"></div></article><article class="panel"><h2>Gece · ortak aday</h2><div class="view"></div></article></div></div>
+<p id="status" role="status">Modeller yükleniyor…</p><pre id="audit"></pre></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EYE_PROFILES,EYE_ROLES,BLINK_TARGETS,inspectEyeAsset,bindEyeCore} from './avatar-eye-core.mjs';
+const $=id=>document.getElementById(id), status=$('status'), audit=$('audit');
+const loader=new GLTFLoader(), roles=EYE_ROLES, donorProfile=EYE_PROFILES.golge, oldProfile=EYE_PROFILES.geceLegacy;
+const v=new T.Vector3();
+function assert(ok,msg){if(!ok)throw new Error(msg);}
+async function asset(profile){
+ const url=new URL(profile.asset,location.href),res=await fetch(url);
+ assert(res.ok,profile.asset+' HTTP '+res.status);
+ const bytes=await res.arrayBuffer(),dv=new DataView(bytes);
+ assert(bytes.byteLength>20&&dv.getUint32(0,true)===0x46546c67&&dv.getUint32(4,true)===2&&dv.getUint32(8,true)===bytes.byteLength&&dv.getUint32(16,true)===0x4e4f534a,'Geçersiz GLB');
+ const length=dv.getUint32(12,true);assert(length<=bytes.byteLength-20,'Geçersiz GLB JSON');
+ const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+ return {bytes,json,url,inspection:inspectEyeAsset(json,profile)};
+}
+async function parse(a){return (await loader.parseAsync(a.bytes,new URL('.',a.url).href)).scene;}
+function prepare(model){model.updateMatrixWorld(true);model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.update();});}
+function parts(model,profile){return Object.fromEntries(roles.map(role=>{
+ const matches=[];model.traverse(o=>{if(o.name===profile.nodes[role])matches.push(o);});
+ const m=matches[0];assert(matches.length===1&&m?.isMesh&&m.geometry?.getAttribute('position')&&typeof m.getVertexPosition==='function','Eksik/çok parçalı mesh: '+role);
+ return [role,m];
+}));}
+function positions(m){const n=m.geometry.getAttribute('position').count,out=new Float32Array(n*3);for(let i=0;i<n;i++){m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld);assert(Number.isFinite(v.x)&&Number.isFinite(v.y)&&Number.isFinite(v.z),'Geçersiz verteks');v.toArray(out,i*3);}return out;}
+function bounds(arrays){const box=new T.Box3();for(const a of arrays)for(let i=0;i<a.length;i+=3)box.expandByPoint(v.fromArray(a,i));return box;}
+function snapshot(model,meshes){prepare(model);return Object.fromEntries(roles.map(r=>[r,positions(meshes[r])]));}
+function localize(a,from,to,inv){
+ const fc=from.getCenter(new T.Vector3()),tc=to.getCenter(new T.Vector3()),fs=from.getSize(new T.Vector3()),ts=to.getSize(new T.Vector3());
+ assert([fs.x,fs.y,fs.z,ts.x,ts.y,ts.z].every(x=>Number.isFinite(x)&&x>1e-7),'Geçersiz göz yuvası sınırı');
+ const ratio=ts.divide(fs);assert([ratio.x,ratio.y,ratio.z].every(x=>x>=.2&&x<=5),'Göz yuvası ölçeği güvenli sınır dışında');
+ const out=new Float32Array(a.length);
+ for(let i=0;i<a.length;i+=3)v.fromArray(a,i).sub(fc).multiply(ratio).add(tc).applyMatrix4(inv).toArray(out,i);
+ return out;
+}
+function delta(a,b){return a.map((x,i)=>x-b[i]);}
+function normals(g,p){g.setAttribute('position',new T.BufferAttribute(p,3));g.deleteAttribute('normal');g.computeVertexNormals();return g.getAttribute('normal').array.slice();}
+function buildCandidate(donor,target,control){
+ const dm=parts(donor,donorProfile),tm=parts(target,oldProfile);
+ control.setBlink(0);const neutral=snapshot(donor,dm),original=snapshot(target,tm);
+ const frames=BLINK_TARGETS.map((_,i)=>{control.setBlink((i+1)/4);return snapshot(donor,dm);});control.setBlink(0);
+ const group=new T.Group();group.name='EyeCore_candidate';const inverse=target.matrixWorld.clone().invert(),stats=[];
+ try{
+ for(const side of ['L','R']){
+  const keys=['eye_'+side,'upper_'+side,'lower_'+side];
+  const from=bounds(keys.map(r=>neutral[r])),to=bounds(keys.map(r=>original[r]));
+  for(const role of keys){
+   const source=dm[role],g=source.geometry.clone();
+   try{
+    g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.deleteAttribute('tangent');g.morphAttributes={};g.morphTargetsRelative=true;
+    const base=localize(neutral[role],from,to,inverse),bn=normals(g,base);
+    const pos=[],norm=[];
+    for(let i=0;i<frames.length;i++){
+     const p=localize(frames[i][role],from,to,inverse),n=normals(g,p);
+     const pa=new T.BufferAttribute(delta(p,base),3),na=new T.BufferAttribute(delta(n,bn),3);pa.name=na.name=BLINK_TARGETS[i];pos.push(pa);norm.push(na);
+    }
+    g.setAttribute('position',new T.BufferAttribute(base,3));g.setAttribute('normal',new T.BufferAttribute(bn,3));g.morphAttributes.position=pos;g.morphAttributes.normal=norm;g.computeBoundingBox();g.computeBoundingSphere();
+    const mesh=new T.Mesh(g,source.material);mesh.name=donorProfile.nodes[role];mesh.frustumCulled=false;group.add(mesh);
+    stats.push({role,vertices:base.length/3,morphs:pos.length});
+   }catch(e){g.dispose();throw e;}
+  }
+ }
+ const candidate=bindEyeCore(group,donorProfile);candidate.setBlink(0);
+ // Commit to this isolated candidate only after all six replacements bind.
+ target.add(group);for(const mesh of Object.values(tm))mesh.visible=false;
+ target.traverse(o=>{if(/^Gece_LashBacking_[LR]$/.test(o.name))o.visible=false;});
+ return {candidate,group,stats};
+ }catch(e){group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});group.removeFromParent();throw e;}
+}
+function setupPanel(model,profile){
+ const meshes=parts(model,profile);prepare(model);
+ const all=bounds(roles.map(r=>positions(meshes[r]))), center=all.getCenter(new T.Vector3()),size=all.getSize(new T.Vector3());
+ assert(size.x>0,'Göz aralığı geçersiz');
+ const body=new T.Box3().setFromObject(model,true), facing=center.z>=body.getCenter(new T.Vector3()).z?0:Math.PI;
+ // Neutral head framing from the actual two eye sockets.
+ const pivot=new T.Group(),shift=new T.Group(),scene=new T.Scene();
+ shift.add(model);shift.position.copy(center).multiplyScalar(-1);shift.position.y+=size.x*.13;
+ pivot.add(shift);pivot.scale.setScalar(1/size.x);scene.add(pivot);
+ scene.add(new T.HemisphereLight(0xffffff,0xada4cf,2));const light=new T.DirectionalLight(0xfff0e1,2.1);light.position.set(2,3,4);scene.add(light);
+ const camera=new T.OrthographicCamera(-1.2,1.2,1.15,-1.15,.01,50);camera.position.set(0,0,8);camera.lookAt(0,0,0);
+ return {scene,pivot,camera,facing};
+}
+try{
+ const [ga,ea]=await Promise.all([asset(donorProfile),asset(oldProfile)]);
+ assert(ga.inspection.compatible,'Gölge standarda uymuyor: '+ga.inspection.issues.join('; '));
+ const [g,e,ec]=await Promise.all([parse(ga),parse(ea),parse(ea)]);
+ const donor=bindEyeCore(g,donorProfile), built=buildCandidate(g,ec,donor);
+ // Frame candidate using its replacement parts (old hidden parts are excluded from eye measurement).
+ const panels=[setupPanel(e,oldProfile),setupPanel(g,donorProfile),setupPanel(ec,donorProfile)];
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x201a30,1);renderer.outputColorSpace=T.SRGBColorSpace;
+ const stage=$('stage');stage.append(renderer.domElement);const views=[...document.querySelectorAll('.view')];
+ let playing=false,started=0,raf=0,dirty=true,dead=false,lastW=0,lastH=0;
+ function draw(t=0){
+  raf=0;if(dead)return;
+  if(playing){const phase=((t-started)%2300+2300)%2300;const x=phase<120?phase/120:phase<160?1:phase<310?1-(phase-160)/150:0;$('blink').value=Math.round(x*100);dirty=true;}
+  if(dirty){
+   dirty=false;const amount=Number($('blink').value)/100,yaw=Number($('yaw').value);
+   $('bv').value=Math.round(amount*100)+'%';$('yv').value=yaw+'°';donor.setBlink(amount);built.candidate.setBlink(amount);
+   const outer=stage.getBoundingClientRect(),w=Math.max(1,Math.round(outer.width)),h=Math.max(1,Math.round(outer.height));
+   if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
+   renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
+   panels.forEach((p,i)=>{const r=views[i].getBoundingClientRect(),x=Math.round(r.left-outer.left),y=Math.round(outer.bottom-r.bottom),vw=Math.max(1,Math.round(r.width)),vh=Math.max(1,Math.round(r.height)),aspect=vw/vh;
+    p.camera.left=-Math.max(1.10,1.15*aspect);p.camera.right=-p.camera.left;p.camera.top=p.camera.right/aspect;p.camera.bottom=-p.camera.top;p.camera.updateProjectionMatrix();p.pivot.rotation.y=p.facing+yaw*Math.PI/180;
+    renderer.setViewport(x,y,vw,vh);renderer.setScissor(x,y,vw,vh);renderer.render(p.scene,p.camera);});
+   renderer.setScissorTest(false);
+  }
+  if(playing)raf=requestAnimationFrame(draw);
+ }
+ function request(){dirty=true;if(!raf)raf=requestAnimationFrame(draw);}
+ $('blink').addEventListener('input',()=>{playing=false;$('play').textContent='Otomatik kırp';request();});$('yaw').addEventListener('input',request);
+ $('play').onclick=()=>{playing=!playing;started=performance.now();$('play').textContent=playing?'Durdur':'Otomatik kırp';request();};
+ $('reset').onclick=()=>{playing=false;$('play').textContent='Otomatik kırp';$('blink').value=0;$('yaw').value=0;request();};
+ const ro=new ResizeObserver(request);ro.observe(stage);addEventListener('pagehide',()=>{dead=true;if(raf)cancelAnimationFrame(raf);ro.disconnect();renderer.dispose();},{once:true});
+ status.textContent='6 parça ve 24 konum morfu adayda hazır. Ham Gece açık konumda sabit; diğer iki panel aynı kırpma kontrolünü kullanır.';
+ audit.textContent='Gölge standardı: uyumlu\nGece eski altyapı: '+(ea.inspection.compatible?'uyumlu':'uyumsuz')+'\n'+ea.inspection.issues.join('\n')+'\n\nAday: '+built.stats.map(s=>s.role+' / '+s.vertices+' verteks / '+s.morphs+' morf').join('\n')+'\n\nKontrol: açık, ara ve kapalı göz; yan açı; yüz kabuğu çakışması; renk/kirpik. Bu statik aday şehir iskeletine henüz bağlı değildir.';
+ request();
+}catch(err){status.textContent='Aday oluşturulamadı: '+err.message;console.error(err);}
+</script></html>
