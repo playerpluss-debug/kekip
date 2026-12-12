@@ -155,7 +155,7 @@ try{
   const actor=attachGeceFaceCoreActor(T,old,candidate);
   const joined=candidate.getObjectByName('head_neck_implicit'),fit=candidate.userData.neckFit;
   if(!joined.isSkinnedMesh||!fit||!fit.adjusted||fit.base[0]>=fit.base[1])throw Error('Lower neck not seated in body');
-  if(!fit.neckNormals||!fit.collarNormals||shirt.geometry===shirtBefore||!shirt.geometry.getAttribute('position').array.every((v,i)=>v===shirtPosition[i]))throw Error('Attachment shading repair changed garment shape or was not applied');
+  if(fit.profile!=='lower-collar-taper'||!fit.neckNormals||!fit.collarNormals||shirt.geometry===shirtBefore||!shirt.geometry.getAttribute('position').array.every((v,i)=>v===shirtPosition[i]))throw Error('Attachment shading repair changed garment shape or was not applied');
   for(const mesh of [joined,shirt]){const n=mesh.geometry.getAttribute('normal');for(let i=0;i<n.count;i++){const l=Math.hypot(n.getX(i),n.getY(i),n.getZ(i));if(!Number.isFinite(l)||Math.abs(l-1)>.025)throw Error('Invalid attachment normal '+mesh.name);}}
   const pp=joined.geometry.getAttribute('position'),nn=joined.geometry.getAttribute('normal'),ww=joined.geometry.getAttribute('skinWeight');
   if(Math.abs(fit.base[1]- .965)>.003||Math.abs(fit.base[1]-fit.base[0]-.014)>1e-6||Math.abs(fit.headAlignmentZ)>.045)throw Error('Neck not fitted to actual shirt collar');
