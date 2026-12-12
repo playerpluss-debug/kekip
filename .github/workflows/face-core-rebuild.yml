@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'scripts/face-core-rebuild.mjs'
+      - 'public/party-lab/gece-face-core-*.mjs'
+      - 'public/party-lab/city-kekip-shop-preview.mjs'
+      - 'public/party-lab/city-kekip-shop-ui.mjs'
       - '.github/workflows/face-core-rebuild.yml'
 permissions:
   contents: read
