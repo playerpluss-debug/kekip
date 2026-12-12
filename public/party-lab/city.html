@@ -58,7 +58,7 @@ body.city-building-interior #mini,body.city-building-interior #expandCityMap,bod
 body.city-hud-08.city-building-interior #zoomControls{top:calc(var(--hud-top,10px) + 52px)}
 /* Position context hints above compact quick access instead of over the slots. */
 @media(max-width:760px) and (min-height:451px){
- body.city-hud-08:has(#cityQuickbar) #msg,body.city-hud-08.city-shop-mobile:has(#cityQuickbar) #msg{bottom:calc(var(--hud-bottom,14px) + 198px)}
+ body.city-hud-08:has(#cityQuickbar) #msg,body.city-hud-08.city-shop-mobile:has(#cityQuickbar) #msg{bottom:calc(var(--ki-footer-clearance,calc(var(--hud-bottom,14px) + 112px)) + 80px)}
 }
 /* Mobile boutique HUD: keep the playable area clear; restore ordinary city HUD on exit. */
 @media(max-width:599px){
@@ -775,7 +775,7 @@ if(cityGeceRequested){
   canOpen:canOpenCityItems,
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
- import('./city-inventory-ui.mjs?v=21').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
+ import('./city-inventory-ui.mjs?v=22').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
  // Fish book module retained for future integration into the fish shop; no world launcher.
  import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
