@@ -24,9 +24,9 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_3';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_4';
   const reference=new T.Group(),stats=[];
-  const skinTone=new T.Vector3(1.015,1.11,1.20);
+  const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   // Fit the brow centerline to the source head pigment itself, separately per side.
   const skull=nodes[0],sp=skull.geometry.getAttribute('position'),sc=skull.geometry.getAttribute('color'),sv=new T.Vector3(),browBins=[[],[]];
@@ -41,9 +41,11 @@ try{
    const ex=Math.exp(-(((Math.abs(x)-.1216)/.095)**2)-((t)/.095)**2);
    const ear=smooth01((Math.abs(x)-.185)/.055)*Math.exp(-(((y-1.35)/.12)**2));
    const browY=browCenter(x),browWeight=Math.exp(-(((y-browY)/.026)**2))*smooth01((z-.10)/.07)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);
-   const lipLift=.0015*Math.exp(-((x/.055)**2)-(((y-1.287)/.025)**2))*smooth01((z-.18)/.06);
+   const lipLift=(.0015+.006*smooth01(Math.abs(x)/.037))*Math.exp(-((x/.058)**4)-(((y-1.287)/.024)**2))*smooth01((z-.18)/.06);
    const orbital=ex*smooth01((z-.12)/.13);
-   return [x*(1-.15*jaw+.035*cheek+.015*brow)-Math.sign(x)*.022*ear,1.16992+t*.945+(t*.29*ex*front)-.32*(y-browY)*browWeight-.22*(y-1.35)*ear+lipLift,z*.94-.040-.012*orbital];
+   // Continuous depth compression of the orbital surface, lids and every blink endpoint.
+   const eyeDepth=.31*ex*Math.max(0,z-.155)*smooth01((z-.155)/.04);
+   return [x*(1-.15*jaw+.035*cheek+.015*brow)-Math.sign(x)*.022*ear,1.16992+t*.945+(t*.47*ex*front)-.32*(y-browY)*browWeight-.22*(y-1.35)*ear+lipLift,z*.94-.040-.012*orbital-eyeDepth];
   }
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
@@ -71,7 +73,7 @@ try{
     let rgb=[r,gr,b];
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
     else if(r>.42&&gr>.25&&b>.19&&r-gr>.045)rgb=[clamp(r*skinTone.x),clamp(gr*skinTone.y),clamp(b*skinTone.z)];
-    if(m===skull){const lipMask=Math.exp(-((p[0]/.039)**2)-(((p[1]-1.061)/.008)**2))*smooth01((p[2]-.177)/.019);const w=.10*lipMask*smooth01((r-gr-.035)/.15);rgb=[rgb[0]*(1-w)+.65*w,rgb[1]*(1-w)+.34*w,rgb[2]*(1-w)+.36*w];}
+    if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.32*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.30,.16,.105][j]*bw);const lipMask=Math.exp(-((p[0]/.039)**2)-(((p[1]-1.061)/.008)**2))*smooth01((p[2]-.177)/.019);const w=.10*lipMask*smooth01((r-gr-.035)/.15);rgb=[rgb[0]*(1-w)+.65*w,rgb[1]*(1-w)+.34*w,rgb[2]*(1-w)+.36*w];}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
      v.fromBufferAttribute(base,i).add(q.fromBufferAttribute(morphs[j],i)).applyMatrix4(m.matrixWorld);
@@ -115,5 +117,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-3.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-4.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
