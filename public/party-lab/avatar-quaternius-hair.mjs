@@ -83,7 +83,23 @@ const hairLook={
  buns:{tint:0x9e8172,scalp:0x594238},
  parted:{tint:0xa18a79,scalp:0x554339}
 };
-function buildScalpGeometry(T,shell,eyeY,rise,center,size){
+// Extend only the posterior temple of the bun base down onto the real skull.
+// Keep the front temple and the ear-facing side of the hairline unchanged.
+export function styleScalpHairline(id,frontness){
+ const regular=scalpHairline(frontness);
+ if(id!=='buns')return regular;
+ const behindEar=smooth(-.98,-.72,frontness)*(1-smooth(-.40,-.08,frontness));
+ return regular-.48*behindEar;
+}
+// A broader root collar than the old envelope-only fit. Actual scalp distance
+// limits the correction, so the free bun and the front locks are not dragged.
+export function bunCollarContact(gap,t,side,frontness){
+ if(!Number.isFinite(gap)||gap<=.025)return 0;
+ const region=smooth(.52,.80,side)*smooth(-.85,-.42,t)*(1-smooth(.28,.72,t))*
+ smooth(-.97,-.63,frontness)*(1-smooth(-.12,.35,frontness));
+ return Math.min(.24,Math.max(0,gap-.045))*.85*region*(1-smooth(.55,.95,gap));
+}
+function buildScalpGeometry(T,shell,eyeY,rise,center,size,id){
  const pos=shell.geometry.getAttribute('position'),idx=shell.geometry.index;
  const points=[],normals=[],data=[];
  const v=new T.Vector3(),n=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
@@ -103,7 +119,7 @@ function buildScalpGeometry(T,shell,eyeY,rise,center,size){
   n.copy(normals[i]).normalize();
   // Degenerate triangles must not produce invalid positions.
   if(n.lengthSq()<.1)n.set(x,(p.y-eyeY)/rise,z).normalize();
-  data.push({p:p.clone().addScaledVector(n,offset).toArray(),n:n.toArray(),d:(p.y-eyeY)/rise-scalpHairline(frontness)});
+  data.push({p:p.clone().addScaledVector(n,offset).toArray(),n:n.toArray(),d:(p.y-eyeY)/rise-styleScalpHairline(id,frontness)});
  }
  const vertices=[],normal=[],colors=[];
  for(let i=0;i+2<count;i+=3){
@@ -191,7 +207,8 @@ function refineScalpContact(T,g,cap,id,target,base,size,rise){
     const gap=(distance-hitDistance)/rise;
     const weight=rootContact(gap,t,dir.z,id);
     if(gap<0)intersections++;
-    const inward=Math.min(gap*weight,Math.max(0,gap-.018));
+    const collar=id==='buns'?bunCollarContact(gap,t,Math.abs(dir.x),dir.z):0;
+    const inward=Math.min(Math.max(gap*weight,collar),Math.max(0,gap-.018));
     const outward=scalpClearance(gap,t,dir.z,id);
     if(inward>0||outward>0){
      v.addScaledVector(dir,(outward-inward)*rise);
@@ -282,7 +299,7 @@ export function bindQuaterniusHair(T,model,character){
   const dim=g.boundingBox.getSize(new T.Vector3());
   if(![dim.x,dim.y,dim.z].every(n=>Number.isFinite(n)&&n>.03&&n<.5)){g.dispose();throw Error('Kaynak saç ölçüsü beklenen aralıkta değil.');}
   let scalpGeo;
-  try{fitGeometry(g,id);scalpGeo=buildScalpGeometry(T,shell,eyeY,eyeToTop,center,size);}
+  try{fitGeometry(g,id);scalpGeo=buildScalpGeometry(T,shell,eyeY,eyeToTop,center,size,id);}
   catch(error){g.dispose();scalpGeo?.dispose();throw error;}
   const cap=new T.Mesh(scalpGeo,new T.MeshStandardMaterial({color:hairLook[id].scalp,roughness:.95,metalness:0,vertexColors:true,side:T.DoubleSide}));
   let count;

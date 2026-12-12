@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle,rootContact,scalpClearance,bunEarWeight} from '../public/party-lab/avatar-quaternius-hair.mjs';
+import {interpolateCrownBand,HAIR_CATALOG,HAIR_FIT_PRESETS,defaultHairFit,refineHairRegion,scalpHairline,clipScalpTriangle,rootContact,scalpClearance,bunEarWeight,styleScalpHairline,bunCollarContact} from '../public/party-lab/avatar-quaternius-hair.mjs';
 const bands=[[0,1,2,3],[1,2,3,4],[2,3,4,5],[3,4,5,6],[4,5,6,7]];
 assert.deepEqual(interpolateCrownBand(bands,-1),bands[0]);
 assert.deepEqual(interpolateCrownBand(bands,1),bands[4]);
@@ -68,3 +68,13 @@ assert.ok(earFit.x<1.15&&earFit.x>1.015);
 assert.ok(earFit.lift>0);
 assert.equal(refineHairRegion('buns',1.15,.9,0,scalp).x,1.15);
 console.log('Bun ear collar fit protects fringe, tips and crown');
+
+assert.ok(styleScalpHairline('buns',-.55)<scalpHairline(-.55)-.3);
+assert.equal(styleScalpHairline('buns',.3),scalpHairline(.3));
+assert.equal(styleScalpHairline('buns',-1),scalpHairline(-1));
+assert.equal(styleScalpHairline('long',-.55),scalpHairline(-.55));
+assert.ok(bunCollarContact(.3,0,.9,-.5)>.1);
+assert.equal(bunCollarContact(.3,0,.9,.5),0);
+assert.equal(bunCollarContact(.3,1,.9,-.5),0);
+assert.equal(bunCollarContact(1,0,.9,-.5),0);
+assert.equal(bunCollarContact(-.1,0,.9,-.5),0);

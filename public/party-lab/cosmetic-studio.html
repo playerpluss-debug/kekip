@@ -14,7 +14,7 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=6';
 import {idlePose} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=5';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=1';
-import {HAIR_CATALOG,defaultHairFit,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=9';
+import {HAIR_CATALOG,defaultHairFit,bindQuaterniusHair,disposeHairAsset} from './avatar-quaternius-hair.mjs?v=10';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;stage.append(renderer.domElement);
 const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12));for(const [color,intensity,pos] of [[0xffe8d8,2.45,[-3.4,4.5,5]],[0xdad4ff,.72,[4,1.9,3.8]],[0xc7afff,1.1,[1.8,3.5,-4]]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...pos);scene.add(l);}
@@ -47,7 +47,7 @@ async function selectHair(id){
   if(token!==hairRequest||actor!==owner||disposed){disposeHairAsset(candidate);return;}
   if(!hairControl)hairControl=bindQuaterniusHair(T,owner.model,character);
   hairControl.mount(id,candidate);candidate=null;hairId=id;restoreFit(id);hairControl.setScalpVisible($('hairScalpVisible').checked);
-  $('hairStatus').textContent=item.label+' · Saç tabanı, temas ve yüzey kesişme düzeltmesi. 360° görsel kontrol gerekli.';renderHairChoices();dirty=true;
+  $('hairStatus').textContent=item.label+' · Saç uyumu v10 · Topuzda kulak arkası tabanı genişletildi.';renderHairChoices();dirty=true;
  }catch(e){disposeHairAsset(candidate);if(token===hairRequest&&actor===owner)$('hairStatus').textContent='Saç takılamadı: '+e.message;}
  finally{if(token===hairRequest){hairPending=false;hairFetch=null;renderHairChoices();}}
 }
