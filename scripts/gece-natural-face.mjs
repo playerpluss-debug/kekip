@@ -336,7 +336,7 @@ try{
    }
     }catch(error){cosmeticErrors.push("brows"+': '+String(error));}
    const browSheet=renderer.domElement.toDataURL('image/png').split(',')[1],hairReports=[];
-   renderer.setSize(1536,1024);
+   renderer.setSize(1920,640);
    try{
    for(let row=0;row<2;row++){
     const character=row===0?'gece':'golge',a=row===0?actor:golge,root=row===0?candidate:golge.model;
@@ -354,7 +354,7 @@ try{
       scene.updateMatrixWorld(true);const center=new T.Box3().setFromObject(shell,true).getCenter(new T.Vector3());center.y+=.08;
       for(let d=0;d<3;d++){
        const yaw=[0,Math.PI/2,Math.PI][d],cam=new T.OrthographicCamera(-.45,.45,.45,-.45,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,.05,Math.cos(yaw)*3));cam.lookAt(center);
-       renderer.setViewport((i*3+d)*256,(1-row)*512,256,512);renderer.setScissor((i*3+d)*256,(1-row)*512,256,512);renderer.render(scene,cam);
+       renderer.setViewport((i*3+d)*320,(1-row)*320,320,320);renderer.setScissor((i*3+d)*320,(1-row)*320,320,320);renderer.render(scene,cam);
       }
      }
      hair.setStyle('none');if(hair.group.children.length||!p.array.every((v,i)=>v===original[i]))throw Error('Hair changed original head');
@@ -377,32 +377,33 @@ try{
  const studio=await browser.newPage({viewport:{width:1280,height:900}}),origin='http://127.0.0.1:'+server.address().port,uiErrors=[];
  studio.on('pageerror',e=>uiErrors.push(String(e)));
  try{
-  await studio.route('https://esm.sh/**',async route=>{
-   const url=route.request().url();
-   const path=url.includes('GLTFLoader.js')?'/three/examples/jsm/loaders/GLTFLoader.js':url.startsWith('https://esm.sh/three@0.170.0')?'/three/build/three.module.js':null;
-   if(!path)return route.abort();
-   // Rewrite relative loader dependencies by redirecting to the local URL.
-   await route.fulfill({status:302,headers:{location:origin+path,'access-control-allow-origin':'*'}});
+  await studio.route(origin+'/party-lab/cosmetic-studio.html',async route=>{
+   const html=readFileSync(resolve(root,'party-lab/cosmetic-studio.html'),'utf8')
+    .replaceAll('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0','/three/examples/jsm/loaders/GLTFLoader.js')
+    .replaceAll('https://esm.sh/three@0.170.0','/three/build/three.module.js');
+   await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});
   });
+  studio.on('console',msg=>{if(msg.type()==='error')uiErrors.push(msg.text());});
+  studio.on('requestfailed',req=>uiErrors.push(req.url()+': '+req.failure()?.errorText));
   await studio.goto(origin+'/party-lab/cosmetic-studio.html');
-  const ready=()=>studio.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Hazır'),{},{timeout:90000});
+  const ready=async()=>{await studio.waitForFunction(()=>/^(Hazır|Önizleme yüklenemedi)/.test(document.querySelector('#status').textContent),{},{timeout:45000});const status=await studio.locator('#status').textContent();if(!status.startsWith('Hazır'))throw Error(status);};
   const choice=(section,id)=>studio.locator('#'+section+' [data-id="'+id+'"]');
   await ready();
   if(await choice('hair','swept').isVisible())throw Error('Male hairstyle shown on Gece');
   const available=async(section,id)=>{const item=choice(section,id);if(!await item.isEnabled())throw Error('Unavailable '+section+'/'+id);await item.click();if(await item.getAttribute('aria-pressed')!=='true')throw Error('Selection failed '+section+'/'+id);};
   await available('colors','sapphire');await available('shapes','almond');await available('brows','arch');await available('hair','bob');await available('hairColors','plum');
-  await studio.locator('#blink').click();await studio.locator('#angle').fill('90');await studio.locator('#body').click();await studio.locator('#closeup').click();
+  await studio.locator('#blink').click();await studio.locator('#angle').evaluate(el=>{el.value='90';el.dispatchEvent(new Event('input',{bubbles:true}));});await studio.locator('#body').click();await studio.locator('#closeup').click();
   await studio.screenshot({path:resolve(out,'studio-gece.png'),fullPage:true});
   await studio.locator('#golge').click();await ready();
   if(await choice('hair','bob').isVisible())throw Error('Female hairstyle shown on Golge');
   if(await choice('colors','sapphire').getAttribute('aria-pressed')!=='true')throw Error('Shared eye selection lost');
   await available('hair','swept');await available('hair','tousled');
-  await studio.locator('#angle').fill('0');await studio.screenshot({path:resolve(out,'studio-golge.png'),fullPage:true});
+  await studio.locator('#angle').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});await studio.screenshot({path:resolve(out,'studio-golge.png'),fullPage:true});
   await studio.locator('#gece').click();await ready();
   if(await choice('hair','bob').getAttribute('aria-pressed')!=='true')throw Error('Character hair selection lost');
   if(uiErrors.length)throw Error(uiErrors.join('; '));
   console.log('Cosmetic studio UI: PASS');
- }catch(error){body.cosmeticErrors.push('studio UI: '+String(error));await studio.screenshot({path:resolve(out,'studio-error.png'),fullPage:true}).catch(()=>{});}
+ }catch(error){body.cosmeticErrors.push('studio UI: '+String(error)+' | '+uiErrors.join('; '));await studio.screenshot({path:resolve(out,'studio-error.png'),fullPage:true}).catch(()=>{});}
  finally{await studio.close();}
  if(body.cosmeticErrors.length){writeFileSync(resolve(out,'cosmetic-errors.json'),JSON.stringify(body.cosmeticErrors,null,2));throw Error(body.cosmeticErrors.join('\n'));}
 }finally{await browser?.close();server.close();}
