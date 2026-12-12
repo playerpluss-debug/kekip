@@ -63,7 +63,7 @@ export function prepareGeceFaceCandidate(T,candidate){
  const required=['head_neck_implicit','Golge_lid_upper_L','Golge_lid_upper_R'];
  for(const name of required)if(!candidate.getObjectByName(name)?.isMesh)throw Error('Missing candidate '+name);
  const probe=bindEyeCore(candidate,EYE_PROFILES.golge);probe.dispose();
- const natural=candidate.name==='Gece_Natural_50';
+ const natural=candidate.name==='Gece_Natural_50'||!!candidate.getObjectByName('Gece_Natural_50');
    // Preserve the original skinned neck and remove ONLY the donor's lower neck.
    // The exported donor section at y=.965-.975 spans x=+/- .064,
    // z=-.107..+.041; the legacy neck spans x=+/- .070, z=-.069..+.059.
