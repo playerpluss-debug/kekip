@@ -16,7 +16,7 @@ export function remoteFishingPose(net,profiles){
  else if(phase!=='reel'&&phase!=='failed')return null;
  return {phase:p,time,clip,clipTime,castDuration,castRelease:Math.min(.9,1.9/castEnd),phaseDuration:p==='cast'?castDuration:p==='display'?3:p==='disappointed'?2.4:duration(p),rodVisible:['cast','idle','reel','failed'].includes(p),fishVisible:p==='display',fish,faceCamera:p==='display',loadout:{rod}};
 }
-export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null}={}){
+export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null,localClothingFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -47,6 +47,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    const start=performance.now();prepare(rig,id);
    stats.calibrationMaxMs=Math.max(stats.calibrationMaxMs||0,performance.now()-start);
   }
+  if(id==='local'&&typeof localClothingFactory==='function'&&alive()){
+   try{rig.cityClothing=await localClothingFactory(rig,{signal:job.controller.signal});}catch(error){if(alive()){stats.clothingError=String(error);console.warn('Optional city clothing unavailable',error);}}
+  }
   if(id==='local'&&typeof localFaceFactory==='function'&&alive()){
    try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}
   }
@@ -56,7 +59,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   return alive();
  }
  function disposeUnpublished(rig){
-  rig.cityHair?.dispose();rig.cityFace?.dispose();
+  rig.cityHair?.dispose();rig.cityFace?.dispose();rig.cityClothing?.dispose();
   rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();rig.dispose();
  }
  function requestGece(id){
@@ -128,7 +131,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();
   if(active===rig)active=null;
   const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();environments.delete(rig);}
-  rig.cityHair?.dispose();rig.cityFace?.dispose();rig.dispose();
+  rig.cityHair?.dispose();rig.cityFace?.dispose();rig.cityClothing?.dispose();rig.dispose();
  }
  function releaseRig(id){
   geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);
@@ -194,7 +197,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   // Deterministic 64px resolution buckets: returning to the same zoom must restore the same raster size.
   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
-  let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial&&!o.material.userData?.kekipCityHair)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
+  let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial&&!o.material.userData?.kekipCityHair&&!o.material.userData?.kekipClothingColor)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
   let posed=false,seatState=null;const ensurePose=()=>{if(posed)return;rig.fishing?.restore();rig.seater?.restore();rig.idleTurn?.restore();rig.jumper?.restore();rig.runner?.restore();const anim=animationFrame?.animation;if(fishActive){try{const ft=anim?.time??pose.faceTime??0;if(rig.geceGLB)rig.update({action:'idle',yaw,phase:0,faceTime:ft,dt,immediate:true});else rig.update({pose:golgeIdlePose(ft),yaw,faceTime:ft,standingIdle:true,idlePose:golgeIdlePose(ft)});const result=rig.fishing.apply(fishingState,{yaw,dt});const tip=result.prop?.tipWorld?.clone().project(camera);rig.fishingVisual={line:!!result.prop?.frame.line,progress:result.prop?.frame.waterProgress??0,tip:tip?[x+tip.x*size/2,y+(ground.y-tip.y)*size/2]:null};stats.activeClip='Fishing '+fishingState.phase;stats.fishingFrames=(stats.fishingFrames||0)+1;posed=true;stats.poseUpdates++;return;}catch(error){rig.fishing.restore();rig.fishingError=String(error);stats.fishingError=String(error);}}const useSeat=!!(rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(anim?.action));const requestedJump=anim?.action==='jump'&&Number.isFinite(anim.actionTime)?(anim.jumpVariant==='run'?'runJump':'jump'):null;const jumpKind=requestedJump&&rig.jumper?.has(requestedJump)?requestedJump:null;let useJump=!!jumpKind;const exitJump=rig.wasJumping&&!useJump;const runClock=animationFrame?.mixamoRunning;const runPhase=rig.runner&&anim?.mode==='run'&&!anim.action?(runClock?.active?runClock.phase:anim.gaitPhase):null;const useRun=Number.isFinite(runPhase);const exitRun=rig.wasRunning&&!useRun;if(rig.golgeGLB){const a=animationFrame.animation;const walking=a?.mode==='walk'&&!a.action;const phase=walking?(animationFrame.mixamoWalking?.active?animationFrame.mixamoWalking.phase:a.gaitPhase):null;const standingIdle=a?.mode==='idle'&&!a.action;const faceTime=a?.time??pose.faceTime??0;rig.update({pose,yaw,faceTime,walkPhase:phase,standingIdle:standingIdle||useRun||useJump||useSeat,idlePose:standingIdle||useRun||useJump||useSeat?golgeIdlePose(faceTime):null,calibratedWalk:!!animationFrame.mixamoWalking?.active,skipWalkEntryBlend:!!(walking&&(exitJump||(rig.runner&&rig.locomotionMode==='run')))});if(walking)stats.golgeMixamoFrames++;}else if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
    walk?.restore();
    const walkPhase=walking?.active?walking.phase:animationFrame.animation.gaitPhase;
