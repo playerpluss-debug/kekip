@@ -273,6 +273,10 @@ try{
    if(!actor.faceCoreActive)throw Error('Published Face Core asset failed to activate');
    const candidate=actor.model.getObjectByName('Gece_FaceCore_Mount')?.children[0],checks=[];
    if(!candidate)throw Error('Published candidate missing');
+   const proportions=candidate.userData.proportionReport;
+   if(!proportions||proportions.length!==9||proportions.reduce((sum,p)=>sum+p.morphs,0)!==24||proportions.some(p=>!Number.isFinite(p.maxShift)||p.maxShift>.04))throw Error('Invalid shared head deformation');
+   candidate.traverse(m=>{if(!m.isMesh)return;for(const key of ['position','normal']){const attrs=[m.geometry.getAttribute(key),...(m.geometry.morphAttributes[key]||[])];if(attrs.some(a=>!a.array.every(Number.isFinite)))throw Error('Nonfinite head '+m.name+' '+key);}});
+
    for(const name of skin.face){
     const mat=candidate.getObjectByName(name)?.material;
     if(!mat?.isMeshStandardMaterial||mat.onBeforeCompile!==T.Material.prototype.onBeforeCompile||mat.roughness!==neck.material.roughness||mat.metalness!==neck.material.metalness)throw Error('Face and body PBR mismatch '+name);
@@ -312,9 +316,33 @@ try{
      renderer.setViewport(col*320,(1-row)*320,320,320);renderer.setScissor(col*320,(1-row)*320,320,320);renderer.render(scene,cam);
     }
     const eyeCloseup=renderer.domElement.toDataURL('image/png').split(',')[1];
+    // Compare real character heads at identical camera angles, scale and lights.
+    const {createGolgeCityActor}=await import('/party-lab/golge-city-glb.mjs');
+    const {idlePose}=await import('/party-lab/avatar30-motion.mjs');
+    const golge=createGolgeCityActor({THREE:T,gltf:await loader.loadAsync('/party-lab/Golge_GUNCEL_ORTAK_CORE.glb')});
+    let headComparison;
+    try{
+     scene.add(golge.avatar);
+     actor.update({action:'idle',yaw:0,phase:0,faceTime:1,dt:0,immediate:true});
+     golge.update({pose:idlePose(0),yaw:0,faceTime:1,standingIdle:true,idlePose:idlePose(0)});
+     renderer.setSize(1536,768);
+     for(let row=0;row<2;row++){
+      actor.avatar.visible=row===0;golge.avatar.visible=row===1;
+      const shell=row===0?candidate.getObjectByName('head_neck_implicit'):golge.model.getObjectByName('head_neck_implicit');
+      scene.updateMatrixWorld(true);
+      const center=new T.Box3().setFromObject(shell,true).getCenter(new T.Vector3());center.y+=.045;
+      for(let col=0;col<4;col++){
+       const yaw=col*Math.PI/4,cam=new T.OrthographicCamera(-.43,.43,.43,-.43,.01,10);
+       cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,.09,Math.cos(yaw)*3));cam.lookAt(center);
+       renderer.setViewport(col*384,(1-row)*384,384,384);renderer.setScissor(col*384,(1-row)*384,384,384);renderer.render(scene,cam);
+      }
+     }
+     headComparison=renderer.domElement.toDataURL('image/png').split(',')[1];
+    }finally{actor.avatar.visible=true;golge.dispose();}
+
     actor.detachFaceCore();if(actor.faceCoreActive||candidate.parent||!actor.model.getObjectByName('Gece_head_reference').visible)throw Error('City rollback failed');
     if(neck.geometry!==originalNeckGeometry||neck.material!==originalNeckMaterial)throw Error('Skin rollback failed');
-    return {sheet,eyeCloseup,checks,skin,retiredHidden:true,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
+    return {sheet,eyeCloseup,headComparison,proportions,checks,skin,retiredHidden:true,rollback:true,publishedAsset:true,missingFallback:true,corruptFallback:true,cosmeticsReady:actor.faceCoreCosmeticsReady};
    }finally{actor.dispose();}
   };
   globalThis.faceCoreShopPreview=async()=>{
@@ -341,6 +369,6 @@ try{
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
  const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-3-2.glb'),Buffer.from(glb,'base64'));
  const body=await page.evaluate(()=>globalThis.faceCoreBodyPreview());writeFileSync(resolve(out,'body-comparison.png'),Buffer.from(body.body,'base64'));writeFileSync(resolve(out,'head-neck-comparison.png'),Buffer.from(body.close,'base64'));writeFileSync(resolve(out,'body-report.json'),JSON.stringify(body.report,null,2));console.log('Body preview: '+JSON.stringify(body.report));
- const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-eye-closeup.png'),Buffer.from(city.eyeCloseup,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,skin:city.skin,retiredHidden:city.retiredHidden,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
+ const city=await page.evaluate(()=>globalThis.faceCoreCityPreview());writeFileSync(resolve(out,'city-actor-preview.png'),Buffer.from(city.sheet,'base64'));writeFileSync(resolve(out,'city-eye-closeup.png'),Buffer.from(city.eyeCloseup,'base64'));writeFileSync(resolve(out,'gece-golge-head-comparison.png'),Buffer.from(city.headComparison,'base64'));writeFileSync(resolve(out,'city-actor-report.json'),JSON.stringify({checks:city.checks,skin:city.skin,proportions:city.proportions,retiredHidden:city.retiredHidden,rollback:city.rollback,publishedAsset:city.publishedAsset,missingFallback:city.missingFallback,corruptFallback:city.corruptFallback,cosmeticsReady:city.cosmeticsReady},null,2));console.log('City actor preview: '+city.checks.length+' direction/action checks; rollback='+city.rollback+'; publishedAsset='+city.publishedAsset+'; missingFallback='+city.missingFallback+'; corruptFallback='+city.corruptFallback);
  const shop=await page.evaluate(()=>globalThis.faceCoreShopPreview());writeFileSync(resolve(out,'shop-turntable-8-directions.png'),Buffer.from(shop.sheet,'base64'));console.log('Unified skin palette: '+JSON.stringify(city.skin));console.log('Shop preview: '+shop.angles+' angles; faceCoreActive='+shop.faceCoreActive);
 }finally{await browser?.close();server.close();}
