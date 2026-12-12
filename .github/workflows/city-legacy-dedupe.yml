@@ -1,0 +1,49 @@
+name: Deduplicate shared legacy avatar scripts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/city-legacy-dedupe.yml'
+permissions:
+  contents: write
+concurrency:
+  group: city-legacy-dedupe
+  cancel-in-progress: false
+jobs:
+  dedupe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Replace only byte-identical copies with relative links
+        shell: bash
+        run: |
+          set -euo pipefail
+          total=0
+          for name in gece.js gece-part2.js gece-part3.js golge-part{1..7}.js; do
+            canonical="public/avatar-life/$name"
+            duplicate="public/party-lab/$name"
+            test -f "$canonical"
+            if test -L "$duplicate"; then
+              test "$(readlink "$duplicate")" = "../avatar-life/$name"
+              continue
+            fi
+            test -f "$duplicate"
+            cmp -s "$canonical" "$duplicate"
+            total=$((total + $(stat -c %s "$duplicate")))
+          done
+          for name in gece.js gece-part2.js gece-part3.js golge-part{1..7}.js; do
+            duplicate="public/party-lab/$name"
+            if ! test -L "$duplicate"; then
+              rm -- "$duplicate"
+              ln -s "../avatar-life/$name" "$duplicate"
+            fi
+            cmp -s "$duplicate" "public/avatar-life/$name"
+            git add -- "$duplicate"
+          done
+          echo "Redundant checkout bytes removed: $total"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Deduplicate exact legacy avatar copies while preserving every existing URL and file path'
+          git push origin HEAD:main
