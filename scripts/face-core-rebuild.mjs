@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_0';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_3_0_1';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -119,7 +119,10 @@ try{
    const mesh=new T.Mesh(dest,m.material.clone());mesh.name=m.name;mesh.frustumCulled=false;newHead.add(mesh);
    if(morphs.length&&morphNames.some((name,j)=>mesh.morphTargetDictionary[name]!==j))throw Error('Morph contract '+m.name+': '+JSON.stringify(mesh.morphTargetDictionary));
    if(!pp.every(Number.isFinite)||!nn.every(Number.isFinite)||!ps.every(a=>a.every(Number.isFinite)))throw Error('Nonfinite '+m.name);
-   const original=new T.Mesh(g,m.material);original.name=m.name;original.matrixAutoUpdate=false;original.matrix.copy(m.matrixWorld);original.frustumCulled=false;reference.add(original);
+   const original=new T.Mesh(g,m.material);original.name=m.name;original.matrixAutoUpdate=false;original.matrix.copy(m.matrixWorld);original.frustumCulled=false;
+   // GLTFLoader stores canonical names on the mesh dictionary, not necessarily on the geometry attributes. A fresh Mesh loses those names.
+   if(morphs.length){original.morphTargetDictionary={...m.morphTargetDictionary};original.morphTargetInfluences=new Array(morphs.length).fill(0);}
+   reference.add(original);
    stats.push({name:m.name,vertices:base.count,morphs:morphs.length,green});
   }
   const {bindEyeCore,blinkWeights,EYE_PROFILES,inspectEyeAsset}=await import('/party-lab/avatar-eye-core.mjs');
@@ -154,5 +157,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-0.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-3-0-1.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
