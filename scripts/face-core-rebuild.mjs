@@ -24,7 +24,7 @@ try{
   donor.updateMatrixWorld(true);
   const names=['head_neck_implicit','ear_L','ear_R','eye_L','eye_R','Golge_lid_upper_L','Golge_lid_lower_L','Golge_lid_upper_R','Golge_lid_lower_R'];
   const nodes=names.map(n=>{const m=donor.getObjectByName(n);if(!m?.isMesh||m.isSkinnedMesh)throw Error('Unexpected source '+n);return m;});
-  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_4';
+  const newHead=new T.Group();newHead.name='Gece_FaceCore_2_5';
   const reference=new T.Group(),stats=[];
   const skinTone=new T.Vector3(1.035,1.19,1.32);
   const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -38,14 +38,16 @@ try{
   function warp(x,y,z){
    const t=y-1.40247,front=Math.exp(-(((z-.19)/.19)**2)),jaw=Math.exp(-(((y-1.23)/.095)**2));
    const brow=Math.exp(-(((y-1.49)/.07)**2)),cheek=Math.exp(-(((y-1.34)/.055)**2));
-   const ex=Math.exp(-(((Math.abs(x)-.1216)/.095)**2)-((t)/.095)**2);
+   // Smooth bilateral field: unlike abs(x), its first derivative is zero on the nose bridge.
+   const ex=(Math.exp(-(((x-.1216)/.087)**2))+Math.exp(-(((x+.1216)/.087)**2)))*Math.exp(-((t/.116)**2));
    const ear=smooth01((Math.abs(x)-.185)/.055)*Math.exp(-(((y-1.35)/.12)**2));
-   const browY=browCenter(x),browWeight=Math.exp(-(((y-browY)/.026)**2))*smooth01((z-.10)/.07)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);
+   // A smooth analytic arch avoids normal discontinuities at measured brow-bin boundaries.
+   const u=x*x, browY=1.49+.018*Math.exp(-(((u-.016)/.013)**2)),browWeight=Math.exp(-(((y-browY)/.038)**2))*smooth01((z-.10)/.10)*smooth01((Math.abs(x)-.035)/.05)*smooth01((.228-Math.abs(x))/.045);
    const lipLift=(.0015+.006*smooth01(Math.abs(x)/.037))*Math.exp(-((x/.058)**4)-(((y-1.287)/.024)**2))*smooth01((z-.18)/.06);
    const orbital=ex*smooth01((z-.12)/.13);
    // Continuous depth compression of the orbital surface, lids and every blink endpoint.
-   const eyeDepth=.31*ex*Math.max(0,z-.155)*smooth01((z-.155)/.04);
-   return [x*(1-.15*jaw+.035*cheek+.015*brow)-Math.sign(x)*.022*ear,1.16992+t*.945+(t*.47*ex*front)-.32*(y-browY)*browWeight-.22*(y-1.35)*ear+lipLift,z*.94-.040-.012*orbital-eyeDepth];
+   const eyeDepth=.19*ex*Math.max(0,z-.135)*smooth01((z-.135)/.085);
+   return [.965*x*(1-.105*jaw+.035*cheek+.015*brow)-Math.sign(x)*.016*ear,1.16992+t*.975+(t*.42*ex*front)-.14*(y-browY)*browWeight-.17*(y-1.35)*ear+lipLift,z*.94-.040-.009*orbital-eyeDepth];
   }
   const v=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3(),mn=new T.Matrix3();
   function normalAt(x,y,z,source){
@@ -72,7 +74,7 @@ try{
     const amber=isEye&&r>.035&&r-b>.035&&b<.25;
     let rgb=[r,gr,b];
     if(amber){const w=irisZone*smooth01((r-b-.025)/.085)*smooth01((r-.025)/.075),l=.2126*r+.7152*gr+.0722*b;rgb=[clamp(r*(1-w)+l*.61*w),clamp(gr*(1-w)+l*1.32*w),clamp(b*(1-w)+l*.72*w)];if(w>.1)green++;}
-    else if(r>.42&&gr>.25&&b>.19&&r-gr>.045)rgb=[clamp(r*skinTone.x),clamp(gr*skinTone.y),clamp(b*skinTone.z)];
+    else {const skin=smooth01((r-.24)/.20)*smooth01((gr-.14)/.16)*smooth01((b-.10)/.15)*smooth01((r-gr-.015)/.075);rgb=[clamp(r*(1+(skinTone.x-1)*skin)),clamp(gr*(1+(skinTone.y-1)*skin)),clamp(b*(1+(skinTone.z-1)*skin))];}
     if(m===skull){const browMask=Math.exp(-(((y-browCenter(x))/.019)**2))*smooth01((z-.10)/.06)*smooth01((Math.abs(x)-.035)/.035)*smooth01((.218-Math.abs(x))/.028);const bw=.32*browMask*(1-smooth01((Math.max(r,gr,b)-.18)/.16));rgb=rgb.map((c,j)=>c*(1-bw)+[.30,.16,.105][j]*bw);const lipMask=Math.exp(-((p[0]/.039)**2)-(((p[1]-1.061)/.008)**2))*smooth01((p[2]-.177)/.019);const w=.10*lipMask*smooth01((r-gr-.035)/.15);rgb=[rgb[0]*(1-w)+.65*w,rgb[1]*(1-w)+.34*w,rgb[2]*(1-w)+.36*w];}
     cc.set(rgb,k);
     for(let j=0;j<morphs.length;j++){
@@ -117,5 +119,5 @@ try{
   return {stats,sheet};
  });
  writeFileSync(resolve(out,'face-comparison.png'),Buffer.from(result.sheet,'base64'));writeFileSync(resolve(out,'report.json'),JSON.stringify(result.stats,null,2));console.log(JSON.stringify(result.stats));
- const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-4.glb'),Buffer.from(glb,'base64'));
+ const glb=await page.evaluate(()=>globalThis.faceCoreExport());writeFileSync(resolve(out,'gece-face-core-2-5.glb'),Buffer.from(glb,'base64'));
 }finally{await browser?.close();server.close();}
