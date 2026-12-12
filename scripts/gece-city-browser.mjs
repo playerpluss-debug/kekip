@@ -297,12 +297,35 @@ try{
  await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
  // GLTFLoader's bare three import must be resolvable in the full city page.
  await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
+ // Measure the real cold city startup; do not extrapolate runner FPS to a phone.
+ const startupRequests=[];
+ const startupRequest=r=>{const u=new URL(r.url());if(u.origin===url)startupRequests.push(u.pathname);};
+ page.on('request',startupRequest);
+ await page.addInitScript(()=>{
+  const tasks=[];window.__cityStartupTasks=tasks;
+  if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+   const observer=new PerformanceObserver(list=>{for(const e of list.getEntries())tasks.push({start:e.startTime,duration:e.duration});});
+   observer.observe({type:'longtask',buffered:true});
+  }
+ });
  await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',{waitUntil:'domcontentloaded',timeout:90000});
  await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
  await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
  assert.equal(initial.renderer?.geceLoads,1,JSON.stringify(initial));
  assert.equal(initial.failed,false);
+ await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.draws>0,null,{timeout:30000});
+ page.off('request',startupRequest);
+ const startup=await page.evaluate(()=>{
+  const end=performance.now(),nav=performance.getEntriesByType('navigation')[0],tasks=window.__cityStartupTasks||[];
+  const durations=tasks.map(x=>x.duration);
+  return {firstActorFrameObservedMs:Math.round(end),domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),longTasks:tasks.length,maxLongTaskMs:Math.round(Math.max(0,...durations)),blockingMs:Math.round(durations.reduce((sum,n)=>sum+Math.max(0,n-50),0)),calibrationMaxMs:window.KEKIPCity30Pilot.stats.renderer?.calibrationMaxMs??null};
+ });
+ const oldSpriteRequests=startupRequests.filter(p=>/\/party-lab\/(?:gece(?:-part\d+)?|golge(?:-part\d+)?)\.js$/i.test(p));
+ assert.deepEqual(oldSpriteRequests,[],'Modern city requested retired character sheets');
+ report.startup={...startup,oldSpriteRequests,modelRequests:startupRequests.filter(p=>p.endsWith('.glb')).length};
+ writeFileSync(resolve(out,'city-startup.json'),JSON.stringify(report.startup,null,2));
+ console.log('CITY STARTUP '+JSON.stringify(report.startup));
  await page.waitForFunction(()=>typeof window.KEKIPGeceOcclusionQA==='function',null,{timeout:10000});
  const occlusion=await page.evaluate(async()=>{
   const original={x:p.x,y:p.y};
