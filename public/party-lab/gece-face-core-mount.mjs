@@ -149,12 +149,42 @@ export function prepareGeceFaceCandidate(T,candidate){
  candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
  return {retainedHeadTriangles:kept.length/3,eyeEdgeReport,proportionReport};
 }
+// Average neighboring rest normals without welding geometry, changing skin weights,
+// or crossing opposite-facing surfaces. Restrict edits to the selected band.
+function softenAttachmentNormals(T,g,cell,mask){
+ const p=g.getAttribute('position'),n=g.getAttribute('normal');
+ if(!p||!n||p.count!==n.count)throw Error('Missing attachment normals');
+ const bins=new Map(),key=(x,y,z)=>x+','+y+','+z;
+ for(let i=0;i<p.count;i++){
+  const x=Math.floor(p.getX(i)/cell),y=Math.floor(p.getY(i)/cell),z=Math.floor(p.getZ(i)/cell),k=key(x,y,z);
+  let b=bins.get(k);if(!b)bins.set(k,b={v:new T.Vector3(),count:0});
+  b.v.x+=n.getX(i);b.v.y+=n.getY(i);b.v.z+=n.getZ(i);b.count++;
+ }
+ for(const b of bins.values())b.v.normalize();
+ const from=new T.Vector3(),avg=new T.Vector3();let changed=0;
+ for(let i=0;i<p.count;i++){
+  const w=mask(i);if(w<=0)continue;
+  const px=p.getX(i)/cell,py=p.getY(i)/cell,pz=p.getZ(i)/cell;
+  const x=Math.floor(px),y=Math.floor(py),z=Math.floor(pz);
+  from.fromBufferAttribute(n,i).normalize();avg.set(0,0,0);let total=0;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+   const bin=bins.get(key(x+a,y+b,z+c));if(!bin)continue;
+   const dot=from.dot(bin.v);if(dot<.60)continue;
+   const dist=(x+a+.5-px)**2+(y+b+.5-py)**2+(z+c+.5-pz)**2;
+   const weight=Math.exp(-dist*.8)*dot*dot;
+   avg.addScaledVector(bin.v,weight);total+=weight;
+  }
+  if(total<1e-6||avg.lengthSq()<1e-8)continue;
+  from.lerp(avg.normalize(),w).normalize();n.setXYZ(i,from.x,from.y,from.z);changed++;
+ }
+ n.needsUpdate=true;return changed;
+}
 // Fit only the lower neck to the original animated body attachment.
 // Preserve all approved face positions, normals, colors and eye morphs.
 function fitNaturalNeck(T,model,candidate,head){
  const legacy=model.getObjectByName('Neck'),shirt=model.getObjectByName('Top_continuous_sleeves'),shell=candidate.getObjectByName('head_neck_implicit');
  if(!legacy?.isMesh||!shirt?.isMesh||!shell?.isMesh||shell.isSkinnedMesh)throw Error('Natural neck attachment missing');
- const g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),lp=legacy.geometry.getAttribute('position'),sp=shirt.geometry.getAttribute('position');
+ const g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),lp=legacy.geometry.getAttribute('position');
  // Both original body meshes have model-space rest vertices. The old
  // posed neck measurement included the skin transform twice, so its
  // apparent base was 1.046 instead of the actual 0.920. Use bind geometry.
@@ -193,6 +223,8 @@ function fitNaturalNeck(T,model,candidate,head){
   const norm=1/(Math.hypot(nx,ny,nz)||1);
   p.setXYZ(i,x+w*tx,y+w*dy,z+w*tz);n.setXYZ(i,nx*norm,ny*norm,nz*norm);adjusted++;
  }
+ // Fade the shading repair to zero before the locked jaw. The donor face and all pigment remain byte-identical.
+ const neckNormals=softenAttachmentNormals(T,g,.008,i=>.68*smooth01(weights[i*4+1]/.55));
  p.needsUpdate=n.needsUpdate=true;g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.computeBoundingBox();g.computeBoundingSphere();
  // Use the original neck's dominant lower-ring bone where available.
  // This makes the base follow the same body attachment as the old neck.
@@ -211,8 +243,14 @@ function fitNaturalNeck(T,model,candidate,head){
  const parent=shell.parent;parent.add(skinned);parent.remove(shell);
  model.updateMatrixWorld(true);
  const skeleton=new T.Skeleton([head,anchor]);skinned.bind(skeleton,skinned.matrixWorld.clone());
- candidate.userData.neckFit={adjusted,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,collarY],scale:[sx,sz],offset:[dx,dy,dz],headAlignmentZ:headZ,restNeck:[legacyBox.min.y,legacyBox.max.y],collarCenter:targetCenter.toArray()};
- return {dispose(){skeleton.dispose();}};
+ // Preserve the garment silhouette, UVs and rig; soften the noisy upper-shirt shading only.
+ const originalShirt=shirt.geometry,shirtGeometry=originalShirt.clone();
+ let collarNormals;
+ try{const sp=shirtGeometry.getAttribute('position');collarNormals=softenAttachmentNormals(T,shirtGeometry,.012,i=>.65*smooth01((sp.getY(i)-.78)/.075));}
+ catch(error){shirtGeometry.dispose();skeleton.dispose();throw error;}
+ shirt.geometry=shirtGeometry;
+ candidate.userData.neckFit={adjusted,neckNormals,collarNormals,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,collarY],scale:[sx,sz],offset:[dx,dy,dz],headAlignmentZ:headZ,restNeck:[legacyBox.min.y,legacyBox.max.y],collarCenter:targetCenter.toArray()};
+ return {dispose(){shirt.geometry=originalShirt;shirtGeometry.dispose();skeleton.dispose();}};
 }
 export function mountGeceFaceCore(T,model,candidate){
  if(!model?.isObject3D||!candidate?.userData.faceCorePrepared||candidate.parent)throw Error('Expected prepared standalone face and Gece model');
