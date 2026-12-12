@@ -104,7 +104,7 @@ const css=`
 const el=(tag,cls='',value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
 const icon=id=>{const e=el('span');e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 24 24">'+art[id]+'</svg>';return e;};
 const btn=(label,fn)=>{const b=el('button');b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b;};
-export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},getCharacter=()=> 'gece',useFaceCore=()=>false,drawAvatar=()=>false,previewProduct=()=>false,request=async()=>{const r=await fetch('/api/city/inventory?view=slots&limit=1&offset=0',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Cüzdan yüklenemedi');return r.json();}}={}){
+export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},getCharacter=()=> 'gece',drawTurntable=()=>false,drawAvatar=()=>false,previewProduct=()=>false,request=async()=>{const r=await fetch('/api/city/inventory?view=slots&limit=1&offset=0',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Cüzdan yüklenemedi');return r.json();}}={}){
  const style=el('style');style.textContent=css;document.head.append(style);
  const dialog=el('dialog');dialog.id='kekipFashionShop';dialog.setAttribute('aria-labelledby','kekipFashionTitle');
  const head=el('div','kf-head'),brand=el('div'),title=el('h2','','KEKIP Mağaza');title.id='kekipFashionTitle';brand.append(el('div','kf-brand','KEKIP CITY / MODA'),title);
@@ -116,7 +116,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  const foot=el('div','kf-foot'),buy=btn('Satın Al',()=>{});buy.className='kf-buy';buy.disabled=true;buy.append(icon('bag'),el('span','','Satın Al'));foot.append(seller,buy);
  dialog.append(head,body,foot);document.body.append(dialog);
  let category='all',seq=0,raf=0,lastPreview=-Infinity,selectedProduct=null;
- let turntable=null,turnJob=null,angle=0,dirty=true,drag=null,turnError=false;
+ let angle=0,dirty=true,drag=null,previewReady=false;
  const rarityColors={common:'#d6c6d9',rare:'#8db5cf',epic:'#b185d7',legendary:'#d9ad64',mythic:'#e891b7'};
  function render(){
   const ch=getCharacter()==='golge'?'golge':'gece',cat=SHOP_CATEGORIES.find(c=>c.id===category)||SHOP_CATEGORIES[0],products=shopProducts(cat.id,ch);
@@ -129,42 +129,29 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   for(const p of products){const card=btn(p.name,()=>{selectedProduct=p;previewProduct(p);render();lastPreview=-Infinity;});card.className='kf-card';card.style.setProperty('--rarity',rarityColors[p.rarity]||rarityColors.common);card.setAttribute('aria-pressed',String(p===selectedProduct));if(p.image){const img=el('img');img.src=p.image;img.alt='';card.append(img);}card.append(el('strong','',p.name),el('span','kf-price',p.price.toLocaleString('tr-TR')+' KC'));grid.append(card);}
   buy.disabled=true;
  }
- function stopTurntable(){
-  const job=turnJob;turnJob=null;if(job){clearTimeout(job.timeout);job.controller.abort();}
-  turntable?.dispose();turntable=null;drag=null;
- }
- function startTurntable(){
-  if(!dialog.open||turntable||turnJob)return;
-  turnError=false;const controller=new AbortController(),job={controller,timeout:0};turnJob=job;
-  job.timeout=setTimeout(()=>{if(turnJob===job){turnJob=null;controller.abort();turnError=true;dirty=true;}},30000);
-  import('./city-kekip-shop-preview.mjs?v=2').then(({createShopTurntable})=>createShopTurntable({character:getCharacter(),faceCore:useFaceCore(),signal:controller.signal})).then(view=>{
-   if(turnJob!==job||!dialog.open||controller.signal.aborted){view.dispose();return;}
-   turntable=view;dirty=true;
-  }).catch(()=>{if(turnJob===job){turnError=true;dirty=true;}}).finally(()=>{clearTimeout(job.timeout);if(turnJob===job)turnJob=null;});
- }
- function rotate(delta){angle=(angle+delta)%(Math.PI*2);dirty=true;startTurntable();}
- canvas.addEventListener('pointerdown',e=>{if(drag||e.button!==0)return;drag={id:e.pointerId,x:e.clientX};try{canvas.setPointerCapture(e.pointerId);}catch{}startTurntable();});
- canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;rotate((drag.x-e.clientX)*.018);drag.x=e.clientX;});
+ function rotate(delta){angle=(angle+delta)%(Math.PI*2);dirty=true;}
+ canvas.addEventListener('pointerdown',e=>{if(drag||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();drag={id:e.pointerId,x:e.clientX};try{canvas.setPointerCapture(e.pointerId);}catch{}});
+ canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;e.preventDefault();rotate((drag.x-e.clientX)*.018);drag.x=e.clientX;});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null;});
  canvas.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();e.stopPropagation();rotate(e.key==='ArrowLeft'?-.24:.24);}});
  function tick(now=performance.now()){
   if(!dialog.open)return;
-  if(now-lastPreview>=66&&(dirty||!turntable)){
-   lastPreview=now;dirty=false;const g=canvas.getContext('2d');let ok=false;
-   if(turntable){
-    try{ok=turntable.draw(g,angle);}catch{}
-    if(!ok){turntable.dispose();turntable=null;turnError=true;}
-   }
-   if(!ok){try{g.clearRect(0,0,384,384);ok=drawAvatar(g,0,0,384,384);}catch{}}
-   const message=turnJob?'360° önizleme hazırlanıyor…':turnError?'Döndürme yüklenemedi. Tekrar sürükle.':ok?'':'Karakter hazırlanıyor…';
+  // First frame is synchronous on open. Subsequent frames are limited to
+  // ~30 FPS during dragging; nothing is rendered while the preview is still.
+  if((dirty||!previewReady)&&now-lastPreview>=(previewReady?32:80)){
+   lastPreview=now;const g=canvas.getContext('2d');let ok=false;
+   try{ok=drawTurntable(g,angle,getCharacter())===true;}catch{}
+   previewReady=ok;dirty=!ok;
+   if(!ok){try{drawAvatar(g,0,0,384,384);}catch{}}
+   const message=ok?'':'Karakter önizlemesi hazırlanıyor…';
    if(status.textContent!==message)status.textContent=message;
   }
   raf=requestAnimationFrame(tick);
  }
  async function loadWallet(){const id=++seq;amount.textContent='— KC';try{const data=await request();if(id!==seq||!dialog.open)return;if(typeof data.balance!=='number'||!Number.isFinite(data.balance))throw Error('Bakiye yok');amount.textContent=data.balance.toLocaleString('tr-TR')+' KC';}catch{if(id===seq&&dialog.open)amount.textContent='KC —';}}
- function open(initial='all'){if(dialog.open||!canOpen())return false;category=SHOP_CATEGORIES.some(c=>c.id===initial)?initial:'all';selectedProduct=null;angle=0;dirty=true;turnError=false;stopTurntable();dialog.showModal();render();onOpen();loadWallet();lastPreview=-Infinity;tick();return true;}
- dialog.addEventListener('close',()=>{seq++;cancelAnimationFrame(raf);raf=0;stopTurntable();selectedProduct=null;previewProduct(null);onClose();});
- addEventListener('pagehide',()=>{if(dialog.open)dialog.close();else stopTurntable();});
+ function open(initial='all'){if(dialog.open||!canOpen())return false;category=SHOP_CATEGORIES.some(c=>c.id===initial)?initial:'all';selectedProduct=null;angle=0;dirty=true;previewReady=false;drag=null;dialog.showModal();render();onOpen();loadWallet();lastPreview=-Infinity;tick();return true;}
+ dialog.addEventListener('close',()=>{seq++;cancelAnimationFrame(raf);raf=0;drag=null;previewReady=false;selectedProduct=null;previewProduct(null);onClose();});
+ addEventListener('pagehide',()=>{if(dialog.open)dialog.close();else{cancelAnimationFrame(raf);raf=0;drag=null;}});
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
  return Object.freeze({open,close:()=>dialog.close(),get isOpen(){return dialog.open;}});
 }
