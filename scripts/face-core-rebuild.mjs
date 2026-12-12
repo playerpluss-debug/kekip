@@ -45,6 +45,8 @@ try{
   for(const m of nodes){
    const g=m.geometry,base=g.getAttribute('position'),normal=g.getAttribute('normal'),color=g.getAttribute('color'),morphs=g.morphAttributes.position||[],morphNormals=g.morphAttributes.normal||[],normalMatrix=new T.Matrix3().getNormalMatrix(m.matrixWorld);
    if(!normal||!color||!g.index||!g.morphTargetsRelative&&morphs.length)throw Error('Unexpected face attributes '+m.name);
+   const morphNames=Object.entries(m.morphTargetDictionary??{}).sort((a,b)=>a[1]-b[1]).map(([name])=>name);
+   if(morphs.length&&(morphNames.length!==morphs.length||morphNames.join(',')!=='Blink25,Blink50,Blink75,Blink100'))throw Error('Unexpected source morph contract '+m.name+': '+morphNames.join(','));
    const dest=g.clone();dest.morphAttributes={};dest.morphTargetsRelative=true;
    const pp=new Float32Array(base.count*3),nn=new Float32Array(base.count*3),cc=new Float32Array(base.count*3),ps=morphs.map(()=>new Float32Array(pp.length)),ns=morphs.map(()=>new Float32Array(pp.length));
    let green=0;
@@ -66,11 +68,11 @@ try{
     }
    }
    dest.setAttribute('position',new T.BufferAttribute(pp,3));dest.setAttribute('normal',new T.BufferAttribute(nn,3));dest.setAttribute('color',new T.BufferAttribute(cc,3));dest.deleteAttribute('tangent');
-   dest.morphAttributes.position=ps.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphs[j].name;return at;});
-   dest.morphAttributes.normal=ns.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphs[j].name;return at;});
+   dest.morphAttributes.position=ps.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
+   dest.morphAttributes.normal=ns.map((a,j)=>{const at=new T.BufferAttribute(a,3);at.name=morphNames[j];return at;});
    dest.computeBoundingBox();dest.computeBoundingSphere();
    const mesh=new T.Mesh(dest,m.material.clone());mesh.name=m.name;mesh.frustumCulled=false;newHead.add(mesh);
-   if(morphs.length&&Object.keys(mesh.morphTargetDictionary).join(',')!==Object.keys(m.morphTargetDictionary).join(','))throw Error('Morph contract '+m.name);
+   if(morphs.length&&morphNames.some((name,j)=>mesh.morphTargetDictionary[name]!==j))throw Error('Morph contract '+m.name+': '+JSON.stringify(mesh.morphTargetDictionary));
    if(!pp.every(Number.isFinite)||!nn.every(Number.isFinite)||!ps.every(a=>a.every(Number.isFinite)))throw Error('Nonfinite '+m.name);
    const original=new T.Mesh(g,m.material);original.name=m.name;original.matrixAutoUpdate=false;original.matrix.copy(m.matrixWorld);original.frustumCulled=false;reference.add(original);
    stats.push({name:m.name,vertices:base.count,morphs:morphs.length,green});
@@ -86,6 +88,9 @@ try{
   }
   const sheet=renderer.domElement.toDataURL('image/png').split(',')[1];
   blink(newHead,0);newHead.removeFromParent();const bytes=await new GLTFExporter().parseAsync(newHead,{binary:true});
+  const reload=await loader.parseAsync(bytes,'');
+  for(const item of stats){const mesh=reload.scene.getObjectByName(item.name);if(!mesh?.isMesh||mesh.geometry.getAttribute('position').count!==item.vertices)throw Error('GLB reload geometry '+item.name);if(item.morphs&&['Blink25','Blink50','Blink75','Blink100'].some((name,j)=>mesh.morphTargetDictionary?.[name]!==j))throw Error('GLB reload morph contract '+item.name);}
+  console.log('GLB round trip verified: '+stats.length+' meshes');
   const arr=new Uint8Array(bytes);let binary='';for(let i=0;i<arr.length;i+=32768)binary+=String.fromCharCode(...arr.subarray(i,i+32768));
   return {stats,sheet,glb:btoa(binary)};
  });
