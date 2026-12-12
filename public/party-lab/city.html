@@ -782,12 +782,13 @@ if(cityGeceRequested){
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
  import('./city-inventory-ui.mjs?v=22').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
- import('./city-kekip-shop-ui.mjs?v=3').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});}).catch(e=>console.warn('KEKIP shop UI unavailable',e));
+ import('./city-kekip-shop-ui.mjs?v=4').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});}).catch(e=>console.warn('KEKIP shop UI unavailable',e));
  // Fish book module retained for future integration into the fish shop; no world launcher.
  import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
  addEventListener('keydown',e=>{
   if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
+  if(cityKekipShopUI?.isOpen&&e.target?.closest?.('#kekipFashionShop canvas')&&['ArrowLeft','ArrowRight'].includes(e.key))return;
   if(cityInventoryUI?.isOpen||cityFishingShopUI?.isOpen||cityKekipShopUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
    if(e.code==='KeyR'&&cityInventoryUI?.useSelectedWorld()){e.preventDefault();e.stopImmediatePropagation();return;}
