@@ -158,6 +158,62 @@ export function prepareGeceFaceCandidate(T,candidate){
  candidate.userData.faceCorePrepared=true;candidate.updateMatrixWorld(true);
  return {retainedHeadTriangles:kept.length/3,eyeEdgeReport,proportionReport};
 }
+// Fit only the lower neck to the original animated body attachment.
+// Preserve all approved face positions, normals, colors and eye morphs.
+function fitNaturalNeck(T,model,candidate,head){
+ const legacy=model.getObjectByName('Neck'),shell=candidate.getObjectByName('head_neck_implicit');
+ if(!legacy?.isMesh||!shell?.isMesh||shell.isSkinnedMesh)throw Error('Natural neck attachment missing');
+ const g=shell.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),lp=legacy.geometry.getAttribute('position');
+ model.updateWorldMatrix(true,true);
+ const invModel=new T.Matrix4().copy(model.matrixWorld).invert(),v=new T.Vector3(),points=[];
+ for(let i=0;i<lp.count;i++){
+  legacy.getVertexPosition(i,v);v.applyMatrix4(legacy.matrixWorld).applyMatrix4(invModel);points.push(v.clone());
+ }
+ const legacyBox=new T.Box3().setFromPoints(points),h=legacyBox.max.y-legacyBox.min.y;
+ if(h<.03||h>.4)throw Error('Unexpected original neck height');
+ const band=points.filter(v=>v.y<=legacyBox.min.y+h*.23),target=new T.Box3().setFromPoints(band);
+ const targetCenter=target.getCenter(new T.Vector3()),targetSize=target.getSize(new T.Vector3());
+ const base=new T.Box3();g.computeBoundingBox();const bottom=g.boundingBox.min.y;
+ for(let i=0;i<p.count;i++)if(p.getY(i)<=bottom+.012)base.expandByPoint(v.fromBufferAttribute(p,i));
+ const center=base.getCenter(new T.Vector3()),size=base.getSize(new T.Vector3());
+ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+ const sx=clamp(targetSize.x/size.x,.72,1.18),sz=clamp(targetSize.z/size.z,.72,1.18);
+ const dx=clamp(targetCenter.x-center.x,-.045,.045),dz=clamp(targetCenter.z-center.z,-.065,.065);
+ // Bury the base just inside the existing shirt opening. Do not move
+ // the head, jaw, ears, or the upper neck.
+ const dy=clamp(legacyBox.min.y-.012-(bottom+candidate.position.y),-.05,.025);
+ const cut=.985,span=cut-bottom,ids=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
+ let adjusted=0;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=clamp((cut-y)/span,0,1),w=smooth01(t);
+  ids[i*4]=0;ids[i*4+1]=1;weights[i*4]=1-w;weights[i*4+1]=w;
+  if(w<=0)continue;
+  const dw=t>0&&t<1?-6*t*(1-t)/span:0,tx=(x-center.x)*(sx-1)+dx,tz=(z-center.z)*(sz-1)+dz;
+  const nx=n.getX(i)/(1+w*(sx-1)),nz=n.getZ(i)/(1+w*(sz-1)),ny=(n.getY(i)-dw*(tx*nx+tz*nz))/(1+dw*dy);
+  const norm=1/(Math.hypot(nx,ny,nz)||1);
+  p.setXYZ(i,x+w*tx,y+w*dy,z+w*tz);n.setXYZ(i,nx*norm,ny*norm,nz*norm);adjusted++;
+ }
+ p.needsUpdate=n.needsUpdate=true;g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.computeBoundingBox();g.computeBoundingSphere();
+ // Use the original neck's dominant lower-ring bone where available.
+ // This makes the base follow the same body attachment as the old neck.
+ let anchor=model.getObjectByName('neck')||head.parent;
+ const ji=legacy.geometry.getAttribute('skinIndex'),jw=legacy.geometry.getAttribute('skinWeight');
+ if(legacy.isSkinnedMesh&&ji&&jw){
+  const scores=new Map();
+  for(let i=0;i<points.length;i++)if(points[i].y<=legacyBox.min.y+h*.23)for(let k=0;k<4;k++){
+   const bone=legacy.skeleton.bones[ji.getComponent(i,k)],weight=jw.getComponent(i,k);
+   if(bone&&bone!==head&&weight>0)scores.set(bone,(scores.get(bone)||0)+weight);
+  }
+  const best=[...scores].sort((a,b)=>b[1]-a[1])[0];if(best)anchor=best[0];
+ }
+ if(!anchor?.isBone||anchor===head)throw Error('Invalid lower neck bone');
+ const skinned=new T.SkinnedMesh(g,shell.material);skinned.name=shell.name;skinned.position.copy(shell.position);skinned.quaternion.copy(shell.quaternion);skinned.scale.copy(shell.scale);skinned.frustumCulled=false;
+ const parent=shell.parent;parent.add(skinned);parent.remove(shell);
+ skinned.updateWorldMatrix(true,false);
+ const skeleton=new T.Skeleton([head,anchor]);skinned.bind(skeleton,skinned.matrixWorld.clone());
+ candidate.userData.neckFit={adjusted,anchor:anchor.name,cut,base:[bottom+dy+candidate.position.y,legacyBox.min.y],scale:[sx,sz],offset:[dx,dy,dz]};
+ return {dispose(){skeleton.dispose();}};
+}
 export function mountGeceFaceCore(T,model,candidate){
  if(!model?.isObject3D||!candidate?.userData.faceCorePrepared||candidate.parent)throw Error('Expected prepared standalone face and Gece model');
  const head=model.getObjectByName('head');if(!head?.isBone)throw Error('Missing Gece head bone');
@@ -169,11 +225,14 @@ export function mountGeceFaceCore(T,model,candidate){
  if(Math.abs(headInModel.determinant())<1e-10){control.dispose();throw Error('Invalid head transform');}
  const mount=new T.Group();mount.name='Gece_FaceCore_Mount';mount.matrixAutoUpdate=false;mount.matrix.copy(headInModel).invert();
  head.add(mount);mount.add(candidate);
+ let neckFit=null;
+ try{if(candidate.userData.naturalContinuousNeck)neckFit=fitNaturalNeck(T,model,candidate,head);}
+ catch(error){mount.remove(candidate);mount.removeFromParent();control.dispose();throw error;}
  for(const {mesh} of legacy)mesh.visible=false;
  model.updateWorldMatrix(true,true);
  let removed=false;
  return Object.freeze({mount,head,hidden:legacy.map(x=>x.mesh.name),
  setBlink(amount){if(removed)throw Error('Face mount removed');control.setBlink(amount);},
- detach(){if(removed)return;removed=true;control.dispose();mount.remove(candidate);mount.removeFromParent();for(const {mesh,visible} of legacy)mesh.visible=visible;model.updateWorldMatrix(true,true);}
+ detach(){if(removed)return;removed=true;control.dispose();neckFit?.dispose();mount.remove(candidate);mount.removeFromParent();for(const {mesh,visible} of legacy)mesh.visible=visible;model.updateWorldMatrix(true,true);}
  });
 }
