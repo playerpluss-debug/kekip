@@ -1,7 +1,8 @@
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
  long:{label:'Uzun saç',character:'gece',file:'Hair_Long.glb'},
- buns:{label:'Çift topuz',character:'gece',file:'Hair_Buns.glb'},
+ bunsFinal:{label:'Çift topuz',character:'gece',file:'Gece_Cift_Topuz_Final.glb'},
+ buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb'},
  parted:{label:'Yandan ayrılmış',character:'golge',file:'Hair_SimpleParted.glb'}
 });
 // Conservative screenshot-based calibration; final scalp clearance needs visual approval.
@@ -243,7 +244,7 @@ export function disposeHairAsset(scene){
  scene?.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material??[])){ms.add(m);for(const v of Object.values(m))if(v?.isTexture)ts.add(v);}});
  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());
 }
-export function bindQuaterniusHair(T,model,character){
+function bindLegacyHair(T,model,character){
  const ref=source[character],root=character==='gece'?model.getObjectByName('Gece_Natural_50'):model;
  const shell=root?.getObjectByName('head_neck_implicit'),p=shell?.geometry?.getAttribute('position');
  const head=shell?.skeleton?.bones.find(b=>b.name==='head')||model.getObjectByName('head');
@@ -312,4 +313,62 @@ export function bindQuaterniusHair(T,model,character){
   clear();contactReport=count;asset=scene;mesh=next;scalp=cap;group.add(cap,next);fit(defaultHairFit(id));
  }
  return Object.freeze({mount,clear,fit,group,get contactCount(){return contactReport.adjusted;},get contactReport(){return {...contactReport};},setScalpVisible(value){if(scalp)scalp.visible=!!value;},report:{size:size.toArray(),eyeY,eyeToTop,scale:base.toArray(),targetBands,sourceBands:ref.bands},dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}});
+}
+
+// Authored Gece hair: bind donor-local vertices directly to the approved head.
+// No scalp scan, per-vertex fit, cloned geometry, secondary cap or normal recomputation.
+export function bindQuaterniusHair(T,model,character){
+ let legacy=null,active=null,ready=null,disposed=false;
+ const zeroReport=()=>({adjusted:0,intersections:0,cleared:0});
+ function clearReady(){
+  if(!ready)return;
+  ready.group.removeFromParent();disposeHairAsset(ready.scene);ready=null;
+ }
+ function clear(){
+  clearReady();legacy?.clear();active=null;
+ }
+ function fit(settings={}){
+  if(disposed)return;
+  if(active!=='bunsFinal'){if(active)legacy?.fit(settings);return;}
+  const {width=1,height=1,depth=1,lift=0,forward=0}=settings;
+  if(![width,height,depth].every(n=>Number.isFinite(n)&&n>=.75&&n<=1.35)||
+     ![lift,forward].every(n=>Number.isFinite(n)&&Math.abs(n)<=.35))throw Error('Saç ayarı geçersiz.');
+  const p=ready.pivot;
+  ready.adjust.scale.set(width,height,depth);
+  ready.adjust.position.set(p.x*(1-width),p.y*(1-height)+lift*.25,p.z*(1-depth)+forward*.42);
+ }
+ function mount(id,scene){
+  if(disposed||HAIR_CATALOG[id]?.character!==character)throw Error('Bu saç karakterle uyumlu değil.');
+  if(id!=='bunsFinal'){
+   const next=legacy||bindLegacyHair(T,model,character);
+   try{next.mount(id,scene);}catch(error){if(!legacy)next.dispose();throw error;}
+   legacy=next;clearReady();active=id;return;
+  }
+  const root=model.getObjectByName('Gece_Natural_50');
+  const shell=root?.getObjectByName('head_neck_implicit');
+  const head=model.getObjectByName('head');
+  if(!shell?.isMesh||!head?.isBone)throw Error('Onaylı Gece kafa bağlantısı bulunamadı.');
+  const meshes=[];scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  const src=meshes[0],g=src?.geometry;
+  if(meshes.length!==1||src.isSkinnedMesh||src.userData.kekipHairFit!=='gece-natural-50-final-v1'||
+     !g?.getAttribute('position')||!g?.getAttribute('uv')||!g.index||!src.material?.map)
+     throw Error('Gece için hazırlanmış final GLB dosyası gerekli.');
+  g.computeBoundingBox();const size=g.boundingBox.getSize(new T.Vector3());
+  if(![size.x,size.y,size.z].every(n=>Number.isFinite(n)&&n>.1&&n<.7))throw Error('Final saç ölçüsü geçersiz.');
+  model.updateWorldMatrix(true,true);
+  const group=new T.Group();group.name='Gece_PreFitted_Hair';group.matrixAutoUpdate=false;
+  group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
+  const adjust=new T.Group();adjust.name='Hair_Fit_Adjust';group.add(adjust);adjust.add(scene);
+  const next={group,adjust,scene,pivot:new T.Vector3(0,1.28,-.04)};
+  clearReady();legacy?.clear();head.add(group);ready=next;active=id;fit();
+ }
+ return Object.freeze({
+  mount,clear,fit,
+  get group(){return active==='bunsFinal'?ready?.group:legacy?.group;},
+  get contactCount(){return active==='bunsFinal'?0:legacy?.contactCount||0;},
+  get contactReport(){return active==='bunsFinal'?zeroReport():legacy?.contactReport||zeroReport();},
+  get report(){return active==='bunsFinal'?{preFitted:true}:legacy?.report;},
+  setScalpVisible(value){if(active!=='bunsFinal')legacy?.setScalpVisible(value);},
+  dispose(){if(disposed)return;clearReady();legacy?.dispose();legacy=null;active=null;disposed=true;}
+ });
 }
