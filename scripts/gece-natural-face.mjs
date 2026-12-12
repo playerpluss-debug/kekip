@@ -338,11 +338,12 @@ try{
     const hair=bindHairStyle(T,a.model,character),styles=Object.keys(HAIR_STYLES).filter(id=>id!=='none'&&HAIR_STYLES[id].characters.includes(character));
     try{
      for(let i=0;i<styles.length;i++){
-      hair.setStyle(styles[i]);hair.setColor(i===0?'espresso':'chestnut');
+      hair.setStyle(styles[i]);hair.setColor('espresso');
       if(!hair.group.children.length||hair.group.parent!==shell)throw Error('Hair attachment missing');
+      if(styles[i]==='tousled'&&(!hair.group.getObjectByName('Undercut_base')||hair.group.children.some(m=>m.name.startsWith('Lock_'))))throw Error('Undercut must use a distinct volumetric design');
       for(const m of hair.group.children){const p=m.geometry.getAttribute('position');if(!p.array.every(Number.isFinite)||!m.geometry.index.count)throw Error('Invalid hair mesh');}
       for(const color of Object.keys(HAIR_COLORS))hair.setColor(color);
-      hair.setColor(i===0?'espresso':'chestnut');
+      hair.setColor('espresso');
       scene.updateMatrixWorld(true);const center=new T.Box3().setFromObject(shell,true).getCenter(new T.Vector3());center.y+=.08;
       for(let d=0;d<3;d++){
        const yaw=[0,Math.PI/2,Math.PI][d],cam=new T.OrthographicCamera(-.45,.45,.45,-.45,.01,10);cam.position.copy(center).add(new T.Vector3(Math.sin(yaw)*3,.05,Math.cos(yaw)*3));cam.lookAt(center);
