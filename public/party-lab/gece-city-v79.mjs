@@ -31,9 +31,17 @@ export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,
  const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
  const parsed=performance.now();
  const actor=createGeceCityActor({THREE,gltf,...options});
- actor.loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed};
+ const loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed};
  if(signal?.aborted){actor.dispose();throw new Error('Gece loading cancelled');}
- return actor;
+ return withActorLoadTiming(actor,loadTiming);
+}
+// Actor factories deliberately return frozen facades. Add diagnostics to
+// a fresh immutable facade, preserving existing methods and descriptors.
+export function withActorLoadTiming(actor,timing){
+ return Object.freeze(Object.create(Object.getPrototypeOf(actor),{
+  ...Object.getOwnPropertyDescriptors(actor),
+  loadTiming:{value:Object.freeze({...timing}),enumerable:true}
+ }));
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=(x,n)=>((x%n)+n)%n;

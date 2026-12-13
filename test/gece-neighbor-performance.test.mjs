@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch,smoothSeamNormals} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -29,4 +29,12 @@ test('seam normal caching keeps original output including angular boundaries',()
   smoothSeamNormals(THREE,source,groups,{setXYZ:(i,x,y,z)=>actual.set([x,y,z],i*3)},threshold);
   assert.deepEqual(actual,expected);
  }
+});
+
+test('startup timing never mutates the frozen native actor facade',()=>{
+ let disposed=false;const model={};const actor=Object.freeze({model,get ready(){return !disposed;},dispose(){disposed=true;}});
+ const timed=withActorLoadTiming(actor,{fetchMs:1,geometryMs:2});
+ assert.equal(timed.model,model);assert.equal(timed.ready,true);assert.deepEqual(timed.loadTiming,{fetchMs:1,geometryMs:2});
+ assert.equal(Object.hasOwn(actor,'loadTiming'),false);assert.ok(Object.isFrozen(timed)&&Object.isFrozen(timed.loadTiming));
+ timed.dispose();assert.equal(timed.ready,false);
 });
