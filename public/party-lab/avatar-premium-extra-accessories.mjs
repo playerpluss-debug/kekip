@@ -1,15 +1,17 @@
+import {measureHead} from './avatar-head-measurements.mjs?v=1';
 // Additional character-fitted headwear and necklaces. No source mesh changes.
 const palettes={moonlight:[0xcbd6ec,0xbba3eb],neon:[0x25263d,0x27e3d6],guardian:[0x343541,0xabb7cb],street:[0x676c59,0xe2bd80]};
 export function mountExtraAccessory(T,model,ch,id,slot){
  const colors=palettes[id];if(!colors||!['hat','neck'].includes(slot))throw Error('Unknown accessory');
- const head=model.getObjectByName('head'),shell=model.getObjectByName('head_neck_implicit');
+ const measurement=slot==='hat'?measureHead(T,model,ch):null;
+ const head=measurement?.head,shell=measurement?.shell;
  const neck=model.getObjectByName('neck'),shirt=model.getObjectByName(ch==='gece'?'Top_continuous_sleeves':'Base_tee');
  const anchor=slot==='hat'?head:neck,source=slot==='hat'?shell:shirt;
  if(!anchor?.isBone||!source?.isMesh)throw Error('Accessory anchor missing');
  model.updateMatrixWorld(true);source.geometry.computeBoundingBox();
- const box=source.geometry.boundingBox,c=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
+ const box=measurement?.crown??source.geometry.boundingBox,c=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
  const root=new T.Group();root.name=id+'-'+slot;root.matrixAutoUpdate=false;
- root.matrix.copy(anchor.matrixWorld).invert().multiply(source.matrixWorld);
+ if(measurement)root.matrix.copy(measurement.matrix);else root.matrix.copy(anchor.matrixWorld).invert().multiply(source.matrixWorld);
  const owned=[],own=x=>(owned.push(x),x);
  const mat=own(new T.MeshStandardMaterial({color:colors[0],roughness:.61,metalness:id==='moonlight'?.65:.1}));
  const accent=own(new T.MeshStandardMaterial({color:colors[1],roughness:.32,metalness:.48}));
