@@ -86,13 +86,14 @@ function buildTrim(T,source,layout){
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
  return g;
 }
-export function mountPremiumTrim(T,model,ch,id){
+export function mountPremiumTrim(T,model,ch,id,{slots=['top','bottom','shoes']}={}){
  const profile=profiles[ch],layout=TRIM_LAYOUTS[id];if(!profile||!layout)throw Error('Unknown trim collection');
  const meshes=[],material=new T.MeshStandardMaterial({vertexColors:true,roughness:id==='moonlight'||id==='guardian'?.43:.63,metalness:id==='moonlight'||id==='guardian'?.34:.08,side:T.DoubleSide});
  let disposed=false;
  const dispose=()=>{if(disposed)return;disposed=true;for(const mesh of meshes){mesh.removeFromParent();mesh.geometry.dispose();}material.dispose();};
  try{
   for(const [slot,name] of Object.entries(profile)){
+   if(!slots.includes(slot==='left'||slot==='right'?'shoes':slot))continue;
    const source=model.getObjectByName(name);if(!source?.isSkinnedMesh||!source.parent)continue;
    const geo=buildTrim(T,source,layout.filter(l=>l[0]===slot));if(!geo)continue;
    const mesh=new T.SkinnedMesh(geo,material);meshes.push(mesh);mesh.name='premium-trim-'+slot;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
