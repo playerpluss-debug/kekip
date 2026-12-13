@@ -5,7 +5,7 @@ import {blendSkinWeights} from './avatar-premium-trim.mjs?v=5';
 const styles=Object.freeze({
  moonlight:{base:0x49335c,cloth:0x77528f,sleeve:0x69467c,edge:0xcbd6ec,inner:0x33243e,opening:.18,offset:.021},
  neon:{base:0x171a2b,cloth:0x363052,sleeve:0x423466,edge:0x27e3d6,inner:0xcac1e4,opening:.09,offset:.014},
- street:{base:0x444a40,cloth:0x676c59,sleeve:0x545a4b,edge:0xd9b887,inner:0xeee6d5,opening:.20,offset:.018}
+ street:{base:0x3b4237,cloth:0x777d64,sleeve:0x606852,edge:0xd9b887,inner:0xeee6d5,opening:.16,offset:.024}
 });
 export function jacketCut(id,x,y,z){
  const s=styles[id];if(!s)throw Error('Unknown jacket');
@@ -34,8 +34,23 @@ function makeGeometry(T,source,id){
  function emit(v,raised=true,binding=false){
   const q=v.pos.clone().addScaledVector(v.normal,raised?lift:lift*.12);
   if(id==='moonlight'&&raised){const torso=Math.max(0,1-Math.abs(v.x)/.52),hem=Math.max(0,1-v.y/.28)*torso;q.y-=s.y*.075*hem*(.65+.35*Math.cos(v.x*9));q.z+=(q.z-c.z)*.15*hem;q.x+=(q.x-c.x)*.10*hem;}
+  if(id==='street'){
+   const t=Math.max(0,Math.min(1,(.77-Math.abs(v.x))/.34)),torso=t*t*(3-2*t);
+   const low=Math.max(0,1-v.y/.55),chest=Math.sin(Math.PI*v.y)**2;
+   const drape=torso*(.055*chest+.095*low);
+   q.x+=(q.x-c.x)*drape;
+   q.z+=(q.z-c.z)*(drape+.045*torso*chest);
+   q.y-=s.y*.085*low*torso;
+   if(binding&&!raised)q.addScaledVector(v.normal,-lift*.25);
+  }
   const hem=Math.max(0,1-v.y/.13),arm=Math.max(0,Math.min(1,(Math.abs(v.x)-.45)/.4));
   const color=binding?edge:base.clone().lerp(cloth,.68).lerp(sleeve,arm).lerp(base,hem*.7);
+  if(id==='street'&&!binding){
+   const band=Math.max(0,1-v.y/.085),collar=Math.max(0,1-(1-v.y)/.18)*(1-arm);
+   color.lerp(base,Math.min(1,.84*band+.34*collar));
+   const fold=Math.sin(v.x*23+v.y*7)*Math.sin(Math.PI*v.y)**2;
+   color.multiplyScalar(1+.028*fold*(1-arm));
+  }
   if(id==='moonlight'&&!binding){const sash=Math.exp(-((v.y-.28)**2)/.002)*(1-arm);color.lerp(base,sash*.8);color.lerp(edge,.65*Math.max(0,1-v.y/.035));}
   positions.push(q.x,q.y,q.z);normals.push(v.normal.x,v.normal.y,v.normal.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
  }
