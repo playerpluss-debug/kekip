@@ -45,9 +45,9 @@ export function buildGolgeCrop(T,model){
  const rx=m.size.x*.5,rz=m.size.z*.5,front=m.middle.z>=m.center.z?1:-1;
  const sample=surfaceSampler(T,m.shell,center,Math.max(h,rx,rz));
  const base=new T.Color(0x35251f),tip=new T.Color(0x72503b);
- const xyz=[],rgb=[],indices=[];
+ const xyz=[],rgb=[],indices=[];const opacity=[];
  const direction=(a,p)=>new T.Vector3(rx*Math.sin(p)*Math.cos(a),h*.76*Math.cos(p),front*rz*Math.sin(p)*Math.sin(a)).normalize();
- function vertex(v,c){xyz.push(v.x,v.y,v.z);rgb.push(c.r,c.g,c.b);return xyz.length/3-1;}
+ function vertex(v,c,alpha=1){xyz.push(v.x,v.y,v.z);rgb.push(c.r,c.g,c.b,alpha);opacity.push(alpha);return xyz.length/3-1;}
  function grid(rows,cols,fn){
   const start=xyz.length/3;
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++)fn(j/rows,k/cols);
@@ -64,11 +64,13 @@ export function buildGolgeCrop(T,model){
   // Broader temple recession and a short sideburn in front of the ear.
   // Keep the back perimeter level instead of producing two hanging lobes.
   const temple=Math.exp(-((front-.67)**2)/.065)*smooth(.20,.45,front);
-  const sideburn=Math.exp(-((f-.29)**2)/.027);
-  return 1.40+.78*smooth(.02,.82,back)+.25*sideburn-.09*temple
-    -.045*front+.022*side*front*front+.003*Math.sin(a*9+.6);
+  const sideburn=Math.exp(-((f-.40)**2)/.045);
+  const earClearance=.13*Math.exp(-(f*f)/.028);
+  const fringe=.055*Math.sin(3*a+.8)*front**4+.025*Math.sin(7*a-.3)*front**6;
+  return 1.52+.66*smooth(.02,.82,back)+.12*sideburn-.08*temple-earClearance
+    -.16*front+fringe+.045*side*front*front;
  };
- const fadeTone=new T.Color(0x8b6c5b);
+ const fadeTone=new T.Color(0x6d5243);
  grid(52,144,(v,u)=>{
   const a=u*TAU,f=Math.sin(a),fore=Math.max(0,f),back=Math.max(0,-f);
   const d=direction(a,Math.max(.001,hairline(a)*v));
@@ -86,26 +88,38 @@ export function buildGolgeCrop(T,model){
   const hairEdge=.013+.014*(1-smooth(.32,.95,v));
   const relief=(1-crown)*.0025*(.5+.5*Math.cos(28*a+7*v+.5*Math.sin(8*a)));
   q.addScaledVector(d,h*(hairEdge+crownVolume+relief));
-  const fade=smooth(.56,1,v)*(1-.96*fore);
+  const sideFade=1-smooth(.55,.92,fore);
+  const fade=smooth(.66,1,v)*sideFade;
   const c=base.clone().lerp(tip,.09+.115*broad*crown+.033*fine+.065*frontWeight*crown);
-  c.lerp(fadeTone,fade*(.30+.09*(.5+.5*Math.cos(89*a+53*v))));
-  vertex(q,c);
+  const stubble=.5+.5*Math.cos(83*a+79*v)*Math.cos(137*a-91*v);
+  c.lerp(fadeTone,fade*(.19+.08*stubble));
+  // Only the last band is blended: actual underlying skin remains visible.
+  // Front fringe retains a crisp silhouette; temples and nape fade into skin.
+  const edgeStart=.76+.20*smooth(.55,.92,fore);
+  const alpha=1-smooth(edgeStart,1,v);
+  vertex(q,c,alpha);
  });
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
- geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,4));
  // Ensure outward-facing triangles even when the face points toward -Z.
  for(let k=0;k<indices.length;k+=3){
   const a=new T.Vector3().fromArray(xyz,indices[k]*3),b=new T.Vector3().fromArray(xyz,indices[k+1]*3),c=new T.Vector3().fromArray(xyz,indices[k+2]*3);
   if(b.sub(a).cross(c.sub(a)).dot(a.clone().sub(center))<0)[indices[k+1],indices[k+2]]=[indices[k+2],indices[k+1]];
  }
- geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,metalness:0,side:T.FrontSide});
- const mesh=new T.Mesh(geometry,material);mesh.name='Golge_Crop_01';
+ // Keep opaque crown writing depth; draw only the feathered boundary as a
+ // transparent second pass, so the rest of the mesh remains fully opaque.
+ const opaque=[],feather=[];
+ for(let i=0;i<indices.length;i+=3){const tri=indices.slice(i,i+3);(tri.every(k=>opacity[k]===1)?opaque:feather).push(...tri);}
+ geometry.setIndex([...opaque,...feather]);geometry.addGroup(0,opaque.length,0);geometry.addGroup(opaque.length,feather.length,1);
+ geometry.computeVertexNormals();geometry.computeBoundingSphere();
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,side:T.FrontSide});
+ const edgeMaterial=material.clone();edgeMaterial.transparent=true;edgeMaterial.depthWrite=false;edgeMaterial.alphaTest=.015;
+ const mesh=new T.Mesh(geometry,[material,edgeMaterial]);mesh.name='Golge_Crop_01';
  const group=new T.Group();group.name='Golge_Crop_01_HeadAttachment';
  group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;group.add(mesh);m.head.add(group);
  let disposed=false;
  return {group,fit(){},setScalpVisible(){},setColor(){},
-  clear(){if(disposed)return;disposed=true;group.removeFromParent();geometry.dispose();material.dispose();},
+  clear(){if(disposed)return;disposed=true;group.removeFromParent();geometry.dispose();material.dispose();edgeMaterial.dispose();},
   dispose(){this.clear();}};
 }
