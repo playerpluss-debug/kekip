@@ -1,10 +1,10 @@
 {
   "revision": "golge-collection-03",
-  "iteration": 1,
+  "iteration": 2,
   "scope": [
-    "preserved V9 crop",
-    "parted V4 with smoother rear flow",
-    "new short curly prototype",
+    "preserved V9 crop and parted V4",
+    "rounded curly V2",
+    "isolated shared dye previews and reset",
     "five profiles per model",
     "switching and disposal"
   ],
