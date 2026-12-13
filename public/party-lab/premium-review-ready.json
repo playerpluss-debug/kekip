@@ -1,11 +1,10 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 5,
+  "iteration": 6,
   "scope": [
-    "rounded hairline",
-    "flatter nape",
-    "continuous sculpted crown",
-    "four asymmetric accents",
+    "continuous crown without intersecting accents",
+    "curved directional grooves",
+    "revised temples and sideburns",
     "five camera profiles"
   ],
   "visualApproval": false
