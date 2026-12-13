@@ -233,7 +233,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   }
   function resumeSeat(room,player,ack,t){if(!player)return fail(ack,'Kayıtlı lobi yok.');if(player.socketId&&player.socketId!==socket.id)return fail(ack,'Lobi başka bir sekmede açık.');if(!player.socketId&&player.until<=t){remove(room,player);return fail(ack,'Lobi koruma süresi doldu.');}player.socketId=socket.id;player.until=null;ack({ok:true,code:room.code});publish(room);if(room.cityLobby&&!player.cityLook)void loadCityLook(room,player);}
   const switchable=(room,p)=>room?.phase==='lobby'&&p&&!p.socketId;
-  bind('resume',(_data,ack,room,player,t)=>resumeSeat(room,player,ack,t));
+  bind('resume',(data,ack,room,player,t)=>{if(data.city===true&&room&&!room.cityLobby)return fail(ack,'Mevcut oda City lobisi değil.');resumeSeat(room,player,ack,t);});
+  bind('city-rooms',(_data,ack)=>ack({ok:true,rooms:[...rooms.values()].reverse().filter(room=>room.cityLobby&&!room.party&&room.phase==='lobby'&&room.settings.visibility==='public'&&room.players.length<8&&!room.players.some(p=>p.id===account.id)&&room.players.some(p=>p.id===room.host&&p.socketId)).slice(0,50).map(room=>({code:room.code,host:room.players.find(p=>p.id===room.host).username,players:room.players.length,capacity:8}))}));
   bind('create',(data,ack,existing,player)=>{
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
@@ -244,6 +245,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   bind('join',(data,ack,existing,player,t)=>{
    if(typeof data.code!=='string'||!codePattern.test(data.code))return fail(ack,'Oda kodu geçersiz.');
    const room=rooms.get(data.code);
+   if(data.city===true&&room&&!room.cityLobby)return fail(ack,'Bu oda City lobisi değil.');
    if(room&&room===existing)return resumeSeat(room,player,ack,t);
    if(!room||room.party||room.phase!=='lobby'||room.players.length>=8)return fail(ack,'Lobi kapanmış, dolmuş veya başlamış.');
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
