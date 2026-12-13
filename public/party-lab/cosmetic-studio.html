@@ -28,6 +28,7 @@ const camera=new T.OrthographicCamera(-.4,.4,.4,-.4,.01,20),center=new T.Vector3
 let actor=null,control=null,shapeControl=null,browControl=null,brow='default',shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0,dirty=true,wasBlinking=false,lastAngle=null;
 let clothingControl=null,moonlight=null,activeCollection=null;
 import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from "./avatar-premium-prototypes.mjs?v=1";
+import {mountPremiumTrim} from "./avatar-premium-trim.mjs?v=1";
 import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=1';
 import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=1';
 import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=1';
@@ -43,6 +44,7 @@ for(const [id,config] of Object.entries(collectionCatalog))$(id).onclick=()=>{
    try{
     if(id==='moonlight'){mounted.push(mountMoonlightClothing(T,actor.model));mounted.push(mountMoonlightJewelry(T,actor.model));mounted.push(mountMoonlightExtras(T,actor.model));}
     else mounted.push(mountPremiumPrototype(T,actor.model,character,id));
+    mounted.push(mountPremiumTrim(T,actor.model,character,id));
     moonlight=mounted;activeCollection=id;
    }catch(error){for(const c of mounted.reverse())c.dispose();throw error;}
    close=false;$('collectionStatus').textContent=config.label+' · Deneysel 3D kombin önizlemesi.';
