@@ -4,7 +4,7 @@ const btn=(cls,text,fn)=>{const b=el('button',cls,text);b.type='button';b.onclic
 let assets;
 function stylesheet(href){return new Promise((resolve,reject)=>{const link=document.createElement('link');link.rel='stylesheet';link.href=href;link.onload=resolve;link.onerror=()=>{link.remove();reject(Error('Arena tasarımı yüklenemedi.'));};document.head.append(link);});}
 function socketLibrary(){if(typeof window.io==='function')return Promise.resolve();return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/socket.io/socket.io.js';script.onload=()=>typeof window.io==='function'?resolve():reject(Error('Bağlantı modülü bulunamadı.'));script.onerror=()=>{script.remove();reject(Error('Bağlantı modülü yüklenemedi.'));};document.head.append(script);});}
-export function loadArenaAssets(){return assets??=Promise.all([import('/arena-city-lobby.js?v=6-embedded'),stylesheet('/arena-city-lobby.css?v=3'),stylesheet('/arena-city-entry.css?v=1'),stylesheet('/party-lab/game-center-arena.css?v=1'),socketLibrary()]).catch(e=>{assets=null;throw e;});}
+export function loadArenaAssets(){return assets??=Promise.all([import('/arena-city-lobby.js?v=6-embedded'),stylesheet('/arena-city-lobby.css?v=4-center'),stylesheet('/arena-city-entry.css?v=1'),stylesheet('/party-lab/game-center-arena.css?v=1'),socketLibrary()]).catch(e=>{assets=null;throw e;});}
 export function createEmbeddedArena({dialog,onBack}){
  const host=el('section','gca-host');host.hidden=true;dialog.append(host);window.CityArenaLobby.mountIn(host);
  const entry=el('section','cae-hall gca-entry'),heading=el('header','cae-head'),title=el('h1','cae-title','KEKIP CITY · Arena');
