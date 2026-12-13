@@ -10,7 +10,7 @@ export function mountEconomyUI({host,nodes,send}){
  function render(){
   host.replaceChildren();if(!state?.economy){host.hidden=true;return;}host.hidden=false;
   const e=state.economy,me=e.players.find(p=>p.slot===state.you),mine=e.properties.filter(p=>p.ownerSlot===state.you),active=e.active,own=state.connected&&state.phase==='property-action'&&active?.slot===state.you;
-  const title=el('div',null,'eco-head');title.append(el('span','KRALİYET HAZİNESİ'),el('strong',(me?.cash??0)+' KA'));host.append(title);
+  const title=el('div',null,'eco-head');title.append(el('span','KRALİYET HAZİNESİ'),el('strong',(me?.cash??0)+' KA'));host.append(title);if(state.lastMiniGame?.round===state.round-1){const reward=state.lastMiniGame.ranking.find(p=>p.slot===state.you);if(reward)host.append(el('div','Refleks · '+reward.rank+'. sıra · +'+reward.reward+' KA','eco-message'));}
   const roster=el('div',null,'eco-roster');for(const p of e.players){const badge=el('div',null,'eco-seat');const dot=el('i');dot.style.background=ownerColors[p.slot];badge.append(dot,el('span',String(p.slot+1)),el('b',String(p.cash)));if(p.slot===state.activeSlot)badge.classList.add('active');roster.append(badge);}host.append(roster);
   const tabs=el('div',null,'eco-tabs');for(const [key,label] of [['action','Durak'],['assets','Mülkler ('+mine.length+')'],['trade',e.offer?.toSlot===state.you?'Takas •':'Takas']]){const b=button(label,()=>{tab=key;render();});b.classList.toggle('selected',tab===key);tabs.append(b);}host.append(tabs);
   const body=el('div',null,'eco-body');host.append(body);
@@ -20,7 +20,8 @@ export function mountEconomyUI({host,nodes,send}){
    const incoming=el('section',null,'eco-offer');incoming.append(el('h3','Oyuncu '+(offer.fromSlot+1)+' takas teklif ediyor'));line(incoming,'Alacağın',sideText(offer.give));line(incoming,'Vereceğin',sideText(offer.take));
    const row=el('div',null,'eco-tabs');row.append(button('Kabul et',()=>action('respond',{offerId:offer.id,accept:true}),!state.connected,'eco-accept'),button('Reddet',()=>action('respond',{offerId:offer.id,accept:false}),!state.connected,'eco-reject'));incoming.append(row);body.append(incoming);
   }
-  if(tab==='trade'){
+  if(state.phase==='finished'&&state.standings){body.append(el('h3','Maç sıralaması'));for(const p of state.standings)line(body,p.rank+'. Oyuncu '+(p.slot+1),p.score+' KA');}
+  else if(tab==='trade'){
    if(offer?.fromSlot===state.you){body.append(el('h3','Teklif gönderildi'));line(body,'Oyuncu',String(offer.toSlot+1));line(body,'Verilecek',sideText(offer.give));line(body,'Alınacak',sideText(offer.take));body.append(el('p','Karşı tarafın cevabı bekleniyor. Tur bitince teklif kapanır.'));}
    else if(own&&!active.due){
     const peers=e.players.filter(p=>p.slot!==state.you&&state.players.some(q=>q.slot===p.slot&&q.online));
