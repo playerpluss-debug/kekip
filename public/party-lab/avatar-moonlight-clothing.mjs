@@ -54,7 +54,9 @@ export function mountMoonlightClothing(T,model,{slots=['top','bottom','shoes']}=
     const x=(attr.getX(i)-c.x)/(s.x*.5),y=clamp((attr.getY(i)-b.min.y)/s.y),z=(attr.getZ(i)-c.z)/(s.z*.5);
     const [a,d,e]=moonlightVertex(part,x,y,z);
     p.setXYZ(i,c.x+a*s.x*.5,b.min.y+d*s.y,c.z+e*s.z*.5);
-    const color=colors[moonlightShade(part,x,y,z)];
+    const color=colors[part==='tunic'?'plum':part==='trousers'?'midnight':'boot'].clone();
+    // The raised trim owns crisp lines. Avoid jagged vertex-classified stripes.
+    if(part==='tunic')color.lerp(colors.lavender,.08*Math.max(0,y-.35));
     rgb.set([color.r,color.g,color.b],i*3);
    }
    p.needsUpdate=true;geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
