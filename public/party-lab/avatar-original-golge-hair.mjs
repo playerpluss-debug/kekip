@@ -22,26 +22,54 @@ export function hairSilhouette(id,a,v){
  }
  throw Error('Unknown original Gölge hairstyle');
 }
+// Build one spatial index of the posed head. Each hair ray only tests the
+// intersected leaf triangles rather than traversing the entire head mesh.
+export function buildScalpRayIndex(T,shell){
+ const geometry=shell.geometry,attr=geometry.getAttribute('position'),index=geometry.index;
+ const vertices=Array.from({length:attr.count},(_,i)=>shell.getVertexPosition(i,new T.Vector3()).clone());
+ const count=index?index.count:vertices.length,triangles=[];
+ for(let i=0;i+2<count;i+=3){
+  const a=vertices[index?index.getX(i):i],b=vertices[index?index.getX(i+1):i+1],c=vertices[index?index.getX(i+2):i+2];
+  if(!a||!b||!c)continue;
+  const box=new T.Box3().setFromPoints([a,b,c]);
+  triangles.push({a,b,c,box,center:box.getCenter(new T.Vector3())});
+ }
+ function build(items){
+  const box=new T.Box3();for(const t of items)box.union(t.box);
+  if(items.length<=12)return {box,items};
+  const size=box.getSize(new T.Vector3()),axis=size.x>=size.y&&size.x>=size.z?'x':size.y>=size.z?'y':'z';
+  items.sort((a,b)=>a.center[axis]-b.center[axis]);
+  const mid=items.length>>1;
+  return {box,left:build(items.slice(0,mid)),right:build(items.slice(mid))};
+ }
+ const tree=build(triangles),ray=new T.Ray(),boxHit=new T.Vector3(),triHit=new T.Vector3(),bestHit=new T.Vector3();
+ return {cast(origin,direction,target){
+  ray.set(origin,direction);let best=Infinity;
+  function visit(node){
+   if(!ray.intersectBox(node.box,boxHit))return;
+   if(!node.box.containsPoint(origin)&&boxHit.distanceToSquared(origin)>best)return;
+   if(node.items){for(const {a,b,c} of node.items){if(!ray.intersectTriangle(a,b,c,false,triHit))continue;const d=triHit.distanceToSquared(origin);if(d<best){best=d;bestHit.copy(triHit);}}}
+   else{visit(node.left);visit(node.right);}
+  }
+  visit(tree);return Number.isFinite(best)?target.copy(bestHit):null;
+ },triangleCount:triangles.length};
+}
 export function createOriginalGolgeHair(T,model,id){
  const spec=ORIGINAL_GOLGE_STYLES[id];if(!spec)throw Error('Unknown original Gölge hairstyle');
  const m=measureHead(T,model,'golge'),h=m.rise,rx=m.size.x*.5,rz=m.size.z*.5;
  const center=new T.Vector3(m.center.x,m.middle.y+h*.23,m.center.z);
- const source=m.shell.geometry,positions=source.getAttribute('position'),posed=new Float32Array(positions.count*3),v=new T.Vector3();
- for(let i=0;i<positions.count;i++){m.shell.getVertexPosition(i,v);v.toArray(posed,i*3);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(posed,3));if(source.index)g.setIndex(source.index.clone());g.computeBoundingSphere();
- const dummy=new T.MeshBasicMaterial({side:T.DoubleSide}),probe=new T.Mesh(g,dummy),ray=new T.Raycaster();probe.updateMatrixWorld(true);
- const direction=new T.Vector3(),origin=new T.Vector3(),point=new T.Vector3();
+ const index=buildScalpRayIndex(T,m.shell);
+ const direction=new T.Vector3(),origin=new T.Vector3(),point=new T.Vector3(),inward=new T.Vector3();
  function skull(a,phi){
   direction.set(rx*Math.sin(phi)*Math.cos(a),h*.77*Math.cos(phi),rz*Math.sin(phi)*Math.sin(a)).normalize();
   origin.copy(center).addScaledVector(direction,Math.max(rx,rz,h)*5);
-  ray.set(origin,direction.clone().negate());const hit=ray.intersectObject(probe,false)[0];
-  if(hit)point.copy(hit.point);
-  else point.set(center.x+rx*.85*Math.sin(phi)*Math.cos(a),center.y+h*.77*Math.cos(phi),center.z+rz*.85*Math.sin(phi)*Math.sin(a));
+  inward.copy(direction).negate();
+  if(!index.cast(origin,inward,point))point.set(center.x+rx*.85*Math.sin(phi)*Math.cos(a),center.y+h*.77*Math.cos(phi),center.z+rz*.85*Math.sin(phi)*Math.sin(a));
   return point.clone();
  }
  const xyz=[],uv=[],rgb=[],indices=[];
  const dark=new T.Color(0x33272b),highlight=new T.Color(0x725047),root=new T.Color(0x51403c);
- try{
+ {
   for(let j=0;j<=spec.rows;j++){
    const t=j/spec.rows;
    for(let k=0;k<=spec.segments;k++){
@@ -62,7 +90,7 @@ export function createOriginalGolgeHair(T,model,id){
     if(j<spec.rows&&k<spec.segments){const a=j*(spec.segments+1)+k,b=a+spec.segments+1;indices.push(a,a+1,b,a+1,b+1,b);}
    }
   }
- }finally{g.dispose();dummy.dispose();}
+ }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
  // A small neutral texture retains the existing shared dye material contract.
  const map=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1,T.RGBAFormat);map.needsUpdate=true;
