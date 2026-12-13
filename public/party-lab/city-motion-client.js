@@ -25,11 +25,11 @@
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
    if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
   }
-  function chat(kind,text='',onResult=()=>{}){
-   const s=socket;if(!s?.connected||status!=='online'||!['message','typing'].includes(kind))return false;
+  function chat(kind,text='',onResult=()=>{},channel='nearby',target=null){
+   const s=socket;if(!s?.connected||status!=='online'||!['message','typing'].includes(kind)||!['nearby','general','private'].includes(channel)||(kind==='typing'&&channel!=='nearby')||(channel==='private'&&(typeof target!=='string'||!target)))return false;
    const epoch=generation;
-   if(kind==='typing'){s.volatile.emit('city:chat',{kind});return true;}
-   s.timeout(5000).emit('city:chat',{kind,text},(error,result)=>{
+   if(kind==='typing'){s.volatile.emit('city:chat',{kind,channel});return true;}
+   s.timeout(5000).emit('city:chat',{kind,text,channel,target},(error,result)=>{
     if(socket!==s||generation!==epoch||status!=='online')return;
     onResult(!error&&result?.ok===true,result?.error||'Mesaj gönderilemedi.');
    });return true;
@@ -62,7 +62,16 @@
     });
    });
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
-   s.on('city:chat',v=>{if(socket!==s||status!=='online'||!state||!v||v.scene!==state.scene||!state.players.some(p=>p.id===v.sender)||!['message','typing'].includes(v.kind))return;if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;onChat(v);});
+   s.on('city:chat',v=>{
+    if(socket!==s||status!=='online'||!state||!v||typeof v.sender!=='string'||!['message','typing'].includes(v.kind))return;
+    const channel=v.channel??'nearby';
+    if(!['nearby','general','private'].includes(channel))return;
+    if(channel==='nearby'&&(v.scene!==state.scene||!state.players.some(p=>p.id===v.sender)))return;
+    if(channel==='private'&&(typeof v.target!=='string'||(v.target!==state.self&&v.sender!==state.self)))return;
+    if(v.kind==='typing'&&channel!=='nearby')return;
+    if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;
+    onChat({...v,channel});
+   });
    s.on('city:ended',v=>{if(socket===s)close('ended',v?.message||'Şehir oturumu sona erdi.');});
    s.on('connect_error',e=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Şehre yeniden bağlanılıyor…');}else close('error',e?.message||'Bağlantı kurulamadı.');});
    s.on('disconnect',()=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Bağlantı kesildi. Yeniden bağlanılıyor…');}else close('ended','Şehir bağlantısı sona erdi.');});
