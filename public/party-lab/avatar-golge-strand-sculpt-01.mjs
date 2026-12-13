@@ -96,9 +96,9 @@ export function buildGolgeStrandSculpt(T,model){
   for(let j=0;j<=rings;j++){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
-   const envelope=Math.max(.018,Math.sin(Math.PI*t)**.69);
+   const envelope=Math.max(.025,smooth(0,.22,t)*(1-smooth(.64,1,t))**.62);
    // Roots are tucked under neighboring locks; tips narrow into the hairline.
-   const lift=h*(.006+height*envelope*.48);
+   const lift=h*(.006+height*envelope*.38);
    points.push({q:q.addScaledVector(d,lift),d,envelope,t});
   }
   const start=xyz.length/3;
@@ -109,11 +109,11 @@ export function buildGolgeStrandSculpt(T,model){
    const side=tangent.clone().cross(normal).normalize();
    for(let k=0;k<=sides;k++){
     const a=k/sides*TAU,top=Math.max(0,Math.sin(a));
-    const groove=1+.075*top*Math.cos(5*a+.65*t+phase);
+    const groove=1+.095*top*Math.cos(5*a+.40*t+phase);
     const p=q.clone().addScaledVector(side,h*width*envelope*Math.cos(a))
      .addScaledVector(normal,h*height*envelope*Math.sin(a)*groove);
-    const line=.5+.5*Math.cos(5*a+.45*t+phase);
-    const c=dark.clone().lerp(warm,clamp(shade+.07*line*top+.055*Math.sin(Math.PI*t),.04,.48));
+    const line=.5+.5*Math.cos(5*a+.40*t+phase);
+    const c=dark.clone().lerp(warm,clamp(shade+.105*line*top+.055*Math.sin(Math.PI*t),.04,.48));
     xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b,1);
    }
   }
@@ -126,27 +126,37 @@ export function buildGolgeStrandSculpt(T,model){
    const e=start+rings*(sides+1);idx.push(e,e+k,e+k+1);
   }
  }
- // Perimeter layers: each lock follows a curved route from an offset crown
- // toward a distinct temple, nape or front endpoint.
- for(let i=0;i<18;i++){
-  const a=TAU*(i+.24)/18,f=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
-  const length=.96+.035*Math.sin(i*2.4),ex=length*Math.cos(a),ez=length*Math.sin(a);
-  const ra=a-.72,ca=a-.38;
-  const root=[-.17+.22*Math.cos(ra),-.20+.22*Math.sin(ra)];
-  const c1=[-.13+.38*Math.cos(ra),-.12+.40*Math.sin(ra)];
-  const c2=[.74*Math.cos(ca),.74*Math.sin(ca)];
-  lock([root,c1,c2,[ex,ez]],.105+.038*f+.012*Math.sin(i*1.7),.033+.055*f+.012*rear,.14+.035*Math.sin(i*1.3),i*.82);
+ // Shorter, lower profile back locks run from the crown down toward the
+ // nape. Their roots do not cross the long front lock roots.
+ for(let i=0;i<13;i++){
+  const a=Math.PI+(i+.5)/13*Math.PI;
+  const length=.94+.028*Math.sin(i*1.8),ex=length*Math.cos(a),ez=length*Math.sin(a);
+  const root=[.08+.29*Math.cos(a-.14),-.08+.24*Math.sin(a-.14)];
+  const c1=[.44*Math.cos(a-.16),-.06+.40*Math.sin(a-.16)];
+  const c2=[.77*Math.cos(a-.07),.77*Math.sin(a-.07)];
+  lock([root,c1,c2,[ex,ez]],.083+.014*Math.sin(i*1.6),.033+.009*Math.cos(i*.8),.12+.025*Math.sin(i*1.7),i*.72);
  }
- // Independent top layer: five sweeping foreground locks with staggered tips.
+ // Temple and front under-layer, swept toward the same side as the fringe.
+ for(let i=0;i<12;i++){
+  const a=(i+.5)/12*Math.PI;
+  const root=[-.10+.21*Math.cos(a-.32),.10+.19*Math.sin(a-.32)];
+  const c1=[.36*Math.cos(a-.28),.35*Math.sin(a-.28)];
+  const c2=[.72*Math.cos(a-.12),.72*Math.sin(a-.12)];
+  const length=.94+.025*Math.sin(i*2.7);
+  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.084+.014*Math.sin(a),.034+.025*Math.sin(a),.15+.027*Math.cos(i*1.4),i*.9);
+ }
+ // Offset, staggered roots begin near the crown, not at the rear hairline.
+ // Broader front pieces follow one sweep, with finer tapered tip accents.
  const topPaths=[
-  [[-.47,-.46],[-.61,-.04],[-.49,.55],[-.67,.71]],
-  [[-.34,-.58],[-.50,-.04],[-.32,.68],[-.29,.95]],
-  [[-.20,-.62],[-.26,-.04],[.04,.57],[.12,.99]],
-  [[-.04,-.66],[-.08,-.05],[.36,.46],[.48,.85]],
-  [[.14,-.61],[.21,-.12],[.59,.31],[.79,.56]],
-  [[.31,-.48],[.40,-.10],[.74,.13],[.95,.27]]
+  [[-.51,-.23],[-.63,.01],[-.60,.45],[-.70,.64]],
+  [[-.40,-.35],[-.49,.01],[-.36,.58],[-.42,.88]],
+  [[-.28,-.41],[-.36,-.02],[-.14,.59],[-.13,.96]],
+  [[-.14,-.46],[-.18,-.03],[.12,.50],[.17,.96]],
+  [[.00,-.45],[.03,-.03],[.34,.46],[.43,.85]],
+  [[.17,-.39],[.23,-.04],[.57,.30],[.70,.65]],
+  [[.32,-.31],[.42,-.07],[.71,.18],[.91,.37]]
  ];
- topPaths.forEach((p,i)=>lock(p,.135+.015*Math.sin(i*1.9),.073+.030*Math.sin((i+1)*.58),.19+.025*(i%3),i*1.1));
+ topPaths.forEach((p,i)=>lock(p,.103+.012*Math.sin(i*1.9),.057+.023*Math.sin((i+1)*.52),.19+.025*(i%3),i*1.1));
  mesh('Independent_Tapered_Locks',xyz,rgb,idx,.78);
  m.head.add(group);
  let disposed=false;
