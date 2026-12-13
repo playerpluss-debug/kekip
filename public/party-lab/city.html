@@ -78,7 +78,7 @@ window.cityBootAccount=(()=>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
  return fetch('/api/account/avatar',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(timer));
 })();
-</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="game-center-layout.js?v=1"></script><script src="city-game-center-interior.js?v=3"></script><script src="city-regions-1601.js?v=gamecenter01"></script><script src="city-personal-home.js?v=1"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=gamecenter01"></script><script src="city-motion-view.js?v=2211-perf16"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=gamecenter03"></script>
+</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="game-center-layout.js?v=1"></script><script src="city-game-center-interior.js?v=3"></script><script src="city-regions-1601.js?v=gamecenter01"></script><script src="city-personal-home.js?v=1"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001603-social"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=gamecenter-social10"></script><script src="city-motion-view.js?v=2211-perf17-social"></script><script src="city-speech.js?v=2"></script><script src="city-friends.js?v=1"></script><script src="city-emotes.js?v=1"></script><script src="city-npcs.js?v=1"></script><script src="city-navigation.js?v=1"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=23-social-loading"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=gamecenter-social-nav"></script>
 <script>
 const W=KekipCity,c=document.querySelector('canvas'),g=c.getContext('2d'),p={x:17,y:16},keys=new Set();try{const homeReturn=window.CityPersonalHome?.consumeReturn(W,sessionStorage,location.search);if(homeReturn)Object.assign(p,homeReturn)}catch{}const cam=W.project(p.x,p.y);const CITY_SCALE=Object.freeze({avatar:205,frameWidth:640,frameHeight:540,foot:460,mobileZoom:.72,desktopZoom:1.02});let zoomFactor=1,shopZoomFactor=1,joyX=0,joyY=0;
 function citySceneZoom(){
@@ -185,7 +185,8 @@ async function selectAvatar(ch,attempt=0){
 }
 let activity=null,notice='',noticeUntil=0;const act=document.getElementById('act');
 let shoreFishingCache=null,shoreFishButton=null;
-function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||(activity?.online&&['cast','idle'].includes(state.phase))||['reel','failed','disappointed','display'].includes(state.phase)));}
+function fishShopLoading(){const phase=window.CityFishShopInterior?.assetStatus()?.phase;return W.sceneId==='fish-shop-interior'&&!!window.CityFishShopInterior&&(!phase||phase==='idle'||phase==='loading');}
+function cityFishingMovementLocked(){if(fishShopLoading()||window.CitySpeechUI?.active||window.CityFriendsUI?.active||window.CityEmotesUI?.active)return true;const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||(activity?.online&&['cast','idle'].includes(state.phase))||['reel','failed','disappointed','display'].includes(state.phase)));}
 function cityShoreTarget(){
  if(!cityFishingPilot||(window.CityOnline?.online&&!cityFishingPersistent)||W.sceneId!=='city'||typeof W.fishingShoreTarget!=='function')return null;
  const position=window.CityOnline?.online?window.CityOnline.position:p;if(!position)return null;
@@ -194,8 +195,8 @@ function cityShoreTarget(){
  return shoreFishingCache.target;
 }
 function cityInteractionTarget(){
- const normal=W.nearby(p)||(!activity?window.CityPersonalHome?.nearby(W,p):null);if(!cityFishingPilot||activity)return normal;
- const shore=cityShoreTarget();return normal?.action==='fish'?(shore||normal):normal||shore;
+ const normal=W.nearby(p)||(!activity?window.CityPersonalHome?.nearby(W,p):null);if(W.sceneId==='city'&&normal?.action==='fishShop')window.CityFishShopInterior?.prepare();const npc=!activity&&cityGeceRequested?window.CityNPCs?.nearby(W,p):null;if(!cityFishingPilot||activity)return normal||npc;
+ const shore=cityShoreTarget();return normal?.action==='fish'?(shore||normal):normal||shore||npc;
 }
 function updateShoreFishingButton(near){
  if(!cityFishingPilot)return;
@@ -234,6 +235,7 @@ function updateCityInteraction(t,near){updateShoreFishingButton(near);
    message=visit?(visit.open?'Pazar açık.':'Pazar kapalı.')+' '+visit.hours:'Pazar girişi';
    break;
   }
+  case 'npcTalk': label='Konuş';message=near.site.name+' · E ile konuş';break;
   case 'personalHome': label='Evime gir';message='Kişisel ev · Kendi evine giriş';break;
   case 'fishShop': label='Balıkçıya gir';message='Balıkçı dükkânı · Av ve ekipman';break;
   case 'shop': label='Mağazaya gir';message='Mağaza girişi';break;
@@ -278,7 +280,7 @@ function interact(){
   const station=W.nearby(p);
   if(!station)return;
   if(station.kind==='exit'){keys.clear();resetJoy();if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
-  if(station.kind==='fish-trader'){if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
+  if(station.kind==='fish-trader'){if(fishShopLoading())return;if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
  }
  if(W.sceneId==='shop-interior'){
   const station=W.nearby(p);
@@ -297,6 +299,7 @@ function interact(){
  if(activity){if(cityFishingPilot&&activity.fishingRound){activity.fishingRound.input();return;}if(!requestCitySeatExit())activity=null;frameKey='';return;}
  const target=cityInteractionTarget(),now=performance.now();
  if(!target)return;
+ if(target.action==='npcTalk'){window.CityNPCUI?.open(target);return;}
  if(target.action==='personalHome'){const entry=W.interactionApproach(p,target);if(!entry)return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);try{window.CityPersonalHome.remember(sessionStorage,target,location.search)}catch{}location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected));return;}
  if(target.kind==='shoreFishing'){startShoreFishing(target);return;}
  if(target.action==='fish'&&window.CityOnline?.online&&cityFishingPersistent){const shore=cityShoreTarget();if(shore)startShoreFishing(shore);else{notice='Su kıyısına biraz daha yaklaş.';noticeUntil=now+2000;}return;}
@@ -455,7 +458,7 @@ if(city30Requested){
  }
  // Keep the inventory readiness refresh, without creating any technical overlay.
  if(cityFishingPilot){let inventoryReadyCharacter=null;const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);if(st?.status==='ready'&&inventoryReadyCharacter!==ch){inventoryReadyCharacter=ch;cityInventoryUI?.refresh();}};const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
- Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=118-perf10'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=90-social'),import('./avatar30-city-renderer.mjs?v=118-perf10'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172-perf23'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
@@ -558,6 +561,8 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
   const intent=W.project(inputX+inputY,inputY-inputX);const intentYaw=Math.hypot(inputX,inputY)>.01?Math.atan2(intent.x-a.x,(intent.y-a.y)/.28):null;
   const frame=city30Bridge.advance({dx:b.x-a.x,dy:b.y-a.y,dt,run:running,seated,facing,activity:mixamoSeat&&activity.leaving?null:activity?.kind??null,intentYaw,idleTurn:cityIdleTurnRequested});
   if(!frame)return false;
+  const emote=!activity&&frame.mode==='idle'&&!frame.action?window.CityOnline?.emoteFor():null;
+  if(emote&&city30Bridge.emotePose){frame.pose=city30Bridge.emotePose(emote.age,emote.kind);frame.action=emote.kind;frame.animation={...frame.animation,mode:'idle',action:emote.kind,actionTime:emote.age};frame.mixamoTurn=null;}
   frame.mixamoSeat=mixamoSeat;
   city30Clock+=dt;
   const visualMode=frame.action||frame.mixamoTurn?.kind||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
@@ -636,10 +641,10 @@ function drawCity22(x,y,dx,dy,dt){
  }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
 function prepareGeceRemotes(remotes){
- const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?window.CityMotionView.chooseNativeRemotes(remotes,p,city30RemoteBudget,a=>{
-  const [x,y]=P(a.x,a.y),padding=220*zoom;
-  return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;
- }):[];
+ const isVisible=a=>{const [x,y]=P(a.x,a.y),padding=220*zoom;return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;};
+ const canNative=cityGeceRequested&&!city30Failed&&city30Renderer;
+ const candidates=canNative?window.CityMotionView.chooseNativeRemotes(remotes.filter(a=>!a.npc),p,city30RemoteBudget,isVisible):[];
+ if(canNative&&candidates.length<2)candidates.push(...window.CityMotionView.chooseNativeRemotes(remotes.filter(a=>a.npc),p,city30RemoteBudget,isVisible,2-candidates.length));
  city30RemoteBudget=new Set(candidates.map(a=>a.id));
  for(const id of city30RemoteIds)if(!city30RemoteBudget.has(id)){city30Renderer?.remove(id);city30RemoteIds.delete(id);}
  const next=window.CityMotionView.nextNativeRemote(candidates,city30RemoteIds,id=>city30Renderer.getActorStatus(id),cityBootMarks.has('avatar-visible')&&city30Renderer?.getActorStatus()==='ready');
@@ -654,12 +659,14 @@ function drawRemoteGece(actor,t,x,y){
  const fishing=cityFishingPersistent?actor.state.fishing:null,dirs=['front','front-right','right','back-right','back','back-left','left','front-left'];
  const yaw=fishing?Math.max(0,dirs.indexOf(fishing.direction))*Math.PI/4:Number.isFinite(net?.angle)?net.angle:Number.isFinite(m.angle)?m.angle:0,time=t/1000;
  const gaitPhase=Number.isFinite(net?.phase)?((net.phase%1)+1)%1:Number.isFinite(m.phase)?m.phase:0;
- const animationFrame={yaw,animation:{mode,action:null,time,actionTime:0,gaitPhase,jumpVariant:null}};
+ const emote=!fishing&&mode==='idle'?window.CityOnline?.emoteFor(actor.state.id):null;
+ const animationFrame={yaw,animation:{mode,action:emote?.kind??null,time,actionTime:emote?.age??0,gaitPhase,jumpVariant:null}};
+ const pose=emote&&city30Bridge?.emotePose?city30Bridge.emotePose(emote.age,emote.kind):{root:[0,0,0],joints:{}};
  // Pending model loads use the existing 22 renderer, not an intermediate rig.
  // The renderer exposes readiness for this actor; draw once per tick to initiate loading.
  if(city30Renderer.getActorStatus(actor.id)!=='ready')return false;
  if(!city30Renderer.prepareRemote(actor.id,actor.state.character))return false;
- const ok=city30Renderer.draw(g,{id:actor.id,character:actor.state.character,pose:{root:[0,0,0],joints:{}},fishingState:fishing?{network:fishing}:null,yaw,x,y,height:CITY30_HEIGHT*zoom*(W.sceneId==='game-center-interior'?1.25:1),animationFrame,dt:1/30,cacheKey:mode+':'+Math.floor(time*(mode==='idle'?8:20)),ambient:{night:typeof fxNight==='number'?fxNight:0}});
+ const ok=city30Renderer.draw(g,{id:actor.id,character:actor.state.character,pose,fishingState:fishing?{network:fishing}:null,yaw,x,y,height:CITY30_HEIGHT*zoom*(W.sceneId==='game-center-interior'?1.25:1),animationFrame,dt:1/30,cacheKey:emote?emote.kind+':'+Math.floor(emote.age*20):mode+':'+Math.floor(time*(mode==='idle'?8:20)),ambient:{night:typeof fxNight==='number'?fxNight:0}});
  if(ok){city30RemoteIds.add(actor.id);if(fishing)drawRemoteFishingLine(actor,x,y,t,city30Renderer.getFishingVisual(actor.id));}
  return ok;
 }
@@ -675,10 +682,12 @@ function drawRemoteFishingLine(actor,x,y,t,visual=null){
 function drawRemote22(actor,t){
  const [x,y]=P(actor.x,actor.y),m=actor.motion22,api=window.KEKIPCityAvatar22;
  if(x<-150*zoom||x>width+150*zoom||y<-160*zoom||y>height+160*zoom||!m||!api)return;
+ if(actor.npc&&(!city30RemoteBudget.has(actor.id)||city30Renderer?.getActorStatus(actor.id)!=='ready'))return;
  ellipse(x,y,17,8,'#273b3688');
  try{
   const ch=actor.state.character==='golge'?'golge':'gece',size=Math.ceil(api.HEIGHT*1.65),footY=size*.85;
   if(!drawRemoteGece(actor,t,x,y)){
+  if(actor.npc)return;
   let cache=actor.avatar22Cache;if(!cache){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;cache=actor.avatar22Cache={canvas,ctx:canvas.getContext('2d'),at:-Infinity,key:'',lookKey:null,selection:{}};}
   const revision=actor.state.lookRevision,lookKey=ch+':'+(Number.isSafeInteger(revision)?revision:JSON.stringify(actor.state.look22||{}));
   if(cache.lookKey!==lookKey){cache.selection=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(ch,actor.state.look22)).map(([slot,item])=>[slot,item.id]));cache.lookKey=lookKey;}
@@ -805,9 +814,9 @@ function scheduleCityFrame(){
   if(document.hidden)return;
   // The boutique already paints its own orbit. Do not repaint the entire
   // city behind the modal offline; keep online sync at a low visual cadence.
-  const modal=cityHub.open||gameCenterPanel?.isOpen||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityInventoryUI?.isOpen===true;
+  const modal=cityHub.open||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityInventoryUI?.isOpen===true;
   if(modal&&!window.CityOnline?.online){last=0;scheduleCityFrame();return;}
-  if(!modal||!last||t-last>=100){(window.draw||draw)(t);markCityBoot('world-frame');}
+  if(!modal||!last||t-last>=100){window.CityNav?.update(W,p,t);(window.draw||draw)(t);if(!modal&&!fishShopLoading())window.CityOnline?.drawSpeech(t);markCityBoot('world-frame');}
   scheduleCityFrame();
  });
 }
@@ -819,11 +828,17 @@ document.addEventListener('visibilitychange',()=>{
  }
  last=0;
  scheduleCityFrame();
-});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!gameCenterPanel?.isOpen)keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(e.defaultPrevented||e.key.toLowerCase()!=='e'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable],dialog'))return;e.preventDefault();interact()});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
+});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!gameCenterPanel?.isOpen)keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(window.CityEmotesUI?.active||e.defaultPrevented||e.key.toLowerCase()!=='e'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable],dialog'))return;e.preventDefault();interact()});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
 (function(){
- const view=window.CityMotionView.createView(cityOnlineRequested?window.KEKIPCityAvatar22:null);let client=null,joining=false,first=true,manualChoice=false;
+ const view=window.CityMotionView.createView(cityOnlineRequested?window.KEKIPCityAvatar22:null);let client=null,joining=false,first=true,manualChoice=false,visibleRemotes=[],stateAt=0;
+ const speech=window.CitySpeech.create({send:(kind,text,done,channel,target)=>client?.chat(kind,text,done,channel,target)||false,canOpen:()=>client?.status==='online'&&!window.CityEmotesUI?.active&&!fishShopLoading()&&!document.querySelector('dialog[open]')&&!cityKekipShopUI?.isOpen&&!cityFishingShopUI?.isOpen&&!cityInventoryUI?.isOpen,stopMovement:()=>{keys.clear();resetJoy();client?.setInput(0,0,false);}});window.CitySpeechUI=speech;
+ const friends=window.CityFriends.create({canOpen:()=>!speech.active&&!window.CityEmotesUI?.active&&!fishShopLoading()&&!document.querySelector('dialog[open]')&&!cityKekipShopUI?.isOpen&&!cityFishingShopUI?.isOpen&&!cityInventoryUI?.isOpen,stopMovement:()=>{keys.clear();resetJoy();client?.setInput(0,0,false);}});window.CityFriendsUI=friends;
+ const emotes=window.CityEmotes.create({send:(kind,done)=>client?.emote(kind,done)||false,canOpen:()=>client?.status==='online'&&cityGeceRequested&&!city30Failed&&city30Renderer?.getActorStatus()==='ready'&&!activity&&!speech.active&&!friends.active&&!fishShopLoading()&&!document.querySelector('dialog[open]')&&!cityKekipShopUI?.isOpen&&!cityFishingShopUI?.isOpen&&!cityInventoryUI?.isOpen,stopMovement:()=>{keys.clear();resetJoy();client?.setInput(0,0,false);}});window.CityEmotesUI=emotes;
+ window.CityNPCUI=window.CityNPCs.create({stopMovement:()=>{keys.clear();resetJoy();client?.setInput(0,0,false);}});
+ if(cityOnlineRequested){friends.start();addEventListener('pagehide',()=>friends.stop());addEventListener('pageshow',()=>friends.start());}
  const statusText={offline:'Tek oyunculu',connecting:'Bağlanıyor…',reconnecting:'Yeniden bağlanıyor…',online:'Ortak şehir',error:'Bağlantı hatası',ended:'Oturum sona erdi'};
  function status(event){
+  speech.syncUI(event.status==='online');emotes.syncUI(event.status==='online'&&cityGeceRequested);if(event.status!=='online'){speech.reset();visibleRemotes=[];}
   const button=document.getElementById('cityOnlineToggle'),label=document.getElementById('cityOnlineStatus');
   if(button){button.disabled=event.status==='connecting';button.textContent=event.status==='reconnecting'?'Bağlanmayı iptal et':event.status==='online'?'Şehirden ayrıl':'Çevrimiçi şehre katıl';button.setAttribute('aria-pressed',String(event.status==='online'));}
   if(label)label.textContent=event.message||statusText[event.status]||event.status;
@@ -843,12 +858,14 @@ document.addEventListener('visibilitychange',()=>{
    const features=response.ok?await response.json():null;
    if(!features?.enabled||(automatic&&!features.publicCity)){if(automatic){status({status:'offline'});return;}throw Error('Çok oyunculu şehir şu anda kapalı.');}
    await loadSocket();
-   if(!client)client=window.CityMotionClient.create({io:window.io,scope:cityAvatarParams.get('cityScope')==='party'?'party':'public',onState:state=>view.accept(state),onStatus:status});
+   if(!client)client=window.CityMotionClient.create({io:window.io,scope:cityAvatarParams.get('cityScope')==='party'?'party':'public',onState:state=>{stateAt=performance.now();speech.setScene(state.scene);speech.setRoster(state);view.accept(state);},onStatus:status,onChat:event=>speech.accept(event)});
    first=true;activity?.fishingRound?.cancel();activity=null;frameKey='';client.connect();
   }catch(error){status({status:'error',message:error.message});}
   finally{joining=false;}
  }
  window.CityOnline={
+  emote(kind,done){return client?.emote(kind,done)||false;},
+  emoteFor(id){if(!this.online||!client.state)return null;const e=client.state.players.find(a=>a.id===(id??client.state.self))?.emote,durations={wave:2.4,clap:2.4,cheer:1.8,dance:4.8};if(!e||!Object.hasOwn(durations,e.kind)||!Number.isFinite(e.age)||e.age<0)return null;const age=e.age+Math.max(0,performance.now()-stateAt)/1000;return age<durations[e.kind]?{kind:e.kind,age}:null;},
   shop(action){return client?.shop(action,(ok,error)=>{if(!ok){notice=error;noticeUntil=performance.now()+3500;}});},
   toggle:()=>{manualChoice=true;return toggle();},autoJoin:()=>{if(!manualChoice)return toggle(true);},get status(){return client?.status||(joining?'connecting':'offline');},get online(){return client?.status==='online';},get position(){return this.online?client.state?.players.find(a=>a.id===client.state.self):null;},get character(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.character:null;},get look22(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.look22:null;},
   input(sx,sy,run){if(!this.online)return;const length=Math.hypot(sx,sy),m=Math.min(1,length);client.setInput(length?(sx+sy)/(Math.SQRT2*length)*m:0,length?(sy-sx)/(Math.SQRT2*length)*m:0,run);},
@@ -858,7 +875,8 @@ document.addEventListener('visibilitychange',()=>{
    if(first||window.CityRegions1601.current!==state.scene){first=false;activity?.fishingRound?.cancel();activity=null;return window.CityRegions1601.sync(state.scene,position,target.x,target.y,t);}
    window.CityMotionView.reconcile(position,target,W,dt,moving);return null;
   },
-  remotes(dt){return this.online?view.step(dt,W):[];}
+  remotes(dt){visibleRemotes=this.online?view.step(dt,W):[];return cityGeceRequested&&W.sceneId==='city'?[...visibleRemotes,...window.CityNPCs.list(W).filter(a=>{const [x,y]=P(a.x,a.y),padding=260*zoom;return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;})]:visibleRemotes;},
+  drawSpeech(t){if(this.online&&client.state?.scene===W.sceneId)speech.draw({g,project:P,local:p,remotes:visibleRemotes,self:client.state.self,zoom,width,height,dpr,t});}
  };
  function stop(){client?.setInput(0,0,false);}
  addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});addEventListener('pagehide',()=>client?.disconnect());

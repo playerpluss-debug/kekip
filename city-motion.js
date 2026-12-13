@@ -20,7 +20,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const character=appearance?.character==='golge'?'golge':'gece';
    let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
    if(isDraining()||(!publicCity&&!parties.motionRoom(a.id)))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
    next();
   }catch{next(Error(publicCity?'Şehre katılmak için KEKIP hesabına giriş yap.':'Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -32,10 +32,33 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;ack({ok:true,state});}
+   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
+  s.on('city:emote',(request,ack)=>{
+   if(!session.joined||isDraining()||!rooms.emote(s.id,request?.kind))return fail(ack,'Hareket şu anda kullanılamıyor.');
+   if(typeof ack==='function')ack({ok:true});
+  });
+  s.on('city:chat',(request,ack)=>{
+   if(!session.joined||isDraining())return fail(ack,'Şehir bağlantısı yok.');
+   const kind=request?.kind,t=now(),channel=request?.channel??'nearby';
+   if(!['nearby','general','private'].includes(channel)||(kind==='typing'&&channel!=='nearby'))return fail(ack,'Geçersiz sohbet kanalı.');
+   if(kind!=='message'&&kind!=='typing')return fail(ack,'Geçersiz mesaj.');
+   let text='';
+   if(kind==='message'){
+    if(typeof request.text!=='string'||request.text.length>640)return fail(ack,'Mesaj en fazla 160 karakter olabilir.');
+    text=request.text.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim();
+    if(!text||Array.from(text).length>160)return fail(ack,'Mesaj en fazla 160 karakter olabilir.');
+    if(t-(session.lastChat??-Infinity)<800)return fail(ack,'Biraz daha yavaş mesaj gönder.');
+   }else if(t-(session.lastTyping??-Infinity)<1000)return fail(ack,'Yazıyor bildirimi bekliyor.');
+   const audience=rooms.chatAudience(s.id,8,channel,request.target);
+   if(!audience)return fail(ack,channel==='private'?'Oyuncu artık çevrimiçi değil.':'Şehir bağlantısı yok.');
+   if(kind==='message')session.lastChat=t;else session.lastTyping=t;
+   const event={kind,text,channel,sender:audience.sender,senderName:audience.senderName,scene:audience.scene,target:audience.target,targetName:audience.targetName};
+   for(const id of audience.recipients){const recipient=ns.sockets.get(id);if(sessions.get(recipient)?.joined)recipient.emit('city:chat',event);}
+   if(typeof ack==='function')ack({ok:true});
+  });
   s.on('city:shop',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
@@ -56,14 +79,15 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing)};sceneMeta.set(state.players,meta);}
-   const {roster,active}=meta,rosterChanged=roster!==session.lastRoster;
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null]))};sceneMeta.set(state.players,meta);}
+   const {roster,active,motion}=meta,rosterChanged=roster!==session.lastRoster,motionChanged=motion!==session.lastMotion;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
    // or fishing players retain the original 20 Hz. Membership is reliable.
-   if(!changed&&!rosterChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
-   session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;
-   (changed||rosterChanged||stopped?s:s.volatile).emit('city:state',state);
+   if(!changed&&!rosterChanged&&!motionChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
+   session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;session.lastMotion=motion;
+   // Individual walk/run/idle transitions must arrive even while another player is moving.
+   (changed||rosterChanged||motionChanged||stopped?s:s.volatile).emit('city:state',state);
   }
  }
  const timer=schedule(tick,50);timer?.unref?.();

@@ -1,20 +1,21 @@
 /* City Multiplayer 05: bounded reconnect and adaptive input cadence. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CityMotionClient=api;})(globalThis,()=>{
  const VERSION=1;
- function create({io,onState=()=>{},onStatus=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
+ function create({io,onState=()=>{},onStatus=()=>{},onChat=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
-  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,generation=0;
+  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0;
   const zero=()=>({x:0,y:0,run:false});
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
-  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;}
+  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;lastInput=null;}
   function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest','shop-interior','fish-shop-interior','game-center-interior'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){if(socket!==s||!valid(v,s))return false;state=v;onState(v);return true;}
   function send(force=false){
    if(!socket?.connected||status!=='online')return;
-   const t=now(),interval=input.x||input.y?100:1000;
+   const t=now(),moving=!!(input.x||input.y),dirty=!lastInput||input.x!==lastInput.x||input.y!==lastInput.y||input.run!==lastInput.run;
+   const interval=dirty?50:moving?100:1000;
    if(!force&&t-lastSent<interval)return;
-   lastSent=t;socket.emit('city:input',{seq:seq++,...input});
+   lastSent=t;lastInput={...input};socket.emit('city:input',{seq:seq++,...input});
   }
   function setInput(x=0,y=0,run=false){
    if(status!=='online'||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -22,7 +23,22 @@
    const wasMoving=!!(input.x||input.y),moving=!!(next.x||next.y);
    const changed=next.x!==input.x||next.y!==input.y||next.run!==input.run;input=next;
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
-   if(changed&&(!moving&&wasMoving||moving&&now()-lastSent>=50))send(true);
+   if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
+  }
+  function emote(kind,onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||!['wave','clap','cheer','dance'].includes(kind))return false;
+   const epoch=generation;
+   s.timeout(5000).emit('city:emote',{kind},(error,result)=>{if(socket===s&&epoch===generation&&status==='online')onResult(!error&&result?.ok===true,result?.error||'Hareket gönderilemedi.');});
+   return true;
+  }
+  function chat(kind,text='',onResult=()=>{},channel='nearby',target=null){
+   const s=socket;if(!s?.connected||status!=='online'||!['message','typing'].includes(kind)||!['nearby','general','private'].includes(channel)||(kind==='typing'&&channel!=='nearby')||(channel==='private'&&(typeof target!=='string'||!target)))return false;
+   const epoch=generation;
+   if(kind==='typing'){s.volatile.emit('city:chat',{kind,channel});return true;}
+   s.timeout(5000).emit('city:chat',{kind,text,channel,target},(error,result)=>{
+    if(socket!==s||generation!==epoch||status!=='online')return;
+    onResult(!error&&result?.ok===true,result?.error||'Mesaj gönderilemedi.');
+   });return true;
   }
   function shop(action,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['enter','fish-enter','games-enter','exit'].includes(action))return false;
@@ -48,17 +64,27 @@
     s.timeout(5000).emit('city:join',{version:VERSION,scope:scope==='party'?'party':'public'},(error,result)=>{
      if(socket!==s||epoch!==generation||!s.connected)return;
      if(error||!result?.ok||!accept(result.state,s)){close('error',result?.error||'Şehir bağlantısı kurulamadı.');return;}
-     report('online');send(true);timer=schedule(()=>send(),100);
+     report('online');send(true);timer=schedule(()=>send(),50);
     });
    });
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
+   s.on('city:chat',v=>{
+    if(socket!==s||status!=='online'||!state||!v||typeof v.sender!=='string'||!['message','typing'].includes(v.kind))return;
+    const channel=v.channel??'nearby';
+    if(!['nearby','general','private'].includes(channel))return;
+    if(channel==='nearby'&&(v.scene!==state.scene||!state.players.some(p=>p.id===v.sender)))return;
+    if(channel==='private'&&(typeof v.target!=='string'||(v.target!==state.self&&v.sender!==state.self)))return;
+    if(v.kind==='typing'&&channel!=='nearby')return;
+    if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;
+    onChat({...v,channel});
+   });
    s.on('city:ended',v=>{if(socket===s)close('ended',v?.message||'Şehir oturumu sona erdi.');});
    s.on('connect_error',e=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Şehre yeniden bağlanılıyor…');}else close('error',e?.message||'Bağlantı kurulamadı.');});
    s.on('disconnect',()=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Bağlantı kesildi. Yeniden bağlanılıyor…');}else close('ended','Şehir bağlantısı sona erdi.');});
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,shop,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,shop,chat,emote,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });
