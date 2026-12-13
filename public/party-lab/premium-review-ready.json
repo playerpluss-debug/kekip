@@ -1,11 +1,10 @@
 {
-  "revision": "original-golge-hair-01",
-  "iteration": 3,
+  "revision": "golge-hair-reset",
+  "iteration": 0,
   "scope": [
-    "solid tapered hairline",
-    "extended nape",
-    "no alpha hash",
-    "hat compatibility"
+    "Gölge hairless baseline",
+    "Gece hair preserved",
+    "original hats preserved"
   ],
   "visualApproval": false
 }
