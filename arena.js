@@ -329,7 +329,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    return [...rooms.values()].reverse().filter(room=>!room.party&&room.phase==='lobby'&&
     room.settings.visibility==='public'&&room.players.length<8&&!room.players.some(p=>p.id===accountId)&&
     room.players.some(p=>p.id===room.host&&p.socketId)).slice(0,50).map(room=>({
-     code:room.code,game:'arena',host:room.players.find(p=>p.id===room.host).username,players:room.players.length,capacity:8
+     code:room.code,game:'arena',host:room.players.find(p=>p.id===room.host).username,players:room.players.length,capacity:8,...(room.cityLobby?{cityLobby:true}:{})
     }));
   },
   motionRoom(id){const r=membership.get(id);return r&&rooms.get(r.code)===r&&['lobby','summary'].includes(r.phase)&&r.players.some(p=>p.id===id&&p.socketId)?r.code:null;},
