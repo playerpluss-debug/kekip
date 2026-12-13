@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 35,
+  "iteration": 36,
   "scope": [
-    "four owned hairstyle cards and eleven independent dyes",
-    "actual home dialog with actual Gölge avatar",
-    "desktop 1150x900 and mobile 390x844 / 360x640",
-    "scroll and tab bounds",
-    "cancel restoration and save payload with server ownership validation"
+    "existing character-specific catalog in city fashion department",
+    "isolated actual 3D product previews",
+    "pagination and mobile screenshot",
+    "furniture department preserved",
+    "fashion prices and purchases remain disabled"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "compact-wardrobe",
+  "reviewMode": "fashion-shop",
   "thirdStyleVisualApproval": true
 }
