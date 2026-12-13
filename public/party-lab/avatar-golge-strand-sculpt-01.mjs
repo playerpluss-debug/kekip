@@ -46,12 +46,12 @@ export function buildGolgeStrandSculpt(T,model){
  const sample=surfaceSampler(T,m.shell,center,Math.max(h,rx,rz));
  const group=new T.Group();group.name='Golge_StrandSculpt_01';
  group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;
- const dark=new T.Color(0x352722),warm=new T.Color(0x76553e);
+ const dark=new T.Color(0x302522),warm=new T.Color(0x795745);
  const materials=[],geometries=[],textures=[];
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const side=Math.cos(a);
-  return 1.69+.74*smooth(.03,.90,rear)-.30*fore-.11*Math.exp(-(f*f)/.08)+.10*fore*side+.025*Math.sin(5*a+.4)*fore**2;
+  return 1.63+.76*smooth(.03,.90,rear)-.42*fore-.08*Math.exp(-(f*f)/.08)+.045*fore*side;
  };
  function point(x,z){
   const a=Math.atan2(z,x),p=Math.max(.001,Math.hypot(x,z)*hairline(a));
@@ -79,7 +79,7 @@ export function buildGolgeStrandSculpt(T,model){
    // Keep the exposed forehead and temples free of the dark backing strip.
    // The actual visible locks define the front silhouette.
    const hairlineBreak=.004*Math.sin(13*a+.3);
-   const limit=1-frontZone*(.18-hairlineBreak)-.085*templeZone;
+   const limit=1-frontZone*(.12-hairlineBreak)-.07*templeZone;
    const r=v*limit,{q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
    // A short feather on the forehead, original gradual blend at the back.
@@ -109,17 +109,18 @@ export function buildGolgeStrandSculpt(T,model){
   for(let j=0;j<=rings;j++){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
-   const fringe=finish==='fringe';
-   const envelope=Math.max(.012,smooth(0,.25,t)*(1-smooth(fringe?.73:.66,1,t))**(fringe?.48:.72));
+   const fringe=finish==='fringe',quiff=finish==='quiff';
+   const envelope=Math.max(.012,smooth(0,quiff?.14:.25,t)*(1-smooth(quiff?.60:fringe?.73:.66,1,t))**(quiff?.60:fringe?.48:.72));
    // Separate radial thickness and width: thinner at the ends, rather than
    // leaving a visibly pointed solid leaf sitting above the scalp.
    const thickness=envelope*(.55+.45*smooth(.10,.45,t))*(1-.50*smooth(.70,1,t));
-   const rootSink=.018*(1-smooth(.0,.30,t));
+   const rootSink=(quiff?.008:.018)*(1-smooth(.0,quiff?.16:.30,t));
    // Keep exposed fringe tips just outside the scalp rather than cutting
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:.036)*smooth(.65,1,t);
    const tipClearance=fringe?.006*smooth(.78,1,t):0;
-   const lift=h*(.007+height*thickness*.34-rootSink-tipSink+tipClearance);
+   const raised=quiff?.095*Math.sin(Math.PI*t)**1.3*(1-smooth(.54,.95,t)):0;
+   const lift=h*(.007+height*thickness*(quiff?.66:.34)-rootSink-tipSink+tipClearance+raised);
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3;
@@ -149,45 +150,40 @@ export function buildGolgeStrandSculpt(T,model){
    const e=start+rings*(sides+1);idx.push(e,e+k,e+k+1);
   }
  }
- // Rear locks overlap in staggered tiers, following the crown to the nape.
- // Alternate endpoint lengths and curve directions; do not align the roots
- // on a common horizontal seam.
- for(let i=0;i<17;i++){
-  const a=Math.PI+(i+.5)/17*Math.PI;
-  const rootR=.08+.08*(.5+.5*Math.sin(i*2.17));
-  const length=.91+.065*(.5+.5*Math.sin(i*2.39+.6));
-  const bend=.13+.08*Math.sin(i*1.18);
-  const root=[-.08+rootR*Math.cos(a-bend),-.09+rootR*Math.sin(a-bend)];
-  const c1=[.35*Math.cos(a-bend),-.04+.38*Math.sin(a-bend)];
-  const c2=[.68*Math.cos(a-.04),.70*Math.sin(a-.04)];
-  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.084+.009*Math.sin(i*1.6),.020+.005*Math.cos(i*.8),.13+.025*Math.sin(i*1.7),i*.72);
+ // Short, swept-down back and sides. The part runs from the left temple
+ // diagonally toward the crown; no ring of uniform forward-pointing tips.
+ for(let i=0;i<20;i++){
+  const a=Math.PI+(i+.5)/20*Math.PI;
+  const rootR=.13+.06*Math.sin(i*1.9),end=.94+.025*Math.sin(i*2.1);
+  const bend=.22+.05*Math.sin(i*.8);
+  lock([[rootR*Math.cos(a-bend),-.10+rootR*Math.sin(a-bend)],
+   [.34*Math.cos(a-bend),-.10+.34*Math.sin(a-bend)],
+   [.70*Math.cos(a-.12),.72*Math.sin(a-.12)],
+   [end*Math.cos(a),end*Math.sin(a)]],.075+.008*Math.sin(i*1.4),.019+.005*Math.cos(i*.8),.13+.025*Math.sin(i*1.7),i*.72);
  }
- // Close-cut temple and forelock layer. The uneven length of the tapered
- // pieces interrupts the artificial bowl-cut line without covering the eyes.
- for(let i=0;i<16;i++){
-  const a=(i+.5)/16*Math.PI;
-  const bend=.34+.10*Math.cos(i*.75);
-  const root=[-.11+.15*Math.cos(a-bend),.07+.18*Math.sin(a-bend)];
-  const c1=[.30*Math.cos(a-bend),.32*Math.sin(a-bend)];
-  const c2=[.67*Math.cos(a-.15),.68*Math.sin(a-.15)];
-  const f=Math.sin(a);
-  const length=.85+.10*(.5+.5*Math.sin(i*2.23+.9));
-  // The low-volume forelocks, not a scalp-colored strip, define the front edge.
-  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.080+.012*f,.022+.014*f,.14+.025*Math.cos(i*1.4),i*.9,f>.42?'fringe':'blend');
+ // Side layers follow the actual comb direction, not radial forward spikes.
+ for(const side of [-1,1])for(let i=0;i<7;i++){
+  const z=.66-i*.19,root=[side*(.36+.04*Math.sin(i)),z+.10],
+   c1=[side*.55,z+.03],c2=[side*.79,z-.16],
+   end=[side*(.94-.075*Math.abs(z)),z-.24];
+  lock([root,c1,c2,end],.084+.012*Math.sin(i*1.9),.027+.005*Math.cos(i),.15+.02*Math.sin(i),i*.91+side);
  }
- // Main silhouette: unequal, overlapping swept locks. Longer pieces sit
- // over the right forehead; short pieces blend the opposite temple.
- const topPaths=[
-  [[-.45,-.26],[-.57,.04],[-.66,.35],[-.79,.48],.089,.046],
-  [[-.38,-.31],[-.51,.07],[-.48,.50],[-.59,.73],.100,.059],
-  [[-.29,-.39],[-.39,.00],[-.31,.58],[-.34,.86],.112,.069],
-  [[-.17,-.44],[-.24,-.04],[-.02,.54],[-.09,.94],.097,.076],
-  [[-.03,-.45],[-.07,-.06],[.26,.49],[.23,.98],.111,.071],
-  [[.10,-.40],[.13,-.02],[.43,.43],[.53,.84],.096,.064],
-  [[.23,-.33],[.33,-.03],[.62,.28],[.74,.60],.083,.051],
-  [[.34,-.26],[.44,-.08],[.72,.09],[.89,.29],.077,.036]
+ // The main shape is a side-parted, lifted quiff. Roots begin at the exposed
+ // hairline, rise into rounded waves and flow diagonally backwards. Ends
+ // disappear into the crown instead of hanging over the eyebrows.
+ const waves=[
+  [[-.73,.48],[-.65,.52],[-.56,.03],[-.52,-.49],.104,.071],
+  [[-.57,.69],[-.47,.78],[-.32,.20],[-.38,-.57],.125,.102],
+  [[-.36,.84],[-.18,.84],[.00,.35],[-.21,-.62],.134,.128],
+  [[-.10,.92],[.13,.87],[.35,.30],[.02,-.68],.141,.143],
+  [[.16,.90],[.42,.77],[.54,.20],[.23,-.63],.130,.130],
+  [[.40,.79],[.64,.61],[.71,.04],[.45,-.53],.116,.109],
+  [[.61,.59],[.79,.43],[.82,-.08],[.64,-.40],.097,.079]
  ];
- topPaths.forEach((p,i)=>{const path=p.slice(0,4).map(v=>v.slice());if(i>=2&&i<=5){path[3][0]*=.975;path[3][1]*=.975;}lock(path,p[4]*1.08,p[5]*.90,.17+.022*(i%3),i*1.1,i>=2&&i<=5?'fringe':'blend');});
+ waves.forEach((p,i)=>lock(p.slice(0,4),p[4],p[5],.18+.022*(i%3),i*1.13,'quiff'));
+ // Two shorter supporting pieces fill the open part without crossing it.
+ lock([[-.67,.32],[-.77,.08],[-.74,-.30],[-.71,-.56]],.084,.054,.16,2.1,'blend');
+ lock([[-.49,.42],[-.45,.18],[-.37,-.18],[-.43,-.61]],.075,.046,.17,3.9,'blend');
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.74);
  // Each closed lock has its own longitudinal UV. A fine, periodic bump
  // texture follows the sweep of the lock without adding polygon spikes.
@@ -208,7 +204,7 @@ export function buildGolgeStrandSculpt(T,model){
  strandBump.wrapS=T.RepeatWrapping;strandBump.wrapT=T.ClampToEdgeWrapping;
  strandBump.magFilter=T.LinearFilter;strandBump.minFilter=T.LinearMipmapLinearFilter;
  strandBump.generateMipmaps=true;strandBump.needsUpdate=true;
- locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.004;
+ locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.005;
  locks.material.needsUpdate=true;textures.push(strandBump);
  // Weld duplicated ring seam normals, avoiding a bright artificial seam.
  const normals=locks.geometry.attributes.normal;
