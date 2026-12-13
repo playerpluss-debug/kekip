@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP City · Ev Atölyesi</title>
+<script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#20162f;color:#f8efff;font:14px system-ui}#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 44%,#6d4b86,#251a38 75%);touch-action:none}canvas{display:block;width:100%;height:100%}header,footer{position:fixed;left:16px;right:16px;display:flex;align-items:center;gap:8px;justify-content:space-between;pointer-events:none}header{top:16px}footer{bottom:16px;flex-wrap:wrap}header>*,footer>*{pointer-events:auto}.panel{background:#271b39e8;border:1px solid #a486c461;border-radius:16px;padding:12px 16px;box-shadow:0 8px 30px #10081955}h1{font-size:18px;margin:0 0 4px}small{color:#d1bce7}button,a{color:inherit;font:inherit}button{background:#49325f;border:1px solid #a88bc1;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}button:disabled{opacity:.45;cursor:default}.controls{display:flex;gap:6px;flex-wrap:wrap}#status{min-height:20px;margin:4px 0 0}a{display:inline-block;text-decoration:none}#error{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);max-width:90vw}#error[hidden]{display:none}@media(max-width:600px){header,footer{left:8px;right:8px}header{top:8px}footer{bottom:8px}.panel{padding:8px 10px}h1{font-size:15px}button{padding:8px 10px}.hint{display:none}}
+</style></head><body><div id="stage" aria-label="Başlangıç evi 3D sahnesi"></div>
+<header><div class="panel"><h1>KEKIP CITY · Evim</h1><small>Başlangıç evi / geliştirme önizlemesi</small></div><a class="panel" href="./city.html">Şehre dön</a></header>
+<footer><div class="panel"><strong>Ev atölyesi</strong><div id="status" role="status">Bir mobilyaya dokunarak seç.</div><small class="hint">Bu önizleme hesabını veya KC bakiyeni değiştirmez.</small></div><div class="panel controls"><button id="zoomOut" aria-label="Uzaklaştır">−</button><button id="zoomIn" aria-label="Yakınlaştır">+</button><button id="resetCamera">Görünümü sıfırla</button></div></footer><div id="error" class="panel" hidden>3D sahne yüklenemedi. Tarayıcının WebGL desteğini ve bağlantını kontrol et.</div>
+<script type="module">
+import * as T from 'three';
+import {RoundedBoxGeometry} from 'https://esm.sh/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js?deps=three@0.170.0';
+const stage=document.getElementById('stage'),status=document.getElementById('status'),err=document.getElementById('error');
+try {
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;stage.append(renderer.domElement);
+const scene=new T.Scene(),room=new T.Group();scene.add(room);
+const camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);camera.position.set(12,12.5,15);camera.lookAt(0,1,0);
+scene.add(new T.HemisphereLight(0xffe6ff,0x80658c,2.0));
+const key=new T.DirectionalLight(0xffe0b3,3);key.position.set(2,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.5,far:25});key.shadow.normalBias=.035;key.shadow.bias=-.0002;scene.add(key);
+const rim=new T.DirectionalLight(0xcab6ff,1.05);rim.position.set(-5,5,-6);scene.add(rim);
+const materials=new Map(),geometries=new Map();
+function mat(c,em=0){const k=c+'|'+em;if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color:c,roughness:.82,emissive:em,emissiveIntensity:em?.48:0}));return materials.get(k)}
+function box(p,w,h,d,x,y,z,c,r=.035,em=0){const k=[w,h,d,r].join('|');if(!geometries.has(k))geometries.set(k,r?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+function sphere(p,r,x,y,z,c,sx=1,sy=1,sz=1,em=0){const k='s'+r;if(!geometries.has(k))geometries.set(k,new T.SphereGeometry(r,16,12));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+function cylinder(p,rt,rb,h,x,y,z,c,em=0){const k=['c',rt,rb,h].join('|');if(!geometries.has(k))geometries.set(k,new T.CylinderGeometry(rt,rb,h,20));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+const wood=0xb47d50, darkWood=0x895533, cream=0xffe4cf, lavender=0xb889db, plum=0x8159ad, gold=0xd5a45a;
+box(room,10.2,.28,8.2,0,-.16,0,0x8d63ae,.08);
+const floorColors=[0xb98260,0xbd8764,0xc28b67,0xb57b5c,0xc58e69];
+for(let z=0;z<16;z++)for(let x=0;x<5;x++){const w=2-.024;box(room,w,.045,.475,-4+x*2,.002,-3.75+z*.5,floorColors[(z*7+x*3)%5],.008)}
+// Two opaque rear walls, open front and right to preserve play visibility.
+box(room,.18,3.2,8.18,-5,1.6,0,0xc398de,.025);
+box(room,3.15,3.2,.18,-3.43,1.6,-4,0xc398de,.025);
+box(room,3.15,3.2,.18,3.43,1.6,-4,0xc398de,.025);
+box(room,3.7,.86,.18,0,.43,-4,0xc398de,.025);
+box(room,3.7,.45,.18,0,2.975,-4,0xc398de,.025);
+box(room,.20,.09,8.25,-5,3.21,0,0xe6c5ee);
+box(room,10.18,.09,.20,0,3.21,-4,0xe6c5ee);
+box(room,.14,.72,7.95,-4.87,.36,0,0xe5b6c6);
+box(room,9.85,.72,.14,0,.36,-3.87,0xe5b6c6);
+for(let i=0;i<20;i++)box(room,.018,.64,.025,-4.785,.36,-3.72+i*.385,0xd49eb7,0);
+for(let i=0;i<25;i++)box(room,.025,.64,.018,-4.75+i*.395,.36,-3.785,0xd49eb7,0);
+box(room,.12,.08,8,-4.76,.76,0,cream);box(room,9.9,.08,.12,0,.76,-3.76,cream);
+for(const [x,z] of [[-5,-4],[-5,4],[5,-4]]){box(room,.28,3.32,.28,x,1.66,z,plum,.04);box(room,.36,.19,.36,x,3.3,z,cream,.04)}
+// Window glazing is deliberately a lightweight stylized panel, not a city render.
+box(room,3.54,1.88,.055,0,1.81,-4.025,0x9e99da,.025);
+for(let i=0;i<5;i++){sphere(room,.32,-1.35+i*.62,1.35+(.13*(i%2)),-3.985,i%2?0xb174cc:0xd49bdf,1.15,1.25,.09)}
+for(const x of [-1.84,0,1.84])box(room,.1,2.08,.14,x,1.79,-3.88,wood);
+for(const y of [.81,1.79,2.77])box(room,3.76,.1,.14,0,y,-3.88,wood);
+box(room,3.95,.11,.37,0,.79,-3.78,wood);
+cylinder(room,.045,.045,4.14,0,2.91,-3.62,gold).rotation.z=Math.PI/2;
+for(const side of [-1,1]){for(let i=0;i<5;i++){const x=side*(1.62-i*.11);const curtain=box(room,.19,1.94,.19,x,1.86,-3.62,i%2?0xa775ce:0xc094e3,.085);curtain.rotation.z=side*.045}box(room,.58,.12,.25,side*1.42,1.52,-3.54,gold,.03)}
+// Entry threshold, with an unobstructed route into the room.
+box(room,2.2,.17,.7,2.1,-.12,4.26,0xcfa9d8,.04);
+for(const x of [1.02,3.18]){box(room,.22,.49,.22,x,.15,4.08,plum);box(room,.24,.28,.24,x,.52,4.08,0xffd597,.025,0xffb13d);box(room,.32,.08,.32,x,.72,4.08,darkWood)}
+const items=[];
+function item(id,name,x,z,build,rotation=0){const g=new T.Group();g.name=id;g.userData={id,name};g.position.set(x,.027,z);g.rotation.y=rotation;build(g);room.add(g);items.push(g);return g}
+function legs(g,w,d,h,c){for(const x of [-w/2+.10,w/2-.10])for(const z of [-d/2+.10,d/2-.10])box(g,.13,h,.13,x,h/2,z,c)}
+item('bed','Tek kişilik yatak',-3.75,-1.45,g=>{legs(g,1.55,2.45,.37,darkWood);box(g,1.55,.22,2.45,0,.37,0,wood);box(g,1.42,.27,2.27,0,.59,0,cream,.1);box(g,1.52,.75,.16,0,.72,-1.14,wood,.08);box(g,1.53,.15,.18,0,.5,1.14,wood);box(g,1.46,.13,1.53,0,.78,.39,lavender,.08);for(let i=0;i<5;i++)box(g,.035,.012,1.38,-.59+i*.29,.852,.39,0xd6b1ed,.005);box(g,.95,.22,.44,0,.82,-.72,0xfff0dc,.10);box(g,.38,.13,.27,.34,.93,-.56,plum,.07)},Math.PI/2);
+item('lamp','Ayaklı lamba',-3.84,.28,g=>{cylinder(g,.22,.25,.075,0,.04,0,gold);cylinder(g,.035,.035,1.3,0,.72,0,gold);cylinder(g,.18,.35,.39,0,1.43,0,0xffdfaf,0xffb75d);sphere(g,.09,0,1.2,0,0xffefd6,1,1,1,0xffae43)});
+item('kitchen','Temel mutfak',2.66,-3.27,g=>{box(g,2.34,.82,.74,0,.46,0,cream,.05);box(g,2.44,.13,.84,0,.93,0,wood,.04);for(let i=0;i<3;i++){box(g,.71,.64,.06,-.77+i*.77,.48,.39,0xf0c9ba);sphere(g,.045,-.53+i*.77,.55,.44,gold)}box(g,.65,.027,.49,-.64,1.008,0,0x6b627c,.04);box(g,.49,.018,.35,-.64,1.025,0,0x9993aa,.04);cylinder(g,.027,.027,.27,-.64,1.15,-.28,0xb7b1c3);box(g,.03,.03,.19,-.64,1.27,-.19,0xb7b1c3);box(g,.76,.035,.57,.62,1.02,0,0x372b42,.035);for(const x of [.43,.81])cylinder(g,.14,.14,.016,x,1.046,0,0x71637c)});
+item('fridge','Mini buzdolabı',4.34,-3.23,g=>{box(g,.84,1.66,.8,0,.86,0,0xd7b2e6,.10);box(g,.8,.06,.05,0,1.13,.405,plum,.02);box(g,.07,.29,.065,-.27,.84,.44,gold);box(g,.07,.19,.065,-.27,1.39,.44,gold);sphere(g,.075,.15,1.42,.45,plum,1,1,.35)});
+item('rack','Kıyafet askılığı',4.2,-.85,g=>{box(g,1.38,.13,.57,0,.12,0,wood);for(const x of [-.6,.6])cylinder(g,.045,.055,1.59,x,.91,0,wood);cylinder(g,.047,.047,1.27,0,1.72,0,gold).rotation.z=Math.PI/2;for(let i=0;i<3;i++){const x=-.39+i*.39,c=[cream,lavender,plum][i];box(g,.31,.52,.17,x,1.33,0,c,.07);box(g,.12,.34,.14,x-.16,1.38,0,c,.05).rotation.z=-.25;box(g,.12,.34,.14,x+.16,1.38,0,c,.05).rotation.z=.25}box(g,.52,.25,.42,0,.31,0,lavender,.06)},-Math.PI/2);
+item('desk','Küçük masa',-3.62,2.65,g=>{legs(g,1.43,.83,.77,wood);box(g,1.51,.13,.91,0,.83,0,wood,.045);box(g,.35,.065,.27,-.24,.93,0,plum,.02);box(g,.34,.024,.25,-.24,.98,0,cream,.01);cylinder(g,.11,.085,.2,.42,1.0,0,0xc5a3d8);for(let i=0;i<5;i++)sphere(g,.08,.42+Math.cos(i*1.26)*.10,1.16,Math.sin(i*1.26)*.1,0xc88fe2)},Math.PI/2);
+item('chair','Sandalye',-2.55,2.65,g=>{legs(g,.58,.58,.46,wood);box(g,.60,.14,.60,0,.51,0,wood);box(g,.54,.1,.53,0,.61,0,lavender,.07);for(const x of [-.24,.24])box(g,.075,.63,.075,x,.83,.25,wood);box(g,.57,.15,.08,0,1.09,.25,wood)},Math.PI/2);
+item('rug','Başlangıç halısı',.35,.65,g=>{box(g,2.25,.025,1.62,0,.01,0,plum,.012);box(g,2.13,.027,1.5,0,.018,0,0xe8c7f4,.013);box(g,1.99,.03,1.36,0,.025,0,lavender,.014);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(g,.18,Math.cos(a)*.19,.046,Math.sin(a)*.19,cream,1,.045,1)}sphere(g,.11,0,.05,0,gold,1,.045,1)});
+item('shelf','Duvar rafı',-4.61,-1.55,g=>{box(g,.38,.09,1.3,0,2.05,0,wood);for(let i=0;i<3;i++)box(g,.19,.29,.12,0,2.24,-.4+i*.15,[plum,cream,lavender][i]);cylinder(g,.12,.09,.16,0,2.17,.39,cream);for(let i=0;i<5;i++){const a=i*1.25;sphere(g,.13,Math.cos(a)*.10,2.33, .39+Math.sin(a)*.10,0x79a45e,.7,1.4,.75)}});
+let zoom=1,selected=null;const marker=new T.BoxHelper(new T.Object3D(),0xf3ccff);marker.visible=false;scene.add(marker);
+function draw(){renderer.render(scene,camera)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const a=w/h,half=Math.max(5.9,7.35/a)/zoom;camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw()}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+const ray=new T.Raycaster(),pointer=new T.Vector2();
+renderer.domElement.addEventListener('pointerup',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(room.children,true)[0];let g=hit?.object;while(g&&g.parent!==room)g=g.parent;selected=items.includes(g)?g:null;marker.visible=!!selected;if(selected)marker.setFromObject(selected);status.textContent=selected?selected.userData.name+' · Başlangıç eşyası':'Bir mobilyaya dokunarak seç.';draw()});
+function changeZoom(v){zoom=Math.min(1.5,Math.max(.75,v));resize()}
+document.getElementById('zoomIn').onclick=()=>changeZoom(zoom+.15);document.getElementById('zoomOut').onclick=()=>changeZoom(zoom-.15);document.getElementById('resetCamera').onclick=()=>changeZoom(1);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();err.hidden=false});renderer.domElement.addEventListener('webglcontextrestored',()=>{err.hidden=true;resize()});
+window.addEventListener('pagehide',()=>{ro.disconnect();renderer.dispose();for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose();marker.geometry.dispose();marker.material.dispose()},{once:true});
+resize();
+}catch(e){err.hidden=false;console.error('KEKIP home preview',e)}
+</script></body></html>
