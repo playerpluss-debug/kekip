@@ -1,4 +1,4 @@
-name: Golge rear relief and tone candidate browser review
+name: Golge asymmetric silhouette candidate browser review
 on:
   push:
     branches: ['lab/golge-blender-hair']
@@ -19,12 +19,12 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: golge-blender-workbench
-          run-id: 49090220772
+          name: golge-rear-relief-browser-review
+          run-id: 49091958208
           github-token: ${{ github.token }}
-          path: blender-hair-review/
+          path: prior-candidate/
       - run: python3 -m pip install numpy pillow
-      - run: python3 scripts/golge-card-refine.py blender-hair-review/Golge_Curtain_Groom_Cards.glb blender-hair-review/Golge_Orta_Ayrim.glb
+      - run: mkdir -p blender-hair-review && python3 scripts/golge-silhouette.py prior-candidate/blender-hair-review/Golge_Orta_Ayrim.glb blender-hair-review/Golge_Orta_Ayrim.glb
       - run: python3 scripts/golge-hair-glb-audit.py blender-hair-review/Golge_Orta_Ayrim.glb
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
       - run: npx playwright install chromium
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: golge-rear-relief-browser-review
+          name: golge-silhouette-browser-review
           path: |
             blender-hair-browser-review/
             blender-hair-review/Golge_Orta_Ayrim.glb
