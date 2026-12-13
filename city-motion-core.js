@@ -91,7 +91,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
  }
  function emote(id,kind){
   const p=members.get(id),t=now();
-  if(!p||roomFor(p.account,p.scope)!==p.key||!Object.hasOwn(EMOTES,kind)||p.fishing||p.mode!=='idle'||p.input.x||p.input.y||t-(p.lastEmote??-Infinity)<800)return false;
+  if(!p||roomFor(p.account,p.scope)!==p.key||!Object.hasOwn(EMOTES,kind)||p.fishing||(p.emote&&p.emote.until>t)||p.mode!=='idle'||p.input.x||p.input.y||t-(p.lastEmote??-Infinity)<800)return false;
   p.lastEmote=t;p.emote={kind,since:t,until:t+EMOTES[kind]};return true;
  }
  function fishingPosition(account){const p=members.get(accounts.get(account));return p&&roomFor(account,p.scope)===p.key?{id:p.id,scene:p.regions.current,x:p.x,y:p.y,fishingId:p.fishing?.id??null}:null;}
