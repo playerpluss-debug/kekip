@@ -5,6 +5,7 @@ on:
     paths:
       - 'public/party-lab/arena-world-*'
       - 'arena-world-turns.js'
+      - 'arena-world-economy.js'
       - 'arena-world-sync.js'
       - 'scripts/arena-world-browser.cjs'
       - 'scripts/arena-world-sync-browser.cjs'
@@ -25,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/arena-world-layout.test.mjs test/arena-world-turns.test.mjs test/arena-world-seats.test.mjs
+      - run: node --test test/arena-world-layout.test.mjs test/arena-world-turns.test.mjs test/arena-world-seats.test.mjs test/arena-world-economy.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
       - run: npx playwright install chromium
       - run: node scripts/arena-world-browser.cjs
