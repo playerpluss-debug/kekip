@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createGameCenterPanel} from './game-center-panel.mjs?v=4';
+import {createGameCenterPanel} from './game-center-panel.mjs?v=6-arena';
 const status=document.querySelector('#status'), host=document.querySelector('#view');
 const response=await fetch('./game-center-layout.json');if(!response.ok)throw Error('Room layout unavailable');
 const layout=await response.json();
