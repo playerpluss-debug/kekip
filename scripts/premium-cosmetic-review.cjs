@@ -54,6 +54,17 @@ const server=http.createServer((req,res)=>{
     await page.locator('#closeup').click();
     for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture(name+'-'+a);}
    }
+   // Preview each prototype with the shared dye shader, then restore its authored color.
+   for(const [id,name] of models){
+    await choose(id);
+    const palette=page.locator('#hairColors');
+    for(const color of ['silver','original']){
+     const dye=palette.locator('button[data-id="'+color+'"]');
+     await dye.click();assert.equal(await dye.getAttribute('aria-pressed'),'true');
+     await angle(45);await page.waitForTimeout(150);
+     if(color==='silver')await capture(name+'-silver');
+    }
+   }
    await choose('01');
    await bald.click();assert.equal(await bald.getAttribute('aria-pressed'),'true');
    await capture('golge-collection-cleared');
