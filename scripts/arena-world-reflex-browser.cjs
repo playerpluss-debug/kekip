@@ -1,0 +1,29 @@
+'use strict';
+const {chromium}=require('playwright'),express=require('express'),http=require('node:http'),{Server}=require('socket.io'),{randomUUID}=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=require('../arena-world-sync');
+(async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}],tokens=seats.map(()=>randomUUID());
+ let t=1000;const match=createBoardMatch({players:seats,nodes,now:()=>t,random:()=>1});
+ // Trusted fixture advances the board to the minigame boundary, no public debug event.
+ for(let i=0;i<2;i++){assert.equal(match.roll(seats[i].id,{matchId:match.snapshot().id,turn:i+1}).ok,true);t=match.snapshot().motion.endsAt;match.tick();}
+ const root=path.resolve('public'),app=express();
+ app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')));
+ app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
+ const server=http.createServer(app),io=new Server(server);let transport,browser;const errors=[];
+ try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?sync=1';
+ browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ // Keep the signal service disabled until both clients finish rendering.
+ let start=false;const proxy={...match,snapshot(){const s=match.snapshot();return start?s:{...s,phase:'await-roll'};}};
+ transport=attachBoardSync(io,{match:proxy,authorize:s=>seats[tokens.indexOf(s.handshake.auth.token)],reflexEnabled:true});
+ async function open(i){const p=await browser.newPage({viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);await p.goto(url);await p.waitForFunction(()=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.rendered,{},{timeout:90000,polling:250});return p;}
+ const a=await open(0),b=await open(1);start=true;
+ for(const p of [a,b])await p.waitForFunction(()=>!!window.arenaWorldAudit.network.reflex,{},{timeout:30000,polling:100});
+ // Both views must receive the same final ranking, even if a software renderer misses the short green window.
+ await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.arenaWorldAudit.network.reflex.phase==='results',{},{timeout:30000,polling:100})));
+ const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.reflex);assert.deepEqual((await read(a)).ranking,(await read(b)).ranking);
+ assert.equal(await a.locator('#reflex-panel').isVisible(),true);assert.equal(await b.locator('#reflex-panel').isVisible(),true);assert.deepEqual(errors,[]);
+ fs.mkdirSync('arena-world-reflex-qa',{recursive:true});await a.screenshot({path:'arena-world-reflex-qa/reflex-hall.png',timeout:60000});console.log('Two clients received identical reflex result and 3D hall UI.');
+ }finally{await browser?.close();transport?.close();await new Promise(r=>io.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1});
