@@ -1,0 +1,33 @@
+'use strict';
+const {chromium}=require('playwright'),express=require('express'),http=require('node:http'),{Server}=require('socket.io'),{randomUUID}=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=require('../arena-world-sync');
+(async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const seats=[{id:'pilot-a',slot:0},{id:'pilot-b',slot:1}],tokens=seats.map(()=>randomUUID());
+ const match=createBoardMatch({players:seats,nodes,random:()=>2});seats.forEach(p=>match.setOnline(p.id,false));
+ const root=path.resolve('public'),app=express();
+ app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')));
+ app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
+ const server=http.createServer(app),io=new Server(server),transport=attachBoardSync(io,{match,authorize:s=>seats[tokens.indexOf(s.handshake.auth.token)]});
+ let browser;const errors=[];
+ try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?sync=1';
+ browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ async function open(i){const p=await browser.newPage({viewport:{width:960,height:640}});p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);await p.goto(url);await p.waitForFunction(slot=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.network.you===slot&&window.arenaWorldAudit.rendered,i,{timeout:90000});return p;}
+ const a=await open(0);let b=await open(1);
+ const wait=(p,phase,slot)=>p.waitForFunction(({phase,slot})=>window.arenaWorldAudit?.network?.phase===phase&&window.arenaWorldAudit.network.activeSlot===slot,{phase,slot},{timeout:45000});
+ await Promise.all([wait(a,'await-roll',0),wait(b,'await-roll',0)]);
+ assert.equal(await b.locator('#roll-dice').isDisabled(),true);
+ assert.equal(await a.locator('#step').isDisabled(),true);
+ await a.locator('#roll-dice').click();await Promise.all([wait(a,'moving',0),wait(b,'moving',0)]);
+ const snapshot=p=>p.evaluate(()=>window.arenaWorldAudit.network);
+ const first=await snapshot(a),remote=await snapshot(b);assert.deepEqual(first.motion,remote.motion);assert.equal(first.motion.value,2);
+ await b.close();b=await open(1);await Promise.all([wait(a,'await-roll',1),wait(b,'await-roll',1)]);
+ assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.equal((await snapshot(b)).players[0].node,3);
+ await b.locator('#roll-dice').click();await Promise.all([wait(a,'minigame-pending',null),wait(b,'minigame-pending',null)]);
+ assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.ok((await snapshot(a)).players.every(p=>p.node===3));
+ assert.equal(await a.locator('#roll-dice').isDisabled(),true);assert.equal(await b.locator('#roll-dice').isDisabled(),true);
+ assert.deepEqual(errors,[]);fs.mkdirSync('arena-world-qa',{recursive:true});await a.screenshot({path:'arena-world-qa/sync-two-players.png'});
+ console.log('Two independent browser seats: shared dice path, reconnect, next turn and minigame gate verified.');
+ }finally{await browser?.close();transport.close();await new Promise(r=>io.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1});
