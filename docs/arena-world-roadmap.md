@@ -65,3 +65,9 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - `arena-world-preview.html` + `arena-world-preview.mjs`: ayrı Three.js prototipi; ada, göl, şato, merkez köşk, dekoratif köprüler, ağaçlar, lambalar, renkli duraklar, arsa alanları, döndürülebilen kamera, durak seçme ve geçici işaretçinin sonraki durağa hareket testi. KayKit ev/köprü adayları yüklenir. Mevcut City/Arena akışı değiştirilmedi.
 - `test/arena-world-layout.test.mjs`: 44 duraklı kapalı zincir ve 24 arsa için veri testleri. Henüz canlı tarayıcıda doğrulanmadı; karakter yerine geçici işaretçi kullanılıyor. Gece/Gölge, gerçek zar, ekonomi, sunucu oyun durumu ve mini oyunlar sonraki aşamalardır.
 - Prototip adresi (manuel deploy sonrası): https://kekipcity.onrender.com/party-lab/arena-world-preview.html . Bu sadece geliştirme önizlemesidir, nihai oyun City içinde kalacaktır.
+
+## Büyülü Krallık — Environment 02
+- 1. referansın mor çiçekli ağaç, katmanlı kayalık, şelale, sıcak pencere ve kraliyet kapısı detayları için `arena-world-scenery.mjs` eklendi. 44 durak, 24 arsa ve 8 grup değişmedi.
+- Prosedürel 3D çevre: 3 şelale ve akan çizgiler, göl yüzeyi dalga/ışıltı shader'ı, nilüferler, kraliyet başlangıç kapısı, çiçek kümeleri, 62 farklı konumda çam/çiçekli ağaç ve 8 bölge dekoru (kristal anıtı veya bölge rengine uygun kulübe). InstancedMesh ile tekrar eden geometriler toplandı.
+- Şato merdiveni ve sıcak pencere detayları, altın kenarlı duraklar ve önden genel bakış kamerası. Dekor adayları önceden ayrılan arsalardan uzak tutulur; dekoratif köprüler rota değildir.
+- Veri ve kod sözdizimi kontrolü yapılıyor; sahnenin gerçek WebGL görüntüsü, su shader'ı ve asset görsel uyumu henüz doğrulanmadı. Nihai sanat kalitesi değildir. Mevcut lobi ve eski Arena, ekonomi, zar, karakterler değişmedi; manuel deploy yapılmadı.
