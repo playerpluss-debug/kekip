@@ -55,7 +55,7 @@
    if(v.kind!=='message')return;
    if(ch==='nearby')bubbles.set(v.sender,{kind:'message',text:v.text,start:t,until:t+TTL});
    history.push({...v,channel:ch,senderName:String(v.senderName||roster.find(a=>a.id===v.sender)?.name||'Oyuncu').slice(0,32)});if(history.length>100)history.shift();
-   if(ch==='private'&&v.sender!==self&&!peer){peer=v.sender;picker.value=peer;}
+   if(ch==='private'&&v.sender!==self&&!peer&&roster.some(a=>a.id===v.sender)){peer=v.sender;picker.value=peer;updateControls();}
    const shown=active&&ch===channel&&(ch!=='private'||(v.sender===self?v.target===peer:v.sender===peer));
    if(shown)renderLog();else if(v.sender!==self){unread++;updateBadge();}
   }
@@ -82,7 +82,7 @@
    for(const a of candidates){const b=bubbles.get(a.id),[x,y]=project(a.x,a.y);if(x<-20||x>width+20||y<0||y>height+120)continue;
     const maxW=Math.max(40,Math.min(190,width-32));const lines=b.kind==='typing'?['•••']:linesFor(g,b.text,maxW-20);if(!lines.length)continue;
     const w=Math.min(maxW,Math.max(42,...lines.map(l=>g.measureText(l).width+20))),h=lines.length*16+12;
-    const cx=Math.max(w/2+6,Math.min(width-w/2-6,x)),bottom=y-Math.max(70,119*zoom);
+    const cx=Math.max(w/2+6,Math.min(width-w/2-6,x)),bottom=y-Math.max(78,(a.id===self?119:160)*zoom);
     let top=bottom-h;for(let attempt=0;attempt<placed.length+1;attempt++){const hit=placed.find(r=>cx+w/2>r.left&&cx-w/2<r.right&&top+h+5>r.top&&top<r.bottom+5);if(!hit)break;top=hit.top-h-10;}
     if(top<5)continue;
     placed.push({left:cx-w/2,right:cx+w/2,top,bottom:top+h});
