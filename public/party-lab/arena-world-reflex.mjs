@@ -27,8 +27,8 @@ export function createReflexHall(T,{host,press,getPawn}){
  function restore(){for(const [slot,{pawn,parent,position,rotation}] of borrowed){parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();}
  function update(s){state=s;enabled=!!s?.reflex;host.hidden=!enabled;if(!enabled){restore();lastKey='';return;}
   const r=s.reflex;const key=r.id+':'+r.revision+':'+s.connected+':'+s.you;if(key===lastKey)return;lastKey=key;
-  screen.material=material(({red:'#b93c51',yellow:'#eac253',green:'#42c77a',results:'#8961c6'})[r.phase],.8);
-  host.replaceChildren();const h=el('h2','REFLEKS ARENASI');host.append(h,el('strong',({red:'KIRMIZI · BEKLE',yellow:'SARI · HAZIRLAN',green:'YEŞİL · BAS!',results:'SONUÇLAR'})[r.phase],'reflex-signal'));
+  screen.material=material(({dark:'#342744',red:'#b93c51',yellow:'#eac253',green:'#42c77a',results:'#8961c6'})[r.phase],.8);
+  host.replaceChildren();const h=el('h2','REFLEKS ARENASI');host.append(h,el('strong',({dark:'Yeşil yanınca bas',red:'Yeşil yanınca bas',yellow:'Yeşil yanınca bas',green:'Yeşil yanınca bas',results:'SONUÇLAR'})[r.phase],'reflex-signal'));
   const status=el('div',null,'reflex-status');for(const p of r.players){status.append(el('span',(p.slot+1)+': '+({waiting:'Bekliyor',hit:'Bastı',early:'Erken',missed:'Süre doldu'})[p.status]));}host.append(status);
   if(r.phase==='results'){for(const [i,p] of r.ranking.entries())host.append(el('p',(i+1)+'. Oyuncu '+(p.slot+1)+' · '+(p.ms===null?p.status==='early'?'Erken':'Süre doldu':p.ms+' ms')));host.append(el('small','Test sonucu · ödül henüz dağıtılmıyor.'));}
   else{const b=el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;host.append(b);}
