@@ -73,25 +73,31 @@ export function buildGolgeCrop(T,model){
  const count=13;
  for(let i=0;i<count;i++){
   const x=-.79+1.58*i/(count-1);
-  const stagger=.045*Math.sin(i*2.4),width=.105+.022*Math.sin(i*1.7);
+  const stagger=.06*Math.sin(i*2.4),width=.118+.026*Math.sin(i*1.7);
   grid(25,12,(t,u)=>{
    const cross=2*u-1, taper=Math.pow(Math.sin(Math.PI*t),.55);
-   const w=width*(.12+.88*taper),sweep=.20*Math.sin(Math.PI*t)+.09*t;
+   const w=width*(.045+.955*taper),sweep=.16*Math.sin(Math.PI*t)+.055*t;
    const nx=clamp(x+sweep+cross*w,-.96,.96);
-   const nz=(-.68+1.58*t+stagger)*Math.sqrt(1-nx*nx);
+   const nz=(-.68+(1.48+.045*Math.cos(i*1.6))*t+stagger)*Math.sqrt(1-nx*nx);
    const ny=Math.sqrt(Math.max(.001,1-nx*nx-nz*nz));
    const d=new T.Vector3(nx*rx,ny*h*.76,nz*rz*front).normalize();
    const crest=Math.pow(Math.max(0,1-cross*cross),.72);
-   const lift=.008+taper*(.015+crest*(.085+.10*t+.025*Math.sin(i*1.3)));
-   const c=base.clone().lerp(tip,.10+.24*crest+.08*t+.025*Math.sin(29*cross+6*t+i));
+   // Embed both tapered ends and lateral seams into the root layer.
+   const lift=.004+taper*(.008+crest*(.070+.085*t+.023*Math.sin(i*1.3)));
+   const c=base.clone().lerp(tip,.08+.19*crest+.065*t+.018*Math.sin(29*cross+6*t+i));
    vertex(point(d,lift),c);
   });
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ // Ensure outward-facing triangles even when the face points toward -Z.
+ for(let k=0;k<indices.length;k+=3){
+  const a=new T.Vector3().fromArray(xyz,indices[k]*3),b=new T.Vector3().fromArray(xyz,indices[k+1]*3),c=new T.Vector3().fromArray(xyz,indices[k+2]*3);
+  if(b.sub(a).cross(c.sub(a)).dot(a.clone().sub(center))<0)[indices[k+1],indices[k+2]]=[indices[k+2],indices[k+1]];
+ }
  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,metalness:0,side:T.DoubleSide});
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,metalness:0,side:T.FrontSide});
  const mesh=new T.Mesh(geometry,material);mesh.name='Golge_Crop_01';
  const group=new T.Group();group.name='Golge_Crop_01_HeadAttachment';
  group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;group.add(mesh);m.head.add(group);
