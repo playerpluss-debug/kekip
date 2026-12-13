@@ -14,7 +14,7 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=7';
 import {idlePose} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=6';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=2';
-import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection2';
+import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection3';
 import {readCityHair,saveCityHair} from './city-hair-selection.mjs?v=3';
 import {makeFacePreviewStore} from './avatar-face-preview-store.mjs?v=1';
 import {readCityFace,saveCityFace} from './city-face-selection.mjs?v=1';
@@ -27,7 +27,7 @@ const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12
 const camera=new T.OrthographicCamera(-.4,.4,.4,-.4,.01,20),center=new T.Vector3();
 let actor=null,control=null,shapeControl=null,browControl=null,brow='default',shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0,dirty=true,wasBlinking=false,lastAngle=null;
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
-import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=2';
+import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=3';
 function clearMoonlight(){moonlight?.dispose();moonlight=null;wardrobeLook=emptyLook();}
 function applyWardrobe(next){
  if(!actor)return;
