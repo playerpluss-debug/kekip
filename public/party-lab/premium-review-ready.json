@@ -1,13 +1,17 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 12,
+  "iteration": 13,
   "scope": [
     "approved geometry frozen",
     "account and local hair mount order",
     "account outfit headwear clipping and restoration",
     "walking head attachment across 12 poses",
     "studio walk run jump seated with and without hat",
-    "dye shader preserved in weather pass"
+    "dye shader preserved in weather pass",
+    "second hairstyle preview: side-swept short cut",
+    "seven camera profiles and isolated dye",
+    "first hairstyle geometry and save preserved"
   ],
-  "visualApproval": true
+  "visualApproval": true,
+  "secondStyleVisualApproval": false
 }
