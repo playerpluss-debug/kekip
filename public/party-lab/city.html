@@ -193,10 +193,29 @@ function cityShoreTarget(){
  if(shoreFishingCache?.key!==key)shoreFishingCache={key,target:W.fishingShoreTarget(position)};
  return shoreFishingCache.target;
 }
+const CITY_BUILDING_ACTIONS=new Set(['shop','fishShop','games','personalHome']);
+function cityDoorPosition(){const a=window.CityOnline?.online?window.CityOnline.position:null;return Number.isFinite(a?.x)&&Number.isFinite(a?.y)?a:p;}
+function cityNearbyAt(pos){return W.nearby(pos)||(!activity?window.CityPersonalHome?.nearby(W,pos):null)}
 function cityInteractionTarget(){
- const normal=W.nearby(p)||(!activity?window.CityPersonalHome?.nearby(W,p):null);if(!cityFishingPilot||activity)return normal;
+ const local=cityNearbyAt(p),authoritative=cityDoorPosition(),serverNear=authoritative===p?local:cityNearbyAt(authoritative);
+ // The server checks its own coordinates. Never choose a different entrance from
+ // the visually interpolated actor when the authoritative actor is at a door.
+ const normal=CITY_BUILDING_ACTIONS.has(serverNear?.action)?serverNear:local;
+ if(!cityFishingPilot||activity)return normal;
  const shore=cityShoreTarget();return normal?.action==='fish'?(shore||normal):normal||shore;
 }
+function cityEntryNotice(message){notice=message;noticeUntil=performance.now()+3500;msg.textContent=message;}
+function cityIndoorStation(){const a=cityDoorPosition(),serverStation=W.nearby(a),local=W.nearby(p);return serverStation?.kind==='exit'?serverStation:local}
+function requestCityPassage(target,scene,action){
+ const online=!!window.CityOnline?.online,at=cityDoorPosition();
+ if(!target?.entry||Math.hypot(at.x-target.entry.x,at.y-target.entry.y)>1.3||!W.interactionApproach(at,target)){cityEntryNotice('Kapıya biraz daha yaklaş ve E tuşuna bas.');return false;}
+ const entry=target.entry;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
+ if(online){if(!window.CityOnline.shop(action)){cityEntryNotice('Şehir bağlantısı hazır değil. Tekrar E tuşuna bas.');return false;}cityEntryNotice('Binaya giriliyor…');return true;}
+ if(!window.CityRegions1601?.requestShop(entry,scene)){cityEntryNotice('Bina girişi açılamadı. Kapıya tekrar yaklaş.');return false;}
+ return true;
+}
+function requestCityExit(){keys.clear();resetJoy();window.CityOnline?.input(0,0,false);if(window.CityOnline?.online){if(!window.CityOnline.shop('exit'))cityEntryNotice('Şehir bağlantısı hazır değil. Tekrar E tuşuna bas.');return;}if(!window.CityRegions1601?.requestShopExit())cityEntryNotice('Çıkışa biraz daha yaklaş.');}
+
 function updateShoreFishingButton(near){
  if(!cityFishingPilot)return;
  const show=!activity&&near&&near.action!=='fish'&&!!cityShoreTarget();
@@ -243,7 +262,7 @@ function updateCityInteraction(t,near){updateShoreFishingButton(near);
  const available=!!(near||activity);
  if(act.hidden===available)act.hidden=!available;
  if(act.disabled===available)act.disabled=!available;
- if(act.textContent!==label)act.textContent=label;
+ if(act.textContent!==label)act.textContent=label;act.title='E · '+label;
  if(msg.textContent!==message)msg.textContent=message;
 }function fishingCast(target){return target?.cast||{x:27,y:28};}
 function interactionDirection(target){
@@ -270,21 +289,21 @@ function interactionDirection(target){
 function interact(){
  if(cityInventoryUI?.isEquipmentBusy||document.querySelector('dialog[open]'))return;
  if(W.sceneId==='game-center-interior'){
-  const station=W.nearby(p);if(!station)return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
-  if(station.kind==='exit'){if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
+  const station=cityIndoorStation();if(!station)return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
+  if(station.kind==='exit'){requestCityExit();return;}
   if(station.kind==='game-terminal')openGameCenterTerminal();return;
  }
  if(W.sceneId==='fish-shop-interior'){
-  const station=W.nearby(p);
+  const station=cityIndoorStation();
   if(!station)return;
-  if(station.kind==='exit'){keys.clear();resetJoy();if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
+  if(station.kind==='exit'){requestCityExit();return;}
   if(station.kind==='fish-trader'){if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
  }
  if(W.sceneId==='shop-interior'){
-  const station=W.nearby(p);
+  const station=cityIndoorStation();
   if(activity){if(!requestCitySeatExit())activity=null;frameKey='';return;}
   if(!station)return;
-  if(station.kind==='exit'){if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
+  if(station.kind==='exit'){requestCityExit();return;}
   if(station.kind==='lounge'&&window.CityOnline?.online){notice='Mağaza oturma animasyonu şimdilik tek oyunculu modda.';noticeUntil=performance.now()+2500;return;}
   if(station.kind==='lounge'&&(!citySeatRequested||city30Failed||!city30Renderer))return;
   if(station.kind==='counter'||station.kind==='display'){
@@ -296,26 +315,13 @@ function interact(){
  }
  if(activity){if(cityFishingPilot&&activity.fishingRound){activity.fishingRound.input();return;}if(!requestCitySeatExit())activity=null;frameKey='';return;}
  const target=cityInteractionTarget(),now=performance.now();
- if(!target)return;
- if(target.action==='personalHome'){const entry=W.interactionApproach(p,target);if(!entry)return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);try{window.CityPersonalHome.remember(sessionStorage,target,location.search)}catch{}location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected));return;}
+ if(!target){cityEntryNotice('Etkileşim için bina kapısına veya nesneye yaklaş.');return;}
+ if(target.action==='personalHome'){const at=cityDoorPosition(),entry=Math.hypot(at.x-target.entry.x,at.y-target.entry.y)<=1.3?W.interactionApproach(at,target):null;if(!entry){cityEntryNotice('Ev kapısına biraz daha yaklaş ve E tuşuna bas.');return;}keys.clear();resetJoy();window.CityOnline?.input(0,0,false);try{window.CityPersonalHome.remember(sessionStorage,target,location.search)}catch{}location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected));return;}
  if(target.kind==='shoreFishing'){startShoreFishing(target);return;}
  if(target.action==='fish'&&window.CityOnline?.online&&cityFishingPersistent){const shore=cityShoreTarget();if(shore)startShoreFishing(shore);else{notice='Su kıyısına biraz daha yaklaş.';noticeUntil=now+2000;}return;}
- if(target.action==='fishShop'){
-  const entry=W.interactionApproach(p,target);
-  if(!entry){notice='Balıkçı dükkânının kapısına yaklaş.';noticeUntil=now+1800;return;}
-  if(!cityGeceRequested&&!cityFishingShopUI){notice='Balıkçı dükkânı bu karakter modunda kullanılamıyor.';noticeUntil=now+1800;return;}
-  keys.clear();resetJoy();
-  if(window.CityOnline?.online){window.CityOnline.shop('fish-enter');return;}
-  window.CityRegions1601.requestShop(entry,'fish-shop-interior');return;
- }
- if(target.action==='shop'){
-  if(window.CityOnline?.online){window.CityOnline.shop('enter');return;}
-  const entry=W.interactionApproach(p,target);
-  if(entry){Object.assign(p,entry);window.CityRegions1601.requestShop(p);}
-  else{notice='Mağaza girişine yaklaş.';noticeUntil=now+1800;}
-  return;
- }
- if(target.action==='games'){const entry=W.interactionApproach(p,target);if(!entry){notice='Oyun Merkezi kapısına yaklaş.';noticeUntil=now+1800;return;}keys.clear();resetJoy();if(window.CityOnline?.online)window.CityOnline.shop('games-enter');else window.CityRegions1601.requestShop(entry,'game-center-interior');return;}
+ if(target.action==='fishShop'){requestCityPassage(target,'fish-shop-interior','fish-enter');return;}
+ if(target.action==='shop'){requestCityPassage(target,'shop-interior','enter');return;}
+ if(target.action==='games'){requestCityPassage(target,'game-center-interior','games-enter');return;}
  if(window.CityOnline?.online){notice='Çevrimiçi oturma ve balık tutma sonraki aşamada.';noticeUntil=now+2500;return;}
  const entry=W.interactionApproach(p,target);
  if(!entry){
@@ -779,7 +785,7 @@ function changeZoom(delta){if(['shop-interior','fish-shop-interior','game-center
   const character=window.CityOnline?.character||selected;const profile=running?city30Renderer.getRunningProfile('local',character):city30Renderer.getWalkingProfile('local',character);
   const limited=city30Bridge.limitWalkingInput({x:sx,y:sy,run:running,allowRunning:running,profile,project:(x,y)=>W.project(x,y),worldSpeed:running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk});sx=limited.x;sy=limited.y;
  }
- if(cityFishingMovementLocked()||document.querySelector('dialog[open]')){sx=sy=0;}if(sx||sy){activity?.fishingRound?.cancel();activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)))}if(cityOnlineRequested&&window.CityOnline?.online){window.CityOnline.input(sx,sy,running);const transition=window.CityOnline.sync(p,t,dt,!!(sx||sy));if(transition)city22State=null;}const remotes=cityOnlineRequested?window.CityOnline?.remotes(dt)||[]:[];prepareGeceRemotes(remotes);const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);const b=W.visible(p,width,height,zoom);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrain(x,y)}for(let i=0;i<24;i++){tile(2+i*.27,23, .255,6,i%2?'#c49c79':'#d6b18b')}for(let i=0;i<4;i++){const k=1.65+i*.22;const corners=[[17-k,20-k],[17+k,20-k],[17+k,20+k],[17-k,20+k]];g.beginPath();corners.forEach(([x,y],j)=>{const q=P(x,y);j?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.strokeStyle=i%2?'#ad91aa':'#f3e1cd';g.lineWidth=(i%2?2:3)*zoom;g.stroke()}for(const [x,y] of [[14,16],[20,16],[14,22],[20,22]]){tile(x-.35,y-.35,.7,.7,'#b9a0b0');tile(x-.22,y-.22,.44,.44,'#f1dcc5');tile(x-.09,y-.09,.18,.18,'#947ba6')}for(const q of gardenPath){tile(q.x-.3,q.y-.3,.6,.6,'#c9baa2');tile(q.x-.23,q.y-.23,.46,.46,'#e0d2bb')}for(const f of beds){const q=P(f.x,f.y);if(q[0]>-20&&q[0]<width+20&&q[1]>-20&&q[1]<height+20)flowers(f.x,f.y)}for(const o of W.objects.filter(o=>o.kind==='water')){const l=o.x-o.w/2,u=o.y-o.h/2;tile(l-.32,u-.32,o.w+.64,o.h+.64,'#a9a487');tile(l-.18,u-.18,o.w+.36,o.h+.36,'#d9c9a5');tile(l,u,o.w,o.h,'#7db6ba');tile(l+.45,u+.45,o.w-.9,o.h-.9,'#5799ad');tile(l+1.2,u+1.2,o.w-2.4,o.h-2.4,'#48869f');for(let i=0;i<48;i++){const xx=l+.35+(i*1.73)%(o.w-.7),yy=u+.35+(i*2.31)%(o.h-.7);tile(xx,yy,.25+.18*(1+Math.sin(t/950+i)),.035,'#b1d9dc88')}for(let i=0;i<16;i++){const xx=l+.65+(i*2.17)%(o.w-1.3),yy=u+.65+(i*3.19)%(o.h-1.3),q=P(xx,yy);ellipse(q[0],q[1],8,4,'#417d65');ellipse(q[0]-zoom,q[1]-zoom,7,3,'#79a879');if(i%3===0){ellipse(q[0],q[1]-3*zoom,4,3,'#e7a9c7');ellipse(q[0],q[1]-5*zoom,2,2,'#fff0ce')}}for(let i=0;i<20;i++){const xx=l+i*o.w/20,yy=u+o.h+.13,q=P(xx,yy);ellipse(q[0],q[1],5+i%3,3,'#a6a49b');ellipse(q[0],q[1]-2*zoom,4,2,'#d3cfc0')}for(let i=0;i<8;i++){const q=P(l+o.w+.12,u+.4+i*1.1);for(let j=0;j<4;j++){g.strokeStyle=j%2?'#6e985d':'#547e50';g.lineWidth=2*zoom;g.beginPath();g.moveTo(q[0]+j*2*zoom,q[1]);g.lineTo(q[0]+(j-1)*4*zoom,q[1]-(12+j%3*4)*zoom);g.stroke()}}}for(const o of W.objects.filter(o=>o.kind==='pier'))object(o);worldShadows(t);for(const o of [...W.objects.filter(o=>!['water','pier'].includes(o.kind)),...remotes,p].sort((a,b)=>(a.x+a.y+(a.h||0)/2)-(b.x+b.y+(b.h||0)/2))){if(o.kind==='remoteActor'){drawRemote22(o,t);continue}if(o!==p){object(o);continue}const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);ellipse(x,y,17,8,'#273b3688');if(drawCity30(x,y,p.x-px,p.y-py,dt,sx,sy)||drawCity22(x,y,p.x-px,p.y-py,dt))continue;const im=cityFrame(t,p.x-px,p.y-py,dt);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;g.drawImage(im,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h)}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6')}}if(activity?.kind==='fish'){const [fx,fy]=P(p.x,p.y);const cast=fishingCast(W.objects.find(o=>o.id===activity.id));const [tx,ty]=P(cast.x,cast.y);g.strokeStyle='#e7d9bd';g.lineWidth=1.5;g.beginPath();g.moveTo(fx,fy-30*zoom);g.lineTo(tx,ty-12*zoom);g.lineTo(tx,ty);g.stroke();ellipse(tx,ty,3,2,'#f6a78c')}atmosphere(t);miniMap(t);const near=cityInteractionTarget();updateCityInteraction(t,near);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0}}}
+ if(cityFishingMovementLocked()||document.querySelector('dialog[open]')){sx=sy=0;}if(sx||sy){activity?.fishingRound?.cancel();activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)))}if(cityOnlineRequested&&window.CityOnline?.online){window.CityOnline.input(sx,sy,running);const transition=window.CityOnline.sync(p,t,dt,!!(sx||sy));if(transition)city22State=null;}else{const transition=window.CityRegions1601?.advance(p,t,!!(sx||sy));if(transition){city22State=null;activity=null;frameKey='';const snap=W.project(p.x,p.y);cam.x=snap.x;cam.y=snap.y;}}const remotes=cityOnlineRequested?window.CityOnline?.remotes(dt)||[]:[];prepareGeceRemotes(remotes);const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);const b=W.visible(p,width,height,zoom);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrain(x,y)}for(let i=0;i<24;i++){tile(2+i*.27,23, .255,6,i%2?'#c49c79':'#d6b18b')}for(let i=0;i<4;i++){const k=1.65+i*.22;const corners=[[17-k,20-k],[17+k,20-k],[17+k,20+k],[17-k,20+k]];g.beginPath();corners.forEach(([x,y],j)=>{const q=P(x,y);j?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.strokeStyle=i%2?'#ad91aa':'#f3e1cd';g.lineWidth=(i%2?2:3)*zoom;g.stroke()}for(const [x,y] of [[14,16],[20,16],[14,22],[20,22]]){tile(x-.35,y-.35,.7,.7,'#b9a0b0');tile(x-.22,y-.22,.44,.44,'#f1dcc5');tile(x-.09,y-.09,.18,.18,'#947ba6')}for(const q of gardenPath){tile(q.x-.3,q.y-.3,.6,.6,'#c9baa2');tile(q.x-.23,q.y-.23,.46,.46,'#e0d2bb')}for(const f of beds){const q=P(f.x,f.y);if(q[0]>-20&&q[0]<width+20&&q[1]>-20&&q[1]<height+20)flowers(f.x,f.y)}for(const o of W.objects.filter(o=>o.kind==='water')){const l=o.x-o.w/2,u=o.y-o.h/2;tile(l-.32,u-.32,o.w+.64,o.h+.64,'#a9a487');tile(l-.18,u-.18,o.w+.36,o.h+.36,'#d9c9a5');tile(l,u,o.w,o.h,'#7db6ba');tile(l+.45,u+.45,o.w-.9,o.h-.9,'#5799ad');tile(l+1.2,u+1.2,o.w-2.4,o.h-2.4,'#48869f');for(let i=0;i<48;i++){const xx=l+.35+(i*1.73)%(o.w-.7),yy=u+.35+(i*2.31)%(o.h-.7);tile(xx,yy,.25+.18*(1+Math.sin(t/950+i)),.035,'#b1d9dc88')}for(let i=0;i<16;i++){const xx=l+.65+(i*2.17)%(o.w-1.3),yy=u+.65+(i*3.19)%(o.h-1.3),q=P(xx,yy);ellipse(q[0],q[1],8,4,'#417d65');ellipse(q[0]-zoom,q[1]-zoom,7,3,'#79a879');if(i%3===0){ellipse(q[0],q[1]-3*zoom,4,3,'#e7a9c7');ellipse(q[0],q[1]-5*zoom,2,2,'#fff0ce')}}for(let i=0;i<20;i++){const xx=l+i*o.w/20,yy=u+o.h+.13,q=P(xx,yy);ellipse(q[0],q[1],5+i%3,3,'#a6a49b');ellipse(q[0],q[1]-2*zoom,4,2,'#d3cfc0')}for(let i=0;i<8;i++){const q=P(l+o.w+.12,u+.4+i*1.1);for(let j=0;j<4;j++){g.strokeStyle=j%2?'#6e985d':'#547e50';g.lineWidth=2*zoom;g.beginPath();g.moveTo(q[0]+j*2*zoom,q[1]);g.lineTo(q[0]+(j-1)*4*zoom,q[1]-(12+j%3*4)*zoom);g.stroke()}}}for(const o of W.objects.filter(o=>o.kind==='pier'))object(o);worldShadows(t);for(const o of [...W.objects.filter(o=>!['water','pier'].includes(o.kind)),...remotes,p].sort((a,b)=>(a.x+a.y+(a.h||0)/2)-(b.x+b.y+(b.h||0)/2))){if(o.kind==='remoteActor'){drawRemote22(o,t);continue}if(o!==p){object(o);continue}const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);ellipse(x,y,17,8,'#273b3688');if(drawCity30(x,y,p.x-px,p.y-py,dt,sx,sy)||drawCity22(x,y,p.x-px,p.y-py,dt))continue;const im=cityFrame(t,p.x-px,p.y-py,dt);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;g.drawImage(im,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h)}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6')}}if(activity?.kind==='fish'){const [fx,fy]=P(p.x,p.y);const cast=fishingCast(W.objects.find(o=>o.id===activity.id));const [tx,ty]=P(cast.x,cast.y);g.strokeStyle='#e7d9bd';g.lineWidth=1.5;g.beginPath();g.moveTo(fx,fy-30*zoom);g.lineTo(tx,ty-12*zoom);g.lineTo(tx,ty);g.stroke();ellipse(tx,ty,3,2,'#f6a78c')}atmosphere(t);miniMap(t);const near=cityInteractionTarget();updateCityInteraction(t,near);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0}}}
 const cityBootMarks=new Set();
  function markCityBoot(stage){if(cityBootMarks.has(stage))return;cityBootMarks.add(stage);performance.mark('kekip-city:'+stage);}
  const cityHub=document.getElementById('cityHubDialog');
@@ -819,7 +825,7 @@ document.addEventListener('visibilitychange',()=>{
  }
  last=0;
  scheduleCityFrame();
-});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!gameCenterPanel?.isOpen)keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(e.defaultPrevented||e.key.toLowerCase()!=='e'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable],dialog'))return;e.preventDefault();interact()});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
+});const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};addEventListener('keydown',e=>{if(map[e.key]){e.preventDefault();if(!gameCenterPanel?.isOpen)keys.add(map[e.key])}});addEventListener('keyup',e=>keys.delete(map[e.key]));addEventListener('blur',()=>keys.clear());document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)});document.getElementById('run').onclick=event=>{running=!running;event.currentTarget.setAttribute('aria-pressed',String(running));};act.onclick=interact;addEventListener('keydown',e=>{if(e.defaultPrevented||(e.code!=='KeyE'&&e.key.toLowerCase()!=='e')||e.repeat||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;e.preventDefault();interact()});/* City multiplayer pilot is opt-in; solo mode keeps the existing controls. */
 (function(){
  const view=window.CityMotionView.createView(cityOnlineRequested?window.KEKIPCityAvatar22:null);let client=null,joining=false,first=true,manualChoice=false;
  const statusText={offline:'Tek oyunculu',connecting:'Bağlanıyor…',reconnecting:'Yeniden bağlanıyor…',online:'Ortak şehir',error:'Bağlantı hatası',ended:'Oturum sona erdi'};
@@ -849,7 +855,7 @@ document.addEventListener('visibilitychange',()=>{
   finally{joining=false;}
  }
  window.CityOnline={
-  shop(action){return client?.shop(action,(ok,error)=>{if(!ok){notice=error;noticeUntil=performance.now()+3500;}});},
+  shop(action){return client?.shop(action,(ok,error)=>{if(!ok)cityEntryNotice(error||'Bina geçişi başarısız. Tekrar dene.');});},
   toggle:()=>{manualChoice=true;return toggle();},autoJoin:()=>{if(!manualChoice)return toggle(true);},get status(){return client?.status||(joining?'connecting':'offline');},get online(){return client?.status==='online';},get position(){return this.online?client.state?.players.find(a=>a.id===client.state.self):null;},get character(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.character:null;},get look22(){return this.online?client.state?.players.find(a=>a.id===client.state.self)?.look22:null;},
   input(sx,sy,run){if(!this.online)return;const length=Math.hypot(sx,sy),m=Math.min(1,length);client.setInput(length?(sx+sy)/(Math.SQRT2*length)*m:0,length?(sy-sx)/(Math.SQRT2*length)*m:0,run);},
   sync(position,t,dt,moving){
