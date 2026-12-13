@@ -47,7 +47,7 @@ $('previewMotion').onchange=()=>{
  if(!actor)return;
  previewMotion=$('previewMotion').value;motionStart=performance.now();lastMotionFrame=0;if(previewMotion!=='idle')close=false;refresh();
 };
-import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=3';
+import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=4';
 const originalHeadwear={mount(model,ch,id){
  const control=mountOriginalHeadwear(T,model,ch,id),el=$('headwearAssetStatus');
  el.dataset.state='original';el.textContent='KEKIP özgün 3D şapka · Önizleme';dirty=true;
@@ -74,7 +74,7 @@ function renderPresets(){
  }
 }
 function clearMoonlight(){moonlight?.dispose();moonlight=null;wardrobeLook=emptyLook();$('headwearAssetStatus').dataset.state='none';$('headwearAssetStatus').textContent='';}
-import {reconcileHeadwear,headwearNotice,canPreviewHeadwear} from './avatar-headwear-compatibility.mjs?v=4';
+import {reconcileHeadwear,headwearNotice,canPreviewHeadwear} from './avatar-headwear-compatibility.mjs?v=5';
 function applyWardrobe(next){
  if(!actor)return false;
  let applied=false;
@@ -160,8 +160,10 @@ async function selectHair(id){
   try{
    stopMotion();const next=await mountApprovedHair(T,owner.model,id,dyeMemory[character]);
    if(token!==hairRequest||actor!==owner||disposed){next.dispose();return;}
+   const keep=wardrobeLook.hat!=='none'?{...wardrobeLook}:null;
+   if(keep)clearMoonlight();
    hairControl?.dispose();hairControl=next;hairId=id;resetFit();
-   if(wardrobeLook.hat!=='none')applyWardrobe({...wardrobeLook,hat:'none'});
+   if(keep)applyWardrobe(keep);
    close=true;$('hairStatus').textContent='Doğal Katmanlı · Saç kartları · Şehirde kullanıma hazır.';
    dirty=true;refresh();
   }catch(e){if(token===hairRequest)$('hairStatus').textContent='Yeni saç hazırlanamadı: '+e.message;}
