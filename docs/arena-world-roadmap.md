@@ -38,9 +38,9 @@ Sonraki mevcut oyunlar: Renk Farkı, Hedef Boyu, Bardak Altında, Tam Zamanında
 KayKit City Builder Bits, KayKit Board Game Bits, Quaternius Ultimate Stylized Nature, Kenney City Kit Suburban, Quaternius Medieval Village. İndirmeden önce lisans/ücretsiz sürüm ve uyumluluk doğrulanır; gerekirse renk, doku ve ölçek uyarlanır. Ücretli araç/asset yok. Bu belge assetlerin indirildiğini iddia etmez.
 
 ## Geliştirme sırası ve ilerleme
-1. [ ] Dört ayrı harita referansı üretildi; kullanıcı seçimi bekleniyor.
+1. [x] Dört referans üretildi; kullanıcı 1. referansı (Büyülü Krallık) seçti.
 2. [ ] Ücretsiz 3D asset adayları aktarılmaya başlandı; nihai seçim bekleniyor.
-3. [ ] Gerçek 3D harita, kamera, ışık, duraklar ve çevre.
+3. [ ] Gerçek 3D harita: ilk blockout kodlandı, görsel doğrulama ve çevre kalitesi çalışmaları bekliyor.
 4. [ ] Gece/Gölge, kombin ve hareket entegrasyonu.
 5. [ ] Zar ve sıra sistemi; sunucu senkronizasyonu.
 6. [ ] Şehir ekonomisi ve inşaat (önce araştırma ve onay).
@@ -57,3 +57,11 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - Medieval: `building_home_A_blue.gltf`, `building_bridge_A.gltf`. City: `building_A_withoutBase.gltf`, `streetlight.gltf`. Bunlar görsel kalite testine tabi adaylardır, kesin asset seçimi değildir.
 - Diğer doğrulanmış CC0 adayları: https://quaternius.com/packs/stylizednaturemegakit.html (doğa), https://quaternius.com/packs/medievalvillagemegakit.html (fantastik evler), https://quaternius.com/packs/downtowncitymegakit.html (modern şehir), https://kaylousberg.itch.io/board-game-bits (zar/oyun nesneleri), https://kenney.nl/assets/city-kit-suburban (konut). Bunlar henüz içe aktarılmadı.
 - Sonraki aşama: kullanıcının seçtiği konsept üzerinden gerçek 3D harita taslağı; yol/durak grafiği, arsa alanları, asset ölçek/palet uyumu. Görsel doğrulama ve kesin harita seçimi olmadan ekonomi veya canlı oyun değiştirilmez.
+
+## Büyülü Krallık — Blockout 01
+- Kullanıcı 1. konsepti seçti. İlk yerleşim: 44 duraklı tek kapalı rota, 24 mülk, 20 özel durak (başlangıç dahil), 8 grup x 3 mülk. Önceki 42 durak önerisi yerine bu taslak kullanılıyor; nihai oyun dengesi değildir.
+- Gruplar: Lavanta Sokakları, Gül Bahçeleri, Ay Gölü Evleri, Büyülü Orman Mahallesi, Kristal Geçit, Şafak Tepeleri, Kraliyet Caddesi, Yıldız Avlusu.
+- `public/party-lab/arena-world-layout.mjs`: durak kimlikleri, sonraki durak, yaklaşık eşit mesafeli kapalı rota, grup renkleri ve yükseltme için ayrılmış arsa koordinatları.
+- `arena-world-preview.html` + `arena-world-preview.mjs`: ayrı Three.js prototipi; ada, göl, şato, merkez köşk, dekoratif köprüler, ağaçlar, lambalar, renkli duraklar, arsa alanları, döndürülebilen kamera, durak seçme ve geçici işaretçinin sonraki durağa hareket testi. KayKit ev/köprü adayları yüklenir. Mevcut City/Arena akışı değiştirilmedi.
+- `test/arena-world-layout.test.mjs`: 44 duraklı kapalı zincir ve 24 arsa için veri testleri. Henüz canlı tarayıcıda doğrulanmadı; karakter yerine geçici işaretçi kullanılıyor. Gece/Gölge, gerçek zar, ekonomi, sunucu oyun durumu ve mini oyunlar sonraki aşamalardır.
+- Prototip adresi (manuel deploy sonrası): https://kekipcity.onrender.com/party-lab/arena-world-preview.html . Bu sadece geliştirme önizlemesidir, nihai oyun City içinde kalacaktır.
