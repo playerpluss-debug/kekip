@@ -47,6 +47,7 @@ const assert=require('node:assert/strict');
    assert.equal(await page.evaluate(()=>document.querySelector('dialog[open]')===null),true);
    await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');
    try{await page.waitForFunction(()=>W.nearby(p)?.kind==='game-terminal',{},{timeout:25000});}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
+   const hudAudit=await page.evaluate(()=>{const bag=document.getElementById('cityInventoryOpen'),chat=[...document.querySelectorAll('button')].find(el=>el.textContent.trim().replace(/^\s*[^\p{L}]+/u,'')==='Sohbet'&&el.getBoundingClientRect().width>0);if(!bag||!chat)return {checked:false};const a=bag.getBoundingClientRect(),b=chat.getBoundingClientRect();if(!a.width||!a.height)return {checked:false};return {checked:true,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};});assert.ok(!hudAudit.overlap,'Inventory overlaps chat');
    await page.screenshot({path:path.join(out,cfg.name+'-actual-room.png')});
    if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');
    await page.waitForFunction(()=>document.querySelector('#game-terminal')?.open);

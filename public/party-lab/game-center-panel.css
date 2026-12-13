@@ -55,3 +55,10 @@ body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 72px)!important;
 
 /* Leave the shared chat button unobstructed. */
 @media(min-width:601px){body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 118px)!important}}
+
+/* The shared city chat moved to the left. Keep the indoor bag next to it, not on top of it. */
+body.city-game-center #cityQuickbar{left:124px!important;bottom:130px!important;max-width:36px}
+body.city-game-center #cityQuickbar .ki-world-top{margin:0;gap:0}
+body.city-game-center #cityQuickbar .ki-world-use{display:none!important}
+@media(min-width:1001px){body.city-game-center #cityQuickbar{bottom:14px!important}}
+@media(max-width:600px) and (max-height:450px){body.city-game-center #cityQuickbar{bottom:80px!important}}
