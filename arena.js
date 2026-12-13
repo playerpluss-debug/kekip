@@ -14,12 +14,12 @@ const defaultSettings=visibility=>({visibility,rounds:matchRoundCount(defaultGam
 function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
  const namespace=io.of('/arena'),rooms=new Map(),membership=new Map(),pending=new Map();
  const fail=(ack,error)=>ack({ok:false,error});
- const member=(account,socket)=>({id:account.id,username:account.username,socketId:socket?.id||null,until:socket?null:now()+reconnectMs,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
- function makeRoom(players,settings,party=false){
+ const member=(account,socket)=>({id:account.id,username:account.username,socketId:socket?.id||null,ready:false,slot:null,cityLook:null,until:socket?null:now()+reconnectMs,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
+ function makeRoom(players,settings,party=false,cityLobby=false){
   if(rooms.size>=roomLimit)throw Error('Şu anda yeni lobi açılamıyor.');
   let code;
   do{code=Array.from({length:5},()=>chars[random(chars.length)]).join('');}while(rooms.has(code));
-  const room={code,players,host:players[0].id,settings,party,phase:'lobby',number:0,round:null,playlist:[],deadline:0,memoryTurns:0,forfeits:[]};
+  players.forEach((p,i)=>p.slot=i);const room={code,players,host:players[0].id,settings,party,cityLobby,phase:'lobby',number:0,round:null,playlist:[],deadline:0,memoryTurns:0,forfeits:[]};
   rooms.set(code,room);
   for(const player of players)membership.set(player.id,room);
   return room;
@@ -29,12 +29,12 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   const challenge=room.phase==='round'?visibleRound(room.round,player.id,t):null;
   if([memoryGame,conflictGame,changeGame,huntGame].includes(challenge?.game)&&challenge.phase==='lit')challenge.matchToken=room.matchId;
   return {
-   code:room.code,phase:room.phase,settings:room.settings,game:room.round?.game||null,availableGames:gameOptions,party:room.party,number:room.number,deadline:room.deadline,
+   code:room.code,phase:room.phase,settings:room.settings,cityLobby:room.cityLobby,game:room.round?.game||null,availableGames:gameOptions,party:room.party,number:room.number,deadline:room.deadline,
    serverTime:t,
    results:result?{id:result.id,games:result.games,standings:result.standings,cancelled:result.cancelled}:null,
    cardMatchId:result?.cards.has(player.id)?result.id:null,
    host:room.players.find(p=>p.id===room.host)?.username,you:player.username,
-   players:room.players.map(p=>({username:p.username,online:!!p.socketId,total:p.total,last:p.last,reaction:p.reaction,answered:room.phase==='round'&&room.round.presses.has(p.id)})),
+   players:room.players.map(p=>({username:p.username,online:!!p.socketId,slot:p.slot,ready:!!p.ready,cityLook:room.cityLobby?p.cityLook:null,total:p.total,last:p.last,reaction:p.reaction,answered:room.phase==='round'&&room.round.presses.has(p.id)})),
    ...(room.phase==='round'&&room.round.game===huntGame?{huntRace:room.players.map(p=>({username:p.username,...huntStats(room.round,p.id)}))}:{}),
    challenge,colorAnswer:room.phase==='summary'&&room.round.game==='color'?{colorImage:room.round.colorImage,odd:room.round.odd}:null,
    lengthAnswer:room.phase==='summary'&&room.round.game==='length'?{targetImage:room.round.targetImage,lengthImage:room.round.lengthImage,odd:room.round.odd}:null,
@@ -49,6 +49,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  }
  function publish(room,t=now()){
   for(const player of room.players)namespace.sockets.get(player.socketId)?.emit('arena:state',state(room,player,t));
+ }
+ async function loadCityLook(room,player){
+  if(!room.cityLobby||typeof accounts.database!=='function')return;
+  try{const db=await accounts.database(),appearance=await require('./wardrobe').readSaved(db,player.id),character=appearance?.character==='golge'?'golge':'gece';const outfit=await require('./home-wardrobe').read(db,{id:player.id,username:player.username},character);if(rooms.get(room.code)!==room||!room.players.includes(player))return;player.cityLook={character,look:outfit.look,saved:outfit.saved};publish(room);}catch(error){console.warn('Arena City look unavailable:',error.message);}
  }
  function remove(room,player){
   const forfeiting=room.phase!=='lobby'&&room.phase!=='final'&&room.settings.games.includes(memoryGame);
@@ -122,7 +126,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
  }
  function returnToLobby(room,t){
   room.phase='lobby';room.deadline=0;room.number=0;room.round=null;room.playlist=[];room.matchId=null;room.memoryTurns=0;room.forfeits=[];room.memoryEntries=[];
-  for(const player of room.players)Object.assign(player,{total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
+  for(const player of room.players)Object.assign(player,{ready:false,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
   publish(room,t);
  }
  function saveRewards(t){
@@ -216,8 +220,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
    const settings=defaultSettings(data.visibility==='public'?'public':'private');
-   const room=makeRoom([member(account,socket)],settings);
-   ack({ok:true,code:room.code});publish(room);
+   const room=makeRoom([member(account,socket)],settings,false,data.city===true);
+   ack({ok:true,code:room.code});publish(room);void loadCityLook(room,room.players[0]);
   });
   bind('join',(data,ack,existing,player,t)=>{
    if(typeof data.code!=='string'||!codePattern.test(data.code))return fail(ack,'Oda kodu geçersiz.');
@@ -226,8 +230,8 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(!room||room.party||room.phase!=='lobby'||room.players.length>=8)return fail(ack,'Lobi kapanmış, dolmuş veya başlamış.');
    if(existing&&!switchable(existing,player))return fail(ack,'Önce mevcut lobiden ayrıl.');
    if(existing)remove(existing,player);
-   room.players.push(member(account,socket));membership.set(account.id,room);
-   ack({ok:true,code:room.code});publish(room);
+   const joined=member(account,socket);joined.slot=Array.from({length:8},(_,i)=>i).find(i=>!room.players.some(p=>p.slot===i));room.players.push(joined);membership.set(account.id,room);
+   ack({ok:true,code:room.code});publish(room);void loadCityLook(room,joined);
   });
   bind('games',(data,ack,room,player)=>{
    if(!player||player.socketId!==socket.id||room.host!==player.id||room.phase!=='lobby')
@@ -238,11 +242,17 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     return fail(ack,'En az bir geçerli mini oyun seç.');
    room.settings.games=gameModes.filter(game=>games.includes(game));
    room.settings.rounds=matchRoundCount(room.settings.games);
+   if(room.cityLobby)for(const p of room.players)p.ready=false;
    ack({ok:true});publish(room);
+  });
+  bind('ready',(data,ack,room,player)=>{
+   if(!room?.cityLobby||room.phase!=='lobby'||player?.socketId!==socket.id||typeof data.ready!=='boolean')return fail(ack,'Hazır durumu yalnızca Arena lobisinde değiştirilebilir.');
+   player.ready=data.ready;ack({ok:true});publish(room);
   });
   bind('start',(_data,ack,room,player,t)=>{
    if(!player||player.socketId!==socket.id||room.host!==player.id||room.phase!=='lobby')return fail(ack,'Maçı oda sahibi başlatabilir.');
    if(room.players.length<2||room.players.some(p=>!p.socketId))return fail(ack,'En az iki oyuncu çevrimiçi olmalı.');
+   if(room.cityLobby&&room.players.some(p=>!p.ready))return fail(ack,'Tüm oyuncular hazır olmalı.');
    room.playlist=buildPlaylist(room.settings.games,room.settings.rounds,random);
    room.matchId=randomUUID();
    ack({ok:true});nextRound(room,t);
@@ -286,7 +296,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   });
   socket.on('disconnect',()=>{
    const room=membership.get(account.id),player=room?.players.find(p=>p.id===account.id);
-   if(player?.socketId===socket.id){player.socketId=null;player.until=now()+reconnectMs;publish(room);}
+   if(player?.socketId===socket.id){player.socketId=null;player.ready=false;player.until=now()+reconnectMs;publish(room);}
   });
  });
  function disconnectAccount(id){
