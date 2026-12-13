@@ -1,11 +1,10 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 8,
+  "iteration": 9,
   "scope": [
-    "stable scalp-anchored stubble mask",
-    "narrower graduated fade",
-    "ear and nape coverage",
-    "preserved continuous crown",
+    "lower nape",
+    "smoother temple contour",
+    "preserved scalp stubble texture",
     "five camera profiles"
   ],
   "visualApproval": false
