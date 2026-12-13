@@ -1,3 +1,4 @@
+import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 import {calibratedHeadMatrix} from './avatar-head-measurements.mjs?v=1';
 // Three distinct lightweight collection prototypes; no changes to the actor's rig.
 export const PREMIUM_PROTOTYPES=Object.freeze({
@@ -52,7 +53,7 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
  try{
   for(const [part,name] of Object.entries(names[ch])){
    if(!slots.includes(part==='left'||part==='right'?'shoes':part))continue;
-   const mesh=model.getObjectByName(name);
+   const mesh=resolvePremiumGarment(model,name);
    if(!mesh?.isSkinnedMesh)throw Error('Missing garment: '+name);
    const original=mesh.geometry,p=original.getAttribute('position');
    if(!p||!original.getAttribute('skinIndex')||!original.getAttribute('skinWeight')||original.morphAttributes.position?.length)throw Error('Unsupported garment: '+name);
