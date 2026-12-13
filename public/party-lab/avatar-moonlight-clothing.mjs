@@ -16,7 +16,7 @@ export function moonlightVertex(part,x,y,z){
   const waist=Math.exp(-((y-.38)**2)/.022)*body;
   const hem=(1-smooth(.06,.24,y))*body;
   const cuff=smooth(.69,1,Math.abs(x));
-  return [x*(1-.075*waist+.10*hem),y-.035*hem,z*(1-.055*waist+.13*hem+.045*cuff)];
+  return [x*(1-.14*waist+.27*hem),y-.075*hem,z*(1-.09*waist+.25*hem+.085*cuff)];
  }
  if(part==='trousers'){
   const taper=Math.sin(Math.PI*y)**2;
