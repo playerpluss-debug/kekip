@@ -1,12 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 24,
+  "iteration": 25,
   "scope": [
-    "third hairstyle V2 continuous crown backing",
-    "flatter staggered forward cards",
-    "denser short fringe",
-    "outward triangle normals",
-    "first two styles unchanged"
+    "third hairstyle V3 irregular forward flow",
+    "staggered root positions and lengths without regular horizontal bands",
+    "finer overlapping locks",
+    "rounded brow-safe fringe",
+    "filled nape and first two styles preserved"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
