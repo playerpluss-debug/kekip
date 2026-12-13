@@ -2,9 +2,9 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {districts,nodes,routePoint,mapMeta} from './arena-world-layout.mjs?v=1';
-import {addKingdomScenery} from './arena-world-scenery.mjs?v=5';
-import {createKingdomArchitecture,buildingLevels} from './arena-world-architecture.mjs?v=1';
-import {createSettlementFrontages} from './arena-world-settlements.mjs?v=1';
+import {addKingdomScenery} from './arena-world-scenery.mjs?v=6';
+import {createKingdomArchitecture,buildingLevels} from './arena-world-architecture.mjs?v=2';
+import {createSettlementFrontages} from './arena-world-settlements.mjs?v=2';
 const $=id=>document.getElementById(id),view=$('view'),status=$('status');
 const audit=window.arenaWorldAudit={...mapMeta,revision:'settlements-06',loadedAssets:[],failedAssets:[],ready:false,selected:1};
 const scene=new T.Scene();scene.background=new T.Color('#9c87c2');scene.fog=new T.FogExp2('#9c87c2',.0026);
@@ -29,6 +29,14 @@ ground.onBeforeCompile=sh=>{
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.105,.20),smoothstep(.18,.77,q)*.25);`);
 };
 const sea=mesh(new T.PlaneGeometry(500,500),mat('#174b76',{roughness:.24,metalness:.18}),0,-5.55,0,1,1,1,scene,false);sea.rotation.x=-Math.PI/2;
+const seaTime={value:0};sea.material.onBeforeCompile=sh=>{
+ sh.uniforms.seaTime=seaTime;
+ sh.vertexShader='varying vec3 seaWorld;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nseaWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader='uniform float seaTime; varying vec3 seaWorld;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 wp=seaWorld.xz;float a=sin(wp.x*.82+wp.y*.53+seaTime*.45+sin(wp.y*.28)*1.5);float b=sin(wp.x*.24-wp.y*1.4-seaTime*.62);
+ float coast=length(wp/vec2(39.0,31.0));float shallow=1.-smoothstep(1.0,1.19,coast);float bands=pow(max(0.,sin(coast*70.+sin(wp.x*.28+wp.y*.3)*1.2-seaTime*.8)),8.0)*shallow;
+ diffuseColor.rgb=mix(diffuseColor.rgb*(.89+.065*a+.04*b),vec3(.045,.24,.32),shallow*.48)+vec3(.065,.13,.15)*bands*.52;`);
+};
 const lake=mesh(new T.CircleGeometry(1,96),mat('#458ac2',{roughness:.18,metalness:.23}),0,-.30,2,12.1,9.1,1,scene,false);lake.rotation.x=-Math.PI/2;
 // Remove artificial concentric water rings; animated lake shader supplies the surface detail.
 const pos=[],idx=[];for(let i=0;i<=352;i++){const t=i/352,p=routePoint(t),a=routePoint(t-.0001),b=routePoint(t+.0001),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);for(const sign of [-1,1])pos.push(p.x-sign*dz/l*1.68,.14,p.z+sign*dx/l*1.68);if(i<352){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
@@ -97,4 +105,4 @@ const loader=new GLTFLoader();function normalize(obj,height){const bounds=new T.
 async function assets(){const base='./arena-world-assets/medieval/';const jobs=[['building_home_A_blue.gltf',root=>{for(const d of districts){const n=nodes.find(n=>n.group===d.id),x=n.x*.75,z=n.z*.75;if(!clear(x,z,1.35)||scenery.relief.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+1.5)||scenery.landmarks.some(p=>Math.hypot(p.x-x,p.z-z)<3.2)||scenery.treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<2.6))continue;const house=normalize(root.clone(true),2.6);house.position.set(x,.15,z);house.rotation.y=Math.atan2(n.x-x,n.z-z);scene.add(house);}}],['building_bridge_A.gltf',root=>{const b=normalize(root,1.1);// Keep the imported bridge as an asset candidate; the two built-in bridges currently span the lake correctly.
  b.name='Bridge candidate (not placed)';}]];await Promise.all(jobs.map(async([name,place])=>{try{const f=await loader.loadAsync(base+name);place(f.scene);audit.loadedAssets.push(name);}catch(e){audit.failedAssets.push(name);console.warn(name,e);}}));audit.assetsSettled=true;}assets();
 status.hidden=true;audit.ready=true;
-let raf;function render(t){if(animation){const a=Math.min(1,(t-animation.start)/620);marker.position.lerpVectors(animation.from,animation.to,a*a*(3-2*a));marker.position.y+=Math.sin(a*Math.PI)*.14;if(a>=1){animation=null;$('step').disabled=false;updateBuilding();}}scenery.update(t);controls.update();renderer.render(scene,camera);if(!audit.rendered){audit.rendered=true;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);controls.dispose();renderer.dispose();},{once:true});
+let raf;function render(t){if(animation){const a=Math.min(1,(t-animation.start)/620);marker.position.lerpVectors(animation.from,animation.to,a*a*(3-2*a));marker.position.y+=Math.sin(a*Math.PI)*.14;if(a>=1){animation=null;$('step').disabled=false;updateBuilding();}}seaTime.value=t*.001;scenery.update(t);controls.update();renderer.render(scene,camera);if(!audit.rendered){audit.rendered=true;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);controls.dispose();renderer.dispose();},{once:true});
