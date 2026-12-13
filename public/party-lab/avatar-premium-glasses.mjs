@@ -7,26 +7,40 @@ export function mountPremiumGlasses(T,model,id){
  const root=new T.Group();root.name='premium-eyewear';root.matrixAutoUpdate=false;root.matrix.copy(matrix);
  const gap=Math.abs(a.x-b.x);
  if(!Number.isFinite(gap)||gap<.01||gap>.30)throw Error('Geçersiz gözlük ölçüsü.');
- // Find the actual front facial surface near the eye line in shell coordinates.
- const p=shell.geometry.getAttribute('position'),v=new T.Vector3();let front=Math.max(a.z,b.z);
- for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-mid.y)<gap*.35&&Math.abs(v.x-mid.x)<gap*1.1)front=Math.max(front,v.z);}
- const z=front+gap*.085,rx=gap*.43,ry=gap*(style.round?.37:.28),thickness=gap*.045;
+ // Fit each lens to its own orbit, excluding the projecting nose.
+ const p=shell.geometry.getAttribute('position'),v=new T.Vector3(),rx=gap*.405,ry=gap*(style.round?.34:.265),thickness=gap*.027;
+ const sides=[a,b].map(eye=>({eye,sign:Math.sign(eye.x-mid.x),front:eye.z,ear:null}));
+ let nose=mid.z;
+ for(let i=0;i<p.count;i++){
+  shell.getVertexPosition(i,v);
+  if(Math.abs(v.x-mid.x)<gap*.13&&Math.abs(v.y-mid.y)<gap*.15)nose=Math.max(nose,v.z);
+  for(const side of sides){
+   const e=side.eye;
+   if(Math.abs(v.x-e.x)<gap*.24&&Math.abs(v.y-e.y)<gap*.27)side.front=Math.max(side.front,v.z);
+   if(Math.abs(v.y-e.y)<gap*.23&&Math.abs(v.z-mid.z)<gap*1.5&&side.sign*(v.x-mid.x)>gap*.65&&(!side.ear||side.sign*v.x>side.sign*side.ear.x))side.ear=v.clone();
+  }
+ }
+ const slope=.22,clearance=gap*.045;
  const resources=[],own=x=>(resources.push(x),x);
  const metal=own(new T.MeshStandardMaterial({color:style.metal,metalness:.65,roughness:.28}));
  const lens=own(new T.MeshStandardMaterial({color:style.lens,transparent:true,opacity:.22,depthWrite:false,roughness:.26,side:T.DoubleSide}));
  function add(g,m,x,y,zz){const o=new T.Mesh(own(g),m);o.position.set(x,y,zz);root.add(o);return o;}
  try{
-  for(const eye of [a,b]){
+  const bridgeEnds=[];
+  for(const {eye,sign,front,ear} of sides){
+   const z=front+clearance,rotation=sign*Math.atan(slope);
    const curve=new T.CatmullRomCurve3(Array.from({length:32},(_,i)=>{const t=i/32*Math.PI*2,k=style.round?1:.55;return new T.Vector3(rx*Math.sign(Math.cos(t))*Math.abs(Math.cos(t))**k,ry*Math.sign(Math.sin(t))*Math.abs(Math.sin(t))**k,0);}),true);
-   add(new T.TubeGeometry(curve,48,thickness,6,true),metal,eye.x,eye.y,z);
+   const frame=add(new T.TubeGeometry(curve,48,thickness,8,true),metal,eye.x,eye.y,z);frame.rotation.y=rotation;
    const shape=new T.Shape();for(let i=0;i<=48;i++){const t=i/48*Math.PI*2,k=style.round?1:.55,x=rx*Math.sign(Math.cos(t))*Math.abs(Math.cos(t))**k,y=ry*Math.sign(Math.sin(t))*Math.abs(Math.sin(t))**k;i===0?shape.moveTo(x,y):shape.lineTo(x,y);}
-   add(new T.ShapeGeometry(shape),lens,eye.x,eye.y,z);
-   const sign=Math.sign(eye.x-mid.x),outer=eye.x+sign*rx;
-   const temple=new T.CatmullRomCurve3([new T.Vector3(outer,eye.y,z),new T.Vector3(outer+sign*gap*.12,eye.y,z-gap*.45),new T.Vector3(outer+sign*gap*.15,eye.y-gap*.05,z-gap*1.25)]);
-   add(new T.TubeGeometry(temple,12,thickness,6,false),metal,0,0,0);
+   const glass=add(new T.ShapeGeometry(shape),lens,eye.x,eye.y,z);glass.rotation.y=rotation;
+   const outer=eye.x+sign*rx*Math.cos(rotation),outerZ=z-rx*Math.abs(Math.sin(rotation));
+   const target=ear?new T.Vector3(ear.x+sign*gap*.035,ear.y,ear.z):new T.Vector3(outer+sign*gap*.13,eye.y-gap*.05,z-gap*1.25);
+   const temple=new T.CatmullRomCurve3([new T.Vector3(outer,eye.y,outerZ),new T.Vector3(outer+sign*gap*.055,eye.y,outerZ-gap*.18),target]);
+   add(new T.TubeGeometry(temple,16,thickness,8,false),metal,0,0,0);
+   bridgeEnds.push(new T.Vector3(eye.x-sign*rx*Math.cos(rotation),eye.y,z+rx*Math.abs(Math.sin(rotation))));
   }
-  const bridge=new T.QuadraticBezierCurve3(new T.Vector3(mid.x-gap*.075,mid.y,z),new T.Vector3(mid.x,mid.y+gap*.11,z),new T.Vector3(mid.x+gap*.075,mid.y,z));
-  add(new T.TubeGeometry(bridge,12,thickness,6,false),metal,0,0,0);head.add(root);
+  const bridge=new T.QuadraticBezierCurve3(bridgeEnds[0],new T.Vector3(mid.x,mid.y+gap*.10,Math.max(nose+clearance,...bridgeEnds.map(v=>v.z))),bridgeEnds[1]);
+  add(new T.TubeGeometry(bridge,16,thickness,8,false),metal,0,0,0);head.add(root);
  }catch(e){for(const r of resources)r.dispose();throw e;}
  let disposed=false;return {dispose(){if(disposed)return;disposed=true;root.removeFromParent();for(const r of resources)r.dispose();}};
 }
