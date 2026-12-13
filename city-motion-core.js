@@ -48,7 +48,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
    scenes?.set(scene,players);
   }
-  return {version:VERSION,self:id,scene,ack:p.seq,players};
+  return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster:[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}))};
  }
  function join(id,account,name,character='gece',selection={},options={}){
   const scope=options.scope==='public'?'public':'party',key=roomFor(account,scope);if(!key)throw Error('Önce bir KEKIP partisine katıl.');
@@ -78,12 +78,15 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(!limited)p.last=t;
   const length=Math.max(1,Math.hypot(b.x,b.y));p.input={x:b.x/length,y:b.y/length,run:b.run};p.seq=b.seq;p.seen=t;keepAlive(p.account,p.key);return true;
  }
- // Server-authoritative proximity, same room and same region only.
- function chatAudience(id,radius=8){
-  const p=members.get(id);if(!p||roomFor(p.account,p.scope)!==p.key)return null;
+ // Resolve every chat channel against current authenticated room membership.
+ function chatAudience(id,radius=8,channel='nearby',target=null){
+  const p=members.get(id);if(!p||roomFor(p.account,p.scope)!==p.key||!['nearby','general','private'].includes(channel))return null;
   const scene=p.regions.current,room=rooms.get(p.key);
-  const recipients=[...room.values()].filter(a=>a.regions.current===scene&&roomFor(a.account,a.scope)===a.key&&Math.hypot(a.x-p.x,a.y-p.y)<=radius).map(a=>a.id);
-  return {scene,recipients,sender:p.id};
+  const eligible=[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key);
+  const peer=channel==='private'?eligible.find(a=>a.id===target&&a.id!==id):null;
+  if(channel==='private'&&!peer)return null;
+  const recipients=eligible.filter(a=>channel==='general'||(channel==='private'?(a.id===id||a.id===peer.id):(a.regions.current===scene&&Math.hypot(a.x-p.x,a.y-p.y)<=radius))).map(a=>a.id);
+  return {scene,recipients,sender:p.id,senderName:p.name,target:peer?.id||null,targetName:peer?.name||null};
  }
  function fishingPosition(account){const p=members.get(accounts.get(account));return p&&roomFor(account,p.scope)===p.key?{id:p.id,scene:p.regions.current,x:p.x,y:p.y,fishingId:p.fishing?.id??null}:null;}
  function beginFishing(account,id,target,rod,ttl=60000){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.regions.current!=='city'||p.fishing)return false;const actual=World.fishingShoreTarget(p);if(!actual||actual.waterBody!==target.waterBody)return false;p.input={x:0,y:0,run:false};p.mode='idle';p.fishing={id,phase:rod?'cast':'preparing',since:now(),until:now()+ttl,direction:actual.direction,cast:actual.cast,rod:rod||'bamboo_rod'};return true;}
