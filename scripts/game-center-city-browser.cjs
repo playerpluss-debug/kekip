@@ -29,6 +29,16 @@ const assert=require('node:assert/strict');
  for(const cfg of [{name:'desktop-gece',width:1280,height:800,character:'gece'},{name:'mobile-golge',width:390,height:844,character:'golge',isMobile:true,hasTouch:true}]){
   const page=await browser.newPage({viewport:{width:cfg.width,height:cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch,extraHTTPHeaders:{'x-city-qa-character':cfg.character}});
   const errors=[],warnings=[],failed=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type())&&warnings.length<35)warnings.push(m.text());});page.on('requestfailed',r=>{if(failed.length<25)failed.push({url:r.url(),reason:r.failure()?.errorText});});
+  await page.route(origin+'/socket.io/socket.io.js',r=>r.fulfill({contentType:'application/javascript',body:`
+   window.io=()=>{const handlers={};let state=null;const api={connected:false,on(e,fn){handlers[e]=fn;return this;},timeout(){return this;},connect(){this.connected=true;queueMicrotask(()=>handlers.connect?.());},disconnect(){this.connected=false;handlers.disconnect?.();},emit(e,d,ack){
+    if(e==='arena:resume'){ack(null,{ok:false,error:'Kayıtlı lobi yok.'});return;}
+    if(e==='arena:city-rooms'){ack(null,{ok:true,rooms:[]});return;}
+    if(e==='arena:create'){state={code:'ABC23',cityLobby:true,phase:'lobby',settings:{games:['reflex'],rounds:6},availableGames:[{id:'reflex',title:'Refleks Testi'}],host:'qa',you:'qa',players:[{username:'qa',slot:0,online:true,ready:false}],serverTime:Date.now()};}
+    if(e==='arena:ready'&&state)state.players[0].ready=d.ready;
+    if(e==='arena:leave'){state=null;ack(null,{ok:true});return;}
+    ack(null,{ok:true});if(state)handlers['arena:state']?.(JSON.parse(JSON.stringify(state)));
+   }};return api;};
+  `}));
   await page.route(origin+'/party-lab/city.html?*',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(root,'party-lab/city.html'),'utf8').replace('<title>','<script type="importmap">{"imports":{"three":"/__three/build/three.module.js"}}</script><title>')}));
   await page.route('https://esm.sh/three@0.170.0**',async r=>{const p=new URL(r.request().url()).pathname.replace('/three@0.170.0','')||'/build/three.module.js';const f=path.resolve(vendor,'.'+p);if(!f.startsWith(vendor+path.sep)||!fs.existsSync(f))return r.abort();return r.fulfill({status:302,headers:{location:origin+'/__three'+p,'access-control-allow-origin':'*'}});});
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async r=>{const p=new URL(r.request().url()).pathname.split('/build/').pop();return r.fulfill({status:302,headers:{location:origin+'/__three/build/'+p,'access-control-allow-origin':'*'}});});
@@ -54,6 +64,19 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#game-list .gc-card').count(),14);assert.equal(await page.locator('#game-list [aria-disabled=true]').count(),13);assert.equal(await page.locator('#game-list a[href]').count(),0);assert.equal(await page.locator('#game-list button[data-game-id=arena]').count(),1);assert.equal(await page.locator('.gc-filter').count(),0);const beforeGame=page.url();await page.locator('#game-list .gc-card').first().click({force:true});assert.equal(page.url(),beforeGame);
    await page.waitForFunction(()=>[...document.querySelectorAll('#game-list img')].every(i=>i.complete&&i.naturalWidth>0));
    await page.screenshot({path:path.join(out,cfg.name+'-actual-panel.png')});
+   const beforeLobby=await page.evaluate(()=>({x:p.x,y:p.y,scene:W.sceneId}));
+   await page.locator('#game-list button[data-game-id=arena]').click();
+   await page.waitForFunction(()=>document.querySelector('.gca-entry')&&!document.querySelector('.gca-entry').hidden);
+   await page.locator('.gca-entry form').first().locator('button[type=submit]').click();
+   await page.waitForFunction(()=>document.querySelector('#game-terminal .cal-embedded')&&!document.querySelector('#game-terminal .cal-embedded').hidden);
+   assert.equal(await page.locator('#game-terminal .cal-slot').count(),8);
+   assert.equal(page.url(),beforeGame);
+   await page.locator('#game-terminal .cal-ready').click();
+   await page.waitForFunction(()=>document.querySelector('#game-terminal .cal-ready')?.dataset.ready==='true');
+   await page.locator('#game-terminal .cal-back').click();
+   await page.waitForFunction(()=>document.querySelector('#game-terminal').open&&!document.querySelector('#game-terminal').classList.contains('gc-arena-open'));
+   assert.equal(page.url(),beforeGame);
+   assert.deepEqual(await page.evaluate(()=>({x:p.x,y:p.y,scene:W.sceneId})),beforeLobby);
    await page.locator('#game-close').click();
    await page.waitForFunction(()=>!document.querySelector('#game-terminal').open);
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
