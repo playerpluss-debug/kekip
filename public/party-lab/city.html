@@ -502,7 +502,7 @@ if(city30Requested){
   }:null;
   const localClothingFactory=async(rig,{signal})=>{
    // Account wardrobe is authoritative on every city entry, including return from a home.
-   try{const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=5');const look=await mountAccountCityLook(rig,{signal,allowLocalHair:cityAvatarParams.get('hair')!=='0'});if(look||signal?.aborted)return look;}catch(error){if(!signal?.aborted)console.warn('Account wardrobe unavailable',error);}
+   try{const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=6');const look=await mountAccountCityLook(rig,{signal,allowLocalHair:cityAvatarParams.get('hair')!=='0'});if(look||signal?.aborted)return look;}catch(error){if(!signal?.aborted)console.warn('Account wardrobe unavailable',error);}
    if(!cityClothingRequested||signal?.aborted)return null;const clothes=await import('./avatar-clothing-3d.mjs?v=2');return signal?.aborted?null:clothes.mountCityClothing(rig,rig.character);
   };
   city30Renderer=view.createAvatar30CityRenderer({localHairFactory,localFaceFactory,localClothingFactory,resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=15')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;
