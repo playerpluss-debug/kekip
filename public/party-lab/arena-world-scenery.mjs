@@ -1,6 +1,7 @@
-// Enchanted Kingdom environment pass 02. Only visual objects; route/economy stay independent.
+import {addKingdomTerrain} from './arena-world-terrain.mjs?v=1';
+// Enchanted Kingdom environment pass 04. Only visual objects; route/economy stay independent.
 export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture}){
- const group=new T.Group();group.name='Kingdom environment 02';scene.add(group);
+ const group=new T.Group();group.name='Kingdom environment 04';scene.add(group);
  const material=new Map();const m=(c,e=0)=>{const k=c+':'+e;if(!material.has(k))material.set(k,new T.MeshStandardMaterial({color:c,roughness:.82,emissive:e?c:0,emissiveIntensity:e}));return material.get(k)};
  const cube=new T.BoxGeometry(1,1,1),rock=new T.IcosahedronGeometry(1,0),leaf=new T.IcosahedronGeometry(1,1),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,12),crystal=new T.OctahedronGeometry(1,0);
  const batches=new Map(),dummy=new T.Object3D();let seed=19072;
@@ -41,9 +42,12 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture}){
  for(const d of districts){const ns=nodes.filter(n=>n.group===d.id);const mid=ns[1];const inward={x:mid.x*.77,z:mid.z*.77};let place=null;for(let i=0;i<60;i++){const a=i*2.399,r=Math.sqrt(i)*.66,x=inward.x+Math.cos(a)*r,z=inward.z+Math.sin(a)*r;if(clear(x,z,1.6)&&inIsland(x,z,2)&&treeSpots.every(p=>Math.hypot(x-p.x,z-p.z)>2.1)&&landmarks.every(p=>Math.hypot(x-p.x,z-p.z)>3.6)){place={x,z};break;}}if(!place)continue;const {x,z}=place;landmarks.push({x,z,group:d.id});const yaw=Math.atan2(mid.x-x,mid.z-z);
  const model=architecture.landmark(d.id);model.root.position.set(x,.13,z);model.root.rotation.y=yaw;group.add(model.root);if(model.rotor)rotors.push(model.rotor);
  }
- for(let i=0;i<1300&&treeSpots.length<62;i++){const x=(rand()-.5)*72,z=(rand()-.5)*56,s=.66+rand()*.52;if(!inIsland(x,z,1.7)||!clear(x,z,1.1)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<2.5)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<3.0))continue;const d=districts.find(d=>d.id===nodes.filter(n=>n.group).reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a).group);const pine=d.id==='orman'||d.id==='kristal'||rand()<.24;tree(x,z,s,pine,d.id==='gul'?['#e99ac1','#c97ca9','#f0b7cc']:d.id==='safak'?['#e3a45d','#c27d63','#f1c078']:['#a761c8','#c589e5','#b476d3','#d5a6ea']);treeSpots.push({x,z});}
+ const terrain=addKingdomTerrain(T,{scene:group,nodes,landmarks});
+ const relief=[...terrain.beds,...terrain.hills];
+ const outsideRelief=(x,z,r)=>relief.every(p=>Math.hypot(x-p.x,z-p.z)>r+p.radius+.25);
+ for(let i=0;i<1900&&treeSpots.length<62;i++){const x=(rand()-.5)*72,z=(rand()-.5)*56,s=.66+rand()*.52;if(!inIsland(x,z,1.7)||!clear(x,z,1.1)||!outsideRelief(x,z,1.2)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<2.5)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<3.0))continue;const d=districts.find(d=>d.id===nodes.filter(n=>n.group).reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a).group);const pine=d.id==='orman'||d.id==='kristal'||rand()<.24;tree(x,z,s,pine,d.id==='gul'?['#e99ac1','#c97ca9','#f0b7cc']:d.id==='safak'?['#e3a45d','#c27d63','#f1c078']:['#a761c8','#c589e5','#b476d3','#d5a6ea']);treeSpots.push({x,z});}
  // Flower beds and warm path lamps. Preserve all route tiles and plots.
- for(const n of nodes){const dx=Math.sin(n.yaw),dz=Math.cos(n.yaw),x=n.x+dz*2.2,z=n.z-dx*2.2;if(Math.hypot(x/1.15,(z-2)/.86)<13||Math.abs(x)<6.5&&Math.abs(z+12.1)<4.5)continue;for(let j=0;j<5;j++){const X=x+(rand()-.5)*.8,Z=z+(rand()-.5)*.8;L('#60865d',X,.09,Z,.19,.13,.19);L(['#b979d8','#dba7ed','#f0d1ef'][j%3],X,.24,Z,.12,.15,.12);}}
+ for(const n of nodes){const dx=Math.sin(n.yaw),dz=Math.cos(n.yaw),x=n.x+dz*2.2,z=n.z-dx*2.2;if(Math.hypot(x/1.15,(z-2)/.86)<13||Math.abs(x)<6.5&&Math.abs(z+12.1)<4.5||!outsideRelief(x,z,.6)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<2.2)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<1.1))continue;for(let j=0;j<5;j++){const X=x+(rand()-.5)*.8,Z=z+(rand()-.5)*.8;L('#60865d',X,.09,Z,.19,.13,.19);L(['#b979d8','#dba7ed','#f0d1ef'][j%3],X,.24,Z,.12,.15,.12);}}
  for(const b of batches.values()){const o=new T.InstancedMesh(b.g,b.a,b.rows.length);b.rows.forEach(([x,y,z,w,h,d,ry,rz],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,ry,rz);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});o.castShadow=true;o.receiveShadow=true;group.add(o);}
- return {landmarks,treeSpots,stats:{trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=1.9-3.8*((seconds*.65+f.phase)%1);}};
+ return {landmarks,treeSpots,relief,stats:{terrain:terrain.stats,trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=1.9-3.8*((seconds*.65+f.phase)%1);}};
 }
