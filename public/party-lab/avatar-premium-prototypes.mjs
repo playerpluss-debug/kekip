@@ -12,7 +12,7 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 export function garmentVertex(id,part,x,y,z){
  const edge=smooth(.45,.95,Math.abs(x)),middle=Math.sin(Math.PI*y)**2,hem=1-smooth(.03,.23,y);
  if(id==='neon'){
-  if(part==='top'){const torso=1-smooth(.47,.76,Math.abs(x)),puff=Math.sin(Math.PI*y)**2;return [x*(1+.13*edge+.09*puff*torso-.08*hem*torso),y+.075*hem*torso,z*(1+.24*edge+.15*puff*torso)];}
+  if(part==='top'){const torso=1-smooth(.47,.76,Math.abs(x)),puff=Math.sin(Math.PI*y)**2;return [x*(1+.13*edge+.09*puff*torso-.08*hem*torso),y+.075*hem*torso,z*(1+.29*edge+.22*puff*torso)];}
   if(part==='bottom')return [x*(1+.045*middle),y,z*(1+.035*middle)];
   return [x*(1+.085*middle),y,z*(1+.055*middle)];
  }
@@ -22,7 +22,7 @@ export function garmentVertex(id,part,x,y,z){
   return [x*(1+.05*middle),y,z*(1+.075*middle)];
  }
  if(id==='street'){
-  if(part==='top'){const torso=1-smooth(.43,.72,Math.abs(x));return [x*(1+.16*middle+.19*hem*torso),y-.14*hem*torso,z*(1+.23*middle+.20*hem*torso)];}
+  if(part==='top'){const torso=1-smooth(.43,.72,Math.abs(x));return [x*(1+.20*middle+.22*hem*torso),y-.14*hem*torso,z*(1+.23*middle+.20*hem*torso)];}
   if(part==='bottom')return [x*(1+.15*middle+.12*hem),y-.045*hem,z*(1+.23*middle)];
   return [x*(1+.11*middle),y,z*(1+.09*middle)];
  }
@@ -65,7 +65,14 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
     const [a,d,e]=garmentVertex(id,part,x,y,z);v.setXYZ(i,c.x+a*s.x*.5,b.min.y+d*s.y,c.z+e*s.z*.5);
     const col=colors[0].clone();
     const panelBlend=part==='top'?.20*smooth(.55,.95,y):part==='bottom'?.12*smooth(.3,.85,y):.10*smooth(.2,.9,y);
-    col.lerp(colors[1],panelBlend);rgb.set([col.r,col.g,col.b],i*3);
+    col.lerp(colors[1],panelBlend);
+    if(part==='top'){
+     const torso=1-smooth(.46,.76,Math.abs(x)),edge=smooth(.75,.95,Math.abs(x)),hem=1-smooth(.025,.14,y);
+     if(id==='neon'){col.lerp(colors[1],.60*edge+.24*hem*torso);col.lerp(colors[0],.35*Math.exp(-((x)**2)/.004)*torso);}
+     if(id==='guardian'){col.lerp(colors[1],.55*smooth(.52,.83,y)*edge);col.lerp(colors[0],.45*hem);}
+     if(id==='street'){col.lerp(colors[1],.55*smooth(.61,.88,y)*torso+.18*edge);col.lerp(colors[0],.30*hem);}
+    }
+    rgb.set([col.r,col.g,col.b],i*3);
    }
    g.setAttribute('color',new T.BufferAttribute(rgb,3));v.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
    const mat=own(new T.MeshStandardMaterial({vertexColors:true,roughness:part==='left'||part==='right'?.55:.78,metalness:id==='guardian'?.13:.03}));
