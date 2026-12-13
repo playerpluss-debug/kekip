@@ -1,14 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 33,
+  "iteration": 34,
   "scope": [
-    "four existing premium collections with compatible hairstyles",
-    "full-body four-angle visual review",
-    "walk run jump and seated",
-    "each product independently removable and selectable",
-    "hat and clip exclusivity",
-    "three hair source hashes protected",
-    "no pricing or sale changes"
+    "street jacket relaxed outer shell and longer hem",
+    "preserve other collection designs and hair geometry",
+    "verify all collection product selection and motion",
+    "city keyboard jump regression updated",
+    "no pricing or sales changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
