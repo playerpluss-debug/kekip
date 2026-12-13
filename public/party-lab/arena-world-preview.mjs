@@ -42,7 +42,20 @@ for(const n of nodes){const g=new T.Group();g.position.set(n.x,.19,n.z);g.rotati
 }
 function tower(x,z,r,h,parent){cyl(stone,x,h/2,z,r,h,parent);cyl(gold,x,h,z,r*1.1,.18,parent);mesh(cone,roof,x,h+r*.95,z,r*1.3,r*2.1,r*1.3,parent);mesh(ball,gold,x,h+r*2.02,z,.12,.12,.12,parent);box(glow,x,h*.65,z+r*.97,.28,.65,.08,parent);}
 const castle=new T.Group();castle.position.set(0,.15,-12.1);castle.scale.set(1.18,1.45,1.13);scene.add(castle);box(stone,0,.35,0,9,.7,5.6,castle);box(cream,0,2.15,0,5.8,3.4,3.9,castle);box(roof,0,4,0,6,.45,4,castle);for(const x of [-3.35,3.35])for(const z of [-1.85,1.85])tower(x,z,.87,3.9,castle);tower(0,-.55,1.15,5.5,castle);tower(-1.55,-1.15,.61,4.9,castle);tower(1.55,-1.15,.61,4.9,castle);for(const x of [-3.35,3.35])for(const z of [-1.85,1.85]){cyl(gold,x,3.76,z,.94,.09,castle);for(let j=0;j<6;j++){const a=j*Math.PI/3;box(cream,x+Math.cos(a)*.78,3.92,z+Math.sin(a)*.78,.21,.22,.21,castle);}}box(wood,0,1.45,2,.92,2.15,.15,castle);for(let x=-2.2;x<=2.3;x+=1.1)if(Math.abs(x)>.3)box(glow,x,2.65,2,.36,.68,.12,castle);
-const pavilion=new T.Group();pavilion.position.set(0,-.1,2);pavilion.scale.set(1.02,1.24,1.02);scene.add(pavilion);cyl(stone,0,0,0,2.4,.55,pavilion);for(let i=0;i<8;i++){const a=i*Math.PI/4;cyl(cream,Math.cos(a)*1.65,1.4,Math.sin(a)*1.65,.12,2.5,pavilion);}mesh(cone,roof,0,3.1,0,2.35,1.6,2.35,pavilion);cyl(gold,0,2.48,0,2.13,.15,pavilion);mesh(ball,gold,0,4,0,.18,.22,.18,pavilion);
+const pavilion=new T.Group();pavilion.name='Moon lake royal rotunda';pavilion.position.set(0,-.1,2);scene.add(pavilion);
+cyl(stone,0,-.02,0,3.18,.55,pavilion);cyl(cream,0,.28,0,3.04,.20,pavilion);cyl(mat('#8e739f'),0,.42,0,2.38,.18,pavilion);
+cyl(stone,0,.56,0,2.04,.17,pavilion);cyl(cream,0,.70,0,1.78,.16,pavilion);
+for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8,x=Math.cos(a)*1.60,z=Math.sin(a)*1.60;
+ cyl(gold,x,.85,z,.24,.17,pavilion);cyl(cream,x,2.04,z,.15,2.3,pavilion);cyl(gold,x,3.20,z,.24,.15,pavilion);
+ mesh(ball,mat(i%2?'#ba76c9':'#e8a5d8'),Math.cos(a)*2.46,.62,Math.sin(a)*2.46,.27,.28,.27,pavilion);
+}
+cyl(gold,0,3.35,0,2.05,.20,pavilion);cyl(roof,0,3.50,0,1.98,.16,pavilion);
+const dome=mesh(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),mat('#9060c6',{roughness:.38,metalness:.15}),0,3.58,0,1.99,1.38,1.99,pavilion);
+for(let j=0;j<8;j++){const a=j*Math.PI/4,pts=[];for(let i=0;i<=18;i++){const t=i*Math.PI/36;pts.push(new T.Vector3(Math.sin(t)*2.015*Math.cos(a),3.58+Math.cos(t)*1.40,Math.sin(t)*2.015*Math.sin(a)));}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,.045,6,false),gold,0,0,0,1,1,1,pavilion);}
+mesh(ball,gold,0,5.04,0,.20,.27,.20,pavilion);mesh(cone,gold,0,5.35,0,.09,.38,.09,pavilion);
+cyl(gold,0,.94,0,.65,.18,pavilion);mesh(new T.OctahedronGeometry(1),mat('#ffd7a2',{emissive:'#ffb95b',emissiveIntensity:1.4,roughness:.28}),0,1.57,0,.43,.76,.43,pavilion);
+for(let i=0;i<32;i++){const a=i*Math.PI/16;if(Math.abs(Math.sin(a))<.23)continue;const x=Math.cos(a)*2.95,z=Math.sin(a)*2.95;cyl(cream,x,.70,z,.08,.52,pavilion);if(i%2===0)mesh(ball,gold,x,1,z,.095,.095,.095,pavilion);}
+
 function bridge(x1,x2){
  const g=new T.Group();g.position.set((x1+x2)/2,.2,2);scene.add(g);const len=x2-x1,steps=24;
  const height=t=>.86*Math.sin(t*Math.PI);
@@ -57,10 +70,17 @@ function clear(x,z,r){return nodes.every(n=>Math.hypot(x-n.x,z-n.z)>r+1.9&&(!n.p
 const architecture=createKingdomArchitecture(T);
 const settlements=createSettlementFrontages(T,{scene,nodes,architecture});audit.settlements=settlements.stats;
 const scenery=addKingdomScenery(T,{scene,nodes,districts,lake,architecture});audit.scenery=scenery.stats;
-// Stone terraces, illuminated royal facade and formal stairs are decorative only.
-for(let i=0;i<5;i++)box(stone,0,.09+i*.11,-8.68-i*.23,3.3,.18+i*.20,.33);
-for(const x of [-2.6,2.6]){box(gold,x,2.4,-9.96,.14,2.4,.16);box(roof,x,2.45,-9.87,.73,1.2,.10);box(glow,x,2.63,-9.80,.30,.36,.05);}
-for(const x of [-3.35,3.35]){box(glow,x,2.45,-9.36,.21,.58,.09);box(gold,x,3.95,-9.36,.55,.11,.10);}
+// Royal facade and stairs: all parts share castle-local transforms.
+for(let i=0;i<7;i++)box(stone,0,.08+i*.085,4.04-i*.22,3.4,.16+i*.17,.26,castle);
+const archShape=new T.Shape();archShape.moveTo(-.60,0);archShape.lineTo(.60,0);archShape.lineTo(.60,1.35);archShape.absarc(0,1.35,.60,0,Math.PI,false);archShape.closePath();
+const doorGeo=new T.ExtrudeGeometry(archShape,{depth:.075,bevelEnabled:false});
+mesh(doorGeo,mat('#ffe0a4',{emissive:'#f7a85f',emissiveIntensity:1.15}),0,.62,2.03,1,1,1,castle);
+const archOutline=new T.TorusGeometry(.66,.075,8,24,Math.PI);mesh(archOutline,gold,0,1.97,2.13,1,1,1,castle);
+for(const x of [-.66,.66])box(gold,x,1.30,2.13,.13,1.42,.14,castle);
+for(const x of [-2.52,-1.28,1.28,2.52]){box(gold,x,1.84,2.07,.12,2.43,.14,castle);box(roof,x,2.60,2.17,.63,.94,.08,castle);mesh(ball,gold,x,2.68,2.23,.11,.12,.05,castle);}
+for(const x of [-2.05,2.05]){box(stone,x,3.83,1.86,1.15,1.15,1.06,castle);mesh(cone,roof,x,4.57,1.86,.88,1.08,.88,castle);box(glow,x,4.03,2.41,.27,.46,.07,castle);}
+for(const x of [-3.35,3.35]){for(const y of [1.42,2.64]){box(glow,x,y,2.73,.24,.52,.09,castle);box(gold,x,y-.30,2.75,.42,.075,.13,castle);}}
+box(gold,0,3.73,2.10,5.85,.13,.13,castle);
 for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=.38+rand()*.51,x=Math.cos(a)*10.5*r,z=2+Math.sin(a)*7.8*r;if(Math.abs(z-2)<1.4||Math.hypot(x,z-2)<3.2)continue;const pad=mesh(new T.CircleGeometry(.26,12),mat('#72a76d'),x,-.26,z,1,1,1,scene,false);pad.rotation.x=-Math.PI/2;mesh(ball,mat(i%2?'#df9ed5':'#f6c6e5'),x,-.18,z,.13,.11,.13,scene,false);}
 for(const n of nodes.filter(n=>n.id%4===1)){const x=n.x*.91,z=n.z*.91;if(Math.hypot(x,z-2)<12||scenery.relief.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+.5)||scenery.treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<1.1)||scenery.landmarks.some(p=>Math.hypot(p.x-x,p.z-z)<1.8))continue;cyl(wood,x,.83,z,.075,1.6);box(gold,x,1.62,z,.37,.1,.37);box(glow,x,1.84,z,.26,.35,.26);mesh(cone,roof,x,2.08,z,.25,.20,.25);}
 const marker=new T.Group();cyl(gold,0,.15,0,.42,.23,marker);mesh(ball,mat('#8e51d4'),0,.72,0,.43,.55,.43,marker);mesh(ball,cream,0,1.31,0,.33,.34,.33,marker);scene.add(marker);
