@@ -1,7 +1,7 @@
 // Only explicitly enabled experimental pairs can coexist in preview.
 // Keep the chosen hairstyle; never hide or deform it silently.
 export function canPreviewHeadwear(hat,hairId='none'){
- return !hat||hat==='none'||hairId==='none'||(hat==='moonlight'&&hairId==='longNatural')||(hat==='neon'&&hairId==='ponyNatural')||(['guardian','street'].includes(hat)&&['naturalLayers','sideSweep','curlsPreview03'].includes(hairId));
+ return !hat||hat==='none'||hairId==='none'||(hat==='moonlight'&&hairId==='longNatural')||(hat==='neon'&&hairId==='ponyNatural')||(['guardian','street'].includes(hat)&&['naturalLayers','sideSweep','shortCurls'].includes(hairId));
 }
 export function reconcileHeadwear(look,hairId='none'){
  const next={...look},removed=[];
