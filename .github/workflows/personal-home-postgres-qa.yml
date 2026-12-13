@@ -1,0 +1,41 @@
+name: Personal home PostgreSQL QA
+on:
+  push:
+    branches: [city-personal-homes-integration, city-personal-homes-release]
+    paths:
+      - 'accounts.js'
+      - 'home-*.js'
+      - 'personal-homes.js'
+      - 'scripts/personal-home-postgres.cjs'
+      - '.github/workflows/personal-home-postgres-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa_local_only
+          POSTGRES_DB: kekip_home_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa -d kekip_home_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://qa:qa_local_only@127.0.0.1:5432/kekip_home_qa
+      KEKIP_HOME_DB_QA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false socket.io-client@4.8.1
+      - run: node scripts/personal-home-postgres.cjs

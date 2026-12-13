@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../public/party-lab/home-studio.html',import.meta.url),'utf8');
+const start=html.indexOf('function collectionName('),end=html.indexOf('function productImage(',start);
+assert.ok(start>=0&&end>start);
+const {filterShopItems}=new Function(html.slice(start,end)+';return {filterShopItems}')();
+const sample=[{userData:{name:'Çiçek Puf',collection:'lavender-life',category:'Oturma',owned:true}},{userData:{name:'Gece Lambası',collection:'midnight',category:'Aydınlatma',owned:false}},{userData:{name:'Yatak',category:'Yatak odası'}}];
+test('shop only lists collection furniture and filters Turkish text',()=>{assert.equal(filterShopItems(sample).length,2);assert.deepEqual(filterShopItems(sample,{search:'ÇİÇEK'}),[sample[0]]);assert.equal(filterShopItems(sample,{search:'yok'}).length,0)});
+test('collection, category and ownership filters combine',()=>{assert.deepEqual(filterShopItems(sample,{collection:'midnight',category:'Aydınlatma',ownership:'new'}),[sample[1]]);assert.deepEqual(filterShopItems(sample,{ownership:'owned'}),[sample[0]]);assert.equal(filterShopItems(sample,{collection:'midnight',ownership:'owned'}).length,0)});
+test('modal uses lazy image generation, shared renderer, and stops pending thumbnail work on close',()=>{assert.match(html,/<dialog id="shop"/);assert.match(html,/new IntersectionObserver/);assert.match(html,/stopThumbnails\(\);closeDetail\(\)/);assert.equal((html.match(/new T\.WebGLRenderer\(/g)||[]).length,1)});

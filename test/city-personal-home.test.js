@@ -1,0 +1,8 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const homes=require('../public/party-lab/city-personal-home'),world=require('../public/party-lab/city-world-1301');
+const store=()=>({value:null,setItem(k,v){this.value=v},getItem(){return this.value},removeItem(){this.value=null}});
+test('all current residential doors are accessible without modifying city collision data',()=>{const entries=homes.entries(world);assert.ok(entries.length>=14);for(const e of entries){assert.ok(world.free(e.x,e.y));assert.equal(homes.nearby(world,e.entry)?.id,e.id)}assert.equal(homes.entries(world),entries)});
+test('return only restores a known door, with safe city query options',()=>{const s=store(),door=homes.entries(world)[0];homes.remember(s,door,'?facecore=1&evil=https://example.com');assert.equal(homes.returnUrl(s),'./city.html?facecore=1&homeReturn=1');assert.deepEqual(homes.consumeReturn(world,s,'?homeReturn=1'),door.entry);assert.equal(homes.consumeReturn(world,s,'?homeReturn=1'),null)});
+test('expired or fabricated door references cannot restore position',()=>{const s=store();homes.remember(s,{id:'invalid'},'',Date.now());assert.equal(homes.consumeReturn(world,s,'?homeReturn=1'),null);homes.remember(s,homes.entries(world)[0],'',Date.now()-5*60*60*1000);assert.equal(homes.readReturn(s),null)});
+test('home routes accept only existing character names and only city doors',()=>{assert.equal(homes.homeUrl('gece'),'./home-studio.html?account=1&character=gece');assert.equal(homes.homeUrl('other'),'./home-studio.html?account=1');assert.deepEqual(homes.entries({...world,sceneId:'shop-interior'}),[])});
