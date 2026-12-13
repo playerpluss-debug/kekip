@@ -1,14 +1,11 @@
 {
   "revision": "golge-strand-sculpt-01",
-  "iteration": 4,
+  "iteration": 5,
   "scope": [
-    "41 independent locks",
-    "buried roots and tapered radial thickness",
-    "blended side and nape tips",
-    "lower nape and softly staggered fringe",
-    "welded ring seam normals",
-    "standard studio screenshot and five profiles",
-    "dye and cleanup"
+    "preserved V4 lock geometry",
+    "per-lock longitudinal UV and fine mipmapped bump texture",
+    "dye and texture disposal",
+    "standard studio screenshot and five profiles"
   ],
   "visualApproval": false
 }
