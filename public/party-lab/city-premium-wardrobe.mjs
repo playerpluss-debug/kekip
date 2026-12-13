@@ -1,7 +1,7 @@
 // Isolated integration adapter. Not imported by the live city yet.
 // The caller must supply account-verified entitlements; local presets are never authorization.
-import {validLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=29';
-import {checkOwnership,getProduct,lookToProductIds} from './avatar-premium-catalog.mjs?v=12';
+import {validLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=30';
+import {checkOwnership,getProduct,lookToProductIds} from './avatar-premium-catalog.mjs?v=13';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=4';
 export function prepareCityWardrobe(character,look,{ownedIds=[],hairId='none',preview=false}={}){
  if(!validLook(character,look))return {ok:false,reason:'invalid-look'};
