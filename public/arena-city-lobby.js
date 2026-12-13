@@ -28,14 +28,14 @@
  function deactivate(){
   if(!root)return;stopCountdown();root.hidden=true;if(settings.open)settings.close();
   if(picker&&pickerHome&&picker.parentElement!==pickerHome)pickerHome.prepend(picker);
-  document.documentElement.classList.remove('cal-active');state=null;actions=null;
+  document.documentElement.classList.remove('cal-active');const main=document.getElementById('arena');if(main)main.inert=document.documentElement.classList.contains('cae-active');state=null;actions=null;
  }
  function render(data,handlers){
   if(!data?.cityLobby||!['lobby','countdown'].includes(data.phase)){deactivate();return}
-  if(!root)mount();state=data;actions=handlers;root.hidden=false;document.documentElement.classList.add('cal-active');
+  if(!root)mount();state=data;actions=handlers;root.hidden=false;document.getElementById('arena').inert=true;document.documentElement.classList.add('cal-active');
   picker??=document.getElementById('arenaGamePicker');pickerHome??=picker?.parentElement;if(picker&&picker.parentElement!==settings)settings.append(picker);
   const starting=data.phase==='countdown';if((data.host!==data.you||starting)&&settings.open)settings.close();selectionInfo.textContent=data.settings.games.length+' mini oyun seçili · '+data.settings.rounds+' tur';settings.dataset.saving=String(!!handlers.saving);root.dataset.countdown=String(starting);if(starting){countdown.hidden=false;const now=performance.now();const estimate=clockAnchor?.deadline===data.deadline?clockAnchor.serverAt+now-clockAnchor.localAt:data.serverTime;clockAnchor={deadline:data.deadline,serverAt:Math.max(estimate,data.serverTime),localAt:now};if(!frame)paintCountdown();}else stopCountdown();
-  code.textContent='Oda Kodu · '+data.code+'  ▢';count.textContent=data.players.length+' / 8 oyuncu';invite.disabled=!!data.party||starting;back.disabled=starting;
+  code.textContent='Oda Kodu · '+data.code+'  ▢';count.textContent=data.players.length+' / 8 oyuncu';invite.disabled=!!data.party||starting||data.players.length>=8||!handlers.connected;back.disabled=starting||!handlers.connected;
   mode.textContent='Mini oyunlar · '+data.settings.games.length+' ▾';mode.disabled=data.host!==data.you||starting;
   const own=data.players.find(p=>p.username===data.you),isReady=!!own?.ready;
   ready.textContent=isReady?'Hazır Değilim':'✓ Hazırım';ready.dataset.ready=String(isReady);ready.disabled=starting||!own?.online||!handlers.connected||!!handlers.readyPending;ready.setAttribute('aria-pressed',String(isReady));
