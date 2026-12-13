@@ -1,13 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 23,
+  "iteration": 24,
   "scope": [
-    "third hairstyle V1 independent short textured crop",
-    "forward staggered short locks and tapered side layers",
-    "rounded filled nape",
-    "seven camera profiles and dye",
-    "first two model hashes protected",
-    "third hairstyle preview only"
+    "third hairstyle V2 continuous crown backing",
+    "flatter staggered forward cards",
+    "denser short fringe",
+    "outward triangle normals",
+    "first two styles unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
