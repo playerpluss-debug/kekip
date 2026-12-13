@@ -1,0 +1,91 @@
+'use strict';
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const root=path.resolve('public'),three=path.resolve('node_modules/three'),out=path.resolve('premium-cosmetic-review');
+fs.mkdirSync(out,{recursive:true});
+const server=http.createServer((req,res)=>{
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ const vendor=pathname.startsWith('/__three/'),base=vendor?three:root;
+ const file=path.resolve(base,'.'+(vendor?pathname.slice(8):pathname));
+ if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+ res.setHeader('Access-Control-Allow-Origin','*');
+ res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript':file.endsWith('.glb')?'model/gltf-binary':'application/octet-stream');
+ fs.createReadStream(file).pipe(res);
+});
+(async()=>{
+ let browser;const errors=[],shaderErrors=[],frames=[],failures=[];
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const page=await browser.newPage({viewport:{width:1150,height:900},deviceScaleFactor:1});
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('console',m=>{if(/shader error|VALIDATE_STATUS|GL_INVALID/i.test(m.text()))shaderErrors.push(m.text());});
+  await page.route('https://esm.sh/three@0.170.0**',async route=>{
+   const target=new URL(route.request().url()).pathname.replace('/three@0.170.0','')||'/build/three.module.js';
+   const file=path.resolve(three,'.'+target);
+   if(!file.startsWith(three+path.sep)||!fs.existsSync(file))return route.abort();
+   await route.fulfill({status:302,headers:{location:origin+'/__three'+target,'access-control-allow-origin':'*'}});
+  });
+  // Use the actual home dialog markup and stylesheet, with the actual Gölge
+  // actor and production wardrobe controller. No account/database mutations.
+  const home=fs.readFileSync(path.join(root,'party-lab/home-studio.html'),'utf8');
+  const styles=[...home.matchAll(/<style[\s\S]*?<\/style>/g)].map(m=>m[0]).join('');
+  const dialog=home.match(/<dialog id="wardrobeDialog"[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(styles&&dialog);
+  await page.route(origin+'/party-lab/wardrobe-review.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script>'+styles+'</head><body>'+dialog+'</body></html>'}));
+  await page.goto(origin+'/party-lab/wardrobe-review.html');
+  await page.evaluate(async()=>{
+   const T=await import('three');
+   const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
+   const {loadGolgeCityActor}=await import('./golge-city-glb.mjs');
+   const m=await import('./home-wardrobe.mjs?v=9');
+   const owned=['naturalLayers','sideSweep','shortCurls'].map(id=>'avatar.golge.hair.'+id);
+   const original={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'original'}};
+   const actor=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
+   const parent=new T.Group();parent.add(actor.avatar);
+   const controller=await m.createHomeLook(T,actor,{look:original});
+   window.qa={actor,controller,owned,original,saves:[],last:null,
+    async open(){const dialog=document.querySelector('#wardrobeDialog');dialog.showModal();await m.openHomeFittingRoom({THREE:T,actor,controller,dialog,data:{owned,legacy:[],username:'qa'},api:async(key,payload)=>{if(key!=='home-wardrobe-save')throw Error('Unexpected API');window.qa.saves.push(payload);return {look:payload.look}},onClose:r=>{window.qa.last=r}});},
+    helpers:{all:m.wardrobeHairProducts('golge',owned),partial:m.wardrobeHairProducts('golge',owned.slice(0,1)),other:m.wardrobeHairProducts('gece',owned)}};
+   await window.qa.open();
+  });
+  const helpers=await page.evaluate(()=>window.qa.helpers);
+  assert.equal(helpers.all.length,4);assert.equal(helpers.partial.length,2);assert.equal(helpers.other.length,0);
+  const wardrobe=page.locator('#wardrobeDialog'),hairTab=page.locator('#wardrobeTabs [data-tab="hair"]'),dye=page.locator('#wardrobeHairColor');
+  const layouts=[];
+  async function verifyLayout(name){
+   await page.waitForTimeout(180);
+   const layout=await page.evaluate(()=>{const dialog=document.querySelector('#wardrobeDialog'),list=document.querySelector('#wardrobeItems'),tabs=document.querySelector('#wardrobeTabs');return {dialogOverflow:dialog.scrollHeight-dialog.clientHeight,listOverflow:list.scrollHeight-list.clientHeight,tabsOverflow:tabs.scrollWidth-tabs.clientWidth,visibleCards:list.querySelectorAll('.wardrobeCard').length}});
+   assert.ok(layout.dialogOverflow<=2,JSON.stringify(layout));assert.ok(layout.listOverflow<=2,JSON.stringify(layout));assert.ok(layout.tabsOverflow<=2,JSON.stringify(layout));
+   layouts.push({name,...layout});await wardrobe.screenshot({path:path.join(out,name+'.png')});frames.push(name);
+  }
+  async function pick(id){
+   const card=page.locator('#wardrobeItems [data-product="hair.'+id+'"]');
+   if(!await card.count()){await page.locator('#wardrobeNext').click();}
+   await card.click();await page.waitForFunction(id=>window.qa.controller.look.hair?.style===id,id,{timeout:30000});
+   await page.waitForFunction(()=>!document.querySelector('#wardrobeApply').disabled);
+  }
+  await hairTab.click();assert.equal(await dye.locator('option').count(),11);assert.equal(await page.locator('#wardrobeCount').innerText(),'4 parça');
+  await verifyLayout('wardrobe-desktop');
+  await pick('shortCurls');await dye.selectOption('silver');
+  await page.waitForFunction(()=>window.qa.controller.look.hair?.color==='silver');await page.waitForFunction(()=>!document.querySelector('#wardrobeApply').disabled);
+  await verifyLayout('wardrobe-desktop-curls');
+  await page.setViewportSize({width:390,height:844});await verifyLayout('wardrobe-mobile');
+  await page.setViewportSize({width:360,height:640});await verifyLayout('wardrobe-small-mobile');
+  await page.locator('#wardrobeClose').click();await wardrobe.waitFor({state:'hidden'});
+  assert.deepEqual(await page.evaluate(()=>window.qa.controller.look),await page.evaluate(()=>window.qa.original));
+  assert.equal(await page.evaluate(()=>window.qa.saves.length),0);
+  await page.setViewportSize({width:1150,height:900});
+  await page.evaluate(()=>window.qa.open());await hairTab.click();await pick('sideSweep');await dye.selectOption('silver');
+  await page.waitForFunction(()=>window.qa.controller.look.hair?.color==='silver');await page.waitForFunction(()=>!document.querySelector('#wardrobeApply').disabled);
+  await page.locator('#wardrobeApply').click();await wardrobe.waitFor({state:'hidden'});
+  const saved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(saved.look.hair,{style:'sideSweep',color:'silver'});
+  const account=require('../home-wardrobe.js');assert.deepEqual(account.cleanLook('golge',saved.look,['avatar.golge.hair.sideSweep']).hair,saved.look.hair);
+  assert.throws(()=>account.cleanLook('golge',saved.look,[]),e=>e.status===403);
+  await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
+  assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'compact-wardrobe',layouts,styleCards:4,dyeOptions:11,cancelVerified:true,savePayloadVerified:true,ownershipVerified:true,frames,errors,shaderErrors},null,2));
+ }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
+ finally{await browser?.close();server.close();}
+})();
