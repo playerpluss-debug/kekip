@@ -24,7 +24,7 @@ function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),se
   if(ch!=='golge'||!hair||typeof hair!=='object'||Array.isArray(hair)||Object.keys(hair).some(k=>!['style','color'].includes(k)))fail('Saç seçimi geçersiz.');
   if(hair.style==='none'&&hair.color==='original')result.hair={style:'none',color:'original'};
   else{
-   if(!['naturalLayers','sideSweep'].includes(hair.style)||!hairColors.includes(hair.color))fail('Saç seçimi geçersiz.');
+   if(!['naturalLayers','sideSweep','shortCurls'].includes(hair.style)||!hairColors.includes(hair.color))fail('Saç seçimi geçersiz.');
    if(!set.has('avatar.golge.hair.'+hair.style))fail('Bu saç envanterinde yok.',403);
    result.hair={style:hair.style,color:hair.color};
   }
