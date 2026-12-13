@@ -46,13 +46,13 @@ export function buildGolgeStrandSculpt(T,model){
  const sample=surfaceSampler(T,m.shell,center,Math.max(h,rx,rz));
  const group=new T.Group();group.name='Golge_StrandSculpt_01';
  group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;
- const dark=new T.Color(0x292326),warm=new T.Color(0x624b43);
+ const dark=new T.Color(0x342b28),warm=new T.Color(0x795a46);
  const materials=[],geometries=[],textures=[];
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const side=Math.cos(a);
-  const opening=.30*Math.exp(-((side+.045)**2)/.10)*fore**4;
-  return 1.88+.62*smooth(.02,.90,rear)-.24*fore-opening+.025*fore*side;
+  const opening=.26*Math.exp(-((side+.045)**2)/.07)*fore**4;
+  return 1.92+.60*smooth(.02,.90,rear)-.32*fore-opening+.025*fore*side;
  };
  function point(x,z){
   const a=Math.atan2(z,x),p=Math.max(.001,Math.hypot(x,z)*hairline(a));
@@ -114,17 +114,19 @@ export function buildGolgeStrandSculpt(T,model){
    const envelope=Math.max(.012,smooth(0,layer?.20:.26,t)*(1-smooth(layer?.58:fringe?.72:.64,1,t))**(layer?.68:fringe?.60:.75));
    // Separate radial thickness and width: thinner at the ends, rather than
    // leaving a visibly pointed solid leaf sitting above the scalp.
-   const thickness=envelope*(.55+.45*smooth(.10,.45,t))*(1-.50*smooth(.70,1,t));
+   const thickness=envelope*(.65+.35*smooth(.10,.45,t))*(1-.66*smooth(.67,1,t));
    const rootSink=(layer?.014:.018)*(1-smooth(0,.24,t));
    // Keep exposed fringe tips just outside the scalp rather than cutting
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:layer?.013:.025)*smooth(.68,1,t);
    const tipClearance=fringe?.010*smooth(.78,1,t):0;
-   const raised=layer?.032*Math.sin(Math.PI*t)**1.5:0;
-   const lift=h*(.008+height*thickness*(layer?.44:.34)-rootSink-tipSink+tipClearance+raised);
+   // Flatten the mass into wide, shallow overlapping locks, rather than tubes.
+   const raised=(layer?.032:fringe?.024:.012)*Math.sin(Math.PI*t)**1.5;
+   const flick=layer?.018*smooth(.68,.94,t)*(1-smooth(.94,1,t)):0;
+   const lift=h*(.009+height*thickness*.31-rootSink-tipSink+tipClearance+raised+flick);
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
-  const start=xyz.length/3;
+  const start=xyz.length/3,fringe=finish==='fringe',layer=finish==='layer';
   for(let j=0;j<=rings;j++){
    const {q,d,envelope,thickness,t}=points[j];
    const tangent=points[Math.min(rings,j+1)].q.clone().sub(points[Math.max(0,j-1)].q).normalize();
@@ -135,9 +137,14 @@ export function buildGolgeStrandSculpt(T,model){
     const ridgePhase=12*a+.65*Math.sin(Math.PI*t)+phase;
     const line=.5+.5*Math.cos(ridgePhase);
     const groove=1+.028*top*Math.cos(ridgePhase)+.009*top*Math.cos(20*a-.32*t+phase);
-    const p=q.clone().addScaledVector(side,h*width*envelope*Math.cos(a))
-     .addScaledVector(normal,h*height*thickness*Math.sin(a)*groove);
-    const lit=top*(.065*line+.025*(.5+.5*Math.cos(20*a-.32*t+phase)));
+    const across=Math.cos(a),cap=Math.sin(a);
+    const sheetWidth=width*(layer?1.23:fringe?1.10:1.14);
+    const sheetDepth=height*(layer?.48:fringe?.55:.52);
+    // Shallow camber and slightly offset edge on each sculpted sheet.
+    const camber=top*.012*envelope*across*Math.sin(phase+t*2.1);
+    const p=q.clone().addScaledVector(side,h*sheetWidth*envelope*across)
+     .addScaledVector(normal,h*(sheetDepth*thickness*cap*groove+camber));
+    const lit=top*(.085*line+.035*(.5+.5*Math.cos(20*a-.32*t+phase)));
     const c=dark.clone().lerp(warm,clamp(shade+lit+.04*Math.sin(Math.PI*t),.04,.48));
     xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b,1);uv.push(k/sides,t);
    }
@@ -171,37 +178,36 @@ export function buildGolgeStrandSculpt(T,model){
   const norm=Math.hypot(...end);if(norm>1.025){end[0]*=1.025/norm;end[1]*=1.025/norm;}
   lock([root,c1,c2,end],.075+.012*Math.sin(i*1.9),.026+.008*Math.cos(i),.14+.028*Math.sin(i),i*.91+sign,'layer');
  }
- // The main curtain is a pair of interleaved fan-shaped S-curves.
- // Root starts and lengths are individually staggered, not a straight seam.
+ // Long central curtain with an off-center part and lateral S-shaped
+ // layers. The leading tips are narrow and stop beside, not over, the eyes.
  const layers=[
-  [[.055,.48],[.10,.77],[.29,.94],[.39,.98],.071,.061,'fringe'],
-  [[.080,.44],[.22,.72],[.41,.84],[.54,.83],.090,.072,'fringe'],
-  [[.055,.29],[.24,.58],[.55,.73],[.73,.62],.103,.077,'layer'],
-  [[.035,.12],[.29,.46],[.67,.54],[.89,.37],.106,.080,'layer'],
-  [[.060,-.06],[.32,.29],[.77,.26],[.98,.04],.107,.078,'layer'],
-  [[.045,-.24],[.32,.08],[.75,-.06],[.92,-.38],.104,.073,'layer'],
-  [[.070,-.39],[.31,-.18],[.64,-.41],[.72,-.72],.096,.062,'layer'],
-  [[.045,-.52],[.25,-.42],[.41,-.69],[.39,-.91],.087,.050,'layer'],
-  [[.060,-.61],[.16,-.60],[.23,-.78],[.13,-.96],.080,.042,'layer']
+  [[.035,.49],[.095,.74],[.31,.88],[.37,.92],.069,.065,'fringe'],
+  [[.055,.40],[.26,.61],[.43,.79],[.58,.78],.086,.072,'fringe'],
+  [[.038,.25],[.34,.45],[.61,.62],[.76,.53],.111,.077,'layer'],
+  [[.026,.07],[.37,.31],[.72,.41],[.95,.27],.114,.075,'layer'],
+  [[.038,-.12],[.38,.15],[.77,.12],[.99,-.09],.110,.072,'layer'],
+  [[.032,-.30],[.35,-.02],[.71,-.20],[.91,-.44],.106,.064,'layer'],
+  [[.045,-.46],[.29,-.25],[.60,-.48],[.72,-.75],.096,.059,'layer'],
+  [[.026,-.60],[.23,-.45],[.38,-.73],[.37,-.96],.089,.049,'layer'],
+  [[.038,-.68],[.13,-.61],[.20,-.86],[.12,-.99],.080,.043,'layer']
  ];
  for(const sign of [-1,1])layers.forEach((p,i)=>{
-  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.032*(1-j/3),z+(sign===1?.018:-.025)*j/3]);
-  lock(path,p[4]*(sign===1?1.04:.98),p[5]*(sign===1?1.02:.96),.17+.021*(i%3),i*.93+sign,p[6]);
+  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.018*(1-j/3),z+(sign===1?.025:-.020)*j/3]);
+  lock(path,p[4]*(sign===1?1.04:.98),p[5]*(sign===1?1.02:.96),.18+.025*Math.sin(i*1.6),i*.93+sign,p[6]);
  });
- // Narrow intermediate strands fill the visible seams while maintaining
- // the direction of the main layers. Long foreground ends stay tapered.
+ // Wisps and smaller accent sheets run with the dominant side flow.
  for(const sign of [-1,1]){
-  lock([[sign*.10,.58],[sign*.18,.79],[sign*.32,.91],[sign*.43,.92]],.043,.041,.19,sign*.8,'fringe');
-  lock([[sign*.13,.38],[sign*.30,.65],[sign*.53,.71],[sign*.68,.72]],.052,.045,.19,sign*1.1,'fringe');
-  lock([[sign*.19,.20],[sign*.43,.48],[sign*.69,.43],[sign*.85,.40]],.055,.051,.20,sign*1.3,'layer');
-  lock([[sign*.20,-.10],[sign*.43,.04],[sign*.72,-.13],[sign*.91,-.31]],.052,.045,.19,sign*2.4,'layer');
-  lock([[sign*.17,-.36],[sign*.34,-.28],[sign*.58,-.50],[sign*.63,-.80]],.048,.039,.18,sign*3.1,'layer');
+  lock([[sign*.08,.56],[sign*.16,.75],[sign*.31,.85],[sign*.43,.91]],.029,.031,.23,sign*.8,'fringe');
+  lock([[sign*.14,.32],[sign*.34,.51],[sign*.59,.67],[sign*.73,.67]],.041,.036,.22,sign*1.1,'fringe');
+  lock([[sign*.15,.09],[sign*.42,.34],[sign*.70,.42],[sign*.89,.31]],.046,.045,.23,sign*1.3,'layer');
+  lock([[sign*.16,-.22],[sign*.44,.02],[sign*.73,-.13],[sign*.92,-.30]],.047,.041,.21,sign*2.4,'layer');
+  lock([[sign*.14,-.45],[sign*.36,-.30],[sign*.60,-.53],[sign*.66,-.83]],.043,.037,.20,sign*3.1,'layer');
  }
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.79);
  // Each closed lock has its own longitudinal UV. A fine, periodic bump
  // texture follows the sweep of the lock without adding polygon spikes.
  locks.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- const w=256,ht=128,data=new Uint8Array(w*ht*4);
+ const w=256,ht=128,data=new Uint8Array(w*ht*4),albedo=new Uint8Array(w*ht*4);
  for(let y=0;y<ht;y++)for(let x=0;x<w;x++){
   const u=(x+.5)/w,t=(y+.5)/ht;
   const drift=.07*Math.sin(TAU*t)+.035*Math.sin(2*TAU*t+.4);
@@ -212,13 +218,18 @@ export function buildGolgeStrandSculpt(T,model){
   const ridge=(.5+.5*primary)**3;
   const value=clamp(.49+.13*(ridge-.35)+.032*secondary+.019*irregular,0,1);
   const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(value*255);data[k+3]=255;
+  const fiber=clamp(.84+.075*primary+.036*secondary+.027*irregular,0,1);
+  albedo[k]=albedo[k+1]=albedo[k+2]=Math.round(fiber*255);albedo[k+3]=255;
  }
  const strandBump=new T.DataTexture(data,w,ht,T.RGBAFormat);
  strandBump.wrapS=T.RepeatWrapping;strandBump.wrapT=T.ClampToEdgeWrapping;
  strandBump.magFilter=T.LinearFilter;strandBump.minFilter=T.LinearMipmapLinearFilter;
  strandBump.generateMipmaps=true;strandBump.needsUpdate=true;
- locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.0035;
- locks.material.needsUpdate=true;textures.push(strandBump);
+ const strandColor=new T.DataTexture(albedo,w,ht,T.RGBAFormat);
+ strandColor.wrapS=T.RepeatWrapping;strandColor.wrapT=T.ClampToEdgeWrapping;
+ strandColor.magFilter=T.LinearFilter;strandColor.minFilter=T.LinearMipmapLinearFilter;strandColor.generateMipmaps=true;strandColor.needsUpdate=true;
+ locks.material.map=strandColor;locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.0025;
+ locks.material.needsUpdate=true;textures.push(strandBump,strandColor);
  // Weld duplicated ring seam normals, avoiding a bright artificial seam.
  const normals=locks.geometry.attributes.normal;
  for(let i=0;i<xyz.length/3;i+=(rings+1)*(sides+1))for(let j=0;j<=rings;j++){
