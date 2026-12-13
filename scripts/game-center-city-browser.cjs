@@ -7,7 +7,17 @@ const app=express();app.use(express.json());
 app.get('/api/city-motion/features',(_q,r)=>r.json({enabled:false}));
 app.post('/api/account/avatar',(q,r)=>r.json({appearance:{character:q.get('x-city-qa-character')==='golge'?'golge':'gece',items:{}}}));
 app.post('/api/account/avatar22-wardrobe',(q,r)=>r.json({character:q.body.character,active:{},slots:[]}));
-app.use('/__three',express.static(vendor));app.use(express.static(root));
+app.use('/__three',express.static(vendor));
+// Resolve browser-native ES modules from one same-origin Three installation in this QA server.
+app.use((q,r,next)=>{
+ if(!q.path.endsWith('.mjs'))return next();
+ const file=path.resolve(root,'.'+q.path);if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return next();
+ const source=fs.readFileSync(file,'utf8')
+ .replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')
+ .replace(/https:\/\/esm\.sh\/three@0\.170\.0\/([^'"\s?]+)(?:\?[^'"\s]*)?/g,'/__three/$1');
+ r.type('text/javascript').send(source);
+});
+app.use(express.static(root));
 
 const assert=require('node:assert/strict');
 (async()=>{
@@ -18,14 +28,14 @@ const assert=require('node:assert/strict');
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const cfg of [{name:'desktop-gece',width:1280,height:800,character:'gece'},{name:'mobile-golge',width:390,height:844,character:'golge',isMobile:true,hasTouch:true}]){
   const page=await browser.newPage({viewport:{width:cfg.width,height:cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch,extraHTTPHeaders:{'x-city-qa-character':cfg.character}});
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const errors=[],warnings=[],failed=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(['warning','error'].includes(m.type())&&warnings.length<35)warnings.push(m.text());});page.on('requestfailed',r=>{if(failed.length<25)failed.push({url:r.url(),reason:r.failure()?.errorText});});
   await page.route(origin+'/party-lab/city.html?*',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(root,'party-lab/city.html'),'utf8').replace('<title>','<script type="importmap">{"imports":{"three":"/__three/build/three.module.js"}}</script><title>')}));
   await page.route('https://esm.sh/three@0.170.0**',async r=>{const p=new URL(r.request().url()).pathname.replace('/three@0.170.0','')||'/build/three.module.js';const f=path.resolve(vendor,'.'+p);if(!f.startsWith(vendor+path.sep)||!fs.existsSync(f))return r.abort();return r.fulfill({status:302,headers:{location:origin+'/__three'+p,'access-control-allow-origin':'*'}});});
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async r=>{const p=new URL(r.request().url()).pathname.split('/build/').pop();return r.fulfill({status:302,headers:{location:origin+'/__three/build/'+p,'access-control-allow-origin':'*'}});});
   try{
    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0||window.KEKIPCity30Pilot?.stats?.failed,{},{timeout:90000});
-   assert.ok(await page.evaluate(()=>window.KEKIPCity30Pilot.stats.draws>0),'Native avatar not rendered');
+   assert.ok(await page.evaluate(()=>window.KEKIPCity30Pilot.stats.draws>0),'Native avatar not rendered: '+JSON.stringify(await page.evaluate(()=>window.KEKIPCity30Pilot.stats)));
    assert.equal(await page.evaluate(()=>selected),cfg.character);
    // Put the player at the real exterior doorway, not inside the destination.
    const door=await page.evaluate(()=>{const target=W.objects.find(o=>o.action==='games');if(!target||!W.free(target.entry.x,target.entry.y))throw Error('Missing exterior doorway');Object.assign(p,target.entry);return {...p};});
@@ -50,7 +60,7 @@ const assert=require('node:assert/strict');
    await page.waitForFunction(()=>W.sceneId==='city');
    const returned=await page.evaluate(()=>({...p}));assert.ok(Math.hypot(returned.x-door.x,returned.y-door.y)<.1);
    assert.deepEqual(errors,[]);report.push({device:cfg.name,assetStatus,door,returned,result:'passed'});
-  }catch(e){report.push({device:cfg.name,error:String(e),errors,result:'failed'});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}finally{await page.close();}
+  }catch(e){report.push({device:cfg.name,error:String(e),errors,warnings,failed,result:'failed'});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}finally{await page.close();}
  }
  }finally{await browser?.close();server.close();fs.writeFileSync(path.join(out,'actual-city-report.json'),JSON.stringify(report,null,2));}
  console.log(JSON.stringify(report,null,2));if(report.some(x=>x.result!=='passed'))process.exitCode=1;

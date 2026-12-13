@@ -16,8 +16,8 @@ dialog.gc-panel::backdrop{background:#100b1dbb}
 .gc-panel .gc-filter{border:1px solid transparent;border-radius:9px;background:transparent;color:#c0b4d2;font-weight:620;font-size:12px;min-width:0;min-height:34px;padding:7px 12px}
 .gc-panel .gc-filter[aria-pressed=true]{background:#a88ce326;border-color:#bca0ec55;color:#f0e4ff}
 .gc-panel .gc-count{color:#b3a5c5;white-space:nowrap;font-size:12px}
-.gc-panel #game-list.gc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#79638f transparent;padding:2px 4px 4px 2px;align-content:start}
-.gc-panel #game-list .gc-card{display:block;min-width:0;text-decoration:none;color:#f4eefc;padding:0;background:#342b43;border:1px solid #b7a0d223;border-radius:13px;overflow:hidden;transition:border-color .16s ease,background .16s ease}
+.gc-panel #game-list.gc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;grid-auto-rows:max-content;flex:1 1 auto;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#79638f transparent;padding:2px 4px 4px 2px;align-content:start}
+.gc-panel #game-list .gc-card{display:block;min-width:0;min-height:max-content;text-decoration:none;color:#f4eefc;padding:0;background:#342b43;border:1px solid #b7a0d223;border-radius:13px;overflow:hidden;transition:border-color .16s ease,background .16s ease}
 .gc-panel #game-list .gc-card[hidden]{display:none!important}
 .gc-panel #game-list .gc-card:hover{background:#443653;border-color:#b99ddd86}
 .gc-panel #game-list .gc-card:focus-visible,.gc-panel button:focus-visible{outline:2px solid #e0c7ff;outline-offset:2px}
@@ -33,3 +33,6 @@ dialog.gc-panel::backdrop{background:#100b1dbb}
 .gc-panel .gc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#ada0c0;border-top:1px solid #ffffff0c;padding-top:10px}
 @media(max-width:650px){dialog.gc-panel{width:calc(100vw - 20px);border-radius:19px}.gc-panel .gc-shell{padding:15px 12px 12px;gap:12px}.gc-panel #game-title{font-size:22px}.gc-panel .gc-symbol{width:42px;height:42px;border-radius:12px}.gc-panel #game-list.gc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gc-panel .gc-filter{padding:6px 8px;font-size:11px}.gc-panel .gc-card-info{padding:8px}.gc-panel .gc-card strong{font-size:12px}.gc-panel .gc-count{font-size:11px}.gc-panel .gc-key{display:none}.gc-panel .gc-toolbar{gap:6px}}
 @media(prefers-reduced-motion:reduce){.gc-panel .gc-card{transition:none}}
+
+.gc-panel .gc-head,.gc-panel .gc-toolbar,.gc-panel .gc-foot{flex:0 0 auto}
+@media(max-width:650px){.gc-panel .gc-toolbar{align-items:flex-start}.gc-panel .gc-filters{gap:4px}.gc-panel .gc-filter{padding:6px 7px}.gc-panel .gc-count{padding-top:8px}}

@@ -11,7 +11,7 @@ export function createGameCenterPanel({dialog=document.createElement('dialog'),o
  const grid=make('div','gc-grid');grid.id='game-list';const cards=new Map(),buttons=new Map();
  for(const game of games){
   const a=make('a','gc-card');a.href=game.href;a.dataset.gameId=game.id;
-  const art=make('div','gc-cover'),img=make('img');img.src=game.cover;img.alt='';img.decoding='async';img.addEventListener('error',()=>{img.hidden=true;art.classList.add('gc-cover-missing');},{once:true});
+  const art=make('div','gc-cover'),img=make('img');img.src=game.cover;img.alt='';img.loading='eager';img.decoding='sync';img.addEventListener('error',()=>{img.hidden=true;art.classList.add('gc-cover-missing');},{once:true});
   art.append(img);const info=make('div','gc-card-info'),label=make('div','gc-card-label');label.append(make('strong',null,game.title),make('small',null,game.category));const arrow=make('span','gc-play','›');arrow.setAttribute('aria-hidden','true');info.append(label,arrow);a.append(art,info);grid.append(a);cards.set(game.id,a);
  }
  function select(category){

@@ -63,6 +63,15 @@ for(const z of [2.0,7.75]){lamp(.27,z,Math.PI/2);}
 function rug(x,z,radius,inner,n=48){cylinder(world,radius,radius,.026,x,.048,z,palette.rugBorder,n);cylinder(world,inner,inner,.023,x,.064,z,palette.rug,n);}
 rug(8,6.1,2.22,2.08,8);rug(3.15,10.65,2.27,2.14);rug(12.85,10.65,2.27,2.14);
 
+ // Restrained warm light pools baked into the ground, no animated lighting cost.
+ const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;
+ const glowCtx=glowCanvas.getContext('2d'),glowGrad=glowCtx.createRadialGradient(64,64,0,64,64,64);
+ glowGrad.addColorStop(0,'rgba(255,218,166,.30)');glowGrad.addColorStop(.45,'rgba(255,213,164,.13)');glowGrad.addColorStop(1,'rgba(255,213,164,0)');glowCtx.fillStyle=glowGrad;glowCtx.fillRect(0,0,128,128);
+ const glowTexture=new T.CanvasTexture(glowCanvas);glowTexture.colorSpace=T.SRGBColorSpace;
+ const glowMaterial=new T.MeshBasicMaterial({map:glowTexture,transparent:true,depthWrite:false,toneMapped:false});
+ for(const [x,z,w,d] of [[2,1.25,3.1,2.4],[5.3,1.25,2.8,2.4],[10.7,1.25,2.8,2.4],[14,1.25,3.1,2.4],[1.2,7.4,2.4,3],[8,6.1,5.5,5.5]]){
+  const glow=new T.Mesh(new T.PlaneGeometry(w,d),glowMaterial);glow.rotation.x=-Math.PI/2;glow.position.set(x,.083,z);world.add(glow);
+ }
  bake('room',collect(),new T.Vector3(0,0,0),84);
  const terminal=new T.Group();terminal.position.set(8,0,6.1);world.add(terminal);
 cylinder(terminal,1.52,1.52,.14,0,.15,0,palette.dark);
