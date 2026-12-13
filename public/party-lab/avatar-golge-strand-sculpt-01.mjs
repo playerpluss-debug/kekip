@@ -47,7 +47,7 @@ export function buildGolgeStrandSculpt(T,model){
  const group=new T.Group();group.name='Golge_StrandSculpt_01';
  group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;
  const dark=new T.Color(0x352722),warm=new T.Color(0x76553e);
- const materials=[],geometries=[];
+ const materials=[],geometries=[],textures=[];
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const side=Math.cos(a);
@@ -92,7 +92,7 @@ export function buildGolgeStrandSculpt(T,model){
  }
  // Hand-shaped cubic paths, with a full oval cross section and tapered ends.
  // Front strands are wider and longer; back and temple strands are flatter.
- const xyz=[],rgb=[],idx=[],rings=30,sides=32;
+ const xyz=[],rgb=[],idx=[],uv=[],rings=30,sides=32;
  const cubic=(a,b,c,d,t)=>{const v=1-t;return v*v*v*a+3*v*v*t*b+3*v*t*t*c+t*t*t*d;};
  function lock(path,width,height,shade,phase,finish='blend'){
   const points=[];
@@ -123,7 +123,7 @@ export function buildGolgeStrandSculpt(T,model){
      .addScaledVector(normal,h*height*thickness*Math.sin(a)*groove);
     const lit=top*(.065*line+.025*(.5+.5*Math.cos(20*a-.32*t+phase)));
     const c=dark.clone().lerp(warm,clamp(shade+lit+.04*Math.sin(Math.PI*t),.04,.48));
-    xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b,1);
+    xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b,1);uv.push(k/sides,t);
    }
   }
   for(let j=0;j<rings;j++)for(let k=0;k<sides;k++){
@@ -173,6 +173,27 @@ export function buildGolgeStrandSculpt(T,model){
  ];
  topPaths.forEach((p,i)=>lock(p.slice(0,4),p[4]*1.08,p[5]*.90,.17+.022*(i%3),i*1.1,i>=2&&i<=5?'fringe':'blend'));
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.74);
+ // Each closed lock has its own longitudinal UV. A fine, periodic bump
+ // texture follows the sweep of the lock without adding polygon spikes.
+ locks.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ const w=256,ht=128,data=new Uint8Array(w*ht*4);
+ for(let y=0;y<ht;y++)for(let x=0;x<w;x++){
+  const u=(x+.5)/w,t=(y+.5)/ht;
+  const drift=.07*Math.sin(TAU*t)+.035*Math.sin(2*TAU*t+.4);
+  const a=TAU*u;
+  const primary=Math.cos(31*a+drift*TAU);
+  const secondary=Math.cos(47*a+.17*Math.sin(TAU*t+.3));
+  const irregular=Math.cos(13*a+.35*Math.sin(2*TAU*t));
+  const ridge=(.5+.5*primary)**3;
+  const value=clamp(.49+.13*(ridge-.35)+.032*secondary+.019*irregular,0,1);
+  const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(value*255);data[k+3]=255;
+ }
+ const strandBump=new T.DataTexture(data,w,ht,T.RGBAFormat);
+ strandBump.wrapS=T.RepeatWrapping;strandBump.wrapT=T.ClampToEdgeWrapping;
+ strandBump.magFilter=T.LinearFilter;strandBump.minFilter=T.LinearMipmapLinearFilter;
+ strandBump.generateMipmaps=true;strandBump.needsUpdate=true;
+ locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.004;
+ locks.material.needsUpdate=true;textures.push(strandBump);
  // Weld duplicated ring seam normals, avoiding a bright artificial seam.
  const normals=locks.geometry.attributes.normal;
  for(let i=0;i<xyz.length/3;i+=(rings+1)*(sides+1))for(let j=0;j<=rings;j++){
@@ -183,5 +204,5 @@ export function buildGolgeStrandSculpt(T,model){
  normals.needsUpdate=true;
  m.head.add(group);
  let disposed=false;
- return {group,fit(){},setScalpVisible(){},setColor(){},clear(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();for(const mat of materials)mat.dispose();},dispose(){this.clear();}};
+ return {group,fit(){},setScalpVisible(){},setColor(){},clear(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();for(const mat of materials)mat.dispose();for(const tex of textures)tex.dispose();},dispose(){this.clear();}};
 }
