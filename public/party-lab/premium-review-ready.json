@@ -1,16 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 39,
+  "iteration": 40,
   "scope": [
-    "Gece four existing pre-fitted hairstyles in account wardrobe",
-    "character-specific ownership validation and dye persistence",
-    "shared home and city mount path",
-    "headwear reconciliation during fitting",
-    "Gölge wardrobe regression",
-    "no sale or pricing changes"
+    "Gece four hairstyle account wardrobe browser review passed",
+    "38 exact product ID price proposal only",
+    "test proposal coverage without changing runtime prices",
+    "sales gate remains closed, Gece hair additional sale lock retained",
+    "existing shop preview regression"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "compact-wardrobe",
+  "reviewMode": "fashion-shop",
   "thirdStyleVisualApproval": true
 }
