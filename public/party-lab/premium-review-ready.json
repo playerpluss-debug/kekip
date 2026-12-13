@@ -1,12 +1,11 @@
 {
-  "revision": "original-headwear-01",
-  "iteration": 3,
+  "revision": "original-golge-hair-01",
+  "iteration": 1,
   "scope": [
-    "headwear-only",
-    "faceted tiara stones",
-    "lower rear knit cuff",
-    "bucket brim-aware hair cut",
-    "unchanged Neon Pulse"
+    "original Fade",
+    "original Curtain",
+    "headwear compatibility",
+    "hair restoration"
   ],
   "visualApproval": false
 }
