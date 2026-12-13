@@ -75,12 +75,15 @@ export function buildGolgeStrandSculpt(T,model){
    // Recess the front root underlay behind the visible locks. It must not
    // form a broad, painted-on strip across the forehead below their tips.
    const frontZone=smooth(.04,.72,f);
-   const hairlineBreak=.009*Math.sin(19*a+.3)+.006*Math.sin(37*a);
-   const limit=1-frontZone*(.145-hairlineBreak);
+   const templeZone=Math.exp(-((Math.sin(a)-.18)**2)/.12)*(1-frontZone);
+   // Keep the exposed forehead and temples free of the dark backing strip.
+   // The actual visible locks define the front silhouette.
+   const hairlineBreak=.004*Math.sin(13*a+.3);
+   const limit=1-frontZone*(.18-hairlineBreak)-.085*templeZone;
    const r=v*limit,{q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
    // A short feather on the forehead, original gradual blend at the back.
-   const alpha=1-smooth(.84+.125*frontZone,1,v);
+   const alpha=1-smooth(.84+.135*frontZone+.075*templeZone,1,v);
    const grain=.5+.5*Math.cos(k*4.3+j*2.2)*Math.cos(k*2.7-j*3.1);
    const c=dark.clone().lerp(warm,.075+.095*grain*smooth(.60,1,v));
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);
@@ -106,13 +109,17 @@ export function buildGolgeStrandSculpt(T,model){
   for(let j=0;j<=rings;j++){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
-   const envelope=Math.max(.012,smooth(0,.25,t)*(1-smooth(.66,1,t))**.72);
+   const fringe=finish==='fringe';
+   const envelope=Math.max(.012,smooth(0,.25,t)*(1-smooth(fringe?.73:.66,1,t))**(fringe?.48:.72));
    // Separate radial thickness and width: thinner at the ends, rather than
    // leaving a visibly pointed solid leaf sitting above the scalp.
    const thickness=envelope*(.55+.45*smooth(.10,.45,t))*(1-.50*smooth(.70,1,t));
    const rootSink=.018*(1-smooth(.0,.30,t));
-   const tipSink=(finish==='fringe'?.010:.036)*smooth(.65,1,t);
-   const lift=h*(.007+height*thickness*.34-rootSink-tipSink);
+   // Keep exposed fringe tips just outside the scalp rather than cutting
+   // through it, which creates black, jagged contact marks on the forehead.
+   const tipSink=(fringe?0:.036)*smooth(.65,1,t);
+   const tipClearance=fringe?.006*smooth(.78,1,t):0;
+   const lift=h*(.007+height*thickness*.34-rootSink-tipSink+tipClearance);
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3;
@@ -180,7 +187,7 @@ export function buildGolgeStrandSculpt(T,model){
   [[.23,-.33],[.33,-.03],[.62,.28],[.74,.60],.083,.051],
   [[.34,-.26],[.44,-.08],[.72,.09],[.89,.29],.077,.036]
  ];
- topPaths.forEach((p,i)=>lock(p.slice(0,4),p[4]*1.08,p[5]*.90,.17+.022*(i%3),i*1.1,i>=2&&i<=5?'fringe':'blend'));
+ topPaths.forEach((p,i)=>{const path=p.slice(0,4).map(v=>v.slice());if(i>=2&&i<=5){path[3][0]*=.975;path[3][1]*=.975;}lock(path,p[4]*1.08,p[5]*.90,.17+.022*(i%3),i*1.1,i>=2&&i<=5?'fringe':'blend');});
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.74);
  // Each closed lock has its own longitudinal UV. A fine, periodic bump
  // texture follows the sweep of the lock without adding polygon spikes.
