@@ -1,14 +1,11 @@
 {
-  "revision": "asset-seating-and-hair-tuck-07",
+  "revision": "original-headwear-01",
+  "iteration": 2,
   "scope": [
-    "actual asset cross sections",
-    "brim independent seat",
-    "reversible upper hair fit",
-    "silver tiara material",
-    "GLB only renders",
-    "skull clearance profile",
-    "independent brim shaping"
+    "headwear-only",
+    "continuous tiara side rail",
+    "rear knit lip",
+    "compact bucket brim"
   ],
-  "visualApproval": false,
-  "iteration": 9
+  "visualApproval": false
 }
