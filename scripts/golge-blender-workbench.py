@@ -266,9 +266,11 @@ bpy.context.view_layer.objects.active=fused
 bm=bmesh.new();bm.from_mesh(fused.data)
 bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
 bm.to_mesh(fused.data);bm.free()
-fused.data.remesh_voxel_size=.0022
+print("FAST_UNION_BEGIN",len(fused.data.vertices),flush=True)
+fused.data.remesh_voxel_size=.0045
 fused.data.use_remesh_preserve_volume=True
 bpy.ops.object.voxel_remesh()
+print("FAST_UNION_END",len(fused.data.vertices),flush=True)
 # Remove tiny detached remnants, but keep the connected hair mass.
 bm=bmesh.new();bm.from_mesh(fused.data)
 unseen=set(bm.verts);components=[]
@@ -288,28 +290,23 @@ bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
 bm.to_mesh(fused.data);bm.free()
 smooth=fused.modifiers.new("Soften fused seams","SMOOTH")
 smooth.factor=.65
-smooth.iterations=4
+smooth.iterations=3
 bpy.ops.object.modifier_apply(modifier=smooth.name)
-# Restore the directional UV coordinates from the original guide mesh.
-fused.data.materials.clear();fused.data.materials.append(lock_mat)
-if not fused.data.uv_layers.get("Flow"):fused.data.uv_layers.new(name="Flow")
-transfer=fused.modifiers.new("Restore strand UV","DATA_TRANSFER")
-transfer.object=source
-transfer.use_loop_data=True
-transfer.data_types_loops={"UV"}
-transfer.loop_mapping="POLYINTERP_NEAREST"
-bpy.ops.object.modifier_apply(modifier=transfer.name)
+# Evaluate shape first with a neutral material; do not transfer UV yet.
+# The slower V6 run remains independent and may still succeed.
+fused.data.materials.clear();fused.data.materials.append(base_mat)
+print("SHAPE_CHECK_READY",flush=True)
 for poly in fused.data.polygons:
     poly.use_smooth=True;poly.material_index=0
 for original in [cap,*locks,source]:
     original.hide_render=True;original.hide_set(True)
 print("FUSED_SCULPT",len(fused.data.vertices),len(fused.data.polygons),"components",len(components),"discarded_vertices",len(discard),flush=True)
 scene.render.engine="CYCLES"
-scene.cycles.samples=64
+scene.cycles.samples=32
 # Ubuntu Blender build has no OpenImageDenoiser; render without it.
 scene.cycles.use_denoising=False
-scene.render.resolution_x=512
-scene.render.resolution_y=512
+scene.render.resolution_x=448
+scene.render.resolution_y=448
 scene.render.resolution_percentage=100
 scene.world=bpy.data.worlds.new("Studio")
 scene.world.use_nodes=True
@@ -343,8 +340,8 @@ fused.select_set(True)
 bpy.context.view_layer.objects.active=fused
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V6.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"voxel_union_blender_trial_v6_not_approved","candidate_locks":len(locks),"fused_vertices":len(fused.data.vertices),"fused_faces":len(fused.data.polygons),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Union_Fast_Check.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"fast_union_shape_only_not_approved","candidate_locks":len(locks),"fused_vertices":len(fused.data.vertices),"fused_faces":len(fused.data.polygons),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]

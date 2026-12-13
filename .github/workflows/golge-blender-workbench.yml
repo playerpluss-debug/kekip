@@ -20,8 +20,10 @@ jobs:
           sudo apt-get install -y blender python3-numpy
           blender --version
           blender -b --factory-startup --python-exit-code 1 --python-expr "import numpy; print('NumPy', numpy.__version__)"
+      - name: Check static compatibility of existing reference asset
+        run: python3 scripts/golge-hair-glb-audit.py public/party-lab/quaternius-hair/Golge_Orta_Ayrim.glb
       - name: Build isolated workbench and render
-        run: blender -b --factory-startup --python-exit-code 1 --python scripts/golge-blender-workbench.py
+        run: timeout 240s blender -b --factory-startup --python-exit-code 1 --python scripts/golge-blender-workbench.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
