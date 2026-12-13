@@ -1,5 +1,5 @@
 /* One terminal UI, shared by the standalone room and live City. */
-import {games,gameSceneHref} from './game-center-games.mjs?v=3';
+import {games,gameSceneHref} from './game-center-games.mjs?v=4-arena';
 const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
 const shapes={
  all:'<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1"/><rect x="17" y="3" width="4" height="5" rx="1"/><rect x="3" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="17" y="10" width="4" height="5" rx="1"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="10" y="17" width="5" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/>',
@@ -23,21 +23,15 @@ export function createGameCenterPanel({dialog=document.createElement('dialog'),o
  symbol.setAttribute('aria-hidden','true');symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.8 7h8.4a4 4 0 0 1 3.8 3l1.5 5.8a2.3 2.3 0 0 1-3.8 2.3L14.8 15H9.2l-2.9 3.1a2.3 2.3 0 0 1-3.8-2.3L4 10a4 4 0 0 1 3.8-3Z"/><path d="M8 9.5v4M6 11.5h4M15.8 10.5h.01M18 12.5h.01"/></svg>';
  const heading=make('div','gc-heading'),eyebrow=make('div','gc-eyebrow','KEKIP CITY'),title=make('h2',null,'Oyun Merkezi');title.id='game-title';heading.append(eyebrow,title);const crown=make('span','gc-crown');crown.setAttribute('aria-hidden','true');crown.innerHTML='<svg viewBox="0 0 60 42" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 18 21 30 4 42 21 56 10 49 35H11Z"/></svg>';identity.append(crown,heading,symbol);
  const close=make('button','gc-close','×');close.type='button';close.id='game-close';close.setAttribute('aria-label','Kapat');head.append(identity,close);
- const toolbar=make('div','gc-toolbar'),filters=make('div','gc-filters');filters.setAttribute('aria-label','Oyun kategorileri');const count=make('span','gc-count');count.setAttribute('aria-live','polite');toolbar.append(filters,count);
- const grid=make('div','gc-grid');grid.id='game-list';const cards=new Map(),buttons=new Map();
+ const grid=make('div','gc-grid');grid.id='game-list';grid.setAttribute('aria-label',games.length+' oyun');
  for(const game of games){
   const href=gameSceneHref(game),a=make(href?'a':'article','gc-card');if(href)a.href=href;else{a.setAttribute('aria-disabled','true');a.classList.add('gc-unavailable');}a.dataset.gameId=game.id;
   const art=make('div','gc-cover'),img=make('img');img.src=game.cover;img.alt='';img.loading='eager';img.decoding='async';img.addEventListener('error',()=>{img.hidden=true;art.classList.add('gc-cover-missing');},{once:true});
-  art.append(img);if(!href)art.append(make('span','gc-soon','Yakında'));const info=make('div','gc-card-info'),label=make('div','gc-card-label');label.append(make('strong',null,game.title),make('small',null,game.category));const arrow=make('span','gc-play',href?'›':'');arrow.setAttribute('aria-hidden','true');info.append(icon(gameIcon[game.id]||categoryIcon[game.category],'gc-card-icon'),label,arrow);a.append(art,info);grid.append(a);cards.set(game.id,a);
+  art.append(img);art.append(make('span',href?'gc-live':'gc-soon',href?'Oyna':'Yakında'));const info=make('div','gc-card-info'),label=make('div','gc-card-label');label.append(make('strong',null,game.title));const arrow=make('span','gc-play',href?'›':'');arrow.setAttribute('aria-hidden','true');info.append(icon(gameIcon[game.id]||categoryIcon[game.category],'gc-card-icon'),label,arrow);a.append(art,info);grid.append(a);
  }
- function select(category){
-  let n=0;for(const game of games){const visible=category==='Tümü'||game.category===category;cards.get(game.id).hidden=!visible;if(visible)n++;}
-  for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===category));count.textContent=n+' oyun';grid.scrollTop=0;
- }
- for(const name of ['Tümü',...new Set(games.map(g=>g.category))]){const b=make('button','gc-filter');b.append(icon(categoryIcon[name],'gc-filter-icon'),document.createTextNode(name));b.type='button';b.onclick=()=>select(name);filters.append(b);buttons.set(name,b);}
- const foot=make('div','gc-foot');foot.append(make('span',null,'Oyun sahneleri hazırlanıyor. Hazır olan oyunlar burada açılacak.'),make('span','gc-key','ESC · Kapat'));
- shell.append(head,toolbar,grid,foot);const stage=make('img','gc-stage-art');stage.alt='';stage.setAttribute('aria-hidden','true');stage.decoding='async';stage.addEventListener('load',()=>dialog.classList.add('gc-has-stage'),{once:true});stage.addEventListener('error',()=>dialog.classList.remove('gc-has-stage'),{once:true});stage.src=new URL('./game-center-stage.webp?v=1',import.meta.url).href;dialog.replaceChildren(stage,shell);if(!dialog.isConnected)document.body.append(dialog);select('Tümü');
+ const foot=make('div','gc-foot');foot.append(make('span',null,'KEKIP Arena oynamaya hazır. Diğer oyunlar yakında.'),make('span','gc-key','ESC · Kapat'));
+ shell.append(head,grid,foot);const stage=make('img','gc-stage-art');stage.alt='';stage.setAttribute('aria-hidden','true');stage.decoding='async';stage.addEventListener('load',()=>dialog.classList.add('gc-has-stage'),{once:true});stage.addEventListener('error',()=>dialog.classList.remove('gc-has-stage'),{once:true});stage.src=new URL('./game-center-stage.webp?v=1',import.meta.url).href;dialog.replaceChildren(stage,shell);if(!dialog.isConnected)document.body.append(dialog);
  close.onclick=()=>dialog.close();dialog.addEventListener('close',onClose);
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
- return {dialog,get isOpen(){return dialog.open;},open(){if(dialog.open||document.querySelector('dialog[open]'))return false;select('Tümü');dialog.showModal();return true;},close(){if(dialog.open)dialog.close();}};
+ return {dialog,get isOpen(){return dialog.open;},open(){if(dialog.open||document.querySelector('dialog[open]'))return false;grid.scrollTop=0;dialog.showModal();return true;},close(){if(dialog.open)dialog.close();}};
 }
