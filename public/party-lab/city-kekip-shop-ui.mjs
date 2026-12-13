@@ -153,6 +153,8 @@ const css=`
  #kekipFashionShop .kf-stage{width:min(155px,45vw);max-height:185px}
 }
 
+#kekipFashionShop .kf-card img.kf-real-thumb{aspect-ratio:1.35;object-fit:contain;border:1px solid #d5bcdf}
+
 `;
 const el=(tag,cls='',value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
 const icon=id=>{const e=el('span');e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 24 24">'+art[id]+'</svg>';return e;};
@@ -172,7 +174,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  dialog.append(head,body,foot);document.body.append(dialog);
  let category='all',department='fashion',page=0,seq=0,raf=0,lastPreview=-Infinity,selectedProduct=null,furnitureData=null,furnitureLoading=false,furnitureError='',buyBusy=false;const pageSize=6;
  let angle=0,dirty=true,drag=null,previewReady=false;
- let ownedFashion=null,ownershipError='',ownershipLoading=false,ownershipEpoch=0;
+ let ownedFashion=null,ownershipError='',ownershipLoading=false,ownershipEpoch=0;const fashionThumbs=new Map();
  async function loadOwnership(){
   const epoch=++ownershipEpoch,ch=getCharacter()==='golge'?'golge':'gece';
   ownedFashion=null;ownershipError='';ownershipLoading=true;render();
@@ -185,7 +187,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   finally{if(epoch===ownershipEpoch&&dialog.open){ownershipLoading=false;render();}}
  }
  let fitting=null,fittingAbort=null,fittingEpoch=0,fittingError='',fittingLoading=false;
- function clearFashionPreview(){++fittingEpoch;fittingAbort?.abort();fittingAbort=null;fitting?.dispose();fitting=null;fittingError='';fittingLoading=false;dirty=true;previewReady=false;}
+ function clearFashionPreview(){delete canvas.dataset.productReady;++fittingEpoch;fittingAbort?.abort();fittingAbort=null;fitting?.dispose();fitting=null;fittingError='';fittingLoading=false;dirty=true;previewReady=false;}
  async function showFashionProduct(p){
   clearFashionPreview();previewProduct(p);
   if(!p)return;
@@ -216,7 +218,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   // Categories wrap in the existing panel; never scroll the entire dialog on selection.
   grid.replaceChildren();pager.hidden=pages<=1;pageLabel.textContent=(page+1)+' / '+pages;prev.disabled=buyBusy||page===0;next.disabled=buyBusy||page>=pages-1;
   if(!products.length){const empty=el('div','kf-empty');empty.append(icon(cat.id==='all'?'bag':cat.icon),el('strong','',isHome?(furnitureLoading?'Ürünler yükleniyor…':furnitureError?'Katalog açılamadı':'Bu kategoride ürün yok'):'Yeni koleksiyon yakında'),el('p','kf-muted',isHome?(furnitureError||'Evine uygun ürünler burada listelenir.'):'Bu kategoride henüz satışa hazır ürün bulunmuyor.'));if(isHome&&furnitureError){const retry=btn('Tekrar dene',()=>void loadFurniture());retry.textContent='Tekrar dene';empty.append(retry)}grid.append(empty)}
-  for(const p of products.slice(page*pageSize,(page+1)*pageSize)){const card=btn(p.name,()=>{if(buyBusy)return;selectedProduct=p;furnitureError='';if(!isHome)void showFashionProduct(p);render();lastPreview=-Infinity;dirty=true});card.className='kf-card';card.disabled=buyBusy;card.style.setProperty('--rarity',rarityColors[p.rarity]||rarityColors.common);card.setAttribute('aria-pressed',String(p===selectedProduct));if(isHome){const thumb=el('div','kf-furniture-art');thumb.append(icon(HOME_SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'sofa'));card.append(thumb)}else{const thumb=el('div','kf-furniture-art');thumb.append(icon(SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'gem'));card.append(thumb)}const owned=isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id);card.append(el('strong','',p.name),el('span','kf-price'+(owned?' kf-owned':''),owned?'Sahipsin':isHome?p.price.toLocaleString('tr-TR')+' KC':'Önizleme'));grid.append(card)}
+  for(const p of products.slice(page*pageSize,(page+1)*pageSize)){const card=btn(p.name,()=>{if(buyBusy)return;selectedProduct=p;furnitureError='';if(!isHome)void showFashionProduct(p);render();lastPreview=-Infinity;dirty=true});card.className='kf-card';card.dataset.productId=p.id;card.disabled=buyBusy;card.style.setProperty('--rarity',rarityColors[p.rarity]||rarityColors.common);card.setAttribute('aria-pressed',String(p===selectedProduct));if(isHome){const thumb=el('div','kf-furniture-art');thumb.append(icon(HOME_SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'sofa'));card.append(thumb)}else if(fashionThumbs.has(p.id)){const img=el('img','kf-real-thumb');img.src=fashionThumbs.get(p.id);img.alt='';card.append(img)}else{const thumb=el('div','kf-furniture-art');thumb.append(icon(SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'gem'));card.append(thumb)}const owned=isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id);card.append(el('strong','',p.name),el('span','kf-price'+(owned?' kf-owned':''),owned?'Sahipsin':isHome?p.price.toLocaleString('tr-TR')+' KC':'Önizleme'));grid.append(card)}
   const p=selectedProduct,owned=p&&(isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id)),affordable=isHome&&p&&furnitureData?.balance>=p.price;
   buy.disabled=!isHome||buyBusy||!p||owned||!furnitureData?.saleEnabled||!affordable;buyLabel.textContent=buyBusy?'İşleniyor…':owned?'Sahipsin':isHome&&furnitureData&&!furnitureData.saleEnabled?'Satış yakında':isHome&&p&&!affordable?'Yetersiz KC':!isHome?'Satış kapalı':'Satın Al';
   sellerNote.textContent=isHome?(furnitureError||(furnitureData&&!furnitureData.saleEnabled?'Satış açılana kadar ürünleri inceleyebilirsin.':owned?'Bu ürünü evinde yerleştirebilirsin.':'Alınan mobilyalar evinin deposuna eklenir.')):(ownershipError||(ownershipLoading?'Envanter kontrol ediliyor…':owned?'Bu ürün gardırobunda mevcut.':'Ürünleri 3D inceleyebilirsin. Fiyatlar ve satış henüz açılmadı.'));
@@ -234,6 +236,19 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
    lastPreview=now;const g=canvas.getContext('2d');let ok=false;
    try{ok=selectedProduct?fitting?.draw(g,angle)===true:drawTurntable(g,angle,getCharacter())===true;}catch{}
    previewReady=ok;dirty=!ok&&!fittingError;
+   if(ok&&selectedProduct&&fitting){
+    canvas.dataset.productReady=selectedProduct.id;
+    if(!fashionThumbs.has(selectedProduct.id)){
+     try{
+      const thumb=document.createElement('canvas');thumb.width=thumb.height=144;
+      thumb.getContext('2d').drawImage(canvas,0,0,144,144);
+      const url=thumb.toDataURL('image/png');fashionThumbs.set(selectedProduct.id,url);
+      const card=[...grid.children].find(b=>b.dataset.productId===selectedProduct.id);
+      const old=card?.querySelector('.kf-furniture-art');
+      if(old){const img=el('img','kf-real-thumb');img.src=url;img.alt='';old.replaceWith(img);}
+     }catch{}
+    }
+   }
    if(!ok){if(selectedProduct){g.clearRect(0,0,384,384);}else try{drawAvatar(g,0,0,384,384);}catch{}}
    const message=ok?'':selectedProduct?(fittingError||(fittingLoading?'Ürün hazırlanıyor…':'Ürün önizlemesi bekleniyor…')):'Karakter önizlemesi hazırlanıyor…';
    if(status.textContent!==message)status.textContent=message;
