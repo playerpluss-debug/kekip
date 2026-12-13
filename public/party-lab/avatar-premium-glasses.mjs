@@ -1,17 +1,15 @@
+import {measureHead} from './avatar-head-measurements.mjs?v=1';
 // Eye-position fitted eyewear; rigid bone attachment, no face mesh edits.
 const styles={moonlight:{metal:0xd9e2f5,lens:0xc9b7ef,round:true},neon:{metal:0x27e3d6,lens:0x8055b6,round:false},guardian:{metal:0x9da9bb,lens:0x303b50,round:false},street:{metal:0xc3a478,lens:0x6e5a41,round:true}};
 export function mountPremiumGlasses(T,model,id){
- const style=styles[id],head=model.getObjectByName('head'),shell=model.getObjectByName('head_neck_implicit'),left=model.getObjectByName('eye_L'),right=model.getObjectByName('eye_R');
- if(!style||!head?.isBone||!shell?.isMesh||!left||!right)throw Error('Gözlük bağlantı noktaları bulunamadı.');
- model.updateMatrixWorld(true);
- const inv=shell.matrixWorld.clone().invert(),root=new T.Group();root.name='premium-eyewear';root.matrixAutoUpdate=false;
- root.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
- const a=new T.Box3().setFromObject(left,true).getCenter(new T.Vector3()).applyMatrix4(inv),b=new T.Box3().setFromObject(right,true).getCenter(new T.Vector3()).applyMatrix4(inv);
- const mid=a.clone().add(b).multiplyScalar(.5),gap=Math.abs(a.x-b.x);
+ const style=styles[id];if(!style)throw Error('Unknown eyewear');
+ const {head,shell,eye:[a,b],middle:mid,matrix}=measureHead(T,model,id==='moonlight'||id==='neon'?'gece':'golge');
+ const root=new T.Group();root.name='premium-eyewear';root.matrixAutoUpdate=false;root.matrix.copy(matrix);
+ const gap=Math.abs(a.x-b.x);
  if(!Number.isFinite(gap)||gap<.01||gap>.30)throw Error('Geçersiz gözlük ölçüsü.');
  // Find the actual front facial surface near the eye line in shell coordinates.
- const p=shell.geometry.getAttribute('position');let front=Math.max(a.z,b.z);
- for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-mid.y)<gap*.35&&Math.abs(p.getX(i)-mid.x)<gap*1.1)front=Math.max(front,p.getZ(i));
+ const p=shell.geometry.getAttribute('position'),v=new T.Vector3();let front=Math.max(a.z,b.z);
+ for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-mid.y)<gap*.35&&Math.abs(v.x-mid.x)<gap*1.1)front=Math.max(front,v.z);}
  const z=front+gap*.085,rx=gap*.43,ry=gap*(style.round?.37:.28),thickness=gap*.045;
  const resources=[],own=x=>(resources.push(x),x);
  const metal=own(new T.MeshStandardMaterial({color:style.metal,metalness:.65,roughness:.28}));
