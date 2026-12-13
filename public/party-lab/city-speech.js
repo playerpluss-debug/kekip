@@ -5,7 +5,7 @@
   const bubbles=new Map(),history=[];let active=false,pending=false,epoch=0,lastTyping=-Infinity,scene=null,self=null,channel='nearby',roster=[],peer='',unread=0,rosterKey='';
   const css=doc.createElement('style');
   css.textContent=`
-  #citySpeechButton,#citySpeechForm{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 65px);font:500 13px system-ui;color:#f5eeff}
+  #citySpeechButton,#citySpeechForm{position:fixed;z-index:8;left:max(14px,env(safe-area-inset-left,0px));transform:none;bottom:max(14px,env(safe-area-inset-bottom,0px));font:500 13px system-ui;color:#f5eeff}
   #citySpeechButton{display:flex;align-items:center;gap:7px;background:#281e3aee;border:1px solid #c9b1f65c;border-radius:12px;min-height:40px;padding:8px 14px;cursor:pointer}
   #citySpeechButton:disabled{opacity:.55;cursor:default}
   #citySpeechForm{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:min(430px,calc(100vw - 28px));box-sizing:border-box;padding:8px;background:#281e3af5;border:1px solid #c9b1f675;border-radius:14px;box-shadow:0 8px 26px #100a2455}
@@ -23,7 +23,9 @@
   #citySpeechForm button:disabled{opacity:.55}
   #citySpeechForm [role=status]{position:absolute;bottom:100%;left:0;right:0;color:#f4c5cf;text-align:center;font-size:12px;padding:4px;text-shadow:0 1px 3px #170e2b}
   #citySpeechForm[hidden],#citySpeechButton[hidden]{display:none!important}
-  @media(pointer:coarse),(max-width:600px){#citySpeechButton,#citySpeechForm{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px)}#citySpeechForm input{font-size:16px}}
+  @media(pointer:coarse),(max-width:600px){#citySpeechButton,#citySpeechForm{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 116px)}#citySpeechForm input{font-size:16px}}
+  @media(max-width:1000px){#citySpeechButton,#citySpeechForm{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 116px)}}
+  @media(pointer:coarse) and (max-height:450px){#citySpeechButton,#citySpeechForm{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 104px)}}
   `;
   doc.head.append(css);
   const button=doc.createElement('button');button.id='citySpeechButton';button.type='button';button.textContent='💬 Sohbet';button.title='Enter — Sohbeti aç';button.disabled=true;
