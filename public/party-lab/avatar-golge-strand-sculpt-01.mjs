@@ -110,23 +110,23 @@ export function buildGolgeStrandSculpt(T,model){
   for(let j=0;j<=rings;j++){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
-   const fringe=finish==='fringe',layer=finish==='layer';
-   const envelope=Math.max(.012,smooth(0,layer?.20:.26,t)*(1-smooth(layer?.58:fringe?.72:.64,1,t))**(layer?.68:fringe?.60:.75));
+   const fringe=finish==='fringe',layer=finish==='layer',crown=finish==='crown';
+   const envelope=Math.max(.012,smooth(0,crown?.09:layer?.16:.22,t)*(1-smooth(crown?.46:layer?.49:fringe?.48:.64,1,t))**(fringe?.94:.78));
    // Separate radial thickness and width: thinner at the ends, rather than
    // leaving a visibly pointed solid leaf sitting above the scalp.
    const thickness=envelope*(.65+.35*smooth(.10,.45,t))*(1-.66*smooth(.67,1,t));
-   const rootSink=(layer?.014:.018)*(1-smooth(0,.24,t));
+   const rootSink=(crown?.003:layer?.009:.018)*(1-smooth(0,.20,t));
    // Keep exposed fringe tips just outside the scalp rather than cutting
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:layer?.013:.025)*smooth(.68,1,t);
    const tipClearance=fringe?.010*smooth(.78,1,t):0;
    // Flatten the mass into wide, shallow overlapping locks, rather than tubes.
-   const raised=(layer?.032:fringe?.024:.012)*Math.sin(Math.PI*t)**1.5;
+   const raised=(crown?.030:layer?.032:fringe?.044:.012)*Math.sin(Math.PI*t)**1.5;
    const flick=layer?.018*smooth(.68,.94,t)*(1-smooth(.94,1,t)):0;
-   const lift=h*(.009+height*thickness*.31-rootSink-tipSink+tipClearance+raised+flick);
+   const lift=h*(.009+height*thickness*.31-rootSink-tipSink+tipClearance+raised+flick+(crown?.007:0));
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
-  const start=xyz.length/3,fringe=finish==='fringe',layer=finish==='layer';
+  const start=xyz.length/3,fringe=finish==='fringe',layer=finish==='layer',crown=finish==='crown';
   for(let j=0;j<=rings;j++){
    const {q,d,envelope,thickness,t}=points[j];
    const tangent=points[Math.min(rings,j+1)].q.clone().sub(points[Math.max(0,j-1)].q).normalize();
@@ -138,8 +138,8 @@ export function buildGolgeStrandSculpt(T,model){
     const line=.5+.5*Math.cos(ridgePhase);
     const groove=1+.028*top*Math.cos(ridgePhase)+.009*top*Math.cos(20*a-.32*t+phase);
     const across=Math.cos(a),cap=Math.sin(a);
-    const sheetWidth=width*(layer?1.23:fringe?1.10:1.14);
-    const sheetDepth=height*(layer?.48:fringe?.55:.52);
+    const sheetWidth=width*(crown?1.18:layer?1.15:fringe?.91:1.14);
+    const sheetDepth=height*(crown?.42:layer?.48:fringe?.52:.52);
     // Shallow camber and slightly offset edge on each sculpted sheet.
     const camber=top*.012*envelope*across*Math.sin(phase+t*2.1);
     const p=q.clone().addScaledVector(side,h*sheetWidth*envelope*across)
@@ -178,28 +178,36 @@ export function buildGolgeStrandSculpt(T,model){
   const norm=Math.hypot(...end);if(norm>1.025){end[0]*=1.025/norm;end[1]*=1.025/norm;}
   lock([root,c1,c2,end],.075+.012*Math.sin(i*1.9),.026+.008*Math.cos(i),.14+.028*Math.sin(i),i*.91+sign,'layer');
  }
- // Long central curtain with an off-center part and lateral S-shaped
- // layers. The leading tips are narrow and stop beside, not over, the eyes.
+ // C front: a softly lifted asymmetric curtain, with a narrow part and
+ // staggered, outward curved tips. Avoid straight dangling rectangular ends.
  const layers=[
-  [[.035,.49],[.095,.74],[.31,.88],[.37,.92],.069,.065,'fringe'],
-  [[.055,.40],[.26,.61],[.43,.79],[.58,.78],.086,.072,'fringe'],
-  [[.038,.25],[.34,.45],[.61,.62],[.76,.53],.111,.077,'layer'],
-  [[.026,.07],[.37,.31],[.72,.41],[.95,.27],.114,.075,'layer'],
-  [[.038,-.12],[.38,.15],[.77,.12],[.99,-.09],.110,.072,'layer'],
-  [[.032,-.30],[.35,-.02],[.71,-.20],[.91,-.44],.106,.064,'layer'],
-  [[.045,-.46],[.29,-.25],[.60,-.48],[.72,-.75],.096,.059,'layer'],
-  [[.026,-.60],[.23,-.45],[.38,-.73],[.37,-.96],.089,.049,'layer'],
-  [[.038,-.68],[.13,-.61],[.20,-.86],[.12,-.99],.080,.043,'layer']
+  [[.012,.43],[.08,.67],[.21,.82],[.34,.85],.075,.064,'fringe'],
+  [[.026,.31],[.17,.58],[.43,.72],[.56,.72],.083,.069,'fringe'],
+  [[.018,.13],[.24,.41],[.54,.55],[.76,.52],.100,.076,'layer'],
+  [[.019,-.05],[.31,.28],[.67,.39],[.92,.29],.102,.075,'layer'],
+  [[.025,-.22],[.35,.11],[.75,.11],[.99,-.09],.108,.071,'layer'],
+  [[.018,-.38],[.35,-.02],[.71,-.20],[.91,-.44],.106,.064,'layer'],
+  [[.026,-.52],[.29,-.25],[.60,-.48],[.72,-.75],.096,.059,'layer'],
+  [[.015,-.64],[.23,-.45],[.38,-.73],[.37,-.96],.089,.049,'layer'],
+  [[.023,-.69],[.13,-.61],[.20,-.86],[.12,-.99],.080,.043,'layer']
  ];
  for(const sign of [-1,1])layers.forEach((p,i)=>{
-  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.018*(1-j/3),z+(sign===1?.025:-.020)*j/3]);
+  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.023*(1-j/3),z+(sign===1?.025:-.035)*j/3]);
   lock(path,p[4]*(sign===1?1.04:.98),p[5]*(sign===1?1.02:.96),.18+.025*Math.sin(i*1.6),i*.93+sign,p[6]);
  });
- // Wisps and smaller accent sheets run with the dominant side flow.
+ // Cover the exposed flat crown using short, interleaved surface locks.
+ // These start near the curved part and merge into the main outer sheets.
+ // The slight offsets keep the part organic rather than a bare straight stripe.
  for(const sign of [-1,1]){
-  lock([[sign*.08,.56],[sign*.16,.75],[sign*.31,.85],[sign*.43,.91]],.029,.031,.23,sign*.8,'fringe');
-  lock([[sign*.14,.32],[sign*.34,.51],[sign*.59,.67],[sign*.73,.67]],.041,.036,.22,sign*1.1,'fringe');
-  lock([[sign*.15,.09],[sign*.42,.34],[sign*.70,.42],[sign*.89,.31]],.046,.045,.23,sign*1.3,'layer');
+  for(let i=0;i<7;i++){
+   const z=.48-i*.165,offset=.014+.012*Math.sin(i*2.1+sign);
+   lock([[sign*offset-.020,z],[sign*.12-.018,z+.08],
+    [sign*.28,z+.10],[sign*(.40+.035*Math.sin(i)),z+.025]],
+    .044+.009*Math.sin(i*1.9),.039+.006*Math.cos(i),.18+.018*Math.sin(i),i*.83+sign,'crown');
+  }
+  lock([[sign*.045,.47],[sign*.105,.68],[sign*.24,.79],[sign*.38,.86]],.026,.034,.23,sign*.8,'fringe');
+  lock([[sign*.10,.28],[sign*.27,.49],[sign*.50,.63],[sign*.67,.65]],.037,.036,.22,sign*1.1,'fringe');
+  lock([[sign*.14,.07],[sign*.39,.30],[sign*.69,.41],[sign*.88,.31]],.046,.045,.23,sign*1.3,'layer');
   lock([[sign*.16,-.22],[sign*.44,.02],[sign*.73,-.13],[sign*.92,-.30]],.047,.041,.21,sign*2.4,'layer');
   lock([[sign*.14,-.45],[sign*.36,-.30],[sign*.60,-.53],[sign*.66,-.83]],.043,.037,.20,sign*3.1,'layer');
  }
