@@ -149,7 +149,7 @@ async function main(){
     const originalSound=await audioPage.evaluate(()=>window.KEKIPExperience.get().sound);
     try{
       await audioPage.evaluate(()=>window.KEKIPExperience.set({sound:true}));await audioPage.waitForFunction(()=>window.KEKIPPreferences.status().ready&&window.KEKIPExperience.get().sound);
-      const strategy=audioPage.locator('#quickBudget'),all=audioPage.locator('#resetFilters');await strategy.waitFor({state:'visible'});await all.waitFor({state:'visible'});
+      const strategy=audioPage.locator('.header-actions details.random-workshop > summary'),all=audioPage.locator('.header-actions details.wardrobe-menu:not(.random-workshop) > summary');await strategy.waitFor({state:'visible'});await all.waitFor({state:'visible'});
       await strategy.click();await audioPage.waitForFunction(()=>window.__qaToneCount>0);
       await audioPage.mouse.move(1,1);await audioPage.waitForTimeout(150);const clickCount=await audioPage.evaluate(()=>window.__qaToneCount);
       await all.hover();await audioPage.waitForFunction(n=>window.__qaToneCount>n,clickCount);
