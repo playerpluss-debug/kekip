@@ -1,11 +1,12 @@
 {
   "revision": "original-headwear-01",
-  "iteration": 2,
+  "iteration": 3,
   "scope": [
     "headwear-only",
-    "continuous tiara side rail",
-    "rear knit lip",
-    "compact bucket brim"
+    "faceted tiara stones",
+    "lower rear knit cuff",
+    "bucket brim-aware hair cut",
+    "unchanged Neon Pulse"
   ],
   "visualApproval": false
 }
