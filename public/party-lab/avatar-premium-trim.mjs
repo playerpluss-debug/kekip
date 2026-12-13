@@ -1,3 +1,4 @@
+import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 // Raised, skin-weighted garment trim. All coordinates are relative to the
 // actual garment, not a fixed character body. No changes to source meshes.
 const profiles={
@@ -94,7 +95,7 @@ export function mountPremiumTrim(T,model,ch,id,{slots=['top','bottom','shoes']}=
  try{
   for(const [slot,name] of Object.entries(profile)){
    if(!slots.includes(slot==='left'||slot==='right'?'shoes':slot))continue;
-   const source=model.getObjectByName(name);if(!source?.isSkinnedMesh||!source.parent)continue;
+   const source=resolvePremiumGarment(model,name);if(!source.parent)continue;
    const geo=buildTrim(T,source,layout.filter(l=>l[0]===slot));if(!geo)continue;
    const mesh=new T.SkinnedMesh(geo,material);meshes.push(mesh);mesh.name='premium-trim-'+slot;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
   }
