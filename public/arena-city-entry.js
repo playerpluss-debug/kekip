@@ -1,6 +1,7 @@
 /* City-only entry hall. Reuse the original forms and room discovery, not duplicate handlers. */
 (()=>{
- if(new URLSearchParams(location.search).get('city')!=='1')return;
+ function init(){
+ if(window.CityArenaEntry||new URLSearchParams(location.search).get('city')!=='1')return;
  const entry=document.getElementById('arenaEntry'),create=document.getElementById('arenaCreate'),join=document.getElementById('arenaJoin'),status=document.getElementById('arenaStatus'),main=document.getElementById('arena');
  const directory=entry?.querySelector('.kl-directory');if(!entry||!create||!join||!directory||!main)return;
  const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text)node.textContent=text;return node};
@@ -19,4 +20,6 @@
  new MutationObserver(sync).observe(entry,{attributes:true,attributeFilter:['hidden']});
  if(status)new MutationObserver(sync).observe(status,{childList:true,characterData:true,subtree:true});
  window.CityArenaEntry={sync};sync();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
