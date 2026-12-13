@@ -1,11 +1,11 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 7,
+  "iteration": 8,
   "scope": [
-    "real skin blended fade",
-    "opaque crown and separate transparent edge",
-    "ear clearance and shorter sideburn",
-    "asymmetric front fringe",
+    "stable scalp-anchored stubble mask",
+    "narrower graduated fade",
+    "ear and nape coverage",
+    "preserved continuous crown",
     "five camera profiles"
   ],
   "visualApproval": false
