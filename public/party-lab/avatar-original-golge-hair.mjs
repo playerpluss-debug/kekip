@@ -10,7 +10,7 @@ export function hairSilhouette(id,a,v){
  const front=Math.sin(a),side=Math.abs(Math.cos(a)),back=Math.max(0,-front);
  if(id==='shortNatural'){
   const fore=Math.max(0,front),nape=smooth(.30,.98,back),temple=smooth(.55,.96,side);
-  const limit=1.24+.78*nape+.31*temple-.14*fore+.045*Math.sin(5*a+.6)*fore;
+  const limit=1.24+1.04*nape+.31*temple-.14*fore+.024*Math.sin(13*a+.6)+.014*Math.sin(27*a);
   const sweep=.30*smooth(.05,.72,v)*(1-.68*back)*(1-smooth(.77,1,v));
   const quiff=fore*(.65+.35*Math.cos(a-.65));
   return {phi:limit*v,angle:a+sweep,volume:.06*(1-smooth(.60,1,v))+.23*quiff*Math.sin(Math.PI*v)**1.3};
@@ -20,7 +20,7 @@ export function hairSilhouette(id,a,v){
   const bang=Math.exp(-Math.pow((Math.abs(Math.cos(a))-.43)/.28,2))*fore;
   const nape=smooth(.22,.95,back),temple=smooth(.72,1,side);
   const irregular=(.055*Math.sin(a*9+.4)+.035*Math.cos(a*15))*fore;
-  const limit=1.34+.66*nape+.16*temple+.36*bang-.30*part+irregular;
+  const limit=1.34+.98*nape+.16*temple+.36*bang-.30*part+irregular+.013*Math.sin(23*a);
   const sweep=Math.sign(Math.cos(a))*.23*Math.sin(Math.PI*v)*fore;
   return {phi:limit*v,angle:a-sweep,volume:.055+.14*bang*Math.sin(Math.PI*v)+.08*fore*Math.sin(Math.PI*v)};
  }
@@ -83,28 +83,32 @@ export function createOriginalGolgeHair(T,model,id){
     const nx=(q.x-center.x)/rx,nz=(q.z-center.z)/rz;
     const phase=id==='shortNatural'?TAU*(2.45*nx+.65*nz+.31*nz*nz):TAU*(2.25*Math.abs(nx)-.55*nz+.28*nz*nz+.18*nx);
     const ridge=(.5+.5*Math.cos(phase))**3,groove=(.5+.5*Math.cos(phase*4))**3;
-    const fade=id==='shortNatural'?smooth(.56,.99,t)*(1-.82*front):smooth(.86,1,t)*(.7-.60*front);
+    const fade=id==='shortNatural'?smooth(.55,.98,t)*(1-.86*front):smooth(.90,1,t)*(.65-.54*front);
     const crest=Math.sin(Math.PI*t)**.65;
-    const depth=h*(.009+(p.volume+.057*ridge*crest)*(1-.93*fade)+.009*groove*crest*(1-fade));
+    const depth=h*(.006+(p.volume+.057*ridge*crest)*(1-.965*fade)+.009*groove*crest*(1-fade));
     const n=q.clone().sub(center).normalize();q.addScaledVector(n,depth);
     // Curtain ends have their own tapered silhouette instead of a flat helmet edge.
     if(id==='curtainNatural')q.y-=h*.045*smooth(.85,1,t)*front*side*(.6+.4*ridge);
     xyz.push(q.x,q.y,q.z);uv.push(k/spec.segments,t);
     const color=dark.clone().lerp(highlight,.16+.28*ridge+.12*groove);
     color.lerp(root,fade*.34);
-    // Taper the root opacity at the shaved sides and nape, without painting
-    // the skin or replacing the character's face material.
-    const edgeFade=id==='shortNatural'?smooth(.79,1,t)*(1-.96*front):smooth(.96,1,t)*(.75-.63*front);
-    const alpha=1-edgeFade*.94;
-    rgb.push(color.r,color.g,color.b,alpha);
+    // Use solid short hair with a tapered physical rim. Avoid alphaHash's
+    // conspicuous random dots. A subtle fine-grain color variation creates
+    // short stubble without modifying the skin.
+    const stubble=(.5+.5*Math.sin(91*a+37*t)*Math.sin(61*a-29*t));
+    color.multiplyScalar(1+fade*(stubble-.5)*.16);
+    const edge=smooth(.975,1,t)*(1-.85*front);
+    q.addScaledVector(n,-h*.004*edge);
+    xyz[xyz.length-3]=q.x;xyz[xyz.length-2]=q.y;xyz[xyz.length-1]=q.z;
+    rgb.push(color.r,color.g,color.b);
     if(j<spec.rows&&k<spec.segments){const a=j*(spec.segments+1)+k,b=a+spec.segments+1;indices.push(a,a+1,b,a+1,b+1,b);}
    }
   }
  }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,4));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
  // A small neutral texture retains the existing shared dye material contract.
  const map=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1,T.RGBAFormat);map.needsUpdate=true;
- const mat=new T.MeshStandardMaterial({color:0xffffff,map,vertexColors:true,roughness:.78,metalness:0,side:T.DoubleSide,alphaHash:true});
+ const mat=new T.MeshStandardMaterial({color:0xffffff,map,vertexColors:true,roughness:.78,metalness:0,side:T.DoubleSide});
  const hair=new T.Mesh(geo,mat);hair.name='Golge_Original_'+id;hair.userData.kekipHairFit='golge-ortak-core-v1';
  const scene=new T.Group();scene.name='Golge_Original_Hair';scene.userData.kekipPivot=center.toArray();scene.add(hair);return scene;
 }
