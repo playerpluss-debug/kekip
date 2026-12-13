@@ -36,20 +36,20 @@
   code.textContent='Oda Kodu · '+data.code+'  ▢';count.textContent=data.players.length+' / 8 oyuncu';invite.disabled=!!data.party;
   mode.textContent='Mini oyunlar · '+data.settings.games.length+' ▾';mode.disabled=data.host!==data.you;
   const own=data.players.find(p=>p.username===data.you),isReady=!!own?.ready;
-  ready.textContent=isReady?'Hazır Değilim':'✓ Hazırım';ready.dataset.ready=String(isReady);ready.disabled=!own?.online||!handlers.connected;
-  start.hidden=data.host!==data.you;start.disabled=!handlers.connected||handlers.saving||data.players.length<2||data.players.some(p=>!p.ready||!p.online);
+  ready.textContent=isReady?'Hazır Değilim':'✓ Hazırım';ready.dataset.ready=String(isReady);ready.disabled=!own?.online||!handlers.connected||!!handlers.readyPending;ready.setAttribute('aria-pressed',String(isReady));
+  start.hidden=data.host!==data.you;root.dataset.host=String(data.host===data.you);start.disabled=!handlers.connected||handlers.saving||data.players.length<2||data.players.some(p=>!p.ready||!p.online);
   notice.textContent=!handlers.connected?'Bağlantı yeniden kuruluyor…':data.players.length<2?'En az iki oyuncu gerekli.':data.players.some(p=>!p.ready||!p.online)?'Oyuncuların hazır olması bekleniyor.':'Herkes hazır!';
   slots.forEach((s,i)=>{
    const p=data.players.find(p=>p.slot===i);s.card.dataset.occupied=String(!!p);s.card.dataset.ready=String(!!p?.ready&&!!p?.online);s.card.dataset.online=String(!!p?.online);
    s.host.hidden=!p||p.username!==data.host;s.empty.hidden=!!p;s.empty.disabled=!!data.party||!handlers.connected;s.body.hidden=!p;s.caption.hidden=!p;
    s.name.textContent=p?.username||'';s.status.textContent=!p?'':!p.online?'Çevrimdışı':p.ready?'✓ Hazır':'Bekliyor';
-   const key=p?JSON.stringify([p.username,p.cityLook]):null;if(key===s.key)return;s.key=key;const serial=++s.serial;s.body.replaceChildren();if(!p)return;
-   const loading=el('span','cal-avatar-loading',p.cityLook?'Karakter yükleniyor…':'Karakter hazırlanıyor…');s.body.append(loading);
+   const key=p?JSON.stringify([p.username,p.cityLook,p.cityLookError]):null;if(key===s.key)return;s.key=key;const serial=++s.serial;s.body.replaceChildren();if(!p)return;
+   const loading=el('span','cal-avatar-loading',p.cityLookError?'Karakter verisi alınamadı':p.cityLook?'Karakter yükleniyor…':'Karakter hazırlanıyor…');s.body.append(loading);
    if(!p.cityLook)return;
-   import('/party-lab/arena-city-portrait.mjs?v=1').then(m=>m.cityArenaPortrait(p.cityLook,p.username===data.you)).then(src=>{
+   const draw=()=>{if(s.serial!==serial)return;import('/party-lab/arena-city-portrait.mjs?v=2').then(m=>m.cityArenaPortrait(p.cityLook)).then(src=>{
     if(s.serial!==serial||!src){if(s.serial===serial)loading.textContent='Karakter yüklenemedi';return}
     const img=el('img','cal-model');img.alt=p.username+' karakteri';img.src=src;s.body.replaceChildren(img);
-   }).catch(()=>{if(s.serial===serial)loading.textContent='Karakter yüklenemedi'});
+   }).catch(()=>{if(s.serial===serial)loading.textContent='Karakter yüklenemedi'});};if(p.cityLook.preview===null&&p.online)setTimeout(draw,1000);else draw();
   });
  }
  function message(value){if(root&&!root.hidden&&notice)notice.textContent=value||''}
