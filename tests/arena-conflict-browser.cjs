@@ -13,9 +13,10 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    const page=await browser.newPage({viewport});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{
-    const listeners={};
-    window.io=()=>({connected:true,on(name,fn){listeners[name]=fn;},connect(){},timeout(){return this;},emit(_name,_payload,ack){if(_payload?.targetToken&&window.__holdHunt){window.__heldHunt={payload:_payload,ack};return;}ack(null,{ok:true,press:{kind:'answer'}});}});
+    const listeners={};window.__arenaEmits=[];
+    window.io=()=>({connected:true,on(name,fn){listeners[name]=fn;},connect(){},timeout(){return this;},emit(_name,_payload,ack){window.__arenaEmits.push({event:_name,payload:_payload});if(_payload?.targetToken&&window.__holdHunt){window.__heldHunt={payload:_payload,ack};return;}ack(null,{ok:true,press:{kind:'answer'}});}});
     window.__arenaState=data=>listeners['arena:state'](data);
+    window.__arenaConnect=()=>listeners.connect();
    });
    await page.route('**/*',async route=>{
     const u=new URL(route.request().url());
@@ -24,7 +25,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     if(!file.startsWith(publicDir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
     const ext=path.extname(file);
     if(ext==='.html'){
-     const html=fs.readFileSync(file,'utf8').replace(/<script[^>]*src="([^"]+)"[^>]*>[^<]*<[/]script>/g,(tag,src)=>(src.startsWith('/arena-client.js')||src.startsWith('/arena-city-lobby.js'))?tag:'');
+     const html=fs.readFileSync(file,'utf8').replace(/<script[^>]*src="([^"]+)"[^>]*>[^<]*<[/]script>/g,(tag,src)=>(src.startsWith('/arena-client.js')||src.startsWith('/arena-city-lobby.js')||src.startsWith('/arena-city-entry.js'))?tag:'');
      return route.fulfill({contentType:'text/html',body:html});
     }
     return route.fulfill({contentType:mime[ext]||'application/octet-stream',body:fs.readFileSync(file)});
@@ -152,6 +153,22 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(data=>window.__arenaState(data),{...lobby,players:[lobby.players[1]],host:'p1',you:'p1'});
    assert.equal(await page.locator('.cal-slot[data-seat="0"]').getAttribute('data-occupied'),'false');
    assert.equal(await page.locator('.cal-slot[data-seat="4"]').getAttribute('data-occupied'),'true');
+   await page.goto('http://arena.test/arena.html?city=1');
+   await page.waitForFunction(()=>!document.documentElement.dataset.kpLobbyBoot&&!!window.CityArenaEntry);
+   await page.evaluate(()=>window.__arenaConnect());
+   assert.equal(await page.locator('.cae-hall').isVisible(),true);
+   assert.equal(await page.locator('.cae-hall #arenaCreate').count(),1);
+   assert.equal(await page.locator('.cae-hall #arenaJoin').count(),1);
+   assert.equal(await page.locator('.cae-hall #arenaCreate button').isEnabled(),true);
+   await page.locator('#arenaCode').fill('abc23');
+   assert.equal(await page.locator('#arenaCode').inputValue(),'ABC23');
+   await page.locator('#arenaJoin button[type=submit]').click();
+   await page.waitForFunction(()=>window.__arenaEmits.some(e=>e.event==='arena:join'&&e.payload.code==='ABC23'));
+   await page.locator('#arenaCreate button[type=submit]').click();
+   await page.waitForFunction(()=>window.__arenaEmits.some(e=>e.event==='arena:create'&&e.payload.city===true));
+   await page.evaluate(data=>window.__arenaState(data),lobby);
+   assert.equal(await page.locator('.cae-hall').isVisible(),false);
+   assert.equal(await page.locator('.cal-royal').isVisible(),true);
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();
