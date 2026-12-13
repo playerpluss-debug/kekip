@@ -23,10 +23,10 @@ export const games=Object.freeze([
   },
   {
     "id": "arena",
-    "title": "Arena",
+    "title": "KEKIP Arena",
     "category": "Rekabet",
     "cover": "/images/kekip-arena-splash.webp",
-    "scene": null
+    "scene": "/arena.html?city=1"
   },
   {
     "id": "mikrofon-sende",
@@ -99,4 +99,4 @@ export const games=Object.freeze([
     "scene": null
   }
 ].map(Object.freeze));
-export function gameSceneHref(game){const path=game?.scene;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}
+export function gameSceneHref(game){const path=game?.scene;if(game?.id==='arena'&&path==='/arena.html?city=1')return path;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}
