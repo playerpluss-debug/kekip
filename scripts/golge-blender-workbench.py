@@ -73,18 +73,18 @@ sep=nodes.new("ShaderNodeSeparateXYZ")
 links.new(tex.outputs["UV"],sep.inputs[0])
 wave=nodes.new("ShaderNodeTexWave")
 wave.wave_type="BANDS";wave.bands_direction="X"
-wave.inputs["Scale"].default_value=23
-wave.inputs["Distortion"].default_value=1.2
+wave.inputs["Scale"].default_value=7
+wave.inputs["Distortion"].default_value=2.5
 links.new(tex.outputs["UV"],wave.inputs["Vector"])
 ramp=nodes.new("ShaderNodeValToRGB")
-ramp.color_ramp.elements[0].color=(.036,.018,.012,1)
-ramp.color_ramp.elements[1].color=(.145,.083,.049,1)
+ramp.color_ramp.elements[0].color=(.017,.009,.007,1)
+ramp.color_ramp.elements[1].color=(.090,.046,.025,1)
 links.new(wave.outputs["Color"],ramp.inputs[0])
 principled=nodes.get("Principled BSDF")
 links.new(ramp.outputs["Color"],principled.inputs["Base Color"])
 bump=nodes.new("ShaderNodeBump")
-bump.inputs["Strength"].default_value=.16
-bump.inputs["Distance"].default_value=.002
+bump.inputs["Strength"].default_value=.28
+bump.inputs["Distance"].default_value=.0018
 links.new(wave.outputs["Fac"],bump.inputs["Height"])
 links.new(bump.outputs["Normal"],principled.inputs["Normal"])
 def create_mesh(name,verts,faces,uv,mat):
@@ -99,20 +99,21 @@ def create_mesh(name,verts,faces,uv,mat):
 def edge(a):
     # High front hairline, longer side and nape coverage.
     c=math.cos(a)
-    return 1.28+1.02*(1-c)*.5+.06*math.sin(a)**2+.025*math.sin(5*a)
+    front_gap=math.exp(-(math.atan2(math.sin(a-.065),math.cos(a-.065))/.17)**2)
+    return 1.19+1.07*(1-c)*.5+.06*math.sin(a)**2+.035*math.sin(5*a)-.42*front_gap
 v=[];f=[];uv=[]
 N=120;R=32
 for i in range(R+1):
     for j in range(N):
         a=j*2*math.pi/N;t=.001+(edge(a)-.001)*i/R
-        p,n=surf(a,t,.005+.004*math.sin(t))
+        p,n=surf(a,t,.004+.003*math.sin(t))
         v.append(tuple(p));uv.append((j/N,i/R))
 for i in range(R):
     for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
 cap=create_mesh("Curtain scalp foundation",v,f,uv,base_mat)
 # Guide curves are individually placed, with differing lengths, widths and
 # sweep. Each visible lock is a flattened sculptural ribbon, not a cylinder.
-def lock(name,guide,width,depth):
+def lock(name,guide,width,depth,phase=0.0):
     g=[Vector((a,t,0)) for a,t in guide]
     def interp(t):
         k=min(len(g)-2,int(t*(len(g)-1)));u=t*(len(g)-1)-k
@@ -126,13 +127,13 @@ def lock(name,guide,width,depth):
         p1,_=surf(*interp(min(1,t+.018))[:2],.012)
         tangent=(p1-p0).normalized()
         across=tangent.cross(n).normalized()
-        taper=(.55+.45*math.sin(math.pi*t)**.5)*(1-.82*t**9)
-        lift=depth*(.35+.65*math.sin(math.pi*t)**.8)
+        taper=(.45+.55*math.sin(math.pi*t)**.65)*(1-.96*t**5)
+        lift=depth*(.18+.82*math.sin(math.pi*t)**1.1)*(1-.72*t**6)
         for j in range(cols+1):
             u=j/cols;w=2*u-1
             ridge=max(0,1-w*w)**.75
-            detail=.00045*math.sin(9*math.pi*u+1.7*t)*ridge*math.sin(math.pi*t)
-            q=p+across*(w*width*taper)+n*(.003+lift*ridge+detail)
+            detail=.0013*math.sin(13*math.pi*u+1.7*t+phase)*ridge*math.sin(math.pi*t)
+            q=p+across*(w*width*taper)+n*(.002+lift*(.28+.72*ridge)+detail)
             vv.append(tuple(q));uu.append((u,t))
     for i in range(rows):
         for j in range(cols):
@@ -142,21 +143,25 @@ def lock(name,guide,width,depth):
     solid=ob.modifiers.new("Thin sculpt shell","SOLIDIFY");solid.thickness=.002;solid.offset=-1
     return ob
 locks=[]
-# Back and sides: a nonuniform swept flow from crown to nape.
-for j in range(22):
-    a=.58+j*(2*math.pi-1.16)/21
-    shift=.19*math.sin(a)+.10
-    finish=edge(a)+.055+.045*math.sin(j*2.1)
-    guide=[(a-shift,.17+.09*math.sin(j)),(a-.24,.62),(a+.05,finish*.74),(a,finish)]
-    locks.append(lock("Nape sweep %02d"%j,guide,.054+.010*math.sin(j*1.8),.010+.004*math.cos(j)))
-# Offset center part with overlapping front layers; one side falls slightly lower.
+# Staggered nape layers with lateral sweep, rather than parallel panels.
+for layer in range(2):
+    for j in range(16):
+        az=.72+j*(2*math.pi-1.44)/15+.075*layer
+        shift=.26*math.sin(az)+.14
+        finish=edge(az)+(.04 if layer==0 else -.28)+.11*math.sin(j*2.31+layer)
+        guide=[(az-shift,.27+.18*layer+.11*math.sin(j)),(az-.26,.67+.19*layer),(az+.10,finish*.78),(az-.05,finish)]
+        locks.append(lock("Back layered %d %02d"%(layer,j),guide,.041+.009*math.sin(j*1.8),.019+.008*math.cos(j+layer),j*.87))
+# Long, side-swept S locks; origins distributed down the part line, not all at crown.
 for side in [-1,1]:
-    for j in range(7):
-        a=side*(.22+j*.105)+.055
-        end=side*(.28+j*.112)+.035
-        finish=1.46+.13*math.sin(j*.55)+(.065 if side==1 else 0)
-        guide=[(side*.075+.035,.14+j*.045),(side*(.24+j*.075)+.03,.55),(a+side*.19,1.10),(end+side*.045,finish)]
-        locks.append(lock("Curtain fringe %s %02d"%(side,j),guide,.047+.008*math.sin(j),.014+.005*math.cos(j)))
+    for j in range(6):
+        start=.24+j*.115
+        finish=1.36+.14*math.sin(j*.94)+(.06 if side==1 else 0)
+        end=side*(.28+j*.145)+.065
+        guide=[(.065+side*.055,start),(.065+side*(.47+j*.11),start+.18),(.065+side*(.77+j*.10),.95+j*.055),(end,finish)]
+        locks.append(lock("S sweep fringe %s %02d"%(side,j),guide,.041+.008*math.cos(j),.034+.010*math.sin(j*.91),j*.9))
+    for j in range(5):
+        guide=[(.065+side*(.11+j*.19),.08+j*.045),(.065+side*(.52+j*.13),.53),(.065+side*(.84+j*.13),.97),(side*(.90+j*.15),1.63+.11*math.sin(j))]
+        locks.append(lock("Crown side transition %s %02d"%(side,j),guide,.041+.006*math.sin(j),.024+.007*math.cos(j),j*.65))
 # Separate editable objects and material graph are retained in .blend.
 print("NEW_CANDIDATE",len(locks),"surface-guided locks",flush=True)
 scene=bpy.context.scene
@@ -199,8 +204,8 @@ cap.select_set(True)
 bpy.context.view_layer.objects.active=cap
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V2.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"surface_guided_blender_trial_v2_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V3.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"surface_guided_blender_trial_v3_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
