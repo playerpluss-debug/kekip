@@ -1,0 +1,32 @@
+import {ownerColors} from './arena-world-property-view.mjs?v=2';
+// A shared 3D hall plus exact, unlit PNG choice surfaces for mouse/touch/keyboard.
+export function createColorHall(T,{host,choose,getPawn}){
+ const scene=new T.Scene();scene.background=new T.Color('#20152e');
+ const camera=new T.PerspectiveCamera(40,1,.1,120);const light=new T.DirectionalLight(0xffdfc5,2);light.position.set(3,12,8);scene.add(light,new T.HemisphereLight(0xeedfff,0x493558,2));
+ const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),materials=new Map(),stations=new Map(),borrowed=new Map();
+ const mat=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.7}));return materials.get(c);};
+ function mesh(parent,geo,c,x,y,z,w,h,d){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
+ const box=(p,c,x,y,z,w,h,d)=>mesh(p,cube,c,x,y,z,w,h,d);
+ box(scene,'#38274e',0,-.3,0,19,.6,14);box(scene,'#57416b',0,.04,0,17,.08,12);
+ box(scene,'#3c2855',0,3.6,-6.5,19,7.2,.6);box(scene,'#d8b786',0,3.75,-6.05,7.7,7.1,.3);box(scene,'#21182d',0,3.75,-5.85,7.35,6.75,.18);
+ const screenGeo=new T.PlaneGeometry(6.3,6.3),screenMat=new T.MeshBasicMaterial({color:'#32263f',toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.75,-5.72);scene.add(screen);
+ for(const x of [-7.9,7.9]){box(scene,'#7e5c9a',x,3,-5.95,.55,6,.7);box(scene,'#ceb2eb',x,3,-5.55,.09,5.7,.08);}
+ for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2e2040',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);box(g,'#412d59',0,.7,-.95,1.35,.8,.7);box(g,'#9171b4',0,1.15,-.95,1.45,.13,.8);stations.set(slot,g);}
+ let state=null,key='',busy=false,imageKey=null,texture=null,serial=0;
+ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
+ function setImage(src){if(src===imageKey)return;imageKey=src;const ticket=++serial;texture?.dispose();texture=null;screenMat.map=null;screenMat.color.set('#32263f');screenMat.needsUpdate=true;if(!src)return;new T.TextureLoader().load(src,t=>{if(ticket!==serial){t.dispose();return;}texture=t;t.colorSpace=T.SRGBColorSpace;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;screenMat.map=t;screenMat.color.set('#ffffff');screenMat.needsUpdate=true;});}
+ function restore(){for(const {pawn,parent,pos,rot} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();}
+ function submit(i){const r=state?.color;if(!state?.connected||!r||r.phase!=='lit'||r.choice!==null||busy)return;busy=true;choose(r.id,i,()=>{busy=false;});}
+ function keyboard(e){if(!state?.color||e.repeat||!/^Digit[1-9]$/.test(e.code))return;e.preventDefault();submit(Number(e.code.slice(-1))-1);}
+ window.addEventListener('keydown',keyboard);
+ function update(s){state=s;const r=s?.color;host.hidden=!r;if(!r){restore();setImage(null);host.replaceChildren();key='';busy=false;return;}
+ const k=r.id+':'+r.revision+':'+r.phase+':'+r.choice+':'+s.connected;if(k===key)return;key=k;setImage(r.colorImage??null);
+ host.dataset.phase=r.phase;host.replaceChildren();const title=el('h2','RENK FARKI');const hint=el('p',r.phase==='prepare'?'Panel hazırlanıyor…':r.phase==='results'?'SONUÇLAR':r.choice!==null?'Seçimin kaydedildi.':'Farklı olan kareyi seç · 1–9');hint.setAttribute('aria-live','polite');host.append(title,hint);
+ if(r.colorImage){const grid=el('div',null,'color-grid');for(let i=0;i<9;i++){const b=el('button',null,'color-cell');b.type='button';b.dataset.index=String(i);b.setAttribute('aria-label','Kare '+(i+1));b.style.backgroundImage='url('+r.colorImage+')';b.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*50)+'%';b.disabled=!s.connected||r.phase!=='lit'||r.choice!==null;if(r.phase==='results'&&i===r.correct){b.classList.add('correct');b.textContent='✓';}else if(r.phase==='results'&&i===r.choice){b.classList.add('wrong');b.textContent='×';}else if(r.choice===i){b.classList.add('chosen');b.textContent='•';}b.onclick=()=>submit(i);grid.append(b);}host.append(grid);}
+ const status=el('div',null,'color-status');for(const p of r.players){status.append(el('span',(p.slot+1)+' · '+(p.answered?'✓':'…')));}host.append(status);
+ if(r.phase==='results'){for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.points===p.points)+1;host.append(el('p',rank+'. Oyuncu '+(p.slot+1)+' · '+p.points+' puan'+(r.previewRewards?' · +'+(p.status==='hit'?([60,45,30,15][i]||0):0)+' KA':'')));}}
+ }
+ function render(renderer){if(!state?.color)return false;for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.33,-.1);pawn.rotation.set(0,Math.PI,0);}}
+ const size=renderer.getSize(new T.Vector2());camera.aspect=size.x/Math.max(1,size.y);const z=Math.max(25,28/camera.aspect);camera.position.set(0,14+Math.max(0,z-25)*.2,z);camera.lookAt(0,2,-1);camera.updateProjectionMatrix();renderer.render(scene,camera);return true;}
+ return {update,render,dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
+}
