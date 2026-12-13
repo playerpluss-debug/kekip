@@ -47,7 +47,7 @@ export function mountMoonlightExtras(T,model){
  neck.geometry.computeBoundingBox();const nb=neck.geometry.boundingBox,nc=nb.getCenter(new T.Vector3()),ns=nb.getSize(new T.Vector3());
  const metal=new T.MeshStandardMaterial({color:0xdce1f3,metalness:.78,roughness:.27}),gem=new T.MeshStandardMaterial({color:0xbca3ff,metalness:.25,roughness:.2});
  const ringGeo=new T.TorusGeometry(1,.045,8,48),pendantGeo=new T.OctahedronGeometry(.009);
- const ring=new T.Mesh(ringGeo,metal);ring.rotation.x=Math.PI/2;ring.scale.set(ns.x*.56,ns.z*.56,1);ring.position.set(nc.x,nb.min.y+ns.y*.42,nc.z);chain.add(ring);
+ const ring=new T.Mesh(ringGeo,metal);ring.rotation.x=Math.PI/2;ring.scale.set(ns.x*.56,ns.z*.56,Math.min(ns.x,ns.z)*.56);ring.position.set(nc.x,nb.min.y+ns.y*.42,nc.z);chain.add(ring);
  const pendant=new T.Mesh(pendantGeo,gem);pendant.position.set(nc.x,ring.position.y-.013,nc.z+ns.z*.58);pendant.scale.set(.8,1.5,.65);chain.add(pendant);
  pants.parent.add(skirt);anchor.add(chain);
  let disposed=false;return {skirt,chain,dispose(){if(disposed)return;disposed=true;skirt.removeFromParent();chain.removeFromParent();for(const g of [geo,ringGeo,pendantGeo])g.dispose();for(const m of [cloth,metal,gem])m.dispose();}};
