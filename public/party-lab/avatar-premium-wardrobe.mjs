@@ -10,7 +10,7 @@ import {mountPremiumPanels} from './avatar-premium-panels.mjs?v=7';
 import {mountPremiumFootwear} from './avatar-premium-footwear.mjs?v=1';
 import {mountPremiumJacket} from './avatar-premium-jackets.mjs?v=2';
 import {mountPremiumArmor} from './avatar-premium-armor.mjs?v=2';
-import {mountDesignedHeadwear} from './avatar-designed-headwear.mjs?v=2';
+import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=1';
 export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES});
 export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye'});
 export function optionsFor(ch,slot){
@@ -50,7 +50,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
    if(slots.length){const detailSlots=id==='guardian'?slots.filter(s=>s!=='top'):slots;if(detailSlots.length){controls.push(mountPremiumPanels(T,model,ch,id,detailSlots,{topSource}));controls.push(mountPremiumTrim(T,model,ch,id,{slots:detailSlots,topSource}));}}
    if(id==='guardian'&&slots.includes('top'))controls.push(mountPremiumArmor(T,model));
    if(look.glasses===id)controls.push(mountPremiumGlasses(T,model,id));
-   if(look.hat===id)controls.push(headwear?headwear.mount(model,ch,id):mountDesignedHeadwear(T,model,ch,id));
+   if(look.hat===id)controls.push(headwear?headwear.mount(model,ch,id):mountOriginalHeadwear(T,model,ch,id));
    if(look.neck===id&&id!=='moonlight')controls.push(mountExtraAccessory(T,model,ch,id,'neck'));
   }
   if(look.skirt==='moonlight'||look.neck==='moonlight'){
