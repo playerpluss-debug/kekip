@@ -35,13 +35,15 @@ const server=http.createServer((req,res)=>{
   // Verify all three isolated Gölge prototypes without enabling catalog or city saving.
   const prototype=process.argv.includes('--golge-crop')||['golge-crop-01','golge-collection-02','golge-collection-03'].includes(JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision);
   if(prototype){
-   await page.goto(origin+'/party-lab/cosmetic-studio.html?golgeHairLab=1');
+   await page.goto(origin+'/party-lab/cosmetic-studio.html');
+   assert.equal(new URL(page.url()).search,'');
    await selectCharacter('golge');
    const bald=page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true});
    const models=[['01','golge-crop-01'],['02','golge-parted-02'],['03','golge-curly-03']];
+   const labels={'01':'Modern Fade','02':'Yandan ayrılmış','03':'Kıvırcık'};
    const selectionMs={};
    async function choose(id){
-    const label='Yeni saç '+id+' · Deneme';
+    const label=labels[id];
     const t=Date.now();
     await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).click();
     await page.waitForFunction(label=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),label,{timeout:30000});
@@ -53,6 +55,7 @@ const server=http.createServer((req,res)=>{
     selectionMs[id]=await choose(id);
     await page.locator('#closeup').click();
     for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture(name+'-'+a);}
+    await angle(0);await page.waitForTimeout(150);await page.screenshot({path:path.join(out,name+'-studio.png'),fullPage:false});
    }
    // Preview each prototype with the shared dye shader, then restore its authored color.
    for(const [id,name] of models){
@@ -70,10 +73,10 @@ const server=http.createServer((req,res)=>{
    await capture('golge-collection-cleared');
    await choose('03');
    await selectCharacter('gece');
-   for(const [id] of models)assert.equal(await page.locator('#hairStyles').getByRole('button',{name:'Yeni saç '+id+' · Deneme',exact:true}).count(),0);
+   for(const [id] of models)assert.equal(await page.locator('#hairStyles').getByRole('button',{name:labels[id],exact:true}).count(),0);
    await selectCharacter('golge');assert.equal(await bald.getAttribute('aria-pressed'),'true');
    assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-collection-03',selectionMs,visualApproval:false,frames,errors,shaderErrors},null,2));return;
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-collection-03',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:false,frames,errors,shaderErrors},null,2));return;
   }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-hair-reset';
   if(focused){
