@@ -1,4 +1,4 @@
-import {createColorHall} from './arena-world-color.mjs?v=1';
+import {createColorHall} from './arena-world-color.mjs?v=2';
 import {createReflexHall} from './arena-world-reflex.mjs?v=6';
 import {createPropertyView} from './arena-world-property-view.mjs?v=2';
 import {mountEconomyUI} from './arena-world-economy-ui.mjs?v=4';
