@@ -21,3 +21,16 @@ test('decoy input, duplicates, spoofed times and outsiders cannot score',()=>{
 test('eight seats and all early responses resolve safely',()=>{
  const h=setup([0,1,2,3,4,5,6,7]);for(let i=0;i<8;i++)h.press(i);h.at(3600);assert.equal(h.r.snapshot().phase,'results');assert.equal(h.r.snapshot().ranking.length,8);assert.equal(h.r.snapshot().ranking.every(p=>p.status==='early'),true);
 });
+
+import boardEngine from '../arena-world-turns.js';
+import {nodes} from '../public/party-lab/arena-world-layout.mjs';
+function boardFixture(count=8){let t=1000;const seats=Array.from({length:count},(_,slot)=>({id:'p'+slot,slot}));const m=boardEngine.createBoardMatch({players:seats,nodes,now:()=>t,random:()=>1,economyEnabled:true,id:'loop'});for(const p of seats){const turn=m.snapshot().turn;assert.equal(m.roll(p.id,{matchId:'loop',turn}).ok,true);t=m.snapshot().motion.endsAt;m.tick();assert.equal(m.propertyAction(p.id,{matchId:'loop',turn,action:'finish'}).ok,true);}return m;}
+test('trusted reflex ranking settles only valid hits exactly once and returns to board',()=>{
+ const m=boardFixture(),rank=[{slot:3,status:'hit',ms:150},{slot:1,status:'hit',ms:200},{slot:4,status:'hit',ms:220},{slot:2,status:'hit',ms:350},{slot:0,status:'hit',ms:400},{slot:5,status:'early',ms:null},{slot:6,status:'missed',ms:null},{slot:7,status:'missed',ms:null}];
+ assert.equal(m.completeReflex(1,[...rank.slice(0,7),rank[0]]),false);
+ assert.equal(m.completeReflex(1,[rank[1],rank[0],...rank.slice(2)]),false);
+ assert.equal(m.completeReflex(1,rank),true);const s=m.snapshot();assert.equal(s.round,2);assert.equal(s.phase,'await-roll');assert.deepEqual(s.economy.players.map(p=>p.cash),[600,645,615,660,630,600,600,600]);assert.deepEqual(s.lastMiniGame.ranking.map(p=>p.reward),[60,45,30,15,0,0,0,0]);assert.equal(m.completeReflex(1,rank),false);assert.deepEqual(m.snapshot().economy.players,s.economy.players);
+});
+test('all invalid attempts grant neither gold nor wins, while the next turn opens',()=>{
+ const m=boardFixture(2);assert.equal(m.completeReflex(1,[{slot:0,status:'early',ms:null},{slot:1,status:'missed',ms:null}]),true);const s=m.snapshot();assert.equal(s.round,2);assert.equal(s.phase,'await-roll');assert.deepEqual(s.economy.players.map(p=>[p.cash,p.wins]),[[600,0],[600,0]]);
+});
