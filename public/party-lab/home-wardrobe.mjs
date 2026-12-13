@@ -19,7 +19,7 @@ export async function createHomeLook(THREE,actor,data){
    if(hair&&(!nextHair||nextHair.style!==hairStyle)){hair.dispose();hair=null;hairStyle=null;}
    if(nextHair?.style&&nextHair.style!=='none'){
     if(!hair){
-     const {mountApprovedHair}=await import('./city-hair-selection.mjs?v=5');
+     const {mountApprovedHair}=await import('./city-hair-selection.mjs?v=7');
      if(closed)throw Error('Gardırop kapalı.');
      const candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
      if(closed){candidate.dispose();throw Error('Gardırop kapalı.');}
@@ -29,7 +29,7 @@ export async function createHomeLook(THREE,actor,data){
     }else hair.setColor(nextHair.color);
    }
    for(const s of clothing.available())clothing.set(s,value.colors[s]||'original');
-   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=36');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
+   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=37');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
    look=copy(value)
   }
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}
@@ -52,11 +52,12 @@ export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,
  $('wardrobeAngle').oninput=e=>rotate(Number(e.target.value));$('wardrobeLeft').onclick=()=>rotate(angle-45);$('wardrobeRight').onclick=()=>rotate(angle+45);
  renderer.domElement.onpointerdown=e=>{drag={x:e.clientX,angle};renderer.domElement.setPointerCapture(e.pointerId)};
  renderer.domElement.onpointermove=e=>{if(drag)rotate(drag.angle+(e.clientX-drag.x)*.65)};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null};
- const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=20');products=cat.listProducts(actor.character).filter(p=>p.collection&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
+ const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=21');products=cat.listProducts(actor.character).filter(p=>p.collection&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
  const legacy=(data.legacy||[]).map(p=>({...p,label:p.name,category:'Eski envanter',legacy:true}));
  const base=controller.available().flatMap(slot=>Object.entries(CLOTHING_COLORS).map(([id,c])=>({id:'base.'+slot+'.'+id,slot,color:id,label:CLOTHING_SLOTS[slot]+' · '+c.label,category:CLOTHING_SLOTS[slot],hex:c.hex,base:true})));
- const canHair=actor.character==='golge'&&owned.has('avatar.golge.hair.naturalLayers');
- const hairProducts=canHair?[{id:'hair.none',slot:'hair',style:'none',color:'original',label:'Saçsız',category:'Saç',hex:'#83717c'},...Object.entries(HAIR_DYES).map(([color,dye])=>({id:'hair.naturalLayers.'+color,slot:'hair',style:'naturalLayers',color,label:'Doğal Katmanlı · '+dye.label,category:'Saç',hex:dye.hex}))]:[];
+ const ownedStyles=actor.character==='golge'?[['naturalLayers','Doğal Katmanlı'],['sideSweep','Yana Taranmış']].filter(([id])=>owned.has('avatar.golge.hair.'+id)):[];
+ const canHair=ownedStyles.length>0;
+ const hairProducts=canHair?[{id:'hair.none',slot:'hair',style:'none',color:'original',label:'Saçsız',category:'Saç',hex:'#83717c'},...ownedStyles.flatMap(([style,name])=>Object.entries(HAIR_DYES).map(([color,dye])=>({id:'hair.'+style+'.'+color,slot:'hair',style,color,label:name+' · '+dye.label,category:'Saç',hex:dye.hex})))]:[];
  const all=[...products,...base,...legacy,...hairProducts];filter.replaceChildren();for(const t of (canHair?[...WARDROBE_TABS.slice(0,-1),HAIR_TAB,WARDROBE_TABS.at(-1)]:WARDROBE_TABS)){const b=document.createElement('button');b.type='button';b.dataset.tab=t.id;b.setAttribute('aria-label',t.label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t.icon+'</svg><span>'+t.label+'</span>';b.onclick=()=>{tab=t.id;page=0;search.value='';render()};filter.append(b)}
  const sizeFor=()=>{const css=getComputedStyle(list),columns=css.gridTemplateColumns.split(' ').filter(Boolean).length||1,h=list.clientHeight-2,row=parseFloat(css.gridAutoRows)||70,gap=parseFloat(css.rowGap)||8;return columns*Math.max(1,Math.floor((h+gap)/(row+gap)))};
  const listObserver=new ResizeObserver(()=>{const n=sizeFor();if(n!==pageSize){pageSize=n;page=0;render()}});listObserver.observe(list);
