@@ -47,7 +47,7 @@ $('previewMotion').onchange=()=>{
  if(!actor)return;
  previewMotion=$('previewMotion').value;motionStart=performance.now();lastMotionFrame=0;if(previewMotion!=='idle')close=false;refresh();
 };
-import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=1';
+import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=2';
 const originalHeadwear={mount(model,ch,id){
  const control=mountOriginalHeadwear(T,model,ch,id),el=$('headwearAssetStatus');
  el.dataset.state='original';el.textContent='KEKIP özgün 3D şapka · Önizleme';dirty=true;
