@@ -15,6 +15,18 @@ export function mountExtraAccessory(T,model,ch,id,slot){
  const owned=[],own=x=>(owned.push(x),x);
  const mat=own(new T.MeshStandardMaterial({color:colors[0],roughness:.61,metalness:id==='moonlight'?.65:.1}));
  const accent=own(new T.MeshStandardMaterial({color:colors[1],roughness:.32,metalness:.48}));
+ // Small procedural repeat texture: no extra network asset or paid material.
+ if(slot==='hat'&&id!=='moonlight'){
+  const n=64,texels=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const x=i/n*Math.PI*2,y=j/n*Math.PI*2;
+   const weave=id==='guardian'?Math.cos(x*4+Math.sin(y*8)*.65)*.65+Math.cos(y*8)*.35:Math.sin(x*12)*Math.sin(y*12);
+   const v=Math.round(128+weave*38),k=(j*n+i)*4;texels.set([v,v,v,255],k);
+  }
+  const fabric=own(new T.DataTexture(texels,n,n,T.RGBAFormat));
+  fabric.wrapS=fabric.wrapT=T.RepeatWrapping;fabric.repeat.set(id==='guardian'?12:8,6);fabric.magFilter=T.LinearFilter;fabric.minFilter=T.LinearMipmapLinearFilter;fabric.generateMipmaps=true;fabric.needsUpdate=true;
+  mat.roughness=.94;mat.metalness=0;mat.bumpMap=fabric;mat.bumpScale=.0012;
+ }
  const add=(g,m,x,y,z)=>{const o=new T.Mesh(own(g),m);o.position.set(x,y,z);root.add(o);return o;};
  try{
   if(slot==='hat'){
@@ -79,7 +91,7 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     }
    }else if(id==='street'){
     // Contour the visor to the actual hair/scalp envelope at both band edges.
-    const positions=[],indices=[],segments=64,rows=5,clearance=rise*.012;
+    const positions=[],indices=[],uv=[],segments=64,rows=5,clearance=rise*.012;
     const scalpSection=new T.Box3();
     for(const q of scalpPoints)if(Math.abs(q.y-y)<rise*.12)scalpSection.expandByPoint(q);
     const vc=scalpSection.isEmpty()?sc:scalpSection.getCenter(new T.Vector3()),vs=scalpSection.isEmpty()?ss:scalpSection.getSize(new T.Vector3());
@@ -100,28 +112,28 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      return new T.Vector3(vc.x+radius*Math.cos(a),y+rise*.11*t,vc.z+radius*Math.sin(a));
     };
     for(let j=0;j<=rows;j++)for(let i=0;i<=segments;i++){
-     const q=point(i,j/rows);positions.push(q.x,q.y,q.z);
+     const q=point(i,j/rows);positions.push(q.x,q.y,q.z);uv.push(i/segments,j/rows*.2);
      if(j<rows&&i<segments){const n=j*(segments+1)+i,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
     }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();mat.side=T.DoubleSide;
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();mat.side=T.DoubleSide;
     add(g,mat,0,0,0);
     const edge=new T.CatmullRomCurve3(Array.from({length:segments},(_,i)=>point(i,1)),true);
     add(new T.TubeGeometry(edge,80,rise*.012,8,true),accent,0,0,0);
     // Curved, tapered peak joins the front of the fitted band instead of floating.
-    const peak=[],faces=[],steps=24,layers=6;
+    const peak=[],faces=[],peakUV=[],steps=24,layers=6;
     for(let j=0;j<=layers;j++)for(let i=0;i<=steps;i++){
      const t=j/layers,a=.60+(Math.PI-1.20)*i/steps;
      const inner=point(Math.round(a/(Math.PI*2)*segments),0);
      const extension=vd*.38*Math.sin(Math.PI*i/steps)*t;
-     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.065*t*t,inner.z+extension);
+     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.065*t*t,inner.z+extension);peakUV.push(i/steps,t);
      if(j<layers&&i<steps){const n=j*(steps+1)+i,m=n+steps+1;faces.push(n,m,n+1,n+1,m,m+1);}
     }
-    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(peak,3));pg.setIndex(faces);pg.computeVertexNormals();add(pg,mat,0,0,0);
+    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(peak,3));pg.setAttribute('uv',new T.Float32BufferAttribute(peakUV,2));pg.setIndex(faces);pg.computeVertexNormals();add(pg,mat,0,0,0);
     const front=point(segments/4,.5);
     add(new T.BoxGeometry(vw*.18,rise*.052,rise*.020),accent,front.x,front.y,front.z+rise*.018);
    }else{
     // Directional fitting: a local hair bulge must not enlarge the whole cap.
-    const positions=[],indices=[],rings=20,segments=64;
+    const positions=[],indices=[],uv=[],rings=20,segments=64;
     const coreHair=hairPoints.filter(q=>Math.abs(q.x-measurement.center.x)<measurement.size.x*.69&&q.z>measurement.center.z-measurement.size.z*.49&&q.z<measurement.center.z+measurement.size.z*.65);
     const capPoints=[...scalpPoints,...coreHair],baseBox=new T.Box3();
     for(const q of scalpPoints)if(Math.abs(q.y-y)<rise*.13)baseBox.expandByPoint(q);
@@ -164,7 +176,7 @@ export function mountExtraAccessory(T,model,ch,id,slot){
       const ring=radial[j],smooth=(ring[(i+segments-1)%segments]+raw*2+ring[(i+1)%segments])/4;
       const neighbor=(radial[Math.max(0,j-1)][i]+radial[Math.min(rings,j+1)][i])*.5;
       const fit=j===rings?0:Math.max(rawEnvelope[j][i],raw*.55+smooth*.30+neighbor*.15);
-      positions.push(cc.x+fit*Math.cos(a),yy,cc.z+fit*Math.sin(a));
+      positions.push(cc.x+fit*Math.cos(a),yy,cc.z+fit*Math.sin(a));uv.push(k/segments,t);
       if(j<rings&&k<segments){
        const mid=a+Math.PI/segments;
        if(openBack&&j<Math.ceil(rings*.52)&&Math.abs(mid-Math.PI*1.5)<.54)continue;
@@ -172,13 +184,32 @@ export function mountExtraAccessory(T,model,ch,id,slot){
       }
      }
     }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
     add(geo,mat,0,0,0);
     const edgeStart=openBack?-Math.PI/2+.55:0,edgeSpan=openBack?Math.PI*2-1.10:Math.PI*2;
     const edge=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{const a=edgeStart+edgeSpan*i/(openBack?63:64),k=((Math.round(a/(Math.PI*2)*segments)%segments)+segments)%segments,r=radial[0][k];return new T.Vector3(cc.x+r*Math.cos(a),y,cc.z+r*Math.sin(a));}),!openBack);
-    add(new T.TubeGeometry(edge,80,rise*.014,8,!openBack),accent,0,0,0);
+    const fabricEdge=own(new T.MeshStandardMaterial({color:id==='guardian'?0x414452:0x197d79,roughness:.94,metalness:0}));
+    add(new T.TubeGeometry(edge,80,rise*.014,8,!openBack),fabricEdge,0,0,0);
+    if(id==='guardian'){
+     // A folded knit cuff: follows the measured shell, with small vertical ribs.
+     const p=[],uv=[],ix=[],rows=6;
+     for(let j=0;j<=rows;j++)for(let k=0;k<=segments;k++){
+      const t=j/rows,a=k/segments*Math.PI*2,i=k%segments;
+      const rr=radial[0][i]*(1+.014*Math.cos(a*48))+rise*(.018+.025*Math.sin(Math.PI*t));
+      p.push(cc.x+rr*Math.cos(a),y+rise*.18*t,cc.z+rr*Math.sin(a));uv.push(k/segments,t*.20);
+      if(j<rows&&k<segments){const n=j*(segments+1)+k,m=n+segments+1;ix.push(n,m,n+1,n+1,m,m+1);}
+     }
+     const cuff=new T.BufferGeometry();cuff.setAttribute('position',new T.Float32BufferAttribute(p,3));cuff.setAttribute('uv',new T.Float32BufferAttribute(uv,2));cuff.setIndex(ix);cuff.computeVertexNormals();
+     const knit=own(mat.clone());knit.color.setHex(0x414452);add(cuff,knit,0,0,0);
+    }
     if(id==='neon'){
      const brim=add(new T.SphereGeometry(1,32,12),mat,cc.x,y-rise*.015,cc.z+bd*.90);brim.scale.set(bw*.94,rise*.025,bd*.58);
+     // Reinforced seams along the two sides of the ponytail opening.
+     if(openBack)for(const sign of [-1,1]){
+      const a=Math.PI*1.5+sign*.55,idx=((Math.round(a/(2*Math.PI)*segments)%segments)+segments)%segments;
+      const seam=new T.CatmullRomCurve3(Array.from({length:11},(_,j)=>{const t=j/rings,r=radial[j][idx]+rise*.008;return new T.Vector3(cc.x+r*Math.cos(a),y+(capTop-y)*t,cc.z+r*Math.sin(a));}));
+      add(new T.TubeGeometry(seam,24,rise*.012,6,false),fabricEdge,0,0,0);
+     }
     }
    }
   }else{
