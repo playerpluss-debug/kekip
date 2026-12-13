@@ -37,7 +37,7 @@ function section(pts,m,t){
 // Non-destructive cut of covered triangles. No squeezed or stretched hair.
 // Interpolate every vertex attribute along the cut, preserve UVs and normals.
 function coveredHair(T,model,ch,id,m,brimLimit=null){
- const group=model.getObjectByName(ch+'_PreFitted_Hair')||(ch==='golge'?model.getObjectByName('Golge_HairCards_01'):null);if(!group||id==='moonlight')return ()=>{};
+ const group=model.getObjectByName(ch+'_PreFitted_Hair')||(ch==='golge'?(model.getObjectByName('Golge_HairCards_01')||model.getObjectByName('Golge_HairCards_02')):null);if(!group||id==='moonlight')return ()=>{};
  const inv=m.shell.matrixWorld.clone().invert(),changes=[],v=new T.Vector3();
  function distance(x,y,z){
   const t=(y-m.middle.y)/m.rise,a=Math.atan2((z-m.center.z)/(m.size.z*.5),(x-m.center.x)/(m.size.x*.5));
