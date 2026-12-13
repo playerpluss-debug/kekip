@@ -78,17 +78,43 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      const gem=add(new T.OctahedronGeometry(rise*(i===2?.062:.045)),accent,peak.x,peak.y,peak.z);gem.scale.set(.72,1.25,.62);
     }
    }else if(id==='street'){
-    // Open-top visor: leave the hairstyle intact, fit a narrow cloth band.
-    const positions=[],indices=[],segments=64;
-    for(let j=0;j<2;j++)for(let i=0;i<=segments;i++){
-     const a=i/segments*Math.PI*2,q=ringPoint(a,y+j*rise*.15,1.025);
-     positions.push(q.x,q.y,q.z);
-     if(j===0&&i<segments){const n=i,m=i+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+    // Contour the visor to the actual hair/scalp envelope at both band edges.
+    const positions=[],indices=[],segments=64,rows=5,clearance=rise*.028;
+    const near=points.filter(q=>q.y>=y-rise*.08&&q.y<=y+rise*.24);
+    const profile=Array.from({length:segments},(_,i)=>{
+     const a=i/segments*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);
+     let radial=1/Math.sqrt((dx/w)**2+(dz/d)**2);
+     for(const q of near){
+      const x=q.x-sc.x,z=q.z-sc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+      if(along>0&&cross<rise*.14)radial=Math.max(radial,along);
+     }
+     return radial+clearance;
+    });
+    const point=(i,t)=>{
+     const a=i/segments*Math.PI*2,k=i%segments;
+     const radius=Math.max(profile[k],profile[(k+segments-1)%segments]*.98,profile[(k+1)%segments]*.98);
+     return new T.Vector3(sc.x+radius*Math.cos(a),y+rise*.15*t,sc.z+radius*Math.sin(a));
+    };
+    for(let j=0;j<=rows;j++)for(let i=0;i<=segments;i++){
+     const q=point(i,j/rows);positions.push(q.x,q.y,q.z);
+     if(j<rows&&i<segments){const n=j*(segments+1)+i,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();mat.side=T.DoubleSide;
-    add(g,mat,0,0,0);band(accent,y+rise*.15,rise*.012);
-    const brim=add(new T.SphereGeometry(1,32,12),mat,sc.x,y,sc.z+d*.88);brim.scale.set(w*.94,rise*.028,d*.61);
-    add(new T.BoxGeometry(w*.23,rise*.075,rise*.035),accent,sc.x,y+rise*.08,sc.z+d*1.04);
+    add(g,mat,0,0,0);
+    const edge=new T.CatmullRomCurve3(Array.from({length:segments},(_,i)=>point(i,1)),true);
+    add(new T.TubeGeometry(edge,80,rise*.012,8,true),accent,0,0,0);
+    // Curved, tapered peak joins the front of the fitted band instead of floating.
+    const peak=[],faces=[],steps=24,layers=6;
+    for(let j=0;j<=layers;j++)for(let i=0;i<=steps;i++){
+     const t=j/layers,a=.36+(Math.PI-.72)*i/steps;
+     const inner=point(Math.round(a/(Math.PI*2)*segments),0);
+     const extension=d*.60*Math.sin(Math.PI*i/steps)*t;
+     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.045*t*t,inner.z+extension);
+     if(j<layers&&i<steps){const n=j*(steps+1)+i,m=n+steps+1;faces.push(n,m,n+1,n+1,m,m+1);}
+    }
+    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(peak,3));pg.setIndex(faces);pg.computeVertexNormals();add(pg,mat,0,0,0);
+    const front=point(segments/4,.5);
+    add(new T.BoxGeometry(w*.21,rise*.065,rise*.025),accent,front.x,front.y,front.z+rise*.018);
    }else{
     // Fit a smooth shell above the scalp, using measured horizontal slices
     // to avoid a floating brim or an oversized sphere.
