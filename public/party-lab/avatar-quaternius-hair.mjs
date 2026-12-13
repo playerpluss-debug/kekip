@@ -2,6 +2,7 @@ import {attachHairDye,HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
 export {HAIR_DYES};
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
+ naturalLayers:{label:'Doğal Katmanlı',character:'golge',fitTag:'golge-hair-cards-v9-approved',procedural:true,visualApproved:true},
  bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',assetVersion:'08f8d862d310',fitTag:'gece-natural-50-final-v1'},
  longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',assetVersion:'4133d65fd944',fitTag:'gece-natural-50-final-v1'},
  ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',assetVersion:'98c15f38c318',fitTag:'gece-natural-50-final-v1'},
