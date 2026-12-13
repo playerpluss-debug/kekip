@@ -51,7 +51,7 @@ export function buildGolgeSideSweep(T,model){
  const dark=new T.Color(0x302725),warm=new T.Color(0x8b6954);
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f),side=Math.cos(a);
-  return 1.72+.58*smooth(.02,.90,rear)-.41*fore+.045*side*fore;
+  return 1.72+.58*smooth(.02,.90,rear)-.41*fore+.115*side*fore+.060*Math.sin(2.5*a+.3)*fore**2;
  };
  function point(x,z){
   const a=Math.atan2(z,x),p=Math.max(.001,Math.min(2.76,Math.hypot(x,z)*hairline(a)));
@@ -137,12 +137,12 @@ export function buildGolgeSideSweep(T,model){
    // Keep backing just behind visible locks; a feathered nape replaces
    // the previous opaque, horizontal cutoff.
    const napeCenter=smooth(.22,.95,rear);
-   const limit=1-.10*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.005*Math.sin(7*a+.3)*rear;
+   const limit=1-.14*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.012*Math.sin(7*a+.3)*fore+.005*Math.sin(7*a+.3)*rear;
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*.010);
    const c=dark.clone().lerp(warm,.09+.10*(1-smooth(.58,1,v)));
-   const alpha=1-smooth(.82+.14*fore+.095*napeCenter,1,v);
+   const alpha=1-smooth(.82+.065*fore+.095*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -199,32 +199,40 @@ export function buildGolgeSideSweep(T,model){
  }
  for(const sign of [-1,1]){
   for(let i=0;i<15;i++){
-   const z=.56-i*.077,side=sign*(.85+.04*hash(i+30));
+   const z=.56-i*.077,side=sign*(.85+.025*hash(i+30));
    const end=[side,z-.17];const len=Math.hypot(...end);if(len>.98){end[0]*=.98/len;end[1]*=.98/len;}
-   card([[sign*.39,z+.09],[sign*.57,z+.10],[sign*.73,z-.035],end],.070+.012*hash(i+17),.017+.006*hash(i+7),.14+.04*hash(i+22),i+sign,'nape');
+   card([[sign*.39,z+.09],[sign*.57,z+.10],[sign*.73,z-.035],end],.079+.011*hash(i+17),.010+.005*hash(i+7),.15+.03*hash(i+22),i+sign,'nape');
   }
  }
  // Narrow side of the part: short hair sweeps down toward the left temple.
  for(let i=0;i<15;i++){
-  const z=.57-i*.069,part=-.40+.055*Math.sin(z*3);
-  card([[part,z],[part-.12,z+.025],[-.72,z-.06],[-.88,z-.17]],
-   .082+.012*hash(i+98),.035+.013*hash(i+103),.17+.04*hash(i+6),i*.91,'outer');
+  const z=.57-i*.069+.023*Math.sin(i*1.7),part=-.40+.055*Math.sin(z*3);
+  card([[part+.026*Math.sin(i*1.2),z],[part-.13,z+.055],[-.70,z-.06],[-.86,z-.17]],
+   .090+.015*hash(i+98),.025+.010*hash(i+103),.17+.035*hash(i+6),i*.91,'outer');
  }
  // Wide side: diagonal S-shaped flow from left part over the right crown.
  // Rounded lift is concentrated near the front, and falls into the sides.
  for(let i=0;i<24;i++){
-  const z=.63-i*.055,part=-.40+.055*Math.sin(z*3);
-  const f=smooth(-.35,.62,z),ex=.72+.13*(1-f),ez=z-.30+.09*f;
-  card([[part+.018,z],[part+.30,z+.14*f],[.42,ez+.19],[ex,ez]],
-   .085+.021*hash(i+17),.062+.080*f+.010*hash(i+93),.19+.05*hash(i+99),i*.84,'outer');
+  const z=.63-i*.055+.024*Math.sin(i*1.67),part=-.40+.055*Math.sin(z*3);
+  const f=smooth(-.35,.62,z),ex=.72+.13*(1-f),ez=z-.30+.09*f+.022*Math.sin(i*1.4);
+  const root=part-.032+.035*Math.sin(i*1.14);
+  card([[root,z],[part+.30,z+.15*f],[.39+.045*Math.sin(i*.7),ez+.19],[ex,ez]],
+   .094+.018*hash(i+17),.049+.085*f+.008*hash(i+93),.19+.04*hash(i+99),i*.84,'outer');
+ }
+ // Short close-to-scalp bridging fibers follow the part instead of
+ // exposing a repetitive row of wide card roots.
+ for(let i=0;i<17;i++){
+  const z=.57-i*.068,part=-.40+.055*Math.sin(z*3);
+  card([[part-.065,z-.035],[part-.022,z+.020],[part+.075,z+.030],[part+.20,z-.032]],
+    .054,.023,.175+.025*hash(i+601),i*.77,'base');
  }
  // Front wave sweeps right and back rather than a center-part curtain.
  const waves=[
-  [[-.43,.49],[-.26,.82],[.18,.86],[.51,.67],.095,.115],
-  [[-.38,.59],[-.13,.91],[.32,.86],[.67,.53],.094,.139],
-  [[-.29,.61],[-.02,.84],[.40,.70],[.82,.34],.087,.133],
-  [[-.17,.57],[.15,.72],[.52,.58],[.87,.20],.078,.117],
-  [[-.06,.49],[.28,.66],[.62,.40],[.89,.04],.074,.091]
+  [[-.43,.49],[-.29,.82],[.16,.97],[.48,.79],.082,.124],
+  [[-.38,.59],[-.13,.94],[.30,.90],[.66,.61],.095,.155],
+  [[-.29,.61],[-.02,.89],[.39,.75],[.79,.39],.088,.145],
+  [[-.17,.57],[.15,.75],[.52,.58],[.87,.23],.075,.120],
+  [[-.06,.49],[.28,.66],[.62,.40],[.89,.04],.070,.093]
  ];
  waves.forEach((p,i)=>card(p.slice(0,4),p[4],p[5],.235+.01*i,i*.9,'fringe'));
  // Rear crown follows the sweep into the nape, without a central seam.
