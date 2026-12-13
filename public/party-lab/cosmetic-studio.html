@@ -156,7 +156,7 @@ async function selectHair(id){
   const owner=actor,token=++hairRequest;hairFetch?.abort();hairFetch=null;hairWanted=id;hairPending=true;
   $('hairStatus').textContent='Yeni saç geometrisi hazırlanıyor…';renderHairChoices();
   try{
-   const {buildGolgeCrop}=await import('./avatar-golge-crop-01.mjs?v=5');
+   const {buildGolgeCrop}=await import('./avatar-golge-crop-01.mjs?v=6');
    if(token!==hairRequest||actor!==owner||disposed)return;
    stopMotion();const next=buildGolgeCrop(T,owner.model);
    hairControl?.dispose();hairControl=next;hairId=id;
