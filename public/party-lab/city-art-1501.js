@@ -6266,10 +6266,10 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  if(document.body.classList.contains('city-shop-mobile')!==mobileShop)document.body.classList.toggle('city-shop-mobile',mobileShop);
  const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);
  let tx=q.x,ty=q.y;
- if(['shop-interior','fish-shop-interior'].includes(W.sceneId)){
+ if(['shop-interior','fish-shop-interior','game-center-interior'].includes(W.sceneId)){
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
-  const fishRoom=W.sceneId==='fish-shop-interior';
+  const fishRoom=W.sceneId!=='shop-interior';
   const ry=(Math.max(...corners.map(v=>v.y))-Math.min(...corners.map(v=>v.y))+(fishRoom?205:166))/2;
   const mx=Math.max(0,rx-(width-28)/(2*zoom)),my=Math.max(0,ry-(height-100)/(2*zoom));
   tx=mid.x+Math.max(-mx,Math.min(mx,q.x-mid.x));
@@ -6278,7 +6278,14 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   if(mobileShop){tx=q.x;ty=q.y+height*.065/zoom;}
   if(change){cam.x=tx;cam.y=ty;}
  }
- cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='fish-shop-interior'&&root.CityFishShopInterior){
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){
+ const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
+ root.CityGameCenterInterior.paint({g,P,W,zoom,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
+ const station=W.nearby(p),district=document.getElementById('district');if(district)district.textContent='Oyun Merkezi';
+ if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
+ msg.textContent=t<noticeUntil&&notice!=='Oyun Merkezi'?notice:station?.kind==='game-terminal'?'E · Oyunları aç':station?.kind==='exit'?'E · Şehre dön':'Oyun Merkezi · Ortak terminale yaklaş';
+ act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Oyunları aç';return;
+}if(W.sceneId==='fish-shop-interior'&&root.CityFishShopInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityFishShopInterior.paint({g,P,W,zoom,dpr,width,height,p,actors,t,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
  const station=W.nearby(p);
