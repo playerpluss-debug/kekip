@@ -18,7 +18,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  if(cursor!==1||route.size!==44)throw Error('Rota kapalı değil.');
  if(economyEnabled&&![12,16,20].includes(maxRounds))throw Error('Invalid round count');
  const economy=economyEnabled?createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null;
- let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null;
+ let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null;
  const fail=error=>({ok:false,error});
  const current=()=>seats[index];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
@@ -26,7 +26,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function advance(){if(index===seats.length-1){phase='minigame-pending';}else{index++;turn++;phase='await-roll';}}
  function snapshot(){
   const active=['await-roll','moving','property-action'].includes(phase)?current():null;
-  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
+  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
  }
  function tick(){
   if(phase!=='moving'||now()<motion.endsAt)return false;
@@ -71,11 +71,22 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(result.ok||result.error==='OFFER_CHANGED')revision++;
   return result;
  }
- function nextRound(completedRound,ranking){
+ function nextRound(completedRound,ranking,qualifiedCount){
   if(phase!=='minigame-pending'||completedRound!==round)return false;
-  if(economy){if(!economy.rewardRound(round,ranking).ok)return false;if(round===maxRounds){phase='finished';revision++;return true;}}
+  if(economy){if(!economy.rewardRound(round,ranking,qualifiedCount).ok)return false;if(round===maxRounds){phase='finished';revision++;return true;}}
   round++;turn++;index=0;phase='await-roll';revision++;return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction};
+ // Trusted reflex completion: ranking contains seats, never user-supplied timing or money.
+ function completeReflex(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!['hit','early','missed'].includes(p.status)|| (p.status==='hit'?(!Number.isFinite(p.ms)||p.ms<0||p.ms>=2500):p.ms!==null)))return false;
+  const qualified=ranking.filter(p=>p.status==='hit').length;
+  if(ranking.some((p,i)=>i<qualified?p.status!=='hit':p.status==='hit'))return false;
+  if(ranking.slice(0,qualified).some((p,i)=>i>0&&p.ms<ranking[i-1].ms))return false;
+  const rows=ranking.map((p,i)=>({slot:p.slot,status:p.status,ms:p.ms,rank:i+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
+  lastMiniGame={kind:'reflex',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
