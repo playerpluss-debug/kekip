@@ -1,12 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 40,
+  "iteration": 41,
   "scope": [
-    "Gece four hairstyle account wardrobe browser review passed",
-    "38 exact product ID price proposal only",
-    "test proposal coverage without changing runtime prices",
-    "sales gate remains closed, Gece hair additional sale lock retained",
-    "existing shop preview regression"
+    "authoritative server prices and offer gates in fashion purchase UI",
+    "cancel and insufficient KC",
+    "simulated price rejection, refresh and successful purchase",
+    "wallet and ownership update from server response",
+    "wardrobe entitlement verified using server validator",
+    "production prices and sales unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
