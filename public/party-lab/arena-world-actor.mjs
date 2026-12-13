@@ -5,7 +5,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
  let actor,clothes,hair,face,walking,running,closed=false;
  const warnings=[],check=()=>{if(signal?.aborted)throw new DOMException('Karakter değiştirildi','AbortError')};
  const cleanup=()=>{if(closed)return;closed=true;running?.dispose();walking?.dispose();face?.dispose();hair?.dispose();clothes?.dispose();actor?.dispose();};
- const optional=async(name,fn)=>{try{const result=await fn();check();return result;}catch(e){if(signal?.aborted)throw e;warnings.push(name+': '+e.message);return null;}};
+ const optional=async(name,fn)=>{try{const result=await fn();if(signal?.aborted){if(result&&result!==actor)result.dispose?.();check();}return result;}catch(e){if(signal?.aborted)throw e;warnings.push(name+': '+e.message);return null;}};
  try{
   onStatus('Karakter modeli yükleniyor…');
   const bridge=character==='gece'?await import('./gece-city-v79.mjs?v=172-perf23'):await import('./golge-city-glb.mjs?v=8');
