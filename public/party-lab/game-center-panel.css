@@ -62,3 +62,81 @@ body.city-game-center #cityQuickbar .ki-world-top{margin:0;gap:0}
 body.city-game-center #cityQuickbar .ki-world-use{display:none!important}
 @media(min-width:1001px){body.city-game-center #cityQuickbar{bottom:14px!important}}
 @media(max-width:600px) and (max-height:450px){body.city-game-center #cityQuickbar{bottom:80px!important}}
+
+
+/* Royal arcade stage — the exact reference artwork sits beneath functional HTML. */
+dialog.gc-panel{
+ --gc-violet:#b75bef;--gc-gold:#f3c48d;
+ width:min(calc(100vw - 16px),calc((100dvh - 16px) * 1.333333),1448px);
+ height:auto;aspect-ratio:4/3;max-height:none;padding:0;border:0;border-radius:clamp(12px,1.8vw,26px);
+ background:#21103b url('./game-center-stage-fallback.svg') center/100% 100% no-repeat;
+ box-shadow:0 22px 85px #080313e0,0 0 30px #b94bf53b;
+ container-type:inline-size;isolation:isolate;overflow:hidden;
+}
+dialog.gc-panel::backdrop{background:#13091ecf}
+.gc-panel .gc-stage-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0;display:none}
+.gc-panel.gc-has-stage .gc-stage-art{display:block}
+.gc-panel .gc-shell{position:absolute;inset:0;display:block;max-height:none;padding:0;gap:0;z-index:1}
+.gc-panel .gc-head{position:absolute;inset:0 0 auto;height:18.2%;display:grid;place-items:center;pointer-events:none}
+.gc-panel .gc-identity{position:relative;flex-direction:column;justify-content:center;gap:.15cqw;text-align:center;width:65%;height:100%;padding:.45cqw 0;pointer-events:none}
+.gc-panel .gc-heading{display:flex;flex-direction:column;align-items:center;gap:.15cqw;order:1}
+.gc-panel .gc-crown{order:0;width:4.2cqw;height:3.1cqw;color:#ffdb9f;filter:drop-shadow(0 0 5px #f0a76a);display:block}
+.gc-panel .gc-eyebrow{font-size:clamp(8px,1.05cqw,16px);letter-spacing:.34em;font-weight:720;color:#f6dbff}
+.gc-panel #game-title{font-size:clamp(22px,4.15cqw,60px);line-height:1.06;letter-spacing:-.025em;color:#fff6ff;text-shadow:0 0 14px #c151ff,0 2px 8px #200c43;margin:.15cqw 0;font-weight:820}
+.gc-panel .gc-symbol{order:2;width:4cqw;height:2.5cqw;border:0;background:none;color:#f6d1ff;filter:drop-shadow(0 0 5px #e47bff);border-radius:0}
+.gc-panel .gc-symbol svg{width:100%;height:100%}
+.gc-panel.gc-has-stage .gc-identity{opacity:0}
+.gc-panel .gc-close{pointer-events:auto;position:absolute;right:1.7%;top:9%;min-width:0;min-height:0;width:clamp(30px,3.4cqw,48px);height:clamp(30px,3.4cqw,48px);border-radius:10px;border:1px solid #e7b3ff8c;background:#2c1249df;color:#fff6ff;font-size:clamp(20px,2.4cqw,33px);box-shadow:0 0 12px #ae4bec65;z-index:4}
+.gc-panel .gc-close:hover{background:#7b3ab2;border-color:#fff0ff}
+.gc-panel .gc-toolbar{position:absolute;top:19.4%;left:16.8%;right:16.8%;height:5.1%;display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+.gc-panel .gc-filters{display:flex;flex-wrap:nowrap;flex:1;min-width:0;gap:.65cqw;align-items:center}
+.gc-panel .gc-filter{display:flex;align-items:center;justify-content:center;gap:.6cqw;flex:1;min-width:0;white-space:nowrap;font-size:clamp(10px,1.15cqw,17px);font-weight:640;min-height:0;height:3.5cqw;padding:0 .6cqw;border-radius:999px;background:linear-gradient(180deg,#53346d,#321c50);border:1px solid #b67be888;color:#f8eaff;transition:background .18s,box-shadow .18s,color .18s}
+.gc-panel .gc-filter svg{width:1.65cqw;height:1.65cqw;flex:none}
+.gc-panel .gc-filter[aria-pressed=true]{background:linear-gradient(180deg,#f7d0ff,#cf78f0);color:#30104b;border-color:#fff1ff;box-shadow:0 0 12px #e59affb0,inset 0 1px 8px #ffedff; font-weight:800}
+.gc-panel .gc-filter:hover:not([aria-pressed=true]){background:#75479a;border-color:#edbbff}
+.gc-panel .gc-count{font-size:clamp(10px,1.15cqw,17px);padding:0 0 0 1.25cqw;margin-left:.4cqw;border-left:1px solid #e2b4f67c;color:#f0dbff;white-space:nowrap}
+.gc-panel #game-list.gc-grid{position:absolute;top:26.7%;bottom:16.3%;left:14.1%;right:14.1%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.02cqw;grid-auto-rows:max-content;align-content:start;overflow:auto;overscroll-behavior:contain;padding:1px 2px 3px;scrollbar-width:thin;scrollbar-color:#9c5ab8 #2a153f;min-height:0}
+.gc-panel #game-list .gc-card{border-radius:clamp(7px,1.15cqw,16px);border:1px solid #b777dba8;background:linear-gradient(155deg,#51266d,#2e1b49);box-shadow:inset 0 1px #ffccff26,0 3px 10px #12062275;color:#fff4ff;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;overflow:hidden}
+.gc-panel #game-list .gc-card:hover{border-color:#e9b9ff;background:linear-gradient(155deg,#64368a,#3f2459);box-shadow:0 0 12px #c36deb60}
+.gc-panel #game-list .gc-unavailable,.gc-panel #game-list .gc-unavailable:hover{background:linear-gradient(155deg,#51266d,#2e1b49);border-color:#b777dba8;cursor:default}
+.gc-panel .gc-cover{aspect-ratio:2.25;position:relative;background:#3a1b58;border-bottom:1px solid #b777db70}
+.gc-panel .gc-unavailable .gc-cover img{filter:none}
+.gc-panel .gc-soon{top:.55cqw;right:.55cqw;padding:.22cqw .65cqw;min-width:0;border-radius:999px;border:1px solid #eac5eaa0;background:#2e194be8;color:#ffddb1;font-size:clamp(9px,.9cqw,13px);font-weight:720;letter-spacing:0;line-height:1.3}
+.gc-panel .gc-card-info{justify-content:flex-start;align-items:center;gap:.85cqw;padding:.42cqw .85cqw;min-height:3.6cqw}
+.gc-panel .gc-card-icon{display:grid;place-items:center;width:2.25cqw;height:2.25cqw;flex:none;color:#fff1ff}
+.gc-panel .gc-card-icon svg{width:100%;height:100%}
+.gc-panel .gc-card-label{flex:1;min-width:0}
+.gc-panel .gc-card strong{font-size:clamp(11px,1.4cqw,20px);line-height:1.15;font-weight:780;color:#fff6ff;letter-spacing:-.018em}
+.gc-panel #game-list .gc-card small{font-size:clamp(9px,1.02cqw,14px);line-height:1.1;margin-top:.16cqw;color:#ead2f7}
+.gc-panel .gc-play{font-size:2.1cqw;color:#f5c5ff}
+.gc-panel .gc-play:empty{display:none}
+.gc-panel .gc-foot{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
+.gc-panel button:focus-visible,.gc-panel #game-list .gc-card:focus-visible{outline:2px solid #fff3ff;outline-offset:-3px}
+@media(max-width:700px) and (orientation:portrait){
+ dialog.gc-panel{width:calc(100vw - 12px);height:min(94dvh,940px);aspect-ratio:auto;border-radius:18px;border:1px solid #b77cde;background-size:auto 100%;background-position:center}
+ .gc-panel .gc-stage-art{object-fit:cover;object-position:center;opacity:.38}
+ .gc-panel .gc-shell{display:flex;flex-direction:column;padding:14px 13px 12px;gap:12px;background:linear-gradient(180deg,#23103ce8 0,#2c154b91 28%,#1f1135e8 100%);max-height:100%}
+ .gc-panel .gc-head{position:relative;inset:auto;height:auto;display:flex;align-items:center;justify-content:center;min-height:98px;padding-right:30px}
+ .gc-panel .gc-identity,.gc-panel.gc-has-stage .gc-identity{opacity:1;width:auto;height:auto;gap:2px}
+ .gc-panel .gc-crown{width:35px;height:26px}
+ .gc-panel .gc-eyebrow{font-size:10px;letter-spacing:.24em}
+ .gc-panel #game-title{font-size:clamp(25px,7cqw,34px)}
+ .gc-panel .gc-symbol{width:30px;height:22px}
+ .gc-panel .gc-close{right:0;top:0;width:34px;height:34px;font-size:24px}
+ .gc-panel .gc-toolbar{position:relative;inset:auto;height:auto;gap:5px;align-items:center}
+ .gc-panel .gc-filters{gap:5px;overflow:auto;scrollbar-width:none;padding:4px 0;justify-content:flex-start}
+ .gc-panel .gc-filter{flex:0 0 auto;min-height:33px;height:auto;padding:5px 10px;font-size:11px;gap:4px}
+ .gc-panel .gc-filter svg{width:14px;height:14px}
+ .gc-panel .gc-count{font-size:10px;padding-left:6px;margin:0}
+ .gc-panel #game-list.gc-grid{position:relative;inset:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;flex:1;min-height:0;padding:2px}
+ .gc-panel #game-list .gc-card{border-radius:10px}
+ .gc-panel .gc-cover{aspect-ratio:1.85}
+ .gc-panel .gc-card-info{padding:7px 8px;min-height:45px;gap:6px}
+ .gc-panel .gc-card-icon{width:19px;height:19px}
+ .gc-panel .gc-card strong{font-size:12px}
+ .gc-panel #game-list .gc-card small{font-size:10px;margin-top:2px}
+ .gc-panel .gc-soon{top:5px;right:5px;padding:3px 6px;font-size:9px}
+ .gc-panel .gc-foot{position:relative;width:auto;height:auto;overflow:visible;clip-path:none;display:block;font-size:10px;text-align:center;color:#ead2f7;padding:4px 0 0}
+ .gc-panel .gc-key{display:none}
+}
+@media(prefers-reduced-motion:reduce){.gc-panel .gc-filter,.gc-panel #game-list .gc-card{transition:none}}
