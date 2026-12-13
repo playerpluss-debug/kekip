@@ -14,7 +14,7 @@ function createEconomy({players,nodes,random=randomInt}){
  let active=null,lastTurn=0,lastReward=0,revision=0,offer=null,offerSerial=0;
  const account=id=>accounts.get(id),property=id=>lots.get(id);
  function rent(id){const p=property(id);if(!p||!p.owner)return 0;return prices[p.group].rent*(p.level?[0,3,5,8][p.level]:complete(p.group,p.owner)?2:1);}
- function snapshot(){return {revision,active:active?{...active}:null,players:[...accounts].map(([id,a])=>({id,...a})),properties:[...lots.values()].map(p=>({...p,price:prices[p.group].price,rent:rent(p.id)})),offer:offer?structuredClone(offer):null};}
+ function snapshot(){return {revision,active:active?{...active}:null,players:[...accounts].map(([id,a])=>({id,...a})),properties:[...lots.values()].map(p=>({...p,price:prices[p.group].price,build:[...prices[p.group].build],rent:rent(p.id)})),offer:offer?structuredClone(offer):null};}
  function changed(){revision++;}
  function arrive(id,{turn,from,path}){
   const a=account(id);if(active||!a||!Number.isSafeInteger(turn)||turn!==lastTurn+1||!Array.isArray(path)||path.length<1||path.length>6||!board.has(from))throw Error('Invalid arrival');
