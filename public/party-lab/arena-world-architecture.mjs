@@ -21,6 +21,10 @@ export function createKingdomArchitecture(T){
   B(p,s.wall,x,base+h/2,z,w,h,d);B(p,s.trim,x,base+.08,z,w+.07,.16,d+.07);
   add(p,gable,s.roof,x,base+h-.025,z,w+.20,roofH,d+.22);
   B(p,s.trim,x,base+h-.025,z,w+.22,.075,d+.24);
+  B(p,s.trim,x,base+h+roofH-.025,z,.085,.085,d+.30);
+  const slope=Math.atan2(roofH,(w+.20)/2),length=Math.hypot(roofH,(w+.20)/2);
+  for(const end of [-1,1])for(const side of [-1,1])add(p,cube,s.trim,x+side*(w+.20)/4,base+h+roofH*.5-.015,z+end*(d+.25)/2,length,.073,.065,0,-side*slope);
+  for(const side of [-1,1]){const g=new T.Group();g.position.set(x+side*(w/2+.025),base+h*.60,z);g.rotation.y=side*Math.PI/2;p.add(g);window(g,0,0,0,.30,.40);}
   B(p,s.trim,x,base+.11,z+d/2+.025,w+.05,.13,.07);
   for(const sign of [-1,1])B(p,s.trim,x+sign*(w/2-.055),base+h/2,z+d/2+.025,.10,h,.07);
  }
@@ -41,7 +45,8 @@ export function createKingdomArchitecture(T){
   if(level===1){
    body(p,s,0,-.22,1.72,1.58,1.20,.74,.16);B(p,'#6f4a63',0,.54,.60,.38,.76,.08);
    for(const x of [-.55,.55])window(p,x,.91,.60,.28,.39);
-   B(p,s.trim,.53,1.86,-.46,.22,.65,.22);
+   B(p,s.trim,.53,1.86,-.46,.22,.65,.22);B(p,'#96758e',.53,2.21,-.46,.31,.10,.31);
+   window(p,0,1.64,.68,.19,.23);B(p,s.trim,0,1.81,.71,.29,.05,.08);
   }else if(level===2){
    body(p,s,0,-.24,2.12,1.82,1.72,.72,.16);
    B(p,s.trim,0,1.06,.69,2.15,.09,.075);B(p,'#75506b',0,.56,.69,.42,.80,.075);
