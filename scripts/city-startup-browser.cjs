@@ -5,7 +5,7 @@ const root=path.resolve('public'),vendor=path.resolve('node_modules/three'),out=
 fs.mkdirSync(out,{recursive:true});
 const app=express();app.use(express.json());
 app.get('/api/city-motion/features',(_q,r)=>r.json({enabled:false}));
-app.post('/api/account/avatar',(_q,r)=>r.json({character:'gece',items:{}}));
+app.post('/api/account/avatar',(_q,r)=>r.json({appearance:{character:'gece',items:{}}}));
 app.post('/api/account/avatar22-wardrobe',(q,r)=>r.json({character:q.body.character,active:{},slots:[]}));
 app.use('/__three',express.static(vendor));app.use(express.static(root));
 const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length*p)-1)];
@@ -33,9 +33,10 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
     await route.fulfill({path:f,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
    });
    try{
-    await page.goto(origin+'/party-lab/city.html?facecore=1&hair=1&facecosmetics=1&clothing=1',{waitUntil:'domcontentloaded',timeout:90000});
-    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0,{},{timeout:90000});
-    const startup=await page.evaluate(()=>({firstObservedAvatarMs:performance.now(),pilot:window.KEKIPCity30Pilot.stats,assets:window.CityArt1501?.releaseStatus?.(),resources:performance.getEntriesByType('resource').map(r=>({url:r.name,ms:r.duration,bytes:r.transferSize,decoded:r.decodedBodySize})).sort((a,b)=>b.ms-a.ms).slice(0,15)}));
+    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0||window.KEKIPCity30Pilot?.stats?.failed,{},{timeout:90000});
+    if(!await page.evaluate(()=>window.KEKIPCity30Pilot?.stats?.draws>0))throw Error('Native avatar failed: '+JSON.stringify(await page.evaluate(()=>window.KEKIPCity30Pilot?.stats)));
+    const startup=await page.evaluate(()=>({boot:Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('kekip-city:')).map(m=>[m.name.slice(11),Math.round(m.startTime)])),firstObservedAvatarMs:performance.now(),pilot:window.KEKIPCity30Pilot.stats,assets:window.CityArt1501?.releaseStatus?.(),resources:performance.getEntriesByType('resource').map(r=>({url:r.name,ms:r.duration,bytes:r.transferSize,decoded:r.decodedBodySize})).sort((a,b)=>b.ms-a.ms).slice(0,15)}));
     const intervals=await page.evaluate(()=>new Promise(resolve=>{let first,last;const a=[];function tick(now){if(first==null)first=now;if(last!=null)a.push(now-last);last=now;if(now-first<3000)requestAnimationFrame(tick);else resolve(a);}requestAnimationFrame(tick);}));
     await page.screenshot({path:path.join(out,cfg.name+'.png')});
     report.push({device:cfg.name,status:'measured',...startup,frameMs:{p50:percentile(intervals,.5),p95:percentile(intervals,.95)},errors,failed});

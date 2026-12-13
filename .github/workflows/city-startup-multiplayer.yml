@@ -1,10 +1,11 @@
 name: City startup and multiplayer baseline
 on:
   push:
-    branches: [main]
+    branches: [main, city-first-performance]
     paths:
       - 'tests/city-motion-socket.test.cjs'
       - 'scripts/city-startup-browser.cjs'
+      - 'public/party-lab/city-boot-assets.js'
       - '.github/workflows/city-startup-multiplayer.yml'
   workflow_dispatch:
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   baseline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
