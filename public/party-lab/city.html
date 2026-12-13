@@ -184,7 +184,8 @@ async function selectAvatar(ch,attempt=0){
 }
 let activity=null,notice='',noticeUntil=0;const act=document.getElementById('act');
 let shoreFishingCache=null,shoreFishButton=null;
-function cityFishingMovementLocked(){const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||(activity?.online&&['cast','idle'].includes(state.phase))||['reel','failed','disappointed','display'].includes(state.phase)));}
+function fishShopLoading(){const phase=window.CityFishShopInterior?.assetStatus()?.phase;return W.sceneId==='fish-shop-interior'&&!!window.CityFishShopInterior&&(!phase||phase==='idle'||phase==='loading');}
+function cityFishingMovementLocked(){if(fishShopLoading())return true;const state=activity?.fishingRound?.snapshot();return !!(state&&(state.pending||state.challenge||(activity?.online&&['cast','idle'].includes(state.phase))||['reel','failed','disappointed','display'].includes(state.phase)));}
 function cityShoreTarget(){
  if(!cityFishingPilot||(window.CityOnline?.online&&!cityFishingPersistent)||W.sceneId!=='city'||typeof W.fishingShoreTarget!=='function')return null;
  const position=window.CityOnline?.online?window.CityOnline.position:p;if(!position)return null;
@@ -193,7 +194,7 @@ function cityShoreTarget(){
  return shoreFishingCache.target;
 }
 function cityInteractionTarget(){
- const normal=W.nearby(p)||(!activity?window.CityPersonalHome?.nearby(W,p):null);if(!cityFishingPilot||activity)return normal;
+ const normal=W.nearby(p)||(!activity?window.CityPersonalHome?.nearby(W,p):null);if(W.sceneId==='city'&&normal?.action==='fishShop')window.CityFishShopInterior?.prepare();if(!cityFishingPilot||activity)return normal;
  const shore=cityShoreTarget();return normal?.action==='fish'?(shore||normal):normal||shore;
 }
 function updateShoreFishingButton(near){
@@ -272,7 +273,7 @@ function interact(){
   const station=W.nearby(p);
   if(!station)return;
   if(station.kind==='exit'){keys.clear();resetJoy();if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
-  if(station.kind==='fish-trader'){if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
+  if(station.kind==='fish-trader'){if(fishShopLoading())return;if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
  }
  if(W.sceneId==='shop-interior'){
   const station=W.nearby(p);
