@@ -36,3 +36,9 @@ dialog.gc-panel::backdrop{background:#100b1dbb}
 
 .gc-panel .gc-head,.gc-panel .gc-toolbar,.gc-panel .gc-foot{flex:0 0 auto}
 @media(max-width:650px){.gc-panel .gc-toolbar{align-items:flex-start}.gc-panel .gc-filters{gap:4px}.gc-panel .gc-filter{padding:6px 7px}.gc-panel .gc-count{padding-top:8px}}
+
+/* Keep inventory available, but reduce the oversized fishing hotbar to its bag control inside the arcade. */
+body.city-game-center #cityQuickbar{width:auto!important;max-width:48px;left:12px!important;bottom:140px!important;transform:none!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+body.city-game-center #cityQuickbar .ki-world-name,body.city-game-center #cityQuickbar .ki-world-slots{display:none!important}
+body.city-game-center #cityQuickbar button{position:relative!important;inset:auto!important;margin:0!important}
+@media(min-width:1001px){body.city-game-center #cityQuickbar{bottom:24px!important}}

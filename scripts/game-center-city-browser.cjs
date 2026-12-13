@@ -54,13 +54,16 @@ const assert=require('node:assert/strict');
    await page.waitForFunction(()=>[...document.querySelectorAll('#game-list img')].every(i=>i.complete&&i.naturalWidth>0));
    await page.screenshot({path:path.join(out,cfg.name+'-actual-panel.png')});
    await page.locator('#game-close').click();
+   await page.waitForFunction(()=>!document.querySelector('#game-terminal').open);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const beforeExit=await page.evaluate(()=>({...p}));
    await page.keyboard.down('ArrowLeft');await page.keyboard.down('ArrowDown');
-   try{await page.waitForFunction(()=>W.sceneId==='city'||W.nearby(p)?.kind==='exit',{},{timeout:25000});}finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('ArrowDown');}
+   try{await page.waitForFunction(before=>W.sceneId==='city'||Math.hypot(p.x-before.x,p.y-before.y)>.15,beforeExit,{timeout:12000});await page.waitForFunction(()=>W.sceneId==='city'||W.nearby(p)?.kind==='exit',{},{timeout:25000});}finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('ArrowDown');}
    if(await page.evaluate(()=>W.sceneId)!=='city'){if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');}
    await page.waitForFunction(()=>W.sceneId==='city');
    const returned=await page.evaluate(()=>({...p}));assert.ok(Math.hypot(returned.x-door.x,returned.y-door.y)<.1);
    assert.deepEqual(errors,[]);report.push({device:cfg.name,assetStatus,door,returned,result:'passed'});
-  }catch(e){report.push({device:cfg.name,error:String(e),errors,warnings,failed,result:'failed'});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}finally{await page.close();}
+  }catch(e){const state=await page.evaluate(()=>({position:{...p},scene:W.sceneId,near:W.nearby(p),keys:[...keys],dialog:document.querySelector('dialog[open]')?.id,avatar:window.KEKIPCity30Pilot?.stats})).catch(()=>null);report.push({device:cfg.name,error:String(e),state,errors,warnings,failed,result:'failed'});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}finally{await page.close();}
  }
  }finally{await browser?.close();server.close();fs.writeFileSync(path.join(out,'actual-city-report.json'),JSON.stringify(report,null,2));}
  console.log(JSON.stringify(report,null,2));if(report.some(x=>x.result!=='passed'))process.exitCode=1;

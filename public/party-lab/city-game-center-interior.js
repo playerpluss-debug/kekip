@@ -1,7 +1,7 @@
 /* Game center City painter: cached model sprites, existing avatar and motion renderer. */
 (function(root){'use strict';
- let assets=null,requested=false;
- function prepare(){if(requested)return;requested=true;import('./city-game-center-sprites.mjs?v=2').then(m=>{assets=m;return m.prepare();}).catch(e=>console.warn('Game center load',e));}
+ let assets=null,requested=false,loadError=null;
+ function prepare(){if(requested)return;requested=true;import('./city-game-center-sprites.mjs?v=2').then(m=>{assets=m;return m.prepare();}).catch(e=>{loadError=String(e);console.warn('Game center load',e);});}
  function paint({g,P,W,zoom,p,actors,drawPlayer,drawRemote}){
   prepare();
   const poly=(pts,color)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=color;g.fill();};
@@ -21,5 +21,5 @@
    g.save();g.translate(q[0],q[1]);g.scale(1,ry/rx);const shade=g.createRadialGradient(0,0,0,0,0,rx);shade.addColorStop(0,'#22132b50');shade.addColorStop(.65,'#22132b28');shade.addColorStop(1,'#22132b00');g.fillStyle=shade;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
    if(!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,Math.max(.2,o.height||.8)*tile,['#a08db9','#746288','#594c70']);}
  }
- root.CityGameCenterInterior={paint,status:()=>assets?.status()||{phase:'loading',ready:0}};
+ root.CityGameCenterInterior={paint,status:()=>assets?.status()||{phase:loadError?'failed':'loading',error:loadError,ready:0}};
 })(globalThis);
