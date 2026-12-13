@@ -48,7 +48,7 @@ export function buildGolgeHairCards(T,model){
  const group=new T.Group();group.name='Golge_HairCards_01';group.matrix.copy(m.matrix);group.matrixAutoUpdate=false;
  const geometries=[],materials=[],textures=[];
  let cardCount=0;
- const dark=new T.Color(0x372d2a),warm=new T.Color(0x94705a);
+ const dark=new T.Color(0x302725),warm=new T.Color(0x8b6954);
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f),side=Math.cos(a);
   return 1.85+.55*smooth(.02,.90,rear)-.34*fore-.18*Math.exp(-((side+.035)**2)/.045)*fore**4;
@@ -77,9 +77,9 @@ export function buildGolgeHairCards(T,model){
    density=Math.max(density,hair);tone=Math.max(tone,hair*(.20+.80*hash(j+271)));
   }
   const edge=smooth(.012,.09,x)*smooth(.012,.09,1-x);
-  const core=(1-smooth(.58,.94,t))*edge*.98;
+  const core=(1-smooth(.66,.94,t))*edge*.98;
   // Tuck the root into the underlying hair, with a gradual emergence.
-  const alpha=Math.max(core,density*edge)*smooth(.005,.115,t);
+  const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
   return [.68+.23*tone+.048*Math.cos(k*6.283)+shine,alpha];
  });
@@ -132,14 +132,14 @@ export function buildGolgeHairCards(T,model){
    const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.015)),b=at(Math.min(1,t+.015));
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
    const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-.43*smooth(.49,1,t));
-   const outer=kind==='outer',fringe=kind==='fringe';
-   const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
+   const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown';
+   const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:crown?.025:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
    const variation=.012*Math.sin(phase)*Math.sin(Math.PI*t);
    for(let k=0;k<=cols;k++){
     const u=k/cols,f=2*u-1,offset=f*width*envelope;
     const {q,d}=point(x-dz/len*offset,z+dx/len*offset);
-    const camber=(outer?.043:fringe?.034:.012)*(1-f*f)*Math.sin(Math.PI*t);
-    const tip=fringe?.036*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.020*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
+    const camber=(outer?.028:fringe?.034:crown?.018:.012)*(1-f*f)*Math.sin(Math.PI*t);
+    const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     q.addScaledVector(d,h*(baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t)));
     const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f,.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
@@ -160,20 +160,28 @@ export function buildGolgeHairCards(T,model){
    const len=Math.hypot(...end);if(len>1.0){end[0]/=len;end[1]/=len;}
    card([[sign*.28,z+.02],[sign*.51,z+.16],[sign*.76,z+.015],end],.097+.025*hash(i+7),.035+.015*hash(i+20),.15+.07*hash(i+9),i+sign,'base');
   }
-  // The middle part is offset and stops at the crown. Rear roots overlap
-  // across it. Alternating wider/shorter curved ribbons break the comb pattern.
-  for(let i=0;i<17;i++){
-   const z=.55-i*.068+.031*(hash(i+sign*27)-.5)+(sign===1?.012:-.006);
-   const f=smooth(-.18,.53,z),part=-.033+.025*Math.sin(z*5.3);
-   const sx=part+sign*(.006+.011*hash(i+sign*9)-.13*smooth(.06,.47,-z));
-   const ex=sign*(.42+.48*(1-f)+.055*(hash(i+40)-.5)),ez=z+.24*f-.18*(1-f)+.048*(hash(i+77)-.5);
-   card([[sx,z],[part+sign*(.15+.060*hash(i+2)),z+.17+.045*Math.sin(i*.81)],[sign*(.35+.24*(1-f)),ez+.10],[ex,ez]],.094+.022*hash(i+17),.058+.034*f+.010*hash(i+93),.18+.065*hash(i+99),i*.84+sign,'outer');
+  // Fan-shaped diagonal flow. The visible part ends behind the frontal
+  // curtain; the rear crown follows a separate, irregular whorl.
+  for(let i=0;i<14;i++){
+   const z=.54-i*.070+.047*(hash(i+sign*27)-.5)+(sign===1?.023:-.012);
+   const f=smooth(-.20,.53,z),part=-.049+.036*Math.sin(z*4.9);
+   const sx=part+sign*(.008+.014*hash(i+sign*9)-.085*smooth(.02,.34,-z));
+   const ex=sign*(.46+.44*(1-f)+.072*(hash(i+40)-.5));
+   const ez=z+.25*f-.25*(1-f)+.065*(hash(i+77)-.5);
+   const rootTurn=.10+.07*hash(i+82);
+   card([[sx,z],[part+sign*rootTurn,z+.12+.065*Math.sin(i*1.13)],
+    [sign*(.31+.28*(1-f)),ez+.17],[ex,ez]],
+    .102+.028*hash(i+17),.057+.031*f+.017*hash(i+93),
+    .18+.047*hash(i+99),i*.84+sign,'outer');
   }
-  // Short crown cover cards bridge the back of the part; start staggered
-  // underneath the longer layers, rather than meeting in a sawtooth line.
-  for(let i=0;i<5;i++){
-   const z=-.15-i*.103+.036*Math.sin(i*1.8+sign);
-   card([[sign*-.07,z],[sign*.08,z+.045],[sign*.26,z-.055],[sign*.46,z-.19]],.087,.045,.19+.025*hash(i+53),i*1.3+sign,'base');
+  // Lower-volume rear crown paths turn down toward the nape, instead of
+  // creating a full-length central zipper. Stagger their roots and tips.
+  for(let i=0;i<8;i++){
+   const z=-.08-i*.061,shift=.055*Math.sin(i*1.8+sign);
+   const sx=-.038+sign*(.04+.026*i)+shift;
+   const ex=sign*(.46+.046*i),ez=-.43-.052*i;
+   card([[sx,z],[sx+sign*.16,z-.09],[ex*.82,ez+.12],[ex,ez]],
+    .098+.022*hash(i+53),.046+.012*hash(i+71),.18+.025*hash(i+31),i*1.3+sign,'crown');
   }
   // Hand shaped front and temple waves, with alternating outward flicks.
   const accents=[
@@ -189,7 +197,14 @@ export function buildGolgeHairCards(T,model){
   card([[sign*.025-.028,.48],[sign*.09,.63],[sign*.18,.79],[sign*.25,.90]],.033,.072,.22,sign*2.1,'fringe');
   card([[sign*.07-.028,.22],[sign*.22,.40],[sign*.48,.57],[sign*.66,.65]],.045,.069,.21,sign*3.2,'fringe');
  }
- const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.72,true);
+  // Long, shallow off-axis crown overlays cover the rear meeting points.
+ // They follow the whorl, with tapered ends instead of blunt cross seams.
+ for(let i=0;i<7;i++){
+  const x=-.12+i*.046,z=-.13+.025*Math.sin(i*1.7);
+  card([[x,z],[x+.055,z-.11],[x+.15,z-.29],[x+.20,z-.52]],
+    .061+.013*hash(i+191),.061+.008*hash(i+205),.18+.02*hash(i+63),i*.81,'crown');
+ }
+ const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
  cards.material.alphaToCoverage=true;
  group.userData.hairMethod='alpha-textured-curved-cards';group.userData.cardCount=cardCount;
  m.head.add(group);
