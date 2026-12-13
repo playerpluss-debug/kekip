@@ -26,10 +26,10 @@ for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
    await page.locator('#board-actor').selectOption(character);
    await page.waitForFunction(ch=>window.arenaWorldAudit.actor.character===ch&&['ready','error'].includes(window.arenaWorldAudit.actor.state),character,{timeout:120000});
    const actor=await page.evaluate(()=>window.arenaWorldAudit.actor);
-   assert.equal(actor.state,'ready',JSON.stringify(actor));assert.equal(actor.model,true);
+   assert.equal(actor.state,'ready',JSON.stringify(actor));assert.equal(actor.model,true);assert.equal(actor.running,'mixamo');assert.ok(['embedded','mixamo'].includes(actor.walking));
    for(const gait of ['walk','run']){
     await page.locator('#gait').selectOption(gait);await page.locator('#step').click();
-    await page.waitForFunction(g=>window.arenaWorldAudit.actorMode===g,gait,{timeout:10000});
+    await page.waitForFunction(({character,gait})=>window.arenaWorldAudit.motionHistory.some(m=>m.character===character&&m.mode===gait),{character,gait},{timeout:30000});
     await page.waitForFunction(()=>!document.querySelector('#step').disabled&&window.arenaWorldAudit.actorMode==='idle',{},{timeout:15000});
    }
    await page.screenshot({path:path.join(out,character+'-actor.png')});
@@ -37,7 +37,7 @@ for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
   await page.locator('#board-actor').selectOption('marker');
   await page.waitForFunction(()=>window.arenaWorldAudit.actor.state==='marker');
  }
- assert.deepEqual(errors,[]);report.push({name,passed:true,audit});
+ const start=await page.evaluate(()=>window.arenaWorldAudit.selected);await page.locator('#roll-dice').click();await page.waitForFunction(()=>window.arenaWorldAudit.dice.state==='complete',{},{timeout:45000});const dice=await page.evaluate(()=>window.arenaWorldAudit.dice);assert.ok(dice.value>=1&&dice.value<=6);assert.equal(dice.top,dice.value);assert.equal(dice.to,(start-1+dice.value)%44+1);assert.deepEqual(errors,[]);report.push({name,passed:true,audit:await page.evaluate(()=>window.arenaWorldAudit)});
  }catch(e){report.push({name,passed:false,error:String(e),errors,audit:await page.evaluate(()=>window.arenaWorldAudit||null).catch(()=>null)});await page.screenshot({path:path.join(out,name+'-failure.png')}).catch(()=>{});}
  finally{await page.close();}
 }
