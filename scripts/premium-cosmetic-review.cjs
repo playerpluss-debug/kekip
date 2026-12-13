@@ -45,7 +45,7 @@ const server=http.createServer((req,res)=>{
    assert.match(await page.locator('#hairStatus').innerText(),/Özgün 3D prototip/);
    assert.equal(await page.locator('#equipHair').isDisabled(),true);
    await page.locator('#closeup').click();
-   for(const a of [0,45,90,180,270]){await angle(a);await page.waitForTimeout(150);await capture('golge-crop-01-'+a);}
+   for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('golge-crop-01-'+a);}
    await bald.click();assert.equal(await bald.getAttribute('aria-pressed'),'true');
    await capture('golge-crop-01-cleared');
    await hair.click();await page.waitForFunction(()=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent==='Yeni saç 01 · Deneme'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),null,{timeout:30000});
