@@ -4,8 +4,8 @@ import {measureHead} from './avatar-head-measurements.mjs?v=2';
 export const ORIGINAL_HEADWEAR=Object.freeze({
  moonlight:{character:'gece',label:'Astral Hilal',base:.70,top:1.28},
  neon:{character:'gece',label:'Neon Pulse',base:.37,top:1.24},
- guardian:{character:'golge',label:'Kuzey Muhafızı',base:.36,top:1.36},
- street:{character:'golge',label:'Sokak Orbit',base:.43,top:1.20}
+ guardian:{character:'golge',label:'Kuzey Muhafızı',base:.36,top:1.30},
+ street:{character:'golge',label:'Sokak Orbit',base:.41,top:1.17}
 });
 const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -21,7 +21,7 @@ const SHAPES={
 export function lowerEdge(id,a){
  // A cap's rear arch is cut into the actual geometry; the ponytail has an exit.
  const back=smooth(.70,.985,-Math.sin(a));
- return id==='neon'? .37+.22*back+.035*Math.cos(a)**2:id==='guardian'?.35+.045*Math.sin(a):.43+.025*Math.sin(a);
+ return id==='neon'? .37+.22*back+.035*Math.cos(a)**2:id==='guardian'?.35+.045*Math.sin(a)-.15*back:.41+.025*Math.sin(a);
 }
 function skullSamples(T,m){
  const v=new T.Vector3(),a=m.shell.geometry.getAttribute('position'),pts=[];
@@ -43,7 +43,7 @@ function coveredHair(T,model,ch,id,m){
   const t=(y-m.middle.y)/m.rise,a=Math.atan2((z-m.center.z)/(m.size.z*.5),(x-m.center.x)/(m.size.x*.5));
   // Keep fringe and side locks below the actual lip. Keep the tail through
   // the rear opening, but remove the covered scalp portion.
-  return lowerEdge(id,a)+.035-t;
+  return lowerEdge(id,a)+(id==='street'?-.012:.035)-t;
  }
  try{
   group.traverse(o=>{
@@ -92,12 +92,12 @@ export function mountOriginalHeadwear(T,model,ch,id){
   // Follow the upper forehead/hairline with an open rear, instead of a floating ring.
   const sc=section(pts,m,.72)??{x,z,rx,rz},hasHair=!!model.getObjectByName(ch+'_PreFitted_Hair');
   const ax=Math.max(sc.rx,rx*.77)*(hasHair?1.09:1.03),az=Math.max(sc.rz,rz*.79)*(hasHair?1.09:1.03);
-  const start=.12,end=Math.PI-.12;
-  const arc=a=>V(sc.x+ax*Math.cos(a),y+h*(.72+.065*Math.sin(a)),sc.z+az*Math.sin(a));
+  const start=-.15,end=Math.PI+.15;
+  const arc=a=>{const side=1-Math.abs(Math.sin(a));return V(sc.x+ax*(1+.045*side)*Math.cos(a),y+h*(.72+.065*Math.sin(a)+.065*side),sc.z+az*Math.sin(a));};
   tube(Array.from({length:39},(_,i)=>arc(lerp(start,end,i/38))),h*.027,silver);
   tube(Array.from({length:39},(_,i)=>arc(lerp(start,end,i/38)).add(V(0,h*.050,0))),h*.015,edge);
   for(let i=0;i<5;i++){
-   const a=lerp(start,end,(i+.5)/5),w=.25,level=[.13,.24,.39,.24,.13][i],b=arc(a),p=b.clone().add(V(0,h*level,0));
+   const a=lerp(.30,Math.PI-.30,(i+.5)/5),w=.225,level=[.12,.22,.35,.22,.12][i],b=arc(a),p=b.clone().add(V(0,h*level,0));
    tube([arc(a-w),arc(a-w*.58).add(V(0,h*level*.55,0)),p,arc(a+w*.58).add(V(0,h*level*.55,0)),arc(a+w)],h*.017,silver);
    const gem=mesh(new T.OctahedronGeometry(h*(i===2?.105:.063)),crystal);gem.position.copy(p);gem.scale.set(.68,1.26,.52);gem.rotation.y=Math.PI/2-a;
    const glint=mesh(new T.OctahedronGeometry(h*.024),bright);glint.position.copy(p).add(V(0,h*.035,h*.023));
@@ -142,7 +142,7 @@ export function mountOriginalHeadwear(T,model,ch,id){
    tube([p.clone().add(V(-h*.10,h*.045,h*.018)),p.clone().add(V(0,-h*.055,h*.018)),p.clone().add(V(h*.10,h*.045,h*.018))],h*.012,accent);
   }else{
    // Short, downward-sloping bucket brim, not a wide real-world fedora.
-   const brim=(u,t)=>{const a=u*TAU,p=crown(a,.008);const ext=h*.31*t;p.x+=Math.cos(a)*ext;p.z+=Math.sin(a)*ext;p.y-=h*(.09*t+.095*t*t);return p;};
+   const brim=(u,t)=>{const a=u*TAU,p=crown(a,.008);const ext=h*.22*t;p.x+=Math.cos(a)*ext;p.z+=Math.sin(a)*ext;p.y-=h*(.12*t+.10*t*t);return p;};
    surf(10,96,brim,cloth);tube(loop(a=>brim(a/TAU,1)),h*.018,band,true);
    for(const t of [.45,.72])tube(loop(a=>brim(a/TAU,t)),h*.005,detail,true);
    surf(5,96,(u,t)=>crown(u*TAU,.045+.12*t,.015),band);
