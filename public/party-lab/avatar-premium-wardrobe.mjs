@@ -26,7 +26,7 @@ export function collectionLook(ch,id){
  if(COLLECTIONS[id]?.character!==ch)throw Error('Koleksiyon bu karaktere ait değil.');
  return Object.fromEntries(Object.keys(WARDROBE_SLOTS).map(slot=>[slot,optionsFor(ch,slot).includes(id)?id:'none']));
 }
-export function mountWardrobeLook(T,model,ch,look){
+export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
  if(!validLook(ch,look))throw Error('Geçersiz kombin.');
  const controls=[];let disposed=false;
  const dispose=()=>{if(disposed)return;disposed=true;for(const c of controls.reverse())c.dispose();};
@@ -50,7 +50,7 @@ export function mountWardrobeLook(T,model,ch,look){
    if(slots.length){const detailSlots=id==='guardian'?slots.filter(s=>s!=='top'):slots;if(detailSlots.length){controls.push(mountPremiumPanels(T,model,ch,id,detailSlots,{topSource}));controls.push(mountPremiumTrim(T,model,ch,id,{slots:detailSlots,topSource}));}}
    if(id==='guardian'&&slots.includes('top'))controls.push(mountPremiumArmor(T,model));
    if(look.glasses===id)controls.push(mountPremiumGlasses(T,model,id));
-   if(look.hat===id)controls.push(mountDesignedHeadwear(T,model,ch,id));
+   if(look.hat===id)controls.push(headwear?headwear.mount(model,ch,id):mountDesignedHeadwear(T,model,ch,id));
    if(look.neck===id&&id!=='moonlight')controls.push(mountExtraAccessory(T,model,ch,id,'neck'));
   }
   if(look.skirt==='moonlight'||look.neck==='moonlight'){
