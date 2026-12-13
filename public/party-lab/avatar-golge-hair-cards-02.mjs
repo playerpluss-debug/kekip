@@ -166,9 +166,9 @@ export function buildGolgeSideSweep(T,model){
    const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.015)),b=at(Math.min(1,t+.015));
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
    const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown',fill=kind==='napeFill',nape=kind==='nape'||fill;
-   const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-(nape?.23:.43)*smooth(.49,1,t));
+   const root=smooth(0,outer?.13:.22,t),envelope=(.09+.91*root)*(1-(nape?.23:outer?.29:.43)*smooth(.49,1,t));
    const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:crown?.025:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
-   const variation=.012*Math.sin(phase)*Math.sin(Math.PI*t);
+   const variation=(outer?.005:.012)*Math.sin(phase)*Math.sin(Math.PI*t);
    for(let k=0;k<=cols;k++){
     const u=k/cols,f=2*u-1,offset=f*width*envelope;
     let px=x-dz/len*offset,pz=z+dx/len*offset;
@@ -176,7 +176,7 @@ export function buildGolgeSideSweep(T,model){
     // two long hook-shaped side ends must not extend below the nape.
     if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=fill?.90+.238*smooth(.20,.95,rear):.87+.135*smooth(.20,.96,rear);const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
     const {q,d}=point(px,pz);
-    const camber=(outer?.028:fringe?.034:crown?.018:.012)*(1-f*f)*Math.sin(Math.PI*t);
+    const camber=(outer?.015:fringe?.026:crown?.012:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
@@ -215,16 +215,16 @@ export function buildGolgeSideSweep(T,model){
  for(let i=0;i<24;i++){
   const z=.63-i*.055+.024*Math.sin(i*1.67),part=-.40+.055*Math.sin(z*3);
   const f=smooth(-.35,.62,z),ex=.72+.13*(1-f),ez=z-.30+.09*f+.022*Math.sin(i*1.4);
-  const root=part-.032+.035*Math.sin(i*1.14);
+  const root=part-.045+.048*Math.sin(i*1.14)+.018*Math.cos(i*2.33);
   card([[root,z],[part+.30,z+.15*f],[.39+.045*Math.sin(i*.7),ez+.19],[ex,ez]],
-   .094+.018*hash(i+17),.049+.085*f+.008*hash(i+93),.19+.04*hash(i+99),i*.84,'outer');
+   .101+.014*hash(i+17),.055+.068*f+.005*hash(i+93),.185+.025*hash(i+99),i*.84,'outer');
  }
  // Short close-to-scalp bridging fibers follow the part instead of
  // exposing a repetitive row of wide card roots.
  for(let i=0;i<17;i++){
-  const z=.57-i*.068,part=-.40+.055*Math.sin(z*3);
-  card([[part-.065,z-.035],[part-.022,z+.020],[part+.075,z+.030],[part+.20,z-.032]],
-    .054,.023,.175+.025*hash(i+601),i*.77,'base');
+  const z=.57-i*.068+.019*Math.sin(i*2.1),part=-.40+.055*Math.sin(z*3);
+  card([[part-.12,z-.018],[part-.055,z+.016],[part+.12,z-.025],[part+.31,z-.105]],
+    .066+.009*hash(i+602),.028,.18+.018*hash(i+601),i*.77,'base');
  }
  // Front wave sweeps right and back rather than a center-part curtain.
  const waves=[
@@ -238,7 +238,7 @@ export function buildGolgeSideSweep(T,model){
  // Rear crown follows the sweep into the nape, without a central seam.
  for(let i=0;i<12;i++){
   const x=-.44+i*.073,z=-.34+.05*Math.sin(i*.7);
-  card([[x,z],[x+.08,z-.10],[x+.15,-.66],[x*.78,-.86]],.082,.041+.01*hash(i+70),.16+.03*hash(i+22),i*.9,'crown');
+  card([[x,z],[x+.14,z-.12],[x+.22,-.66],[x*.78+.04,-.86]],.089,.035+.008*hash(i+70),.175+.023*hash(i+22),i*.9,'crown');
  }
  const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
  cards.material.alphaToCoverage=true;
