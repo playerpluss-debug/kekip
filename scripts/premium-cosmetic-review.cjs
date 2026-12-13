@@ -61,6 +61,25 @@ const server=http.createServer((req,res)=>{
     await dye.click();assert.equal(await dye.getAttribute('aria-pressed'),'true');
     await angle(45);await page.waitForTimeout(150);if(color==='silver')await capture('strand-01-silver');
    }
+   // Exercise both hats over the approved cards, then remove each hat.
+   const hatSlot=page.locator('#premiumSlots select[aria-label="Şapka"]');
+   for(const hat of ['guardian','street']){
+    await hatSlot.selectOption(hat);
+    await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original');
+    assert.equal(await hatSlot.inputValue(),hat);
+    assert.equal(await hair.getAttribute('aria-pressed'),'true');
+    await page.locator('#closeup').click();
+    for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(120);await capture('naturalLayers-'+hat+'-'+a);}
+    await hatSlot.selectOption('none');
+    assert.equal(await page.locator('#headwearAssetStatus').getAttribute('data-state'),'none');
+    assert.equal(await hair.getAttribute('aria-pressed'),'true');
+    await page.locator('#closeup').click();await angle(180);await page.waitForTimeout(120);await capture('naturalLayers-'+hat+'-restored');
+   }
+   // Hat-first order must preserve both items and restore on bald selection.
+   await bald.click();await hatSlot.selectOption('street');await choose();
+   assert.equal(await hatSlot.inputValue(),'street');
+   assert.equal(await page.locator('#headwearAssetStatus').getAttribute('data-state'),'original');
+   await hatSlot.selectOption('none');
    await page.locator('#hairColors button[data-id="silver"]').click();
    await page.locator('#equipHair').click();
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'naturalLayers',color:'silver',fit:[1,1,1,0,0]});
@@ -71,7 +90,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#hairColors button[data-id="silver"]').getAttribute('aria-pressed'),'true');
    await bald.click();await page.locator('#equipHair').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'none',color:'original'});
    assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,frames,errors,shaderErrors},null,2));return;
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,hatPreviewPairsTested:['guardian','street'],frames,errors,shaderErrors},null,2));return;
   }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-hair-reset';
   if(focused){
