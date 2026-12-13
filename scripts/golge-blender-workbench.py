@@ -232,77 +232,85 @@ for side in [-1,1]:
         locks.append(lock("Crown side transition %s %02d"%(side,j),guide,.043+.006*math.sin(j),.024+.007*math.cos(j),j*.65))
 # Separate editable objects and material graph are retained in .blend.
 print("NEW_CANDIDATE",len(locks),"surface-guided locks",flush=True)
-# V6: fuse evaluated closed components into a continuous sculpt.
-# Keep the pre-union construction hidden and editable.
-import bmesh
+# GROOM trial: use the previous solids exclusively as guide surfaces.
+# Individual tapered strand curves form the visible hair, not the guide meshes.
 scene=bpy.context.scene
-foundation=cap.modifiers.new("Closed volume for union","SOLIDIFY")
-foundation.thickness=.024
-foundation.offset=-1
-foundation.use_rim=True
-bpy.context.view_layer.update()
-deps=bpy.context.evaluated_depsgraph_get()
-copies=[]
-for original in [cap,*locks]:
-    evaluated=original.evaluated_get(deps)
-    mesh=bpy.data.meshes.new_from_object(evaluated,preserve_all_data_layers=True,depsgraph=deps)
-    copy=bpy.data.objects.new("Union input",mesh)
-    scene.collection.objects.link(copy)
-    copy.matrix_world=original.matrix_world.copy()
-    copies.append(copy)
-bpy.ops.object.select_all(action="DESELECT")
-for copy in copies:copy.select_set(True)
-bpy.context.view_layer.objects.active=copies[0]
-bpy.ops.object.join()
-source=bpy.context.view_layer.objects.active
-source.name="V6 union UV reference"
-# Retain the unmerged UV source for texture transfer and future editing.
-fused=source.copy();fused.data=source.data.copy()
+rng=random.Random(121)
+cap.data.materials.clear()
+cap.data.materials.append(base_mat)
+base_mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value=(.018,.010,.008,1)
+groom=bpy.data.curves.new("Golge directional strand groom","CURVE")
+groom.dimensions="3D"
+groom.resolution_u=1
+groom.bevel_depth=.0012
+groom.bevel_resolution=1
+groom.use_fill_caps=True
+for i,col in enumerate([(.015,.009,.007),(.024,.014,.011),(.038,.022,.015),(.056,.031,.020),(.077,.046,.030)]):
+    m=material("Espresso strand %d"%i,col,.46+.025*(i%3))
+    groom.materials.append(m)
+fused=bpy.data.objects.new("Curtain strand groom",groom)
 scene.collection.objects.link(fused)
-fused.name="V6 continuous sculpt"
-bpy.ops.object.select_all(action="DESELECT")
-fused.select_set(True)
-bpy.context.view_layer.objects.active=fused
-bm=bmesh.new();bm.from_mesh(fused.data)
-bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-bm.to_mesh(fused.data);bm.free()
-print("FAST_UNION_BEGIN",len(fused.data.vertices),flush=True)
-fused.data.remesh_voxel_size=.0045
-fused.data.use_remesh_preserve_volume=True
-bpy.ops.object.voxel_remesh()
-print("FAST_UNION_END",len(fused.data.vertices),flush=True)
-# Remove tiny detached remnants, but keep the connected hair mass.
-bm=bmesh.new();bm.from_mesh(fused.data)
-unseen=set(bm.verts);components=[]
-while unseen:
-    first=unseen.pop();stack=[first];group=[first]
-    while stack:
-        vertex=stack.pop()
-        for edge in vertex.link_edges:
-            other=edge.other_vert(vertex)
-            if other in unseen:
-                unseen.remove(other);stack.append(other);group.append(other)
-    components.append(group)
-largest=max(len(group) for group in components)
-discard=[vertex for group in components if len(group)<max(20,largest*.001) for vertex in group]
-if discard:bmesh.ops.delete(bm,geom=discard,context="VERTS")
-bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-bm.to_mesh(fused.data);bm.free()
-smooth=fused.modifiers.new("Soften fused seams","SMOOTH")
-smooth.factor=.65
-smooth.iterations=3
-bpy.ops.object.modifier_apply(modifier=smooth.name)
-# Evaluate shape first with a neutral material; do not transfer UV yet.
-# The slower V6 run remains independent and may still succeed.
-fused.data.materials.clear();fused.data.materials.append(base_mat)
-print("SHAPE_CHECK_READY",flush=True)
-for poly in fused.data.polygons:
-    poly.use_smooth=True;poly.material_index=0
-for original in [cap,*locks,source]:
-    original.hide_render=True;original.hide_set(True)
-print("FUSED_SCULPT",len(fused.data.vertices),len(fused.data.polygons),"components",len(components),"discarded_vertices",len(discard),flush=True)
+strand_count=0
+def add_strand(points,shade,thickness):
+    global strand_count
+    sp=groom.splines.new("POLY")
+    sp.points.add(len(points)-1)
+    sp.material_index=shade
+    for i,(p,q) in enumerate(zip(points,sp.points)):
+        t=i/(len(points)-1)
+        q.co=(*p,1)
+        q.radius=thickness*(.40+.60*min(1,t/.12))*(1-.92*t**5)
+    strand_count+=1
+# Fine scalp undergrowth, swept from the crown and down the back.
+for j in range(650):
+    az=2*math.pi*(j+.35*rng.random())/650
+    phase=rng.uniform(0,2*math.pi)
+    start=rng.uniform(.12,.46)
+    end=edge(az)+rng.uniform(-.08,.07)
+    points=[]
+    for k in range(23):
+        t=k/22
+        angle=az-.22*math.sin(az)*(1-t)+.035*math.sin(5*t+phase)
+        theta=start+(end-start)*t
+        p,n=surf(angle,theta,.012+.008*math.sin(math.pi*t)+.006*math.sin(2*angle)**2)
+        points.append(p+n*(.0025+.002*math.sin(phase+3*t)))
+    add_strand(points,rng.choices(range(5),[10,25,30,17,4])[0],rng.uniform(.65,1.2))
+# Sample the outer face of each existing flow guide, creating hundreds of
+# individually varying fine strands. Roots taper into the foundation.
+for ob in locks:
+    verts=ob.data.vertices
+    sculpt=("sculpt fringe" in ob.name or "Secondary fringe" in ob.name)
+    rows,cols=(36,24) if sculpt else (30,13)
+    if len(verts)!=(rows+1)*cols:
+        raise RuntimeError("Unexpected guide grid: "+ob.name)
+    count=48 if sculpt else 32
+    for j in range(count):
+        u=(j+.4*rng.random())/count
+        phase=rng.uniform(0,6.283185)
+        shortening=rng.uniform(.85,1.0)
+        points=[]
+        for k in range(29):
+            t=k/28*shortening
+            ii=t*rows
+            i=min(rows-1,int(ii));r=ii-i
+            # Outward half of sculpt cross-section, full width of surface guides.
+            jj=(.07+.43*u)*cols if sculpt else u*(cols-1)
+            jj+=.28*math.sin(5*t+phase)
+            jj=max(0,min(cols-1.0001,jj))
+            l=int(jj);v=jj-l
+            p0=verts[i*cols+l].co.lerp(verts[i*cols+l+1].co,v)
+            p1=verts[(i+1)*cols+l].co.lerp(verts[(i+1)*cols+l+1].co,v)
+            p=p0.lerp(p1,r)
+            n=(p-origin).normalized()
+            # tuck roots down, vary exposed strand positions near the ends
+            p+=n*(-.013*max(0,1-t/.15)+.002+.0025*math.sin(phase+4*t)*math.sin(math.pi*t))
+            points.append(p)
+        add_strand(points,rng.choices(range(5),[8,25,35,20,5])[0],rng.uniform(.7,1.35))
+    ob.hide_render=True
+    ob.hide_set(True)
+print("GROOM_READY",strand_count,"strands",flush=True)
 scene.render.engine="CYCLES"
-scene.cycles.samples=32
+scene.cycles.samples=48
 # Ubuntu Blender build has no OpenImageDenoiser; render without it.
 scene.cycles.use_denoising=False
 scene.render.resolution_x=448
@@ -340,8 +348,8 @@ fused.select_set(True)
 bpy.context.view_layer.objects.active=fused
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Union_Fast_Check.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"fast_union_shape_only_not_approved","candidate_locks":len(locks),"fused_vertices":len(fused.data.vertices),"fused_faces":len(fused.data.polygons),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Groom_Trial.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"strand_groom_render_only_not_approved","candidate_locks":len(locks),"strand_count":strand_count,"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
