@@ -47,7 +47,7 @@ $('previewMotion').onchange=()=>{
  if(!actor)return;
  previewMotion=$('previewMotion').value;motionStart=performance.now();lastMotionFrame=0;if(previewMotion!=='idle')close=false;refresh();
 };
-import {createAssetHeadwear} from './avatar-asset-headwear.mjs?v=2';
+import {createAssetHeadwear} from './avatar-asset-headwear.mjs?v=3';
 const assetHeadwear=createAssetHeadwear(T,loader,{onStatus:({state})=>{
  const el=$('headwearAssetStatus');el.dataset.state=state;el.textContent=state==='asset'?'Yeni GLB şapka yüklendi.':state==='loading'?'Yeni GLB şapka yükleniyor…':'Yeni GLB yüklenemedi; eski prototip gösteriliyor. Dosyaları kontrol et.';
  dirty=true;
