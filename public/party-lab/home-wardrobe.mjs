@@ -2,6 +2,7 @@
 import {bindClothing,CLOTHING_COLORS,CLOTHING_SLOTS,saveClothing} from './avatar-clothing-3d.mjs?v=2';
 import {itemArtwork,createClothingThumbnails} from './wardrobe-boutique-art.mjs?v=1';
 import {HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
+import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 const copy=v=>JSON.parse(JSON.stringify(v));
 const HAIR_TAB=Object.freeze({id:'hair',label:'Saç',icon:'<path d="M4 13V9a8 8 0 0 1 16 0v4M4 13c3 0 6-2 8-6 2 4 5 6 8 6M5 16v3m14-3v3"/>'});
 export const WARDROBE_TABS=Object.freeze([{id:'top',label:'Üst',icon:'<path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z"/>'},{id:'bottom',label:'Alt',icon:'<path d="M7 3h10l2 18h-5l-2-10-2 10H5zM7 7h10"/>'},{id:'shoes',label:'Ayakkabı',icon:'<path d="M4 5h5l2 7 9 4 1 4H3V8zM3 16h18"/>'},{id:'accessory',label:'Aksesuar',icon:'<path d="m12 3 7 5 2 5-9 8-9-8 2-5zM5 8h14M8 8l4 13 4-13"/>'},{id:'legacy',label:'Eski',icon:'<path d="M4 5h16v5H4zM5 10v10h14V10M10 14h4"/>'}]);
@@ -22,6 +23,8 @@ export async function createHomeLook(THREE,actor,data){
      if(closed)throw Error('Gardırop kapalı.');
      const candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
      if(closed){candidate.dispose();throw Error('Gardırop kapalı.');}
+     // Preserve dye shader materials through the city weather pass.
+     attachCityHairMotion(candidate.group,nextHair.style);
      hair=candidate;hairStyle=nextHair.style;
     }else hair.setColor(nextHair.color);
    }
