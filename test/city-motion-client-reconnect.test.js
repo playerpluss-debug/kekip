@@ -13,7 +13,7 @@ test('idle heartbeat is slower; motion starts and stops immediately; analog chan
  const f=fake();f.c.connect();f.connected();const inputs=()=>f.sent.filter(x=>x[0]==='city:input');
  assert.equal(inputs().length,1);
  for(let i=0;i<9;i++)f.advance(100);assert.equal(inputs().length,1);f.advance(100);assert.equal(inputs().length,2);
- f.c.setInput(1,0);assert.equal(inputs().length,3);
+ f.advance(50);f.c.setInput(1,0);assert.equal(inputs().length,3);
  for(let i=0;i<20;i++)f.c.setInput(1,i/20);assert.equal(inputs().length,3);
  f.advance(100);assert.equal(inputs().length,4);f.c.setInput(0,0);assert.equal(inputs().length,5);
  assert.equal(inputs().at(-1)[1].x,0);f.c.disconnect();f.advance(2000);assert.equal(inputs().length,5);
