@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
   const styles=[...home.matchAll(/<style[\s\S]*?<\/style>/g)].map(m=>m[0]).join('');
   const dialog=home.match(/<dialog id="wardrobeDialog"[\s\S]*?<\/dialog>/)?.[0];
   assert.ok(styles&&dialog);
-  await page.route(origin+'/party-lab/wardrobe-review.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script>'+styles+'</head><body>'+dialog+'</body></html>'}));
+  await page.route(origin+'/party-lab/wardrobe-review.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script>'+styles+'</head><body>'+dialog+'</body></html>'}));
   await page.goto(origin+'/party-lab/wardrobe-review.html');
   await page.evaluate(async()=>{
    const T=await import('three');
