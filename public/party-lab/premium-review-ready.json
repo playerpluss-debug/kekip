@@ -1,12 +1,13 @@
 {
-  "revision": "layered-jackets-review-04",
+  "revision": "distinct-outerwear-review-05",
   "scope": [
-    "open front Neon bomber",
-    "open front Street jacket",
-    "skinned outer garment",
-    "reprojected seams and pockets",
-    "reduced cap profiles",
-    "fitted eyewear"
+    "Moonlight layered tunic",
+    "Guardian five plate armor",
+    "Neon and Street layered jackets",
+    "smoothed cap surfaces",
+    "smaller street visor",
+    "catalog and presets",
+    "four motion states"
   ],
   "visualApproval": false
 }
