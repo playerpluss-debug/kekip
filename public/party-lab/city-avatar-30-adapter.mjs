@@ -1,6 +1,6 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose} from './avatar30-motion.mjs?v=181';
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose,idlePose} from './avatar30-motion.mjs?v=181';
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0},stationaryTurn=null;
@@ -39,8 +39,10 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   const speed=distance/dt,mode=distance>.00001?(run?'run':'walk'):'idle';
   if(mode!=='idle')target=Math.atan2(x,z);
   else if(idleTurn&&!seated&&!activity&&!motion.action&&Number.isFinite(intentYaw))target=intentYaw;
+  const released=mode==='idle'&&!Number.isFinite(intentYaw)&&!seated&&!activity&&!motion.action;
+  if(released){target=yaw;stationaryTurn=null;}
   const errorBefore=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
-  if(idleTurn&&mode==='idle'&&!seated&&!activity&&!motion.action){
+  if(idleTurn&&mode==='idle'&&!released&&!seated&&!activity&&!motion.action){
    if(Math.abs(errorBefore)>.14){
     const kind=errorBefore>0?'left':'right';
     if(!stationaryTurn||stationaryTurn.kind!==kind||Math.abs(Math.atan2(Math.sin(target-stationaryTurn.target),Math.cos(target-stationaryTurn.target)))>.2)stationaryTurn={kind,target,time:0,duration:Math.max(.18,Math.min(.55,Math.abs(errorBefore)/10+.12))};
@@ -50,10 +52,11 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   yaw=advanceYaw(yaw,target,dt);
   const velocity={x:x/dt,z:z/dt},desired=bodyBalance(previous,velocity,yaw,dt),blend=1-Math.exp(-10*dt);
   balance={pitch:balance.pitch+(desired.pitch-balance.pitch)*blend,roll:balance.roll+(desired.roll-balance.roll)*blend};previous=velocity;
+  if(released){balance={pitch:0,roll:0};previous={x:0,z:0};}
   const nominal=plantedFootSpeed(mode),rate=nominal>0?Math.min(1,speed/nominal):0;
   motion.setMode(mode);motion.setGaitRate(rate);
   const raw=motion.update(dt),headingError=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
-  const pose=motion.action?raw:applyTurnBalance(applyBodyBalance(raw,balance),headingError,speed);
+  const pose=motion.action?raw:released?idlePose(motion.time):applyTurnBalance(applyBodyBalance(raw,balance),headingError,speed);
   // Only walking without an activity is eligible; stop the Mixamo clock
   // when blocked, seated, jumping, running, or travelling too fast for the clip.
   const walkingRate=walkingProfile?speed/walkingProfile.modelSpeed:0;
