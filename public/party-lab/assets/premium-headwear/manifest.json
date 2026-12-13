@@ -1,0 +1,90 @@
+[
+  {
+    "id": "neon",
+    "source": "accessory-hat-kit_cap.fbx",
+    "triangles": 2532,
+    "bytes": 329092,
+    "bounds": [
+      [
+        -0.0845000147819519,
+        0.0,
+        -0.1392499953508377
+      ],
+      [
+        0.08449998497962952,
+        0.12662851810455322,
+        0.1392499953508377
+      ]
+    ],
+    "sha256": "2e2e7b6aafae0e0989a40b7e239944223c84f6c8db84cac0353126818cb8abc8",
+    "materials": 1,
+    "textureResolutionMax": 512,
+    "visualApproved": false
+  },
+  {
+    "id": "guardian",
+    "source": "accessory-hat-kit_beanie.fbx",
+    "triangles": 2080,
+    "bytes": 647660,
+    "bounds": [
+      [
+        -0.09300000220537186,
+        0.0,
+        -0.11299999803304672
+      ],
+      [
+        0.09300000220537186,
+        0.1899999976158142,
+        0.11299999803304672
+      ]
+    ],
+    "sha256": "4f09bd0680283208231fd114cad99121267394d105bf6652e19abe2935117a6b",
+    "materials": 1,
+    "textureResolutionMax": 512,
+    "visualApproved": false
+  },
+  {
+    "id": "street",
+    "source": "accessory-hat-kit_fedora.fbx",
+    "triangles": 3300,
+    "bytes": 435924,
+    "bounds": [
+      [
+        -0.1369999647140503,
+        0.0,
+        -0.15700000524520874
+      ],
+      [
+        0.1369999647140503,
+        0.13249999284744263,
+        0.15700000524520874
+      ]
+    ],
+    "sha256": "d0592f7637793c7a13974c0bf3405ffe03e8eeaa4cd76a36d2abf56cf95bfe89",
+    "materials": 1,
+    "textureResolutionMax": 512,
+    "visualApproved": false
+  },
+  {
+    "id": "moonlight",
+    "source": "accessory-tiara-crown-kit_tiara.fbx",
+    "triangles": 16224,
+    "bytes": 820168,
+    "bounds": [
+      [
+        -0.08792677521705627,
+        0.0,
+        -0.06988313794136047
+      ],
+      [
+        0.08792677521705627,
+        0.06880000233650208,
+        0.11389999836683273
+      ]
+    ],
+    "sha256": "f6e2787d27fb20d11681d1f2028ee7ecb785cec6f337611d5bfb2d39ef622262",
+    "materials": 2,
+    "textureResolutionMax": 512,
+    "visualApproved": false
+  }
+]
