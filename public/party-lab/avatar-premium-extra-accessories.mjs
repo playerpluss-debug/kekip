@@ -21,7 +21,7 @@ export function mountExtraAccessory(T,model,ch,id,slot){
    // Measure a cross-section of the actual scalp at the band height, not
    // the maximum width of the entire head. Build the cap down to this band.
    const {rise,middle,top}=measurement,p=shell.geometry.getAttribute('position'),v=new T.Vector3();
-   const hair=(id==='moonlight'||id==='guardian')?model.getObjectByName(ch+'_PreFitted_Hair'):null;
+   const hair=model.getObjectByName(ch+'_PreFitted_Hair');
    const hairPoints=[],scalpPoints=[],q=new T.Vector3();
    // Cache donor-local samples once, then measure all cap sections from them.
    for(let i=0;i<p.count;i++)scalpPoints.push(shell.getVertexPosition(i,v).clone());
@@ -33,12 +33,15 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      const toShell=inv.clone().multiply(mesh.matrixWorld);
      for(let i=0;i<a.count;i++){
       q.fromBufferAttribute(a,i).applyMatrix4(toShell);
-      if(q.y>=middle.y-rise*.2&&q.y<=top+rise*.8)hairPoints.push(q.clone());
+      if(q.y>=middle.y-rise*.2&&q.y<=top+rise*.8){
+       // Exclude the ponytail projecting out behind the scalp from cap sizing.
+       if(id!=='neon'||q.z>=measurement.center.z-measurement.size.z*.60)hairPoints.push(q.clone());
+      }
      }
     });
    }
-   const points=[...scalpPoints,...hairPoints];
-   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):.30),section=new T.Box3();
+   const points=[...scalpPoints,...hairPoints],openBack=id==='neon'&&!!hair;
+   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):id==='street'?.36:.30),section=new T.Box3();
    const slice=(yy,tolerance,box)=>{for(const q of points)if(Math.abs(q.y-yy)<tolerance)box.expandByPoint(q);return box;};
    slice(y,rise*.12,section);
    if(section.isEmpty())throw Error('Baş aksesuarı kesiti bulunamadı.');
@@ -46,8 +49,9 @@ export function mountExtraAccessory(T,model,ch,id,slot){
    const w=Math.max(ss.x*.5,.001)*1.075,d=Math.max(ss.z*.5,.001)*1.075;
    const ringPoint=(a,yy=y,extra=1)=>new T.Vector3(sc.x+w*extra*Math.cos(a),yy,sc.z+d*extra*Math.sin(a));
    function band(material,yy,radius){
-    const curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>ringPoint(i/48*Math.PI*2,yy)),true);
-    add(new T.TubeGeometry(curve,64,radius,8,true),material,0,0,0);
+    const closed=!openBack;
+    const curve=new T.CatmullRomCurve3(Array.from({length:49},(_,i)=>ringPoint(closed?i/49*Math.PI*2:-Math.PI/2+.53+i/48*(Math.PI*2-1.06),yy)),closed);
+    add(new T.TubeGeometry(curve,64,radius,8,closed),material,0,0,0);
    }
    if(id==='moonlight'){
     band(mat,y,rise*.025);
@@ -58,6 +62,18 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      add(new T.TubeGeometry(stem,2,rise*.015,6,false),mat,0,0,0);
      const gem=add(new T.OctahedronGeometry(rise*.075),accent,q.x,q.y+height,q.z);gem.scale.set(.75,1.35,.6);
     }
+   }else if(id==='street'){
+    // Open-top visor: leave the hairstyle intact, fit a narrow cloth band.
+    const positions=[],indices=[],segments=64;
+    for(let j=0;j<2;j++)for(let i=0;i<=segments;i++){
+     const a=i/segments*Math.PI*2,q=ringPoint(a,y+j*rise*.15,1.025);
+     positions.push(q.x,q.y,q.z);
+     if(j===0&&i<segments){const n=i,m=i+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();mat.side=T.DoubleSide;
+    add(g,mat,0,0,0);band(accent,y+rise*.15,rise*.012);
+    const brim=add(new T.SphereGeometry(1,32,12),mat,sc.x,y,sc.z+d*.88);brim.scale.set(w*.94,rise*.028,d*.61);
+    add(new T.BoxGeometry(w*.23,rise*.075,rise*.035),accent,sc.x,y+rise*.08,sc.z+d*1.04);
    }else{
     // Fit a smooth shell above the scalp, using measured horizontal slices
     // to avoid a floating brim or an oversized sphere.
@@ -70,7 +86,11 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.075:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.075:0);
      for(let k=0;k<=segments;k++){
       const a=k/segments*Math.PI*2;positions.push(bc.x+rx*Math.cos(a),yy,bc.z+rz*Math.sin(a));
-      if(j<rings&&k<segments){const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+      if(j<rings&&k<segments){
+       const mid=a+Math.PI/segments;
+       if(openBack&&j<Math.ceil(rings*.52)&&Math.abs(mid-Math.PI*1.5)<.54)continue;
+       const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);
+      }
      }
     }
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
