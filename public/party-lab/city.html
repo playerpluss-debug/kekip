@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP CITY</title><style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#fff;font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,footer{position:fixed;left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}header{top:12px;justify-content:space-between}footer{bottom:20px;justify-content:space-between}header span,button{background:#302343e8;color:white;border:1px solid #a58acb;border-radius:14px;padding:12px;pointer-events:auto}button{touch-action:none;font:inherit;min-width:48px;min-height:48px}#pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px;pointer-events:auto}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#msg{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#302343dd;padding:10px;border-radius:12px;white-space:nowrap}#joystick{width:104px;height:104px;border:1px solid #bda8d6;background:#30234399;border-radius:50%;position:relative;touch-action:none;pointer-events:auto}#stick{position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:#b59bdc;pointer-events:none}#mini{position:fixed;right:12px;top:112px;width:116px;height:116px;border:1px solid #bda8d6;border-radius:12px;background:#302343;pointer-events:none}#zoomControls{position:fixed;right:12px;top:236px;display:flex;gap:4px}#zoomControls button{min-width:36px;min-height:36px;padding:5px}#district{position:fixed;top:112px;left:12px;background:#302343cc;border-radius:8px;padding:6px;pointer-events:none}@media(max-width:600px){header{gap:3px;flex-wrap:wrap}header span,header button{padding:6px;font-size:12px;min-height:34px}#mini{width:90px;height:90px}#zoomControls{top:208px}#district{top:112px;font-size:12px}#msg{max-width:90vw;white-space:normal;text-align:center}}
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP CITY</title><link rel="preconnect" href="https://esm.sh" crossorigin><style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#fff;font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,footer{position:fixed;left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}header{top:12px;justify-content:space-between}footer{bottom:20px;justify-content:space-between}header span,button{background:#302343e8;color:white;border:1px solid #a58acb;border-radius:14px;padding:12px;pointer-events:auto}button{touch-action:none;font:inherit;min-width:48px;min-height:48px}#pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px;pointer-events:auto}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#msg{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#302343dd;padding:10px;border-radius:12px;white-space:nowrap}#joystick{width:104px;height:104px;border:1px solid #bda8d6;background:#30234399;border-radius:50%;position:relative;touch-action:none;pointer-events:auto}#stick{position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:#b59bdc;pointer-events:none}#mini{position:fixed;right:12px;top:112px;width:116px;height:116px;border:1px solid #bda8d6;border-radius:12px;background:#302343;pointer-events:none}#zoomControls{position:fixed;right:12px;top:236px;display:flex;gap:4px}#zoomControls button{min-width:36px;min-height:36px;padding:5px}#district{position:fixed;top:112px;left:12px;background:#302343cc;border-radius:8px;padding:6px;pointer-events:none}@media(max-width:600px){header{gap:3px;flex-wrap:wrap}header span,header button{padding:6px;font-size:12px;min-height:34px}#mini{width:90px;height:90px}#zoomControls{top:208px}#district{top:112px;font-size:12px}#msg{max-width:90vw;white-space:normal;text-align:center}}
  #shoreFishAction{position:fixed;bottom:130px;right:12px;z-index:55;font-size:13px;padding:8px 12px;min-height:40px;background:#513777eb}#shoreFishAction[hidden]{display:none}
 #cityMapDialog{box-sizing:border-box;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px;border:1px solid #9174ad;border-radius:16px;background:#221a32;color:#fff;overflow:auto}
 #cityMapDialog::backdrop{background:#140d21c9}
@@ -263,7 +263,7 @@ function interact(){
   const station=W.nearby(p);
   if(!station)return;
   if(station.kind==='exit'){keys.clear();resetJoy();if(window.CityOnline?.online)window.CityOnline.shop('exit');else window.CityRegions1601.requestShopExit();return;}
-  if(station.kind==='fish-trader'){if(!cityFishingShopUI?.open()){notice='Balıkçı hazırlanıyor…';noticeUntil=performance.now()+2000;}return;}
+  if(station.kind==='fish-trader'){if(!cityFishingShopUI){openCityShopWhenReady('fish',station.id);return;}if(!cityFishingShopUI.open()){notice='Balıkçı şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;}
  }
  if(W.sceneId==='shop-interior'){
   const station=W.nearby(p);
@@ -274,7 +274,7 @@ function interact(){
   if(station.kind==='lounge'&&(!citySeatRequested||city30Failed||!city30Renderer))return;
   if(station.kind==='counter'||station.kind==='display'){
    const category=({'shop-station-shoe-wall':'shoes','shop-station-cubby':'tops','shop-station-folded':'tops','shop-station-rack':'tops','shop-station-rack-2':'tops','shop-station-gondola':'bottoms','shop-station-rings':'accessories','shop-station-watches':'accessories'})[station.id]||'all';
-   if(!cityKekipShopUI?.open(category)){notice='Mağaza hazırlanıyor…';noticeUntil=performance.now()+2000;}return;
+   if(!cityKekipShopUI){openCityShopWhenReady('fashion',station.id,category);return;}if(!cityKekipShopUI.open(category)){notice='Mağaza şu anda açılamıyor.';noticeUntil=performance.now()+2000;}return;
   }
   activity={kind:station.kind==='lounge'?'sit':'rest',id:station.id,start:performance.now(),direction:station.direction,shopStation:station.kind};
   frameKey='';return;
@@ -287,7 +287,7 @@ function interact(){
  if(target.action==='fishShop'){
   const entry=W.interactionApproach(p,target);
   if(!entry){notice='Balıkçı dükkânının kapısına yaklaş.';noticeUntil=now+1800;return;}
-  if(!cityFishingShopUI){notice='Balıkçı dükkânı hazırlanıyor…';noticeUntil=now+1800;return;}
+  if(!cityGeceRequested&&!cityFishingShopUI){notice='Balıkçı dükkânı bu karakter modunda kullanılamıyor.';noticeUntil=now+1800;return;}
   keys.clear();resetJoy();
   if(window.CityOnline?.online){window.CityOnline.shop('fish-enter');return;}
   window.CityRegions1601.requestShop(entry,'fish-shop-interior');return;
@@ -546,7 +546,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
   if(changed||city30Clock-city30RasterAt>=interval){city30RasterKey++;city30RasterAt=city30Clock;}
   city30LastMode=visualMode;city30LastCharacter=character;
   const ok=city30Renderer.draw(g,{character,fishingState,animationFrame:cityGeceRequested||(cityMixamoRequested&&character==='golge')?frame:null,dt,pose:{...frame.pose,faceTime:city30Clock},yaw:frame.yaw,x,y,height:CITY30_HEIGHT*zoom,seatAnchor:seatLayer,seatGround:mixamoSeat?{x:P(p.x,p.y)[0],y:P(p.x,p.y)[1]}:null,cacheKey:city30RasterKey,lighting:typeof actorLamplight==='undefined'?null:actorLamplight,weather:typeof weatherFrame==='undefined'?null:weatherFrame,ambient:{night:typeof fxNight==='number'?fxNight:0},wetGround:typeof wetRoadSurfaces!=='undefined'&&wetRoadSurfaces.has(W.surface(p.x,p.y))});
-  if(ok){city30Stats.draws++;avatarRetry.hidden=true;document.getElementById('character').disabled=false;return true;}
+  if(ok){markCityBoot('avatar-visible');city30Stats.draws++;avatarRetry.hidden=true;document.getElementById('character').disabled=false;return true;}
    if(cityGeceRequested){const failed=city30Renderer.getActorStatus?.()==='error';if(failed){showAvatarFailure('3D karakter yüklenemedi.');document.getElementById('character').disabled=false;}return wait(failed?'Karakter yüklenemedi':'Karakter hazırlanıyor…');}
    city30Stats.fallbacks++;return false;
  }catch(error){city30Failed=true;city30Stats.error=String(error);city30Stats.fallbacks++;city30Renderer?.dispose();console.warn('Avatar 30 pilot fallback',error);return cityGeceRequested?wait('Karakter yüklenemedi'):false;}
@@ -750,7 +750,9 @@ function changeZoom(delta){if(['shop-interior','fish-shop-interior'].includes(W.
   const limited=city30Bridge.limitWalkingInput({x:sx,y:sy,run:running,allowRunning:running,profile,project:(x,y)=>W.project(x,y),worldSpeed:running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk});sx=limited.x;sy=limited.y;
  }
  if(cityFishingMovementLocked()||document.querySelector('dialog[open]')){sx=sy=0;}if(sx||sy){activity?.fishingRound?.cancel();activity=null;const dx=sx+sy,dy=sy-sx,l=Math.hypot(dx,dy),speed=running?CITY_MOVE_SPEED.run:CITY_MOVE_SPEED.walk;W.move(p,dx/l*speed*dt*Math.min(1,Math.hypot(sx,sy)),dy/l*speed*dt*Math.min(1,Math.hypot(sx,sy)))}if(cityOnlineRequested&&window.CityOnline?.online){window.CityOnline.input(sx,sy,running);const transition=window.CityOnline.sync(p,t,dt,!!(sx||sy));if(transition)city22State=null;}const remotes=cityOnlineRequested?window.CityOnline?.remotes(dt)||[]:[];prepareGeceRemotes(remotes);const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);cam.x+=(q.x-cam.x)*a;cam.y+=(q.y-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#4e7356';g.fillRect(0,0,width,height);const b=W.visible(p,width,height,zoom);for(let x=b.minX;x<b.maxX;x++)for(let y=b.minY;y<b.maxY;y++){const v=P(x,y);if(v[0]<-110||v[0]>width+110||v[1]<-60||v[1]>height+60)continue;terrain(x,y)}for(let i=0;i<24;i++){tile(2+i*.27,23, .255,6,i%2?'#c49c79':'#d6b18b')}for(let i=0;i<4;i++){const k=1.65+i*.22;const corners=[[17-k,20-k],[17+k,20-k],[17+k,20+k],[17-k,20+k]];g.beginPath();corners.forEach(([x,y],j)=>{const q=P(x,y);j?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.strokeStyle=i%2?'#ad91aa':'#f3e1cd';g.lineWidth=(i%2?2:3)*zoom;g.stroke()}for(const [x,y] of [[14,16],[20,16],[14,22],[20,22]]){tile(x-.35,y-.35,.7,.7,'#b9a0b0');tile(x-.22,y-.22,.44,.44,'#f1dcc5');tile(x-.09,y-.09,.18,.18,'#947ba6')}for(const q of gardenPath){tile(q.x-.3,q.y-.3,.6,.6,'#c9baa2');tile(q.x-.23,q.y-.23,.46,.46,'#e0d2bb')}for(const f of beds){const q=P(f.x,f.y);if(q[0]>-20&&q[0]<width+20&&q[1]>-20&&q[1]<height+20)flowers(f.x,f.y)}for(const o of W.objects.filter(o=>o.kind==='water')){const l=o.x-o.w/2,u=o.y-o.h/2;tile(l-.32,u-.32,o.w+.64,o.h+.64,'#a9a487');tile(l-.18,u-.18,o.w+.36,o.h+.36,'#d9c9a5');tile(l,u,o.w,o.h,'#7db6ba');tile(l+.45,u+.45,o.w-.9,o.h-.9,'#5799ad');tile(l+1.2,u+1.2,o.w-2.4,o.h-2.4,'#48869f');for(let i=0;i<48;i++){const xx=l+.35+(i*1.73)%(o.w-.7),yy=u+.35+(i*2.31)%(o.h-.7);tile(xx,yy,.25+.18*(1+Math.sin(t/950+i)),.035,'#b1d9dc88')}for(let i=0;i<16;i++){const xx=l+.65+(i*2.17)%(o.w-1.3),yy=u+.65+(i*3.19)%(o.h-1.3),q=P(xx,yy);ellipse(q[0],q[1],8,4,'#417d65');ellipse(q[0]-zoom,q[1]-zoom,7,3,'#79a879');if(i%3===0){ellipse(q[0],q[1]-3*zoom,4,3,'#e7a9c7');ellipse(q[0],q[1]-5*zoom,2,2,'#fff0ce')}}for(let i=0;i<20;i++){const xx=l+i*o.w/20,yy=u+o.h+.13,q=P(xx,yy);ellipse(q[0],q[1],5+i%3,3,'#a6a49b');ellipse(q[0],q[1]-2*zoom,4,2,'#d3cfc0')}for(let i=0;i<8;i++){const q=P(l+o.w+.12,u+.4+i*1.1);for(let j=0;j<4;j++){g.strokeStyle=j%2?'#6e985d':'#547e50';g.lineWidth=2*zoom;g.beginPath();g.moveTo(q[0]+j*2*zoom,q[1]);g.lineTo(q[0]+(j-1)*4*zoom,q[1]-(12+j%3*4)*zoom);g.stroke()}}}for(const o of W.objects.filter(o=>o.kind==='pier'))object(o);worldShadows(t);for(const o of [...W.objects.filter(o=>!['water','pier'].includes(o.kind)),...remotes,p].sort((a,b)=>(a.x+a.y+(a.h||0)/2)-(b.x+b.y+(b.h||0)/2))){if(o.kind==='remoteActor'){drawRemote22(o,t);continue}if(o!==p){object(o);continue}const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const [x,y]=seat?P(seat.x,seat.y,16):P(p.x,p.y);ellipse(x,y,17,8,'#273b3688');if(drawCity30(x,y,p.x-px,p.y-py,dt,sx,sy)||drawCity22(x,y,p.x-px,p.y-py,dt))continue;const im=cityFrame(t,p.x-px,p.y-py,dt);if(im){const w=CITY_SCALE.avatar*zoom,h=w*CITY_SCALE.frameHeight/CITY_SCALE.frameWidth;g.drawImage(im,x-w/2,y-h*frameFoot/CITY_SCALE.frameHeight,w,h)}else{g.fillStyle='#8057b4';g.fillRect(x-12*zoom,y-41*zoom,24*zoom,37*zoom);ellipse(x,y-53*zoom,16,16,'#f1c6a6')}}if(activity?.kind==='fish'){const [fx,fy]=P(p.x,p.y);const cast=fishingCast(W.objects.find(o=>o.id===activity.id));const [tx,ty]=P(cast.x,cast.y);g.strokeStyle='#e7d9bd';g.lineWidth=1.5;g.beginPath();g.moveTo(fx,fy-30*zoom);g.lineTo(tx,ty-12*zoom);g.lineTo(tx,ty);g.stroke();ellipse(tx,ty,3,2,'#f6a78c')}atmosphere(t);miniMap(t);const near=cityInteractionTarget();updateCityInteraction(t,near);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0}}}
-let cityFrameRequest=null;
+const cityBootMarks=new Set();
+ function markCityBoot(stage){if(cityBootMarks.has(stage))return;cityBootMarks.add(stage);performance.mark('kekip-city:'+stage);}
+ let cityFrameRequest=null;
 function scheduleCityFrame(){
  if(document.hidden||cityFrameRequest!==null)return;
  cityFrameRequest=requestAnimationFrame(t=>{
@@ -760,7 +762,7 @@ function scheduleCityFrame(){
   // city behind the modal offline; keep online sync at a low visual cadence.
   const boutique=cityKekipShopUI?.isOpen===true;
   if(boutique&&!window.CityOnline?.online){last=0;scheduleCityFrame();return;}
-  if(!boutique||!last||t-last>=100)(window.draw||draw)(t);
+  if(!boutique||!last||t-last>=100){(window.draw||draw)(t);markCityBoot('world-frame');}
   scheduleCityFrame();
  });
 }
@@ -826,6 +828,15 @@ if(cityOnlineRequested){refreshCity22Looks();addEventListener('focus',refreshCit
  addEventListener('storage',event=>{if(event.key==='kekip-avatar22-look-change')refreshCity22Looks();});
  const tag=document.createElement('span');tag.textContent=cityGeceRequested?'Gece 3D':'Avatar 22 · Deneme';tag.title='Parti üyeleriyle şehre katıl.';const toggle=document.createElement('button');toggle.id='cityOnlineToggle';toggle.type='button';toggle.textContent='Parti şehrine katıl';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>window.CityOnline.toggle();const status=document.createElement('span');status.id='cityOnlineStatus';status.textContent='Tek oyunculu';document.querySelector('header')?.append(tag,toggle,status);}
 let cityInventoryUI=null,cityFishingShopUI=null,cityKekipShopUI=null;
+ let loadCityInventory=null,loadCityFashionShop=null,loadCityFishingShop=null;
+ let pendingCityShopOpen=null;
+ function openCityShopWhenReady(kind,stationId,category){
+  const load=kind==='fish'?loadCityFishingShop:loadCityFashionShop;if(!load)return;
+  const scene=W.sceneId,key=kind+':'+stationId;if(pendingCityShopOpen===key)return;pendingCityShopOpen=key;
+  notice='Dükkân hazırlanıyor…';noticeUntil=performance.now()+2500;
+  load().then(ui=>{if(pendingCityShopOpen!==key)return;if(W.sceneId===scene&&W.nearby(p)?.id===stationId)ui.open(category);}).catch(()=>{notice='Dükkân yüklenemedi. Tekrar dene.';noticeUntil=performance.now()+3500;}).finally(()=>{if(pendingCityShopOpen===key)pendingCityShopOpen=null;});
+ }
+ function lazyCityUI(factory){let pending=null;return ()=>{if(!pending)pending=Promise.resolve().then(factory).catch(error=>{pending=null;throw error;});return pending;};}
 if(cityGeceRequested){
  const clearItemInput=()=>{keys.clear();resetJoy();window.CityOnline?.input(0,0,false);};
  const canOpenCityItems=()=>{
@@ -840,10 +851,13 @@ if(cityGeceRequested){
   canOpen:canOpenCityItems,
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
- import('./city-inventory-ui.mjs?v=22').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());}).catch(e=>console.warn('City inventory UI unavailable',e));
- import('./city-kekip-shop-ui.mjs?v=6').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawTurntable:(...args)=>city30Renderer?.drawShopPreview?.(...args)||false,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});}).catch(e=>console.warn('KEKIP shop UI unavailable',e));
+ loadCityInventory=lazyCityUI(()=>import('./city-inventory-ui.mjs?v=22').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());markCityBoot('inventory-ready');return cityInventoryUI;}));
+ loadCityFashionShop=lazyCityUI(()=>import('./city-kekip-shop-ui.mjs?v=6').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawTurntable:(...args)=>city30Renderer?.drawShopPreview?.(...args)||false,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});return cityKekipShopUI;}));
  // Fish book module retained for future integration into the fish shop; no world launcher.
- import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});}).catch(e=>console.warn('City fishing shop UI unavailable',e));
+ loadCityFishingShop=lazyCityUI(()=>import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});return cityFishingShopUI;}));
+  // Keep quickbar initialization, but give the first world frame priority.
+  const warmInventory=()=>loadCityInventory().catch(e=>console.warn('City inventory UI unavailable',e));
+  requestAnimationFrame(()=>requestAnimationFrame(warmInventory));
  addEventListener('keydown',e=>{
   if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
@@ -852,7 +866,8 @@ if(cityGeceRequested){
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
    if(e.code==='KeyR'&&cityInventoryUI?.useSelectedWorld()){e.preventDefault();e.stopImmediatePropagation();return;}
    if(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)){const n=Number(e.code.slice(-1));if(cityInventoryUI?.selectWorld((n+9)%10)){e.preventDefault();e.stopImmediatePropagation();}return;}
-   const ui=e.code==='KeyI'?cityInventoryUI:null;
+   if(e.code==='KeyI'&&!cityInventoryUI){e.preventDefault();e.stopImmediatePropagation();loadCityInventory().then(ui=>ui.open()).catch(()=>{notice='Envanter yüklenemedi. Tekrar dene.';noticeUntil=performance.now()+2500;});return;}
+    const ui=e.code==='KeyI'?cityInventoryUI:null;
    if(ui?.open()){e.preventDefault();e.stopImmediatePropagation();}
   }
  },true);
