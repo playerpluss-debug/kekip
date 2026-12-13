@@ -73,18 +73,28 @@ sep=nodes.new("ShaderNodeSeparateXYZ")
 links.new(tex.outputs["UV"],sep.inputs[0])
 wave=nodes.new("ShaderNodeTexWave")
 wave.wave_type="BANDS";wave.bands_direction="X"
-wave.inputs["Scale"].default_value=7
-wave.inputs["Distortion"].default_value=2.5
+wave.inputs["Scale"].default_value=15
+wave.inputs["Distortion"].default_value=4.0
+wave.inputs["Detail Scale"].default_value=2.2
 links.new(tex.outputs["UV"],wave.inputs["Vector"])
 ramp=nodes.new("ShaderNodeValToRGB")
-ramp.color_ramp.elements[0].color=(.017,.009,.007,1)
-ramp.color_ramp.elements[1].color=(.090,.046,.025,1)
+ramp.color_ramp.elements[0].color=(.024,.014,.010,1)
+ramp.color_ramp.elements[1].color=(.061,.033,.020,1)
 links.new(wave.outputs["Color"],ramp.inputs[0])
 principled=nodes.get("Principled BSDF")
-links.new(ramp.outputs["Color"],principled.inputs["Base Color"])
+noise=nodes.new("ShaderNodeTexNoise")
+noise.inputs["Scale"].default_value=5
+noise.inputs["Detail"].default_value=2
+links.new(tex.outputs["UV"],noise.inputs["Vector"])
+shade=nodes.new("ShaderNodeMixRGB")
+shade.blend_type="MULTIPLY"
+shade.inputs[0].default_value=.22
+links.new(ramp.outputs["Color"],shade.inputs[1])
+links.new(noise.outputs["Fac"],shade.inputs[2])
+links.new(shade.outputs[0],principled.inputs["Base Color"])
 bump=nodes.new("ShaderNodeBump")
-bump.inputs["Strength"].default_value=.28
-bump.inputs["Distance"].default_value=.0018
+bump.inputs["Strength"].default_value=.12
+bump.inputs["Distance"].default_value=.00055
 links.new(wave.outputs["Fac"],bump.inputs["Height"])
 links.new(bump.outputs["Normal"],principled.inputs["Normal"])
 def create_mesh(name,verts,faces,uv,mat):
@@ -100,13 +110,13 @@ def edge(a):
     # High front hairline, longer side and nape coverage.
     c=math.cos(a)
     front_gap=math.exp(-(math.atan2(math.sin(a-.065),math.cos(a-.065))/.17)**2)
-    return 1.04+1.13*(1-c)*.5+.05*math.sin(a)**2+.025*math.sin(5*a)-.13*front_gap
+    return 1.10+1.08*(1-c)*.5+.05*math.sin(a)**2+.045*math.sin(5*a)-.13*front_gap
 v=[];f=[];uv=[]
 N=120;R=32
 for i in range(R+1):
     for j in range(N):
         a=j*2*math.pi/N;t=.001+(edge(a)-.001)*i/R
-        p,n=surf(a,t,.004+.003*math.sin(t))
+        p,n=surf(a,t,.009+.007*math.sin(t)+.005*math.cos(2*a)*math.sin(t))
         v.append(tuple(p));uv.append((j/N,i/R))
 for i in range(R):
     for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
@@ -136,7 +146,7 @@ def lock(name,guide,width,depth,phase=0.0):
         for j in range(cols+1):
             u=j/cols;w=2*u-1
             ridge=max(0,1-w*w)**.75
-            detail=.0013*math.sin(13*math.pi*u+1.7*t+phase)*ridge*math.sin(math.pi*t)
+            detail=.00035*math.sin(13*math.pi*u+1.7*t+phase)*ridge*math.sin(math.pi*t)
             q=p+across*(w*width*taper)+n*(.002+lift*(.28+.72*ridge)+detail)
             vv.append(tuple(q));uu.append((u,t))
     for i in range(rows):
@@ -152,9 +162,9 @@ for layer in range(2):
     for j in range(16):
         az=.72+j*(2*math.pi-1.44)/15+.075*layer
         shift=.26*math.sin(az)+.14
-        finish=edge(az)+(.07 if layer==0 else -.32)+.17*math.sin(j*2.31+layer)
+        finish=edge(az)+(.035 if layer==0 else -.25)+.13*math.sin(j*2.31+layer)
         guide=[(az-shift,.27+.18*layer+.11*math.sin(j)),(az-.26,.67+.19*layer),(az+.10,finish*.78),(az-.05,finish)]
-        locks.append(lock("Back layered %d %02d"%(layer,j),guide,.041+.009*math.sin(j*1.8),.019+.008*math.cos(j+layer),j*.87))
+        locks.append(lock("Back layered %d %02d"%(layer,j),guide,.049+.010*math.sin(j*1.8),.012+.005*math.cos(j+layer),j*.87))
 # Sculpted free-space fringe: explicit world-space guide positions, with
 # rounded asymmetric cross sections and scalp clearance. Not scalp ribbons.
 def sculpt_lock(name,guide,width,thickness,phase):
@@ -170,11 +180,11 @@ def sculpt_lock(name,guide,width,thickness,phase):
         normal=(p-origin).normalized()
         across=tangent.cross(normal).normalized()
         normal=across.cross(tangent).normalized()
-        taper=(.36+.64*math.sin(math.pi*t)**.55)*(1-.985*t**4)
+        taper=(.62+.38*math.sin(math.pi*t)**.60)*(1-.97*t**5)
         for j in range(cols):
             ang=2*math.pi*j/cols
             w=math.cos(ang);h=math.sin(ang)
-            ridge=1+.055*math.cos(7*ang+phase+2*t)
+            ridge=1+.012*math.cos(7*ang+phase+2*t)
             q=p+across*(w*width*taper*ridge)+normal*(h*thickness*taper*ridge)
             # Correct penetrations relative to the actual evaluated head.
             hit,n,idx,d=surface.find_nearest(inv@q)
@@ -195,16 +205,26 @@ def sculpt_lock(name,guide,width,thickness,phase):
 # Each control path describes a different sweep, drop and curl.
 # X side, Y front/back, Z height, based on measured Gölge bounds.
 guides=[
-[(.012,-.080,1.728),(.079,-.139,1.768),(.158,-.211,1.700),(.174,-.276,1.613),(.101,-.293,1.519)],
-[(.020,-.025,1.735),(.110,-.069,1.783),(.209,-.152,1.714),(.228,-.225,1.601),(.171,-.267,1.534)],
-[(.038,.030,1.729),(.139,-.010,1.772),(.235,-.091,1.706),(.255,-.168,1.594),(.224,-.220,1.536)],
-[(.065,.085,1.710),(.172,.054,1.744),(.253,-.011,1.651),(.269,-.102,1.557),(.240,-.151,1.505)],
-[(.030,-.123,1.712),(.070,-.198,1.724),(.119,-.265,1.658),(.137,-.291,1.584),(.080,-.292,1.547)],
+[(.012,-.080,1.698),(.068,-.143,1.740),(.149,-.211,1.683),(.165,-.276,1.607),(.082,-.295,1.528)],
+[(.020,-.025,1.709),(.106,-.088,1.750),(.199,-.166,1.698),(.220,-.232,1.597),(.165,-.278,1.524)],
+[(.038,.030,1.704),(.133,-.020,1.744),(.224,-.109,1.689),(.251,-.179,1.580),(.208,-.233,1.530)],
+[(.065,.085,1.690),(.164,.045,1.723),(.247,-.020,1.640),(.261,-.116,1.554),(.232,-.163,1.512)],
+[(.030,-.123,1.687),(.067,-.199,1.711),(.112,-.268,1.643),(.129,-.293,1.576),(.073,-.294,1.547)],
 ]
+# Root anchors are tucked into the scalp foundation; shape remains asymmetric.
 for side in [-1,1]:
     for j,guide in enumerate(guides):
-        g=[(side*x+.014,y+(.009 if side<0 else 0),z+(.012*math.sin(j+1) if side<0 else -.008*j/4)) for x,y,z in guide]
-        locks.append(sculpt_lock("Free sculpt fringe %s %02d"%(side,j),g,.040+.009*math.sin(j*1.2),.019+.005*math.cos(j),j*.7))
+        g=[(side*x+.014,y+(.012 if side<0 else 0),z+(.009*math.sin(j+1) if side<0 else -.009*j/4)) for x,y,z in guide]
+        locks.append(sculpt_lock("Main sculpt fringe %s %02d"%(side,j),g,.038+.006*math.sin(j*1.2),.015+.004*math.cos(j),j*.7))
+    # Smaller secondary locks fill gaps without repeating the primary silhouette.
+    for j in range(4):
+        g0=guides[j];g1=guides[j+1]
+        g=[]
+        for k,(p,q) in enumerate(zip(g0,g1)):
+            mix=.40+.13*math.sin(j+k*.6)
+            x,y,z=[(1-mix)*p[i]+mix*q[i] for i in range(3)]
+            g.append((side*x+.014,y-.004*math.sin(k),z-.009-.006*k/4+.008*math.sin(j+k)))
+        locks.append(sculpt_lock("Secondary fringe %s %02d"%(side,j),g,.022+.004*math.sin(j),.010+.002*math.cos(j),j*1.21))
     # Crown transition blends top waves into the rear silhouette.
     for j in range(4):
         guide=[(.065+side*(.10+j*.19),.08+j*.045),(.065+side*(.52+j*.13),.53),(.065+side*(.84+j*.13),.97),(side*(.90+j*.15),1.63+.11*math.sin(j))]
@@ -251,8 +271,8 @@ cap.select_set(True)
 bpy.context.view_layer.objects.active=cap
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V4.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"free_space_fringe_blender_trial_v4_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V5.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"free_space_fringe_blender_trial_v5_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
@@ -266,4 +286,4 @@ for name,angle in [("front",0),("threequarter",35),("side",90),("back",180)]:
     scene.render.filepath=str((out/(name+".png")).resolve())
     bpy.ops.render.render(write_still=True)
 
-print("Three-angle render complete",flush=True)
+print("Four-angle render complete",flush=True)
