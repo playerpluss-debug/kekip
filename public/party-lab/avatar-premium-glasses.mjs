@@ -8,7 +8,7 @@ export function mountPremiumGlasses(T,model,id){
  const gap=Math.abs(a.x-b.x);
  if(!Number.isFinite(gap)||gap<.01||gap>.30)throw Error('Geçersiz gözlük ölçüsü.');
  // Fit each lens to its own orbit, excluding the projecting nose.
- const p=shell.geometry.getAttribute('position'),v=new T.Vector3(),rx=gap*.355,ry=gap*(style.round?.29:.235),thickness=gap*.022;
+ const p=shell.geometry.getAttribute('position'),v=new T.Vector3(),rx=gap*.325,ry=gap*(style.round?.265:.218),thickness=gap*.018;
  const sides=[a,b].map(eye=>({eye,sign:Math.sign(eye.x-mid.x),front:eye.z,ear:null}));
  let nose=mid.z;
  for(let i=0;i<p.count;i++){
@@ -20,7 +20,7 @@ export function mountPremiumGlasses(T,model,id){
    if(Math.abs(v.y-e.y)<gap*.23&&Math.abs(v.z-mid.z)<gap*1.5&&side.sign*(v.x-mid.x)>gap*.65&&(!side.ear||side.sign*v.x>side.sign*side.ear.x))side.ear=v.clone();
   }
  }
- const slope=.30,clearance=gap*.030;
+ const slope=.43,clearance=gap*.012;
  const resources=[],own=x=>(resources.push(x),x);
  const metal=own(new T.MeshStandardMaterial({color:style.metal,metalness:.65,roughness:.28}));
  const lens=own(new T.MeshStandardMaterial({color:style.lens,transparent:true,opacity:.22,depthWrite:false,roughness:.26,side:T.DoubleSide}));
