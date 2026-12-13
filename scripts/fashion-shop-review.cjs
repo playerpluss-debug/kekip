@@ -31,9 +31,15 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
   const totals=await page.evaluate(async()=>{
-   const m=await import('./city-kekip-shop-ui.mjs?v=9-ownership');
-   window.qa={character:'golge',requests:[],shop:null};
-   window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>({character:ch,owned:ch==='golge'?['avatar.golge.hair.shortCurls','avatar.gece.hair.longNatural']:[]}),requestFurniture:async(action)=>{window.qa.requests.push(action);if(action!=='home-furniture-list')throw Error('Unexpected purchase');return {username:'qa',catalog:[{id:'test-sofa',name:'Test koltuk',category:'Oturma',price:50}],owned:[],balance:500,saleEnabled:false}}});
+   const m=await import('./city-kekip-shop-ui.mjs?v=11-purchase');
+   window.qa={character:'golge',requests:[],shop:null,buyRequests:[],mockSales:false,balance:500,owned:['avatar.golge.hair.shortCurls']};
+   window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>window.qa.list(ch),requestFashionBuy:async b=>{
+    window.qa.buyRequests.push(b);
+    if(!window.qa.mockSales||b.id!=='avatar.golge.hair.sideSweep'||b.expectedPrice!==180||b.username!=='qa'||b.character!=='golge')throw Error('Unexpected purchase');
+    if(window.qa.failNext){window.qa.failNext=false;throw Error('Fiyat değişti. Mağazayı yenile.');}
+    window.qa.balance-=180;window.qa.owned.push(b.id);return window.qa.list(b.character);
+   },requestFurniture:async(action)=>{window.qa.requests.push(action);if(action!=='home-furniture-list')throw Error('Unexpected purchase');return {username:'qa',catalog:[{id:'test-sofa',name:'Test koltuk',category:'Oturma',price:50}],owned:[],balance:500,saleEnabled:false}}});
+   window.qa.list=ch=>({username:'qa',character:ch,owned:ch==='golge'?[...window.qa.owned,'avatar.gece.hair.longNatural']:[],balance:window.qa.balance,saleEnabled:window.qa.mockSales,catalog:m.shopProducts('all',ch).map(p=>({...p,priceKC:window.qa.mockSales&&p.id==='avatar.golge.hair.sideSweep'?180:window.qa.mockSales&&p.id==='avatar.golge.hair.naturalLayers'?600:null,saleEnabled:window.qa.mockSales&&['avatar.golge.hair.sideSweep','avatar.golge.hair.naturalLayers'].includes(p.id),visualApproved:true}))});
    const golge=m.shopProducts('all','golge'),gece=m.shopProducts('all','gece');
    if([...golge,...gece].some(p=>p.saleEnabled||p.price!==null))throw Error('Sale unexpectedly enabled');
    window.qa.shop.open('hair');
@@ -65,8 +71,33 @@ const server=http.createServer((req,res)=>{
   assert.equal(await dialog.locator('.kf-card').count(),4);await select('Uzun dalgalı');await capture('shop-gece-hair');
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.qa.requests),['home-furniture-list']);
+  assert.equal(await page.evaluate(()=>window.qa.buyRequests.length),0);
+  // Synthetic offers only: never enable the production catalog or call a live account.
+  await page.evaluate(()=>{window.qa.character='golge';window.qa.mockSales=true;window.qa.shop.open('hair')});
+  await dialog.locator('[data-product-id="avatar.golge.hair.sideSweep"] .kf-price').filter({hasText:'180 KC'}).waitFor();
+  await dialog.getByRole('button',{name:'Doğal Katmanlı',exact:true}).click();
+  assert.equal(await buy.isDisabled(),true);assert.match(await buy.innerText(),/Yetersiz KC/);
+  await dialog.getByRole('button',{name:'Yana Taranmış',exact:true}).click();
+  assert.equal(await buy.isEnabled(),true);
+  page.once('dialog',d=>d.dismiss());await buy.click();
+  assert.equal(await page.evaluate(()=>window.qa.buyRequests.length),0);
+  await page.evaluate(()=>{window.qa.failNext=true});
+  page.once('dialog',d=>d.accept());await buy.click();
+  await dialog.locator('.kf-merchant [role="status"]').filter({hasText:'Fiyat değişti'}).waitFor();
+  await page.waitForFunction(()=>!document.querySelector('#kekipFashionShop .kf-buy').disabled);
+  assert.equal(await page.evaluate(()=>window.qa.balance),500);
+  page.once('dialog',d=>d.accept());await buy.click();
+  await dialog.locator('[data-product-id="avatar.golge.hair.sideSweep"] .kf-owned').waitFor();
+  assert.equal(await buy.isDisabled(),true);
+  assert.equal(await page.evaluate(()=>window.qa.balance),320);
+  assert.equal(await page.evaluate(()=>window.qa.buyRequests.length),2);
+  assert.match(await dialog.locator('.kf-wallet').innerText(),/320 KC/);
+  const account=require('../home-wardrobe.js'),look={...account.defaults(),hair:{style:'sideSweep',color:'original'}};
+  assert.deepEqual(account.cleanLook('golge',look,await page.evaluate(()=>window.qa.owned)).hair,look.hair);
+  await capture('shop-simulated-purchase');
+  await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,ownershipVerified:true,actualViewedThumbnails:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,ownershipVerified:true,actualViewedThumbnails:true,simulatedPurchaseVerified:true,cancelVerified:true,insufficientBalanceVerified:true,priceErrorVerified:true,wardrobeEntitlementVerified:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
