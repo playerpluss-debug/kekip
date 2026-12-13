@@ -1,14 +1,12 @@
 {
-  "revision": "full-collection-review-03",
+  "revision": "layered-jackets-review-04",
   "scope": [
-    "hair fitted headwear",
-    "ear surface anchors",
-    "draped necklace",
-    "four footwear uppers",
-    "front and back garment panels",
-    "lower garment cuts",
-    "catalog and preset interactions",
-    "four motion states"
+    "open front Neon bomber",
+    "open front Street jacket",
+    "skinned outer garment",
+    "reprojected seams and pockets",
+    "reduced cap profiles",
+    "fitted eyewear"
   ],
   "visualApproval": false
 }
