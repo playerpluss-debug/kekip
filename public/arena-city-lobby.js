@@ -1,12 +1,12 @@
 /* Royal eight-seat lobby, independent of the legacy in-game roster. */
 (function(){
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
- let root,slots=[],count,code,ready,start,mode,notice,invite,back,settings,state,actions,pickerHome,picker,selectionInfo,countdown,digit,frame=0,clockAnchor=null;
+ let root,slots=[],count,code,ready,start,mode,notice,invite,back,settings,state,actions,pickerHome,picker,selectionInfo,countdown,digit,frame=0,clockAnchor=null,embeddedParent=null;
  const button=(cls,txt,fn)=>{const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b};
  function mount(){
   root=el('section','cal-royal');root.hidden=true;root.setAttribute('aria-label','KEKIP City Arena lobisi');
   const header=el('header','cal-header'),title=el('h1','cal-title','KEKIP CITY · Arena'),right=el('div','cal-topright');
-  back=button('cal-button cal-back','← Şehre Dön',()=>actions?.leave());
+  back=button('cal-button cal-back',embeddedParent?'← Oyun Merkezi':'← Şehre Dön',()=>actions?.leave());
   code=button('cal-button cal-code','Oda kodu',()=>actions?.copyCode());
   invite=button('cal-button cal-invite','＋ Davet Et',()=>actions?.invite());right.append(code,invite);header.append(back,title,right);
   const grid=el('div','cal-grid');grid.setAttribute('aria-label','Sekiz oyuncu alanı');
@@ -20,7 +20,7 @@
   count=el('span','cal-count');ready=button('cal-button cal-ready','✓ Hazırım',()=>actions?.ready());start=button('cal-button cal-start','♛ Maçı Başlat',()=>actions?.start());
   notice=el('div','cal-notice');notice.setAttribute('role','status');footer.append(mode,count,ready,start);
   settings=el('dialog','cal-settings');settings.setAttribute('aria-label','Mini oyun seçimi');const top=el('div','cal-settings-top');top.append(el('h2','','Mini oyunlar'),button('cal-button','Kapat',()=>settings.close()));settings.append(top);selectionInfo=el('p','cal-selection-info');settings.append(selectionInfo);const tools=el('div','cal-selection-tools');tools.append(button('cal-button','Tümünü Seç',()=>{if(state?.phase!=='lobby'||actions?.saving)return;const inputs=[...picker.querySelectorAll('input[type=checkbox]')];if(inputs.every(n=>n.checked))return;inputs.forEach(n=>n.checked=true);inputs[0]?.dispatchEvent(new Event('change',{bubbles:true}));}));settings.append(tools);
-  countdown=el('div','cal-countdown');countdown.hidden=true;const ring=el('div','cal-count-ring');digit=el('strong','cal-count-digit');ring.append(digit);countdown.append(el('span','cal-count-kicker','KEKIP CITY · ARENA'),el('h2','','Maç başlıyor'),ring,el('p','','Hazır ol!'));root.append(header,grid,footer,notice,settings,countdown);document.body.append(root);
+  countdown=el('div','cal-countdown');countdown.hidden=true;const ring=el('div','cal-count-ring');digit=el('strong','cal-count-digit');ring.append(digit);countdown.append(el('span','cal-count-kicker','KEKIP CITY · ARENA'),el('h2','','Maç başlıyor'),ring,el('p','','Hazır ol!'));root.append(header,grid,footer,notice,settings,countdown);(embeddedParent||document.body).append(root);if(embeddedParent)root.classList.add('cal-embedded');
   const asset=new Image();asset.onload=()=>root.classList.add('cal-art');asset.src='/party-lab/arena-royal-lobby.webp?v=1';
  }
  function stopCountdown(){if(frame)cancelAnimationFrame(frame);frame=0;clockAnchor=null;if(countdown)countdown.hidden=true;}
@@ -28,11 +28,11 @@
  function deactivate(){
   if(!root)return;stopCountdown();root.hidden=true;if(settings.open)settings.close();
   if(picker&&pickerHome&&picker.parentElement!==pickerHome)pickerHome.prepend(picker);
-  document.documentElement.classList.remove('cal-active');const main=document.getElementById('arena');if(main)main.inert=document.documentElement.classList.contains('cae-active');state=null;actions=null;
+  if(!embeddedParent){document.documentElement.classList.remove('cal-active');const main=document.getElementById('arena');if(main)main.inert=document.documentElement.classList.contains('cae-active');}state=null;actions=null;
  }
  function render(data,handlers){
   if(!data?.cityLobby||!['lobby','countdown'].includes(data.phase)){deactivate();return}
-  if(!root)mount();state=data;actions=handlers;root.hidden=false;document.getElementById('arena').inert=true;document.documentElement.classList.add('cal-active');
+  if(!root)mount();state=data;actions=handlers;root.hidden=false;if(!embeddedParent){document.getElementById('arena').inert=true;document.documentElement.classList.add('cal-active');}
   picker??=document.getElementById('arenaGamePicker');pickerHome??=picker?.parentElement;if(picker&&picker.parentElement!==settings)settings.append(picker);
   const starting=data.phase==='countdown';if((data.host!==data.you||starting)&&settings.open)settings.close();selectionInfo.textContent=data.settings.games.length+' mini oyun seçili · '+data.settings.rounds+' tur';settings.dataset.saving=String(!!handlers.saving);root.dataset.countdown=String(starting);if(starting){countdown.hidden=false;const now=performance.now();const estimate=clockAnchor?.deadline===data.deadline?clockAnchor.serverAt+now-clockAnchor.localAt:data.serverTime;clockAnchor={deadline:data.deadline,serverAt:Math.max(estimate,data.serverTime),localAt:now};if(!frame)paintCountdown();}else stopCountdown();
   code.textContent='Oda Kodu · '+data.code+'  ▢';count.textContent=data.players.length+' / 8 oyuncu';invite.disabled=!!data.party||starting||data.players.length>=8||!handlers.connected;back.disabled=starting||!handlers.connected;
@@ -55,5 +55,5 @@
   });
  }
  function message(value){if(root&&!root.hidden&&notice)notice.textContent=value||''}
- window.CityArenaLobby={render,deactivate,message};
+ window.CityArenaLobby={render,deactivate,message,mountIn(parent){if(root&&embeddedParent!==parent)throw Error('Lobby already mounted');embeddedParent=parent;}};
 })();
