@@ -4,6 +4,7 @@ const { Server } = require('socket.io');
 const path = require('path');
 const crypto = require('crypto');
 const accounts = require('./accounts');
+const cityEntry = require('./public/city-entry');
 const {initRoomCheckpoint}=require('./room-checkpoint');
 let draining=false;
 
@@ -76,9 +77,14 @@ app.use(async (req,res,next)=>{
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
  const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/city.html?avatar22=1','/party-lab/city.html?avatar30=1','/party-lab/avatar-core-22-lab.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1','/party-lab/gece-inspection.html','/party-lab/gece-mixamo-walk.html','/party-lab/city.html?gece3d=1&mixamowalk=1','/party-lab/city.html?avatar30=1&mixamowalk=1','/party-lab/avatar30.html','/party-lab/cosmetic-audit.html','/party-lab/fishing-preview.html','/party-lab/city.html?fishpilot=1','/party-lab/city.html?fishrewards=1','/party-lab/city.html?facecore=1','/party-lab/cosmetic-studio.html'];
- const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
+ const returnLab=welcome?cityEntry.resolveNext(req.query.next,motionLabs):'/party-lab/city.html';
+ const entry=cityEntry.entryTarget(pathname,req.query,!!accounts.sessionToken(req));
+ if(entry)return res.set('Cache-Control','no-store').redirect(302,entry);
  const requestedLab=pathname==='/party-lab/city.html'&&req.query.facecore==='1'?pathname+'?facecore=1':pathname==='/party-lab/city.html'&&req.query.fishrewards==='1'?pathname+'?fishrewards=1':pathname==='/party-lab/city.html'&&req.query.fishpilot==='1'?pathname+'?fishpilot=1':pathname==='/party-lab/city.html'&&req.query.mixamowalk==='1'?pathname+(req.query.avatar30==='1'?'?avatar30=1&mixamowalk=1':'?gece3d=1&mixamowalk=1'):pathname==='/party-lab/city.html'&&req.query.avatar30==='1'?pathname+'?avatar30=1':pathname==='/party-lab/city.html'&&req.query.avatar22==='1'?pathname+'?avatar22=1':(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
- const loginTarget=motionLabs.includes(requestedLab)?'/welcome.html?next='+encodeURIComponent(requestedLab):'/welcome.html';
+ const legacyNext=pathname==='/city-tools.html'?cityEntry.legacyTarget(req.query):null;
+ if(pathname==='/city-tools.html'&&!legacyNext)return res.set('Cache-Control','no-store').redirect(302,'/party-lab/city.html');
+ const loginNext=legacyNext||(motionLabs.includes(requestedLab)?requestedLab:null);
+ const loginTarget=loginNext?'/welcome.html?next='+encodeURIComponent(loginNext):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
  res.set('Cache-Control','no-store');
  if(!accounts.sessionToken(req))return welcome?next():res.redirect(302,loginTarget);
@@ -160,7 +166,7 @@ async function readCompressedAsset(name, stat){
 // Load the shared cursor after page access checks.
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
- const name=req.path==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)?req.path.slice(1):null;
+ const name=req.path==='/city-tools.html'?'index.html':req.path==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)?req.path.slice(1):null;
  if(!name||name.startsWith('avatar-portrait-'))return next();
  try{
   const file=path.join(publicRoot,name),stat=await staticFs.stat(file);
@@ -168,6 +174,7 @@ app.use(async (req,res,next)=>{
   let html=await staticFs.readFile(file,'utf8');
   if(!/<\/head\s*>/i.test(html))return next();
   html=html.replace(/<\/head\s*>/i,'<script src="/crown-cursor.js?v=global1" defer></script></head>');
+  if(req.path==='/city-tools.html')html=html.replace('<body data-kp-layout="home" class="kd-theme kp-motion-page">','<body data-kp-layout="home" class="kd-theme kp-motion-page city-tools-only">');
   html=html.replace(/(src=["']\/design-d\.js)(?:\?[^"']*)?(["'])/g,(_,prefix,quote)=>prefix+'?v=global-crown1'+quote);
   res.set('Cache-Control','no-store');res.type('html');res.vary('Accept-Encoding');
   if(!req.headers.range&&req.acceptsEncodings('gzip','identity')==='gzip'){const data=await gzipStatic(Buffer.from(html),{level:4});res.set('Content-Encoding','gzip');return res.send(data);}
@@ -176,9 +183,9 @@ app.use(async (req,res,next)=>{
 });
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
- // Root-level HTML, JS and CSS only; never resolve user-controlled directories.
+ // Root-level and single-level City text assets only; never resolve arbitrary directories.
  const pathname=req.path;
- const sprite=motionAsset(req);const name=sprite?'party-lab/'+sprite:pathname==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.(?:html|js|css)$/.test(pathname)?pathname.slice(1):null;
+ const sprite=motionAsset(req);const name=sprite?'party-lab/'+sprite:cityEntry.partyTextAsset(pathname)||(pathname==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.(?:html|js|css)$/.test(pathname)?pathname.slice(1):null);
  if(!name)return next();
  res.vary('Accept-Encoding');
  if(req.headers.range || req.headers['if-range'] || req.acceptsEncodings('gzip','identity')!=='gzip')return next();
@@ -189,7 +196,7 @@ app.use(async (req,res,next)=>{
   if(!data)return next();
   res.set('Cache-Control',sprite?'public, max-age=31536000, immutable':name.endsWith('.html')?'no-store':'public, max-age=0, must-revalidate');
   res.set('Content-Encoding','gzip');
-  res.type(path.extname(name));
+  res.type(name.endsWith('.mjs')?'application/javascript':path.extname(name));
   return res.send(data); // Express supplies Content-Length, ETag and HEAD handling.
  }catch(err){
   if(err.code!=='ENOENT'&&err.code!=='ENOTDIR')console.warn('KEKIP static compression:',err.code||err.message);
@@ -250,8 +257,8 @@ const parties = require('./party').attachParty(app,accounts,{
  secret:(_db,members)=>secret.reserveParty(members),who:(_db,members)=>who.reserveParty(members),interview:(_db,members)=>interview.reserveParty(members),story:(_db,members)=>story.reserveParty(members),life:(_db,members)=>life.reserveParty(members),survival:(_db,members)=>survival.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
-const cityMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./city-motion').attachCityMotion(io,accounts,parties,{isDraining:()=>draining}):null;
-app.get('/api/city-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:!!cityMotion,version:1}));
+const cityMotion=process.env.KEKIP_CITY_MOTION_ENABLED!=='false'?require('./city-motion').attachCityMotion(io,accounts,parties,{publicCity:true,isDraining:()=>draining}):null;
+app.get('/api/city-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:!!cityMotion,version:1,publicCity:!!cityMotion,maxPlayers:24}));
 const motionScenes=require('./public/party-lab/scene-config-699');
 const motionServices={arena,late_answer:lateAnswer,microphone,court,auction};
 const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.scenes.map(scene=>require('./party-motion').attach(io,accounts,motionServices[scene.id],{namespace:scene.namespace,mapId:scene.mapId,maxPlayers:scene.maxPlayers,isDraining:()=>draining})):[];

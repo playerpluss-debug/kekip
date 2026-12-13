@@ -50,7 +50,7 @@ test('real door is reachable from party spawn; server entry and exit preserve pa
  rooms.join('A','a','A');rooms.join('B','b','B');rooms.join('C','c','C');
  const door=world.objects.find(o=>o.action==='shop').entry;
  // Breadth-first search over quarter-unit positions, using exactly the same collision predicate as movement.
- const start=get(rooms,'A'),step=.25,tag=(x,y)=>x+','+y;
+ const start=get(rooms,'A'),step=.2,tag=(x,y)=>x+','+y;
  const sx=Math.round(start.x/step),sy=Math.round(start.y/step),queue=[{x:sx,y:sy,path:[]}],seen=new Set([tag(sx,sy)]);
  let route=null;
  for(let i=0;i<queue.length&&i<30000;i++){
@@ -71,4 +71,28 @@ test('real door is reachable from party spawn; server entry and exit preserve pa
  assert.equal(rooms.view('A').players.length,1);assert.equal(rooms.view('B').scene,'city');assert.equal(rooms.view('C').players.length,1);
  assert.ok(rooms.shop('A','exit'));assert.equal(rooms.view('A').scene,'city');
  assert.ok(Math.hypot(get(rooms,'A').x-door.x,get(rooms,'A').y-door.y)<1e-8);
+});
+
+ test('public capacity, party isolation and detached position resume',()=>{
+ let t=0;const rooms=createCityRooms({now:()=>t,maxPlayers:24,roomFor:(id,scope)=>scope==='public'?'public':'party'});
+ for(let i=0;i<24;i++)rooms.join('p'+i,i,'P','gece',{},{scope:'public'});
+ const all=rooms.view('p0').players;assert.equal(all.length,24);
+ for(let i=0;i<all.length;i++){assert.ok(world.free(all[i].x,all[i].y));for(let j=0;j<i;j++)assert.ok(Math.hypot(all[i].x-all[j].x,all[i].y-all[j].y)>=.5,'overlapping spawn '+i+' '+j);}
+ assert.throws(()=>rooms.join('full',24,'P','gece',{},{scope:'public'}),/dolu/);
+ rooms.join('party',99,'Party');assert.equal(rooms.view('party').players.length,1);
+ rooms.input('p0',{seq:0,x:1,y:0,run:false});t+=50;rooms.tick(.05);
+ const position=rooms.view('p0').players.find(p=>p.id==='p0'),saved=rooms.detach('p0');
+ assert.equal(rooms.view('p1').players.length,23);
+ const resumed=rooms.join('new',0,'P','gece',{},{scope:'public',resume:saved}).players.find(p=>p.id==='new');
+ assert.equal(resumed.x,position.x);assert.equal(resumed.y,position.y);assert.equal(resumed.mode,'idle');
+ assert.equal(rooms.view('new').ack,-1);
+ });
+
+test('same-scene snapshots share one immutable-in-practice player array per server tick',()=>{
+ const rooms=createCityRooms({roomFor:(id,scope)=>scope==='public'?'public':'party',maxPlayers:24});
+ rooms.join('A','a','A','gece',{},{scope:'public'});rooms.join('B','b','B','golge',{},{scope:'public'});rooms.join('C','c','C');
+ const cache=new Map(),a=rooms.view('A',cache),b=rooms.view('B',cache),c=rooms.view('C',cache);
+ assert.equal(a.players,b.players);assert.notEqual(a.players,c.players);assert.equal(a.self,'A');assert.equal(b.self,'B');
+ assert.equal(a.players.length,2);assert.equal(c.players.length,1);
+ rooms.leave('B');assert.equal(rooms.view('A',new Map()).players.length,1);assert.equal(a.players.length,2);
 });

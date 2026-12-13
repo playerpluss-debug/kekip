@@ -145,11 +145,11 @@ async function main(){
   const audioPage=await context.newPage();
   try{
     await audioPage.addInitScript(()=>{window.__qaToneCount=0;const proto=window.OscillatorNode?.prototype;if(proto){const start=proto.start;proto.start=function(...args){window.__qaToneCount++;return start.apply(this,args)}}});
-    await audioPage.goto(base+'/');await audioPage.waitForFunction(()=>window.KEKIPPreferences?.status()?.ready===true);
+    await audioPage.goto(base+'/shop.html');await audioPage.waitForFunction(()=>window.KEKIPPreferences?.status()?.ready===true);
     const originalSound=await audioPage.evaluate(()=>window.KEKIPExperience.get().sound);
     try{
       await audioPage.evaluate(()=>window.KEKIPExperience.set({sound:true}));await audioPage.waitForFunction(()=>window.KEKIPPreferences.status().ready&&window.KEKIPExperience.get().sound);
-      await audioPage.locator('.kd-simple-filters summary').click();const strategy=audioPage.locator('[data-kd-filter="strategy"]'),all=audioPage.locator('[data-kd-filter="all"]');
+      const strategy=audioPage.locator('.header-actions details.random-workshop > summary'),all=audioPage.locator('.header-actions details.wardrobe-menu:not(.random-workshop) > summary');await strategy.waitFor({state:'visible'});await all.waitFor({state:'visible'});
       await strategy.click();await audioPage.waitForFunction(()=>window.__qaToneCount>0);
       await audioPage.mouse.move(1,1);await audioPage.waitForTimeout(150);const clickCount=await audioPage.evaluate(()=>window.__qaToneCount);
       await all.hover();await audioPage.waitForFunction(n=>window.__qaToneCount>n,clickCount);
@@ -159,7 +159,7 @@ async function main(){
     }finally{await audioPage.evaluate(v=>window.KEKIPExperience.set({sound:v}),originalSound);await audioPage.waitForFunction(()=>window.KEKIPPreferences.status().ready);}
   }finally{await audioPage.close();}
 
-  const designRoutes=['/','/shop.html','/profile.html','/avatar.html','/gece-gardirop.html','/golge-gardirop.html','/daily-rewards.html','/mystery-chest.html','/stats.html','/missions.html','/achievements.html','/wallet.html','/settings.html','/friends.html','/messages.html','/favorites.html','/party.html','/football.html','/late-answer.html','/arena.html','/admin.html'];
+  const designRoutes=['/shop.html','/profile.html','/avatar.html','/gece-gardirop.html','/golge-gardirop.html','/daily-rewards.html','/mystery-chest.html','/stats.html','/missions.html','/achievements.html','/wallet.html','/settings.html','/friends.html','/messages.html','/favorites.html','/party.html','/late-answer.html','/arena.html','/admin.html'];
   // Studio preview and workshop must open without changing the equipped avatar.
   await page.goto(base+'/?settings=profile');await page.locator('#kpProfileEditor').waitFor({state:'visible',timeout:20000});
   assert.ok(await page.locator('#kpStudioCard').isVisible());assert.ok(await page.locator('#kpSaveProfile').isVisible());
@@ -171,6 +171,22 @@ async function main(){
     assert.ok(fresh,'Fresh authenticated viewport session');
     await context.clearCookies();await context.addCookies([{name:'kekip_session',value:fresh.split('=')[1],url:base}]);
     await page.setViewportSize(viewport);
+    for(const route of ['/','/index.html','/football.html']){
+      const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});
+      assert.ok(response?.ok(),route+' response');
+      assert.equal(new URL(page.url()).pathname,'/party-lab/city.html',route+' City first');
+      assert.ok(response.request().redirectedFrom(),route+' redirect');
+      assert.equal(await page.locator('#homeGameLibrary').count(),0);
+      await page.locator('#cityHubDialog').waitFor({state:'attached'});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),route+' City horizontal overflow');
+    }
+    await page.goto(base+'/city-tools.html?lobby=battleship',{waitUntil:'domcontentloaded'});
+    await page.locator('#lobbyControls').waitFor({state:'visible',timeout:30000});
+    assert.ok(await page.locator('.shell').isHidden(),'Legacy home stays hidden');
+    await page.screenshot({path:'qa-design-d/'+viewport.width+'-battleship-lobby.png',fullPage:true,animations:'disabled'});
+    await page.locator('#gameOverlay .game-home-brand').click();
+    await page.waitForURL('**/party-lab/city.html',{waitUntil:'domcontentloaded'});
+    console.log('PASS City-first redirects and legacy lobby '+viewport.width);
     for(const route of designRoutes){
       const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});assert.ok(response?.ok(),route+' response');
       await page.waitForFunction(()=>document.body.classList.contains('kd-theme')&&window.KEKIPDesignD===true);
@@ -188,7 +204,6 @@ async function main(){
       if(route==='/messages.html'){await page.locator('#workspace').waitFor({state:'visible'});assert.equal(await page.locator('.kd-message-art').count(),1);}
       if(route==='/wallet.html'){await page.locator('#content').waitFor({state:'visible'});assert.ok(await page.locator('#balance').textContent());}
       if(route==='/settings.html'){assert.ok(await page.locator('#prefSound').count());assert.ok(await page.locator('#prefEffects').count());}
-      if(route==='/football.html'){assert.equal(new URL(page.url()).pathname,'/','Retired football route must return to home');assert.ok(response.request().redirectedFrom(),'Football route must redirect');assert.ok(await page.locator('#homeGameLibrary').isVisible());}
       if(route==='/late-answer.html'){assert.equal(await page.locator('#createForm,#joinForm').count(),2);}
       if(route==='/arena.html'){assert.equal(await page.locator('#arenaCreate,#arenaJoin').count(),2);}
       if(viewport.width===390&&['/gece-gardirop.html','/golge-gardirop.html'].includes(route)){
@@ -196,15 +211,6 @@ async function main(){
         assert.ok(await page.locator('.kd-wardrobe-preview .stage #base').isVisible(),route+' visible base');
       }
       if(route==='/avatar.html'){assert.equal(await page.locator('.kd-avatar-card .portrait-layers').count(),2);}
-      if(route==='/'){
-        if(viewport.width===1920){
-          const d=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();return {header:rect('.kd-global-header').width,shell:rect('.shell').width,side:rect('.side').top,hero:rect('.kd-hero').top,headerBottom:rect('.kd-global-header').bottom,cols:getComputedStyle(document.querySelector('#homeGameLibrary')).gridTemplateColumns.split(' ').length,rail:rect('.kd-rail').width}});
-          assert.ok(d.header>d.shell*.95,'global header width');assert.ok(d.hero>=d.headerBottom,'dashboard below header');assert.equal(d.cols,4,'compact library');assert.ok(d.rail>=250,'compact reward rail');
-        }
-        assert.equal(await page.locator('#kdWheelSlot #kpHomeDailyWheel').count(),1);await page.waitForFunction(()=>{const im=document.querySelector('.kd-reference-hero-image');return im?.complete&&im.naturalWidth>=900&&im.naturalHeight>=500});assert.ok(await page.locator('.kd-reference-hero-image').isVisible());await page.locator('.kd-simple-extras summary').click();const chestLink=page.locator('.kd-simple-chest[href="/mystery-chest.html"]');await chestLink.waitFor({state:'visible'});await chestLink.scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const im=document.querySelector('.kd-simple-chest-visual img');return im?.complete&&im.naturalWidth>0});assert.ok(await chestLink.evaluate(e=>{const r=e.getBoundingClientRect(),i=e.querySelector('img').getBoundingClientRect();return i.width>0&&i.height>0&&i.left>=r.left-1&&i.right<=r.right+1&&i.top>=r.top-1&&i.bottom<=r.bottom+1}),'Chest shortcut image must fit its link');assert.ok(await page.locator('#kpCoinHelp').isHidden());await page.locator('#kdLeaderboardRows').waitFor({state:'visible'});await page.locator('.kd-simple-filters summary').click();const allGameCount=await page.locator('#homeGameLibrary [data-kd-category]:visible').count();assert.ok(allGameCount>=4,'All current games shown');await page.locator('[data-kd-filter="strategy"]').click();assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),1);
-        await page.locator('[data-kd-filter="all"]').click();await page.locator('#kdGameSearch').fill('bulunmayan oyun');assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),0);
-        await page.locator('#kdGameSearch').fill('');assert.equal(await page.locator('#homeGameLibrary [data-kd-category]:visible').count(),allGameCount);await page.locator('#kdGameSearch').blur();await page.locator('#homeGameLibrary .battleship-cta').first().click();await page.locator('#lobbyControls').waitFor({state:'visible'});await page.screenshot({path:'qa-design-d/'+viewport.width+'-battleship-lobby.png',fullPage:true,animations:'disabled'});await page.locator('#gameOverlay .game-home-brand').click();await page.locator('#gameOverlay').waitFor({state:'hidden'});
-      }
       await page.screenshot({path:'qa-design-d/'+viewport.width+'-'+(route==='/'?'home':route.slice(1,-5))+'.png',fullPage:true,animations:'disabled'});
       console.log('PASS Design D '+viewport.width+' '+route);
     }

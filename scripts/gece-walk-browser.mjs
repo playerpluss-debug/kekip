@@ -57,9 +57,11 @@ try{
   const clock=createCityAvatar30Adapter({height:76});
   let tick=0;function draw(opts={}){const frame=clock.advance({dx:0,dy:0,dt:1/60,...opts});if(!renderer.draw(ctx,{character:'gece',pose:frame.pose,animationFrame:frame,yaw:frame.yaw,x:200,y:200,height:120,dt:1/60,cacheKey:tick++}))throw Error('City draw failed');return frame;}
   try{
-   draw();const deadline=performance.now()+30000;
-   while(!renderer.stats.geceLoads&&performance.now()<deadline){await new Promise(r=>setTimeout(r,50));}
-   if(renderer.stats.geceLoads!==1)throw Error('Gece city model did not load');
+   const initial=clock.advance({dt:1/60});
+   if(renderer.draw(ctx,{character:'gece',pose:initial.pose,animationFrame:initial,yaw:initial.yaw,x:200,y:200,height:120,dt:1/60})!==false)throw Error('Unexpected placeholder during native loading');
+   const deadline=performance.now()+90000;
+   while(!renderer.stats.geceLoads&&!renderer.stats.geceFailures&&performance.now()<deadline){await new Promise(r=>setTimeout(r,50));}
+   if(renderer.stats.geceLoads!==1)throw Error('Gece city model did not load '+JSON.stringify(renderer.stats));
    draw();const profile=renderer.getWalkingProfile('local','gece');if(!profile)throw Error('Missing calibrated city walking profile');
    clock.setWalkingProfile(profile);
    // Explicitly choose projected movement speed below the adapter's 2x cap.

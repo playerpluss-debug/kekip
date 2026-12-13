@@ -81,3 +81,24 @@ test('background city sessions retain their slot without continuing stale moveme
  party='another-party';now+=50;rooms.tick(.05);
  assert.equal(rooms.size,0);
 });
+
+ test('native remote budget is bounded, visible and stable during near ties',()=>{
+ const remote=(id,x,character='gece')=>({id,x,y:0,motion22:{},state:{character}});
+ const a=remote('a',2),b=remote('b',3,'golge'),c=remote('c',2.9),far=remote('far',.5);
+ const p={x:0,y:0},visible=o=>o.id!=='far';
+ const ids=xs=>xs.map(x=>x.id).sort(); // Membership, not priority order, is the contract.
+ assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','b']);
+ c.x=.1;assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','c']);
+ assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c],p,new Set(['a','b']),o=>o.id!=='a')),['b','c']);
+ assert.equal(view.chooseNativeRemotes([a,b,c],p,new Set(),()=>true,24).length,2);
+ });
+
+test('native remote loads wait for local first frame and run sequentially',()=>{
+ const a={id:'a'},b={id:'b'},candidates=[a,b],started=new Set(),states=new Map();
+ const status=id=>states.get(id)||'loading';
+ assert.equal(view.nextNativeRemote(candidates,started,status,false),null);
+ assert.equal(view.nextNativeRemote(candidates,started,status,true),a);
+ started.add('a');assert.equal(view.nextNativeRemote(candidates,started,status,true),null);
+ states.set('a','ready');assert.equal(view.nextNativeRemote(candidates,started,status,true),b);
+ started.add('b');states.set('b','error');assert.equal(view.nextNativeRemote(candidates,started,status,true),null);
+});

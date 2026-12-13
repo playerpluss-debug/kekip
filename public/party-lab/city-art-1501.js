@@ -5993,30 +5993,34 @@ function buildViewIndex(world,list,margin){
  });
  return {columns,maximum,total:list.length};
 }
+// Retain one conservative candidate envelope per reusable query result.
+// Exact per-frame tests and stable original ordering remain unchanged.
+const VIEW_REUSE_STEP=64,viewQueryCache=new WeakMap();
+const viewQueryStats={builds:0,reuses:0};
 function queryView(index,camera,w,h,z,result={items:[],visits:0},matches=[]){
  result.items.length=0;result.visits=0;
- if(!Number.isFinite(z)||z<=0)return result;
+ if(!Number.isFinite(z)||z<=0||!Number.isFinite(camera.x)||!Number.isFinite(camera.y)||!Number.isFinite(w)||!Number.isFinite(h))return result;
  const l=camera.x-w/2/z,r=camera.x+w/2/z,t=camera.y-h*.53/z,b=camera.y+h*.47/z,m=index.maximum;
- const firstX=Math.floor((l-m)/VIEW_CELL),lastX=Math.floor((r+m)/VIEW_CELL);
- const firstY=Math.floor((t-m)/VIEW_CELL),lastY=Math.floor((b+m)/VIEW_CELL);
- let visits=0;
- for(let x=firstX;x<=lastX;x++){
-  const column=index.columns.get(x);
-  if(!column)continue;
-  for(let y=firstY;y<=lastY;y++){
-   const bucket=column.get(y);
-   if(!bucket)continue;
-   const pad=bucket.margin;
-   if((x+1)*VIEW_CELL<l-pad||x*VIEW_CELL>r+pad||(y+1)*VIEW_CELL<t-pad||y*VIEW_CELL>b+pad)continue;
-   for(const q of bucket){
-    visits++;
-    if(q.x>=l-q.r&&q.x<=r+q.r&&q.y>=t-q.r&&q.y<=b+q.r)matches.push(q);
+ const L=Math.floor(l/VIEW_REUSE_STEP)*VIEW_REUSE_STEP,R=Math.ceil(r/VIEW_REUSE_STEP)*VIEW_REUSE_STEP,T=Math.floor(t/VIEW_REUSE_STEP)*VIEW_REUSE_STEP,B=Math.ceil(b/VIEW_REUSE_STEP)*VIEW_REUSE_STEP;
+ let cache=viewQueryCache.get(result);
+ if(!cache||cache.index!==index||cache.L!==L||cache.R!==R||cache.T!==T||cache.B!==B){
+  const firstX=Math.floor((L-m)/VIEW_CELL),lastX=Math.floor((R+m)/VIEW_CELL);
+  const firstY=Math.floor((T-m)/VIEW_CELL),lastY=Math.floor((B+m)/VIEW_CELL);
+  let visits=0;matches.length=0;
+  for(let x=firstX;x<=lastX;x++){
+   const column=index.columns.get(x);if(!column)continue;
+   for(let y=firstY;y<=lastY;y++){
+    const bucket=column.get(y);if(!bucket)continue;const pad=bucket.margin;
+    if((x+1)*VIEW_CELL<L-pad||x*VIEW_CELL>R+pad||(y+1)*VIEW_CELL<T-pad||y*VIEW_CELL>B+pad)continue;
+    for(const q of bucket){visits++;if(q.x>=L-q.r&&q.x<=R+q.r&&q.y>=T-q.r&&q.y<=B+q.r)matches.push(q);}
    }
   }
- }
- matches.sort((a,b)=>a.i-b.i);
- for(const match of matches)result.items.push(match.o);
- matches.length=0;result.visits=visits;
+  matches.sort((a,b)=>a.i-b.i);
+  cache={index,L,R,T,B,candidates:matches.slice(),visits};matches.length=0;
+  viewQueryCache.set(result,cache);viewQueryStats.builds++;
+ }else viewQueryStats.reuses++;
+ for(const q of cache.candidates)if(q.x>=l-q.r&&q.x<=r+q.r&&q.y>=t-q.r&&q.y<=b+q.r)result.items.push(q.o);
+ result.visits=cache.candidates.length;
  return result;
 }
 const frameObjects={items:[],visits:0},frameBeds={items:[],visits:0},frameApproaches={items:[],visits:0},viewMatches=[];
@@ -6212,7 +6216,7 @@ function warmTerrainMargin(bounds,frameStart){
   if(resolveGroundRaster(profile,style,()=>buildGroundTile(profile,x,y,style))){built++;terrainWarmCount++;}
  }
 }
-function optimizationStatus(){return {...viewStats,groundRaster:{...groundRasterStats,residents:groundRasterResidents.size,residentLimit:GROUND_RASTER_RESIDENT_LIMIT,warmed:terrainWarmCount},groundProfiles:groundProfiles.size,groundProfileHits,groundProfileMisses,groundCacheLimit:GROUND_CACHE_LIMIT,surfaceCache:surfaceCache.size,waterGeometryBuilds,grassWindDraws,grassWindLimit};}
+function optimizationStatus(){return {...viewStats,viewQuery:{...viewQueryStats},groundRaster:{...groundRasterStats,residents:groundRasterResidents.size,residentLimit:GROUND_RASTER_RESIDENT_LIMIT,warmed:terrainWarmCount},groundProfiles:groundProfiles.size,groundProfileHits,groundProfileMisses,groundCacheLimit:GROUND_CACHE_LIMIT,surfaceCache:surfaceCache.size,waterGeometryBuilds,grassWindDraws,grassWindLimit};}
 
 // Opt-in finite trace. Disabled during ordinary play; bounded memory.
 const traceNames=['Hareket ve hazırlık','Zemin','Çevre ve su','Gölge ve zemin ışığı','Nesneler ve avatar','Atmosfer ve HUD'];
@@ -6510,7 +6514,7 @@ function installHUD(){
  }
  const visuals=settingsGroup('Görünüm'),sound=settingsGroup('Ses'),avatarSettings=settingsGroup('Karakter');
  const onlineSettings=settingsGroup('Çok oyunculu'),onlineToggle=doc.getElementById('cityOnlineToggle')||doc.createElement('button'),onlineStatus=doc.getElementById('cityOnlineStatus')||doc.createElement('output');
- onlineToggle.type='button';onlineToggle.id='cityOnlineToggle';onlineToggle.textContent='Parti şehrine katıl';onlineToggle.setAttribute('aria-pressed','false');
+ onlineToggle.type='button';onlineToggle.id='cityOnlineToggle';onlineToggle.textContent='Çevrimiçi şehre katıl';onlineToggle.setAttribute('aria-pressed','false');
  onlineStatus.id='cityOnlineStatus';onlineStatus.textContent='Tek oyunculu';onlineStatus.setAttribute('role','status');onlineStatus.style.cssText='font-size:12px;color:#e3d6f7;padding:4px';
  onlineToggle.onclick=()=>root.CityOnline?.toggle();onlineSettings.append(onlineToggle,onlineStatus);
 
