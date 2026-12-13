@@ -27,7 +27,7 @@ const scene=new T.Scene();scene.add(new T.HemisphereLight(0xeee3ff,0x64516f,1.12
 const camera=new T.OrthographicCamera(-.4,.4,.4,-.4,.01,20),center=new T.Vector3();
 let actor=null,control=null,shapeControl=null,browControl=null,brow='default',shape='default',character='gece',preset='default',close=true,job=null,blinkAt=-Infinity,disposed=false,raf=0,lastW=0,lastH=0,dirty=true,wasBlinking=false,lastAngle=null;
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
-import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=1';
+import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=2';
 function clearMoonlight(){moonlight?.dispose();moonlight=null;wardrobeLook=emptyLook();}
 function applyWardrobe(next){
  if(!actor)return;
