@@ -75,6 +75,7 @@ aim(cam,target)
 bpy.ops.object.select_all(action="DESELECT")
 obj.select_set(True)
 bpy.context.view_layer.objects.active=obj
+scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Workbench.blend").resolve()))
 report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"import_render_proof_not_new_hair"}
