@@ -20,7 +20,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const character=appearance?.character==='golge'?'golge':'gece';
    let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
    if(isDraining()||(!publicCity&&!parties.motionRoom(a.id)))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
    next();
   }catch{next(Error(publicCity?'Şehre katılmak için KEKIP hesabına giriş yap.':'Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -32,7 +32,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;ack({ok:true,state});}
+   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
@@ -56,14 +56,15 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing)};sceneMeta.set(state.players,meta);}
-   const {roster,active}=meta,rosterChanged=roster!==session.lastRoster;
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null]))};sceneMeta.set(state.players,meta);}
+   const {roster,active,motion}=meta,rosterChanged=roster!==session.lastRoster,motionChanged=motion!==session.lastMotion;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
    // or fishing players retain the original 20 Hz. Membership is reliable.
-   if(!changed&&!rosterChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
-   session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;
-   (changed||rosterChanged||stopped?s:s.volatile).emit('city:state',state);
+   if(!changed&&!rosterChanged&&!motionChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
+   session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;session.lastMotion=motion;
+   // Individual walk/run/idle transitions must arrive even while another player is moving.
+   (changed||rosterChanged||motionChanged||stopped?s:s.volatile).emit('city:state',state);
   }
  }
  const timer=schedule(tick,50);timer?.unref?.();
