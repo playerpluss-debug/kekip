@@ -69,12 +69,13 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   try{const db=await accounts.database(),appearance=await require('./wardrobe').readSaved(db,player.id),character=appearance?.character==='golge'?'golge':'gece';const outfit=await require('./home-wardrobe').read(db,{id:player.id,username:player.username},character);if(rooms.get(room.code)!==room||!room.players.includes(player))return;player.cityLook={character,look:outfit.look,saved:outfit.saved,preview:player.cityLook?.character===character?player.cityLook.preview||null:null};player.cityLookError=false;publish(room);}catch(error){if(rooms.get(room.code)===room&&room.players.includes(player)){player.cityLookError=true;publish(room);}console.warn('Arena City look unavailable:',error.message);}
  }
  function remove(room,player){
-  const forfeiting=room.phase!=='lobby'&&room.phase!=='final'&&room.settings.games.includes(memoryGame);
+  const forfeiting=!['lobby','countdown','final'].includes(room.phase)&&room.settings.games.includes(memoryGame);
   if(forfeiting)room.forfeits.push(player);
   room.players=room.players.filter(p=>p!==player);
   membership.delete(player.id);
   if(!room.players.length){if(forfeiting)finish(room,now());rooms.delete(room.code);return;}
   if(room.host===player.id)room.host=room.players.find(p=>p.socketId)?.id||room.players[0].id;
+  if(room.phase==='countdown'){returnToLobby(room,now());return;}
   if(room.phase!=='lobby'&&room.phase!=='final'&&room.players.length<2){finish(room,now(),!forfeiting);return;}
   publish(room);
  }
@@ -166,7 +167,10 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   for(const room of rooms.values()){
    for(const player of room.players)if(!player.socketId&&player.until<=t)remove(room,player);
    if(!rooms.has(room.code))continue;
-   if(room.phase==='round'){
+   if(room.phase==='countdown'){
+    if(room.players.length<2||room.players.some(p=>!p.socketId||!p.ready))returnToLobby(room,t);
+    else if(t>=room.deadline)nextRound(room,t);
+   }else if(room.phase==='round'){
     if(advanceRound(room.round,t))publish(room,t);
     const litAt=room.round.litAt;
     if(room.round.game===huntGame?room.round.phase==='hunt_done':room.round.game===conflictGame?room.round.phase==='conflict_done':litAt!==null&&(t>=litAt+room.round.responseWindow+(room.round.game===memoryGame?memoryGraceMs:0)||
@@ -275,7 +279,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(room.cityLobby&&room.players.some(p=>!p.ready))return fail(ack,'Tüm oyuncular hazır olmalı.');
    room.playlist=buildPlaylist(room.settings.games,room.settings.rounds,random);
    room.matchId=randomUUID();
-   ack({ok:true});nextRound(room,t);
+   ack({ok:true});if(room.cityLobby){room.phase='countdown';room.deadline=t+3000;publish(room,t);}else nextRound(room,t);
   });
   bind('action',(data,ack,room,player,t)=>{
    if(!player||player.socketId!==socket.id||room.phase!=='round'||data.round!==room.number)
@@ -316,7 +320,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   });
   socket.on('disconnect',()=>{
    const room=membership.get(account.id),player=room?.players.find(p=>p.id===account.id);
-   if(player?.socketId===socket.id){player.socketId=null;player.ready=false;player.until=now()+reconnectMs;publish(room);}
+   if(player?.socketId===socket.id){player.socketId=null;player.ready=false;player.until=now()+reconnectMs;if(room.phase==='countdown')returnToLobby(room,now());else publish(room);}
   });
  });
  function disconnectAccount(id){
