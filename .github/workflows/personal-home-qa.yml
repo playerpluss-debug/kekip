@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - city-personal-homes-integration
+      - city-personal-homes-release
     paths:
       - 'home-*.js'
       - 'personal-homes.js'
