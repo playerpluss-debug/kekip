@@ -62,7 +62,7 @@
     });
    });
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
-   s.on('city:chat',v=>{if(socket!==s||status!=='online'||v?.scene!==state?.scene||!state.players.some(p=>p.id===v.sender)||!['message','typing'].includes(v.kind))return;if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;onChat(v);});
+   s.on('city:chat',v=>{if(socket!==s||status!=='online'||!state||!v||v.scene!==state.scene||!state.players.some(p=>p.id===v.sender)||!['message','typing'].includes(v.kind))return;if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;onChat(v);});
    s.on('city:ended',v=>{if(socket===s)close('ended',v?.message||'Şehir oturumu sona erdi.');});
    s.on('connect_error',e=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Şehre yeniden bağlanılıyor…');}else close('error',e?.message||'Bağlantı kurulamadı.');});
    s.on('disconnect',()=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Bağlantı kesildi. Yeniden bağlanılıyor…');}else close('ended','Şehir bağlantısı sona erdi.');});
