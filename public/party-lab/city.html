@@ -466,7 +466,7 @@ if(city30Requested){
    const face=await import('./city-face-selection.mjs?v=1');
    return face.mountCityFace({THREE,actor:rig,character:rig.character,signal,irisOverride:cityAvatarParams.get('iris')});
   }:null;
-  const localClothingFactory=cityClothingRequested?async(rig,{signal})=>{const clothes=await import('./avatar-clothing-3d.mjs?v=1');if(signal?.aborted)return null;return clothes.mountCityClothing(rig,rig.character);}:null;
+  const localClothingFactory=cityClothingRequested?async(rig,{signal})=>{const clothes=await import('./avatar-clothing-3d.mjs?v=2');if(signal?.aborted)return null;return clothes.mountCityClothing(rig,rig.character);}:null;
   city30Renderer=view.createAvatar30CityRenderer({localHairFactory,localFaceFactory,localClothingFactory,resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?3:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=15')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;jumpButton.disabled=false;
  }).catch(error=>{city30Failed=true;city30Stats.error=String(error);console.warn('Avatar 30 pilot unavailable',error);});
  addEventListener('pagehide',event=>{if(!event.persisted)city30Renderer?.dispose();});

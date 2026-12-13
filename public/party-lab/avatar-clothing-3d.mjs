@@ -4,7 +4,7 @@ export const CLOTHING_COLORS=Object.freeze({
  original:{label:'Orijinal',hex:null},ivory:{label:'Kırık beyaz',hex:'#e9e4dc'},black:{label:'Gece siyahı',hex:'#24232c'},lavender:{label:'Lavanta',hex:'#ae97d8'},plum:{label:'Mürdüm',hex:'#654578'},sage:{label:'Adaçayı',hex:'#779686'},navy:{label:'Lacivert',hex:'#344a6c'},rose:{label:'Gül kurusu',hex:'#bd788b'},sand:{label:'Kum',hex:'#bca389'},denim:{label:'Denim mavisi',hex:'#537da8'}
 });
 export const CLOTHING_SLOTS=Object.freeze({top:'Üst',bottom:'Alt',shoes:'Ayakkabı'});
-const PROFILES={gece:{top:['Top_continuous_sleeves'],bottom:['Pants_continuous_hips_legs'],shoes:[]},golge:{top:['Base_tee'],bottom:['Base_shorts'],shoes:['L_shoe','R_shoe']}};
+const PROFILES={gece:{top:['Top_continuous_sleeves'],bottom:['Pants_continuous_hips_legs'],shoes:['Shoe_L','Shoe_R']},golge:{top:['Base_tee'],bottom:['Base_shorts'],shoes:['L_shoe','R_shoe']}};
 const defaults=()=>({top:'original',bottom:'original',shoes:'original'});
 const valid=(ch,look)=>['gece','golge'].includes(ch)&&look&&Object.keys(CLOTHING_SLOTS).every(k=>typeof look[k]==='string'&&Object.hasOwn(CLOTHING_COLORS,look[k]));
 const KEY='kekip.city.clothing.v1';
@@ -33,7 +33,7 @@ export function bindClothing(model,ch){
    root.traverse(mesh=>{
     if(!mesh.isSkinnedMesh||seen.has(mesh)||!mesh.geometry?.getAttribute('skinIndex')||!mesh.geometry?.getAttribute('skinWeight'))return;
     const materials=[].concat(mesh.material??[]);
-    const eligible=materials.map(m=>!!m?.color&&typeof m.clone==='function'&&!/skin|rubber sole/i.test(m.name??'')&&(slot!=='shoes'||/dark base shoes/i.test(m.name??'')));
+    const eligible=materials.map(m=>!!m?.color&&typeof m.clone==='function'&&!/skin|rubber sole/i.test(m.name??'')&&(slot!=='shoes'||(ch==='gece'&&/^Shoe_[LR]$/.test(mesh.name))||/dark base shoes/i.test(m.name??'')));
     if(!eligible.some(Boolean))return;seen.add(mesh);list.push({mesh,original:mesh.material,materials,eligible,gray:referenceGray(mesh)});
    });
   }

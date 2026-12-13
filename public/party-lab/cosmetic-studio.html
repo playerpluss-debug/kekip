@@ -18,7 +18,7 @@ import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsse
 import {readCityHair,saveCityHair} from './city-hair-selection.mjs?v=3';
 import {makeFacePreviewStore} from './avatar-face-preview-store.mjs?v=1';
 import {readCityFace,saveCityFace} from './city-face-selection.mjs?v=1';
-import {CLOTHING_COLORS,CLOTHING_SLOTS,bindClothing,readClothing,saveClothing} from './avatar-clothing-3d.mjs?v=1';
+import {CLOTHING_COLORS,CLOTHING_SLOTS,bindClothing,readClothing,saveClothing} from './avatar-clothing-3d.mjs?v=2';
 let faceStorage;try{faceStorage=globalThis.localStorage;}catch{}
 const faceStore=makeFacePreviewStore({iris:IRIS_PRESETS,shape:EYE_SHAPES,brow:BROW_STYLES},faceStorage);
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status'),loader=new GLTFLoader();
