@@ -1,14 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 37,
+  "iteration": 38,
   "scope": [
-    "authenticated read-only ownership for fashion catalog",
-    "character-scoped ownership badges",
-    "real thumbnails cached after viewing product",
-    "responsive navigation wraps without scrolling dialog",
-    "exact selected product preview readiness",
-    "prices and purchases remain disabled",
-    "furniture department unchanged"
+    "authenticated canonical fashion catalog and read-only ownership",
+    "fail-closed server sales gate and per-product approval and price checks",
+    "transactional KC debit and inventory grant",
+    "duplicate purchase and rollback safeguards tested with simulated database",
+    "Gece hair sale blocked until account wardrobe support",
+    "existing shop and furniture previews unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
