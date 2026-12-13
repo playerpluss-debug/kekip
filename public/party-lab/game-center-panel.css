@@ -52,3 +52,6 @@ dialog.gc-panel{border-color:#c4a0ef70;background:radial-gradient(ellipse at 15%
 .gc-panel .gc-soon{position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:7px;border:1px solid #d7b18c80;background:#291a37e8;color:#f4d3af;font-size:10px;font-weight:700;letter-spacing:.035em}
 body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 72px)!important;max-width:calc(100vw - 100px);text-align:center;white-space:normal}
 @media(max-width:600px){body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 150px)!important}}
+
+/* Leave the shared chat button unobstructed. */
+@media(min-width:601px){body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 118px)!important}}

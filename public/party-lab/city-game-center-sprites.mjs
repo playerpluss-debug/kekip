@@ -10,13 +10,14 @@ async function bakeRoom(){
  const mat=(color,emissive=0)=>new T.MeshStandardMaterial({color,roughness:.78,emissive,emissiveIntensity:emissive ? .35 : 0});
 const metal=(color,roughness=.38)=>new T.MeshStandardMaterial({color,roughness,metalness:.45});
 const lit=color=>new T.MeshBasicMaterial({color,toneMapped:false});
-const palette={warm:lit(0xffc989),neon:lit(0xdc94ff),gold:metal(0xc89556),rug:mat(0x5b3c82),rugBorder:mat(0x9c6fc3),floor:mat(0xb2a1c2),trim:mat(0x2a193e),wall:mat(0x44305f),panel:mat(0x6b4a86),light:lit(0xe3b9ff),wood:mat(0xc0a08c),screen:mat(0x38224f),purple:mat(0x50326b),dark:mat(0x24172e),cream:mat(0xf0dfc7),cushion:mat(0x8350ac),leaf:mat(0x688d45),leaf2:mat(0x91ad5c)};
+const palette={warm:lit(0xffc989),neon:lit(0xc982ed),gold:metal(0xc89556),rug:mat(0x5b3c82),rugBorder:mat(0x9c6fc3),floor:mat(0xb2a1c2),trim:mat(0x2a193e),wall:mat(0x44305f),panel:mat(0x6b4a86),light:lit(0xe3b9ff),wood:mat(0xc0a08c),screen:mat(0x38224f),purple:mat(0x50326b),dark:mat(0x24172e),cream:mat(0xf0dfc7),cushion:mat(0x8350ac),leaf:mat(0x688d45),leaf2:mat(0x91ad5c)};
 let seed=3417;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 function textile(base){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);for(let i=0;i<3600;i++){g.fillStyle=random()>.5?'#ffffff12':'#140b2918';g.fillRect(random()*128,random()*128,1+random()*2,1);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);return t;}
 palette.rug.map=textile('#593a75');palette.rug.color.set(0xffffff);
 palette.cushion.map=textile('#8151a8');palette.cushion.color.set(0xffffff);
-const marble=document.createElement('canvas');marble.width=marble.height=512;const mg=marble.getContext('2d');const baseGrad=mg.createLinearGradient(0,0,512,512);baseGrad.addColorStop(0,'#c3b0d3');baseGrad.addColorStop(.48,'#a994bd');baseGrad.addColorStop(1,'#c8b6d2');mg.fillStyle=baseGrad;mg.fillRect(0,0,512,512);for(let k=0;k<16;k++){let x=random()*600-60,y=random()*512;mg.beginPath();mg.moveTo(x,y);for(let j=0;j<7;j++){x+=35+random()*55;y+=random()*48-24;mg.lineTo(x,y);}mg.strokeStyle=k%3?'#f4dff52b':'#66507624';mg.lineWidth=.6+random()*2;mg.stroke();}
-const marbleTex=new T.CanvasTexture(marble);marbleTex.colorSpace=T.SRGBColorSpace;marbleTex.wrapS=marbleTex.wrapT=T.RepeatWrapping;marbleTex.repeat.set(8,7);
+// Continuous marble, instead of a visibly repeated diagonal gradient.
+const marble=document.createElement('canvas');marble.width=marble.height=1024;const mg=marble.getContext('2d');mg.fillStyle='#b9a8c8';mg.fillRect(0,0,1024,1024);for(let k=0;k<34;k++){const x=random()*1024,y=random()*1024,r=90+random()*180;const cloud=mg.createRadialGradient(x,y,0,x,y,r);cloud.addColorStop(0,k%2?'#e4d4e829':'#79618c19');cloud.addColorStop(1,'#ffffff00');mg.fillStyle=cloud;mg.fillRect(x-r,y-r,r*2,r*2);}for(let k=0;k<45;k++){let x=random()*1200-100,y=random()*1024;mg.beginPath();mg.moveTo(x,y);for(let j=0;j<9;j++){x+=15+random()*28;y+=random()*35-17;mg.lineTo(x,y);}mg.strokeStyle=k%3?'#f4dff52b':'#66507621';mg.lineWidth=.35+random()*1.3;mg.stroke();}
+const marbleTex=new T.CanvasTexture(marble);marbleTex.colorSpace=T.SRGBColorSpace;
 palette.floor=new T.MeshStandardMaterial({map:marbleTex,roughness:.36,metalness:.08});
 function soft(parent,w,h,d,x,y,z,m,r=.06){const R=Math.min(r,w*.23,h*.23,d*.23),X=w/2-R,Y=h/2-R,shape=new T.Shape();shape.moveTo(-X,-Y);shape.lineTo(X,-Y);shape.lineTo(X,Y);shape.lineTo(-X,Y);shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:Math.max(.001,d-2*R),bevelEnabled:true,bevelThickness:R,bevelSize:R,bevelSegments:3,steps:1,curveSegments:4});geo.translate(0,0,-(d-2*R)/2);const mesh=new T.Mesh(geo,m);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
 function box(parent,w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=h>.17;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
@@ -82,12 +83,20 @@ rug(8,6.1,2.22,2.08,8);cylinder(world,2.15,2.15,.018,8,.081,6.1,palette.neon);cy
  for(const [x,z,w,d] of [[2,1.25,3.1,2.4],[5.3,1.25,2.8,2.4],[10.7,1.25,2.8,2.4],[14,1.25,3.1,2.4],[1.2,7.4,2.4,3],[1.2,2.0,2.6,3],[8,6.1,5.5,5.5],[8,13.4,4,2.2]]){
   const glow=new T.Mesh(new T.PlaneGeometry(w,d),glowMaterial);glow.rotation.x=-Math.PI/2;glow.position.set(x,.083,z);world.add(glow);
  }
- bake('room',collect(),new T.Vector3(0,0,0),84);
+ // Soft wall-sconce halos and violet coves are baked once; no live point lights.
+ const halo=(color,opacity)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba('+color+','+opacity+')');r.addColorStop(.28,'rgba('+color+','+(opacity*.55)+')');r.addColorStop(1,'rgba('+color+',0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide});};
+ const warmHalo=halo('255,181,94',.65),violetHalo=halo('194,106,255',.40);
+ for(const x of [1.65,5.2,10.8,14.35])panel(world,1.25,2.35,x,1.95,.201,warmHalo);
+ for(const z of [2,7.75])panel(world,1.5,2.35,.301,1.95,z,warmHalo,Math.PI/2);
+ for(let x=1;x<16;x+=2)panel(world,3,1.55,x,3.12,.205,violetHalo);
+ for(let z=1;z<14;z+=2)panel(world,3,1.55,.205,2.99,z,violetHalo,Math.PI/2);
+ for(const [x,z,w,d] of [[8,6.1,5.8,5.8],[3.1,10.65,3.3,3.3],[12.85,10.65,3.3,3.3]]){const glow=new T.Mesh(new T.PlaneGeometry(w,d),violetHalo);glow.rotation.x=-Math.PI/2;glow.position.set(x,.10,z);world.add(glow);}
+ bake('room',collect(),new T.Vector3(0,0,0),100);
  const terminal=new T.Group();terminal.position.set(8,0,6.1);world.add(terminal);
 cylinder(terminal,1.52,1.52,.14,0,.15,0,palette.dark);
 cylinder(terminal,1.49,1.49,.045,0,.24,0,palette.warm);
 cylinder(terminal,1.44,1.44,.82,0,.67,0,palette.purple);for(let i=0;i<32;i++){const angle=i*Math.PI/16;const rib=box(terminal,.028,.68,.032,Math.sin(angle)*1.39,.67,Math.cos(angle)*1.39,palette.gold);rib.rotation.y=angle;}cylinder(terminal,1.46,1.46,.032,0,1.04,0,palette.warm);
-cylinder(terminal,1.55,1.55,.12,0,1.14,0,palette.cream);
+cylinder(terminal,1.55,1.55,.12,0,1.14,0,palette.gold);cylinder(terminal,1.49,1.49,.045,0,1.222,0,palette.cream);
 cylinder(terminal,.54,.54,1.30,0,1.78,0,palette.wood);
 for(let i=0;i<4;i++){
  const part=new T.Group();part.rotation.y=i*Math.PI/2;terminal.add(part);
@@ -104,22 +113,22 @@ cylinder(terminal,1.19,1.19,.025,0,2.785,0,palette.neon);cylinder(terminal,1.12,
 panel(terminal,.72,.36,0,2.64,1.21,padMat);
 
  bake('terminal',collect(),new T.Vector3(8,0,6.1),128);
- function shelf(o){const a=new T.Group();a.position.set(o.x,0,o.y);world.add(a);const w=o.w,h=o.height,d=o.h;box(a,w,h,.09,0,h/2,-d/2+.04,palette.purple);for(const x of [-w/2+.07,w/2-.07])box(a,.14,h,d,x,h/2,0,palette.trim);box(a,w,.35,d,0,.18,0,palette.trim);for(const y of [.38,1.12,1.86,2.60]){box(a,w,.09,d,0,y,0,palette.wood);box(a,w,.025,.035,0,y+.05,d/2,palette.gold);if(y>.5)box(a,w-.25,.034,.04,0,y-.065,.31,palette.warm);}for(const [x,y,k] of [[-.8,.44,0],[.75,.44,1],[-.6,1.18,1],[.65,1.18,0],[-.9,1.92,1],[.7,1.92,0]]){if(k){for(let i=0;i<3;i++)box(a,.14,.35,.23,x+i*.16,y+.17,0,i%2?palette.panel:palette.purple);}else{box(a,.39,.29,.28,x,y+.15,0,palette.purple);panel(a,.25,.13,x,y+.15,.145,crownMat);}}}
+ function shelf(o){const a=new T.Group();a.position.set(o.x,0,o.y);world.add(a);const w=o.w,h=o.height,d=o.h;box(a,w,h,.09,0,h/2,-d/2+.04,palette.purple);for(const x of [-w/2+.07,w/2-.07])box(a,.14,h,d,x,h/2,0,palette.trim);box(a,w,.35,d,0,.18,0,palette.trim);for(const y of [.38,1.12,1.86,2.60]){box(a,w,.09,d,0,y,0,palette.wood);box(a,w,.025,.035,0,y+.05,d/2,palette.gold);if(y>.5)box(a,w-.25,.034,.04,0,y-.065,.31,palette.warm);}for(const [x,y,k] of [[-.8,.44,0],[.75,.44,1],[-.6,1.18,1],[.65,1.18,0],[-.9,1.92,1],[.7,1.92,0]]){if(k){for(let i=0;i<3;i++)box(a,.14,.35,.23,x+i*.16,y+.17,0,i%2?palette.panel:palette.purple);}else{box(a,.39,.29,.28,x,y+.15,0,palette.purple);panel(a,.25,.13,x,y+.15,.145,crownMat);}}const orb=new T.Mesh(new T.SphereGeometry(.105,16,12),palette.warm);orb.position.set(.19,1.34,.08);a.add(orb);cylinder(a,.13,.13,.035,.19,1.22,.08,palette.gold,12);for(let i=0;i<3;i++){box(a,.37,.07,.25,-.16,1.98+i*.075,.02,i%2?palette.panel:palette.gold);}}
 
 function arcade(o){const a=new T.Group();a.position.set(o.x,0,o.y);a.rotation.y=o.yaw;world.add(a);box(a,.95,.13,.92,0,.1,0,palette.dark);box(a,.96,.025,.93,0,.18,0,palette.warm);box(a,.87,1.75,.79,0,1,0,palette.purple);box(a,.73,.64,.05,0,1.43,.42,palette.dark);panel(a,.61,.48,0,1.43,.455,screenMat);box(a,.89,.12,.97,0,.99,.12,palette.trim);box(a,.08,.12,.08,-.2,1.09,.36,palette.light);box(a,.12,.04,.12,.19,1.07,.36,palette.cream);box(a,.88,.22,.82,0,1.98,0,palette.panel);box(a,.90,.027,.84,0,1.86,0,palette.gold);box(a,.90,.025,.84,0,2.105,0,palette.neon);box(a,.88,.035,.80,0,.46,0,palette.gold);box(a,.75,.1,.03,0,1.98,.43,palette.light);}
 function premiumFurniture(o){
  const a=new T.Group();a.position.set(o.x,0,o.y);a.rotation.y=o.yaw||0;world.add(a);
  if(o.id.startsWith('sofa-')){
-  const u=palette.cushion;soft(a,2.38,.18,2.33,0,.13,0,palette.dark,.045);
+  const u=palette.cushion;soft(a,2.38,.17,.83,0,.13,-.73,palette.dark,.045);soft(a,.85,.17,1.56,-.76,.13,.43,palette.dark,.045);
   // Two upholstered runs, with individual seats and tall padded backs.
   soft(a,2.40,.16,.83,0,.26,-.73,palette.gold,.035);soft(a,.85,.16,1.57,-.76,.26,.43,palette.gold,.035);
-  for(const x of [-.78,0,.78]){soft(a,.76,.28,.76,x,.48,-.74,u,.075);soft(a,.76,.54,.20,x,.84,-1.03,u,.06);}
-  for(const z of [.06,.82]){soft(a,.76,.28,.76,-.76,.48,z,u,.075);soft(a,.20,.54,.76,-1.08,.84,z,u,.06);}
+  for(const x of [-.78,0,.78]){soft(a,.755,.30,.76,x,.48,-.74,u,.092);soft(a,.755,.55,.25,x,.84,-1.01,u,.085);}
+  for(const z of [.06,.82]){soft(a,.76,.30,.755,-.76,.48,z,u,.092);soft(a,.25,.55,.755,-1.06,.84,z,u,.085);}
   soft(a,.21,.46,.86,1.11,.65,-.73,u,.07);soft(a,.84,.46,.21,-.76,.65,1.15,u,.07);
   const pillow=soft(a,.39,.38,.16,.74,.78,-.89,palette.cream,.055);pillow.rotation.z=-.14;pillow.rotation.x=-.13;
   const p2=soft(a,.16,.36,.40,-.99,.78,.78,palette.panel,.055);p2.rotation.x=.14;
  }else if(o.id.startsWith('table-')){
-  cylinder(a,.54,.54,.07,0,.52,0,palette.cream,8);cylinder(a,.55,.55,.025,0,.475,0,palette.gold,8);cylinder(a,.43,.43,.028,0,.09,0,palette.gold,8);
+  cylinder(a,.54,.54,.07,0,.52,0,palette.cream,8);cylinder(a,.55,.55,.025,0,.475,0,palette.gold,8);const ring=new T.Mesh(new T.TorusGeometry(.43,.016,6,8),palette.gold);ring.rotation.x=-Math.PI/2;ring.position.y=.09;a.add(ring);
   for(let i=0;i<8;i++){const angle=i*Math.PI/4;const bar=box(a,.027,.42,.027,Math.sin(angle)*.40,.29,Math.cos(angle)*.40,palette.gold);bar.rotation.z=(i%2?1:-1)*.19;}
   cylinder(a,.09,.075,.14,.12,.62,0,palette.gold,12);for(let i=0;i<5;i++){const angle=i*2.4;const stem=box(a,.012,.18,.012,.12+Math.sin(angle)*.035,.75,Math.cos(angle)*.035,palette.leaf);stem.rotation.z=Math.sin(angle)*.27;const flower=new T.Mesh(new T.SphereGeometry(.038,8,6),palette.cushion);flower.position.set(.12+Math.sin(angle)*.075,.85,Math.cos(angle)*.075);a.add(flower);}
  }else if(o.id.startsWith('plant-')){
