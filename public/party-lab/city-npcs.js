@@ -53,11 +53,11 @@
     "steps": [
       [
         "Koşma",
-        "Ekrandaki koşu düğmesini kullan."
+        "Shift tuşunu basılı tutarak koş; bıraktığında yürümeye dön."
       ],
       [
         "Mobilde",
-        "Yön kontrolüyle yürü; ekrandaki etkileşim ve zıplama düğmelerini kullan."
+        "Yön kontrolüyle yürü; ekrandaki etkileşim seçeneğini kullan. Koşma ve zıplama için klavye gerekir."
       ]
     ],
     "tip": "Bir panel açıkken karakter hareketi durur."
