@@ -169,6 +169,16 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(data=>window.__arenaState(data),lobby);
    assert.equal(await page.locator('.cae-hall').isVisible(),false);
    assert.equal(await page.locator('.cal-royal').isVisible(),true);
+   await page.locator('.cal-mode').click();
+   assert.equal(await page.locator('.cal-settings').isVisible(),true);
+   assert.equal(await page.locator('.cal-settings .arena-mode-card').count(),gameOptions.length);
+   await page.evaluate(data=>window.__arenaState(data),{...lobby,phase:'countdown',deadline:27000,serverTime:24000,players:lobby.players.map(p=>({...p,ready:true}))});
+   assert.equal(await page.locator('.cal-settings').isVisible(),false);
+   assert.equal(await page.locator('.cal-countdown').isVisible(),true);
+   assert.match(await page.locator('.cal-count-digit').textContent(),/^[123]$/);
+   assert.equal(await page.locator('#arenaStage').isVisible(),false);
+   await page.evaluate(data=>window.__arenaState(data),lobby);
+   assert.equal(await page.locator('.cal-countdown').isVisible(),false);
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();
