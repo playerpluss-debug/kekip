@@ -58,13 +58,6 @@ export function buildGolgeSideSweep(T,model){
   const d=new T.Vector3(rx*Math.sin(p)*Math.cos(a),h*.76*Math.cos(p),front*rz*Math.sin(p)*Math.sin(a)).normalize();
   return {q:sample(d),d};
  }
- // Common upper-hair envelope: adjacent ribbons share the same sculpted
- // volume instead of independently inflating into repeated raised ridges.
- function sweepVolume(x,z){
-  const r=Math.hypot(x,z),top=1-smooth(.48,.98,r);
-  const broad=Math.exp(-((x-.12)**2)/.31);
-  return top*(.024+.060*smooth(-.35,.74,z)*broad);
- }
  function makeTexture(w,ht,fn){
   const data=new Uint8Array(w*ht*4);
   for(let y=0;y<ht;y++)for(let x=0;x<w;x++){const [v,a]=fn((x+.5)/w,(y+.5)/ht);const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(clamp(v,0,1)*255);data[k+3]=Math.round(clamp(a,0,1)*255);}
@@ -83,12 +76,12 @@ export function buildGolgeSideSweep(T,model){
    const hair=(1-smooth(.28,.66,d))*(1-smooth(end-.018,end+.018,t));
    density=Math.max(density,hair);tone=Math.max(tone,hair*(.20+.80*hash(j+271)));
   }
-  const edge=smooth(.012,.16,x)*smooth(.012,.16,1-x);
+  const edge=smooth(.012,.09,x)*smooth(.012,.09,1-x);
   const core=(1-smooth(.66,.94,t))*edge*.98;
   // Tuck the root into the underlying hair, with a gradual emergence.
   const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
-  return [.65+.245*tone+.058*Math.cos(k*6.283)+.018*Math.sin(k*1.37+t*8)+shine,alpha];
+  return [.68+.23*tone+.048*Math.cos(k*6.283)+shine,alpha];
  });
  const napeMap=makeTexture(256,512,(u,t)=>{
   const width=1-.18*smooth(.60,1,t),x=(u-.5)/width+.5;
@@ -144,12 +137,12 @@ export function buildGolgeSideSweep(T,model){
    // Keep backing just behind visible locks; a feathered nape replaces
    // the previous opaque, horizontal cutoff.
    const napeCenter=smooth(.22,.95,rear);
-   const limit=1-.105*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.012*Math.sin(7*a+.3)*fore+.005*Math.sin(7*a+.3)*rear;
+   const limit=1-.14*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.012*Math.sin(7*a+.3)*fore+.005*Math.sin(7*a+.3)*rear;
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
-   q.addScaledVector(d,h*(.010+sweepVolume(r*Math.cos(a),r*Math.sin(a))*.64));
+   q.addScaledVector(d,h*.010);
    const c=dark.clone().lerp(warm,.09+.10*(1-smooth(.58,1,v)));
-   const alpha=1-smooth(.82+.095*fore+.095*napeCenter,1,v);
+   const alpha=1-smooth(.82+.065*fore+.095*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -182,25 +175,12 @@ export function buildGolgeSideSweep(T,model){
     // Keep lower rear ribbons inside a smooth fitted perimeter; the
     // two long hook-shaped side ends must not extend below the nape.
     if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=fill?.90+.238*smooth(.20,.95,rear):.87+.135*smooth(.20,.96,rear);const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
-    // Keep the exposed side/crown tips inside the rounded rear perimeter.
-    // Limit the oblique rear corners, without shortening the central nape.
-    if(!nape&&pz<-.10){
-     const a=Math.atan2(pz,px),rear=-Math.sin(a),rr=Math.hypot(px,pz);
-     const maxR=.91+.16*smooth(.35,.97,rear);
-     if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}
-    }
     const {q,d}=point(px,pz);
     const camber=(outer?.015:fringe?.026:crown?.012:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
-    const regular=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
-    // Sink card boundaries gently into the overlapping layers; avoid
-    // abrupt raised rims where the narrow side meets the swept crown.
-    const blend=outer||crown? .88*(1-smooth(.76,1,t)):0;
-    const edgeTuck=(outer||crown)?.012*smooth(.55,1,Math.abs(f))*smooth(.08,.30,t)*(1-smooth(.76,1,t)):0;
-    const shared=.012+sweepVolume(px,pz)+.011*Math.sin(Math.PI*t)+.003*f*Math.sin(phase+t*3)-edgeTuck;
-    const radial=regular*(1-blend)+shared*blend;
+    const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
-    const c=dark.clone().lerp(warm,clamp(shade+(outer||crown?.028:.065)*Math.sin(Math.PI*t)+(outer||crown?.009:.025)*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
+    const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
@@ -227,9 +207,8 @@ export function buildGolgeSideSweep(T,model){
  // Narrow side of the part: short hair sweeps down toward the left temple.
  for(let i=0;i<15;i++){
   const z=.57-i*.069+.023*Math.sin(i*1.7),part=-.40+.055*Math.sin(z*3);
-  const endX=-.81-.055*hash(i+201),endZ=Math.max(-.74,z-.12-.075*hash(i+202));
-  card([[part+.045*Math.sin(i*1.2),z+.019*Math.cos(i*2.1)],[part-.13,z+.075],[-.70,z-.045], [endX,endZ]],
-   .098+.018*hash(i+98),.017+.005*hash(i+103),.18+.012*hash(i+6),i*.91,'outer');
+  card([[part+.026*Math.sin(i*1.2),z],[part-.13,z+.055],[-.70,z-.06],[-.86,z-.17]],
+   .090+.015*hash(i+98),.025+.010*hash(i+103),.17+.035*hash(i+6),i*.91,'outer');
  }
  // Wide side: diagonal S-shaped flow from left part over the right crown.
  // Rounded lift is concentrated near the front, and falls into the sides.
@@ -256,21 +235,10 @@ export function buildGolgeSideSweep(T,model){
   [[-.06,.49],[.28,.66],[.62,.40],[.89,.04],.070,.093]
  ];
  waves.forEach((p,i)=>card(p.slice(0,4),p[4],p[5],.235+.01*i,i*.9,'fringe'));
- // Fine, short finishing ribbons follow the swept fringe rather than
- // drawing another solid horizontal hairline. Stagger the exposed tips.
- const hairlineFinish=[
-  [[-.36,.57],[-.43,.66],[-.49,.71],[-.55,.69]],
-  [[-.30,.65],[-.33,.74],[-.35,.80],[-.40,.78]],
-  [[-.22,.65],[-.12,.76],[-.01,.84],[.09,.85]],
-  [[-.10,.65],[.07,.76],[.21,.83],[.33,.79]],
-  [[.08,.60],[.25,.71],[.43,.75],[.53,.69]],
-  [[.25,.48],[.43,.61],[.59,.62],[.69,.53]]
- ];
- hairlineFinish.forEach((p,i)=>card(p,.036+.008*hash(i+801),.018+.007*hash(i+812),.19+.012*hash(i+822),i*.87,'base'));
  // Rear crown follows the sweep into the nape, without a central seam.
  for(let i=0;i<12;i++){
-  const x=-.49+i*.082,z=-.27+.055*Math.sin(i*.83),endX=x*.70+.07,endZ=-.84-.06*hash(i+211);
-  card([[x,z],[x+.12,z-.20],[endX+.045,-.70],[endX,endZ]],.091+.008*hash(i+70),.026+.006*hash(i+71),.17+.017*hash(i+22),i*.9,'crown');
+  const x=-.44+i*.073,z=-.34+.05*Math.sin(i*.7);
+  card([[x,z],[x+.14,z-.12],[x+.22,-.66],[x*.78+.04,-.86]],.089,.035+.008*hash(i+70),.175+.023*hash(i+22),i*.9,'crown');
  }
  const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
  cards.material.alphaToCoverage=true;
