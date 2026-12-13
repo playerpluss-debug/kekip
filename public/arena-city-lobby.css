@@ -17,13 +17,13 @@ html.cal-active #arena{visibility:hidden!important}
 .cal-code{border-color:#e9be83!important}
 .cal-grid{position:absolute;top:19.2%;bottom:21%;left:19%;right:19%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.55cqw 1.8cqw}
 .cal-slot{position:relative;border:1.5px solid #eac181;border-radius:1.5cqw 1.5cqw .9cqw .9cqw;background:radial-gradient(ellipse at 50% 92%,#9a4fe6a3,transparent 58%),linear-gradient(150deg,#492667,#211334);box-shadow:0 0 9px #b16df3,inset 0 0 12px #b672f12e;min-width:0;min-height:0;isolation:isolate}
-.cal-slot:before{content:'♛';position:absolute;left:0;right:0;top:8%;text-align:center;font:400 5.1cqw Georgia;color:#b995e0;opacity:.16;pointer-events:none}
+.cal-slot:before{content:'♛';position:absolute;left:50%;top:50%;width:max-content;transform:translate(-50%,-50%);text-align:center;font:400 5.1cqw/1 Georgia;color:#b995e0;opacity:.16;pointer-events:none}
 .cal-slot[data-ready=true]{border-color:#e7c27c;box-shadow:0 0 12px #c88bf4,inset 0 -8px 24px #2bb64c27}
 .cal-podium{position:absolute;left:-3%;right:-3%;bottom:-1%;height:15%;border-radius:50% 50% 28% 28% / 52% 52% 23% 23%;background:linear-gradient(180deg,#fdcc8a 0%,#9c4e90 19%,#341c53 38%,#7c31a8 62%,#ffd19c 68%,#3b194e 84%);box-shadow:0 6px 12px #160b2c,0 0 14px #cb60ff;z-index:1}
 .cal-podium:before{content:'';position:absolute;inset:0 1% 46%;border-radius:50%;border:2px solid #ffe0a8;background:radial-gradient(ellipse,#e08cff 0%,#9147c7 58%,#351445 78%);box-shadow:inset 0 0 10px #f9afff,0 0 9px #e19bff}
 .cal-slot[data-ready=true] .cal-podium:before{border-color:#c6ffad;box-shadow:inset 0 0 10px #c2ffb4,0 0 12px #5cff64}
 .cal-avatar{position:absolute;inset:2% 3% 8%;display:flex;justify-content:center;align-items:end;z-index:2}
-.cal-model{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 6px #10051d99);animation:cal-appear .26s ease-out}
+.cal-model{display:block;width:88%;height:88%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 6px #10051d99);animation:cal-appear .26s ease-out}
 @keyframes cal-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .cal-avatar-loading{align-self:center;text-align:center;font-size:clamp(9px,1cqw,15px);color:#e6ccfa}
 .cal-host{position:absolute;z-index:4;top:-5%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #ffe0a0;border-radius:999px;padding:.35cqw .7cqw;background:#4c205e;color:#ffe2a6;font-size:clamp(9px,.95cqw,15px);box-shadow:0 0 7px #e9bb85}
