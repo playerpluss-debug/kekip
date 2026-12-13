@@ -1,0 +1,48 @@
+'use strict';
+// Baseline only. Real city page, simulated account; no production credentials/database.
+const {chromium}=require('playwright'),express=require('express'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve('public'),vendor=path.resolve('node_modules/three'),out=path.resolve('city-startup-review');
+fs.mkdirSync(out,{recursive:true});
+const app=express();app.use(express.json());
+app.get('/api/city-motion/features',(_q,r)=>r.json({enabled:false}));
+app.post('/api/account/avatar',(_q,r)=>r.json({character:'gece',items:{}}));
+app.post('/api/account/avatar22-wardrobe',(q,r)=>r.json({character:q.body.character,active:{},slots:[]}));
+app.use('/__three',express.static(vendor));app.use(express.static(root));
+const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length*p)-1)];
+(async()=>{
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ let browser;const report=[];
+ try{
+  const origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  for(const cfg of [{name:'desktop',width:1280,height:800},{name:'mobile',width:390,height:844,isMobile:true,hasTouch:true}]){
+   const page=await browser.newPage({viewport:{width:cfg.width,height:cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch});
+   const errors=[],failed=[];
+   page.on('pageerror',e=>errors.push(String(e)));
+   page.on('requestfailed',r=>failed.push({url:r.url(),failure:r.failure()?.errorText}));
+   await page.route('https://esm.sh/three@0.170.0**',async route=>{
+    const p=new URL(route.request().url()).pathname.replace('/three@0.170.0','')||'/build/three.module.js';
+    const f=path.resolve(vendor,'.'+p);
+    if(!f.startsWith(vendor+path.sep)||!fs.existsSync(f))return route.abort();
+    await route.fulfill({status:302,headers:{location:origin+'/__three'+p,'access-control-allow-origin':'*'}});
+   });
+   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{
+    const p=new URL(route.request().url()).pathname.split('/build/').pop();
+    const f=path.resolve(vendor,'build',p);
+    if(!fs.existsSync(f))return route.abort();
+    await route.fulfill({path:f,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});
+   });
+   try{
+    await page.goto(origin+'/party-lab/city.html?facecore=1&hair=1&facecosmetics=1&clothing=1',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0,{},{timeout:90000});
+    const startup=await page.evaluate(()=>({firstObservedAvatarMs:performance.now(),pilot:window.KEKIPCity30Pilot.stats,assets:window.CityArt1501?.releaseStatus?.(),resources:performance.getEntriesByType('resource').map(r=>({url:r.name,ms:r.duration,bytes:r.transferSize,decoded:r.decodedBodySize})).sort((a,b)=>b.ms-a.ms).slice(0,15)}));
+    const intervals=await page.evaluate(()=>new Promise(resolve=>{let first,last;const a=[];function tick(now){if(first==null)first=now;if(last!=null)a.push(now-last);last=now;if(now-first<3000)requestAnimationFrame(tick);else resolve(a);}requestAnimationFrame(tick);}));
+    await page.screenshot({path:path.join(out,cfg.name+'.png')});
+    report.push({device:cfg.name,status:'measured',...startup,frameMs:{p50:percentile(intervals,.5),p95:percentile(intervals,.95)},errors,failed});
+   }catch(e){report.push({device:cfg.name,status:'failed',error:String(e),errors,failed});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}
+   finally{await page.close();}
+  }
+ }finally{await browser?.close();server.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({environment:'headless software WebGL; not end-user FPS',report},null,2));}
+ console.log(JSON.stringify(report,null,2));
+ if(report.some(r=>r.status!=='measured'||r.errors.length))process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1;});
