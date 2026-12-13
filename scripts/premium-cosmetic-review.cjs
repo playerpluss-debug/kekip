@@ -32,6 +32,24 @@ const server=http.createServer((req,res)=>{
   async function capture(name){await stage.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   async function selectCharacter(ch){await page.locator('#'+ch).click();await page.waitForFunction(ch=>document.querySelector('#'+ch).getAttribute('aria-pressed')==='true'&&!document.querySelector('#previewMotion').disabled,ch,{timeout:90000});}
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
+  if(JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-golge-hair-01'){
+   await selectCharacter('golge');
+   for(const [id,label,hat] of [['shortNatural','Modern kesim (Fade)','guardian'],['curtainNatural','Orta ayrım (Curtain)','street']]){
+    await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).click();
+    await page.waitForFunction(label=>{const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';},label,{timeout:45000});
+    assert.match(await page.locator('#hairStatus').innerText(),/KEKIP özgün saç/);
+    await page.locator('#closeup').click();
+    for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(120);await capture(id+'-original-'+a);}
+    const slot=page.locator('#premiumSlots select[aria-label="Şapka"]');
+    await slot.selectOption(hat);assert.equal(await slot.inputValue(),hat);
+    await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
+    await page.locator('#closeup').click();
+    for(const a of [0,90,180]){await angle(a);await page.waitForTimeout(120);await capture(id+'-hat-'+a);}
+    await slot.selectOption('none');await page.locator('#closeup').click();await angle(90);await page.waitForTimeout(120);await capture(id+'-restored');
+   }
+   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'original-golge-hair',visualApproval:false,frames,errors,shaderErrors},null,2));return;
+  }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01';
   if(focused){
    for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
