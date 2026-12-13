@@ -25,6 +25,7 @@ jobs:
       - run: npx playwright install chromium
       - run: |
           if node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'fashion-shop' ? 0 : 1)"; then
+            node --test tests/city-fashion-shop.test.js
             node scripts/fashion-shop-review.cjs
           elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'compact-wardrobe' ? 0 : 1)"; then
             node scripts/compact-wardrobe-review.cjs
