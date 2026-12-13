@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {games} from './game-center-games.mjs';
 const status=document.querySelector('#status'), host=document.querySelector('#view');
 const response=await fetch('./game-center-layout.json');if(!response.ok)throw Error('Room layout unavailable');
 const layout=await response.json();
@@ -74,7 +75,15 @@ const loader=new GLTFLoader(),models=new Map();let ready=0,missing=[];
 function get(asset){if(!models.has(asset))models.set(asset,loader.loadAsync('./game-center-assets/'+asset+'.glb').then(r=>r.scene));return models.get(asset);}
 async function furniture(o){try{const source=await get(o.asset),model=source.clone(true),pivot=new T.Group();pivot.add(model);model.rotation.y=o.yaw||0;pivot.updateMatrixWorld(true);const bound=new T.Box3().setFromObject(pivot),size=bound.getSize(new T.Vector3()),center=bound.getCenter(new T.Vector3());const scale=Math.min(o.w/Math.max(.001,size.x),o.h/Math.max(.001,size.z),o.height/Math.max(.001,size.y));if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid asset size');model.position.sub(center);model.position.y+=size.y/2;pivot.scale.setScalar(scale);pivot.position.set(o.x,.06,o.y);if(o.tint)model.traverse(m=>{if(!m.isMesh)return;const recolor=old=>{const copy=old.clone();if(copy.color&&/carpet|wood/i.test(old.name||''))copy.color.set(o.tint);copy.roughness=.86;copy.metalness=0;return copy};m.material=Array.isArray(m.material)?m.material.map(recolor):recolor(m.material);});model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});world.add(pivot);ready++;}catch(error){missing.push(o.id);console.warn('Optional asset',o.id,error);box(world,o.w,.45,o.h,o.x,.23,o.y,palette.panel);}}
 for(const o of layout.objects.filter(o=>o.kind==='arcade'))arcade(o);
+const dialog=document.querySelector('#game-terminal'),openButton=document.querySelector('#terminal-open'),gameList=document.querySelector('#game-list');
+for(const game of games){const a=document.createElement('a'),label=document.createElement('strong'),category=document.createElement('small');a.href=game.href;a.dataset.gameId=game.id;label.textContent=game.title;category.textContent=game.category;a.append(label,category);gameList.append(a);}
+function openGames(){if(!dialog.open)dialog.showModal();}
+openButton.onclick=openGames;document.querySelector('#game-close').onclick=()=>dialog.close();
+const raycaster=new T.Raycaster(),pointer=new T.Vector2();
+function terminalHit(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(terminal.children,true);return hits.some(h=>h.point.y>.16);}
+renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=terminalHit(e)?'pointer':'default';});
+renderer.domElement.addEventListener('click',e=>{if(terminalHit(e))openGames();});
 let zoom=1;const target=new T.Vector3(0,1.05,0);camera.position.set(3,19,27);camera.lookAt(target);
-function render(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,half=Math.max(7.8,9.6/aspect)/zoom;camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);}
+function render(){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,half=Math.max(7.8,9.6/aspect)/zoom;camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,camera);const q=terminal.getWorldPosition(new T.Vector3());q.y=1.8;q.project(camera);openButton.style.left=((q.x+1)*w/2)+'px';openButton.style.top=((1-q.y)*h/2)+'px';}
 new ResizeObserver(render).observe(host);document.querySelector('#plus').onclick=()=>{zoom=Math.min(1.5,zoom+.15);render()};document.querySelector('#minus').onclick=()=>{zoom=Math.max(.65,zoom-.15);render()};
 render();await Promise.all(layout.objects.filter(o=>o.asset).map(furniture));status.textContent=ready+' mobilya yerleşimi'+(missing.length?' · '+missing.length+' geçici model':' · hazır');window.gameCenterPreviewAudit={ready,missing,fixtureCount:layout.objects.length};render();
