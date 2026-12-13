@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
   const modelBlob=require('node:crypto').createHash('sha1').update('blob '+modelBytes.length+'\0').update(modelBytes).digest('hex');
   assert.equal(modelBlob,'e5679e3a18703efc526385d5caa1c5af3c0d22c3');
   await selectCharacter('golge');
-  const label='Yana Taranmış · Deneme';
+  const label='Yana Taranmış';
   const sweep=page.locator('#hairStyles').getByRole('button',{name:label,exact:true});
   const bald=page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true});
   const approved=page.locator('#hairStyles').getByRole('button',{name:'Doğal Katmanlı',exact:true});
@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
    return Date.now()-t;
   }
   const sweepSelectionMs=await choose(sweep,label);
-  assert.equal(await page.locator('#equipHair').isDisabled(),true);
+  assert.equal(await page.locator('#equipHair').isDisabled(),false);
   await page.locator('#closeup').click();
   for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('side-sweep-02-'+a);}
   await angle(0);
@@ -85,8 +85,25 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#equipHair').isDisabled(),false);
   await bald.click();assert.equal(await bald.getAttribute('aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>localStorage.getItem('kekip.city.hair.v1')),before);
+  // Each style must retain its own dye and restore the selected model.
+  await choose(sweep,label);
+  await page.locator('#hairColors button[data-id="silver"]').click();
+  await page.locator('#equipHair').click();
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'sideSweep',color:'silver',fit:[1,1,1,0,0]});
+  await selectCharacter('gece');assert.equal(await sweep.count(),0);
+  await selectCharacter('golge');
+  await page.waitForFunction(name=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===name&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),label,{timeout:30000});
+  assert.equal(await page.locator('#hairColors button[data-id="silver"]').getAttribute('aria-pressed'),'true');
+  // Server must reject an unowned style, even when the other hair is owned.
+  const wardrobe=require('../home-wardrobe.js');
+  const look={...wardrobe.defaults(),hair:{style:'sideSweep',color:'silver'}};
+  assert.deepEqual(wardrobe.cleanLook('golge',look,['avatar.golge.hair.sideSweep']).hair,look.hair);
+  assert.throws(()=>wardrobe.cleanLook('golge',look,['avatar.golge.hair.naturalLayers']),e=>e.status===403);
+  assert.throws(()=>wardrobe.cleanLook('gece',look,['avatar.golge.hair.sideSweep']));
+  await bald.click();await page.locator('#equipHair').click();
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'none',color:'original'});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'side-sweep-focused',sweepSelectionMs,secondStyleVisualApproval:false,modelBlob,hatPreviewPairsTested:['guardian','street'],approvedSelectionVerified:true,localSaveUnchanged:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'side-sweep-focused',sweepSelectionMs,secondStyleVisualApproval:false,modelBlob,hatPreviewPairsTested:['guardian','street'],approvedSelectionVerified:true,localSaveUnchanged:true,secondStyleSaveRestoreVerified:true,accountOwnershipVerified:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
