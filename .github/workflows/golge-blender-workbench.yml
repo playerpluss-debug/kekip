@@ -4,6 +4,7 @@ on:
     branches: ['lab/golge-blender-hair']
     paths:
       - 'scripts/golge-blender-workbench.py'
+      - 'scripts/golge-groom-card-export.py'
       - '.github/workflows/golge-blender-workbench.yml'
   workflow_dispatch:
 permissions:
@@ -11,7 +12,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
@@ -24,6 +25,10 @@ jobs:
         run: python3 scripts/golge-hair-glb-audit.py public/party-lab/quaternius-hair/Golge_Orta_Ayrim.glb
       - name: Build isolated workbench and render
         run: timeout 360s blender -b --factory-startup --python-exit-code 1 --python scripts/golge-blender-workbench.py
+      - name: Produce experimental game cards from V3 groom
+        run: timeout 240s blender -b blender-hair-review/Golge_Curtain_Groom_Trial_V3.blend --python-exit-code 1 --python scripts/golge-groom-card-export.py
+      - name: Audit generated game card GLB
+        run: python3 scripts/golge-hair-glb-audit.py blender-hair-review/Golge_Curtain_Groom_Cards.glb
       - uses: actions/upload-artifact@v4
         if: always()
         with:
