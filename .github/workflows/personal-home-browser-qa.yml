@@ -1,11 +1,13 @@
 name: Personal home browser QA
 on:
   push:
-    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui, city-home-placement-preview, city-home-living, city-home-wardrobe-sync]
+    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui, city-home-placement-preview, city-home-living, city-home-wardrobe-sync, city-home-lavender-boutique]
     paths:
       - 'public/party-lab/home-studio.html'
       - 'public/party-lab/home-city-motion.mjs'
       - 'public/party-lab/home-wardrobe.mjs'
+      - 'public/party-lab/wardrobe-boutique-art.mjs'
+      - 'public/party-lab/wardrobe-boutique.svg'
       - 'public/party-lab/city-account-wardrobe.mjs'
       - 'public/party-lab/city-personal-home.js'
       - 'scripts/personal-home-browser.cjs'
