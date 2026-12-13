@@ -36,7 +36,10 @@ const server=http.createServer((req,res)=>{
   for(const ch of ['gece','golge']){
    await selectCharacter(ch);
    await page.locator('#catalogPreview summary').click();
-   await page.waitForFunction(()=>document.querySelectorAll('#catalogGrid button').length>0);
+   await page.waitForFunction(ch=>{
+    const nodes=[...document.querySelectorAll('#catalogGrid button')];
+    return document.querySelector('#catalogPreview').open&&nodes.length===(ch==='gece'?21:19)&&nodes.every(n=>n.dataset.productId?.startsWith('avatar.'+ch+'.'));
+   },ch,{timeout:45000});
    const ids=await page.locator('#catalogGrid button').evaluateAll(nodes=>nodes.map(n=>n.dataset.productId));
    assert.equal(ids.length,ch==='gece'?21:19);
    for(const id of ids){
