@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(blob('avatar-golge-hair-cards-02.mjs'),'e5679e3a18703efc526385d5caa1c5af3c0d22c3');
   assert.equal(blob('avatar-golge-hair-cards-01.mjs'),'96d16a15bfc3eff3714b8f58a8e1131cc89aee44');
   await selectCharacter('golge');
-  const label='Hacimli Quiff · Deneme';
+  const label='Kısa Kıvırcık · Deneme';
   async function choose(name){
    const t=Date.now();await page.locator('#hairStyles').getByRole('button',{name,exact:true}).click();
    await page.waitForFunction(name=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===name&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),name,{timeout:30000});
@@ -47,15 +47,15 @@ const server=http.createServer((req,res)=>{
   const selectionMs=await choose(label);
   assert.equal(await page.locator('#equipHair').isDisabled(),true);
   await page.locator('#closeup').click();
-  for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('quiff-03-'+a);}
+  for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('curls-03-'+a);}
   await angle(0);
   for(const pitch of [45,80]){
    await page.locator('#elevation').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},pitch);
-   await page.waitForTimeout(150);await capture('quiff-03-top-'+pitch);
+   await page.waitForTimeout(150);await capture('curls-03-top-'+pitch);
   }
   await page.locator('#elevation').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('#hairColors button[data-id="silver"]').click();
-  await angle(45);await page.waitForTimeout(150);await capture('quiff-03-silver');
+  await angle(45);await page.waitForTimeout(150);await capture('curls-03-silver');
   for(const name of ['Doğal Katmanlı','Yana Taranmış']){
    await choose(name);assert.equal(await page.locator('#equipHair').isDisabled(),false);
   }
@@ -63,7 +63,7 @@ const server=http.createServer((req,res)=>{
   await selectCharacter('gece');assert.equal(await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>localStorage.getItem('kekip.city.hair.v1')),before);
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'quiff-focused',selectionMs,visualApproval:false,priorModelsUnchanged:true,localSaveUnchanged:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'curls-focused',selectionMs,visualApproval:false,priorModelsUnchanged:true,localSaveUnchanged:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
