@@ -14,12 +14,15 @@
    for(const a of actors.values()){
     const p=a.state,dx=p.x-a.x,dy=p.y-a.y,ox=a.x,oy=a.y;let snapped=false;
     if(Math.hypot(dx,dy)>1.5){if(world.free(p.x,p.y)){a.x=p.x;a.y=p.y;snapped=true;}}
-    else world.move(a,dx*k,dy*k);
+    else if(k>0&&(dx!==0||dy!==0))world.move(a,dx*k,dy*k);
     if(avatarAPI){const net=p.avatar22,valid=net&&['front','front-left','left','back-left','back','back-right','right','front-right'].includes(net.dir)&&[net.angle,net.phase,net.walk,net.run].every(Number.isFinite)&&net.phase>=0&&net.phase<1&&net.walk>=0&&net.run>=0&&net.walk+net.run<=1.000001;
      const start=!a.motion22||snapped;
      if(start)a.motion22=valid?{...net,mode:p.mode}:null;
-     const origin=world.project(ox,oy),end=world.project(a.x,a.y);
-     if(!start)a.motion22=avatarAPI.advance(a.motion22,{dx:end.x-origin.x,dy:end.y-origin.y,dt,run:p.mode==='run'});
+     if(!start){
+      let screenDx=0,screenDy=0;
+      if(a.x!==ox||a.y!==oy){const origin=world.project(ox,oy),end=world.project(a.x,a.y);screenDx=end.x-origin.x;screenDy=end.y-origin.y;}
+      a.motion22=avatarAPI.advance(a.motion22,{dx:screenDx,dy:screenDy,dt,run:p.mode==='run'});
+     }
      if(start&&!a.motion22)a.motion22=avatarAPI.advance(null,{dt});
     }
    }
