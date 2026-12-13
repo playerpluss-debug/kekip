@@ -79,21 +79,25 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     }
    }else if(id==='street'){
     // Contour the visor to the actual hair/scalp envelope at both band edges.
-    const positions=[],indices=[],segments=64,rows=5,clearance=rise*.028;
-    const near=points.filter(q=>q.y>=y-rise*.08&&q.y<=y+rise*.24);
+    const positions=[],indices=[],segments=64,rows=5,clearance=rise*.012;
+    const scalpSection=new T.Box3();
+    for(const q of scalpPoints)if(Math.abs(q.y-y)<rise*.12)scalpSection.expandByPoint(q);
+    const vc=scalpSection.isEmpty()?sc:scalpSection.getCenter(new T.Vector3()),vs=scalpSection.isEmpty()?ss:scalpSection.getSize(new T.Vector3());
+    const vw=Math.max(.001,vs.x*.515),vd=Math.max(.001,vs.z*.515);
+    const near=points.filter(q=>q.y>=y-rise*.045&&q.y<=y+rise*.17&&Math.abs(q.x-vc.x)<measurement.size.x*.63);
     const profile=Array.from({length:segments},(_,i)=>{
      const a=i/segments*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);
-     let radial=1/Math.sqrt((dx/w)**2+(dz/d)**2);
+     let radial=1/Math.sqrt((dx/vw)**2+(dz/vd)**2);
      for(const q of near){
-      const x=q.x-sc.x,z=q.z-sc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
-      if(along>0&&cross<rise*.14)radial=Math.max(radial,along);
+      const x=q.x-vc.x,z=q.z-vc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+      if(along>0&&cross<rise*.055)radial=Math.max(radial,along);
      }
      return radial+clearance;
     });
     const point=(i,t)=>{
      const a=i/segments*Math.PI*2,k=i%segments;
      const radius=Math.max(profile[k],profile[(k+segments-1)%segments]*.98,profile[(k+1)%segments]*.98);
-     return new T.Vector3(sc.x+radius*Math.cos(a),y+rise*.15*t,sc.z+radius*Math.sin(a));
+     return new T.Vector3(vc.x+radius*Math.cos(a),y+rise*.11*t,vc.z+radius*Math.sin(a));
     };
     for(let j=0;j<=rows;j++)for(let i=0;i<=segments;i++){
      const q=point(i,j/rows);positions.push(q.x,q.y,q.z);
@@ -106,15 +110,15 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     // Curved, tapered peak joins the front of the fitted band instead of floating.
     const peak=[],faces=[],steps=24,layers=6;
     for(let j=0;j<=layers;j++)for(let i=0;i<=steps;i++){
-     const t=j/layers,a=.36+(Math.PI-.72)*i/steps;
+     const t=j/layers,a=.60+(Math.PI-1.20)*i/steps;
      const inner=point(Math.round(a/(Math.PI*2)*segments),0);
-     const extension=d*.60*Math.sin(Math.PI*i/steps)*t;
-     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.045*t*t,inner.z+extension);
+     const extension=vd*.38*Math.sin(Math.PI*i/steps)*t;
+     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.065*t*t,inner.z+extension);
      if(j<layers&&i<steps){const n=j*(steps+1)+i,m=n+steps+1;faces.push(n,m,n+1,n+1,m,m+1);}
     }
     const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(peak,3));pg.setIndex(faces);pg.computeVertexNormals();add(pg,mat,0,0,0);
     const front=point(segments/4,.5);
-    add(new T.BoxGeometry(w*.21,rise*.065,rise*.025),accent,front.x,front.y,front.z+rise*.018);
+    add(new T.BoxGeometry(vw*.18,rise*.052,rise*.020),accent,front.x,front.y,front.z+rise*.018);
    }else{
     // Directional fitting: a local hair bulge must not enlarge the whole cap.
     const positions=[],indices=[],rings=20,segments=64;
@@ -124,7 +128,7 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     const cc=baseBox.isEmpty()?sc:baseBox.getCenter(new T.Vector3()),bs=baseBox.isEmpty()?ss:baseBox.getSize(new T.Vector3());
     const bw=bs.x*.53,bd=bs.z*.53;
     const hairTop=coreHair.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,Math.min(hairTop,top+rise*.38))+rise*.075;
-    const radial=[];
+    let radial=[];
     for(let j=0;j<=rings;j++){
      const t=j/rings,yy=y+(capTop-y)*t,base=Math.sqrt(Math.max(0,1-t*t)),row=[];
      for(let k=0;k<segments;k++){
@@ -139,13 +143,27 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      }
      radial.push(row);
     }
+    // Spread local peaks across neighboring sections before smoothing. A
+    // cloth shell should not reproduce individual hair tufts as dents.
+    const rawEnvelope=radial.map(row=>row.slice());
+    for(let pass=0;pass<4;pass++){
+     radial=radial.map((row,j)=>row.map((value,k)=>{
+      if(j===rings)return 0;
+      let sum=0,total=0;
+      for(let dj=-2;dj<=2;dj++)for(let dk=-3;dk<=3;dk++){
+       const jj=Math.max(0,Math.min(rings,j+dj)),kk=(k+dk+segments)%segments,weight=(3-Math.abs(dj))*(4-Math.abs(dk));
+       sum+=radial[jj][kk]*weight;total+=weight;
+      }
+      return Math.max(rawEnvelope[j][k],sum/total);
+     }));
+    }
     for(let j=0;j<=rings;j++){
      const t=j/rings,yy=y+(capTop-y)*t;
      for(let k=0;k<=segments;k++){
       const a=k/segments*Math.PI*2,i=k%segments,raw=radial[j][i];
       const ring=radial[j],smooth=(ring[(i+segments-1)%segments]+raw*2+ring[(i+1)%segments])/4;
       const neighbor=(radial[Math.max(0,j-1)][i]+radial[Math.min(rings,j+1)][i])*.5;
-      const fit=j===rings?0:Math.max(raw,smooth,neighbor*.93);
+      const fit=j===rings?0:Math.max(rawEnvelope[j][i],raw*.55+smooth*.30+neighbor*.15);
       positions.push(cc.x+fit*Math.cos(a),yy,cc.z+fit*Math.sin(a));
       if(j<rings&&k<segments){
        const mid=a+Math.PI/segments;
