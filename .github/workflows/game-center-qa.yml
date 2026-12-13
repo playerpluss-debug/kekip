@@ -4,6 +4,9 @@ on:
     branches: [city-game-center]
     paths:
       - 'public/party-lab/game-center-*'
+      - 'public/party-lab/city-game-center-*'
+      - 'public/party-lab/city.html'
+      - 'public/party-lab/city-art-1501.js'
       - 'scripts/game-center-qa.mjs'
       - 'test/game-center-*.test.*'
       - '.github/workflows/game-center-qa.yml'
