@@ -22,20 +22,28 @@ function makeGeometry(T,source,id){
   const x=(pos.x-c.x)/(s.x*.5),y=(pos.y-box.min.y)/s.y,z=(pos.z-c.z)/(s.z*.5);
   return {pos,normal,x,y,z,d:jacketCut(id,x,y,z),joints:[0,1,2,3].map(k=>si.getComponent(i,k)),weights:[0,1,2,3].map(k=>sw.getComponent(i,k))};
  });
- const positions=[],joints=[],weights=[],colors=[];
- function intersect(a,b){
-  const t=a.d/(a.d-b.d),skin=blendSkinWeights([{...a,factor:1-t},{...b,factor:t}]);
-  return {pos:a.pos.clone().lerp(b.pos,t),normal:a.normal.clone().lerp(b.normal,t).normalize(),x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,d:0,...skin};
+ const positions=[],normals=[],joints=[],weights=[],colors=[];
+ function interpolate(a,b,t){
+  const skin=blendSkinWeights([{...a,factor:1-t},{...b,factor:t}]);
+  const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
+  return {pos:a.pos.clone().lerp(b.pos,t),normal:a.normal.clone().lerp(b.normal,t).normalize(),x,y,z,d:jacketCut(id,x,y,z),...skin};
  }
+ function intersect(a,b){const v=interpolate(a,b,a.d/(a.d-b.d));v.d=0;return v;}
  function emit(v,raised=true,binding=false){
   const q=v.pos.clone().addScaledVector(v.normal,raised?lift:lift*.12);
   const hem=Math.max(0,1-v.y/.13),arm=Math.max(0,Math.min(1,(Math.abs(v.x)-.45)/.4));
   const color=binding?edge:base.clone().lerp(cloth,.68).lerp(sleeve,arm).lerp(base,hem*.7);
-  positions.push(q.x,q.y,q.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
+  positions.push(q.x,q.y,q.z);normals.push(v.normal.x,v.normal.y,v.normal.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
  }
  let cutCount=0;
- for(let i=0;i+2<(index?index.count:p.count);i+=3){
-  const tri=[0,1,2].map(k=>vertices[index?index.getX(i+k):i+k]),poly=[],cut=[];
+ function clipTriangle(tri,depth=0){
+  const xs=tri.map(v=>v.x),zs=tri.map(v=>v.z),width=style.opening*1.45;
+  if(depth<3&&Math.min(...xs)<width&&Math.max(...xs)>-width&&Math.max(...zs)>.10&&Math.max(...xs)-Math.min(...xs)>.07){
+   const [a,b,c]=tri,ab=interpolate(a,b,.5),bc=interpolate(b,c,.5),ca=interpolate(c,a,.5);
+   for(const child of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])clipTriangle(child,depth+1);
+   return;
+  }
+  const poly=[],cut=[];
   for(let k=0;k<3;k++){
    const a=tri[k],b=tri[(k+1)%3];
    if(a.d>=0)poly.push(a);
@@ -48,9 +56,10 @@ function makeGeometry(T,source,id){
    const [a,b]=cut;emit(a,true,true);emit(b,true,true);emit(a,false,true);emit(a,false,true);emit(b,true,true);emit(b,false,true);
   }
  }
+ for(let i=0;i+2<(index?index.count:p.count);i+=3)clipTriangle([0,1,2].map(k=>vertices[index?index.getX(i+k):i+k]));
  if(!cutCount||!positions.length)throw Error('Jacket opening could not be generated');
  const geometry=new T.BufferGeometry();
- geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return geometry;
 }
 export function mountPremiumJacket(T,model,ch,id){
