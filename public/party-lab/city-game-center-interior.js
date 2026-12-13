@@ -16,7 +16,10 @@
   const edges=entries.map(()=>[]),incoming=entries.map(()=>0);
   for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){const a=bounds[i],b=bounds[j];if(a.x1-a.y0+.45<b.x0-b.y1||b.x1-b.y0+.45<a.x0-a.y1)continue;const ab=a.x1<=b.x0+.001||a.y1<=b.y0+.001,ba=b.x1<=a.x0+.001||b.y1<=a.y0+.001;if(ab===ba)continue;const from=ab?i:j,to=ab?j:i;edges[from].push(to);incoming[to]++;}
   const todo=new Set(entries.map((_,i)=>i)),byDepth=(i,j)=>entries[i].x+entries[i].y-entries[j].x-entries[j].y||i-j;
-  while(todo.size){const i=[...todo].filter(i=>!incoming[i]).sort(byDepth)[0]??[...todo].sort(byDepth)[0];todo.delete(i);for(const j of edges[i])incoming[j]--;const o=entries[i];if(o.kind==='localActor'){drawPlayer();continue;}if(o.kind==='remoteActor'){drawRemote(o);continue;}if(!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,Math.max(.2,o.height||.8)*tile,['#a08db9','#746288','#594c70']);}
+  while(todo.size){const i=[...todo].filter(i=>!incoming[i]).sort(byDepth)[0]??[...todo].sort(byDepth)[0];todo.delete(i);for(const j of edges[i])incoming[j]--;const o=entries[i];if(o.kind==='localActor'){drawPlayer();continue;}if(o.kind==='remoteActor'){drawRemote(o);continue;}// Contact shadows ground all furniture without an extra WebGL pass.
+   const q=P(o.x,o.y),rx=Math.max(8,(o.w+o.h)*tile*.42)*zoom,ry=Math.max(4,(o.w+o.h)*tile*.17)*zoom;
+   g.save();g.translate(q[0],q[1]);g.scale(1,ry/rx);const shade=g.createRadialGradient(0,0,0,0,0,rx);shade.addColorStop(0,'#22132b50');shade.addColorStop(.65,'#22132b28');shade.addColorStop(1,'#22132b00');g.fillStyle=shade;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore();
+   if(!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,Math.max(.2,o.height||.8)*tile,['#a08db9','#746288','#594c70']);}
  }
  root.CityGameCenterInterior={paint,status:()=>assets?.status()||{phase:'loading',ready:0}};
 })(globalThis);

@@ -8,6 +8,7 @@ on:
       - 'public/party-lab/city.html'
       - 'public/party-lab/city-art-1501.js'
       - 'scripts/game-center-qa.mjs'
+      - 'scripts/game-center-city-browser.cjs'
       - 'test/game-center-*.test.*'
       - '.github/workflows/game-center-qa.yml'
 permissions:
@@ -15,16 +16,17 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/game-center-layout.test.js test/game-center-games.test.mjs
-      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: node --test test/game-center-layout.test.js test/game-center-games.test.mjs test/game-center-authority.test.js
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4
       - run: npx playwright install chromium
       - run: node scripts/game-center-qa.mjs
+      - run: node scripts/game-center-city-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
