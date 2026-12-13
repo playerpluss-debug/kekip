@@ -1525,7 +1525,7 @@
   create.querySelector('button').focus();
  });
  $('arenaInvite').onclick=()=>run(async()=>{
-  const link=new URL('/arena.html',location.origin);link.searchParams.set('room',current.code);
+  const link=new URL('/arena.html',location.origin);if(params.get('city')==='1')link.searchParams.set('city','1');link.searchParams.set('room',current.code);
   await navigator.clipboard.writeText(link.toString());status('Davet bağlantısı kopyalandı.');
  });
  let stageFrame=0;
