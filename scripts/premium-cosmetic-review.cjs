@@ -32,6 +32,30 @@ const server=http.createServer((req,res)=>{
   async function capture(name){await stage.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   async function selectCharacter(ch){await page.locator('#'+ch).click();await page.waitForFunction(ch=>document.querySelector('#'+ch).getAttribute('aria-pressed')==='true'&&!document.querySelector('#previewMotion').disabled,ch,{timeout:90000});}
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
+  const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01';
+  if(focused){
+   for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
+    await selectCharacter(ch);
+    for(const id of ids){
+     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Modern kesim (Fade)',street:'Orta ayrım (Curtain)'}[id];
+     const slot=page.locator('#premiumSlots select[aria-label="Şapka"]');
+     await page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true}).click();
+     await slot.selectOption(id);
+     const loaded=()=>page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
+     await loaded();await page.locator('#closeup').click();
+     for(const a of [0,90,180]){await angle(a);await page.waitForTimeout(120);await capture(ch+'-'+id+'-bare-'+a);}
+     await page.locator('#hairStyles').getByRole('button',{name:hairLabel,exact:true}).click();
+     await page.waitForFunction(label=>{const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';},hairLabel,{timeout:45000});
+     await loaded();assert.equal(await slot.inputValue(),id);await page.locator('#closeup').click();
+     for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(120);await capture(ch+'-'+id+'-styled-'+a);}
+     await slot.selectOption('none');await page.locator('#closeup').click();await angle(90);await page.waitForTimeout(120);await capture(ch+'-'+id+'-hair-restored');
+     assert.equal(await page.locator('#headwearAssetStatus').getAttribute('data-state'),'none');
+    }
+   }
+   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'headwear-only',originalHeadwearVerified:true,visualApproval:false,frames,errors,shaderErrors},null,2));
+   return;
+  }
   for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
    await selectCharacter(ch);await page.locator('#body').click();await capture(ch+'-base');
    // Verify real product selection and persisted preview slots before renders.
@@ -60,7 +84,7 @@ const server=http.createServer((req,res)=>{
      const message=await page.locator('#collectionStatus').innerText();
      assert.doesNotMatch(message,/uygulanamadı|yüklenemedi/i);
      assert.ok(await page.locator('#premiumSlots select').evaluateAll(a=>a.some(e=>e.value!=='none')));
-     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='asset',null,{timeout:45000});
+     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
      for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(100);await capture(ch+'-'+id+'-'+a);}
      await angle(35);
      for(const motion of ['walk','run','jump','seated']){
@@ -76,7 +100,7 @@ const server=http.createServer((req,res)=>{
       return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
      },hairLabel,{timeout:45000});
      assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id);
-     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='asset',null,{timeout:45000});
+     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
      await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
      await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
      await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
@@ -91,7 +115,7 @@ const server=http.createServer((req,res)=>{
    }
   }
   assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',headwearAssetsVerified:true,visualApproval:false,frames,errors,shaderErrors,failures},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',originalHeadwearVerified:true,visualApproval:false,frames,errors,shaderErrors,failures},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();

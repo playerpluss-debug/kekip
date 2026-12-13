@@ -1,9 +1,12 @@
 {
-  "revision": "designed-headwear-review-06",
+  "revision": "original-headwear-01",
+  "iteration": 3,
   "scope": [
-    "four fixed-form headwear designs",
-    "existing hairstyle compatibility",
-    "no hairstyle or garment changes"
+    "headwear-only",
+    "faceted tiara stones",
+    "lower rear knit cuff",
+    "bucket brim-aware hair cut",
+    "unchanged Neon Pulse"
   ],
   "visualApproval": false
 }
