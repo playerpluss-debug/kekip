@@ -13,12 +13,13 @@ function legacyTarget(query){
 function resolveNext(next,labs=[]){
  if(typeof next!=='string')return '/party-lab/city.html';
  if(labs.includes(next))return next;
- if(next.startsWith('/?')&&next===legacyTarget(new URLSearchParams(next.slice(2))))return next;
+ if(next.startsWith('/?')&&next===legacyTarget(new URLSearchParams(next.slice(2))))return '/city-tools.html'+next.slice(1);
+ if(next.startsWith('/city-tools.html?')&&next==='/city-tools.html'+(legacyTarget(new URLSearchParams(next.slice('/city-tools.html?'.length)))||'').slice(1))return next;
  return '/party-lab/city.html';
 }
 function entryTarget(pathname,query,hasSession){
  if(!['/','/index.html'].includes(pathname))return null;
- if(legacyTarget(query))return null;
+ const legacy=legacyTarget(query);if(legacy)return '/city-tools.html'+legacy.slice(1);
  return hasSession?'/party-lab/city.html':'/welcome.html';
 }
 function partyTextAsset(pathname){

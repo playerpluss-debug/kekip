@@ -81,7 +81,8 @@ app.use(async (req,res,next)=>{
  const entry=cityEntry.entryTarget(pathname,req.query,!!accounts.sessionToken(req));
  if(entry)return res.set('Cache-Control','no-store').redirect(302,entry);
  const requestedLab=pathname==='/party-lab/city.html'&&req.query.facecore==='1'?pathname+'?facecore=1':pathname==='/party-lab/city.html'&&req.query.fishrewards==='1'?pathname+'?fishrewards=1':pathname==='/party-lab/city.html'&&req.query.fishpilot==='1'?pathname+'?fishpilot=1':pathname==='/party-lab/city.html'&&req.query.mixamowalk==='1'?pathname+(req.query.avatar30==='1'?'?avatar30=1&mixamowalk=1':'?gece3d=1&mixamowalk=1'):pathname==='/party-lab/city.html'&&req.query.avatar30==='1'?pathname+'?avatar30=1':pathname==='/party-lab/city.html'&&req.query.avatar22==='1'?pathname+'?avatar22=1':(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
- const legacyNext=['/','/index.html'].includes(pathname)?cityEntry.legacyTarget(req.query):null;
+ const legacyNext=pathname==='/city-tools.html'?cityEntry.legacyTarget(req.query):null;
+ if(pathname==='/city-tools.html'&&!legacyNext)return res.set('Cache-Control','no-store').redirect(302,'/party-lab/city.html');
  const loginNext=legacyNext||(motionLabs.includes(requestedLab)?requestedLab:null);
  const loginTarget=loginNext?'/welcome.html?next='+encodeURIComponent(loginNext):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
@@ -165,7 +166,7 @@ async function readCompressedAsset(name, stat){
 // Load the shared cursor after page access checks.
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
- const name=req.path==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)?req.path.slice(1):null;
+ const name=req.path==='/city-tools.html'?'index.html':req.path==='/'?'index.html':/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)?req.path.slice(1):null;
  if(!name||name.startsWith('avatar-portrait-'))return next();
  try{
   const file=path.join(publicRoot,name),stat=await staticFs.stat(file);
@@ -173,6 +174,7 @@ app.use(async (req,res,next)=>{
   let html=await staticFs.readFile(file,'utf8');
   if(!/<\/head\s*>/i.test(html))return next();
   html=html.replace(/<\/head\s*>/i,'<script src="/crown-cursor.js?v=global1" defer></script></head>');
+  if(req.path==='/city-tools.html')html=html.replace('<body data-kp-layout="home" class="kd-theme kp-motion-page">','<body data-kp-layout="home" class="kd-theme kp-motion-page city-tools-only">');
   html=html.replace(/(src=["']\/design-d\.js)(?:\?[^"']*)?(["'])/g,(_,prefix,quote)=>prefix+'?v=global-crown1'+quote);
   res.set('Cache-Control','no-store');res.type('html');res.vary('Accept-Encoding');
   if(!req.headers.range&&req.acceptsEncodings('gzip','identity')==='gzip'){const data=await gzipStatic(Buffer.from(html),{level:4});res.set('Content-Encoding','gzip');return res.send(data);}
