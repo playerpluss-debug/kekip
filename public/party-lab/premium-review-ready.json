@@ -1,13 +1,12 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 3,
+  "iteration": 4,
   "scope": [
-    "softer individual locks",
-    "extended side and nape",
-    "left and right camera profiles",
-    "hair removal",
-    "character switching",
-    "no city save"
+    "positive scalp clearance",
+    "denser scalp sampling",
+    "asymmetric broad locks",
+    "hairline and nape",
+    "five camera profiles"
   ],
   "visualApproval": false
 }
