@@ -32,27 +32,37 @@ const server=http.createServer((req,res)=>{
   async function capture(name){await stage.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   async function selectCharacter(ch){await page.locator('#'+ch).click();await page.waitForFunction(ch=>document.querySelector('#'+ch).getAttribute('aria-pressed')==='true'&&!document.querySelector('#previewMotion').disabled,ch,{timeout:90000});}
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
-  // Keep the unreleased Gölge model outside the regular catalog and verify its isolated preview.
-  const prototype=process.argv.includes('--golge-crop')||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-crop-01';
+  // Verify both isolated Gölge prototypes without enabling catalog or city saving.
+  const prototype=process.argv.includes('--golge-crop')||['golge-crop-01','golge-collection-02'].includes(JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision);
   if(prototype){
    await page.goto(origin+'/party-lab/cosmetic-studio.html?golgeHairLab=1');
    await selectCharacter('golge');
-   const hair=page.locator('#hairStyles').getByRole('button',{name:'Yeni saç 01 · Deneme',exact:true});
    const bald=page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true});
-   const started=Date.now();await hair.click();
-   await page.waitForFunction(()=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent==='Yeni saç 01 · Deneme'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),null,{timeout:30000});
-   const selectionMs=Date.now()-started;
-   assert.match(await page.locator('#hairStatus').innerText(),/Özgün 3D prototip/);
-   assert.equal(await page.locator('#equipHair').isDisabled(),true);
-   await page.locator('#closeup').click();
-   for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('golge-crop-01-'+a);}
+   const models=[['01','golge-crop-01'],['02','golge-parted-02']];
+   const selectionMs={};
+   async function choose(id){
+    const label='Yeni saç '+id+' · Deneme';
+    const t=Date.now();
+    await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).click();
+    await page.waitForFunction(label=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),label,{timeout:30000});
+    assert.match(await page.locator('#hairStatus').innerText(),/Özgün 3D prototip/);
+    assert.equal(await page.locator('#equipHair').isDisabled(),true);
+    return Date.now()-t;
+   }
+   for(const [id,name] of models){
+    selectionMs[id]=await choose(id);
+    await page.locator('#closeup').click();
+    for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture(name+'-'+a);}
+   }
+   await choose('01');
    await bald.click();assert.equal(await bald.getAttribute('aria-pressed'),'true');
-   await capture('golge-crop-01-cleared');
-   await hair.click();await page.waitForFunction(()=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent==='Yeni saç 01 · Deneme'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),null,{timeout:30000});
-   await selectCharacter('gece');assert.equal(await hair.count(),0);
+   await capture('golge-collection-cleared');
+   await choose('02');
+   await selectCharacter('gece');
+   for(const [id] of models)assert.equal(await page.locator('#hairStyles').getByRole('button',{name:'Yeni saç '+id+' · Deneme',exact:true}).count(),0);
    await selectCharacter('golge');assert.equal(await bald.getAttribute('aria-pressed'),'true');
    assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-crop-01',selectionMs,visualApproval:false,frames,errors,shaderErrors},null,2));return;
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-collection-02',selectionMs,visualApproval:false,frames,errors,shaderErrors},null,2));return;
   }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-hair-reset';
   if(focused){
