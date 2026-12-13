@@ -14,8 +14,8 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=7';
 import {idlePose,runPose,jumpPose,seatedPose,WALK,RUN,JUMP} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=6';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=2';
-import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection7';
-import {readCityHair,saveCityHair,mountGolgeHairStyle} from './city-hair-selection.mjs?v=7';
+import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection8';
+import {readCityHair,saveCityHair,mountGolgeHairStyle} from './city-hair-selection.mjs?v=8';
 import {makeFacePreviewStore} from './avatar-face-preview-store.mjs?v=1';
 import {readCityFace,saveCityFace} from './city-face-selection.mjs?v=1';
 import {CLOTHING_COLORS,CLOTHING_SLOTS,bindClothing,readClothing,saveClothing} from './avatar-clothing-3d.mjs?v=2';
@@ -55,7 +55,7 @@ const originalHeadwear={mount(model,ch,id){
 },dispose(){}};
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
 import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=35';
-import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=21';
+import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=22';
 import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=18';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
 function renderPresets(){
@@ -74,7 +74,7 @@ function renderPresets(){
  }
 }
 function clearMoonlight(){moonlight?.dispose();moonlight=null;wardrobeLook=emptyLook();$('headwearAssetStatus').dataset.state='none';$('headwearAssetStatus').textContent='';}
-import {reconcileHeadwear,headwearNotice,canPreviewHeadwear} from './avatar-headwear-compatibility.mjs?v=8';
+import {reconcileHeadwear,headwearNotice,canPreviewHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 function applyWardrobe(next){
  if(!actor)return false;
  let applied=false;
@@ -130,7 +130,7 @@ function renderPremiumSlots(){
   select.value=wardrobeLook[slot];if(slot==='hat'&&hairId!=='none'){select.title='Yalnızca deneme aşamasındaki uyumlu eşleşmeler seçilebilir.';for(const o of select.options)o.disabled=!canPreviewHeadwear(o.value,hairId);}select.onchange=()=>applyWardrobe({...wardrobeLook,[slot]:select.value});row.append(select);panel.append(row);
  }
 }
-const sculptId='naturalLayers',sideSweepId='sideSweep',cropId='curlsPreview03';
+const sculptId='naturalLayers',sideSweepId='sideSweep',cropId='shortCurls';
 const isGolgePrototype=id=>id===sculptId||id===sideSweepId||id===cropId;
 let sweepDye='original',cropDye='original';
 const activeHairDye=()=>hairId===cropId?cropDye:hairId===sideSweepId?sweepDye:dyeMemory[character];
@@ -151,7 +151,7 @@ $('equipHair').onclick=()=>{if($('equipHair').disabled)return;try{const look=hai
 function resetFit(){const values=fitDefaults(hairId);fitIds.forEach((id,i)=>$(id).value=String(values[i]));updateFit();}
 $('hairScalpVisible').onchange=()=>{hairControl?.setScalpVisible($('hairScalpVisible').checked);dirty=true;};
 fitIds.forEach(id=>{$(id).oninput=updateFit;$(id).onchange=()=>{saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};});$('hairReset').onclick=()=>{resetFit();saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};
-function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label]),...(character==='golge'?[[cropId,'Kısa Kıvırcık · Deneme']]:[])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
+function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
  if(isGolgePrototype(id)){
@@ -159,19 +159,13 @@ async function selectHair(id){
   const owner=actor,token=++hairRequest;hairFetch?.abort();hairFetch=null;hairWanted=id;hairPending=true;
   $('hairStatus').textContent='Yeni saç geometrisi hazırlanıyor…';renderHairChoices();
   try{
-   stopMotion();let next;
-   if(id===cropId){
-    const [{buildGolgeCurls},{attachHairDye}]=await Promise.all([import('./avatar-golge-hair-curls.mjs?v=2'),import('./avatar-hair-dyes.mjs?v=1')]);
-    if(token!==hairRequest||actor!==owner||disposed)return;
-    next=buildGolgeCurls(T,owner.model);
-    try{const dye=attachHairDye(T,next.group,{authored:true});if(!dye.materialCount)throw Error('Saç materyali bulunamadı.');dye.set(cropDye);next.setColor=color=>dye.set(color);}catch(e){next.dispose();throw e;}
-   }else next=await mountGolgeHairStyle(T,owner.model,id,id===sideSweepId?sweepDye:dyeMemory[character]);
+   stopMotion();const next=await mountGolgeHairStyle(T,owner.model,id,id===cropId?cropDye:id===sideSweepId?sweepDye:dyeMemory[character]);
    if(token!==hairRequest||actor!==owner||disposed){next.dispose();return;}
    const keep=wardrobeLook.hat!=='none'?{...wardrobeLook}:null;
    if(keep)clearMoonlight();
    hairControl?.dispose();hairControl=next;hairId=id;resetFit();
    if(keep)applyWardrobe(keep);
-   close=true;$('hairStatus').textContent=id===cropId?'Kısa Kıvırcık · Spiral tutamlar · Deneme, şehir kaydı kapalı.':HAIR_CATALOG[id].label+' · Saç kartları · Şehirde kullanıma hazır.';
+   close=true;$('hairStatus').textContent=HAIR_CATALOG[id].label+' · Saç kartları · Şehirde kullanıma hazır.';
    dirty=true;refresh();
   }catch(e){if(token===hairRequest)$('hairStatus').textContent='Yeni saç hazırlanamadı: '+e.message;}
   finally{if(token===hairRequest){hairPending=false;renderHairChoices();renderCatalog();}}
@@ -211,7 +205,7 @@ async function select(ch){job?.abort();const current=new AbortController();job=c
  if(ch==='gece'){next=await loadGeceCityActor({THREE:T,loader,signal:current.signal,commonFaceBody:true});next=await loadGeceFaceCorePreview({THREE:T,loader,actor:next,signal:current.signal,natural:true});if(!next.faceCoreActive)throw Error('Onaylı Gece yüzü yüklenemedi');}
  else next=await loadGolgeCityActor({THREE:T,loader,signal:current.signal});
  if(current.signal.aborted||disposed){next.dispose();return;}
- try{iris=bindIrisCosmetic(next.model,ch);iris.set(preset);}catch(error){iris?.dispose();iris=null;console.warn('Optional iris preview unavailable',error);}try{eyeShape=bindEyeShape(T,next.model,ch);}catch(error){eyeShape?.dispose();eyeShape=null;console.warn('Optional eye shape unavailable',error);}try{eyebrow=bindBrowStyle(next.model,ch);eyebrow.set(brow);}catch(error){eyebrow?.dispose();eyebrow=null;console.warn('Optional brow preview unavailable',error);}try{eyeShape?.set(shape);}catch(error){eyeShape?.dispose();eyeShape=null;console.warn('Optional eye shape unavailable',error);}actor=next;control=iris;shapeControl=eyeShape;browControl=eyebrow;scene.add(actor.avatar);try{clothingControl=bindClothing(actor.model,ch);const saved=readClothing(ch);for(const slot of clothingControl.available())clothingControl.set(slot,saved[slot]);}catch(error){clothingControl?.dispose();clothingControl=null;$('clothingStatus').textContent='Kıyafet önizlemesi kullanılamıyor.';console.warn(error);}refresh();const savedHair=readCityHair(ch);$('equipHairStatus').textContent=savedHair?'Şehirde kayıtlı: '+(HAIR_CATALOG[savedHair.style]?.label||'Saçsız'):'';if(savedHair?.style&&savedHair.style!=='none'){if(savedHair.style===sideSweepId)sweepDye=savedHair.color;else dyeMemory[ch]=savedHair.color;fitMemory.set(savedHair.style,savedHair.fit);void selectHair(savedHair.style);}
+ try{iris=bindIrisCosmetic(next.model,ch);iris.set(preset);}catch(error){iris?.dispose();iris=null;console.warn('Optional iris preview unavailable',error);}try{eyeShape=bindEyeShape(T,next.model,ch);}catch(error){eyeShape?.dispose();eyeShape=null;console.warn('Optional eye shape unavailable',error);}try{eyebrow=bindBrowStyle(next.model,ch);eyebrow.set(brow);}catch(error){eyebrow?.dispose();eyebrow=null;console.warn('Optional brow preview unavailable',error);}try{eyeShape?.set(shape);}catch(error){eyeShape?.dispose();eyeShape=null;console.warn('Optional eye shape unavailable',error);}actor=next;control=iris;shapeControl=eyeShape;browControl=eyebrow;scene.add(actor.avatar);try{clothingControl=bindClothing(actor.model,ch);const saved=readClothing(ch);for(const slot of clothingControl.available())clothingControl.set(slot,saved[slot]);}catch(error){clothingControl?.dispose();clothingControl=null;$('clothingStatus').textContent='Kıyafet önizlemesi kullanılamıyor.';console.warn(error);}refresh();const savedHair=readCityHair(ch);$('equipHairStatus').textContent=savedHair?'Şehirde kayıtlı: '+(HAIR_CATALOG[savedHair.style]?.label||'Saçsız'):'';if(savedHair?.style&&savedHair.style!=='none'){if(savedHair.style===cropId)cropDye=savedHair.color;else if(savedHair.style===sideSweepId)sweepDye=savedHair.color;else dyeMemory[ch]=savedHair.color;fitMemory.set(savedHair.style,savedHair.fit);void selectHair(savedHair.style);}
  }catch(e){eyebrow?.dispose();eyeShape?.dispose();iris?.dispose();next?.dispose();if(current.signal.aborted||disposed)return;status.textContent='Önizleme yüklenemedi: '+e.message;}}
 function frame(now){if(disposed)return;raf=requestAnimationFrame(frame);const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;dirty=true;}const t=now/1000,elapsed=t-blinkAt,blinking=elapsed>=0&&elapsed<.34,angle=Number($('angle').value);
  const moving=!!actor&&previewMotion!=='idle';
