@@ -4,6 +4,7 @@
 const Wardrobe=require('./wardrobe');
 const SCHEMA=`CREATE TABLE IF NOT EXISTS kekip_home_wardrobe(account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,character text NOT NULL CHECK(character IN ('gece','golge')),look jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(account_id,character))`;
 const colors=['original','ivory','black','lavender','plum','sage','navy','rose','sand','denim'];
+const hairColors=['original','black','espresso','chestnut','copper','honey','blonde','silver','plum','pink','blue'];
 const slots=['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'];
 const collections={gece:['moonlight','neon'],golge:['guardian','street']};
 const legacySlots=['av_top','av_bottom','av_shoes','av_ear','av_wrist','av_glasses','av_neck'];
@@ -12,10 +13,22 @@ function checkCharacter(ch){if(!Object.hasOwn(collections,ch))fail('Karakter ge�
 function defaults(){return {colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(slots.map(s=>[s,'none']))}}
 function productAllowed(ch,slot,id){return collections[ch].includes(id)&&(!['earrings','clip'].includes(slot)||id!=='street')&&(slot!=='skirt'||id==='moonlight')}
 function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),set=new Set(owned);
- if(!value||typeof value!=='object'||Object.keys(value).some(k=>!['colors','items'].includes(k)))fail('Kombin geçersiz.');
+ if(!value||typeof value!=='object'||Object.keys(value).some(k=>!['colors','items','hair'].includes(k)))fail('Kombin geçersiz.');
  if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)))fail('Kategori geçersiz.');
  for(const slot of Object.keys(result.colors)){const id=value.colors[slot];if(!colors.includes(id))fail('Renk geçersiz.');result.colors[slot]=id}
  for(const slot of slots){const id=value.items[slot];if(id==='none')continue;if(!productAllowed(ch,slot,id))fail('Bu parça bu karaktere uygun değil.');if(!set.has('avatar.'+ch+'.'+id+'.'+slot))fail('Bu 3D ürün envanterinde yok.',403);result.items[slot]=id}
+ // Optional field: old outfits without hair remain unchanged. An explicit
+ // bald selection is distinct from an old outfit with no hair preference.
+ if(Object.hasOwn(value,'hair')){
+  const hair=value.hair;
+  if(ch!=='golge'||!hair||typeof hair!=='object'||Array.isArray(hair)||Object.keys(hair).some(k=>!['style','color'].includes(k)))fail('Saç seçimi geçersiz.');
+  if(hair.style==='none'&&hair.color==='original')result.hair={style:'none',color:'original'};
+  else{
+   if(hair.style!=='naturalLayers'||!hairColors.includes(hair.color))fail('Saç seçimi geçersiz.');
+   if(!set.has('avatar.golge.hair.naturalLayers'))fail('Bu saç envanterinde yok.',403);
+   result.hair={style:hair.style,color:hair.color};
+  }
+ }
  return result;
 }
 async function inventory(db,a,ch){checkCharacter(ch);const q=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1',[a.id]),owned=q.rows.map(r=>r.item_id);const set=new Set(owned);return {owned:owned.filter(id=>id.startsWith('avatar.'+ch+'.')),legacy:Wardrobe.collection(ch).items.filter(i=>legacySlots.includes(i.slot)&&(i.starter||set.has(i.id))).map(i=>({id:i.id,name:i.name,slot:i.slot}))}}
