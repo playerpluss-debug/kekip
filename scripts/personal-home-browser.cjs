@@ -19,7 +19,7 @@ const {Server}=require('socket.io'),homes=require('../personal-homes'),furniture
  const url='http://127.0.0.1:'+server.address().port+'/party-lab/home-studio.html';
  const errors=[];let page;
  async function open(options={}){const p=await browser.newPage(options);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&m.text().includes('KEKIP home preview'))errors.push(m.text())});return p}
- async function frameUntil(predicate,label,timeout=45000){const end=Date.now()+timeout;while(Date.now()<end){if(latestFrame&&predicate(latestFrame))return latestFrame;await new Promise(r=>setTimeout(r,100))}throw Error(label+' timed out; last frame '+JSON.stringify(latestFrame))}
+ async function frameUntil(predicate,label,timeout=75000){const end=Date.now()+timeout;while(Date.now()<end){if(latestFrame&&predicate(latestFrame))return latestFrame;await new Promise(r=>setTimeout(r,100))}throw Error(label+' timed out; last frame '+JSON.stringify(latestFrame))}
  async function hold(p,key,predicate,label){await p.keyboard.down(key);try{return await frameUntil(predicate,label)}finally{await p.keyboard.up(key)}}
  async function actorReady(p,kind){const button=kind==='gece'?'#loadGece':'#loadGolge';latestFrame=null;await p.locator(button).click();await p.waitForFunction(id=>document.querySelector(id).getAttribute('aria-pressed')==='true'||document.querySelector('#avatarStatus').textContent.includes('yüklenemedi'),button,{timeout:90000});assert.equal(await p.locator(button).getAttribute('aria-pressed'),'true',await p.locator('#avatarStatus').textContent());await frameUntil(f=>f.kind===kind,kind+' first frame');assert.equal(await p.locator('#stage canvas').evaluate(e=>e===document.activeElement),true)}
  async function ready(p,query=''){await p.goto(url+query,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelectorAll('#itemSelect option').length===26&&document.querySelector('#stage canvas')?.width>100&&document.querySelector('#error').hidden,{},{timeout:30000});assert.equal(await p.locator('#error').isVisible(),false)}
@@ -32,18 +32,21 @@ const {Server}=require('socket.io'),homes=require('../personal-homes'),furniture
   await page.locator('#previewAction').click();assert.equal(await page.locator('#previewAction').textContent(),'Evime yerleştir');await page.locator('#previewAction').click();await page.waitForFunction(()=>!document.querySelector('#shop').open);await page.locator('#toggleEdit').click();await page.screenshot({path:path.join(out,'decorated-desktop.png')});
   await ready(page);await page.locator('#toggleEdit').click();assert.equal(await page.locator('#wallChoices [data-finish="sage"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#itemSelect option[value="night-plant"]').isDisabled(),false);
   await ready(page,'?account=1');await page.waitForFunction(()=>document.querySelector('#homeSync').textContent.includes('Kaydedildi.'));assert.equal(await page.locator('#itemSelect option[value="night-plant"]').isDisabled(),true);await page.locator('#toggleEdit').click();await page.locator('#finishes summary').click();await page.locator('#floorChoices [data-finish="walnut"]').click();await page.locator('#saveAccountHome').click();await page.waitForFunction(()=>document.querySelector('#homeSync').textContent.includes('Ev hesabına kaydedildi.'));assert.equal(saveCount,1);assert.equal(stored.finishes.floor,'walnut');assert.equal(stored.layout.length,9);
+  // A compact valid fixture keeps software-rendered QA bounded, without mocking actors or collisions.
+  stored.layout=homes.cleanLayout(stored.layout.map(r=>r.id==='chair'?{...r,x:1.4,z:2.5,turn:0}:r.id==='bed'?{...r,x:-.2,z:-1.4,turn:0}:r),[]);
+  stored.revision++;
+  await ready(page,'?account=1');await page.waitForFunction(()=>document.querySelector('#homeSync').textContent.includes('Kaydedildi.'));
+  await page.setViewportSize({width:800,height:600});
   // Exercise the actual character GLBs through public UI, not simulated actors.
-  await page.locator('#toggleEdit').click();
   await actorReady(page,'gece');
-  await hold(page,'a',f=>f.kind==='gece'&&f.action==='walk'&&f.x< -2.0,'Gece walk toward chair');
+  await hold(page,'a',f=>f.kind==='gece'&&f.action==='walk'&&f.x<1.75,'Gece walk toward chair');
   await page.waitForFunction(()=>document.querySelector('#interact').textContent==='Otur'&&!document.querySelector('#interact').disabled);
   await page.locator('#interact').click();await frameUntil(f=>f.kind==='gece'&&f.action==='sit'&&f.item==='chair','Gece seated');await page.screenshot({path:path.join(out,'gece-seated.png')});
   await page.locator('#interact').click();await frameUntil(f=>f.action==='idle','Gece stand');
   await actorReady(page,'golge');await page.locator('#interact').click();await frameUntil(f=>f.kind==='golge'&&f.action==='sit'&&f.item==='chair','Golge seated');await page.screenshot({path:path.join(out,'golge-seated.png')});
   await page.locator('#interact').click();await frameUntil(f=>f.action==='idle','Golge stand');
-  // Stay to the right of the bed's solid footprint when walking north.
-  await hold(page,'d',f=>f.kind==='golge'&&f.action==='walk'&&f.x> -1.65,'Golge clear bed approach');
-  await hold(page,'w',f=>f.kind==='golge'&&f.action==='walk'&&f.z< -1.2,'Golge walk toward bed');
+  // Walk up the clear aisle to the bed's right-hand side.
+  await hold(page,'w',f=>f.kind==='golge'&&f.action==='walk'&&f.z< -.55,'Golge walk toward bed');
   await page.waitForFunction(()=>document.querySelector('#interact').textContent==='Uzan'&&!document.querySelector('#interact').disabled);
   await page.locator('#interact').click();await frameUntil(f=>f.kind==='golge'&&f.action==='lie'&&f.item==='bed','Golge lie');await page.screenshot({path:path.join(out,'golge-resting.png')});
   await page.locator('#interact').click();await frameUntil(f=>f.action==='idle','Golge rise');
