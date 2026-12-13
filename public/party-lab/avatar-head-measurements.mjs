@@ -27,3 +27,24 @@ export function calibratedHeadMatrix(T,model,ch){
  const offset=new T.Vector3(m.center.x,m.middle.y-ref.eye*scale.y,m.center.z-ref.centerZ*scale.z);
  return m.matrix.multiply(new T.Matrix4().compose(offset,new T.Quaternion(),scale));
 }
+
+// Estimate a surface attachment near each lower ear, in calibrated accessory coordinates.
+// Use the actual posed shell, with a conservative reference fallback when the band is empty.
+export function measureEarAttachments(T,model,ch,accessoryMatrix){
+ const m=measureHead(T,model,ch),p=m.shell.geometry.getAttribute('position'),v=new T.Vector3();
+ const targetY=m.middle.y-m.rise*.46,refY=ch==='gece'?1.603:1.646;
+ const convert=accessoryMatrix.clone().invert().multiply(m.matrix),result=[];
+ for(const sign of [-1,1]){
+  let best=null,score=-Infinity;
+  for(let i=0;i<p.count;i++){
+   m.shell.getVertexPosition(i,v);
+   const x=sign*(v.x-m.center.x),dy=Math.abs(v.y-targetY),dz=Math.abs(v.z-m.center.z);
+   if(x<m.size.x*.30||dy>m.rise*.16||dz>m.size.z*.28)continue;
+   const rank=x-dy*.6-dz*.18;
+   if(rank>score){score=rank;best=v.clone();}
+  }
+  if(best){best.x+=sign*m.rise*.017;result.push(best.applyMatrix4(convert));}
+  else result.push(new T.Vector3(sign*.093,refY,.005));
+ }
+ return result;
+}
