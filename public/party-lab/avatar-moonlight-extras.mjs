@@ -1,7 +1,7 @@
-// Moonlight preview: a separate skinned overskirt and a removable pendant.
-export function mountMoonlightExtras(T,model){
- const pants=model.getObjectByName('Pants_continuous_hips_legs'),neck=model.getObjectByName('Neck'),anchor=model.getObjectByName('neck');
- if(!pants?.isSkinnedMesh||!neck?.isMesh||!anchor?.isBone)throw Error('Moonlight body anchors missing');
+// Build only the selected extra. Necklace previews must not generate an entire skinned skirt.
+function mountSkirt(T,model){
+ const pants=model.getObjectByName('Pants_continuous_hips_legs');
+ if(!pants?.isSkinnedMesh)throw Error('Moonlight skirt anchor missing');
  const source=pants.geometry,p=source.getAttribute('position'),si=source.getAttribute('skinIndex'),sw=source.getAttribute('skinWeight');
  if(!p||!si||!sw)throw Error('Missing skirt skinning source');
  source.computeBoundingBox();const b=source.boundingBox,h=b.max.y-b.min.y;
@@ -44,13 +44,32 @@ export function mountMoonlightExtras(T,model){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
  const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide});
  const skirt=new T.SkinnedMesh(geo,cloth);skirt.name='Moonlight_overskirt';skirt.position.copy(pants.position);skirt.quaternion.copy(pants.quaternion);skirt.scale.copy(pants.scale);skirt.bindMode=pants.bindMode;skirt.bind(pants.skeleton,pants.bindMatrix);skirt.frustumCulled=false;
+ pants.parent.add(skirt);
+ return {mesh:skirt,dispose(){skirt.removeFromParent();geo.dispose();cloth.dispose();}};
+}
+function mountChain(T,model){
+ const neck=model.getObjectByName('Neck'),anchor=model.getObjectByName('neck');
+ if(!neck?.isMesh||!anchor?.isBone)throw Error('Moonlight necklace anchor missing');
  const chain=new T.Group();chain.name='Moonlight_necklace';chain.matrixAutoUpdate=false;
  model.updateMatrixWorld(true);chain.matrix.copy(anchor.matrixWorld).invert().multiply(neck.matrixWorld);
  neck.geometry.computeBoundingBox();const nb=neck.geometry.boundingBox,nc=nb.getCenter(new T.Vector3()),ns=nb.getSize(new T.Vector3());
  const metal=new T.MeshStandardMaterial({color:0xdce1f3,metalness:.78,roughness:.27}),gem=new T.MeshStandardMaterial({color:0xbca3ff,metalness:.25,roughness:.2});
- const ringGeo=new T.TorusGeometry(1,.045,8,48),pendantGeo=new T.OctahedronGeometry(.009);
- const ring=new T.Mesh(ringGeo,metal);ring.rotation.x=Math.PI/2;ring.scale.set(ns.x*.56,ns.z*.56,Math.min(ns.x,ns.z)*.56);ring.position.set(nc.x,nb.min.y+ns.y*.42,nc.z);chain.add(ring);
- const pendant=new T.Mesh(pendantGeo,gem);pendant.position.set(nc.x,ring.position.y-.013,nc.z+ns.z*.58);pendant.scale.set(.8,1.5,.65);chain.add(pendant);
- pants.parent.add(skirt);anchor.add(chain);
- let disposed=false;return {skirt,chain,dispose(){if(disposed)return;disposed=true;skirt.removeFromParent();chain.removeFromParent();for(const g of [geo,ringGeo,pendantGeo])g.dispose();for(const m of [cloth,metal,gem])m.dispose();}};
+ // A visible hanging pendant with a continuous necklace path.
+ const y=nb.min.y+ns.y*.46,front=nc.z+ns.z*.61,drop=ns.y*.24;
+ const ringPath=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{
+  const a=i/64*Math.PI*2,f=Math.max(0,Math.sin(a));
+  return new T.Vector3(nc.x+ns.x*.57*Math.cos(a),y-drop*f*f, nc.z+ns.z*.61*Math.sin(a));
+ }),true);
+ const ringGeo=new T.TubeGeometry(ringPath,64,Math.max(.0015,ns.x*.018),8,true),pendantGeo=new T.OctahedronGeometry(.011);
+ chain.add(new T.Mesh(ringGeo,metal));
+ const pendant=new T.Mesh(pendantGeo,gem);pendant.position.set(nc.x,y-drop-.012,front+.003);pendant.scale.set(.86,1.45,.65);chain.add(pendant);
+ anchor.add(chain);
+ return {mesh:chain,dispose(){chain.removeFromParent();ringGeo.dispose();pendantGeo.dispose();metal.dispose();gem.dispose();}};
+}
+export function mountMoonlightExtras(T,model,{skirt=true,neck=true}={}){
+ let skirtControl=null,chainControl=null,disposed=false;
+ const dispose=()=>{if(disposed)return;disposed=true;chainControl?.dispose();skirtControl?.dispose();};
+ try{if(skirt)skirtControl=mountSkirt(T,model);if(neck)chainControl=mountChain(T,model);}
+ catch(e){dispose();throw e;}
+ return {skirt:skirtControl?.mesh??null,chain:chainControl?.mesh??null,dispose};
 }

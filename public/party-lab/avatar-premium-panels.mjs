@@ -22,6 +22,13 @@ export const PANEL_LAYOUTS=Object.freeze({
  ['bottom',-.59,.49,.17,.19,0,.027,0x676c59],['bottom',.59,.49,.17,.19,0,.027,0x676c59],
  ['bottom',-.59,.60,.17,.035,0,.034,0x82866e],['bottom',.59,.60,.17,.035,0,.034,0x82866e]]
 });
+// Distinct back yokes, woven waistband, and shaped shoulder details.
+export const BACK_PANELS=Object.freeze({
+ moonlight:[['top',0,.56,.27,.23,0,.020,0x69467c,'oval'],['top',0,.22,.31,.045,0,.024,0x49335c]],
+ neon:[['top',0,.64,.32,.095,0,.030,0x423466],['top',-.19,.43,.13,.15,-.28,.025,0x343a55],['top',.19,.43,.13,.15,.28,.025,0x343a55]],
+ guardian:[['top',0,.63,.29,.12,0,.040,0x484356],['top',0,.43,.16,.13,0,.040,0x363b49,'oval'],['top',0,.24,.28,.045,0,.025,0x34313f]],
+ street:[['top',0,.69,.33,.075,0,.025,0x676c59],['top',0,.48,.18,.10,0,.020,0x82866e]]
+});
 const names={gece:{top:'Top_continuous_sleeves',bottom:'Pants_continuous_hips_legs'},golge:{top:'Base_tee',bottom:'Base_shorts'}};
 export function panelSamples(layout,steps=16,rings=5){
  const [,cx,cy,rx,ry,angle,height,,shape='rounded']=layout,co=Math.cos(angle),si=Math.sin(angle),samples=[];
@@ -35,8 +42,8 @@ export function panelSamples(layout,steps=16,rings=5){
  }
  return samples;
 }
-function build(T,source,layouts){
- const project=garmentSurfaceProjector(source.geometry);if(!project)return null;
+function build(T,source,layouts,side=1){
+ const project=garmentSurfaceProjector(source.geometry,side);if(!project)return null;
  source.geometry.computeBoundingBox();const b=source.geometry.boundingBox,depth=b.max.z-b.min.z;
  const positions=[],joints=[],weights=[],colors=[],indices=[],steps=24,rings=6;
  for(const layout of layouts){
@@ -61,8 +68,12 @@ export function mountPremiumPanels(T,model,ch,id,slots){
   for(const slot of ['top','bottom']){
    if(!slots.includes(slot))continue;
    const layouts=PANEL_LAYOUTS[id].filter(x=>x[0]===slot);if(!layouts.length)continue;
-   const source=resolvePremiumGarment(model,names[ch][slot]),geo=build(T,source,layouts);if(!geo)continue;
-   const mesh=new T.SkinnedMesh(geo,mat);meshes.push(mesh);mesh.name=id+'-sculpted-'+slot;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
+   const source=resolvePremiumGarment(model,names[ch][slot]);
+   for(const [surface,parts] of [[1,layouts],[-1,BACK_PANELS[id].filter(x=>x[0]===slot)]]){
+    if(!parts.length)continue;
+    const geo=build(T,source,parts,surface);if(!geo)continue;
+    const mesh=new T.SkinnedMesh(geo,mat);meshes.push(mesh);mesh.name=id+'-sculpted-'+slot+'-'+surface;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
+   }
   }
  }catch(e){dispose();throw e;}
  return {dispose,count:meshes.length};
