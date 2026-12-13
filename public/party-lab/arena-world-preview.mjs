@@ -2,7 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {districts,nodes,routePoint,mapMeta} from './arena-world-layout.mjs?v=1';
-import {addKingdomScenery} from './arena-world-scenery.mjs?v=4';
+import {addKingdomScenery} from './arena-world-scenery.mjs?v=5';
 import {createKingdomArchitecture,buildingLevels} from './arena-world-architecture.mjs?v=1';
 const $=id=>document.getElementById(id),view=$('view'),status=$('status');
 const audit=window.arenaWorldAudit={...mapMeta,revision:'art-05',loadedAssets:[],failedAssets:[],ready:false,selected:1};
