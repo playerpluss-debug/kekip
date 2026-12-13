@@ -718,3 +718,26 @@ test('fully settled unrewarded arena match retains metrics without cards',async(
  }
  for(const player of [host,guest])assert.ok(!player.out.some(e=>e.event==='arena:card'));
 });
+
+test('City Arena reserves eight stable seats and requires server-confirmed readiness',async()=>{
+ const h=harness(),players=await Promise.all(Array.from({length:9},(_,i)=>h.connect('city'+i))),host=players[0];
+ const code=(await host.send('create',{city:true})).code;
+ assert.equal(host.latest().cityLobby,true);
+ assert.equal(host.latest().players[0].slot,0);
+ for(let i=1;i<8;i++)assert.equal((await players[i].send('join',{code})).ok,true);
+ assert.equal((await players[8].send('join',{code})).ok,false);
+ assert.deepEqual(host.latest().players.map(p=>p.slot),[0,1,2,3,4,5,6,7]);
+ assert.equal((await players[3].send('leave')).ok,true);
+ assert.equal((await players[8].send('join',{code})).ok,true);
+ assert.equal(host.latest().players.find(p=>p.username==='city8').slot,3);
+ assert.equal((await host.send('start')).ok,false);
+ for(const p of players.filter((_,i)=>i!==3))assert.equal((await p.send('ready',{ready:true})).ok,true);
+ assert.ok(host.latest().players.every(p=>p.ready));
+ assert.equal((await players[1].send('start')).ok,false);
+ assert.equal((await players[2].send('ready',{ready:false})).ok,true);
+ assert.equal((await host.send('start')).ok,false);
+ assert.equal((await players[2].send('ready',{ready:true})).ok,true);
+ assert.equal((await host.send('start')).ok,true);
+ assert.equal(host.latest().phase,'round');
+ assert.equal((await host.send('ready',{ready:false})).ok,false);
+});
