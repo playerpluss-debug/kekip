@@ -378,7 +378,7 @@ export function bindQuaterniusHair(T,model,character){
   const group=new T.Group();group.name=character+'_PreFitted_Hair';group.matrixAutoUpdate=false;
   group.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
   const adjust=new T.Group();adjust.name='Hair_Fit_Adjust';group.add(adjust);adjust.add(scene);
-  const next={group,adjust,scene,pivot:character==='gece'?new T.Vector3(0,1.28,-.04):new T.Vector3(0,.02,.005)};
+  const next={group,adjust,scene,pivot:Array.isArray(scene.userData.kekipPivot)?new T.Vector3(...scene.userData.kekipPivot):character==='gece'?new T.Vector3(0,1.28,-.04):new T.Vector3(0,.02,.005)};
   clearReady();legacy?.clear();head.add(group);ready=next;active=id;fit();dye=attachHairDye(T,group,{authored:true});dye.set(dyeId);
  }
  return Object.freeze({
