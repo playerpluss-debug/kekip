@@ -3,10 +3,10 @@ async function deps(character,faceCore=false){
  const [T,L,B,M]=await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0'),character==='golge'?import('./golge-city-glb.mjs?v=7'):import('./gece-city-v79.mjs?v=168'),character==='golge'?import('./avatar30-motion.mjs'):Promise.resolve(null)]);
  const base=character==='golge'?B.loadGolgeCityActor:B.loadGeceCityActor;
  const loadActor=character==='gece'&&faceCore?async options=>{
-  const actor=await base(options);
+  const actor=await base({...options,commonFaceBody:true});
   try{
    const {loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs?v=42');
-   const result=await loadGeceFaceCorePreview({...options,actor});
+   const result=await loadGeceFaceCorePreview({...options,actor,natural:true});
    if(!result.faceCoreActive)throw Error('New Gece preview unavailable');
    return result;
   }catch(error){actor.dispose();throw error;}
@@ -15,8 +15,8 @@ async function deps(character,faceCore=false){
 }
 export async function createShopTurntable({character='gece',signal,faceCore=false,dependencies=deps}={}){
  character=character==='golge'?'golge':'gece';
- let actor=null,renderer=null,closed=false,lost=false,lastAngle=NaN,lossHandler=null;
- function dispose(){if(closed)return;closed=true;try{actor?.dispose();}catch{}if(renderer){try{renderer.domElement.removeEventListener('webglcontextlost',lossHandler);renderer.dispose();renderer.forceContextLoss();}catch{}}actor=null;renderer=null;}
+ let actor=null,renderer=null,closed=false,lost=false,lastAngle=NaN,lossHandler=null,productControl=null;
+ function dispose(){if(closed)return;closed=true;try{productControl?.dispose();}catch{}productControl=null;try{actor?.dispose();}catch{}if(renderer){try{renderer.domElement.removeEventListener('webglcontextlost',lossHandler);renderer.dispose();renderer.forceContextLoss();}catch{}}actor=null;renderer=null;}
  const check=()=>{if(signal?.aborted||closed)throw Error('Shop preview cancelled');};
  try{
   check();const {T,loader,loadActor,idlePose}=await dependencies(character,faceCore);check();actor=await loadActor({THREE:T,loader,signal});check();if(character==='gece'&&faceCore&&!actor.faceCoreActive)throw Error('Face Core preview mismatch');
@@ -34,6 +34,23 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     const size=Math.min(ctx.canvas.width,ctx.canvas.height);ctx.save();try{ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,(ctx.canvas.width-size)/2,(ctx.canvas.height-size)/2,size,size);}finally{ctx.restore();}return true;
    }catch{return false;}
   }
-  check();return Object.freeze({draw,dispose,faceCoreActive:actor.faceCoreActive===true});
+  async function selectProduct(id){
+   check();productControl?.dispose();productControl=null;lastAngle=NaN;
+   if(!id)return;
+   const {getProduct}=await import('./avatar-premium-catalog.mjs?v=24');check();
+   const p=getProduct(id);if(!p||p.character!==character)throw Error('Ürün bu karaktere uygun değil.');
+   let next;
+   if(p.slot==='hair'){
+    const {mountCityHair}=await import('./city-hair-selection.mjs?v=8');check();
+    next=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:p.style,color:'original',fit:[1,1,1,0,0]}});
+    if(!next)throw Error('Saç önizlemesi açılamadı.');
+   }else{
+    const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=39');check();
+    next=mountWardrobeLook(T,actor.model,character,{...emptyLook(),[p.slot]:p.collection});
+   }
+   if(closed||signal?.aborted){next.dispose();throw Error('Önizleme iptal edildi.');}
+   productControl=next;lastAngle=NaN;
+  }
+  check();return Object.freeze({draw,selectProduct,dispose,faceCoreActive:actor.faceCoreActive===true});
  }catch(error){dispose();throw error;}
 }
