@@ -5,6 +5,7 @@ on:
       - city-personal-homes-integration
       - city-personal-homes-release
       - city-home-motion-ui
+      - city-home-placement-preview
     paths:
       - 'home-*.js'
       - 'personal-homes.js'
