@@ -7,6 +7,8 @@ on:
       - 'public/party-lab/avatar-moonlight-*.mjs'
       - 'public/party-lab/avatar-head*.mjs'
       - 'public/party-lab/avatar-designed-headwear.mjs'
+      - 'public/party-lab/avatar-asset-headwear.mjs'
+      - 'public/party-lab/assets/premium-headwear/**'
       - 'public/party-lab/cosmetic-studio.html'
       - 'test/avatar-premium-*.test.mjs'
       - 'test/avatar-headwear-*.test.mjs'
@@ -27,7 +29,7 @@ jobs:
           node-version: '22'
       - name: Syntax and studio script checks
         run: |
-          for f in public/party-lab/avatar-premium-*.mjs public/party-lab/avatar-moonlight-*.mjs public/party-lab/avatar-head*.mjs public/party-lab/avatar-designed-headwear.mjs public/party-lab/city-premium-wardrobe.mjs; do node --check "$f" || exit 1; done
+          for f in public/party-lab/avatar-premium-*.mjs public/party-lab/avatar-moonlight-*.mjs public/party-lab/avatar-head*.mjs public/party-lab/avatar-designed-headwear.mjs public/party-lab/avatar-asset-headwear.mjs public/party-lab/city-premium-wardrobe.mjs; do node --check "$f" || exit 1; done
           node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('public/party-lab/cosmetic-studio.html','utf8'); const code=html.match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/)[1];fs.writeFileSync('/tmp/cosmetic-studio.mjs',code)"
           node --check /tmp/cosmetic-studio.mjs
       - name: Cosmetic unit tests
