@@ -5,8 +5,10 @@ import {HAIR_DYES} from './avatar-hair-dyes.mjs?v=1';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 const copy=v=>JSON.parse(JSON.stringify(v));
 const GOLGE_HAIR_STYLES=Object.freeze([['naturalLayers','Doğal Katmanlı'],['sideSweep','Yana Taranmış'],['shortCurls','Kısa Kıvırcık']]);
+const GECE_HAIR_STYLES=Object.freeze([['bunsNatural','Doğal çift topuz'],['longNatural','Uzun dalgalı'],['ponyNatural','At kuyruğu'],['bobNatural','Kısa bob']]);
+import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 export function wardrobeHairProducts(ch,ownedIds){
- const owned=new Set(ownedIds||[]),styles=ch==='golge'?GOLGE_HAIR_STYLES.filter(([id])=>owned.has('avatar.golge.hair.'+id)):[];
+ const owned=new Set(ownedIds||[]),styles=(ch==='golge'?GOLGE_HAIR_STYLES:ch==='gece'?GECE_HAIR_STYLES:[]).filter(([id])=>owned.has('avatar.'+ch+'.hair.'+id));
  return styles.length?[{id:'hair.none',slot:'hair',style:'none',label:'Saçsız',category:'Saç'},...styles.map(([style,label])=>({id:'hair.'+style,slot:'hair',style,label,category:'Saç'}))]:[];
 }
 export function wardrobeHairSelection(ch,ownedIds,style,color='original'){
@@ -16,6 +18,10 @@ export function wardrobeHairSelection(ch,ownedIds,style,color='original'){
 function hairArtwork(style,hex){
  const tone=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:'#513a32';
  const shapes={
+ bunsNatural:'<circle cx="16" cy="15" r="10"/><circle cx="48" cy="15" r="10"/><path d="M9 35Q6 13 32 12T55 35L45 29 32 21 18 29Z"/>',
+ longNatural:'<path d="M10 53Q2 37 9 19 14 5 32 8 52 7 56 23 62 43 54 57L42 53 45 32 32 19 19 32 22 53Z"/>',
+ ponyNatural:'<path d="M10 35Q5 13 27 9 48 3 54 26L46 34 33 18 17 30Z"/><path d="M47 17Q64 23 59 44L51 57 44 49Q55 32 47 17Z"/>',
+ bobNatural:'<path d="M8 44Q3 19 16 10 32 1 48 10 61 19 56 44L45 48 43 30 32 19 21 30 19 48Z"/>',
  none:'<path d="M19 37C19 18 45 18 45 37v6H19z" fill="#b89992" opacity=".65"/>',
  naturalLayers:'<path d="M8 32C5 14 19 6 32 9 45 5 60 17 56 36L48 46 44 32 37 24 32 17 27 25 18 32 15 46Z"/><path d="M31 12Q21 14 13 32M34 12Q47 16 52 33" stroke="#fff" stroke-opacity=".2" fill="none"/>',
  sideSweep:'<path d="M8 36C5 12 22 5 39 9Q60 14 56 37L49 32Q38 26 29 19L19 24 13 39Z"/><path d="M19 16Q35 10 51 26M22 20Q38 16 51 30" stroke="#fff" stroke-opacity=".2" fill="none"/>',
@@ -38,12 +44,18 @@ export async function createHomeLook(THREE,actor,data){
    if(hair&&(!nextHair||nextHair.style!==hairStyle)){hair.dispose();hair=null;hairStyle=null;}
    if(nextHair?.style&&nextHair.style!=='none'){
     if(!hair){
-     const {mountApprovedHair}=await import('./city-hair-selection.mjs?v=8');
+     const {mountApprovedHair,mountCityHair}=await import('./city-hair-selection.mjs?v=9');
      if(closed)throw Error('Gardırop kapalı.');
-     const candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
+     let candidate;
+     if(actor.character==='golge'){
+      candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
+      attachCityHairMotion(candidate.group,nextHair.style);
+     }else{
+      const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
+      candidate=await mountCityHair({THREE,loader:new GLTFLoader(),actor,character:actor.character,look:{...nextHair,fit:[1,1,1,0,0]}});
+      if(!candidate)throw Error('Saç modeli yüklenemedi.');
+     }
      if(closed){candidate.dispose();throw Error('Gardırop kapalı.');}
-     // Preserve dye shader materials through the city weather pass.
-     attachCityHairMotion(candidate.group,nextHair.style);
      hair=candidate;hairStyle=nextHair.style;
     }else hair.setColor(nextHair.color);
    }
@@ -86,7 +98,7 @@ export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,
  const sizeFor=()=>{const css=getComputedStyle(list),columns=css.gridTemplateColumns.split(' ').filter(Boolean).length||1,h=list.clientHeight-2,row=parseFloat(css.gridAutoRows)||70,gap=parseFloat(css.rowGap)||8;return columns*Math.max(1,Math.floor((h+gap)/(row+gap)))};
  const listObserver=new ResizeObserver(()=>{const n=sizeFor();if(n!==pageSize){pageSize=n;page=0;render()}});listObserver.observe(list);
  $('wardrobePrev').onclick=()=>{page--;render()};$('wardrobeNext').onclick=()=>{page++;render()};
- async function applyDraft(next){if(busy||closed)return;busy=true;render();try{await controller.apply(next);draft=next;status.textContent='Önizleme · Kombini uygula ile giy.';draw()}catch(e){status.textContent=e.message}finally{busy=false;render()}}
+ async function applyDraft(next){if(busy||closed)return;const resolved=reconcileHeadwear(next.items,next.hair?.style||'none');next.items=resolved.look;busy=true;render();try{await controller.apply(next);draft=next;status.textContent='Önizleme · Kombini uygula ile giy.';draw()}catch(e){status.textContent=e.message}finally{busy=false;render()}}
  async function select(p){if(busy||closed||p.legacy)return;const next=copy(draft);if(p.slot==='hair'){next.hair=wardrobeHairSelection(actor.character,data.owned,p.style,draft.hair?.color||'original');}else if(p.base){next.colors[p.slot]=draft.colors[p.slot]===p.color?'original':p.color;next.items[p.slot]='none'}else next.items[p.slot]=draft.items[p.slot]===p.collection?'none':p.collection;await applyDraft(next)}
  dyeSelect.onchange=()=>{if(busy||closed||!draft.hair?.style||draft.hair.style==='none')return;const next=copy(draft);next.hair=wardrobeHairSelection(actor.character,data.owned,draft.hair.style,dyeSelect.value);void applyDraft(next)};
  function render(){cancelAnimationFrame(thumbRAF);const epoch=++thumbEpoch,queue=[];list.replaceChildren();const hairTab=tab==='hair';search.style.display=hairTab?'none':searchDisplay;dyeSelect.style.display=hairTab?'block':'none';dyeSelect.value=draft.hair?.color||'original';dyeSelect.disabled=busy||!draft.hair?.style||draft.hair.style==='none';const view=wardrobePage(all,tab,hairTab?'':search.value,page,pageSize);page=view.index;for(const b of filter.children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));$('wardrobePage').textContent=(page+1)+' / '+view.pages;$('wardrobeCount').textContent=view.total+' parça';$('wardrobePrev').disabled=busy||page===0;$('wardrobeNext').disabled=busy||page===view.pages-1;for(const p of view.items){const b=document.createElement('button'),dot=document.createElement('span'),label=document.createElement('strong'),sub=document.createElement('small');b.type='button';b.className='wardrobeCard';const active=!p.legacy&&(p.slot==='hair'?draft.hair?.style===p.style:p.base?draft.items[p.slot]==='none'&&draft.colors[p.slot]===p.color:draft.items[p.slot]===p.collection);b.setAttribute('aria-pressed',String(active));b.disabled=busy||!!p.legacy;dot.className='wardrobeSwatch';const img=document.createElement('img');img.alt='';img.src='data:image/svg+xml,'+encodeURIComponent(p.slot==='hair'?hairArtwork(p.style,active?HAIR_DYES[draft.hair?.color]?.hex:null):itemArtwork(p));img.dataset.preview='illustration';dot.append(img);if(p.base)queue.push({p,img});b.dataset.product=p.id;label.textContent=p.label;sub.textContent=p.legacy?'3D modeli henüz yok':active?(p.slot==='hair'?'Üzerinde':'Üzerinde · Çıkart'):p.base?'Temel renk':'Modelde dene';b.title=p.label+(p.legacy?' · Henüz 3D modeli yok':p.base?' · Temel renk':' · Kategori görseli; gerçek ürünü karakterinde dene');b.append(dot,label,sub);if(active){const tick=document.createElement('span');tick.className='wardrobeTick';tick.textContent='✓';tick.setAttribute('aria-hidden','true');b.append(tick)}b.onclick=()=>void select(p);list.append(b)}if(!list.children.length){const empty=document.createElement('div');empty.className='wardrobeEmpty';empty.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM3 7l3-4h12l3 4M8 12h8"/></svg><strong>Bu kategoride parça bulunmuyor.</strong><small></small>';empty.querySelector('small').textContent=search.value.trim()?'Farklı bir arama yapabilirsin.':'Sahip olduğun yeni parçalar burada görünecek.';list.append(empty)}const nextThumb=()=>{if(closed||epoch!==thumbEpoch||!queue.length)return;const {p,img}=queue.shift();const url=thumbnails.image(p);if(url&&img.isConnected){img.src=url;img.dataset.preview='model'}if(queue.length)thumbRAF=requestAnimationFrame(nextThumb)};if(queue.length)thumbRAF=requestAnimationFrame(nextThumb);$('wardrobeApply').disabled=busy;$('wardrobeClose').disabled=busy;$('wardrobeClear').disabled=busy}
