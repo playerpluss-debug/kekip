@@ -140,3 +140,26 @@ dialog.gc-panel::backdrop{background:#13091ecf}
  .gc-panel .gc-key{display:none}
 }
 @media(prefers-reduced-motion:reduce){.gc-panel .gc-filter,.gc-panel #game-list .gc-card{transition:none}}
+
+/* All games, no category navigation. Keep the original royal stage. */
+.gc-panel #game-list.gc-grid{top:19.5%;bottom:16.1%;left:14.1%;right:14.1%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:.78cqw;align-content:stretch;overflow:hidden;padding:2px}
+.gc-panel #game-list .gc-card{display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:clamp(6px,.95cqw,13px)}
+.gc-panel #game-list .gc-card:nth-child(13){grid-column:2}
+.gc-panel #game-list .gc-card:nth-child(14){grid-column:3}
+.gc-panel .gc-cover{flex:1;min-height:0;aspect-ratio:auto}
+.gc-panel .gc-card-info{flex:0 0 auto;min-height:2.8cqw;padding:.33cqw .55cqw;gap:.5cqw}
+.gc-panel .gc-card-icon{width:1.65cqw;height:1.65cqw}
+.gc-panel .gc-card strong{font-size:clamp(9px,1.12cqw,16px);line-height:1.13}
+.gc-panel .gc-play{font-size:1.7cqw}
+.gc-panel .gc-live{position:absolute;top:.45cqw;right:.45cqw;padding:.24cqw .7cqw;border-radius:999px;background:linear-gradient(160deg,#f5c9ff,#c66cf2);color:#2f0c48;border:1px solid #fff0ff;font-weight:800;font-size:clamp(9px,.92cqw,13px);box-shadow:0 0 8px #d987ffb0}
+.gc-panel #game-list a.gc-card{border-color:#e2adff;box-shadow:0 0 10px #c36deb55}
+@media(max-width:700px) and (orientation:portrait){
+ .gc-panel #game-list.gc-grid{position:relative;inset:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:9px;align-content:start;overflow:auto}
+ .gc-panel #game-list .gc-card:nth-child(n){grid-column:auto}
+ .gc-panel .gc-cover{flex:auto;aspect-ratio:1.85}
+ .gc-panel .gc-card-info{min-height:36px;padding:7px 8px;gap:6px}
+ .gc-panel .gc-card-icon{width:18px;height:18px}
+ .gc-panel .gc-card strong{font-size:12px}
+ .gc-panel .gc-live{top:5px;right:5px;padding:3px 8px;font-size:10px}
+ .gc-panel .gc-play{font-size:20px}
+}
