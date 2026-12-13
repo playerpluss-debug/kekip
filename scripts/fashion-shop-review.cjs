@@ -31,9 +31,9 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
   const totals=await page.evaluate(async()=>{
-   const m=await import('./city-kekip-shop-ui.mjs?v=8-fashion');
+   const m=await import('./city-kekip-shop-ui.mjs?v=9-ownership');
    window.qa={character:'golge',requests:[],shop:null};
-   window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestFurniture:async(action)=>{window.qa.requests.push(action);if(action!=='home-furniture-list')throw Error('Unexpected purchase');return {username:'qa',catalog:[{id:'test-sofa',name:'Test koltuk',category:'Oturma',price:50}],owned:[],balance:500,saleEnabled:false}}});
+   window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>({character:ch,owned:ch==='golge'?['avatar.golge.hair.shortCurls','avatar.gece.hair.longNatural']:[]}),requestFurniture:async(action)=>{window.qa.requests.push(action);if(action!=='home-furniture-list')throw Error('Unexpected purchase');return {username:'qa',catalog:[{id:'test-sofa',name:'Test koltuk',category:'Oturma',price:50}],owned:[],balance:500,saleEnabled:false}}});
    const golge=m.shopProducts('all','golge'),gece=m.shopProducts('all','gece');
    if([...golge,...gece].some(p=>p.saleEnabled||p.price!==null))throw Error('Sale unexpectedly enabled');
    window.qa.shop.open('hair');
@@ -42,12 +42,15 @@ const server=http.createServer((req,res)=>{
   assert.equal(totals.golgeHair,3);assert.equal(totals.geceHair,4);
   const dialog=page.locator('#kekipFashionShop'),buy=dialog.getByRole('button',{name:'Satın Al',exact:true});
   async function select(name){
-   await dialog.getByRole('button',{name,exact:true}).click();
-   await page.waitForFunction(()=>{const c=document.querySelector('#kekipFashionShop canvas');if(!c)return false;const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return data.some((v,i)=>i%4===3&&v>200)},null,{timeout:90000});
+   const card=dialog.getByRole('button',{name,exact:true});
+   const id=await card.getAttribute('data-product-id');await card.click();
+   await page.waitForFunction(id=>document.querySelector('#kekipFashionShop canvas')?.dataset.productReady===id,id,{timeout:90000});
+   await card.locator('img.kf-real-thumb').waitFor();
    assert.equal(await buy.isDisabled(),true);
   }
-  async function capture(name){await dialog.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
+  async function capture(name){await page.waitForTimeout(250);const overflow=await dialog.evaluate(el=>el.scrollWidth-el.clientWidth);assert.ok(overflow<=2,'horizontal dialog overflow: '+overflow);await dialog.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   assert.equal(await dialog.locator('.kf-card').count(),3);
+  await dialog.locator('[data-product-id="avatar.golge.hair.shortCurls"] .kf-owned').waitFor();assert.equal(await dialog.locator('.kf-card .kf-owned').count(),1);
   await select('Kısa Kıvırcık');await capture('shop-golge-curls');
   await dialog.getByRole('button',{name:'Üst giyim',exact:true}).click();await select('Oversize Sokak Ceketi');await capture('shop-golge-jacket');
   await page.setViewportSize({width:390,height:844});await capture('shop-mobile');
@@ -63,7 +66,7 @@ const server=http.createServer((req,res)=>{
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.qa.requests),['home-furniture-list']);
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,ownershipVerified:true,actualViewedThumbnails:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
