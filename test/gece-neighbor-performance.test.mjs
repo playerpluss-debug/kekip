@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -37,4 +37,13 @@ test('startup timing never mutates the frozen native actor facade',()=>{
  assert.equal(timed.model,model);assert.equal(timed.ready,true);assert.deepEqual(timed.loadTiming,{fetchMs:1,geometryMs:2});
  assert.equal(Object.hasOwn(actor,'loadTiming'),false);assert.ok(Object.isFrozen(timed)&&Object.isFrozen(timed.loadTiming));
  timed.dispose();assert.equal(timed.ready,false);
+});
+
+test('radius rejection preserves original sample inclusion and exact accepted weights',()=>{
+ for(const radius of [.0001,.035,1,3.2])for(let i=0;i<15000;i++){
+  const dx=Math.sin(i*.79)*radius*2,dy=Math.cos(i*.31)*radius*2,dz=Math.sin(i*.13)*radius*2;
+  const original=Math.hypot(dx,dy,dz)/radius,fast=boundedRadiusDistance(dx,dy,dz,radius);
+  assert.equal(fast<1,original<1);if(original<1)assert.equal(fast,original);
+ }
+ for(const d of [1-Number.EPSILON,1,1+Number.EPSILON])assert.equal(boundedRadiusDistance(d,0,0,1),Math.hypot(d,0,0));
 });

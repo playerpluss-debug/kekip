@@ -81,6 +81,13 @@ export function createVertexNeighborSearch(position,indices){
 }
 // Normalize each seam vertex once, preserving the original summation order
 // and angular threshold; do not round intermediate normals.
+// The original weighted radius passes use Math.hypot for accepted samples.
+// Reject clearly outside points with a cheap squared-distance check first.
+// A conservative floating-point margin preserves all boundary decisions.
+export function boundedRadiusDistance(dx,dy,dz,radius){
+ const squared=dx*dx+dy*dy+dz*dz,limit=radius*radius;
+ return squared>limit*(1+1e-12)?Infinity:Math.hypot(dx,dy,dz)/radius;
+}
 export function smoothSeamNormals(THREE,source,groups,target,threshold){
  for(const ids of groups.values()){
   if(ids.length<2)continue;
@@ -300,7 +307,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
      let total=0,rr=0,gg=0,bb=0,ww=0;
      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
       for(const k of bins.get(key(cx+a,cy+b,cz+c))||[]){
-       const d=Math.hypot(pos.getX(k)-x,pos.getY(k)-y,pos.getZ(k)-z)/radius;
+       const d=boundedRadiusDistance(pos.getX(k)-x,pos.getY(k)-y,pos.getZ(k)-z,radius);
        if(d>=1)continue;
        const w=(1-d)**2*originalWeights[k],j=k*source.itemSize;
        total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;ww+=originalWeights[k]*w;
@@ -503,7 +510,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     const sampleKey=key(q.x,q.y,q.z),cached=sampleCache.get(sampleKey);if(cached)return cached;
     const [x,y,z]=cell(q.x,q.y,q.z);let total=0,rr=0,gg=0,bb=0;
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+b,z+c))||[]){
-     const d=Math.hypot(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z)/radius;
+     const d=boundedRadiusDistance(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z,radius);
      if(d>=1)continue;const w=(1-d)**2,j=i*hc.itemSize;total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;
     }
     const result=total>1e-8?[rr/total,gg/total,bb/total]:palette;
@@ -785,8 +792,8 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
       const mask=clamp((w.getX(i)-.45)/.55,0,1);if(mask<=0)continue;
       const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[x,y,z]=cell(q),sum=new THREE.Vector3();let total=0;
       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of cells.get(key(x+a,y+b,z+c))||[]){
-       const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(hp,j))/radius;if(d>=1)continue;
-       const k=(1-d)**2;sum.addScaledVector(new THREE.Vector3().fromBufferAttribute(hn,j),k);total+=k;
+       const dx=q.x-hp.getX(j),dy=q.y-hp.getY(j),dz=q.z-hp.getZ(j),d=Math.sqrt(dx*dx+dy*dy+dz*dz)/radius;if(d>=1)continue;
+       const k=(1-d)**2;sum.x+=hn.getX(j)*k;sum.y+=hn.getY(j)*k;sum.z+=hn.getZ(j)*k;total+=k;
       }
       if(total<1e-8||sum.lengthSq()<1e-8)continue;
       const normal=new THREE.Vector3().fromBufferAttribute(n,i).applyMatrix3(normalToHead).normalize();
@@ -873,9 +880,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     const h=(p.getY(i)-box.min.y)/extent.y,r=colors[i*3],gg=colors[i*3+1],b=colors[i*3+2];
     if(isHead&&(h<=.48||h>=.81))continue;
     if(!isHead&&(gg>r+.015&&gg>b+.015))continue;
-    const [x,y,z]=coords(i);let total=0,marked=0,sr=0,sg=0,sb=0;
+    const [x,y,z]=coords(i),px=p.getX(i),py=p.getY(i),pz=p.getZ(i);let total=0,marked=0,sr=0,sg=0,sb=0;
     for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
-     const distance=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+     const distance=boundedRadiusDistance(p.getX(j)-px,p.getY(j)-py,p.getZ(j)-pz,radius);
      if(distance>=1)continue;const w=(1-distance)**2;
      total+=w;marked+=w*pigment[j];sr+=w*colors[j*3];sg+=w*colors[j*3+1];sb+=w*colors[j*3+2];
     }
@@ -913,9 +920,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(gg>r+.012&&gg>b+.012)continue;
    const pale=smooth((Math.min(r,gg,b)-.54)/.24);
    if(pale<=.001||weights[i]>.9)continue;
-   const [x,y,z]=cell(i);let total=0,skinTotal=0,sr=0,sg=0,sb=0;
+   const [x,y,z]=cell(i),px=p.getX(i),py=p.getY(i),pz=p.getZ(i);let total=0,skinTotal=0,sr=0,sg=0,sb=0;
    for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
-    const dist=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+    const dist=boundedRadiusDistance(p.getX(j)-px,p.getY(j)-py,p.getZ(j)-pz,radius);
     if(dist>=1)continue;const k=(1-dist)**2;total+=k;
     const sw=k*smooth((weights[j]-.55)/.4);
     skinTotal+=sw;sr+=sw*colors[j*3];sg+=sw*colors[j*3+1];sb+=sw*colors[j*3+2];
@@ -1295,11 +1302,11 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     const q=local.clone().applyMatrix4(toHead),[x,y,z]=seamCell(q);
     let total=0,best=Infinity,near=-1;const tone=new THREE.Vector3();
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(const j of seamBins.get([x+dx,y+dy,z+dz].join(':'))||[]){
-     const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(shp,j));
+     const ax=q.x-shp.getX(j),ay=q.y-shp.getY(j),az=q.z-shp.getZ(j),d=Math.sqrt(ax*ax+ay*ay+az*az);
      if(d>=seamReach)continue;
      if(d<best){best=d;near=j;}
      const w=(1-d/seamReach)**2;
-     tone.addScaledVector(new THREE.Vector3(shc.getX(j),shc.getY(j),shc.getZ(j)),w);total+=w;
+     tone.x+=shc.getX(j)*w;tone.y+=shc.getY(j)*w;tone.z+=shc.getZ(j)*w;total+=w;
     }
     if(!total||near<0)continue;
     const t=clamp(1-best/seamReach,0,1),w=t*t*(3-2*t);
