@@ -88,7 +88,7 @@ export function buildGolgeSideSweep(T,model){
   // Tuck the root into the underlying hair, with a gradual emergence.
   const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
-  return [.68+.23*tone+.048*Math.cos(k*6.283)+shine,alpha];
+  return [.65+.245*tone+.058*Math.cos(k*6.283)+.018*Math.sin(k*1.37+t*8)+shine,alpha];
  });
  const napeMap=makeTexture(256,512,(u,t)=>{
   const width=1-.18*smooth(.60,1,t),x=(u-.5)/width+.5;
@@ -220,7 +220,7 @@ export function buildGolgeSideSweep(T,model){
  // Narrow side of the part: short hair sweeps down toward the left temple.
  for(let i=0;i<15;i++){
   const z=.57-i*.069+.023*Math.sin(i*1.7),part=-.40+.055*Math.sin(z*3);
-  const endX=-.81-.075*hash(i+201),endZ=z-.12-.095*hash(i+202);
+  const endX=-.81-.055*hash(i+201),endZ=Math.max(-.74,z-.12-.075*hash(i+202));
   card([[part+.045*Math.sin(i*1.2),z+.019*Math.cos(i*2.1)],[part-.13,z+.075],[-.70,z-.045], [endX,endZ]],
    .098+.018*hash(i+98),.017+.005*hash(i+103),.18+.012*hash(i+6),i*.91,'outer');
  }
@@ -249,9 +249,20 @@ export function buildGolgeSideSweep(T,model){
   [[-.06,.49],[.28,.66],[.62,.40],[.89,.04],.070,.093]
  ];
  waves.forEach((p,i)=>card(p.slice(0,4),p[4],p[5],.235+.01*i,i*.9,'fringe'));
+ // Fine, short finishing ribbons follow the swept fringe rather than
+ // drawing another solid horizontal hairline. Stagger the exposed tips.
+ const hairlineFinish=[
+  [[-.36,.57],[-.43,.69],[-.51,.76],[-.57,.76]],
+  [[-.30,.67],[-.37,.79],[-.42,.88],[-.45,.89]],
+  [[-.22,.69],[-.14,.85],[-.07,.94],[.02,.96]],
+  [[-.10,.67],[.06,.84],[.20,.96],[.32,.92]],
+  [[.08,.61],[.25,.76],[.43,.86],[.55,.76]],
+  [[.25,.48],[.43,.64],[.61,.67],[.73,.57]]
+ ];
+ hairlineFinish.forEach((p,i)=>card(p,.026+.009*hash(i+801),.038+.012*hash(i+812),.19+.018*hash(i+822),i*.87,'base'));
  // Rear crown follows the sweep into the nape, without a central seam.
  for(let i=0;i<12;i++){
-  const x=-.49+i*.082,z=-.27+.055*Math.sin(i*.83),endX=x*.82+.08,endZ=-.86-.09*hash(i+211);
+  const x=-.49+i*.082,z=-.27+.055*Math.sin(i*.83),endX=x*.70+.07,endZ=-.84-.06*hash(i+211);
   card([[x,z],[x+.12,z-.20],[endX+.045,-.70],[endX,endZ]],.091+.008*hash(i+70),.026+.006*hash(i+71),.17+.017*hash(i+22),i*.9,'crown');
  }
  const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
