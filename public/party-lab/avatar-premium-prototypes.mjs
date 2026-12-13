@@ -1,5 +1,5 @@
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
-import {calibratedHeadMatrix} from './avatar-head-measurements.mjs?v=1';
+import {calibratedHeadMatrix,measureEarAttachments} from './avatar-head-measurements.mjs?v=2';
 // Three distinct lightweight collection prototypes; no changes to the actor's rig.
 export const PREMIUM_PROTOTYPES=Object.freeze({
  neon:{character:'gece',label:'Neon Diva',palette:[0x23263c,0x423466,0x27e3d6,0xe951bb]},
@@ -83,13 +83,18 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
   const accent=own(new T.MeshStandardMaterial({color:config.palette[3],roughness:.4,metalness:.15}));
   const add=(geometry,material,x,y,z)=>{const m=new T.Mesh(own(geometry),material);m.position.set(x,y,z);root.add(m);return m;};
   if(id==='neon'){
-   if(accessories.includes('earrings'))for(const sign of [-1,1]){
-    const cuff=add(new T.TorusGeometry(.016,.003,8,24),metal,sign*.093,eyeY-.033,.004);cuff.rotation.y=sign*.65;
-    const drop=add(new T.BoxGeometry(.007,.025,.008),accent,sign*.095,eyeY-.055,.004);drop.rotation.z=sign*.18;
+   if(accessories.includes('earrings')){
+    const anchors=measureEarAttachments(T,model,ch,root.matrix);
+    for(const sign of [-1,1]){
+     const q=anchors[sign<0?0:1];
+     add(new T.SphereGeometry(.004,12,8),metal,q.x,q.y,q.z);
+     const cuff=add(new T.TorusGeometry(.012,.0025,8,24),metal,q.x,q.y-.012,q.z);cuff.rotation.y=sign*.65;
+     const drop=add(new T.BoxGeometry(.007,.018,.007),accent,q.x,q.y-.031,q.z);drop.rotation.z=sign*.18;
+    }
    }
    if(accessories.includes('clip')){const clip=add(new T.BoxGeometry(.034,.009,.007),metal,.065,top-.047,.073);clip.rotation.z=-.4;}
   }else if(id==='guardian'){
-   if(accessories.includes('earrings')){const plate=add(new T.CylinderGeometry(.022,.022,.006,6),metal,.093,eyeY-.027,.004);plate.rotation.z=Math.PI/2;add(new T.OctahedronGeometry(.009),accent,.098,eyeY-.05,.004);}
+   if(accessories.includes('earrings')){const q=measureEarAttachments(T,model,ch,root.matrix)[1];const plate=add(new T.CylinderGeometry(.014,.014,.004,6),metal,q.x,q.y,q.z);plate.rotation.z=Math.PI/2;add(new T.OctahedronGeometry(.007),accent,q.x+.003,q.y-.018,q.z);}
    if(accessories.includes('clip')){const insignia=add(new T.BoxGeometry(.026,.012,.005),dark,.05,top-.035,.085);insignia.rotation.z=-.25;}
   }else if(accessories.includes('hat')){
    // Low profile rounded brow band and peak, rather than a full helmet.
