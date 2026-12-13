@@ -83,6 +83,21 @@ export function buildGolgeHairCards(T,model){
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
   return [.68+.23*tone+.048*Math.cos(k*6.283)+shine,alpha];
  });
+ const napeMap=makeTexture(256,512,(u,t)=>{
+  const width=1-.18*smooth(.60,1,t),x=(u-.5)/width+.5;
+  const k=(x+.012*Math.sin(t*6))*108,cell=Math.floor(k);
+  let density=0,tone=0;
+  for(let j=cell-2;j<=cell+2;j++){
+   if(j<0||j>=108)continue;
+   const pos=j+.18+.64*hash(j+3),end=.89+.11*hash(j+119);
+   const d=Math.abs(k-pos-.09*Math.sin(t*9+j));
+   const fiber=(1-smooth(.30,.72,d))*(1-smooth(end-.035,end+.025,t));
+   density=Math.max(density,fiber);tone=Math.max(tone,fiber*(.20+.80*hash(j+271)));
+  }
+  const edge=smooth(.008,.065,x)*smooth(.008,.065,1-x);
+  const core=(1-smooth(.86,1,t))*edge;
+  return [.69+.21*tone+.035*Math.cos(k*TAU),Math.max(core,density*edge)*smooth(.005,.075,t)*(1-smooth(.965,1,t))];
+ });
  const rootMap=makeTexture(256,256,(u,t)=>{
   const a=u*TAU,flow=71*a+4*Math.sin(t*5+a);
   return [.76+.07*Math.cos(flow)+.035*Math.cos(113*a-3*t),1];
@@ -123,7 +138,7 @@ export function buildGolgeHairCards(T,model){
   mesh('Textured_Scalp',xyz,rgb,uv,core,rootMap,.91);
   mesh('Scalp_Feathered_Nape',xyz,rgb,uv,feather,rootMap,.91,false,true);
  }
- const xyz=[],rgb=[],uv=[],idx=[],rows=28,cols=8;
+ const xyz=[],rgb=[],uv=[],idx=[],napeIdx=[],rows=28,cols=8;
  const cubic=(a,b,c,d,t)=>{const v=1-t;return v*v*v*a+3*v*v*t*b+3*v*t*t*c+t*t*t*d;};
  function card(path,width,lift,shade,phase,kind='outer'){
   cardCount++;
@@ -132,8 +147,8 @@ export function buildGolgeHairCards(T,model){
   for(let j=0;j<=rows;j++){
    const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.015)),b=at(Math.min(1,t+.015));
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
-   const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-.43*smooth(.49,1,t));
    const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown',fill=kind==='napeFill',nape=kind==='nape'||fill;
+   const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-(nape?.23:.43)*smooth(.49,1,t));
    const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:crown?.025:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
    const variation=.012*Math.sin(phase)*Math.sin(Math.PI*t);
    for(let k=0;k<=cols;k++){
@@ -146,12 +161,13 @@ export function buildGolgeHairCards(T,model){
     const camber=(outer?.028:fringe?.034:crown?.018:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
-    q.addScaledVector(d,h*(fill?Math.max(.012,radial*(1-.42*smooth(.50,.95,t))+.012):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
+    q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
     const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f,.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
-  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=start+j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
+  const target=kind==='nape'||kind==='napeFill'?napeIdx:idx;
+  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=start+j*(cols+1)+k,b=a+cols+1;target.push(a,b,a+1,a+1,b,b+1);}
  }
  // Short, rounded nape: long rear layers end inside the feathered scalp,
  // while staggered shallow finishing cards soften the edge.
@@ -232,6 +248,8 @@ export function buildGolgeHairCards(T,model){
  }
  const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
  cards.material.alphaToCoverage=true;
+ const napeCards=mesh('Soft_Nape_Hair_Cards',xyz,rgb,uv,napeIdx,napeMap,.82,true);
+ napeCards.material.alphaToCoverage=true;
  group.userData.hairMethod='alpha-textured-curved-cards';group.userData.cardCount=cardCount;
  m.head.add(group);
  let disposed=false;
