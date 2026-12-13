@@ -112,7 +112,9 @@ async function main(){
    await a.keyboard.press('Space');
    await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.phase==='air',null,{timeout:15000});
    await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
-   await a.locator('#city30Jump').click();
+   // Desktop jump is keyboard-only; check that the retired button stays removed.
+   assert.equal(await a.locator('#city30Jump').count(),0);
+   await a.keyboard.press('Space');
    await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action==='jump',null,{timeout:15000});
    await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
    const bench=await a.evaluate(()=>{const o=W.objects.find(o=>o.action==='sit'&&o.kind!=='cafeSeat');if(!o)return null;activity={kind:'sit',id:o.id,start:performance.now(),direction:interactionDirection(o)};return o.id;});
@@ -123,7 +125,7 @@ async function main(){
    await a.screenshot({path:'qa-avatar30-seated.png'});
    await a.evaluate(()=>{activity=null;});
    await a.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
-   console.log('PASS Avatar30 city Space, jump button and seated rendering lifecycle');
+   console.log('PASS Avatar30 city keyboard jump, retired button and seated rendering lifecycle');
    const pilot=await a.evaluate(()=>window.KEKIPCity30Pilot.stats);
    assert.equal(pilot.failed,false);assert.ok(pilot.renderer.renders>0);
    assert.deepEqual(cityErrors,[]);
