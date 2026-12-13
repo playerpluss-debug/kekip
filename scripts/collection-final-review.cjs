@@ -54,7 +54,7 @@ const server=http.createServer((req,res)=>{
    const products=catalog.filter(p=>p.character===ch&&p.collection===id);
    for(const p of products){
     const select=page.locator('#premiumSlots select[aria-label="'+p.category+'"]');
-    assert.equal(await select.inputValue(),id,p.id);
+    assert.equal(await select.inputValue(),p.slot==='clip'?'none':id,p.id);
     assert.equal(p.saleEnabled,false);
    }
    await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
@@ -69,9 +69,13 @@ const server=http.createServer((req,res)=>{
    // Each separate product must be removable and re-applicable.
    for(const p of products){
     const slot=page.locator('#premiumSlots select[aria-label="'+p.category+'"]');
+    const hat=page.locator('#premiumSlots select[aria-label="Şapka"]');
+    // Hair clip and hat are intentionally mutually exclusive.
+    if(p.slot==='clip')await hat.selectOption('none');
     await slot.selectOption('none');assert.equal(await slot.inputValue(),'none',p.id);
     await slot.selectOption(id);assert.equal(await slot.inputValue(),id,p.id);
     assert.doesNotMatch(await page.locator('#collectionStatus').innerText(),/uygulanamadı|yüklenemedi/i);
+    if(p.slot==='clip'){await hat.selectOption(id);assert.equal(await slot.inputValue(),'none',p.id+' mutually exclusive');}
     checked.push(p.id);
    }
    await page.locator('#'+id).click();
