@@ -738,8 +738,14 @@ test('City Arena reserves eight stable seats and requires server-confirmed readi
  assert.equal((await host.send('start')).ok,false);
  assert.equal((await players[2].send('ready',{ready:true})).ok,true);
  assert.equal((await host.send('start')).ok,true);
- assert.equal(host.latest().phase,'round');
+ assert.equal(host.latest().phase,'countdown');
+ assert.equal(host.latest().deadline,h.now()+3000);
+ assert.equal(host.latest().challenge,null);
  assert.equal((await host.send('ready',{ready:false})).ok,false);
+ assert.equal((await host.send('action',{round:1})).ok,false);
+ h.tick(host.latest().deadline-1);assert.equal(host.latest().phase,'countdown');
+ h.tick(host.latest().deadline);assert.equal(host.latest().phase,'round');
+ assert.equal(host.latest().number,1);
 });
 
 test('City lobby cosmetic preview accepts only known bounded appearance values',()=>{
@@ -751,4 +757,13 @@ test('City lobby cosmetic preview accepts only known bounded appearance values',
  assert.equal(cleanLobbyPreview('gece',{hair:{style:'https://example.com/hair.glb',color:'plum',fit:[1,1,1,0,0]}}).hair,null);
  assert.equal(cleanLobbyPreview('golge',{face:{iris:'fake',shape:'almond',brow:'natural'}}).face,null);
  assert.equal(cleanLobbyPreview('gece',null),null);
+});
+
+test('City Arena cancels countdown on disconnect without match results',async()=>{
+ const h=harness(),a=await h.connect('cityA'),b=await h.connect('cityB');
+ const code=(await a.send('create',{city:true})).code;await b.send('join',{code});
+ await a.send('ready',{ready:true});await b.send('ready',{ready:true});await a.send('start');
+ assert.equal(a.latest().phase,'countdown');b.disconnect();
+ assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().number,0);assert.equal(a.latest().results,null);
+ assert.ok(a.latest().players.every(p=>!p.ready));h.tick(h.now()+4000);assert.equal(a.latest().phase,'lobby');
 });
