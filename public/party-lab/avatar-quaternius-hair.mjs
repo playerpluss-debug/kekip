@@ -6,15 +6,8 @@ export const HAIR_CATALOG=Object.freeze({
  longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',assetVersion:'4133d65fd944',fitTag:'gece-natural-50-final-v1'},
  ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',assetVersion:'98c15f38c318',fitTag:'gece-natural-50-final-v1'},
  bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',assetVersion:'13d9fb745c0c',fitTag:'gece-natural-50-final-v1'},
- messyNatural:{label:'Dağınık katmanlı',character:'golge',file:'Golge_Daginik.glb',assetVersion:'29e3af60a124',fitTag:'golge-ortak-core-v1'},
- curtainNatural:{label:'Orta ayrım (Curtain)',character:'golge',file:'Golge_Orta_Ayrim.glb',assetVersion:'c61d6f018db9',fitTag:'golge-ortak-core-v1'},
- shortNatural:{label:'Modern kesim (Fade)',character:'golge',file:'Golge_Modern_Kisa.glb',assetVersion:'62ad38f2486e',fitTag:'golge-ortak-core-v1'},
- manBunNatural:{label:'Erkek topuzu (Man Bun)',character:'golge',file:'Golge_Topuz.glb',assetVersion:'2d5184f52e54',fitTag:'golge-ortak-core-v1'},
- wolfNatural:{label:'Kurt kesim (Wolf Cut)',character:'golge',file:'Golge_Kurt_Kesim.glb',assetVersion:'2ae50fa0421f',fitTag:'golge-ortak-core-v1'},
- partedNatural:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Golge_Yandan_Ayrilmis.glb',assetVersion:'8fca24fc3923',fitTag:'golge-ortak-core-v1',archived:true},
  long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb',archived:true},
  buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb',archived:true},
- parted:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Hair_SimpleParted.glb',archived:true}
 });
 // Conservative screenshot-based calibration; final scalp clearance needs visual approval.
 export const HAIR_FIT_PRESETS=Object.freeze({
