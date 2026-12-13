@@ -21,22 +21,26 @@ export function mountExtraAccessory(T,model,ch,id,slot){
    // Measure a cross-section of the actual scalp at the band height, not
    // the maximum width of the entire head. Build the cap down to this band.
    const {rise,middle,top}=measurement,p=shell.geometry.getAttribute('position'),v=new T.Vector3();
-   const hair=id==='moonlight'?model.getObjectByName(ch+'_PreFitted_Hair'):null;
-   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):.30),section=new T.Box3();
-   for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-y)<rise*.12)section.expandByPoint(v);}
+   const hair=(id==='moonlight'||id==='guardian')?model.getObjectByName(ch+'_PreFitted_Hair'):null;
+   const hairPoints=[],scalpPoints=[],q=new T.Vector3();
+   // Cache donor-local samples once, then measure all cap sections from them.
+   for(let i=0;i<p.count;i++)scalpPoints.push(shell.getVertexPosition(i,v).clone());
    if(hair){
-    // Sample only hair close to the crown band, in the same shell coordinates.
     model.updateWorldMatrix(true,true);
-    const inv=shell.matrixWorld.clone().invert(),q=new T.Vector3();
+    const inv=shell.matrixWorld.clone().invert();
     hair.traverse(mesh=>{
      const a=mesh.geometry?.getAttribute('position');if(!mesh.isMesh||!a)return;
      const toShell=inv.clone().multiply(mesh.matrixWorld);
      for(let i=0;i<a.count;i++){
       q.fromBufferAttribute(a,i).applyMatrix4(toShell);
-      if(Math.abs(q.y-y)<rise*.13)section.expandByPoint(q);
+      if(q.y>=middle.y-rise*.2&&q.y<=top+rise*.8)hairPoints.push(q.clone());
      }
     });
    }
+   const points=[...scalpPoints,...hairPoints];
+   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):.30),section=new T.Box3();
+   const slice=(yy,tolerance,box)=>{for(const q of points)if(Math.abs(q.y-yy)<tolerance)box.expandByPoint(q);return box;};
+   slice(y,rise*.12,section);
    if(section.isEmpty())throw Error('Baş aksesuarı kesiti bulunamadı.');
    const sc=section.getCenter(new T.Vector3()),ss=section.getSize(new T.Vector3());
    const w=Math.max(ss.x*.5,.001)*1.075,d=Math.max(ss.z*.5,.001)*1.075;
@@ -58,12 +62,12 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     // Fit a smooth shell above the scalp, using measured horizontal slices
     // to avoid a floating brim or an oversized sphere.
     const positions=[],indices=[],rings=16,segments=48;
+    const hairTop=hairPoints.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,hairTop)+rise*.13;
     for(let j=0;j<=rings;j++){
-     const t=j/rings,yy=y+(top+rise*.12-y)*t,b=new T.Box3();
-     for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-yy)<rise*.075)b.expandByPoint(v);}
+     const t=j/rings,yy=y+(capTop-y)*t,b=slice(yy,rise*.085,new T.Box3());
      const fallback=Math.sqrt(Math.max(0,1-t*t)),bc=b.isEmpty()?sc:b.getCenter(new T.Vector3()),bs=b.isEmpty()?null:b.getSize(new T.Vector3());
      const taper=j===rings?0:1;
-     const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.055:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.055:0);
+     const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.075:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.075:0);
      for(let k=0;k<=segments;k++){
       const a=k/segments*Math.PI*2;positions.push(bc.x+rx*Math.cos(a),yy,bc.z+rz*Math.sin(a));
       if(j<rings&&k<segments){const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
