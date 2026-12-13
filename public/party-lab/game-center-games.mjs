@@ -1,100 +1,102 @@
+/* City games stay unavailable until their dedicated playable scene is explicitly registered. */
 export const games=Object.freeze([
   {
     "id": "battleship",
     "title": "Amiral Battı",
-    "href": "/city-tools.html?lobby=battleship",
     "category": "Strateji",
-    "cover": "/images/amiral-batti.webp"
+    "cover": "/images/amiral-batti.webp",
+    "scene": null
   },
   {
     "id": "football",
     "title": "KEKIP Football",
-    "href": "/football.html",
     "category": "Spor",
-    "cover": "/images/futbol-kariyer.webp"
+    "cover": "/images/futbol-kariyer.webp",
+    "scene": null
   },
   {
     "id": "late-answer",
     "title": "Geç Cevap",
-    "href": "/late-answer.html",
     "category": "Parti",
-    "cover": "/images/gecikmeli-cevap-lobi.webp"
+    "cover": "/images/gecikmeli-cevap-lobi.webp",
+    "scene": null
   },
   {
     "id": "arena",
     "title": "Arena",
-    "href": "/arena.html",
     "category": "Rekabet",
-    "cover": "/images/kekip-arena-splash.webp"
+    "cover": "/images/kekip-arena-splash.webp",
+    "scene": null
   },
   {
     "id": "mikrofon-sende",
     "title": "Mikrofon Sende",
-    "href": "/mikrofon-sende.html",
     "category": "Parti",
-    "cover": "/images/mikrofon-sende.webp"
+    "cover": "/images/mikrofon-sende.webp",
+    "scene": null
   },
   {
     "id": "mahkeme",
     "title": "Mahkeme",
-    "href": "/mahkeme.html",
     "category": "Parti",
-    "cover": "/images/mahkeme.webp"
+    "cover": "/images/mahkeme.webp",
+    "scene": null
   },
   {
     "id": "acik-artirma",
     "title": "Açık Artırma",
-    "href": "/acik-artirma.html",
     "category": "Parti",
-    "cover": "/images/acik-artirma.webp"
+    "cover": "/images/acik-artirma.webp",
+    "scene": null
   },
   {
     "id": "ayni-kafadayiz",
     "title": "Aynı Kafadayız",
-    "href": "/ayni-kafadayiz.html",
     "category": "Parti",
-    "cover": "/images/ayni-kafadayiz.webp"
+    "cover": "/images/ayni-kafadayiz.webp",
+    "scene": null
   },
   {
     "id": "gizli-gorev",
     "title": "Gizli Görev",
-    "href": "/gizli-gorev.html",
     "category": "Parti",
-    "cover": "/images/gizli-gorev.webp"
+    "cover": "/images/gizli-gorev.webp",
+    "scene": null
   },
   {
     "id": "kim-soyledi",
     "title": "Kim Söyledi?",
-    "href": "/kim-soyledi.html",
     "category": "Parti",
-    "cover": "/images/kim-soyledi.webp"
+    "cover": "/images/kim-soyledi.webp",
+    "scene": null
   },
   {
     "id": "is-gorusmesi",
     "title": "İş Görüşmesi",
-    "href": "/is-gorusmesi.html",
     "category": "Parti",
-    "cover": "/images/is-gorusmesi.webp"
+    "cover": "/images/is-gorusmesi.webp",
+    "scene": null
   },
   {
     "id": "hikaye-kaosu",
     "title": "Hikâye Kaosu",
-    "href": "/hikaye-kaosu.html",
     "category": "Parti",
-    "cover": "/images/hikaye-kaosu.webp"
+    "cover": "/images/hikaye-kaosu.webp",
+    "scene": null
   },
   {
     "id": "kaderin",
     "title": "Kaderin",
-    "href": "/kaderin.html",
     "category": "Parti",
-    "cover": "/images/kaderin.webp"
+    "cover": "/images/kaderin.webp",
+    "scene": null
   },
   {
     "id": "hayatta-kalma-konseyi",
     "title": "Hayatta Kalma Konseyi",
-    "href": "/hayatta-kalma-konseyi.html",
     "category": "Parti",
-    "cover": "/images/hayatta-kalma-konseyi.webp"
+    "cover": "/images/hayatta-kalma-konseyi.webp",
+    "scene": null
   }
 ].map(Object.freeze));
+export function gameSceneHref(game){const path=game?.scene;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}

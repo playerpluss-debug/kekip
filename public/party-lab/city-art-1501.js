@@ -6281,13 +6281,13 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   if(gameRoom&&width<600){tx=q.x;ty=q.y-35/zoom;}
   if(change){cam.x=tx;cam.y=ty;}
  }
- cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(W.sceneId==='game-center-interior'){const bg=g.createRadialGradient(width*.52,height*.43,0,width*.52,height*.48,Math.max(width,height)*.72);bg.addColorStop(0,'#67438b');bg.addColorStop(.58,'#42265d');bg.addColorStop(1,'#251936');g.fillStyle=bg;}else g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityGameCenterInterior.paint({g,P,W,zoom,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
  const station=W.nearby(p),district=document.getElementById('district');if(district)district.textContent='Oyun Merkezi';
  if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
- msg.textContent=t<noticeUntil&&notice!=='Oyun Merkezi'?notice:station?.kind==='game-terminal'?'E · Oyunları aç':station?.kind==='exit'?'E · Şehre dön':'Oyun Merkezi · Ortak terminale yaklaş';
- act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Oyunları aç';return;
+ msg.textContent=t<noticeUntil&&notice!=='Oyun Merkezi'?notice:station?.kind==='game-terminal'?'E · Oyun kataloğu':station?.kind==='exit'?'E · Şehre dön':'Oyun Merkezi · Ortak terminale yaklaş';
+ act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Oyun kataloğu';return;
 }if(W.sceneId==='fish-shop-interior'&&root.CityFishShopInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityFishShopInterior.paint({g,P,W,zoom,dpr,width,height,p,actors,t,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});

@@ -42,3 +42,13 @@ body.city-game-center #cityQuickbar{width:auto!important;max-width:48px;left:12p
 body.city-game-center #cityQuickbar .ki-world-name,body.city-game-center #cityQuickbar .ki-world-slots{display:none!important}
 body.city-game-center #cityQuickbar button{position:relative!important;inset:auto!important;margin:0!important}
 @media(min-width:1001px){body.city-game-center #cityQuickbar{bottom:24px!important}}
+
+/* Premium terminal, with genuinely non-navigating upcoming cards. */
+dialog.gc-panel{border-color:#c4a0ef70;background:radial-gradient(ellipse at 15% 0,#65408d70,transparent 50%),linear-gradient(150deg,#32223f,#181324 80%);box-shadow:0 25px 90px #10091ebd,0 0 28px #ad6ee91f,inset 0 1px #fff2}
+.gc-panel .gc-symbol{border-color:#d5b0886b;background:linear-gradient(145deg,#644080,#30233e)}
+.gc-panel #game-list .gc-unavailable{cursor:default;background:#30263b;border-color:#bc9cdb30}
+.gc-panel #game-list .gc-unavailable:hover{background:#30263b;border-color:#bc9cdb30}
+.gc-panel .gc-unavailable .gc-cover img{filter:saturate(.72) brightness(.79)}
+.gc-panel .gc-soon{position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:7px;border:1px solid #d7b18c80;background:#291a37e8;color:#f4d3af;font-size:10px;font-weight:700;letter-spacing:.035em}
+body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 72px)!important;max-width:calc(100vw - 100px);text-align:center;white-space:normal}
+@media(max-width:600px){body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 150px)!important}}

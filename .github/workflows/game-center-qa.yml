@@ -1,7 +1,7 @@
 name: Game Center prototype QA
 on:
   push:
-    branches: [city-game-center]
+    branches: [main, city-game-center]
     paths:
       - 'public/party-lab/game-center-*'
       - 'public/party-lab/city-game-center-*'
