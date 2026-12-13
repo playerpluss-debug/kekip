@@ -38,8 +38,8 @@ Sonraki mevcut oyunlar: Renk Farkı, Hedef Boyu, Bardak Altında, Tam Zamanında
 KayKit City Builder Bits, KayKit Board Game Bits, Quaternius Ultimate Stylized Nature, Kenney City Kit Suburban, Quaternius Medieval Village. İndirmeden önce lisans/ücretsiz sürüm ve uyumluluk doğrulanır; gerekirse renk, doku ve ölçek uyarlanır. Ücretli araç/asset yok. Bu belge assetlerin indirildiğini iddia etmez.
 
 ## Geliştirme sırası ve ilerleme
-1. [ ] Dört ayrı harita referansı, kullanıcı seçimi (şu anki aşama).
-2. [ ] Ücretsiz 3D asset seçimi ve lisans kaydı.
+1. [ ] Dört ayrı harita referansı üretildi; kullanıcı seçimi bekleniyor.
+2. [ ] Ücretsiz 3D asset adayları aktarılmaya başlandı; nihai seçim bekleniyor.
 3. [ ] Gerçek 3D harita, kamera, ışık, duraklar ve çevre.
 4. [ ] Gece/Gölge, kombin ve hareket entegrasyonu.
 5. [ ] Zar ve sıra sistemi; sunucu senkronizasyonu.
@@ -50,3 +50,10 @@ KayKit City Builder Bits, KayKit Board Game Bits, Quaternius Ultimate Stylized N
 10. [ ] Diğer 3D mini oyunlar.
 11. [ ] Denge, performans, 8 oyuncu ve mobil testleri.
 Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, karakter ve lobi altyapısı bozulmaz. Yeni oyun ayrı geliştirme modülünde hazırlanır; kullanıcı onayı ve test sonrasında mevcut Arena'nın yerini alır. Canlı deploy yapılmaz.
+
+## Aşama 1–2 ilerleme kaydı
+- Dört konsept görseli üretildi; kesin harita seçimi bekleniyor. Henüz gerçek 3D sahne veya harita kuralları oluşturulmadı.
+- İlk asset adayları `public/party-lab/arena-world-assets/` altında izole olarak depoya aktarıldı. Her pakette özgün CC0 lisansı, sabit kaynak commit'ine bağlantı veren manifest, glTF, bin ve doku dosyaları bulunuyor.
+- Medieval: `building_home_A_blue.gltf`, `building_bridge_A.gltf`. City: `building_A_withoutBase.gltf`, `streetlight.gltf`. Bunlar görsel kalite testine tabi adaylardır, kesin asset seçimi değildir.
+- Diğer doğrulanmış CC0 adayları: https://quaternius.com/packs/stylizednaturemegakit.html (doğa), https://quaternius.com/packs/medievalvillagemegakit.html (fantastik evler), https://quaternius.com/packs/downtowncitymegakit.html (modern şehir), https://kaylousberg.itch.io/board-game-bits (zar/oyun nesneleri), https://kenney.nl/assets/city-kit-suburban (konut). Bunlar henüz içe aktarılmadı.
+- Sonraki aşama: kullanıcının seçtiği konsept üzerinden gerçek 3D harita taslağı; yol/durak grafiği, arsa alanları, asset ölçek/palet uyumu. Görsel doğrulama ve kesin harita seçimi olmadan ekonomi veya canlı oyun değiştirilmez.
