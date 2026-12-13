@@ -14,9 +14,8 @@ import {bindIrisCosmetic,IRIS_PRESETS} from './avatar-iris-cosmetics.mjs?v=7';
 import {idlePose,runPose,jumpPose,seatedPose,WALK,RUN,JUMP} from './avatar30-motion.mjs';
 import {bindEyeShape,EYE_SHAPES} from './avatar-eye-shapes.mjs?v=6';
 import {bindBrowStyle,BROW_STYLES} from './avatar-brow-styles.mjs?v=2';
-import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection5';
-import {attachHairDye} from './avatar-hair-dyes.mjs?v=1';
-import {readCityHair,saveCityHair} from './city-hair-selection.mjs?v=4';
+import {HAIR_CATALOG,HAIR_DYES,defaultHairFit,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection6';
+import {readCityHair,saveCityHair,mountApprovedHair} from './city-hair-selection.mjs?v=5';
 import {makeFacePreviewStore} from './avatar-face-preview-store.mjs?v=1';
 import {readCityFace,saveCityFace} from './city-face-selection.mjs?v=1';
 import {CLOTHING_COLORS,CLOTHING_SLOTS,bindClothing,readClothing,saveClothing} from './avatar-clothing-3d.mjs?v=2';
@@ -56,7 +55,7 @@ const originalHeadwear={mount(model,ch,id){
 },dispose(){}};
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
 import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=35';
-import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=19';
+import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=20';
 import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=18';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
 function renderPresets(){
@@ -131,16 +130,15 @@ function renderPremiumSlots(){
   select.value=wardrobeLook[slot];if(slot==='hat'&&hairId!=='none'){select.title='Yalnızca deneme aşamasındaki uyumlu eşleşmeler seçilebilir.';for(const o of select.options)o.disabled=!canPreviewHeadwear(o.value,hairId);}select.onchange=()=>applyWardrobe({...wardrobeLook,[slot]:select.value});row.append(select);panel.append(row);
  }
 }
-const sculptId='strandSculptPrototype01';
+const sculptId='naturalLayers';
 const isGolgePrototype=id=>id===sculptId;
-const prototypeDyes=new Map();
-const activeHairDye=()=>isGolgePrototype(hairId)?(prototypeDyes.get(hairId)||'original'):dyeMemory[character];
+const activeHairDye=()=>dyeMemory[character];
 let hairControl=null,hairId='none',hairWanted='none',hairRequest=0,hairPending=false,hairFetch=null;const hairFiles=new Map(),hairBuffers=new Map();
 const dyeKey='kekip.hair.dye.v1',dyeMemory={gece:'original',golge:'original'};
 try{const saved=JSON.parse(localStorage.getItem(dyeKey)||'{}');for(const ch of ['gece','golge'])if(Object.hasOwn(HAIR_DYES,saved?.[ch]))dyeMemory[ch]=saved[ch];}catch{}
 function renderHairEquip(){const item=HAIR_CATALOG[hairId];$('equipHair').disabled=!actor||hairPending||(hairId!=='none'&&(!item?.fitTag||hairFiles.has(item.file)));}
 function renderHairColors(){renderHairEquip();for(const key of [...fitIds,'hairReset','hairScalpVisible'])$(key).disabled=isGolgePrototype(hairId);for(const b of $('hairColors').children){b.disabled=!actor||hairId==='none'||hairPending;b.setAttribute('aria-pressed',String(b.dataset.id===activeHairDye()));}}
-for(const [id,item] of Object.entries(HAIR_DYES)){const b=document.createElement('button'),dot=document.createElement('span');dot.className='dot';dot.style.background=item.hex;b.type='button';b.dataset.id=id;b.append(dot,document.createTextNode(item.label));b.disabled=true;b.onclick=()=>{if(!hairControl||hairId==='none')return;try{hairControl.setColor(id);if(isGolgePrototype(hairId)){prototypeDyes.set(hairId,id);}else{dyeMemory[character]=id;try{localStorage.setItem(dyeKey,JSON.stringify(dyeMemory));}catch{}}renderHairColors();dirty=true;}catch(e){$('hairStatus').textContent='Saç rengi uygulanamadı: '+e.message;}};$('hairColors').append(b);}
+for(const [id,item] of Object.entries(HAIR_DYES)){const b=document.createElement('button'),dot=document.createElement('span');dot.className='dot';dot.style.background=item.hex;b.type='button';b.dataset.id=id;b.append(dot,document.createTextNode(item.label));b.disabled=true;b.onclick=()=>{if(!hairControl||hairId==='none')return;try{hairControl.setColor(id);dyeMemory[character]=id;try{localStorage.setItem(dyeKey,JSON.stringify(dyeMemory));}catch{}renderHairColors();dirty=true;}catch(e){$('hairStatus').textContent='Saç rengi uygulanamadı: '+e.message;}};$('hairColors').append(b);}
 const fitIds=['hairWidth','hairHeight','hairDepth','hairLift','hairForward'];
 const fitDefaults=id=>Object.values(defaultHairFit(id)),fitMemory=new Map(),fitKey='kekip.hair-pilot.fit.v2';
 function validFit(v){return Array.isArray(v)&&v.length===5&&v.every((n,i)=>typeof n==='number'&&Number.isFinite(n)&&(i<3?n>=.75&&n<=1.35:Math.abs(n)<=.35));}
@@ -152,7 +150,7 @@ $('equipHair').onclick=()=>{if($('equipHair').disabled)return;try{const look=hai
 function resetFit(){const values=fitDefaults(hairId);fitIds.forEach((id,i)=>$(id).value=String(values[i]));updateFit();}
 $('hairScalpVisible').onchange=()=>{hairControl?.setScalpVisible($('hairScalpVisible').checked);dirty=true;};
 fitIds.forEach(id=>{$(id).oninput=updateFit;$(id).onchange=()=>{saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};});$('hairReset').onclick=()=>{resetFit();saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};
-function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...(character==='golge'?[[sculptId,'Doğal Katmanlı · Saç kartları']]:[]),...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
+function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
  if(isGolgePrototype(id)){
@@ -160,14 +158,11 @@ async function selectHair(id){
   const owner=actor,token=++hairRequest;hairFetch?.abort();hairFetch=null;hairWanted=id;hairPending=true;
   $('hairStatus').textContent='Yeni saç geometrisi hazırlanıyor…';renderHairChoices();
   try{
-   const {buildGolgeHairCards:builder}=await import('./avatar-golge-hair-cards-01.mjs?v=9');
-   if(token!==hairRequest||actor!==owner||disposed)return;
-   stopMotion();const next=builder(T,owner.model);
-   let dye;try{dye=attachHairDye(T,next.group,{authored:true});if(!dye.materialCount)throw Error('Saç rengi materyali bulunamadı.');dye.set(prototypeDyes.get(id)||'original');}catch(e){next.dispose();throw e;}
-   next.setColor=color=>dye.set(color);
-   hairControl?.dispose();hairControl=next;hairId=id;
+   stopMotion();const next=await mountApprovedHair(T,owner.model,id,dyeMemory[character]);
+   if(token!==hairRequest||actor!==owner||disposed){next.dispose();return;}
+   hairControl?.dispose();hairControl=next;hairId=id;resetFit();
    if(wardrobeLook.hat!=='none')applyWardrobe({...wardrobeLook,hat:'none'});
-   close=true;$('hairStatus').textContent='Yeni saç · Saç kartları · Renk önizlemesi açık, şehir kaydı kapalı.';
+   close=true;$('hairStatus').textContent='Doğal Katmanlı · Saç kartları · Şehirde kullanıma hazır.';
    dirty=true;refresh();
   }catch(e){if(token===hairRequest)$('hairStatus').textContent='Yeni saç hazırlanamadı: '+e.message;}
   finally{if(token===hairRequest){hairPending=false;renderHairChoices();renderCatalog();}}
