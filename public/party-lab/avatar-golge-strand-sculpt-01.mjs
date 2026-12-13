@@ -51,8 +51,8 @@ export function buildGolgeStrandSculpt(T,model){
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const side=Math.cos(a);
-  const opening=.40*Math.exp(-(side*side)/.12)*fore**4;
-  return 1.80+.60*smooth(.02,.90,rear)-.22*fore-opening+.035*fore*side;
+  const opening=.30*Math.exp(-((side+.045)**2)/.10)*fore**4;
+  return 1.88+.62*smooth(.02,.90,rear)-.24*fore-opening+.025*fore*side;
  };
  function point(x,z){
   const a=Math.atan2(z,x),p=Math.max(.001,Math.hypot(x,z)*hairline(a));
@@ -120,8 +120,8 @@ export function buildGolgeStrandSculpt(T,model){
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:layer?.013:.025)*smooth(.68,1,t);
    const tipClearance=fringe?.010*smooth(.78,1,t):0;
-   const raised=layer?.025*Math.sin(Math.PI*t)**1.5:0;
-   const lift=h*(.008+height*thickness*(layer?.49:.34)-rootSink-tipSink+tipClearance+raised);
+   const raised=layer?.032*Math.sin(Math.PI*t)**1.5:0;
+   const lift=h*(.008+height*thickness*(layer?.44:.34)-rootSink-tipSink+tipClearance+raised);
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3;
@@ -134,7 +134,7 @@ export function buildGolgeStrandSculpt(T,model){
     const a=k/sides*TAU,top=Math.max(0,Math.sin(a));
     const ridgePhase=12*a+.65*Math.sin(Math.PI*t)+phase;
     const line=.5+.5*Math.cos(ridgePhase);
-    const groove=1+.040*top*Math.cos(ridgePhase)+.012*top*Math.cos(20*a-.32*t+phase);
+    const groove=1+.028*top*Math.cos(ridgePhase)+.009*top*Math.cos(20*a-.32*t+phase);
     const p=q.clone().addScaledVector(side,h*width*envelope*Math.cos(a))
      .addScaledVector(normal,h*height*thickness*Math.sin(a)*groove);
     const lit=top*(.065*line+.025*(.5+.5*Math.cos(20*a-.32*t+phase)));
@@ -151,48 +151,51 @@ export function buildGolgeStrandSculpt(T,model){
    const e=start+rings*(sides+1);idx.push(e,e+k,e+k+1);
   }
  }
- // C: soft, middle-parted, medium-length layered hair.
- // Low nape layer, directed down with staggered ends.
- for(let i=0;i<19;i++){
-  const a=Math.PI+.08+(i+.5)/19*(Math.PI-.16);
-  const rootR=.18+.07*Math.sin(i*1.71),end=.96+.035*Math.sin(i*2.14);
-  const bend=.12*Math.sin(i*.74);
-  lock([[rootR*Math.cos(a-bend),-.10+rootR*Math.sin(a-bend)],
-   [.42*Math.cos(a-bend),-.10+.38*Math.sin(a-bend)],
-   [.73*Math.cos(a+.04),.77*Math.sin(a+.04)],
-   [end*Math.cos(a),end*Math.sin(a)]],.084+.009*Math.sin(i*1.4),.029+.008*Math.cos(i*.8),.12+.025*Math.sin(i*1.7),i*.72);
+ // C natural layers: compact crown, diagonally flowing medium-length locks.
+ // Rear has a lower staggered layer and a second overlapping surface layer.
+ for(let i=0;i<23;i++){
+  const a=Math.PI+.06+(i+.5)/23*(Math.PI-.12);
+  const rootR=.15+.07*Math.sin(i*1.71),end=.98+.055*Math.sin(i*2.14);
+  const bend=.13*Math.sin(i*.74)+.14;
+  lock([[rootR*Math.cos(a-bend),-.13+rootR*Math.sin(a-bend)],
+   [.38*Math.cos(a-bend),-.13+.38*Math.sin(a-bend)],
+   [.74*Math.cos(a-.15),.77*Math.sin(a-.15)],
+   [end*Math.cos(a),end*Math.sin(a)]],.072+.009*Math.sin(i*1.4),.024+.008*Math.cos(i*.8),.13+.024*Math.sin(i*1.7),i*.72);
  }
- // Separate side tiers, with swept tips at the temple and just behind the ear.
- // Endpoints stay within the fitted head domain.
- for(const sign of [-1,1])for(let i=0;i<9;i++){
-  const z=.63-i*.155,root=[sign*(.32+.04*Math.sin(i)),z+.04],
-   c1=[sign*.55,z+.09],c2=[sign*.80,z-.07],
-   end=[sign*(.91-.09*Math.abs(z)),z-.17];
-  const norm=Math.hypot(...end);if(norm>.995){end[0]*=.995/norm;end[1]*=.995/norm;}
-  lock([root,c1,c2,end],.099+.014*Math.sin(i*1.9),.032+.009*Math.cos(i),.14+.025*Math.sin(i),i*.91+sign,'layer');
+ // Tiers beside the ears. A smooth arc turns toward the back; different
+ // lengths avoid the parallel, chopped-off ends of the first version.
+ for(const sign of [-1,1])for(let i=0;i<11;i++){
+  const z=.65-i*.128,root=[sign*(.32+.06*Math.sin(i)),z+.07],
+   c1=[sign*.55,z+.14],c2=[sign*.82,z-.035],
+   end=[sign*(.96-.10*Math.abs(z)),z-.18-.04*Math.sin(i*1.6)];
+  const norm=Math.hypot(...end);if(norm>1.025){end[0]*=1.025/norm;end[1]*=1.025/norm;}
+  lock([root,c1,c2,end],.075+.012*Math.sin(i*1.9),.026+.008*Math.cos(i),.14+.028*Math.sin(i),i*.91+sign,'layer');
  }
- // Two sets of broad, overlapping S-curves start along a narrow part
- // and fan toward the temples. A longer pair forms the curtain fringe.
- // The part is intentionally slightly offset, not perfectly mirrored.
+ // The main curtain is a pair of interleaved fan-shaped S-curves.
+ // Root starts and lengths are individually staggered, not a straight seam.
  const layers=[
-  [[.045,.56],[.19,.79],[.39,.76],[.47,.83],.095,.068,'fringe'],
-  [[.055,.42],[.26,.65],[.50,.68],[.64,.69],.116,.080,'fringe'],
-  [[.065,.23],[.30,.52],[.68,.49],[.82,.47],.126,.085,'layer'],
-  [[.075,.03],[.34,.29],[.78,.27],[.94,.15],.128,.078,'layer'],
-  [[.080,-.18],[.35,.10],[.76,-.07],[.91,-.34],.123,.072,'layer'],
-  [[.085,-.36],[.32,-.22],[.67,-.42],[.68,-.72],.113,.059,'layer'],
-  [[.085,-.51],[.28,-.46],[.41,-.71],[.33,-.91],.101,.047,'layer']
+  [[.055,.48],[.10,.77],[.29,.94],[.39,.98],.071,.061,'fringe'],
+  [[.080,.44],[.22,.72],[.41,.84],[.54,.83],.090,.072,'fringe'],
+  [[.055,.29],[.24,.58],[.55,.73],[.73,.62],.103,.077,'layer'],
+  [[.035,.12],[.29,.46],[.67,.54],[.89,.37],.106,.080,'layer'],
+  [[.060,-.06],[.32,.29],[.77,.26],[.98,.04],.107,.078,'layer'],
+  [[.045,-.24],[.32,.08],[.75,-.06],[.92,-.38],.104,.073,'layer'],
+  [[.070,-.39],[.31,-.18],[.64,-.41],[.72,-.72],.096,.062,'layer'],
+  [[.045,-.52],[.25,-.42],[.41,-.69],[.39,-.91],.087,.050,'layer'],
+  [[.060,-.61],[.16,-.60],[.23,-.78],[.13,-.96],.080,.042,'layer']
  ];
  for(const sign of [-1,1])layers.forEach((p,i)=>{
-  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.028*(1-j/3),z+(sign===1?.025:-.018)*j/3]);
-  lock(path,p[4]*(sign===1?1.04:.98),p[5]*(sign===1?1.02:.96),.17+.019*(i%3),i*.93+sign,p[6]);
+  const path=p.slice(0,4).map(([x,z],j)=>[sign*x-.032*(1-j/3),z+(sign===1?.018:-.025)*j/3]);
+  lock(path,p[4]*(sign===1?1.04:.98),p[5]*(sign===1?1.02:.96),.17+.021*(i%3),i*.93+sign,p[6]);
  });
- // Smaller, tapered overlay strands interrupt the broad silhouette and
- // follow the same direction, creating natural layered ends.
+ // Narrow intermediate strands fill the visible seams while maintaining
+ // the direction of the main layers. Long foreground ends stay tapered.
  for(const sign of [-1,1]){
-  lock([[sign*.13,.64],[sign*.25,.73],[sign*.40,.80],[sign*.51,.80]],.057,.049,.21,sign*.8,'fringe');
-  lock([[sign*.22,.25],[sign*.48,.48],[sign*.71,.43],[sign*.84,.34]],.066,.052,.20,sign*1.3,'layer');
-  lock([[sign*.23,-.14],[sign*.43,.02],[sign*.70,-.16],[sign*.87,-.45]],.067,.044,.19,sign*2.4,'layer');
+  lock([[sign*.10,.58],[sign*.18,.79],[sign*.32,.91],[sign*.43,.92]],.043,.041,.19,sign*.8,'fringe');
+  lock([[sign*.13,.38],[sign*.30,.65],[sign*.53,.71],[sign*.68,.72]],.052,.045,.19,sign*1.1,'fringe');
+  lock([[sign*.19,.20],[sign*.43,.48],[sign*.69,.43],[sign*.85,.40]],.055,.051,.20,sign*1.3,'layer');
+  lock([[sign*.20,-.10],[sign*.43,.04],[sign*.72,-.13],[sign*.91,-.31]],.052,.045,.19,sign*2.4,'layer');
+  lock([[sign*.17,-.36],[sign*.34,-.28],[sign*.58,-.50],[sign*.63,-.80]],.048,.039,.18,sign*3.1,'layer');
  }
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.79);
  // Each closed lock has its own longitudinal UV. A fine, periodic bump
@@ -214,7 +217,7 @@ export function buildGolgeStrandSculpt(T,model){
  strandBump.wrapS=T.RepeatWrapping;strandBump.wrapT=T.ClampToEdgeWrapping;
  strandBump.magFilter=T.LinearFilter;strandBump.minFilter=T.LinearMipmapLinearFilter;
  strandBump.generateMipmaps=true;strandBump.needsUpdate=true;
- locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.005;
+ locks.material.bumpMap=strandBump;locks.material.bumpScale=h*.0035;
  locks.material.needsUpdate=true;textures.push(strandBump);
  // Weld duplicated ring seam normals, avoiding a bright artificial seam.
  const normals=locks.geometry.attributes.normal;
