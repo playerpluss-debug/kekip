@@ -3,11 +3,13 @@ import {blendSkinWeights} from './avatar-premium-trim.mjs?v=5';
 // A removable open-front outer garment over a contrasting inner shirt.
 // Preserve the source rig and interpolate skin weights at cut edges.
 const styles=Object.freeze({
+ moonlight:{base:0x49335c,cloth:0x77528f,sleeve:0x69467c,edge:0xcbd6ec,inner:0x33243e,opening:.18,offset:.021},
  neon:{base:0x171a2b,cloth:0x363052,sleeve:0x423466,edge:0x27e3d6,inner:0xcac1e4,opening:.09,offset:.014},
  street:{base:0x444a40,cloth:0x676c59,sleeve:0x545a4b,edge:0xd9b887,inner:0xeee6d5,opening:.20,offset:.018}
 });
 export function jacketCut(id,x,y,z){
  const s=styles[id];if(!s)throw Error('Unknown jacket');
+ if(id==='moonlight')return Math.max(Math.abs(x)-s.opening*(.25+.75*Math.max(0,Math.min(1,(y-.62)/.38))),.62-y,.10-z);
  const width=s.opening*(.8+.65*Math.max(0,Math.min(1,y)));
  return Math.max(Math.abs(x)-width,.10-z);
 }
@@ -31,8 +33,10 @@ function makeGeometry(T,source,id){
  function intersect(a,b){const v=interpolate(a,b,a.d/(a.d-b.d));v.d=0;return v;}
  function emit(v,raised=true,binding=false){
   const q=v.pos.clone().addScaledVector(v.normal,raised?lift:lift*.12);
+  if(id==='moonlight'&&raised){const torso=Math.max(0,1-Math.abs(v.x)/.52),hem=Math.max(0,1-v.y/.28)*torso;q.y-=s.y*.075*hem*(.65+.35*Math.cos(v.x*9));q.z+=(q.z-c.z)*.15*hem;q.x+=(q.x-c.x)*.10*hem;}
   const hem=Math.max(0,1-v.y/.13),arm=Math.max(0,Math.min(1,(Math.abs(v.x)-.45)/.4));
   const color=binding?edge:base.clone().lerp(cloth,.68).lerp(sleeve,arm).lerp(base,hem*.7);
+  if(id==='moonlight'&&!binding){const sash=Math.exp(-((v.y-.28)**2)/.002)*(1-arm);color.lerp(base,sash*.8);color.lerp(edge,.65*Math.max(0,1-v.y/.035));}
   positions.push(q.x,q.y,q.z);normals.push(v.normal.x,v.normal.y,v.normal.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
  }
  let cutCount=0;
@@ -63,12 +67,12 @@ function makeGeometry(T,source,id){
  return geometry;
 }
 export function mountPremiumJacket(T,model,ch,id){
- if(!styles[id]||(id==='neon'?ch!=='gece':ch!=='golge'))throw Error('Invalid jacket character');
+ if(!styles[id]||(id==='neon'||id==='moonlight'?ch!=='gece':ch!=='golge'))throw Error('Invalid jacket character');
  const source=resolvePremiumGarment(model,ch==='gece'?'Top_continuous_sleeves':'Base_tee');
  const old=source.material,geometry=makeGeometry(T,source,id);
  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:id==='neon'?.59:.82,metalness:.02});
  const inner=new T.MeshStandardMaterial({color:styles[id].inner,roughness:.85});
- const mesh=new T.SkinnedMesh(geometry,material);mesh.name=id+'-outer-jacket';mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;
+ const mesh=new T.SkinnedMesh(geometry,material);mesh.name=id==='moonlight'?'moonlight-outer-tunic':id+'-outer-jacket';mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;
  source.material=inner;source.parent.add(mesh);
  let disposed=false;return {mesh,dispose(){if(disposed)return;disposed=true;mesh.removeFromParent();if(source.material===inner)source.material=old;geometry.dispose();material.dispose();inner.dispose();}};
 }
