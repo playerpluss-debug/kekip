@@ -34,6 +34,11 @@ const server=http.createServer((req,res)=>{
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
   // Focused visual iteration: do not repeat the already approved model's
   // full movement/wardrobe suite on every new prototype geometry edit.
+  // Lock the exact preferred V3 blob. Any geometry/texture edit requires
+  // explicit revision of this check instead of silently changing the style.
+  const modelBytes=fs.readFileSync(path.join(root,'party-lab/avatar-golge-hair-cards-02.mjs'));
+  const modelBlob=require('node:crypto').createHash('sha1').update('blob '+modelBytes.length+'\0').update(modelBytes).digest('hex');
+  assert.equal(modelBlob,'e5679e3a18703efc526385d5caa1c5af3c0d22c3');
   await selectCharacter('golge');
   const label='Yana Taranmış · Deneme';
   const sweep=page.locator('#hairStyles').getByRole('button',{name:label,exact:true});
@@ -59,11 +64,29 @@ const server=http.createServer((req,res)=>{
    const dye=page.locator('#hairColors button[data-id="'+color+'"]');await dye.click();
    assert.equal(await dye.getAttribute('aria-pressed'),'true');await angle(45);await page.waitForTimeout(150);await capture('side-sweep-02-'+color);
   }
-  await choose(approved,'Doğal Katmanlı');assert.equal(await page.locator('#equipHair').isDisabled(),false);
+  const hatSlot=page.locator('#premiumSlots select[aria-label="Şapka"]');
+  for(const hat of ['guardian','street']){
+   await hatSlot.selectOption(hat);
+   await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:30000});
+   assert.equal(await sweep.getAttribute('aria-pressed'),'true');
+   await page.locator('#closeup').click();
+   for(const a of [0,90,180]){await angle(a);await page.waitForTimeout(120);await capture('side-sweep-'+hat+'-'+a);}
+   await hatSlot.selectOption('none');
+   assert.equal(await page.locator('#headwearAssetStatus').getAttribute('data-state'),'none');
+   assert.equal(await sweep.getAttribute('aria-pressed'),'true');
+   await page.locator('#closeup').click();await angle(180);await page.waitForTimeout(120);await capture('side-sweep-'+hat+'-restored');
+  }
+  await bald.click();await hatSlot.selectOption('street');await choose(sweep,label);
+  assert.equal(await hatSlot.inputValue(),'street');
+  assert.equal(await page.locator('#headwearAssetStatus').getAttribute('data-state'),'original');
+  await choose(approved,'Doğal Katmanlı');
+  assert.equal(await hatSlot.inputValue(),'street');
+  await hatSlot.selectOption('none');
+  assert.equal(await page.locator('#equipHair').isDisabled(),false);
   await bald.click();assert.equal(await bald.getAttribute('aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>localStorage.getItem('kekip.city.hair.v1')),before);
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'side-sweep-focused',sweepSelectionMs,secondStyleVisualApproval:false,approvedSelectionVerified:true,localSaveUnchanged:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'side-sweep-focused',sweepSelectionMs,secondStyleVisualApproval:false,modelBlob,hatPreviewPairsTested:['guardian','street'],approvedSelectionVerified:true,localSaveUnchanged:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
