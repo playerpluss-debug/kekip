@@ -1,6 +1,7 @@
 import {addKingdomTerrain} from './arena-world-terrain.mjs?v=1';
+import {addSpecialStops} from './arena-world-specials.mjs?v=1';
 // Enchanted Kingdom environment pass 04. Only visual objects; route/economy stay independent.
-export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture}){
+export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,routePoint}){
  const group=new T.Group();group.name='Kingdom environment 04';scene.add(group);
  const material=new Map();const m=(c,e=0)=>{const k=c+':'+e;if(!material.has(k))material.set(k,new T.MeshStandardMaterial({color:c,roughness:.82,emissive:e?c:0,emissiveIntensity:e}));return material.get(k)};
  const cube=new T.BoxGeometry(1,1,1),rock=new T.IcosahedronGeometry(1,0),leaf=new T.IcosahedronGeometry(1,1),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,12),crystal=new T.OctahedronGeometry(1,0);
@@ -44,10 +45,12 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture}){
  }
  const terrain=addKingdomTerrain(T,{scene:group,nodes,landmarks});
  const relief=[...terrain.beds,...terrain.hills];
+ const specials=addSpecialStops(T,{scene:group,nodes,routePoint,landmarks,relief});
+ relief.push(...specials.spots);
  const outsideRelief=(x,z,r)=>relief.every(p=>Math.hypot(x-p.x,z-p.z)>r+p.radius+.25);
  for(let i=0;i<2800&&treeSpots.length<90;i++){const x=(rand()-.5)*72,z=(rand()-.5)*56,s=.85+rand()*.60;if(!inIsland(x,z,1.7)||!clear(x,z,1.1)||!outsideRelief(x,z,1.2)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<2.25)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<3.0))continue;const d=districts.find(d=>d.id===nodes.filter(n=>n.group).reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a).group);const pine=d.id==='orman'||d.id==='kristal'||rand()<.24;tree(x,z,s,pine,d.id==='gul'?['#e99ac1','#c97ca9','#f0b7cc']:d.id==='safak'?['#e3a45d','#c27d63','#f1c078']:['#9a47bd','#bb72e1','#ab57cf','#d7a3f0']);treeSpots.push({x,z});}
  // Flower beds and warm path lamps. Preserve all route tiles and plots.
  for(const n of nodes){const dx=Math.sin(n.yaw),dz=Math.cos(n.yaw),x=n.x+dz*2.2,z=n.z-dx*2.2;if(Math.hypot(x/1.15,(z-2)/.86)<13||Math.abs(x)<6.5&&Math.abs(z+12.1)<4.5||!outsideRelief(x,z,.6)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<2.2)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<1.1))continue;for(let j=0;j<5;j++){const X=x+(rand()-.5)*.8,Z=z+(rand()-.5)*.8;L('#60865d',X,.09,Z,.19,.13,.19);L(['#b979d8','#dba7ed','#f0d1ef'][j%3],X,.24,Z,.12,.15,.12);}}
  for(const b of batches.values()){const o=new T.InstancedMesh(b.g,b.a,b.rows.length);b.rows.forEach(([x,y,z,w,h,d,ry,rz],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,ry,rz);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});o.castShadow=true;o.receiveShadow=true;group.add(o);}
- return {landmarks,treeSpots,relief,stats:{terrain:terrain.stats,trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=2.55-5.1*((seconds*.65+f.phase)%1);}};
+ return {landmarks,treeSpots,relief,stats:{terrain:terrain.stats,specials:specials.stats,trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){specials.update(t);const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=2.55-5.1*((seconds*.65+f.phase)%1);}};
 }
