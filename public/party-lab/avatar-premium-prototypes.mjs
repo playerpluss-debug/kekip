@@ -1,3 +1,4 @@
+import {calibratedHeadMatrix} from './avatar-head-measurements.mjs?v=1';
 // Three distinct lightweight collection prototypes; no changes to the actor's rig.
 export const PREMIUM_PROTOTYPES=Object.freeze({
  neon:{character:'gece',label:'Neon Diva',palette:[0x23263c,0x423466,0x27e3d6,0xe951bb]},
@@ -69,10 +70,10 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
   }
   // Rigid head accessories use the same approved shell-to-bone mapping as hair.
   if(slots.includes('head')){
-  const shell=model.getObjectByName('head_neck_implicit'),head=model.getObjectByName('head');
-  if(!shell?.isMesh||!head?.isBone)throw Error('Missing approved head anchor');
+  const head=model.getObjectByName('head');
+  if(!head?.isBone)throw Error('Missing approved head anchor');
   model.updateMatrixWorld(true);const root=new T.Group();root.name=id+'-head-accessories';root.matrixAutoUpdate=false;
-  root.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);groups.push(root);
+  root.matrix.copy(calibratedHeadMatrix(T,model,ch));groups.push(root);
   const eyeY=ch==='gece'?1.6560454965:1.69857198,top=ch==='gece'?1.7666438818:1.8100767136;
   const metal=own(new T.MeshStandardMaterial({color:config.palette[2],metalness:id==='guardian'?.7:.25,roughness:.35,emissive:id==='neon'?0x12645d:0,emissiveIntensity:.5}));
   const dark=own(new T.MeshStandardMaterial({color:config.palette[1],roughness:.57}));
