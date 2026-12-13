@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import engine from '../arena-world-economy.js';
+import {nodes} from '../public/party-lab/arena-world-layout.mjs';
+const {createEconomy,prices}=engine;
+function setup(){const e=createEconomy({players:['a','b'],nodes,random:()=>0});let t=0;const arrive=(id,node)=>{const from=node===1?44:node-1;return e.arrive(id,{turn:++t,from,path:[node]});};return {e,arrive,turn:()=>t,finish:id=>e.finishTurn(id,t),cash:id=>e.snapshot().players.find(p=>p.id===id).cash,lot:n=>e.snapshot().properties.find(p=>p.id===n)};}
+test('city purchase, duplicate prevention, rental transfer, no self rent',()=>{
+ const h=setup(),{e}=h;h.arrive('a',2);assert.equal(e.buy('b',h.turn()).ok,false);assert.equal(e.buy('a',h.turn()).cost,100);assert.equal(e.buy('a',h.turn()).ok,false);assert.equal(h.cash('a'),500);h.finish('a');
+ h.arrive('b',2);assert.equal(e.buy('b',h.turn()).ok,false);assert.equal(h.finish('b').paid,10);assert.equal(h.cash('a'),510);assert.equal(h.cash('b'),590);h.arrive('a',2);assert.equal(h.finish('a').paid,0);
+});
+test('three cities unlock balanced buildings and tier rent, sale refund',()=>{
+ const h=setup(),{e}=h;
+ for(const n of [2,4,6]){h.arrive('a',n);assert.equal(e.buy('a',h.turn()).ok,true);if(n!==6)assert.equal(e.upgrade('a',h.turn(),n).ok,false);h.finish('a');}
+ assert.equal(e.rent(2),20);h.arrive('a',13);assert.equal(e.upgrade('a',h.turn(),2).cost,80);assert.equal(e.rent(2),30);assert.equal(e.upgrade('a',h.turn(),4).ok,false);h.finish('a');
+ h.arrive('a',13);assert.equal(e.upgrade('a',h.turn(),2).error,'UNEQUAL_BUILDING');assert.equal(e.sellCity('a',h.turn(),4).ok,false);assert.equal(e.sellBuilding('a',h.turn(),2).value,40);assert.equal(e.sellCity('a',h.turn(),4).value,60);assert.equal(e.rent(2),10);h.finish('a');
+});
+test('atomic voluntary trade and stale acceptance protection',()=>{
+ const h=setup(),{e}=h;h.arrive('a',2);e.buy('a',h.turn());h.finish('a');h.arrive('b',4);e.buy('b',h.turn());h.finish('b');h.arrive('a',13);
+ const offer=e.propose('a',h.turn(),'b',{cash:20,cities:[2]},{cash:0,cities:[4]});assert.equal(offer.ok,true);assert.equal(e.respond('a',h.turn(),offer.offerId,true).ok,false);assert.equal(e.respond('b',h.turn(),offer.offerId,true).ok,true);assert.equal(h.lot(2).owner,'b');assert.equal(h.lot(4).owner,'a');assert.equal(h.cash('a'),480);assert.equal(h.cash('b'),520);assert.equal(e.respond('b',h.turn(),offer.offerId,true).ok,false);h.finish('a');
+});
+test('lap and special rewards, ranking replay denied, final valuation',()=>{
+ const h=setup(),{e}=h;h.arrive('a',1);h.finish('a');assert.equal(h.cash('a'),700);h.arrive('b',3);h.finish('b');assert.equal(h.cash('b'),580);assert.equal(e.rewardRound(1,['a','a']).ok,false);assert.equal(e.rewardRound(1,['a','b']).ok,true);assert.equal(e.rewardRound(1,['a','b']).ok,false);assert.equal(h.cash('a'),760);assert.equal(h.cash('b'),625);assert.equal(e.standings()[0].id,'a');
+});
+test('unpayable rent is capped, never negative; no elimination',()=>{
+ const h=setup(),{e}=h;h.arrive('a',44);e.buy('a',h.turn());h.finish('a');for(const n of [41,43,36,2]){h.arrive('b',n);assert.equal(e.buy('b',h.turn()).ok,true);h.finish('b');}assert.equal(h.cash('b'),0);h.arrive('b',44);const r=h.finish('b');assert.equal(r.paid,0);assert.equal(r.forgiven,17);assert.equal(h.cash('b'),0);assert.equal(e.snapshot().players.length,2);
+});
+test('invalid route, replay, immutable public snapshots and full price table',()=>{
+ const h=setup(),{e}=h;assert.throws(()=>e.arrive('a',{turn:1,from:1,path:[4]}));h.arrive('a',2);assert.throws(()=>e.arrive('a',{turn:1,from:1,path:[2]}));const s=e.snapshot();s.players[0].cash=99999;s.properties[0].owner='b';assert.equal(h.cash('a'),600);assert.equal(h.lot(2).owner,null);assert.equal(Object.keys(prices).length,8);assert.equal(s.properties.length,24);
+});
