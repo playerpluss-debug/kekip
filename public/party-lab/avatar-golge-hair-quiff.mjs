@@ -62,11 +62,12 @@ export function buildGolgeQuiff(T,model){
  // previous two styles. All dimensions are relative to the measured head.
  function quiffVolume(x,z){
   const r=Math.hypot(x,z),frontness=smooth(-.52,.68,z);
-  const ridge=Math.exp(-((z-.47-.10*x)**2)/.20);
-  const broad=Math.exp(-((x+.08-.13*z)**2)/.48);
-  const sideTaper=1-smooth(.47,.88,Math.abs(x));
-  const edge=1-smooth(.69,.99,r);
-  return edge*sideTaper*(.09+.63*ridge*broad+.10*frontness);
+  // A broad, gently reclining crest rather than the V1 pointed peak.
+  const ridge=Math.exp(-((z-.31-.12*x)**2)/.29);
+  const broad=Math.exp(-((x+.08-.13*z)**2)/.76);
+  const sideTaper=1-smooth(.53,.91,Math.abs(x));
+  const edge=1-smooth(.70,.99,r);
+  return edge*sideTaper*(.035+.27*ridge*broad+.045*frontness);
  }
  function makeTexture(w,ht,fn){
   const data=new Uint8Array(w*ht*4);
@@ -150,9 +151,14 @@ export function buildGolgeQuiff(T,model){
    const limit=1-.065*smooth(.05,.72,fore)-.025*rear*Math.cos(a)**2+.105*napeCenter+.004*Math.sin(9*a+.3);
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
-   q.addScaledVector(d,h*.009);q.y+=h*quiffVolume(r*Math.cos(a),r*Math.sin(a));
+   // Rear and lower sides must expand outward, not move vertically
+   // into the head surface. Retain a fitted continuous backing there.
+   const volume=quiffVolume(r*Math.cos(a),r*Math.sin(a));
+   const up=smooth(.02,.62,d.y);
+   q.addScaledVector(d,h*(.019+.020*rear+volume*(1-up)*.28));
+   q.y+=h*volume*up;
    const c=dark.clone().lerp(warm,.12+.19*smooth(.55,.99,v)*(1-.92*fore));
-   const alpha=1-smooth(.73+.17*fore+.15*napeCenter,1,v);
+   const alpha=1-smooth(.84+.065*fore+.125*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -190,16 +196,20 @@ export function buildGolgeQuiff(T,model){
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const regular=baseLift+variation+camber+tip+.006*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
     if(nape){
-     q.addScaledVector(d,h*Math.max(.004,regular*.45+.006));
-     q.y+=h*quiffVolume(px,pz);
+     const up=smooth(.02,.62,d.y),volume=quiffVolume(px,pz);
+     const rear=Math.max(0,-Math.sin(Math.atan2(pz,px)));
+     q.addScaledVector(d,h*(.025+.020*rear+Math.max(0,regular*.35)+volume*(1-up)*.28));
+     q.y+=h*volume*up;
     }else{
      // Vertical lift, shared by all locks, produces an actual crest.
      // Narrow raised centerline and tucked edges keep it from looking
      // like separate thick tubes.
      const tuck=.008*smooth(.55,1,Math.abs(f));
-     q.addScaledVector(d,h*(.012+.011*Math.sin(Math.PI*t)-tuck));
-     q.y+=h*(quiffVolume(px,pz)+.018+lift*Math.sin(Math.PI*t)**1.5
-       +.016*(1-f*f)*Math.sin(Math.PI*t)-tuck);
+     const up=smooth(.02,.62,d.y),volume=quiffVolume(px,pz);
+     const rear=Math.max(0,-Math.sin(Math.atan2(pz,px)));
+     q.addScaledVector(d,h*(.026+.020*rear+.010*Math.sin(Math.PI*t)-tuck*.6+volume*(1-up)*.28));
+     q.y+=h*up*(volume+.009+lift*.56*Math.sin(Math.PI*t)**1.5
+       +.010*(1-f*f)*Math.sin(Math.PI*t)-tuck*.5);
     }
     const c=dark.clone().lerp(warm,clamp(shade+(outer?.025:.045)*Math.sin(Math.PI*t)+(outer?.008:.016)*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
@@ -224,16 +234,16 @@ export function buildGolgeQuiff(T,model){
  // Long swept-back ribbons follow the tall front crest down toward the
  // crown. No forward fringe, middle part, or repeated short crop rows.
  for(let i=0;i<23;i++){
-  const x=-.69+i*.061,z=Math.sqrt(Math.max(.15,.89*.89-x*x))-.022*hash(i+70);
-  const lean=.10+.11*Math.sin(i*.27),endX=x*.81+lean,endZ=-.72+.13*Math.abs(x)+.075*hash(i+100);
-  card([[x,z],[x+lean*.20,.42],[endX-.06,-.22],[endX,endZ]],
+  const x=-.69+i*.061,z=Math.sqrt(Math.max(.15,.89*.89-x*x))-.044*hash(i+70);
+  const lean=.13+.16*Math.sin(i*.27),endX=x*.81+lean,endZ=-.72+.13*Math.abs(x)+.075*hash(i+100);
+  card([[x,z],[x+lean*.36,.34],[endX-.025,-.25],[endX,endZ]],
     .060+.012*hash(i+302),.034+.024*hash(i+402),.19+.04*hash(i+510),i*.83,'outer');
  }
  // Upper crest accents: asymmetrical, slightly diagonal locks swept
  // back from the exposed forehead. Shorter than the supporting ribbons.
  for(let i=0;i<12;i++){
-  const x=-.46+i*.076,z=.73+.06*Math.sin(i*.46);
-  card([[x,z],[x+.06,.60],[x+.18,.22],[x+.19,-.18-.10*hash(i+751)]],
+  const x=-.46+i*.076,z=.70+.055*Math.sin(i*.46)+.014*Math.sin(i*1.7);
+  card([[x,z],[x+.09,.48],[x+.19,.13],[x+.20,-.25-.10*hash(i+751)]],
     .061+.011*hash(i+733),.058+.025*hash(i+744),.225+.032*hash(i+755),i*.91,'outer');
  }
  // Back crown transitions into the close-cut nape, not a rounded fringe.
