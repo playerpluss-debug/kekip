@@ -24,7 +24,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     if(!file.startsWith(publicDir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
     const ext=path.extname(file);
     if(ext==='.html'){
-     const html=fs.readFileSync(file,'utf8').replace(/<script[^>]*src="([^"]+)"[^>]*>[^<]*<[/]script>/g,(tag,src)=>src.startsWith('/arena-client.js')?tag:'');
+     const html=fs.readFileSync(file,'utf8').replace(/<script[^>]*src="([^"]+)"[^>]*>[^<]*<[/]script>/g,(tag,src)=>(src.startsWith('/arena-client.js')||src.startsWith('/arena-city-lobby.js'))?tag:'');
      return route.fulfill({contentType:'text/html',body:html});
     }
     return route.fulfill({contentType:mime[ext]||'application/octet-stream',body:fs.readFileSync(file)});
@@ -137,6 +137,21 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    assert.equal(await page.locator('#apPodium .ap-podium-card').count(),8);
    assert.match(await page.locator('#apPodiumTitle').textContent(),/ORTAK/);
    assert.equal(await fits(),true);
+   const lobby={...state(null,24000),phase:'lobby',cityLobby:true,challenge:null,players:[{username:'p0',slot:0,online:true,ready:false,total:0,last:0},{username:'p1',slot:4,online:true,ready:true,total:0,last:0}]};
+   await page.evaluate(data=>window.__arenaState(data),lobby);
+   assert.equal(await page.locator('.cal-royal').isVisible(),true);
+   assert.equal(await page.locator('.cal-slot').count(),8);
+   assert.equal(await page.locator('.cal-slot[data-occupied=true]').count(),2);
+   assert.equal(await page.locator('.cal-slot[data-seat="4"] .cal-name').textContent(),'p1');
+   assert.equal(await page.locator('.cal-ready').textContent(),'✓ Hazırım');
+   assert.equal(await page.locator('.cal-start').isDisabled(),true);
+   assert.ok(await page.locator('.cal-slot').evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0&&r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})));
+   await page.evaluate(data=>window.__arenaState(data),{...lobby,players:lobby.players.map(p=>({...p,ready:true}))});
+   assert.equal(await page.locator('.cal-start').isEnabled(),true);
+   assert.equal(await page.locator('.cal-ready').getAttribute('aria-pressed'),'true');
+   await page.evaluate(data=>window.__arenaState(data),{...lobby,players:[lobby.players[1]],host:'p1',you:'p1'});
+   assert.equal(await page.locator('.cal-slot[data-seat="0"]').getAttribute('data-occupied'),'false');
+   assert.equal(await page.locator('.cal-slot[data-seat="4"]').getAttribute('data-occupied'),'true');
    assert.deepEqual(errors,[],'client runtime errors');
    console.log('Conflict browser visibility passed:',viewport);
    await page.close();
