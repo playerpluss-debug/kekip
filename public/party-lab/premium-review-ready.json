@@ -1,11 +1,12 @@
 {
-  "revision": "golge-crop-01",
-  "iteration": 9,
+  "revision": "golge-collection-02",
+  "iteration": 1,
   "scope": [
-    "lower nape",
-    "smoother temple contour",
-    "preserved scalp stubble texture",
-    "five camera profiles"
+    "frozen V9 crop candidate",
+    "new side-parted fringe prototype",
+    "five angles each",
+    "switch and disposal checks",
+    "no city save"
   ],
   "visualApproval": false
 }
