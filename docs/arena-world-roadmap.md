@@ -84,3 +84,9 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - Daha sıcak yönlü ışık, açık lavanta atmosferi ve render istatistikleri. Ana yol, 44 durak, 24 arsa ve sekiz grup değişmedi. Görsel modeller ekonomi kuralı değildir.
 - Veri ve sahte Three.js nesneleriyle yerleşim kontrolü: 12 bahçe, 5 yükselti, 2 kristal yükseltisi, 62 ağaç, 8 bölge. Kod sözdizimi başarılı. Gerçek tarayıcı testi için `scripts/arena-world-browser.cjs` ve `.github/workflows/arena-world-qa.yml` eklendi; masaüstü/mobil ekran görüntüsü, WebGL çizimi, asset yüklemesi, durak hareketi ve yapı seçicisi kontrol edilecek. Sonuç henüz doğrulanmadı.
 - Manuel deploy yok. Karakter aşamasından önce gerçek sahne görünümü doğrulanacak; mevcut Arena ve City lobisi değişmedi.
+
+## Büyülü Krallık — Art 05
+- Terrain 04 gerçek Chromium WebGL testleri 1440×900 ve 390×844 boyutlarında başarılı: 44 durak, 24 arsa, 8 bölge, 12 bahçe, 5 yükselti, 2 kristal yükseltisi, iki KayKit asseti hatasız yüklendi; hareket ve dört yapı seviyesi kontrolü geçti. Kaynak: https://github.com/playerpluss-debug/kekip/actions/runs/49166876141 .
+- Masaüstü ekran görüntüsü incelendi: ilk gerçek harita düz oval, seyrek, şato küçük ve arsalar sade; referansa henüz yakın değil. Görsel düzeltme önceliği belirlendi.
+- Art 05: şato yüksekliği %45 artırıldı, iki kule ve süsler eklendi; merkez köşk büyütüldü; ada kayalık derinliği, şelale uzunluğu, daha koyu ve dalgalı zemin dokusu, daha koyu deniz, durak sembolleri, arsa kenar süsleri, daha hacimli ve daha yoğun mor ağaçlar, kamera ve ışık güncellendi. 44 durak ve arsa koordinatları değişmedi.
+- Art 05 için gerçek tarayıcı testi yeniden tetiklendi; sonuç ve yeni görsel henüz incelenmedi. Gece/Gölge, zar, oyun ekonomisi ve lobi değiştirilmedi. Render deploy yapılmadı.
