@@ -48,9 +48,9 @@ $('previewMotion').onchange=()=>{
  previewMotion=$('previewMotion').value;motionStart=performance.now();lastMotionFrame=0;if(previewMotion!=='idle')close=false;refresh();
 };
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
-import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=24';
-import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=7';
-import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=7';
+import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=25';
+import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=8';
+import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=8';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
 function renderPresets(){
  const panel=$('presetSlots');panel.replaceChildren();let saved=[];
