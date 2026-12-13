@@ -1,10 +1,12 @@
 name: Personal home browser QA
 on:
   push:
-    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui, city-home-placement-preview, city-home-living]
+    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui, city-home-placement-preview, city-home-living, city-home-wardrobe-sync]
     paths:
       - 'public/party-lab/home-studio.html'
       - 'public/party-lab/home-city-motion.mjs'
+      - 'public/party-lab/home-wardrobe.mjs'
+      - 'public/party-lab/city-account-wardrobe.mjs'
       - 'public/party-lab/city-personal-home.js'
       - 'scripts/personal-home-browser.cjs'
       - '.github/workflows/personal-home-browser-qa.yml'
