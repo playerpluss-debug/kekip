@@ -57,6 +57,6 @@ export async function mountCityHair({THREE,loader,actor,character,signal,look=re
   control.setColor(look.color);const [width,height,depth,lift,forward]=look.fit;control.fit({width,height,depth,lift,forward});check();
   }
   const motion=attachCityHairMotion(control.group,look.style);
-  return Object.freeze({updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();control.dispose();}});
+  return Object.freeze({group:control.group,setColor:id=>control.setColor(id),updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();control.dispose();}});
  }catch(error){disposeHairAsset(candidate);control?.dispose();throw error;}
 }
