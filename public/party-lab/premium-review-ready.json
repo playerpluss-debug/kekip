@@ -1,10 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 20,
+  "iteration": 21,
   "scope": [
-    "exact user-preferred V3 restored",
-    "source blob e5679e3a18703efc526385d5caa1c5af3c0d22c3",
-    "verify restored style in normal studio without geometry changes"
+    "exact user-preferred V3 restored and hash-locked",
+    "shared Gölge hair mount and dye pipeline",
+    "guardian and street hat previews and restoration",
+    "hat-first selection and switching approved style",
+    "city save remains disabled for second preview"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
