@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance,createWeightedNormalField} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -46,4 +46,25 @@ test('radius rejection preserves original sample inclusion and exact accepted we
   assert.equal(fast<1,original<1);if(original<1)assert.equal(fast,original);
  }
  for(const d of [1-Number.EPSILON,1,1+Number.EPSILON])assert.equal(boundedRadiusDistance(d,0,0,1),Math.hypot(d,0,0));
+});
+
+test('packed normal field matches original cell order and sums exactly',()=>{
+ const rows=Array.from({length:1200},(_,i)=>[Math.sin(i*.73),Math.cos(i*.14),Math.sin(i*.31)]);
+ rows[12]=rows[13]=rows[14]=[0,0,0];rows[15]=[.25,0,0];
+ const norms=rows.map((_,i)=>[Math.cos(i*.63),Math.sin(i*.78),Math.cos(i*.19)]);
+ const attr=a=>({count:a.length,getX:i=>a[i][0],getY:i=>a[i][1],getZ:i=>a[i][2]});
+ const p=attr(rows),n=attr(norms),w={getX:i=>i%7===0?.4:.9};
+ for(const radius of [.25,.65,1.1]){
+  const cells=new Map(),key=(x,y,z)=>x+':'+y+':'+z,cell=q=>q.map(v=>Math.floor(v/radius));
+  for(let i=0;i<rows.length;i++){if(w.getX(i)<.65)continue;const k=key(...cell(rows[i]));if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i);}
+  const sample=createWeightedNormalField(p,n,w,radius);
+  for(const q of [...rows.slice(0,300),[0,0,0],[1e-16,0,0],[10,10,10]]){
+   let sx=0,sy=0,sz=0,total=0;const [x,y,z]=cell(q);
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of cells.get(key(x+a,y+b,z+c))||[]){
+    const dx=q[0]-p.getX(j),dy=q[1]-p.getY(j),dz=q[2]-p.getZ(j),d=Math.sqrt(dx*dx+dy*dy+dz*dz)/radius;if(d>=1)continue;
+    const k=(1-d)**2;sx+=n.getX(j)*k;sy+=n.getY(j)*k;sz+=n.getZ(j)*k;total+=k;
+   }
+   assert.deepEqual(sample(...q),[sx,sy,sz,total]);assert.deepEqual(sample(...q),[sx,sy,sz,total]);
+  }
+ }
 });

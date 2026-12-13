@@ -91,6 +91,43 @@ export function boundedRadiusDistance(dx,dy,dz,radius){
  const squared=dx*dx+dy*dy+dz*dz,limit=radius*radius;
  return squared>limit*(1+1e-12)?Infinity:Math.hypot(dx,dy,dz)/radius;
 }
+// Immutable normal field for one repair pass. Preserve the old cell/vertex
+// traversal order, the exact sqrt and each floating-point accumulation.
+export function createWeightedNormalField(position,normal,weight,radius){
+ const cells=new Map(),key=(x,y,z)=>x+':'+y+':'+z;
+ const cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(let i=0;i<position.count;i++){
+  if(weight.getX(i)<.65)continue;
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z));
+  if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push(x,y,z,normal.getX(i),normal.getY(i),normal.getZ(i));
+ }
+ for(const [k,v] of cells)cells.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map(),r2=radius*radius;
+ return (x,y,z)=>{
+  const sampleKey=key(x,y,z),cached=samples.get(sampleKey);
+  if(cached)return cached;
+  const [cx,cy,cz]=cell(x,y,z),ck=key(cx,cy,cz);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+    const bucket=cells.get(key(cx+a,cy+b,cz+c));if(bucket)buckets.push(bucket);
+   }
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let sx=0,sy=0,sz=0,total=0;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=6){
+   const dx=x-bucket[i],dy=y-bucket[i+1],dz=z-bucket[i+2],squared=dx*dx+dy*dy+dz*dz;
+   if(squared>r2*(1+1e-12))continue;
+   const d=Math.sqrt(squared)/radius;if(d>=1)continue;
+   const w=(1-d)**2;sx+=bucket[i+3]*w;sy+=bucket[i+4]*w;sz+=bucket[i+5]*w;total+=w;
+  }
+  const result=[sx,sy,sz,total];
+  if(samples.size<65536)samples.set(sampleKey,result);
+  return result;
+ };
+}
 export function smoothSeamNormals(THREE,source,groups,target,threshold){
  for(const ids of groups.values()){
   if(ids.length<2)continue;
@@ -786,13 +823,8 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    const inv=faceShell.matrixWorld.clone().invert();
    faceShell.geometry.computeBoundingBox();
    const radius=faceShell.geometry.boundingBox.getSize(new THREE.Vector3()).length()*.095;
-   const cells=new Map(),cell=q=>[Math.floor(q.x/radius),Math.floor(q.y/radius),Math.floor(q.z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
    if(radius>1e-8){
-    for(let i=0;i<hp.count;i++){
-     if(hw.getX(i)<.65)continue;
-     const q=new THREE.Vector3().fromBufferAttribute(hp,i),k=key(...cell(q));
-     if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i);
-    }
+    const sampleNormal=createWeightedNormalField(hp,hn,hw,radius);
     model.traverse(o=>{
      if(!o.isMesh||!/^Gece_(fixed_eye_[LR]|[LR]_(upper|lower)_lid)$/.test(o.name))return;
      const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),w=g.getAttribute('geceSkinWeight');
@@ -801,11 +833,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
      let changed=0;
      for(let i=0;i<p.count;i++){
       const mask=clamp((w.getX(i)-.45)/.55,0,1);if(mask<=0)continue;
-      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[x,y,z]=cell(q),sum=new THREE.Vector3();let total=0;
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of cells.get(key(x+a,y+b,z+c))||[]){
-       const dx=q.x-hp.getX(j),dy=q.y-hp.getY(j),dz=q.z-hp.getZ(j),d=Math.sqrt(dx*dx+dy*dy+dz*dz)/radius;if(d>=1)continue;
-       const k=(1-d)**2;sum.x+=hn.getX(j)*k;sum.y+=hn.getY(j)*k;sum.z+=hn.getZ(j)*k;total+=k;
-      }
+      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[sx,sy,sz,total]=sampleNormal(q.x,q.y,q.z),sum=new THREE.Vector3(sx,sy,sz);
       if(total<1e-8||sum.lengthSq()<1e-8)continue;
       const normal=new THREE.Vector3().fromBufferAttribute(n,i).applyMatrix3(normalToHead).normalize();
       sum.normalize();if(normal.dot(sum)<.25)continue;
