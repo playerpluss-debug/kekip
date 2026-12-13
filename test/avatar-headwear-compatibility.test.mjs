@@ -21,3 +21,8 @@ test('experimental long hair crown stays on; clip is removed',()=>{
  assert.deepEqual(reconcileHeadwear({hat:'moonlight',clip:'neon'},'longNatural'),{look:{hat:'moonlight',clip:'none'},removed:['clip']});
  assert.equal(reconcileHeadwear({hat:'neon'},'longNatural').look.hat,'none');
 });
+
+test('short hair can be paired with guardian beanie only in experimental preview',()=>{
+ assert.deepEqual(reconcileHeadwear({hat:'guardian',clip:'guardian'},'shortNatural'),{look:{hat:'guardian',clip:'none'},removed:['clip']});
+ assert.equal(reconcileHeadwear({hat:'guardian'},'curtainNatural').look.hat,'none');
+});
