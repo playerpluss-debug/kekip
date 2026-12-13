@@ -201,7 +201,7 @@
     "tip": "Ev ve gardırop işlemlerinde hesabını kullan; kaydetme göstergelerini kontrol et."
   }
 ];
- const sites=[{id:'welcome',name:'Şehir Rehberi',character:'gece',x:18.5,y:15.5,yaw:0,topics}];
+ const sites=[{id:'welcome',name:'Şehir Rehberi',character:'gece',x:14.5,y:16.5,yaw:Math.PI/4,topics}];
  let revision=null,worldRef=null,actors=[];
  function list(world){
   if(!world||world.sceneId!=='city')return [];
