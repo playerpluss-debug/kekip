@@ -42,7 +42,7 @@ export function garmentPanel(id,part,x,y,z){
  }
  return 0;
 }
-export function mountPremiumPrototype(T,model,ch,id){
+export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoes','head']}={}){
  const config=PREMIUM_PROTOTYPES[id];if(!config||config.character!==ch)throw Error('Collection is not available for this character');
  const owned=[],plans=[],groups=[];
  const own=o=>{owned.push(o);return o;};
@@ -50,6 +50,7 @@ export function mountPremiumPrototype(T,model,ch,id){
  function disposeResources(){for(const g of groups)g.removeFromParent();for(const r of owned)r.dispose();}
  try{
   for(const [part,name] of Object.entries(names[ch])){
+   if(!slots.includes(part==='left'||part==='right'?'shoes':part))continue;
    const mesh=model.getObjectByName(name);
    if(!mesh?.isSkinnedMesh)throw Error('Missing garment: '+name);
    const original=mesh.geometry,p=original.getAttribute('position');
@@ -67,6 +68,7 @@ export function mountPremiumPrototype(T,model,ch,id){
    plans.push({mesh,original,old:mesh.material,g,mat});
   }
   // Rigid head accessories use the same approved shell-to-bone mapping as hair.
+  if(slots.includes('head')){
   const shell=model.getObjectByName('head_neck_implicit'),head=model.getObjectByName('head');
   if(!shell?.isMesh||!head?.isBone)throw Error('Missing approved head anchor');
   model.updateMatrixWorld(true);const root=new T.Group();root.name=id+'-head-accessories';root.matrixAutoUpdate=false;
@@ -93,6 +95,7 @@ export function mountPremiumPrototype(T,model,ch,id){
    add(new T.BoxGeometry(.023,.009,.006),accent,0,top-.045,.108);
   }
   head.add(root);
+  }
  }catch(error){disposeResources();throw error;}
  for(const p of plans){p.mesh.geometry=p.g;p.mesh.material=p.mat;}
  let disposed=false;return Object.freeze({id,dispose(){if(disposed)return;disposed=true;for(const p of plans){if(p.mesh.geometry===p.g)p.mesh.geometry=p.original;if(p.mesh.material===p.mat)p.mesh.material=p.old;}disposeResources();}});
