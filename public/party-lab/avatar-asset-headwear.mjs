@@ -5,12 +5,12 @@ import {mountDesignedHeadwear} from './avatar-designed-headwear.mjs?v=2';
 export const ASSET_HATS=Object.freeze({
  moonlight:{character:'gece',openingX:.0879,openingZ:.091,centerZ:.023,base:.64,top:1.16,height:.0688,seat:.10,tint:0xffffff},
  neon:{character:'gece',openingX:.084,openingZ:.104,centerZ:-.034,base:.31,top:1.24,height:.1266285,seat:.15,tint:0xffffff,profile:[[.10,.084,.099,-.028],[.20,.0834,.105,-.0342],[.35,.0804,.1005,-.0333],[.50,.0747,.094,-.0337],[.70,.0604,.0768,-.0338],[.85,.0417,.0543,-.034],[.95,.017,.0249,-.0343]]},
- guardian:{character:'golge',openingX:.084,openingZ:.104,centerZ:0,base:.40,top:1.30,height:.190,seat:.30,tint:0xc4c8d4,profile:[[.20,.093,.113,0],[.35,.084,.104,0],[.50,.0802,.0997,0],[.70,.0675,.0852,0],[.85,.0496,.0643,0],[.95,.0289,.039,0]]},
- street:{character:'golge',openingX:.084,openingZ:.104,centerZ:0,base:.36,top:1.26,height:.1325,seat:.18,tint:0xb8c1a4,profile:[[.20,.084,.1044,0],[.35,.0818,.1018,0],[.50,.0798,.0998,0],[.70,.0767,.0965,0],[.85,.0738,.0925,0],[.95,.0719,.064,0]]}
+ guardian:{character:'golge',openingX:.084,openingZ:.104,centerZ:0,base:.53,top:1.36,height:.190,seat:.30,tint:0xc4c8d4,profile:[[.20,.093,.113,0],[.35,.084,.104,0],[.50,.0802,.0997,0],[.70,.0675,.0852,0],[.85,.0496,.0643,0],[.95,.0289,.039,0]]},
+ street:{character:'golge',openingX:.084,openingZ:.104,centerZ:0,base:.49,top:1.37,height:.1325,seat:.18,tint:0xb8c1a4,profile:[[.20,.084,.1044,0],[.35,.0818,.1018,0],[.50,.0798,.0998,0],[.70,.0767,.0965,0],[.85,.0738,.0925,0],[.95,.0719,.064,0]]}
 });
 export function fitAssetHat(m,id,hasHair=false){
  const p=ASSET_HATS[id];if(!p)throw Error('Unknown asset hat');
- const clearance=hasHair?(id==='moonlight'?1.015:1.025):1.005;
+ const clearance=hasHair?(id==='moonlight'?1.015:id==='street'?1.075:1.025):1.005;
  const sx=m.size.x*.5*clearance/p.openingX,sz=m.size.z*.5*clearance/p.openingZ;
  const sy=m.rise*(p.top-p.base)/(p.height*(1-p.seat));
  return {scale:[sx,sy,sz],position:[m.center.x,m.middle.y+m.rise*p.base-p.height*p.seat*sy,m.center.z-p.centerZ*sz]};
@@ -43,6 +43,13 @@ export function crownSection(id,t){
 }
 // Non-destructive fitted hair variant: tuck only upper hair into the measured
 // crown cross-sections. Leave visible fringe below the hat and rear ponytail.
+export function hairTuckBlend(id,t,z,seat){
+ const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u);};
+ const vertical=smooth(seat-.075,seat+.07,t);
+ // Smooth, continuous attenuation over the rear crown. The tail must never
+ // have adjacent vertices on opposite sides of a hard selection boundary.
+ return id==='neon'?vertical*smooth(-.105,-.045,z):vertical;
+}
 function tuckHair(T,model,ch,id,m,fit){
  if(id==='moonlight')return ()=>{};
  const group=model.getObjectByName(ch+'_PreFitted_Hair');if(!group)return ()=>{};
@@ -55,12 +62,10 @@ function tuckHair(T,model,ch,id,m,fit){
    for(let i=0;i<a.count;i++){
     v.fromBufferAttribute(a,i).applyMatrix4(to);
     let x=(v.x-ox)/sx,y=(v.y-oy)/sy,z=(v.z-oz)/sz,t=y/p.height;
-    if(t<p.seat-.035)continue;
-    // The tail is a deliberate exposed rear attachment; do not squash it.
-    if(id==='neon'&&z<-.122&&t>.35)continue;
+    const blend=hairTuckBlend(id,t,z,p.seat);if(blend<=0)continue;
     const tt=Math.min(.91,Math.max(p.seat,t)),section=crownSection(id,tt);if(!section)continue;
-    const [rx,rz,cz]=section,rr=Math.hypot(x/(rx*.91),(z-cz)/(rz*.91));
-    const blend=Math.max(0,Math.min(1,(t-p.seat+.035)/.075));
+    const [rx,rz,cz]=section,rr=Math.hypot(x/(rx*.87),(z-cz)/(rz*.87));
+    
     if(rr>1){x+=(x/rr-x)*blend;z+=(cz+(z-cz)/rr-z)*blend;}
     if(t>.91)y+=(p.height*.91-y)*blend;
     if(rr<=1&&t<=.91)continue;
