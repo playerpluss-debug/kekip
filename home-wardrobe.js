@@ -4,6 +4,7 @@
 const Wardrobe=require('./wardrobe');
 const SCHEMA=`CREATE TABLE IF NOT EXISTS kekip_home_wardrobe(account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,character text NOT NULL CHECK(character IN ('gece','golge')),look jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(account_id,character))`;
 const colors=['original','ivory','black','lavender','plum','sage','navy','rose','sand','denim'];
+const hairStyles={gece:['bunsNatural','longNatural','ponyNatural','bobNatural'],golge:['naturalLayers','sideSweep','shortCurls']};
 const hairColors=['original','black','espresso','chestnut','copper','honey','blonde','silver','plum','pink','blue'];
 const slots=['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'];
 const collections={gece:['moonlight','neon'],golge:['guardian','street']};
@@ -21,11 +22,11 @@ function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),se
  // bald selection is distinct from an old outfit with no hair preference.
  if(Object.hasOwn(value,'hair')){
   const hair=value.hair;
-  if(ch!=='golge'||!hair||typeof hair!=='object'||Array.isArray(hair)||Object.keys(hair).some(k=>!['style','color'].includes(k)))fail('Saç seçimi geçersiz.');
+  if(!hair||typeof hair!=='object'||Array.isArray(hair)||Object.keys(hair).some(k=>!['style','color'].includes(k)))fail('Saç seçimi geçersiz.');
   if(hair.style==='none'&&hair.color==='original')result.hair={style:'none',color:'original'};
   else{
-   if(!['naturalLayers','sideSweep','shortCurls'].includes(hair.style)||!hairColors.includes(hair.color))fail('Saç seçimi geçersiz.');
-   if(!set.has('avatar.golge.hair.'+hair.style))fail('Bu saç envanterinde yok.',403);
+   if(!hairStyles[ch].includes(hair.style)||!hairColors.includes(hair.color))fail('Saç seçimi geçersiz.');
+   if(!set.has('avatar.'+ch+'.hair.'+hair.style))fail('Bu saç envanterinde yok.',403);
    result.hair={style:hair.style,color:hair.color};
   }
  }
