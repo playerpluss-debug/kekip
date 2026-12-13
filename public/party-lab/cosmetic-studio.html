@@ -161,7 +161,7 @@ async function selectHair(id){
   try{
    stopMotion();let next;
    if(id===cropId){
-    const [{buildGolgeTexturedCrop},{attachHairDye}]=await Promise.all([import('./avatar-golge-hair-cards-03.mjs?v=2'),import('./avatar-hair-dyes.mjs?v=1')]);
+    const [{buildGolgeTexturedCrop},{attachHairDye}]=await Promise.all([import('./avatar-golge-hair-cards-03.mjs?v=3'),import('./avatar-hair-dyes.mjs?v=1')]);
     if(token!==hairRequest||actor!==owner||disposed)return;
     next=buildGolgeTexturedCrop(T,owner.model);
     try{const dye=attachHairDye(T,next.group,{authored:true});if(!dye.materialCount)throw Error('Saç materyali bulunamadı.');dye.set(cropDye);next.setColor=color=>dye.set(color);}catch(e){next.dispose();throw e;}
