@@ -1,12 +1,14 @@
 {
-  "revision": "tailoring-review-02",
+  "revision": "full-collection-review-03",
   "scope": [
-    "pleated skirt",
-    "bomber panels",
-    "flat pockets",
-    "refined shoulders and eyewear",
-    "front and back tailoring",
-    "styled combinations"
+    "hair fitted headwear",
+    "ear surface anchors",
+    "draped necklace",
+    "four footwear uppers",
+    "front and back garment panels",
+    "lower garment cuts",
+    "catalog and preset interactions",
+    "four motion states"
   ],
   "visualApproval": false
 }
