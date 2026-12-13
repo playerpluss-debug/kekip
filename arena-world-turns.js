@@ -88,6 +88,18 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'reflex',round:completedRound,ranking:rows};return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex};
+ // Color results use the existing Arena 95+5 scoring. Equal scores share rank;
+ // slot order is a temporary deterministic reward tie-break, not a speed claim.
+ function completeColor(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!['hit','wrong','early','miss'].includes(p.status)))return false;
+  for(const p of ranking){if(p.status==='miss'){if(p.ms!==null||p.choice!==null||p.points!==0)return false;continue;}if(!Number.isInteger(p.choice)||p.choice<0||p.choice>8||!Number.isFinite(p.ms)||p.ms<0||p.ms>=4000)return false;if((p.ms<120)!==(p.status==='early'))return false;const expected=p.status==='hit'?95+Math.round(5*Math.max(0,1-p.ms/4000)):0;if(p.points!==expected)return false;}
+  if(ranking.some((p,i)=>i>0&&(p.points>ranking[i-1].points||(p.points===ranking[i-1].points&&p.slot<ranking[i-1].slot))))return false;
+  const qualified=ranking.filter(p=>p.status==='hit').length;
+  const rows=ranking.map((p,i)=>({...p,rank:ranking.findIndex(q=>q.points===p.points)+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
+  lastMiniGame={kind:'color',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
