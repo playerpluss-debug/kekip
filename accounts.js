@@ -871,6 +871,7 @@ if(action==='admin-access-status')return res.json(adminAccessStatus(await getAcc
 if(action.startsWith('admin-'))return res.json(await adminAction(db,req,action,b,options));
 if(action==='arena-daily'||action==='arena-daily-claim'){const a=await requireAccount(db,req),daily=require('./arena-daily');return res.json(action==='arena-daily'?await daily.list(db,a):await daily.claim(db,a,b,fail));}
 if(action==='arena-stats'){const a=await requireAccount(db,req);return res.json(await require('./arena-stats').readArenaStats(db,a));}
+if(action==='home-furniture-list'||action==='home-furniture-buy'){const a=await requireAccount(db,req),home=require('./home-furniture');return res.json(action==='home-furniture-list'?await home.list(db,a):await home.buy(db,a,b,{reauthorize:c=>requireAccount(c,req)}));}
 if(action==='account-history'){const a=await requireAccount(db,req);return res.json(await AccountHistory.readAccountHistory(db,a));}
 if(action==='password-change')return res.json(await changePassword(db,req,res,b,options));
 if(action==='ui-preferences-read')return res.json(await readUiPreferences(db,await getAccount(db,req)));
