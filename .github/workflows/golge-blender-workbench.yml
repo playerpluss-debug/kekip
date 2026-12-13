@@ -17,8 +17,9 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          blender -b --factory-startup --python-exit-code 1 --python-expr "import numpy; print('NumPy', numpy.__version__)"
       - name: Build isolated workbench and render
         run: blender -b --factory-startup --python-exit-code 1 --python scripts/golge-blender-workbench.py
       - uses: actions/upload-artifact@v4
