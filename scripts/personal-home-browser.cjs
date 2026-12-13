@@ -42,6 +42,7 @@ const {Server}=require('socket.io'),homes=require('../personal-homes'),furniture
   await actorReady(page,'golge');await page.locator('#interact').click();await frameUntil(f=>f.kind==='golge'&&f.action==='sit'&&f.item==='chair','Golge seated');await page.screenshot({path:path.join(out,'golge-seated.png')});
   await page.locator('#interact').click();await frameUntil(f=>f.action==='idle','Golge stand');
   // Stay to the right of the bed's solid footprint when walking north.
+  await hold(page,'d',f=>f.kind==='golge'&&f.action==='walk'&&f.x> -1.65,'Golge clear bed approach');
   await hold(page,'w',f=>f.kind==='golge'&&f.action==='walk'&&f.z< -1.2,'Golge walk toward bed');
   await page.waitForFunction(()=>document.querySelector('#interact').textContent==='Uzan'&&!document.querySelector('#interact').disabled);
   await page.locator('#interact').click();await frameUntil(f=>f.kind==='golge'&&f.action==='lie'&&f.item==='bed','Golge lie');await page.screenshot({path:path.join(out,'golge-resting.png')});
