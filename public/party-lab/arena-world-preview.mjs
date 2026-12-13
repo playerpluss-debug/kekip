@@ -2,11 +2,11 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {districts,nodes,routePoint,routeBetweenStops,mapMeta} from './arena-world-layout.mjs?v=7';
-import {addKingdomScenery} from './arena-world-scenery.mjs?v=6';
+import {addKingdomScenery} from './arena-world-scenery.mjs?v=8';
 import {createKingdomArchitecture,buildingLevels} from './arena-world-architecture.mjs?v=2';
 import {createSettlementFrontages} from './arena-world-settlements.mjs?v=2';
 const $=id=>document.getElementById(id),view=$('view'),status=$('status');
-const audit=window.arenaWorldAudit={...mapMeta,revision:'route-07',loadedAssets:[],failedAssets:[],ready:false,selected:1};
+const audit=window.arenaWorldAudit={...mapMeta,revision:'specials-08',loadedAssets:[],failedAssets:[],ready:false,selected:1};
 const scene=new T.Scene();scene.background=new T.Color('#9c87c2');scene.fog=new T.FogExp2('#9c87c2',.0026);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.append(renderer.domElement);
 const camera=new T.PerspectiveCamera(39,1,.1,400),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=20;controls.maxDistance=260;controls.minPolarAngle=.20;controls.maxPolarAngle=1.20;
@@ -45,8 +45,9 @@ for(const sign of [-1,1]){const v=[];for(let i=0;i<352;i++){const t=i/352,p=rout
 function rounded(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 const tileGeo=new T.ExtrudeGeometry(rounded(3.23,2.88,.27),{depth:.15,bevelEnabled:true,bevelThickness:.04,bevelSize:.07,bevelSegments:2,steps:1});tileGeo.rotateX(-Math.PI/2);
 const icons={start:'♛',property:'⌂',chance:'?',income:'●',bridge:'↔',treasure:'◆',shop:'▣',rest:'✦',tax:'!',bonus:'★',portal:'◎'},hits=[];
+const stopColors={start:'#a864df',bridge:'#69a8c9',rest:'#77b59e',tax:'#b45d76',chance:'#9470ca',income:'#d3ae63',treasure:'#d68b42',shop:'#509d8f',bonus:'#c59e45',portal:'#7865c2'};
 function labelTexture(n){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#fff6e6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 68px system-ui';ctx.shadowColor='#352043';ctx.shadowBlur=5;ctx.fillText(icons[n.type],64,49);ctx.shadowBlur=0;ctx.font='bold 21px system-ui';ctx.fillText(String(n.id).padStart(2,'0'),64,99);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
-for(const n of nodes){const g=new T.Group();g.position.set(n.x,.19,n.z);g.rotation.y=n.yaw-Math.PI/2;scene.add(g);const d=districts.find(d=>d.id===n.group),color=d?.color||({start:'#a864df',bridge:'#69a8c9',rest:'#77b59e',tax:'#ca788b'}[n.type]||'#d4a75e');const tile=mesh(tileGeo,mat(color,{roughness:.52,emissive:color,emissiveIntensity:.075}),0,0,0,1,1,1,g);tile.userData.node=n.id;hits.push(tile);const border=mesh(tileGeo,mat('#e9cda0'),0,-.055,0,1.025,.72,1.025,g);border.receiveShadow=true;const label=mesh(new T.PlaneGeometry(2.55,2.55),new T.MeshBasicMaterial({map:labelTexture(n),transparent:true,depthWrite:false}),0,.205,0,1,1,1,g,false);label.rotation.x=-Math.PI/2;
+for(const n of nodes){const g=new T.Group();g.position.set(n.x,.19,n.z);g.rotation.y=n.yaw-Math.PI/2;scene.add(g);const d=districts.find(d=>d.id===n.group),color=d?.color||(stopColors[n.type]||'#d4a75e');const tile=mesh(tileGeo,mat(color,{roughness:.52,emissive:color,emissiveIntensity:.075}),0,0,0,1,1,1,g);tile.userData.node=n.id;hits.push(tile);const border=mesh(tileGeo,mat('#e9cda0'),0,-.055,0,1.025,.72,1.025,g);border.receiveShadow=true;const label=mesh(new T.PlaneGeometry(2.55,2.55),new T.MeshBasicMaterial({map:labelTexture(n),transparent:true,depthWrite:false}),0,.205,0,1,1,1,g,false);label.rotation.x=-Math.PI/2;
  if(n.plot){const p=n.plot;const connector=box(mat('#ad9ba7'),(n.x+p.x)/2,.145,(n.z+p.z)/2,.88,.12,1.60);connector.rotation.y=n.yaw-Math.PI/2;const lot=new T.Group();lot.position.set(p.x,p.y,p.z);lot.rotation.y=n.yaw-Math.PI/2;scene.add(lot);box(stone,0,.09,0,p.width,.18,p.depth,lot);box(garden,0,.205,0,p.width-.22,.08,p.depth-.22,lot);box(mat('#c5b5a3'),0,.255,-1.67,.78,.035,.50,lot);const edge=mat(d.color);for(const sign of [-1,1])box(edge,sign*(p.width/2-.10),.34,0,.13,.22,p.depth,lot);box(edge,0,.34,p.depth/2-.10,p.width,.22,.13,lot);for(const x of [-1.3,1.3])for(const z of [-1.75,1.75]){box(cream,x,.42,z,.21,.40,.21,lot);mesh(ball,gold,x,.67,z,.105,.11,.105,lot);}for(const x of [-1.27,1.27]){mesh(ball,mat('#9362ad'),x,.38,-.92,.19,.20,.20,lot);mesh(ball,mat('#c08ad7'),x,.38,.92,.19,.20,.20,lot);}}
 }
 function tower(x,z,r,h,parent){cyl(stone,x,h/2,z,r,h,parent);cyl(gold,x,h,z,r*1.1,.18,parent);mesh(cone,roof,x,h+r*.95,z,r*1.3,r*2.1,r*1.3,parent);mesh(ball,gold,x,h+r*2.02,z,.12,.12,.12,parent);box(glow,x,h*.65,z+r*.97,.28,.65,.08,parent);}
@@ -78,7 +79,7 @@ function clear(x,z,r){return nodes.every(n=>Math.hypot(x-n.x,z-n.z)>r+1.9&&(!n.p
 // Replaced legacy random trees and edge rocks with intentional scenery pass.
 const architecture=createKingdomArchitecture(T);
 const settlements=createSettlementFrontages(T,{scene,nodes,architecture});audit.settlements=settlements.stats;
-const scenery=addKingdomScenery(T,{scene,nodes,districts,lake,architecture});audit.scenery=scenery.stats;
+const scenery=addKingdomScenery(T,{scene,nodes,districts,lake,architecture,routePoint});audit.scenery=scenery.stats;
 // Royal facade and stairs: all parts share castle-local transforms.
 for(let i=0;i<7;i++)box(stone,0,.08+i*.085,4.04-i*.22,3.4,.16+i*.17,.26,castle);
 const archShape=new T.Shape();archShape.moveTo(-.60,0);archShape.lineTo(.60,0);archShape.lineTo(.60,1.35);archShape.absarc(0,1.35,.60,0,Math.PI,false);archShape.closePath();
