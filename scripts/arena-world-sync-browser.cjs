@@ -19,15 +19,15 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  await Promise.all([wait(a,'await-roll',0),wait(b,'await-roll',0)]);
  assert.equal(await b.locator('#roll-dice').isDisabled(),true);
  assert.equal(await a.locator('#step').isDisabled(),true);
- await a.locator('#roll-dice').click();await Promise.all([wait(a,'moving',0),wait(b,'moving',0)]);
+ await a.locator('#roll-dice').click();await Promise.all([a,b].map(p=>p.waitForFunction(()=>{const n=window.arenaWorldAudit?.network;return n?.motion?.turn===1||n?.last?.turn===1;},{},{timeout:45000})));
  const snapshot=p=>p.evaluate(()=>window.arenaWorldAudit.network);
- const first=await snapshot(a),remote=await snapshot(b);assert.deepEqual(first.motion,remote.motion);assert.equal(first.motion.value,2);
+ const first=await snapshot(a),remote=await snapshot(b);assert.deepEqual(first.motion||first.last,remote.motion||remote.last);assert.equal((first.motion||first.last).value,2);
  await b.close();b=await open(1);await Promise.all([wait(a,'await-roll',1),wait(b,'await-roll',1)]);
  assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.equal((await snapshot(b)).players[0].node,3);
  await b.locator('#roll-dice').click();await Promise.all([wait(a,'minigame-pending',null),wait(b,'minigame-pending',null)]);
  assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.ok((await snapshot(a)).players.every(p=>p.node===3));
  assert.equal(await a.locator('#roll-dice').isDisabled(),true);assert.equal(await b.locator('#roll-dice').isDisabled(),true);
- assert.deepEqual(errors,[]);fs.mkdirSync('arena-world-qa',{recursive:true});await a.screenshot({path:'arena-world-qa/sync-two-players.png'});
+ const target=nodes[2];for(const p of [a,b])await p.waitForFunction(n=>{const v=window.arenaWorldAudit.network.visual.positions;return v[0]&&v[1]&&Math.hypot(v[0].x-(n.x+.58),v[0].z-n.z)<.001&&Math.hypot(v[1].x-(n.x+Math.cos(Math.PI/4)*.58),v[1].z-(n.z+Math.sin(Math.PI/4)*.58))<.001;},target,{timeout:15000});assert.deepEqual(errors,[]);fs.mkdirSync('arena-world-qa',{recursive:true});await a.screenshot({path:'arena-world-qa/sync-two-players.png'});
  console.log('Two independent browser seats: shared dice path, reconnect, next turn and minigame gate verified.');
  }finally{await browser?.close();transport.close();await new Promise(r=>io.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});
