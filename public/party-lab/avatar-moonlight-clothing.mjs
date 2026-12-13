@@ -20,7 +20,7 @@ export function moonlightVertex(part,x,y,z){
  }
  if(part==='trousers'){
   const taper=Math.sin(Math.PI*y)**2;
-  return [x*(1-.035*taper),y,z*(1-.045*taper)];
+  return [x*(1-.035*taper),y,z*(1+.025*taper)];
  }
  return [x*(1+.035*Math.sin(Math.PI*y)**2),y,z];
 }
@@ -57,6 +57,7 @@ export function mountMoonlightClothing(T,model,{slots=['top','bottom','shoes']}=
     const color=colors[part==='tunic'?'plum':part==='trousers'?'midnight':'boot'].clone();
     // The raised trim owns crisp lines. Avoid jagged vertex-classified stripes.
     if(part==='tunic'){const belt=Math.exp(-((y-.21)**2)/.0018)*(1-smooth(.45,.75,Math.abs(x)));color.lerp(colors.midnight,belt*.40);color.lerp(colors.lavender,.12*smooth(.45,.9,y));}
+    if(part==='trousers'){const seam=Math.exp(-((Math.abs(x)-.78)**2)/.006);color.lerp(colors.plum,.25*seam);color.lerp(colors.boot,.24*smooth(.83,.99,y));}
     rgb.set([color.r,color.g,color.b],i*3);
    }
    p.needsUpdate=true;geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
