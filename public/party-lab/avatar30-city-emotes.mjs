@@ -53,7 +53,7 @@ export function createCityEmotes(actor,records=EMOTE_CLIPS){
   try{
    const {clip,root,byName,record}=prepare(kind);
    const w=smooth(t/.16)*smooth((duration-t)/.22);
-   if(w<=0)return false;
+   if(w<=0)return true;
    saved={root:original.position.clone(),q:targets.map(t=>t.b.quaternion.clone())};
    const cycles=record.repeat||1,phase=t/duration*cycles;clip.sample((cycles>1?phase%1:phase)*record.duration);
    for(const target of targets){const q=byName.get(target.name).quaternion;if(![q.x,q.y,q.z,q.w].every(Number.isFinite))throw Error('Invalid emote pose');target.b.quaternion.slerp(q,w);}
