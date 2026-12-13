@@ -1,12 +1,12 @@
 {
   "revision": "golge-collection-03",
-  "iteration": 2,
+  "iteration": 3,
   "scope": [
-    "preserved V9 crop and parted V4",
-    "rounded curly V2",
-    "isolated shared dye previews and reset",
-    "five profiles per model",
-    "switching and disposal"
+    "standard cosmetic-studio route without query parameters",
+    "three visible Gölge hair choices",
+    "full studio screenshots",
+    "dye previews",
+    "city saving remains disabled"
   ],
   "visualApproval": false
 }
