@@ -33,3 +33,14 @@ test('reserved plots fit inside island and remain separated from road and other 
   });assert.ok(separate,'overlapping lots '+a.id+' / '+b.id);
  }
 });
+
+import {DICE_FACES,diceRoute} from '../public/party-lab/arena-world-dice.mjs';
+test('dice routes advance the exact number of stops including wraparound',()=>{
+ for(const n of nodes)for(let value=1;value<=6;value++){
+  const path=diceRoute(nodes,n.id,value);assert.equal(path.length,value);
+  for(let i=0;i<value;i++)assert.equal(path[i].id,(n.id+i)%44+1);
+ }
+ for(const invalid of [0,7,1.5,NaN])assert.throws(()=>diceRoute(nodes,1,invalid));
+ assert.throws(()=>diceRoute(nodes,99,1));
+ for(const f of DICE_FACES){const opposite=DICE_FACES.find(o=>o.axis.every((x,i)=>x===-f.axis[i]));assert.equal(f.value+opposite.value,7);}
+});
