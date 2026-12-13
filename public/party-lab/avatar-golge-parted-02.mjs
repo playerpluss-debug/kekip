@@ -1,4 +1,4 @@
-// Gölge clean-slate prototype 01. Preview only, not a catalog item.
+// Gölge clean-slate prototype 02. Preview only, not a catalog item.
 // Model 02: longer, side-parted fringe with full sides; no fade/stubble.
 // All geometry is generated in the approved head shell's local coordinates.
 import {measureHead} from './avatar-head-measurements.mjs?v=2';
@@ -60,10 +60,10 @@ export function buildGolgeParted(T,model){
  const hairline=a=>{
   const f=Math.sin(a),x=Math.cos(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const partNotch=Math.exp(-((x+.34)**2)/.032)*smooth(.50,.95,fore);
-  const fringe=fore*(.24+.21*smooth(-.65,.48,x));
+  const fringe=fore*(.045+.145*smooth(-.65,.48,x));
   const ear=.13*Math.exp(-(f*f)/.055);
-  return 1.78+.54*smooth(.03,.93,rear)+fringe-.38*partNotch-ear
-    +.023*Math.sin(9*a+.8)*fore;
+  return 1.63+.67*smooth(.03,.93,rear)+fringe-.23*partNotch-ear
+    +.014*Math.sin(7*a+.8)*fore;
  };
  grid(64,160,(v,u)=>{
   const a=u*TAU,fore=Math.max(0,Math.sin(a));
@@ -78,12 +78,12 @@ export function buildGolgeParted(T,model){
   const fine=(.5+.5*Math.cos(phase*4+.7*Math.sin(6*nz)))**2;
   const partGroove=Math.exp(-(offset*offset)/.008)*smooth(-.55,.70,nz);
   const fringeMass=smooth(-.15,.85,nz)*smooth(-.25,.62,nx)*fore;
-  const body=1-smooth(.80,1,v);
-  const depth=.014+body*(.058+.048*lock+.13*fringeMass+.043*smooth(-.1,.7,d.y))-.032*partGroove*body+.006*fine*body;
+  const body=(1-smooth(.64,.98,v))*(.30+.70*smooth(-.05,.67,d.y));
+  const depth=.013+body*(.047+.032*lock+.105*fringeMass+.034*smooth(-.1,.7,d.y))-.018*partGroove*body+.004*fine*body;
   q.addScaledVector(d,h*depth);
   // Tiny edge taper rather than a broad fade: model 02 has full-length sides.
-  const alpha=1-smooth(.965,1,v);
-  const c=base.clone().lerp(tip,.10+.17*lock+.04*fine+.06*fringeMass);
+  const alpha=1-smooth(.90+.065*smooth(.5,.9,fore),1,v);
+  const c=base.clone().lerp(tip,.13+.10*lock+.035*fine+.06*fringeMass);
   c.multiplyScalar(1-.20*partGroove*body);
   vertex(q,c,alpha);
  });
