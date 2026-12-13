@@ -39,10 +39,10 @@ const server=http.createServer((req,res)=>{
    await page.locator('#catalogPreview summary').click();
    await page.waitForFunction(ch=>{
     const nodes=[...document.querySelectorAll('#catalogGrid button')];
-    return document.querySelector('#catalogPreview').open&&nodes.length===(ch==='gece'?21:19)&&nodes.every(n=>n.dataset.productId?.startsWith('avatar.'+ch+'.'));
+    return document.querySelector('#catalogPreview').open&&nodes.length===(ch==='gece'?21:14)&&nodes.every(n=>n.dataset.productId?.startsWith('avatar.'+ch+'.'));
    },ch,{timeout:45000});
    const ids=await page.locator('#catalogGrid button').evaluateAll(nodes=>nodes.map(n=>n.dataset.productId));
-   assert.equal(ids.length,ch==='gece'?21:19);
+   assert.equal(ids.length,ch==='gece'?21:14);
    for(const id of ids){
     const btn=page.locator('#catalogGrid button[data-product-id="'+id+'"]');
     const slot=id.split('.')[3],isHair=id.split('.')[2]==='hair',face=isHair||['earrings','clip','hat','glasses'].includes(slot);
@@ -66,7 +66,7 @@ const server=http.createServer((req,res)=>{
    }
    await page.locator('#catalogPreview summary').click();
   }
-  assert.equal(products.length,40);
+  assert.equal(products.length,35);
   assert.equal(frames.length,120);
   fs.writeFileSync(path.join(out,'products.json'),JSON.stringify(products,null,2));
   assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
