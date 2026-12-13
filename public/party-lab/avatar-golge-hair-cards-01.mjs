@@ -89,14 +89,14 @@ export function buildGolgeHairCards(T,model){
   let density=0,tone=0;
   for(let j=cell-2;j<=cell+2;j++){
    if(j<0||j>=108)continue;
-   const pos=j+.18+.64*hash(j+3),end=.89+.11*hash(j+119);
+   const pos=j+.18+.64*hash(j+3),end=.85+.13*hash(j+119)+.012*Math.sin(j*.29);
    const d=Math.abs(k-pos-.09*Math.sin(t*9+j));
    const fiber=(1-smooth(.30,.72,d))*(1-smooth(end-.035,end+.025,t));
    density=Math.max(density,fiber);tone=Math.max(tone,fiber*(.20+.80*hash(j+271)));
   }
   const edge=smooth(.008,.065,x)*smooth(.008,.065,1-x);
-  const core=(1-smooth(.86,1,t))*edge;
-  return [.69+.21*tone+.035*Math.cos(k*TAU),Math.max(core,density*edge)*smooth(.005,.075,t)*(1-smooth(.965,1,t))];
+  const core=(1-smooth(.82,.985,t))*edge;
+  return [.72+.19*tone+.027*Math.cos(k*TAU),Math.max(core,density*edge)*smooth(.005,.075,t)*(1-smooth(.94,1,t))];
  });
  const rootMap=makeTexture(256,256,(u,t)=>{
   const a=u*TAU,flow=71*a+4*Math.sin(t*5+a);
@@ -180,7 +180,7 @@ export function buildGolgeHairCards(T,model){
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
-    const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f,.06,.40));
+    const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
