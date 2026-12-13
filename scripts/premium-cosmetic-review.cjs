@@ -49,7 +49,13 @@ const server=http.createServer((req,res)=>{
    const selectionMs=await choose();
    await page.locator('#closeup').click();
    for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('strand-01-'+a);}
-   await angle(0);await page.waitForTimeout(150);await page.screenshot({path:path.join(out,'strand-01-studio.png')});
+   await angle(0);
+   for(const pitch of [45,80]){
+    await page.locator('#elevation').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},pitch);
+    await page.waitForTimeout(150);await capture('strand-01-top-'+pitch);
+   }
+   await page.locator('#elevation').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
+   await page.waitForTimeout(150);await page.screenshot({path:path.join(out,'strand-01-studio.png')});
    for(const color of ['silver','original']){
     const dye=page.locator('#hairColors button[data-id="'+color+'"]');
     await dye.click();assert.equal(await dye.getAttribute('aria-pressed'),'true');
