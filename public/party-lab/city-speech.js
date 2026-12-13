@@ -33,16 +33,19 @@
   button.onclick=open;cancel.onclick=close;
   input.addEventListener('input',()=>{const t=now();if(input.value.trim()&&t-lastTyping>=1100){lastTyping=t;send('typing','');}});
   form.addEventListener('submit',event=>{event.preventDefault();if(pending)return;const text=input.value.trim();if(!text)return;if(Array.from(text).length>MAX){status.textContent='En fazla 160 karakter yazabilirsin.';return;}const token=epoch;pending=true;submit.disabled=true;status.textContent='';if(!send('message',text,(ok,error)=>{if(token!==epoch)return;pending=false;submit.disabled=false;if(ok)close();else{status.textContent=error;input.focus();}})){pending=false;submit.disabled=false;status.textContent='Şehir bağlantısı yok.';}});
+  // Let the focused input receive normal text, IME and native form submission.
+  form.addEventListener('keydown',event=>event.stopPropagation());
+  form.addEventListener('keyup',event=>event.stopPropagation());
   root.addEventListener('keydown',event=>{
-   if(active){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}if(form.contains(event.target)){event.stopPropagation();return;}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','e','Enter'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();}return;}
-   if(event.key==='Enter'&&!event.repeat&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.target?.closest?.('input,textarea,select,button,[contenteditable],dialog')&&canOpen()){event.preventDefault();event.stopImmediatePropagation();open();}
+   if(active){if(event.isComposing)return;if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}if(form.contains(event.target))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','e','Enter'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();}return;}
+   if(event.key==='Enter'&&!event.isComposing&&!event.repeat&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.target?.closest?.('input,textarea,select,button,[contenteditable],dialog')&&canOpen()){event.preventDefault();event.stopImmediatePropagation();open();}
   },true);
   function syncUI(online){button.disabled=!online;if(!online&&active)close();}
   function linesFor(g,text,maxWidth){const out=[];let line='';for(const word of text.split(/\s+/)){for(const char of Array.from(word)){if(line&&g.measureText(line+char).width>maxWidth){out.push(line.trimEnd());line='';}line+=char;}if(line)line+=' ';}if(line.trim())out.push(line.trimEnd());return out;}
   function draw({g,project,local,remotes,self,zoom,width,height,dpr=1,t=now()}){
    for(const [id,b] of bubbles)if(b.until<=t)bubbles.delete(id);
    if(!bubbles.size||!self)return;
-   const candidates=[{id:self,x:local.x,y:local.y},...remotes.map(a=>({id:a.state.id,x:a.x,y:a.y}))].filter(a=>bubbles.has(a.id));
+   const candidates=[{id:self,x:local.x,y:local.y},...remotes.filter(a=>a.state?.id).map(a=>({id:a.state.id,x:a.x,y:a.y}))].filter(a=>bubbles.has(a.id));
    if(!candidates.length)return;
    g.save();g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
    const placed=[];
