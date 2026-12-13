@@ -14,7 +14,7 @@
  let renderedResult=null;
  let rosterKey='';
  let scene25=null;
- const status=message=>{$('arenaStatus').textContent=message;};
+ const status=message=>{$('arenaStatus').textContent=message;if(message)window.CityArenaLobby?.message(message);};
  const node=(tag,text)=>{const element=document.createElement(tag);element.textContent=text;return element;};
  const emit=(event,data={})=>new Promise((resolve,reject)=>{
   socket.timeout(6500).emit('arena:'+event,data,(error,result)=>{
@@ -28,7 +28,7 @@
  }
  create.onsubmit=event=>{
   event.preventDefault();
-  run(()=>emit('create',{visibility:new FormData(create).get('visibility')}));
+  run(()=>emit('create',{visibility:new FormData(create).get('visibility'),city:params.get('city')==='1'}));
  };
  join.onsubmit=event=>{event.preventDefault();run(()=>emit('join',{code:$('arenaCode').value.trim().toUpperCase()}));};
  const serverNow=()=>Date.now()+offset;
@@ -1332,10 +1332,11 @@
   picker.disabled=savingGames;
   for(const input of gameOptions.querySelectorAll('input'))input.checked=data.settings.games.includes(input.value);
  }
+ function renderCityLobby(data){window.CityArenaLobby?.render(data,{connected:socket.connected,saving:savingGames,ready:()=>run(()=>emit('ready',{ready:!current?.players.find(p=>p.username===current.you)?.ready})),start:()=>run(()=>emit('start')),leave:()=>run(async()=>{await emit('leave');location.assign('/party-lab/city.html');}),invite:()=>$('arenaInvite').click(),copyCode:()=>run(async()=>{await navigator.clipboard.writeText(data.code);status('Oda kodu kopyalandı.');})});}
  function refreshStart(data){
   const start=$('arenaStart');
   start.hidden=data.phase!=='lobby'||data.host!==data.you;
-  start.disabled=savingGames||data.players.length<2||data.players.some(player=>!player.online);
+  start.disabled=savingGames||data.players.length<2||data.players.some(player=>!player.online||(data.cityLobby&&!player.ready));renderCityLobby(data);
  }
  socket.on('arena:state',data=>{window.KEKIPMotion680?.sync('arena',data,'arenaRoom');
   const entering=!current;
@@ -1480,6 +1481,7 @@
   if(newRound){if(data.game==='target_hunt')huntPanel.scrollIntoView({block:'nearest',behavior:'instant'});else if(data.game==='change_detect')changePanel.scrollIntoView({block:'nearest',behavior:'instant'});else stage.scrollIntoView({block:'start'});}
  });
  function returnToEntry(){
+  window.CityArenaLobby?.deactivate();
   clearMemory();
   hideResults();
   stage.hidden=true;
@@ -1507,7 +1509,7 @@
   }finally{delete document.documentElement.dataset.kpRoomCheck;entry(socket.connected);}
  });
  socket.on('connect_error',error=>{delete document.documentElement.dataset.kpRoomCheck;entry(false);status(error.message);});
- socket.on('disconnect',()=>{window.KEKIPMotion680?.clear();entry(false);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
+ socket.on('disconnect',()=>{window.KEKIPMotion680?.clear();entry(false);if(current)renderCityLobby(current);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
  gameOptions.onchange=()=>run(async()=>{
   if(!current||savingGames)return;
   const games=[...gameOptions.querySelectorAll('input:checked')].map(input=>input.value);
@@ -1525,7 +1527,7 @@
   create.querySelector('button').focus();
  });
  $('arenaInvite').onclick=()=>run(async()=>{
-  const link=new URL('/arena.html',location.origin);if(params.get('city')==='1')link.searchParams.set('city','1');link.searchParams.set('room',current.code);
+  const link=new URL('/arena.html',location.origin);if(current.cityLobby||params.get('city')==='1')link.searchParams.set('city','1');link.searchParams.set('room',current.code);
   await navigator.clipboard.writeText(link.toString());status('Davet bağlantısı kopyalandı.');
  });
  let stageFrame=0;
