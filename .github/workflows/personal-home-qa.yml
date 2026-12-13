@@ -4,6 +4,7 @@ on:
     branches:
       - city-personal-homes-integration
       - city-personal-homes-release
+      - city-home-motion-ui
     paths:
       - 'home-*.js'
       - 'personal-homes.js'
@@ -39,6 +40,6 @@ jobs:
           node-version: '22'
       - name: Check server JavaScript syntax
         run: |
-          for f in accounts.js server.js home-furniture.js home-live.js home-visits.js personal-homes.js public/party-lab/city-personal-home.js; do node --check "$f"; done
+          for f in accounts.js server.js home-furniture.js home-live.js home-visits.js personal-homes.js public/party-lab/city-personal-home.js public/party-lab/home-city-motion.mjs; do node --check "$f"; done
       - name: Run targeted personal home tests
         run: node --test test/city-personal-home.test.js test/home-furniture-economy.test.js test/home-live.test.js test/home-studio-*.test.* test/home-visits.test.js test/personal-homes.test.js

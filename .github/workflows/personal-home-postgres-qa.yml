@@ -1,7 +1,7 @@
 name: Personal home PostgreSQL QA
 on:
   push:
-    branches: [city-personal-homes-integration, city-personal-homes-release]
+    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui]
     paths:
       - 'accounts.js'
       - 'home-*.js'

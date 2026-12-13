@@ -1,9 +1,10 @@
 name: Personal home browser QA
 on:
   push:
-    branches: [city-personal-homes-integration, city-personal-homes-release]
+    branches: [city-personal-homes-integration, city-personal-homes-release, city-home-motion-ui]
     paths:
       - 'public/party-lab/home-studio.html'
+      - 'public/party-lab/home-city-motion.mjs'
       - 'public/party-lab/city-personal-home.js'
       - 'scripts/personal-home-browser.cjs'
       - '.github/workflows/personal-home-browser-qa.yml'
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

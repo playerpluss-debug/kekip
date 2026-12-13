@@ -8,8 +8,8 @@ async function permission(db,a,inviteId){
  const q=await db.query(`SELECT i.host_id FROM kekip_home_invites i JOIN kekip_friendships f ON f.low_id=LEAST(i.host_id,i.guest_id) AND f.high_id=GREATEST(i.host_id,i.guest_id) AND f.status='accepted' JOIN kekip_football_accounts h ON h.id=i.host_id AND h.blocked_at IS NULL WHERE i.id=$1 AND i.guest_id=$2 AND i.status='accepted' AND i.expires_at>now()`,[inviteId,a.id]);
  if(!q.rows.length)throw error('Ev ziyaret izni geçersiz.');return {hostId:q.rows[0].host_id,inviteId};
 }
-function cleanFrame(p){if(!p||!['gece','golge'].includes(p.kind)||!['idle','walk','sit','lie','edit'].includes(p.action)||![p.x,p.z,p.yaw].every(Number.isFinite)||p.x< -4.76||p.x>4.90||p.z< -3.76||p.z>3.92||Math.abs(p.yaw)>Math.PI*4)return null;
- return {kind:p.kind,action:p.action,x:Math.round(p.x*100)/100,z:Math.round(p.z*100)/100,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),item:typeof p.item==='string'&&/^[a-z-]{1,30}$/.test(p.item)?p.item:null};
+function cleanFrame(p){if(!p||!['gece','golge'].includes(p.kind)||!['idle','walk','run','jump','runJump','sit','stand','lie','turnLeft','turnRight','edit'].includes(p.action)||![p.x,p.z,p.yaw].every(Number.isFinite)||p.x< -4.76||p.x>4.90||p.z< -3.76||p.z>3.92||Math.abs(p.yaw)>Math.PI*4)return null;
+ return {kind:p.kind,action:p.action,x:Math.round(p.x*100)/100,z:Math.round(p.z*100)/100,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),item:typeof p.item==='string'&&/^[a-z-]{1,30}$/.test(p.item)?p.item:null,...(Number.isFinite(p.phase)&&p.phase>=0&&p.phase<=1?{phase:p.phase}:{}),...(Number.isFinite(p.actionTime)&&p.actionTime>=0?{actionTime:Math.min(3600,p.actionTime)}:{})};
 }
 function attachHomeLive(io,accounts,{isDraining=()=>false}={}){
  const nsp=io.of('/personal-home'),rooms=new Map(),members=new Map();let connections=0,sweeping=false;

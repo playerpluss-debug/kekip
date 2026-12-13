@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {gaitPhase,HOME_ACTIONS} from '../public/party-lab/home-city-motion.mjs';
+const require=createRequire(import.meta.url),{cleanFrame}=require('../home-live');
+const html=readFileSync(new URL('../public/party-lab/home-studio.html',import.meta.url),'utf8');
+test('gait phase follows actual traveled distance at actor scale',()=>{assert.ok(Math.abs(gaitPhase(.3,0,{modelSpeed:1,duration:1},.5)-.3)<1e-8);assert.ok(Math.abs(gaitPhase(.8,.25,{modelSpeed:1,duration:1},.5)-.3)<1e-8)});
+test('new motion actions are public, validated and reject forged fields',()=>{for(const action of HOME_ACTIONS){const f=cleanFrame({kind:'gece',action,x:0,z:0,yaw:0,phase:.4,actionTime:.7,accountId:'forged'});assert.equal(f.action,action);assert.equal(f.phase,.4);assert.equal(f.actionTime,.7);assert.equal(Object.hasOwn(f,'accountId'),false)}assert.equal(cleanFrame({kind:'gece',action:'run',x:0,z:0,yaw:0,phase:Infinity}).phase,undefined)});
+test('right-click actions reuse the validated edit transaction and are restricted to owners',()=>{assert.match(html,/function openFurnitureMenu\(g,x,y\)\{if\(!editing\|\|VISIT_MODE\|\|!g\?\.visible\)return/);assert.match(html,/\['contextMove','place'\],\['contextRotate','turn'\],\['contextStore','store'\]/);assert.match(html,/addEventListener\('contextmenu'/);assert.match(html,/pointerType==='touch'/)});
