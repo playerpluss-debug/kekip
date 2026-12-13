@@ -110,7 +110,7 @@ def edge(a):
     # High front hairline, longer side and nape coverage.
     c=math.cos(a)
     front_gap=math.exp(-(math.atan2(math.sin(a-.065),math.cos(a-.065))/.17)**2)
-    return 1.10+1.08*(1-c)*.5+.05*math.sin(a)**2+.045*math.sin(5*a)-.13*front_gap
+    return 1.10+1.08*(1-c)*.5+.05*math.sin(a)**2+.045*math.sin(5*a)-.13*front_gap+.16*max(0,-c)**3
 v=[];f=[];uv=[]
 N=120;R=32
 for i in range(R+1):
@@ -266,7 +266,7 @@ for j in range(1250):
     az=2*math.pi*(j+.7*rng.random())/1250
     phase=rng.uniform(0,2*math.pi)
     start=rng.uniform(.10,.66)
-    end=edge(az)+rng.uniform(-.015,.115)
+    end=edge(az)+rng.uniform(-.045,.17)+.035*math.sin(9*az+phase)
     points=[]
     for k in range(23):
         t=k/22
@@ -280,13 +280,13 @@ for j in range(680):
     az=rng.uniform(.72,2*math.pi-.72)
     phase=rng.uniform(0,2*math.pi)
     start=rng.uniform(.28,1.08)
-    end=edge(az)+rng.uniform(-.13,.10)
+    end=edge(az)+rng.uniform(-.20,.17)+.06*math.sin(7*az+phase)
     points=[]
     for k in range(25):
         t=k/24
-        angle=az+.24*math.sin(math.pi*t)*math.sin(az+.45)+.06*math.sin(phase+t*5)*math.sin(math.pi*t)
+        angle=az+.39*math.sin(math.pi*t)*math.sin(az+.45)+.095*math.sin(phase+t*5)*math.sin(math.pi*t)
         theta=start+(end-start)*t
-        lift=.016+.018*math.sin(math.pi*t)+.008*math.sin(az*5+phase*.15)*math.sin(math.pi*t)
+        lift=.014+.019*math.sin(math.pi*t)+.010*math.sin(az*5+phase*.15)*math.sin(math.pi*t)+.004*math.sin(az*9+phase)*t
         p,n=surf(angle,theta,lift)
         points.append(p)
     add_strand(points,rng.choices(range(5),[10,26,36,16,3])[0],rng.uniform(.65,1.15))
@@ -339,10 +339,28 @@ for ob in locks:
                 side=-1 if p.x<.014 else 1
                 p.x+=side*(.006*math.sin(phase+3*t)+.009*math.sin(math.pi*t))*math.sin(math.pi*t)
                 p.z+=(-.012 if side<0 else .004)*math.sin(math.pi*t)+.004*math.sin(phase+5*t)*t
+                # Relax the two round lobes; longer uneven face-framing tips.
+                p.z-=.020*math.sin(math.pi*t)+(.023 if side<0 else .012)*t**3
+                p.x+=side*.013*math.sin(2*math.pi*t)*math.sin(math.pi*t)
+                p.y-=.010*t**2*math.sin(phase*.5)**2
             points.append(p)
         add_strand(points,rng.choices(range(5),[8,25,35,20,5])[0],rng.uniform(.7,1.35))
     ob.hide_render=True
     ob.hide_set(True)
+# Fine, shorter overlapping locks along the nape and sides soften the cut line.
+for j in range(430):
+    az=rng.uniform(1.32,2*math.pi-1.32)
+    phase=rng.uniform(0,2*math.pi)
+    start=edge(az)-rng.uniform(.27,.58)
+    finish=edge(az)+rng.uniform(.015,.14)*max(.3,-math.cos(az))
+    points=[]
+    for k in range(21):
+        t=k/20
+        angle=az+.13*math.sin(math.pi*t)*math.sin(az*2)+.042*math.sin(phase+4*t)*math.sin(math.pi*t)
+        theta=start+(finish-start)*t
+        p,n=surf(angle,theta,.008+.012*math.sin(math.pi*t)+.006*t**2)
+        points.append(p)
+    add_strand(points,rng.choices(range(5),[14,28,33,12,2])[0],rng.uniform(.6,1.1))
 print("GROOM_READY",strand_count,"strands",flush=True)
 scene.render.engine="CYCLES"
 scene.cycles.samples=48
@@ -383,8 +401,8 @@ fused.select_set(True)
 bpy.context.view_layer.objects.active=fused
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Groom_Trial_V2.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"strand_groom_v2_render_only_not_approved","candidate_locks":len(locks),"strand_count":strand_count,"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Groom_Trial_V3.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"strand_groom_v3_render_only_not_approved","candidate_locks":len(locks),"strand_count":strand_count,"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
