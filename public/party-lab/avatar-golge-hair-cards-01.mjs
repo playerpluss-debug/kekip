@@ -103,12 +103,13 @@ export function buildGolgeHairCards(T,model){
    const rear=Math.max(0,-Math.sin(a));
    // Keep backing just behind visible locks; a feathered nape replaces
    // the previous opaque, horizontal cutoff.
-   const limit=1-.16*smooth(.05,.72,fore)-.060*smooth(.05,.85,rear)-.038*rear*Math.cos(a)**2+.006*Math.sin(7*a+.3)*rear;
+   const napeCenter=smooth(.22,.95,rear);
+   const limit=1-.16*smooth(.05,.72,fore)-.038*rear*Math.cos(a)**2+.082*napeCenter+.006*Math.sin(7*a+.3)*rear;
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*.010);
    const c=dark.clone().lerp(warm,.15);
-   const alpha=1-smooth(.82+.14*fore-.055*smooth(.25,.95,rear),1,v);
+   const alpha=1-smooth(.82+.14*fore+.085*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -132,7 +133,7 @@ export function buildGolgeHairCards(T,model){
    const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.015)),b=at(Math.min(1,t+.015));
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
    const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-.43*smooth(.49,1,t));
-   const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown',nape=kind==='nape';
+   const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown',fill=kind==='napeFill',nape=kind==='nape'||fill;
    const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:crown?.025:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
    const variation=.012*Math.sin(phase)*Math.sin(Math.PI*t);
    for(let k=0;k<=cols;k++){
@@ -140,12 +141,12 @@ export function buildGolgeHairCards(T,model){
     let px=x-dz/len*offset,pz=z+dx/len*offset;
     // Keep lower rear ribbons inside a smooth fitted perimeter; the
     // two long hook-shaped side ends must not extend below the nape.
-    if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=.87+.075*rear;const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
+    if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=fill?.90+.18*smooth(.20,.95,rear):.87+.075*rear;const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
     const {q,d}=point(px,pz);
     const camber=(outer?.028:fringe?.034:crown?.018:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
-    q.addScaledVector(d,h*(nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
+    q.addScaledVector(d,h*(fill?Math.max(.012,radial*(1-.42*smooth(.50,.95,t))+.012):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
     const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f,.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
@@ -163,6 +164,19 @@ export function buildGolgeHairCards(T,model){
   const a=Math.PI+.19+(i+.5)/16*(Math.PI-.38),rear=-Math.sin(a);
   const r=.88+.065*rear+.009*Math.sin(i*1.9);
   card([[.54*Math.cos(a),.54*Math.sin(a)],[.67*Math.cos(a-.05),.67*Math.sin(a-.05)],[.79*Math.cos(a),.79*Math.sin(a)],[r*Math.cos(a),r*Math.sin(a)]],.055+.008*hash(i+183),.013,.16+.026*hash(i+65),i*.93,'nape');
+ }
+ // Fill the previously exposed central nape with a continuous overlap of
+ // fitted short fibers. Extend the center to meet the side perimeter, not
+ // the neck. The longer backing stays beneath these textured ribbons.
+ for(let i=0;i<24;i++){
+  const a=Math.PI+.27+(i+.5)/24*(Math.PI-.54),rear=-Math.sin(a);
+  const r=.91+.155*smooth(.20,.96,rear)+.012*(hash(i+280)-.5);
+  const bend=.035*Math.sin(i*.86);
+  card([[.55*Math.cos(a+bend),.55*Math.sin(a+bend)],
+   [.72*Math.cos(a+bend),.72*Math.sin(a+bend)],
+   [.91*Math.cos(a),.91*Math.sin(a)],
+   [r*Math.cos(a),r*Math.sin(a)]],
+   .075+.014*hash(i+305),.019+.006*hash(i+311),.145+.026*hash(i+321),i*.73,'napeFill');
  }
  for(const sign of [-1,1]){
   for(let i=0;i<12;i++){
