@@ -1,0 +1,173 @@
+{
+  "width": 16,
+  "depth": 14,
+  "spawn": {
+    "x": 8,
+    "y": 12
+  },
+  "exit": {
+    "x": 8,
+    "y": 12.9
+  },
+  "terminal": {
+    "x": 8,
+    "y": 8.15
+  },
+  "objects": [
+    {
+      "id": "terminal",
+      "kind": "terminal",
+      "x": 8,
+      "y": 6.1,
+      "w": 3.1,
+      "h": 3.1,
+      "height": 2.5
+    },
+    {
+      "id": "sofa-left",
+      "asset": "loungeSofaLong",
+      "x": 1.8,
+      "y": 8.7,
+      "w": 1.2,
+      "h": 3.5,
+      "height": 1.15,
+      "yaw": 1.5707963267948966,
+      "tint": "#9b86be"
+    },
+    {
+      "id": "sofa-right",
+      "asset": "loungeSofaLong",
+      "x": 14.2,
+      "y": 8.7,
+      "w": 1.2,
+      "h": 3.5,
+      "height": 1.15,
+      "yaw": -1.5707963267948966,
+      "tint": "#9b86be"
+    },
+    {
+      "id": "table-left",
+      "asset": "tableCoffee",
+      "x": 3.7,
+      "y": 8.7,
+      "w": 0.95,
+      "h": 2.05,
+      "height": 0.65,
+      "yaw": 1.5707963267948966,
+      "tint": "#d7bcb0"
+    },
+    {
+      "id": "table-right",
+      "asset": "tableCoffee",
+      "x": 12.3,
+      "y": 8.7,
+      "w": 0.95,
+      "h": 2.05,
+      "height": 0.65,
+      "yaw": -1.5707963267948966,
+      "tint": "#d7bcb0"
+    },
+    {
+      "id": "shelf-left",
+      "asset": "bookcaseOpen",
+      "x": 3.5,
+      "y": 0.95,
+      "w": 3.1,
+      "h": 0.75,
+      "height": 2.25,
+      "yaw": 0,
+      "tint": "#bca6d8"
+    },
+    {
+      "id": "shelf-right",
+      "asset": "bookcaseOpen",
+      "x": 12.5,
+      "y": 0.95,
+      "w": 3.1,
+      "h": 0.75,
+      "height": 2.25,
+      "yaw": 0,
+      "tint": "#bca6d8"
+    },
+    {
+      "id": "plant-back-left",
+      "asset": "pottedPlant",
+      "x": 1.1,
+      "y": 1.1,
+      "w": 0.85,
+      "h": 0.85,
+      "height": 1.5,
+      "yaw": 0
+    },
+    {
+      "id": "plant-back-right",
+      "asset": "pottedPlant",
+      "x": 14.9,
+      "y": 1.1,
+      "w": 0.85,
+      "h": 0.85,
+      "height": 1.5,
+      "yaw": 0
+    },
+    {
+      "id": "plant-front-left",
+      "asset": "plantSmall2",
+      "x": 1.1,
+      "y": 12.8,
+      "w": 0.75,
+      "h": 0.75,
+      "height": 1.15,
+      "yaw": 0
+    },
+    {
+      "id": "plant-front-right",
+      "asset": "plantSmall2",
+      "x": 14.9,
+      "y": 12.8,
+      "w": 0.75,
+      "h": 0.75,
+      "height": 1.15,
+      "yaw": 0
+    },
+    {
+      "id": "arcade-left-1",
+      "kind": "arcade",
+      "x": 1,
+      "y": 3.4,
+      "w": 0.95,
+      "h": 1.25,
+      "height": 2.15,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "id": "arcade-left-2",
+      "kind": "arcade",
+      "x": 1,
+      "y": 5.05,
+      "w": 0.95,
+      "h": 1.25,
+      "height": 2.15,
+      "yaw": 1.5707963267948966
+    },
+    {
+      "id": "arcade-right-1",
+      "kind": "arcade",
+      "x": 15,
+      "y": 3.4,
+      "w": 0.95,
+      "h": 1.25,
+      "height": 2.15,
+      "yaw": -1.5707963267948966
+    },
+    {
+      "id": "arcade-right-2",
+      "kind": "arcade",
+      "x": 15,
+      "y": 5.05,
+      "w": 0.95,
+      "h": 1.25,
+      "height": 2.15,
+      "yaw": -1.5707963267948966
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),room=require('../public/party-lab/game-center-layout.json');
+const free=(x,y)=>x>=.65&&x<=room.width-.65&&y>=.65&&y<=room.depth-.65&&!room.objects.some(o=>Math.abs(x-o.x)<o.w/2+.24&&Math.abs(y-o.y)<o.h/2+.24);
+test('one shared terminal and walkable entrance',()=>{assert.equal(room.objects.filter(o=>o.kind==='terminal').length,1);for(const p of [room.spawn,room.exit,room.terminal])assert.ok(free(p.x,p.y));for(let y=8.15;y<=12.9;y+=.1)assert.ok(free(8,y));});
+test('fixtures fit inside the room and do not overlap',()=>{const ids=new Set();for(const o of room.objects){assert.ok(!ids.has(o.id));ids.add(o.id);assert.ok(o.x-o.w/2>=0&&o.y-o.h/2>=0&&o.x+o.w/2<=room.width&&o.y+o.h/2<=room.depth);}for(const a of room.objects)for(const b of room.objects){if(a===b)continue;assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=(a.h+b.h)/2,a.id+' '+b.id);}});
