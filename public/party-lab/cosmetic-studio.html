@@ -160,7 +160,7 @@ async function selectHair(id){
   const owner=actor,token=++hairRequest;hairFetch?.abort();hairFetch=null;hairWanted=id;hairPending=true;
   $('hairStatus').textContent='Yeni saç geometrisi hazırlanıyor…';renderHairChoices();
   try{
-   const {buildGolgeHairCards:builder}=await import('./avatar-golge-hair-cards-01.mjs?v=1');
+   const {buildGolgeHairCards:builder}=await import('./avatar-golge-hair-cards-01.mjs?v=2');
    if(token!==hairRequest||actor!==owner||disposed)return;
    stopMotion();const next=builder(T,owner.model);
    let dye;try{dye=attachHairDye(T,next.group,{authored:true});if(!dye.materialCount)throw Error('Saç rengi materyali bulunamadı.');dye.set(prototypeDyes.get(id)||'original');}catch(e){next.dispose();throw e;}
