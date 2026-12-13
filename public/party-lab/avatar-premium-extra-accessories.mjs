@@ -20,12 +20,12 @@ export function mountExtraAccessory(T,model,ch,id,slot){
   if(slot==='hat'){
    const top=box.max.y,w=size.x*.5,d=size.z*.5;
    if(id==='moonlight'){
-    const ring=add(new T.TorusGeometry(1,.035,8,40),mat,c.x,top-.026,c.z);ring.rotation.x=Math.PI/2;ring.scale.set(w*1.12,d*1.08,1);
+    const ring=add(new T.TorusGeometry(1,.035,8,40),mat,c.x,top-.026,c.z);ring.rotation.x=Math.PI/2;ring.scale.set(w*1.12,d*1.08,Math.min(w,d)*1.10);
     for(let i=-2;i<=2;i++){const gem=add(new T.OctahedronGeometry(.008),accent,c.x+i*w*.28,top-.006+(2-Math.abs(i))*.006,c.z+d*.87);gem.scale.set(.8,1.7,.65);}
    }else{
     // Open underside, curved crown, and a separate band.
     const crown=add(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),mat,c.x,top-.045,c.z);crown.scale.set(w*1.16,.075,d*1.14);
-    const band=add(new T.TorusGeometry(1,.055,8,40),accent,c.x,top-.043,c.z);band.rotation.x=Math.PI/2;band.scale.set(w*1.15,d*1.13,1);
+    const band=add(new T.TorusGeometry(1,.055,8,40),accent,c.x,top-.043,c.z);band.rotation.x=Math.PI/2;band.scale.set(w*1.15,d*1.13,Math.min(w,d)*1.14);
     if(id==='neon'){const brim=add(new T.SphereGeometry(1,24,12),mat,c.x,top-.049,c.z+d*.96);brim.scale.set(w*.95,.006,d*.55);}
    }
   }else{
