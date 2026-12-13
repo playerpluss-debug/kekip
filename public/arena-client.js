@@ -972,7 +972,7 @@
    if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}
    $('arenaReturnClock').textContent='Lobiye dönüş '+Math.max(0,Math.ceil((current.deadline-t)/1000))+' sn';return;
   }
-  if(current.phase==='lobby'){huntPanel.hidden=true;clearHunt();if(!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}return;}
+  if(current.phase==='lobby'||current.phase==='countdown'){huntPanel.hidden=true;clearHunt();if(!changePanel.hidden){changePanel.hidden=true;clearChangeTiles();changeReveal.replaceChildren();changeReviewKey='';}if(!conflict.hidden){clearConflictStimulus();conflict.hidden=true;conflictKey='';}return;}
   const {challenge,number,settings,game}=current;
   if(game==='timing'&&challenge?.phase==='lit')t=timingNow(t);
   if(game==='number_memory'&&challenge)t=memoryNow(t);
@@ -1393,7 +1393,7 @@
   }
   if((entering||newRound||data.phase==='lobby'||data.phase==='final')&&!memory.hidden)clearMemory();
   current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;window.CityArenaEntry?.sync();
-  stage.hidden=data.phase==='lobby'||data.phase==='final';$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;
+  stage.hidden=['lobby','countdown','final'].includes(data.phase);$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;
   renderGamePicker(data);
   $('arenaRoomInfo').textContent=data.players.length+'/8 oyuncu · '+(data.phase==='lobby'?data.settings.games.length+' mini oyun seçili':(data.game?gameTitle(data.game):data.settings.games.map(gameTitle).join(' · ')));
   const players=[...data.players].sort((a,b)=>b.total-a.total||a.username.localeCompare(b.username));
