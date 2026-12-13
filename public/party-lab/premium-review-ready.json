@@ -1,15 +1,17 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 32,
+  "iteration": 33,
   "scope": [
-    "all three Gölge hairstyles frozen",
-    "six character-specific base clothing palettes",
-    "independent top bottom shoe colors",
-    "save restore and character isolation",
-    "no changes to premium collections or economy"
+    "four existing premium collections with compatible hairstyles",
+    "full-body four-angle visual review",
+    "walk run jump and seated",
+    "each product independently removable and selectable",
+    "hat and clip exclusivity",
+    "three hair source hashes protected",
+    "no pricing or sale changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "basic-clothing",
+  "reviewMode": "collection-final",
   "thirdStyleVisualApproval": true
 }
