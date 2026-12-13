@@ -1,5 +1,16 @@
-import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection5';
+import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection6';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
+import {attachHairDye} from './avatar-hair-dyes.mjs?v=1';
+export async function mountApprovedHair(THREE,model,style,color='original'){
+ if(style!=='naturalLayers')throw Error('Geçersiz onaylı saç.');
+ const {buildGolgeHairCards}=await import('./avatar-golge-hair-cards-01.mjs?v=9');
+ const control=buildGolgeHairCards(THREE,model);
+ try{
+  const dye=attachHairDye(THREE,control.group,{authored:true});
+  if(!dye.materialCount)throw Error('Saç materyali bulunamadı.');
+  dye.set(color);control.setColor=id=>dye.set(id);return control;
+ }catch(error){control.dispose();throw error;}
+}
 export const CITY_HAIR_KEY='kekip.city.hair.v1';
 export function validateHairLook(ch,look){
  if(!['gece','golge'].includes(ch)||!look||typeof look!=='object')return null;
@@ -8,7 +19,7 @@ export function validateHairLook(ch,look){
  if(!Object.hasOwn(HAIR_CATALOG,look.style)||!item?.fitTag||item.character!==ch||!Object.hasOwn(HAIR_DYES,look.color))return null;
  const fit=look.fit;
  if(!Array.isArray(fit)||fit.length!==5||!fit.every((n,i)=>typeof n==='number'&&Number.isFinite(n)&&(i<3?n>=.75&&n<=1.35:Math.abs(n)<=.35)))return null;
- return {style:look.style,color:look.color,fit:[...fit]};
+ return {style:look.style,color:look.color,fit:item.procedural?[1,1,1,0,0]:[...fit]};
 }
 export function readCityHair(ch,storage){
  try{return validateHairLook(ch,JSON.parse((storage??globalThis.localStorage).getItem(CITY_HAIR_KEY)||'{}')?.[ch]);}catch{return null;}
@@ -26,6 +37,8 @@ export async function mountCityHair({THREE,loader,actor,character,signal,look=re
  let candidate=null,control=null;
  try{
   check();const item=HAIR_CATALOG[look.style];
+  if(item.procedural){control=await mountApprovedHair(THREE,actor.model,look.style,look.color);check();}
+  else{
   const res=await fetchImpl(hairAssetUrl(look.style,import.meta.url),{signal});
   if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('Saç dosyası bulunamadı.');
   const bytes=await res.arrayBuffer();check();
@@ -34,6 +47,7 @@ export async function mountCityHair({THREE,loader,actor,character,signal,look=re
   control=bindQuaterniusHair(THREE,actor.model,character);
   control.mount(look.style,candidate);candidate=null;
   control.setColor(look.color);const [width,height,depth,lift,forward]=look.fit;control.fit({width,height,depth,lift,forward});check();
+  }
   const motion=attachCityHairMotion(control.group,look.style);
   return Object.freeze({updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();control.dispose();}});
  }catch(error){disposeHairAsset(candidate);control?.dispose();throw error;}
