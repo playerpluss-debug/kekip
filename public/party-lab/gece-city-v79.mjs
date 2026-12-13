@@ -18,17 +18,33 @@ export function validateGeceBytes(buffer){
 // An absent or corrupt asset must not disable the existing city avatar.
 export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto,...options}={}){
  if(!loader?.parseAsync||typeof fetchImpl!=='function'||!cryptoImpl?.subtle)throw Error('Gece loader requires GLTFLoader and secure SHA-256 support');
+ const started=performance.now();
  const response=await fetchImpl(url,{signal});
  if(!response.ok)throw Error('Gece asset HTTP '+response.status);
  const buffer=await response.arrayBuffer();
+ const bytesReady=performance.now();
  validateGeceBytes(buffer);
  const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',buffer)),x=>x.toString(16).padStart(2,'0')).join('');
  if(digest!==GECE_ASSET.sha256)throw Error('Gece asset hash mismatch');
  if(signal?.aborted)throw new Error('Gece loading cancelled');
+ const verified=performance.now();
  const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
- const actor=createGeceCityActor({THREE,gltf,...options});
+ const parsed=performance.now();
+ const geometryStages={};let stageStart=parsed;
+ const profileStage=name=>{const t=performance.now();geometryStages[name]=t-stageStart;stageStart=t;};
+ const actor=createGeceCityActor({THREE,gltf,...options,profileStage});
+ profileStage('finalize');
+ const loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed,geometryStages:Object.freeze(geometryStages)};
  if(signal?.aborted){actor.dispose();throw new Error('Gece loading cancelled');}
- return actor;
+ return withActorLoadTiming(actor,loadTiming);
+}
+// Actor factories deliberately return frozen facades. Add diagnostics to
+// a fresh immutable facade, preserving existing methods and descriptors.
+export function withActorLoadTiming(actor,timing){
+ return Object.freeze(Object.create(Object.getPrototypeOf(actor),{
+  ...Object.getOwnPropertyDescriptors(actor),
+  loadTiming:{value:Object.freeze({...timing}),enumerable:true}
+ }));
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=(x,n)=>((x%n)+n)%n;
@@ -66,7 +82,127 @@ export function createVertexNeighborSearch(position,indices){
   visit(root);return nearest;
  };
 }
-export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false}){
+// Normalize each seam vertex once, preserving the original summation order
+// and angular threshold; do not round intermediate normals.
+// The original weighted radius passes use Math.hypot for accepted samples.
+// Reject clearly outside points with a cheap squared-distance check first.
+// A conservative floating-point margin preserves all boundary decisions.
+export function boundedRadiusDistance(dx,dy,dz,radius){
+ const squared=dx*dx+dy*dy+dz*dz,limit=radius*radius;
+ return squared>limit*(1+1e-12)?Infinity:Math.hypot(dx,dy,dz)/radius;
+}
+// Immutable normal field for one repair pass. Preserve the old cell/vertex
+// traversal order, the exact sqrt and each floating-point accumulation.
+export function createWeightedNormalField(position,normal,weight,radius){
+ const cells=new Map(),key=(x,y,z)=>x+':'+y+':'+z;
+ const cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(let i=0;i<position.count;i++){
+  if(weight.getX(i)<.65)continue;
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z));
+  if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push(x,y,z,normal.getX(i),normal.getY(i),normal.getZ(i));
+ }
+ for(const [k,v] of cells)cells.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map(),r2=radius*radius;
+ return (x,y,z)=>{
+  const sampleKey=key(x,y,z),cached=samples.get(sampleKey);
+  if(cached)return cached;
+  const [cx,cy,cz]=cell(x,y,z),ck=key(cx,cy,cz);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+    const bucket=cells.get(key(cx+a,cy+b,cz+c));if(bucket)buckets.push(bucket);
+   }
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let sx=0,sy=0,sz=0,total=0;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=6){
+   const dx=x-bucket[i],dy=y-bucket[i+1],dz=z-bucket[i+2],squared=dx*dx+dy*dy+dz*dz;
+   if(squared>r2*(1+1e-12))continue;
+   const d=Math.sqrt(squared)/radius;if(d>=1)continue;
+   const w=(1-d)**2;sx+=bucket[i+3]*w;sy+=bucket[i+4]*w;sz+=bucket[i+5]*w;total+=w;
+  }
+  const result=[sx,sy,sz,total];
+  if(samples.size<65536)samples.set(sampleKey,result);
+  return result;
+ };
+}
+// Packed immutable samples for lid seam color and nearest skin position.
+// Retain original cell order and strict first-match tie behavior.
+export function createWeightedLidField(position,color,weight,radius){
+ const cells=new Map(),key=(x,y,z)=>x+':'+y+':'+z,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(let i=0;i<position.count;i++){
+  const r=color.getX(i),g=color.getY(i);
+  if(weight.getX(i)<.7||r<.38||r-g<.025)continue;
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z));
+  if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push(x,y,z,r,g,color.getZ(i),i);
+ }
+ for(const [k,v] of cells)cells.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map(),r2=radius*radius;
+ return (x,y,z)=>{
+  const sampleKey=key(x,y,z),cached=samples.get(sampleKey);if(cached)return cached;
+  const [cx,cy,cz]=cell(x,y,z),ck=key(cx,cy,cz);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const bucket=cells.get(key(cx+a,cy+b,cz+c));if(bucket)buckets.push(bucket);}
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let r=0,g=0,b=0,total=0,best=Infinity,near=-1;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=7){
+   const dx=x-bucket[i],dy=y-bucket[i+1],dz=z-bucket[i+2],squared=dx*dx+dy*dy+dz*dz;
+   if(squared>r2*(1+1e-12))continue;
+   const d=Math.sqrt(squared);if(d>=radius)continue;
+   if(d<best){best=d;near=bucket[i+6];}
+   const w=(1-d/radius)**2;r+=bucket[i+3]*w;g+=bucket[i+4]*w;b+=bucket[i+5]*w;total+=w;
+  }
+  const result=[r,g,b,total,best,near];
+  if(samples.size<32768)samples.set(sampleKey,result);
+  return result;
+ };
+}
+// Immutable packed palette; retain exact sample order and Math.hypot weights.
+export function createSkinPaletteSampler(position,base,stride,indices,radius,palette){
+ const bins=new Map(),key=(x,y,z)=>x+':'+y+':'+z,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(const i of indices){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z)),j=i*stride;
+  if(!bins.has(k))bins.set(k,[]);
+  bins.get(k).push(x,y,z,base[j],base[j+1],base[j+2]);
+ }
+ for(const [k,v] of bins)bins.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map();
+ return q=>{
+  const sampleKey=key(q.x,q.y,q.z),cached=samples.get(sampleKey);if(cached)return cached;
+  const [x,y,z]=cell(q.x,q.y,q.z),ck=key(x,y,z);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const bucket=bins.get(key(x+a,y+b,z+c));if(bucket)buckets.push(bucket);}
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let total=0,rr=0,gg=0,bb=0;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=6){
+   const d=boundedRadiusDistance(bucket[i]-q.x,bucket[i+1]-q.y,bucket[i+2]-q.z,radius);
+   if(d>=1)continue;const w=(1-d)**2;total+=w;rr+=bucket[i+3]*w;gg+=bucket[i+4]*w;bb+=bucket[i+5]*w;
+  }
+  const result=total>1e-8?[rr/total,gg/total,bb/total]:palette;
+  if(samples.size<32768)samples.set(sampleKey,result);
+  return result;
+ };
+}
+export function smoothSeamNormals(THREE,source,groups,target,threshold){
+ for(const ids of groups.values()){
+  if(ids.length<2)continue;
+  const vectors=ids.map(i=>new THREE.Vector3().fromArray(source,i*3).normalize());
+  for(let i=0;i<ids.length;i++){
+   const v=vectors[i],sum=v.clone();
+   for(let j=0;j<ids.length;j++){if(i!==j&&v.dot(vectors[j])>threshold)sum.add(vectors[j]);}
+   sum.normalize();target.setXYZ(ids[i],sum.x,sum.y,sum.z);
+  }
+ }
+}
+export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false,profileStage=()=>{}}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
  const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.map(c=>[c.name,c]));
  if(clips.size!==288)throw Error('Expected 288 distinct Gece clips');
@@ -147,14 +283,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
   }
   const normals=Float32Array.from(n.array);
-  for(const ids of groups.values()){
-   if(ids.length<2)continue;
-   for(const i of ids){
-    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
-    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
-    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-   }
-  }
+  smoothSeamNormals(THREE,normals,groups,n,.60);
   n.needsUpdate=true;
  });
 
@@ -186,6 +315,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   return Object.freeze({avatar,model,pelvis,update,dispose,character:'gece',modelHeight,commonFaceBody:true});
  }
+ profileStage('body-and-bounds');
  // V98.3: baked skin highlights are stored as very bright linear vertex colors.
  // Correct only warm skin vertices of named facial meshes, once at load time.
  const skinMeshes=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid)$/;
@@ -281,7 +411,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
      let total=0,rr=0,gg=0,bb=0,ww=0;
      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
       for(const k of bins.get(key(cx+a,cy+b,cz+c))||[]){
-       const d=Math.hypot(pos.getX(k)-x,pos.getY(k)-y,pos.getZ(k)-z)/radius;
+       const d=boundedRadiusDistance(pos.getX(k)-x,pos.getY(k)-y,pos.getZ(k)-z,radius);
        if(d>=1)continue;
        const w=(1-d)**2*originalWeights[k],j=k*source.itemSize;
        total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;ww+=originalWeights[k]*w;
@@ -310,6 +440,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   temp?.dispose();
  });
+ profileStage('facial-color-and-normal-field');
  // V134: match pale lash backing to nearby actual dark lash pigment rather
  // than darkening the entire eyelid. Cache the correction before cosmetic masks.
  const lashSeamStats=[];
@@ -336,16 +467,14 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    o.geometry.computeBoundingBox();
    const size=o.geometry.boundingBox.getSize(new THREE.Vector3());
    const reach=Math.max(size.x,size.y,size.z)*.12;
-   if(reach>0&&dark.length)for(let i=0;i<src.count;i++){
+   const nearestDark=reach>0&&dark.length?createVertexNeighborSearch(p,dark):null;
+   if(nearestDark)for(let i=0;i<src.count;i++){
     const r=src.getX(i),g=src.getY(i),b=src.getZ(i);
     const warm=smooth((r-g-.018)/.10)*smooth((r-b-.018)/.10)*smooth((r-.32)/.28);
     if(warm<.001)continue;
-    let best=reach*reach,near=-1;
-    for(const k of dark){
-     const d=(p.getX(i)-p.getX(k))**2+(p.getY(i)-p.getY(k))**2+(p.getZ(i)-p.getZ(k))**2;
-     if(d<best){best=d;near=k;}
-    }
-    if(near<0)continue;
+    const nearest=nearestDark(p.getX(i),p.getY(i),p.getZ(i),1)[0];
+    if(!nearest||nearest.d>=reach*reach)continue;
+    const best=nearest.d,near=nearest.j;
     const w=.70*warm*smooth(1-Math.sqrt(best)/reach),j=i*src.itemSize;
     if(w<=0)continue;
     for(let k=0;k<3;k++){const target=[src.getX(near),src.getY(near),src.getZ(near)][k];out[j+k]+=(target-out[j+k])*w;}
@@ -356,6 +485,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
  function getLashSeamStats(){return lashSeamStats.map(x=>({...x}));}
+ profileStage('lash-pigment');
  // V108: unify the new collar and its mixed-triangle rim with the head shader.
  // Preserve topology, original skin indices/weights and every facial morph.
  const faceShell=model.getObjectByName('Gece_head_reference');
@@ -462,6 +592,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   collarTopologyEnabled=enabled;return enabled;
  }
  function getEyeCollarTopology(){return {enabled:collarTopologyEnabled,meshes:collarTopology.map(({mesh,flips})=>({mesh,flips}))};}
+ profileStage('eye-collar-topology');
  // V145: coherent skin palette across scalp, lids, socket, ears and neck.
  // Preserve eye pigment and expression morphs; remove the independent baked lid shading.
  const skinRepair=[];
@@ -470,31 +601,22 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   if(hp&&hc&&hw){
    const base=Float32Array.from(hc.array),inv=faceShell.matrixWorld.clone().invert();
    hg.computeBoundingBox();const box=hg.boundingBox,span=box.getSize(new THREE.Vector3()).length();
-   const radius=span*.075,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
-   const bins=new Map(),skin=[];
+   const radius=span*.075,skin=[];
    for(let i=0;i<hp.count;i++){
     const j=i*hc.itemSize,r=base[j],g=base[j+1],b=base[j+2];
     if(r<.48||r-g<.045||r-b<.045)continue;
-    skin.push(i);const k=key(...cell(hp.getX(i),hp.getY(i),hp.getZ(i)));
-    if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+    skin.push(i);
    }
    const palette=[0,0,0];
    for(const i of skin)for(let k=0;k<3;k++)palette[k]+=base[i*hc.itemSize+k]/Math.max(1,skin.length);
    const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-   function sample(q){
-    const [x,y,z]=cell(q.x,q.y,q.z);let total=0,rr=0,gg=0,bb=0;
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+b,z+c))||[]){
-     const d=Math.hypot(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z)/radius;
-     if(d>=1)continue;const w=(1-d)**2,j=i*hc.itemSize;total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;
-    }
-    return total>1e-8?[rr/total,gg/total,bb/total]:palette;
-   }
    if(skin.length&&radius>0){
+    const sample=createSkinPaletteSampler(hp,base,hc.itemSize,skin,radius,palette);
     // Flatten abrupt baked bands on scalp while retaining local facial detail.
     for(const i of skin){
      const q=new THREE.Vector3().fromBufferAttribute(hp,i),j=i*hc.itemSize,h=(q.y-box.min.y)/Math.max(1e-8,box.max.y-box.min.y);
-     const w=.68*smooth((h-.52)/.26),target=sample(q);
-     for(let k=0;k<3;k++)hc.array[j+k]=base[j+k]*(1-w)+(.45*target[k]+.55*palette[k])*w;
+     const w=.68*smooth((h-.52)/.26);
+     if(w>0){const target=sample(q);for(let k=0;k<3;k++)hc.array[j+k]=base[j+k]*(1-w)+(.45*target[k]+.55*palette[k])*w;}
      hw.setX(i,Math.max(hw.getX(i),.92));
     }
     hc.needsUpdate=true;hw.needsUpdate=true;
@@ -530,6 +652,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSkinRepair(){return skinRepair.map(x=>({...x}));}
+ profileStage('skin-palette');
  // V146: seam-aware local surface relaxation in the original mesh coordinate system.
  // Weld coincident vertices only for neighborhood construction, not for skinning or UVs.
  // Apply the same displacement to absolute morph endpoints; relative deltas stay intact.
@@ -584,6 +707,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   surfaceRepair.push({mesh:o.name,vertices:changed,maxDelta});
  });
  function getSurfaceRepair(){return surfaceRepair.map(x=>({...x}));}
+ profileStage('surface-relaxation');
  // V149: remove split-normal seams left by local surface relaxation and
  // flatten the baked forehead band without touching brows, iris or mouth.
  if(faceShell){
@@ -597,14 +721,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
    }
    const source=Float32Array.from(n.array);
-   for(const ids of groups.values()){
-    if(ids.length<2)continue;
-    for(const i of ids){
-     const v=new THREE.Vector3(source[i*3],source[i*3+1],source[i*3+2]).normalize(),sum=v.clone();
-     for(const j of ids){if(i===j)continue;const a=new THREE.Vector3(source[j*3],source[j*3+1],source[j*3+2]).normalize();if(v.dot(a)>.5)sum.add(a);}
-     sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-    }
-   }
+   smoothSeamNormals(THREE,source,groups,n,.5);
    n.needsUpdate=true;
    // Establish a uniform scalp pigment from the upper forehead, retaining
    // continuous normal-driven light and the original pigment below the brow.
@@ -629,6 +746,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    }
   }
  }
+ profileStage('seam-normal-weld');
  // V154: normalize the upper forehead as one continuous skin field.
  // Previous warm-only masks missed near-neutral baked highlights, leaving a
  // horizontal boundary in both albedo and lighting weight.
@@ -745,6 +863,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    }
   }
  }
+ profileStage('forehead-and-cranial-shading');
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
@@ -754,13 +873,8 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    const inv=faceShell.matrixWorld.clone().invert();
    faceShell.geometry.computeBoundingBox();
    const radius=faceShell.geometry.boundingBox.getSize(new THREE.Vector3()).length()*.095;
-   const cells=new Map(),cell=q=>[Math.floor(q.x/radius),Math.floor(q.y/radius),Math.floor(q.z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
    if(radius>1e-8){
-    for(let i=0;i<hp.count;i++){
-     if(hw.getX(i)<.65)continue;
-     const q=new THREE.Vector3().fromBufferAttribute(hp,i),k=key(...cell(q));
-     if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i);
-    }
+    const sampleNormal=createWeightedNormalField(hp,hn,hw,radius);
     model.traverse(o=>{
      if(!o.isMesh||!/^Gece_(fixed_eye_[LR]|[LR]_(upper|lower)_lid)$/.test(o.name))return;
      const g=o.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),w=g.getAttribute('geceSkinWeight');
@@ -769,11 +883,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
      let changed=0;
      for(let i=0;i<p.count;i++){
       const mask=clamp((w.getX(i)-.45)/.55,0,1);if(mask<=0)continue;
-      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[x,y,z]=cell(q),sum=new THREE.Vector3();let total=0;
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const j of cells.get(key(x+a,y+b,z+c))||[]){
-       const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(hp,j))/radius;if(d>=1)continue;
-       const k=(1-d)**2;sum.addScaledVector(new THREE.Vector3().fromBufferAttribute(hn,j),k);total+=k;
-      }
+      const q=new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(toHead),[sx,sy,sz,total]=sampleNormal(q.x,q.y,q.z),sum=new THREE.Vector3(sx,sy,sz);
       if(total<1e-8||sum.lengthSq()<1e-8)continue;
       const normal=new THREE.Vector3().fromBufferAttribute(n,i).applyMatrix3(normalToHead).normalize();
       sum.normalize();if(normal.dot(sum)<.25)continue;
@@ -786,6 +896,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSeamNormalRepair(){return seamNormalRepair.map(x=>({...x}));}
+ profileStage('socket-normal-field');
  // V148: actual socket rim alignment against the adjacent head skin surface.
  // Restrict to skin pigment, never iris/sclera or moving lid edges.
  const socketRepair=[];
@@ -834,6 +945,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSocketRepair(){return socketRepair.map(x=>({...x}));}
+ profileStage('socket-surface');
  // V150: soften baked brow and eye perimeter pigment boundaries on the
  // actual meshes, before appearance snapshots. Keep green iris and highlights.
  if(faceShell){
@@ -859,9 +971,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     const h=(p.getY(i)-box.min.y)/extent.y,r=colors[i*3],gg=colors[i*3+1],b=colors[i*3+2];
     if(isHead&&(h<=.48||h>=.81))continue;
     if(!isHead&&(gg>r+.015&&gg>b+.015))continue;
-    const [x,y,z]=coords(i);let total=0,marked=0,sr=0,sg=0,sb=0;
+    const [x,y,z]=coords(i),px=p.getX(i),py=p.getY(i),pz=p.getZ(i);let total=0,marked=0,sr=0,sg=0,sb=0;
     for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
-     const distance=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+     const distance=boundedRadiusDistance(p.getX(j)-px,p.getY(j)-py,p.getZ(j)-pz,radius);
      if(distance>=1)continue;const w=(1-distance)**2;
      total+=w;marked+=w*pigment[j];sr+=w*colors[j*3];sg+=w*colors[j*3+1];sb+=w*colors[j*3+2];
     }
@@ -878,6 +990,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   pigmentPass(faceShell,true);
   for(const eye of eyePatches)pigmentPass(eye,false);
  }
+ profileStage('brow-pigment');
  // V151: finish the pale eye/socket fringe with a continuous local skin
  // transition. Keep isolated catchlights and the central sclera intact.
  for(const eye of eyePatches){
@@ -899,9 +1012,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(gg>r+.012&&gg>b+.012)continue;
    const pale=smooth((Math.min(r,gg,b)-.54)/.24);
    if(pale<=.001||weights[i]>.9)continue;
-   const [x,y,z]=cell(i);let total=0,skinTotal=0,sr=0,sg=0,sb=0;
+   const [x,y,z]=cell(i),px=p.getX(i),py=p.getY(i),pz=p.getZ(i);let total=0,skinTotal=0,sr=0,sg=0,sb=0;
    for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)for(const j of bins.get(key(x+a,y+d,z+e))||[]){
-    const dist=Math.hypot(p.getX(j)-p.getX(i),p.getY(j)-p.getY(i),p.getZ(j)-p.getZ(i))/radius;
+    const dist=boundedRadiusDistance(p.getX(j)-px,p.getY(j)-py,p.getZ(j)-pz,radius);
     if(dist>=1)continue;const k=(1-dist)**2;total+=k;
     const sw=k*smooth((weights[j]-.55)/.4);
     skinTotal+=sw;sr+=sw*colors[j*3];sg+=sw*colors[j*3+1];sb+=sw*colors[j*3+2];
@@ -917,6 +1030,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   c.needsUpdate=true;w.needsUpdate=true;
  }
+ profileStage('eye-fringe');
  // V152: reconstruct the lateral socket tail against the neighboring head
  // surface, using measured iris extent rather than a broad eye deformation.
  const lateralSocketRepair=[];
@@ -1054,16 +1168,10 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
   }
   const normals=Float32Array.from(n.array);
-  for(const ids of groups.values()){
-   if(ids.length<2)continue;
-   for(const i of ids){
-    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
-    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
-    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-   }
-  }
+  smoothSeamNormals(THREE,normals,groups,n,.60);
   n.needsUpdate=true;
  });
+ profileStage('lateral-socket-and-clothing');
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -1226,6 +1334,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
  }
  function getOrbitalProfile(){return orbitalProfile;}
 
+ profileStage('orbital-shapes');
  // V158: separate optical pigment from the skin shader at the draw-call level.
  // Keep the original skinned topology and morph channels: a new floating
  // eyeball would not automatically follow the authored blink animation.
@@ -1257,20 +1366,15 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   opticalAudit.push({mesh:eye.name,restored,white,iris,groups:groups.length});
  }
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
+ profileStage('optical-materials');
  // V160: rebuild normal targets from the final edited lid geometry.
  // Match the surrounding skin response rather than using an unlit pink patch.
  const blinkLidAudit=[],closedLidLines=[],closedSeams=[];
  // V165: use final head skin samples in shared model coordinates.
  const seamHead=faceShell?.geometry,shp=seamHead?.getAttribute('position'),shc=seamHead?.getAttribute('color'),shn=seamHead?.getAttribute('normal'),shw=seamHead?.getAttribute('geceSkinWeight');
- const seamBins=new Map();
  if(seamHead)seamHead.computeBoundingBox();
  const seamSpan=seamHead?.boundingBox?.getSize(new THREE.Vector3()).length()||0,seamReach=seamSpan*.065;
- const seamCell=q=>[Math.floor(q.x/seamReach),Math.floor(q.y/seamReach),Math.floor(q.z/seamReach)];
- if(shp&&shc&&shn&&shw&&seamReach>1e-8)for(let i=0;i<shp.count;i++){
-  if(shw.getX(i)<.7||shc.getX(i)<.38||shc.getX(i)-shc.getY(i)<.025)continue;
-  const k=seamCell(new THREE.Vector3().fromBufferAttribute(shp,i)).join(':');
-  if(!seamBins.has(k))seamBins.set(k,[]);seamBins.get(k).push(i);
- }
+ const sampleLid=shp&&shc&&shn&&shw&&seamReach>1e-8?createWeightedLidField(shp,shc,shw,seamReach):null;
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
   const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
@@ -1278,22 +1382,14 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   const targets=g.morphAttributes.position||[];
   let seamVertices=0,maxSeamShift=0;
   const seamTone=new Float32Array(p.count*3),seamWeight=new Float32Array(p.count);
-  if(seamBins.size&&targets.length){
+  if(sampleLid&&targets.length){
    const toHead=faceShell.matrixWorld.clone().invert().multiply(o.matrixWorld),fromHead=toHead.clone().invert();
    const last=targets[targets.length-1];
    for(let i=0;i<p.count;i++){
     const orig=new THREE.Vector3().fromBufferAttribute(p,i);
     const local=new THREE.Vector3().fromBufferAttribute(last,i);
     if(g.morphTargetsRelative)local.add(orig);
-    const q=local.clone().applyMatrix4(toHead),[x,y,z]=seamCell(q);
-    let total=0,best=Infinity,near=-1;const tone=new THREE.Vector3();
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(const j of seamBins.get([x+dx,y+dy,z+dz].join(':'))||[]){
-     const d=q.distanceTo(new THREE.Vector3().fromBufferAttribute(shp,j));
-     if(d>=seamReach)continue;
-     if(d<best){best=d;near=j;}
-     const w=(1-d/seamReach)**2;
-     tone.addScaledVector(new THREE.Vector3(shc.getX(j),shc.getY(j),shc.getZ(j)),w);total+=w;
-    }
+    const q=local.clone().applyMatrix4(toHead),[sr,sg,sb,total,best,near]=sampleLid(q.x,q.y,q.z),tone=new THREE.Vector3(sr,sg,sb);
     if(!total||near<0)continue;
     const t=clamp(1-best/seamReach,0,1),w=t*t*(3-2*t);
     seamWeight[i]=w; tone.multiplyScalar(w/total);tone.toArray(seamTone,i*3);
@@ -1445,6 +1541,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
 
+ profileStage('blink-and-lid-geometry');
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -1640,6 +1737,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   const value=storage.getItem(appearanceStorageKey(playerId));
   return value===null?null:restoreAppearance(value);
  }
+ profileStage('appearance-controls');
  // V120: opt-in inspection camera, independent from the city's gameplay camera.
  // Frame actual mesh bounds, including current skinning and facial animation.
  function frameInspection(camera,{view=0,region='head',padding=1.18,elevation=0}={}){

@@ -1,0 +1,19 @@
+name: City performance focused QA
+on:
+  push:
+    branches: [city-first-performance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-audit --no-fund --package-lock=false socket.io-client@4.8.1
+      - run: node --check server.js
+      - run: node --test test/city-first-entry.test.js test/city-entry-http.test.js test/city-fast-boot.test.js test/city-boot-assets.test.js test/city-view-reuse.test.js test/gece-neighbor-performance.test.mjs test/city-motion-client-reconnect.test.js test/city-motion-core.test.js test/city-avatar-22-multiplayer.test.js tests/city-motion-socket.test.cjs

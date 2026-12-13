@@ -1,0 +1,31 @@
+name: Individual cosmetic product review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/premium-product-review.yml'
+      - 'scripts/premium-product-review.cjs'
+concurrency:
+  group: premium-product-review-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  products:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/premium-product-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: premium-product-review
+          path: premium-product-review/
+          retention-days: 7

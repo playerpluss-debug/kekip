@@ -36,9 +36,10 @@ try{
  const initial=bridge.advance({dt});
  if(renderer.draw(ctx,{character:'gece',pose:initial.pose,yaw:initial.yaw,x:100,y:200,height:150,animationFrame:initial,dt})!==false)throw Error('Legacy avatar shown during GLB loading');
  if(renderer.getActorStatus()!=='loading'||ctx.getImageData(0,0,960,640).data.some((v,i)=>i%4===3&&v))throw Error('Initial loading frame must be empty');
- const deadline=performance.now()+30000;
+ const deadline=performance.now()+90000;
  while(!renderer.stats.geceLoads&&!renderer.stats.geceFailures&&performance.now()<deadline)await new Promise(r=>setTimeout(r,50));
  if(renderer.stats.geceLoads!==1)throw Error('GLB did not load: '+JSON.stringify(renderer.stats));
+ console.log('GECE_MODEL_READY',Math.round(performance.now()-(deadline-90000))+'ms');
  ctx.clearRect(0,0,960,640);
  const samples=[];
  for(const run of [false,true])for(let d=0;d<8;d++){

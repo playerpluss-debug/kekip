@@ -34,6 +34,26 @@ const server=http.createServer((req,res)=>{
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
   for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
    await selectCharacter(ch);await page.locator('#body').click();await capture(ch+'-base');
+   // Verify real product selection and persisted preview slots before renders.
+   await page.locator('#catalogPreview summary').click();
+   await page.locator('#catalogCategory').selectOption('top');
+   assert.equal(await page.locator('#catalogGrid button').count(),2);
+   const product=page.locator('#catalogGrid button[data-product-id="avatar.'+ch+'.'+ids[0]+'.top"]');
+   await product.click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),ids[0]);
+   const first=page.locator('#presetSlots .row').first();
+   await first.getByRole('button',{name:'Kaydet',exact:true}).click();
+   await product.click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),'none');
+   await first.getByRole('button',{name:/1\. Kombin.*Dolu/}).click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),ids[0]);
+   await first.getByRole('button',{name:'Sil',exact:true}).click();
+   await product.click();
+   await page.locator('#catalogSearch').fill('no-such-cosmetic-qa');
+   assert.equal(await page.locator('#catalogGrid button').count(),0);
+   await page.locator('#catalogSearch').fill('');
+   await page.locator('#catalogCategory').selectOption('all');
+   await page.locator('#catalogPreview summary').click();
    for(const id of ids){
     try{
      await page.locator('#'+id).click();
@@ -54,10 +74,12 @@ const server=http.createServer((req,res)=>{
       const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);
       return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
      },hairLabel,{timeout:45000});
-     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),'none');
+     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id);
      await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
      await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
      await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
+     await angle(90);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-side');
+     await angle(180);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-back');
      await page.locator('#body').click();
     }catch(e){failures.push({ch,id,error:String(e)});await capture(ch+'-'+id+'-failed').catch(()=>{});}
     await page.locator('#previewMotion').selectOption('idle');

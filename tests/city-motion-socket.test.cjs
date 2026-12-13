@@ -42,3 +42,37 @@ test('City real transport: party isolation, version, duplicate, movement, sessio
   assert.equal((await wait(a,'city:state',d=>d.players.length===1)).players.length,1);
  }finally{for(const s of clients)s.disconnect();service.close();await new Promise(r=>io.close(r));}
 });
+
+test('public city: no party required, private scope isolated, reconnect preserves position',async()=>{
+ const httpServer=http.createServer(),io=new Server(httpServer);
+ const accounts={socketAccount:async s=>['a','b','c'].includes(s.handshake.auth.id)?{id:s.handshake.auth.id,username:s.handshake.auth.id,onboarded:true}:null,sessionToken:req=>req.get('x-qa-token')};
+ const parties={motionRoom:id=>id==='c'?'private':null};
+ const service=attachCityMotion(io,accounts,parties,{publicCity:true,readAppearance:async()=>({character:'gece'}),readLook22:async()=>({})});
+ const clients=[];
+ const wait=(s,event,predicate=()=>true)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{s.off(event,handler);reject(Error('timeout '+event));},6000);
+  function handler(data){if(!predicate(data))return;clearTimeout(timer);s.off(event,handler);resolve(data);}
+  s.on(event,handler);
+ });
+ try{
+  await new Promise(r=>httpServer.listen(0,'127.0.0.1',r));
+  const url='http://127.0.0.1:'+httpServer.address().port+'/city-motion';
+  async function open(id){const s=connect(url,{autoConnect:false,forceNew:true,auth:{id},extraHeaders:{'x-qa-token':'token-'+id},transports:['websocket'],reconnection:false});clients.push(s);const ready=wait(s,'connect');s.connect();await ready;return s;}
+  const join=(s,scope='public')=>new Promise((r,j)=>s.timeout(5000).emit('city:join',{version:VERSION,scope},(e,d)=>e?j(e):r(d)));
+  const a=await open('a'),b=await open('b'),c=await open('c');
+  const av=await join(a);assert.equal(av.ok,true);assert.equal((await join(b)).state.players.length,2);
+  assert.equal((await join(c,'party')).state.players.length,1);
+  const start=av.state.players.find(p=>p.id===av.state.self);
+  const moved=wait(a,'city:state',d=>d.players.some(p=>p.id===d.self&&Math.hypot(p.x-start.x,p.y-start.y)>.05));
+  a.emit('city:input',{seq:0,x:1,y:0,run:false});await moved;
+  const stopped=wait(a,'city:state',d=>d.ack===1&&d.players.find(p=>p.id===d.self)?.mode==='idle');
+  a.emit('city:input',{seq:1,x:0,y:0,run:false});
+  const position=(await stopped).players.find(p=>p.id===a.id);
+  const gone=wait(b,'city:state',d=>d.players.length===1);
+  a.io.engine.close();await gone;
+  const resumed=await open('a'),joined=await join(resumed);assert.equal(joined.ok,true);
+  const self=joined.state.players.find(p=>p.id===joined.state.self);
+  assert.equal(self.x,position.x);assert.equal(self.y,position.y);assert.equal(self.mode,'idle');
+  assert.equal(joined.state.players.length,2);
+ }finally{for(const s of clients)s.disconnect();service.close();await new Promise(r=>io.close(r));}
+});

@@ -55,20 +55,15 @@ const fs=require('node:fs/promises');
   await page.waitForFunction(()=>W.nearby(p)?.action==='shop'&&!document.getElementById('act')?.disabled);
   await page.keyboard.press('e');
   await page.waitForFunction(()=>W.sceneId==='shop-interior'&&p.x===8&&p.y===12);
-  const room=await page.evaluate(()=>({center:W.free(8,7),fixture:W.free(3,5),outside:W.free(-1,7),count:W.objects.length}));
-  assert.deepEqual(room,{center:true,fixture:false,outside:false,count:11});
-  await page.waitForFunction(()=>window.ShopRaster22?.hits>3);
-  const rasterBefore=await page.evaluate(()=>({builds:ShopRaster22.builds,hits:ShopRaster22.hits}));
+  const room=await page.evaluate(()=>({center:W.free(8,7),fixture:W.objects.every(o=>!W.free(o.x,o.y)),outside:W.free(-1,7),count:W.objects.length,ids:new Set(W.objects.map(o=>o.id)).size}));
+  assert.deepEqual(room,{center:true,fixture:true,outside:false,count:19,ids:19});
+  await page.waitForFunction(()=>CityKekipShopAssets.status().phase==='ready',null,{timeout:60000});
+  const assetsBefore=await page.evaluate(()=>CityKekipShopAssets.status());
+  assert.equal(assetsBefore.loaded,assetsBefore.total);
   await page.evaluate(()=>Object.assign(p,{x:8,y:8}));
-  await page.waitForFunction(n=>ShopRaster22.hits>n+5,rasterBefore.hits);
-  assert.equal(await page.evaluate(()=>ShopRaster22.builds),rasterBefore.builds);
-  console.log('SHOP STATIC RASTER REUSE PASS');
-  await page.waitForFunction(()=>window.ShopFixtureRaster22?.hits>10);
-  const fixtureStats=await page.evaluate(()=>({builds:ShopFixtureRaster22.builds,hits:ShopFixtureRaster22.hits,count:ShopFixtureRaster22.items.size}));
-  assert.equal(fixtureStats.count,7);
-  await page.waitForFunction(n=>ShopFixtureRaster22.hits>n+14,fixtureStats.hits);
-  assert.equal(await page.evaluate(()=>ShopFixtureRaster22.builds),fixtureStats.builds);
-  console.log('SHOP FIXTURE RASTER REUSE PASS',JSON.stringify(fixtureStats));
+  await page.waitForFunction(()=>ShopPerf22.count>=10);
+  assert.deepEqual(await page.evaluate(()=>CityKekipShopAssets.status()),assetsBefore);
+  console.log('MODERN SHOP ASSET REUSE PASS',JSON.stringify(assetsBefore));
   // Measure warm drawing time only, not a claim about FPS on end-user hardware.
   const measureShop=async label=>{
    await page.evaluate(()=>ShopPerf22.reset());
@@ -90,30 +85,20 @@ const fs=require('node:fs/promises');
   await page.waitForFunction(w=>width===w,desktopView.width);
   await page.evaluate(()=>changeZoom(-.15));
   await page.screenshot({path:path.join(out,'shop-interior-pilot.png')});
-  await page.evaluate(()=>{Object.assign(p,{x:4.2,y:5});});
-  await page.waitForFunction(()=>!act.hidden&&act.textContent==='İncele');
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>activity?.shopStation==='display'&&city22State?.resting);
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>!activity);
-  await page.evaluate(()=>{Object.assign(p,{x:3,y:11.9});});
-  await page.waitForFunction(()=>!act.hidden&&act.textContent==='Otur');
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>city22State?.seated&&city22State.seatMix===1);
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>!activity);
-  await page.evaluate(()=>Object.assign(p,{x:4.5,y:10}));
-  await page.waitForFunction(()=>!act.hidden&&act.textContent==='İncele');
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>window.ShopCurtain22?.get('shop-fitting-left')>.95);
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>window.ShopCurtain22?.get('shop-fitting-left')<.05);
-  await page.evaluate(()=>Object.assign(p,{x:4.6,y:1}));
-  await page.waitForFunction(()=>!act.hidden&&act.textContent==='İncele');
-  await page.locator('#act').click();
-  await page.waitForFunction(()=>activity?.shopStation==='mirror');
-  await page.screenshot({path:path.join(out,'shop-mirror-preview.png')});
-  await page.locator('#act').click();
+  // Use the actual named stations, not obsolete coordinates from the 11-item shop.
+  for(const kind of ['fitting','mirror']){
+   await page.evaluate(kind=>{const s=W.stations.find(s=>s.kind===kind);if(!s||!W.free(s.x,s.y))throw Error('Unreachable '+kind);Object.assign(p,{x:s.x,y:s.y});},kind);
+   await page.waitForFunction(kind=>W.nearby(p)?.kind===kind&&!act.hidden,kind);
+   await page.locator('#act').click();
+   await page.waitForFunction(kind=>activity?.shopStation===kind,kind);
+   await page.screenshot({path:path.join(out,'shop-'+kind+'-preview.png')});
+   await page.locator('#act').click();
+   await page.waitForFunction(()=>!activity);
+  }
+  // Avatar 22 is the legacy diagnostic mode; the native 3D seat and commerce
+  // paths have their own integration tests. Verify the current station layout.
+  const stations=await page.evaluate(()=>W.stations.map(s=>({kind:s.kind,free:W.free(s.x,s.y)})));
+  for(const kind of ['display','lounge','counter','exit'])assert.ok(stations.some(s=>s.kind===kind&&s.free),kind+' station is not reachable');
   console.log('SHOP STATION PASS');
   await page.evaluate(()=>CityRegions1601.requestShopExit());
   await page.waitForFunction(o=>W.sceneId==='city'&&p.x===o.x&&p.y===o.y,origin);

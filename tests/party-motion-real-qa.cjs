@@ -69,7 +69,7 @@ async function main(){
   const invitation=(await party(1,'state')).invites[0];assert.ok(invitation);
   await party(1,'accept',{id:invitation.id});await party(2,'create');
   await post('avatar22-save',{username:'qa_motion_b',character:'gece',selection:{hair:'g22-hair-test'}},cookies[1]);
-  const isolated=await connect('/city-motion',cookies[2]);const isolatedJoin=await call(isolated,'city:join',{version:1});
+  const isolated=await connect('/city-motion',cookies[2]);const isolatedJoin=await call(isolated,'city:join',{version:1,scope:'party'});
   assert.ok(isolatedJoin.ok);assert.equal(isolatedJoin.state.players.length,1);
   browser=await chromium.launch({headless:true});
   const cityContexts=[],cityPages=[],cityErrors=[];
@@ -78,7 +78,7 @@ async function main(){
     const ctx=await browser.newContext({viewport:i?{width:390,height:844}:{width:1280,height:800}});
     cityContexts.push(ctx);await ctx.addCookies([{name:'kekip_session',value:cookies[i].split('=')[1],url:base}]);
     const page=await ctx.newPage();cityPages.push(page);page.on('pageerror',e=>cityErrors.push(e.message));
-    await page.goto(base+'/party-lab/city.html?avatar22=1',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'/party-lab/city.html?avatar22=1&cityScope=party',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&city22State&&!city22Failed,null,{timeout:45000});
     assert.equal(await page.locator('#cityOnlineToggle').count(),1);
     await page.getByRole('button',{name:'Ayarlar',exact:true}).click();
@@ -97,6 +97,10 @@ async function main(){
    await b.screenshot({path:'qa-avatar22-city-mobile.png'});
    await b.getByRole('button',{name:'Ayarlar',exact:true}).click();await b.locator('#cityOnlineToggle').click();
    await a.waitForFunction(()=>window.CityOnline.remotes(1/60).length===0,null,{timeout:15000});
+   // A public city member must not appear in a private party instance.
+   isolated.disconnect();
+   const publicVisitor=await connect('/city-motion',cookies[2]);
+   try{const joined=await call(publicVisitor,'city:join',{version:1,scope:'public'});assert.ok(joined.ok);assert.equal(joined.state.players.length,1);assert.ok(!joined.state.players.some(p=>p.name==='qa_motion_a'));assert.equal(await a.evaluate(()=>window.CityOnline.remotes(1/60).length),0);}finally{publicVisitor.disconnect();}
    console.log('PASS Avatar22 real city: two authenticated Chromium clients, isolated party, motion, persisted live cosmetics and disconnect');
    // Exercise the actual production paintActor path, not just the standalone renderer.
    await a.goto(base+'/party-lab/city.html?avatar30=1',{waitUntil:'domcontentloaded'});
@@ -127,7 +131,7 @@ async function main(){
    // Gece GLB network pilot: same authenticated party, two real browser clients.
    for(const page of [a,b]){
     await page.bringToFront();
-    await page.goto(base+'/party-lab/city.html',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.goto(base+'/party-lab/city.html?cityScope=party',{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.draw?.name==='renderFrame'&&window.KEKIPCity30Pilot?.ready,null,{timeout:60000});
     await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.renderer?.geceLoads>=1,null,{timeout:90000});
     await page.getByRole('button',{name:'Ayarlar',exact:true}).click();

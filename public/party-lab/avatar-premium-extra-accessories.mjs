@@ -21,38 +21,129 @@ export function mountExtraAccessory(T,model,ch,id,slot){
    // Measure a cross-section of the actual scalp at the band height, not
    // the maximum width of the entire head. Build the cap down to this band.
    const {rise,middle,top}=measurement,p=shell.geometry.getAttribute('position'),v=new T.Vector3();
-   const y=middle.y+rise*(id==='moonlight'?.46:.30),section=new T.Box3();
-   for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-y)<rise*.12)section.expandByPoint(v);}
+   const hair=model.getObjectByName(ch+'_PreFitted_Hair');
+   const hairPoints=[],scalpPoints=[],q=new T.Vector3();
+   // Cache donor-local samples once, then measure all cap sections from them.
+   for(let i=0;i<p.count;i++)scalpPoints.push(shell.getVertexPosition(i,v).clone());
+   if(hair){
+    model.updateWorldMatrix(true,true);
+    const inv=shell.matrixWorld.clone().invert();
+    hair.traverse(mesh=>{
+     const a=mesh.geometry?.getAttribute('position');if(!mesh.isMesh||!a)return;
+     const toShell=inv.clone().multiply(mesh.matrixWorld);
+     for(let i=0;i<a.count;i++){
+      q.fromBufferAttribute(a,i).applyMatrix4(toShell);
+      if(q.y>=middle.y-rise*.2&&q.y<=top+rise*.8){
+       // Exclude the ponytail projecting out behind the scalp from cap sizing.
+       if(id!=='neon'||q.z>=measurement.center.z-measurement.size.z*.60)hairPoints.push(q.clone());
+      }
+     }
+    });
+   }
+   const points=[...scalpPoints,...hairPoints],openBack=id==='neon'&&!!hair;
+   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):id==='street'?.36:.30),section=new T.Box3();
+   const slice=(yy,tolerance,box)=>{for(const q of points)if(Math.abs(q.y-yy)<tolerance)box.expandByPoint(q);return box;};
+   slice(y,rise*.12,section);
    if(section.isEmpty())throw Error('Baş aksesuarı kesiti bulunamadı.');
    const sc=section.getCenter(new T.Vector3()),ss=section.getSize(new T.Vector3());
    const w=Math.max(ss.x*.5,.001)*1.075,d=Math.max(ss.z*.5,.001)*1.075;
    const ringPoint=(a,yy=y,extra=1)=>new T.Vector3(sc.x+w*extra*Math.cos(a),yy,sc.z+d*extra*Math.sin(a));
    function band(material,yy,radius){
-    const curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>ringPoint(i/48*Math.PI*2,yy)),true);
-    add(new T.TubeGeometry(curve,64,radius,8,true),material,0,0,0);
+    const closed=!openBack;
+    const curve=new T.CatmullRomCurve3(Array.from({length:49},(_,i)=>ringPoint(closed?i/49*Math.PI*2:-Math.PI/2+.53+i/48*(Math.PI*2-1.06),yy)),closed);
+    add(new T.TubeGeometry(curve,64,radius,8,closed),material,0,0,0);
    }
    if(id==='moonlight'){
-    band(mat,y,rise*.025);
-    // Five raised, individually shaped crown points on the front arc.
-    for(let i=-2;i<=2;i++){
-     const a=Math.PI/2+i*.28,q=ringPoint(a),height=rise*(.15+.08*(2-Math.abs(i)));
-     const stem=new T.LineCurve3(q.clone(),q.clone().add(new T.Vector3(0,height,0)));
-     add(new T.TubeGeometry(stem,2,rise*.015,6,false),mat,0,0,0);
-     const gem=add(new T.OctahedronGeometry(rise*.075),accent,q.x,q.y+height,q.z);gem.scale.set(.75,1.35,.6);
+    // A front tiara rather than an oversized horizontal halo.
+    // Sample the actual hair/scalp radial envelope near each angular position.
+    const near=points.filter(q=>Math.abs(q.y-y)<rise*.15);
+    const arcPoint=(a,lift=0)=>{
+     const dx=Math.cos(a),dz=Math.sin(a);let radial=0;
+     for(const q of near){
+      const x=q.x-sc.x,z=q.z-sc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+      if(along>0&&cross<rise*.13)radial=Math.max(radial,along);
+     }
+     const ellipse=1/Math.sqrt((dx/w)**2+(dz/d)**2);
+     const rr=(radial>0?radial:ellipse*.92)+rise*.021;
+     return new T.Vector3(sc.x+rr*dx,y+rise*.065*Math.sin(a)+lift,sc.z+rr*dz);
+    };
+    const start=.23,end=Math.PI-.23,span=end-start;
+    const rail=new T.CatmullRomCurve3(Array.from({length:41},(_,i)=>arcPoint(start+span*i/40)));
+    add(new T.TubeGeometry(rail,64,rise*.017,8,false),mat,0,0,0);
+    for(let i=0;i<5;i++){
+     const a=start+span*(i+.5)/5,h=rise*(.13+.065*(2-Math.abs(i-2))),half=span*.095;
+     const left=arcPoint(a-half),right=arcPoint(a+half),peak=arcPoint(a,h);
+     const arch=new T.CatmullRomCurve3([left,arcPoint(a-half*.53,h*.64),peak,arcPoint(a+half*.53,h*.64),right]);
+     add(new T.TubeGeometry(arch,20,rise*.012,8,false),mat,0,0,0);
+     const gem=add(new T.OctahedronGeometry(rise*(i===2?.062:.045)),accent,peak.x,peak.y,peak.z);gem.scale.set(.72,1.25,.62);
     }
+   }else if(id==='street'){
+    // Contour the visor to the actual hair/scalp envelope at both band edges.
+    const positions=[],indices=[],segments=64,rows=5,clearance=rise*.028;
+    const near=points.filter(q=>q.y>=y-rise*.08&&q.y<=y+rise*.24);
+    const profile=Array.from({length:segments},(_,i)=>{
+     const a=i/segments*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);
+     let radial=1/Math.sqrt((dx/w)**2+(dz/d)**2);
+     for(const q of near){
+      const x=q.x-sc.x,z=q.z-sc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+      if(along>0&&cross<rise*.14)radial=Math.max(radial,along);
+     }
+     return radial+clearance;
+    });
+    const point=(i,t)=>{
+     const a=i/segments*Math.PI*2,k=i%segments;
+     const radius=Math.max(profile[k],profile[(k+segments-1)%segments]*.98,profile[(k+1)%segments]*.98);
+     return new T.Vector3(sc.x+radius*Math.cos(a),y+rise*.15*t,sc.z+radius*Math.sin(a));
+    };
+    for(let j=0;j<=rows;j++)for(let i=0;i<=segments;i++){
+     const q=point(i,j/rows);positions.push(q.x,q.y,q.z);
+     if(j<rows&&i<segments){const n=j*(segments+1)+i,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();mat.side=T.DoubleSide;
+    add(g,mat,0,0,0);
+    const edge=new T.CatmullRomCurve3(Array.from({length:segments},(_,i)=>point(i,1)),true);
+    add(new T.TubeGeometry(edge,80,rise*.012,8,true),accent,0,0,0);
+    // Curved, tapered peak joins the front of the fitted band instead of floating.
+    const peak=[],faces=[],steps=24,layers=6;
+    for(let j=0;j<=layers;j++)for(let i=0;i<=steps;i++){
+     const t=j/layers,a=.36+(Math.PI-.72)*i/steps;
+     const inner=point(Math.round(a/(Math.PI*2)*segments),0);
+     const extension=d*.60*Math.sin(Math.PI*i/steps)*t;
+     peak.push(inner.x+Math.cos(a)*extension*.25,inner.y-rise*.045*t*t,inner.z+extension);
+     if(j<layers&&i<steps){const n=j*(steps+1)+i,m=n+steps+1;faces.push(n,m,n+1,n+1,m,m+1);}
+    }
+    const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(peak,3));pg.setIndex(faces);pg.computeVertexNormals();add(pg,mat,0,0,0);
+    const front=point(segments/4,.5);
+    add(new T.BoxGeometry(w*.21,rise*.065,rise*.025),accent,front.x,front.y,front.z+rise*.018);
    }else{
     // Fit a smooth shell above the scalp, using measured horizontal slices
     // to avoid a floating brim or an oversized sphere.
     const positions=[],indices=[],rings=16,segments=48;
+    const hairTop=hairPoints.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,hairTop)+rise*.20;
+    // Keep one stable center and use measured radial clearance, including
+    // diagonal hair vertices. This avoids shifting slices and pointed caps.
+    const profiles=[];
     for(let j=0;j<=rings;j++){
-     const t=j/rings,yy=y+(top+rise*.12-y)*t,b=new T.Box3();
-     for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-yy)<rise*.075)b.expandByPoint(v);}
-     const fallback=Math.sqrt(Math.max(0,1-t*t)),bc=b.isEmpty()?sc:b.getCenter(new T.Vector3()),bs=b.isEmpty()?null:b.getSize(new T.Vector3());
-     const taper=j===rings?0:1;
-     const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.055:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.055:0);
+     const t=j/rings,yy=y+(capTop-y)*t;
+     const base=Math.sqrt(Math.max(0,1-t*t)),rx=w*base,rz=d*base;
+     let factor=1;
+     if(j<rings&&rx>1e-6&&rz>1e-6){
+      for(const q of points)if(Math.abs(q.y-yy)<rise*.10){
+       factor=Math.max(factor,Math.hypot((q.x-sc.x)/rx,(q.z-sc.z)/rz)*1.065);
+      }
+     }
+     profiles.push({yy,rx,rz,factor});
+    }
+    for(let j=0;j<=rings;j++){
+     const {yy,rx,rz,factor}=profiles[j];
+     const fit=Math.max(factor,(profiles[j-1]?.factor??1)*.94,(profiles[j+1]?.factor??1)*.94);
      for(let k=0;k<=segments;k++){
-      const a=k/segments*Math.PI*2;positions.push(bc.x+rx*Math.cos(a),yy,bc.z+rz*Math.sin(a));
-      if(j<rings&&k<segments){const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+      const a=k/segments*Math.PI*2;positions.push(sc.x+rx*fit*Math.cos(a),yy,sc.z+rz*fit*Math.sin(a));
+      if(j<rings&&k<segments){
+       const mid=a+Math.PI/segments;
+       if(openBack&&j<Math.ceil(rings*.52)&&Math.abs(mid-Math.PI*1.5)<.54)continue;
+       const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);
+      }
      }
     }
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
