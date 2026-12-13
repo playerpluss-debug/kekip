@@ -5,10 +5,11 @@ on:
     branches: [main]
     paths:
       - 'scripts/premium-cosmetic-review.cjs'
-      - 'public/party-lab/avatar-premium-*.mjs'
-      - 'public/party-lab/avatar-moonlight-*.mjs'
-      - 'public/party-lab/avatar-head*.mjs'
       - '.github/workflows/premium-cosmetic-review.yml'
+      - 'public/party-lab/premium-review-ready.json'
+concurrency:
+  group: premium-cosmetic-review-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
