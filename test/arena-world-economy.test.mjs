@@ -27,3 +27,25 @@ test('unpayable rent is capped, never negative; no elimination',()=>{
 test('invalid route, replay, immutable public snapshots and full price table',()=>{
  const h=setup(),{e}=h;assert.throws(()=>e.arrive('a',{turn:1,from:1,path:[4]}));h.arrive('a',2);assert.throws(()=>e.arrive('a',{turn:1,from:1,path:[2]}));const s=e.snapshot();s.players[0].cash=99999;s.properties[0].owner='b';assert.equal(h.cash('a'),600);assert.equal(h.lot(2).owner,null);assert.equal(Object.keys(prices).length,8);assert.equal(s.properties.length,24);
 });
+
+import turnEngine from '../arena-world-turns.js';
+test('opt-in economy waits for property decisions; default board still advances automatically',()=>{
+ let time=1000;const m=turnEngine.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>time,random:()=>1,id:'economy',economyEnabled:true});
+ const req=action=>({matchId:'economy',turn:m.snapshot().turn,action});
+ assert.equal(m.snapshot().economy.players[0].cash,600);
+ assert.equal(m.roll('a',{matchId:'economy',turn:1}).ok,true);time=m.snapshot().motion.endsAt;m.tick();
+ assert.equal(m.snapshot().phase,'property-action');assert.equal(m.snapshot().activeSlot,0);assert.equal(m.snapshot().economy.active.buyOpen,true);
+ assert.equal(m.roll('b',{matchId:'economy',turn:1}).ok,false);
+ assert.equal(m.propertyAction('b',req('buy')).ok,false);assert.equal(m.propertyAction('a',req('buy')).ok,true);assert.equal(m.propertyAction('a',req('finish')).ok,true);
+ assert.equal(m.snapshot().economy.properties.find(p=>p.id===2).ownerSlot,0);assert.equal(m.snapshot().activeSlot,1);
+ assert.equal(m.roll('b',{matchId:'economy',turn:2}).ok,true);time=m.snapshot().motion.endsAt;m.tick();
+ assert.equal(m.snapshot().economy.active.due,10);assert.equal(m.propertyAction('b',req('finish')).paid,10);assert.equal(m.snapshot().phase,'minigame-pending');
+ assert.equal(m.nextRound(1,['a','a']),false);assert.equal(m.nextRound(1,['a','b']),true);assert.equal(m.snapshot().economy.players[0].cash,570);assert.equal(m.snapshot().economy.players[1].cash,635);
+ const plain=turnEngine.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,id:'plain'});
+ assert.equal(plain.snapshot().economy,undefined);
+});
+test('12-round opt-in match finishes once and produces ranked standings',()=>{
+ let time=1000;const m=turnEngine.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>time,random:()=>1,economyRandom:()=>0,id:'end',economyEnabled:true,maxRounds:12});
+ for(let r=1;r<=12;r++){for(const id of ['a','b']){const turn=m.snapshot().turn;assert.equal(m.roll(id,{matchId:'end',turn}).ok,true);time=m.snapshot().motion.endsAt;m.tick();assert.equal(m.propertyAction(id,{matchId:'end',turn,action:'finish'}).ok,true);}assert.equal(m.nextRound(r,['a','b']),true);}
+ assert.equal(m.snapshot().phase,'finished');assert.equal(m.snapshot().standings[0].slot,0);assert.equal(m.nextRound(12,['a','b']),false);
+});
