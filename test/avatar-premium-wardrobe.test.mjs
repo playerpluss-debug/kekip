@@ -18,6 +18,13 @@ test('independent collection parts can mix and be removed',()=>{
 test('full collection preset only activates supported slots',()=>{
  assert.equal(collectionLook('gece','moonlight').skirt,'moonlight');
  assert.equal(collectionLook('gece','neon').neck,'none');
- assert.equal(collectionLook('golge','guardian').head,'guardian');
+ assert.equal(collectionLook('golge','guardian').earrings,'guardian');
  assert.equal(collectionLook('golge','street').skirt,'none');
+});
+
+test('head accessories are independent and character scoped',()=>{
+ assert.deepEqual(optionsFor('gece','hat'),[]);
+ assert.deepEqual(optionsFor('golge','hat'),['street']);
+ assert.equal(validLook('gece',{...emptyLook(),earrings:'moonlight',clip:'neon',glasses:'neon'}),true);
+ assert.equal(validLook('golge',{...emptyLook(),hat:'guardian'}),false);
 });
