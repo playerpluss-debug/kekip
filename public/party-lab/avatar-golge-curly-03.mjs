@@ -64,12 +64,12 @@ export function buildGolgeCurly(T,model){
   const x=i*.29+(hash(i,j)-.5)*.13+(j%2)*.08;
   const z=j*.28+(hash(i+12,j)-.5)*.12;
   if(x*x+z*z>.96)continue;
-  curls.push({x,z,r:.14+.048*hash(i+5,j),height:.075+.095*hash(i,j+12),turn:TAU*hash(i+24,j+7)});
+  curls.push({x,z,r:.18+.035*hash(i+5,j),height:.075+.055*hash(i,j+12),turn:TAU*hash(i+24,j+7)});
  }
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   return 1.61+.59*smooth(.03,.94,rear)-.21*fore
-   +(.026*Math.sin(11*a+.7)+.019*Math.cos(17*a))*fore**3;
+   +(.018*Math.sin(9*a+.7)+.012*Math.cos(13*a))*fore**3;
  };
  const sideTone=new T.Color(0x755347);
  grid(64,160,(v,u)=>{
@@ -83,11 +83,12 @@ export function buildGolgeCurly(T,model){
    if(r>1.75)continue;
    const phi=Math.atan2(z,x);
    const w=Math.exp(-r*r*1.6);
-   const ring=(.5+.5*Math.cos(11*r-1.75*phi+curl.turn))**2;
-   lobe+=w*curl.height*(.72+.28*ring);
-   texture+=w*ring;
+   const ring=.5+.5*Math.cos(7.5*r-1.15*phi+curl.turn);
+   const swirl=smooth(.14,.55,r)*(1-smooth(1.1,1.7,r));
+   lobe+=w*curl.height*(.88+.12*ring*swirl);
+   texture+=w*ring*swirl;
   }
-  const depth=.014+crown*(.027+Math.min(.25,lobe)*1.25)+.012*(1-smooth(.32,.90,v));
+  const depth=.014+crown*(.034+Math.min(.23,lobe)*1.12)+.012*(1-smooth(.32,.90,v));
   q.addScaledVector(d,h*depth);
   const edge=.76+.20*smooth(.56,.95,fore);
   const alpha=1-smooth(edge,1,v);
