@@ -14,6 +14,7 @@ const server=http.createServer((req,res)=>{
  const base=isVendor?three:root;
  const file=path.resolve(base,'.'+(isVendor?pathname.slice(8):pathname));
  if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+ res.setHeader('Access-Control-Allow-Origin','*');
  res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript':file.endsWith('.glb')?'model/gltf-binary':'application/octet-stream');
  fs.createReadStream(file).pipe(res);
 });

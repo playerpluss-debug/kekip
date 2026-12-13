@@ -1,0 +1,35 @@
+name: Golge hair candidate browser review
+on:
+  push:
+    branches: ['lab/golge-blender-hair']
+    paths:
+      - '.github/workflows/golge-hair-candidate-browser.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: golge-blender-workbench
+          run-id: 49090220772
+          github-token: ${{ github.token }}
+          path: blender-hair-review/
+      - run: python3 scripts/golge-hair-glb-audit.py blender-hair-review/Golge_Curtain_Groom_Cards.glb
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/golge-hair-candidate-browser.cjs blender-hair-review/Golge_Curtain_Groom_Cards.glb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golge-projected-card-browser-review
+          path: blender-hair-browser-review/
+          retention-days: 3
