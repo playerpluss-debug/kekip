@@ -42,7 +42,7 @@ export function garmentPanel(id,part,x,y,z){
  }
  return 0;
 }
-export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoes','head']}={}){
+export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoes','head'],accessories=['earrings','clip','hat']}={}){
  const config=PREMIUM_PROTOTYPES[id];if(!config||config.character!==ch)throw Error('Collection is not available for this character');
  const owned=[],plans=[],groups=[];
  const own=o=>{owned.push(o);return o;};
@@ -79,16 +79,15 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
   const accent=own(new T.MeshStandardMaterial({color:config.palette[3],roughness:.4,metalness:.15}));
   const add=(geometry,material,x,y,z)=>{const m=new T.Mesh(own(geometry),material);m.position.set(x,y,z);root.add(m);return m;};
   if(id==='neon'){
-   for(const sign of [-1,1]){
+   if(accessories.includes('earrings'))for(const sign of [-1,1]){
     const cuff=add(new T.TorusGeometry(.016,.003,8,24),metal,sign*.093,eyeY-.033,.004);cuff.rotation.y=sign*.65;
     const drop=add(new T.BoxGeometry(.007,.025,.008),accent,sign*.095,eyeY-.055,.004);drop.rotation.z=sign*.18;
    }
-   const clip=add(new T.BoxGeometry(.034,.009,.007),metal,.065,top-.047,.073);clip.rotation.z=-.4;
+   if(accessories.includes('clip')){const clip=add(new T.BoxGeometry(.034,.009,.007),metal,.065,top-.047,.073);clip.rotation.z=-.4;}
   }else if(id==='guardian'){
-   const plate=add(new T.CylinderGeometry(.022,.022,.006,6),metal,.093,eyeY-.027,.004);plate.rotation.z=Math.PI/2;
-   add(new T.OctahedronGeometry(.009),accent,.098,eyeY-.05,.004);
-   const insignia=add(new T.BoxGeometry(.026,.012,.005),dark,.05,top-.035,.085);insignia.rotation.z=-.25;
-  }else{
+   if(accessories.includes('earrings')){const plate=add(new T.CylinderGeometry(.022,.022,.006,6),metal,.093,eyeY-.027,.004);plate.rotation.z=Math.PI/2;add(new T.OctahedronGeometry(.009),accent,.098,eyeY-.05,.004);}
+   if(accessories.includes('clip')){const insignia=add(new T.BoxGeometry(.026,.012,.005),dark,.05,top-.035,.085);insignia.rotation.z=-.25;}
+  }else if(accessories.includes('hat')){
    // Low profile rounded brow band and peak, rather than a full helmet.
    const band=add(new T.TorusGeometry(.083,.006,8,40,Math.PI),dark,0,top-.048,0);band.rotation.x=-Math.PI/2;band.scale.set(1,1.08,1);
    const brim=add(new T.SphereGeometry(1,24,12),metal,0,top-.054,.098);brim.scale.set(.083,.008,.047);
