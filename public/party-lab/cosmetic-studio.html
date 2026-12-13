@@ -48,7 +48,7 @@ $('previewMotion').onchange=()=>{
  previewMotion=$('previewMotion').value;motionStart=performance.now();lastMotionFrame=0;if(previewMotion!=='idle')close=false;refresh();
 };
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
-import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=12';
+import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=13';
 import {getProduct,productId} from './avatar-premium-catalog.mjs?v=1';
 import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=1';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
