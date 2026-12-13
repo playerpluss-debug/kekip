@@ -51,7 +51,7 @@ const assert=require('node:assert/strict');
    await page.screenshot({path:path.join(out,cfg.name+'-actual-room.png')});
    if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');
    await page.waitForFunction(()=>document.querySelector('#game-terminal')?.open);
-   assert.equal(await page.locator('#game-list .gc-card').count(),14);assert.equal(await page.locator('#game-list [aria-disabled=true]').count(),13);assert.equal(await page.locator('#game-list a[href]').count(),1);assert.equal(await page.locator('#game-list [data-game-id=arena]').getAttribute('href'),'/arena.html?city=1');assert.equal(await page.locator('.gc-filter').count(),0);const beforeGame=page.url();await page.locator('#game-list .gc-card').first().click({force:true});assert.equal(page.url(),beforeGame);
+   assert.equal(await page.locator('#game-list .gc-card').count(),14);assert.equal(await page.locator('#game-list [aria-disabled=true]').count(),13);assert.equal(await page.locator('#game-list a[href]').count(),0);assert.equal(await page.locator('#game-list button[data-game-id=arena]').count(),1);assert.equal(await page.locator('.gc-filter').count(),0);const beforeGame=page.url();await page.locator('#game-list .gc-card').first().click({force:true});assert.equal(page.url(),beforeGame);
    await page.waitForFunction(()=>[...document.querySelectorAll('#game-list img')].every(i=>i.complete&&i.naturalWidth>0));
    await page.screenshot({path:path.join(out,cfg.name+'-actual-panel.png')});
    await page.locator('#game-close').click();
