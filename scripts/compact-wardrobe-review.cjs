@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    const T=await import('three');
    const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs');
-   const m=await import('./home-wardrobe.mjs?v=9');
+   const m=await import('./home-wardrobe.mjs?v=10');
    const owned=['naturalLayers','sideSweep','shortCurls'].map(id=>'avatar.golge.hair.'+id);
    const original={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'original'}};
    const actor=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
@@ -84,8 +84,32 @@ const server=http.createServer((req,res)=>{
   const account=require('../home-wardrobe.js');assert.deepEqual(account.cleanLook('golge',saved.look,['avatar.golge.hair.sideSweep']).hair,saved.look.hair);
   assert.throws(()=>account.cleanLook('golge',saved.look,[]),e=>e.status===403);
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
+  await page.evaluate(async()=>{
+   const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
+   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=10');
+   let actor=await loadGeceCityActor({THREE:T,loader,commonFaceBody:true});actor=await loadGeceFaceCorePreview({THREE:T,loader,actor,natural:true});
+   const owned=['bunsNatural','longNatural','ponyNatural','bobNatural'].map(id=>'avatar.gece.hair.'+id);
+   const original={...window.qa.original,hair:{style:'longNatural',color:'original'}};
+   const parent=new T.Group();parent.add(actor.avatar);const controller=await m.createHomeLook(T,actor,{look:original});
+   window.qa={actor,controller,owned,original,saves:[],last:null,async open(){const dialog=document.querySelector('#wardrobeDialog');dialog.showModal();await m.openHomeFittingRoom({THREE:T,actor,controller,dialog,data:{owned,legacy:[],username:'qa'},api:async(key,payload)=>{if(key!=='home-wardrobe-save')throw Error('Unexpected API');window.qa.saves.push(payload);return {look:payload.look}},onClose:r=>{window.qa.last=r}});}};
+   await window.qa.open();
+  });
+  await hairTab.click();assert.equal(await page.locator('#wardrobeCount').innerText(),'5 parça');assert.equal(await dye.locator('option').count(),11);
+  for(const id of ['bunsNatural','longNatural','ponyNatural','bobNatural']){
+   await page.locator('#wardrobePrev').click({force:true,timeout:1000}).catch(()=>{});
+   await pick(id);
+   assert.equal(await page.evaluate(()=>!!window.qa.actor.model.getObjectByName('gece_PreFitted_Hair')),true);
+   await verifyLayout('gece-'+id);
+  }
+  await dye.selectOption('silver');await page.waitForFunction(()=>window.qa.controller.look.hair?.color==='silver');await page.waitForFunction(()=>!document.querySelector('#wardrobeApply').disabled);
+  await page.locator('#wardrobeApply').click();await wardrobe.waitFor({state:'hidden'});
+  const geceSaved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(geceSaved.look.hair,{style:'bobNatural',color:'silver'});
+  assert.deepEqual(account.cleanLook('gece',geceSaved.look,['avatar.gece.hair.bobNatural']).hair,geceSaved.look.hair);
+  assert.throws(()=>account.cleanLook('gece',geceSaved.look,[]),e=>e.status===403);
+  assert.throws(()=>account.cleanLook('golge',geceSaved.look,['avatar.gece.hair.bobNatural']));
+  await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'compact-wardrobe',layouts,styleCards:4,dyeOptions:11,cancelVerified:true,savePayloadVerified:true,ownershipVerified:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'compact-wardrobe',layouts,styleCards:4,dyeOptions:11,cancelVerified:true,savePayloadVerified:true,ownershipVerified:true,geceHairStylesTested:4,geceSaveVerified:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
