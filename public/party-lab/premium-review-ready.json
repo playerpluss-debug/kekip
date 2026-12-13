@@ -1,11 +1,11 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 4,
+  "iteration": 5,
   "scope": [
-    "positive scalp clearance",
-    "denser scalp sampling",
-    "asymmetric broad locks",
-    "hairline and nape",
+    "rounded hairline",
+    "flatter nape",
+    "continuous sculpted crown",
+    "four asymmetric accents",
     "five camera profiles"
   ],
   "visualApproval": false
