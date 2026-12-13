@@ -1,4 +1,4 @@
-import {garmentSurfaceProjector} from './avatar-premium-trim.mjs?v=5';
+import {garmentSurfaceProjector} from './avatar-premium-trim.mjs?v=6';
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 // Sculpted fabric panels, expressed as normalized front garment ellipses.
 // [slot, centerX, centerY, radiusX, radiusY, angle, height, color]
@@ -42,8 +42,8 @@ export function panelSamples(layout,steps=16,rings=5){
  }
  return samples;
 }
-function build(T,source,layouts,side=1){
- const project=garmentSurfaceProjector(source.geometry,side);if(!project)return null;
+function build(T,source,layouts,side=1,openFront=false){
+ const project=garmentSurfaceProjector(source.geometry,side,openFront);if(!project)return null;
  source.geometry.computeBoundingBox();const b=source.geometry.boundingBox,depth=b.max.z-b.min.z;
  const positions=[],joints=[],weights=[],colors=[],indices=[],steps=24,rings=6;
  for(const layout of layouts){
@@ -61,17 +61,17 @@ function build(T,source,layouts,side=1){
  if(!indices.length)return null;
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();return geo;
 }
-export function mountPremiumPanels(T,model,ch,id,slots){
+export function mountPremiumPanels(T,model,ch,id,slots,{topSource=null}={}){
  const meshes=[],mat=new T.MeshStandardMaterial({vertexColors:true,roughness:id==='guardian'?.48:.72,metalness:id==='guardian'?.18:.02,side:T.DoubleSide});
  let disposed=false;const dispose=()=>{if(disposed)return;disposed=true;for(const mesh of meshes){mesh.removeFromParent();mesh.geometry.dispose();}mat.dispose();};
  try{
   for(const slot of ['top','bottom']){
    if(!slots.includes(slot))continue;
    const layouts=PANEL_LAYOUTS[id].filter(x=>x[0]===slot);if(!layouts.length)continue;
-   const source=resolvePremiumGarment(model,names[ch][slot]);
+   const source=slot==='top'&&topSource?topSource:resolvePremiumGarment(model,names[ch][slot]);
    for(const [surface,parts] of [[1,layouts],[-1,BACK_PANELS[id].filter(x=>x[0]===slot)]]){
     if(!parts.length)continue;
-    const geo=build(T,source,parts,surface);if(!geo)continue;
+    const geo=build(T,source,parts,surface,slot==='top'&&!!topSource);if(!geo)continue;
     const mesh=new T.SkinnedMesh(geo,mat);meshes.push(mesh);mesh.name=id+'-sculpted-'+slot+'-'+surface;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
    }
   }
