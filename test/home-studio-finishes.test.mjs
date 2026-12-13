@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../public/party-lab/home-studio.html',import.meta.url),'utf8');
+const start=html.indexOf('const FINISH_CATALOG='),end=html.indexOf('const finishTextureCache=',start);
+assert.ok(start>=0&&end>start);
+const {FINISH_CATALOG,FINISH_DEFAULT,normalizeFinishes}=new Function(html.slice(start,end)+';return {FINISH_CATALOG,FINISH_DEFAULT,normalizeFinishes}')();
+test('six wall, four panel and six floor choices have unique IDs per role',()=>{assert.deepEqual(Object.values(FINISH_CATALOG).map(v=>v.length),[6,4,6]);for(const options of Object.values(FINISH_CATALOG))assert.equal(new Set(options.map(v=>v.id)).size,options.length)});
+test('missing and unknown finish choices safely use defaults',()=>{assert.deepEqual(normalizeFinishes(null),FINISH_DEFAULT);assert.deepEqual(normalizeFinishes({wall:'unknown',floor:5}),FINISH_DEFAULT)});
+test('valid choices are independent and unknown properties are discarded',()=>{assert.deepEqual(normalizeFinishes({wall:'sage',trim:'plum',floor:'walnut',extra:1}),{wall:'sage',trim:'plum',floor:'walnut'});assert.deepEqual(normalizeFinishes({wall:'botanical',floor:'invalid'}),{wall:'botanical',trim:'rose',floor:'honey'})});
+test('finish storage is separate from furniture ownership and scene materials are cloned',()=>{assert.match(html,/kekip\.home\.studio\.finishes\.v1/);assert.match(html,/kekip\.home\.studio\.layout\.v1/);assert.match(html,/const clone=original\.clone\(\);m\.material=clone/)});
