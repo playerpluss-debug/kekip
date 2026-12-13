@@ -116,29 +116,37 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     const front=point(segments/4,.5);
     add(new T.BoxGeometry(w*.21,rise*.065,rise*.025),accent,front.x,front.y,front.z+rise*.018);
    }else{
-    // Fit a smooth shell above the scalp, using measured horizontal slices
-    // to avoid a floating brim or an oversized sphere.
-    const positions=[],indices=[],rings=16,segments=48;
-    const hairTop=hairPoints.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,hairTop)+rise*.20;
-    // Keep one stable center and use measured radial clearance, including
-    // diagonal hair vertices. This avoids shifting slices and pointed caps.
-    const profiles=[];
+    // Directional fitting: a local hair bulge must not enlarge the whole cap.
+    const positions=[],indices=[],rings=20,segments=64;
+    const coreHair=hairPoints.filter(q=>Math.abs(q.x-measurement.center.x)<measurement.size.x*.69&&q.z>measurement.center.z-measurement.size.z*.49&&q.z<measurement.center.z+measurement.size.z*.65);
+    const capPoints=[...scalpPoints,...coreHair],baseBox=new T.Box3();
+    for(const q of scalpPoints)if(Math.abs(q.y-y)<rise*.13)baseBox.expandByPoint(q);
+    const cc=baseBox.isEmpty()?sc:baseBox.getCenter(new T.Vector3()),bs=baseBox.isEmpty()?ss:baseBox.getSize(new T.Vector3());
+    const bw=bs.x*.53,bd=bs.z*.53;
+    const hairTop=coreHair.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,Math.min(hairTop,top+rise*.38))+rise*.075;
+    const radial=[];
     for(let j=0;j<=rings;j++){
-     const t=j/rings,yy=y+(capTop-y)*t;
-     const base=Math.sqrt(Math.max(0,1-t*t)),rx=w*base,rz=d*base;
-     let factor=1;
-     if(j<rings&&rx>1e-6&&rz>1e-6){
-      for(const q of points)if(Math.abs(q.y-yy)<rise*.10){
-       factor=Math.max(factor,Math.hypot((q.x-sc.x)/rx,(q.z-sc.z)/rz)*1.065);
+     const t=j/rings,yy=y+(capTop-y)*t,base=Math.sqrt(Math.max(0,1-t*t)),row=[];
+     for(let k=0;k<segments;k++){
+      const a=k/segments*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);
+      let radius=base/Math.sqrt((dx/bw)**2+(dz/bd)**2);
+      if(j<rings)for(const q of capPoints){
+       if(Math.abs(q.y-yy)>rise*.065)continue;
+       const x=q.x-cc.x,z=q.z-cc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+       if(along>0&&cross<rise*.075)radius=Math.max(radius,along+rise*.017);
       }
+      row.push(j===rings?0:radius);
      }
-     profiles.push({yy,rx,rz,factor});
+     radial.push(row);
     }
     for(let j=0;j<=rings;j++){
-     const {yy,rx,rz,factor}=profiles[j];
-     const fit=Math.max(factor,(profiles[j-1]?.factor??1)*.94,(profiles[j+1]?.factor??1)*.94);
+     const t=j/rings,yy=y+(capTop-y)*t;
      for(let k=0;k<=segments;k++){
-      const a=k/segments*Math.PI*2;positions.push(sc.x+rx*fit*Math.cos(a),yy,sc.z+rz*fit*Math.sin(a));
+      const a=k/segments*Math.PI*2,i=k%segments,raw=radial[j][i];
+      const ring=radial[j],smooth=(ring[(i+segments-1)%segments]+raw*2+ring[(i+1)%segments])/4;
+      const neighbor=(radial[Math.max(0,j-1)][i]+radial[Math.min(rings,j+1)][i])*.5;
+      const fit=j===rings?0:Math.max(raw,smooth,neighbor*.93);
+      positions.push(cc.x+fit*Math.cos(a),yy,cc.z+fit*Math.sin(a));
       if(j<rings&&k<segments){
        const mid=a+Math.PI/segments;
        if(openBack&&j<Math.ceil(rings*.52)&&Math.abs(mid-Math.PI*1.5)<.54)continue;
@@ -147,9 +155,12 @@ export function mountExtraAccessory(T,model,ch,id,slot){
      }
     }
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
-    add(geo,mat,0,0,0);band(accent,y,rise*.028);
+    add(geo,mat,0,0,0);
+    const edgeStart=openBack?-Math.PI/2+.55:0,edgeSpan=openBack?Math.PI*2-1.10:Math.PI*2;
+    const edge=new T.CatmullRomCurve3(Array.from({length:64},(_,i)=>{const a=edgeStart+edgeSpan*i/(openBack?63:64),k=((Math.round(a/(Math.PI*2)*segments)%segments)+segments)%segments,r=radial[0][k];return new T.Vector3(cc.x+r*Math.cos(a),y,cc.z+r*Math.sin(a));}),!openBack);
+    add(new T.TubeGeometry(edge,80,rise*.014,8,!openBack),accent,0,0,0);
     if(id==='neon'){
-     const brim=add(new T.SphereGeometry(1,32,12),mat,sc.x,y-rise*.015,sc.z+d*.87);brim.scale.set(w*.94,rise*.025,d*.65);
+     const brim=add(new T.SphereGeometry(1,32,12),mat,cc.x,y-rise*.015,cc.z+bd*.90);brim.scale.set(bw*.94,rise*.025,bd*.58);
     }
    }
   }else{
