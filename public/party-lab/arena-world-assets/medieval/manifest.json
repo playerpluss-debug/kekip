@@ -1,0 +1,23 @@
+{
+  "status": "candidate-only",
+  "models": [
+    {
+      "model": "building_home_A_blue.gltf",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/blue/building_home_A_blue.gltf",
+      "dependencies": [
+        "building_home_A_blue.bin",
+        "hexagons_medieval.png"
+      ],
+      "license": "CC0"
+    },
+    {
+      "model": "building_bridge_A.gltf",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/gltf/buildings/neutral/building_bridge_A.gltf",
+      "dependencies": [
+        "building_bridge_A.bin",
+        "hexagons_medieval.png"
+      ],
+      "license": "CC0"
+    }
+  ]
+}
