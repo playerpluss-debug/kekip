@@ -64,7 +64,7 @@ export function buildGolgeParted(T,model){
   const partNotch=Math.exp(-((x+.36)**2)/.024)*smooth(.50,.95,fore);
   const fringe=fore*(.045+.24*smooth(-.48,.68,x));
   const temple=.065*Math.exp(-((f-.13)**2)/.19);
-  return 1.66+.60*smooth(.02,.93,rear)-.25*fore+fringe-.26*partNotch-temple
+  return 1.67+.68*smooth(.02,.93,rear)-.25*fore+fringe-.26*partNotch-temple
     +.028*Math.sin(5*a+.8)*fore**3;
  };
  grid(64,160,(v,u)=>{
@@ -75,16 +75,19 @@ export function buildGolgeParted(T,model){
   // sweeps across the forehead, while the other section sweeps outward.
   const partX=-.36+.25*nz,offset=nx-partX;
   const side=Math.tanh(offset*8);
-  const phase=TAU*(2.85*Math.abs(offset)+side*(.52*nz+.46*nz*nz)+.10*Math.sin(4*nz+side));
+  const frontPhase=TAU*(2.85*Math.abs(offset)+side*(.52*nz+.46*nz*nz)+.10*Math.sin(4*nz+side));
+  const backPhase=TAU*(3.0*nx+.45*nz+.20*nx*nz+.10*Math.sin(4*nx-2*nz));
+  const blend=smooth(-.65,.16,nz);
+  const phase=backPhase+(frontPhase-backPhase)*blend;
   const lock=(.5+.5*Math.cos(phase))**2;
   const fine=(.5+.5*Math.cos(phase*4+.7*Math.sin(6*nz)))**2;
-  const partGroove=Math.exp(-(offset*offset)/.008)*smooth(-.55,.70,nz);
+  const partGroove=Math.exp(-(offset*offset)/.008)*smooth(-.20,.70,nz);
   const fringeMass=smooth(-.35,.78,nz)*smooth(-.37,.48,nx)*fore;
   const body=(1-smooth(.64,.98,v))*(.30+.70*smooth(-.05,.67,d.y));
-  const depth=.012+body*(.045+.038*lock+.160*fringeMass+.030*smooth(-.1,.7,d.y))-.027*partGroove*body+.005*fine*body;
+  const depth=.012+body*(.045+(.018+.020*blend)*lock+.160*fringeMass+.030*smooth(-.1,.7,d.y))-.027*partGroove*body+.005*fine*body;
   q.addScaledVector(d,h*depth);
   // Tiny edge taper rather than a broad fade: model 02 has full-length sides.
-  const alpha=1-smooth(.86+.10*smooth(.5,.9,fore),1,v);
+  const alpha=1-smooth(.82+.14*smooth(.5,.9,fore),1,v);
   const c=base.clone().lerp(tip,.13+.15*lock+.04*fine+.09*fringeMass);
   c.multiplyScalar(1-.20*partGroove*body);
   vertex(q,c,alpha);
