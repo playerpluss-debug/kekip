@@ -64,17 +64,17 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  }
  function requestGece(id){
   if(typeof geceFactory!=='function'||pending.has(id)||failed.has(id))return;
-  const job={controller:new AbortController(),generation:++generation};pending.set(id,job);
+  const job={controller:new AbortController(),generation:++generation};pending.set(id,job);stats.geceLoadStage='model';
   Promise.resolve().then(()=>geceFactory({THREE:T,signal:job.controller.signal})).then(async actor=>{
    if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
    if(!actor?.avatar||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Gece actor');}
    const old=actors.get(id);
    if(!old||old.character!=='gece'){actor.dispose();return;}
    const pelvis=actor.pelvis??actor.model?.getObjectByName('pelvis');if(!pelvis){actor.dispose();throw Error('Invalid Gece pelvis');}
-   const rig={...actor,pelvis,geceGLB:true};
+   const rig={...actor,pelvis,geceGLB:true};stats.geceLoadStage='calibration';
    if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
-   pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;
-  }).catch(()=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;}});
+   pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;stats.geceLoadStage='ready';
+  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;stats.geceLoadStage='error';stats.geceError=String(error);console.warn('Gece GLB load failed',error);}});
  }
  function requestGolge(id){
   if(typeof golgeFactory!=='function'||pending.has(id)||failed.has(id))return;

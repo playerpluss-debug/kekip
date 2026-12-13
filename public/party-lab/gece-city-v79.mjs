@@ -336,16 +336,14 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    o.geometry.computeBoundingBox();
    const size=o.geometry.boundingBox.getSize(new THREE.Vector3());
    const reach=Math.max(size.x,size.y,size.z)*.12;
-   if(reach>0&&dark.length)for(let i=0;i<src.count;i++){
+   const nearestDark=reach>0&&dark.length?createVertexNeighborSearch(p,dark):null;
+   if(nearestDark)for(let i=0;i<src.count;i++){
     const r=src.getX(i),g=src.getY(i),b=src.getZ(i);
     const warm=smooth((r-g-.018)/.10)*smooth((r-b-.018)/.10)*smooth((r-.32)/.28);
     if(warm<.001)continue;
-    let best=reach*reach,near=-1;
-    for(const k of dark){
-     const d=(p.getX(i)-p.getX(k))**2+(p.getY(i)-p.getY(k))**2+(p.getZ(i)-p.getZ(k))**2;
-     if(d<best){best=d;near=k;}
-    }
-    if(near<0)continue;
+    const nearest=nearestDark(p.getX(i),p.getY(i),p.getZ(i),1)[0];
+    if(!nearest||nearest.d>=reach*reach)continue;
+    const best=nearest.d,near=nearest.j;
     const w=.70*warm*smooth(1-Math.sqrt(best)/reach),j=i*src.itemSize;
     if(w<=0)continue;
     for(let k=0;k<3;k++){const target=[src.getX(near),src.getY(near),src.getZ(near)][k];out[j+k]+=(target-out[j+k])*w;}
