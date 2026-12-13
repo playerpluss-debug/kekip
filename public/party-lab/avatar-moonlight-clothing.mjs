@@ -32,12 +32,13 @@ export function moonlightShade(part,x,y,z){
  if(part==='tunic'&&z>.1&&Math.abs(x)<.15&&y>.68)return 'lavender';
  return part==='tunic'?'plum':part==='trousers'?'midnight':'boot';
 }
-export function mountMoonlightClothing(T,model){
+export function mountMoonlightClothing(T,model,{slots=['top','bottom','shoes']}={}){
  const plans=[],colors=Object.fromEntries(Object.entries({silver:0xcbd6ec,lavender:0xbba3eb,plum:0x59396f,midnight:0x2c2441,boot:0x423552}).map(([k,v])=>[k,new T.Color(v)]));
  let disposed=false;
  const destroy=()=>{for(const p of plans){p.geometry.dispose();p.material.dispose();}};
  try{
   for(const [name,part] of Object.entries(PARTS)){
+   if(!slots.includes(part==='tunic'?'top':part==='trousers'?'bottom':'shoes'))continue;
    const mesh=model.getObjectByName(name);
    if(!mesh?.isSkinnedMesh)throw Error('Moonlight garment missing: '+name);
    const original=mesh.geometry,attr=original.getAttribute('position');
