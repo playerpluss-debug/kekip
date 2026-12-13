@@ -5,7 +5,7 @@ const hide=(id,hidden)=>$(id).classList.toggle('game-hidden',hidden);
 function error(msg,ok=false){$('gameError').textContent=msg||'';$('gameError').classList.toggle('ok',ok)}
 function setLobbyMode(mode,inv=''){if(busy)return;publicJoin=false;lobbyMode=mode;inviteCode=inv;hide('lobbyTabs',!!inv);hide('joinField',mode==='create'||!!inv);hide('kpRoomVisibility',mode!=='create');$('kpRoomVisibility').disabled=mode!=='create';if(mode==='create')$('kpRoomVisibility').querySelector('[value=private]').checked=true;$('createTab').classList.toggle('active',mode==='create');$('joinTab').classList.toggle('active',mode==='join');$('lobbyTitle').textContent=inv?'Arkadaşın seni davet etti!':mode==='create'?'Kendi lobini kur':'Arkadaşına katıl';$('lobbyDescription').textContent=inv?'Oda '+inv+' · İsmini yaz ve savaşa katıl.':mode==='create'?'Oda türünü seç, arkadaşlarınla rekabete başla.':'Arkadaşından aldığın 5 haneli oda kodunu gir.';$('lobbySubmit').textContent=mode==='create'?'Oda oluştur →':'Odaya katıl →';$('joinCode').required=mode==='join'&&!inv;if(inv)$('joinCode').value=inv;error('');}
 function openGame(mode,inv=''){unlockAudio();$('gameOverlay').classList.add('show');if(!joined){setLobbyMode(mode,inv);if(window.kpAccount){$('playerName').value=window.kpAccount.username;$('playerName').readOnly=true;}$('playerName').focus();}else if(currentRoom)refreshInvite();}
-function clearInviteURL(){const u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u);}}
+function clearInviteURL(){const u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');if(u.pathname==='/city-tools.html'&&!u.searchParams.has('partyRoom'))u.searchParams.set('lobby','battleship');history.replaceState(null,'',u);}}
 let kpLobbyEpoch=0;
 // 0.51.11.4: only a room code and account name are kept in this tab, never boards or credentials.
 const kpBattleStorageKey='kekip.battle.resume.v1';let kpBattleOwner=null;
@@ -89,5 +89,5 @@ else if(kpSavedBattle){
   $('gameOverlay').classList.add('show');enterRoom(kpSavedBattle.code,kpSavedBattle.username);
   kpBattleReserved=true;kpBattleRetryUntil=Date.now()+90000;kpBattleRetryCount=0;
   error('Önceki oda oturumu doğrulanıyor. Maça dönüş deneniyor…',true);paintBattleConnection();scheduleBattleResume();
-}else if(incomingInvite&&/^[A-Z2-9]{5}$/.test(incomingInvite)){openGame('join',incomingInvite);}else if(new URLSearchParams(location.search).get('lobby')==='battleship'){openGame('create');const u=new URL(location.href);u.searchParams.delete('lobby');history.replaceState(history.state,'',u);}
+}else if(incomingInvite&&/^[A-Z2-9]{5}$/.test(incomingInvite)){openGame('join',incomingInvite);}else if(new URLSearchParams(location.search).get('lobby')==='battleship'){openGame('create');const u=new URL(location.href);if(u.pathname!=='/city-tools.html'){u.searchParams.delete('lobby');history.replaceState(history.state,'',u);}}
 
