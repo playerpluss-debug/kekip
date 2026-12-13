@@ -144,12 +144,12 @@ export function buildGolgeSideSweep(T,model){
    // Keep backing just behind visible locks; a feathered nape replaces
    // the previous opaque, horizontal cutoff.
    const napeCenter=smooth(.22,.95,rear);
-   const limit=1-.14*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.012*Math.sin(7*a+.3)*fore+.005*Math.sin(7*a+.3)*rear;
+   const limit=1-.105*smooth(.05,.72,fore)-.035*rear*Math.cos(a)**2+.11*napeCenter+.012*Math.sin(7*a+.3)*fore+.005*Math.sin(7*a+.3)*rear;
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*(.010+sweepVolume(r*Math.cos(a),r*Math.sin(a))*.64));
    const c=dark.clone().lerp(warm,.09+.10*(1-smooth(.58,1,v)));
-   const alpha=1-smooth(.82+.065*fore+.095*napeCenter,1,v);
+   const alpha=1-smooth(.82+.095*fore+.095*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -182,6 +182,13 @@ export function buildGolgeSideSweep(T,model){
     // Keep lower rear ribbons inside a smooth fitted perimeter; the
     // two long hook-shaped side ends must not extend below the nape.
     if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=fill?.90+.238*smooth(.20,.95,rear):.87+.135*smooth(.20,.96,rear);const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
+    // Keep the exposed side/crown tips inside the rounded rear perimeter.
+    // Limit the oblique rear corners, without shortening the central nape.
+    if(!nape&&pz<-.10){
+     const a=Math.atan2(pz,px),rear=-Math.sin(a),rr=Math.hypot(px,pz);
+     const maxR=.91+.16*smooth(.35,.97,rear);
+     if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}
+    }
     const {q,d}=point(px,pz);
     const camber=(outer?.015:fringe?.026:crown?.012:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
@@ -252,14 +259,14 @@ export function buildGolgeSideSweep(T,model){
  // Fine, short finishing ribbons follow the swept fringe rather than
  // drawing another solid horizontal hairline. Stagger the exposed tips.
  const hairlineFinish=[
-  [[-.36,.57],[-.43,.69],[-.51,.76],[-.57,.76]],
-  [[-.30,.67],[-.37,.79],[-.42,.88],[-.45,.89]],
-  [[-.22,.69],[-.14,.85],[-.07,.94],[.02,.96]],
-  [[-.10,.67],[.06,.84],[.20,.96],[.32,.92]],
-  [[.08,.61],[.25,.76],[.43,.86],[.55,.76]],
-  [[.25,.48],[.43,.64],[.61,.67],[.73,.57]]
+  [[-.36,.57],[-.43,.66],[-.49,.71],[-.55,.69]],
+  [[-.30,.65],[-.33,.74],[-.35,.80],[-.40,.78]],
+  [[-.22,.65],[-.12,.76],[-.01,.84],[.09,.85]],
+  [[-.10,.65],[.07,.76],[.21,.83],[.33,.79]],
+  [[.08,.60],[.25,.71],[.43,.75],[.53,.69]],
+  [[.25,.48],[.43,.61],[.59,.62],[.69,.53]]
  ];
- hairlineFinish.forEach((p,i)=>card(p,.026+.009*hash(i+801),.038+.012*hash(i+812),.19+.018*hash(i+822),i*.87,'base'));
+ hairlineFinish.forEach((p,i)=>card(p,.036+.008*hash(i+801),.018+.007*hash(i+812),.19+.012*hash(i+822),i*.87,'base'));
  // Rear crown follows the sweep into the nape, without a central seam.
  for(let i=0;i<12;i++){
   const x=-.49+i*.082,z=-.27+.055*Math.sin(i*.83),endX=x*.70+.07,endZ=-.84-.06*hash(i+211);
