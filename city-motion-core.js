@@ -9,23 +9,55 @@ const VERSION=1, SPEED=Object.freeze({walk:2.45,run:4.2});
 function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,sessionIdleMs=15000}={}){
  if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>24||!Number.isSafeInteger(sessionIdleMs)||sessionIdleMs<15000||sessionIdleMs>120000)throw Error('Invalid city configuration');
  const rooms=new Map(),members=new Map(),accounts=new Map();
+ const partySpawn=[{x:17,y:16},{x:17.75,y:16},{x:17,y:16.75},{x:17.75,y:16.75},{x:16.25,y:16},{x:16.25,y:16.75},{x:17,y:15.25},{x:17.75,y:15.25}].filter(q=>World.free(q.x,q.y));
+ let publicSpawn=null;
+ function getPublicSpawn(){
+  if(publicSpawn)return publicSpawn;
+  // Walkable flood fill from the established spawn, using the same collision
+  // movement as the authority. Keep the original party spawn order.
+  const origin=partySpawn[0];if(!origin)return [];
+  const queue=[{i:0,j:0}],seen=new Set(['0,0']),spots=partySpawn.slice(),step=.75;
+  for(let n=0;n<queue.length&&n<400&&spots.length<96;n++){
+   const {i,j}=queue[n],p={x:origin.x+i*step,y:origin.y+j*step};
+   if(!spots.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<.5))spots.push(p);
+   for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const u=i+di,v=j+dj,key=u+','+v;
+    if(Math.abs(u)>10||Math.abs(v)>10||seen.has(key))continue;
+    const q={x:origin.x+u*step,y:origin.y+v*step},probe={...p};
+    if(!World.free(q.x,q.y))continue;
+    World.move(probe,di*step,dj*step);
+    if(Math.hypot(probe.x-q.x,probe.y-q.y)>1e-7)continue;
+    seen.add(key);queue.push({i:u,j:v});
+   }
+  }
+  return publicSpawn=spots;
+ }
  function leave(id){
   const p=members.get(id);if(!p)return false;
   members.delete(id);accounts.delete(p.account);const room=rooms.get(p.key);
   room?.delete(id);if(room&&!room.size)rooms.delete(p.key);return true;
  }
  function detach(id){const p=members.get(id);if(!p)return null;leave(id);p.fishing=null;p.input={x:0,y:0,run:false};return p;}
- function view(id){
+ function view(id,frameCache=null){
   const p=members.get(id);if(!p)return null;
-  return {version:VERSION,self:id,scene:p.regions.current,ack:p.seq,players:[...rooms.get(p.key).values()].filter(a=>a.regions.current===p.regions.current).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}))};
+  const room=rooms.get(p.key),scene=p.regions.current;
+  let scenes=frameCache?.get(room);
+  if(frameCache&&!scenes){scenes=new Map();frameCache.set(room,scenes);}
+  let players=scenes?.get(scene);
+  if(!players){
+   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
+   scenes?.set(scene,players);
+  }
+  return {version:VERSION,self:id,scene,ack:p.seq,players};
  }
  function join(id,account,name,character='gece',selection={},options={}){
   const scope=options.scope==='public'?'public':'party',key=roomFor(account,scope);if(!key)throw Error('Önce bir KEKIP partisine katıl.');
   if(members.has(id)||accounts.has(account))throw Error('Bu hesap şehirde zaten bağlı.');
   let room=rooms.get(key);if(room?.size>=(scope==='party'?Math.min(8,maxPlayers):maxPlayers))throw Error('Şehir odası dolu.');
   const resume=options.resume,restored=resume?.account===account&&resume.key===key&&resume.scope===scope&&resume.regions?.facade.free(resume.x,resume.y)?resume:null;
-  const regions=restored?.regions||Regions.create(World),spawn=[{x:17,y:16},{x:17.75,y:16},{x:17,y:16.75},{x:17.75,y:16.75},{x:16.25,y:16},{x:16.25,y:16.75},{x:17,y:15.25},{x:17.75,y:15.25}].filter(q=>World.free(q.x,q.y));
-  const spot=restored?{x:restored.x,y:restored.y}:spawn.find(q=>![...(room?.values()||[])].some(a=>a.regions.current==='city'&&Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
+  const regions=restored?.regions||Regions.create(World),spawn=scope==='public'?getPublicSpawn():partySpawn;
+  const occupied=[...(room?.values()||[])].filter(a=>a.regions.current==='city');
+  const spot=restored?{x:restored.x,y:restored.y}:spawn.find(q=>!occupied.some(a=>Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
   if(!spot)throw Error('Şehir başlangıç noktası bulunamadı.');
   const p={id,account,key,scope,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0};
   if(!room){room=new Map();rooms.set(key,room);}

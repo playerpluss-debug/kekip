@@ -41,23 +41,23 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
    const state=rooms.view(s.id);session.scene=state.scene;ack({ok:true,state});s.emit('city:state',state);
   });
-  s.on('city:leave',()=>{rooms.leave(s.id);session.joined=false;session.scene=null;resumes.delete(session.account);});
+  s.on('city:leave',()=>{if(!session.joined)return;rooms.leave(s.id);session.joined=false;session.scene=null;resumes.delete(session.account);});
   s.on('disconnect',reason=>{if(session.joined&&!isDraining()&&['transport close','transport error','ping timeout'].includes(reason))remember(session,s.id);else rooms.leave(s.id);session.joined=false;});
  });
  let last=now();
  function tick(){
   const t=now();clearResumes(r=>r.expires<=t);for(const dt of clock(t-last))rooms.tick(dt);last=t;
+  const frameCache=new Map(),sceneMeta=new Map();
   for(const s of ns.sockets.values()){
    const session=sessions.get(s);if(!session?.joined)continue;
-   const state=rooms.view(s.id);
+   const state=rooms.view(s.id,frameCache);
    if(!state||isDraining()){
     rooms.leave(s.id);session.joined=false;session.scene=null;s.emit('city:ended',{message:'Şehir oturumu sona erdi.'});continue;
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   const roster=JSON.stringify(state.players.map(p=>[p.id,p.lookRevision]));
-   const rosterChanged=roster!==session.lastRoster;
-   const active=state.players.some(p=>p.mode!=='idle'||p.fishing);
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing)};sceneMeta.set(state.players,meta);}
+   const {roster,active}=meta,rosterChanged=roster!==session.lastRoster;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
    // or fishing players retain the original 20 Hz. Membership is reliable.

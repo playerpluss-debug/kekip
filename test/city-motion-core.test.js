@@ -76,7 +76,8 @@ test('real door is reachable from party spawn; server entry and exit preserve pa
  test('public capacity, party isolation and detached position resume',()=>{
  let t=0;const rooms=createCityRooms({now:()=>t,maxPlayers:24,roomFor:(id,scope)=>scope==='public'?'public':'party'});
  for(let i=0;i<24;i++)rooms.join('p'+i,i,'P','gece',{},{scope:'public'});
- assert.equal(rooms.view('p0').players.length,24);
+ const all=rooms.view('p0').players;assert.equal(all.length,24);
+ for(let i=0;i<all.length;i++){assert.ok(world.free(all[i].x,all[i].y));for(let j=0;j<i;j++)assert.ok(Math.hypot(all[i].x-all[j].x,all[i].y-all[j].y)>=.5,'overlapping spawn '+i+' '+j);}
  assert.throws(()=>rooms.join('full',24,'P','gece',{},{scope:'public'}),/dolu/);
  rooms.join('party',99,'Party');assert.equal(rooms.view('party').players.length,1);
  rooms.input('p0',{seq:0,x:1,y:0,run:false});t+=50;rooms.tick(.05);
@@ -86,3 +87,12 @@ test('real door is reachable from party spawn; server entry and exit preserve pa
  assert.equal(resumed.x,position.x);assert.equal(resumed.y,position.y);assert.equal(resumed.mode,'idle');
  assert.equal(rooms.view('new').ack,-1);
  });
+
+test('same-scene snapshots share one immutable-in-practice player array per server tick',()=>{
+ const rooms=createCityRooms({roomFor:(id,scope)=>scope==='public'?'public':'party',maxPlayers:24});
+ rooms.join('A','a','A','gece',{},{scope:'public'});rooms.join('B','b','B','golge',{},{scope:'public'});rooms.join('C','c','C');
+ const cache=new Map(),a=rooms.view('A',cache),b=rooms.view('B',cache),c=rooms.view('C',cache);
+ assert.equal(a.players,b.players);assert.notEqual(a.players,c.players);assert.equal(a.self,'A');assert.equal(b.self,'B');
+ assert.equal(a.players.length,2);assert.equal(c.players.length,1);
+ rooms.leave('B');assert.equal(rooms.view('A',new Map()).players.length,1);assert.equal(a.players.length,2);
+});
