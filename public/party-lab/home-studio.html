@@ -17,7 +17,7 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'https://esm.sh/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js?deps=three@0.170.0';
 const stage=document.getElementById('stage'),status=document.getElementById('status'),err=document.getElementById('error');
 try {
-const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;stage.append(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Ev sahnesi · WASD veya ok tuşlarıyla yürü');renderer.domElement.style.outline='none';
+const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;stage.append(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Ev sahnesi · WASD veya ok tuşlarıyla yürü');renderer.domElement.style.outline='none';
 const scene=new T.Scene(),room=new T.Group();scene.add(room);
 const camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);camera.position.set(12,12.5,15);camera.lookAt(0,1,0);
 scene.add(new T.HemisphereLight(0xffe9fc,0x8b72a0,1.8));
@@ -33,7 +33,7 @@ function tube(p,points,r,c){const curve=new T.CatmullRomCurve3(points.map(v=>new
 function bloom(p,x,y,z,s=1){sphere(p,.12*s,x,y,z,0xc59de9);for(let i=0;i<6;i++){const a=i*Math.PI/3;sphere(p,.082*s,x+Math.cos(a)*.105*s,y+.035*s,z+Math.sin(a)*.105*s,i%2?0xd8a3ed:0xa87ad4,1,.82,1)}sphere(p,.07*s,x,y+.09*s,z,0xe6bdf4)}
 function plantBox(p,x,y,z,w){box(p,w,.22,.34,x,y,z,0xae7954,.045);box(p,w+.05,.06,.39,x,y+.10,z,0xd49d72,.025);for(let i=0;i<Math.floor(w/.24);i++){const xx=x-w/2+.14+i*.24;for(const side of [-1,1]){const leaf=sphere(p,.10,xx,y+.22,z+side*.105,side===1?0x789b4f:0x628745,.68,.40,1.45);leaf.rotation.x=side*.28}bloom(p,xx,y+.30+(i%2)*.065,z,.83);if(i%2===0)bloom(p,xx+.06,y+.37,z+.07,.55)}}
 function mat(c,em=0){const k=c+'|'+em;if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color:c,roughness:.82,emissive:em,emissiveIntensity:em?.48:0}));return materials.get(k)}
-function box(p,w,h,d,x,y,z,c,r=.035,em=0){const k=[w,h,d,r].join('|');if(!geometries.has(k))geometries.set(k,r?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+function box(p,w,h,d,x,y,z,c,r=.035,em=0){const k=[w,h,d,r].join('|');if(!geometries.has(k))geometries.set(k,r?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2,h/2,d/2)):new T.BoxGeometry(w,h,d));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.castShadow=h>.07;m.receiveShadow=true;p.add(m);return m}
 function sphere(p,r,x,y,z,c,sx=1,sy=1,sz=1,em=0){const k='s'+r;if(!geometries.has(k))geometries.set(k,new T.SphereGeometry(r,16,12));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 function cylinder(p,rt,rb,h,x,y,z,c,em=0){const k=['c',rt,rb,h].join('|');if(!geometries.has(k))geometries.set(k,new T.CylinderGeometry(rt,rb,h,20));const m=new T.Mesh(geometries.get(k),mat(c,em));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const wood=0xb47d50, darkWood=0x895533, cream=0xffe4cf, lavender=0xb889db, plum=0x8159ad, gold=0xd5a45a;
@@ -266,7 +266,10 @@ function safeRows(rows){return Array.isArray(rows)&&rows.length===initial.length
 try{const saved=ACCOUNT_MODE||VISIT_MODE?null:migrateRows(JSON.parse(localStorage.getItem(STORAGE)||'null'));if(safeRows(saved)){apply(saved);if(!items.every(valid))apply(initial)}}catch{}
 let cachedObstacles=null;
 let zoom=1,selected=null;const marker=new T.BoxHelper(new T.Object3D(),0xf3ccff);marker.visible=false;scene.add(marker);
-function draw(){renderer.render(scene,camera)}
+let shadowDirty=true,shadowAt=0,slowFrames=0,renderScale=renderer.getPixelRatio();
+function draw(){const now=performance.now();if(shadowDirty||now-shadowAt>=250){renderer.shadowMap.needsUpdate=true;shadowDirty=false;shadowAt=now}renderer.render(scene,camera)}
+function tuneRender(dt){if(dt>.075){slowFrames++;if(slowFrames>=12&&renderScale>.65){renderScale=Math.max(.65,renderScale*.8);renderer.setPixelRatio(renderScale);slowFrames=0;shadowDirty=true}}else slowFrames=Math.max(0,slowFrames-1)}
+
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const a=w/h,portrait=a<.8;
 // In portrait, a slightly higher angle shows more walkable floor without clipping the house.
 camera.position.set(portrait?9.5:12,portrait?17.5:12.5,portrait?16:15);camera.lookAt(0,1,0);
@@ -312,7 +315,7 @@ function persist(){if(ACCOUNT_MODE){markHomeDirty();return false}try{localStorag
 function say(s){note.textContent=s;status.textContent=s}
 function setPlacing(v){placing=v;$('place').setAttribute('aria-pressed',String(v));$('place').textContent=v?'Taşımayı iptal et':'Taşı'}
 function refresh(){
-  cachedObstacles=null;
+  cachedObstacles=null;shadowDirty=true;
   const movable=editing&&selected?.visible&&!fixed.has(selected.name);
   for(const id of ['place','turn','store'])$(id).disabled=!movable;
   for(const b of document.querySelectorAll('[data-step]'))b.disabled=!movable;
@@ -336,7 +339,7 @@ function productImage(g){
   const cam=new T.OrthographicCamera(-r*4/3,r*4/3,r,-r,.01,30);cam.position.copy(center).add(new T.Vector3(4,3.2,5));cam.lookAt(center);
   const old=renderer.getSize(new T.Vector2()),pixel=renderer.getPixelRatio(),shadows=renderer.shadowMap.enabled;
   try{renderer.shadowMap.enabled=false;renderer.setPixelRatio(1);renderer.setSize(320,240,false);renderer.render(previewScene,cam);const out=document.createElement('canvas');out.width=320;out.height=240;out.getContext('2d').drawImage(renderer.domElement,0,0);previewCache.set(g.name,out.toDataURL('image/png'))}
-  finally{renderer.shadowMap.enabled=shadows;renderer.setPixelRatio(pixel);renderer.setSize(old.x,old.y,false);draw()}
+  finally{renderer.shadowMap.enabled=shadows;shadowDirty=true;renderer.setPixelRatio(pixel);renderer.setSize(old.x,old.y,false);draw()}
  }return previewCache.get(g.name)
 }
 function stopThumbnails(){thumbObserver?.disconnect();thumbObserver=null;cancelAnimationFrame(thumbFrame);thumbFrame=0;thumbQueue=[]}
@@ -428,7 +431,7 @@ function poseUse(dt){const u=useState,a=u.anchor;u.time+=dt;
 function doInteraction(g){if(useState){exitUse();return}if(g)approach(g)}
 $('wardrobeLink').onclick=()=>{if(actor&&!editing&&closestItem()?.name==='rack')location.href='./cosmetic-studio.html'};
 
-function avatarMove(x,z){const b=obstacles();if(!walkable(x,z,b))return false;avatarPos.x=x;avatarPos.z=z;avatarRoot.position.set(x,.027,z);return true}
+function avatarMove(x,z){const b=obstacles(),ox=avatarPos.x,oz=avatarPos.z,n=Math.max(1,Math.ceil(Math.hypot(x-ox,z-oz)/.06));for(let i=1;i<=n;i++)if(!walkable(ox+(x-ox)*i/n,oz+(z-oz)*i/n,b))return false;avatarPos.x=x;avatarPos.z=z;avatarRoot.position.set(x,.027,z);return true}
 function setTarget(x,z,action=null){if(!actor||editing)return;exitUse();$('wardrobeLink').hidden=true;const next=findRoute(avatarPos,{x,z},obstacles());if(!next){avatarNote('Bu alana ulaşamıyorum.');return}route=next;intent=action;avatarNote('Yürüyor…')}
 function closestItem(){let best=null,dist=Infinity;for(const b of obstacles()){const dx=avatarPos.x-Math.max(b.minX,Math.min(b.maxX,avatarPos.x)),dz=avatarPos.z-Math.max(b.minZ,Math.min(b.maxZ,avatarPos.z)),d=Math.hypot(dx,dz);if(d<dist){best=byId.get(b.id);dist=d}}return dist<=.85?best:null}
 function interactWith(g){if(!actor||editing||!g?.visible)return;if(VISIT_MODE&&!USE_ANCHORS[g.name]){avatarNote('Misafir modu · Bu eşya yalnızca görüntülenebilir.');return}if(USE_ANCHORS[g.name]){beginUse(g);return}if(g.name==='lamp'||g.name==='lav-light'||g.name==='night-lamp'){const light=g.children.find(o=>o.isPointLight);if(light){light.visible=!light.visible;avatarNote(light.visible?'Lamba açıldı.':'Lamba kapandı.');draw();return}}if(g.name==='rack'){$('wardrobeLink').hidden=false;avatarNote('Kozmetik atölyesini açabilirsin.');return}avatarNote(g.userData.name+' · İncelendi.')}
@@ -452,7 +455,7 @@ function peerLoop(now){peerRAF=0;if(disposed||document.hidden||!peers.size)retur
 function startPeerLoop(){if(!peerRAF&&!document.hidden&&peers.size){peerLast=0;peerRAF=requestAnimationFrame(peerLoop)}}
 function publishHomeFrame(moving=false,force=false){if(!homeJoined||!actor||!homeSocket?.connected)return;const now=performance.now();if(!force&&now-liveFrameAt<120)return;liveFrameAt=now;homeSocket.volatile.emit('home:frame',{kind:actorKind,x:avatarPos.x,z:avatarPos.z,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),action:editing?'edit':useState?.anchor.mode||(moving?'walk':'idle'),item:useState?.g.name||null})}
 function connectHomeLive(){if(homeSocket||disposed||typeof window.io!=='function')return;const socket=window.io('/personal-home',{autoConnect:false,reconnectionAttempts:4});homeSocket=socket;liveNote('Canlı bağlantı kuruluyor…');socket.on('connect',()=>{socket.timeout(8000).emit('home:join',{inviteId:VISIT_MODE?VISIT_ID:null},(err,res)=>{if(homeSocket!==socket)return;if(err||!res?.ok){liveNote(res?.error||'Canlı bağlantı kurulamadı.');socket.disconnect();return}homeJoined=true;for(const p of res.players||[])receivePeer(p);liveCount();publishHomeFrame(false,true)})});socket.on('home:frame',receivePeer);socket.on('home:leave',p=>{removePeer(p.id);draw()});socket.on('home:ended',p=>{if(VISIT_MODE)endVisit(p.message||'Ziyaret sona erdi.');else{closeHomeLive();liveNote(p.message||'Canlı bağlantı kapandı.')}});socket.on('disconnect',()=>{homeJoined=false;clearPeers();if(homeSocket===socket)liveNote('Canlı bağlantı kesildi.')});socket.on('connect_error',()=>liveNote('Canlı bağlantı kurulamadı.'));socket.connect()}
-function loop(now){raf=0;if(disposed||!actor||document.hidden||editing)return;const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;faceTime+=dt;if(useState&&pressed.size)exitUse();if(useState){try{poseUse(dt)}catch(e){exitUse();avatarNote('Etkileşim animasyonu uygulanamadı.');console.warn(e)}if(useState){publishHomeFrame(false);$('interact').disabled=false;$('interact').textContent=useState.anchor.mode==='sit'?'Ayağa kalk':'Yataktan kalk';draw();raf=requestAnimationFrame(loop);return}}let dx=0,dz=0;const speed=actorKind==='golge'?Math.min(1.5,Math.max(.65,actor.walkingProfile?.modelSpeed||1.1)):1.15;
+function loop(now){raf=0;if(disposed||!actor||document.hidden||editing)return;const elapsed=lastFrame?Math.max(0,(now-lastFrame)/1000):0;const dt=Math.min(.15,elapsed);lastFrame=now;tuneRender(elapsed);faceTime+=dt;if(useState&&pressed.size)exitUse();if(useState){try{poseUse(dt)}catch(e){exitUse();avatarNote('Etkileşim animasyonu uygulanamadı.');console.warn(e)}if(useState){publishHomeFrame(false);$('interact').disabled=false;$('interact').textContent=useState.anchor.mode==='sit'?'Ayağa kalk':'Yataktan kalk';draw();raf=requestAnimationFrame(loop);return}}let dx=0,dz=0;const speed=actorKind==='golge'?Math.min(1.5,Math.max(.65,actor.walkingProfile?.modelSpeed||1.1)):1.15;
  if(pressed.size){route=[];intent=null;dx=(pressed.has('d')||pressed.has('arrowright')?1:0)-(pressed.has('a')||pressed.has('arrowleft')?1:0);dz=(pressed.has('s')||pressed.has('arrowdown')?1:0)-(pressed.has('w')||pressed.has('arrowup')?1:0);const l=Math.hypot(dx,dz);if(l){dx=dx/l*dt*speed;dz=dz/l*dt*speed}}
  else if(route.length){const p=route[0],x=p.x-avatarPos.x,z=p.z-avatarPos.z,d=Math.hypot(x,z);if(d<=.025){route.shift()}else{const step=Math.min(d,dt*speed);dx=x/d*step;dz=z/d*step}}
  const oldX=avatarPos.x,oldZ=avatarPos.z;if(dx||dz){if(!avatarMove(oldX+dx,oldZ+dz)){if(route.length){route=[];intent=null;avatarNote('Yol kapalı.')}else{avatarMove(oldX+dx,oldZ);avatarMove(avatarPos.x,oldZ+dz)}}}
