@@ -161,7 +161,7 @@ async function selectHair(id){
   try{
    stopMotion();let next;
    if(id===sideSweepId){
-    const [{buildGolgeSideSweep},{attachHairDye}]=await Promise.all([import('./avatar-golge-hair-cards-02.mjs?v=1'),import('./avatar-hair-dyes.mjs?v=1')]);
+    const [{buildGolgeSideSweep},{attachHairDye}]=await Promise.all([import('./avatar-golge-hair-cards-02.mjs?v=2'),import('./avatar-hair-dyes.mjs?v=1')]);
     if(token!==hairRequest||actor!==owner||disposed)return;
     next=buildGolgeSideSweep(T,owner.model);
     try{const dye=attachHairDye(T,next.group,{authored:true});dye.set(sweepDye);next.setColor=color=>dye.set(color);}catch(e){next.dispose();throw e;}
