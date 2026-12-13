@@ -1,10 +1,10 @@
 {
   "revision": "original-golge-hair-01",
-  "iteration": 2,
+  "iteration": 3,
   "scope": [
-    "asymmetric swept Fade",
-    "tapered side and nape",
-    "individual Curtain fringe",
+    "solid tapered hairline",
+    "extended nape",
+    "no alpha hash",
     "hat compatibility"
   ],
   "visualApproval": false
