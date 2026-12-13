@@ -49,6 +49,7 @@ $('previewMotion').onchange=()=>{
 };
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
 import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=10';
+import {getProduct,productId} from './avatar-premium-catalog.mjs?v=1';
 import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=1';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
 function renderPresets(){
@@ -93,7 +94,7 @@ function renderPremiumSlots(){
   const choices=optionsFor(character,slot);if(!choices.length)continue;
   const row=document.createElement('label');row.textContent=label;
   const select=document.createElement('select');select.disabled=!actor;select.setAttribute('aria-label',label);
-  for(const id of ['none',...choices]){const o=document.createElement('option');o.value=id;o.textContent=id==='none'?'Orijinal / takısız':collectionCatalog[id].label;select.append(o);}
+  for(const id of ['none',...choices]){const o=document.createElement('option');o.value=id;o.textContent=id==='none'?'Orijinal / takısız':(getProduct(productId(character,id,slot))?.label??collectionCatalog[id].label);select.append(o);}
   select.value=wardrobeLook[slot];if(slot==='hat'&&hairId!=='none'){select.title='Bu saçla şapka uyumu henüz doğrulanmadı.';for(const o of select.options)if(o.value!=='none')o.disabled=true;}select.onchange=()=>applyWardrobe({...wardrobeLook,[slot]:select.value});row.append(select);panel.append(row);
  }
 }
