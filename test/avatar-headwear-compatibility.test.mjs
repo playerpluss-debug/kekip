@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {reconcileHeadwear,headwearNotice} from '../public/party-lab/avatar-headwear-compatibility.mjs';
 test('hair selection wins over unverified hat without changing other pieces',()=>{
  const look={hat:'moonlight',clip:'neon',top:'neon'};
- const result=reconcileHeadwear(look,'longNatural');
+ const result=reconcileHeadwear(look,'bunsNatural');
  assert.deepEqual(result.look,{hat:'none',clip:'neon',top:'neon'});
  assert.deepEqual(result.removed,['hat']);
  assert.equal(look.hat,'moonlight');
@@ -15,4 +15,9 @@ test('hat and clip cannot overlap in the initial preview',()=>{
 test('unrelated items and hairless headwear are unchanged',()=>{
  const look={hat:'street',clip:'none',glasses:'guardian'};
  assert.deepEqual(reconcileHeadwear(look),{look,removed:[]});
+});
+
+test('experimental long hair crown stays on; clip is removed',()=>{
+ assert.deepEqual(reconcileHeadwear({hat:'moonlight',clip:'neon'},'longNatural'),{look:{hat:'moonlight',clip:'none'},removed:['clip']});
+ assert.equal(reconcileHeadwear({hat:'neon'},'longNatural').look.hat,'none');
 });

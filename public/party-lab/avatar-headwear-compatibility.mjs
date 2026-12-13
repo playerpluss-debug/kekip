@@ -1,8 +1,11 @@
-// Conservative preview compatibility until each hair/headwear pair has passed visual QA.
+// Only explicitly enabled experimental pairs can coexist in preview.
 // Keep the chosen hairstyle; never hide or deform it silently.
+export function canPreviewHeadwear(hat,hairId='none'){
+ return !hat||hat==='none'||hairId==='none'||(hat==='moonlight'&&hairId==='longNatural')||(hat==='guardian'&&hairId==='shortNatural');
+}
 export function reconcileHeadwear(look,hairId='none'){
  const next={...look},removed=[];
- if(hairId!=='none'&&next.hat&&next.hat!=='none'){next.hat='none';removed.push('hat');}
+ if(!canPreviewHeadwear(next.hat,hairId)){next.hat='none';removed.push('hat');}
  if(next.hat&&next.hat!=='none'&&next.clip&&next.clip!=='none'){next.clip='none';removed.push('clip');}
  return {look:next,removed};
 }

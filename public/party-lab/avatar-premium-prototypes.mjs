@@ -1,3 +1,4 @@
+import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 import {calibratedHeadMatrix} from './avatar-head-measurements.mjs?v=1';
 // Three distinct lightweight collection prototypes; no changes to the actor's rig.
 export const PREMIUM_PROTOTYPES=Object.freeze({
@@ -11,18 +12,18 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 export function garmentVertex(id,part,x,y,z){
  const edge=smooth(.45,.95,Math.abs(x)),middle=Math.sin(Math.PI*y)**2,hem=1-smooth(.03,.23,y);
  if(id==='neon'){
-  if(part==='top')return [x*(1+.065*edge-.045*middle*(1-edge)),y,z*(1+.11*edge+.055*hem)];
+  if(part==='top'){const torso=1-smooth(.47,.76,Math.abs(x)),puff=Math.sin(Math.PI*y)**2;return [x*(1+.13*edge+.09*puff*torso-.08*hem*torso),y+.075*hem*torso,z*(1+.24*edge+.15*puff*torso)];}
   if(part==='bottom')return [x*(1+.045*middle),y,z*(1+.035*middle)];
   return [x*(1+.085*middle),y,z*(1+.055*middle)];
  }
  if(id==='guardian'){
-  if(part==='top')return [x*(1+.12*smooth(.52,.92,y)*edge+.07*hem),y,z*(1+.11*middle)];
+  if(part==='top'){const shoulder=smooth(.48,.82,y)*edge,torso=1-smooth(.42,.72,Math.abs(x));return [x*(1+.13*shoulder+.09*hem*torso),y+.016*shoulder,z*(1+.16*middle*torso+.15*shoulder)];}
   if(part==='bottom')return [x*(1+.06*middle),y,z*(1+.10*middle)];
   return [x*(1+.05*middle),y,z*(1+.075*middle)];
  }
  if(id==='street'){
-  if(part==='top')return [x*(1+.10*middle+.09*hem),y,z*(1+.16*middle+.09*hem)];
-  if(part==='bottom')return [x*(1+.10*middle+.08*hem),y,z*(1+.15*middle)];
+  if(part==='top'){const torso=1-smooth(.43,.72,Math.abs(x));return [x*(1+.16*middle+.19*hem*torso),y-.14*hem*torso,z*(1+.23*middle+.20*hem*torso)];}
+  if(part==='bottom')return [x*(1+.15*middle+.12*hem),y-.045*hem,z*(1+.23*middle)];
   return [x*(1+.11*middle),y,z*(1+.09*middle)];
  }
  throw Error('Unknown collection');
@@ -52,7 +53,7 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
  try{
   for(const [part,name] of Object.entries(names[ch])){
    if(!slots.includes(part==='left'||part==='right'?'shoes':part))continue;
-   const mesh=model.getObjectByName(name);
+   const mesh=resolvePremiumGarment(model,name);
    if(!mesh?.isSkinnedMesh)throw Error('Missing garment: '+name);
    const original=mesh.geometry,p=original.getAttribute('position');
    if(!p||!original.getAttribute('skinIndex')||!original.getAttribute('skinWeight')||original.morphAttributes.position?.length)throw Error('Unsupported garment: '+name);
@@ -62,7 +63,9 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
    for(let i=0;i<v.count;i++){
     const x=(p.getX(i)-c.x)/(s.x*.5),y=clamp((p.getY(i)-b.min.y)/s.y),z=(p.getZ(i)-c.z)/(s.z*.5);
     const [a,d,e]=garmentVertex(id,part,x,y,z);v.setXYZ(i,c.x+a*s.x*.5,b.min.y+d*s.y,c.z+e*s.z*.5);
-    const col=colors[garmentPanel(id,part,x,y,z)];rgb.set([col.r,col.g,col.b],i*3);
+    const col=colors[0].clone();
+    const panelBlend=part==='top'?.20*smooth(.55,.95,y):part==='bottom'?.12*smooth(.3,.85,y):.10*smooth(.2,.9,y);
+    col.lerp(colors[1],panelBlend);rgb.set([col.r,col.g,col.b],i*3);
    }
    g.setAttribute('color',new T.BufferAttribute(rgb,3));v.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
    const mat=own(new T.MeshStandardMaterial({vertexColors:true,roughness:part==='left'||part==='right'?.55:.78,metalness:id==='guardian'?.13:.03}));
