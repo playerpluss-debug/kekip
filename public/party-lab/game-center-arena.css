@@ -1,0 +1,30 @@
+/* The royal lobby is a view of the existing City modal, not a separate page. */
+dialog.gc-panel.gc-arena-open{width:min(calc(100vw - 24px),calc((100dvh - 24px) * 1.777778),1600px);aspect-ratio:16/9;max-height:calc(100dvh - 24px);background:#211037;transition:width .18s ease}
+.gc-panel.gc-arena-open>.gc-shell,.gc-panel.gc-arena-open>.gc-stage-art{display:none}
+.gc-panel .gca-host{position:absolute;inset:0;z-index:4;overflow:hidden;border-radius:inherit;background:#201035}
+.gc-panel .gca-host[hidden],.gc-panel .gca-host [hidden]{display:none!important}
+.gc-panel .gca-host .cal-royal.cal-embedded{position:absolute;inset:0;transform:none;width:100%;height:100%;max-width:none;max-height:none;container-type:inline-size;overflow:hidden}
+.gc-panel .gca-host .cal-embedded .cal-header,.gc-panel .gca-host .cal-embedded .cal-footer{position:absolute;pointer-events:auto}
+.gc-panel .gca-host .cal-embedded .cal-button,.gc-panel .gca-host .cae-hall button{min-height:0;min-width:0;touch-action:manipulation}
+.gc-panel .gca-host .cal-embedded .cal-settings{position:fixed;margin:auto}
+.gc-panel .gca-host .cae-hall.gca-entry{position:absolute;inset:0;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;overflow:auto;padding:clamp(12px,2cqw,32px);font:14px/1.3 system-ui,sans-serif;color:#fff}
+.gc-panel .gca-host .cae-hall::before,.gc-panel .gca-host .cae-hall::after{position:absolute}
+.gc-panel .gca-host .cae-hall .cae-head{position:relative;inset:auto;pointer-events:auto;display:flex;justify-content:center;align-items:center;width:min(100%,1040px);margin:0;min-height:35px}
+.gc-panel .gca-host .cae-title{font-size:clamp(22px,3.2cqw,43px)}
+.gc-panel .gca-host .cae-back{font:700 clamp(11px,1.1cqw,16px)/1.2 system-ui,sans-serif;white-space:nowrap}
+.gc-panel .gca-host .cae-pane{margin:0;width:min(100%,940px);padding:clamp(12px,2cqw,25px);max-height:calc(100% - 50px);overflow:auto}
+.gc-panel .gca-host .cae-content{gap:clamp(8px,1.2cqw,15px)}
+.gc-panel .gca-host .cae-card{padding:clamp(10px,1.4cqw,20px);gap:8px}
+.gc-panel .gca-host .cae-card input,.gc-panel .gca-host .cae-card select,.gc-panel .gca-host .cae-card button{height:clamp(32px,3.1cqw,44px);min-height:32px;font-size:13px}
+.gc-panel .gca-host .cae-directory{padding:9px 13px}
+.gc-panel .gca-host .cae-directory .kl-directory-list{max-height:80px}
+.gc-panel .gca-host .cae-message{margin:0}
+.gc-panel .gca-host .cal-empty{pointer-events:auto}
+@media(max-width:760px) and (orientation:portrait){
+ dialog.gc-panel.gc-arena-open{width:calc(100vw - 12px);height:min(94dvh,940px);aspect-ratio:auto;max-height:94dvh}
+ .gc-panel .gca-host .cae-hall.gca-entry{justify-content:flex-start;padding:12px;gap:10px}
+ .gc-panel .gca-host .cae-hall .cae-head{display:grid;justify-items:center;gap:8px}
+ .gc-panel .gca-host .cae-pane{max-height:none;overflow:visible}
+ .gc-panel .gca-host .cal-embedded .cal-header{inset:2% 3% auto}
+}
+@media(prefers-reduced-motion:reduce){dialog.gc-panel.gc-arena-open{transition:none}}
