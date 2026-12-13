@@ -60,6 +60,7 @@ const server=http.createServer((req,res)=>{
      const message=await page.locator('#collectionStatus').innerText();
      assert.doesNotMatch(message,/uygulanamadı|yüklenemedi/i);
      assert.ok(await page.locator('#premiumSlots select').evaluateAll(a=>a.some(e=>e.value!=='none')));
+     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='asset',null,{timeout:45000});
      for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(100);await capture(ch+'-'+id+'-'+a);}
      await angle(35);
      for(const motion of ['walk','run','jump','seated']){
@@ -75,6 +76,7 @@ const server=http.createServer((req,res)=>{
       return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
      },hairLabel,{timeout:45000});
      assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id);
+     await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='asset',null,{timeout:45000});
      await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
      await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
      await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
@@ -89,7 +91,7 @@ const server=http.createServer((req,res)=>{
    }
   }
   assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',visualApproval:false,frames,errors,shaderErrors,failures},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',headwearAssetsVerified:true,visualApproval:false,frames,errors,shaderErrors,failures},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
