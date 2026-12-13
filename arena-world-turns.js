@@ -3,8 +3,9 @@
 // Caller must supply authenticated participant IDs and the trusted server clock.
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
 const {randomInt,randomUUID}=require('node:crypto');
+const {createEconomy}=require('./arena-world-economy');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
-function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID()}={}){
+function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),economyEnabled=false,maxRounds=16,economyRandom=randomInt}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
  const seats=players.map(p=>{
   if(!p||typeof p.id!=='string'||!p.id||!Number.isInteger(p.slot)||p.slot<0||p.slot>7)throw Error('Geçersiz oyuncu.');
@@ -15,18 +16,22 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const route=new Map(nodes.map(n=>[n.id,n.next]));let cursor=1;const seen=new Set();
  for(let i=0;i<44;i++){if(seen.has(cursor)||!route.has(cursor)||!Number.isInteger(cursor)||cursor<1||cursor>44)throw Error('Geçersiz rota.');seen.add(cursor);cursor=route.get(cursor);}
  if(cursor!==1||route.size!==44)throw Error('Rota kapalı değil.');
+ if(economyEnabled&&![12,16,20].includes(maxRounds))throw Error('Invalid round count');
+ const economy=economyEnabled?createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null;
  let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null;
  const fail=error=>({ok:false,error});
  const current=()=>seats[index];
+ const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
+ function publicEconomy(){if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
+ function advance(){if(index===seats.length-1){phase='minigame-pending';}else{index++;turn++;phase='await-roll';}}
  function snapshot(){
-  const active=['await-roll','moving'].includes(phase)?current():null;
-  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now()};
+  const active=['await-roll','moving','property-action'].includes(phase)?current():null;
+  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
  }
  function tick(){
   if(phase!=='moving'||now()<motion.endsAt)return false;
-  const p=current();p.node=motion.path.at(-1);last=motion;motion=null;revision++;
-  if(index===seats.length-1){phase='minigame-pending';}
-  else{index++;turn++;phase='await-roll';}
+  const p=current();if(economy)economy.arrive(p.id,{turn,from:motion.from,path:motion.path});p.node=motion.path.at(-1);last=motion;motion=null;revision++;
+  if(economy)phase='property-action';else advance();
   return true;
  }
  function roll(playerId,request){
@@ -45,10 +50,32 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  }
  function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;revision++;}return true;}
  // Only the future trusted minigame service may call this. No client event is exposed.
- function nextRound(completedRound){
+ function propertyAction(playerId,request){
+  if(!economy||phase!=='property-action')return fail('PHASE_LOCKED');
+  if(!request||request.matchId!==id||request.turn!==turn||typeof request.action!=='string')return fail('STALE_OR_INVALID_TURN');
+  const actor=seats.find(p=>p.id===playerId);if(!actor?.online)return fail('OFFLINE');
+  const {action,node,offerId,accept,toSlot,give,take}=request;let result;
+  if(action==='respond'){result=economy.respond(playerId,turn,offerId,accept);}
+  else{
+   if(current().id!==playerId)return fail('NOT_YOUR_TURN');
+   switch(action){
+    case 'buy':result=economy.buy(playerId,turn);break;
+    case 'upgrade':result=economy.upgrade(playerId,turn,node);break;
+    case 'sellBuilding':result=economy.sellBuilding(playerId,turn,node);break;
+    case 'sellCity':result=economy.sellCity(playerId,turn,node);break;
+    case 'propose':result=economy.propose(playerId,turn,seats.find(p=>p.slot===toSlot)?.id,give,take);break;
+    case 'finish':result=economy.finishTurn(playerId,turn);if(result.ok)advance();break;
+    default:return fail('INVALID_ACTION');
+   }
+  }
+  if(result.ok||result.error==='OFFER_CHANGED')revision++;
+  return result;
+ }
+ function nextRound(completedRound,ranking){
   if(phase!=='minigame-pending'||completedRound!==round)return false;
+  if(economy){if(!economy.rewardRound(round,ranking).ok)return false;if(round===maxRounds){phase='finished';revision++;return true;}}
   round++;turn++;index=0;phase='await-roll';revision++;return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound};
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
