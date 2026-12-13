@@ -7,6 +7,7 @@ import {mountPremiumTrim} from './avatar-premium-trim.mjs?v=5';
 import {mountPremiumGlasses} from './avatar-premium-glasses.mjs?v=4';
 import {mountExtraAccessory} from './avatar-premium-extra-accessories.mjs?v=10';
 import {mountPremiumPanels} from './avatar-premium-panels.mjs?v=4';
+import {mountPremiumFootwear} from './avatar-premium-footwear.mjs?v=1';
 export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES});
 export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye'});
 export function optionsFor(ch,slot){
@@ -40,6 +41,7 @@ export function mountWardrobeLook(T,model,ch,look){
     const selected=accessories.length?[...slots,'head']:slots;
     if(selected.length)controls.push(mountPremiumPrototype(T,model,ch,id,{slots:selected,accessories}));
    }
+   if(slots.includes('shoes'))controls.push(mountPremiumFootwear(T,model,ch,id));
    if(slots.length){controls.push(mountPremiumPanels(T,model,ch,id,slots));controls.push(mountPremiumTrim(T,model,ch,id,{slots}));}
    if(look.glasses===id)controls.push(mountPremiumGlasses(T,model,id));
    if(look.hat===id)controls.push(mountExtraAccessory(T,model,ch,id,'hat'));
