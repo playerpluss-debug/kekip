@@ -78,3 +78,9 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - Göl köprüleri daha ince taş dilimleri, eğimli geçiş, kıvrımlı korkuluklar ve destek ayaklarıyla yenilendi. Ana rota veya durak koordinatları değişmedi.
 - Önizlemede bir mülk durağı seçildiğinde Arsa/Ev/Villa/Malikâne seçicisi açılır; yalnızca seçilen arsaya geçici model koyar. Oyun ekonomisi, fiyatlar ve kalıcı satın alma işlemi yoktur.
 - Kontrol: JavaScript sözdizimi ve sahte Three.js nesneleriyle 8 bölge × 4 görsel seviye, 8 dekor konumu ve 44/24 durak/arsa sayıları doğrulandı. Gerçek WebGL render, boyut/ışık/malzeme görünümü henüz doğrulanmadı. Deploy yapılmadı. Sonraki öncelik gerçek sahne görünümü, çevre kompozisyonu ve eksik sanat kalitesi.
+
+## Büyülü Krallık — Terrain 04
+- `arena-world-terrain.mjs`: 12 temalı çiçek bahçesi, beş dekoratif arazi yükseltisi (ikisi Kristal Geçit kayalıkları), göl kıyısı taşları; instancing ile tekrar eden detaylar. Ağaçların ve dekorların yeni alanlarla çakışmasını engelleyen yerleşim filtresi. 62 ağaç ve sekiz bölge simgesi korunur.
+- Daha sıcak yönlü ışık, açık lavanta atmosferi ve render istatistikleri. Ana yol, 44 durak, 24 arsa ve sekiz grup değişmedi. Görsel modeller ekonomi kuralı değildir.
+- Veri ve sahte Three.js nesneleriyle yerleşim kontrolü: 12 bahçe, 5 yükselti, 2 kristal yükseltisi, 62 ağaç, 8 bölge. Kod sözdizimi başarılı. Gerçek tarayıcı testi için `scripts/arena-world-browser.cjs` ve `.github/workflows/arena-world-qa.yml` eklendi; masaüstü/mobil ekran görüntüsü, WebGL çizimi, asset yüklemesi, durak hareketi ve yapı seçicisi kontrol edilecek. Sonuç henüz doğrulanmadı.
+- Manuel deploy yok. Karakter aşamasından önce gerçek sahne görünümü doğrulanacak; mevcut Arena ve City lobisi değişmedi.
