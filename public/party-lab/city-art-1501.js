@@ -6607,7 +6607,7 @@ function miniMapLayout(world,width,height){
 }
 const miniMapBuildingIcons={'fishing-shop':'shop',cinema:'cinema',shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
 const miniMapBuildingNames={'fishing-shop':'KEKIP Balıkçı',cinema:'KEKIP Sinema',shop:'KEKIP Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
-const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home',harbor:'water',botanical:'tree'};
+const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home','north-homes':'home','central-homes':'home','southern-homes':'home','neighborhood-court':'square','cafe-terrace':'cafe','pond-meadow':'tree','garden-west':'tree','garden-east':'tree',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
  cinema:[[[-4,-3],[4,-3],[4,3],[-4,3],[-4,-3]],[[-2,-3],[-2,3]],[[2,-3],[2,3]],[[-4,0],[-2,0]],[[2,0],[4,0]]],
  shop:[[[-4,0],[-3,-4],[3,-4],[4,0],[-4,0]],[[-3,0],[-3,4],[3,4],[3,0]]],
@@ -6620,13 +6620,13 @@ const miniMapGlyphs={
  water:[[[-4,-1],[-2,-2],[0,-1],[2,-2],[4,-1]],[[-4,2],[-2,1],[0,2],[2,1],[4,2]]],
  home:[[[-4,0],[0,-4],[4,0]],[[3,-1],[3,4],[-3,4],[-3,-1]],[[0,4],[0,1]]]
 };
-function miniMapLocations(world,layout,markerScale=1){
+function miniMapLocations(world,layout,markerScale=1,includeOverlapping=false){
  const {left,top,scale,columns,rows}=layout,locations=[];
  const add=(item,icons,region)=>{
   const icon=icons[item.id];
   if(!icon||item.x<0||item.y<0||item.x>=columns||item.y>=rows)return;
   const x=left+item.x*scale,y=top+item.y*scale;
-  if(locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
+  if(!includeOverlapping&&locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
   const name=region?item.name:miniMapBuildingNames[item.id];
   locations.push({id:item.id,name,icon,x,y,region});
  };
@@ -6702,7 +6702,7 @@ function installCityMap(world){
   if(!layout){
    layout=paintRegionMap(bg,world,base.width,base.height,markerScale);
    list.replaceChildren();
-   for(const marker of miniMapLocations(world,layout,markerScale)){
+   for(const marker of miniMapLocations(world,layout,markerScale,true)){
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.textContent=marker.name;button.setAttribute('aria-pressed','false');
     button.onclick=()=>{
