@@ -62,10 +62,10 @@ def material(name,color,roughness):
     p=m.node_tree.nodes.get("Principled BSDF")
     p.inputs["Base Color"].default_value=(*color,1)
     p.inputs["Roughness"].default_value=roughness
-    p.inputs["Anisotropic IOR Level" if "Anisotropic IOR Level" in p.inputs else "Anisotropic"].default_value=.35
+    p.inputs["Anisotropic IOR Level" if "Anisotropic IOR Level" in p.inputs else "Anisotropic"].default_value=.19
     return m
-base_mat=material("Scalp espresso",(.048,.027,.020),.54)
-lock_mat=material("Layered chestnut",(.085,.047,.032),.39)
+base_mat=material("Scalp espresso",(.055,.030,.019),.65)
+lock_mat=material("Layered chestnut",(.085,.047,.032),.61)
 nodes=lock_mat.node_tree.nodes
 links=lock_mat.node_tree.links
 tex=nodes.new("ShaderNodeTexCoord")
@@ -99,13 +99,13 @@ def create_mesh(name,verts,faces,uv,mat):
 def edge(a):
     # High front hairline, longer side and nape coverage.
     c=math.cos(a)
-    return 1.04+.61*(1-c)*.5+.16*math.sin(a)**2+.035*math.sin(5*a)
+    return 1.28+1.02*(1-c)*.5+.06*math.sin(a)**2+.025*math.sin(5*a)
 v=[];f=[];uv=[]
 N=120;R=32
 for i in range(R+1):
     for j in range(N):
         a=j*2*math.pi/N;t=.001+(edge(a)-.001)*i/R
-        p,n=surf(a,t,.009+.006*math.sin(t))
+        p,n=surf(a,t,.005+.004*math.sin(t))
         v.append(tuple(p));uv.append((j/N,i/R))
 for i in range(R):
     for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
@@ -126,12 +126,12 @@ def lock(name,guide,width,depth):
         p1,_=surf(*interp(min(1,t+.018))[:2],.012)
         tangent=(p1-p0).normalized()
         across=tangent.cross(n).normalized()
-        taper=(.40+.60*math.sin(math.pi*t)**.65)*(1-.91*t**5)
-        lift=depth*(.25+.75*math.sin(math.pi*t)**.7)
+        taper=(.55+.45*math.sin(math.pi*t)**.5)*(1-.82*t**9)
+        lift=depth*(.35+.65*math.sin(math.pi*t)**.8)
         for j in range(cols+1):
             u=j/cols;w=2*u-1
             ridge=max(0,1-w*w)**.75
-            detail=.0011*math.sin(5*math.pi*u+.7*t)*ridge*math.sin(math.pi*t)
+            detail=.00045*math.sin(9*math.pi*u+1.7*t)*ridge*math.sin(math.pi*t)
             q=p+across*(w*width*taper)+n*(.003+lift*ridge+detail)
             vv.append(tuple(q));uu.append((u,t))
     for i in range(rows):
@@ -146,17 +146,17 @@ locks=[]
 for j in range(22):
     a=.58+j*(2*math.pi-1.16)/21
     shift=.19*math.sin(a)+.10
-    finish=edge(a)+.045+.035*math.sin(j*2.1)
-    guide=[(a-shift,.15+.07*math.sin(j)),(a-.14,.55),(a+.05,1.04),(a,finish)]
-    locks.append(lock("Nape sweep %02d"%j,guide,.038+.008*math.sin(j*1.8),.018+.004*math.cos(j)))
+    finish=edge(a)+.055+.045*math.sin(j*2.1)
+    guide=[(a-shift,.17+.09*math.sin(j)),(a-.24,.62),(a+.05,finish*.74),(a,finish)]
+    locks.append(lock("Nape sweep %02d"%j,guide,.054+.010*math.sin(j*1.8),.010+.004*math.cos(j)))
 # Offset center part with overlapping front layers; one side falls slightly lower.
 for side in [-1,1]:
     for j in range(7):
         a=side*(.22+j*.105)+.055
         end=side*(.28+j*.112)+.035
-        finish=1.24+.14*math.sin(j*.55)+(.055 if side==1 else 0)
-        guide=[(side*.15+.04,.10+j*.035),(side*(.27+j*.078)+.03,.48),(a+side*.14,.92),(end,finish)]
-        locks.append(lock("Curtain fringe %s %02d"%(side,j),guide,.033+.006*math.sin(j),.023+.005*math.cos(j)))
+        finish=1.46+.13*math.sin(j*.55)+(.065 if side==1 else 0)
+        guide=[(side*.075+.035,.14+j*.045),(side*(.24+j*.075)+.03,.55),(a+side*.19,1.10),(end+side*.045,finish)]
+        locks.append(lock("Curtain fringe %s %02d"%(side,j),guide,.047+.008*math.sin(j),.014+.005*math.cos(j)))
 # Separate editable objects and material graph are retained in .blend.
 print("NEW_CANDIDATE",len(locks),"surface-guided locks",flush=True)
 scene=bpy.context.scene
@@ -199,8 +199,8 @@ cap.select_set(True)
 bpy.context.view_layer.objects.active=cap
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"surface_guided_blender_trial_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V2.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"surface_guided_blender_trial_v2_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
