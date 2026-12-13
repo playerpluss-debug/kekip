@@ -23,14 +23,13 @@
   });
  });
  const run=operation=>operation().catch(error=>status(error.message));
+ let entryBusy=false;
  function entry(enabled){
-  for(const form of [create,join])form.querySelector('button[type=submit]').disabled=!enabled;
+  for(const form of [create,join])form.querySelector('button[type=submit]').disabled=!enabled||entryBusy;
  }
- create.onsubmit=event=>{
-  event.preventDefault();
-  run(()=>emit('create',{visibility:new FormData(create).get('visibility'),city:params.get('city')==='1'}));
- };
- join.onsubmit=event=>{event.preventDefault();run(()=>emit('join',{code:$('arenaCode').value.trim().toUpperCase()}));};
+ function submitEntry(event,operation){event.preventDefault();if(entryBusy||!socket.connected)return;entryBusy=true;entry(false);run(async()=>{try{await operation();status('');}finally{entryBusy=false;entry(socket.connected);}});}
+ create.onsubmit=event=>submitEntry(event,()=>emit('create',{visibility:new FormData(create).get('visibility'),city:params.get('city')==='1'}));
+ join.onsubmit=event=>submitEntry(event,()=>emit('join',{code:$('arenaCode').value.trim().toUpperCase()}));
  const serverNow=()=>Date.now()+offset;
  const cupsNow=()=>cupsClock?cupsClock.serverAt+performance.now()-cupsClock.localAt:serverNow();
  const reflex=$('arenaReflex'),sound=$('arenaSound');
@@ -1393,7 +1392,7 @@
    return;
   }
   if((entering||newRound||data.phase==='lobby'||data.phase==='final')&&!memory.hidden)clearMemory();
-  current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;
+  current=data;room.dataset.code=data.code;room.dataset.phase=data.phase;room.hidden=false;$('arenaEntry').hidden=true;window.CityArenaEntry?.sync();
   stage.hidden=data.phase==='lobby'||data.phase==='final';$('arenaRoomTitle').textContent='Arena lobisi · '+data.code;
   renderGamePicker(data);
   $('arenaRoomInfo').textContent=data.players.length+'/8 oyuncu · '+(data.phase==='lobby'?data.settings.games.length+' mini oyun seçili':(data.game?gameTitle(data.game):data.settings.games.map(gameTitle).join(' · ')));
@@ -1506,7 +1505,7 @@
   press=null;
   sending=false;
   
-  $('arenaEntry').hidden=false;
+  $('arenaEntry').hidden=false;window.CityArenaEntry?.sync();
  }
  socket.on('connect',async()=>{
   entry(false);
