@@ -1,4 +1,4 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP CITY</title><link rel="preconnect" href="https://esm.sh" crossorigin><style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#fff;font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,footer{position:fixed;left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}header{top:12px;justify-content:space-between}footer{bottom:20px;justify-content:space-between}header span,button{background:#302343e8;color:white;border:1px solid #a58acb;border-radius:14px;padding:12px;pointer-events:auto}button{touch-action:none;font:inherit;min-width:48px;min-height:48px}#pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px;pointer-events:auto}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#msg{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#302343dd;padding:10px;border-radius:12px;white-space:nowrap}#joystick{width:104px;height:104px;border:1px solid #bda8d6;background:#30234399;border-radius:50%;position:relative;touch-action:none;pointer-events:auto}#stick{position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:#b59bdc;pointer-events:none}#mini{position:fixed;right:12px;top:112px;width:116px;height:116px;border:1px solid #bda8d6;border-radius:12px;background:#302343;pointer-events:none}#zoomControls{position:fixed;right:12px;top:236px;display:flex;gap:4px}#zoomControls button{min-width:36px;min-height:36px;padding:5px}#district{position:fixed;top:112px;left:12px;background:#302343cc;border-radius:8px;padding:6px;pointer-events:none}@media(max-width:600px){header{gap:3px;flex-wrap:wrap}header span,header button{padding:6px;font-size:12px;min-height:34px}#mini{width:90px;height:90px}#zoomControls{top:208px}#district{top:112px;font-size:12px}#msg{max-width:90vw;white-space:normal;text-align:center}}
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP CITY</title><link rel="preconnect" href="https://esm.sh" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>*{box-sizing:border-box}body{margin:0;background:#191425;color:#fff;font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,footer{position:fixed;left:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}header{top:12px;justify-content:space-between}footer{bottom:20px;justify-content:space-between}header span,button{background:#302343e8;color:white;border:1px solid #a58acb;border-radius:14px;padding:12px;pointer-events:auto}button{touch-action:none;font:inherit;min-width:48px;min-height:48px}#pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px;pointer-events:auto}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#msg{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#302343dd;padding:10px;border-radius:12px;white-space:nowrap}#joystick{width:104px;height:104px;border:1px solid #bda8d6;background:#30234399;border-radius:50%;position:relative;touch-action:none;pointer-events:auto}#stick{position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:#b59bdc;pointer-events:none}#mini{position:fixed;right:12px;top:112px;width:116px;height:116px;border:1px solid #bda8d6;border-radius:12px;background:#302343;pointer-events:none}#zoomControls{position:fixed;right:12px;top:236px;display:flex;gap:4px}#zoomControls button{min-width:36px;min-height:36px;padding:5px}#district{position:fixed;top:112px;left:12px;background:#302343cc;border-radius:8px;padding:6px;pointer-events:none}@media(max-width:600px){header{gap:3px;flex-wrap:wrap}header span,header button{padding:6px;font-size:12px;min-height:34px}#mini{width:90px;height:90px}#zoomControls{top:208px}#district{top:112px;font-size:12px}#msg{max-width:90vw;white-space:normal;text-align:center}}
  #shoreFishAction{position:fixed;bottom:130px;right:12px;z-index:55;font-size:13px;padding:8px 12px;min-height:40px;background:#513777eb}#shoreFishAction[hidden]{display:none}
 #cityMapDialog{box-sizing:border-box;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px;border:1px solid #9174ad;border-radius:16px;background:#221a32;color:#fff;overflow:auto}
 #cityMapDialog::backdrop{background:#140d21c9}
@@ -73,7 +73,12 @@ body.city-hud-08.city-building-interior #zoomControls{top:calc(var(--hud-top,10p
  body.city-shop-mobile #run{min-width:48px}
  body.city-shop-mobile #act{max-width:120px;white-space:normal;font-size:12px}
 }
-</style><canvas></canvas><header><span>KEKIP CITY · Pilot</span><span id="fps" hidden>— FPS</span><button id="lightMode">Otomatik</button><button id="character">Gece / Gölge</button></header><canvas id="mini" width="192" height="192" role="img" aria-label="Mini harita"></canvas><div id="zoomControls"><button id="zoomOut" aria-label="Uzaklaştır">−</button><button id="zoomIn" aria-label="Yakınlaştır">+</button><button id="expandCityMap" type="button" aria-label="Büyük haritayı aç" aria-haspopup="dialog" aria-controls="cityMapDialog" title="Büyük harita">↗</button></div><dialog id="cityMapDialog" aria-labelledby="cityMapTitle"><div class="city-map-heading"><h2 id="cityMapTitle">Şehir haritası</h2><button id="closeCityMap" type="button">Kapat</button></div><div class="city-map-body"><canvas id="cityMapCanvas" width="768" height="768" role="img" aria-label="Büyük şehir haritası"></canvas><ul id="cityMapPlaces" aria-label="Haritadaki yerler"></ul></div></dialog><div id="district">KEKIP Meydanı</div><div id="msg">KEKIP Meydanı</div><footer><div id="joystick" aria-label="Hareket joysticki"><div id="stick"></div></div><button id="run" type="button" aria-pressed="false">Koş</button><button id="city30Jump" type="button" hidden disabled>Zıpla</button><button id="act" hidden disabled>Etkileşim</button></footer><div id="frames" style="position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none"></div><div style="position:fixed;top:72px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px"><span id="avatarStatus" role="status" style="background:#302343dd;padding:6px;border-radius:8px">Karakter yükleniyor…</span><button id="avatarRetry" type="button" hidden>Yeniden dene</button></div><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=2270"></script><script src="city-motion-view.js?v=2211"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089"></script>
+</style><canvas></canvas><header><span>KEKIP CITY · Pilot</span><span id="fps" hidden>— FPS</span><button id="lightMode">Otomatik</button><button id="character">Gece / Gölge</button></header><canvas id="mini" width="192" height="192" role="img" aria-label="Mini harita"></canvas><div id="zoomControls"><button id="zoomOut" aria-label="Uzaklaştır">−</button><button id="zoomIn" aria-label="Yakınlaştır">+</button><button id="expandCityMap" type="button" aria-label="Büyük haritayı aç" aria-haspopup="dialog" aria-controls="cityMapDialog" title="Büyük harita">↗</button></div><dialog id="cityMapDialog" aria-labelledby="cityMapTitle"><div class="city-map-heading"><h2 id="cityMapTitle">Şehir haritası</h2><button id="closeCityMap" type="button">Kapat</button></div><div class="city-map-body"><canvas id="cityMapCanvas" width="768" height="768" role="img" aria-label="Büyük şehir haritası"></canvas><ul id="cityMapPlaces" aria-label="Haritadaki yerler"></ul></div></dialog><div id="district">KEKIP Meydanı</div><div id="msg">KEKIP Meydanı</div><footer><div id="joystick" aria-label="Hareket joysticki"><div id="stick"></div></div><button id="run" type="button" aria-pressed="false">Koş</button><button id="city30Jump" type="button" hidden disabled>Zıpla</button><button id="act" hidden disabled>Etkileşim</button></footer><div id="frames" style="position:absolute;width:1px;height:1px;overflow:hidden;pointer-events:none"></div><div style="position:fixed;top:72px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px"><span id="avatarStatus" role="status" style="background:#302343dd;padding:6px;border-radius:8px">Karakter yükleniyor…</span><button id="avatarRetry" type="button" hidden>Yeniden dene</button></div><script src="city-boot-assets.js?v=1"></script><script>
+window.cityBootAccount=(()=>{
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+ return fetch('/api/account/avatar',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(timer));
+})();
+</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=2270"></script><script src="city-motion-view.js?v=2211"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089"></script>
 <script>
 const W=KekipCity,c=document.querySelector('canvas'),g=c.getContext('2d'),p={x:17,y:16},cam=W.project(p.x,p.y),keys=new Set();const CITY_SCALE=Object.freeze({avatar:205,frameWidth:640,frameHeight:540,foot:460,mobileZoom:.72,desktopZoom:1.02});let zoomFactor=1,shopZoomFactor=1,joyX=0,joyY=0;
 function citySceneZoom(){
@@ -106,16 +111,19 @@ function applyCityAvatarLook(target){
 async function loadCityAccountAvatar(initialSelection){
  const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),6000);
  try{
-  const response=await fetch('/api/account/avatar',{
-   method:'POST',credentials:'same-origin',cache:'no-store',
-   headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal
-  });
-  if(!response.ok)return;
-  const {appearance}=await response.json();
+  let data=window.cityBootAccount?await window.cityBootAccount:null;window.cityBootAccount=null;
+  if(!data&&!controller.signal.aborted){
+   const response=await fetch('/api/account/avatar',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal});
+   if(!response.ok)return;data=await response.json();
+  }
+  if(!data)return;
+  const {appearance}=data;
   const result=window.PartyGame650?.appearance(appearance);
   if(!result?.look)return;
   const normal=appearance?.setId&&result.unsupported.includes(appearance.setId)?window.PartyGame650.appearance(appearance.normal):null;
   cityAccountLook=normal?.look?.character===result.look.character?normal.look:result.look;
+  if(cityGeceRequested&&serial===initialSelection)warmCityModel(cityAccountLook.character);
+  markCityBoot('account-ready');
   if(serial===initialSelection&&selected!==cityAccountLook.character){
    selected=cityAccountLook.character;
    selectAvatar(selected);
@@ -404,13 +412,24 @@ const citySeatRequested=cityGeceRequested&&cityAvatarParams.get('mixamoseat')!==
 // Party transport is available on the normal Gece city, not just Avatar 22 QA.
 const cityOnlineRequested=cityGeceRequested||city22Requested;
 let city30Bridge=null,city30Renderer=null,city30Failed=false;
+ const cityModelWarm=window.CityBootAssets?.createWarmFetch();
+ let cityWarmEpoch=0;
+ function warmCityModel(character){
+  if(!cityModelWarm||!cityGeceRequested)return;
+  const epoch=++cityWarmEpoch;
+  const bridge=character==='golge'?import('./golge-city-glb.mjs?v=8'):import('./gece-city-v79.mjs?v=172');
+  bridge.then(module=>{if(epoch===cityWarmEpoch)cityModelWarm.warm(character==='golge'?module.GOLGE_MODEL_URL:module.GECE_MODEL_URL);}).catch(()=>{});
+ }
+ const cityModelFetch=(url,options)=>{++cityWarmEpoch;return cityModelWarm?cityModelWarm.take(url,options):fetch(url,options);};
+ if(cityGeceRequested)addEventListener('pagehide',()=>{++cityWarmEpoch;cityModelWarm?.clear();});
 const city30RemoteIds=new Set();let city30RemoteBudget=new Set();
 const city30Stats={draws:0,fallbacks:0,ready:false,error:null};
 const CITY30_HEIGHT=76;
 let city30Clock=0,city30LastMode=null,city30IdleAge=0,city30RasterKey=0,city30RasterAt=-Infinity,city30LastCharacter=null;
 let city30FrameMean=1/60,city30Quality='normal',city30QualityAge=0;
 if(city30Requested){
- const jumpButton=document.getElementById('city30Jump');jumpButton.hidden=false;
+ if(cityGeceRequested)import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0').catch(()=>{});
+  const jumpButton=document.getElementById('city30Jump');jumpButton.hidden=false;
  const requestJump=()=>{if(!city30Failed&&!activity&&city30Bridge){const accepted=city30Bridge.jump();if(accepted)city30Stats.jumpRequests=(city30Stats.jumpRequests||0)+1;return accepted;}return false;};
  jumpButton.addEventListener('click',requestJump);
  addEventListener('keydown',e=>{if(e.defaultPrevented||activity?.fishingRound?.snapshot().challenge||e.code!=='Space'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable],dialog'))return;e.preventDefault();requestJump();});
@@ -436,10 +455,10 @@ if(city30Requested){
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    const loader=new loaders.GLTFLoader();
-   if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader});
+   if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityModelFetch});
    // Skip all old facial repair stages for the replacement head.
    const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=505');
-   const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true});
+   const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true,fetchImpl:cityModelFetch});
    city30Stats.geceBodyPrepareMs=performance.now()-start;
    let result;
    try{
@@ -456,7 +475,7 @@ if(city30Requested){
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=8'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
-   return applyCityIrisPreview(await bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader()}),'golge');
+   return applyCityIrisPreview(await bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader(),fetchImpl:cityModelFetch}),'golge');
   }:null;
   const localHairFactory=cityHairRequested?async(rig,{THREE,signal})=>{
    const [hair,loaders]=await Promise.all([import('./city-hair-selection.mjs?v=3'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
