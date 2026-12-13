@@ -15,14 +15,15 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?sync=1';
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  // Keep the signal service disabled until both clients finish rendering.
- let start=false;const proxy={...match,snapshot(){const s=match.snapshot();return start?s:{...s,phase:'await-roll'};}};
- transport=attachBoardSync(io,{match:proxy,authorize:s=>seats[tokens.indexOf(s.handshake.auth.token)],reflexEnabled:true});
+ let start=false,signalTime=0;const proxy={...match,snapshot(){const s=match.snapshot();return start?s:{...s,phase:'await-roll'};}};
+ transport=attachBoardSync(io,{match:proxy,authorize:s=>seats[tokens.indexOf(s.handshake.auth.token)],reflexEnabled:true,reflexOptions:{now:()=>signalTime,random:()=>1800}});
  async function open(i){const p=await browser.newPage({viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);await p.goto(url);await p.waitForFunction(()=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.rendered,{},{timeout:90000,polling:250});return p;}
  const a=await open(0),b=await open(1);start=true;
  for(const p of [a,b])await p.waitForFunction(()=>!!window.arenaWorldAudit.network.reflex,{},{timeout:30000,polling:100});
- // Both views must receive the same final ranking, even if a software renderer misses the short green window.
- await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.arenaWorldAudit.network.reflex.phase==='results',{},{timeout:30000,polling:100})));
- const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.reflex);assert.deepEqual((await read(a)).ranking,(await read(b)).ranking);
+ await a.keyboard.press('e');await a.waitForFunction(()=>window.arenaWorldAudit.network.reflex.players[0].status==='early',{},{timeout:30000,polling:100});
+ const phase=async name=>Promise.all([a,b].map(p=>p.waitForFunction(v=>window.arenaWorldAudit.network.reflex.phase===v,name,{timeout:30000,polling:100})));
+ signalTime=1800;await phase('yellow');signalTime=3600;await phase('green');signalTime=3820;await b.locator('#reflex-press').click();await phase('results');
+ const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.reflex);assert.deepEqual((await read(a)).ranking,(await read(b)).ranking);assert.equal((await read(a)).ranking[0].slot,1);assert.equal((await read(a)).ranking[0].ms,220);
  assert.equal(await a.locator('#reflex-panel').isVisible(),true);assert.equal(await b.locator('#reflex-panel').isVisible(),true);assert.deepEqual(errors,[]);
  fs.mkdirSync('arena-world-reflex-qa',{recursive:true});await a.screenshot({path:'arena-world-reflex-qa/reflex-hall.png',timeout:60000});console.log('Two clients received identical reflex result and 3D hall UI.');
  }finally{await browser?.close();transport?.close();await new Promise(r=>io.close(r));}
