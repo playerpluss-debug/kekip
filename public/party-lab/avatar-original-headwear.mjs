@@ -21,11 +21,11 @@ const SHAPES={
 export function lowerEdge(id,a){
  // A cap's rear arch is cut into the actual geometry; the ponytail has an exit.
  const back=smooth(.70,.985,-Math.sin(a));
- return id==='neon'? .37+.22*back+.035*Math.cos(a)**2:id==='guardian'?.35+.045*Math.sin(a)-.15*back:.41+.025*Math.sin(a);
+ return id==='neon'? .37+.22*back+.035*Math.cos(a)**2:id==='guardian'?.35+.045*Math.sin(a)-.43*smooth(.38,.995,-Math.sin(a)):.41+.025*Math.sin(a);
 }
-function skullSamples(T,m){
+function skullSamples(T,m,min=.18){
  const v=new T.Vector3(),a=m.shell.geometry.getAttribute('position'),pts=[];
- for(let i=0;i<a.count;i++){m.shell.getVertexPosition(i,v);const t=(v.y-m.middle.y)/m.rise;if(t>=.18)pts.push([v.x,t,v.z]);}
+ for(let i=0;i<a.count;i++){m.shell.getVertexPosition(i,v);const t=(v.y-m.middle.y)/m.rise;if(t>=min)pts.push([v.x,t,v.z]);}
  return pts;
 }
 function section(pts,m,t){
@@ -36,14 +36,14 @@ function section(pts,m,t){
 }
 // Non-destructive cut of covered triangles. No squeezed or stretched hair.
 // Interpolate every vertex attribute along the cut, preserve UVs and normals.
-function coveredHair(T,model,ch,id,m){
+function coveredHair(T,model,ch,id,m,brimLimit=null){
  const group=model.getObjectByName(ch+'_PreFitted_Hair');if(!group||id==='moonlight')return ()=>{};
  const inv=m.shell.matrixWorld.clone().invert(),changes=[],v=new T.Vector3();
  function distance(x,y,z){
   const t=(y-m.middle.y)/m.rise,a=Math.atan2((z-m.center.z)/(m.size.z*.5),(x-m.center.x)/(m.size.x*.5));
   // Keep fringe and side locks below the actual lip. Keep the tail through
   // the rear opening, but remove the covered scalp portion.
-  return lowerEdge(id,a)+(id==='street'?-.012:.035)-t;
+  return (id==='street'&&brimLimit?brimLimit(x,z):lowerEdge(id,a)+.035)-t;
  }
  try{
   group.traverse(o=>{
@@ -67,7 +67,7 @@ function coveredHair(T,model,ch,id,m){
 }
 export function mountOriginalHeadwear(T,model,ch,id){
  const spec=ORIGINAL_HEADWEAR[id];if(spec?.character!==ch)throw Error('Invalid original headwear');
- const m=measureHead(T,model,ch),pts=skullSamples(T,m),root=new T.Group();root.name=id+'-original-headwear';root.matrixAutoUpdate=false;root.matrix.copy(m.matrix);
+ const m=measureHead(T,model,ch),pts=skullSamples(T,m,id==='guardian'?-.40:.18),root=new T.Group();root.name=id+'-original-headwear';root.matrixAutoUpdate=false;root.matrix.copy(m.matrix);
  const h=m.rise,x=m.center.x,z=m.center.z,y=m.middle.y,rx=m.size.x*.5,rz=m.size.z*.5;
  const resources=[],own=o=>(resources.push(o),o);
  const material=(color,roughness=.8,metalness=0,extra={})=>own(new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide,...extra}));
@@ -99,8 +99,11 @@ export function mountOriginalHeadwear(T,model,ch,id){
   for(let i=0;i<5;i++){
    const a=lerp(.30,Math.PI-.30,(i+.5)/5),w=.225,level=[.12,.22,.35,.22,.12][i],b=arc(a),p=b.clone().add(V(0,h*level,0));
    tube([arc(a-w),arc(a-w*.58).add(V(0,h*level*.55,0)),p,arc(a+w*.58).add(V(0,h*level*.55,0)),arc(a+w)],h*.017,silver);
-   const gem=mesh(new T.OctahedronGeometry(h*(i===2?.105:.063)),crystal);gem.position.copy(p);gem.scale.set(.68,1.26,.52);gem.rotation.y=Math.PI/2-a;
-   const glint=mesh(new T.OctahedronGeometry(h*.024),bright);glint.position.copy(p).add(V(0,h*.035,h*.023));
+   const gemSize=h*(i===2?.134:.078);
+   const gem=mesh(new T.IcosahedronGeometry(gemSize,0),crystal);gem.position.copy(p).add(V(0,gemSize*.10,gemSize*.22));gem.scale.set(.76,1.10,.62);gem.rotation.y=Math.PI/2-a;
+   const mount=gem.position.clone();mount.z-=gemSize*.23;
+   tube(Array.from({length:24},(_,k)=>{const a=k/24*TAU;return mount.clone().add(V(Math.cos(a)*gemSize*.68,Math.sin(a)*gemSize*.90,0));}),h*.009,silver,true);
+   const glint=mesh(new T.OctahedronGeometry(h*.023),bright);glint.position.copy(gem.position).add(V(-gemSize*.20,gemSize*.30,gemSize*.47));
   }
   for(const a of [start,end]){const pearl=mesh(new T.SphereGeometry(h*.029,10,8),silver);pearl.position.copy(arc(a));}
  }else{
@@ -109,9 +112,16 @@ export function mountOriginalHeadwear(T,model,ch,id){
   fabric(cloth,id==='guardian');fabric(band,id==='guardian');
   const seat=section(pts,m,spec.base)??{x,z,rx,rz};
   const cx=seat.x,cz=seat.z,ax=Math.max(seat.rx,rx*.82)*(id==='guardian'?1.055:1.065),az=Math.max(seat.rz,rz*.82)*1.065;
-  const bands=Array.from({length:33},(_,i)=>section(pts,m,i/32));
+  const minBand=id==='guardian'?-.40:0;
+  const bands=Array.from({length:33},(_,i)=>section(pts,m,lerp(minBand,1,i/32)));
+  let brimLimit=null;
   function actual(t){
-   if(t>=1.015)return null;const i=clamp(Math.round(t*32),0,32);return bands[i];
+   if(t>=1.015)return null;
+   const f=clamp((t-minBand)/(1-minBand)*32,0,32);
+   if(id==='neon')return bands[Math.round(f)];
+   const i=Math.floor(f),a=bands[i],b=bands[Math.min(32,i+1)];
+   if(!a||!b)return a??b;
+   return Object.fromEntries(['x','z','rx','rz'].map(k=>[k,lerp(a[k],b[k],f-i)]));
   }
   function crown(a,t,extra=0){
    const low=lowerEdge(id,a),q=lerp(low,spec.top,t),r=profileAt(SHAPES[id],t),s=actual(q);
@@ -144,13 +154,21 @@ export function mountOriginalHeadwear(T,model,ch,id){
    // Short, downward-sloping bucket brim, not a wide real-world fedora.
    const brim=(u,t)=>{const a=u*TAU,p=crown(a,.008);const ext=h*.22*t;p.x+=Math.cos(a)*ext;p.z+=Math.sin(a)*ext;p.y-=h*(.12*t+.10*t*t);return p;};
    surf(10,96,brim,cloth);tube(loop(a=>brim(a/TAU,1)),h*.018,band,true);
+   // Follow the *underside of the sloping brim*, rather than cutting hair
+   // at a single crown height. This keeps the fringe below the fabric.
+   brimLimit=(px,pz)=>{
+    const a=Math.atan2((pz-cz)/az,(px-cx)/ax);
+    const low=crown(a,.008),radial=Math.hypot(px-cx,pz-cz),inner=Math.hypot(low.x-cx,low.z-cz);
+    const t=clamp((radial-inner)/(h*.22),0,1);
+    return (low.y-y)/h-.12*t-.10*t*t-.035;
+   };
    for(const t of [.45,.72])tube(loop(a=>brim(a/TAU,t)),h*.005,detail,true);
    surf(5,96,(u,t)=>crown(u*TAU,.045+.12*t,.015),band);
    const p=crown(Math.PI/2,.115,.031);
    const tag=mesh(new T.BoxGeometry(h*.31,h*.13,h*.015),accent);tag.position.copy(p);
    tube([p.clone().add(V(-h*.075,0,h*.012)),p.clone().add(V(h*.075,0,h*.012))],h*.008,band);
   }
-  restore=coveredHair(T,model,ch,id,m);
+  restore=coveredHair(T,model,ch,id,m,brimLimit);
  }
  m.head.add(root);
  }catch(e){restore();root.removeFromParent();for(const r of resources.reverse())r.dispose();throw e;}
