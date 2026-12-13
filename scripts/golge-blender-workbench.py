@@ -100,7 +100,7 @@ def edge(a):
     # High front hairline, longer side and nape coverage.
     c=math.cos(a)
     front_gap=math.exp(-(math.atan2(math.sin(a-.065),math.cos(a-.065))/.17)**2)
-    return 1.19+1.07*(1-c)*.5+.06*math.sin(a)**2+.035*math.sin(5*a)-.42*front_gap
+    return 1.04+1.13*(1-c)*.5+.05*math.sin(a)**2+.025*math.sin(5*a)-.13*front_gap
 v=[];f=[];uv=[]
 N=120;R=32
 for i in range(R+1):
@@ -110,7 +110,11 @@ for i in range(R+1):
         v.append(tuple(p));uv.append((j/N,i/R))
 for i in range(R):
     for j in range(N):f.append((i*N+j,(i+1)*N+j,(i+1)*N+(j+1)%N,i*N+(j+1)%N))
-cap=create_mesh("Curtain scalp foundation",v,f,uv,base_mat)
+# Close crown pole and use a flowing surface material beneath overlapping locks.
+pole,_=surf(0,0,.008)
+v.append(tuple(pole));uv.append((.5,0))
+for j in range(N):f.append((len(v)-1,j,(j+1)%N))
+cap=create_mesh("Curtain scalp foundation",v,f,uv,lock_mat)
 # Guide curves are individually placed, with differing lengths, widths and
 # sweep. Each visible lock is a flattened sculptural ribbon, not a cylinder.
 def lock(name,guide,width,depth,phase=0.0):
@@ -148,20 +152,63 @@ for layer in range(2):
     for j in range(16):
         az=.72+j*(2*math.pi-1.44)/15+.075*layer
         shift=.26*math.sin(az)+.14
-        finish=edge(az)+(.04 if layer==0 else -.28)+.11*math.sin(j*2.31+layer)
+        finish=edge(az)+(.07 if layer==0 else -.32)+.17*math.sin(j*2.31+layer)
         guide=[(az-shift,.27+.18*layer+.11*math.sin(j)),(az-.26,.67+.19*layer),(az+.10,finish*.78),(az-.05,finish)]
         locks.append(lock("Back layered %d %02d"%(layer,j),guide,.041+.009*math.sin(j*1.8),.019+.008*math.cos(j+layer),j*.87))
-# Long, side-swept S locks; origins distributed down the part line, not all at crown.
+# Sculpted free-space fringe: explicit world-space guide positions, with
+# rounded asymmetric cross sections and scalp clearance. Not scalp ribbons.
+def sculpt_lock(name,guide,width,thickness,phase):
+    pts=[Vector(p) for p in guide]
+    def sample(t):
+        k=min(len(pts)-2,int(t*(len(pts)-1)));u=t*(len(pts)-1)-k
+        a=pts[max(k-1,0)];b=pts[k];c=pts[k+1];d=pts[min(k+2,len(pts)-1)]
+        return .5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u)
+    vv=[];ff=[];uu=[];rows=36;cols=24
+    for i in range(rows+1):
+        t=i/rows;p=sample(t)
+        tangent=(sample(min(1,t+.004))-sample(max(0,t-.004))).normalized()
+        normal=(p-origin).normalized()
+        across=tangent.cross(normal).normalized()
+        normal=across.cross(tangent).normalized()
+        taper=(.36+.64*math.sin(math.pi*t)**.55)*(1-.985*t**4)
+        for j in range(cols):
+            ang=2*math.pi*j/cols
+            w=math.cos(ang);h=math.sin(ang)
+            ridge=1+.055*math.cos(7*ang+phase+2*t)
+            q=p+across*(w*width*taper*ridge)+normal*(h*thickness*taper*ridge)
+            # Correct penetrations relative to the actual evaluated head.
+            hit,n,idx,d=surface.find_nearest(inv@q)
+            if hit is not None:
+                hp=shell.matrix_world@hit
+                hn=(shell.matrix_world.to_3x3().inverted().transposed()@n).normalized()
+                if hn.dot(hp-origin)<0:hn=-hn
+                dist=(q-hp).dot(hn)
+                if dist<.001:q+=hn*(.001-dist)
+            vv.append(tuple(q));uu.append((j/cols,t))
+    for i in range(rows):
+        for j in range(cols):ff.append((i*cols+j,i*cols+(j+1)%cols,(i+1)*cols+(j+1)%cols,(i+1)*cols+j))
+    ff.append(tuple(reversed(range(cols))));ff.append(tuple(rows*cols+j for j in range(cols)))
+    o=create_mesh(name,vv,ff,uu,lock_mat)
+    import bmesh
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(o.data);bm.free()
+    return o
+# Each control path describes a different sweep, drop and curl.
+# X side, Y front/back, Z height, based on measured Gölge bounds.
+guides=[
+[(.012,-.080,1.728),(.079,-.139,1.768),(.158,-.211,1.700),(.174,-.276,1.613),(.101,-.293,1.519)],
+[(.020,-.025,1.735),(.110,-.069,1.783),(.209,-.152,1.714),(.228,-.225,1.601),(.171,-.267,1.534)],
+[(.038,.030,1.729),(.139,-.010,1.772),(.235,-.091,1.706),(.255,-.168,1.594),(.224,-.220,1.536)],
+[(.065,.085,1.710),(.172,.054,1.744),(.253,-.011,1.651),(.269,-.102,1.557),(.240,-.151,1.505)],
+[(.030,-.123,1.712),(.070,-.198,1.724),(.119,-.265,1.658),(.137,-.291,1.584),(.080,-.292,1.547)],
+]
 for side in [-1,1]:
-    for j in range(6):
-        start=.24+j*.115
-        finish=1.36+.14*math.sin(j*.94)+(.06 if side==1 else 0)
-        end=side*(.28+j*.145)+.065
-        guide=[(.065+side*.055,start),(.065+side*(.47+j*.11),start+.18),(.065+side*(.77+j*.10),.95+j*.055),(end,finish)]
-        locks.append(lock("S sweep fringe %s %02d"%(side,j),guide,.041+.008*math.cos(j),.034+.010*math.sin(j*.91),j*.9))
-    for j in range(5):
-        guide=[(.065+side*(.11+j*.19),.08+j*.045),(.065+side*(.52+j*.13),.53),(.065+side*(.84+j*.13),.97),(side*(.90+j*.15),1.63+.11*math.sin(j))]
-        locks.append(lock("Crown side transition %s %02d"%(side,j),guide,.041+.006*math.sin(j),.024+.007*math.cos(j),j*.65))
+    for j,guide in enumerate(guides):
+        g=[(side*x+.014,y+(.009 if side<0 else 0),z+(.012*math.sin(j+1) if side<0 else -.008*j/4)) for x,y,z in guide]
+        locks.append(sculpt_lock("Free sculpt fringe %s %02d"%(side,j),g,.040+.009*math.sin(j*1.2),.019+.005*math.cos(j),j*.7))
+    # Crown transition blends top waves into the rear silhouette.
+    for j in range(4):
+        guide=[(.065+side*(.10+j*.19),.08+j*.045),(.065+side*(.52+j*.13),.53),(.065+side*(.84+j*.13),.97),(side*(.90+j*.15),1.63+.11*math.sin(j))]
+        locks.append(lock("Crown side transition %s %02d"%(side,j),guide,.043+.006*math.sin(j),.024+.007*math.cos(j),j*.65))
 # Separate editable objects and material graph are retained in .blend.
 print("NEW_CANDIDATE",len(locks),"surface-guided locks",flush=True)
 scene=bpy.context.scene
@@ -204,15 +251,15 @@ cap.select_set(True)
 bpy.context.view_layer.objects.active=cap
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V3.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"surface_guided_blender_trial_v3_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Sculpt_Trial_V4.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"free_space_fringe_blender_trial_v4_not_approved","candidate_locks":len(locks),"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
 (out/"report.json").write_text(json.dumps(report,indent=2))
 print(report,flush=True)
 # Preserve the editable scene and report even if the render step fails.
-for name,angle in [("front",0),("side",90),("back",180)]:
+for name,angle in [("front",0),("threequarter",35),("side",90),("back",180)]:
     a=math.radians(angle)
     cam.location=target+Vector((math.sin(a)*size*4,-math.cos(a)*size*4,size*.12))
     aim(cam,target)
