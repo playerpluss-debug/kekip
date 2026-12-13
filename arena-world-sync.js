@@ -22,6 +22,12 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75}){
    const before=match.snapshot().revision,result=match.roll(seat.id,request);
    ack(result.ok?{ok:true}:result);if(match.snapshot().revision!==before)broadcast();
   });
+  s.on('board:property-action',(request,ack)=>{
+   if(typeof ack!=='function')return;
+   if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
+   const before=match.snapshot().revision,result=match.propertyAction(seat.id,request);
+   ack(result);if(match.snapshot().revision!==before)broadcast();
+  });
   s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{if(match.tick())broadcast();},intervalMs);timer.unref?.();
