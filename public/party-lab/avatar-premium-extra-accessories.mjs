@@ -18,15 +18,48 @@ export function mountExtraAccessory(T,model,ch,id,slot){
  const add=(g,m,x,y,z)=>{const o=new T.Mesh(own(g),m);o.position.set(x,y,z);root.add(o);return o;};
  try{
   if(slot==='hat'){
-   const top=box.max.y,w=size.x*.5,d=size.z*.5;
+   // Measure a cross-section of the actual scalp at the band height, not
+   // the maximum width of the entire head. Build the cap down to this band.
+   const {rise,middle,top}=measurement,p=shell.geometry.getAttribute('position'),v=new T.Vector3();
+   const y=middle.y+rise*(id==='moonlight'?.46:.30),section=new T.Box3();
+   for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-y)<rise*.12)section.expandByPoint(v);}
+   if(section.isEmpty())throw Error('Baş aksesuarı kesiti bulunamadı.');
+   const sc=section.getCenter(new T.Vector3()),ss=section.getSize(new T.Vector3());
+   const w=Math.max(ss.x*.5,.001)*1.075,d=Math.max(ss.z*.5,.001)*1.075;
+   const ringPoint=(a,yy=y,extra=1)=>new T.Vector3(sc.x+w*extra*Math.cos(a),yy,sc.z+d*extra*Math.sin(a));
+   function band(material,yy,radius){
+    const curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>ringPoint(i/48*Math.PI*2,yy)),true);
+    add(new T.TubeGeometry(curve,64,radius,8,true),material,0,0,0);
+   }
    if(id==='moonlight'){
-    const ring=add(new T.TorusGeometry(1,.035,8,40),mat,c.x,top-.026,c.z);ring.rotation.x=Math.PI/2;ring.scale.set(w*1.12,d*1.08,Math.min(w,d)*1.10);
-    for(let i=-2;i<=2;i++){const gem=add(new T.OctahedronGeometry(.008),accent,c.x+i*w*.28,top-.006+(2-Math.abs(i))*.006,c.z+d*.87);gem.scale.set(.8,1.7,.65);}
+    band(mat,y,rise*.025);
+    // Five raised, individually shaped crown points on the front arc.
+    for(let i=-2;i<=2;i++){
+     const a=Math.PI/2+i*.28,q=ringPoint(a),height=rise*(.15+.08*(2-Math.abs(i)));
+     const stem=new T.LineCurve3(q.clone(),q.clone().add(new T.Vector3(0,height,0)));
+     add(new T.TubeGeometry(stem,2,rise*.015,6,false),mat,0,0,0);
+     const gem=add(new T.OctahedronGeometry(rise*.075),accent,q.x,q.y+height,q.z);gem.scale.set(.75,1.35,.6);
+    }
    }else{
-    // Open underside, curved crown, and a separate band.
-    const crown=add(new T.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI/2),mat,c.x,top-.045,c.z);crown.scale.set(w*1.16,.075,d*1.14);
-    const band=add(new T.TorusGeometry(1,.055,8,40),accent,c.x,top-.043,c.z);band.rotation.x=Math.PI/2;band.scale.set(w*1.15,d*1.13,Math.min(w,d)*1.14);
-    if(id==='neon'){const brim=add(new T.SphereGeometry(1,24,12),mat,c.x,top-.049,c.z+d*.96);brim.scale.set(w*.95,.006,d*.55);}
+    // Fit a smooth shell above the scalp, using measured horizontal slices
+    // to avoid a floating brim or an oversized sphere.
+    const positions=[],indices=[],rings=16,segments=48;
+    for(let j=0;j<=rings;j++){
+     const t=j/rings,yy=y+(top+rise*.12-y)*t,b=new T.Box3();
+     for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-yy)<rise*.075)b.expandByPoint(v);}
+     const fallback=Math.sqrt(Math.max(0,1-t*t)),bc=b.isEmpty()?sc:b.getCenter(new T.Vector3()),bs=b.isEmpty()?null:b.getSize(new T.Vector3());
+     const taper=j===rings?0:1;
+     const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.055:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.055:0);
+     for(let k=0;k<=segments;k++){
+      const a=k/segments*Math.PI*2;positions.push(bc.x+rx*Math.cos(a),yy,bc.z+rz*Math.sin(a));
+      if(j<rings&&k<segments){const n=j*(segments+1)+k,m=n+segments+1;indices.push(n,m,n+1,n+1,m,m+1);}
+     }
+    }
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=T.DoubleSide;
+    add(geo,mat,0,0,0);band(accent,y,rise*.028);
+    if(id==='neon'){
+     const brim=add(new T.SphereGeometry(1,32,12),mat,sc.x,y-rise*.015,sc.z+d*.87);brim.scale.set(w*.94,rise*.025,d*.65);
+    }
    }
   }else{
    // Position on the upper chest using the actual shirt surface, then attach
