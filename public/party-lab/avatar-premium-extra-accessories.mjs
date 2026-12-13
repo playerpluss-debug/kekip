@@ -93,14 +93,26 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     // Fit a smooth shell above the scalp, using measured horizontal slices
     // to avoid a floating brim or an oversized sphere.
     const positions=[],indices=[],rings=16,segments=48;
-    const hairTop=hairPoints.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,hairTop)+rise*.13;
+    const hairTop=hairPoints.reduce((a,p)=>Math.max(a,p.y),top),capTop=Math.max(top,hairTop)+rise*.20;
+    // Keep one stable center and use measured radial clearance, including
+    // diagonal hair vertices. This avoids shifting slices and pointed caps.
+    const profiles=[];
     for(let j=0;j<=rings;j++){
-     const t=j/rings,yy=y+(capTop-y)*t,b=slice(yy,rise*.085,new T.Box3());
-     const fallback=Math.sqrt(Math.max(0,1-t*t)),bc=b.isEmpty()?sc:b.getCenter(new T.Vector3()),bs=b.isEmpty()?null:b.getSize(new T.Vector3());
-     const taper=j===rings?0:1;
-     const rx=taper*Math.max(w*fallback,bs?bs.x*.5*1.075:0),rz=taper*Math.max(d*fallback,bs?bs.z*.5*1.075:0);
+     const t=j/rings,yy=y+(capTop-y)*t;
+     const base=Math.sqrt(Math.max(0,1-t*t)),rx=w*base,rz=d*base;
+     let factor=1;
+     if(j<rings&&rx>1e-6&&rz>1e-6){
+      for(const q of points)if(Math.abs(q.y-yy)<rise*.10){
+       factor=Math.max(factor,Math.hypot((q.x-sc.x)/rx,(q.z-sc.z)/rz)*1.065);
+      }
+     }
+     profiles.push({yy,rx,rz,factor});
+    }
+    for(let j=0;j<=rings;j++){
+     const {yy,rx,rz,factor}=profiles[j];
+     const fit=Math.max(factor,(profiles[j-1]?.factor??1)*.94,(profiles[j+1]?.factor??1)*.94);
      for(let k=0;k<=segments;k++){
-      const a=k/segments*Math.PI*2;positions.push(bc.x+rx*Math.cos(a),yy,bc.z+rz*Math.sin(a));
+      const a=k/segments*Math.PI*2;positions.push(sc.x+rx*fit*Math.cos(a),yy,sc.z+rz*fit*Math.sin(a));
       if(j<rings&&k<segments){
        const mid=a+Math.PI/segments;
        if(openBack&&j<Math.ceil(rings*.52)&&Math.abs(mid-Math.PI*1.5)<.54)continue;
