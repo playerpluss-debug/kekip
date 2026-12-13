@@ -1,8 +1,30 @@
 /* KEKIP City — original fishing shop cutaway. Original room art + optional CC0 fishing props.
    The physical layout lives in city-regions-1601, shared with the server. */
 (function(root){'use strict';
-const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsRequested=false,merchant=null,merchantReady=false,merchantRequested=false,merchantYaw=0,merchantAt=0;
-function prepareProps(){if(propsRequested)return;propsRequested=true;import('./city-fish-shop-props.mjs?v=18').then(m=>{props=m;return m.prepare();}).catch(e=>console.warn('Fish shop props unavailable',e));}
+const cache={key:'',canvas:null},fixtures={key:'',sprites:new Map()};let props=null,propsTask=null,propsSettled=false,propsError=null,merchant=null,merchantReady=false,merchantYaw=0,merchantAt=0;
+let revealedAt=null;
+function assetStatus(){return props?.getStatus?.()||{phase:propsSettled?'failed':'loading',error:propsError,ready:[],missing:[],parts:[]};}
+function prepareProps(){
+ if(propsTask)return propsTask;
+ // Keep the legacy merchant image available only for a terminal model failure.
+ // Ignore a late image callback after the reveal, so the room never swaps art again.
+ merchant=new Image();merchant.onload=()=>{if(!propsSettled)merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';
+ propsTask=import('./city-fish-shop-props.mjs?v=18').then(m=>{props=m;return m.prepare();}).catch(e=>{propsError=String(e?.message||e);console.warn('Fish shop props unavailable',e);}).finally(()=>{propsSettled=true;});
+ return propsTask;
+}
+function paintLoading(g,width,height){
+ const status=assetStatus(),total=status.ready.length+status.missing.length;
+ const progress=total?status.ready.length/total:0;
+ g.save();
+ g.fillStyle='#241b32';g.fillRect(0,0,width,height);
+ const x=width/2,y=height/2;
+ const barWidth=Math.min(240,Math.max(40,width-48));
+ g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f5edf9';g.font='600 18px system-ui,sans-serif';g.fillText('Balıkçı Dükkânı',x,y-28);
+ g.fillStyle='#cbbbdc';g.font='13px system-ui,sans-serif';g.fillText('3D modeller hazırlanıyor…',x,y);
+ g.fillStyle='#47364f';g.fillRect(x-barWidth/2,y+22,barWidth,4);
+ g.fillStyle='#b49aeb';g.fillRect(x-barWidth/2,y+22,barWidth*progress,4);
+ g.restore();
+}
 // Stable topological painter order for an isometric X/Z ground plane.
 // A comparator based on different pairwise formulas is not transitive; use explicit dependencies.
 function depthOrder(items){
@@ -31,7 +53,10 @@ function depthOrder(items){
 }
 function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=performance.now()}){
  prepareProps();
- if(!merchantRequested){merchantRequested=true;merchant=new Image();merchant.onload=()=>{merchantReady=true;};merchant.src='./city-art/fish-shop-merchant.svg?v=1';}
+ // All baking must finish before any fixture, floor, trophy or NPC is painted.
+ // Partial/failed loads use a stable fallback only AFTER preparation has settled.
+ if(!propsSettled){paintLoading(g,width,height);return;}
+ if(revealedAt===null)revealedAt=t;
  const poly=(ctx,pts,fill,stroke)=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.6,zoom);ctx.stroke();}};
  const line=(ctx,a,b,color,w=1)=>{ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineWidth=w*zoom;ctx.strokeStyle=color;ctx.stroke();};
  const rect=(ctx,project,x,y,w,h,z,color,edge)=>poly(ctx,[project(x,y,z),project(x+w,y,z),project(x+w,y+h,z),project(x,y+h,z)],color,edge);
@@ -310,6 +335,9 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
  rect(g,P,6.6,13.78,2.8,.36,3,'#cba370','#efd3a0');
  line(g,P(6.62,14.12,4),P(9.38,14.12,4),'#e6bd83',2);
 
+ // Fade the prepared room in once. No animation or extra drawing on later visits.
+ const fade=Math.max(0,1-(t-revealedAt)/240);
+ if(fade>0){g.save();g.globalAlpha*=fade;g.fillStyle='#241b32';g.fillRect(0,0,width,height);g.restore();}
 }
-root.CityFishShopInterior={paint,depthOrder,assetStatus:()=>props?.getStatus?.()||{phase:'loading',ready:[],missing:[],parts:[]}};
+root.CityFishShopInterior={paint,depthOrder,prepare:prepareProps,assetStatus};
 })(globalThis);
