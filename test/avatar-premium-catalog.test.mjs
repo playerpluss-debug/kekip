@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {COSMETIC_PRODUCTS,getProduct,listProducts,lookToProductIds,productIdsToLook,checkOwnership} from '../public/party-lab/avatar-premium-catalog.mjs';
 import {collectionLook} from '../public/party-lab/avatar-premium-wardrobe.mjs';
-test('40 distinct current cosmetic preview products, no live prices or purchases',()=>{
- assert.equal(COSMETIC_PRODUCTS.length,40);
+test('35 distinct current cosmetic preview products, no live prices or purchases',()=>{
+ assert.equal(COSMETIC_PRODUCTS.length,35);
  assert.equal(listProducts('gece').length,21);
- assert.equal(listProducts('golge').length,19);
- assert.equal(new Set(COSMETIC_PRODUCTS.map(p=>p.id)).size,40);
+ assert.equal(listProducts('golge').length,14);
+ assert.equal(new Set(COSMETIC_PRODUCTS.map(p=>p.id)).size,35);
  assert.ok(COSMETIC_PRODUCTS.every(p=>!p.saleEnabled&&!p.visualApproved&&p.priceKC===null));
  assert.equal(listProducts('gece','hair').length,4);
- assert.equal(listProducts('golge','hair').length,5);
+ assert.equal(listProducts('golge','hair').length,0);
 });
 test('stable IDs round trip and reject cross character/duplicate slots',()=>{
  const look=collectionLook('gece','moonlight'),ids=lookToProductIds('gece',look);
