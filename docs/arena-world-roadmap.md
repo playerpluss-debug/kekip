@@ -1,0 +1,52 @@
+# KEKIP Arena — 3D strateji ve parti oyunu
+
+Durum: 13 Aralık 2026. Kullanıcı genel tasarım raporunu onayladı. Ayrıntılı kurallar, ekonomi değerleri, harita ve ödüller ilgili aşamada ayrıca onaylanacak. Eski Arena mini oyunlarının geliştirilmesi durduruldu; mevcut City içi sekiz kişilik lobi korunacak. Manuel Render deploy yalnızca kullanıcı tarafından yapılır.
+
+## Vizyon ve zorunlu kapsam
+- Feather Party / Pummel Party tarzı ana 3D harita ve tur sonunda mini oyun; Monopoly benzeri mülk grupları, kira ve bina geliştirme. Özgün KEKIP tasarımı; diğer oyunların görsel varlıkları kopyalanmaz.
+- City içinde aynı sayfa, aynı karakter hesabı ve kombinler; 2–8 oyuncu, sekiz sabit lobi alanı, yeşil Hazırım, oda sahibi, davet, eş zamanlı başlangıç.
+- Bir tur = tüm katılımcıların sırayla zar atması, yürüyüş/koşuyla duraklara ilerlemesi, durak etkileşimi; ardından herkes bir mini oyun oynar, ödüller dağıtılır, haritaya dönülür.
+- Zar sonucu, sıra, konum, mülk, ödül ve sonuçlar sunucu otoritesinde; görsel zar animasyonu gerçek sonucu gösterir. Bağlantı kopması, tekrar katılım ve mobil/masaüstü dengesi gözetilir.
+- İlk dört mini oyun sırası azalan değerli oyun içi avantajlar kazanır. Maç ekonomisini City'deki KC'den ayrı tutma önerisi; ödeme avantajı yok.
+
+## Harita — ilk aşama
+Dört ayrı görsel konsept: (1) Büyülü Krallık: mor ormanlar, şato, göl, köprü; (2) Dünya Adaları: farklı iklimli bağlantılı adalar; (3) KEKIP Metropolü: modern şehir, sahil, park, lüks bölgeler; (4) Fantastik Dünya: modern ve fantastik bölgelerin karışımı. Kullanıcı birini seçer. Kare Monopoly tahtası yerine okunaklı, hacimli minyatür dünya, izometrik/kamera takip görünümü; birbirinden ayrılan duraklar ve yollar, kavşaklar, köprüler, tüneller ve olası kestirmeler. 3D modelleme/görsel kalite öncelikli; dekor oyun rotasını gizlememeli.
+
+Öneri: 8 grup x 3 şehir = 24 satın alınabilir şehir, 18 özel durak, toplam 42. Bu sayılar kesinleşmedi.
+- Lavanta Vadisi (mor çiçekli evler), Zümrüt Ormanı (ahşap yapılar), Altın Sahil (liman ve palmiyeler), Kristal Dağları (kar/buz), Gün Batımı Kasabası (sıcak tonlar), Neon Metropol (modern), Ay Işığı Krallığı (şato/gece), Kraliyet Bölgesi (altın saray).
+- Özel durak önerileri: başlangıç/tur geliri, gelir, mağaza, şans, hazine, ulaşım, güvenli bölge.
+- Haritanın bütünü ve aktif oyuncuya odaklanan kamera. Karakterler gerçek City Gece/Gölge modelleri, kayıtlı kombinleri ve mevcut Mixamo hareketleriyle.
+
+## Ekonomi ve kurallar (öneri; ayrıca onay gerektirir)
+- Mülk alımı, sahiplik bayrağı, kira; aynı renk/bölgedeki 3 şehir tamamlandığında inşaat açılır.
+- Arsa → Ev → Villa → Malikâne; görsel bina değişimi ve inşaat animasyonu; dengeli geliştirme, satış, ticaret, açık artırma seçenekleri araştırılacak.
+- Deneme değerleri: satın alma 150, temel kira 15, tamamlanan bölge kirası 30; ev 100/kira 45, villa 200/kira 80, malikâne 350/kira 130. Değerler uygulama kuralı değildir.
+- Başlangıç parası herkes için eşit. Maç uzunluğu, fiyatlar, sıra süresi, kira, takas, iflas ve denge koşulları ayrı onaya sunulacak.
+- Kazanma seçenekleri: servet, bölge hâkimiyeti veya Kraliyet Taçları (önerilen: bölge/inşaat/başarı tacı; eşitlikte servet). Kesin karar yok.
+
+## Zar ve hareket
+3D mor-altın zar, atış/dönme/sekme/sonuç; seçili karakteri takip eden kamera. Sunucu sonucu, adım adım hareket; yürüyüş/koşu, kavşakta seçim, doğal durma, satın almada sevinç, kirada üzüntü. Mevcut City karakter altyapısı tekrar kullanılacak.
+
+## Mini oyunlar
+İlk: Refleks Testi. 8 oyuncu için gerçek 3D yarışma salonu, her karakter önünde fiziksel buton, ortak ekran kırmızı (bekle), sarı (hazırlan), yeşil (bas). Masaüstü E, mobil dokunmatik buton; karakter vurma animasyonu. Hıza göre sıralama, erken basma cezası ve çok deneme önerileri ayrıca onaylanır. Ağ gecikmesi/adil ölçüm testleri gerekli.
+Sonraki mevcut oyunlar: Renk Farkı, Hedef Boyu, Bardak Altında, Tam Zamanında, Sayı Hafızası, Renk Çatışması, Değişen Şeyi Bul, Hedef Avı. Her biri özgün 3D sahneye taşınacak; daha sonra yeni parkur/yarış vb. düşünülebilir. Eski 2D oyunun davranış kodu referans olarak korunur.
+
+## Ödüller (öneri)
+İlk dört sıra için 80/60/40/20 maç parası örneği. Altın Zar (iki sonuçtan büyük olan), İkinci Şans (yeniden at), Kira Kalkanı, İnşaat Kuponu, Hız Bonusu, Kestirme, Gelir Bonusu. Kazananın sürekli büyüyen avantajı dengelenecek; ödüller ayrıca onaylanacak.
+
+## Ücretsiz asset adayları
+KayKit City Builder Bits, KayKit Board Game Bits, Quaternius Ultimate Stylized Nature, Kenney City Kit Suburban, Quaternius Medieval Village. İndirmeden önce lisans/ücretsiz sürüm ve uyumluluk doğrulanır; gerekirse renk, doku ve ölçek uyarlanır. Ücretli araç/asset yok. Bu belge assetlerin indirildiğini iddia etmez.
+
+## Geliştirme sırası ve ilerleme
+1. [ ] Dört ayrı harita referansı, kullanıcı seçimi (şu anki aşama).
+2. [ ] Ücretsiz 3D asset seçimi ve lisans kaydı.
+3. [ ] Gerçek 3D harita, kamera, ışık, duraklar ve çevre.
+4. [ ] Gece/Gölge, kombin ve hareket entegrasyonu.
+5. [ ] Zar ve sıra sistemi; sunucu senkronizasyonu.
+6. [ ] Şehir ekonomisi ve inşaat (önce araştırma ve onay).
+7. [ ] İlk 3D Refleks Testi.
+8. [ ] Ödüller ve ana haritaya aktarım (önce onay).
+9. [ ] Tam oyun döngüsü, kazanma koşulu (önce onay).
+10. [ ] Diğer 3D mini oyunlar.
+11. [ ] Denge, performans, 8 oyuncu ve mobil testleri.
+Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, karakter ve lobi altyapısı bozulmaz. Yeni oyun ayrı geliştirme modülünde hazırlanır; kullanıcı onayı ve test sonrasında mevcut Arena'nın yerini alır. Canlı deploy yapılmaz.
