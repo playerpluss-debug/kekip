@@ -18,5 +18,5 @@
  const sync=()=>{const visible=!entry.hidden;hall.hidden=!visible;document.documentElement.classList.toggle('cae-active',visible);message.textContent=status?.textContent||'';if(visible)main.inert=true;else main.inert=false};
  new MutationObserver(sync).observe(entry,{attributes:true,attributeFilter:['hidden']});
  if(status)new MutationObserver(sync).observe(status,{childList:true,characterData:true,subtree:true});
- sync();
+ window.CityArenaEntry={sync};sync();
 })();
