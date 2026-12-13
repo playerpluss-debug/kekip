@@ -78,7 +78,7 @@ window.cityBootAccount=(()=>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
  return fetch('/api/account/avatar',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(timer));
 })();
-</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=city-multiplayer05b"></script><script src="city-motion-view.js?v=2211-perf09"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089-perf06"></script>
+</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=city-multiplayer05b"></script><script src="city-motion-view.js?v=2211-perf16"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089-perf06"></script>
 <script>
 const W=KekipCity,c=document.querySelector('canvas'),g=c.getContext('2d'),p={x:17,y:16},cam=W.project(p.x,p.y),keys=new Set();const CITY_SCALE=Object.freeze({avatar:205,frameWidth:640,frameHeight:540,foot:460,mobileZoom:.72,desktopZoom:1.02});let zoomFactor=1,shopZoomFactor=1,joyX=0,joyY=0;
 function citySceneZoom(){
@@ -630,10 +630,11 @@ function prepareGeceRemotes(remotes){
  }):[];
  city30RemoteBudget=new Set(candidates.map(a=>a.id));
  for(const id of city30RemoteIds)if(!city30RemoteBudget.has(id)){city30Renderer?.remove(id);city30RemoteIds.delete(id);}
- for(const a of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareRemote(a.id,a.state.character);}
+ const next=window.CityMotionView.nextNativeRemote(candidates,city30RemoteIds,id=>city30Renderer.getActorStatus(id),cityBootMarks.has('avatar-visible')&&city30Renderer?.getActorStatus()==='ready');
+ if(next){city30RemoteIds.add(next.id);city30Renderer.prepareRemote(next.id,next.state.character);}
 }
 function drawRemoteGece(actor,t,x,y){
- if(!city30RemoteBudget.has(actor.id)||!city30Renderer)return false;
+ if(!city30RemoteBudget.has(actor.id)||!city30RemoteIds.has(actor.id)||!city30Renderer)return false;
  const m=actor.motion22,net=actor.state.avatar22;
  // Server motion is authoritative; interpolation can momentarily report idle
  // when a snapshot arrives or the observing browser resumes rendering.
@@ -644,7 +645,7 @@ function drawRemoteGece(actor,t,x,y){
  const animationFrame={yaw,animation:{mode,action:null,time,actionTime:0,gaitPhase,jumpVariant:null}};
  // Pending model loads use the existing 22 renderer, not an intermediate rig.
  // The renderer exposes readiness for this actor; draw once per tick to initiate loading.
- city30RemoteIds.add(actor.id);
+ if(city30Renderer.getActorStatus(actor.id)!=='ready')return false;
  if(!city30Renderer.prepareRemote(actor.id,actor.state.character))return false;
  const ok=city30Renderer.draw(g,{id:actor.id,character:actor.state.character,pose:{root:[0,0,0],joints:{}},fishingState:fishing?{network:fishing}:null,yaw,x,y,height:CITY30_HEIGHT*zoom,animationFrame,dt:1/30,cacheKey:mode+':'+Math.floor(time*(mode==='idle'?8:20)),ambient:{night:typeof fxNight==='number'?fxNight:0}});
  if(ok){city30RemoteIds.add(actor.id);if(fishing)drawRemoteFishingLine(actor,x,y,t,city30Renderer.getFishingVisual(actor.id));}

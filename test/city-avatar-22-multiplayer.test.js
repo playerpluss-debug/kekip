@@ -92,3 +92,13 @@ test('background city sessions retain their slot without continuing stale moveme
  assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c],p,new Set(['a','b']),o=>o.id!=='a')),['b','c']);
  assert.equal(view.chooseNativeRemotes([a,b,c],p,new Set(),()=>true,24).length,2);
  });
+
+test('native remote loads wait for local first frame and run sequentially',()=>{
+ const a={id:'a'},b={id:'b'},candidates=[a,b],started=new Set(),states=new Map();
+ const status=id=>states.get(id)||'loading';
+ assert.equal(view.nextNativeRemote(candidates,started,status,false),null);
+ assert.equal(view.nextNativeRemote(candidates,started,status,true),a);
+ started.add('a');assert.equal(view.nextNativeRemote(candidates,started,status,true),null);
+ states.set('a','ready');assert.equal(view.nextNativeRemote(candidates,started,status,true),b);
+ started.add('b');states.set('b','error');assert.equal(view.nextNativeRemote(candidates,started,status,true),null);
+});
