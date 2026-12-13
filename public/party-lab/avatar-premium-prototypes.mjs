@@ -13,17 +13,17 @@ export function garmentVertex(id,part,x,y,z){
  const edge=smooth(.45,.95,Math.abs(x)),middle=Math.sin(Math.PI*y)**2,hem=1-smooth(.03,.23,y);
  if(id==='neon'){
   if(part==='top'){const torso=1-smooth(.47,.76,Math.abs(x)),puff=Math.sin(Math.PI*y)**2;return [x*(1+.13*edge+.09*puff*torso-.08*hem*torso),y+.075*hem*torso,z*(1+.29*edge+.22*puff*torso)];}
-  if(part==='bottom')return [x*(1+.045*middle),y,z*(1+.035*middle)];
+  if(part==='bottom'){const thigh=smooth(.2,.52,y)*(1-smooth(.76,.98,y)),cuff=1-smooth(.02,.14,y);return [x*(1+.11*thigh-.025*cuff),y,z*(1+.15*thigh-.02*cuff)];}
   return [x*(1+.085*middle),y,z*(1+.055*middle)];
  }
  if(id==='guardian'){
   if(part==='top'){const shoulder=smooth(.48,.82,y)*edge,torso=1-smooth(.42,.72,Math.abs(x));return [x*(1+.13*shoulder+.09*hem*torso),y+.016*shoulder,z*(1+.16*middle*torso+.15*shoulder)];}
-  if(part==='bottom')return [x*(1+.06*middle),y,z*(1+.10*middle)];
+  if(part==='bottom')return [x*(1+.085*middle+.04*hem),y-.025*hem,z*(1+.14*middle)];
   return [x*(1+.05*middle),y,z*(1+.075*middle)];
  }
  if(id==='street'){
   if(part==='top'){const torso=1-smooth(.43,.72,Math.abs(x));return [x*(1+.20*middle+.22*hem*torso),y-.14*hem*torso,z*(1+.23*middle+.20*hem*torso)];}
-  if(part==='bottom')return [x*(1+.15*middle+.12*hem),y-.045*hem,z*(1+.23*middle)];
+  if(part==='bottom')return [x*(1+.19*middle+.16*hem),y-.075*hem,z*(1+.27*middle)];
   return [x*(1+.11*middle),y,z*(1+.09*middle)];
  }
  throw Error('Unknown collection');
@@ -72,6 +72,7 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
      if(id==='guardian'){col.lerp(colors[1],.55*smooth(.52,.83,y)*edge);col.lerp(colors[0],.45*hem);}
      if(id==='street'){col.lerp(colors[1],.55*smooth(.61,.88,y)*torso+.18*edge);col.lerp(colors[0],.30*hem);}
     }
+    if(part==='bottom'){const cuff=1-smooth(.025,.15,y),waist=smooth(.86,.99,y);col.lerp(colors[1],.35*waist);col.lerp(colors[0],.45*cuff);}
     rgb.set([col.r,col.g,col.b],i*3);
    }
    g.setAttribute('color',new T.BufferAttribute(rgb,3));v.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
