@@ -25,6 +25,12 @@
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
    if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
   }
+  function emote(kind,onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||!['wave','clap','cheer','dance'].includes(kind))return false;
+   const epoch=generation;
+   s.timeout(5000).emit('city:emote',{kind},(error,result)=>{if(socket===s&&epoch===generation&&status==='online')onResult(!error&&result?.ok===true,result?.error||'Hareket gönderilemedi.');});
+   return true;
+  }
   function chat(kind,text='',onResult=()=>{},channel='nearby',target=null){
    const s=socket;if(!s?.connected||status!=='online'||!['message','typing'].includes(kind)||!['nearby','general','private'].includes(channel)||(kind==='typing'&&channel!=='nearby')||(channel==='private'&&(typeof target!=='string'||!target)))return false;
    const epoch=generation;
@@ -78,7 +84,7 @@
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,shop,chat,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,shop,chat,emote,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });
