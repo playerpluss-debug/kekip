@@ -1,6 +1,6 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
 import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=35';
-import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection5';
+import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection6';
 const names={
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
  neon:{top:'Neon Bomber',bottom:'Arcade Pantolon',shoes:'Neon Spor Ayakkabı',earrings:'Neon Küpe',clip:'Turkuaz Toka',hat:'Neon Pulse',glasses:'Neon Çerçeve',neck:'Neon Plaka Kolye'},
@@ -18,7 +18,7 @@ for(const [collection,config] of Object.entries(COLLECTIONS)){
 }
 for(const [id,h] of Object.entries(HAIR_CATALOG)){
  if(h.archived||!h.fitTag)continue;
- products.push(Object.freeze({id:'avatar.'+h.character+'.hair.'+id,character:h.character,collection:null,slot:'hair',style:id,label:h.label,category:'Saç',priceKC:null,saleEnabled:false,visualApproved:false}));
+ products.push(Object.freeze({id:'avatar.'+h.character+'.hair.'+id,character:h.character,collection:null,slot:'hair',style:id,label:h.label,category:'Saç',priceKC:null,saleEnabled:false,visualApproved:h.visualApproved===true}));
 }
 export const COSMETIC_PRODUCTS=Object.freeze(products);
 const byId=new Map(products.map(p=>[p.id,p]));
