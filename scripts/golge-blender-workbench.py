@@ -34,8 +34,9 @@ center=(lo+hi)*.5
 size=max(hi-lo)
 scene=bpy.context.scene
 scene.render.engine="CYCLES"
-scene.cycles.samples=16
-scene.cycles.use_denoising=True
+scene.cycles.samples=64
+# Ubuntu Blender build has no OpenImageDenoiser; render without it.
+scene.cycles.use_denoising=False
 scene.render.resolution_x=512
 scene.render.resolution_y=512
 scene.render.resolution_percentage=100
@@ -64,12 +65,6 @@ scene.camera=cam
 cam.data.type="ORTHO"
 cam.data.ortho_scale=size*1.4
 target=center+Vector((0,0,size*.08))
-for name,angle in [("front",0),("side",90),("back",180)]:
-    a=math.radians(angle)
-    cam.location=target+Vector((math.sin(a)*size*4,-math.cos(a)*size*4,size*.12))
-    aim(cam,target)
-    scene.render.filepath=str((out/(name+".png")).resolve())
-    bpy.ops.render.render(write_still=True)
 cam.location=target+Vector((size*2,-size*3,size*.12))
 aim(cam,target)
 bpy.ops.object.select_all(action="DESELECT")
@@ -80,4 +75,16 @@ bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Workbench.blend").resolve()))
 report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"import_render_proof_not_new_hair"}
 (out/"report.json").write_text(json.dumps(report,indent=2))
-print(report)
+report["head_world_bounds"]=[list(lo),list(hi)]
+report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
+(out/"report.json").write_text(json.dumps(report,indent=2))
+print(report,flush=True)
+# Preserve the editable scene and report even if the render step fails.
+for name,angle in [("front",0),("side",90),("back",180)]:
+    a=math.radians(angle)
+    cam.location=target+Vector((math.sin(a)*size*4,-math.cos(a)*size*4,size*.12))
+    aim(cam,target)
+    scene.render.filepath=str((out/(name+".png")).resolve())
+    bpy.ops.render.render(write_still=True)
+
+print("Three-angle render complete",flush=True)
