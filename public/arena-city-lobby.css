@@ -72,3 +72,31 @@ html.cal-active #arena{visibility:hidden!important}
 .cal-royal .cal-empty{font-size:3.2cqw}
 .cal-royal[data-host=false] .cal-footer{grid-template-columns:1.15fr .85fr 1.2fr}
 @media(max-width:760px) and (orientation:portrait){.cal-royal .cal-empty{font-size:26px}.cal-royal .cal-empty:before{width:34px;height:34px}.cal-royal[data-host=false] .cal-footer{grid-template-columns:1fr 1fr}.cal-royal[data-host=false] .cal-ready{grid-column:1/-1}.cal-avatar{bottom:16%}}
+
+/* Royal game selection and match-opening ceremony. */
+.cal-settings{width:min(760px,92vw);padding:clamp(14px,3vw,26px);border:1px solid #efce91;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#5b367d,#241334 74%);box-shadow:0 0 35px #b464e780;color:#fff5ff;font:600 14px/1.4 system-ui}
+.cal-settings-top h2{font:800 clamp(21px,3vw,30px)/1.15 Georgia,serif;color:#fff0ff}
+.cal-selection-info{color:#e9c9ff;margin:0 0 10px;font-size:14px}
+.cal-selection-tools{display:flex;justify-content:flex-end;margin:0 0 12px}
+.cal-settings .cal-button{font-size:13px;padding:8px 15px}
+.cal-settings #arenaGamePicker{border:0!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important}
+.cal-settings #arenaGamePicker legend{display:none!important}
+.cal-settings #arenaGamePicker small{display:block;color:#d5bce7;margin-top:12px;font-size:12px}
+.cal-settings #arenaGameOptions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.cal-settings #arenaGameOptions .arena-mode-card{position:relative;display:flex!important;min-height:100px;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px!important;border:1px solid #9671b9!important;border-radius:15px!important;background:linear-gradient(150deg,#452961,#2b193e)!important;color:#f9eaff!important;cursor:pointer;box-shadow:none!important;text-align:center}
+.cal-settings #arenaGameOptions .arena-mode-card:has(input:checked){background:linear-gradient(150deg,#7543a2,#48245f)!important;border-color:#f1d39b!important;box-shadow:inset 0 0 12px #d4a0ff33,0 0 9px #b96cf44d!important}
+.cal-settings .arena-mode-card input{position:absolute!important;opacity:0;width:1px;height:1px}
+.cal-settings .arena-mode-card:focus-within{outline:2px solid #fff;outline-offset:2px}
+.cal-settings .arena-mode-card .arena-mode-icon{display:grid;place-items:center;width:35px;height:35px;color:#e8c6ff}
+.cal-settings .arena-mode-icon svg{width:28px;height:28px}
+.cal-settings .arena-mode-name{font-size:13px;font-weight:750}
+.cal-settings .arena-mode-check{position:absolute;right:8px;top:7px;color:#d6a8fa;opacity:.25}
+.cal-settings .arena-mode-card:has(input:checked) .arena-mode-check{color:#ffe1a5;opacity:1}
+.cal-settings[data-saving=true] .cal-selection-tools button{opacity:.55;pointer-events:none}
+.cal-countdown{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.3cqw,20px);background:radial-gradient(ellipse,#2d144be8,#160b2bbf);text-align:center;backdrop-filter:blur(5px)}
+.cal-count-kicker{letter-spacing:.19em;color:#e7c0ff;font-size:clamp(12px,1.25cqw,20px)}
+.cal-countdown h2{font:800 clamp(26px,4cqw,64px)/1 Georgia,serif;margin:0;color:#fff2e1;text-shadow:0 0 20px #c57cff}
+.cal-count-ring{display:grid;place-items:center;width:clamp(110px,20cqw,270px);aspect-ratio:1;border:3px solid #ffd99a;border-radius:50%;background:radial-gradient(circle,#7943b5,#321c55 70%);box-shadow:0 0 32px #cf7aff,inset 0 0 28px #df9cff55}
+.cal-count-digit{font:900 clamp(72px,12cqw,180px)/1 system-ui;color:#fff2d8;text-shadow:0 0 20px #efb9ff}
+.cal-countdown p{margin:0;color:#f4d8ff;font-size:clamp(15px,1.8cqw,28px)}
+@media(max-width:600px){.cal-settings #arenaGameOptions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}.cal-settings #arenaGameOptions .arena-mode-card{min-height:76px;padding:8px 4px!important}.cal-settings .arena-mode-icon svg{width:22px;height:22px}}
