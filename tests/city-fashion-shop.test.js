@@ -51,3 +51,10 @@ test('insufficient balance, blocked account, changed session or ledger failure r
   const f=fake(fixture),before=JSON.parse(JSON.stringify(f.state));await assert.rejects(shop.buy(f.db,account,input,options),check);assert.deepEqual(f.state,before);assert.ok(f.queries.includes('ROLLBACK'));assert.equal(f.released,1);
  }
 });
+
+test('price proposal covers exactly the current catalog without activating any price',async()=>{
+ const draft=require('../city-fashion-price-proposal.json'),products=await shop.catalog();
+ assert.equal(draft.status,'proposal-only');assert.equal(draft.salesEnabled,false);
+ assert.deepEqual(Object.keys(draft.prices).sort(),products.map(p=>p.id).sort());
+ for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,null);assert.equal(p.saleEnabled,false);}
+});
