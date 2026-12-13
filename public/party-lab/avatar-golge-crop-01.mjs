@@ -58,36 +58,42 @@ export function buildGolgeCrop(T,model){
   }
  }
  // Root layer hugs the skin instead of forming a thick helmet.
- grid(22,72,(v,u)=>{
+ grid(40,128,(v,u)=>{
   const a=u*TAU,fore=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
   const side=Math.abs(Math.cos(a));
-  const edge=1.37+1.01*smooth(.15,.95,rear)+.36*side-.25*fore
-   +.009*Math.sin(a*11)+.004*Math.sin(a*23+.8);
+  const edge=1.37+1.01*smooth(.15,.95,rear)+.36*side-.14*fore
+   +.016*Math.sin(a*3+.7)*fore+.003*Math.sin(a*13);
   const d=direction(a,Math.max(.001,edge*v));
-  const depth=.003+.021*(1-smooth(.35,.91,v))-.005*smooth(.94,1,v);
+  // Positive clearance at every vertex; the previous negative rim intersected the skin.
+  // Finer sampling limits chords cutting through the curved head surface.
+  const grainPhase=TAU*(10*u+.53*v+.28*Math.sin(TAU*u));
+  const strandRelief=.0035*(.5+.5*Math.cos(grainPhase))**2;
+  const depth=.014+.014*(1-smooth(.35,.91,v))+strandRelief*(1-smooth(.88,1,v));
   const fade=smooth(.68,1,v)*(1-.9*fore);
-  const c=base.clone().lerp(tip,.055+.045*(.5+.5*Math.sin(a*61+v*37)));
-  c.lerp(new T.Color(0x98755f),fade*.43);
+  const rearGrain=(.5+.5*Math.cos(grainPhase*1.7))*.65+(.5+.5*Math.sin(a*61+v*37))*.35;
+  const c=base.clone().lerp(tip,.07+.10*rearGrain);
+  c.lerp(new T.Color(0x98755f),fade*.28);
   vertex(point(d,depth),c);
  });
  // Sculpt swept, overlapping lenticular locks with tapered ends and distinct
  // cross-section. Each lock follows the actual scalp, not an inflated cap.
- const count=17;
+ const count=12;
  for(let i=0;i<count;i++){
-  const x=-.82+1.64*i/(count-1)+.025*Math.sin(i*2.7);
-  const stagger=.09*Math.sin(i*2.4),width=.112+.035*Math.sin(i*1.7);
-  grid(25,12,(t,u)=>{
+  const x=-.82+1.64*i/(count-1)+.042*Math.sin(i*2.7);
+  const stagger=.09*Math.sin(i*2.4),width=.145+.044*Math.sin(i*1.7);
+  grid(30,16,(t,u)=>{
    const cross=2*u-1, taper=Math.pow(Math.sin(Math.PI*t),.55);
-   const w=width*(.045+.955*taper),sweep=(.15+.065*Math.sin(i*1.2))*Math.sin(Math.PI*t)+.055*t;
+   const w=width*(.035+.965*taper)*(1+.12*Math.sin(5*t+i));
+   const sweep=(.12+.075*Math.sin(i*1.2))*Math.sin(Math.PI*t)+(.14+.04*Math.cos(i))*t*t;
    const nx=clamp(x+sweep+cross*w,-.96,.96);
-   const nz=(-.68+(1.48+.045*Math.cos(i*1.6))*t+stagger)*Math.sqrt(1-nx*nx);
+   const nz=(-.70+(1.52+.085*Math.cos(i*1.6))*t+stagger)*Math.sqrt(1-nx*nx);
    const ny=Math.sqrt(Math.max(.001,1-nx*nx-nz*nz));
    const d=new T.Vector3(nx*rx,ny*h*.76,nz*rz*front).normalize();
    const crest=Math.pow(Math.max(0,1-cross*cross),.72);
    // Embed both tapered ends and lateral seams into the root layer.
-   const lift=.008+taper*(.017+crest*(.033+.048*t+.014*Math.sin(i*1.3)));
-   const grain=.5+.5*Math.cos(17*cross+3*t+i*.8);
-   const c=base.clone().lerp(tip,.095+.105*crest+.06*t+.032*grain);
+   const lift=.010+taper*(.010+crest*(.042+.043*t+.016*Math.sin(i*1.3)));
+   const grain=.5+.5*Math.cos(23*cross+4*t+i*.8);
+   const c=base.clone().lerp(tip,.085+.085*crest+.045*t+.045*grain);
    vertex(point(d,lift),c);
   });
  }
