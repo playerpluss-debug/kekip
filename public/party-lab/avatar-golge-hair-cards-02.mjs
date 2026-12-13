@@ -83,7 +83,7 @@ export function buildGolgeSideSweep(T,model){
    const hair=(1-smooth(.28,.66,d))*(1-smooth(end-.018,end+.018,t));
    density=Math.max(density,hair);tone=Math.max(tone,hair*(.20+.80*hash(j+271)));
   }
-  const edge=smooth(.012,.125,x)*smooth(.012,.125,1-x);
+  const edge=smooth(.012,.16,x)*smooth(.012,.16,1-x);
   const core=(1-smooth(.66,.94,t))*edge*.98;
   // Tuck the root into the underlying hair, with a gradual emergence.
   const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
@@ -186,11 +186,14 @@ export function buildGolgeSideSweep(T,model){
     const camber=(outer?.015:fringe?.026:crown?.012:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const regular=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
-    const blend=outer||crown? .78*(1-smooth(.76,1,t)):0;
-    const shared=.012+sweepVolume(px,pz)+.018*Math.sin(Math.PI*t)+.004*f*Math.sin(phase+t*3);
+    // Sink card boundaries gently into the overlapping layers; avoid
+    // abrupt raised rims where the narrow side meets the swept crown.
+    const blend=outer||crown? .88*(1-smooth(.76,1,t)):0;
+    const edgeTuck=(outer||crown)?.012*smooth(.55,1,Math.abs(f))*smooth(.08,.30,t)*(1-smooth(.76,1,t)):0;
+    const shared=.012+sweepVolume(px,pz)+.011*Math.sin(Math.PI*t)+.003*f*Math.sin(phase+t*3)-edgeTuck;
     const radial=regular*(1-blend)+shared*blend;
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
-    const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
+    const c=dark.clone().lerp(warm,clamp(shade+(outer||crown?.028:.065)*Math.sin(Math.PI*t)+(outer||crown?.009:.025)*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
@@ -218,8 +221,8 @@ export function buildGolgeSideSweep(T,model){
  for(let i=0;i<15;i++){
   const z=.57-i*.069+.023*Math.sin(i*1.7),part=-.40+.055*Math.sin(z*3);
   const endX=-.81-.075*hash(i+201),endZ=z-.12-.095*hash(i+202);
-  card([[part+.026*Math.sin(i*1.2),z],[part-.13,z+.055],[-.69,z-.055], [endX,endZ]],
-   .088+.016*hash(i+98),.020+.008*hash(i+103),.17+.025*hash(i+6),i*.91,'outer');
+  card([[part+.045*Math.sin(i*1.2),z+.019*Math.cos(i*2.1)],[part-.13,z+.075],[-.70,z-.045], [endX,endZ]],
+   .098+.018*hash(i+98),.017+.005*hash(i+103),.18+.012*hash(i+6),i*.91,'outer');
  }
  // Wide side: diagonal S-shaped flow from left part over the right crown.
  // Rounded lift is concentrated near the front, and falls into the sides.
