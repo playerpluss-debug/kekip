@@ -1,7 +1,7 @@
 // Character-scoped, independently selectable collection slots.
 import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=4';
 import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=2';
-import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=3';
+import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=4';
 import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=8';
 import {mountPremiumTrim} from './avatar-premium-trim.mjs?v=5';
 import {mountPremiumGlasses} from './avatar-premium-glasses.mjs?v=4';
@@ -46,8 +46,7 @@ export function mountWardrobeLook(T,model,ch,look){
    if(look.neck===id&&id!=='moonlight')controls.push(mountExtraAccessory(T,model,ch,id,'neck'));
   }
   if(look.skirt==='moonlight'||look.neck==='moonlight'){
-   const extra=mountMoonlightExtras(T,model);controls.push(extra);
-   extra.skirt.visible=look.skirt==='moonlight';extra.chain.visible=look.neck==='moonlight';
+   const extra=mountMoonlightExtras(T,model,{skirt:look.skirt==='moonlight',neck:look.neck==='moonlight'});controls.push(extra);
   }
  }catch(error){dispose();throw error;}
  return Object.freeze({dispose,look:Object.freeze({...look})});
