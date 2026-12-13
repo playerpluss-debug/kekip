@@ -491,8 +491,9 @@ if(city30Requested){
    const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=8'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return applyCityIrisPreview(await bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader(),fetchImpl:cityModelFetch}),'golge');
   }:null;
-  const localHairFactory=cityHairRequested?async(rig,{THREE,signal})=>{
-   const [hair,loaders]=await Promise.all([import('./city-hair-selection.mjs?v=3'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+  const localHairFactory=cityAvatarParams.get('hair')!=='0'?async(rig,{THREE,signal})=>{
+   if(!cityHairRequested&&rig.character!=='golge')return null;
+   const [hair,loaders]=await Promise.all([import('./city-hair-selection.mjs?v=5'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return hair.mountCityHair({THREE,loader:new loaders.GLTFLoader(),actor:rig,character:rig.character,signal});
   }:null;
   const localFaceFactory=cityFaceCosmeticsRequested?async(rig,{THREE,signal})=>{
