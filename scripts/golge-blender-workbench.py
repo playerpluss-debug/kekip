@@ -242,7 +242,7 @@ base_mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_val
 groom=bpy.data.curves.new("Golge directional strand groom","CURVE")
 groom.dimensions="3D"
 groom.resolution_u=1
-groom.bevel_depth=.0012
+groom.bevel_depth=.00095
 groom.bevel_resolution=1
 groom.use_fill_caps=True
 for i,col in enumerate([(.015,.009,.007),(.024,.014,.011),(.038,.022,.015),(.056,.031,.020),(.077,.046,.030)]):
@@ -262,19 +262,49 @@ def add_strand(points,shade,thickness):
         q.radius=thickness*(.40+.60*min(1,t/.12))*(1-.92*t**5)
     strand_count+=1
 # Fine scalp undergrowth, swept from the crown and down the back.
-for j in range(650):
-    az=2*math.pi*(j+.35*rng.random())/650
+for j in range(1250):
+    az=2*math.pi*(j+.7*rng.random())/1250
     phase=rng.uniform(0,2*math.pi)
-    start=rng.uniform(.12,.46)
-    end=edge(az)+rng.uniform(-.08,.07)
+    start=rng.uniform(.10,.66)
+    end=edge(az)+rng.uniform(-.015,.115)
     points=[]
     for k in range(23):
         t=k/22
-        angle=az-.22*math.sin(az)*(1-t)+.035*math.sin(5*t+phase)
+        angle=az-(.28+.14*math.cos(az))*math.sin(az)*(1-t)+.065*math.sin(4*t+phase)*math.sin(math.pi*t)
         theta=start+(end-start)*t
-        p,n=surf(angle,theta,.012+.008*math.sin(math.pi*t)+.006*math.sin(2*angle)**2)
+        p,n=surf(angle,theta,.018+.010*math.sin(math.pi*t)+.007*math.sin(2*angle)**2)
         points.append(p+n*(.0025+.002*math.sin(phase+3*t)))
     add_strand(points,rng.choices(range(5),[10,25,30,17,4])[0],rng.uniform(.65,1.2))
+# Staggered short-to-long crown and nape fibers break up the helmet silhouette.
+for j in range(680):
+    az=rng.uniform(.72,2*math.pi-.72)
+    phase=rng.uniform(0,2*math.pi)
+    start=rng.uniform(.28,1.08)
+    end=edge(az)+rng.uniform(-.13,.10)
+    points=[]
+    for k in range(25):
+        t=k/24
+        angle=az+.24*math.sin(math.pi*t)*math.sin(az+.45)+.06*math.sin(phase+t*5)*math.sin(math.pi*t)
+        theta=start+(end-start)*t
+        lift=.016+.018*math.sin(math.pi*t)+.008*math.sin(az*5+phase*.15)*math.sin(math.pi*t)
+        p,n=surf(angle,theta,lift)
+        points.append(p)
+    add_strand(points,rng.choices(range(5),[10,26,36,16,3])[0],rng.uniform(.65,1.15))
+# Short root-to-side transitions near the offset part cover exposed dark cap.
+for side in [-1,1]:
+    for j in range(140):
+        phase=rng.uniform(0,2*math.pi)
+        start=rng.uniform(.10,.78)
+        end=rng.uniform(.91,1.34)+(.07 if side==1 else 0)
+        sweep=rng.uniform(.35,.95)
+        points=[]
+        for k in range(25):
+            t=k/24
+            angle=.065+side*(rng.uniform(.045,.075) if k==0 else .06+sweep*math.sin(math.pi*t*.65))+.028*math.sin(phase+4*t)*math.sin(math.pi*t)
+            theta=start+(end-start)*t
+            p,n=surf(angle,theta,.010+.025*math.sin(math.pi*t)+.006*math.sin(phase)*math.sin(math.pi*t))
+            points.append(p)
+        add_strand(points,rng.choices(range(5),[10,27,35,15,3])[0],rng.uniform(.7,1.12))
 # Sample the outer face of each existing flow guide, creating hundreds of
 # individually varying fine strands. Roots taper into the foundation.
 for ob in locks:
@@ -283,11 +313,11 @@ for ob in locks:
     rows,cols=(36,24) if sculpt else (30,13)
     if len(verts)!=(rows+1)*cols:
         raise RuntimeError("Unexpected guide grid: "+ob.name)
-    count=48 if sculpt else 32
+    count=60 if sculpt else 38
     for j in range(count):
         u=(j+.4*rng.random())/count
         phase=rng.uniform(0,6.283185)
-        shortening=rng.uniform(.85,1.0)
+        shortening=rng.uniform(.74,1.0) if sculpt else rng.uniform(.82,1.0)
         points=[]
         for k in range(29):
             t=k/28*shortening
@@ -295,7 +325,7 @@ for ob in locks:
             i=min(rows-1,int(ii));r=ii-i
             # Outward half of sculpt cross-section, full width of surface guides.
             jj=(.07+.43*u)*cols if sculpt else u*(cols-1)
-            jj+=.28*math.sin(5*t+phase)
+            jj+=.52*math.sin(5*t+phase)*math.sin(math.pi*t)
             jj=max(0,min(cols-1.0001,jj))
             l=int(jj);v=jj-l
             p0=verts[i*cols+l].co.lerp(verts[i*cols+l+1].co,v)
@@ -303,7 +333,12 @@ for ob in locks:
             p=p0.lerp(p1,r)
             n=(p-origin).normalized()
             # tuck roots down, vary exposed strand positions near the ends
-            p+=n*(-.013*max(0,1-t/.15)+.002+.0025*math.sin(phase+4*t)*math.sin(math.pi*t))
+            p+=n*(-.024*max(0,1-t/.20)+.003+.0045*math.sin(phase+4*t)*math.sin(math.pi*t))
+            if sculpt:
+                # Asymmetric flow without modifying the base character.
+                side=-1 if p.x<.014 else 1
+                p.x+=side*(.006*math.sin(phase+3*t)+.009*math.sin(math.pi*t))*math.sin(math.pi*t)
+                p.z+=(-.012 if side<0 else .004)*math.sin(math.pi*t)+.004*math.sin(phase+5*t)*t
             points.append(p)
         add_strand(points,rng.choices(range(5),[8,25,35,20,5])[0],rng.uniform(.7,1.35))
     ob.hide_render=True
@@ -348,8 +383,8 @@ fused.select_set(True)
 bpy.context.view_layer.objects.active=fused
 scene.render.filepath="//review.png"
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Groom_Trial.blend").resolve()))
-report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"strand_groom_render_only_not_approved","candidate_locks":len(locks),"strand_count":strand_count,"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
+bpy.ops.wm.save_as_mainfile(filepath=str((out/"Golge_Curtain_Groom_Trial_V2.blend").resolve()))
+report={"blender":bpy.app.version_string,"head":shell.name,"hair_vertices":len(obj.data.vertices),"hair_faces":len(obj.data.polygons),"hair_sha256":hashlib.sha256(hair.read_bytes()).hexdigest(),"status":"strand_groom_v2_render_only_not_approved","candidate_locks":len(locks),"strand_count":strand_count,"candidate_vertices":sum(len(o.data.vertices) for o in [cap,*locks])}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 report["head_world_bounds"]=[list(lo),list(hi)]
 report["hair_world_bounds"]=[list(obj.matrix_world @ Vector(v)) for v in obj.bound_box]
