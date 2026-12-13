@@ -51,7 +51,7 @@ export function buildGolgeStrandSculpt(T,model){
  const hairline=a=>{
   const f=Math.sin(a),fore=Math.max(0,f),rear=Math.max(0,-f);
   const side=Math.cos(a);
-  return 1.62+.68*smooth(.03,.90,rear)-.23*fore-.10*Math.exp(-(f*f)/.08)+.10*fore*side+.035*Math.sin(5*a+.4)*fore**2;
+  return 1.69+.74*smooth(.03,.90,rear)-.30*fore-.11*Math.exp(-(f*f)/.08)+.10*fore*side+.025*Math.sin(5*a+.4)*fore**2;
  };
  function point(x,z){
   const a=Math.atan2(z,x),p=Math.max(.001,Math.hypot(x,z)*hairline(a));
@@ -71,10 +71,11 @@ export function buildGolgeStrandSculpt(T,model){
   const xyz=[],rgb=[],idx=[],rows=32,cols=96;
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
    const a=k/cols*TAU,v=j/rows,{q,d}=point(v*Math.cos(a),v*Math.sin(a));
-   q.addScaledVector(d,h*.004);
-   const f=Math.max(0,Math.sin(a)),alpha=1-smooth(.73+.13*f,1,v);
+   const f=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
+   q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
+   const alpha=1-smooth(.84+.10*f,1,v);
    const grain=.5+.5*Math.cos(k*4.3+j*2.2)*Math.cos(k*2.7-j*3.1);
-   const c=dark.clone().lerp(warm,.05+.075*grain*smooth(.58,1,v));
+   const c=dark.clone().lerp(warm,.075+.095*grain*smooth(.60,1,v));
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
@@ -93,19 +94,23 @@ export function buildGolgeStrandSculpt(T,model){
  // Front strands are wider and longer; back and temple strands are flatter.
  const xyz=[],rgb=[],idx=[],rings=30,sides=32;
  const cubic=(a,b,c,d,t)=>{const v=1-t;return v*v*v*a+3*v*v*t*b+3*v*t*t*c+t*t*t*d;};
- function lock(path,width,height,shade,phase){
+ function lock(path,width,height,shade,phase,finish='blend'){
   const points=[];
   for(let j=0;j<=rings;j++){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
-   const envelope=Math.max(.016,smooth(0,.29,t)*(1-smooth(.56,1,t))**.56);
-   // Roots are tucked under neighboring locks; tips narrow into the hairline.
-   const lift=h*(.004+height*envelope*.28);
-   points.push({q:q.addScaledVector(d,lift),d,envelope,t});
+   const envelope=Math.max(.012,smooth(0,.25,t)*(1-smooth(.66,1,t))**.72);
+   // Separate radial thickness and width: thinner at the ends, rather than
+   // leaving a visibly pointed solid leaf sitting above the scalp.
+   const thickness=envelope*(.55+.45*smooth(.10,.45,t))*(1-.50*smooth(.70,1,t));
+   const rootSink=.018*(1-smooth(.0,.30,t));
+   const tipSink=(finish==='fringe'?.010:.036)*smooth(.65,1,t);
+   const lift=h*(.007+height*thickness*.34-rootSink-tipSink);
+   points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3;
   for(let j=0;j<=rings;j++){
-   const {q,d,envelope,t}=points[j];
+   const {q,d,envelope,thickness,t}=points[j];
    const tangent=points[Math.min(rings,j+1)].q.clone().sub(points[Math.max(0,j-1)].q).normalize();
    const normal=d.clone().addScaledVector(tangent,-d.dot(tangent)).normalize();
    const side=tangent.clone().cross(normal).normalize();
@@ -113,10 +118,10 @@ export function buildGolgeStrandSculpt(T,model){
     const a=k/sides*TAU,top=Math.max(0,Math.sin(a));
     const ridgePhase=12*a+.65*Math.sin(Math.PI*t)+phase;
     const line=.5+.5*Math.cos(ridgePhase);
-    const groove=1+.065*top*Math.cos(ridgePhase)+.024*top*Math.cos(20*a-.32*t+phase);
+    const groove=1+.050*top*Math.cos(ridgePhase)+.018*top*Math.cos(20*a-.32*t+phase);
     const p=q.clone().addScaledVector(side,h*width*envelope*Math.cos(a))
-     .addScaledVector(normal,h*height*envelope*Math.sin(a)*groove);
-    const lit=top*(.08*line+.035*(.5+.5*Math.cos(20*a-.32*t+phase)));
+     .addScaledVector(normal,h*height*thickness*Math.sin(a)*groove);
+    const lit=top*(.065*line+.025*(.5+.5*Math.cos(20*a-.32*t+phase)));
     const c=dark.clone().lerp(warm,clamp(shade+lit+.04*Math.sin(Math.PI*t),.04,.48));
     xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b,1);
    }
@@ -135,13 +140,13 @@ export function buildGolgeStrandSculpt(T,model){
  // on a common horizontal seam.
  for(let i=0;i<17;i++){
   const a=Math.PI+(i+.5)/17*Math.PI;
-  const rootR=.11+.09*(.5+.5*Math.sin(i*2.17));
-  const length=.83+.12*(.5+.5*Math.sin(i*2.39+.6));
+  const rootR=.08+.08*(.5+.5*Math.sin(i*2.17));
+  const length=.91+.065*(.5+.5*Math.sin(i*2.39+.6));
   const bend=.13+.08*Math.sin(i*1.18);
   const root=[-.08+rootR*Math.cos(a-bend),-.09+rootR*Math.sin(a-bend)];
   const c1=[.35*Math.cos(a-bend),-.04+.38*Math.sin(a-bend)];
   const c2=[.68*Math.cos(a-.04),.70*Math.sin(a-.04)];
-  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.071+.010*Math.sin(i*1.6),.024+.007*Math.cos(i*.8),.11+.04*Math.sin(i*1.7),i*.72);
+  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.084+.009*Math.sin(i*1.6),.020+.005*Math.cos(i*.8),.13+.025*Math.sin(i*1.7),i*.72);
  }
  // Close-cut temple and forelock layer. The uneven length of the tapered
  // pieces interrupts the artificial bowl-cut line without covering the eyes.
@@ -151,8 +156,8 @@ export function buildGolgeStrandSculpt(T,model){
   const root=[-.11+.15*Math.cos(a-bend),.07+.18*Math.sin(a-bend)];
   const c1=[.30*Math.cos(a-bend),.32*Math.sin(a-bend)];
   const c2=[.67*Math.cos(a-.15),.68*Math.sin(a-.15)];
-  const length=.79+.17*(.5+.5*Math.sin(i*2.23+.9));
-  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.075+.013*Math.sin(a),.023+.023*Math.sin(a),.14+.035*Math.cos(i*1.4),i*.9);
+  const length=.85+.10*(.5+.5*Math.sin(i*2.23+.9));
+  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.080+.012*Math.sin(a),.022+.014*Math.sin(a),.14+.025*Math.cos(i*1.4),i*.9);
  }
  // Main silhouette: unequal, overlapping swept locks. Longer pieces sit
  // over the right forehead; short pieces blend the opposite temple.
@@ -166,8 +171,16 @@ export function buildGolgeStrandSculpt(T,model){
   [[.23,-.33],[.33,-.03],[.62,.28],[.74,.60],.083,.051],
   [[.34,-.26],[.44,-.08],[.72,.09],[.89,.29],.077,.036]
  ];
- topPaths.forEach((p,i)=>lock(p.slice(0,4),p[4],p[5],.17+.035*(i%3),i*1.1));
- mesh('Independent_Tapered_Locks',xyz,rgb,idx,.69);
+ topPaths.forEach((p,i)=>lock(p.slice(0,4),p[4]*1.08,p[5]*.90,.17+.022*(i%3),i*1.1,i>=2&&i<=5?'fringe':'blend'));
+ const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.74);
+ // Weld duplicated ring seam normals, avoiding a bright artificial seam.
+ const normals=locks.geometry.attributes.normal;
+ for(let i=0;i<xyz.length/3;i+=(rings+1)*(sides+1))for(let j=0;j<=rings;j++){
+  const a=i+j*(sides+1),b=a+sides;
+  const n=new T.Vector3().fromBufferAttribute(normals,a).add(new T.Vector3().fromBufferAttribute(normals,b)).normalize();
+  normals.setXYZ(a,n.x,n.y,n.z);normals.setXYZ(b,n.x,n.y,n.z);
+ }
+ normals.needsUpdate=true;
  m.head.add(group);
  let disposed=false;
  return {group,fit(){},setScalpVisible(){},setColor(){},clear(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();for(const mat of materials)mat.dispose();},dispose(){this.clear();}};
