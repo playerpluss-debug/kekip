@@ -804,7 +804,7 @@ const cityBootMarks=new Set();
   if(gameCenterOpening||document.querySelector('dialog[open]'))return;
   clearGameCenterInput();
   if(gameCenterPanel){gameCenterPanel.open({arenaRoom});return;}
-  gameCenterOpening=import('./game-center-panel.mjs?v=7-embedded').then(({createGameCenterPanel})=>{
+  gameCenterOpening=import('./game-center-panel.mjs?v=8-embedded').then(({createGameCenterPanel})=>{
    gameCenterPanel=createGameCenterPanel();
    if((arenaRoom||(W.sceneId==='game-center-interior'&&W.nearby(p)?.kind==='game-terminal'))&&!document.querySelector('dialog[open]')){clearGameCenterInput();gameCenterPanel.open({arenaRoom});}
   }).catch(error=>{console.warn('Game center terminal',error);notice='Oyun paneli yüklenemedi. Tekrar dene.';noticeUntil=performance.now()+3000;}).finally(()=>gameCenterOpening=null);
