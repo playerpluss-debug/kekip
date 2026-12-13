@@ -1,7 +1,7 @@
 /* City Multiplayer 05: bounded reconnect and adaptive input cadence. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CityMotionClient=api;})(globalThis,()=>{
  const VERSION=1;
- function create({io,onState=()=>{},onStatus=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
+ function create({io,onState=()=>{},onStatus=()=>{},onChat=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
   let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0;
   const zero=()=>({x:0,y:0,run:false});
@@ -24,6 +24,15 @@
    const changed=next.x!==input.x||next.y!==input.y||next.run!==input.run;input=next;
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
    if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
+  }
+  function chat(kind,text='',onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||!['message','typing'].includes(kind))return false;
+   const epoch=generation;
+   if(kind==='typing'){s.volatile.emit('city:chat',{kind});return true;}
+   s.timeout(5000).emit('city:chat',{kind,text},(error,result)=>{
+    if(socket!==s||generation!==epoch||status!=='online')return;
+    onResult(!error&&result?.ok===true,result?.error||'Mesaj gönderilemedi.');
+   });return true;
   }
   function shop(action,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['enter','fish-enter','exit'].includes(action))return false;
@@ -53,13 +62,14 @@
     });
    });
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
+   s.on('city:chat',v=>{if(socket!==s||status!=='online'||v?.scene!==state?.scene||!state.players.some(p=>p.id===v.sender)||!['message','typing'].includes(v.kind))return;if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;onChat(v);});
    s.on('city:ended',v=>{if(socket===s)close('ended',v?.message||'Şehir oturumu sona erdi.');});
    s.on('connect_error',e=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Şehre yeniden bağlanılıyor…');}else close('error',e?.message||'Bağlantı kurulamadı.');});
    s.on('disconnect',()=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Bağlantı kesildi. Yeniden bağlanılıyor…');}else close('ended','Şehir bağlantısı sona erdi.');});
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,shop,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,shop,chat,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });
