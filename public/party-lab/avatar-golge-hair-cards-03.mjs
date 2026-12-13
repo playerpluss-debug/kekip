@@ -72,7 +72,7 @@ export function buildGolgeTexturedCrop(T,model){
  // Individual fiber trajectories end at differing lengths. Transparency is
  // encoded in the texture itself, including the fine, irregular tip edge.
  const cardMap=makeTexture(256,512,(u,t)=>{
-  const width=1-.32*smooth(.65,1,t),x=(u-.5)/width+.5;
+  const width=1-.38*smooth(.55,1,t),x=(u-.5)/width+.5;
   const flow=.026*Math.sin(t*5.2)+.014*Math.sin(t*11+.7);
   const k=(x+flow)*78,cell=Math.floor(k);let density=0,tone=0;
   for(let j=cell-2;j<=cell+2;j++){
@@ -82,7 +82,7 @@ export function buildGolgeTexturedCrop(T,model){
    density=Math.max(density,hair);tone=Math.max(tone,hair*(.20+.80*hash(j+271)));
   }
   const edge=smooth(.012,.12,x)*smooth(.012,.12,1-x);
-  const core=(1-smooth(.77,.97,t))*edge*.98;
+  const core=(1-smooth(.70,.97,t))*edge*.98;
   // Tuck the root into the underlying hair, with a gradual emergence.
   const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
@@ -184,8 +184,8 @@ export function buildGolgeTexturedCrop(T,model){
     const camber=(outer?.009:fringe?.012:crown?.010:.009)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
     const regular=baseLift+variation+camber+tip+.006*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
-    const shared=.014+cropVolume(px,pz)+.010*Math.sin(Math.PI*t)+.004*Math.sin(phase+t*3)*Math.sin(Math.PI*t)-.008*smooth(.55,1,Math.abs(f));
-    const radial=outer?regular*.18+shared*.82:fringe?regular*.50+shared*.50:regular;
+    const shared=.018+cropVolume(px,pz)+.008*Math.sin(Math.PI*t)+.004*Math.sin(phase+t*3)*Math.sin(Math.PI*t)-.010*smooth(.50,1,Math.abs(f));
+    const radial=outer?regular*.12+shared*.88:fringe?regular*.32+shared*.68:regular;
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
     const c=dark.clone().lerp(warm,clamp(shade+(outer?.025:.045)*Math.sin(Math.PI*t)+(outer?.008:.016)*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
@@ -208,21 +208,29 @@ export function buildGolgeTexturedCrop(T,model){
    card([[sign*.42,z-.05],[sign*.60,z-.02],[sign*.74,z+.025],end],.068+.011*hash(i+17),.012,.15+.03*hash(i+22),i+sign,'nape');
   }
  }
- // Offset rows and stagger the short forward locks.
+ // Break the repeating horizontal bands: every lock has a different
+ // origin, length and gentle forward bend. The continuous crown below
+ // carries the density while these overlapping ribbons give direction.
+ const fitDisk=(x,z,limit)=>{const r=Math.hypot(x,z);return r>limit?[x*limit/r,z*limit/r]:[x,z];};
  for(let row=0;row<5;row++){
-  const z0=-.80+row*.25;
   for(let i=0;i<18;i++){
    const seed=row*97+i;
-   const x0=-.72+(i+.48*(row%2))*.083+.030*(hash(seed+90)-.5);
-   const z=z0+.085*(hash(seed+201)-.5);
-   const lean=.075*Math.sin(i*1.43+row*.92)+.045*(hash(seed+309)-.5);
-   const length=.34+.12*hash(seed+144),target=Math.min(.85,z+length);
-   card([[x0,z],[x0+lean*.15,z+.12],[x0+lean*.85,target-.08],[x0+lean,target]],.071+.014*hash(seed+302),.042+.022*hash(seed+402),.18+.025*hash(seed+510),i*.83+row,'outer');
+   const x=-.75+(i+.37*(row%2))*.086+.047*(hash(seed+90)-.5);
+   const z=-.79+row*.25+.18*(hash(seed+201)-.5)+.058*Math.sin(i*.73+row*1.7);
+   const lean=.115*Math.sin(i*.82+row*1.6)+.055*(hash(seed+309)-.5)+.035*x;
+   const length=.36+.19*hash(seed+144),target=Math.min(.88,z+length);
+   const start=fitDisk(x,z,.91),end=fitDisk(x+lean,target,.92);
+   card([start,[start[0]+lean*.12,start[1]+(end[1]-start[1])*.34],[end[0]-lean*.28,end[1]-(end[1]-start[1])*.28],end],
+    .059+.021*hash(seed+302),.039+.023*hash(seed+402),.18+.028*hash(seed+510),seed*.83,'outer');
   }
  }
+ // Follow the rounded forehead envelope instead of letting outer locks
+ // extend farther down over the eyebrows. Uneven but restrained tips.
  for(let i=0;i<17;i++){
-  const x=-.67+i*.084,lean=.060*Math.sin(i*1.5+.6),z=.82+.09*hash(i+720);
-  card([[x,.32+.06*hash(i+710)],[x-lean*.20,.53],[x+lean*.65,.73],[x+lean,z]],.064+.012*hash(i+733),.042+.021*hash(i+744),.19+.025*hash(i+755),i*.91,'fringe');
+  const x=-.67+i*.084,lean=.050*Math.sin(i*1.5+.6),ex=x+lean;
+  const radius=.935+.035*(hash(i+720)-.5),ez=Math.sqrt(Math.max(.24,radius*radius-ex*ex));
+  const start=[x*.86,.31+.08*hash(i+710)];
+  card([start,[x-lean*.20,.48],[ex-lean*.22,ez-.12],[ex,ez]],.054+.013*hash(i+733),.033+.017*hash(i+744),.19+.025*hash(i+755),i*.91,'fringe');
  }
  for(let i=0;i<idx.length;i+=3){
   const a=new T.Vector3().fromArray(xyz,idx[i]*3),b=new T.Vector3().fromArray(xyz,idx[i+1]*3),c=new T.Vector3().fromArray(xyz,idx[i+2]*3);
