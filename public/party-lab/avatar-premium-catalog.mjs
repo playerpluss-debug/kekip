@@ -1,11 +1,11 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=33';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=34';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=catalog1';
 const names={
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Kristal Taç',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
  neon:{top:'Neon Bomber',bottom:'Arcade Pantolon',shoes:'Neon Spor Ayakkabı',earrings:'Neon Küpe',clip:'Turkuaz Toka',hat:'Neon Kep',glasses:'Neon Çerçeve',neck:'Neon Plaka Kolye'},
  guardian:{top:'Muhafız Zırhı',bottom:'Muhafız Şortu',shoes:'Muhafız Botu',earrings:'Muhafız Kulak Aksesuarı',clip:'Muhafız Rozeti',hat:'Gece Beresi',glasses:'Füme Gözlük',neck:'Muhafız Madalyonu'},
- street:{top:'Oversize Sokak Ceketi',bottom:'Kargo Şort',shoes:'Sokak Sneaker',hat:'Sokak Siperliği',glasses:'Bronz Gözlük',neck:'Bronz Plaka Kolye'}
+ street:{top:'Oversize Sokak Ceketi',bottom:'Kargo Şort',shoes:'Sokak Sneaker',hat:'Sokak Fötrü',glasses:'Bronz Gözlük',neck:'Bronz Plaka Kolye'}
 };
 export const productId=(ch,collection,slot)=>'avatar.'+ch+'.'+collection+'.'+slot;
 const products=[];
