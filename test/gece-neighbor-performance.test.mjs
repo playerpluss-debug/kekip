@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance,createWeightedNormalField,createWeightedLidField} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance,createWeightedNormalField,createWeightedLidField,createSkinPaletteSampler} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -86,6 +86,25 @@ test('packed lid samples preserve exact color sums, radius and nearest tie order
     if(d<best){best=d;near=j;}const k=(1-d/radius)**2;r+=c.getX(j)*k;g+=c.getY(j)*k;b+=c.getZ(j)*k;total+=k;
    }
    assert.deepEqual(sample(...q),[r,g,b,total,best,near]);assert.deepEqual(sample(...q),[r,g,b,total,best,near]);
+  }
+ }
+});
+
+test('packed skin palette sampler preserves exact Math.hypot weights and RGBA stride',()=>{
+ const rows=Array.from({length:500},(_,i)=>[Math.sin(i*.73),Math.cos(i*.14),Math.sin(i*.31)]),p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
+ const ids=rows.map((_,i)=>i).filter(i=>i%3!==0),palette=[.5,.3,.2];
+ for(const stride of [3,4])for(const radius of [.15,.7,1.2]){
+  const base=Float32Array.from({length:rows.length*stride},(_,i)=>.5+.4*Math.sin(i*.6));
+  const key=(x,y,z)=>x+':'+y+':'+z,cell=q=>q.map(v=>Math.floor(v/radius)),bins=new Map();
+  for(const i of ids){const k=key(...cell(rows[i]));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);}
+  const sample=createSkinPaletteSampler(p,base,stride,ids,radius,palette);
+  for(const q of [...rows.slice(0,160),[0,0,0],[20,20,20]]){
+   const [x,y,z]=cell(q);let total=0,r=0,g=0,b=0;
+   for(let a=-1;a<=1;a++)for(let bb=-1;bb<=1;bb++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+bb,z+c))||[]){
+    const d=Math.hypot(p.getX(i)-q[0],p.getY(i)-q[1],p.getZ(i)-q[2])/radius;if(d>=1)continue;
+    const w=(1-d)**2,j=i*stride;total+=w;r+=base[j]*w;g+=base[j+1]*w;b+=base[j+2]*w;
+   }
+   assert.deepEqual(sample({x:q[0],y:q[1],z:q[2]}),total>1e-8?[r/total,g/total,b/total]:palette);
   }
  }
 });

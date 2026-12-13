@@ -163,6 +163,34 @@ export function createWeightedLidField(position,color,weight,radius){
   return result;
  };
 }
+// Immutable packed palette; retain exact sample order and Math.hypot weights.
+export function createSkinPaletteSampler(position,base,stride,indices,radius,palette){
+ const bins=new Map(),key=(x,y,z)=>x+':'+y+':'+z,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(const i of indices){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z)),j=i*stride;
+  if(!bins.has(k))bins.set(k,[]);
+  bins.get(k).push(x,y,z,base[j],base[j+1],base[j+2]);
+ }
+ for(const [k,v] of bins)bins.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map();
+ return q=>{
+  const sampleKey=key(q.x,q.y,q.z),cached=samples.get(sampleKey);if(cached)return cached;
+  const [x,y,z]=cell(q.x,q.y,q.z),ck=key(x,y,z);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const bucket=bins.get(key(x+a,y+b,z+c));if(bucket)buckets.push(bucket);}
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let total=0,rr=0,gg=0,bb=0;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=6){
+   const d=boundedRadiusDistance(bucket[i]-q.x,bucket[i+1]-q.y,bucket[i+2]-q.z,radius);
+   if(d>=1)continue;const w=(1-d)**2;total+=w;rr+=bucket[i+3]*w;gg+=bucket[i+4]*w;bb+=bucket[i+5]*w;
+  }
+  const result=total>1e-8?[rr/total,gg/total,bb/total]:palette;
+  if(samples.size<32768)samples.set(sampleKey,result);
+  return result;
+ };
+}
 export function smoothSeamNormals(THREE,source,groups,target,threshold){
  for(const ids of groups.values()){
   if(ids.length<2)continue;
@@ -573,30 +601,17 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   if(hp&&hc&&hw){
    const base=Float32Array.from(hc.array),inv=faceShell.matrixWorld.clone().invert();
    hg.computeBoundingBox();const box=hg.boundingBox,span=box.getSize(new THREE.Vector3()).length();
-   const radius=span*.075,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)],key=(x,y,z)=>x+':'+y+':'+z;
-   const bins=new Map(),skin=[];
+   const radius=span*.075,skin=[];
    for(let i=0;i<hp.count;i++){
     const j=i*hc.itemSize,r=base[j],g=base[j+1],b=base[j+2];
     if(r<.48||r-g<.045||r-b<.045)continue;
-    skin.push(i);const k=key(...cell(hp.getX(i),hp.getY(i),hp.getZ(i)));
-    if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);
+    skin.push(i);
    }
    const palette=[0,0,0];
    for(const i of skin)for(let k=0;k<3;k++)palette[k]+=base[i*hc.itemSize+k]/Math.max(1,skin.length);
    const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-   const sampleCache=new Map();
-   function sample(q){
-    const sampleKey=key(q.x,q.y,q.z),cached=sampleCache.get(sampleKey);if(cached)return cached;
-    const [x,y,z]=cell(q.x,q.y,q.z);let total=0,rr=0,gg=0,bb=0;
-    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+b,z+c))||[]){
-     const d=boundedRadiusDistance(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z,radius);
-     if(d>=1)continue;const w=(1-d)**2,j=i*hc.itemSize;total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;
-    }
-    const result=total>1e-8?[rr/total,gg/total,bb/total]:palette;
-    if(sampleCache.size<32768)sampleCache.set(sampleKey,result);
-    return result;
-   }
    if(skin.length&&radius>0){
+    const sample=createSkinPaletteSampler(hp,base,hc.itemSize,skin,radius,palette);
     // Flatten abrupt baked bands on scalp while retaining local facial detail.
     for(const i of skin){
      const q=new THREE.Vector3().fromBufferAttribute(hp,i),j=i*hc.itemSize,h=(q.y-box.min.y)/Math.max(1e-8,box.max.y-box.min.y);
