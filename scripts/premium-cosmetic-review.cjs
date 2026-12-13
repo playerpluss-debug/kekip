@@ -54,10 +54,12 @@ const server=http.createServer((req,res)=>{
       const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);
       return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
      },hairLabel,{timeout:45000});
-     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id==='moonlight'?'moonlight':'none');
+     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id);
      await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
      await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
      await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
+     await angle(90);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-side');
+     await angle(180);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-back');
      await page.locator('#body').click();
     }catch(e){failures.push({ch,id,error:String(e)});await capture(ch+'-'+id+'-failed').catch(()=>{});}
     await page.locator('#previewMotion').selectOption('idle');
