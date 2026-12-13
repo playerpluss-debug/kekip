@@ -1,5 +1,5 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=25';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=26';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=catalog1';
 const names={
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Kristal Taç',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
