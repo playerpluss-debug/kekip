@@ -17,7 +17,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    const character=appearance?.character==='golge'?'golge':'gece';
    let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
    if(isDraining()||!parties.motionRoom(a.id))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false});
    next();
   }catch{next(Error('Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -29,7 +29,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const state=rooms.join(s.id,session.account,session.name,session.character,session.look22);session.joined=true;session.scene=state.scene;ack({ok:true,state});}
+   try{const state=rooms.join(s.id,session.account,session.name,session.character,session.look22);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
@@ -52,7 +52,15 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,readAppearan
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   (changed?s:s.volatile).emit('city:state',state);
+   const roster=JSON.stringify(state.players.map(p=>[p.id,p.lookRevision]));
+   const rosterChanged=roster!==session.lastRoster;
+   const active=state.players.some(p=>p.mode!=='idle'||p.fishing);
+   const stopped=session.wasActive&&!active;
+   // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
+   // or fishing players retain the original 20 Hz. Membership is reliable.
+   if(!changed&&!rosterChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
+   session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;
+   (changed||rosterChanged||stopped?s:s.volatile).emit('city:state',state);
   }
  }
  const timer=schedule(tick,50);timer?.unref?.();
