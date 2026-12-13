@@ -369,12 +369,22 @@ function create(city){
  fishWorld.stations=[{id:'fish-shop-trade',kind:'fish-trader',x:8,y:4.55,label:'Balıkçı · Alışveriş',direction:'back-left'},{id:'fish-shop-exit',kind:'exit',x:8,y:12.8,label:'Şehre dön'}];
  fishWorld.nearby=p=>fishWorld.stations.filter(s=>Math.hypot(p.x-s.x,p.y-s.y)<= (s.kind==='fish-trader'?1.25:.85)).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
  register({id:'fish-shop-interior',name:'Balıkçı Dükkânı',world:fishWorld,gates:[]});
+ // Oyun Merkezi: same physical layout in local and server-authoritative simulations.
+ const layout=typeof module!=='undefined'&&module.exports?require('./game-center-layout.js'):root.CityGameCenterLayout;
+ const gameObjects=layout.objects.map(o=>({...o,kind:o.kind||'game-furniture'}));
+ const gameWorld={...shopWorld,objects:gameObjects,districtName:()=> 'Oyun Merkezi'};
+ gameWorld.free=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=.65&&y>=.65&&x<=layout.width-.65&&y<=layout.depth-.65&&!gameObjects.some(o=>Math.abs(x-o.x)<o.w/2+R&&Math.abs(y-o.y)<o.h/2+R);
+ gameWorld.move=(p,dx,dy)=>{if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(gameWorld.free(p.x+dx/n,p.y))p.x+=dx/n;if(gameWorld.free(p.x,p.y+dy/n))p.y+=dy/n;}return p;};
+ const kiosk=gameObjects.find(o=>o.kind==='terminal');
+ gameWorld.stations=[{id:'game-center-terminal',kind:'game-terminal',...layout.terminal,label:'Oyunları aç'},{id:'game-center-exit',kind:'exit',...layout.exit,label:'Şehre dön'}];
+ gameWorld.nearby=p=>Math.hypot(p.x-layout.exit.x,p.y-layout.exit.y)<=.85?gameWorld.stations[1]:Math.hypot(Math.max(0,Math.abs(p.x-kiosk.x)-kiosk.w/2),Math.max(0,Math.abs(p.y-kiosk.y)-kiosk.h/2))<=.95?gameWorld.stations[0]:null;
+ register({id:'game-center-interior',name:'Oyun Merkezi',world:gameWorld,gates:[]});
  let pendingShop=null,shopReturn=null;
  function requestShop(p,scene='shop-interior'){
-  if(current.id!=='city'||!['shop-interior','fish-shop-interior'].includes(scene)||!city.free(p.x,p.y))return false;
+  if(current.id!=='city'||!['shop-interior','fish-shop-interior','game-center-interior'].includes(scene)||!city.free(p.x,p.y))return false;
   pendingShop={x:p.x,y:p.y,scene};return true;
  }
- function requestShopExit(){if(!['shop-interior','fish-shop-interior'].includes(current.id)||!shopReturn)return false;pendingShop='exit';return true;}
+ function requestShopExit(){if(!['shop-interior','fish-shop-interior','game-center-interior'].includes(current.id)||!shopReturn)return false;pendingShop='exit';return true;}
  function validate(){for(const s of scenes.values())for(const gate of s.gates){const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y)||!s.world.free(gate.x+gate.w/2,gate.y+gate.h/2)||target.gates.some(g=>bounds(gate.spawn.x,gate.spawn.y,g)))throw Error('Invalid gate '+gate.id);}return true;}
  validate();
  let current=scenes.get('city'),blockedUntil=-Infinity,arrivalAt=-Infinity;
@@ -387,15 +397,15 @@ function create(city){
   else{shopReturn={x:request.x,y:request.y};current=scenes.get(request.scene);p.x=8;p.y=12;}
   arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};
  }
- if(['shop-interior','fish-shop-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
+ if(['shop-interior','fish-shop-interior','game-center-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
  if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
  const changed=current!==target,from=current.id;
  // Client may lose its party connection indoors. Retain an accessible
  // outdoor doorway for a local exit without trusting remote room coordinates.
- if(changed&&['shop-interior','fish-shop-interior'].includes(scene)){
-  const action=scene==='fish-shop-interior'?'fishShop':'shop';
+ if(changed&&['shop-interior','fish-shop-interior','game-center-interior'].includes(scene)){
+  const action=scene==='game-center-interior'?'games':scene==='fish-shop-interior'?'fishShop':'shop';
   const entry=city.objects.find(o=>o.action===action)?.entry;
   shopReturn=entry&&city.free(entry.x,entry.y)?{...entry}:city.free(p.x,p.y)&&from==='city'?{x:p.x,y:p.y}:{x:17,y:16};
   pendingShop=null;
