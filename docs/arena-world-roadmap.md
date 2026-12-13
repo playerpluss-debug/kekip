@@ -71,3 +71,10 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - Prosedürel 3D çevre: 3 şelale ve akan çizgiler, göl yüzeyi dalga/ışıltı shader'ı, nilüferler, kraliyet başlangıç kapısı, çiçek kümeleri, 62 farklı konumda çam/çiçekli ağaç ve 8 bölge dekoru (kristal anıtı veya bölge rengine uygun kulübe). InstancedMesh ile tekrar eden geometriler toplandı.
 - Şato merdiveni ve sıcak pencere detayları, altın kenarlı duraklar ve önden genel bakış kamerası. Dekor adayları önceden ayrılan arsalardan uzak tutulur; dekoratif köprüler rota değildir.
 - Veri ve kod sözdizimi kontrolü yapılıyor; sahnenin gerçek WebGL görüntüsü, su shader'ı ve asset görsel uyumu henüz doğrulanmadı. Nihai sanat kalitesi değildir. Mevcut lobi ve eski Arena, ekonomi, zar, karakterler değişmedi; manuel deploy yapılmadı.
+
+## Büyülü Krallık — Architecture 03
+- `arena-world-architecture.mjs`: ortak geometri/malzeme kullanan ev, villa, malikâne modelleri; sekiz bölge için ayrı renk paleti ve mimari detaylar. 24 bölge/seviye kombinasyonu görsel olarak üretilebilir. Arsa seviyesi boş kalır.
+- Sekiz bölge dekoru güncellendi: Ay Gölü feneri, Şafak Tepeleri dönen yel değirmeni, Kristal Geçit kristal oluşumu, kraliyet/yıldız kuleli malikâneleri, gül bahçesi villası, lavanta ve orman evleri. Bunlar dekor; satın alınabilir arsalarla karıştırılmaz.
+- Göl köprüleri daha ince taş dilimleri, eğimli geçiş, kıvrımlı korkuluklar ve destek ayaklarıyla yenilendi. Ana rota veya durak koordinatları değişmedi.
+- Önizlemede bir mülk durağı seçildiğinde Arsa/Ev/Villa/Malikâne seçicisi açılır; yalnızca seçilen arsaya geçici model koyar. Oyun ekonomisi, fiyatlar ve kalıcı satın alma işlemi yoktur.
+- Kontrol: JavaScript sözdizimi ve sahte Three.js nesneleriyle 8 bölge × 4 görsel seviye, 8 dekor konumu ve 44/24 durak/arsa sayıları doğrulandı. Gerçek WebGL render, boyut/ışık/malzeme görünümü henüz doğrulanmadı. Deploy yapılmadı. Sonraki öncelik gerçek sahne görünümü, çevre kompozisyonu ve eksik sanat kalitesi.
