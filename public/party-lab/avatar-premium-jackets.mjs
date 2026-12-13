@@ -1,0 +1,65 @@
+import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
+import {blendSkinWeights} from './avatar-premium-trim.mjs?v=5';
+// A removable open-front outer garment over a contrasting inner shirt.
+// Preserve the source rig and interpolate skin weights at cut edges.
+const styles=Object.freeze({
+ neon:{base:0x171a2b,cloth:0x363052,sleeve:0x423466,edge:0x27e3d6,inner:0xcac1e4,opening:.09,offset:.014},
+ street:{base:0x444a40,cloth:0x676c59,sleeve:0x545a4b,edge:0xd9b887,inner:0xeee6d5,opening:.20,offset:.018}
+});
+export function jacketCut(id,x,y,z){
+ const s=styles[id];if(!s)throw Error('Unknown jacket');
+ const width=s.opening*(.8+.65*Math.max(0,Math.min(1,y)));
+ return Math.max(Math.abs(x)-width,.10-z);
+}
+function makeGeometry(T,source,id){
+ const style=styles[id],g=source.geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),si=g.getAttribute('skinIndex'),sw=g.getAttribute('skinWeight'),index=g.index;
+ if(!p||!n||!si||!sw)throw Error('Missing jacket source geometry');
+ g.computeBoundingBox();const box=g.boundingBox,c=box.getCenter(new T.Vector3()),s=box.getSize(new T.Vector3());
+ if(Math.min(s.x,s.y,s.z)<1e-7)throw Error('Invalid jacket dimensions');
+ const lift=Math.min(s.x,s.y)*style.offset,base=new T.Color(style.base),cloth=new T.Color(style.cloth),sleeve=new T.Color(style.sleeve),edge=new T.Color(style.edge);
+ const vertices=Array.from({length:p.count},(_,i)=>{
+  const pos=new T.Vector3().fromBufferAttribute(p,i),normal=new T.Vector3().fromBufferAttribute(n,i).normalize();
+  const x=(pos.x-c.x)/(s.x*.5),y=(pos.y-box.min.y)/s.y,z=(pos.z-c.z)/(s.z*.5);
+  return {pos,normal,x,y,z,d:jacketCut(id,x,y,z),joints:[0,1,2,3].map(k=>si.getComponent(i,k)),weights:[0,1,2,3].map(k=>sw.getComponent(i,k))};
+ });
+ const positions=[],joints=[],weights=[],colors=[];
+ function intersect(a,b){
+  const t=a.d/(a.d-b.d),skin=blendSkinWeights([{...a,factor:1-t},{...b,factor:t}]);
+  return {pos:a.pos.clone().lerp(b.pos,t),normal:a.normal.clone().lerp(b.normal,t).normalize(),x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,d:0,...skin};
+ }
+ function emit(v,raised=true,binding=false){
+  const q=v.pos.clone().addScaledVector(v.normal,raised?lift:lift*.12);
+  const hem=Math.max(0,1-v.y/.13),arm=Math.max(0,Math.min(1,(Math.abs(v.x)-.45)/.4));
+  const color=binding?edge:base.clone().lerp(cloth,.68).lerp(sleeve,arm).lerp(base,hem*.7);
+  positions.push(q.x,q.y,q.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
+ }
+ let cutCount=0;
+ for(let i=0;i+2<(index?index.count:p.count);i+=3){
+  const tri=[0,1,2].map(k=>vertices[index?index.getX(i+k):i+k]),poly=[],cut=[];
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3];
+   if(a.d>=0)poly.push(a);
+   if((a.d>=0)!==(b.d>=0)){const v=intersect(a,b);poly.push(v);cut.push(v);}
+  }
+  for(let k=1;k+1<poly.length;k++)for(const v of [poly[0],poly[k],poly[k+1]])emit(v);
+  if(cut.length===2){
+   cutCount++;
+   // The cut opening has physical thickness and a contrasting bound edge.
+   const [a,b]=cut;emit(a,true,true);emit(b,true,true);emit(a,false,true);emit(a,false,true);emit(b,true,true);emit(b,false,true);
+  }
+ }
+ if(!cutCount||!positions.length)throw Error('Jacket opening could not be generated');
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return geometry;
+}
+export function mountPremiumJacket(T,model,ch,id){
+ if(!styles[id]||(id==='neon'?ch!=='gece':ch!=='golge'))throw Error('Invalid jacket character');
+ const source=resolvePremiumGarment(model,ch==='gece'?'Top_continuous_sleeves':'Base_tee');
+ const old=source.material,geometry=makeGeometry(T,source,id);
+ const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:id==='neon'?.59:.82,metalness:.02});
+ const inner=new T.MeshStandardMaterial({color:styles[id].inner,roughness:.85});
+ const mesh=new T.SkinnedMesh(geometry,material);mesh.name=id+'-outer-jacket';mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;
+ source.material=inner;source.parent.add(mesh);
+ let disposed=false;return {mesh,dispose(){if(disposed)return;disposed=true;mesh.removeFromParent();if(source.material===inner)source.material=old;geometry.dispose();material.dispose();inner.dispose();}};
+}
