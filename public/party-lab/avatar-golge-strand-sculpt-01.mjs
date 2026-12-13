@@ -79,7 +79,7 @@ export function buildGolgeStrandSculpt(T,model){
    // Keep the exposed forehead and temples free of the dark backing strip.
    // The actual visible locks define the front silhouette.
    const hairlineBreak=.004*Math.sin(13*a+.3);
-   const limit=1-frontZone*(.12-hairlineBreak)-.07*templeZone;
+   const limit=1-frontZone*(.065-hairlineBreak)-.055*templeZone;
    const r=v*limit,{q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
    // A short feather on the forehead, original gradual blend at the back.
@@ -119,8 +119,8 @@ export function buildGolgeStrandSculpt(T,model){
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:.036)*smooth(.65,1,t);
    const tipClearance=fringe?.006*smooth(.78,1,t):0;
-   const raised=quiff?.095*Math.sin(Math.PI*t)**1.3*(1-smooth(.54,.95,t)):0;
-   const lift=h*(.007+height*thickness*(quiff?.66:.34)-rootSink-tipSink+tipClearance+raised);
+   const raised=quiff?.039*Math.sin(Math.PI*t)**1.5*(1-smooth(.48,.88,t)):0;
+   const lift=h*(.007+height*thickness*(quiff?.43:.34)-rootSink-tipSink+tipClearance+raised);
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3;
@@ -165,25 +165,33 @@ export function buildGolgeStrandSculpt(T,model){
  for(const side of [-1,1])for(let i=0;i<7;i++){
   const z=.66-i*.19,root=[side*(.36+.04*Math.sin(i)),z+.10],
    c1=[side*.55,z+.03],c2=[side*.79,z-.16],
-   end=[side*(.94-.075*Math.abs(z)),z-.24];
+   end=[side*(.86-.12*Math.abs(z)),z-.13];
+  const norm=Math.hypot(...end);if(norm>.98){end[0]*=.98/norm;end[1]*=.98/norm;}
   lock([root,c1,c2,end],.084+.012*Math.sin(i*1.9),.027+.005*Math.cos(i),.15+.02*Math.sin(i),i*.91+side);
  }
- // The main shape is a side-parted, lifted quiff. Roots begin at the exposed
- // hairline, rise into rounded waves and flow diagonally backwards. Ends
- // disappear into the crown instead of hanging over the eyebrows.
+ // Low-density front root locks create a connected base behind the elevated
+ // sweep, while the exposed forehead remains free of a long dark underlay.
+ for(let i=0;i<13;i++){
+  const a=.20+(i+.5)/13*(Math.PI-.40),f=Math.sin(a),x=Math.cos(a);
+  lock([[.21*x,-.10],[.37*x,.24],[.73*x,.70*f],[.91*x,.91*f]],
+    .091+.008*Math.sin(i*1.7),.037+.012*f,.14+.025*Math.sin(i),i*.71,'fringe');
+ }
+ // A continuous overlapping side sweep: long shallow S-curves start
+ // slightly behind the hairline, cross the crown and taper into the back.
+ // Broad roots and a lower crest avoid isolated upright tubes.
  const waves=[
-  [[-.73,.48],[-.65,.52],[-.56,.03],[-.52,-.49],.104,.071],
-  [[-.57,.69],[-.47,.78],[-.32,.20],[-.38,-.57],.125,.102],
-  [[-.36,.84],[-.18,.84],[.00,.35],[-.21,-.62],.134,.128],
-  [[-.10,.92],[.13,.87],[.35,.30],[.02,-.68],.141,.143],
-  [[.16,.90],[.42,.77],[.54,.20],[.23,-.63],.130,.130],
-  [[.40,.79],[.64,.61],[.71,.04],[.45,-.53],.116,.109],
-  [[.61,.59],[.79,.43],[.82,-.08],[.64,-.40],.097,.079]
+  [[-.69,.34],[-.64,.58],[-.36,.33],[-.33,-.47],.112,.067],
+  [[-.54,.62],[-.40,.78],[-.04,.35],[-.14,-.57],.132,.078],
+  [[-.33,.76],[-.14,.85],[.21,.35],[.06,-.63],.143,.088],
+  [[-.10,.83],[.13,.86],[.46,.29],[.26,-.60],.145,.094],
+  [[.13,.82],[.37,.80],[.62,.20],[.45,-.50],.135,.084],
+  [[.35,.73],[.59,.64],[.76,.09],[.60,-.39],.121,.074],
+  [[.55,.56],[.75,.45],[.85,-.01],[.73,-.27],.105,.060]
  ];
- waves.forEach((p,i)=>lock(p.slice(0,4),p[4],p[5],.18+.022*(i%3),i*1.13,'quiff'));
- // Two shorter supporting pieces fill the open part without crossing it.
- lock([[-.67,.32],[-.77,.08],[-.74,-.30],[-.71,-.56]],.084,.054,.16,2.1,'blend');
- lock([[-.49,.42],[-.45,.18],[-.37,-.18],[-.43,-.61]],.075,.046,.17,3.9,'blend');
+ waves.forEach((p,i)=>lock(p.slice(0,4),p[4],p[5],.17+.017*(i%3),i*1.13,'quiff'));
+ // Short supporting waves bridge the crown transition without exposed ends.
+ lock([[-.57,.34],[-.51,.04],[-.42,-.26],[-.38,-.65]],.104,.041,.15,2.1,'blend');
+ lock([[.02,.22],[.14,-.06],[.28,-.35],[.33,-.74]],.106,.043,.16,3.9,'blend');
  const locks=mesh('Independent_Tapered_Locks',xyz,rgb,idx,.74);
  // Each closed lock has its own longitudinal UV. A fine, periodic bump
  // texture follows the sweep of the lock without adding polygon spikes.
