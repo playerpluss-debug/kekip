@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyLook,validLook,collectionLook,optionsFor} from '../public/party-lab/avatar-premium-wardrobe.mjs';
+test('character collections cannot cross equip',()=>{
+ assert.deepEqual(optionsFor('gece','top'),['moonlight','neon']);
+ assert.deepEqual(optionsFor('golge','top'),['guardian','street']);
+ assert.equal(validLook('gece',{...emptyLook(),top:'guardian'}),false);
+ assert.equal(validLook('golge',{...emptyLook(),neck:'moonlight'}),false);
+ assert.throws(()=>collectionLook('golge','neon'));
+});
+test('independent collection parts can mix and be removed',()=>{
+ const look={...emptyLook(),top:'neon',bottom:'moonlight',shoes:'neon',neck:'moonlight'};
+ assert.equal(validLook('gece',look),true);
+ assert.equal(validLook('gece',{...look,neck:'none'}),true);
+ assert.equal(validLook('gece',{...look,skirt:'neon'}),false);
+ assert.equal(validLook('gece',{...look,unknown:'none'}),false);
+});
+test('full collection preset only activates supported slots',()=>{
+ assert.equal(collectionLook('gece','moonlight').skirt,'moonlight');
+ assert.equal(collectionLook('gece','neon').neck,'none');
+ assert.equal(collectionLook('golge','guardian').head,'guardian');
+ assert.equal(collectionLook('golge','street').skirt,'none');
+});

@@ -6514,7 +6514,7 @@ function installHUD(){
  }
  const visuals=settingsGroup('Görünüm'),sound=settingsGroup('Ses'),avatarSettings=settingsGroup('Karakter');
  const onlineSettings=settingsGroup('Çok oyunculu'),onlineToggle=doc.getElementById('cityOnlineToggle')||doc.createElement('button'),onlineStatus=doc.getElementById('cityOnlineStatus')||doc.createElement('output');
- onlineToggle.type='button';onlineToggle.id='cityOnlineToggle';onlineToggle.textContent='Parti şehrine katıl';onlineToggle.setAttribute('aria-pressed','false');
+ onlineToggle.type='button';onlineToggle.id='cityOnlineToggle';onlineToggle.textContent='Çevrimiçi şehre katıl';onlineToggle.setAttribute('aria-pressed','false');
  onlineStatus.id='cityOnlineStatus';onlineStatus.textContent='Tek oyunculu';onlineStatus.setAttribute('role','status');onlineStatus.style.cssText='font-size:12px;color:#e3d6f7;padding:4px';
  onlineToggle.onclick=()=>root.CityOnline?.toggle();onlineSettings.append(onlineToggle,onlineStatus);
 
