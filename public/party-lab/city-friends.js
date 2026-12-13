@@ -9,7 +9,7 @@
   return (Array.isArray(people)?people:[]).filter(a=>cleanName(a?.username)&&Object.hasOwn(ACTIONS,a.state)).map(a=>({username:a.username,state:a.state,online:a.state==='friend'&&online.has(a.username)&&online.get(a.username)!=='offline'}));
  }
  function create({doc=document,fetchImpl=fetch,stopMovement=()=>{},canOpen=()=>true,schedule=setInterval,unschedule=clearInterval}={}){
-  let people=[],presence=[],results=[],tab='friends',active=false,busy=false,epoch=0,searchEpoch=0,timer=null,refreshing=false,presenceTask=null;
+  let people=[],presence=[],results=[],tab='friends',active=false,busy=false,epoch=0,searchEpoch=0,listVersion=0,timer=null,refreshing=false,presenceTask=null;
   const el=(tag,text)=>{const node=doc.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
   const style=el('style');
   style.textContent=`
@@ -58,9 +58,9 @@
   }
   function showError(error){status.textContent=String(error?.message||error);}
   async function pulse(){if(presenceTask)return presenceTask;presenceTask=api('social-pulse',{activity:'home'}).then(data=>{presence=data.friends||[];}).catch(()=>{presence=[];}).finally(()=>{presenceTask=null;render();});return presenceTask;}
-  async function refresh(){if(refreshing||busy||doc.hidden)return;refreshing=true;const token=epoch;try{const data=await api('friends-list');if(token===epoch){people=data.people||[];render();}}catch(e){if(active&&token===epoch)showError(e);}finally{refreshing=false;}}
+  async function refresh(){if(refreshing||busy||doc.hidden)return;refreshing=true;const version=listVersion;try{const data=await api('friends-list');if(version===listVersion){people=data.people||[];render();}}catch(e){if(active&&version===listVersion)showError(e);}finally{refreshing=false;}}
   async function doSearch(){const query=input.value.trim().toLowerCase();if(!/^[a-z0-9_]{2,24}$/.test(query)){status.textContent='En az iki harf veya rakam yaz.';return;}const token=++searchEpoch,session=epoch;status.textContent='';try{const data=await api('friends-search',{query});if(active&&session===epoch&&token===searchEpoch){results=data.people||[];render();}}catch(e){if(active&&session===epoch&&token===searchEpoch)showError(e);}}
-  async function mutate(action,username){if(busy||!active||!cleanName(username))return;busy=true;const token=epoch;searchEpoch++;status.textContent='';render();try{await api('friends-'+action,{username});const data=await api('friends-list');if(token!==epoch)return;people=data.people||[];const newState=people.find(a=>a.username===username)?.state||'none';results=results.map(a=>a.username===username?{...a,state:newState}:a);await pulse();}catch(e){if(token===epoch){showError(e);try{const data=await api('friends-list');if(token===epoch)people=data.people||[];}catch{}}}finally{busy=false;render();}}
+  async function mutate(action,username){if(busy||!active||!cleanName(username))return;busy=true;const token=epoch;searchEpoch++;listVersion++;status.textContent='';render();try{await api('friends-'+action,{username});const data=await api('friends-list');people=data.people||[];if(token!==epoch)return;const newState=people.find(a=>a.username===username)?.state||'none';results=results.map(a=>a.username===username?{...a,state:newState}:a);await pulse();}catch(e){if(token===epoch){showError(e);try{const data=await api('friends-list');if(token===epoch)people=data.people||[];}catch{}}}finally{busy=false;render();}}
   function open(){if(active||!canOpen())return;epoch++;active=true;stopMovement();status.textContent='';dialog.showModal();render();refresh();pulse();}
   function onClose(){epoch++;searchEpoch++;active=false;stopMovement();}
   closeButton.onclick=()=>dialog.close();dialog.addEventListener('close',onClose);button.onclick=open;
