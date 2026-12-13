@@ -208,7 +208,7 @@ function cityEntryNotice(message){notice=message;noticeUntil=performance.now()+3
 function cityIndoorStation(){const a=cityDoorPosition(),serverStation=W.nearby(a),local=W.nearby(p);return serverStation?.kind==='exit'?serverStation:local}
 function requestCityPassage(target,scene,action){
  const online=!!window.CityOnline?.online,at=cityDoorPosition();
- if(!target?.entry||!W.interactionApproach(at,target)){cityEntryNotice('Kapıya biraz daha yaklaş ve E tuşuna bas.');return false;}
+ if(!target?.entry||Math.hypot(at.x-target.entry.x,at.y-target.entry.y)>1.3||!W.interactionApproach(at,target)){cityEntryNotice('Kapıya biraz daha yaklaş ve E tuşuna bas.');return false;}
  const entry=target.entry;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
  if(online){if(!window.CityOnline.shop(action)){cityEntryNotice('Şehir bağlantısı hazır değil. Tekrar E tuşuna bas.');return false;}cityEntryNotice('Binaya giriliyor…');return true;}
  if(!window.CityRegions1601?.requestShop(entry,scene)){cityEntryNotice('Bina girişi açılamadı. Kapıya tekrar yaklaş.');return false;}
@@ -316,7 +316,7 @@ function interact(){
  if(activity){if(cityFishingPilot&&activity.fishingRound){activity.fishingRound.input();return;}if(!requestCitySeatExit())activity=null;frameKey='';return;}
  const target=cityInteractionTarget(),now=performance.now();
  if(!target){cityEntryNotice('Etkileşim için bina kapısına veya nesneye yaklaş.');return;}
- if(target.action==='personalHome'){const entry=W.interactionApproach(cityDoorPosition(),target);if(!entry){cityEntryNotice('Ev kapısına biraz daha yaklaş ve E tuşuna bas.');return;}keys.clear();resetJoy();window.CityOnline?.input(0,0,false);try{window.CityPersonalHome.remember(sessionStorage,target,location.search)}catch{}location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected));return;}
+ if(target.action==='personalHome'){const at=cityDoorPosition(),entry=Math.hypot(at.x-target.entry.x,at.y-target.entry.y)<=1.3?W.interactionApproach(at,target):null;if(!entry){cityEntryNotice('Ev kapısına biraz daha yaklaş ve E tuşuna bas.');return;}keys.clear();resetJoy();window.CityOnline?.input(0,0,false);try{window.CityPersonalHome.remember(sessionStorage,target,location.search)}catch{}location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected));return;}
  if(target.kind==='shoreFishing'){startShoreFishing(target);return;}
  if(target.action==='fish'&&window.CityOnline?.online&&cityFishingPersistent){const shore=cityShoreTarget();if(shore)startShoreFishing(shore);else{notice='Su kıyısına biraz daha yaklaş.';noticeUntil=now+2000;}return;}
  if(target.action==='fishShop'){requestCityPassage(target,'fish-shop-interior','fish-enter');return;}
