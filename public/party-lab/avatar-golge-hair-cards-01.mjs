@@ -103,12 +103,12 @@ export function buildGolgeHairCards(T,model){
    const rear=Math.max(0,-Math.sin(a));
    // Keep backing just behind visible locks; a feathered nape replaces
    // the previous opaque, horizontal cutoff.
-   const limit=1-.16*smooth(.05,.72,fore)-.095*smooth(.05,.85,rear)+.010*Math.sin(9*a+.3)*rear;
+   const limit=1-.16*smooth(.05,.72,fore)-.060*smooth(.05,.85,rear)-.038*rear*Math.cos(a)**2+.006*Math.sin(7*a+.3)*rear;
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*.010);
    const c=dark.clone().lerp(warm,.15);
-   const alpha=1-smooth(.82+.14*fore,1,v);
+   const alpha=1-smooth(.82+.14*fore-.055*smooth(.25,.95,rear),1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -132,33 +132,45 @@ export function buildGolgeHairCards(T,model){
    const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.015)),b=at(Math.min(1,t+.015));
    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
    const root=smooth(0,.22,t),envelope=(.09+.91*root)*(1-.43*smooth(.49,1,t));
-   const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown';
+   const outer=kind==='outer',fringe=kind==='fringe',crown=kind==='crown',nape=kind==='nape';
    const baseLift=.006+lift*Math.sin(Math.PI*t)**.85+(outer?.012:crown?.025:0)*smooth(0,.30,t)*(1-smooth(.72,1,t));
    const variation=.012*Math.sin(phase)*Math.sin(Math.PI*t);
    for(let k=0;k<=cols;k++){
     const u=k/cols,f=2*u-1,offset=f*width*envelope;
-    const {q,d}=point(x-dz/len*offset,z+dx/len*offset);
+    let px=x-dz/len*offset,pz=z+dx/len*offset;
+    // Keep lower rear ribbons inside a smooth fitted perimeter; the
+    // two long hook-shaped side ends must not extend below the nape.
+    if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=.87+.075*rear;const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
+    const {q,d}=point(px,pz);
     const camber=(outer?.028:fringe?.034:crown?.018:.012)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
-    q.addScaledVector(d,h*(baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t)));
+    const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
+    q.addScaledVector(d,h*(nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
     const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f,.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=start+j*(cols+1)+k,b=a+cols+1;idx.push(a,b,a+1,a+1,b,b+1);}
  }
- // Back: two interleaved tiers with unequal endpoints, avoiding one
- // hard horizontal edge or a single hanging strip at the nape.
+ // Short, rounded nape: long rear layers end inside the feathered scalp,
+ // while staggered shallow finishing cards soften the edge.
  for(let i=0;i<28;i++){
-  const a=Math.PI+.05+(i+.5)/28*(Math.PI-.10),r=.88+.105*hash(i+31),bend=.13+.17*hash(i+3);
-  card([[.17*Math.cos(a),-.16+.16*Math.sin(a)],[.39*Math.cos(a-bend),-.13+.36*Math.sin(a-bend)],[.71*Math.cos(a-.12),.72*Math.sin(a-.12)],[r*Math.cos(a),r*Math.sin(a)]],.095+.024*hash(i+8),.032+.014*hash(i+16),.13+.08*hash(i+80),i*.73,'base');
+  const a=Math.PI+.05+(i+.5)/28*(Math.PI-.10),rear=-Math.sin(a);
+  const r=.855+.075*rear+.018*(hash(i+31)-.5),bend=.10+.10*hash(i+3);
+  card([[.17*Math.cos(a),-.16+.16*Math.sin(a)],[.39*Math.cos(a-bend),-.13+.36*Math.sin(a-bend)],[.70*Math.cos(a-.07),.72*Math.sin(a-.07)],[r*Math.cos(a),r*Math.sin(a)]],.083+.017*hash(i+8),.027+.009*hash(i+16),.14+.045*hash(i+80),i*.73,'nape');
+ }
+ for(let i=0;i<16;i++){
+  const a=Math.PI+.19+(i+.5)/16*(Math.PI-.38),rear=-Math.sin(a);
+  const r=.88+.065*rear+.009*Math.sin(i*1.9);
+  card([[.54*Math.cos(a),.54*Math.sin(a)],[.67*Math.cos(a-.05),.67*Math.sin(a-.05)],[.79*Math.cos(a),.79*Math.sin(a)],[r*Math.cos(a),r*Math.sin(a)]],.055+.008*hash(i+183),.013,.16+.026*hash(i+65),i*.93,'nape');
  }
  for(const sign of [-1,1]){
   for(let i=0;i<12;i++){
    const z=.62-i*.111+.028*(hash(i+sign*33)-.5);
    const end=[sign*(.86+.07*hash(i+4)),z-.18-.06*hash(i+7)];
-   const len=Math.hypot(...end);if(len>1.0){end[0]/=len;end[1]/=len;}
-   card([[sign*.28,z+.02],[sign*.51,z+.16],[sign*.76,z+.015],end],.097+.025*hash(i+7),.035+.015*hash(i+20),.15+.07*hash(i+9),i+sign,'base');
+   const isRear=z<-.12,maxR=isRear?.88:1.0;
+   const len=Math.hypot(...end);if(len>maxR){end[0]*=maxR/len;end[1]*=maxR/len;}
+   card([[sign*.28,z+.02],[sign*.51,z+.16],[sign*.76,z+.015],end],.097+.025*hash(i+7),.035+.015*hash(i+20),.15+.07*hash(i+9),i+sign,isRear?'nape':'base');
   }
   // Fan-shaped diagonal flow. The visible part ends behind the frontal
   // curtain; the rear crown follows a separate, irregular whorl.
