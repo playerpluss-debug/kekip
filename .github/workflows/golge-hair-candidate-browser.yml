@@ -1,4 +1,4 @@
-name: Golge refined hair candidate browser review
+name: Golge rear relief and tone candidate browser review
 on:
   push:
     branches: ['lab/golge-blender-hair']
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: golge-refined-card-browser-review
+          name: golge-rear-relief-browser-review
           path: |
             blender-hair-browser-review/
             blender-hair-review/Golge_Orta_Ayrim.glb
