@@ -38,7 +38,8 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
   s.on('city:chat',(request,ack)=>{
    if(!session.joined||isDraining())return fail(ack,'Şehir bağlantısı yok.');
-   const kind=request?.kind,t=now();
+   const kind=request?.kind,t=now(),channel=request?.channel??'nearby';
+   if(!['nearby','general','private'].includes(channel)||(kind==='typing'&&channel!=='nearby'))return fail(ack,'Geçersiz sohbet kanalı.');
    if(kind!=='message'&&kind!=='typing')return fail(ack,'Geçersiz mesaj.');
    let text='';
    if(kind==='message'){
@@ -47,10 +48,10 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
     if(!text||Array.from(text).length>160)return fail(ack,'Mesaj en fazla 160 karakter olabilir.');
     if(t-(session.lastChat??-Infinity)<800)return fail(ack,'Biraz daha yavaş mesaj gönder.');
    }else if(t-(session.lastTyping??-Infinity)<1000)return fail(ack,'Yazıyor bildirimi bekliyor.');
-   const audience=rooms.chatAudience(s.id,8);
-   if(!audience)return fail(ack,'Şehir bağlantısı yok.');
+   const audience=rooms.chatAudience(s.id,8,channel,request.target);
+   if(!audience)return fail(ack,channel==='private'?'Oyuncu artık çevrimiçi değil.':'Şehir bağlantısı yok.');
    if(kind==='message')session.lastChat=t;else session.lastTyping=t;
-   const event={kind,text,sender:audience.sender,scene:audience.scene};
+   const event={kind,text,channel,sender:audience.sender,senderName:audience.senderName,scene:audience.scene,target:audience.target,targetName:audience.targetName};
    for(const id of audience.recipients){const recipient=ns.sockets.get(id);if(sessions.get(recipient)?.joined)recipient.emit('city:chat',event);}
    if(typeof ack==='function')ack({ok:true});
   });
