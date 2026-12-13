@@ -5,6 +5,7 @@ const Regions=require('./public/party-lab/city-regions-1601');
 const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
 const Cosmetics22=require('./public/party-lab/avatar-cosmetics-22');
 function sanitizeLook(ch,selection){return Object.freeze(Object.fromEntries(Object.entries(Cosmetics22.resolve(ch,selection)).map(([slot,item])=>[slot,item.id])));}
+const EMOTES=Object.freeze({wave:2400,clap:2400,cheer:1800,dance:4800});
 const VERSION=1, SPEED=Object.freeze({walk:2.45,run:4.2});
 function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,sessionIdleMs=15000}={}){
  if(typeof roomFor!=='function'||!Number.isSafeInteger(maxPlayers)||maxPlayers<1||maxPlayers>24||!Number.isSafeInteger(sessionIdleMs)||sessionIdleMs<15000||sessionIdleMs>120000)throw Error('Invalid city configuration');
@@ -45,7 +46,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(frameCache&&!scenes){scenes=new Map();frameCache.set(room,scenes);}
   let players=scenes?.get(scene);
   if(!players){
-   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
+   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
    scenes?.set(scene,players);
   }
   return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster:[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}))};
@@ -76,7 +77,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const t=now(),limited=t-p.last<30;
   if(limited&&(b.x!==0||b.y!==0||(!p.input.x&&!p.input.y)))return false;
   if(!limited)p.last=t;
-  const length=Math.max(1,Math.hypot(b.x,b.y));p.input={x:b.x/length,y:b.y/length,run:b.run};p.seq=b.seq;p.seen=t;keepAlive(p.account,p.key);return true;
+  const length=Math.max(1,Math.hypot(b.x,b.y));p.input={x:b.x/length,y:b.y/length,run:b.run};if(p.input.x||p.input.y)p.emote=null;p.seq=b.seq;p.seen=t;keepAlive(p.account,p.key);return true;
  }
  // Resolve every chat channel against current authenticated room membership.
  function chatAudience(id,radius=8,channel='nearby',target=null){
@@ -88,8 +89,13 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const recipients=eligible.filter(a=>channel==='general'||(channel==='private'?(a.id===id||a.id===peer.id):(a.regions.current===scene&&Math.hypot(a.x-p.x,a.y-p.y)<=radius))).map(a=>a.id);
   return {scene,recipients,sender:p.id,senderName:p.name,target:peer?.id||null,targetName:peer?.name||null};
  }
+ function emote(id,kind){
+  const p=members.get(id),t=now();
+  if(!p||roomFor(p.account,p.scope)!==p.key||!Object.hasOwn(EMOTES,kind)||p.fishing||p.mode!=='idle'||p.input.x||p.input.y||t-(p.lastEmote??-Infinity)<800)return false;
+  p.lastEmote=t;p.emote={kind,since:t,until:t+EMOTES[kind]};return true;
+ }
  function fishingPosition(account){const p=members.get(accounts.get(account));return p&&roomFor(account,p.scope)===p.key?{id:p.id,scene:p.regions.current,x:p.x,y:p.y,fishingId:p.fishing?.id??null}:null;}
- function beginFishing(account,id,target,rod,ttl=60000){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.regions.current!=='city'||p.fishing)return false;const actual=World.fishingShoreTarget(p);if(!actual||actual.waterBody!==target.waterBody)return false;p.input={x:0,y:0,run:false};p.mode='idle';p.fishing={id,phase:rod?'cast':'preparing',since:now(),until:now()+ttl,direction:actual.direction,cast:actual.cast,rod:rod||'bamboo_rod'};return true;}
+ function beginFishing(account,id,target,rod,ttl=60000){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.regions.current!=='city'||p.fishing)return false;const actual=World.fishingShoreTarget(p);if(!actual||actual.waterBody!==target.waterBody)return false;p.emote=null;p.input={x:0,y:0,run:false};p.mode='idle';p.fishing={id,phase:rod?'cast':'preparing',since:now(),until:now()+ttl,direction:actual.direction,cast:actual.cast,rod:rod||'bamboo_rod'};return true;}
  function updateFishing(account,id,phase,ttl=60000,rod=null,fish=null){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.fishing?.id!==id||p.regions.current!=='city')return false;if(phase==='cancel'){p.fishing=null;return true;}if(!['cast','idle','reel','failed'].includes(phase))return false;if(phase==='cast'){if(p.fishing.phase!=='preparing')return false;p.fishing.rod=['bamboo_rod','river_rod','ocean_rod'].includes(rod)?rod:'bamboo_rod';}if(phase==='reel'&&fish)p.fishing.fish=fish;p.fishing.phase=phase;p.fishing.since=now();p.fishing.until=now()+ttl;return true;}
  function shop(id,action){
   const p=members.get(id);if(!p||roomFor(p.account,p.scope)!==p.key||p.fishing)return false;
@@ -104,13 +110,14 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    if(!['shop-interior','fish-shop-interior'].includes(p.regions.current)||Math.hypot(p.x-8,p.y-12.8)>.95||!p.regions.requestShopExit())return false;
   }else return false;
   if(!p.regions.advance(p,now(),false))return false;
-  p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;p.avatar22=null;
+  p.emote=null;p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;p.avatar22=null;
   return true;
  }
  function tick(dt){
   if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(.05,dt);const t=now();
   for(const p of members.values()){
    if(roomFor(p.account,p.scope)!==p.key||t-p.seen>sessionIdleMs){leave(p.id);continue;}
+   if(p.emote&&t>=p.emote.until)p.emote=null;
    if(p.fishing&&t>=p.fishing.until)p.fishing=null;
    if(p.fishing?.phase==='cast'&&t-p.fishing.since>=1650){p.fishing.phase='idle';p.fishing.since+=1650;}
    if(p.fishing){p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;continue;}
@@ -129,6 +136,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    }
   }
  }
- return {join,input,tick,view,leave,detach,updateLook,shop,chatAudience,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,detach,updateLook,shop,chatAudience,emote,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
