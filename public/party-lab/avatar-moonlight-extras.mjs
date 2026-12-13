@@ -1,0 +1,54 @@
+// Moonlight preview: a separate skinned overskirt and a removable pendant.
+export function mountMoonlightExtras(T,model){
+ const pants=model.getObjectByName('Pants_continuous_hips_legs'),neck=model.getObjectByName('Neck'),anchor=model.getObjectByName('neck');
+ if(!pants?.isSkinnedMesh||!neck?.isMesh||!anchor?.isBone)throw Error('Moonlight body anchors missing');
+ const source=pants.geometry,p=source.getAttribute('position'),si=source.getAttribute('skinIndex'),sw=source.getAttribute('skinWeight');
+ if(!p||!si||!sw)throw Error('Missing skirt skinning source');
+ source.computeBoundingBox();const b=source.boundingBox,h=b.max.y-b.min.y;
+ // Fit a short overskirt over the existing fitted leggings, using hip slices.
+ const rings=9,segments=48,positions=[],indices=[],joints=[],weights=[],colors=[];
+ const waist=b.max.y-h*.06,hem=b.max.y-h*.35;
+ const center=b.getCenter(new T.Vector3());
+ const silver=new T.Color(0xcbd6ec),plum=new T.Color(0x62437f);
+ const pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis');
+ if(pelvis<0||h<=0)throw Error('Missing pelvis bind joint');
+ for(let j=0;j<=rings;j++){
+  const t=j/rings,y=waist+(hem-waist)*t;
+  let rx=0,rz=0;
+  for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-y)<h*.055){
+   rx=Math.max(rx,Math.abs(p.getX(i)-center.x));rz=Math.max(rz,Math.abs(p.getZ(i)-center.z));
+  }
+  rx=Math.max(rx,(b.max.x-b.min.x)*.43)*(1.06+.16*t);
+  rz=Math.max(rz,(b.max.z-b.min.z)*.40)*(1.08+.18*t);
+  for(let k=0;k<=segments;k++){
+   const a=k/segments*Math.PI*2,pleat=1+.035*t*Math.cos(a*12),x=center.x+rx*Math.cos(a)*pleat,z=center.z+rz*Math.sin(a)*pleat;
+   positions.push(x,y,z);
+   // Stable rigid hip attachment for the waist; blend lower rows to nearby
+   // original garment weights, preserving the animated source skeleton.
+   let nearest=0,best=Infinity;
+   for(let i=0;i<p.count;i++){
+    const d=(p.getX(i)-x)**2+(p.getY(i)-y)**2+(p.getZ(i)-z)**2;
+    if(d<best){best=d;nearest=i;}
+   }
+   const blend=t*.65,m=new Map([[pelvis,1-blend]]);
+   for(let c=0;c<4;c++){const id=si.getComponent(nearest,c);m.set(id,(m.get(id)||0)+blend*sw.getComponent(nearest,c));}
+   const top=[...m].sort((a,b)=>b[1]-a[1]).slice(0,4);while(top.length<4)top.push([0,0]);
+   const sum=top.reduce((v,x)=>v+x[1],0)||1;
+   joints.push(...top.map(x=>x[0]));weights.push(...top.map(x=>x[1]/sum));
+   const color=j===0||j===rings?silver:plum;colors.push(color.r,color.g,color.b);
+   if(j<rings&&k<segments){const i=j*(segments+1)+k,n=i+segments+1;indices.push(i,n,i+1,i+1,n,n+1);}
+  }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
+ const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide});
+ const skirt=new T.SkinnedMesh(geo,cloth);skirt.name='Moonlight_overskirt';skirt.position.copy(pants.position);skirt.quaternion.copy(pants.quaternion);skirt.scale.copy(pants.scale);skirt.bindMode=pants.bindMode;skirt.bind(pants.skeleton,pants.bindMatrix);skirt.frustumCulled=false;
+ const chain=new T.Group();chain.name='Moonlight_necklace';chain.matrixAutoUpdate=false;
+ model.updateMatrixWorld(true);chain.matrix.copy(anchor.matrixWorld).invert().multiply(neck.matrixWorld);
+ neck.geometry.computeBoundingBox();const nb=neck.geometry.boundingBox,nc=nb.getCenter(new T.Vector3()),ns=nb.getSize(new T.Vector3());
+ const metal=new T.MeshStandardMaterial({color:0xdce1f3,metalness:.78,roughness:.27}),gem=new T.MeshStandardMaterial({color:0xbca3ff,metalness:.25,roughness:.2});
+ const ringGeo=new T.TorusGeometry(1,.045,8,48),pendantGeo=new T.OctahedronGeometry(.009);
+ const ring=new T.Mesh(ringGeo,metal);ring.rotation.x=Math.PI/2;ring.scale.set(ns.x*.56,ns.z*.56,1);ring.position.set(nc.x,nb.min.y+ns.y*.42,nc.z);chain.add(ring);
+ const pendant=new T.Mesh(pendantGeo,gem);pendant.position.set(nc.x,ring.position.y-.013,nc.z+ns.z*.58);pendant.scale.set(.8,1.5,.65);chain.add(pendant);
+ pants.parent.add(skirt);anchor.add(chain);
+ let disposed=false;return {skirt,chain,dispose(){if(disposed)return;disposed=true;skirt.removeFromParent();chain.removeFromParent();for(const g of [geo,ringGeo,pendantGeo])g.dispose();for(const m of [cloth,metal,gem])m.dispose();}};
+}
