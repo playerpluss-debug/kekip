@@ -1,8 +1,8 @@
 // Character-scoped, independently selectable collection slots.
 import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=4';
-import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=2';
-import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=4';
-import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=8';
+import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=3';
+import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=5';
+import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=9';
 import {mountPremiumTrim} from './avatar-premium-trim.mjs?v=5';
 import {mountPremiumGlasses} from './avatar-premium-glasses.mjs?v=4';
 import {mountExtraAccessory} from './avatar-premium-extra-accessories.mjs?v=10';
