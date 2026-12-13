@@ -1,12 +1,11 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 5,
+  "iteration": 6,
   "scope": [
-    "short rounded nape",
-    "16 shallow finishing cards",
-    "shorter rear side endpoints",
-    "feathered scalp transition",
-    "unchanged frontal and crown card paths"
+    "extended central nape coverage",
+    "24 overlapping close-fitted nape fill cards",
+    "preserved front and crown",
+    "rear and side profile visual checks"
   ],
   "visualApproval": false
 }
