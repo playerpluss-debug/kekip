@@ -63,7 +63,9 @@ export function mountPremiumPrototype(T,model,ch,id,{slots=['top','bottom','shoe
    for(let i=0;i<v.count;i++){
     const x=(p.getX(i)-c.x)/(s.x*.5),y=clamp((p.getY(i)-b.min.y)/s.y),z=(p.getZ(i)-c.z)/(s.z*.5);
     const [a,d,e]=garmentVertex(id,part,x,y,z);v.setXYZ(i,c.x+a*s.x*.5,b.min.y+d*s.y,c.z+e*s.z*.5);
-    const col=colors[garmentPanel(id,part,x,y,z)];rgb.set([col.r,col.g,col.b],i*3);
+    const col=colors[0].clone();
+    const panelBlend=part==='top'?.20*smooth(.55,.95,y):part==='bottom'?.12*smooth(.3,.85,y):.10*smooth(.2,.9,y);
+    col.lerp(colors[1],panelBlend);rgb.set([col.r,col.g,col.b],i*3);
    }
    g.setAttribute('color',new T.BufferAttribute(rgb,3));v.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
    const mat=own(new T.MeshStandardMaterial({vertexColors:true,roughness:part==='left'||part==='right'?.55:.78,metalness:id==='guardian'?.13:.03}));
