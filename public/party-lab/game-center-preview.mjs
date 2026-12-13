@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {games} from './game-center-games.mjs';
+import {createGameCenterPanel} from './game-center-panel.mjs?v=1';
 const status=document.querySelector('#status'), host=document.querySelector('#view');
 const response=await fetch('./game-center-layout.json');if(!response.ok)throw Error('Room layout unavailable');
 const layout=await response.json();
@@ -75,10 +75,9 @@ const loader=new GLTFLoader(),models=new Map();let ready=0,missing=[];
 function get(asset){if(!models.has(asset))models.set(asset,loader.loadAsync('./game-center-assets/'+asset+'.glb').then(r=>r.scene));return models.get(asset);}
 async function furniture(o){try{const source=await get(o.asset),model=source.clone(true),pivot=new T.Group();pivot.add(model);model.rotation.y=o.yaw||0;pivot.updateMatrixWorld(true);const bound=new T.Box3().setFromObject(pivot),size=bound.getSize(new T.Vector3()),center=bound.getCenter(new T.Vector3());const scale=Math.min(o.w/Math.max(.001,size.x),o.h/Math.max(.001,size.z),o.height/Math.max(.001,size.y));if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid asset size');model.position.sub(center);model.position.y+=size.y/2;pivot.scale.setScalar(scale);pivot.position.set(o.x,.06,o.y);if(o.tint)model.traverse(m=>{if(!m.isMesh)return;const recolor=old=>{const copy=old.clone();if(copy.color&&/carpet|wood/i.test(old.name||''))copy.color.set(o.tint);copy.roughness=.86;copy.metalness=0;return copy};m.material=Array.isArray(m.material)?m.material.map(recolor):recolor(m.material);});model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});world.add(pivot);ready++;}catch(error){missing.push(o.id);console.warn('Optional asset',o.id,error);box(world,o.w,.45,o.h,o.x,.23,o.y,palette.panel);}}
 for(const o of layout.objects.filter(o=>o.kind==='arcade'))arcade(o);
-const dialog=document.querySelector('#game-terminal'),openButton=document.querySelector('#terminal-open'),gameList=document.querySelector('#game-list');
-for(const game of games){const a=document.createElement('a'),label=document.createElement('strong'),category=document.createElement('small');a.href=game.href;a.dataset.gameId=game.id;label.textContent=game.title;category.textContent=game.category;a.append(label,category);gameList.append(a);}
-function openGames(){if(!dialog.open)dialog.showModal();}
-openButton.onclick=openGames;document.querySelector('#game-close').onclick=()=>dialog.close();
+const openButton=document.querySelector('#terminal-open'),panelUI=createGameCenterPanel({dialog:document.querySelector('#game-terminal')});
+function openGames(){panelUI.open();}
+openButton.onclick=openGames;
 const raycaster=new T.Raycaster(),pointer=new T.Vector2();
 function terminalHit(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(terminal.children,true);return hits.some(h=>h.point.y>.16);}
 renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=terminalHit(e)?'pointer':'default';});
