@@ -3,7 +3,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.modul
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
 import {idlePose as golgeIdlePose} from './avatar30-motion.mjs';
-import {createCityEmotes,EMOTE_CLIPS} from './avatar30-city-emotes.mjs?v=1';
+import {createCityEmotes,EMOTE_CLIPS} from './avatar30-city-emotes.mjs?v=2-mixamo';
 // Convert authoritative network phase age to the same animation timings used locally.
 export function remoteFishingPose(net,profiles){
  const age=Math.max(0,Number(net?.age)||0),phase=net?.phase,rod=net?.rod||'bamboo_rod';
@@ -42,7 +42,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  // ready. Yield between calibration stages so the city remains responsive.
  async function prepareNativeActor(rig,id,job){
   const alive=()=>!disposed&&pending.get(id)===job&&!job.controller.signal.aborted;
-  // Optional clip registry is empty until genuine Mixamo files are approved.
+  // Register supplied clips; retargeting is lazy on the first emote.
   if(Object.keys(EMOTE_CLIPS).length)try{rig.socialEmotes=createCityEmotes(rig);}catch(error){stats.emoteError=String(error);}
   if(id==='local')for(const prepare of [prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]){
    await new Promise(resolve=>setTimeout(resolve,0));
