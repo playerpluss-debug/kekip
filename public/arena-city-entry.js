@@ -12,7 +12,7 @@
  const forms=el('div','cae-forms');
  function card(form,icon,heading,copy,button){form.className='cae-card';form.querySelector('h2').textContent=heading;form.prepend(el('div','cae-icon',icon));const p=el('p','cae-copy',copy);form.querySelector('h2').after(p);form.querySelector('button[type=submit]').textContent=button;return form}
  forms.append(card(create,'＋','Oda Oluştur','Kendi Arena lobini kur, arkadaşlarını davet et.','Oda Oluştur'),card(join,'↗','Odaya Katıl','Arkadaşının paylaştığı 5 karakterli oda kodunu gir.','Odaya Katıl'));
- const input=document.getElementById('arenaCode');input.placeholder='Örn. ABC23';input.pattern='[A-Za-z2-9]{5}';input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5)});
+ const input=join.querySelector('#arenaCode');input.placeholder='Örn. ABC23';input.pattern='[A-Za-z2-9]{5}';input.addEventListener('input',()=>{input.value=input.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5)});
  const footer=directory.querySelector('.kl-directory-footer');footer?.remove();directory.className='cae-directory';directory.querySelector('h2').textContent='Açık Odalar';
  const message=el('p','cae-message');message.setAttribute('role','status');
  entry.replaceChildren(intro,forms,directory,message);entry.className='cae-content';pane.append(entry);hall.append(heading,pane);document.body.append(hall);
