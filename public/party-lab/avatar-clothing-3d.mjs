@@ -6,6 +6,29 @@ export const CLOTHING_COLORS=Object.freeze({
 export const CLOTHING_SLOTS=Object.freeze({top:'Üst',bottom:'Alt',shoes:'Ayakkabı'});
 const PROFILES={gece:{top:['Top_continuous_sleeves'],bottom:['Pants_continuous_hips_legs'],shoes:['Shoe_L','Shoe_R']},golge:{top:['Base_tee'],bottom:['Base_shorts'],shoes:['L_shoe','R_shoe']}};
 const defaults=()=>({top:'original',bottom:'original',shoes:'original'});
+ // Free color combinations; not premium items or ownership grants.
+ export const BASE_CLOTHING_PRESETS=Object.freeze({
+  gece:Object.freeze([
+   Object.freeze({id:'lavender',label:'Lavanta',colors:Object.freeze({top:'lavender',bottom:'plum',shoes:'ivory'})}),
+   Object.freeze({id:'rose',label:'Gül & Kum',colors:Object.freeze({top:'rose',bottom:'sand',shoes:'ivory'})}),
+   Object.freeze({id:'night',label:'Gece Mavisi',colors:Object.freeze({top:'navy',bottom:'black',shoes:'denim'})})
+  ]),
+  golge:Object.freeze([
+   Object.freeze({id:'urban',label:'Şehir',colors:Object.freeze({top:'black',bottom:'denim',shoes:'ivory'})}),
+   Object.freeze({id:'forest',label:'Adaçayı',colors:Object.freeze({top:'sage',bottom:'sand',shoes:'black'})}),
+   Object.freeze({id:'midnight',label:'Gece',colors:Object.freeze({top:'plum',bottom:'black',shoes:'navy'})})
+  ])
+ });
+ export function applyBaseClothingPreset(control,ch,id){
+  const preset=BASE_CLOTHING_PRESETS[ch]?.find(p=>p.id===id);
+  if(!preset)throw Error('Geçersiz hazır kombin.');
+  const slots=control.available(),before=control.look;
+  if(!Object.keys(CLOTHING_SLOTS).every(slot=>slots.includes(slot)))throw Error('Kombin için üç temel parça gerekli.');
+  try{for(const slot of slots)control.set(slot,preset.colors[slot]);}
+  catch(error){for(const slot of slots)try{control.set(slot,before[slot]);}catch{}throw error;}
+  return control.look;
+ }
+
 const valid=(ch,look)=>['gece','golge'].includes(ch)&&look&&Object.keys(CLOTHING_SLOTS).every(k=>typeof look[k]==='string'&&Object.hasOwn(CLOTHING_COLORS,look[k]));
 const KEY='kekip.city.clothing.v1';
 export function readClothing(ch,storage){
