@@ -31,6 +31,6 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75}){
   s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{if(match.tick())broadcast();},intervalMs);timer.unref?.();
- return {close(){clearInterval(timer);for(const s of connections.values())s.disconnect(true);connections.clear();}};
+ return {publish:broadcast,close(){clearInterval(timer);for(const s of connections.values())s.disconnect(true);connections.clear();}};
 }
 module.exports={attachBoardSync};
