@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('../public/party-lab/home-studio.html',import.meta.url),'utf8');
+const start=html.indexOf('const NAV_STEP='),end=html.indexOf('const obstacles=',start);
+assert.ok(start>=0&&end>start);
+const {walkable,findRoute}=new Function(html.slice(start,end)+';return {walkable,findRoute}')();
+const wall=[{minX:-.5,maxX:.5,minZ:-.6,maxZ:.6}];
+test('avatar radius prevents furniture penetration and leaving room',()=>{assert.equal(walkable(0,0,wall),false);assert.equal(walkable(-.6,0,wall),false);assert.equal(walkable(-2,0,wall),true);assert.equal(walkable(4.85,0,[]),false)});
+test('click navigation detours around furniture',()=>{const p=findRoute({x:-2,z:0},{x:2,z:0},wall);assert.ok(p.length>2);assert.deepEqual(p.at(-1),{x:2,z:0});assert.ok(p.every(n=>walkable(n.x,n.z,wall)))});
+test('blocked destinations and disconnected room halves are rejected',()=>{assert.equal(findRoute({x:-2,z:0},{x:0,z:0},wall),null);assert.equal(findRoute({x:-2,z:0},{x:2,z:0},[{minX:-.5,maxX:.5,minZ:-4,maxZ:4}]),null)});
+test('clear path uses direct destination',()=>{assert.deepEqual(findRoute({x:-2,z:-2},{x:2,z:-2},wall),[{x:2,z:-2}])});

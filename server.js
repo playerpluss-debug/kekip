@@ -61,6 +61,7 @@ function sameOriginSocket(req, done) {
   catch { return done(null,false); }
 }
 const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024 });
+const homeLive=require('./home-live').attachHomeLive(io,accounts,{isDraining:()=>draining});
 // Avatar Life beta: opt-in only.
 const avatarLife = process.env.KEKIP_AVATAR_LIFE_ENABLED === 'true'
  ? require('./avatar-life').attachAvatarLife(io, accounts, {isDraining:()=>draining}) : null;
@@ -75,9 +76,9 @@ app.use(async (req,res,next)=>{
  if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
- const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/city.html?avatar22=1','/party-lab/city.html?avatar30=1','/party-lab/avatar-core-22-lab.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1','/party-lab/gece-inspection.html','/party-lab/gece-mixamo-walk.html','/party-lab/city.html?gece3d=1&mixamowalk=1','/party-lab/city.html?avatar30=1&mixamowalk=1','/party-lab/avatar30.html','/party-lab/cosmetic-audit.html','/party-lab/fishing-preview.html','/party-lab/city.html?fishpilot=1','/party-lab/city.html?fishrewards=1','/party-lab/city.html?facecore=1','/party-lab/cosmetic-studio.html'];
+ const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/city.html?avatar22=1','/party-lab/city.html?avatar30=1','/party-lab/avatar-core-22-lab.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1','/party-lab/gece-inspection.html','/party-lab/gece-mixamo-walk.html','/party-lab/city.html?gece3d=1&mixamowalk=1','/party-lab/city.html?avatar30=1&mixamowalk=1','/party-lab/avatar30.html','/party-lab/cosmetic-audit.html','/party-lab/fishing-preview.html','/party-lab/city.html?fishpilot=1','/party-lab/city.html?fishrewards=1','/party-lab/city.html?facecore=1','/party-lab/cosmetic-studio.html','/party-lab/home-studio.html','/party-lab/home-studio.html?account=1'];
  const returnLab=welcome&&motionLabs.includes(req.query.next)?req.query.next:'/';
- const requestedLab=pathname==='/party-lab/city.html'&&req.query.facecore==='1'?pathname+'?facecore=1':pathname==='/party-lab/city.html'&&req.query.fishrewards==='1'?pathname+'?fishrewards=1':pathname==='/party-lab/city.html'&&req.query.fishpilot==='1'?pathname+'?fishpilot=1':pathname==='/party-lab/city.html'&&req.query.mixamowalk==='1'?pathname+(req.query.avatar30==='1'?'?avatar30=1&mixamowalk=1':'?gece3d=1&mixamowalk=1'):pathname==='/party-lab/city.html'&&req.query.avatar30==='1'?pathname+'?avatar30=1':pathname==='/party-lab/city.html'&&req.query.avatar22==='1'?pathname+'?avatar22=1':(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
+ const requestedLab=pathname==='/party-lab/home-studio.html'&&req.query.account==='1'?pathname+'?account=1':pathname==='/party-lab/city.html'&&req.query.facecore==='1'?pathname+'?facecore=1':pathname==='/party-lab/city.html'&&req.query.fishrewards==='1'?pathname+'?fishrewards=1':pathname==='/party-lab/city.html'&&req.query.fishpilot==='1'?pathname+'?fishpilot=1':pathname==='/party-lab/city.html'&&req.query.mixamowalk==='1'?pathname+(req.query.avatar30==='1'?'?avatar30=1&mixamowalk=1':'?gece3d=1&mixamowalk=1'):pathname==='/party-lab/city.html'&&req.query.avatar30==='1'?pathname+'?avatar30=1':pathname==='/party-lab/city.html'&&req.query.avatar22==='1'?pathname+'?avatar22=1':(pathname==='/party-lab/city-bench-old.html'||pathname==='/party-lab/city-bench-new.html')&&req.query.night==='1'?pathname+'?night=1':pathname;
  const loginTarget=motionLabs.includes(requestedLab)?'/welcome.html?next='+encodeURIComponent(requestedLab):'/welcome.html';
  const worker=['/avatar-portrait-gece.html','/avatar-portrait-golge.html'].includes(pathname);
  res.set('Cache-Control','no-store');
@@ -258,6 +259,7 @@ const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.sc
 app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:gameMotion.length===motionScenes.scenes.length}));
 function disconnectSession(token){
  if(!token)return;
+ homeLive.disconnectSession(token);
  avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);cityMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
  lateAnswer.disconnectSession(token);
  lobbyVoice.disconnectSession(token);
@@ -269,7 +271,7 @@ function disconnectSession(token){
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onAvatar22Changed(id,ch,selection){cityMotion?.updateLook(id,ch,selection);},onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);cityMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{adminBattleSnapshot,disconnectSession,onHomeInviteRevoked:id=>homeLive.revoke(id),onAvatar22Changed(id,ch,selection){cityMotion?.updateLook(id,ch,selection);},onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{homeLive.disconnectAccount(id);avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);cityMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 require('./city-fishing-book').attachCityFishingBook(app,accounts);
 require('./city-inventory').attachCityInventory(app,accounts);
@@ -643,6 +645,7 @@ async function startServer(){
   const timer=setInterval(()=>void checkpoints.flush(),2000);timer.unref?.();
   process.once('SIGTERM',async()=>{
    draining=true;
+   homeLive.close();
    clearInterval(timer);
    server.close();
    const deadline=setTimeout(()=>process.exit(0),4000);
