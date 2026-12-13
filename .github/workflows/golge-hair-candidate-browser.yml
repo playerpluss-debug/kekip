@@ -1,4 +1,4 @@
-name: Golge roadmap revision 2 of 3
+name: Golge roadmap final revision 3 of 3
 on:
   push:
     branches: ['lab/golge-blender-hair']
@@ -19,12 +19,12 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: golge-roadmap-r1-review
-          run-id: 49092814521
+          name: golge-roadmap-r2-review
+          run-id: 49093112403
           github-token: ${{ github.token }}
           path: prior-candidate/
       - run: python3 -m pip install numpy pillow
-      - run: mkdir -p blender-hair-review && python3 scripts/golge-roadmap-r2.py prior-candidate/blender-hair-review/Golge_Orta_Ayrim.glb blender-hair-review/Golge_Orta_Ayrim.glb
+      - run: mkdir -p blender-hair-review && python3 scripts/golge-roadmap-r3.py prior-candidate/blender-hair-review/Golge_Orta_Ayrim.glb blender-hair-review/Golge_Orta_Ayrim.glb
       - run: python3 scripts/golge-hair-glb-audit.py blender-hair-review/Golge_Orta_Ayrim.glb
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
       - run: npx playwright install chromium
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: golge-roadmap-r2-review
+          name: golge-roadmap-r3-review
           path: |
             blender-hair-browser-review/
             blender-hair-review/Golge_Orta_Ayrim.glb
