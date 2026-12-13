@@ -60,20 +60,20 @@ export function buildGolgeCurls(T,model){
  // Staggered spiral distribution covers the crown, with shorter curls
  // near the temples and a few uneven curls at the front hairline.
  const locks=[];
- for(let i=0;i<67;i++){
+ for(let i=0;i<112;i++){
   const a=i*2.39996323+.13*(hash(i+30)-.5);
-  const r=.79*Math.sqrt((i+.4)/67);
-  locks.push({x:r*Math.cos(a),z:r*Math.sin(a),size:.112+.043*hash(i+13),a:TAU*hash(i+92),hand:hash(i+63)>.45?1:-1,seed:i});
+  const r=.84*Math.sqrt((i+.4)/112);
+  locks.push({x:r*Math.cos(a),z:r*Math.sin(a),size:.087+.026*hash(i+13),a:TAU*hash(i+92),hand:hash(i+63)>.45?1:-1,seed:i});
  }
- for(let i=0;i<9;i++){
-  const x=-.61+i*.152,z=Math.sqrt(.87*.87-x*x)-.016*hash(i+180);
-  locks.push({x,z,size:.105+.026*hash(i+184),a:TAU*hash(i+190),hand:i%2?1:-1,seed:80+i});
+ for(let i=0;i<14;i++){
+  const x=-.66+i*.101,z=Math.sqrt(.87*.87-x*x)-.035*hash(i+180);
+  locks.push({x,z,size:.084+.018*hash(i+184),a:TAU*hash(i+190),hand:i%2?1:-1,seed:150+i});
  }
  const envelope=(x,z)=>{
-  const r=Math.hypot(x,z),edge=1-smooth(.67,1.00,r);
+  const r=Math.hypot(x,z),edge=1-smooth(.66,1.04,r);
   let relief=0;
-  for(const p of locks){const d=Math.hypot(x-p.x,z-p.z)/p.size;if(d<1.25)relief=Math.max(relief,.029*(1-smooth(.12,1.25,d)));}
-  return .013+edge*(.070+.023*smooth(-.4,.7,z)+relief);
+  for(const p of locks){const d=Math.hypot(x-p.x,z-p.z)/p.size;if(d<1.25)relief=Math.max(relief,.018*(1-smooth(.12,1.25,d)));}
+  return .014+edge*(.080+.018*smooth(-.4,.7,z)+relief);
  };
  function texture(w,ht,fn){
   const data=new Uint8Array(w*ht*4);
@@ -83,7 +83,7 @@ export function buildGolgeCurls(T,model){
  const scalpMap=texture(512,256,(u,v)=>{
   const x=u*192,y=v*112,k=Math.floor(x)+Math.floor(y)*193;
   const dot=Math.exp(-((x-Math.floor(x)-.5)**2+(y-Math.floor(y)-.5)**2)/.12);
-  return [.77-.21*dot+.085*(hash(k+142)-.5)+.04*Math.sin(x*2+y*3),1];
+  return [.80-.28*dot+.13*(hash(k+142)-.5)+.05*Math.sin(x*2+y*3),1];
  });
  scalpMap.wrapS=T.RepeatWrapping;
  const curlMap=texture(128,256,(u,t)=>{
@@ -113,9 +113,9 @@ export function buildGolgeCurls(T,model){
    const limit=1+.095*smooth(.18,.95,rear)-.06*fore;
    const x=v*limit*Math.cos(a),z=v*limit*Math.sin(a),{q,d}=point(x,z);
    q.addScaledVector(d,h*envelope(x,z));
-   const fade=smooth(.68,1,v)*(1-.88*fore);
-   const color=dark.clone().lerp(warm,.10+.27*fade);
-   const alpha=1-smooth(.89+.06*rear+.055*fore,1,v);
+   const fade=smooth(.60,1,v)*(1-.88*fore);
+   const color=dark.clone().lerp(warm,.15+.38*fade);
+   const alpha=1-smooth(.77+.15*rear+.19*fore,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(color.r,color.g,color.b,alpha);uv.push(k/cols,v);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const a=j*(cols+1)+k,b=a+cols+1;const dst=j/rows<.86?core:edge;dst.push(a,b,a+1,a+1,b,b+1);}
@@ -127,25 +127,25 @@ export function buildGolgeCurls(T,model){
  // have different directions, radii and inner ends, rather than rows of
  // straight leaf-shaped cards. All roots sit on the continuous scalp.
  {
-  const xyz=[],rgb=[],uv=[],idx=[],rows=36,cols=8;
+  const xyz=[],rgb=[],uv=[],idx=[],rows=26,cols=6;
   for(const p of locks){
    const start=xyz.length/3;
    const at=t=>{
-    const a=p.a+p.hand*TAU*(1.10+.17*hash(p.seed+519))*t;
-    const r=p.size*(.93-.64*t);
+    const a=p.a+p.hand*TAU*(.78+.35*hash(p.seed+519))*t;
+    const r=p.size*(.98-.79*t);
     return [p.x+r*Math.cos(a),p.z+r*Math.sin(a)];
    };
    for(let j=0;j<=rows;j++){
     const t=j/rows,[x,z]=at(t),a=at(Math.max(0,t-.01)),b=at(Math.min(1,t+.01));
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
-    const width=p.size*(.37+.08*hash(p.seed+72))*(.48+.52*smooth(0,.16,t))*(1-.58*smooth(.73,1,t));
+    const width=p.size*(.40+.08*hash(p.seed+72))*(.48+.52*smooth(0,.16,t))*(1-.58*smooth(.73,1,t));
     for(let k=0;k<=cols;k++){
      const u=k/cols,f=u*2-1;
      const px=x-dz/len*f*width,pz=z+dx/len*f*width,{q,d}=point(px,pz);
-     const lift=(.024+.022*hash(p.seed+401))*smooth(0,.20,t)*(1-.60*smooth(.80,1,t));
-     const ridge=.040*(1-f*f)*Math.sin(Math.PI*t)**.55;
+     const lift=(.014+.012*hash(p.seed+401))*smooth(0,.20,t)*(1-.60*smooth(.80,1,t));
+     const ridge=.020*(1-f*f)*Math.sin(Math.PI*t)**.75;
      q.addScaledVector(d,h*(envelope(px,pz)+.008+lift+ridge));
-     const color=dark.clone().lerp(warm,.14+.07*hash(p.seed+223)+.028*(1-f*f)+.022*Math.sin(t*4));
+     const color=dark.clone().lerp(warm,.16+.045*hash(p.seed+223)+.021*(1-f*f)+.012*Math.sin(t*4));
      xyz.push(q.x,q.y,q.z);rgb.push(color.r,color.g,color.b,1);uv.push(u,t);
     }
    }
