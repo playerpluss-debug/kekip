@@ -37,6 +37,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci
       - run: npm install --no-save --package-lock=false socket.io-client@4.8.1
       - run: node scripts/personal-home-postgres.cjs
