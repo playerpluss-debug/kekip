@@ -40,5 +40,10 @@
   }
   return {open,get active(){return dialog.open;}};
  }
- return {list,nearby,create,sites};
+ function drawMarker(g,x,y,zoom,name){
+  g.save();g.textAlign='center';g.textBaseline='middle';g.font='600 12px system-ui';const w=Math.max(76,g.measureText(name).width+20),top=y-55*zoom;
+  g.fillStyle='#281e3aee';g.strokeStyle='#c9b1f6';g.lineWidth=1;g.beginPath();g.roundRect(x-w/2,top-15,w,30,9);g.fill();g.stroke();
+  g.fillStyle='#f5eeff';g.fillText(name,x,top);g.beginPath();g.moveTo(x-5,top+15);g.lineTo(x,top+22);g.lineTo(x+5,top+15);g.fillStyle='#c9b1f6';g.fill();g.restore();
+ }
+ return {list,nearby,create,sites,drawMarker};
 });
