@@ -1,12 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 11,
+  "iteration": 12,
   "scope": [
-    "approved geometry untouched",
-    "reversible clipping for guardian and street headwear",
-    "hat-first and hair-first selection",
-    "hat removal",
-    "local color persistence"
+    "approved geometry frozen",
+    "account and local hair mount order",
+    "account outfit headwear clipping and restoration",
+    "walking head attachment across 12 poses",
+    "studio walk run jump seated with and without hat",
+    "dye shader preserved in weather pass"
   ],
   "visualApproval": true
 }
