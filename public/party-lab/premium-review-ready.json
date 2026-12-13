@@ -1,10 +1,12 @@
 {
-  "revision": "golge-hair-reset",
-  "iteration": 0,
+  "revision": "golge-crop-01",
+  "iteration": 2,
   "scope": [
-    "Gölge hairless baseline",
-    "Gece hair preserved",
-    "original hats preserved"
+    "isolated crop preview",
+    "five camera angles",
+    "hair removal",
+    "character switching",
+    "no city save"
   ],
   "visualApproval": false
 }
