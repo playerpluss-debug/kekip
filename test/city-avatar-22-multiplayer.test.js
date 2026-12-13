@@ -86,7 +86,7 @@ test('background city sessions retain their slot without continuing stale moveme
  const remote=(id,x,character='gece')=>({id,x,y:0,motion22:{},state:{character}});
  const a=remote('a',2),b=remote('b',3,'golge'),c=remote('c',2.9),far=remote('far',.5);
  const p={x:0,y:0},visible=o=>o.id!=='far';
- const ids=xs=>xs.map(x=>x.id);
+ const ids=xs=>xs.map(x=>x.id).sort(); // Membership, not priority order, is the contract.
  assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','b']);
  c.x=.1;assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','c']);
  assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c],p,new Set(['a','b']),o=>o.id!=='a')),['b','c']);

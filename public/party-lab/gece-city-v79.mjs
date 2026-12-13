@@ -490,20 +490,24 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    const palette=[0,0,0];
    for(const i of skin)for(let k=0;k<3;k++)palette[k]+=base[i*hc.itemSize+k]/Math.max(1,skin.length);
    const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+   const sampleCache=new Map();
    function sample(q){
+    const sampleKey=key(q.x,q.y,q.z),cached=sampleCache.get(sampleKey);if(cached)return cached;
     const [x,y,z]=cell(q.x,q.y,q.z);let total=0,rr=0,gg=0,bb=0;
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++)for(const i of bins.get(key(x+a,y+b,z+c))||[]){
      const d=Math.hypot(hp.getX(i)-q.x,hp.getY(i)-q.y,hp.getZ(i)-q.z)/radius;
      if(d>=1)continue;const w=(1-d)**2,j=i*hc.itemSize;total+=w;rr+=base[j]*w;gg+=base[j+1]*w;bb+=base[j+2]*w;
     }
-    return total>1e-8?[rr/total,gg/total,bb/total]:palette;
+    const result=total>1e-8?[rr/total,gg/total,bb/total]:palette;
+    if(sampleCache.size<32768)sampleCache.set(sampleKey,result);
+    return result;
    }
    if(skin.length&&radius>0){
     // Flatten abrupt baked bands on scalp while retaining local facial detail.
     for(const i of skin){
      const q=new THREE.Vector3().fromBufferAttribute(hp,i),j=i*hc.itemSize,h=(q.y-box.min.y)/Math.max(1e-8,box.max.y-box.min.y);
-     const w=.68*smooth((h-.52)/.26),target=sample(q);
-     for(let k=0;k<3;k++)hc.array[j+k]=base[j+k]*(1-w)+(.45*target[k]+.55*palette[k])*w;
+     const w=.68*smooth((h-.52)/.26);
+     if(w>0){const target=sample(q);for(let k=0;k<3;k++)hc.array[j+k]=base[j+k]*(1-w)+(.45*target[k]+.55*palette[k])*w;}
      hw.setX(i,Math.max(hw.getX(i),.92));
     }
     hc.needsUpdate=true;hw.needsUpdate=true;

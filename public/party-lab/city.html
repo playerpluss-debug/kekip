@@ -414,7 +414,7 @@ let city30Bridge=null,city30Renderer=null,city30Failed=false;
  function warmCityModel(character){
   if(!cityModelWarm||!cityGeceRequested)return;
   const epoch=++cityWarmEpoch;
-  const bridge=character==='golge'?import('./golge-city-glb.mjs?v=8'):import('./gece-city-v79.mjs?v=172-perf10');
+  const bridge=character==='golge'?import('./golge-city-glb.mjs?v=8'):import('./gece-city-v79.mjs?v=172-perf11');
   bridge.then(module=>{if(epoch===cityWarmEpoch)cityModelWarm.warm(character==='golge'?module.GOLGE_MODEL_URL:module.GECE_MODEL_URL);}).catch(()=>{});
  }
  const cityModelFetch=(url,options)=>{++cityWarmEpoch;return cityModelWarm?cityModelWarm.take(url,options):fetch(url,options);};
@@ -450,7 +450,7 @@ if(city30Requested){
  Promise.all([import('./city-avatar-30-adapter.mjs?v=89'),import('./avatar30-city-renderer.mjs?v=118-perf10'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172-perf10'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172-perf11'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    const loader=new loaders.GLTFLoader();
    if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityModelFetch});
    // Skip all old facial repair stages for the replacement head.
