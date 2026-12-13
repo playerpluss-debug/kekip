@@ -153,8 +153,9 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await page.evaluate(data=>window.__arenaState(data),{...lobby,players:[lobby.players[1]],host:'p1',you:'p1'});
    assert.equal(await page.locator('.cal-slot[data-seat="0"]').getAttribute('data-occupied'),'false');
    assert.equal(await page.locator('.cal-slot[data-seat="4"]').getAttribute('data-occupied'),'true');
-   await page.goto('http://arena.test/arena.html?city=1');
-   await page.waitForFunction(()=>!document.documentElement.dataset.kpLobbyBoot&&!!window.CityArenaEntry);
+   await page.goto('http://arena.test/arena.html?city=1',{waitUntil:'load'});
+   await page.waitForFunction(()=>!document.documentElement.dataset.kpLobbyBoot);
+   assert.ok(await page.evaluate(()=>!!window.CityArenaEntry),'City entry initialization: '+JSON.stringify(errors));
    await page.evaluate(()=>window.__arenaConnect());
    assert.equal(await page.locator('.cae-hall').isVisible(),true);
    assert.equal(await page.locator('.cae-hall #arenaCreate').count(),1);
