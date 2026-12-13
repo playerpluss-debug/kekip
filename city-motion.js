@@ -36,6 +36,24 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
+  s.on('city:chat',(request,ack)=>{
+   if(!session.joined||isDraining())return fail(ack,'Şehir bağlantısı yok.');
+   const kind=request?.kind,t=now();
+   if(kind!=='message'&&kind!=='typing')return fail(ack,'Geçersiz mesaj.');
+   let text='';
+   if(kind==='message'){
+    if(typeof request.text!=='string'||request.text.length>640)return fail(ack,'Mesaj en fazla 160 karakter olabilir.');
+    text=request.text.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim();
+    if(!text||Array.from(text).length>160)return fail(ack,'Mesaj en fazla 160 karakter olabilir.');
+    if(t-(session.lastChat??-Infinity)<800)return fail(ack,'Biraz daha yavaş mesaj gönder.');
+   }else if(t-(session.lastTyping??-Infinity)<1000)return fail(ack,'Yazıyor bildirimi bekliyor.');
+   const audience=rooms.chatAudience(s.id,8);
+   if(!audience)return fail(ack,'Şehir bağlantısı yok.');
+   if(kind==='message')session.lastChat=t;else session.lastTyping=t;
+   const event={kind,text,sender:audience.sender,scene:audience.scene};
+   for(const id of audience.recipients){const recipient=ns.sockets.get(id);if(sessions.get(recipient)?.joined)recipient.emit('city:chat',event);}
+   if(typeof ack==='function')ack({ok:true});
+  });
   s.on('city:shop',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
