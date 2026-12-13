@@ -1,4 +1,4 @@
-import {garmentSurfaceProjector} from './avatar-premium-trim.mjs?v=4';
+import {garmentSurfaceProjector} from './avatar-premium-trim.mjs?v=5';
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 // Sculpted fabric panels, expressed as normalized front garment ellipses.
 // [slot, centerX, centerY, radiusX, radiusY, angle, height, color]
