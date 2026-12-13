@@ -12,9 +12,9 @@ export const HAIR_CATALOG=Object.freeze({
  manBunNatural:{label:'Erkek topuzu (Man Bun)',character:'golge',file:'Golge_Topuz.glb',assetVersion:'2d5184f52e54',fitTag:'golge-ortak-core-v1'},
  wolfNatural:{label:'Kurt kesim (Wolf Cut)',character:'golge',file:'Golge_Kurt_Kesim.glb',assetVersion:'2ae50fa0421f',fitTag:'golge-ortak-core-v1'},
  partedNatural:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Golge_Yandan_Ayrilmis.glb',assetVersion:'8fca24fc3923',fitTag:'golge-ortak-core-v1',archived:true},
- long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb'},
- buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb'},
- parted:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Hair_SimpleParted.glb'}
+ long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb',archived:true},
+ buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb',archived:true},
+ parted:{label:'Yandan ayrılmış (eski)',character:'golge',file:'Hair_SimpleParted.glb',archived:true}
 });
 // Conservative screenshot-based calibration; final scalp clearance needs visual approval.
 export const HAIR_FIT_PRESETS=Object.freeze({
