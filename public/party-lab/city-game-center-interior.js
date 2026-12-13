@@ -1,7 +1,7 @@
 /* Game center City painter: cached model sprites, existing avatar and motion renderer. */
 (function(root){'use strict';
  let assets=null,requested=false,loadError=null;
- function prepare(){if(requested)return;requested=true;import('./city-game-center-sprites.mjs?v=4').then(m=>{assets=m;return m.prepare();}).catch(e=>{loadError=String(e);console.warn('Game center load',e);});}
+ function prepare(){if(requested)return;requested=true;import('./city-game-center-sprites.mjs?v=5').then(m=>{assets=m;return m.prepare();}).catch(e=>{loadError=String(e);console.warn('Game center load',e);});}
  function paint({g,P,W,zoom,p,actors,drawPlayer,drawRemote}){
   prepare();
   const poly=(pts,color)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=color;g.fill();};

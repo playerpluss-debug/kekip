@@ -85,12 +85,19 @@ rug(8,6.1,2.22,2.08,8);cylinder(world,2.15,2.15,.018,8,.081,6.1,palette.neon);cy
  }
  // Soft wall-sconce halos and violet coves are baked once; no live point lights.
  const halo=(color,opacity)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba('+color+','+opacity+')');r.addColorStop(.28,'rgba('+color+','+(opacity*.55)+')');r.addColorStop(1,'rgba('+color+',0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide});};
- const warmHalo=halo('255,181,94',.65),violetHalo=halo('194,106,255',.40);
+ const warmHalo=halo('255,181,94',.65),violetHalo=halo('194,106,255',.30);
  for(const x of [1.65,5.2,10.8,14.35])panel(world,1.25,2.35,x,1.95,.201,warmHalo);
  for(const z of [2,7.75])panel(world,1.5,2.35,.301,1.95,z,warmHalo,Math.PI/2);
  for(let x=1;x<16;x+=2)panel(world,3,1.55,x,3.12,.205,violetHalo);
  for(let z=1;z<14;z+=2)panel(world,3,1.55,.205,2.99,z,violetHalo,Math.PI/2);
  for(const [x,z,w,d] of [[8,6.1,5.8,5.8],[3.1,10.65,3.3,3.3],[12.85,10.65,3.3,3.3]]){const glow=new T.Mesh(new T.PlaneGeometry(w,d),violetHalo);glow.rotation.x=-Math.PI/2;glow.position.set(x,.10,z);world.add(glow);}
+ const streak=(color)=>{const c=document.createElement('canvas');c.width=96;c.height=256;const g=c.getContext('2d');const along=g.createLinearGradient(0,0,0,256);along.addColorStop(0,'rgba('+color+',0)');along.addColorStop(.24,'rgba('+color+',.44)');along.addColorStop(.63,'rgba('+color+',.15)');along.addColorStop(1,'rgba('+color+',0)');g.fillStyle=along;g.fillRect(0,0,96,256);g.globalCompositeOperation='destination-in';const across=g.createLinearGradient(0,0,96,0);across.addColorStop(0,'transparent');across.addColorStop(.42,'#fff');across.addColorStop(.58,'#fff');across.addColorStop(1,'transparent');g.fillStyle=across;g.fillRect(0,0,96,256);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide});};
+ const amberStreak=streak('255,203,135'),violetStreak=streak('219,153,255');
+ function reflectedLight(x,z,w,d,m,rot=0){const mesh=new T.Mesh(new T.PlaneGeometry(w,d),m);mesh.rotation.x=-Math.PI/2;mesh.rotateZ(rot);mesh.position.set(x,.036,z);mesh.renderOrder=4;world.add(mesh);}
+ for(const x of [1.65,5.2,10.8,14.35])reflectedLight(x,1.18,.42,2.05,amberStreak);
+ for(const z of [2,7.75])reflectedLight(1.18,z,.42,2.05,amberStreak,Math.PI/2);
+ for(const x of [6.7,8,9.3])reflectedLight(x,8.75,.32,1.65,violetStreak);
+ reflectedLight(8,13.25,2.8,1.15,amberStreak);
  bake('room',collect(),new T.Vector3(0,0,0),100);
  const terminal=new T.Group();terminal.position.set(8,0,6.1);world.add(terminal);
 cylinder(terminal,1.52,1.52,.14,0,.15,0,palette.dark);
@@ -115,7 +122,21 @@ panel(terminal,.72,.36,0,2.64,1.21,padMat);
  bake('terminal',collect(),new T.Vector3(8,0,6.1),128);
  function shelf(o){const a=new T.Group();a.position.set(o.x,0,o.y);world.add(a);const w=o.w,h=o.height,d=o.h;box(a,w,h,.09,0,h/2,-d/2+.04,palette.purple);for(const x of [-w/2+.07,w/2-.07])box(a,.14,h,d,x,h/2,0,palette.trim);box(a,w,.35,d,0,.18,0,palette.trim);for(const y of [.38,1.12,1.86,2.60]){box(a,w,.09,d,0,y,0,palette.wood);box(a,w,.025,.035,0,y+.05,d/2,palette.gold);if(y>.5)box(a,w-.25,.034,.04,0,y-.065,.31,palette.warm);}for(const [x,y,k] of [[-.8,.44,0],[.75,.44,1],[-.6,1.18,1],[.65,1.18,0],[-.9,1.92,1],[.7,1.92,0]]){if(k){for(let i=0;i<3;i++)box(a,.14,.35,.23,x+i*.16,y+.17,0,i%2?palette.panel:palette.purple);}else{box(a,.39,.29,.28,x,y+.15,0,palette.purple);panel(a,.25,.13,x,y+.15,.145,crownMat);}}const orb=new T.Mesh(new T.SphereGeometry(.105,16,12),palette.warm);orb.position.set(.19,1.34,.08);a.add(orb);cylinder(a,.13,.13,.035,.19,1.22,.08,palette.gold,12);for(let i=0;i<3;i++){box(a,.37,.07,.25,-.16,1.98+i*.075,.02,i%2?palette.panel:palette.gold);}}
 
-function arcade(o){const a=new T.Group();a.position.set(o.x,0,o.y);a.rotation.y=o.yaw;world.add(a);box(a,.95,.13,.92,0,.1,0,palette.dark);box(a,.96,.025,.93,0,.18,0,palette.warm);box(a,.87,1.75,.79,0,1,0,palette.purple);box(a,.73,.64,.05,0,1.43,.42,palette.dark);panel(a,.61,.48,0,1.43,.455,screenMat);box(a,.89,.12,.97,0,.99,.12,palette.trim);box(a,.08,.12,.08,-.2,1.09,.36,palette.light);box(a,.12,.04,.12,.19,1.07,.36,palette.cream);box(a,.88,.22,.82,0,1.98,0,palette.panel);box(a,.90,.027,.84,0,1.86,0,palette.gold);box(a,.90,.025,.84,0,2.105,0,palette.neon);box(a,.88,.035,.80,0,.46,0,palette.gold);box(a,.75,.1,.03,0,1.98,.43,palette.light);}
+function arcade(o){
+ const a=new T.Group();a.position.set(o.x,0,o.y);a.rotation.y=o.yaw;world.add(a);
+ // Sculpted cabinet profile, recessed tilted display, angled controls and lit plinth.
+ const shape=new T.Shape();shape.moveTo(-.39,.18);shape.lineTo(.39,.18);shape.lineTo(.39,.88);shape.lineTo(.46,1.02);shape.lineTo(.27,1.14);shape.lineTo(.12,1.75);shape.lineTo(.26,1.90);shape.lineTo(.26,2.03);shape.lineTo(-.38,2.03);shape.closePath();
+ const body=new T.ExtrudeGeometry(shape,{depth:.82,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,steps:1});body.translate(0,0,-.41);body.rotateY(-Math.PI/2);a.add(new T.Mesh(body,palette.purple));
+ soft(a,.99,.13,.94,0,.105,0,palette.dark,.03);box(a,.96,.022,.93,0,.183,0,palette.warm);
+ soft(a,.76,.65,.065,0,1.43,.255,palette.gold,.018).rotation.x=-.235;
+ soft(a,.70,.60,.065,0,1.43,.286,palette.dark,.015).rotation.x=-.235;
+ const screen=panel(a,.62,.51,0,1.43,.323,screenMat);screen.rotation.x=-.235;
+ const controls=soft(a,.86,.09,.37,0,1.055,.275,palette.dark,.025);controls.rotation.x=.18;
+ const stick=new T.Mesh(new T.SphereGeometry(.055,12,8),palette.neon);stick.position.set(-.23,1.17,.28);a.add(stick);cylinder(a,.023,.023,.07,-.23,1.115,.28,palette.gold,8);
+ for(let i=0;i<3;i++)cylinder(a,.047,.047,.025,.08+i*.12,1.115,.30,i===1?palette.neon:palette.cream,12);
+ soft(a,.86,.20,.67,0,1.955,-.05,palette.trim,.035);box(a,.87,.025,.69,0,2.067,-.05,palette.neon);panel(a,.65,.12,0,1.955,.305,crownMat);
+ for(const x of [-.427,.427]){const side=box(a,.025,.045,.66,x,.42,0,palette.gold);side.rotation.z=0;for(let i=0;i<5;i++)box(a,.023,.016,.22,x,.56+i*.035,-.12,palette.dark);}
+}
 function premiumFurniture(o){
  const a=new T.Group();a.position.set(o.x,0,o.y);a.rotation.y=o.yaw||0;world.add(a);
  if(o.id.startsWith('sofa-')){
@@ -124,7 +145,7 @@ function premiumFurniture(o){
   soft(a,2.40,.16,.83,0,.26,-.73,palette.gold,.035);soft(a,.85,.16,1.57,-.76,.26,.43,palette.gold,.035);
   for(const x of [-.78,0,.78]){soft(a,.755,.30,.76,x,.48,-.74,u,.092);soft(a,.755,.55,.25,x,.84,-1.01,u,.085);}
   for(const z of [.06,.82]){soft(a,.76,.30,.755,-.76,.48,z,u,.092);soft(a,.25,.55,.755,-1.06,.84,z,u,.085);}
-  soft(a,.21,.46,.86,1.11,.65,-.73,u,.07);soft(a,.84,.46,.21,-.76,.65,1.15,u,.07);
+  soft(a,.21,.40,.86,1.11,.62,-.73,u,.085);soft(a,.84,.40,.21,-.76,.62,1.15,u,.085);for(const x of [-.78,0,.78])soft(a,.68,.016,.019,x,.623,-.38,palette.panel,.004);for(const z of [.06,.82])soft(a,.019,.016,.68,-.385,.623,z,palette.panel,.004);
   const pillow=soft(a,.39,.38,.16,.74,.78,-.89,palette.cream,.055);pillow.rotation.z=-.14;pillow.rotation.x=-.13;
   const p2=soft(a,.16,.36,.40,-.99,.78,.78,palette.panel,.055);p2.rotation.x=.14;
  }else if(o.id.startsWith('table-')){

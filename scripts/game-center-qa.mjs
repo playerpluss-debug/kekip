@@ -10,7 +10,7 @@ const cityPage=await browser.newPage({viewport:{width:1440,height:900},deviceSca
 await cityPage.addScriptTag({url:'/party-lab/game-center-layout.js'});
 await cityPage.addScriptTag({url:'/party-lab/city-game-center-interior.js'});
 const cityAudit=await cityPage.evaluate(async()=>{
- const m=await import('/party-lab/city-game-center-sprites.mjs?v=4');await m.prepare();
+ const m=await import('/party-lab/city-game-center-sprites.mjs?v=5');await m.prepare();
  const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=900;Object.assign(canvas.style,{position:'fixed',inset:0,zIndex:50});document.body.append(canvas);const g=canvas.getContext('2d');g.fillStyle='#292334';g.fillRect(0,0,1440,900);
  const zoom=.76,P=(x,y,z=0)=>[720+(x-y-1)*48*zoom,200+(x+y)*24*zoom-z*zoom],p={x:8,y:9};const W={TILE:48,objects:CityGameCenterLayout.objects};const paint=()=>CityGameCenterInterior.paint({g,P,W,zoom,p,actors:[],drawPlayer(){const [x,y]=P(p.x,p.y);g.fillStyle='#ffe0bd';g.beginPath();g.arc(x,y-30,12,0,Math.PI*2);g.fill();g.fillStyle='#63518e';g.fillRect(x-9,y-18,18,18);},drawRemote(){}});
  paint();await new Promise(r=>setTimeout(r,100));paint();return m.status();
