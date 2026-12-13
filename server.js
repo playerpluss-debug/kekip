@@ -255,8 +255,8 @@ const parties = require('./party').attachParty(app,accounts,{
  secret:(_db,members)=>secret.reserveParty(members),who:(_db,members)=>who.reserveParty(members),interview:(_db,members)=>interview.reserveParty(members),story:(_db,members)=>story.reserveParty(members),life:(_db,members)=>life.reserveParty(members),survival:(_db,members)=>survival.reserveParty(members)
 });
 const partyMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./party-motion').attach(io,accounts,parties,{isDraining:()=>draining}):null;
-const cityMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?require('./city-motion').attachCityMotion(io,accounts,parties,{isDraining:()=>draining}):null;
-app.get('/api/city-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:!!cityMotion,version:1}));
+const cityMotion=process.env.KEKIP_CITY_MOTION_ENABLED!=='false'?require('./city-motion').attachCityMotion(io,accounts,parties,{publicCity:true,isDraining:()=>draining}):null;
+app.get('/api/city-motion/features',(_req,res)=>res.set('Cache-Control','no-store').json({enabled:!!cityMotion,version:1,publicCity:!!cityMotion,maxPlayers:24}));
 const motionScenes=require('./public/party-lab/scene-config-699');
 const motionServices={arena,late_answer:lateAnswer,microphone,court,auction};
 const gameMotion=process.env.KEKIP_PARTY_MOTION_ENABLED==='true'?motionScenes.scenes.map(scene=>require('./party-motion').attach(io,accounts,motionServices[scene.id],{namespace:scene.namespace,mapId:scene.mapId,maxPlayers:scene.maxPlayers,isDraining:()=>draining})):[];
