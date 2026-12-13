@@ -1,12 +1,14 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 36,
+  "iteration": 37,
   "scope": [
-    "existing character-specific catalog in city fashion department",
-    "isolated actual 3D product previews",
-    "pagination and mobile screenshot",
-    "furniture department preserved",
-    "fashion prices and purchases remain disabled"
+    "authenticated read-only ownership for fashion catalog",
+    "character-scoped ownership badges",
+    "real thumbnails cached after viewing product",
+    "responsive navigation wraps without scrolling dialog",
+    "exact selected product preview readiness",
+    "prices and purchases remain disabled",
+    "furniture department unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
