@@ -90,3 +90,9 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - Masaüstü ekran görüntüsü incelendi: ilk gerçek harita düz oval, seyrek, şato küçük ve arsalar sade; referansa henüz yakın değil. Görsel düzeltme önceliği belirlendi.
 - Art 05: şato yüksekliği %45 artırıldı, iki kule ve süsler eklendi; merkez köşk büyütüldü; ada kayalık derinliği, şelale uzunluğu, daha koyu ve dalgalı zemin dokusu, daha koyu deniz, durak sembolleri, arsa kenar süsleri, daha hacimli ve daha yoğun mor ağaçlar, kamera ve ışık güncellendi. 44 durak ve arsa koordinatları değişmedi.
 - Art 05 için gerçek tarayıcı testi yeniden tetiklendi; sonuç ve yeni görsel henüz incelenmedi. Gece/Gölge, zar, oyun ekonomisi ve lobi değiştirilmedi. Render deploy yapılmadı.
+
+## Büyülü Krallık — Settlements 06
+- Art 05 masaüstü ve mobil Chromium testleri başarılı: https://github.com/playerpluss-debug/kekip/actions/runs/49167275517 . Gerçek masaüstü ekran görüntüsü incelendi; boş mülk platformları, basit göl köşkü ve düz oval kompozisyon hâlâ referansın gerisindeydi.
+- 24 mülke bölgeye özgü dekoratif sahipsiz şehir cephesi eklendi; yapı önizlemesi ilgili cepheyi gizler, sıfır seviyesine veya başka durağa dönünce geri getirir. Ortak geometri/malzeme ile instanced çizim kullanılır. Başlangıçtaki dekorlar satın alınmış ev anlamına gelmez. 44 durak, 24 arsa ve sekiz grup korunur.
+- Ev çatı/yan pencere detayları, kubbeli göl köşkü, şato kemerli girişi, yeni su ve kıyı efektleri; kamera ve görsel çerçeve güncellendi. Gerçek kıvrımlı yol düzeni hâlâ sonraki sanat çalışmasıdır; rota değiştirilmedi.
+- Settlements 06 için tarayıcı testi 24 şehir cephesi ve önizlemede gizleme/geri getirmeyi de kontrol eder; sonuç henüz doğrulanmadı. City'nin ayrı authenticated-games (city) işi Art 05 ile aynı commit'te başarısız, neden/ilişki doğrulanmadı. Bu aşamada mevcut City ve Arena oyununa müdahale edilmedi; deploy yok.
