@@ -1,0 +1,29 @@
+name: Golge Blender hair workbench
+on:
+  push:
+    branches: ['lab/golge-blender-hair']
+    paths:
+      - 'scripts/golge-blender-workbench.py'
+      - '.github/workflows/golge-blender-workbench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          blender --version
+      - name: Build isolated workbench and render
+        run: blender -b --factory-startup --python-exit-code 1 --python scripts/golge-blender-workbench.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golge-blender-workbench
+          path: blender-hair-review/
+          retention-days: 3
