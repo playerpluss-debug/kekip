@@ -1,15 +1,16 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 22,
+  "iteration": 23,
   "scope": [
-    "exact V3 asset frozen",
-    "sideSweep stable catalog and local city save",
-    "separate hairstyle color restore",
-    "account wardrobe ownership validation",
-    "both hat pairs",
-    "sale remains disabled"
+    "third hairstyle V1 independent short textured crop",
+    "forward staggered short locks and tapered side layers",
+    "rounded filled nape",
+    "seven camera profiles and dye",
+    "first two model hashes protected",
+    "third hairstyle preview only"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "side-sweep"
+  "reviewMode": "textured-crop",
+  "thirdStyleVisualApproval": false
 }
