@@ -36,7 +36,7 @@ export function blendSkinWeights(triples){
  while(top.length<4)top.push([0,0]);
  return {joints:top.map(e=>e[0]),weights:top.map(e=>e[1]/sum)};
 }
-function projector(g){
+export function garmentSurfaceProjector(g){
  const p=g.getAttribute('position'),si=g.getAttribute('skinIndex'),sw=g.getAttribute('skinWeight'),idx=g.index;
  if(!p||!si||!sw)return null;
  g.computeBoundingBox();const b=g.boundingBox,dx=b.max.x-b.min.x,dy=b.max.y-b.min.y;
@@ -65,7 +65,7 @@ function projector(g){
  };
 }
 function buildTrim(T,source,layout){
- const project=projector(source.geometry);if(!project)return null;
+ const project=garmentSurfaceProjector(source.geometry);if(!project)return null;
  const positions=[],joints=[],weights=[],colors=[],indices=[];
  for(const [,x0,y0,x1,y1,width,lift,hex] of layout){
   const vx=x1-x0,vy=y1-y0,length=Math.hypot(vx,vy);if(length<1e-6)continue;
