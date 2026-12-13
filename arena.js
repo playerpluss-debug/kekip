@@ -265,6 +265,11 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
    if(room.cityLobby)for(const p of room.players)p.ready=false;
    ack({ok:true});publish(room);
   });
+  // Release this connection only after actual gameplay begins; the next scene resumes the same seat.
+  bind('city-handoff',(_data,ack,room,player,t)=>{
+   if(!room?.cityLobby||!['round','summary','final'].includes(room.phase)||player?.socketId!==socket.id)return fail(ack,'Oyun sahnesi henüz hazır değil.');
+   player.socketId=null;player.until=t+reconnectMs;ack({ok:true});publish(room,t);
+  });
   bind('city-preview',(data,ack,room,player)=>{
    if(!room?.cityLobby||room.phase!=='lobby'||player?.socketId!==socket.id||!player.cityLook)return fail(ack,'Karakter henüz hazır değil.');
    const preview=cleanLobbyPreview(player.cityLook.character,data);
