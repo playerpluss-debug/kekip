@@ -1,4 +1,4 @@
-import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection2';
+import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection5';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 export const CITY_HAIR_KEY='kekip.city.hair.v1';
 export function validateHairLook(ch,look){
