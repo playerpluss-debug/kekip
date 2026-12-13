@@ -23,9 +23,9 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture}){
   shader.uniforms.kingdomTime={value:0};lake.userData.waterTime=shader.uniforms.kingdomTime;
   shader.vertexShader='varying vec3 kingdomWorld;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nkingdomWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader='uniform float kingdomTime; varying vec3 kingdomWorld;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec2 wp=kingdomWorld.xz; float w=sin(wp.x*1.7+wp.y*.9+kingdomTime*.65)+sin(wp.y*2.1-wp.x*.65-kingdomTime*.48);
-   float sparkle=pow(max(0.0,sin(wp.x*4.8+wp.y*2.7+kingdomTime*.8)*sin(wp.y*3.9-kingdomTime*.5)),10.0);
-   diffuseColor.rgb=mix(diffuseColor.rgb*.82,diffuseColor.rgb*1.28,clamp(w*.19+.5,0.0,1.0))+vec3(.15,.23,.28)*sparkle;`);
+   vec2 wp=kingdomWorld.xz; float w=sin(wp.x*1.7+wp.y*.9+kingdomTime*.65+sin(wp.y*.55)*1.2)+sin(wp.y*2.1-wp.x*.65-kingdomTime*.48);
+   float bands=sin(wp.y*6.7+sin(wp.x*.85+kingdomTime*.4)*2.4+kingdomTime*.9); float sparkle=pow(max(0.0,bands),9.0)*smoothstep(.18,.85,sin(wp.x*1.1+wp.y*.23+kingdomTime*.23));
+   diffuseColor.rgb=mix(diffuseColor.rgb*.82,diffuseColor.rgb*1.28,clamp(w*.19+.5,0.0,1.0))+vec3(.10,.19,.25)*sparkle;`);
  };lake.material.needsUpdate=true;
  // Start gateway. Pillars flank the tile but the central corridor stays open.
  const start=nodes[0],dx=Math.sin(start.yaw),dz=Math.cos(start.yaw),nx=-dz,nz=dx;
