@@ -78,6 +78,13 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(!limited)p.last=t;
   const length=Math.max(1,Math.hypot(b.x,b.y));p.input={x:b.x/length,y:b.y/length,run:b.run};p.seq=b.seq;p.seen=t;keepAlive(p.account,p.key);return true;
  }
+ // Server-authoritative proximity, same room and same region only.
+ function chatAudience(id,radius=8){
+  const p=members.get(id);if(!p||roomFor(p.account,p.scope)!==p.key)return null;
+  const scene=p.regions.current,room=rooms.get(p.key);
+  const recipients=[...room.values()].filter(a=>a.regions.current===scene&&roomFor(a.account,a.scope)===a.key&&Math.hypot(a.x-p.x,a.y-p.y)<=radius).map(a=>a.id);
+  return {scene,recipients,sender:p.id};
+ }
  function fishingPosition(account){const p=members.get(accounts.get(account));return p&&roomFor(account,p.scope)===p.key?{id:p.id,scene:p.regions.current,x:p.x,y:p.y,fishingId:p.fishing?.id??null}:null;}
  function beginFishing(account,id,target,rod,ttl=60000){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.regions.current!=='city'||p.fishing)return false;const actual=World.fishingShoreTarget(p);if(!actual||actual.waterBody!==target.waterBody)return false;p.input={x:0,y:0,run:false};p.mode='idle';p.fishing={id,phase:rod?'cast':'preparing',since:now(),until:now()+ttl,direction:actual.direction,cast:actual.cast,rod:rod||'bamboo_rod'};return true;}
  function updateFishing(account,id,phase,ttl=60000,rod=null,fish=null){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.fishing?.id!==id||p.regions.current!=='city')return false;if(phase==='cancel'){p.fishing=null;return true;}if(!['cast','idle','reel','failed'].includes(phase))return false;if(phase==='cast'){if(p.fishing.phase!=='preparing')return false;p.fishing.rod=['bamboo_rod','river_rod','ocean_rod'].includes(rod)?rod:'bamboo_rod';}if(phase==='reel'&&fish)p.fishing.fish=fish;p.fishing.phase=phase;p.fishing.since=now();p.fishing.until=now()+ttl;return true;}
@@ -119,6 +126,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    }
   }
  }
- return {join,input,tick,view,leave,detach,updateLook,shop,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,detach,updateLook,shop,chatAudience,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
