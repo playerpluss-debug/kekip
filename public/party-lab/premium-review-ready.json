@@ -1,13 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 10,
+  "iteration": 11,
   "scope": [
-    "user approved V9 geometry frozen",
-    "stable naturalLayers catalog ID",
-    "shared city hair mount",
-    "local style and dye save restore",
-    "headwear safety gate retained",
-    "no sale or KC changes"
+    "approved geometry untouched",
+    "reversible clipping for guardian and street headwear",
+    "hat-first and hair-first selection",
+    "hat removal",
+    "local color persistence"
   ],
   "visualApproval": true
 }
