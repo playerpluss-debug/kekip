@@ -3,18 +3,19 @@
  const VERSION=1;
  function create({io,onState=()=>{},onStatus=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
-  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,generation=0;
+  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0;
   const zero=()=>({x:0,y:0,run:false});
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
-  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;}
+  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;lastInput=null;}
   function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest','shop-interior','fish-shop-interior'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){if(socket!==s||!valid(v,s))return false;state=v;onState(v);return true;}
   function send(force=false){
    if(!socket?.connected||status!=='online')return;
-   const t=now(),interval=input.x||input.y?100:1000;
+   const t=now(),moving=!!(input.x||input.y),dirty=!lastInput||input.x!==lastInput.x||input.y!==lastInput.y||input.run!==lastInput.run;
+   const interval=dirty?50:moving?100:1000;
    if(!force&&t-lastSent<interval)return;
-   lastSent=t;socket.emit('city:input',{seq:seq++,...input});
+   lastSent=t;lastInput={...input};socket.emit('city:input',{seq:seq++,...input});
   }
   function setInput(x=0,y=0,run=false){
    if(status!=='online'||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -22,7 +23,7 @@
    const wasMoving=!!(input.x||input.y),moving=!!(next.x||next.y);
    const changed=next.x!==input.x||next.y!==input.y||next.run!==input.run;input=next;
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
-   if(changed&&(!moving&&wasMoving||moving&&now()-lastSent>=50))send(true);
+   if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
   }
   function shop(action,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['enter','fish-enter','exit'].includes(action))return false;
@@ -48,7 +49,7 @@
     s.timeout(5000).emit('city:join',{version:VERSION,scope:scope==='party'?'party':'public'},(error,result)=>{
      if(socket!==s||epoch!==generation||!s.connected)return;
      if(error||!result?.ok||!accept(result.state,s)){close('error',result?.error||'Şehir bağlantısı kurulamadı.');return;}
-     report('online');send(true);timer=schedule(()=>send(),100);
+     report('online');send(true);timer=schedule(()=>send(),50);
     });
    });
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
