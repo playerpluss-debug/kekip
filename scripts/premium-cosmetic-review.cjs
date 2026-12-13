@@ -54,7 +54,7 @@ const server=http.createServer((req,res)=>{
       const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);
       return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
      },hairLabel,{timeout:45000});
-     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),'none');
+     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),id==='moonlight'?'moonlight':'none');
      await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
      await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
      await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
