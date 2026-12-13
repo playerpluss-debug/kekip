@@ -33,6 +33,7 @@ const server=http.createServer((req,res)=>{
   async function selectCharacter(ch){await page.locator('#'+ch).click();await page.waitForFunction(ch=>document.querySelector('#'+ch).getAttribute('aria-pressed')==='true'&&!document.querySelector('#previewMotion').disabled,ch,{timeout:90000});}
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
   const products=[];
+  // Keep the product-level review separate from automatic technical approval.
   for(const ch of ['gece','golge']){
    await selectCharacter(ch);
    await page.locator('#catalogPreview summary').click();
@@ -54,7 +55,11 @@ const server=http.createServer((req,res)=>{
      await angle(face?25:15);await page.waitForTimeout(150);
      const name=id.replaceAll('.','-');
      await capture(name);
-     products.push({id,image:name+'.png',visualApproved:false});
+     const images=[name+'.png'];
+     await angle(90);await page.waitForTimeout(100);await capture(name+'-side');images.push(name+'-side.png');
+     await angle(180);await page.waitForTimeout(100);await capture(name+'-back');images.push(name+'-back.png');
+     products.push({id,image:images[0],images,visualApproved:false});
+     fs.writeFileSync(path.join(out,'products.json'),JSON.stringify(products,null,2));
      await btn.click();
      await page.waitForFunction(id=>document.querySelector('#catalogGrid button[data-product-id="'+id+'"]')?.getAttribute('aria-pressed')==='false',id,{timeout:45000});
     }catch(e){failures.push({id,error:String(e)});break;}
@@ -62,6 +67,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#catalogPreview summary').click();
   }
   assert.equal(products.length,40);
+  assert.equal(frames.length,120);
   fs.writeFileSync(path.join(out,'products.json'),JSON.stringify(products,null,2));
   assert.deepEqual(failures,[]);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',visualApproval:false,frames,errors,shaderErrors,failures},null,2));
