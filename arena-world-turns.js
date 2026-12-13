@@ -4,6 +4,7 @@
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
 const {randomInt,randomUUID}=require('node:crypto');
 const {createEconomy}=require('./arena-world-economy');
+const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
 function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),economyEnabled=false,maxRounds=16,economyRandom=randomInt}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
@@ -79,11 +80,11 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  // Trusted reflex completion: ranking contains seats, never user-supplied timing or money.
  function completeReflex(completedRound,ranking){
   if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
-  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!['hit','early','missed'].includes(p.status)|| (p.status==='hit'?(!Number.isFinite(p.ms)||p.ms<0||p.ms>=2500):p.ms!==null)))return false;
-  const qualified=ranking.filter(p=>p.status==='hit').length;
-  if(ranking.some((p,i)=>i<qualified?p.status!=='hit':p.status==='hit'))return false;
-  if(ranking.slice(0,qualified).some((p,i)=>i>0&&p.ms<ranking[i-1].ms))return false;
-  const rows=ranking.map((p,i)=>({slot:p.slot,status:p.status,ms:p.ms,rank:i+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!Array.isArray(p.attempts)||p.attempts.length!==ATTEMPTS||p.attempts.some(a=>!a||!['hit','early','missed'].includes(a.status)||!Number.isFinite(a.ms)||(a.status==='hit'?(a.ms<0||a.ms>=PENALTY_MS):a.ms!==PENALTY_MS))))return false;
+  const valid=ranking.every(p=>{const hits=p.attempts.filter(a=>a.status==='hit').length;return p.hits===hits&&p.ms===p.attempts.reduce((s,a)=>s+a.ms,0)&&p.status===(hits?'hit':p.attempts.some(a=>a.status==='early')?'early':'missed');});
+  if(!valid||ranking.some((p,i)=>i>0&&(p.ms<ranking[i-1].ms||(p.ms===ranking[i-1].ms&&p.slot<ranking[i-1].slot))))return false;
+  const qualified=ranking.filter(p=>p.hits>0).length;
+  const rows=ranking.map((p,i)=>({slot:p.slot,status:p.status,ms:p.ms,hits:p.hits,attempts:p.attempts.map(a=>({...a})),rank:i+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'reflex',round:completedRound,ranking:rows};return true;
  }
