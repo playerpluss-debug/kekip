@@ -2,13 +2,15 @@
 import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=2';
 import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=1';
 import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=1';
-import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=2';
+import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=3';
 import {mountPremiumTrim} from './avatar-premium-trim.mjs?v=2';
+import {mountPremiumGlasses} from './avatar-premium-glasses.mjs?v=1';
 export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES});
-export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',head:'Baş aksesuarları',skirt:'Etek',neck:'Kolye'});
+export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye'});
 export function optionsFor(ch,slot){
  if(!Object.hasOwn(WARDROBE_SLOTS,slot))return [];
- return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(!['skirt','neck'].includes(slot)||id==='moonlight'));
+ const limits={earrings:['moonlight','neon','guardian'],clip:['moonlight','neon','guardian'],hat:['street'],skirt:['moonlight'],neck:['moonlight']};
+ return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(!limits[slot]||limits[slot].includes(id)));
 }
 export const emptyLook=()=>Object.fromEntries(Object.keys(WARDROBE_SLOTS).map(slot=>[slot,'none']));
 export function validLook(ch,look){
@@ -27,12 +29,17 @@ export function mountWardrobeLook(T,model,ch,look){
    const slots=['top','bottom','shoes'].filter(slot=>look[slot]===id);
    if(id==='moonlight'){
     if(slots.length)controls.push(mountMoonlightClothing(T,model,{slots}));
-    if(look.head===id)controls.push(mountMoonlightJewelry(T,model));
+    if(look.earrings===id||look.clip===id){
+     const jewelry=mountMoonlightJewelry(T,model);controls.push(jewelry);
+     jewelry.setVisible('moon-ear-left',look.earrings===id);jewelry.setVisible('moon-ear-right',look.earrings===id);jewelry.setVisible('moon-hairpin',look.clip===id);
+    }
    }else{
-    const selected=look.head===id?[...slots,'head']:slots;
-    if(selected.length)controls.push(mountPremiumPrototype(T,model,ch,id,{slots:selected}));
+    const accessories=['earrings','clip','hat'].filter(slot=>look[slot]===id);
+    const selected=accessories.length?[...slots,'head']:slots;
+    if(selected.length)controls.push(mountPremiumPrototype(T,model,ch,id,{slots:selected,accessories}));
    }
    if(slots.length)controls.push(mountPremiumTrim(T,model,ch,id,{slots}));
+   if(look.glasses===id)controls.push(mountPremiumGlasses(T,model,id));
   }
   if(look.skirt==='moonlight'||look.neck==='moonlight'){
    const extra=mountMoonlightExtras(T,model);controls.push(extra);
