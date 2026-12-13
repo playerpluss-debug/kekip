@@ -858,7 +858,7 @@ document.addEventListener('visibilitychange',()=>{
    if(first||window.CityRegions1601.current!==state.scene){first=false;activity?.fishingRound?.cancel();activity=null;return window.CityRegions1601.sync(state.scene,position,target.x,target.y,t);}
    window.CityMotionView.reconcile(position,target,W,dt,moving);return null;
   },
-  remotes(dt){visibleRemotes=this.online?view.step(dt,W):[];return cityGeceRequested&&W.sceneId==='city'?[...visibleRemotes,...window.CityNPCs.list(W)]:visibleRemotes;},
+  remotes(dt){visibleRemotes=this.online?view.step(dt,W):[];return cityGeceRequested&&W.sceneId==='city'?[...visibleRemotes,...window.CityNPCs.list(W).filter(a=>{const [x,y]=P(a.x,a.y),padding=260*zoom;return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;})]:visibleRemotes;},
   drawSpeech(t){if(this.online&&client.state?.scene===W.sceneId)speech.draw({g,project:P,local:p,remotes:visibleRemotes,self:client.state.self,zoom,width,height,dpr,t});}
  };
  function stop(){client?.setInput(0,0,false);}
