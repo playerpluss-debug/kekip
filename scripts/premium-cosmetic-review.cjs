@@ -75,6 +75,50 @@ const server=http.createServer((req,res)=>{
     assert.equal(await hair.getAttribute('aria-pressed'),'true');
     await page.locator('#closeup').click();await angle(180);await page.waitForTimeout(120);await capture('naturalLayers-'+hat+'-restored');
    }
+   // Actual studio motion controls, with and without headwear.
+   for(const hat of ['none','street']){
+    await hatSlot.selectOption(hat);
+    await angle(45);
+    for(const mode of ['walk','run','jump','seated']){
+     await page.locator('#previewMotion').selectOption(mode);
+     await page.waitForTimeout(450);
+     assert.equal(await hair.getAttribute('aria-pressed'),'true');
+     await capture('naturalLayers-motion-'+hat+'-'+mode);
+    }
+    await page.locator('#previewMotion').selectOption('idle');
+   }
+   await hatSlot.selectOption('none');
+   // Exercise the actual home controller with a fresh actor and saved outfit,
+   // not the studio's separate preview controller.
+   const accountChecks=await page.evaluate(async()=>{
+    const T=await import('three');
+    const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
+    const {loadGolgeCityActor}=await import('/party-lab/golge-city-glb.mjs?v=8');
+    const {createHomeLook}=await import('/party-lab/home-wardrobe.mjs?v=5');
+    const rig=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
+    const look={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'silver'}};
+    let control;
+    try{
+     control=await createHomeLook(T,rig,{look});
+     const head=rig.model.getObjectByName('head'),hair=rig.model.getObjectByName('Golge_HairCards_01');
+     if(!hair||hair.parent!==head)throw Error('Hair not attached to head bone');
+     const matrix=hair.matrix.clone(),original=[];hair.traverse(o=>{if(o.isMesh)original.push([o,o.geometry]);});
+     const verify=()=>{if(hair.parent!==head||!hair.matrix.equals(matrix))throw Error('Hair attachment changed');};
+     for(let i=0;i<12;i++){
+      rig.update({pose:{root:[0,.03*Math.sin(i),0],joints:{head:[.12*Math.sin(i),.16*Math.cos(i),0]}},yaw:i*.3,faceTime:i*.1,walkPhase:i/12});
+      verify();
+     }
+     await control.apply({...look,items:{...look.items,hat:'street'}});
+     verify();if(!original.some(([o,g])=>o.geometry!==g))throw Error('Hat did not clip hair');
+     await control.apply(look);verify();
+     if(!original.every(([o,g])=>o.geometry===g))throw Error('Hair geometry not restored');
+     await control.apply({...look,hair:{style:'none',color:'original'}});
+     if(rig.model.getObjectByName('Golge_HairCards_01'))throw Error('Bald selection left hair');
+     await control.apply(look);
+     if(!rig.model.getObjectByName('Golge_HairCards_01'))throw Error('Saved hairstyle not restored');
+     return {headBone:true,walkingFrames:12,hatClipRestore:true,wardrobeRestore:true};
+    }finally{control?.dispose();rig.dispose();}
+   });
    // Hat-first order must preserve both items and restore on bald selection.
    await bald.click();await hatSlot.selectOption('street');await choose();
    assert.equal(await hatSlot.inputValue(),'street');
@@ -90,7 +134,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#hairColors button[data-id="silver"]').getAttribute('aria-pressed'),'true');
    await bald.click();await page.locator('#equipHair').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'none',color:'original'});
    assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,hatPreviewPairsTested:['guardian','street'],frames,errors,shaderErrors},null,2));return;
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,hatPreviewPairsTested:['guardian','street'],accountChecks,studioMotionModes:['walk','run','jump','seated'],frames,errors,shaderErrors},null,2));return;
   }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-hair-reset';
   if(focused){
