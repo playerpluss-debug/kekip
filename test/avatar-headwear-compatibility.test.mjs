@@ -26,3 +26,9 @@ test('short hair can be paired with guardian beanie only in experimental preview
  assert.deepEqual(reconcileHeadwear({hat:'guardian',clip:'guardian'},'shortNatural'),{look:{hat:'guardian',clip:'none'},removed:['clip']});
  assert.equal(reconcileHeadwear({hat:'guardian'},'curtainNatural').look.hat,'none');
 });
+
+test('remaining experimental pairs preserve hair and reject cross-pairs',()=>{
+ for(const [hat,hair] of [['neon','ponyNatural'],['street','curtainNatural']])assert.equal(reconcileHeadwear({hat},hair).look.hat,hat);
+ assert.equal(reconcileHeadwear({hat:'neon'},'bobNatural').look.hat,'none');
+ assert.equal(reconcileHeadwear({hat:'street'},'wolfNatural').look.hat,'none');
+});
