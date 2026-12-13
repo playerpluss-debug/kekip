@@ -1,12 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 30,
+  "iteration": 31,
   "scope": [
-    "approved curls V2 asset frozen",
-    "guardian and street reversible hat preview",
-    "hat-first selection and restoration",
-    "color isolation and first two model hashes protected",
-    "third style remains preview-only until compatibility verification"
+    "approved curls V2 geometry frozen",
+    "stable shortCurls catalog and city save",
+    "account wardrobe ownership validation",
+    "three hairstyle color isolation",
+    "both hats",
+    "sale disabled"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
