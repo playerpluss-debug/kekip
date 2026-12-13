@@ -1,12 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 9,
+  "iteration": 10,
   "scope": [
-    "preserved V8 nape coverage and silhouette",
-    "softer nape fiber ends",
-    "compact indexed material passes",
-    "front rear side and overhead screenshots",
-    "dye and cleanup"
+    "user approved V9 geometry frozen",
+    "stable naturalLayers catalog ID",
+    "shared city hair mount",
+    "local style and dye save restore",
+    "headwear safety gate retained",
+    "no sale or KC changes"
   ],
-  "visualApproval": false
+  "visualApproval": true
 }
