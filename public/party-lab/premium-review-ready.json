@@ -1,9 +1,10 @@
 {
   "revision": "golge-crop-01",
-  "iteration": 2,
+  "iteration": 3,
   "scope": [
-    "isolated crop preview",
-    "five camera angles",
+    "softer individual locks",
+    "extended side and nape",
+    "left and right camera profiles",
     "hair removal",
     "character switching",
     "no city save"
