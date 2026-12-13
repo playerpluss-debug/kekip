@@ -70,10 +70,17 @@ export function buildGolgeStrandSculpt(T,model){
  {
   const xyz=[],rgb=[],idx=[],rows=32,cols=96;
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
-   const a=k/cols*TAU,v=j/rows,{q,d}=point(v*Math.cos(a),v*Math.sin(a));
+   const a=k/cols*TAU,v=j/rows;
    const f=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
+   // Recess the front root underlay behind the visible locks. It must not
+   // form a broad, painted-on strip across the forehead below their tips.
+   const frontZone=smooth(.04,.72,f);
+   const hairlineBreak=.009*Math.sin(19*a+.3)+.006*Math.sin(37*a);
+   const limit=1-frontZone*(.145-hairlineBreak);
+   const r=v*limit,{q,d}=point(r*Math.cos(a),r*Math.sin(a));
    q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
-   const alpha=1-smooth(.84+.10*f,1,v);
+   // A short feather on the forehead, original gradual blend at the back.
+   const alpha=1-smooth(.84+.125*frontZone,1,v);
    const grain=.5+.5*Math.cos(k*4.3+j*2.2)*Math.cos(k*2.7-j*3.1);
    const c=dark.clone().lerp(warm,.075+.095*grain*smooth(.60,1,v));
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);
@@ -156,8 +163,10 @@ export function buildGolgeStrandSculpt(T,model){
   const root=[-.11+.15*Math.cos(a-bend),.07+.18*Math.sin(a-bend)];
   const c1=[.30*Math.cos(a-bend),.32*Math.sin(a-bend)];
   const c2=[.67*Math.cos(a-.15),.68*Math.sin(a-.15)];
+  const f=Math.sin(a);
   const length=.85+.10*(.5+.5*Math.sin(i*2.23+.9));
-  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.080+.012*Math.sin(a),.022+.014*Math.sin(a),.14+.025*Math.cos(i*1.4),i*.9);
+  // The low-volume forelocks, not a scalp-colored strip, define the front edge.
+  lock([root,c1,c2,[length*Math.cos(a),length*Math.sin(a)]],.080+.012*f,.022+.014*f,.14+.025*Math.cos(i*1.4),i*.9,f>.42?'fringe':'blend');
  }
  // Main silhouette: unequal, overlapping swept locks. Longer pieces sit
  // over the right forehead; short pieces blend the opposite temple.
