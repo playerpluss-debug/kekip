@@ -131,7 +131,7 @@ function renderPremiumSlots(){
   select.value=wardrobeLook[slot];if(slot==='hat'&&hairId!=='none'){select.title='Yalnızca deneme aşamasındaki uyumlu eşleşmeler seçilebilir.';for(const o of select.options)o.disabled=!canPreviewHeadwear(o.value,hairId);}select.onchange=()=>applyWardrobe({...wardrobeLook,[slot]:select.value});row.append(select);panel.append(row);
  }
 }
-const cropPreview=new URLSearchParams(location.search).get('golgeHairLab')==='1',cropId='cropPrototype01',partedId='partedPrototype02',curlyId='curlyPrototype03';
+const cropId='cropPrototype01',partedId='partedPrototype02',curlyId='curlyPrototype03';
 const isGolgePrototype=id=>id===cropId||id===partedId||id===curlyId;
 const prototypeDyes=new Map();
 const activeHairDye=()=>isGolgePrototype(hairId)?(prototypeDyes.get(hairId)||'original'):dyeMemory[character];
@@ -152,11 +152,11 @@ $('equipHair').onclick=()=>{if($('equipHair').disabled)return;try{const look=hai
 function resetFit(){const values=fitDefaults(hairId);fitIds.forEach((id,i)=>$(id).value=String(values[i]));updateFit();}
 $('hairScalpVisible').onchange=()=>{hairControl?.setScalpVisible($('hairScalpVisible').checked);dirty=true;};
 fitIds.forEach(id=>{$(id).oninput=updateFit;$(id).onchange=()=>{saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};});$('hairReset').onclick=()=>{resetFit();saveFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);};
-function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...(cropPreview&&character==='golge'?[[cropId,'Yeni saç 01 · Deneme'],[partedId,'Yeni saç 02 · Deneme'],[curlyId,'Yeni saç 03 · Deneme']]:[]),...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
+function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();for(const [id,label] of [['none','Saçsız'],...(character==='golge'?[[cropId,'Modern Fade'],[partedId,'Yandan ayrılmış'],[curlyId,'Kıvırcık']]:[]),...Object.entries(HAIR_CATALOG).filter(([id,h])=>h.character===character&&(!h.archived||id===hairId||id===hairWanted)).map(([id,h])=>[id,h.label])]){const b=document.createElement('button');b.textContent=label;b.disabled=!actor;b.setAttribute('aria-pressed',String(hairId===id));b.setAttribute('aria-busy',String(hairPending&&hairWanted===id));b.onclick=()=>selectHair(id);wrap.append(b);}renderHairColors();}
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
  if(isGolgePrototype(id)){
-  if(!actor||character!=='golge'||!cropPreview||hairId===id||hairPending)return;
+  if(!actor||character!=='golge'||hairId===id||hairPending)return;
   const owner=actor,token=++hairRequest;hairFetch?.abort();hairFetch=null;hairWanted=id;hairPending=true;
   $('hairStatus').textContent='Yeni saç geometrisi hazırlanıyor…';renderHairChoices();
   try{
