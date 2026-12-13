@@ -57,3 +57,18 @@ html.cal-active #arena{visibility:hidden!important}
 .cal-notice{bottom:1%;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.cal-model{animation:none}}
+
+/* Keep artwork and live podiums in the same reference coordinate space. */
+@media(min-aspect-ratio:1/1){
+ .cal-royal{width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+ .cal-grid{top:19.25%;bottom:21.6%;left:19.2%;right:19%;gap:1.7cqw 1.8cqw}
+ .cal-avatar{inset:2% 8% 13%;align-items:flex-end}
+ .cal-podium{height:15%;bottom:-1%}
+ .cal-footer{bottom:3.1%;height:13.3%}
+}
+.cal-slot[data-occupied=true]:before{opacity:.08}
+.cal-slot[data-ready=true] .cal-podium{box-shadow:0 5px 12px #150b24,0 0 16px #64ed6b99}
+.cal-royal .cal-empty:before{content:'';position:absolute;top:50%;left:50%;width:4.6cqw;height:4.6cqw;border:1.5px solid #dcb6ff;border-radius:50%;transform:translate(-50%,-69%);box-shadow:0 0 10px #c35aff99;pointer-events:none}
+.cal-royal .cal-empty{font-size:3.2cqw}
+.cal-royal[data-host=false] .cal-footer{grid-template-columns:1.15fr .85fr 1.2fr}
+@media(max-width:760px) and (orientation:portrait){.cal-royal .cal-empty{font-size:26px}.cal-royal .cal-empty:before{width:34px;height:34px}.cal-royal[data-host=false] .cal-footer{grid-template-columns:1fr 1fr}.cal-royal[data-host=false] .cal-ready{grid-column:1/-1}.cal-avatar{bottom:16%}}
