@@ -150,9 +150,9 @@ function renderHairChoices(){const wrap=$('hairStyles');wrap.replaceChildren();f
 $('hairFiles').onchange=()=>{for(const file of $('hairFiles').files){if(Object.values(HAIR_CATALOG).some(h=>h.file===file.name)&&file.size<=20*1024*1024)hairFiles.set(file.name,file);} $('hairStatus').textContent=hairFiles.size+' uygun yerel saç dosyası seçildi.';if(hairWanted!=='none'&&hairFiles.has(HAIR_CATALOG[hairWanted]?.file))selectHair(hairWanted);};
 async function selectHair(id){
  if(!actor||(id!=='none'&&HAIR_CATALOG[id]?.character!==character))return;if(id!=='none'&&id===hairId&&!hairPending&&!hairFiles.has(HAIR_CATALOG[id].file))return;const token=++hairRequest,owner=actor;hairFetch?.abort();hairFetch=null;hairPending=false;hairWanted=id;
- if(id==='none'){hairControl?.clear();hairId='none';resetFit();if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);$('hairStatus').textContent='Saçsız · Temel model korunuyor.';renderHairChoices();renderPremiumSlots();renderCatalog();dirty=true;return;}
+ if(id==='none'){const keep=wardrobeLook.hat!=='none'?{...wardrobeLook}:null;if(keep)clearMoonlight();hairControl?.clear();hairId='none';resetFit();if(keep)applyWardrobe(keep);$('hairStatus').textContent='Saçsız · Temel model korunuyor.';renderHairChoices();renderPremiumSlots();renderCatalog();dirty=true;return;}
  const item=HAIR_CATALOG[id];if(item?.character!==character)return;
- hairPending=true;const request=new AbortController();hairFetch=request;$('hairStatus').textContent=item.label+' yükleniyor…';renderHairChoices();renderCatalog();let candidate=null;
+ hairPending=true;const request=new AbortController();hairFetch=request;$('hairStatus').textContent=item.label+' yükleniyor…';renderHairChoices();renderCatalog();let candidate=null,keepLook=null;
  try{
   const file=hairFiles.get(item.file);let buffer;
   if(file)buffer=await file.arrayBuffer();else if(hairBuffers.has(item.file)){buffer=hairBuffers.get(item.file).slice(0);}else{const res=await fetch(hairAssetUrl(id,location.href),{signal:request.signal});if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('GLB sunucuda yok; yerel dosya seç.');buffer=await res.arrayBuffer();if(buffer.byteLength>=12&&new DataView(buffer).getUint32(0,true)===0x46546c67&&buffer.byteLength<=8*1024*1024)hairBuffers.set(item.file,buffer.slice(0));}
@@ -161,10 +161,10 @@ async function selectHair(id){
   candidate=(await loader.parseAsync(buffer,'')).scene;
   if(token!==hairRequest||actor!==owner||disposed){disposeHairAsset(candidate);return;}
   if(!hairControl)hairControl=bindQuaterniusHair(T,owner.model,character);
-  stopMotion();hairControl.mount(id,candidate);candidate=null;hairId=id;hairControl.setColor(dyeMemory[character]);restoreFit(id);hairControl.setScalpVisible($('hairScalpVisible').checked);
-  if(wardrobeLook.hat!=='none')applyWardrobe(wardrobeLook);
+  stopMotion();if(wardrobeLook.hat!=='none'){keepLook={...wardrobeLook};clearMoonlight();}hairControl.mount(id,candidate);candidate=null;hairId=id;hairControl.setColor(dyeMemory[character]);restoreFit(id);hairControl.setScalpVisible($('hairScalpVisible').checked);
+  if(keepLook){applyWardrobe(keepLook);keepLook=null;}
   $('hairStatus').textContent=item.label+(item.fitTag?' · Karaktere özel hazır GLB · Kafa kemiğine doğrudan bağlı.':' · Eski uyum yöntemi');renderHairChoices();renderPremiumSlots();dirty=true;
- }catch(e){disposeHairAsset(candidate);if(token===hairRequest&&actor===owner)$('hairStatus').textContent='Saç takılamadı: '+e.message;}
+ }catch(e){disposeHairAsset(candidate);if(token===hairRequest&&actor===owner){if(keepLook)applyWardrobe(keepLook);$('hairStatus').textContent='Saç takılamadı: '+e.message;}}
  finally{if(token===hairRequest){hairPending=false;hairFetch=null;renderHairChoices();renderCatalog();}}
 }
 const palette={default:'#8a806e',sapphire:'#4583ce',emerald:'#43a66b',amber:'#b47b36',amethyst:'#9761d4',moonlight:'#a7b3c2',hazel:'#93804b',chestnut:'#795039',turquoise:'#42a8af',graphite:'#747984',rose:'#b86b86'};
