@@ -1,0 +1,55 @@
+'use strict';
+// City 3D fashion: a separate, fail-closed sales gate; existing furniture
+// and legacy cosmetic economy are intentionally unchanged.
+const SOURCE='cosmetic';
+const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
+const enabled=()=>process.env.KEKIP_CITY_FASHION_SALES_ENABLED==='true';
+const character=ch=>{if(!['gece','golge'].includes(ch))fail('Karakter geçersiz.');return ch};
+let catalogPromise;
+function catalog(){
+ return catalogPromise??=import('./public/party-lab/avatar-premium-catalog.mjs').then(m=>m.COSMETIC_PRODUCTS).catch(e=>{catalogPromise=null;throw e});
+}
+// Gece GLB hairstyles are previewable but not yet supported by account
+// wardrobe persistence. Do not sell an item that cannot be equipped.
+function canSell(p,gate){
+ return gate===true&&p?.saleEnabled===true&&p.visualApproved===true&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&!(p.character==='gece'&&p.slot==='hair');
+}
+function publicProduct(p,gate){
+ return {id:p.id,character:p.character,label:p.label,collection:p.collection,slot:p.slot,style:p.style,priceKC:Number.isSafeInteger(p.priceKC)&&p.priceKC>0?p.priceKC:null,saleEnabled:canSell(p,gate),visualApproved:p.visualApproved===true};
+}
+async function balance(db,id){
+ const q=await db.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[id]);
+ return Number(q.rows[0].balance);
+}
+async function list(db,a,ch,{saleEnabled=enabled(),products}={}){
+ character(ch);
+ const items=(products??await catalog()).filter(p=>p.character===ch);
+ const q=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1',[a.id]);
+ const ids=new Set(items.map(p=>p.id));
+ return {username:a.username,character:ch,saleEnabled:saleEnabled&&items.some(p=>canSell(p,true)),catalog:items.map(p=>publicProduct(p,saleEnabled)),owned:q.rows.map(r=>r.item_id).filter(id=>ids.has(id)),balance:await balance(db,a.id)};
+}
+async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
+ if(!saleEnabled)fail('Moda satışları henüz açılmadı.',409);
+ if(!b||b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);
+ const ch=character(b.character),items=products??await catalog(),p=items.find(p=>p.id===b.id&&p.character===ch);
+ if(!p)fail('Ürün bu karaktere ait değil veya bulunamadı.',404);
+ if(!canSell(p,saleEnabled))fail('Bu ürün satışta değil.',409);
+ if(b.expectedPrice!==p.priceKC)fail('Fiyat değişti. Mağazayı yenile.',409);
+ if(typeof reauthorize!=='function')fail('Oturum doğrulaması gerekli.',403);
+ const c=await db.connect();
+ try{
+  await c.query('BEGIN');
+  const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[a.id]);
+  if(!lock.rows.length)fail('Hesap erişimi kapalı.',403);
+  const current=await reauthorize(c);
+  if(current?.id!==a.id||current.username!==a.username)fail('Oturum değişti.',409);
+  const owned=await c.query('SELECT 1 FROM kekip_cosmetic_inventory WHERE account_id=$1 AND item_id=$2',[a.id,p.id]);
+  if(owned.rows.length){const result=await list(c,a,ch,{saleEnabled,products:items});await c.query('COMMIT');return {...result,alreadyOwned:true};}
+  if(await balance(c,a.id)<p.priceKC)fail('Yeterli KC yok.',409);
+  await c.query('INSERT INTO kekip_cosmetic_inventory(account_id,item_id) VALUES($1,$2)',[a.id,p.id]);
+  await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[a.id,SOURCE,p.id,'Moda · '+p.label,-p.priceKC]);
+  const result=await list(c,a,ch,{saleEnabled,products:items});
+  await c.query('COMMIT');return {...result,alreadyOwned:false};
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
+}
+module.exports={catalog,canSell,enabled,list,buy};
