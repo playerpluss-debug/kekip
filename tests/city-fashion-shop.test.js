@@ -1,0 +1,53 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const shop=require('../city-fashion-shop');
+const account={id:'qa-1',username:'qa'};
+const item={id:'avatar.golge.hair.shortCurls',character:'golge',label:'Kısa Kıvırcık',slot:'hair',style:'shortCurls',collection:null,priceKC:100,visualApproved:true,saleEnabled:true};
+const product=[item];
+const input={username:'qa',character:'golge',id:item.id,expectedPrice:100};
+function fake({coins=200,owned=[],ledgerFails=false,blocked=false}={}){
+ let state={coins,owned:[...owned]},snapshot=null,queries=[],released=0;
+ async function query(sql,args=[]){
+  queries.push(sql);
+  if(sql==='BEGIN'){snapshot={coins:state.coins,owned:[...state.owned]};return {rows:[]};}
+  if(sql==='COMMIT'){snapshot=null;return {rows:[]};}
+  if(sql==='ROLLBACK'){if(snapshot)state=snapshot;snapshot=null;return {rows:[]};}
+  if(sql.startsWith('SELECT id FROM kekip_football_accounts'))return {rows:blocked?[]:[{id:account.id}]};
+  if(sql.startsWith('SELECT COALESCE'))return {rows:[{balance:state.coins}]};
+  if(sql.startsWith('SELECT 1 FROM kekip_cosmetic_inventory'))return {rows:state.owned.includes(args[1])?[{}]:[]};
+  if(sql.startsWith('SELECT item_id FROM kekip_cosmetic_inventory'))return {rows:state.owned.map(item_id=>({item_id}))};
+  if(sql.startsWith('INSERT INTO kekip_cosmetic_inventory')){state.owned.push(args[1]);return {rows:[]};}
+  if(sql.startsWith('INSERT INTO kekip_coin_ledger')){if(ledgerFails)throw Error('ledger failure');state.coins+=args[4];return {rows:[]};}
+  throw Error('unexpected query '+sql);
+ }
+ const db={query,async connect(){return {query,release(){released++}}}};
+ return {db,queries,get state(){return state},get released(){return released}};
+}
+const opts={saleEnabled:true,products:product,reauthorize:async()=>account};
+test('production catalog contains all 38 products and no purchasable entries',async()=>{
+ const products=await shop.catalog();
+ assert.equal(products.length,38);assert.equal(new Set(products.map(p=>p.id)).size,38);
+ assert.equal(products.filter(p=>p.character==='gece').length,21);
+ assert.equal(products.filter(p=>p.character==='golge').length,17);
+ assert.ok(products.every(p=>!shop.canSell(p,true)));
+ const db=fake({owned:[item.id,'avatar.gece.hair.longNatural','legacy']}),result=await shop.list(db.db,account,'golge',{saleEnabled:true});
+ assert.equal(result.saleEnabled,false);assert.deepEqual(result.owned,[item.id]);assert.equal(result.catalog.length,17);
+});
+test('even with gate enabled, unapproved, unpriced or unsupported hair cannot be sold',()=>{
+ for(const p of [{...item,priceKC:null},{...item,priceKC:0},{...item,visualApproved:false},{...item,saleEnabled:false},{...item,character:'gece'}])assert.equal(shop.canSell(p,true),false);
+ assert.equal(shop.canSell(item,false),false);
+});
+test('rejects closed sales, changed account, price, character, unknown item and missing reauthorization before transaction',async()=>{
+ const f=fake();
+ for(const [body,options,status] of [[input,{...opts,saleEnabled:false},409],[{...input,username:'other'},opts,409],[{...input,expectedPrice:1},opts,409],[{...input,character:'gece'},opts,404],[{...input,id:'unknown'},opts,404],[input,{...opts,reauthorize:undefined},403]])await assert.rejects(shop.buy(f.db,account,body,options),e=>e.status===status);
+ assert.equal(f.queries.length,0);
+});
+test('future eligible item debits KC and grants one entitlement; retry never debits twice',async()=>{
+ const f=fake();const first=await shop.buy(f.db,account,input,opts);assert.equal(first.alreadyOwned,false);assert.equal(first.balance,100);assert.deepEqual(first.owned,[item.id]);
+ const again=await shop.buy(f.db,account,input,opts);assert.equal(again.alreadyOwned,true);assert.equal(again.balance,100);assert.equal(f.state.owned.length,1);assert.equal(f.queries.filter(s=>s.startsWith('INSERT INTO kekip_coin_ledger')).length,1);assert.equal(f.released,2);
+});
+test('insufficient balance, blocked account, changed session or ledger failure rolls back',async()=>{
+ for(const [fixture,options,check] of [[{coins:99},opts,e=>e.status===409],[{blocked:true},opts,e=>e.status===403],[{}, {...opts,reauthorize:async()=>({id:'different',username:'qa'})},e=>e.status===409],[{ledgerFails:true},opts,/ledger failure/]]){
+  const f=fake(fixture),before=JSON.parse(JSON.stringify(f.state));await assert.rejects(shop.buy(f.db,account,input,options),check);assert.deepEqual(f.state,before);assert.ok(f.queries.includes('ROLLBACK'));assert.equal(f.released,1);
+ }
+});
