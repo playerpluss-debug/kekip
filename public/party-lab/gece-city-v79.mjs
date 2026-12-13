@@ -30,8 +30,11 @@ export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,
  const verified=performance.now();
  const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
  const parsed=performance.now();
- const actor=createGeceCityActor({THREE,gltf,...options});
- const loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed};
+ const geometryStages={};let stageStart=parsed;
+ const profileStage=name=>{const t=performance.now();geometryStages[name]=t-stageStart;stageStart=t;};
+ const actor=createGeceCityActor({THREE,gltf,...options,profileStage});
+ profileStage('finalize');
+ const loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed,geometryStages:Object.freeze(geometryStages)};
  if(signal?.aborted){actor.dispose();throw new Error('Gece loading cancelled');}
  return withActorLoadTiming(actor,loadTiming);
 }
@@ -99,7 +102,7 @@ export function smoothSeamNormals(THREE,source,groups,target,threshold){
   }
  }
 }
-export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false}){
+export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false,profileStage=()=>{}}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
  const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.map(c=>[c.name,c]));
  if(clips.size!==288)throw Error('Expected 288 distinct Gece clips');
@@ -212,6 +215,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   return Object.freeze({avatar,model,pelvis,update,dispose,character:'gece',modelHeight,commonFaceBody:true});
  }
+ profileStage('body-and-bounds');
  // V98.3: baked skin highlights are stored as very bright linear vertex colors.
  // Correct only warm skin vertices of named facial meshes, once at load time.
  const skinMeshes=/^Gece_(head_reference|ear_[LR]|[LR]_(upper|lower)_lid)$/;
@@ -336,6 +340,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   temp?.dispose();
  });
+ profileStage('facial-color-and-normal-field');
  // V134: match pale lash backing to nearby actual dark lash pigment rather
  // than darkening the entire eyelid. Cache the correction before cosmetic masks.
  const lashSeamStats=[];
@@ -380,6 +385,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   o.geometry.setAttribute('color',new THREE.BufferAttribute(out,src.itemSize));
  });
  function getLashSeamStats(){return lashSeamStats.map(x=>({...x}));}
+ profileStage('lash-pigment');
  // V108: unify the new collar and its mixed-triangle rim with the head shader.
  // Preserve topology, original skin indices/weights and every facial morph.
  const faceShell=model.getObjectByName('Gece_head_reference');
@@ -486,6 +492,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   collarTopologyEnabled=enabled;return enabled;
  }
  function getEyeCollarTopology(){return {enabled:collarTopologyEnabled,meshes:collarTopology.map(({mesh,flips})=>({mesh,flips}))};}
+ profileStage('eye-collar-topology');
  // V145: coherent skin palette across scalp, lids, socket, ears and neck.
  // Preserve eye pigment and expression morphs; remove the independent baked lid shading.
  const skinRepair=[];
@@ -558,6 +565,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSkinRepair(){return skinRepair.map(x=>({...x}));}
+ profileStage('skin-palette');
  // V146: seam-aware local surface relaxation in the original mesh coordinate system.
  // Weld coincident vertices only for neighborhood construction, not for skinning or UVs.
  // Apply the same displacement to absolute morph endpoints; relative deltas stay intact.
@@ -612,6 +620,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   surfaceRepair.push({mesh:o.name,vertices:changed,maxDelta});
  });
  function getSurfaceRepair(){return surfaceRepair.map(x=>({...x}));}
+ profileStage('surface-relaxation');
  // V149: remove split-normal seams left by local surface relaxation and
  // flatten the baked forehead band without touching brows, iris or mouth.
  if(faceShell){
@@ -650,6 +659,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    }
   }
  }
+ profileStage('seam-normal-weld');
  // V154: normalize the upper forehead as one continuous skin field.
  // Previous warm-only masks missed near-neutral baked highlights, leaving a
  // horizontal boundary in both albedo and lighting weight.
@@ -766,6 +776,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    }
   }
  }
+ profileStage('forehead-and-cranial-shading');
  // V147: blend the skin-facing socket and lid normals to the head normal field.
  // A common diffuse response alone cannot remove a hard normal discontinuity.
  const seamNormalRepair=[];
@@ -807,6 +818,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSeamNormalRepair(){return seamNormalRepair.map(x=>({...x}));}
+ profileStage('socket-normal-field');
  // V148: actual socket rim alignment against the adjacent head skin surface.
  // Restrict to skin pigment, never iris/sclera or moving lid edges.
  const socketRepair=[];
@@ -855,6 +867,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
  function getSocketRepair(){return socketRepair.map(x=>({...x}));}
+ profileStage('socket-surface');
  // V150: soften baked brow and eye perimeter pigment boundaries on the
  // actual meshes, before appearance snapshots. Keep green iris and highlights.
  if(faceShell){
@@ -899,6 +912,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   pigmentPass(faceShell,true);
   for(const eye of eyePatches)pigmentPass(eye,false);
  }
+ profileStage('brow-pigment');
  // V151: finish the pale eye/socket fringe with a continuous local skin
  // transition. Keep isolated catchlights and the central sclera intact.
  for(const eye of eyePatches){
@@ -938,6 +952,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
   c.needsUpdate=true;w.needsUpdate=true;
  }
+ profileStage('eye-fringe');
  // V152: reconstruct the lateral socket tail against the neighboring head
  // surface, using measured iris extent rather than a broad eye deformation.
  const lateralSocketRepair=[];
@@ -1078,6 +1093,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   smoothSeamNormals(THREE,normals,groups,n,.60);
   n.needsUpdate=true;
  });
+ profileStage('lateral-socket-and-clothing');
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
  // Leave the socket rim, lid meshes and their morph animation untouched.
  // Work in mesh-local coordinates and preserve the original geometry for rollback.
@@ -1240,6 +1256,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
  }
  function getOrbitalProfile(){return orbitalProfile;}
 
+ profileStage('orbital-shapes');
  // V158: separate optical pigment from the skin shader at the draw-call level.
  // Keep the original skinned topology and morph channels: a new floating
  // eyeball would not automatically follow the authored blink animation.
@@ -1271,6 +1288,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   opticalAudit.push({mesh:eye.name,restored,white,iris,groups:groups.length});
  }
  function getOpticalAudit(){return opticalAudit.map(x=>({...x}));}
+ profileStage('optical-materials');
  // V160: rebuild normal targets from the final edited lid geometry.
  // Match the surrounding skin response rather than using an unlit pink patch.
  const blinkLidAudit=[],closedLidLines=[],closedSeams=[];
@@ -1459,6 +1477,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   }
  }
 
+ profileStage('blink-and-lid-geometry');
  // V112: reusable iris-local coordinates and composable palette/pattern profiles.
  const irisLayers=eyePatches.map(eye=>{
   const g=eye.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),skin=g.getAttribute('geceSkinWeight');
@@ -1654,6 +1673,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   const value=storage.getItem(appearanceStorageKey(playerId));
   return value===null?null:restoreAppearance(value);
  }
+ profileStage('appearance-controls');
  // V120: opt-in inspection camera, independent from the city's gameplay camera.
  // Frame actual mesh bounds, including current skinning and facial animation.
  function frameInspection(camera,{view=0,region='head',padding=1.18,elevation=0}={}){
