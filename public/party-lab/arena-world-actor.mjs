@@ -25,7 +25,15 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   check();
   const root=new T.Group();root.name='Arena '+character;root.add(actor.avatar);
   const scale=.94;root.scale.setScalar(scale);
-  let elapsed=0,phase=0,lastMode='idle',yaw=0;
+  let elapsed=0,phase=0,lastMode='idle',yaw=0,reachSaved=null;
+  const arm=['shoulder_R','elbow_R','wrist_R'].map(n=>actor.model.getObjectByName(n));
+  function restoreReach(){if(!reachSaved)return;arm[0].quaternion.copy(reachSaved[0]);arm[1].quaternion.copy(reachSaved[1]);reachSaved=null;root.updateWorldMatrix(true,true);}
+  // Short visual CCD reach on the shared arm rig. Never changes gameplay or root position.
+  function reach(target,weight){restoreReach();if(closed||weight<=0||arm.some(b=>!b?.isBone))return false;weight=Math.min(1,weight);reachSaved=arm.slice(0,2).map(b=>b.quaternion.clone());root.updateWorldMatrix(true,true);
+   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),delta=new T.Quaternion(),parent=new T.Quaternion();
+   for(let pass=0;pass<4;pass++)for(const joint of [arm[1],arm[0]]){joint.getWorldPosition(a);arm[2].getWorldPosition(b);b.sub(a);c.copy(target).sub(a);if(b.lengthSq()<1e-8||c.lengthSq()<1e-8)continue;delta.setFromUnitVectors(b.normalize(),c.normalize());joint.parent.getWorldQuaternion(parent);delta.premultiply(parent.clone().invert()).multiply(parent);joint.quaternion.premultiply(delta).normalize();root.updateWorldMatrix(true,true);}
+   arm.slice(0,2).forEach((joint,i)=>{const solved=joint.quaternion.clone();joint.quaternion.copy(reachSaved[i]).slerp(solved,weight);});root.updateWorldMatrix(true,true);return true;
+  }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({dt=0,mode='idle',heading=0,speed=0}={}){
    if(closed)return;dt=Math.min(.1,Math.max(0,dt));elapsed+=dt;
@@ -35,12 +43,12 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    const rate=Number.isFinite(nominal)&&nominal>0?Math.min(2.4,Math.max(.55,speed/(nominal*scale))):1;
    if(mode!=='idle')phase=(phase+dt*rate/duration(mode))%1;
    let delta=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw));yaw+=Math.max(-dt*14,Math.min(dt*14,delta));
-   running?.restore();walking?.restore();
+   restoreReach();running?.restore();walking?.restore();
    if(character==='gece'){actor.update({action:mode==='idle'?'idle':mode==='walk'&&walking||mode==='run'&&running?'idle':mode,yaw,phase,faceTime:elapsed,dt});if(mode==='walk'&&walking)walking.apply(phase);}
    else{const pose=mode==='run'?runPose(phase*.82):mode==='walk'?walkPose(phase*1.12):idlePose(elapsed);actor.update({pose,yaw,faceTime:elapsed,walkPhase:mode==='walk'?phase:null,calibratedWalk:mode==='walk',standingIdle:mode==='idle',idlePose:mode==='idle'?pose:null});}
    if(mode==='run'&&running)running.apply(phase);
   }
   update({dt:0});
-  return {root,character,update,stats:{character,model:true,accountLook:!!clothes,appearanceSource:appearance?'match':useAccount?'local-account':'default',faceCore:actor.faceCoreActive===true,walking:character==='golge'?'embedded':walking?'mixamo':'native',running:running?'mixamo':'fallback',warnings},dispose(){root.removeFromParent();cleanup();}};
+  return {root,character,update,reach,restoreReach,stats:{character,model:true,accountLook:!!clothes,appearanceSource:appearance?'match':useAccount?'local-account':'default',faceCore:actor.faceCoreActive===true,walking:character==='golge'?'embedded':walking?'mixamo':'native',running:running?'mixamo':'fallback',warnings},dispose(){restoreReach();root.removeFromParent();cleanup();}};
  }catch(e){cleanup();throw e;}
 }
