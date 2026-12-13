@@ -1332,7 +1332,19 @@
   picker.disabled=savingGames;
   for(const input of gameOptions.querySelectorAll('input'))input.checked=data.settings.games.includes(input.value);
  }
- function renderCityLobby(data){window.CityArenaLobby?.render(data,{connected:socket.connected,saving:savingGames,ready:()=>run(()=>emit('ready',{ready:!current?.players.find(p=>p.username===current.you)?.ready})),start:()=>run(()=>emit('start')),leave:()=>run(async()=>{await emit('leave');location.assign('/party-lab/city.html');}),invite:()=>$('arenaInvite').click(),copyCode:()=>run(async()=>{await navigator.clipboard.writeText(data.code);status('Oda kodu kopyalandı.');})});}
+ let previewSent='',previewPending=false,readyPending=false;
+ function syncCityPreview(data){
+  if(!data.cityLobby||data.phase!=='lobby'||!socket.connected)return;
+  const own=data.players.find(p=>p.username===data.you),ch=own?.cityLook?.character;
+  if(!ch)return;
+  let hair=null,face=null;
+  try{hair=JSON.parse(localStorage.getItem('kekip.city.hair.v1')||'{}')?.[ch]||null;face=JSON.parse(localStorage.getItem('kekip.city.face.v1')||'{}')?.[ch]||null;}catch{}
+  const payload={hair,face,faceCore:ch==='gece'&&(!!face||!!(hair&&hair.style!=='none'))};
+  const key=JSON.stringify([data.code,data.you,ch,payload]);if(previewSent===key||previewPending)return;
+  previewPending=true;previewSent=key;
+  emit('city-preview',payload).catch(error=>{console.warn('City preview sync',error.message);previewSent='';}).finally(()=>{previewPending=false;});
+ }
+ function renderCityLobby(data){syncCityPreview(data);window.CityArenaLobby?.render(data,{connected:socket.connected,saving:savingGames,readyPending,ready:()=>{if(readyPending||!current)return;readyPending=true;renderCityLobby(current);run(async()=>{try{await emit('ready',{ready:!current?.players.find(p=>p.username===current.you)?.ready});}finally{readyPending=false;if(current)renderCityLobby(current);}});},start:()=>run(()=>emit('start')),leave:()=>run(async()=>{await emit('leave');location.assign('/party-lab/city.html');}),invite:()=>$('arenaInvite').click(),copyCode:()=>run(async()=>{await navigator.clipboard.writeText(data.code);status('Oda kodu kopyalandı.');})});}
  function refreshStart(data){
   const start=$('arenaStart');
   start.hidden=data.phase!=='lobby'||data.host!==data.you;
@@ -1481,7 +1493,7 @@
   if(newRound){if(data.game==='target_hunt')huntPanel.scrollIntoView({block:'nearest',behavior:'instant'});else if(data.game==='change_detect')changePanel.scrollIntoView({block:'nearest',behavior:'instant'});else stage.scrollIntoView({block:'start'});}
  });
  function returnToEntry(){
-  window.CityArenaLobby?.deactivate();
+  window.CityArenaLobby?.deactivate();previewSent='';previewPending=false;readyPending=false;
   clearMemory();
   hideResults();
   stage.hidden=true;
@@ -1509,7 +1521,7 @@
   }finally{delete document.documentElement.dataset.kpRoomCheck;entry(socket.connected);}
  });
  socket.on('connect_error',error=>{delete document.documentElement.dataset.kpRoomCheck;entry(false);status(error.message);});
- socket.on('disconnect',()=>{window.KEKIPMotion680?.clear();entry(false);if(current)renderCityLobby(current);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
+ socket.on('disconnect',()=>{previewSent='';readyPending=false;window.KEKIPMotion680?.clear();entry(false);if(current)renderCityLobby(current);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});
  gameOptions.onchange=()=>run(async()=>{
   if(!current||savingGames)return;
   const games=[...gameOptions.querySelectorAll('input:checked')].map(input=>input.value);
