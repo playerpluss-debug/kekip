@@ -767,3 +767,22 @@ test('City Arena cancels countdown on disconnect without match results',async()=
  assert.equal(a.latest().phase,'lobby');assert.equal(a.latest().number,0);assert.equal(a.latest().results,null);
  assert.ok(a.latest().players.every(p=>!p.ready));h.tick(h.now()+4000);assert.equal(a.latest().phase,'lobby');
 });
+
+test('City terminal lists and joins only City rooms, then resumes the same fixed seat',async()=>{
+ const h=harness(),host=await h.connect('cityHost'),guest=await h.connect('cityGuest');
+ const legacy=(await host.send('create',{visibility:'public'})).code;
+ assert.deepEqual((await guest.send('city-rooms')).rooms,[]);
+ assert.equal((await guest.send('join',{city:true,code:legacy})).ok,false);
+ assert.equal((await host.send('resume',{city:true})).ok,false);
+ await host.send('leave');
+ const code=(await host.send('create',{city:true,visibility:'public'})).code;
+ assert.deepEqual((await guest.send('city-rooms')).rooms,[{code,host:'cityHost',players:1,capacity:8}]);
+ assert.equal((await guest.send('join',{city:true,code})).ok,true);
+ assert.deepEqual((await guest.send('city-rooms')).rooms,[]);
+ const slot=guest.latest().players.find(p=>p.username==='cityGuest').slot;
+ guest.disconnect();const resumed=await h.connect('cityGuest','guest-return');
+ assert.equal((await resumed.send('resume',{city:true})).ok,true);
+ assert.equal(resumed.latest().players.find(p=>p.username==='cityGuest').slot,slot);
+ assert.equal((await resumed.send('leave')).ok,true);
+ assert.equal(host.latest().players.length,1);
+});
