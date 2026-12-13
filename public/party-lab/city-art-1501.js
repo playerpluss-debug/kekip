@@ -6691,6 +6691,11 @@ function installCityMap(world){
  base.width=canvas.width;base.height=canvas.height;
  const bg=base.getContext('2d'),markerScale=1.75;
  let layout=null,highlight=null,selectedButton=null,dirty=true;
+ const nav=root.CityNavigation.create();root.CityNav=nav;
+ const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0';
+ const go=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('span');go.type=cancel.type='button';go.textContent='Rotayı göster';cancel.textContent='Rotayı kaldır';go.disabled=true;status.setAttribute('role','status');controls.append(go,cancel,status);list.before(controls);
+ go.onclick=()=>{if(!highlight)return;nav.select(world,p,highlight.id,highlight.name);status.textContent=nav.message||'Rota hazır. Haritayı kapatıp yürüyebilirsin.';dirty=true;refresh();};
+ cancel.onclick=()=>{nav.clear();status.textContent='Rota kaldırıldı.';dirty=true;refresh();};
  let paintedX,paintedY,paintedDirection;
  function refresh(){
   if(!dialog.open)return;
@@ -6704,7 +6709,7 @@ function installCityMap(world){
      if(selectedButton===button)return;
      selectedButton?.setAttribute('aria-pressed','false');
      selectedButton=button;button.setAttribute('aria-pressed','true');
-     highlight=marker;dirty=true;
+     highlight=marker;dirty=true;go.disabled=false;
      refresh();
     };
     item.append(button);list.append(item);
@@ -6716,16 +6721,17 @@ function installCityMap(world){
    ctx.beginPath();ctx.arc(highlight.x,highlight.y,15,0,Math.PI*2);
    ctx.lineWidth=2.4;ctx.strokeStyle='#9ff4da';ctx.stroke();
   }
+  nav.draw(ctx,(x,y)=>[layout.left+x*layout.scale,layout.top+y*layout.scale],p);
   paintMiniMapPlayer(ctx,p,layout);
   paintedX=p.x;paintedY=p.y;paintedDirection=dir;dirty=false;
  }
- open.onclick=()=>{if(String(W.sceneId||'').endsWith('-interior'))return;keys.clear();resetJoy();dialog.showModal();refresh();};
+ open.onclick=()=>{if(String(W.sceneId||'').endsWith('-interior')||document.querySelector('dialog[open]'))return;keys.clear();resetJoy();root.CityOnline?.input(0,0,false);dialog.showModal();refresh();};
  document.getElementById('closeCityMap').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>open.focus());
  dialog.addEventListener('keydown',event=>{
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e'].includes(event.key.toLowerCase()))event.stopPropagation();
  });
- return {refresh,invalidate(){layout=null;highlight=null;selectedButton=null;dirty=true;refresh();}};
+ return {refresh,invalidate(){layout=null;highlight=null;selectedButton=null;go.disabled=true;nav.clear();status.textContent='';dirty=true;refresh();}};
 }
 // Convert the avatar's isometric facings to top-down map angles.
 const mapPlayerAngles={front:Math.PI/4,back:-3*Math.PI/4,left:3*Math.PI/4,right:-Math.PI/4};
@@ -8306,7 +8312,7 @@ rebuildRegionMap();
 miniMap=function(t){
  if(t-mapAt<120)return;
  mapAt=t;
- mc.drawImage(baseMap,0,0);paintMiniMapPlayer(mc,p,mapLayout);fullCityMap.refresh();
+ mc.drawImage(baseMap,0,0);root.CityNav?.draw(mc,(x,y)=>[mapLayout.left+x*mapLayout.scale,mapLayout.top+y*mapLayout.scale],p);paintMiniMapPlayer(mc,p,mapLayout);fullCityMap.refresh();
  document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);
 };
 }
