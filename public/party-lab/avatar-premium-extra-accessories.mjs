@@ -21,8 +21,22 @@ export function mountExtraAccessory(T,model,ch,id,slot){
    // Measure a cross-section of the actual scalp at the band height, not
    // the maximum width of the entire head. Build the cap down to this band.
    const {rise,middle,top}=measurement,p=shell.geometry.getAttribute('position'),v=new T.Vector3();
-   const y=middle.y+rise*(id==='moonlight'?.46:.30),section=new T.Box3();
+   const hair=id==='moonlight'?model.getObjectByName(ch+'_PreFitted_Hair'):null;
+   const y=middle.y+rise*(id==='moonlight'?(hair?.isGroup ? .64 : .46):.30),section=new T.Box3();
    for(let i=0;i<p.count;i++){shell.getVertexPosition(i,v);if(Math.abs(v.y-y)<rise*.12)section.expandByPoint(v);}
+   if(hair){
+    // Sample only hair close to the crown band, in the same shell coordinates.
+    model.updateWorldMatrix(true,true);
+    const inv=shell.matrixWorld.clone().invert(),q=new T.Vector3();
+    hair.traverse(mesh=>{
+     const a=mesh.geometry?.getAttribute('position');if(!mesh.isMesh||!a)return;
+     const toShell=inv.clone().multiply(mesh.matrixWorld);
+     for(let i=0;i<a.count;i++){
+      q.fromBufferAttribute(a,i).applyMatrix4(toShell);
+      if(Math.abs(q.y-y)<rise*.13)section.expandByPoint(q);
+     }
+    });
+   }
    if(section.isEmpty())throw Error('Baş aksesuarı kesiti bulunamadı.');
    const sc=section.getCenter(new T.Vector3()),ss=section.getSize(new T.Vector3());
    const w=Math.max(ss.x*.5,.001)*1.075,d=Math.max(ss.z*.5,.001)*1.075;
