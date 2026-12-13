@@ -128,6 +128,41 @@ export function createWeightedNormalField(position,normal,weight,radius){
   return result;
  };
 }
+// Packed immutable samples for lid seam color and nearest skin position.
+// Retain original cell order and strict first-match tie behavior.
+export function createWeightedLidField(position,color,weight,radius){
+ const cells=new Map(),key=(x,y,z)=>x+':'+y+':'+z,cell=(x,y,z)=>[Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius)];
+ for(let i=0;i<position.count;i++){
+  const r=color.getX(i),g=color.getY(i);
+  if(weight.getX(i)<.7||r<.38||r-g<.025)continue;
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(...cell(x,y,z));
+  if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push(x,y,z,r,g,color.getZ(i),i);
+ }
+ for(const [k,v] of cells)cells.set(k,Float64Array.from(v));
+ const neighborhoods=new Map(),samples=new Map(),r2=radius*radius;
+ return (x,y,z)=>{
+  const sampleKey=key(x,y,z),cached=samples.get(sampleKey);if(cached)return cached;
+  const [cx,cy,cz]=cell(x,y,z),ck=key(cx,cy,cz);
+  let buckets=neighborhoods.get(ck);
+  if(!buckets){
+   buckets=[];
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const bucket=cells.get(key(cx+a,cy+b,cz+c));if(bucket)buckets.push(bucket);}
+   if(neighborhoods.size<4096)neighborhoods.set(ck,buckets);
+  }
+  let r=0,g=0,b=0,total=0,best=Infinity,near=-1;
+  for(const bucket of buckets)for(let i=0;i<bucket.length;i+=7){
+   const dx=x-bucket[i],dy=y-bucket[i+1],dz=z-bucket[i+2],squared=dx*dx+dy*dy+dz*dz;
+   if(squared>r2*(1+1e-12))continue;
+   const d=Math.sqrt(squared);if(d>=radius)continue;
+   if(d<best){best=d;near=bucket[i+6];}
+   const w=(1-d/radius)**2;r+=bucket[i+3]*w;g+=bucket[i+4]*w;b+=bucket[i+5]*w;total+=w;
+  }
+  const result=[r,g,b,total,best,near];
+  if(samples.size<32768)samples.set(sampleKey,result);
+  return result;
+ };
+}
 export function smoothSeamNormals(THREE,source,groups,target,threshold){
  for(const ids of groups.values()){
   if(ids.length<2)continue;
@@ -1322,15 +1357,9 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
  const blinkLidAudit=[],closedLidLines=[],closedSeams=[];
  // V165: use final head skin samples in shared model coordinates.
  const seamHead=faceShell?.geometry,shp=seamHead?.getAttribute('position'),shc=seamHead?.getAttribute('color'),shn=seamHead?.getAttribute('normal'),shw=seamHead?.getAttribute('geceSkinWeight');
- const seamBins=new Map();
  if(seamHead)seamHead.computeBoundingBox();
  const seamSpan=seamHead?.boundingBox?.getSize(new THREE.Vector3()).length()||0,seamReach=seamSpan*.065;
- const seamCell=q=>[Math.floor(q.x/seamReach),Math.floor(q.y/seamReach),Math.floor(q.z/seamReach)];
- if(shp&&shc&&shn&&shw&&seamReach>1e-8)for(let i=0;i<shp.count;i++){
-  if(shw.getX(i)<.7||shc.getX(i)<.38||shc.getX(i)-shc.getY(i)<.025)continue;
-  const k=seamCell(new THREE.Vector3().fromBufferAttribute(shp,i)).join(':');
-  if(!seamBins.has(k))seamBins.set(k,[]);seamBins.get(k).push(i);
- }
+ const sampleLid=shp&&shc&&shn&&shw&&seamReach>1e-8?createWeightedLidField(shp,shc,shw,seamReach):null;
  model.traverse(o=>{
   if(!o.isMesh||!/^Gece_[LR]_(upper|lower)_lid$/.test(o.name))return;
   const g=o.geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),old=o.material;
@@ -1338,22 +1367,14 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
   const targets=g.morphAttributes.position||[];
   let seamVertices=0,maxSeamShift=0;
   const seamTone=new Float32Array(p.count*3),seamWeight=new Float32Array(p.count);
-  if(seamBins.size&&targets.length){
+  if(sampleLid&&targets.length){
    const toHead=faceShell.matrixWorld.clone().invert().multiply(o.matrixWorld),fromHead=toHead.clone().invert();
    const last=targets[targets.length-1];
    for(let i=0;i<p.count;i++){
     const orig=new THREE.Vector3().fromBufferAttribute(p,i);
     const local=new THREE.Vector3().fromBufferAttribute(last,i);
     if(g.morphTargetsRelative)local.add(orig);
-    const q=local.clone().applyMatrix4(toHead),[x,y,z]=seamCell(q);
-    let total=0,best=Infinity,near=-1;const tone=new THREE.Vector3();
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(const j of seamBins.get([x+dx,y+dy,z+dz].join(':'))||[]){
-     const ax=q.x-shp.getX(j),ay=q.y-shp.getY(j),az=q.z-shp.getZ(j),d=Math.sqrt(ax*ax+ay*ay+az*az);
-     if(d>=seamReach)continue;
-     if(d<best){best=d;near=j;}
-     const w=(1-d/seamReach)**2;
-     tone.x+=shc.getX(j)*w;tone.y+=shc.getY(j)*w;tone.z+=shc.getZ(j)*w;total+=w;
-    }
+    const q=local.clone().applyMatrix4(toHead),[sr,sg,sb,total,best,near]=sampleLid(q.x,q.y,q.z),tone=new THREE.Vector3(sr,sg,sb);
     if(!total||near<0)continue;
     const t=clamp(1-best/seamReach,0,1),w=t*t*(3-2*t);
     seamWeight[i]=w; tone.multiplyScalar(w/total);tone.toArray(seamTone,i*3);

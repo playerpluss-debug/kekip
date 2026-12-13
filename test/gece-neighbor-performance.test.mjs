@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance,createWeightedNormalField} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals,withActorLoadTiming,boundedRadiusDistance,createWeightedNormalField,createWeightedLidField} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -65,6 +65,27 @@ test('packed normal field matches original cell order and sums exactly',()=>{
     const k=(1-d)**2;sx+=n.getX(j)*k;sy+=n.getY(j)*k;sz+=n.getZ(j)*k;total+=k;
    }
    assert.deepEqual(sample(...q),[sx,sy,sz,total]);assert.deepEqual(sample(...q),[sx,sy,sz,total]);
+  }
+ }
+});
+
+test('packed lid samples preserve exact color sums, radius and nearest tie order',()=>{
+ const rows=Array.from({length:700},(_,i)=>[Math.sin(i*.73),Math.cos(i*.14),Math.sin(i*.31)]);
+ rows[1]=rows[2]=[0,0,0];rows[3]=[.25,0,0];
+ const colors=rows.map((_,i)=>[.5+.2*Math.cos(i*.63),.25+.2*Math.sin(i*.78),.2+.1*Math.cos(i*.19)]);
+ const attr=a=>({count:a.length,getX:i=>a[i][0],getY:i=>a[i][1],getZ:i=>a[i][2]});
+ const p=attr(rows),c=attr(colors),w={getX:i=>i%7===0?.4:.9};
+ for(const radius of [.25,.65,1.1]){
+  const bins=new Map(),cell=q=>q.map(v=>Math.floor(v/radius)),key=(x,y,z)=>[x,y,z].join(':');
+  for(let i=0;i<rows.length;i++){if(w.getX(i)<.7||c.getX(i)<.38||c.getX(i)-c.getY(i)<.025)continue;const k=key(...cell(rows[i]));if(!bins.has(k))bins.set(k,[]);bins.get(k).push(i);}
+  const sample=createWeightedLidField(p,c,w,radius);
+  for(const q of [...rows.slice(0,200),[0,0,0],[10,10,10]]){
+   let r=0,g=0,b=0,total=0,best=Infinity,near=-1;const [x,y,z]=cell(q);
+   for(let a=-1;a<=1;a++)for(let b0=-1;b0<=1;b0++)for(let c0=-1;c0<=1;c0++)for(const j of bins.get(key(x+a,y+b0,z+c0))||[]){
+    const dx=q[0]-p.getX(j),dy=q[1]-p.getY(j),dz=q[2]-p.getZ(j),d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>=radius)continue;
+    if(d<best){best=d;near=j;}const k=(1-d/radius)**2;r+=c.getX(j)*k;g+=c.getY(j)*k;b+=c.getZ(j)*k;total+=k;
+   }
+   assert.deepEqual(sample(...q),[r,g,b,total,best,near]);assert.deepEqual(sample(...q),[r,g,b,total,best,near]);
   }
  }
 });
