@@ -1,12 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 21,
+  "iteration": 22,
   "scope": [
-    "exact user-preferred V3 restored and hash-locked",
-    "shared Gölge hair mount and dye pipeline",
-    "guardian and street hat previews and restoration",
-    "hat-first selection and switching approved style",
-    "city save remains disabled for second preview"
+    "exact V3 asset frozen",
+    "sideSweep stable catalog and local city save",
+    "separate hairstyle color restore",
+    "account wardrobe ownership validation",
+    "both hat pairs",
+    "sale remains disabled"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
