@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'public/party-lab/arena-world-*'
+      - 'arena-world-turns.js'
       - 'scripts/arena-world-browser.cjs'
       - 'test/arena-world-*.test.mjs'
       - '.github/workflows/arena-world-qa.yml'
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/arena-world-layout.test.mjs
+      - run: node --test test/arena-world-layout.test.mjs test/arena-world-turns.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4
       - run: npx playwright install chromium
       - run: node scripts/arena-world-browser.cjs
