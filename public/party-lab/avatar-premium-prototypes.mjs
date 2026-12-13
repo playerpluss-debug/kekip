@@ -17,7 +17,7 @@ export function garmentVertex(id,part,x,y,z){
   return [x*(1+.085*middle),y,z*(1+.055*middle)];
  }
  if(id==='guardian'){
-  if(part==='top'){const shoulder=smooth(.48,.82,y)*edge,torso=1-smooth(.42,.72,Math.abs(x));return [x*(1+.25*shoulder+.09*hem*torso),y+.035*shoulder,z*(1+.20*middle*torso+.25*shoulder)];}
+  if(part==='top'){const shoulder=smooth(.48,.82,y)*edge,torso=1-smooth(.42,.72,Math.abs(x));return [x*(1+.13*shoulder+.09*hem*torso),y+.016*shoulder,z*(1+.16*middle*torso+.15*shoulder)];}
   if(part==='bottom')return [x*(1+.06*middle),y,z*(1+.10*middle)];
   return [x*(1+.05*middle),y,z*(1+.075*middle)];
  }
