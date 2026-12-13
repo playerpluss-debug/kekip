@@ -3,10 +3,12 @@ import {garmentSurfaceProjector} from './avatar-premium-trim.mjs?v=6';
 // Independent faceted breastplate, abdomen segments and rear shield.
 // The polygons are in the existing shirt's normalized projection space.
 export const ARMOR_PLATES=Object.freeze([
- {side:1,center:[0,.55],outline:[[-.33,.73],[-.16,.79],[0,.71],[.16,.79],[.33,.73],[.27,.43],[0,.34],[-.27,.43]],height:.085,color:0x515b70},
+ {side:1,center:[0,.55],outline:[[-.41,.73],[-.20,.79],[0,.71],[.20,.79],[.41,.73],[.32,.43],[0,.34],[-.32,.43]],height:.13,color:0x515b70},
+ {side:1,center:[-.52,.70],outline:[[-.68,.72],[-.52,.81],[-.37,.74],[-.40,.60],[-.60,.59]],height:.11,color:0x42495c},
+ {side:1,center:[.52,.70],outline:[[.37,.74],[.52,.81],[.68,.72],[.60,.59],[.40,.60]],height:.11,color:0x42495c},
  {side:1,center:[0,.29],outline:[[-.24,.37],[.24,.37],[.20,.25],[0,.20],[-.20,.25]],height:.060,color:0x373d50},
  {side:1,center:[0,.18],outline:[[-.21,.23],[.21,.23],[.19,.13],[-.19,.13]],height:.047,color:0x48475d},
- {side:-1,center:[0,.52],outline:[[-.28,.73],[.28,.73],[.26,.43],[0,.32],[-.26,.43]],height:.068,color:0x444d62},
+ {side:-1,center:[0,.52],outline:[[-.28,.73],[.28,.73],[.26,.43],[0,.32],[-.26,.43]],height:.095,color:0x444d62},
  {side:-1,center:[0,.24],outline:[[-.23,.34],[.23,.34],[.20,.16],[-.20,.16]],height:.044,color:0x373d50}
 ]);
 export function samplePlate(plate,rings=5,edgeSteps=5){
