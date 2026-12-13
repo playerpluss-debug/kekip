@@ -1,16 +1,15 @@
-import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection6';
+import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection7';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 import {attachHairDye} from './avatar-hair-dyes.mjs?v=1';
-// Shared mount path for both original card hairstyles. The preview style is
-// deliberately not registered in HAIR_CATALOG or accepted by city saving.
+// Shared mounting for both original Gölge hair-card styles.
 export async function mountApprovedHair(THREE,model,style,color='original'){
- if(style!=='naturalLayers')throw Error('Geçersiz onaylı saç.');
+ if(!Object.hasOwn(HAIR_CATALOG,style)||!HAIR_CATALOG[style].procedural||HAIR_CATALOG[style].character!=='golge')throw Error('Geçersiz saç.');
  return mountGolgeHairStyle(THREE,model,style,color);
 }
 export async function mountGolgeHairStyle(THREE,model,style,color='original'){
  let builder;
  if(style==='naturalLayers')({buildGolgeHairCards:builder}=await import('./avatar-golge-hair-cards-01.mjs?v=9'));
- else if(style==='sideSweepPreview02')({buildGolgeSideSweep:builder}=await import('./avatar-golge-hair-cards-02.mjs?v=8-v3-restored'));
+ else if(style==='sideSweep')({buildGolgeSideSweep:builder}=await import('./avatar-golge-hair-cards-02.mjs?v=8-v3-restored'));
  else throw Error('Geçersiz Gölge saç modeli.');
  const control=builder(THREE,model);
  try{
