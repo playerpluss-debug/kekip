@@ -2,7 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {districts,nodes,routePoint,mapMeta} from './arena-world-layout.mjs?v=1';
-import {addKingdomScenery} from './arena-world-scenery.mjs?v=1';
+import {addKingdomScenery} from './arena-world-scenery.mjs?v=2';
 const $=id=>document.getElementById(id),view=$('view'),status=$('status');
 const audit=window.arenaWorldAudit={...mapMeta,revision:'environment-02',loadedAssets:[],failedAssets:[],ready:false,selected:1};
 const scene=new T.Scene();scene.background=new T.Color('#9581be');scene.fog=new T.FogExp2('#9581be',.003);
@@ -35,11 +35,13 @@ const pavilion=new T.Group();pavilion.position.set(0,-.1,2);scene.add(pavilion);
 function bridge(x1,x2){const g=new T.Group();g.position.set((x1+x2)/2,.2,2);scene.add(g);const len=x2-x1;for(let i=0;i<=10;i++){const t=i/10,x=(t-.5)*len,y=.55*Math.sin(t*Math.PI);box(stone,x,y,0,len/10+.04,.25,2.05,g);for(const z of [-.95,.95]){box(cream,x,y+.44,z,.13,.65,.13,g);if(i<10)box(gold,x+len/20,y+.70,z,len/10+.05,.11,.12,g);}}}bridge(-12.1,-2);bridge(2,12.1);
 let seed=1973;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 function clear(x,z,r){return nodes.every(n=>Math.hypot(x-n.x,z-n.z)>r+1.9&&(!n.plot||Math.hypot(x-n.plot.x,z-n.plot.z)>r+2.45))&&Math.hypot(x/1.15,(z-2)/.86)>12.8+r&&!(Math.abs(x)<6.7+r&&Math.abs(z+12.1)<4+r)&&!(Math.abs(z-2)<2.3&&Math.abs(x)<14);}
-const trunks=[],crowns=[],shrubs=[],rocks=[];for(let i=0;i<550;i++){const x=(rand()-.5)*75,z=(rand()-.5)*58;if((x/37)**2+(z/28.8)**2>.97||!clear(x,z,1.05))continue;if(trunks.length<95){const h=1.5+rand()*2.3;trunks.push([x,h*.36,z,.15,h*.72,.15]);crowns.push([x,h*.78,z,.75+h*.14,.85+h*.16,.75+h*.14]);}else if(shrubs.length<80)shrubs.push([x,.23,z,.55,.35,.5]);}
-for(let i=0;i<84;i++){const a=i*Math.PI*2/84;rocks.push([38.3*Math.cos(a),-1.35,30.2*Math.sin(a),.6+rand()*.65,1.1+rand()*.8,.65+rand()*.6]);}
-function instances(geo,m,rows,colors){if(!rows.length)return;const o=new T.InstancedMesh(geo,m,rows.length),dummy=new T.Object3D();rows.forEach(([x,y,z,sx,sy,sz],i)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.y=i*2.399;dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);if(colors)o.setColorAt(i,new T.Color(colors[i%colors.length]));});o.castShadow=true;o.receiveShadow=true;scene.add(o);}
 // Replaced legacy random trees and edge rocks with intentional scenery pass.
 const scenery=addKingdomScenery(T,{scene,nodes,districts,lake});audit.scenery=scenery.stats;
+// Stone terraces, illuminated royal facade and formal stairs are decorative only.
+for(let i=0;i<5;i++)box(stone,0,.09+i*.11,-8.68-i*.23,3.3,.18+i*.20,.33);
+for(const x of [-2.6,2.6]){box(gold,x,2.4,-9.96,.14,2.4,.16);box(roof,x,2.45,-9.87,.73,1.2,.10);box(glow,x,2.63,-9.80,.30,.36,.05);}
+for(const x of [-3.35,3.35]){box(glow,x,2.45,-9.36,.21,.58,.09);box(gold,x,3.95,-9.36,.55,.11,.10);}
+for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=.38+rand()*.51,x=Math.cos(a)*10.5*r,z=2+Math.sin(a)*7.8*r;if(Math.abs(z-2)<1.4||Math.hypot(x,z-2)<3.2)continue;const pad=mesh(new T.CircleGeometry(.26,12),mat('#72a76d'),x,-.26,z,1,1,1,scene,false);pad.rotation.x=-Math.PI/2;mesh(ball,mat(i%2?'#df9ed5':'#f6c6e5'),x,-.18,z,.13,.11,.13,scene,false);}
 for(const n of nodes.filter(n=>n.id%4===1)){const x=n.x*.91,z=n.z*.91;if(Math.hypot(x,z-2)<12)continue;cyl(wood,x,.83,z,.075,1.6);box(gold,x,1.62,z,.37,.1,.37);box(glow,x,1.84,z,.26,.35,.26);mesh(cone,roof,x,2.08,z,.25,.20,.25);}
 const marker=new T.Group();cyl(gold,0,.15,0,.42,.23,marker);mesh(ball,mat('#8e51d4'),0,.72,0,.43,.55,.43,marker);mesh(ball,cream,0,1.31,0,.33,.34,.33,marker);scene.add(marker);
 let selected=nodes[0],animation=null;
@@ -50,6 +52,7 @@ function resize(){renderer.setSize(view.clientWidth,view.clientHeight,false);cam
 function overview(){const scale=Math.max(1,.95/camera.aspect);camera.position.set(12*scale,73*scale,76*scale);controls.target.set(0,0,0);controls.update();}
 $('overview').onclick=overview;function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update();}$('zoom-in').onclick=()=>zoom(.83);$('zoom-out').onclick=()=>zoom(1.2);window.addEventListener('resize',resize);resize();overview();choose(nodes[0]);
 const loader=new GLTFLoader();function normalize(obj,height){const bounds=new T.Box3().setFromObject(obj),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),g=new T.Group();g.add(obj);obj.position.sub(new T.Vector3(center.x,bounds.min.y,center.z));g.scale.setScalar(height/Math.max(size.y,.01));g.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});return g;}
-async function assets(){const base='./arena-world-assets/medieval/';const jobs=[['building_home_A_blue.gltf',root=>{for(const d of districts){const n=nodes.find(n=>n.group===d.id),x=n.x*.75,z=n.z*.75;if(!clear(x,z,1.35))continue;const house=normalize(root.clone(true),2.6);house.position.set(x,.15,z);house.rotation.y=Math.atan2(n.x-x,n.z-z);scene.add(house);}}],['building_bridge_A.gltf',root=>{const b=normalize(root,1.1);b.position.set(-11.5,.1,9);b.rotation.y=Math.PI/3;scene.add(b);}]];await Promise.all(jobs.map(async([name,place])=>{try{const f=await loader.loadAsync(base+name);place(f.scene);audit.loadedAssets.push(name);}catch(e){audit.failedAssets.push(name);console.warn(name,e);}}));audit.assetsSettled=true;}assets();
+async function assets(){const base='./arena-world-assets/medieval/';const jobs=[['building_home_A_blue.gltf',root=>{for(const d of districts){const n=nodes.find(n=>n.group===d.id),x=n.x*.75,z=n.z*.75;if(!clear(x,z,1.35)||scenery.landmarks.some(p=>Math.hypot(p.x-x,p.z-z)<3.2)||scenery.treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<2.6))continue;const house=normalize(root.clone(true),2.6);house.position.set(x,.15,z);house.rotation.y=Math.atan2(n.x-x,n.z-z);scene.add(house);}}],['building_bridge_A.gltf',root=>{const b=normalize(root,1.1);// Keep the imported bridge as an asset candidate; the two built-in bridges currently span the lake correctly.
+ b.name='Bridge candidate (not placed)';}]];await Promise.all(jobs.map(async([name,place])=>{try{const f=await loader.loadAsync(base+name);place(f.scene);audit.loadedAssets.push(name);}catch(e){audit.failedAssets.push(name);console.warn(name,e);}}));audit.assetsSettled=true;}assets();
 status.hidden=true;audit.ready=true;
 let raf;function render(t){if(animation){const a=Math.min(1,(t-animation.start)/620);marker.position.lerpVectors(animation.from,animation.to,a*a*(3-2*a));marker.position.y+=Math.sin(a*Math.PI)*.14;if(a>=1){animation=null;$('step').disabled=false;}}scenery.update(t);controls.update();renderer.render(scene,camera);raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);controls.dispose();renderer.dispose();},{once:true});
