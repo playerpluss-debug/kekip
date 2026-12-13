@@ -34,6 +34,26 @@ const server=http.createServer((req,res)=>{
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
   for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
    await selectCharacter(ch);await page.locator('#body').click();await capture(ch+'-base');
+   // Verify real product selection and persisted preview slots before renders.
+   await page.locator('#catalogPreview summary').click();
+   await page.locator('#catalogCategory').selectOption('top');
+   assert.equal(await page.locator('#catalogGrid button').count(),2);
+   const product=page.locator('#catalogGrid button[data-product-id="avatar.'+ch+'.'+ids[0]+'.top"]');
+   await product.click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),ids[0]);
+   const first=page.locator('#presetSlots .row').first();
+   await first.getByRole('button',{name:'Kaydet',exact:true}).click();
+   await product.click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),'none');
+   await first.getByRole('button',{name:/1\. Kombin.*Dolu/}).click();
+   assert.equal(await page.locator('#premiumSlots select[aria-label="Üst giyim"]').inputValue(),ids[0]);
+   await first.getByRole('button',{name:'Sil',exact:true}).click();
+   await product.click();
+   await page.locator('#catalogSearch').fill('no-such-cosmetic-qa');
+   assert.equal(await page.locator('#catalogGrid button').count(),0);
+   await page.locator('#catalogSearch').fill('');
+   await page.locator('#catalogCategory').selectOption('all');
+   await page.locator('#catalogPreview summary').click();
    for(const id of ids){
     try{
      await page.locator('#'+id).click();
