@@ -1,5 +1,5 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
-import {createBoardDice} from './arena-world-dice.mjs?v=1';
+import {createBoardDice} from './arena-world-dice.mjs?v=2';
 export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
