@@ -87,13 +87,30 @@
       }
     }
 
-    for (let k = 0; k < count; k++) {
-      let index = list.findIndex((_, i) => !used[i] && !incoming[i]);
-      if (index < 0) index = list.findIndex((_, i) => !used[i]);
-      used[index] = 1;
+    // The old repeated findIndex scanned every earlier used item each frame.
+    // A min-heap preserves the exact smallest-index tie breaker. Cycles still
+    // break at the first unused index, as in the original painter.
+    const ready = [];
+    function push(index) {
+      let i=ready.length;ready.push(index);
+      while(i>0){const parent=(i-1)>>1;if(ready[parent]<=index)break;ready[i]=ready[parent];i=parent;}
+      ready[i]=index;
+    }
+    function pop(){
+      const first=ready[0],last=ready.pop();
+      if(ready.length){let i=0;while(i*2+1<ready.length){let child=i*2+1;if(child+1<ready.length&&ready[child+1]<ready[child])child++;if(ready[child]>=last)break;ready[i]=ready[child];i=child;}ready[i]=last;}
+      return first;
+    }
+    for(let i=0;i<count;i++)if(!incoming[i])push(i);
+    let firstUnused=0;
+    for(let k=0;k<count;k++){
+      let index;
+      while(ready.length){const candidate=pop();if(!used[candidate]&&!incoming[candidate]){index=candidate;break;}}
+      if(index===undefined){while(used[firstUnused])firstUnused++;index=firstUnused;}
+      used[index]=1;
       ordered.push(list[index]);
-      for (const neighbor of edges[index]) {
-        if (incoming[neighbor]) incoming[neighbor]--;
+      for(const neighbor of edges[index]){
+        if(incoming[neighbor]&&--incoming[neighbor]===0&&!used[neighbor])push(neighbor);
       }
     }
     return ordered;

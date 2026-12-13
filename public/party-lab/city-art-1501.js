@@ -6490,7 +6490,7 @@ if(tracing){traceParts[1]=performance.now()-traceAt;traceAt=performance.now();}
 paintCoast(t,b);paintParcelApproaches(view.approaches);cinemaLayer('forecourt',paintCinemaForecourt);paintCafeTerraceLanding(view.cafe,view.cafeLanding);paintMarketApproach(view.market,view.marketCourt);paintHomePavers();paintTreeGround(objQuery.items);paintDecorGroundContacts(objQuery.items,bedQuery.items);paintRegionGates();paintWeatherRipples(weatherFrame,t,b);
 // The new terrain textures already contain the plaza ornament and terrace surface.
 for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);paintWaterRainRings(t,b,weatherFrame);for(const boat of W.coastBoats||[])paintCoastBoat(boat,t);for(const buoy of W.coastBuoys||[])paintCoastalBuoy(buoy,t);const visiblePiers=view.piers.filter(o=>lightVisible(P(o.x,o.y),width,height,400*zoom));for(const o of visiblePiers)coastalDeck(o);if(tracing){traceParts[2]=performance.now()-traceAt;traceAt=performance.now();}paintSunShadows(g,objQuery.items,{kind:'actor',x:p.x,y:p.y},lighting,P,zoom,[width,height]);const frameLamps=lighting&&cachedStreetLampState(t,0,lighting.lamps,weatherFrame,fxReduced).power>.015?visibleCityLamps():[];const frameFacades=paintedLampPower(fxNight,weatherFrame)>.025?visiblePaintedGroundFacades(objQuery.items):[];paintGroundLights(t,lighting,frameLamps);paintPlazaNightGround(lighting);cinemaLayer('ground-glow',paintCinemaGroundGlow);paintCafeSunShadows(view.cafeTables,lighting);paintCafeWetGround(view.cafeTables);paintCafeNightGround(view.cafeLanding,view.cafeTables,lighting);paintFacadeGroundLighting(g,W,objQuery.items,P,zoom,lighting,weatherFrame,quality);paintHeritagePropShadows(g,W,objQuery.items,bedQuery.items,frameLamps,P,zoom,t,lighting,weatherFrame,quality);
-const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const seatLayer=seat?.kind==='cafeSeat'?W.objects.find(o=>o.id===seat.tableId):seat;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);if(tracing){traceParts[3]=performance.now()-traceAt;traceAt=performance.now();}const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seatLayer,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));const remote=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(remote);remoteBuilds=0;for(const other of remote)if(lightVisible(P(other.x,other.y),width,height,130*zoom))visible.push(other);let geceActorPassed=false;const geceFadeEnabled=typeof cityGeceRequested!=='undefined'&&cityGeceRequested&&!seat;const geceVisibleBuildings=new Set();for(const o of (remote.length?orderScene(visible):cachedOrder(visible))){if(o===actor)geceActorPassed=true;const fade=geceFadeEnabled?geceOcclusionStep(o,actor,geceActorPassed,dt):1;if(o.kind==='building')geceVisibleBuildings.add(o.id);if(fade<1){g.save();g.globalAlpha*=fade;}const objectStarted=tracing?performance.now():0;const avatarRevisionBefore=tracing&&typeof cityAvatarRevision==='number'?cityAvatarRevision:null;try{if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else if(o.kind==='remoteActor')paintRemoteActor(o,t);else{if(o.kind==='cafePotVisual'){paintCafePot(o,t);continue;}if(o.kind==='cafeMenuVisual'){if(!cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))paintLivingSign(o,t);continue;}if(o.kind==='cafeRailVisual'||o.kind==='cafeLanternVisual'){paintCafeEdgeVisual(o);continue;}if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='pondShoreVisual'){paintPondShoreVisual(o,t);continue;}if(o.decorAsset&&paintIntegratedVegetation(o,t))continue;if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat,dt);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(['fountain','waterfall','natureSpring'].includes(o.kind)&&o.waterFurnitureModel&&paintPreparedWaterFurniture(o,t)){}else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='gardenStatue')paintIntegratedGardenStatue(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t,seat?.tableId===o.id?seat:null,dt);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(o.kind==='gardenFenceRail'||o.kind==='gardenFencePost')paintModularGardenFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else if(o.id==='cinema')paintCinemaSafe(o);else if(o.id==='fishing-shop')paintFishingShop(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}finally{if(fade<1)g.restore();if(tracing){const changed=avatarRevisionBefore!==null&&cityAvatarRevision!==avatarRevisionBefore;objectTrace.record(o.id,o===actor?'avatar':o.kind,performance.now()-objectStarted,t-objectTraceStart,changed?cityAvatarPerf.lastMs:undefined);}}}for(const id of geceOcclusionAlpha.keys())if(!geceFadeEnabled||!geceVisibleBuildings.has(id))geceOcclusionAlpha.delete(id);
+const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const seatLayer=seat?.kind==='cafeSeat'?W.objects.find(o=>o.id===seat.tableId):seat;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);if(tracing){traceParts[3]=performance.now()-traceAt;traceAt=performance.now();}const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seatLayer,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));const remote=root.CityOnline?.renderRemotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(remote);remoteBuilds=0;for(const other of remote)if(lightVisible(P(other.x,other.y),width,height,130*zoom))visible.push(other);let geceActorPassed=false;const geceFadeEnabled=typeof cityGeceRequested!=='undefined'&&cityGeceRequested&&!seat;const geceVisibleBuildings=new Set();for(const o of (remote.length?orderScene(visible):cachedOrder(visible))){if(o===actor)geceActorPassed=true;const fade=geceFadeEnabled?geceOcclusionStep(o,actor,geceActorPassed,dt):1;if(o.kind==='building')geceVisibleBuildings.add(o.id);if(fade<1){g.save();g.globalAlpha*=fade;}const objectStarted=tracing?performance.now():0;const avatarRevisionBefore=tracing&&typeof cityAvatarRevision==='number'?cityAvatarRevision:null;try{if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else if(o.kind==='remoteActor')paintRemoteActor(o,t);else{if(o.kind==='cafePotVisual'){paintCafePot(o,t);continue;}if(o.kind==='cafeMenuVisual'){if(!cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))paintLivingSign(o,t);continue;}if(o.kind==='cafeRailVisual'||o.kind==='cafeLanternVisual'){paintCafeEdgeVisual(o);continue;}if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);continue;}if(o.kind==='pondShoreVisual'){paintPondShoreVisual(o,t);continue;}if(o.decorAsset&&paintIntegratedVegetation(o,t))continue;if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat,dt);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(['fountain','waterfall','natureSpring'].includes(o.kind)&&o.waterFurnitureModel&&paintPreparedWaterFurniture(o,t)){}else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='gardenStatue')paintIntegratedGardenStatue(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t,seat?.tableId===o.id?seat:null,dt);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(o.kind==='gardenFenceRail'||o.kind==='gardenFencePost')paintModularGardenFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else if(o.id==='cinema')paintCinemaSafe(o);else if(o.id==='fishing-shop')paintFishingShop(o,t);else object(o);if(o===seat)paintActor(t,0,0,dt,seat);}}finally{if(fade<1)g.restore();if(tracing){const changed=avatarRevisionBefore!==null&&cityAvatarRevision!==avatarRevisionBefore;objectTrace.record(o.id,o===actor?'avatar':o.kind,performance.now()-objectStarted,t-objectTraceStart,changed?cityAvatarPerf.lastMs:undefined);}}}for(const id of geceOcclusionAlpha.keys())if(!geceFadeEnabled||!geceVisibleBuildings.has(id))geceOcclusionAlpha.delete(id);
 if(tracing){traceParts[4]=performance.now()-traceAt;traceAt=performance.now();}
 ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades,view,visible);paintLighthouseLight(lighting);paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=typeof cityInteractionTarget==='function'?cityInteractionTarget():W.nearby(p);updateCityInteraction(t,near);const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;const work=performance.now()-start;recordFrameTiming(ms,work);governor.sample(work,ms);if(tracing){traceParts[5]=performance.now()-traceAt;frameTrace.record(t,ms,work,traceParts,quality);}}
 
@@ -6616,7 +6616,7 @@ function miniMapLayout(world,width,height){
 }
 const miniMapBuildingIcons={'fishing-shop':'shop',cinema:'cinema',shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
 const miniMapBuildingNames={'fishing-shop':'KEKIP Balıkçı',cinema:'KEKIP Sinema',shop:'KEKIP Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
-const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home',harbor:'water',botanical:'tree'};
+const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home','north-homes':'home','central-homes':'home','southern-homes':'home','neighborhood-court':'square','cafe-terrace':'cafe','pond-meadow':'tree','garden-west':'tree','garden-east':'tree',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
  cinema:[[[-4,-3],[4,-3],[4,3],[-4,3],[-4,-3]],[[-2,-3],[-2,3]],[[2,-3],[2,3]],[[-4,0],[-2,0]],[[2,0],[4,0]]],
  shop:[[[-4,0],[-3,-4],[3,-4],[4,0],[-4,0]],[[-3,0],[-3,4],[3,4],[3,0]]],
@@ -6629,13 +6629,13 @@ const miniMapGlyphs={
  water:[[[-4,-1],[-2,-2],[0,-1],[2,-2],[4,-1]],[[-4,2],[-2,1],[0,2],[2,1],[4,2]]],
  home:[[[-4,0],[0,-4],[4,0]],[[3,-1],[3,4],[-3,4],[-3,-1]],[[0,4],[0,1]]]
 };
-function miniMapLocations(world,layout,markerScale=1){
+function miniMapLocations(world,layout,markerScale=1,includeOverlapping=false){
  const {left,top,scale,columns,rows}=layout,locations=[];
  const add=(item,icons,region)=>{
   const icon=icons[item.id];
   if(!icon||item.x<0||item.y<0||item.x>=columns||item.y>=rows)return;
   const x=left+item.x*scale,y=top+item.y*scale;
-  if(locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
+  if(!includeOverlapping&&locations.some(mark=>(x-mark.x)**2+(y-mark.y)**2<(13.2*markerScale)**2))return;
   const name=region?item.name:miniMapBuildingNames[item.id];
   locations.push({id:item.id,name,icon,x,y,region});
  };
@@ -6700,20 +6700,25 @@ function installCityMap(world){
  base.width=canvas.width;base.height=canvas.height;
  const bg=base.getContext('2d'),markerScale=1.75;
  let layout=null,highlight=null,selectedButton=null,dirty=true;
+ const nav=root.CityNavigation.create();root.CityNav=nav;
+ const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0';
+ const go=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('span');go.type=cancel.type='button';go.textContent='Rotayı göster';cancel.textContent='Rotayı kaldır';go.disabled=true;status.setAttribute('role','status');controls.append(go,cancel,status);list.before(controls);
+ go.onclick=()=>{if(!highlight)return;nav.select(world,p,highlight.id,highlight.name);status.textContent=nav.message||'Rota hazır. Haritayı kapatıp yürüyebilirsin.';dirty=true;refresh();};
+ cancel.onclick=()=>{nav.clear();status.textContent='Rota kaldırıldı.';dirty=true;refresh();};
  let paintedX,paintedY,paintedDirection;
  function refresh(){
   if(!dialog.open)return;
   if(!layout){
    layout=paintRegionMap(bg,world,base.width,base.height,markerScale);
    list.replaceChildren();
-   for(const marker of miniMapLocations(world,layout,markerScale)){
+   for(const marker of miniMapLocations(world,layout,markerScale,true)){
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';button.textContent=marker.name;button.setAttribute('aria-pressed','false');
     button.onclick=()=>{
      if(selectedButton===button)return;
      selectedButton?.setAttribute('aria-pressed','false');
      selectedButton=button;button.setAttribute('aria-pressed','true');
-     highlight=marker;dirty=true;
+     highlight=marker;dirty=true;go.disabled=false;
      refresh();
     };
     item.append(button);list.append(item);
@@ -6725,16 +6730,17 @@ function installCityMap(world){
    ctx.beginPath();ctx.arc(highlight.x,highlight.y,15,0,Math.PI*2);
    ctx.lineWidth=2.4;ctx.strokeStyle='#9ff4da';ctx.stroke();
   }
+  nav.draw(ctx,(x,y)=>[layout.left+x*layout.scale,layout.top+y*layout.scale],p);
   paintMiniMapPlayer(ctx,p,layout);
   paintedX=p.x;paintedY=p.y;paintedDirection=dir;dirty=false;
  }
- open.onclick=()=>{if(String(W.sceneId||'').endsWith('-interior'))return;keys.clear();resetJoy();dialog.showModal();refresh();};
+ open.onclick=()=>{if(String(W.sceneId||'').endsWith('-interior')||document.querySelector('dialog[open]'))return;keys.clear();resetJoy();root.CityOnline?.input(0,0,false);dialog.showModal();refresh();};
  document.getElementById('closeCityMap').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>open.focus());
  dialog.addEventListener('keydown',event=>{
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e'].includes(event.key.toLowerCase()))event.stopPropagation();
  });
- return {refresh,invalidate(){layout=null;highlight=null;selectedButton=null;dirty=true;refresh();}};
+ return {refresh,invalidate(){layout=null;highlight=null;selectedButton=null;go.disabled=true;nav.clear();status.textContent='';dirty=true;refresh();}};
 }
 // Convert the avatar's isometric facings to top-down map angles.
 const mapPlayerAngles={front:Math.PI/4,back:-3*Math.PI/4,left:3*Math.PI/4,right:-Math.PI/4};
@@ -8315,7 +8321,7 @@ rebuildRegionMap();
 miniMap=function(t){
  if(t-mapAt<120)return;
  mapAt=t;
- mc.drawImage(baseMap,0,0);paintMiniMapPlayer(mc,p,mapLayout);fullCityMap.refresh();
+ mc.drawImage(baseMap,0,0);root.CityNav?.draw(mc,(x,y)=>[mapLayout.left+x*mapLayout.scale,mapLayout.top+y*mapLayout.scale],p);paintMiniMapPlayer(mc,p,mapLayout);fullCityMap.refresh();
  document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);
 };
 }
