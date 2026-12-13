@@ -1,11 +1,10 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 19,
+  "iteration": 20,
   "scope": [
-    "V7 close-fitted shorter fringe fibers",
-    "front scalp coverage under swept locks",
-    "constrain rear side tips while preserving central nape",
-    "seven camera profiles and saved style isolation"
+    "exact user-preferred V3 restored",
+    "source blob e5679e3a18703efc526385d5caa1c5af3c0d22c3",
+    "verify restored style in normal studio without geometry changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
