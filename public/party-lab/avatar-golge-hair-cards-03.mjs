@@ -58,6 +58,11 @@ export function buildGolgeTexturedCrop(T,model){
   const d=new T.Vector3(rx*Math.sin(p)*Math.cos(a),h*.76*Math.cos(p),front*rz*Math.sin(p)*Math.sin(a)).normalize();
   return {q:sample(d),d};
  }
+ // Continuous crown volume underneath the short locks.
+ function cropVolume(x,z){
+  const r=Math.hypot(x,z);
+  return (1-smooth(.46,.98,r))*(.038+.018*smooth(-.58,.68,z));
+ }
  function makeTexture(w,ht,fn){
   const data=new Uint8Array(w*ht*4);
   for(let y=0;y<ht;y++)for(let x=0;x<w;x++){const [v,a]=fn((x+.5)/w,(y+.5)/ht);const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=Math.round(clamp(v,0,1)*255);data[k+3]=Math.round(clamp(a,0,1)*255);}
@@ -67,7 +72,7 @@ export function buildGolgeTexturedCrop(T,model){
  // Individual fiber trajectories end at differing lengths. Transparency is
  // encoded in the texture itself, including the fine, irregular tip edge.
  const cardMap=makeTexture(256,512,(u,t)=>{
-  const width=1-.56*smooth(.38,1,t),x=(u-.5)/width+.5;
+  const width=1-.32*smooth(.65,1,t),x=(u-.5)/width+.5;
   const flow=.026*Math.sin(t*5.2)+.014*Math.sin(t*11+.7);
   const k=(x+flow)*78,cell=Math.floor(k);let density=0,tone=0;
   for(let j=cell-2;j<=cell+2;j++){
@@ -77,7 +82,7 @@ export function buildGolgeTexturedCrop(T,model){
    density=Math.max(density,hair);tone=Math.max(tone,hair*(.20+.80*hash(j+271)));
   }
   const edge=smooth(.012,.12,x)*smooth(.012,.12,1-x);
-  const core=(1-smooth(.66,.94,t))*edge*.98;
+  const core=(1-smooth(.77,.97,t))*edge*.98;
   // Tuck the root into the underlying hair, with a gradual emergence.
   const alpha=Math.max(core,density*edge)*smooth(.005,.075,t);
   const shine=.045*Math.sin(2*Math.PI*(t*.72+.1));
@@ -140,7 +145,7 @@ export function buildGolgeTexturedCrop(T,model){
    const limit=1-.10*smooth(.05,.72,fore)-.030*rear*Math.cos(a)**2+.106*napeCenter+.005*Math.sin(9*a+.3);
    const r=v*limit;
    const {q,d}=point(r*Math.cos(a),r*Math.sin(a));
-   q.addScaledVector(d,h*.010);
+   q.addScaledVector(d,h*(.010+cropVolume(r*Math.cos(a),r*Math.sin(a))));
    const c=dark.clone().lerp(warm,.13+.065*smooth(.60,1,v));
    const alpha=1-smooth(.82+.065*fore+.095*napeCenter,1,v);
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);uv.push(k/cols,v);
@@ -176,11 +181,13 @@ export function buildGolgeTexturedCrop(T,model){
     // two long hook-shaped side ends must not extend below the nape.
     if(nape){const angle=Math.atan2(pz,px),rear=Math.max(0,-Math.sin(angle));const maxR=fill?.90+.238*smooth(.20,.95,rear):.87+.135*smooth(.20,.96,rear);const rr=Math.hypot(px,pz);if(rr>maxR){px*=maxR/rr;pz*=maxR/rr;}}
     const {q,d}=point(px,pz);
-    const camber=(outer?.026:fringe?.021:crown?.016:.009)*(1-f*f)*Math.sin(Math.PI*t);
+    const camber=(outer?.009:fringe?.012:crown?.010:.009)*(1-f*f)*Math.sin(Math.PI*t);
     const tip=fringe?.026*smooth(.65,.92,t)*(1-.3*smooth(.92,1,t)):outer?.012*smooth(.68,.90,t)*(1-smooth(.90,1,t)):-.009*smooth(.76,1,t);
-    const radial=baseLift+variation+camber+tip+.012*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
+    const regular=baseLift+variation+camber+tip+.006*f*Math.sin(phase+t*3)*Math.sin(Math.PI*t);
+    const shared=.014+cropVolume(px,pz)+.010*Math.sin(Math.PI*t)+.004*Math.sin(phase+t*3)*Math.sin(Math.PI*t)-.008*smooth(.55,1,Math.abs(f));
+    const radial=outer?regular*.18+shared*.82:fringe?regular*.50+shared*.50:regular;
     q.addScaledVector(d,h*(fill?Math.max(.009,radial*(1-.58*smooth(.50,.95,t))+.009):nape?Math.max(-.004,radial*(1-.76*smooth(.48,.94,t))-.008*smooth(.76,1,t)):radial));
-    const c=dark.clone().lerp(warm,clamp(shade+.065*Math.sin(Math.PI*t)+.025*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
+    const c=dark.clone().lerp(warm,clamp(shade+(outer?.025:.045)*Math.sin(Math.PI*t)+(outer?.008:.016)*f+(nape?.045*smooth(.45,.95,t):0),.06,.40));
     xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,1);uv.push(u,t);
    }
   }
@@ -201,24 +208,25 @@ export function buildGolgeTexturedCrop(T,model){
    card([[sign*.42,z-.05],[sign*.60,z-.02],[sign*.74,z+.025],end],.068+.011*hash(i+17),.012,.15+.03*hash(i+22),i+sign,'nape');
   }
  }
- // Short overlapping layers are staggered in both directions. Each row
- // grows toward the forehead, but the local bends differ per lock.
- for(let row=0;row<4;row++){
-  const z0=-.78+row*.33;
-  for(let i=0;i<15;i++){
-   const x0=-.68+i*.095+.033*(hash(row*53+i+90)-.5);
-   const z=z0+.055*(hash(row*37+i+201)-.5);
-   const lean=.12*Math.sin(i*1.43+row*.92)+.05*(hash(i+row*29)-.5);
-   const length=.32+.14*hash(i+row*37+144);
-   const target=Math.min(.87,z+length);
-   card([[x0,z],[x0+lean*.15,z+.13],[x0+lean*.85,target-.10],[x0+lean,target]],.070+.024*hash(i+row*19+302),.055+.065*hash(i+row*41+402),.17+.07*hash(i+row*17+510),i*.83+row,'outer');
+ // Offset rows and stagger the short forward locks.
+ for(let row=0;row<5;row++){
+  const z0=-.80+row*.25;
+  for(let i=0;i<18;i++){
+   const seed=row*97+i;
+   const x0=-.72+(i+.48*(row%2))*.083+.030*(hash(seed+90)-.5);
+   const z=z0+.085*(hash(seed+201)-.5);
+   const lean=.075*Math.sin(i*1.43+row*.92)+.045*(hash(seed+309)-.5);
+   const length=.34+.12*hash(seed+144),target=Math.min(.85,z+length);
+   card([[x0,z],[x0+lean*.15,z+.12],[x0+lean*.85,target-.08],[x0+lean,target]],.071+.014*hash(seed+302),.042+.022*hash(seed+402),.18+.025*hash(seed+510),i*.83+row,'outer');
   }
  }
- // Short irregular fringe, not a smooth curtain. All tips stay close to
- // the forehead and vary within a narrow length band.
- for(let i=0;i<13;i++){
-  const x=-.64+i*.106,lean=.09*Math.sin(i*1.5+.6),z=.81+.12*hash(i+720);
-  card([[x,.28+.06*hash(i+710)],[x-lean*.20,.51],[x+lean*.65,.72],[x+lean,z]],.067+.015*hash(i+733),.072+.032*hash(i+744),.20+.045*hash(i+755),i*.91,'fringe');
+ for(let i=0;i<17;i++){
+  const x=-.67+i*.084,lean=.060*Math.sin(i*1.5+.6),z=.82+.09*hash(i+720);
+  card([[x,.32+.06*hash(i+710)],[x-lean*.20,.53],[x+lean*.65,.73],[x+lean,z]],.064+.012*hash(i+733),.042+.021*hash(i+744),.19+.025*hash(i+755),i*.91,'fringe');
+ }
+ for(let i=0;i<idx.length;i+=3){
+  const a=new T.Vector3().fromArray(xyz,idx[i]*3),b=new T.Vector3().fromArray(xyz,idx[i+1]*3),c=new T.Vector3().fromArray(xyz,idx[i+2]*3);
+  if(b.sub(a).cross(c.sub(a)).dot(a.clone().sub(center))<0)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
  }
  const cards=mesh('Alpha_Textured_Hair_Cards',xyz,rgb,uv,idx,cardMap,.76,true);
  cards.material.alphaToCoverage=true;
