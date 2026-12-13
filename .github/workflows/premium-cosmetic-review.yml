@@ -1,0 +1,28 @@
+name: Premium cosmetic browser review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/premium-cosmetic-review.cjs'
+      - '.github/workflows/premium-cosmetic-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/premium-cosmetic-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: premium-cosmetic-review
+          path: premium-cosmetic-review/
+          retention-days: 7
