@@ -1,16 +1,16 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 38,
+  "iteration": 39,
   "scope": [
-    "authenticated canonical fashion catalog and read-only ownership",
-    "fail-closed server sales gate and per-product approval and price checks",
-    "transactional KC debit and inventory grant",
-    "duplicate purchase and rollback safeguards tested with simulated database",
-    "Gece hair sale blocked until account wardrobe support",
-    "existing shop and furniture previews unchanged"
+    "Gece four existing pre-fitted hairstyles in account wardrobe",
+    "character-specific ownership validation and dye persistence",
+    "shared home and city mount path",
+    "headwear reconciliation during fitting",
+    "Gölge wardrobe regression",
+    "no sale or pricing changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-shop",
+  "reviewMode": "compact-wardrobe",
   "thirdStyleVisualApproval": true
 }
