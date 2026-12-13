@@ -96,3 +96,9 @@ Her aşamanın tamamlanma durumu burada güncellenir. Mevcut City, mağaza, kara
 - 24 mülke bölgeye özgü dekoratif sahipsiz şehir cephesi eklendi; yapı önizlemesi ilgili cepheyi gizler, sıfır seviyesine veya başka durağa dönünce geri getirir. Ortak geometri/malzeme ile instanced çizim kullanılır. Başlangıçtaki dekorlar satın alınmış ev anlamına gelmez. 44 durak, 24 arsa ve sekiz grup korunur.
 - Ev çatı/yan pencere detayları, kubbeli göl köşkü, şato kemerli girişi, yeni su ve kıyı efektleri; kamera ve görsel çerçeve güncellendi. Gerçek kıvrımlı yol düzeni hâlâ sonraki sanat çalışmasıdır; rota değiştirilmedi.
 - Settlements 06 için tarayıcı testi 24 şehir cephesi ve önizlemede gizleme/geri getirmeyi de kontrol eder; sonuç henüz doğrulanmadı. City'nin ayrı authenticated-games (city) işi Art 05 ile aynı commit'te başarısız, neden/ilişki doğrulanmadı. Bu aşamada mevcut City ve Arena oyununa müdahale edilmedi; deploy yok.
+
+## Büyülü Krallık — Route 07
+- Settlements 06 masaüstü ve mobil WebGL testi başarılı: https://github.com/playerpluss-debug/kekip/actions/runs/49167910179 .
+- Daha doğal kıvrımlı kapalı rota seçildi; 44 durak kimliği, sırası, 24 mülk ve 8 grup değişmedi. Koordinatlar yeniden hesaplandı. Yeni yol uzunluğu 154.37 dünya birimi, komşu durak mesafeleri yaklaşık 3.49–3.51. Adaylar arsa çakışması, kara sınırı, göl, şato ve çevre yerleşimi açısından değerlendirildi. Seçilen adayda 12 bahçe, beş yükselti, sekiz bölge dekoru korundu (sahte sahne kontrolü).
+- Hareket işaretçisi artık düz çizgi yerine yol eğrisini takip eder; 44→1 dönüşü dahil varış noktaları hesapla doğrulandı. Yol taş bordürü, arsa bağlantıları ve lamba hizaları güncellendi.
+- Arsa sınırları, rota mesafesi, arsa ayrımı ve hareket interpolasyonu için otomatik veri testleri eklendi. Route 07 gerçek WebGL testi ve görsel karşılaştırması henüz sonuçlanmadı. Karakter, zar, ekonomi, mini oyun ve canlı lobi değiştirilmedi. Manuel deploy yok.
