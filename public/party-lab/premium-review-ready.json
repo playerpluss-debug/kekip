@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 29,
+  "iteration": 30,
   "scope": [
-    "short curls V2: 126 smaller irregular curls",
-    "shallow relief and tighter curl ends",
-    "textured side fade",
-    "same crown and nape coverage",
-    "first two styles hash protected"
+    "approved curls V2 asset frozen",
+    "guardian and street reversible hat preview",
+    "hat-first selection and restoration",
+    "color isolation and first two model hashes protected",
+    "third style remains preview-only until compatibility verification"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
   "reviewMode": "textured-crop",
-  "thirdStyleVisualApproval": false
+  "thirdStyleVisualApproval": true
 }
