@@ -81,3 +81,14 @@ test('background city sessions retain their slot without continuing stale moveme
  party='another-party';now+=50;rooms.tick(.05);
  assert.equal(rooms.size,0);
 });
+
+ test('native remote budget is bounded, visible and stable during near ties',()=>{
+ const remote=(id,x,character='gece')=>({id,x,y:0,motion22:{},state:{character}});
+ const a=remote('a',2),b=remote('b',3,'golge'),c=remote('c',2.9),far=remote('far',.5);
+ const p={x:0,y:0},visible=o=>o.id!=='far';
+ const ids=xs=>xs.map(x=>x.id);
+ assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','b']);
+ c.x=.1;assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c,far],p,new Set(['a','b']),visible)),['a','c']);
+ assert.deepEqual(ids(view.chooseNativeRemotes([a,b,c],p,new Set(['a','b']),o=>o.id!=='a')),['b','c']);
+ assert.equal(view.chooseNativeRemotes([a,b,c],p,new Set(),()=>true,24).length,2);
+ });

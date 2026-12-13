@@ -1,10 +1,11 @@
+import {calibratedHeadMatrix} from './avatar-head-measurements.mjs?v=1';
 // Ay Isigi: original removable 3D jewelry, in approved Gece head-shell coordinates.
 export function mountMoonlightJewelry(T,model){
- const shell=model.getObjectByName('head_neck_implicit'),head=model.getObjectByName('head');
- if(!shell?.isMesh||!head?.isBone)throw Error('Gece head anchor missing');
+ const head=model.getObjectByName('head');
+ if(!head?.isBone)throw Error('Gece head anchor missing');
  model.updateMatrixWorld(true);
  const root=new T.Group();root.name='moonlight-jewelry';root.matrixAutoUpdate=false;
- root.matrix.copy(head.matrixWorld).invert().multiply(shell.matrixWorld);
+ root.matrix.copy(calibratedHeadMatrix(T,model,'gece'));
  const metal=new T.MeshStandardMaterial({color:0xd9e2f5,metalness:.82,roughness:.25});
  const gem=new T.MeshStandardMaterial({color:0xb69aff,metalness:.25,roughness:.18,emissive:0x342052,emissiveIntensity:.18});
  const ringGeo=new T.TorusGeometry(.012,.0022,8,24);

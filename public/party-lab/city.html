@@ -78,7 +78,7 @@ window.cityBootAccount=(()=>{
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
  return fetch('/api/account/avatar',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(timer));
 })();
-</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=city-multiplayer05b"></script><script src="city-motion-view.js?v=2211"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089-perf06"></script>
+</script><script src="catalog-561.js"></script><script src="kozmetik-core.js"></script><script src="clothing-core.js"></script><script src="jewelry-566.js?v=805"></script><script src="accessory-core.js?v=805"></script><script src="golge-head-567.js?v=808"></script><script src="cosmetic-standard-570.js?v=8084"></script><script src="party-game-650.js?v=191109"></script><script src="avatar-core-shared.js?v=2279"></script><script src="avatar-cosmetics-22.js?v=2235"></script><script src="avatar-base-renderer-22.js?v=2281"></script><script src="city-avatar-22-adapter.js?v=2268"></script><script src="motion-store-691.js?v=21101"></script><script src="motion-assets-691.js?v=803"></script><script src="party-avatar-600.js?v=191006"></script><script src="party-pose-661.js?v=191107"></script><script src="city-world-1301.js?v=2020102"></script><script src="city-regions-1601.js?v=2281"></script><script src="city-assets-1306.js"></script><script src="city-atmosphere-1608.js?v=2001530"></script><script src="city-scene-order.js?v=2001602"></script><script src="city-tree-variants.js?v=19230"></script><script src="city-motion-client.js?v=city-multiplayer05b"></script><script src="city-motion-view.js?v=2211-perf09"></script><script src="city-pond-reference.js?v=2001526"></script><script src="city-fish-shop-interior.js?v=22"></script><script src="city-kekip-shop-assets.js?v=8"></script><script src="city-art-1501.js?v=23089-perf06"></script>
 <script>
 const W=KekipCity,c=document.querySelector('canvas'),g=c.getContext('2d'),p={x:17,y:16},cam=W.project(p.x,p.y),keys=new Set();const CITY_SCALE=Object.freeze({avatar:205,frameWidth:640,frameHeight:540,foot:460,mobileZoom:.72,desktopZoom:1.02});let zoomFactor=1,shopZoomFactor=1,joyX=0,joyY=0;
 function citySceneZoom(){
@@ -624,12 +624,13 @@ function drawCity22(x,y,dx,dy,dt){
  }catch(error){city22Failed=true;avatarStatus.textContent='Avatar 22 hatası · eski model kullanılıyor.';console.warn('Avatar 22 pilot fallback',error);return false;}
 }
 function prepareGeceRemotes(remotes){
- const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?remotes.filter(a=>(a.state.character!=='golge'||(cityFishingPersistent&&a.state.fishing))&&a.motion22).map(a=>({a,d:Math.hypot(a.state.x-p.x,a.state.y-p.y)})).sort((a,b)=>a.d-b.d||a.a.id.localeCompare(b.a.id)).slice(0,2):[];
- city30RemoteBudget=new Set(candidates.map(v=>v.a.id));
+ const candidates=cityGeceRequested&&!city30Failed&&city30Renderer?window.CityMotionView.chooseNativeRemotes(remotes,p,city30RemoteBudget,a=>{
+  const [x,y]=P(a.x,a.y),padding=220*zoom;
+  return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;
+ }):[];
+ city30RemoteBudget=new Set(candidates.map(a=>a.id));
  for(const id of city30RemoteIds)if(!city30RemoteBudget.has(id)){city30Renderer?.remove(id);city30RemoteIds.delete(id);}
- // Prepare eligible actors even when their screen projection is culled.
- // Retain the two closest Gece party members regardless of camera distance.
- for(const {a} of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareRemote(a.id,a.state.character);}
+ for(const a of candidates){city30RemoteIds.add(a.id);city30Renderer.prepareRemote(a.id,a.state.character);}
 }
 function drawRemoteGece(actor,t,x,y){
  if(!city30RemoteBudget.has(actor.id)||!city30Renderer)return false;
@@ -664,7 +665,7 @@ function drawRemote22(actor,t){
  ellipse(x,y,17,8,'#273b3688');
  try{
   const ch=actor.state.character==='golge'?'golge':'gece',size=Math.ceil(api.HEIGHT*1.65),footY=size*.85;
-  if(!drawRemoteGece(actor,t,x,y)&&!(cityGeceRequested&&city30RemoteBudget.has(actor.id))){
+  if(!drawRemoteGece(actor,t,x,y)){
   let cache=actor.avatar22Cache;if(!cache){const canvas=document.createElement('canvas');canvas.width=canvas.height=size;cache=actor.avatar22Cache={canvas,ctx:canvas.getContext('2d'),at:-Infinity,key:'',lookKey:null,selection:{}};}
   const revision=actor.state.lookRevision,lookKey=ch+':'+(Number.isSafeInteger(revision)?revision:JSON.stringify(actor.state.look22||{}));
   if(cache.lookKey!==lookKey){cache.selection=Object.fromEntries(Object.entries(KEKIPCosmetics22.resolve(ch,actor.state.look22)).map(([slot,item])=>[slot,item.id]));cache.lookKey=lookKey;}
@@ -896,8 +897,22 @@ if(cityGeceRequested){
 if(cityGeceRequested){cityAccountPending=true;loadCityAccountAvatar(serial).finally(()=>{cityAccountPending=false;});}else{selectAvatar(selected);loadCityAccountAvatar(serial);}scheduleCityFrame();
 if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has('geceqa')&&cityAvatarParams.get('cityScope')!=='party'){
  const deadline=performance.now()+12000;
- const joinWhenReady=()=>{if(document.hidden)return; if(cityBootMarks.has('avatar-visible')||city30Failed||performance.now()>=deadline){if(window.CityOnline?.status==='offline')window.CityOnline.autoJoin();return;}setTimeout(joinWhenReady,250);};
- const resumeJoin=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resumeJoin);joinWhenReady();}};
- if(document.hidden)document.addEventListener('visibilitychange',resumeJoin);else setTimeout(joinWhenReady,250);
+ let autoJoinTimer=null,autoJoinDone=false;
+ const joinWhenReady=()=>{
+  autoJoinTimer=null;
+  if(autoJoinDone||document.hidden)return;
+  if(cityBootMarks.has('avatar-visible')||city30Failed||performance.now()>=deadline){
+   autoJoinDone=true;document.removeEventListener('visibilitychange',resumeJoin);
+   if(window.CityOnline?.status==='offline')window.CityOnline.autoJoin();return;
+  }
+  autoJoinTimer=setTimeout(joinWhenReady,250);
+ };
+ const resumeJoin=()=>{
+  if(autoJoinTimer!==null){clearTimeout(autoJoinTimer);autoJoinTimer=null;}
+  if(!document.hidden&&!autoJoinDone)joinWhenReady();
+ };
+ document.addEventListener('visibilitychange',resumeJoin);
+ addEventListener('pagehide',()=>{autoJoinDone=true;if(autoJoinTimer!==null)clearTimeout(autoJoinTimer);document.removeEventListener('visibilitychange',resumeJoin);},{once:true});
+ resumeJoin();
 }
 </script></html>

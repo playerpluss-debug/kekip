@@ -1,0 +1,30 @@
+name: Avatar cosmetic checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public/party-lab/avatar-premium-*.mjs'
+      - 'public/party-lab/avatar-moonlight-*.mjs'
+      - 'public/party-lab/avatar-head*.mjs'
+      - 'public/party-lab/cosmetic-studio.html'
+      - 'test/avatar-premium-*.test.mjs'
+      - 'test/avatar-headwear-*.test.mjs'
+      - '.github/workflows/avatar-cosmetic-checks.yml'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and studio script checks
+        run: |
+          for f in public/party-lab/avatar-premium-*.mjs public/party-lab/avatar-moonlight-*.mjs public/party-lab/avatar-head*.mjs; do node --check "$f" || exit 1; done
+          node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('public/party-lab/cosmetic-studio.html','utf8'); const code=html.match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/)[1];fs.writeFileSync('/tmp/cosmetic-studio.mjs',code)"
+          node --check /tmp/cosmetic-studio.mjs
+      - name: Cosmetic unit tests
+        run: node --test test/avatar-premium-*.test.mjs test/avatar-headwear-*.test.mjs
