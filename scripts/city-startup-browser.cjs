@@ -39,7 +39,7 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
     const startup=await page.evaluate(()=>({boot:Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('kekip-city:')).map(m=>[m.name.slice(11),Math.round(m.startTime)])),firstObservedAvatarMs:performance.now(),pilot:window.KEKIPCity30Pilot.stats,assets:window.CityArt1501?.releaseStatus?.(),resources:performance.getEntriesByType('resource').map(r=>({url:r.name,ms:r.duration,bytes:r.transferSize,decoded:r.decodedBodySize})).sort((a,b)=>b.ms-a.ms).slice(0,15)}));
     const intervals=await page.evaluate(()=>new Promise(resolve=>{let first,last;const a=[];function tick(now){if(first==null)first=now;if(last!=null)a.push(now-last);last=now;if(now-first<3000)requestAnimationFrame(tick);else resolve(a);}requestAnimationFrame(tick);}));
     await page.screenshot({path:path.join(out,cfg.name+'.png')});
-    report.push({device:cfg.name,status:'measured',...startup,frameMs:{p50:percentile(intervals,.5),p95:percentile(intervals,.95)},errors,failed});
+    report.push({device:cfg.name,status:'measured',...startup,modelTiming:startup.pilot?.renderer?.localModelTiming,preparationMs:startup.pilot?.renderer?.localPreparationMs,firstRenderMs:startup.pilot?.renderer?.localFirstRenderMs,frameMs:{p50:percentile(intervals,.5),p95:percentile(intervals,.95)},errors,failed});
    }catch(e){report.push({device:cfg.name,status:'failed',error:String(e),errors,failed});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}
    finally{await page.close();}
   }

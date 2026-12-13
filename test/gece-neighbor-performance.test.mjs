@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVertexNeighborSearch} from '../public/party-lab/gece-city-v79.mjs';
+import {createVertexNeighborSearch,smoothSeamNormals} from '../public/party-lab/gece-city-v79.mjs';
 test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  const rows=Array.from({length:450},(_,i)=>[(i*17%79)/31,(i*29%83)/31,(i*41%89)/31]);rows[10]=rows[11]=[1,1,1];
  const p={getX:i=>rows[i][0],getY:i=>rows[i][1],getZ:i=>rows[i][2]};
@@ -9,5 +9,24 @@ test('nearest lash pigment matches original strict-radius ascending scan',()=>{
  for(const q of [...rows,[1,1,1]])for(const reach of [.01,.2,2]){
   let best=reach*reach,near=-1;for(const j of ids){const d=(q[0]-p.getX(j))**2+(q[1]-p.getY(j))**2+(q[2]-p.getZ(j))**2;if(d<best){best=d;near=j;}}
   const got=search(...q,1)[0];assert.equal(got&&got.d<reach*reach?got.j:-1,near);
+ }
+});
+
+test('seam normal caching keeps original output including angular boundaries',()=>{
+ class V {
+  constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+  fromArray(a,i){this.x=a[i];this.y=a[i+1];this.z=a[i+2];return this;}
+  normalize(){const k=1/(Math.sqrt(this.dot(this))||1);this.x*=k;this.y*=k;this.z*=k;return this;}
+  dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}
+  clone(){return new V(this.x,this.y,this.z);}
+  add(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this;}
+ }
+ const THREE={Vector3:V},source=Float32Array.from({length:300},(_,i)=>Math.sin(i*.73));
+ const groups=new Map([[0,Array.from({length:70},(_,i)=>i)],[1,[70,71,72]],[2,[73]]]);
+ for(const threshold of [.5,.6]){
+  const expected=source.slice(),actual=source.slice();
+  for(const ids of groups.values()){if(ids.length<2)continue;for(const i of ids){const v=new V().fromArray(source,i*3).normalize(),sum=v.clone();for(const j of ids){if(j===i)continue;const q=new V().fromArray(source,j*3).normalize();if(v.dot(q)>threshold)sum.add(q);}sum.normalize();expected.set([sum.x,sum.y,sum.z],i*3);}}
+  smoothSeamNormals(THREE,source,groups,{setXYZ:(i,x,y,z)=>actual.set([x,y,z],i*3)},threshold);
+  assert.deepEqual(actual,expected);
  }
 });

@@ -18,15 +18,20 @@ export function validateGeceBytes(buffer){
 // An absent or corrupt asset must not disable the existing city avatar.
 export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto,...options}={}){
  if(!loader?.parseAsync||typeof fetchImpl!=='function'||!cryptoImpl?.subtle)throw Error('Gece loader requires GLTFLoader and secure SHA-256 support');
+ const started=performance.now();
  const response=await fetchImpl(url,{signal});
  if(!response.ok)throw Error('Gece asset HTTP '+response.status);
  const buffer=await response.arrayBuffer();
+ const bytesReady=performance.now();
  validateGeceBytes(buffer);
  const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',buffer)),x=>x.toString(16).padStart(2,'0')).join('');
  if(digest!==GECE_ASSET.sha256)throw Error('Gece asset hash mismatch');
  if(signal?.aborted)throw new Error('Gece loading cancelled');
+ const verified=performance.now();
  const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
+ const parsed=performance.now();
  const actor=createGeceCityActor({THREE,gltf,...options});
+ actor.loadTiming={fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed};
  if(signal?.aborted){actor.dispose();throw new Error('Gece loading cancelled');}
  return actor;
 }
@@ -65,6 +70,19 @@ export function createVertexNeighborSearch(position,indices){
   }
   visit(root);return nearest;
  };
+}
+// Normalize each seam vertex once, preserving the original summation order
+// and angular threshold; do not round intermediate normals.
+export function smoothSeamNormals(THREE,source,groups,target,threshold){
+ for(const ids of groups.values()){
+  if(ids.length<2)continue;
+  const vectors=ids.map(i=>new THREE.Vector3().fromArray(source,i*3).normalize());
+  for(let i=0;i<ids.length;i++){
+   const v=vectors[i],sum=v.clone();
+   for(let j=0;j<ids.length;j++){if(i!==j&&v.dot(vectors[j])>threshold)sum.add(vectors[j]);}
+   sum.normalize();target.setXYZ(ids[i],sum.x,sum.y,sum.z);
+  }
+ }
 }
 export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
@@ -147,14 +165,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
   }
   const normals=Float32Array.from(n.array);
-  for(const ids of groups.values()){
-   if(ids.length<2)continue;
-   for(const i of ids){
-    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
-    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
-    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-   }
-  }
+  smoothSeamNormals(THREE,normals,groups,n,.60);
   n.needsUpdate=true;
  });
 
@@ -595,14 +606,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
     if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
    }
    const source=Float32Array.from(n.array);
-   for(const ids of groups.values()){
-    if(ids.length<2)continue;
-    for(const i of ids){
-     const v=new THREE.Vector3(source[i*3],source[i*3+1],source[i*3+2]).normalize(),sum=v.clone();
-     for(const j of ids){if(i===j)continue;const a=new THREE.Vector3(source[j*3],source[j*3+1],source[j*3+2]).normalize();if(v.dot(a)>.5)sum.add(a);}
-     sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-    }
-   }
+   smoothSeamNormals(THREE,source,groups,n,.5);
    n.needsUpdate=true;
    // Establish a uniform scalp pigment from the upper forehead, retaining
    // continuous normal-driven light and the original pigment below the brow.
@@ -1052,14 +1056,7 @@ export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,
    if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
   }
   const normals=Float32Array.from(n.array);
-  for(const ids of groups.values()){
-   if(ids.length<2)continue;
-   for(const i of ids){
-    const v=new THREE.Vector3().fromArray(normals,i*3).normalize(),sum=v.clone();
-    for(const j of ids){if(j===i)continue;const q=new THREE.Vector3().fromArray(normals,j*3).normalize();if(v.dot(q)>.60)sum.add(q);}
-    sum.normalize();n.setXYZ(i,sum.x,sum.y,sum.z);
-   }
-  }
+  smoothSeamNormals(THREE,normals,groups,n,.60);
   n.needsUpdate=true;
  });
  // V124: conservative, opt-in eye dome depth correction for visual A/B inspection.
