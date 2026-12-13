@@ -59,11 +59,13 @@ export function buildGolgeParted(T,model){
  // Low, asymmetric fringe with a short exposed part above the left brow.
  const hairline=a=>{
   const f=Math.sin(a),x=Math.cos(a),fore=Math.max(0,f),rear=Math.max(0,-f);
-  const partNotch=Math.exp(-((x+.34)**2)/.032)*smooth(.50,.95,fore);
-  const fringe=fore*(.045+.145*smooth(-.65,.48,x));
-  const ear=.13*Math.exp(-(f*f)/.055);
-  return 1.63+.67*smooth(.03,.93,rear)+fringe-.23*partNotch-ear
-    +.014*Math.sin(7*a+.8)*fore;
+  // Swept diagonal fringe, with a narrow asymmetric separation and smooth
+  // temple arc. Keep the perimeter above the eyebrows.
+  const partNotch=Math.exp(-((x+.36)**2)/.024)*smooth(.50,.95,fore);
+  const fringe=fore*(.045+.24*smooth(-.48,.68,x));
+  const temple=.065*Math.exp(-((f-.13)**2)/.19);
+  return 1.66+.60*smooth(.02,.93,rear)-.25*fore+fringe-.26*partNotch-temple
+    +.028*Math.sin(5*a+.8)*fore**3;
  };
  grid(64,160,(v,u)=>{
   const a=u*TAU,fore=Math.max(0,Math.sin(a));
@@ -71,19 +73,19 @@ export function buildGolgeParted(T,model){
   const q=sample(d),nx=(q.x-center.x)/rx,nz=(q.z-center.z)*front/rz;
   // Full, curved strands split at a diagonal part. The longer fringe
   // sweeps across the forehead, while the other section sweeps outward.
-  const partX=-.34+.17*nz,offset=nx-partX;
+  const partX=-.36+.25*nz,offset=nx-partX;
   const side=Math.tanh(offset*8);
-  const phase=TAU*(3.7*Math.abs(offset)+side*(.33*nz+.38*nz*nz)+.10*Math.sin(5*nz+side));
+  const phase=TAU*(2.85*Math.abs(offset)+side*(.52*nz+.46*nz*nz)+.10*Math.sin(4*nz+side));
   const lock=(.5+.5*Math.cos(phase))**2;
   const fine=(.5+.5*Math.cos(phase*4+.7*Math.sin(6*nz)))**2;
   const partGroove=Math.exp(-(offset*offset)/.008)*smooth(-.55,.70,nz);
-  const fringeMass=smooth(-.15,.85,nz)*smooth(-.25,.62,nx)*fore;
+  const fringeMass=smooth(-.35,.78,nz)*smooth(-.37,.48,nx)*fore;
   const body=(1-smooth(.64,.98,v))*(.30+.70*smooth(-.05,.67,d.y));
-  const depth=.013+body*(.047+.032*lock+.105*fringeMass+.034*smooth(-.1,.7,d.y))-.018*partGroove*body+.004*fine*body;
+  const depth=.012+body*(.045+.038*lock+.160*fringeMass+.030*smooth(-.1,.7,d.y))-.027*partGroove*body+.005*fine*body;
   q.addScaledVector(d,h*depth);
   // Tiny edge taper rather than a broad fade: model 02 has full-length sides.
-  const alpha=1-smooth(.90+.065*smooth(.5,.9,fore),1,v);
-  const c=base.clone().lerp(tip,.13+.10*lock+.035*fine+.06*fringeMass);
+  const alpha=1-smooth(.86+.10*smooth(.5,.9,fore),1,v);
+  const c=base.clone().lerp(tip,.13+.15*lock+.04*fine+.09*fringeMass);
   c.multiplyScalar(1-.20*partGroove*body);
   vertex(q,c,alpha);
  });
