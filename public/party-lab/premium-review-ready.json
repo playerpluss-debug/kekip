@@ -1,16 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 31,
+  "iteration": 32,
   "scope": [
-    "approved curls V2 geometry frozen",
-    "stable shortCurls catalog and city save",
-    "account wardrobe ownership validation",
-    "three hairstyle color isolation",
-    "both hats",
-    "sale disabled"
+    "all three Gölge hairstyles frozen",
+    "six character-specific base clothing palettes",
+    "independent top bottom shoe colors",
+    "save restore and character isolation",
+    "no changes to premium collections or economy"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "textured-crop",
+  "reviewMode": "basic-clothing",
   "thirdStyleVisualApproval": true
 }
