@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
    await selectCharacter('golge');
    const label='Doğal Katmanlı',hair=page.locator('#hairStyles').getByRole('button',{name:label,exact:true});
    const bald=page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true});
-   assert.equal(await page.locator('#hairStyles button').count(),2);
+   assert.equal(await page.locator('#hairStyles button').count(),3);
    async function choose(){
     const t=Date.now();await hair.click();
     await page.waitForFunction(label=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),label,{timeout:30000});
@@ -133,8 +133,27 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(label=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent===label&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),label,{timeout:30000});
    assert.equal(await page.locator('#hairColors button[data-id="silver"]').getAttribute('aria-pressed'),'true');
    await bald.click();await page.locator('#equipHair').click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'none',color:'original'});
+   const sweep=page.locator('#hairStyles').getByRole('button',{name:'Yana Taranmış · Deneme',exact:true});
+   const sweepStart=Date.now();await sweep.click();
+   await page.waitForFunction(()=>[...document.querySelectorAll('#hairStyles button')].some(b=>b.textContent==='Yana Taranmış · Deneme'&&b.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false'),null,{timeout:30000});
+   const sweepSelectionMs=Date.now()-sweepStart;
+   assert.equal(await page.locator('#equipHair').isDisabled(),true);
+   await page.locator('#closeup').click();
+   for(const a of [0,45,90,180,-90]){await angle(a);await page.waitForTimeout(150);await capture('side-sweep-02-'+a);}
+   await angle(0);
+   for(const pitch of [45,80]){
+    await page.locator('#elevation').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},pitch);
+    await page.waitForTimeout(150);await capture('side-sweep-02-top-'+pitch);
+   }
+   await page.locator('#elevation').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input',{bubbles:true}));});
+   await page.locator('#hairColors button[data-id="black"]').click();
+   assert.equal(await page.locator('#hairColors button[data-id="black"]').getAttribute('aria-pressed'),'true');
+   await capture('side-sweep-02-black');
+   await choose();assert.equal(await page.locator('#hairColors button[data-id="silver"]').getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('kekip.city.hair.v1')).golge),{style:'none',color:'original'});
+   await selectCharacter('gece');assert.equal(await sweep.count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,hatPreviewPairsTested:['guardian','street'],accountChecks,studioMotionModes:['walk','run','jump','seated'],frames,errors,shaderErrors},null,2));return;
+   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'golge-hair-cards-01',sweepSelectionMs,secondStyleVisualApproval:false,pageRoute:'/party-lab/cosmetic-studio.html',selectionMs,visualApproval:true,localSaveVerified:true,hatPreviewPairsTested:['guardian','street'],accountChecks,studioMotionModes:['walk','run','jump','seated'],frames,errors,shaderErrors},null,2));return;
   }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='golge-hair-reset';
   if(focused){
