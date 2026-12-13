@@ -57,43 +57,49 @@ export function buildGolgeCrop(T,model){
    indices.push(a,b,a+1,a+1,b,b+1);
   }
  }
- // Root layer hugs the skin instead of forming a thick helmet.
- grid(40,128,(v,u)=>{
-  const a=u*TAU,fore=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
-  const side=Math.abs(Math.cos(a));
-  const edge=1.37+1.01*smooth(.15,.95,rear)+.36*side-.14*fore
-   +.016*Math.sin(a*3+.7)*fore+.003*Math.sin(a*13);
-  const d=direction(a,Math.max(.001,edge*v));
-  // Positive clearance at every vertex; the previous negative rim intersected the skin.
-  // Finer sampling limits chords cutting through the curved head surface.
-  const grainPhase=TAU*(10*u+.53*v+.28*Math.sin(TAU*u));
-  const strandRelief=.0035*(.5+.5*Math.cos(grainPhase))**2;
-  const depth=.014+.014*(1-smooth(.35,.91,v))+strandRelief*(1-smooth(.88,1,v));
-  const fade=smooth(.68,1,v)*(1-.9*fore);
-  const rearGrain=(.5+.5*Math.cos(grainPhase*1.7))*.65+(.5+.5*Math.sin(a*61+v*37))*.35;
-  const c=base.clone().lerp(tip,.07+.10*rearGrain);
-  c.lerp(new T.Color(0x98755f),fade*.28);
-  vertex(point(d,depth),c);
+ // A smooth, continuous hairline with rounded temples, a flatter nape,
+ // and a directional sculpt rather than a stack of separate parallel tubes.
+ const hairline=a=>{
+  const f=Math.sin(a),side=Math.cos(a);
+  const front=Math.max(0,f),back=Math.max(0,-f);
+  const temple=Math.exp(-((front-.55)**2)/.09)*smooth(0,.26,front);
+  const sideburn=Math.exp(-((front-.12)**2)/.012)*smooth(-.20,.05,f);
+  return 1.43+.69*smooth(.04,.78,back)+.11*sideburn-.19*temple
+    -.05*front+.037*side*front*front+.007*Math.sin(a*9+.6);
+ };
+ const fadeTone=new T.Color(0x8b6c5b);
+ grid(52,144,(v,u)=>{
+  const a=u*TAU,f=Math.sin(a),fore=Math.max(0,f),back=Math.max(0,-f);
+  const d=direction(a,Math.max(.001,hairline(a)*v));
+  const q=sample(d),nx=(q.x-center.x)/rx,nz=(q.z-center.z)*front/rz;
+  const crown=1-smooth(.61,.95,v);
+  const frontWeight=smooth(-.52,.70,nz);
+  const phase=TAU*(3.0*nx+.55*nz+.44*nz*nz+.12*Math.sin(4*nz+1.8*nx));
+  const broad=(.5+.5*Math.cos(phase))**2;
+  const fine=(.5+.5*Math.cos(phase*4+.7*Math.sin(5*nz)))**2;
+  const crownVolume=crown*(.032+.048*frontWeight+.038*broad+.008*fine);
+  const hairEdge=.016+.013*(1-smooth(.35,.94,v));
+  const relief=(1-crown)*.004*(.5+.5*Math.cos(28*a+7*v+.5*Math.sin(8*a)));
+  q.addScaledVector(d,h*(hairEdge+crownVolume+relief));
+  const fade=smooth(.61,1,v)*(1-.95*fore);
+  const c=base.clone().lerp(tip,.09+.12*broad*crown+.04*fine+.06*frontWeight*crown);
+  c.lerp(fadeTone,fade*(.20+.11*(.5+.5*Math.cos(89*a+53*v))));
+  vertex(q,c);
  });
- // Sculpt swept, overlapping lenticular locks with tapered ends and distinct
- // cross-section. Each lock follows the actual scalp, not an inflated cap.
- const count=12;
- for(let i=0;i<count;i++){
-  const x=-.82+1.64*i/(count-1)+.042*Math.sin(i*2.7);
-  const stagger=.09*Math.sin(i*2.4),width=.145+.044*Math.sin(i*1.7);
-  grid(30,16,(t,u)=>{
-   const cross=2*u-1, taper=Math.pow(Math.sin(Math.PI*t),.55);
-   const w=width*(.035+.965*taper)*(1+.12*Math.sin(5*t+i));
-   const sweep=(.12+.075*Math.sin(i*1.2))*Math.sin(Math.PI*t)+(.14+.04*Math.cos(i))*t*t;
-   const nx=clamp(x+sweep+cross*w,-.96,.96);
-   const nz=(-.70+(1.52+.085*Math.cos(i*1.6))*t+stagger)*Math.sqrt(1-nx*nx);
-   const ny=Math.sqrt(Math.max(.001,1-nx*nx-nz*nz));
+ // Four short asymmetrical top accents, blended into the continuous sculpt.
+ // The root/end profiles remain buried so there are no isolated sausage tips.
+ for(let i=0;i<4;i++){
+  const x=[-.56,-.29,.02,.33][i],length=[.93,1.12,1.26,1.12][i];
+  const width=[.19,.20,.22,.17][i];
+  grid(28,16,(t,u)=>{
+   const cross=2*u-1,taper=Math.sin(Math.PI*t)**.85;
+   const nx=clamp(x+.28*t*t+.10*Math.sin(Math.PI*t)+cross*width*taper,-.91,.91);
+   const nz=(-.56+length*t)*Math.sqrt(1-nx*nx);
+   const ny=Math.sqrt(Math.max(.002,1-nx*nx-nz*nz));
    const d=new T.Vector3(nx*rx,ny*h*.76,nz*rz*front).normalize();
-   const crest=Math.pow(Math.max(0,1-cross*cross),.72);
-   // Embed both tapered ends and lateral seams into the root layer.
-   const lift=.010+taper*(.010+crest*(.042+.043*t+.016*Math.sin(i*1.3)));
-   const grain=.5+.5*Math.cos(23*cross+4*t+i*.8);
-   const c=base.clone().lerp(tip,.085+.085*crest+.045*t+.045*grain);
+   const crest=Math.max(0,1-cross*cross)**1.6;
+   const lift=.018+taper*(.024+crest*(.10+.027*Math.sin(i+2*t)));
+   const c=base.clone().lerp(tip,.10+.11*crest+.035*Math.cos(24*cross+4*t));
    vertex(point(d,lift),c);
   });
  }
