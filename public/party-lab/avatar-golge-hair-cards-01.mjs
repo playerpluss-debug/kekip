@@ -105,7 +105,25 @@ export function buildGolgeHairCards(T,model){
  rootMap.wrapS=T.RepeatWrapping;
  function mesh(name,xyz,rgb,uv,idx,map,roughness,edge=false,feather=false){
   const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,4));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+  // Each material pass receives only the vertices its triangles use.
+  // Preserve the original vertex order within each triangle, colors and UVs;
+  // avoid duplicating the entire card collection in the nape draw call.
+  const remap=new Int32Array(xyz.length/3);remap.fill(-1);
+  const positions=[],colors=[],coords=[],indices=[];
+  for(const old of idx){
+   let next=remap[old];
+   if(next===-1){
+    next=positions.length/3;remap[old]=next;
+    positions.push(xyz[old*3],xyz[old*3+1],xyz[old*3+2]);
+    colors.push(rgb[old*4],rgb[old*4+1],rgb[old*4+2],rgb[old*4+3]);
+    coords.push(uv[old*2],uv[old*2+1]);
+   }
+   indices.push(next);
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,4));
+  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const mat=new T.MeshStandardMaterial({vertexColors:true,map,roughness,metalness:0,side:feather?T.FrontSide:T.DoubleSide,alphaTest:feather?.015:edge?.20:0,transparent:feather,depthWrite:!feather});
   const mesh=new T.Mesh(g,mat);mesh.name=name;group.add(mesh);geometries.push(g);materials.push(mat);return mesh;
  }
