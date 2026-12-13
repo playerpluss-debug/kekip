@@ -43,7 +43,7 @@ export function blendSkinWeights(triples){
  while(top.length<4)top.push([0,0]);
  return {joints:top.map(e=>e[0]),weights:top.map(e=>e[1]/sum)};
 }
-export function garmentSurfaceProjector(g,side=1){
+export function garmentSurfaceProjector(g,side=1,frontOnly=false){
  const p=g.getAttribute('position'),si=g.getAttribute('skinIndex'),sw=g.getAttribute('skinWeight'),idx=g.index;
  if(!p||!si||!sw)return null;
  g.computeBoundingBox();const b=g.boundingBox,dx=b.max.x-b.min.x,dy=b.max.y-b.min.y;
@@ -65,14 +65,15 @@ export function garmentSurfaceProjector(g,side=1){
    const v=((ys[d]-ys[a])*(x-xs[d])+(xs[a]-xs[d])*(y-ys[d]))/den,w=1-u-v;
    if(Math.min(u,v,w)<-1e-7)continue;
    const zz=zs[a]*u+zs[c]*v+zs[d]*w;
+   if(frontOnly&&side===1&&zz<(b.min.z+b.max.z)*.5)continue;
    if(side*zz>side*z){z=zz;chosen=[[a,u],[c,v],[d,w]];}
   }
   if(!chosen)return null;
   return {p:[b.min.x+(x+1)*dx*.5,b.min.y+y*dy,z+side*lift],...blendSkinWeights(chosen.map(([i,factor])=>({...skin[i],factor})))};
  };
 }
-function buildTrim(T,source,layout){
- const front=garmentSurfaceProjector(source.geometry),back=garmentSurfaceProjector(source.geometry,-1);if(!front||!back)return null;
+function buildTrim(T,source,layout,openFront=false){
+ const front=garmentSurfaceProjector(source.geometry,1,openFront),back=garmentSurfaceProjector(source.geometry,-1);if(!front||!back)return null;
  const positions=[],joints=[],weights=[],colors=[],indices=[];
  for(const [,x0,y0,x1,y1,width,lift,hex,side=1] of layout){
   const project=side===-1?back:front;
@@ -95,7 +96,7 @@ function buildTrim(T,source,layout){
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
  return g;
 }
-export function mountPremiumTrim(T,model,ch,id,{slots=['top','bottom','shoes']}={}){
+export function mountPremiumTrim(T,model,ch,id,{slots=['top','bottom','shoes'],topSource=null}={}){
  const profile=profiles[ch],layout=TRIM_LAYOUTS[id];if(!profile||!layout)throw Error('Unknown trim collection');
  const meshes=[],material=new T.MeshStandardMaterial({vertexColors:true,roughness:id==='moonlight'||id==='guardian'?.43:.63,metalness:id==='moonlight'||id==='guardian'?.34:.08,side:T.DoubleSide});
  let disposed=false;
@@ -103,8 +104,8 @@ export function mountPremiumTrim(T,model,ch,id,{slots=['top','bottom','shoes']}=
  try{
   for(const [slot,name] of Object.entries(profile)){
    if(!slots.includes(slot==='left'||slot==='right'?'shoes':slot))continue;
-   const source=resolvePremiumGarment(model,name);if(!source.parent)continue;
-   const geo=buildTrim(T,source,[...layout,...(TAILOR_LAYOUTS[id]??[])].filter(l=>l[0]===slot));if(!geo)continue;
+   const source=slot==='top'&&topSource?topSource:resolvePremiumGarment(model,name);if(!source.parent)continue;
+   const geo=buildTrim(T,source,[...layout,...(TAILOR_LAYOUTS[id]??[])].filter(l=>l[0]===slot),slot==='top'&&!!topSource);if(!geo)continue;
    const mesh=new T.SkinnedMesh(geo,material);meshes.push(mesh);mesh.name='premium-trim-'+slot;mesh.position.copy(source.position);mesh.quaternion.copy(source.quaternion);mesh.scale.copy(source.scale);mesh.bindMode=source.bindMode;mesh.bind(source.skeleton,source.bindMatrix);mesh.frustumCulled=false;source.parent.add(mesh);
   }
  }catch(error){dispose();throw error;}
