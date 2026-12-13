@@ -54,13 +54,28 @@ export function mountExtraAccessory(T,model,ch,id,slot){
     add(new T.TubeGeometry(curve,64,radius,8,closed),material,0,0,0);
    }
    if(id==='moonlight'){
-    band(mat,y,rise*.025);
-    // Five raised, individually shaped crown points on the front arc.
-    for(let i=-2;i<=2;i++){
-     const a=Math.PI/2+i*.28,q=ringPoint(a),height=rise*(.15+.08*(2-Math.abs(i)));
-     const stem=new T.LineCurve3(q.clone(),q.clone().add(new T.Vector3(0,height,0)));
-     add(new T.TubeGeometry(stem,2,rise*.015,6,false),mat,0,0,0);
-     const gem=add(new T.OctahedronGeometry(rise*.075),accent,q.x,q.y+height,q.z);gem.scale.set(.75,1.35,.6);
+    // A front tiara rather than an oversized horizontal halo.
+    // Sample the actual hair/scalp radial envelope near each angular position.
+    const near=points.filter(q=>Math.abs(q.y-y)<rise*.15);
+    const arcPoint=(a,lift=0)=>{
+     const dx=Math.cos(a),dz=Math.sin(a);let radial=0;
+     for(const q of near){
+      const x=q.x-sc.x,z=q.z-sc.z,along=x*dx+z*dz,cross=Math.abs(x*dz-z*dx);
+      if(along>0&&cross<rise*.13)radial=Math.max(radial,along);
+     }
+     const ellipse=1/Math.sqrt((dx/w)**2+(dz/d)**2);
+     const rr=(radial>0?radial:ellipse*.92)+rise*.021;
+     return new T.Vector3(sc.x+rr*dx,y+rise*.065*Math.sin(a)+lift,sc.z+rr*dz);
+    };
+    const start=.23,end=Math.PI-.23,span=end-start;
+    const rail=new T.CatmullRomCurve3(Array.from({length:41},(_,i)=>arcPoint(start+span*i/40)));
+    add(new T.TubeGeometry(rail,64,rise*.017,8,false),mat,0,0,0);
+    for(let i=0;i<5;i++){
+     const a=start+span*(i+.5)/5,h=rise*(.13+.065*(2-Math.abs(i-2))),half=span*.095;
+     const left=arcPoint(a-half),right=arcPoint(a+half),peak=arcPoint(a,h);
+     const arch=new T.CatmullRomCurve3([left,arcPoint(a-half*.53,h*.64),peak,arcPoint(a+half*.53,h*.64),right]);
+     add(new T.TubeGeometry(arch,20,rise*.012,8,false),mat,0,0,0);
+     const gem=add(new T.OctahedronGeometry(rise*(i===2?.062:.045)),accent,peak.x,peak.y,peak.z);gem.scale.set(.72,1.25,.62);
     }
    }else if(id==='street'){
     // Open-top visor: leave the hairstyle intact, fit a narrow cloth band.
