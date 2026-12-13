@@ -1,7 +1,7 @@
 name: Personal home browser QA
 on:
   push:
-    branches: [city-personal-homes-integration]
+    branches: [city-personal-homes-integration, city-personal-homes-release]
     paths:
       - 'public/party-lab/home-studio.html'
       - 'public/party-lab/city-personal-home.js'
