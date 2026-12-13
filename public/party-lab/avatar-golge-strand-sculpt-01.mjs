@@ -69,7 +69,7 @@ export function buildGolgeStrandSculpt(T,model){
  }
  // Thin rooted underlay, without raised sculptural volume.
  {
-  const xyz=[],rgb=[],idx=[],rows=32,cols=96;
+  const xyz=[],rgb=[],idx=[],rows=48,cols=144;
   for(let j=0;j<=rows;j++)for(let k=0;k<=cols;k++){
    const a=k/cols*TAU,v=j/rows;
    const f=Math.max(0,Math.sin(a)),rear=Math.max(0,-Math.sin(a));
@@ -82,11 +82,16 @@ export function buildGolgeStrandSculpt(T,model){
    const hairlineBreak=.004*Math.sin(13*a+.3);
    const limit=1-frontZone*(.13-hairlineBreak)-.045*templeZone;
    const r=v*limit,{q,d}=point(r*Math.cos(a),r*Math.sin(a));
-   q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)));
+   // Low root volume closes crown gaps without changing the perimeter.
+   const x=r*Math.cos(a),z=r*Math.sin(a),partX=-.018+.026*z;
+   const crownMask=(1-smooth(.52,.76,r))*smooth(.025,.10,Math.abs(x-partX));
+   const grainPhase=TAU*(10*z-2.6*Math.abs(x-partX)+.13*Math.sin(8*x));
+   const rootRelief=.028*crownMask*(.82+.18*Math.cos(grainPhase));
+   q.addScaledVector(d,h*(.004+.010*(1-smooth(.63,.93,v))*(1-.75*f)+rootRelief));
    // A short feather on the forehead, original gradual blend at the back.
    const alpha=1-smooth(.84+.135*frontZone+.075*templeZone,1,v);
    const grain=.5+.5*Math.cos(k*4.3+j*2.2)*Math.cos(k*2.7-j*3.1);
-   const c=dark.clone().lerp(warm,.075+.095*grain*smooth(.60,1,v));
+   const c=dark.clone().lerp(warm,.075+.095*grain*smooth(.60,1,v)+.065*crownMask*(.5+.5*Math.cos(grainPhase)));
    xyz.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b,alpha);
   }
   for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){
@@ -111,11 +116,12 @@ export function buildGolgeStrandSculpt(T,model){
    const t=j/rings,x=cubic(...path.map(p=>p[0]),t),z=cubic(...path.map(p=>p[1]),t);
    const {q,d}=point(x,z);
    const fringe=finish==='fringe',layer=finish==='layer',crown=finish==='crown';
-   const envelope=Math.max(.012,smooth(0,crown?.09:layer?.16:.22,t)*(1-smooth(crown?.46:layer?.49:fringe?.48:.64,1,t))**(fringe?.94:.78));
+   const rootRamp=crown?(.53+.47*smooth(0,.13,t)):smooth(0,layer?.16:.22,t);
+   const envelope=Math.max(.012,rootRamp*(1-smooth(crown?.66:layer?.49:fringe?.48:.64,1,t))**(fringe?.94:.78));
    // Separate radial thickness and width: thinner at the ends, rather than
    // leaving a visibly pointed solid leaf sitting above the scalp.
    const thickness=envelope*(.65+.35*smooth(.10,.45,t))*(1-.66*smooth(.67,1,t));
-   const rootSink=(crown?.003:layer?.009:.018)*(1-smooth(0,.20,t));
+   const rootSink=(crown?0:layer?.009:.018)*(1-smooth(0,.20,t));
    // Keep exposed fringe tips just outside the scalp rather than cutting
    // through it, which creates black, jagged contact marks on the forehead.
    const tipSink=(fringe?0:layer?.013:.025)*smooth(.68,1,t);
@@ -123,7 +129,7 @@ export function buildGolgeStrandSculpt(T,model){
    // Flatten the mass into wide, shallow overlapping locks, rather than tubes.
    const raised=(crown?.030:layer?.032:fringe?.044:.012)*Math.sin(Math.PI*t)**1.5;
    const flick=layer?.018*smooth(.68,.94,t)*(1-smooth(.94,1,t)):0;
-   const lift=h*(.009+height*thickness*.31-rootSink-tipSink+tipClearance+raised+flick+(crown?.007:0));
+   const lift=h*(.009+height*thickness*.31-rootSink-tipSink+tipClearance+raised+flick+(crown?.030*(1-smooth(.55,1,t)):0));
    points.push({q:q.addScaledVector(d,lift),d,envelope,thickness,t});
   }
   const start=xyz.length/3,fringe=finish==='fringe',layer=finish==='layer',crown=finish==='crown';
@@ -199,12 +205,21 @@ export function buildGolgeStrandSculpt(T,model){
  // These start near the curved part and merge into the main outer sheets.
  // The slight offsets keep the part organic rather than a bare straight stripe.
  for(const sign of [-1,1]){
-  for(let i=0;i<7;i++){
-   const z=.48-i*.165,offset=.014+.012*Math.sin(i*2.1+sign);
-   lock([[sign*offset-.020,z],[sign*.12-.018,z+.08],
-    [sign*.28,z+.10],[sign*(.40+.035*Math.sin(i)),z+.025]],
-    .044+.009*Math.sin(i*1.9),.039+.006*Math.cos(i),.18+.018*Math.sin(i),i*.83+sign,'crown');
+  // Dense overlapping root sheets: staggered by half a row on each side.
+  // Their proximal widths cover the visible flat underlay, and their ends
+  // blend into the existing long outer locks. Preserve a narrow curved part.
+  for(let i=0;i<13;i++){
+   const z=.50-i*.086+(sign===1?.018:-.009);
+   const part=-.018+.026*z+.010*Math.sin(4*z);
+   const start=part+sign*(.018+.006*Math.sin(i*1.7+sign));
+   const end=.48+.055*Math.sin(i*1.3+sign);
+   lock([[start,z],[part+sign*.15,z+.035],[sign*.34,z+.13],
+    [sign*end,z+.065]],.068+.008*Math.sin(i*1.9),.043+.005*Math.cos(i),
+    .17+.020*Math.sin(i*1.7+sign),i*.83+sign,'crown');
   }
+  // Two diagonal rear transition pieces cover the flat crown-to-nape join.
+  lock([[sign*.045,-.54],[sign*.16,-.63],[sign*.27,-.72],[sign*.39,-.79]],.080,.043,.16,sign*2.8,'crown');
+  lock([[sign*.075,-.65],[sign*.18,-.73],[sign*.24,-.83],[sign*.30,-.91]],.064,.039,.16,sign*3.6,'crown');
   lock([[sign*.045,.47],[sign*.105,.68],[sign*.24,.79],[sign*.38,.86]],.026,.034,.23,sign*.8,'fringe');
   lock([[sign*.10,.28],[sign*.27,.49],[sign*.50,.63],[sign*.67,.65]],.037,.036,.22,sign*1.1,'fringe');
   lock([[sign*.14,.07],[sign*.39,.30],[sign*.69,.41],[sign*.88,.31]],.046,.045,.23,sign*1.3,'layer');
