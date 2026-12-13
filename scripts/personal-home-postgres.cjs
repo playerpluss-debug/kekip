@@ -25,6 +25,17 @@ const http=require('node:http'),{Server}=require('socket.io'),{io:connect}=requi
   async function api(action,id,body={},status=200){const headers={'Content-Type':'application/json'};if(id)headers.Cookie='kekip_session='+tokens.get(id);const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/account/'+action,{method:'POST',headers,body:JSON.stringify(body)});const data=await res.json();assert.equal(res.status,status,action+': '+JSON.stringify(data));return data}
   const host='qa-host',guest='qa-guest',stranger='qa-stranger',username='qa_host';
   await api('home-read',null,{},401);const initial=await api('home-read',host);assert.equal(initial.balance,300);assert.equal(initial.layout.length,9);assert.equal(initial.revision,0);
+  // Actual account-owned wardrobe persistence and cross-account isolation.
+  const initialLook=await api('home-wardrobe-read',host,{character:'gece'});assert.equal(initialLook.look.colors.top,'original');
+  await api('home-wardrobe-read',null,{character:'gece'},401);
+  const look=JSON.parse(JSON.stringify(initialLook.look));look.colors.top='lavender';look.items.top='moonlight';
+  await api('home-wardrobe-save',host,{username,character:'gece',look},403);
+  await db.query("INSERT INTO kekip_cosmetic_inventory(account_id,item_id) VALUES($1,$2),($1,$3)",[host,'avatar.gece.moonlight.top','gece_top_bomber']);
+  const ownedLook=await api('home-wardrobe-read',host,{character:'gece'});assert.ok(ownedLook.owned.includes('avatar.gece.moonlight.top'));assert.ok(ownedLook.legacy.some(i=>i.id==='gece_top_bomber'));
+  await api('home-wardrobe-save',host,{username,character:'gece',look});assert.deepEqual((await api('home-wardrobe-read',host,{character:'gece'})).look,look);
+  await api('home-wardrobe-save',guest,{username:'qa_guest',character:'gece',look},403);assert.equal((await api('home-wardrobe-read',guest,{character:'gece'})).look.items.top,'none');
+  look.items.top='none';await api('home-wardrobe-save',host,{username,character:'gece',look});assert.equal((await api('home-wardrobe-read',host,{character:'gece'})).look.items.top,'none');
+  console.log('HOME WARDROBE DB PASS: ownership, account isolation, equip and remove');
   const purchase={username,id:'lav-sofa',expectedPrice:180};const results=await Promise.all([api('home-furniture-buy',host,purchase),api('home-furniture-buy',host,purchase)]);assert.equal(results.filter(x=>x.alreadyOwned).length,1);assert.ok(results.every(x=>x.balance===120));
   await api('home-furniture-buy',host,{username,id:'lav-bed',expectedPrice:240},409);
   await api('home-furniture-buy',host,{username,id:'night-plant',expectedPrice:1},409);
