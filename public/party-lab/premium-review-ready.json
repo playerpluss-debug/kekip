@@ -1,12 +1,13 @@
 {
-  "revision": "golge-strand-sculpt-01",
-  "iteration": 14,
+  "revision": "golge-hair-cards-01",
+  "iteration": 1,
   "scope": [
-    "30 overlapping crown root sheets",
-    "narrow curved part",
-    "raised root coverage",
-    "preserved fringe sides and nape",
-    "front and top 45/80 degree visual checks"
+    "new alpha-textured hair-card mesh",
+    "94 curved surface ribbons with individual fiber ends",
+    "textured scalp coverage",
+    "C reference center part",
+    "normal studio front and overhead screenshots",
+    "dye and cleanup"
   ],
   "visualApproval": false
 }
