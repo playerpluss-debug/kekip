@@ -32,44 +32,13 @@ const server=http.createServer((req,res)=>{
   async function capture(name){await stage.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   async function selectCharacter(ch){await page.locator('#'+ch).click();await page.waitForFunction(ch=>document.querySelector('#'+ch).getAttribute('aria-pressed')==='true'&&!document.querySelector('#previewMotion').disabled,ch,{timeout:90000});}
   async function angle(value){await page.locator('#angle').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);}
-  if(JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-golge-hair-01'){
-   const T=await import('three');
-   const {buildScalpRayIndex}=await import('../public/party-lab/avatar-original-golge-hair.mjs');
-   const geo=new T.SphereGeometry(1,24,16),mat=new T.MeshBasicMaterial({side:T.DoubleSide}),sample=new T.Mesh(geo,mat);
-   sample.updateMatrixWorld(true);const index=buildScalpRayIndex(T,sample),ray=new T.Raycaster();
-   for(let i=0;i<32;i++){
-    const a=i*Math.PI/16,origin=new T.Vector3(3*Math.cos(a),.7,3*Math.sin(a)),direction=origin.clone().normalize().negate();
-    ray.set(origin,direction);const expected=ray.intersectObject(sample,false)[0]?.point,actual=index.cast(origin,direction,new T.Vector3());
-    assert.ok(expected&&actual&&expected.distanceTo(actual)<1e-6,'Scalp BVH intersection mismatch');
-   }
-   geo.dispose();mat.dispose();
-   const timings=[];
-   await selectCharacter('golge');
-   for(const [id,label,hat] of [['shortNatural','Modern kesim (Fade)','guardian'],['curtainNatural','Orta ayrım (Curtain)','street']]){
-    const started=Date.now();
-    await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).click();
-    await page.waitForFunction(label=>{const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';},label,{timeout:45000});
-    assert.match(await page.locator('#hairStatus').innerText(),/KEKIP özgün saç/);
-    timings.push({id,selectionMs:Date.now()-started});
-    assert.ok(timings.at(-1).selectionMs<10000,'Hair selection exceeded ten seconds');
-    await page.locator('#closeup').click();
-    for(const a of [0,45,90,180]){await angle(a);await page.waitForTimeout(120);await capture(id+'-original-'+a);}
-    const slot=page.locator('#premiumSlots select[aria-label="Şapka"]');
-    await slot.selectOption(hat);assert.equal(await slot.inputValue(),hat);
-    await page.waitForFunction(()=>document.querySelector('#headwearAssetStatus')?.dataset.state==='original',null,{timeout:45000});
-    await page.locator('#closeup').click();
-    for(const a of [0,90,180]){await angle(a);await page.waitForTimeout(120);await capture(id+'-hat-'+a);}
-    await slot.selectOption('none');await page.locator('#closeup').click();await angle(90);await page.waitForTimeout(120);await capture(id+'-restored');
-   }
-   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'original-golge-hair',visualApproval:false,frames,errors,shaderErrors,timings,scalpIndexVerified:true},null,2));return;
-  }
   const focused=process.argv.includes('--headwear-only')||process.env.KEKIP_HEADWEAR_ONLY==='1'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='asset-seating-and-hair-tuck-07'||JSON.parse(fs.readFileSync(path.join(root,'party-lab/premium-review-ready.json'),'utf8')).revision==='original-headwear-01';
   if(focused){
    for(const [ch,ids] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
     await selectCharacter(ch);
+    if(ch==='golge')assert.equal(await page.locator('#hairStyles button').count(),1);
     for(const id of ids){
-     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Modern kesim (Fade)',street:'Orta ayrım (Curtain)'}[id];
+     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Saçsız',street:'Saçsız'}[id];
      const slot=page.locator('#premiumSlots select[aria-label="Şapka"]');
      await page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true}).click();
      await slot.selectOption(id);
@@ -124,7 +93,7 @@ const server=http.createServer((req,res)=>{
      }
      await page.locator('#previewMotion').selectOption('idle');
      // Bald renders are useful for fit but are not representative product previews.
-     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Modern kesim (Fade)',street:'Orta ayrım (Curtain)'}[id];
+     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Saçsız',street:'Saçsız'}[id];
      const hair=page.locator('#hairStyles').getByRole('button',{name:hairLabel,exact:true});
      await hair.click();
      await page.waitForFunction(label=>{
