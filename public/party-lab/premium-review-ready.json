@@ -1,12 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 8,
+  "iteration": 9,
   "scope": [
-    "preserved filled V7 nape length",
-    "dedicated dense short-fiber nape texture",
-    "softer rounded card tips",
-    "unchanged front and crown",
-    "rear and side profile checks"
+    "preserved V8 nape coverage and silhouette",
+    "softer nape fiber ends",
+    "compact indexed material passes",
+    "front rear side and overhead screenshots",
+    "dye and cleanup"
   ],
   "visualApproval": false
 }
