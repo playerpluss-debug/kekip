@@ -64,11 +64,11 @@ export function buildGolgeCrop(T,model){
   // Broader temple recession and a short sideburn in front of the ear.
   // Keep the back perimeter level instead of producing two hanging lobes.
   const temple=Math.exp(-((front-.67)**2)/.065)*smooth(.20,.45,front);
-  const sideburn=Math.exp(-((f-.40)**2)/.045);
-  const earClearance=.13*Math.exp(-(f*f)/.028);
-  const fringe=.055*Math.sin(3*a+.8)*front**4+.025*Math.sin(7*a-.3)*front**6;
-  return 1.58+.68*smooth(.02,.82,back)+.12*sideburn-.08*temple-earClearance
-    -.16*front+fringe+.045*side*front*front;
+  const sideburn=Math.exp(-((f-.40)**2)/.065);
+  const earClearance=.055*Math.exp(-(f*f)/.11);
+  const fringe=.030*Math.sin(3*a+.8)*front**4+.012*Math.sin(7*a-.3)*front**6;
+  return 1.70+.70*smooth(.02,.88,back)+.085*sideburn-.055*temple-earClearance
+    -.28*front+fringe+.028*side*front*front;
  };
  const fadeTone=new T.Color(0x6d5243);
  grid(52,144,(v,u)=>{
@@ -89,13 +89,13 @@ export function buildGolgeCrop(T,model){
   const relief=(1-crown)*.0025*(.5+.5*Math.cos(28*a+7*v+.5*Math.sin(8*a)));
   q.addScaledVector(d,h*(hairEdge+crownVolume+relief));
   const sideFade=1-smooth(.55,.92,fore);
-  const fade=smooth(.66,1,v)*sideFade;
+  const fade=smooth(.56,1,v)*sideFade;
   const c=base.clone().lerp(tip,.09+.115*broad*crown+.033*fine+.065*frontWeight*crown);
   const stubble=.5+.5*Math.cos(83*a+79*v)*Math.cos(137*a-91*v);
   c.lerp(fadeTone,fade*(.19+.08*stubble));
   // Only the last band is blended: actual underlying skin remains visible.
   // Front fringe retains a crisp silhouette; temples and nape fade into skin.
-  const edgeStart=.82+.14*smooth(.55,.92,fore);
+  const edgeStart=.72+.24*smooth(.55,.92,fore);
   const alpha=1-smooth(edgeStart,1,v);
   vertex(q,c,alpha);
  });
@@ -122,7 +122,7 @@ export function buildGolgeCrop(T,model){
  const hash=(x,y,salt)=>{let z=Math.imul(x+salt,374761393)^Math.imul(y+salt,668265263);z=Math.imul(z^(z>>>13),1274126177);return ((z^(z>>>16))>>>0)/4294967296;};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const u=(x+.5)/W,v=(y+.5)/H,fore=Math.max(0,Math.sin(u*TAU));
-  const start=.82+.14*smooth(.55,.92,fore);
+  const start=.72+.24*smooth(.55,.92,fore);
   const mix=smooth(start+.015,Math.min(.999,start+.095),v)*(1-smooth(.60,.95,fore));
   const gx=x/4,gy=y/6,cx=Math.floor(gx),cy=Math.floor(gy);
   let grain=0;
@@ -133,7 +133,7 @@ export function buildGolgeCrop(T,model){
    const dist=Math.sqrt((dx/.24)**2+(dy/.39)**2);
    grain=Math.max(grain,(1-smooth(.55,1.2,dist))*(.75+.25*hash(wrapped,cellY,43)));
   }
-  const alpha=1-mix*(.48-.48*grain);
+  const alpha=1-mix*(.36-.36*grain);
   const k=(y*W+x)*4;texels[k]=texels[k+1]=texels[k+2]=Math.round(255*alpha);texels[k+3]=255;
  }
  const stubbleMask=new T.DataTexture(texels,W,H,T.RGBAFormat);
