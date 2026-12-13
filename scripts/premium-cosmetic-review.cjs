@@ -46,8 +46,23 @@ const server=http.createServer((req,res)=>{
       await page.locator('#previewMotion').selectOption(motion);await page.waitForTimeout(350);await capture(ch+'-'+id+'-'+motion);
      }
      await page.locator('#previewMotion').selectOption('idle');
+     // Bald renders are useful for fit but are not representative product previews.
+     const hairLabel={moonlight:'Uzun dalgalı',neon:'At kuyruğu',guardian:'Modern kesim (Fade)',street:'Orta ayrım (Curtain)'}[id];
+     const hair=page.locator('#hairStyles').getByRole('button',{name:hairLabel,exact:true});
+     await hair.click();
+     await page.waitForFunction(label=>{
+      const b=[...document.querySelectorAll('#hairStyles button')].find(e=>e.textContent===label);
+      return b?.getAttribute('aria-pressed')==='true'&&b.getAttribute('aria-busy')==='false';
+     },hairLabel,{timeout:45000});
+     assert.equal(await page.locator('#premiumSlots select[aria-label="Şapka"]').inputValue(),'none');
+     await angle(0);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-front');
+     await angle(45);await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-45');
+     await page.locator('#closeup').click();await page.waitForTimeout(100);await capture(ch+'-'+id+'-styled-face');
+     await page.locator('#body').click();
     }catch(e){failures.push({ch,id,error:String(e)});await capture(ch+'-'+id+'-failed').catch(()=>{});}
-    await angle(0);
+    await page.locator('#previewMotion').selectOption('idle');
+    await page.locator('#hairStyles').getByRole('button',{name:'Saçsız',exact:true}).click();
+    await page.locator('#body').click();await angle(0);
     for(const slot of await page.locator('#premiumSlots select').all())if(await slot.inputValue()!=='none')await slot.selectOption('none');
    }
   }
