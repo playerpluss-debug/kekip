@@ -1,10 +1,10 @@
 {
   "revision": "golge-strand-sculpt-01",
-  "iteration": 5,
+  "iteration": 6,
   "scope": [
-    "preserved V4 lock geometry",
-    "per-lock longitudinal UV and fine mipmapped bump texture",
-    "dye and texture disposal",
+    "recessed front root underlay to remove forehead band",
+    "narrow front edge feather and irregular hairline",
+    "preserved main locks and rear silhouette",
     "standard studio screenshot and five profiles"
   ],
   "visualApproval": false
