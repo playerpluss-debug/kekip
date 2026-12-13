@@ -1,12 +1,12 @@
 // Character-scoped, independently selectable collection slots.
-import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=5';
+import {mountMoonlightClothing} from './avatar-moonlight-clothing.mjs?v=6';
 import {mountMoonlightJewelry} from './avatar-moonlight-jewelry.mjs?v=3';
 import {mountMoonlightExtras} from './avatar-moonlight-extras.mjs?v=5';
-import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=10';
+import {PREMIUM_PROTOTYPES,mountPremiumPrototype} from './avatar-premium-prototypes.mjs?v=11';
 import {mountPremiumTrim} from './avatar-premium-trim.mjs?v=5';
 import {mountPremiumGlasses} from './avatar-premium-glasses.mjs?v=4';
 import {mountExtraAccessory} from './avatar-premium-extra-accessories.mjs?v=10';
-import {mountPremiumPanels} from './avatar-premium-panels.mjs?v=5';
+import {mountPremiumPanels} from './avatar-premium-panels.mjs?v=6';
 import {mountPremiumFootwear} from './avatar-premium-footwear.mjs?v=1';
 export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES});
 export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye'});
