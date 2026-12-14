@@ -1,5 +1,5 @@
 'use strict';
-const {compareGlass}=require('./arena-world-glass');
+const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESPAWN:GLASS_RESPAWN}=require('./arena-world-glass');
 // Server-authoritative board pilot. No account writes, economy, winner or live lobby wiring.
 // Caller must supply authenticated participant IDs and the trusted server clock.
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
@@ -138,8 +138,8 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function completeGlass(completedRound,ranking){
   if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
   if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some((p,i)=>!p||!seats.some(s=>s.slot===p.slot)||p.rank!==i+1))return false;
-  for(const p of ranking){if(!Number.isInteger(p.bestRow)||p.bestRow< -1||p.bestRow>5||!Number.isInteger(p.bestMs)||p.bestMs<0||p.bestMs>90000||p.bestMs%25!==0||!Number.isInteger(p.falls)||p.falls<0||p.falls>30)return false;
-   if(p.finishMs===null?p.bestRow===5:!Number.isInteger(p.finishMs)||p.finishMs!==p.bestMs||p.bestRow!==5)return false;}
+  for(const p of ranking){if(!Number.isInteger(p.bestRow)||p.bestRow< -1||p.bestRow>GLASS_ROWS||!Number.isInteger(p.bestMs)||p.bestMs<0||p.bestMs>GLASS_DURATION||p.bestMs%GLASS_STEP!==0||!Number.isInteger(p.falls)||p.falls<0||p.falls>Math.ceil(GLASS_DURATION/GLASS_RESPAWN))return false;
+   if(p.finishMs===null?p.bestRow===GLASS_ROWS:!Number.isInteger(p.finishMs)||p.finishMs!==p.bestMs||p.bestRow!==GLASS_ROWS)return false;}
   if(ranking.some((p,i)=>i>0&&compareGlass(ranking[i-1],p)>0))return false;
   const rows=ranking.map((p,i)=>({...p,reward:economy?([60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
