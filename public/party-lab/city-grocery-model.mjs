@@ -55,18 +55,28 @@ export function createGroceryExterior(T){
  for(const sign of [-1,1]){storefront(sign*2.32,.86,2.17,1.86);awning(sign*2.32,2.63,2.21,2.0);lantern(sign*1.13,2.03,2.42);pot(sign*1.13,2.63);}
  awning(0,2.64,2.27,2.13);
  // Raised grocery basket emblem: apples, bread, greens; no cleavers or meat.
- arch(0,2.86,2.51,2.78,.88,.10,m.gold);arch(0,2.92,2.64,2.58,.73,.08,m.purple);
- const sign=group(0,3.24,2.78);box(0,-.14,0,.99,.33,.12,m.wood3,sign);box(0,.04,.02,1.10,.09,.15,m.gold,sign);
+ arch(0,2.84,2.51,2.91,1.02,.10,m.gold);arch(0,2.90,2.64,2.69,.87,.08,m.purple);
+ // Optional local canvas lettering, with the original basket geometry retained on all devices.
+ if(typeof document!=='undefined'&&T.CanvasTexture&&T.PlaneGeometry&&T.MeshBasicMaterial){
+  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  if(g){g.clearRect(0,0,512,128);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe4bc';g.font='bold 64px Georgia,serif';g.fillText('BAKKAL',256,65);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const lettering=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false});mesh(new T.PlaneGeometry(1.34,.335),lettering,0,3.01,2.765);}
+ }
+ const sign=group(0,3.39,2.80);box(0,-.14,0,.99,.33,.12,m.wood3,sign);box(0,.04,.02,1.10,.09,.15,m.gold,sign);
  for(let i=0;i<7;i++)box(-.43+i*.143,-.12,.078,.036,.29,.035,m.wood2,sign);for(const yy of [-.23,-.12,-.01])box(0,yy,.09,.98,.025,.025,m.cream,sign);
  ball(-.21,.14,.02,.16,.16,.12,m.red,sign);box(-.21,.31,.02,.025,.06,.026,m.wood2,sign);ball(-.39,.20,0,.10,.19,.08,m.leaf,sign);
  const loaf=ball(.22,.22,.015,.14,.30,.11,m.bread,sign);loaf.rotation.z=-.46;for(let i=0;i<3;i++){const b=box(.18+i*.058,.12+i*.10,.13,.11,.023,.016,m.cream,sign);b.rotation.z=-.45;}
  // Side-facing window and produce shelves remain inside foundation.
  for(const dir of [-1,1]){const side=group(dir*3.46,0,0,dir*Math.PI/2);storefront(0,.89,.04,2.48,side);awning(0,2.63,.04,2.78,side);lantern(-1.53,2.1,.12,side);lantern(1.53,2.1,.12,side);}
- for(const sign of [-1,1]){produce(sign*2.47,.18,2.57,1.55,.66,sign<0?'apple':'cabbage');produce(sign*2.47,.72,2.43,1.44,.49,sign<0?'lemon':'carrot');}
+ for(const sign of [-1,1]){
+  produce(sign*2.47,.18,2.57,1.55,.66,sign<0?'apple':'cabbage');produce(sign*2.47,.72,2.43,1.44,.49,sign<0?'lemon':'carrot');
+  // Slanted timber uprights support the stepped crates and keep the entry clear.
+  for(const x of [sign*2.47-.66,sign*2.47+.66]){const q=box(x,.49,2.30,.10,.85,.12,m.wood2);q.rotation.x=-.13;}
+  box(sign*2.47,.14,2.57,1.63,.08,.72,m.wood3);
+ }
  // Corner supplies: bread and jars, visibly different from fish shop.
  const stock=group(3.45,0,-1.14,Math.PI/2);crate(0,.2,.20,1.12,.70,stock);for(let i=0;i<3;i++){const b=ball(-.32+i*.32,.75,.22,.10,.30,.10,m.bread,stock);b.rotation.z=.20;}for(let i=0;i<3;i++)jar(-.30+i*.30,.64,.44,stock,m.cream);
  for(const x of [-2.30,2.30]){windowArch(x,.87,.08,1.50,1.43,rear);flowers(x,.75,.42,1.32,rear);}
  box(-2.20,3.92,-1.12,.62,1.46,.64,m.stone2);for(let j=0;j<6;j++)for(const zz of [-1.45,-.79])box(-2.20,3.35+j*.23,zz,.63,.20,.055,j%2?m.stone:m.stone2);box(-2.20,4.67,-1.12,.84,.19,.84,m.stone);box(-2.20,4.77,-1.12,.43,.012,.43,m.dark);
- root.userData={front:'+Z',concept:2,version:'0.1',entry:{x:0,z:3.02},footprint:{width:8.1,depth:5.9}};
+ root.userData={front:'+Z',concept:2,version:'0.2',entry:{x:0,z:3.02},footprint:{width:8.1,depth:5.9}};
  return root;
 }
