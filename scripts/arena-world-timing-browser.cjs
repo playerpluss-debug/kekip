@@ -31,7 +31,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
   assert.deepEqual(await read(b),before);clock=base+4000+target+200;await b.locator('.timing-press').tap();
   if(q<3){await phase('review');assert.equal((await read(a)).review.errorMs,100);assert.equal((await read(b)).review.errorMs,200);base+=4000+target+200+2400;clock=base;}
  }
- await phase('results');const result=await read(a);assert.deepEqual(result.ranking,(await read(b)).ranking);assert.deepEqual(result.ranking,[{slot:0,totalErrorMs:300,answered:3},{slot:1,totalErrorMs:600,answered:3}]);assert.equal(await b.locator('#timing-panel .timing-attempt').count(),3);
+ await phase('results');const result=await read(a);assert.deepEqual(result.ranking,(await read(b)).ranking);assert.deepEqual(result.ranking,[{slot:0,totalErrorMs:300,answered:3},{slot:1,totalErrorMs:600,answered:3}]);assert.equal(await b.locator('#timing-panel .timing-attempt').count(),3);assert.equal(await b.locator('.timing-verdict').first().textContent(),'Geç bastın');assert.equal(await a.locator('.timing-verdict').first().textContent(),'Erken bastın');
  await b.screenshot({path:'arena-world-timing-qa/results-mobile.png',timeout:60000});clock+=7001;
  for(const p of [a,b]){await p.waitForFunction(()=>{const n=window.arenaWorldAudit.network;return n.round===2&&n.phase==='await-roll'&&!n.timing&&n.lastMiniGame?.kind==='timing';},{},{timeout:45000,polling:100});assert.equal(await p.locator('#timing-panel').isVisible(),false);}
  assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),[660,645]);assert.deepEqual(errors,[]);console.log('Timing: three private rounds, no active timer, keyboard/touch, ranking, rewards and return verified.');
