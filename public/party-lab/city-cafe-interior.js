@@ -1,7 +1,7 @@
 /* KEKIP City cafe interior painter. Uses existing city actor renderer. */
 (function(root){'use strict';
  let assets=null,task=null,error=null;
- function prepare(){if(!task)task=import('./city-cafe-interior-sprites.mjs?v=1').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kafeterya',e);});return task;}
+ function prepare(){if(!task)task=import('./city-cafe-interior-sprites.mjs?v=3-finish').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kafeterya',e);});return task;}
  function status(){return assets?.status()||{phase:error?'failed':task?'loading':'idle',error};}
  function paint({g,P,W,zoom,p,actors,t=0,drawPlayer,drawRemote}){
   prepare();
