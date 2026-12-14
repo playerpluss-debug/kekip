@@ -1,13 +1,16 @@
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
+import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=1';
+import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
 // All floor coordinates and tilt angles come from the authoritative engine.
 export function createBalanceHall(T,{host,input,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#20152f',.026);
+ const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#20152f',.026);
  const camera=new T.PerspectiveCamera(42,1,.1,120),size=new T.Vector2(),disk=new T.Group(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),target=new T.Quaternion();scene.add(disk);
  scene.add(new T.HemisphereLight(0xe6d6ff,0x392048,2.1));const sun=new T.DirectionalLight(0xffdfab,2.7);sun.position.set(-7,15,10);scene.add(sun);
  const geo=[],mats=[],R=7.2,make=(g,c,opt={})=>{const m=new T.MeshStandardMaterial({color:c,roughness:.55,metalness:.14,...opt});geo.push(g);mats.push(m);return new T.Mesh(g,m)};
  const cylinder=(parent,rt,rb,h,color,y,opts)=>{const m=make(new T.CylinderGeometry(rt,rb,h,80),color,opts);m.position.y=y;parent.add(m);return m};
  cylinder(disk,R,6.82,.65,'#51386c',-.36);cylinder(disk,6.82,5.6,.44,'#38274f',-.86);cylinder(disk,R,R,.075,'#715b91',-.0375);
  function ring(parent,r,t,y,color,opt={}){const m=make(new T.TorusGeometry(r,t,8,96),color,opt);m.rotation.x=-Math.PI/2;m.position.y=y;parent.add(m);return m}
+ const dangerRing=ring(disk,7.05,.032,.016,'#d3a078',{emissive:'#c07c37',emissiveIntensity:0});dangerRing.visible=false;
  const rim=ring(disk,R-.045,.048,-.015,'#d7b477',{metalness:.55});ring(disk,6.75,.028,.012,'#c5a0dc');ring(disk,2.05,.025,.014,'#dfbf81');ring(disk,.72,.025,.014,'#ddbf87');
  // Flat radial inlays, not physical obstacles.
  const inlay=make(new T.BoxGeometry(.035,.012,4.55),'#aa8abf');
@@ -18,6 +21,9 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  ring(scene,2.05,.065,-2.55,'#bd9de0',{emissive:'#6e4399',emissiveIntensity:.7});ring(scene,3.2,.05,-3.3,'#a27db7',{emissive:'#744b9d',emissiveIntensity:.4});
  const rock=make(new T.DodecahedronGeometry(1),'#49365f'),crystal=make(new T.OctahedronGeometry(.7),'#936dd0',{emissive:'#603799',emissiveIntensity:.5});
  for(let i=0;i<12;i++){const a=i*Math.PI/6,rad=11+(i%3)*1.9,m=rock.clone(),g=crystal.clone();m.position.set(Math.cos(a)*rad,-5.5-i%3,Math.sin(a)*rad);m.scale.set(1.7,2.3,1.5);m.rotation.set(.2,a,.25);g.position.copy(m.position);g.position.y+=2.1;g.scale.y=1.7;scene.add(m,g)}
+ // Short surface streaks below the feet, shared geometry and material.
+ const skidGeo=new T.PlaneGeometry(.065,.45),skidMat=new T.MeshBasicMaterial({color:'#e6cef6',transparent:true,opacity:.55,depthWrite:false});geo.push(skidGeo);mats.push(skidMat);
+ const skids=Array.from({length:8},()=>{const g=new T.Group();disk.add(g);for(const x of [-.14,.14]){const m=new T.Mesh(skidGeo,skidMat);m.rotation.x=-Math.PI/2;m.position.set(x,.028,-.18);g.add(m)}g.visible=false;return g});
  const floor=make(new T.PlaneGeometry(80,80),'#30203f');floor.rotation.x=-Math.PI/2;floor.position.y=-13;scene.add(floor);
  const fitting=createHallAvatarFitting(T),borrowed=new Map(),poses=new Map(),keys=new Set();
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -37,35 +43,36 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
+ function restore(){audio.reset();reactions.clear();for(const g of skids)g.visible=false;dangerRing.visible=false;fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.balance;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
-  const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
-  const head=el('div',null,'length-heading');head.append(el('small','KEKIP ARENA / DENGE SAVAŞI'),el('h2','Denge Savaşı'));host.append(head);
-  if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','balance-timer glass-timer'),el('span','','balance-alive glass-progress'));host.append(line,el('p','','balance-status glass-status'));const meter=el('div',null,'balance-meter');meter.append(el('i'));host.append(meter,el('small','','balance-angle'));
+  audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
+  const head=el('div',null,'luck-heading'),title=el('div',null,'length-heading');title.append(el('small','KEKIP ARENA / DENGE SAVAŞI'),el('h2','Denge Savaşı'));const sound=el('button',audio.enabled()?'Ses açık':'Ses kapalı','luck-sound balance-sound');sound.type='button';sound.setAttribute('aria-pressed',String(audio.enabled()));sound.onclick=()=>{audio.setEnabled(!audio.enabled());sound.textContent=audio.enabled()?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(audio.enabled()))};head.append(title,sound);host.append(head);
+  if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','balance-timer glass-timer'),el('span','','balance-alive glass-progress'));host.append(line,el('p','','balance-status glass-status'));const meter=el('div',null,'balance-meter');meter.append(el('i'));host.append(meter,el('small','','balance-angle'),el('p','','balance-slip'));
    if(r.phase==='play'&&p.status==='active'&&s.connected){const controls=el('div',null,'glass-controls balance-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run balance-run'),j=el('button','ZIPLA','glass-jump balance-jump');run.type=j.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;buttons.append(run,j);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK','glass-note'));}
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.status==='winner'?'Kazanan':p.eliminatedMs===null?'Hayatta':(p.eliminatedMs/1000).toFixed(1)+' sn'));if(r.previewRewards)row.append(el('span','+'+([60,45,30,15][i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
  function render(renderer,t=performance.now()){const r=state?.balance;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),angle=Math.hypot(r.downhillX,r.downhillZ),factor=angle>1e-7?Math.sin(angle)/angle:1;
-  normal.set(r.downhillX*factor,Math.cos(angle),r.downhillZ*factor).normalize();target.setFromUnitVectors(up,normal);disk.quaternion.slerp(target,1-Math.exp(-dt*15));core.rotation.y=t*.0004;rim.material.emissive.set(r.stage==='final'?'#a95f22':'#463056');rim.material.emissiveIntensity=r.stage==='final'?.65:.15;
+  normal.set(r.downhillX*factor,Math.cos(angle),r.downhillZ*factor).normalize();target.setFromUnitVectors(up,normal);disk.quaternion.slerp(target,1-Math.exp(-dt*15));core.rotation.y=t*.0004;rim.material.emissive.set(r.stage==='final'?'#a95f22':'#463056');rim.material.emissiveIntensity=r.stage==='final'?.65:.15;dangerRing.visible=r.stage==='final';dangerRing.material.emissiveIntensity=r.stage==='final'?(reduced?.6:.65+.28*Math.sin(t*.005)):0;core.material.emissiveIntensity=r.stage==='final'?(reduced?.8:.9+.25*Math.sin(t*.004)):.7;
   host.dataset.stage=r.stage;host.dataset.tilt=String(angle);const timer=host.querySelector('.balance-timer');if(timer)timer.textContent=Math.max(0,Math.ceil(((r.phase==='countdown'?r.startsAt:r.endsAt)-now)/1000))+' sn';
   const alive=host.querySelector('.balance-alive');if(alive)alive.textContent=r.players.filter(p=>p.status==='active').length+'/'+r.players.length+' hayatta';
   const status=host.querySelector('.balance-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':r.stage==='grace'?'Başlangıç koruması':r.stage==='final'?'SON 20 SANİYE · DENGEYİ KORU':'Merkezde kal, rakiplerini kenara it';
+  const slip=host.querySelector('.balance-slip');if(slip){const sliding=me.status==='active'&&(me.slip??0)>.25;slip.textContent=sliding?'KAYIYORSUN · TERS YÖNE HAREKET ET':'';slip.hidden=!sliding;}host.dataset.slip=String(me.slip??0);
   const meter=host.querySelector('.balance-meter i');if(meter)meter.style.width=Math.min(100,angle/.68*100)+'%';const label=host.querySelector('.balance-angle');if(label)label.textContent='Platform eğimi: '+Math.round(angle*180/Math.PI)+'°';const j=host.querySelector('.balance-jump');if(j)j.disabled=!me.grounded;
   for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;const actor=getActor?.(p.slot);
    if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone(),visible:pawn.visible});disk.add(pawn);if(actor)fitting.fit(p.slot,pawn,actor);}
    if(actor)fitting.fit(p.slot,pawn,actor);
-   const old=poses.get(p.slot)??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
+   reactions.restore(p.slot);const old=poses.get(p.slot)??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
    const fallAt=p.status==='eliminated'?(old.fallAt??t):null,fallY=fallAt!==null?Math.min(y,-Math.min(10,((t-fallAt)/1000)**2*7)):y;
    poses.set(p.slot,{x,y,z,fallAt});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
-   pawn.rotation.set(p.status==='eliminated'?.35:0,actor?0:p.heading,0);if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode,heading:p.heading,speed:moving?p.speed:0,air});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
+   const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20;pawn.rotation.set(p.status==='eliminated'?.35:-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air});if(sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you)host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:42;
   // Fixed orientation keeps input axes aligned; portrait distance fits the full disk.
   const distance=Math.max(20,8.9/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
   camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
  }
- return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
