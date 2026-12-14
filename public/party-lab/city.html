@@ -297,7 +297,7 @@ function interact(){
  if(W.sceneId==='butcher-interior'){
   const station=cityIndoorStation();if(!station)return;
   if(station.kind==='exit'){requestCityExit();return;}
-  if(station.kind==='butcher-trader'){cityEntryNotice('Balık dilimleme hizmeti hazırlanıyor.');return;}
+  if(station.kind==='butcher-trader'){if(!window.CityOnline?.online){cityEntryNotice('Dilimleme için şehir bağlantısı gerekli.');return;}if(!cityButcherUI){openCityShopWhenReady('butcher',station.id);return;}cityButcherUI.open();return;}
  }
  if(W.sceneId==='game-center-interior'){
   const station=cityIndoorStation();if(!station)return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
@@ -829,7 +829,7 @@ function scheduleCityFrame(){
   if(document.hidden)return;
   // The boutique already paints its own orbit. Do not repaint the entire
   // city behind the modal offline; keep online sync at a low visual cadence.
-  const modal=cityHub.open||window.CityHouseDeeds?.isOpen()||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityInventoryUI?.isOpen===true;
+  const modal=cityHub.open||window.CityHouseDeeds?.isOpen()||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityButcherUI?.isOpen===true||cityInventoryUI?.isOpen===true;
   if(modal&&!window.CityOnline?.online){last=0;scheduleCityFrame();return;}
   if(!modal||!last||t-last>=100){window.CityNav?.update(W,p,t);(window.draw||draw)(t);if(!modal){g.save();g.setTransform(dpr,0,0,dpr,0,0);window.CityHouseDeeds?.draw({g,P,W,zoom,width,height,t});g.restore();if(!fishShopLoading())window.CityOnline?.drawSpeech(t);}markCityBoot('world-frame');}
   scheduleCityFrame();
@@ -914,11 +914,11 @@ if(cityOnlineRequested){refreshCity22Looks();addEventListener('focus',refreshCit
  }
  addEventListener('storage',event=>{if(event.key==='kekip-avatar22-look-change')refreshCity22Looks();});
  const tag=document.createElement('span');tag.textContent=cityGeceRequested?'Gece 3D':'Avatar 22 · Deneme';tag.title='Diğer oyuncularla şehre katıl.';const toggle=document.createElement('button');toggle.id='cityOnlineToggle';toggle.type='button';toggle.textContent='Çevrimiçi şehre katıl';toggle.setAttribute('aria-pressed','false');toggle.onclick=()=>window.CityOnline.toggle();const status=document.createElement('span');status.id='cityOnlineStatus';status.textContent='Tek oyunculu';document.querySelector('header')?.append(tag,toggle,status);}
-let cityInventoryUI=null,cityFishingShopUI=null,cityKekipShopUI=null;
- let loadCityInventory=null,loadCityFashionShop=null,loadCityFishingShop=null;
+let cityInventoryUI=null,cityFishingShopUI=null,cityKekipShopUI=null,cityButcherUI=null;
+ let loadCityInventory=null,loadCityFashionShop=null,loadCityFishingShop=null,loadCityButcher=null;
  let pendingCityShopOpen=null;
  function openCityShopWhenReady(kind,stationId,category){
-  const load=kind==='fish'?loadCityFishingShop:loadCityFashionShop;if(!load)return;
+  const load=kind==='butcher'?loadCityButcher:kind==='fish'?loadCityFishingShop:loadCityFashionShop;if(!load)return;
   const scene=W.sceneId,key=kind+':'+stationId;if(pendingCityShopOpen===key)return;pendingCityShopOpen=key;
   notice='Dükkân hazırlanıyor…';noticeUntil=performance.now()+2500;
   load().then(ui=>{if(pendingCityShopOpen!==key)return;if(W.sceneId===scene&&W.nearby(p)?.id===stationId)ui.open(category);}).catch(()=>{notice='Dükkân yüklenemedi. Tekrar dene.';noticeUntil=performance.now()+3500;}).finally(()=>{if(pendingCityShopOpen===key)pendingCityShopOpen=null;});
@@ -938,10 +938,11 @@ if(cityGeceRequested){
   canOpen:canOpenCityItems,
   onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
  };
- loadCityInventory=lazyCityUI(()=>import('./city-inventory-ui.mjs?v=23-compact').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());markCityBoot('inventory-ready');return cityInventoryUI;}));
+ loadCityInventory=lazyCityUI(()=>import('./city-inventory-ui.mjs?v=24-production').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());markCityBoot('inventory-ready');return cityInventoryUI;}));
  loadCityFashionShop=lazyCityUI(()=>import('./city-kekip-shop-ui.mjs?v=18-face-cards').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawTurntable:(...args)=>city30Renderer?.drawShopPreview?.(...args)||false,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});return cityKekipShopUI;}));
+ loadCityButcher=lazyCityUI(()=>import('./city-butcher-ui.mjs?v=1').then(({createButcherUI})=>{cityButcherUI=createButcherUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='butcher-interior'&&cityIndoorStation()?.kind==='butcher-trader'&&canOpenCityItems()});return cityButcherUI;}));
  // Fish book module retained for future integration into the fish shop; no world launcher.
- loadCityFishingShop=lazyCityUI(()=>import('./city-fishing-shop-ui.mjs?v=24').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});return cityFishingShopUI;}));
+ loadCityFishingShop=lazyCityUI(()=>import('./city-fishing-shop-ui.mjs?v=25-fillet').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});return cityFishingShopUI;}));
   // Keep quickbar initialization, but give the first world frame priority.
   const warmInventory=()=>loadCityInventory().catch(e=>console.warn('City inventory UI unavailable',e));
   requestAnimationFrame(()=>requestAnimationFrame(warmInventory));
@@ -949,7 +950,7 @@ if(cityGeceRequested){
   if(e.code==='Escape'&&activity?.online&&activity.fishingRound&&!activity.fishingRound.snapshot().pending){activity.fishingRound.cancel();activity=null;frameKey='';e.preventDefault();e.stopImmediatePropagation();return;}
   if(e.code==='Escape'&&cityInventoryUI?.isOpen&&cityInventoryUI.dismissMenu()){e.preventDefault();e.stopImmediatePropagation();return;}
   if(cityKekipShopUI?.isOpen&&e.target?.closest?.('#kekipFashionShop canvas')&&['ArrowLeft','ArrowRight'].includes(e.key))return;
-  if(cityInventoryUI?.isOpen||cityFishingShopUI?.isOpen||cityKekipShopUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();return;}
+  if(cityInventoryUI?.isOpen||cityFishingShopUI?.isOpen||cityKekipShopUI?.isOpen||cityButcherUI?.isOpen){if(!['Tab','Escape','Enter',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.target?.closest?.('input,textarea,select,[contenteditable],dialog')){
    if(e.code==='KeyR'&&cityInventoryUI?.useSelectedWorld()){e.preventDefault();e.stopImmediatePropagation();return;}
    if(/^Digit[0-9]$/.test(e.code)||/^Numpad[0-9]$/.test(e.code)){const n=Number(e.code.slice(-1));if(cityInventoryUI?.selectWorld((n+9)%10)){e.preventDefault();e.stopImmediatePropagation();}return;}
