@@ -7,6 +7,17 @@ const keyNames=['pirate-harbor','enchanted-grove','glacier','royal-observatory',
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 function radial(p){const len=Math.hypot(p.x,p.z);const x=p.x/len,z=p.z/len;return {x,z,edge:.968/Math.hypot(x/38.6,z/30.6),len}}
+// Gameplay shortcuts are straight chords between the authoritative stop positions.
+const forks=[1,8,15,22,29,36,42];
+function segmentDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz)}
+export function crownGardenClear(x,z,r,nodes,samples){
+ if(Math.hypot(x/1.15,(z-2)/.86)<13.15+r)return false;
+ if(Math.abs(x)<6.75+r&&Math.abs(z+12.1)<5.2+r)return false;
+ if(Math.abs(z-2)<2.5+r&&Math.abs(x)<14+r)return false;
+ if(Math.abs(x)<8+r&&z>17-r)return false;
+ if(samples.some(p=>Math.hypot(p.x-x,p.z-z)<r+2.6))return false;
+ return forks.every(id=>segmentDistance(x,z,nodes[id-1],nodes[(id+3)%44])>=r+1.65);
+}
 export function planCrownLandscape(nodes){
  if(nodes.length!==44)throw Error('Expected the 44-stop Crown route');
  const samples=Array.from({length:352},(_,i)=>routeAtDistance(routeLength*i/352));
@@ -37,7 +48,18 @@ export function planCrownLandscape(nodes){
  for(const [k,id,kind] of [[0,4,'harbor-market'],[0,6,'coastal-palms'],[1,10,'mushroom-garden'],[1,14,'forest-canopy'],[2,17,'frozen-pool'],[2,21,'snow-pines'],[3,25,'royal-fountain'],[3,28,'royal-pavilion'],[4,31,'lava-channel'],[4,34,'basalt-spires'],[5,39,'sun-altar'],[5,43,'overgrown-ruins']]){
   reserve(k,1.35,id,kind,details)||reserve(k,1.0,id,kind,details);
  }
- return {footprints,details,samples};
+ // Inner garden parcels replace the blank grass seen in the real board capture.
+ const gardens=[];
+ // Sample at several distances and alternate orientation, leaving all game corridors clear.
+ for(const offset of [6.0,9.0,4.8,11.4]){
+  for(let i=0;i<nodes.length;i++){
+   const n=nodes[(i*13)%nodes.length],p=radial(n),d=p.len-offset,x=p.x*d,z=p.z*d;
+   const r=offset===4.8?1.05:1.32;
+   if(d<4||!crownGardenClear(x,z,r,nodes,samples)||gardens.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.radius+.32))continue;
+   gardens.push({x,z,radius:r,zone:zone(n.id),node:n.id});
+  }
+ }
+ return {footprints,details,gardens,samples};
 }
 export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const plan=planCrownLandscape(nodes),root=new T.Group();root.name='Crown World / six landscapes';scene.add(root);
@@ -311,6 +333,33 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const builders=[harbor,grove,glacier,royal,volcano,temple];
  for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
+ // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
+ // Static parts use four instanced draw batches, not one draw per plant.
+ const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[]};
+ function gardenPart(kind,c,x,y,z,sx,sy,sz,ry=0){gardenRows[kind].push({c,x,y,z,sx,sy,sz,ry})}
+ const gardenColors=[['#b6a77c','#7a9972','#54836a'],['#665579','#9c6cb8','#704b8b'],['#b7d6de','#dceef0','#7195a1'],['#9b967b','#82a07a','#c4ad81'],['#6b5059','#8d686c','#4e3f4b'],['#82967d','#9ead8b','#5e806c']];
+ for(const p of plan.gardens){
+  const {x,z,radius:r,zone:k,node:id}=p,[soil,leaf,accent]=gardenColors[k],a=id*2.399;
+  gardenPart('bed',soil,x,.135,z,r*.93,.085,r*.83,a);
+  if(k===4){
+   for(let j=0;j<3;j++){const b=a+j*2.09,h=.35+j*.18;gardenPart('stone',j%2?accent:leaf,x+Math.cos(b)*r*.42,.22+h*.45,z+Math.sin(b)*r*.42,.32,h,.36,b)}
+  }else if(k===2){
+   for(let j=0;j<2;j++){const b=a+j*Math.PI,px=x+Math.cos(b)*r*.38,pz=z+Math.sin(b)*r*.38,h=.74+j*.18;gardenPart('trunk','#796663',px,.18+h*.36,pz,.07,h*.72,.07);for(let l=0;l<3;l++){const w=.48-l*.11;gardenPart('stone',l%2?leaf:accent,px,.43+h*.38+l*.28,pz,w,.47,w,b)}}
+  }else{
+   const h=k===1?1.02: .80;
+   gardenPart('trunk',k===0?'#9b7454':'#725466',x,.16+h/2,z,.105,h,.105);
+   for(let j=0;j<4;j++){const b=a+j*2.399,rr=j===0?0:r*.30;gardenPart('crown',j%2?leaf:accent,x+Math.cos(b)*rr,.18+h+.18*(j===0),z+Math.sin(b)*rr,.51,.47,.51,b)}
+  }
+  for(let j=0;j<5;j++){const b=a+j*1.256;gardenPart('flower',k===2?'#e7f6f8':palettes[k][2],x+Math.cos(b)*r*.72,.24,z+Math.sin(b)*r*.65,.105,.105,.105,b)}
+ }
+ const gardenBatches=[],gdummy=new T.Object3D();
+ const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem};
+ for(const [kind,items] of Object.entries(gardenRows)){
+  if(!items.length)continue;
+  const m=new T.InstancedMesh(gardenGeos[kind],material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
+  items.forEach((p,i)=>{gdummy.position.set(p.x,p.y,p.z);gdummy.rotation.set(0,p.ry,0);gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix);m.setColorAt(i,new T.Color(p.c))});
+  m.computeBoundingSphere();m.receiveShadow=true;root.add(m);gardenBatches.push(m);
+ }
  // Small vegetation / stone accents are placed only away from the movement corridor.
  const rows=[];
  for(const n of nodes){const r=radial(n),d=lerp(r.len+2.85,r.edge,.27),x=r.x*d,z=r.z*d;
@@ -321,5 +370,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-04',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-05',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }

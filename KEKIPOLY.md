@@ -26,6 +26,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 
 **Harita paketi 4 (paket 26):** Paket 25 Crown geometri/birim adımı başarılı; canlı koşu son kontrolde sürüyordu. Volkan Diyarı'na aşınmış krater yüzeyi, hareketli lav yatağı, koyu bazalt sütunları ve sıcak ışıklı lav kıvılcımları; Kayıp Tapınak'a taş kabartmalar, güneş sunağı, yüzen kristal ve sarmaşıklı antik kalıntılar eklendi. Altı ana yapı + on iki ikincil yer işaretinin konumları sürekli rota ile mesafe, ada sınırı ve plaza koridoruna göre hesaplanıyor. Altı bölgenin ilk detaylandırma turu tamamlandı; gerçek ekran görüntüsü ve görsel bütünlük incelemesi bitmedi. Sıradaki iş: tüm haritayı tek görsel kompozisyon olarak denetlemek ve gerekirse ölçek/yerleşim düzeltmek. Oyun kuralları, City, KA/KC ve klasik mod değişmedi; Render deploy yok.
 
+**Harita paketi 5 (paket 27):** [Paket 26 canlı tarayıcı, birim ve sekiz salon doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49406954138) başarılı. Gerçek masaüstü ekran görüntüsü incelendi: altı bölge ayırt ediliyor, fakat iç ada geniş ölçüde boş ve düz. İç peyzaj, bölgesel bitki örtüsü, çiçek tarhları ve kaya kümeleri eklendi; küçük nesneler ortak instanced mesh gruplarında. Göl, köprü, kale, tören meydanı, 44 duraklı rota ve yedi gerçek kestirme koridoru için mesafe denetimi eklendi. Yeni görsel kabul açık; oyun kuralları ve City değişmedi. Deploy yok.
+
 ## Aşama takibi
 
 Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 aşamanın 2'si doğrulandı (%15,4). Kısmi çalışmalar bu orana dahil edilmedi.
