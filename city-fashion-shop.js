@@ -26,7 +26,8 @@ async function list(db,a,ch,{saleEnabled=enabled(),products}={}){
  const items=(products??await catalog()).filter(p=>p.character===ch);
  const q=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1',[a.id]);
  const ids=new Set(items.map(p=>p.id));
- return {username:a.username,character:ch,saleEnabled:saleEnabled&&items.some(p=>canSell(p,true)),catalog:items.map(p=>publicProduct(p,saleEnabled)),owned:q.rows.map(r=>r.item_id).filter(id=>ids.has(id)),balance:await balance(db,a.id)};
+ const faceIds=new Set(Object.entries(require('./home-wardrobe').faceStyles).flatMap(([slot,styles])=>styles.filter(style=>style!=='default').map(style=>'avatar.'+ch+'.face.'+slot+'.'+style)));
+ return {faceOwned:q.rows.map(r=>r.item_id).filter(id=>faceIds.has(id)),username:a.username,character:ch,saleEnabled:saleEnabled&&items.some(p=>canSell(p,true)),catalog:items.map(p=>publicProduct(p,saleEnabled)),owned:q.rows.map(r=>r.item_id).filter(id=>ids.has(id)),balance:await balance(db,a.id)};
 }
 async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
  if(!saleEnabled)fail('Moda satışları henüz açılmadı.',409);

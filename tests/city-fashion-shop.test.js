@@ -140,3 +140,18 @@ test('separate face catalog matches renderer styles and enforces character owner
  }
  assert.equal((await shop.catalog()).length,38);
 });
+
+
+test('face shop is a separate preview catalog with no sale or price, and account ownership is isolated',async()=>{
+ const {shopProducts}=await import('../public/party-lab/city-kekip-shop-ui.mjs');
+ const {FACE_PRODUCTS}=await import('../public/party-lab/avatar-face-catalog.mjs');
+ for(const ch of ['gece','golge']){
+  const face=shopProducts('face',ch),fashion=shopProducts('all',ch);
+  assert.equal(face.length,26);assert.equal(face.filter(p=>p.starter).length,3);
+  assert.ok(face.every(p=>p.character===ch&&p.face&&p.priceKC===null&&p.saleEnabled===false));
+  assert.ok(fashion.every(p=>!p.face));
+  assert.deepEqual(face.map(p=>p.id),FACE_PRODUCTS.filter(p=>p.character===ch).map(p=>p.id));
+  assert.ok(face.every(p=>!shop.canSell(p,true)));
+ }
+ assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,38);
+});

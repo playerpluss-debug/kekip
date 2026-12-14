@@ -15,7 +15,7 @@ async function deps(character,faceCore=false){
 }
 export async function createShopTurntable({character='gece',signal,faceCore=false,dependencies=deps}={}){
  character=character==='golge'?'golge':'gece';
- let actor=null,renderer=null,closed=false,lost=false,lastAngle=NaN,lossHandler=null,productControl=null;
+ let actor=null,renderer=null,closed=false,lost=false,lastAngle=NaN,lossHandler=null,productControl=null,faceClose=false;
  function dispose(){if(closed)return;closed=true;try{productControl?.dispose();}catch{}productControl=null;try{actor?.dispose();}catch{}if(renderer){try{renderer.domElement.removeEventListener('webglcontextlost',lossHandler);renderer.dispose();renderer.forceContextLoss();}catch{}}actor=null;renderer=null;}
  const check=()=>{if(signal?.aborted||closed)throw Error('Shop preview cancelled');};
  try{
@@ -30,13 +30,20 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
   function draw(ctx,angle=0){
    if(closed||lost||signal?.aborted||!ctx||!Number.isFinite(angle)||renderer.getContext().isContextLost())return false;
    try{
-    if(angle!==lastAngle){camera.position.set(Math.sin(angle)*6,targetY+1.05,Math.cos(angle)*6);camera.lookAt(0,targetY,0);camera.updateMatrixWorld(true);renderer.clear(true,true,true);renderer.render(scene,camera);lastAngle=angle;}
+    if(angle!==lastAngle){const y=faceClose?1.28:targetY,half=faceClose?.29:1.15;camera.left=-half;camera.right=half;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();camera.position.set(Math.sin(angle)*6,y+(faceClose?0:1.05),Math.cos(angle)*6);camera.lookAt(0,y,0);camera.updateMatrixWorld(true);renderer.clear(true,true,true);renderer.render(scene,camera);lastAngle=angle;}
     const size=Math.min(ctx.canvas.width,ctx.canvas.height);ctx.save();try{ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,(ctx.canvas.width-size)/2,(ctx.canvas.height-size)/2,size,size);}finally{ctx.restore();}return true;
    }catch{return false;}
   }
   async function selectProduct(id){
-   check();productControl?.dispose();productControl=null;lastAngle=NaN;
+   check();productControl?.dispose();productControl=null;lastAngle=NaN;faceClose=false;
    if(!id)return;
+   if(id.startsWith('avatar.')&&id.includes('.face.')){
+    const [{FACE_PRODUCTS,defaultFace},{mountCityFace}]=await Promise.all([import('./avatar-face-catalog.mjs?v=1'),import('./city-face-selection.mjs?v=1')]);check();
+    const p=FACE_PRODUCTS.find(p=>p.id===id&&p.character===character);if(!p)throw Error('Yüz kozmetiği bu karaktere uygun değil.');
+    const next=p.starter?null:await mountCityFace({THREE:T,actor,character,signal,look:{...defaultFace(),[p.slot]:p.style}});
+    if(closed||signal?.aborted){next?.dispose();throw Error('Önizleme iptal edildi.');}
+    if(!p.starter&&!next)throw Error('Yüz önizlemesi açılamadı.');productControl=next;faceClose=true;lastAngle=NaN;return;
+   }
    const {getProduct}=await import('./avatar-premium-catalog.mjs?v=24');check();
    const p=getProduct(id);if(!p||p.character!==character)throw Error('Ürün bu karaktere uygun değil.');
    let next;
