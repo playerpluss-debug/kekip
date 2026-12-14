@@ -1,0 +1,25 @@
+name: City guide actual page QA
+on:
+  push:
+    branches: [city-guide-full-qa-v2]
+    paths: ['.github/workflows/city-guide-full-qa.yml']
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/city-guide-full-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-guide-full-qa
+          path: city-guide-full-qa/
+          retention-days: 3
