@@ -1,12 +1,11 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 52,
+  "iteration": 53,
   "scope": [
-    "user approved all four collections: 31 collection pieces plus two previously approved hair models",
-    "38 balanced KC prices configured and visible in account-backed store",
-    "all product sale flags remain false even when global gate is true",
-    "five hairstyles await separate visual approval",
-    "verify closed-sales prices and simulated purchase regression"
+    "previous price and general game checks passed",
+    "match hairstyle sales eligibility to actual account wardrobe support",
+    "seven synthetic purchase/save/read/retry cases",
+    "all 38 production sales remain disabled; five pending visual approvals unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
