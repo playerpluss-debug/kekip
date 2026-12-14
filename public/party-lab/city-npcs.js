@@ -113,7 +113,7 @@
   }
   topics.forEach((t,i)=>{const b=button(undefined,'guide-tab');b.setAttribute('aria-controls',panel.id);b.append(illustration(doc,t.icon,true),el('span',t.label));b.onclick=()=>select(i);buttons.push(b);options.append(b);const dot=el('span',undefined,'guide-dot');indicators.push(dot);dots.append(dot)});
   back.onclick=()=>select(index-1);done.onclick=()=>dialog.close();next.onclick=()=>index===topics.length-1?dialog.close():select(index+1);
-  function open(target){const s=target?.site;if(!s||!sites.includes(s)||dialog.open||doc.querySelector('dialog[open]'))return false;stopMovement();select(0);dialog.showModal();const model=globalThis.CityGuideModel;if(model){const paint=()=>{if(model.drawPortrait?.(portrait)){portrait.hidden=false;avatar.querySelector('svg').hidden=true}};paint();if(portrait.hidden)Promise.resolve(model.prepare()).then(paint).catch(()=>{});}return true;}
+  function open(target){const s=target?.site;if(!s||!sites.includes(s)||dialog.open||doc.querySelector('dialog[open]'))return false;stopMovement();select(0);dialog.showModal();const model=globalThis.CityGuideModel;if(model){const paint=()=>{if(model.drawPortrait?.(portrait)){portrait.hidden=false;avatar.querySelector('svg').style.display='none'}};paint();if(portrait.hidden)Promise.resolve(model.prepare()).then(paint).catch(()=>{});}return true;}
   select(0);return {open,get active(){return dialog.open;}};
  }
  function drawMarker(g,x,y,zoom,name){
