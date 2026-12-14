@@ -9,10 +9,11 @@ let catalogPromise;
 function catalog(){
  return catalogPromise??=import('./public/party-lab/avatar-premium-catalog.mjs').then(m=>m.COSMETIC_PRODUCTS).catch(e=>{catalogPromise=null;throw e});
 }
-// Face offers remain separate from the 38-item fashion catalog. All production face prices and flags are still locked.
+// Catalog metadata remains preview-only. The explicit release allowlist supplies authoritative server prices.
+const release=require('./city-fashion-price-proposal.json');
 const isFace=p=>typeof p?.id==='string'&&p.id.includes('.face.');
 const faceSupported=p=>['gece','golge'].includes(p?.character)&&Object.hasOwn(require('./home-wardrobe').faceStyles,p.slot)&&require('./home-wardrobe').faceStyles[p.slot].includes(p.style)&&p.style!=='default'&&!p.starter&&p.id==='avatar.'+p.character+'.face.'+p.slot+'.'+p.style;
-async function saleCatalog(){const [fashion,{FACE_PRODUCTS}]=await Promise.all([catalog(),import('./public/party-lab/avatar-face-catalog.mjs')]);return [...fashion,...FACE_PRODUCTS];}
+async function saleCatalog(){const [fashion,{FACE_PRODUCTS}]=await Promise.all([catalog(),import('./public/party-lab/avatar-face-catalog.mjs')]);return [...fashion,...FACE_PRODUCTS].map(p=>{const prices=isFace(p)?release.facePrices:release.prices,price=Object.hasOwn(prices||{},p.id)?prices[p.id]:null;const allowed=release.salesEnabled===true&&!p.starter&&p.visualApproved===true&&Number.isSafeInteger(price)&&price>0;return {...p,priceKC:allowed?price:p.priceKC,saleEnabled:allowed};});}
 // Every hairstyle must be supported by account wardrobe persistence.
 // Visual approval, per-item sale flag and global gate remain mandatory.
 function canSell(p,gate){
@@ -57,4 +58,4 @@ async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
   await c.query('COMMIT');return {...result,alreadyOwned:false};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
 }
-module.exports={catalog,canSell,enabled,list,buy};
+module.exports={catalog,saleCatalog,canSell,enabled,list,buy};
