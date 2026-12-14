@@ -1,0 +1,36 @@
+name: Arena World live browser QA
+on:
+  push:
+    paths:
+      - arena-world-live.js
+      - arena-world-lobby.js
+      - arena-world-sync.js
+      - arena-world-turns.js
+      - 'public/party-lab/arena-world-lobby.*'
+      - 'public/party-lab/arena-world-preview.*'
+      - public/party-lab/arena-world-economy-ui.mjs
+      - public/party-lab/arena-world-sync.mjs
+      - scripts/arena-world-live-browser.cjs
+      - .github/workflows/arena-world-live-browser-qa.yml
+  workflow_dispatch:
+concurrency:
+  group: arena-live-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  live-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/arena-world-live-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-live-browser
+          path: arena-world-live-qa/
+          retention-days: 3
