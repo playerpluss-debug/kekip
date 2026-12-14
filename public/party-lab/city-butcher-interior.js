@@ -1,10 +1,13 @@
 /* KEKIP City butcher interior painter. Uses existing city actor renderer. */
 (function(root){'use strict';
- let assets=null,task=null,error=null;
- function prepare(){if(!task)task=import('./city-butcher-interior-sprites.mjs?v=3-finish').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kasap',e);});return task;}
+ let assets=null,task=null,error=null,clip=null,near=false,lastPaint=-Infinity;
+ const clock=()=>root.performance?.now?.()??Date.now();
+ function play(name){if(!['greet','work'].includes(name))return;clip={name,start:clock()};}
+ function frame(p,W,t){const now=clock();if(now-lastPaint>1500){near=false;if(clip&&now-clip.start>1800)clip=null;}lastPaint=now;const station=W.stations?.find(x=>x.kind==='butcher-trader')||{x:8,y:6.55};const close=Math.hypot(p.x-station.x,p.y-station.y)<2.1;if(close&&!near&&!clip)play('greet');near=close;if(root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return '';if(clip){const ms=clip.name==='work'?1400:850,count=clip.name==='work'?12:8,a=now-clip.start;if(a<ms)return '-'+clip.name+'-'+Math.min(count-1,Math.max(0,Math.floor(a/ms*count)));clip=null;}if(t%4900>4740)return '-blink';return '-idle-'+Math.floor(now/420)%4;}
+ function prepare(){if(!task)task=import('./city-butcher-interior-sprites.mjs?v=4-npc').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kasap',e);});return task;}
  function status(){return assets?.status()||{phase:error?'failed':task?'loading':'idle',error};}
  function paint({g,P,W,zoom,p,actors,t=0,drawPlayer,drawRemote}){
-  prepare();
+  prepare();const npcFrame=frame(p,W,t);
   const poly=(pts,color)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=color;g.fill();};
   const top=(x,y,w,h,z,color)=>poly([P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)],color);
   function solid(x,y,w,h,z,colors){poly([P(x,y+h),P(x+w,y+h),P(x+w,y+h,z),P(x,y+h,z)],colors[1]);poly([P(x+w,y),P(x+w,y+h),P(x+w,y+h,z),P(x+w,y,z)],colors[2]);top(x,y,w,h,z,colors[0]);}
@@ -18,9 +21,9 @@
   for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){const a=bounds[i],b=bounds[j];if(a.x1-a.y0+.45<b.x0-b.y1||b.x1-b.y0+.45<a.x0-a.y1)continue;const ab=a.x1<=b.x0+.001||a.y1<=b.y0+.001,ba=b.x1<=a.x0+.001||b.y1<=a.y0+.001;if(ab===ba)continue;const from=ab?i:j,to=ab?j:i;edges[from].push(to);incoming[to]++;}
   const todo=new Set(entries.map((_,i)=>i)),byDepth=(i,j)=>entries[i].x+entries[i].y-entries[j].x-entries[j].y||i-j;
   while(todo.size){const i=[...todo].filter(i=>!incoming[i]).sort(byDepth)[0]??[...todo].sort(byDepth)[0];todo.delete(i);for(const j of edges[i])incoming[j]--;const o=entries[i];if(o.kind==='localActor'){drawPlayer();continue;}if(o.kind==='remoteActor'){drawRemote(o);continue;}
-   const blink=o.kind==='butcher-npc'&&t%4900>4740&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-   if(!(blink&&draw(o.id+'-blink',o.x,o.y))&&!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,(o.kind==='butcher-npc'?1.7:o.kind==='stock-shelf'?2.5:1.1)*tile,['#ae86ba','#674374','#593660']);
+   const suffix=o.kind==='butcher-npc'?npcFrame:'';
+   if(!(suffix&&draw(o.id+suffix,o.x,o.y))&&!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,(o.kind==='butcher-npc'?1.7:o.kind==='stock-shelf'?2.5:1.1)*tile,['#ae86ba','#674374','#593660']);
   }
  }
- root.CityButcherInterior={paint,prepare,status};
+ root.CityButcherInterior={paint,prepare,status,play};
 })(globalThis);
