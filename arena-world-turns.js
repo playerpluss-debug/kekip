@@ -1,4 +1,5 @@
 'use strict';
+const {compareIce,STEP:ICE_STEP,DURATION:ICE_DURATION,RADIUS:ICE_RADIUS,radiusAt:iceRadiusAt}=require('./arena-world-ice');
 const {compareBalance,STEP:BALANCE_STEP,DURATION:BALANCE_DURATION,GRACE:BALANCE_GRACE,RADIUS:BALANCE_RADIUS}=require('./arena-world-balance');
 const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESPAWN:GLASS_RESPAWN}=require('./arena-world-glass');
 // Server-authoritative board pilot. No account writes, economy, winner or live lobby wiring.
@@ -160,6 +161,21 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'balance',round:completedRound,ranking:rows};return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance};
+ function completeIce(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  const slots=new Set(seats.map(p=>p.slot));
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some((p,i)=>!p||!slots.has(p.slot)||p.rank!==i+1))return false;
+  for(const [i,p] of ranking.entries()){
+   if(!Number.isSafeInteger(p.kills)||p.kills<0||p.kills>=seats.length||!Number.isSafeInteger(p.distanceMm)||p.distanceMm<0||p.distanceMm>Math.ceil((ICE_RADIUS+9)*1000))return false;
+   if(p.eliminatedMs===null){if(p.eliminatedBy!==null)return false;}
+   else if(!Number.isInteger(p.eliminatedMs)||p.eliminatedMs<0||p.eliminatedMs>ICE_DURATION||p.eliminatedMs%ICE_STEP!==0||p.distanceMm<Math.floor(iceRadiusAt(p.eliminatedMs)*1000)||p.eliminatedBy!==null&&(!slots.has(p.eliminatedBy)||p.eliminatedBy===p.slot))return false;
+   if(p.kills!==ranking.filter(q=>q.eliminatedBy===p.slot).length)return false;
+   if(p.status!==(i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated')||i>0&&compareIce(ranking[i-1],p)>0)return false;
+  }
+  const rows=ranking.map((p,i)=>({...p,reward:economy?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
+  lastMiniGame={kind:'ice',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
