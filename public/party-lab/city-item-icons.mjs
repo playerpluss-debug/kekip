@@ -1,3 +1,4 @@
+import {mealItemIcon} from './city-meal-icons.mjs?v=1';
 import {groceryItemIcon} from './city-grocery-icons.mjs?v=1';
 // KEKIP inventory icon standard: transparent 128×128, warm outlines,
 // upper-left light, layered fins and specular details. No gameplay data here.
@@ -61,6 +62,7 @@ const gearArt={
 const cache=new Map();
 export function cityItemIcon(key){
  if(typeof key!=='string')return null;
+ if(key.startsWith('meal_'))return mealItemIcon(key);
  if(key.startsWith('grocery_'))return groceryItemIcon(key);
  const art=Object.hasOwn(fishArt,key)?fishArt[key]:Object.hasOwn(gearArt,key)?gearArt[key]:null;
  if(!art)return null;
