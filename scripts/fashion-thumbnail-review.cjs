@@ -65,7 +65,7 @@ const server=http.createServer((req,res)=>{
   if(clipReview)assert.equal(selected.length,3);
   const products=[];
   for(const p of selected){
-   assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);
+   assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,proposal.prices[p.id]);
    const thumb=await page.evaluate(p=>window.makeThumb(p),p);
    const filename=p.id+'.png';const bytes=Buffer.from(thumb.image,'base64');assert.ok(bytes.length>1000);
    fs.writeFileSync(path.join(directory,filename),bytes);
