@@ -10,7 +10,7 @@ function ensureSchema(db){
  until_at timestamptz NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`).catch(e=>{schemaPromises.delete(db);throw e;});schemaPromises.set(db,p);}return p;
 }
 function createCityModeration(accounts,{now=Date.now,id=randomUUID}={}){
- const records=new Map();
+ const records=new Map();let lastAnnouncement=-Infinity;const warningCooldown=new Map();
  function prune(){const t=now();for(const [key,v] of records)if(t-v.createdAt>=HISTORY_TTL)records.delete(key);while(records.size>HISTORY_LIMIT)records.delete(records.keys().next().value);}
  async function muted(account){
   const db=await accounts.database();await ensureSchema(db);
@@ -36,6 +36,25 @@ function createCityModeration(accounts,{now=Date.now,id=randomUUID}={}){
    prune();const key=typeof b.id==='string'?b.id:'';const msg=records.get(key);if(!msg)fail('Mesaj bulunamadı veya süresi doldu.',404);
    await db.query("INSERT INTO kekip_admin_audit(username,action) VALUES($1,'admin-city-delete')",[msg.username]);
    records.delete(key);city.moderationRemove(key,msg.recipients);return {ok:true};
+  }
+  if(action==='admin-city-announce'||action==='admin-city-warn'){
+   const text=typeof b.text==='string'?b.text.replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim():'';
+   if(!text||Array.from(text).length>240||typeof b.text!=='string'||b.text.length>960)fail('Bildirim 1–240 karakter olmalı.');
+   const t=now(),announcement=action==='admin-city-announce';
+   if(announcement){
+    if(t-lastAnnouncement<15000)fail('Yeni duyuru için 15 saniye bekle.',429);
+    if(!city.moderationPlayers().length)fail('Açık şehirde çevrimiçi oyuncu yok.',409);
+    lastAnnouncement=t;
+    await db.query("INSERT INTO kekip_admin_audit(username,action) VALUES($1,'admin-city-announce')",[actor.username]);
+    const delivered=city.moderationNotice({kind:'announcement',text});if(!delivered)fail('Duyuru gönderilecek oyuncu kalmadı.',409);return {ok:true,delivered};
+   }
+   const user=await target(db,b.username,actor);
+   if(!city.moderationPlayers().some(p=>p.username===user.username))fail('Oyuncu açık şehirde çevrimiçi değil.',404);
+   for(const [key,until] of warningCooldown)if(until<=t)warningCooldown.delete(key);
+   if((warningCooldown.get(user.id)||0)>t)fail('Bu oyuncuya yeni uyarı için 15 saniye bekle.',429);
+   warningCooldown.set(user.id,t+15000);
+   await db.query("INSERT INTO kekip_admin_audit(username,action) VALUES($1,'admin-city-warn')",[user.username]);
+   const delivered=city.moderationNotice({kind:'warning',text},user.id);if(!delivered)fail('Oyuncu artık çevrimiçi değil.',404);return {ok:true,delivered};
   }
   if(!['admin-city-mute','admin-city-unmute','admin-city-kick'].includes(action))fail('İşlem bulunamadı.',404);
   const user=await target(db,b.username,actor);
