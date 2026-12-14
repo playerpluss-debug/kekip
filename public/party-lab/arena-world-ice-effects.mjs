@@ -24,5 +24,5 @@ export function createIceEffects(T,scene,{reduced=false}={}){
   for(const p of snow){const a=(t-p.at)/1000;p.m.visible=a>=0&&a<.48;if(!p.m.visible)continue;p.m.position.set(p.x+p.vx*a,.06+p.vy*a-2.8*a*a,p.z+p.vz*a);p.m.scale.setScalar(Math.max(.01,1-a/.48));}
   for(const p of rings){const a=(t-p.at)/1000;p.m.visible=a>=0&&a<.33;if(!p.m.visible)continue;p.m.position.set(p.x,.04,p.z);p.m.scale.setScalar(reduced?1:.6+a*2.6);p.m.material.opacity=.9*(1-a/.33);}
  }
- return {update,reset,dispose(){reset();for(const p of [...shards,...snow,...rings])scene.remove(p.m);for(const p of rings)p.m.material.dispose();geom.dispose();material.dispose();snowGeo.dispose();snowMat.dispose();ringGeo.dispose();ringMat.dispose();}};
+ return {update,reset,dispose(){reset();for(const p of [...shards,...snow,...rings])scene.remove(p.m);for(const p of rings)p.m.material.dispose();geom.dispose();material.dispose();snowGeo.dispose();snowMat.dispose();ringGeo.dispose();ringMat.dispose();ringMat.dispose();}};
 }
