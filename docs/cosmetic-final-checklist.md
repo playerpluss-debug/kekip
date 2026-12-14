@@ -10,3 +10,6 @@ Owner delegated administrator panel to a separate conversation; existing impleme
 
 ## Iteration 67
 Separate faceCatalog offers attached to the existing account-authorized, atomic fashion purchase transaction. Existing 38 fashion product API contract preserved; 52 face entries separate, originals never purchasable; all production face prices null and sales false. Synthetic purchase tests cover entitlement, price mismatch, double charge, rollback, cross-character protection and browser selection. No admin files changed. Explicit owner visual, price and sale approval still required.
+
+## Iteration 69
+Purchase package reconciled and merged at 1eeab14247e18dd1428e1a2aee65eda0116805b5; approval login return fixed at 91e0580079f29552488823eecb5178a796660051. Targeted review page QA checks all five pending hair renders, both characters' iris preview, angle difference, pagination and synthetic decision export. Release renderer after copying both static canvases; clear selection on page changes. No automatic visual/price approval. Purchase final workflow 49288014552 still pending when this change prepared. Production URL per owner: https://kekipcity.onrender.com/party-lab/cosmetic-approval.html. Manual deploy only.

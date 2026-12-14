@@ -1,0 +1,29 @@
+name: Cosmetic approval page QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cosmetic-approval-qa.yml'
+      - 'scripts/cosmetic-approval-review.cjs'
+      - 'public/party-lab/cosmetic-approval.html'
+permissions:
+  contents: read
+jobs:
+  approval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/cosmetic-approval-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cosmetic-approval-qa
+          path: premium-cosmetic-review/
+          retention-days: 7
