@@ -24,7 +24,7 @@ export function crownUI({host,send,nodes,focus}){
  let prev='',collapsed=matchMedia('(max-width:650px)').matches,last,deadline,clock,busy=false;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
- let forkPanel=null,rolling=null;
+ let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
  function update(s){
   forkPanel=null;rolling=null;clock=null;
   const e=s.economy;
@@ -32,6 +32,12 @@ export function crownUI({host,send,nodes,focus}){
   if(host.hidden)return;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
+  if(choiceTurn!==s.turn){choiceTurn=s.turn;selectedTargets.clear();}
+  const scroll=host.scrollTop||0;
+  function details(key,initial=false){
+   const panel=el('details','');panel.open=expanded.get(key)??initial;
+   panel.ontoggle=()=>{expanded.set(key,panel.open)};return panel;
+  }
   const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen;
   const responding=e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
   if(key!==prev||responding||pendingFork){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
@@ -70,7 +76,11 @@ export function crownUI({host,send,nodes,focus}){
      let choose;
      if([2,3,5,8].includes(id)){
       choose=el('select','',row);choose.setAttribute('aria-label','Hedef');
-      for(const q of id===8?[1,2,3]:e.players.filter(x=>x!==p))el('option',id===8?'+'+q:who(q),choose).value=id===8?q:q.slot;
+      const targets=id===8?[1,2,3]:e.players.filter(x=>x.slot!==p.slot).map(q=>q.slot);
+      for(const target of targets)el('option',id===8?'+'+target:who({slot:target}),choose).value=String(target);
+      const saved=selectedTargets.get(id);
+      if(targets.includes(saved))choose.value=String(saved);
+      choose.onchange=()=>{const value=Number(choose.value);if(targets.includes(value))selectedTargets.set(id,value);};
      }
      decorateItem(button(item.name,()=>act('use',{item:id,[id===8?'offset':'toSlot']:Number(choose?.value)}),false,row),item);
      el('small',item.info);
@@ -104,15 +114,16 @@ export function crownUI({host,send,nodes,focus}){
     if(e.offer.shop)for(const i of e.catalog){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
    }
   }
-  const list=el('details','');list.open=final;el('summary','Sıralama',list);
+  const list=details('ranking',final);if(final)list.open=true;el('summary','Sıralama',list);
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
    el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet',list);
    if(q.titles?.length)el('small',q.titles.join(' · '),list);
   }
   if(!final){
-   const map=el('details','');el('summary','Yol rehberi',map);
+   const map=details('route');el('summary','Yol rehberi',map);
    e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?' ⇢ '+((i+4)%44+1):''),()=>focus(nodes[i]),false,map)});
   }
+  if(!responding&&!pendingFork)host.scrollTop=scroll;
  }
  return {update,frame(t){
   if(rolling&&t>=rolling.at){rolling.node.textContent=rolling.text;rolling=null}
@@ -125,5 +136,5 @@ export function crownUI({host,send,nodes,focus}){
    const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
    if(clock.textContent!==v)clock.textContent=v
   }
- },dispose(){host.replaceChildren()}}
+ },dispose(){selectedTargets.clear();expanded.clear();host.replaceChildren()}}
 }

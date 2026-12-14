@@ -37,3 +37,22 @@ test('Non-active duel participant gets all three actions before other panel cont
  assert.deepEqual(row.children.slice(2).map(x=>x.textContent),['Taş','Kağıt','Makas']);
  row.children[4].onclick();assert.deepEqual(actions[0].slice(0,2),['duel',{move:2}]);
 });
+
+test('An unrelated board snapshot preserves the chosen item target and route panel',t=>{
+ const {state,ui,host,actions}=setup(t);
+ document.createElementNS=(ns,tag)=>({...element(tag),namespaceURI:ns});
+ state.phase='await-roll';state.players[0].node=1;state.players.push({slot:2,name:'C'});
+ state.economy.players=[{slot:0,cash:50,crowns:0,items:[2]},{slot:1,cash:50,crowns:0,items:[]},{slot:2,cash:50,crowns:0,items:[]}];
+ state.economy.catalog={2:{id:2,name:'Buz Kristali',info:'Rakip seç'}};
+ const find=(node,predicate)=>predicate(node)?node:node.children.map(c=>find(c,predicate)).find(Boolean);
+ ui.update(state);
+ let choose=find(host,n=>n.tag==='select');choose.value='2';choose.onchange();
+ const guide=find(host,n=>n.tag==='details'&&n.children[0]?.textContent==='Yol rehberi');guide.open=true;guide.ontoggle();
+ host.scrollTop=80;
+ ui.update({...state,received:200});
+ choose=find(host,n=>n.tag==='select');assert.equal(choose.value,'2');
+ assert.equal(find(host,n=>n.tag==='details'&&n.children[0]?.textContent==='Yol rehberi').open,true);
+ assert.equal(host.scrollTop,80);
+ find(host,n=>n.tag==='button'&&n.textContent==='Buz Kristali').onclick();
+ assert.deepEqual(actions[0].slice(0,2),['use',{item:2,toSlot:2}]);
+});
