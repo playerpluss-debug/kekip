@@ -22,7 +22,9 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  panel.append(icon(item.recipeKey),el('strong',item.name),el('span','Tek satış · '+fmt(item.price)+' KC','cf-wallet'));
  const b=btn(busy?'Satılıyor…':!data.enabled?'Satış kapalı':confirm?'Onayla · '+fmt(item.price)+' KC':'Yemeği sat',()=>{if(!confirm){confirm=true;render();return}pending={requestId:crypto.randomUUID(),mealId:item.id,expectedPrice:item.price};void sell()});b.className='cf-sell';b.disabled=busy||loading||!data.enabled;panel.append(b)}
  async function load(message=''){const n=++seq;loading=true;state.textContent='Yemekler yükleniyor…';render();try{const v=await api();if(n!==seq||!d.open)return;data=v;if(!v.items.some(i=>i.id===selected))selected=v.items[0]?.id||null;state.textContent=message||'Evinde hazırladığın yemekleri burada satabilirsin.'}catch(e){if(n===seq)state.textContent=e.message}finally{if(n===seq){loading=false;render()}}}
- async function sell(){if(busy||!pending)return;busy=true;render();try{const v=await api(pending);if(!v.ok)throw Error('Satış doğrulanamadı.');pending=null;confirm=false;busy=false;await load(fmt(v.amount)+' KC hesabına eklendi.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render()}}
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{switchBook(false);seq++;loading=false;onClose()});
+ async function sell(){if(busy||!pending)return;busy=true;render();try{const v=await api(pending);if(!v.ok)throw Error('Satış doğrulanamadı.');successfulWork();pending=null;confirm=false;busy=false;await load(fmt(v.amount)+' KC hesabına eklendi.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render()}}
+ let workOnClose=false;
+ function successfulWork(){workOnClose=true;globalThis.CityCafeInterior?.play('work');}
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{if(workOnClose){workOnClose=false;globalThis.CityCafeInterior?.play('work');}switchBook(false);seq++;loading=false;onClose()});
  return {open(){if(d.open||busy||!canOpen())return false;confirm=false;data=null;d.showModal();onOpen();void load();return true},get isOpen(){return d.open}};
 }
