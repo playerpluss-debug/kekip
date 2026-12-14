@@ -1,12 +1,12 @@
 {
-  "status": "proposal-only",
+  "status": "prices-set-sales-closed",
   "currency": "KC",
   "salesEnabled": false,
   "notes": [
-    "New 3D products only; not a replacement for any legacy prices.",
-    "Comparable categories have comparable prices for Gece and Gölge.",
-    "Hair dyes and basic clothing colors remain free, not separate products.",
-    "No runtime imports: explicit approval is required before prices or sale flags can be applied."
+    "New 3D products only; existing legacy prices unchanged.",
+    "Pricing chosen at user's request for balanced KC costs; 10 KC daily login and 100 KC daily match cap, legacy category prices considered.",
+    "Hair dyes and basic clothing colors remain free.",
+    "All 38 prices configured; all sale flags remain false until separate explicit sales approval."
   ],
   "prices": {
     "avatar.gece.hair.bunsNatural": 120,
@@ -20,7 +20,7 @@
     "avatar.gece.moonlight.bottom": 160,
     "avatar.gece.moonlight.shoes": 180,
     "avatar.gece.moonlight.earrings": 90,
-    "avatar.gece.moonlight.clip": 80,
+    "avatar.gece.moonlight.clip": 90,
     "avatar.gece.moonlight.hat": 300,
     "avatar.gece.moonlight.glasses": 110,
     "avatar.gece.moonlight.skirt": 180,
@@ -29,7 +29,7 @@
     "avatar.gece.neon.bottom": 180,
     "avatar.gece.neon.shoes": 160,
     "avatar.gece.neon.earrings": 80,
-    "avatar.gece.neon.clip": 70,
+    "avatar.gece.neon.clip": 90,
     "avatar.gece.neon.hat": 240,
     "avatar.gece.neon.glasses": 120,
     "avatar.gece.neon.neck": 110,
@@ -37,7 +37,7 @@
     "avatar.golge.guardian.bottom": 180,
     "avatar.golge.guardian.shoes": 200,
     "avatar.golge.guardian.earrings": 90,
-    "avatar.golge.guardian.clip": 80,
+    "avatar.golge.guardian.clip": 100,
     "avatar.golge.guardian.hat": 300,
     "avatar.golge.guardian.glasses": 110,
     "avatar.golge.guardian.neck": 140,
