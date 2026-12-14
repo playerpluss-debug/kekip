@@ -1,27 +1,35 @@
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
+import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  const scene=new T.Scene();scene.background=new T.Color('#21162f');
- const camera=new T.PerspectiveCamera(42,1,.1,100);const portrait=new T.OrthographicCamera(-10,10,10,-10,.1,100);
+ const portrait=new T.OrthographicCamera(-10,10,10,-10,.1,100);portrait.position.set(0,22,25);portrait.lookAt(0,1,0);portrait.updateMatrixWorld(true);
  scene.add(new T.HemisphereLight(0xf1ddff,0x4b385e,2.4));const light=new T.DirectionalLight(0xffe1b9,2.5);light.position.set(-5,13,8);scene.add(light);
- const box=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,32),mats=new Map(),buttons=[],borrowed=new Map(),fitting=createHallAvatarFitting(T);
+ const box=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,32),ring=new T.TorusGeometry(1,.045,8,40),gem=new T.OctahedronGeometry(1),mats=new Map(),buttons=[],borrowed=new Map(),fitting=createHallAvatarFitting(T);
  const mat=(c,e=0)=>{const k=c+':'+e;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,roughness:.58,metalness:.12,emissive:c,emissiveIntensity:e}));return mats.get(k)};
  const mesh=(g,geo,c,x,y,z,w,h,d,e=0)=>{const m=new T.Mesh(geo,mat(c,e));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m};
  const B=(c,x,y,z,w,h,d,e=0)=>mesh(scene,box,c,x,y,z,w,h,d,e);
- B('#332443',0,-.3,0,18,.6,15);B('#55406b',0,.01,0,15.8,.06,10.6);B('#493456',0,.08,-2.6,15.3,.08,3.1);
+ B('#332443',0,-.3,.8,18,.6,16.6);B('#55406b',0,.01,0,15.8,.06,10.6);B('#493456',0,.08,-2.6,15.3,.08,3.1);
  for(const x of [-7.8,7.8])B('#bca079',x,.13,0,.06,.05,10.6);
  for(const z of [-5.2,5.2])B('#bca079',0,.13,z,15.6,.05,.06);
  B('#3e2a53',0,3,-6.3,18,6,.6);for(const x of [-7.5,7.5]){B('#715583',x,3,-5.9,.7,6,.4);B('#c6a47b',x,5.85,-5.7,.95,.2,.5);}
+ // Brass trim, recessed wall panels, inlaid paths and clear numbered platforms.
+ for(const x of [-6.8,6.8]){B('#503960',x,2.75,-5.96,1.4,4.7,.22);B('#bda079',x,5.05,-5.78,1.62,.16,.34);B('#886fa3',x,2.75,-5.78,.10,4.3,.08);mesh(scene,gem,'#dabde8',x,4.45,-5.55,.30,.46,.20,.16);}
+ for(let i=0;i<5;i++){const x=(i-2)*2.6;B('#675278',x,.135,-2.6,2.18,.035,2.18);B('#3c2b50',x,.15,-2.6,1.97,.04,1.97);}
+ for(const x of [-7.15,7.15])B('#9f8566',x,.13,.8,.045,.025,7.4);
+ for(const z of [3.8,5.1])B('#a58967',0,.13,z,14.3,.025,.045);
  B('#c2a378',0,4.5,-5.88,10,.2,.4);B('#2b203a',0,3.6,-5.87,10,1.6,.25);
  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=144;const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const signGeo=new T.PlaneGeometry(9.7,1.55),signMat=new T.MeshBasicMaterial({map:tex,toneMapped:false});const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,3.6,-5.71);scene.add(sign);
  // The five caps have identical geometry and material before selection.
  for(let i=0;i<5;i++){const x=(i-2)*2.6,z=-2.6,g=new T.Group();g.position.set(x,.08,z);scene.add(g);
   mesh(g,cyl,'#30203e',0,.12,0,.77,.24,.77);mesh(g,cyl,'#79618d',0,.67,0,.52,.94,.52);mesh(g,cyl,'#b89b76',0,1.16,0,.65,.15,.65);
-  const cap=mesh(g,cyl,'#d9c5ea',0,1.33,0,.48,.20,.48,.17);buttons.push({g,cap});}
+  const cap=mesh(g,cyl,'#d9c5ea',0,1.33,0,.48,.20,.48,.17);
+  const halo=mesh(g,ring,'#e1bb77',0,.07,0,.91,.91,.91,.4);halo.rotation.x=-Math.PI/2;halo.visible=false;
+  const c=document.createElement('canvas');c.width=128;c.height=96;const cx=c.getContext('2d');cx.fillStyle='#372845';cx.fillRect(0,0,128,96);cx.fillStyle='#f5e4c8';cx.font='bold 62px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(i+1),64,48);const labelTex=new T.CanvasTexture(c);labelTex.colorSpace=T.SRGBColorSpace;const labelGeo=new T.PlaneGeometry(.47,.35),labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.72,.527);g.add(label);buttons.push({g,cap,halo,labelTex,labelGeo,labelMat});}
  for(let i=0;i<8;i++){const x=(i%4-1.5)*2.9,z=i<4?5.8:7.1;mesh(scene,cyl,'#3d2b50',x,.10,z,.73,.19,.73);mesh(scene,cyl,ownerColors[i],x,.21,z,.68,.05,.68);}
- for(const x of [-8.1,8.1]){B('#473457',x,.38,2.5,1.1,.65,5.5);B('#7f6691',x,.75,2.5,1.15,.11,5.5);}
+ for(const x of [-8.1,8.1]){B('#473457',x,.08,2.8,1.35,.16,5.8);B('#7f6691',x,.20,2.8,1.30,.08,5.6);B('#b89b76',x+(x<0?-.65:.65),.65,2.8,.09,.9,5.6);}
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- let state=null,key='',received=0,lastMove=-Infinity,lastInput='',busy=false,token='',joy={x:0,z:0},pressed=new Set(),signKey='',lastFrame=0;const size=new T.Vector2(),poses=new Map();
+ let state=null,key='',received=0,lastMove=-Infinity,lastInput='',busy=false,token='',joy={x:0,z:0},pressed=new Set(),signKey='',lastFrame=0,revealAt=0,revealKey='',cameraKey='';const size=new T.Vector2(),poses=new Map(),reachTarget=new T.Vector3();
  const active=()=>!!(state?.connected&&state.luck?.phase==='choose'&&state.luck.activeSlot===state.you);
  function vector(){let x=(pressed.has('KeyD')||pressed.has('ArrowRight')?1:0)-(pressed.has('KeyA')||pressed.has('ArrowLeft')?1:0)+joy.x,z=(pressed.has('KeyS')||pressed.has('ArrowDown')?1:0)-(pressed.has('KeyW')||pressed.has('ArrowUp')?1:0)+joy.z;const l=Math.max(1,Math.hypot(x,z));return {x:x/l,z:z/l}}
  function nearest(){const r=state?.luck;if(!r)return null;return r.buttons.filter(b=>b.state==='available').map(b=>({...b,d:Math.hypot(r.position.x-b.x,r.position.z-b.z)})).filter(b=>b.d<=1.55).sort((a,b)=>a.d-b.d)[0]??null}
@@ -34,9 +42,9 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  function joystick(){const pad=el('div',null,'luck-stick'),knob=el('i');pad.append(knob);let pointer=null;function apply(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.35),z=(e.clientY-r.top-r.height/2)/(r.height*.35),l=Math.max(1,Math.hypot(x,z));joy={x:x/l,z:z/l};knob.style.transform='translate('+joy.x*24+'px,'+joy.z*24+'px)'}pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none'};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad}
  function update(s){state=s;received=performance.now();const r=s?.luck;host.hidden=!r;if(!r){restore();host.replaceChildren();key='';token='';return}paint(r);
  const next=r.id+':'+r.turn;if(token!==next){token=next;clear();busy=false;lastInput='';lastMove=-Infinity}
- const k=[next,r.phase,s.connected,s.you].join(':');if(k===key)return;key=k;host.dataset.phase=r.phase;host.replaceChildren();
+ const rk=next+':'+r.phase;if(rk!==revealKey){revealKey=rk;revealAt=performance.now();}const k=[next,r.phase,s.connected,s.you].join(':');if(k===key)return;key=k;host.dataset.phase=r.phase;host.replaceChildren();
  const head=el('div',null,'length-heading');head.append(el('small','KEKIP ARENA / HAYATTA KAL'),el('h2','Şans Butonları'));host.append(head);
- const hint=r.phase==='results'?'Son oyuncu hayatta kaldı':r.phase==='reveal'?r.last.kind==='safe'?'Yeşil · güvenli':r.last.kind==='red'?'Kırmızı · elendi':'Süre doldu · elendi':active()?'Sıra sende · bir sütuna yaklaş':'Sıra oyuncu '+(r.activeSlot+1)+'’de';host.append(el('p',hint,'luck-hint'));
+ const hint=r.phase==='results'?'Son oyuncu hayatta kaldı':r.phase==='reveal'?r.last.kind==='safe'?'Yeşil · güvenli':r.last.kind==='red'?'Kırmızı · elendi':'Süre doldu · elendi':active()?'Sıra sende · bir sütuna yaklaş':'Sıra oyuncu '+(r.activeSlot+1)+'’de';host.append(el('p',hint,'luck-hint'));host.append(el('small',r.players.filter(p=>p.status!=='eliminated').length+' / '+r.players.length+' oyuncu kaldı · Seri '+r.cycle,'luck-alive'));
  if(r.phase==='choose'){host.append(el('strong','','luck-timer'));const count=el('div',null,'luck-count');for(const b of r.buttons)count.append(el('i',String(b.index+1),b.state));host.append(count)}
  if(active()){const controls=el('div',null,'luck-controls');controls.append(joystick());const action=el('button','BAS · E','luck-action');action.type='button';action.disabled=true;action.onclick=submit;controls.append(action);host.append(controls,el('small','WASD / joystick · E ile etkileşim','luck-note'))}
  const roster=el('div',null,'luck-roster');for(const p of r.players){const n=el('span',(p.slot===s.you?'Sen':'Oy. '+(p.slot+1))+' · '+(p.status==='eliminated'?'Elendi':p.status==='active'?'Sıra onda':'Bekliyor'),p.status);roster.append(n)}host.append(roster);
@@ -45,12 +53,26 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  function render(renderer,t=performance.now()){const r=state?.luck;if(!r)return false;const dt=Math.min(.1,Math.max(0,(t-lastFrame)/1000));lastFrame=t;
  if(active()){const v=vector(),signature=v.x.toFixed(2)+':'+v.z.toFixed(2);if(t-lastMove>=100&&(signature!==lastInput||v.x||v.z)){lastMove=t;lastInput=signature;move(r.id,r.turn,v.x,v.z,()=>{})}}
  const timer=host.querySelector('.luck-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-r.serverTime-(performance.now()-received))/1000))+' sn';
- const action=host.querySelector('.luck-action');if(action){const b=nearest();action.disabled=!b||busy;action.textContent=b?'BAS · E':'Sütuna yaklaş'}
- for(const b of r.buttons){const cap=buttons[b.index].cap;cap.material=b.state==='safe'?mat('#39d67a',.42):b.state==='red'?mat('#f44461',.52):mat('#d9c5ea',.17);cap.position.y=r.phase==='reveal'&&r.last?.button===b.index?1.25:1.33}
+ const action=host.querySelector('.luck-action');if(action){const b=nearest();action.disabled=!b||busy;action.textContent=b?'BAS '+(b.index+1)+' · E':'Sütuna yaklaş'}
+ const reveal=r.phase==='reveal'?Math.max(0,t-revealAt):0,selected=active()?nearest()?.index:null;
+ for(const b of r.buttons){const {cap,halo}=buttons[b.index];cap.material=b.state==='safe'?mat('#39d67a',.42):b.state==='red'?mat('#f44461',.52):mat('#d9c5ea',.17);const hit=r.phase==='reveal'&&r.last?.button===b.index;cap.position.y=1.33-(hit?.11*Math.sin(Math.PI*Math.min(1,reveal/600)):0);halo.visible=selected===b.index;}
  const waiting=r.players.filter(p=>p.status!=='eliminated'&&p.slot!==r.activeSlot),spectators=r.players.filter(p=>p.status==='eliminated');
  for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});scene.add(pawn)}
-  let x,z;if(p.slot===r.activeSlot&&r.phase!=='results'){x=r.position.x;z=r.position.z}else if(p.status==='eliminated'){const i=spectators.indexOf(p);x=i%2?8.0:-8.0;z=1+Math.floor(i/2)*1.25}else{const i=Math.max(0,waiting.indexOf(p));x=(i%4-1.5)*2.9;z=i<4?5.8:7.1}
-  const old=poses.get(p.slot),moving=old&&Math.hypot(x-old.x,z-old.z)>.008,heading=moving?Math.atan2(x-old.x,z-old.z):old?.heading??Math.PI;poses.set(p.slot,{x,z,heading});pawn.position.set(x,.18,z);pawn.rotation.y=heading;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);if(moving)actor.update({dt,mode:'walk',heading,speed:5})}}
- renderer.getSize(size);const aspect=size.x/Math.max(1,size.y);let cam=camera;if(aspect<.85){cam=portrait;const hw=10.7,hh=hw/aspect;cam.left=-hw;cam.right=hw;cam.top=hh;cam.bottom=-hh;cam.position.set(0,22,25);cam.lookAt(0,0,1.4)}else{cam.aspect=aspect;cam.position.set(0,17,Math.max(24,27/aspect));cam.lookAt(0,1,0)}cam.updateProjectionMatrix();renderer.render(scene,cam);return true}
- return {update,render,dispose(){restore();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);box.dispose();cyl.dispose();signGeo.dispose();signMat.dispose();tex.dispose();mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+  const atStage=p.slot===r.activeSlot&&r.phase!=='results',zone=atStage?'stage:'+r.turn:p.status==='eliminated'?'spectator':'waiting';let x,z;
+  if(atStage){x=r.position.x;z=r.position.z}else if(p.status==='eliminated'){const i=spectators.indexOf(p);x=i%2?8.0:-8.0;z=1+Math.floor(i/2)*1.25}else{const i=Math.max(0,waiting.indexOf(p));x=(i%4-1.5)*2.9;z=i<4?5.8:7.1}
+  let old=poses.get(p.slot);if(!old||old.zone!==zone)old={x,z,heading:Math.PI,zone};
+  const blend=1-Math.exp(-dt*18),dx=x-old.x,dz=z-old.z,px=Math.hypot(dx,dz)<.012?x:old.x+dx*blend,pz=Math.hypot(dx,dz)<.012?z:old.z+dz*blend;
+  const moving=atStage&&r.phase==='choose'&&Math.hypot(dx,dz)>.045;
+  let heading=moving?Math.atan2(dx,dz):old.heading;
+  const hit=atStage&&r.phase==='reveal'&&r.last?.button!=null;
+  if(hit){const b=r.buttons[r.last.button];heading=Math.atan2(b.x-px,b.z-pz)}
+  poses.set(p.slot,{x:px,z:pz,heading,zone});pawn.position.set(px,.18,pz);const actor=getActor?.(p.slot);pawn.rotation.y=actor?0:heading;
+  if(actor){fitting.fit(p.slot,pawn,actor);actor.update({dt,mode:moving?'walk':'idle',heading,speed:moving?5:0});
+   if(hit&&reveal<720){buttons[r.last.button].cap.getWorldPosition(reachTarget);reachTarget.y+=.10;const weight=Math.sin(Math.PI*Math.min(1,reveal/720));if(actor.reach?.(reachTarget,weight))host.dataset.reachSlot=String(p.slot);}
+  }}
+ renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),rect=renderer.domElement.getBoundingClientRect(),panel=host.getBoundingClientRect(),mobile=w/h<.85;
+ const right=mobile?w:Math.max(w*.48,Math.min(w,(panel.left-rect.left)*w/Math.max(1,rect.width))),bottom=mobile?Math.max(h*.40,Math.min(h,(panel.top-rect.top)*h/Math.max(1,rect.height))):h;
+ const ck=[w,h,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-8.85,8.85])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:0,bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
+ host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,portrait);return true}
+ return {update,render,dispose(){restore();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);box.dispose();cyl.dispose();ring.dispose();gem.dispose();for(const b of buttons){b.labelTex.dispose();b.labelGeo.dispose();b.labelMat.dispose();}signGeo.dispose();signMat.dispose();tex.dispose();mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
