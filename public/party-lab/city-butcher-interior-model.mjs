@@ -1,3 +1,4 @@
+import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=1';
 /* KEKIP City butcher: concept 4, original geometry.
    Units match city-butcher-layout.js; X = city x, Z = city y.
    Room and fixtures are separate for sprite caching and actor depth sorting. */
@@ -36,8 +37,7 @@ export function createButcherInterior(T,layout){
  const left=group(room,.26,0,6.7,Math.PI/2);window(left,0,1.17,0,1.7,1.85);
  for(const x of [3.3,6.4,10.1,14.8])lantern(room,x,3.15,.43);
  // Back-wall emblem, stock rails and tools.
- arch(room,8.25,2.53,.30,3.0,1.0,.10,m.gold);arch(room,8.25,2.60,.42,2.77,.84,.10,m.purple);
- for(const sign of [-1,1]){const cleaver=group(room,8.25,2.98,.57);cleaver.rotation.z=sign*.68;box(cleaver,0,-.13,0,.09,.27,.08,m.woodLight);box(cleaver,.12,.13,0,.32,.22,.06,m.steel);ball(cleaver,.22,.19,.04,.025,.025,.012,m.iron);}
+
  for(const [a,b] of [[3.2,5.7],[10.7,14.5]]){box(room,(a+b)/2,2.66,.49,b-a,.07,.075,m.gold);for(let i=0;i<Math.floor((b-a)/.43);i++){let x=a+.23+i*.43;box(room,x,2.48,.54,.035,.27,.04,m.iron);ball(room,x,2.15,.55,.13,.32,.11,i%2?m.meat:m.meat2);ball(room,x,2.15,.665,.045,.19,.01,m.fat);}}
  for(let i=0;i<4;i++){const x=7.05+i*.4;box(room,x,2.24,.40,.12,.25,.06,m.woodDark);box(room,x,2.02,.40,.16,.24,.04,m.steel);}
  // Entrance runner, broad open central aisle. Rug is non-colliding.
@@ -77,6 +77,6 @@ export function createButcherInterior(T,layout){
  case 'planter':{cyl(p,0,.22,0,.39,.42,m.wood);cyl(p,0,.43,0,.42,.08,m.woodLight);ball(p,0,.59,0,.42,.32,.42,m.leaf);for(let i=0;i<7;i++){let a=i*2.4;ball(p,Math.cos(a)*.27,.75+(i%3)*.065,Math.sin(a)*.27,.13,.12,.13,i%2?m.flower:m.flower2);}break;}
  default:throw Error('Unknown butcher fixture '+o.kind);
  }}
- root.name='KEKIP_Butcher_Interior_01';root.userData={concept:4,width:layout.width,depth:layout.depth,version:'0.1'};
- return {root,room,fixtures};
+ root.name='KEKIP_Butcher_Interior_01';root.userData={concept:4,width:layout.width,depth:layout.depth,version:'0.2'};
+ return finishTradeInterior(T,{root,room,fixtures},layout,'butcher');
 }
