@@ -1,6 +1,9 @@
 /* KEKIP City — nearby speech bubbles. No HTML interpolation or persistent history. */
 (function(root){'use strict';
- const MAX=160,TTL=6500,TYPING=2400;
+ const MAX=160,TTL=6500,TYPING=2400,MAX_STACK=3;
+ // Each message owns its lifetime; typing never replaces a visible message.
+ function live(list,t){return (list||[]).filter(b=>b.until>t);}
+ function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
  function create({send,canOpen,stopMovement,doc=root.document,now=()=>performance.now()}){
   const bubbles=new Map(),history=[];let active=false,pending=false,epoch=0,lastTyping=-Infinity,scene=null,self=null,channel='nearby',roster=[],peer='',unread=0,rosterKey='';
   const css=doc.createElement('style');
@@ -53,9 +56,9 @@
   function open(){if(active||!canOpen())return;active=true;stopMovement();form.hidden=false;button.hidden=true;status.textContent='';unread=0;updateBadge();updateControls();renderLog();input.focus();}
   function reset(next=null){bubbles.clear();scene=next;history.length=0;self=null;roster=[];rosterKey='';peer='';channel='nearby';unread=0;picker.replaceChildren();updateBadge();if(active)close();updateControls();}
   function accept(v){const ch=v.channel??'nearby',t=now();if(ch==='nearby'&&v.scene!==scene)return;
-   if(v.kind==='typing'){if(ch!=='nearby')return;const existing=bubbles.get(v.sender);if(existing?.kind==='message'&&existing.until>t)return;bubbles.set(v.sender,{kind:'typing',text:'',start:t,until:t+TYPING});return;}
+   if(v.kind==='typing'){if(ch!=='nearby')return;bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'typing',text:'',start:t,until:t+TYPING},t));return;}
    if(v.kind!=='message')return;
-   if(ch==='nearby')bubbles.set(v.sender,{kind:'message',text:v.text,start:t,until:t+TTL});
+   if(ch==='nearby')bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'message',text:v.text,start:t,until:t+TTL},t));
    history.push({...v,channel:ch,senderName:String(v.senderName||roster.find(a=>a.id===v.sender)?.name||'Oyuncu').slice(0,32)});if(history.length>100)history.shift();
    if(ch==='private'&&v.sender!==self&&!peer&&roster.some(a=>a.id===v.sender)){peer=v.sender;picker.value=peer;updateControls();}
    const shown=active&&ch===channel&&(ch!=='private'||(v.sender===self?v.target===peer:v.sender===peer));
@@ -75,23 +78,47 @@
   function syncUI(online){button.disabled=!online;if(!online&&active)close();}
   function linesFor(g,text,maxWidth){const out=[];let line='';for(const word of text.split(/\s+/)){for(const char of Array.from(word)){if(line&&g.measureText(line+char).width>maxWidth){out.push(line.trimEnd());line='';}line+=char;}if(line)line+=' ';}if(line.trim())out.push(line.trimEnd());return out;}
   function draw({g,project,local,remotes,self,zoom,width,height,dpr=1,t=now()}){
-   for(const [id,b] of bubbles)if(b.until<=t)bubbles.delete(id);
+   for(const [id,list] of bubbles){const current=live(list,t);if(!current.length)bubbles.delete(id);else if(current.length!==list.length)bubbles.set(id,current);}
    if(!bubbles.size||!self)return;
    const candidates=[{id:self,x:local.x,y:local.y},...remotes.filter(a=>a.state?.id).map(a=>({id:a.state.id,x:a.x,y:a.y}))].filter(a=>bubbles.has(a.id));
    if(!candidates.length)return;
    g.save();g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
    const placed=[];
-   for(const a of candidates){const b=bubbles.get(a.id),[x,y]=project(a.x,a.y);if(x<-20||x>width+20||y<0||y>height+120)continue;
-    const maxW=Math.max(40,Math.min(190,width-32));const lines=b.kind==='typing'?['•••']:linesFor(g,b.text,maxW-20);if(!lines.length)continue;
-    const w=Math.min(maxW,Math.max(42,...lines.map(l=>g.measureText(l).width+20))),h=lines.length*16+12;
-    const cx=Math.max(w/2+6,Math.min(width-w/2-6,x)),bottom=y-Math.max(78,(a.id===self?119:160)*zoom);
-    let top=bottom-h;for(let attempt=0;attempt<placed.length+1;attempt++){const hit=placed.find(r=>cx+w/2>r.left&&cx-w/2<r.right&&top+h+5>r.top&&top<r.bottom+5);if(!hit)break;top=hit.top-h-10;}
-    if(top<5)continue;
-    placed.push({left:cx-w/2,right:cx+w/2,top,bottom:top+h});
-    const alpha=Math.min(1,Math.max(0,(t-b.start)/150),Math.max(0,(b.until-t)/300));g.globalAlpha=alpha;g.fillStyle='#fcf9ff';g.strokeStyle='#a98bd7';g.lineWidth=1;
-    g.beginPath();g.roundRect(cx-w/2,top,w,h,10);g.fill();g.stroke();
-    const tip=Math.max(cx-w/2+10,Math.min(cx+w/2-10,x));g.beginPath();g.moveTo(tip-5,top+h-1);g.lineTo(tip,top+h+6);g.lineTo(tip+5,top+h-1);g.fill();
-    g.fillStyle='#362747';lines.forEach((line,i)=>g.fillText(line,cx,top+6+8+i*16));
+   for(const a of candidates){
+    const [x,y]=project(a.x,a.y);if(x<-20||x>width+20||y<0||y>height+120)continue;
+    const maxW=Math.max(40,Math.min(190,width-32));
+    // Measure newest first, then pack older messages above it as one group.
+    const items=bubbles.get(a.id).slice().reverse().map(b=>{
+     const lines=b.kind==='typing'?['•••']:linesFor(g,b.text,maxW-20);
+     if(!lines.length)return null;
+     const w=Math.min(maxW,Math.max(42,...lines.map(l=>g.measureText(l).width+20))),h=lines.length*16+12;
+     return {b,lines,w,h};
+    }).filter(Boolean);
+    if(!items.length)continue;
+    const bottom=y-Math.max(78,(a.id===self?119:160)*zoom),gap=5;
+    const groupWidth=Math.max(...items.map(v=>v.w));
+    const cx=Math.max(groupWidth/2+6,Math.min(width-groupWidth/2-6,x));
+    let groupBottom=bottom;
+    while(items.length){
+     const groupHeight=items.reduce((n,v)=>n+v.h,0)+(items.length-1)*gap;
+     const top=groupBottom-groupHeight;
+     const hit=placed.find(r=>cx+groupWidth/2>r.left&&cx-groupWidth/2<r.right&&groupBottom+7>r.top&&top<r.bottom+5);
+     if(hit){groupBottom=hit.top-12;continue;}
+     if(top<5&&items.length>1){items.pop();groupBottom=bottom;continue;}
+     if(top<5)break;
+     placed.push({left:cx-groupWidth/2,right:cx+groupWidth/2,top,bottom:groupBottom+7});
+     let cursor=groupBottom;
+     items.forEach(({b,lines,w,h},i)=>{
+      const top=cursor-h;cursor=top-gap;
+      g.globalAlpha=Math.min(1,Math.max(0,(t-b.start)/150),Math.max(0,(b.until-t)/300));
+      g.fillStyle='#fcf9ff';g.strokeStyle='#a98bd7';g.lineWidth=1;
+      g.beginPath();g.roundRect(cx-w/2,top,w,h,10);g.fill();g.stroke();
+      // Only the newest bubble points to the avatar.
+      if(i===0){const tip=Math.max(cx-w/2+10,Math.min(cx+w/2-10,x));g.beginPath();g.moveTo(tip-5,top+h-1);g.lineTo(tip,top+h+6);g.lineTo(tip+5,top+h-1);g.fill();}
+      g.fillStyle='#362747';lines.forEach((line,j)=>g.fillText(line,cx,top+14+j*16));
+     });
+     break;
+    }
    }
    g.restore();
   }
