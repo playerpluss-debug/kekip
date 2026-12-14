@@ -9,6 +9,6 @@ function remember(storage,entry,search,now=Date.now()){try{storage.setItem(KEY,J
 function readReturn(storage,now=Date.now()){try{const r=JSON.parse(storage.getItem(KEY)||'null');if(!r||typeof r.id!=='string'||!Number.isFinite(r.at)||r.at>now||now-r.at>MAX_AGE)return null;return {id:r.id,search:safeSearch(r.search||'')}}catch{return null}}
 function returnUrl(storage){const r=readReturn(storage),q=new URLSearchParams(r?.search||'');if(r)q.set('homeReturn','1');return './city.html'+(q.size?'?'+q.toString():'')}
 function consumeReturn(world,storage,search){if(new URLSearchParams(search).get('homeReturn')!=='1')return null;const r=readReturn(storage);try{storage.removeItem(KEY)}catch{}if(!r)return null;const e=entries(world).find(v=>v.id===r.id);return e?{...e.entry}:null}
-function homeUrl(character){return './home-studio.html?account=1'+(['gece','golge'].includes(character)?'&character='+character:'')}
+function homeUrl(character,houseId){return './home-studio.html?account=1'+(['gece','golge'].includes(character)?'&character='+character:'')+(/^house[1-8]$/.test(houseId||'')?'&house='+encodeURIComponent(houseId):'')}
 const api={entries,nearby,remember,readReturn,returnUrl,consumeReturn,homeUrl,safeSearch};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityPersonalHome=api;
 })(globalThis);
