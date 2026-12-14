@@ -41,7 +41,7 @@ async function sellFish(db,accountId,id,expectedPrice){
   // Idempotent sale receipts, including retries after a lost response.
   const prior=await client.query("SELECT amount FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind=$3 AND source_id=$2",[accountId,id,source]);
   if(prior.rowCount){const wallet=await totals(client,accountId);await client.query('COMMIT');return {ok:true,alreadySold:true,amount:prior.rows[0].amount,...wallet};}
-  const q=await client.query(`SELECT c.id AS "catchId",c.species,c.length_mm AS "lengthMm" FROM kekip_city_inventory i JOIN kekip_city_fish_catches c ON i.id='fish:'||c.id AND c.account_id=i.account_id WHERE i.account_id=$1 AND i.id=$2 AND i.category='fish' AND i.quantity=1 AND c.sold_at IS NULL FOR UPDATE OF i,c`,[accountId,id]);
+  const q=await client.query(`SELECT c.id AS "catchId",c.species,c.length_mm AS "lengthMm" FROM kekip_city_inventory i JOIN kekip_city_fish_catches c ON ${join} WHERE i.account_id=$1 AND i.id=$2 AND i.quantity=1 AND c.sold_at IS NULL FOR UPDATE OF i,c`,[accountId,id]);
   if(!q.rowCount)fail('Bu balık envanterinde bulunamadı.',404);
   const fish=q.rows[0],species=FISH_CATALOG.find(x=>x.id===fish.species),raw=priceFish(species,fish.lengthMm),amount=processed?priceFillet(raw):raw;
   if(amount!==expectedPrice)fail('Satış fiyatı değişti. Listeyi yenile.',409);
