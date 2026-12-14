@@ -56,4 +56,4 @@ function attachCityFishSales(app,accounts){
  app.get('/api/city/fishing/sales',handle((db,id,req)=>quoteFishSales(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(100,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0)),processed:req.query.processed==='1'})));
  app.post('/api/city/fishing/sales',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık satışı henüz etkin değil.',503);return sellFish(db,id,req.body?.id,req.body?.expectedPrice);}));
 }
-module.exports={PRICE_RANGES,priceFish,priceFillet,quoteFishSales,sellFish,attachCityFishSales};
+module.exports={PRICE_RANGES,totals,priceFish,priceFillet,quoteFishSales,sellFish,attachCityFishSales};
