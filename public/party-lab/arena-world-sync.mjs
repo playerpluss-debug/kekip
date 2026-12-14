@@ -46,15 +46,15 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
   for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle';
    if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until))mode='run';}
-   const offset=formation[p.slot];if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39,point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
+   const offset=formation[p.slot];if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=finalGesture(state,p.slot,now,finalStartedAt);heading=0}
  actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?5.4:0});poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}
   }
-  if(m&&now<m.moveAt){const key=state.id+':'+m.turn;if(activeRoll!==key){if(activeRoll!==null){dice.reset();secondDie?.reset()}const n=byId.get(m.from);dice.start(m.value,new T.Vector3(n.x+Math.cos(n.yaw)*1.45,.44,n.z-Math.sin(n.yaw)*1.45));if(m.faces?.length===2){
+  if(m&&now<m.moveAt){const key=state.id+':'+m.turn;if(activeRoll!==key){if(activeRoll!==null){dice.reset();secondDie?.reset()}const n=byId.get(m.from);dice.start(m.value,new T.Vector3(n.x+Math.cos(n.yaw)*1.45,.44+((n.y??.34)-.34),n.z-Math.sin(n.yaw)*1.45));if(m.faces?.length===2){
     secondDie??=createBoardDice(T,scene);
-    secondDie.start(m.faces[1],new T.Vector3(n.x-Math.cos(n.yaw)*1.45,.44,n.z+Math.sin(n.yaw)*1.45));
+    secondDie.start(m.faces[1],new T.Vector3(n.x-Math.cos(n.yaw)*1.45,.44+((n.y??.34)-.34),n.z+Math.sin(n.yaw)*1.45));
     secondDie.update(m.startedAt)
    }
    rollClock=m.startedAt;activeRoll=key;dice.update(rollClock);}dice.update(Math.max(rollClock,now));secondDie?.update(Math.max(rollClock,now));}

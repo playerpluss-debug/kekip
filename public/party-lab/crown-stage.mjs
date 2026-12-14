@@ -101,7 +101,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    }
   }
  }
- for(const n of [1,8,15,22,29,36,42]){
+ if(legacyDecor)for(const n of [1,8,15,22,29,36,42]){
   const a=nodes[n-1],b=nodes[(n+3)%44];
   for(let i=1;i<17;i++)add('orb',gold,a.x+(b.x-a.x)*i/17,.53,a.z+(b.z-a.z)*i/17,.18);
  }
@@ -190,7 +190,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    halo.material.color.set(effect?.color??(s.economy.used?'#e5a4ff':gold));
   }
   chaosLight.intensity=s.economy.chaos?250:0;
-  targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,0,n.z)}});
+  targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,(n.y??.34)-.34,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();
  },update(t,network,camera,controls){
   if(!state)return;ambient(t);
@@ -200,7 +200,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    const step=(network.clock(t)-m.moveAt-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs;
    for(let i=0;i<m.path.length&&i<=step;i++){
     const n=nodes[m.path[i]-1],size=still?1.15:1+.25*Math.min(1,step-i);
-    dummy.position.set(n.x,.47,n.z);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();
+    dummy.position.set(n.x,.47+((n.y??.34)-.34),n.z);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();
     trail.setMatrixAt(trail.count++,dummy.matrix);
    }
    trail.instanceMatrix.needsUpdate=true

@@ -1,7 +1,8 @@
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
 import {zone,zones} from './crown-ui.mjs?v=12';
-import {routeAtDistance,routeLength} from './arena-world-layout.mjs?v=7';
+import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
+import {crownRoadLanes} from './crown-routes.mjs?v=1';
 const palettes=[['#d7b586','#6bb6b1','#f4deb0'],['#5a416e','#9766b0','#c7a4e0'],['#b4d5e4','#79a5c3','#e8f4fb'],['#b89a75','#cfb37c','#e7d9b5'],['#493840','#81524c','#b37c63'],['#6c8b76','#9aab8c','#c7c6a0']];
 const keyNames=['pirate-harbor','enchanted-grove','glacier','royal-observatory','volcanic-crater','temple-ruins'];
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -16,14 +17,15 @@ export function crownGardenClear(x,z,r,nodes,samples){
  if(Math.abs(z-2)<2.5+r&&Math.abs(x)<14+r)return false;
  if(Math.abs(x)<8+r&&z>17-r)return false;
  if(samples.some(p=>Math.hypot(p.x-x,p.z-z)<r+2.6))return false;
- return forks.every(id=>segmentDistance(x,z,nodes[id-1],nodes[(id+3)%44])>=r+1.65);
+ return nodes[0]?.crownBranch||forks.every(id=>segmentDistance(x,z,nodes[id-1],nodes[(id+3)%44])>=r+1.65);
 }
 export function planCrownLandscape(nodes){
  if(nodes.length!==44)throw Error('Expected the 44-stop Crown route');
- const samples=Array.from({length:352},(_,i)=>routeAtDistance(routeLength*i/352));
+ const sideSamples=nodes[0]?.crownBranch?crownRoadLanes().flatMap(l=>l.points):[];
+ const samples=[...Array.from({length:352},(_,i)=>routeAtDistance(routeLength*i/352)),...sideSamples];
  const footprints=[],details=[];
  function reserve(k,r,preferred,kind=keyNames[k],list=footprints){
-  const eligible=nodes.filter(n=>zone(n.id)===k).sort((a,b)=>Math.abs(a.id-preferred)-Math.abs(b.id-preferred));
+  const eligible=(nodes[0]?.crownBranch?classicNodes:nodes).filter(n=>zone(n.id)===k).sort((a,b)=>Math.abs(a.id-preferred)-Math.abs(b.id-preferred));
   for(const n of eligible){
    const p=radial(n);for(const fraction of [.56,.72,.42,.85]){
     const d=lerp(p.len+2.9,p.edge,fraction),x=p.x*d,z=p.z*d;

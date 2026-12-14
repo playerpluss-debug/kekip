@@ -4,6 +4,10 @@
 
 [Klasik Kekipoly arşivi](https://github.com/playerpluss-debug/kekip/tree/archive/kekipoly-classic-50c590d) önceki ağacı 50c590de98a58b2de9aa38cabba1aade15b414e7 sürümünde korur. Geri dönüşte bu paketle değişen oyun dosyalarını seçerek geri alın. City ana dalını geçmişe taşımayın. Yeni canlı maçlar mülk ekonomisini yüklemez. Eski birim testleri için klasik yol korunur. Veri tabanı geçişi veya KC işlemi yok.
 
+## KEKIPOLY 2.1 · Gerçek oyuncu geri bildirimi
+
+33. paket canlıda denendi. Yeni sıra: (1) gerçek ayrılan yollar ve taç dağılımı, (2) binalar/ağaçlar/animasyonlar ve sarı noktaların temizliği, (3) durak tanıtımları, (4) avantaj kartı dükkânı, (5) Cam Geçit hitbox ve sıçrama, (6) sekiz salonun okunabilirliği ve 3D sahneleri, (7) müzik ve ortam sesleri, (8) kaydırmasız lobi, (9) bütünleşik kabul. 34. paket birinci aşamanın altyapısı: 44 durak korunur; yedi gerçek ayrımın ana ve yan kolunda farklı oynanabilir duraklar, eşit sayıda zar adımı ve ortak birleşme noktaları bulunur. Sunucu geçişleri graf üzerinden hesaplar; 5 saniyelik seçimde gerçek iki yol gösterilir. Taç üretiminde %85 uzak konum havuzu (mümkünse herkesten en az 7 hareket adımı), %15 tüm boş konum havuzu; yeterli uzak yer yoksa en uzak çeyreğin eşikleri kullanılır. Yeni oyun odaları bu grafı kullanır; eski izole önizleme/test yolu korunur. Sarı kestirme noktaları canlı haritadan çıkarıldı; fiziksel yan yollar eklendi. Görsel yol/çevre kabulü ve yeni testler henüz bekliyor. Diğer sekiz aşama bu pakette uygulanmadı; City/KC değişmedi, deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.

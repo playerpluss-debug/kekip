@@ -163,3 +163,18 @@ test('Disconnect cancels pending motion and jump or push without resetting physi
   assert.ok(g.input(0,{...input,seq:2}).ok);
  }
 });
+
+
+test('branched Crown map has exclusive playable stops and a remote-weighted crown draw',async()=>{
+ const g=require('../crown-routes.cjs'),client=await import('../public/party-lab/crown-routes.mjs');
+ assert.deepEqual(client.junctions,g.junctions);assert.equal(g.distances(1).size,44);
+ for(const j of g.junctions){const length=j.main.length+1;assert.deepEqual(g.routePath(j.fork,length),[...j.main,j.join]);assert.deepEqual(g.routePath(j.fork,length,true),[...j.side,j.join]);assert.ok(j.side.every(n=>!g.routePath(j.fork,length).includes(n)));}
+ const players=[{node:1},{node:1}],remote=g.chooseCrown(players,[],null,(a,b)=>a);
+ assert.ok(g.distances(1).get(remote)>=7);assert.notEqual(remote,1);
+ const unrestricted=g.chooseCrown(players,[],null,(a,b)=>b===100?99:a);assert.notEqual(unrestricted,1);
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=0;
+ const m=createBoardMatch({players:seats(),nodes,crownRace:true,branching:true,maxRounds:10,random:()=>3,economyRandom:low,now:()=>now});
+ const req={matchId:m.snapshot().id,turn:1};assert.ok(m.roll('0',req).ok);let f=m.snapshot().motion.fork;
+ assert.deepEqual(f.paths,{main:[2,3,6],side:[4,5,6]});now=f.at+1;assert.ok(m.propertyAction('0',{...req,action:'fork',fast:true}).ok);
+ assert.deepEqual(m.snapshot().motion.path,[4,5,6]);assert.ok(!m.propertyAction('0',{...req,action:'fork',fast:true}).ok);
+});

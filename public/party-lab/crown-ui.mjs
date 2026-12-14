@@ -1,3 +1,4 @@
+import {routePath} from './crown-routes.mjs?v=1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
@@ -75,8 +76,9 @@ export function crownUI({host,send,nodes,focus}){
    if(s.motion)rolling={node:el('strong','Zar dönüyor…'),at:received+s.motion.moveAt-700-s.serverTime,text:'Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım'};
    if(mine&&s.phase==='await-roll'){
     const node=s.players.find(x=>x.slot===s.you).node;
-    const fork=e.forks.map(n=>[n,(n-node+44)%44]).sort((a,b)=>a[1]-b[1]).find(([,dist])=>dist<(p.ice?3:e.boost===0?12:e.boost===1?11:6))?.[0];
-    if(fork)button('#'+fork+' · '+(e.fast?'Kestirme ✓':'Ana yol ✓')+' ⇄',()=>act('route',{fast:!e.fast}));
+    const reach=p.ice?3:e.boost===0?12:e.boost===1?11:6;
+    const fork=e.branching?[node,...routePath(node,reach-1)].find(n=>e.forks.includes(n)):e.forks.map(n=>[n,(n-node+44)%44]).sort((a,b)=>a[1]-b[1]).find(([,dist])=>dist<reach)?.[0];
+    if(fork)button('#'+fork+' · '+(e.fast?(e.branching?'Yan yol ✓':'Kestirme ✓'):'Ana yol ✓')+' ⇄',()=>act('route',{fast:!e.fast}));
     if(p.ice||p.shield||p.charm)el('small',[p.ice?'❄ En çok 3':'',p.shield?'⬡ Kalkan':'',p.charm?'✧ Tılsım':''].join(' '));
     if(!e.used&&p.items.length){const label=el('strong','Eşyaların · '+p.items.length+'/3');label.className='race-section';}
     if(!e.used)for(const id of new Set(p.items)){
@@ -102,9 +104,9 @@ export function crownUI({host,send,nodes,focus}){
     host.prepend(box);
     el('strong','Yol ayrımı #'+f.node,box);clock=el('small','',box);
     for(const fast of [false,true]){
-     const end=(s.motion.path.at(-1)-1+(fast?3:0))%44+1;
-     const passes=s.motion.path.slice(f.index).some(n=>e.crowns.includes((n-1+(fast?3:0))%44+1));
-     button((fast?'Kestirme':'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
+     const path=f.paths?.[fast?'side':'main']??s.motion.path.slice(f.index).map(n=>(n-1+(fast?3:0))%44+1);
+     const end=path.at(-1),passes=path.some(n=>e.crowns.includes(n));
+     button((fast?(e.branching?'Yan yol':'Kestirme'):'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
     }
     el('small','Seçim yapmazsan ana yoldan gidersin.',box);
    }
@@ -129,7 +131,7 @@ export function crownUI({host,send,nodes,focus}){
   }
   if(!final){
    const map=details('route');el('summary','Yol rehberi',map);
-   e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?' ⇢ '+((i+4)%44+1):''),()=>focus(nodes[i]),false,map)});
+   e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?(e.branching?' · Yol ayrımı':' ⇢ '+((i+4)%44+1)):''),()=>focus(nodes[i]),false,map)});
   }
   if(!responding&&!pendingFork)host.scrollTop=scroll;
  }

@@ -7,10 +7,11 @@ const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESP
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
 const {randomInt,randomUUID}=require('node:crypto');
 const {createRace,forks,jump}=require('./arena-world-crown');
+const {routePath}=require('./crown-routes.cjs');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
-function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null}={}){
+function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,branching=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
  const seats=players.map(p=>{
   if(!p||typeof p.id!=='string'||!p.id||!Number.isInteger(p.slot)||p.slot<0||p.slot>7)throw Error('Geçersiz oyuncu.');
@@ -23,7 +24,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  if(cursor!==1||route.size!==44)throw Error('Rota kapalı değil.');
  if(economyEnabled&&!(crownRace?[5,10,15,12,16,20]:[12,16,20]).includes(maxRounds))throw Error('Invalid round count');
  if(offlineTurnMs!==null&&(!Number.isSafeInteger(offlineTurnMs)||offlineTurnMs<1000))throw Error('Invalid offline grace');
- const race=crownRace?createRace(seats,maxRounds,economyRandom):null;
+ const race=crownRace?createRace(seats,maxRounds,economyRandom,undefined,{branching}):null;
  const economy=race||(economyEnabled?require('./arena-world-economy').createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null);
  let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null,offlineDeadline=null;
  const fail=error=>({ok:false,error});
@@ -75,7 +76,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    const index=[current().node,...path.slice(0,-1)].findIndex(n=>forks.includes(n));
    if(index>=0){
     const node=index?path[index-1]:current().node,at=moveAt+index*motion.stepMs;
-    motion.fork={node,index,at,until:at+5000};motion.endsAt+=5000;
+    motion.fork={node,index,at,until:at+5000,...(branching?{paths:{main:path.slice(index),side:routePath(node,path.length-index,true)}}:{})};motion.endsAt+=5000;
    }
   }
   phase='moving';offlineDeadline=null;revision++;
@@ -101,7 +102,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
     const f=motion.fork,t=now();
     if(!f||f.chosen||typeof request.fast!=='boolean'||t<f.at||t>=f.until)return fail('INVALID_ACTION');
     f.chosen=true;motion.endsAt-=f.until-t;f.until=t;
-    if(request.fast)for(let i=f.index;i<motion.path.length;i++)motion.path[i]=jump(motion.path[i]+3);
+    if(request.fast){if(branching)motion.path.splice(f.index,motion.path.length-f.index,...f.paths.side);else for(let i=f.index;i<motion.path.length;i++)motion.path[i]=jump(motion.path[i]+3);}
     revision++;return {ok:true}
    }
    if(phase==='await-roll'){if(!race.use(current(),request))return fail('INVALID_ACTION')}

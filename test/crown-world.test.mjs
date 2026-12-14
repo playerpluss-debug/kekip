@@ -15,3 +15,12 @@ test('visual cues do not replay initial or repeated snapshots; all ten item cues
 
 import {createBoardDice} from '../public/party-lab/arena-world-dice.mjs';
 test('royal dice preserve all authoritative faces and do not finish early',()=>{for(const still of [false,true]){const scene=new T.Scene(),d=createBoardDice(T,scene,{still});for(let face=1;face<=6;face++){d.start(face,new T.Vector3());assert.equal(d.update(100),null);for(const t of [300,1150,1860,2240]){assert.equal(d.update(t),null);assert.ok(d.body.position.y>=.82);assert.ok(d.body.quaternion.toArray().every(Number.isFinite))}assert.equal(d.update(2350),face);assert.equal(d.topValue(),face);d.reset();assert.equal(d.root.visible,false)}d.dispose();assert.equal(scene.children.length,0)}});
+
+
+import {crownNodes,crownRoadLanes,crownRouteBetweenStops,junctions as branchJunctions,primary as branchPrimary,alternates as branchAlternates} from '../public/party-lab/crown-routes.mjs';
+test('seven separate Crown roads match all playable stop positions and preserve landscape clearance',()=>{
+ assert.equal(crownNodes.length,44);assert.equal(crownRoadLanes().length,7);
+ for(const j of branchJunctions){for(const [a,b] of j.main.map((n,i)=>[i?j.main[i-1]:j.fork,n]).concat(j.side.map((n,i)=>[i?j.side[i-1]:j.fork,n]))){const from=crownNodes[a-1],to=crownNodes[b-1];for(const [u,p] of [[0,from],[1,to]]){const q=crownRouteBetweenStops(from,to,u);assert.ok(Math.hypot(q.x-p.x,q.z-p.z)<.001)}}}
+ for(const [a,b] of [...branchPrimary,...branchAlternates])for(const u of [0,.5,1]){const q=crownRouteBetweenStops(crownNodes[a-1],crownNodes[b-1],u);assert.ok([q.x,q.y,q.z].every(Number.isFinite))}
+ const plan=planCrownLandscape(crownNodes);assert.equal(plan.footprints.length,6);for(const f of [...plan.footprints,...plan.details])assert.ok(plan.samples.every(p=>Math.hypot(p.x-f.x,p.z-f.z)>=f.radius+2.35));
+});

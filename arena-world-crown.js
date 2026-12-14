@@ -1,4 +1,5 @@
 'use strict';
+const {junctions,routePath,chooseCrown}=require('./crown-routes.cjs');
 const catalog=[
  ['Çift Zar',24,'⚄','İki zarın toplamı'],['Roket',22,'➤','Zara 5 adım ekle'],
  ['Buz Kristali',15,'❄','Rakibin sonraki zarını 3 ile sınırla'],['Yer Değiştirme',32,'⇄','Rakiple yer değiştir'],
@@ -10,21 +11,23 @@ const tiles='safe gain luck chest shop loss duel shop gain safe chest portal luc
 const jump=n=>(n-1)%44+1;
 const forks=[1,8,15,22,29,36,42];
 const compare=(a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins;
-function createRace(seats,max,random,price=max===5?60:max===10?65:80){
+function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=false}={}){
  const people=seats.map(({slot})=>({slot,cash:max===5?60:50,crowns:0,wins:0,items:[9],dice:0,steps:0,chests:0,hits:0,uses:0,rise:0,worst:1}));
  const at=p=>people.find(x=>x.slot===p.slot);
  let duel=null,itemCue=null;
- let crowns=[max===5?7:10],traps=[],round=1,used=false,fast=false,offer=null,event='',serial=0,boost=null;
+ let crowns=branching?[]:[max===5?7:10],traps=[],round=1,used=false,fast=false,offer=null,event='',serial=0,boost=null;
  const chaos=()=>round>max-(max===5?1:max===10?2:3);
  const say=s=>{event=s;serial++};
  const pick=a=>a[random(0,a.length)];
  function spawn(old){
+  if(branching){crowns.push(chooseCrown(seats,crowns,old,random));return;}
   const valid=tiles.map((_,i)=>i+1).filter(n=>n!==old&&!crowns.includes(n)&&seats.every(p=>p.node!==n));
   // Prefer reachable targets ahead of the pack, without pinning the next crown to the buyer.
   const score=n=>Math.min(...seats.map(p=>(n-p.node+44)%44));
   const near=valid.filter(n=>score(n)>=4&&score(n)<=10);
   crowns.push(pick(near.length?near:valid));
  }
+ if(branching)spawn();
  const reward=i=>Math.round([40,30,25,20,15,10,5,3][Math.round(i*7/Math.max(4,people.length-1))]*(chaos()?1.5:1));
  function settle(ids,count){
   ids.forEach((id,i)=>{const p=at(seats.find(s=>s.id===id));if(i<count){p.cash+=reward(i);if(!i)p.wins++}});
@@ -39,7 +42,8 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80){
   const p=at(seat),i=r.item,k=p.items.indexOf(i),target=seats.find(s=>s.slot===r.toSlot&&s!==seat);
   if(used||r.action!=='use'||k<0)return false;
   if([2,3,5].includes(i)&&!target||i===4&&p.shield||i===6&&p.charm)return false;
-  if(i===8&&(![1,2,3].includes(r.offset)||traps.some(t=>t.node===jump(seat.node+r.offset))))return false;
+  const trapNode=branching&&[1,2,3].includes(r.offset)?routePath(seat.node,r.offset,false).at(-1):jump(seat.node+r.offset);
+  if(i===8&&(![1,2,3].includes(r.offset)||traps.some(t=>t.node===trapNode)))return false;
   itemCue=i;used=true;p.items.splice(k,1);say(catalog[i].name);
   if([2,3,5].includes(i)){
    const q=at(target);if(defend(q))return true;
@@ -49,7 +53,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80){
    if(i===5){const x=Math.min(22,q.cash);q.cash-=x;p.cash+=x;say('Para Hırsızı · '+x+' KA')}
   }else if(i===4)p.shield=true;
   else if(i===6)p.charm=true;
-  else if(i===8)traps.push({node:jump(seat.node+r.offset),slot:p.slot});
+  else if(i===8)traps.push({node:trapNode,slot:p.slot});
   else if(i===9)p.items.push(random(0,9));
   else boost=i;
   p.uses++;return true;
@@ -59,6 +63,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80){
   if(boost===0&&!p.ice)faces.push(rng(1,7));
   const total=Math.min(p.ice?3:12,faces.reduce((a,b)=>a+b)+(boost===1?5:0));
   p.ice=false;p.dice+=faces.reduce((a,b)=>a+b);p.steps+=total;
+  if(branching)return {faces,path:routePath(seat.node,total,fast),value:faces[0],total};
   let n=seat.node;const path=[];
   for(let i=0;i<total;i++){n=jump(n+(fast&&forks.includes(n)?4:1));path.push(n)}
   return {faces,path,value:faces[0],total};
@@ -114,6 +119,6 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80){
   return rows.map(p=>({...p,rank:rows.findIndex(q=>!compare(p,q))+1,titles:Object.entries({wins:'Mini Oyun Ustası',dice:'Şans Tanrısı',hits:'Kaos Ustası',cash:'Zengin Baron',rise:'Geri Dönüş Kralı',steps:'Gezgin',chests:'Hazine Avcısı',uses:'Strateji Ustası'}).filter(([key])=>p[key]&&p[key]===Math.max(...people.map(q=>q[key]))).map(([,v])=>v)}))
  }
  return {play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();itemCue=null;used=fast=false;boost=offer=null},
- snapshot:()=>structuredClone({race:true,itemCue,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog,tiles,forks,properties:[]})};
+ snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions}:{}),itemCue,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog,tiles,forks,properties:[]})};
 }
 module.exports={createRace,compare,forks,jump};
