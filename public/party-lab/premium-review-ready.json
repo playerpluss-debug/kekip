@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 47,
+  "iteration": 48,
   "scope": [
-    "remote wardrobe transport and actual remote model checks passed",
-    "bake actual 38 product thumbnails using shop turntable",
-    "one isolated actor per character, reused across products",
-    "category-oriented crop and price approval manifest",
-    "no runtime price or sales changes"
+    "all 38 generated PNGs imported on latest main without overwriting concurrent changes",
+    "exact catalog ID and 256px dimension verification",
+    "unselected Gece and Gölge product card image loading",
+    "live preview, responsive layout, furniture and simulated purchase regression",
+    "production prices and sales unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-thumbnails",
+  "reviewMode": "fashion-shop",
   "thirdStyleVisualApproval": true
 }
