@@ -6,7 +6,7 @@ const ORDER=['reflex','color','length','timing','luck','glass','balance','ice'];
 function mockNetwork(){
  let connect,auth;const ns={use(fn){auth=fn},on(event,fn){if(event==='connection')connect=fn}};
  return {io:{of(name){assert.equal(name,'/arena-world-lab');return ns}},async open(seat){
-  const handlers=new Map(),socket={connected:true,data:{},handshake:{auth:{seat}},state:null,on(k,f){handlers.set(k,f)},emit(k,v){if(k==='board:state')this.state=v},disconnect(){this.connected=false;handlers.get('disconnect')?.()},request(k,v){return new Promise(resolve=>handlers.get(k)(v,resolve))}};
+  const handlers=new Map(),socket={connected:true,data:{},handshake:{auth:{seat}},state:null,chats:[],on(k,f){handlers.set(k,f)},emit(k,v){if(k==='board:state')this.state=v;else if(k==='board:chat')this.chats.push(v)},disconnect(){this.connected=false;handlers.get('disconnect')?.()},request(k,v){return new Promise(resolve=>handlers.get(k)(v,resolve))}};
   await new Promise((resolve,reject)=>auth(socket,e=>e?reject(e):resolve()));connect(socket);return socket;
  }};
 }
@@ -40,5 +40,22 @@ test('16-round match rotates all eight real engines twice and settles each exact
    assert.ok(ORDER.every(k=>!first.state[k]));seen.push(kind);
   }
   assert.deepEqual(seen,[...ORDER,...ORDER]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,2);
+ }finally{transport.close()}
+});
+
+test('live-ready gate keeps engine unstarted until all connected players are ready; chat is match-only and rate limited',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}];const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:12});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,reflexEnabled:true,reflexOptions:{now:()=>now},requireMiniReady:true,gateNow:()=>now,chatEnabled:true,names:{0:'A',1:'B'}});
+ try{
+  const [a,b]=await Promise.all(seats.map(p=>net.open(p)));
+  assert.equal((await a.request('board:chat',{text:'Merhaba'})).ok,true);assert.equal(b.chats[0].text,'Merhaba');assert.equal(b.chats[0].name,'A');
+  assert.equal((await a.request('board:chat',{text:'Spam'})).ok,false);
+  assert.equal((await b.request('board:chat',{text:'x'.repeat(161)})).ok,false);
+  for(const client of [a,b]){const before=match.snapshot();assert.equal((await client.request('board:roll',{matchId:before.id,turn:before.turn})).ok,true);now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');assert.equal((await client.request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok,true);}
+  await until(()=>!!a.state?.intro,'intro');assert.equal(a.state.reflex,null);
+  assert.equal((await a.request('board:mini-ready',{round:2,ready:true})).ok,false);
+  assert.equal((await a.request('board:mini-ready',{round:1,ready:true})).ok,true);now+=60000;await wait();assert.equal(a.state.reflex,null);
+  assert.equal((await b.request('board:mini-ready',{round:1,ready:true})).ok,true);await until(()=>a.state.intro?.launchAt!=null,'countdown');assert.equal(a.state.reflex,null);now=a.state.intro.launchAt-1;await wait();assert.equal(a.state.reflex,null);now++;await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
  }finally{transport.close()}
 });

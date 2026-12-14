@@ -39,7 +39,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   }
   if(m&&now<m.moveAt){const key=state.id+':'+m.turn;if(activeRoll!==key){if(activeRoll!==null)dice.reset();const n=byId.get(m.from);dice.start(m.value,new T.Vector3(n.x+Math.cos(n.yaw)*1.45,.44,n.z-Math.sin(n.yaw)*1.45));rollClock=m.startedAt;activeRoll=key;dice.update(rollClock);}dice.update(Math.max(rollClock,now));}
   else if(activeRoll!==null){dice.reset();activeRoll=null;}
-  const reveal=m&&now>=m.moveAt-700&&now<m.moveAt+950&&!inHall;
+  const reveal=m&&now>=m.moveAt-700&&now<m.moveAt+950&&!inHall;stats.visual.rollNumber=reveal?{slot:m.slot,value:m.value}:null;
   for(const p of tokens.values())if(p.userData.rollNumber)p.userData.rollNumber.visible=false;
   if(reveal){const p=tokens.get(m.slot);if(p){let sprite=p.userData.rollNumber;if(!sprite){const c=document.createElement('canvas');c.width=c.height=128;const texture=new T.CanvasTexture(c);sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));sprite.renderOrder=1000;p.add(sprite);p.userData.rollNumber=sprite;sprite.userData.canvas=c;}
    if(sprite.userData.value!==m.value){const c=sprite.userData.canvas,g=c.getContext('2d');g.clearRect(0,0,128,128);g.fillStyle='#3d225b';g.strokeStyle='#f3d49b';g.lineWidth=6;g.beginPath();g.arc(64,64,49,0,Math.PI*2);g.fill();g.stroke();g.font='900 78px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff7d9';g.fillText(String(m.value),64,66);sprite.material.map.needsUpdate=true;sprite.userData.value=m.value;}
@@ -50,7 +50,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    else if(!introCamera&&(actors.has(state.you)||t-introWait>6500)){introCamera={at:t,from:camera.position.clone(),target:controls.target.clone()};}
    if(introCamera){const u=Math.min(1,(t-introCamera.at)/4200),e=u*u*(3-2*u),angle=.7+u*.55,goal=new T.Vector3(local.position.x+Math.sin(angle)*8.7,5.7,local.position.z+Math.cos(angle)*9.8);camera.position.copy(introCamera.from).lerp(goal,e);controls.target.copy(introCamera.target).lerp(new T.Vector3(local.position.x,1.1,local.position.z),e);if(u===1){stopIntro();focus=true;}}
   }
-  stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
+  stats.visual.cameraIntro=introCamera?'playing':introDone?'done':'waiting';stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
   if(focus&&!inHall){const p=tokens.get(state.you);if(p){const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;}}
  }
  function requestRoll(){if(!connected||!state||state.phase!=='await-roll'||state.activeSlot!==state.you)return;socket.timeout(5000).emit('board:roll',{matchId:state.id,turn:state.turn},(err,result)=>{if(err||!result?.ok){stats.error=err?'Bağlantı zaman aşımı':result.error;onState(stats);}});}
