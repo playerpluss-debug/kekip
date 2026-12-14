@@ -12,3 +12,16 @@ export function poseSchedule(previous,{time,mode,slot,count}){
  if(mode==='idle'&&previous.mode==='idle'&&delta<idleInterval)return null;
  return {time,mode,dt:Math.min(.1,delta/1000)};
 }
+
+// Camera choices are presentation only; active player positions stay server-owned.
+export function followSlot(state,mode){
+ if(!state||mode==='off'||state.phase==='finished'||state.opening)return null;
+ if(mode==='self')return state.you;
+ return state.motion?.slot??state.activeSlot??state.you;
+}
+// Repeated board snapshots must not restart the victory animation.
+export function finalGesture(state,slot,now,startedAt){
+ if(state.phase!=='finished'||!Array.isArray(state.standings)||!Number.isFinite(startedAt))return null;
+ const winner=state.standings.some(p=>p.slot===slot&&p.rank===1);
+ return {kind:winner?'dance':'clap',age:Math.max(0,(now-startedAt)/1000)%(winner?4.8:2.4)};
+}

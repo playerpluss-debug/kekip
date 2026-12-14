@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),express=require('express'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const root=path.resolve('public'),out=path.resolve('arena-world-qa');fs.mkdirSync(out,{recursive:true});
 const app=express();
-app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')));
+app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/').replace('"imports":{','"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/":"/__three/",')));
 app.use('/__three',express.static(path.resolve('node_modules/three')));
 app.post('/api/account/home-wardrobe-read',express.json(),(q,r)=>r.json({character:q.body.character,saved:false,look:null}));
 app.use(express.static(root));
@@ -11,7 +11,7 @@ try{browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshad
 for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:name==='mobile'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export * from '+JSON.stringify('http://127.0.0.1:'+server.address().port+'/__three/build/three.module.js')+';'}));
- try{await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html');
+ try{await page.goto('http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html',{waitUntil:'commit',timeout:90000});
  await page.waitForFunction(()=>window.arenaWorldAudit?.rendered&&window.arenaWorldAudit?.assetsSettled,{},{timeout:90000});
  const audit=await page.evaluate(()=>window.arenaWorldAudit);
  assert.equal(audit.scenery.specials.count,19);assert.equal(audit.scenery.specials.types.length,9);assert.equal(audit.settlements.frontages,24);assert.equal(audit.count,44);assert.equal(audit.properties,24);assert.equal(audit.scenery.landmarks.length,8);
