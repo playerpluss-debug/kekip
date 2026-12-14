@@ -4,6 +4,22 @@
 
 [Klasik Kekipoly arşivi](https://github.com/playerpluss-debug/kekip/tree/archive/kekipoly-classic-50c590d) önceki ağacı 50c590de98a58b2de9aa38cabba1aade15b414e7 sürümünde korur. Geri dönüşte bu paketle değişen oyun dosyalarını seçerek geri alın. City ana dalını geçmişe taşımayın. Yeni canlı maçlar mülk ekonomisini yüklemez. Eski birim testleri için klasik yol korunur. Veri tabanı geçişi veya KC işlemi yok.
 
+## Nihai ürün yol haritası · 15 Aralık 2026
+
+Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.
+
+| Sıra | İş | Durum / kabul |
+|---|---|---|
+| 1 | Ana harita: altı bölge | **Başlandı.** Birleşik arazi, özgün yer işaretleri; sahil, orman, buz, krallık, volkan, tapınak ayrı görsel denetim. Yol ve kamera güvenliği. |
+| 2 | Çevre ve atmosfer | Su, lav, bayrak, rüzgâr, kar, ışık, portal; düşük maliyetli animasyon ve bölge geçişleri. |
+| 3 | Karakter, zar, taç ve eşya | Giriş, gerçek kombinler, zar, satın alma ve eşya efektlerinin görsel kontrolü. |
+| 4 | Lobi, arayüz, sekiz salon | Masaüstü/mobil okunabilirlik, 8 karakter, sohbet ve salonların özgün görsel revizyonu. |
+| 5 | Ses | Bölgesel ambiyans, oyun ve eşya efektleri; müzik/ortam/efekt ayarı, dinleme kabulü. |
+| 6 | Final Kaosu ve tören | Podyum, kazanan, unvanlar, taçlar, sonuç ve rövanş; görsel/işitsel kabul. |
+| 7 | Nihai bütünleşik kabul | Oyun Merkezi giriş/dönüş, gerçek 2–8 oyuncu, 5/10/15 tur, cihaz, performans, lisans, manuel yayın kontrol listesi. |
+
+**Harita paketi 1 (paket 23):** Canlı Taç Yarışı'nda eski sekiz mülk bölgesinin binaları, arazi dekoru ve ekstra ev yüklemesi ayrıldı; ortak ada, su, köprüler, kale ve göl korundu. Yeni kesintisiz altı renkli arazi kuşağı ve her bölgeye bir özgün prosedürel yer işareti eklendi: kavisli gövde ve hareketli yelkenli, büyülü ağaç, buzul, kraliyet rotundası, lav krateri, tapınak portalı. Yapı konumları gerçek rota örneklerine karşı ayrıldı; eski Crown dekor diskleri canlı maçtan kaldırıldı. Klasik önizleme ve ayrı mini oyun test ortamı korunur. Yeni yapıların kamera saydamlığına katılması sağlandı. Oyun kuralları, duraklar, kestirmeler, KA/KC ve City değişmedi. Geometri ve tarayıcı testi bekleniyor; ekran görüntüsü kabul edilmeden görsel tamamlanma iddia edilmez. Sonraki iş: sahil/orman detayları ve altı bölgenin görüntü denetimi. Render deploy yok.
+
 ## Aşama takibi
 
 Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 aşamanın 2'si doğrulandı (%15,4). Kısmi çalışmalar bu orana dahil edilmedi.

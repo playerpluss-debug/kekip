@@ -1,5 +1,5 @@
 import {zone,colors} from './crown-ui.mjs?v=4';
-export function raceStage(T,scene,nodes){
+export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  const root=new T.Group(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  scene.add(root);
  const gold='#ffd061',geos={box:new T.BoxGeometry(),gem:new T.OctahedronGeometry(.6),spire:new T.ConeGeometry(.6,1,7),disk:new T.CylinderGeometry(.5,.5,1,16),orb:new T.IcosahedronGeometry(.5,1),ring:new T.TorusGeometry(1,.052,6,32)};
@@ -9,7 +9,7 @@ export function raceStage(T,scene,nodes){
   if(!batches.has(kind))batches.set(kind,[]);
   batches.get(kind).push([dummy.matrix.clone(),new T.Color(color)]);
  }
- for(const n of nodes){
+ if(legacyDecor)for(const n of nodes){
   const k=zone(n.id),a=Math.atan2(n.x,n.z),x=n.x+Math.sin(a)*5,z=n.z+Math.cos(a)*5;
   const part=(type,c,u,y,v,w,h,d)=>add(type,c,x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a),w,h,d,a);
   const id=n.id,r=Math.sin(id*2.27),size=1+.22*r;

@@ -1,7 +1,7 @@
 import {addKingdomTerrain} from './arena-world-terrain.mjs?v=1';
 import {addSpecialStops} from './arena-world-specials.mjs?v=1';
 // Enchanted Kingdom environment pass 04. Only visual objects; route/economy stay independent.
-export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,routePoint}){
+export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,routePoint,crownMode=false}){
  const group=new T.Group();group.name='Kingdom environment 04';scene.add(group);
  const material=new Map();const m=(c,e=0)=>{const k=c+':'+e;if(!material.has(k))material.set(k,new T.MeshStandardMaterial({color:c,roughness:.82,emissive:e?c:0,emissiveIntensity:e}));return material.get(k)};
  const cube=new T.BoxGeometry(1,1,1),rock=new T.IcosahedronGeometry(1,0),leaf=new T.IcosahedronGeometry(1,1),cyl=new T.CylinderGeometry(1,1,1,12),cone=new T.ConeGeometry(1,1,12),crystal=new T.OctahedronGeometry(1,0);
@@ -28,6 +28,11 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,rou
    float bands=sin(wp.y*6.7+sin(wp.x*.85+kingdomTime*.4)*2.4+kingdomTime*.9); float sparkle=pow(max(0.0,bands),9.0)*smoothstep(.18,.85,sin(wp.x*1.1+wp.y*.23+kingdomTime*.23));
    diffuseColor.rgb=mix(diffuseColor.rgb*.82,diffuseColor.rgb*1.28,clamp(w*.19+.5,0.0,1.0))+vec3(.10,.19,.25)*sparkle;`);
  };lake.material.needsUpdate=true;
+ if(crownMode){
+  // Retain the island cliff skirt and water; the Crown world owns the land scenery.
+  for(const b of batches.values()){const o=new T.InstancedMesh(b.g,b.a,b.rows.length);b.rows.forEach(([x,y,z,w,h,d,ry,rz],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,ry,rz);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});o.receiveShadow=true;group.add(o);}
+  return {landmarks:[],treeSpots:[],relief:[],buildingRoots:[],stats:{mode:'crown-shore',waterfalls:3,batches:batches.size},update(t){const seconds=t*.001;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=2.55-5.1*((seconds*.65+f.phase)%1);}};
+ }
  // Start gateway. Pillars flank the tile but the central corridor stays open.
  const start=nodes[0],dx=Math.sin(start.yaw),dz=Math.cos(start.yaw),nx=-dz,nz=dx;
  const gate=new T.Group();gate.name='Kraliyet Kapısı';gate.position.set(start.x,.2,start.z);gate.rotation.y=start.yaw;group.add(gate);

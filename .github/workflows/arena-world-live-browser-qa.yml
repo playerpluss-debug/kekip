@@ -14,6 +14,8 @@ on:
       - scripts/kekipoly-halls.cjs
       - public/party-lab/crown-link.mjs
       - public/party-lab/crown-ui.mjs
+      - public/party-lab/crown-world.mjs
+      - test/crown-world.test.mjs
       - test/crown-controls.test.mjs
       - test/crown-link.test.mjs
       - test/arena-world-seats.test.mjs
@@ -35,7 +37,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
       - run: npx playwright install --with-deps chromium
       - name: Crown controls and reconnect unit checks
-        run: node --test test/crown-controls.test.mjs test/crown-link.test.mjs test/arena-world-seats.test.mjs
+        run: node --test test/crown-controls.test.mjs test/crown-link.test.mjs test/arena-world-seats.test.mjs test/crown-world.test.mjs
       - name: Live lobby, turns and reconnect
         run: node scripts/arena-world-live-browser.cjs
       - name: Eight halls desktop and mobile WebGL
