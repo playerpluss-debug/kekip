@@ -6,7 +6,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const seats=Array.from({length:8},(_,slot)=>({id:'stress-'+slot,slot})),token=randomUUID(),appearances=Object.fromEntries(seats.map(p=>[p.slot,{character:p.slot%2?'golge':'gece',saved:false}]));
  const match=createBoardMatch({players:seats,nodes,random:()=>2});seats.forEach(p=>match.setOnline(p.id,false));
  const app=express(),root=path.resolve('public');
- app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')));
+ app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/').replace('"imports":{','"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/":"/__three/",')));
  app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
  const server=http.createServer(app),io=new Server(server),transport=attachBoardSync(io,{match,appearances,authorize:s=>s.handshake.auth.token===token?seats[0]:null});
  let browser;
