@@ -124,6 +124,16 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'timing',round:completedRound,ranking:rows};return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming};
+ // Only the trusted elimination engine can complete the match.
+ function completeLuck(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some((p,i)=>!p||!seats.some(s=>s.slot===p.slot)||p.rank!==i+1))return false;
+  if(ranking[0].status!=='winner'||ranking[0].eliminatedTurn!==null)return false;
+  for(let i=1;i<ranking.length;i++){const p=ranking[i];if(!['red','timeout'].includes(p.status)||!Number.isSafeInteger(p.eliminatedTurn)||p.eliminatedTurn<1||(i>1&&p.eliminatedTurn>=ranking[i-1].eliminatedTurn))return false;}
+  const rows=ranking.map((p,i)=>({slot:p.slot,rank:i+1,status:p.status,eliminatedTurn:p.eliminatedTurn,reward:economy?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
+  lastMiniGame={kind:'luck',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
