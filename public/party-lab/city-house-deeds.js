@@ -1,24 +1,26 @@
 /* City deeds: projected game-world signs, authoritative rental state and rental dialog. */
 (function(root){'use strict';
-const IDS=Array.from({length:8},(_,i)=>'house'+(i+1));
+const homes=typeof module!=='undefined'&&module.exports?require('./city-personal-home'):root.CityPersonalHome;
+const IDS=homes.HOUSE_IDS;
 const FACINGS={east:[1,0],south:[0,1],west:[-1,0],north:[0,-1]};
 function anchor(world,parcel){
  const d=parcel?.front?.door,dir=FACINGS[parcel?.front?.facing];if(!d||!dir)return null;
  const [dx,dy]=dir;
+ let fallback=null;
  for(const offset of [1.15,-1.15,1.55,-1.55,.85,-.85]){
-  for(const outward of [.15,.45]){
+  for(const outward of [.15,.45,-.4]){
    const x=d.x-dy*offset+dx*outward,y=d.y+dx*offset+dy*outward;
-   if(world.free(x,y))return {x,y};
+   if(world.free(x,y)){const cls=world.walkClass?.(x,y);if(!cls||cls==='none')return {x,y};if(cls!=='road'&&!fallback)fallback={x,y}}
   }
  }
- return null;
+ return fallback;
 }
 function validState(data){return !!data&&Array.isArray(data.houses)&&data.houses.length===IDS.length&&new Set(data.houses.map(h=>h.houseId)).size===IDS.length&&data.houses.every(h=>IDS.includes(h.houseId)&&typeof h.available==='boolean'&&typeof h.isMine==='boolean')&&(data.price===null||(Number.isSafeInteger(data.price)&&data.price>0))&&Number.isFinite(data.balance)}
 const fresh=(at,now)=>at!==null&&now-at<35000;
 function requestId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}
 const api=async(action,body={})=>{const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Tapu bilgisi alınamadı.');return data};
 let options=null,data=null,received=null,lastTry=-Infinity,pending=null,busy=false,dialog=null,selected=null,hit=[],anchors=new WeakMap(),request=null,notice='',lastStateError='';
-function get(id){return fresh(received,performance.now())?data?.houses.find(h=>h.houseId===id):null}
+function get(id){if(!fresh(received,performance.now()))return null;const h=data?.houses.find(h=>h.houseId===id);if(!h||h.available)return h;const serverTime=Date.parse(data.serverNow)+(performance.now()-received);if(Number.isFinite(serverTime)&&Date.parse(h.endsAt)<=serverTime)return null;return h}
 function refresh(force=false){
  if(pending)return pending;if(!force&&performance.now()-lastTry<12000)return Promise.resolve(data);
  lastTry=performance.now();pending=(async()=>{try{const next=await api('home-lease-list');if(!validState(next))throw Error('Tapu verisi geçersiz.');data=next;received=performance.now();lastStateError='';return data}catch(e){lastStateError=e.message;return null}finally{pending=null;if(dialog?.open&&!busy)render()}})();return pending;
@@ -43,7 +45,7 @@ function ownerLabel(g,x,y,name,s){
  g.save();g.translate(x,y-21*s);g.font='600 '+Math.max(10,11*s)+'px system-ui';g.textAlign='center';g.textBaseline='middle';const value=String(name||'').slice(0,24),w=Math.min(172,Math.max(48,g.measureText(value).width+18));round(g,-w/2,-10,w,20,8);g.fillStyle='#332444e8';g.fill();g.strokeStyle='#ae92cf';g.lineWidth=.8;g.stroke();g.fillStyle='#f4e7ff';g.fillText(value,0,0,w-8);g.restore();
 }
 function draw({g,P,W,zoom,width,height,t}){
- hit=[];if(!options||W.sceneId!=='city')return;if(!dialog?.open)void refresh();
+ hit=[];if(!options||W.sceneId!=='city')return;if(!dialog?.open&&!pending&&performance.now()-lastTry>=12000)void refresh();
  if(!fresh(received,performance.now()))return;
  const s=Math.max(.68,Math.min(1.55,zoom));
  for(const e of parcelAnchors(W)){
@@ -61,7 +63,7 @@ function build(){
 }
 function render(){
  if(!dialog?.open||!selected)return;const h=get(selected),el=q=>dialog.querySelector(q),price=data?.price;
- el('#cityDeedTitle').textContent=h?.name||'Konut '+selected.slice(5).padStart(2,'0');
+ el('#cityDeedTitle').textContent=h?.name||homes.houseName(selected);
  el('[data-tag]').textContent=h?.available?'KİRALANABİLİR':h?.isMine?'SENİN EVİN':h?'KİRALANMIŞ':'TAPU SORGULANIYOR';
  el('[data-description]').textContent=h?.description||'Bu evin kiralama bilgileri sunucudan doğrulanıyor.';
  el('[data-price]').textContent=Number.isInteger(price)?price+' KC':'Belirlenmedi';el('[data-balance]').textContent=data?data.balance+' KC':'—';
@@ -74,9 +76,9 @@ async function open(id){
  if(!IDS.includes(id)||!options?.canInteract()||busy||isOpen())return;options.stop();build();selected=id;notice='';request=null;dialog.showModal();render();await refresh(true);
 }
 async function interact(id){
- if(!IDS.includes(id)||!options||busy||isOpen())return;
+ if(!IDS.includes(id)||!options?.canInteract()||busy||isOpen())return;
  const state=await refresh(true),h=state?.houses.find(v=>v.houseId===id);
- if(h?.isMine){options.enter(id);return}
+ if(h?.isMine&&options.canInteract()){options.enter(id);return}
  if(h&&!h.available){options.notice('Bu konut '+(h.owner||'başka bir oyuncu')+' tarafından kiralandı. Davet ile ziyaret edebilirsin.');return}
  await open(id);
 }
@@ -88,7 +90,7 @@ async function rent(){
 }
 function init(opts){
  if(options)return;options=opts;build();opts.canvas.addEventListener('click',e=>{if(!opts.canInteract()||e.defaultPrevented)return;const r=opts.canvas.getBoundingClientRect(),h=hitAt(e.clientX-r.left,e.clientY-r.top);if(h){e.preventDefault();e.stopPropagation();void open(h.id)}});
- root.addEventListener('focus',()=>{if(!busy)void refresh(true)});void refresh(true);
+ root.addEventListener('focus',()=>{if(!busy)void refresh(true)});root.setInterval(()=>{if(dialog?.open&&!busy&&!document.hidden){render();void refresh()}},1000);void refresh(true);
 }
 const exported={anchor,validState,fresh,init,draw,interact,get,isOpen};if(typeof module!=='undefined'&&module.exports)module.exports=exported;else root.CityHouseDeeds=exported;
 })(globalThis);

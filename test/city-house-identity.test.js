@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const homes=require('../personal-homes'),leases=require('../city-house-leases'),live=require('../home-live'),entry=require('../public/party-lab/city-personal-home');
-test('8 distinct physical houses and 168-hour lease',()=>{assert.equal(leases.IDS.length,8);assert.equal(leases.WEEK_HOURS,168);assert.notEqual(entry.homeUrl('gece','house1'),entry.homeUrl('gece','house2'));assert.equal(homes.validHouseId('house9'),false)});
+test('14 distinct physical houses and 168-hour lease',()=>{assert.equal(leases.IDS.length,14);assert.equal(leases.WEEK_HOURS,168);assert.notEqual(entry.homeUrl('gece','house1'),entry.homeUrl('gece','house2'));assert.equal(homes.validHouseId('house9'),false)});
 test('unclaimed house exposes no archived layout',async()=>{const db={query:async(sql,args)=>({rows:[{active:false,layout:[{id:'private'}]}]})};assert.deepEqual(await homes.read(db,{id:'a'},{houseId:'house2'}),{houseId:'house2',unclaimed:true})});
 test('another tenant cannot read or join',async()=>{const db={query:async(sql)=>({rows:sql.includes('LEFT JOIN kekip_city_house_archive')?[{tenant_id:'b',active:true}]:[]})};await assert.rejects(homes.read(db,{id:'a'},{houseId:'house1'}),{status:403});await assert.rejects(live.permission(db,{id:'a'},null,'house1'),{status:403})});
 test('expired or stale lease cannot write',async()=>{for(const row of [{active:false,tenant_id:'a',lease_id:'x'},{active:true,tenant_id:'a',lease_id:'new'},{active:true,tenant_id:'b',lease_id:'x'}]){const c={query:async()=>({rows:[row]})};await assert.rejects(leases.activeLease(c,{id:'a'},'house1','x'),{status:403})}});

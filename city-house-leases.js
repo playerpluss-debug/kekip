@@ -1,9 +1,8 @@
 'use strict';
 const crypto=require('node:crypto'),furniture=require('./home-furniture');
-const IDS=Object.freeze(Array.from({length:8},(_,i)=>'house'+(i+1)));
+const {HOUSE_IDS:IDS,houseName,validHouseId}=require('./public/party-lab/city-personal-home');
 const WEEK_HOURS=168;
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
-const validHouseId=id=>IDS.includes(id);
 function checkId(id){if(!validHouseId(id))fail('Ev kimliği geçersiz.');return id}
 function price(){const n=Number(process.env.KEKIP_HOME_WEEKLY_PRICE_KC);return Number.isSafeInteger(n)&&n>0&&n<=1000000?n:null}
 const SCHEMA=`
@@ -11,7 +10,7 @@ CREATE TABLE IF NOT EXISTS kekip_city_house_leases (
  house_id text PRIMARY KEY, tenant_id text REFERENCES kekip_football_accounts(id) ON DELETE SET NULL,
  lease_id text, starts_at timestamptz, ends_at timestamptz
 );
-INSERT INTO kekip_city_house_leases(house_id) SELECT 'house'||n FROM generate_series(1,8) n ON CONFLICT DO NOTHING;
+INSERT INTO kekip_city_house_leases(house_id) VALUES ${IDS.map(id=>"('"+id+"')").join(',')} ON CONFLICT DO NOTHING;
 CREATE INDEX IF NOT EXISTS kekip_city_house_leases_tenant ON kekip_city_house_leases(tenant_id,ends_at);
 CREATE TABLE IF NOT EXISTS kekip_city_house_archive (
  house_id text NOT NULL REFERENCES kekip_city_house_leases(house_id),
@@ -25,11 +24,10 @@ INSERT INTO kekip_city_house_archive(house_id,account_id,revision,layout,finishe
  WHERE house_id IN ('house1','house2','house3','house4','house5','house6','house7','house8')
  ON CONFLICT DO NOTHING;
 `;
-const houseName=id=>'Konut '+id.slice(5).padStart(2,'0');
 const description='Şehirde kendine ait yaşam alanını dekore et, arkadaşlarını davet et. Süren bittiğinde düzenin arşivde saklanır.';
 async function list(db,a){const q=await db.query(`SELECT l.house_id,l.tenant_id,l.lease_id,l.ends_at,clock_timestamp() AS server_now,u.username, (l.tenant_id IS NOT NULL AND l.ends_at>clock_timestamp()) AS active, EXISTS(SELECT 1 FROM kekip_city_house_archive r WHERE r.house_id=l.house_id AND r.account_id=$1) AS archived FROM kekip_city_house_leases l LEFT JOIN kekip_football_accounts u ON u.id=l.tenant_id ORDER BY l.house_id`,[a.id]);
  const bal=await db.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[a.id]);
- return {serverNow:q.rows[0]?.server_now||new Date(),price:price(),durationHours:WEEK_HOURS,balance:Number(bal.rows[0].balance),houses:q.rows.map(r=>({houseId:r.house_id,name:houseName(r.house_id),description,available:!r.active,isMine:!!r.active&&r.tenant_id===a.id,owner:r.active?r.username:null,endsAt:r.active?r.ends_at:null,leaseId:r.active&&r.tenant_id===a.id?r.lease_id:null,archived:r.archived}))}}
+ return {serverNow:q.rows[0]?.server_now||new Date(),price:price(),durationHours:WEEK_HOURS,balance:Number(bal.rows[0].balance),houses:q.rows.filter(r=>validHouseId(r.house_id)).sort((x,y)=>IDS.indexOf(x.house_id)-IDS.indexOf(y.house_id)).map(r=>({houseId:r.house_id,name:houseName(r.house_id),description,available:!r.active,isMine:!!r.active&&r.tenant_id===a.id,owner:r.active?r.username:null,endsAt:r.active?r.ends_at:null,leaseId:r.active&&r.tenant_id===a.id?r.lease_id:null,archived:r.archived}))}}
 async function read(db,a,id){checkId(id);const q=await db.query(`SELECT l.tenant_id,l.lease_id,l.ends_at,clock_timestamp() AS server_now,(l.tenant_id IS NOT NULL AND l.ends_at>clock_timestamp()) AS active,r.revision,r.layout,r.finishes FROM kekip_city_house_leases l LEFT JOIN kekip_city_house_archive r ON r.house_id=l.house_id AND r.account_id=l.tenant_id WHERE l.house_id=$1`,[id]);const row=q.rows[0];if(!row?.active)return {houseId:id,unclaimed:true};if(row.tenant_id!==a.id)fail('Bu ev başka bir oyuncuya kiralanmış.',403);
  const homes=require('./personal-homes'),shop=await furniture.list(db,a);
  return {...shop,houseId:id,leaseId:row.lease_id,endsAt:row.ends_at,serverNow:row.server_now,canEdit:true,revision:row.revision??0,layout:row.layout?homes.reconcile(row.layout,shop.owned):homes.defaults(shop.owned),finishes:row.finishes||homes.DEFAULT_FINISHES}}
