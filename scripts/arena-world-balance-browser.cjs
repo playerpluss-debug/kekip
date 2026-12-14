@@ -27,7 +27,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:pad.x+pad.width*.5,y:pad.y+pad.height*.84}]});await until(b,1,p=>p.z>.8);await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await b.locator('.balance-jump').tap();await until(b,1,p=>!p.grounded);await b.waitForFunction(()=>document.querySelector('#balance-panel').dataset.pose==='jump',{},{timeout:10000,polling:50});await until(b,1,p=>p.grounded);
  await a.keyboard.down('d');await a.keyboard.down('Shift');await until(a,0,p=>p.status==='eliminated');await a.keyboard.up('d');await a.keyboard.up('Shift');
- await phase('results');assert.equal((await read(a)).ranking[0].slot,1);assert.equal((await read(b)).ranking[1].slot,0);assert.ok(Math.hypot((await read(a)).downhillX,(await read(a)).downhillZ)>.02);
+ await phase('results');await a.waitForFunction(()=>document.querySelector('#balance-panel').dataset.fallSpace==='world',{},{timeout:10000,polling:100});assert.equal((await read(a)).ranking[0].slot,1);assert.equal((await read(b)).ranking[1].slot,0);assert.ok(Math.hypot((await read(a)).downhillX,(await read(a)).downhillZ)>.02);
  await a.screenshot({path:'arena-world-balance-qa/results.png',timeout:60000});clock+=7001;
  for(const p of [a,b])await p.waitForFunction(()=>{const n=window.arenaWorldAudit.network;return n.round===2&&n.phase==='await-roll'&&!n.balance&&n.lastMiniGame?.kind==='balance';},{},{timeout:45000,polling:100});
  assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),[645,660]);assert.deepEqual(errors,[]);console.log('Balance: Gece/Golge, desktop and mobile, tilt, elimination, result and board return verified.');
