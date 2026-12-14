@@ -384,7 +384,7 @@ async function adminAction(db,req,action,b,options){
  if(action==='admin-audit'){
   const search=b.search===undefined?'':b.search, category=b.category===undefined?'all':b.category, page=b.page===undefined?1:b.page;
   if(typeof search!=='string'||!/^[a-z0-9_]{0,24}$/.test(search)||!['all','account','invite','chat','reward','other'].includes(category)||!Number.isSafeInteger(page)||page<1||page>1000000)fail('Geçmiş filtresi geçersiz.');
-  const group=`CASE WHEN action IN ('admin-block','admin-unblock','admin-reset','admin-revoke-sessions') THEN 'account' WHEN action IN ('invite-create','invite-revoke','admin-registration-approve','admin-registration-reject') THEN 'invite' WHEN action IN ('admin-mute','admin-unmute','admin-delete','admin-city-mute','admin-city-unmute','admin-city-delete','admin-city-kick') THEN 'chat' WHEN action LIKE 'Ödül · %' THEN 'reward' ELSE 'other' END`;
+  const group=`CASE WHEN action IN ('admin-block','admin-unblock','admin-reset','admin-revoke-sessions') THEN 'account' WHEN action IN ('invite-create','invite-revoke','admin-registration-approve','admin-registration-reject') THEN 'invite' WHEN action IN ('admin-mute','admin-unmute','admin-delete','admin-city-mute','admin-city-unmute','admin-city-delete','admin-city-kick','admin-city-announce','admin-city-warn') THEN 'chat' WHEN action LIKE 'Ödül · %' THEN 'reward' ELSE 'other' END`;
   const where=`(strpos(username,$1)>0 OR $1='') AND ($2='all' OR (${group})=$2)`;
   const count=await db.query(`SELECT count(*)::int AS total FROM kekip_admin_audit WHERE ${where}`,[search,category]);
   const total=count.rows[0].total,size=25,pages=Math.max(1,Math.ceil(total/size)),current=Math.min(page,pages);
