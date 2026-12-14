@@ -10,13 +10,15 @@
 - Çok oyunculu: sunucu doğrulamalı 3D kombin ve revision, gerçek soket ve uzak aktör testleri. Mevcut iki uzak 3D aktör sınırı korunur.
 - Son mağaza tarayıcı kontrolü: [run 138](https://github.com/playerpluss-debug/kekip/actions/runs/49255243618) başarılı. Önceki uzak kombin kontrolü: [run 134](https://github.com/playerpluss-debug/kekip/actions/runs/49252435126) başarılı. Bunlar canlı Render / gerçek hesap alışverişi doğrulaması değildir.
 
+- [Fiyatlandırma kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49262581463) başarılı. [Son saç ve mağaza kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49264406175) başarılı: 9 sunucu testi, 0 hata, tarayıcı mağaza regresyonu başarılı. Gerçek hesap veya gerçek KC işlemi yapılmadı.
+
 ## Görsel karar
 - Kullanıcı dört koleksiyonu açıkça görsel olarak onayladı (31 ürün). Önceden onaylı Gölge Kısa Kıvırcık ve Doğal Katmanlı ile toplam 33 görsel onaylı ürün.
 - Kalan 5 saçın görsel onayı bekliyor; test başarısı görsel onay değildir.
 - Hilal Toka, Turkuaz Toka ve Muhafız Rozeti yeniden modellendi; üç yeni katalog görseli aktarıldı. [Toka kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49256888830) başarılı.
 - [Son koleksiyon kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49258579748) başarılı: 31 koleksiyon ürünü, 44 gerçek görüntü, üç alternatif toka kombini, sıfır tarayıcı/shader hatası. Onaylı saç geometrileri değişmedi.
 - Ay Işığı ve Sokak Efsanesi görsel olarak daha bütünlüklü; Neon Diva'da neon detaylarının belirginliği ve Gece Muhafızı zırhının hacmi kullanıcı değerlendirmesine açık.
-- Aynı commit'teki genel oyun QA ev modülü sözdizimi hatası nedeniyle başarısız oldu. Son ev güncellemesinde ilgili sözdizimi hatası görünmüyor; genel QA tekrar doğrulanmadan canlı yayın hazır kabul edilmez.
+- Önceki ev modülü kaynaklı genel QA hatası giderildi; [fiyatlandırma sonrası genel QA](https://github.com/playerpluss-debug/kekip/actions/runs/49262581390) başarılı.
 - Ürün görselleri: public/party-lab/city-art/fashion-thumbnails/.
 - Üç toka dışında koleksiyon geometrileri korunmuştur. 31 koleksiyon ürününe görsel onay işlendi; satış bayrakları false.
 
@@ -26,7 +28,7 @@ Kullanıcı fiyatların dengeli belirlenmesini istedi. Kaynak: city-fashion-pric
 ## Yayın sırası
 1. Kullanıcı manuel Render deploy ile önizleme adayını inceler; satışlar kapalı kalır.
 2. Kalan beş saçın görsel onayı ayrı alınır. Dört koleksiyonun onayı ve 38 fiyat kaydedildi.
-3. Satış bayrakları ancak ayrı satış onayıyla değiştirilebilir. Gece saçının eski ek sunucu kilidi, onaylı kalıcı gardırop desteğiyle uyumlu biçimde ayrıca gözden geçirilir.
+3. Satış bayrakları ancak ayrı satış onayıyla değiştirilebilir. Gece saçının eski ek sunucu kilidi, gerçek gardırop stil desteğiyle değiştirildi; yedi saçın simüle edilmiş satın alma, kayıt, tekrar okuma ve çift ödeme engeli testleri geçti.
 4. Satış açmadan önce canlı hesapla alım, gardırop ve çok oyunculu görünüm kontrollü olarak doğrulanır; gerçek KC işlemi açık kullanıcı onayı gerektirir.
 5. Kullanıcının ayrı satış açılışı kararı ve manuel deploy.
 
