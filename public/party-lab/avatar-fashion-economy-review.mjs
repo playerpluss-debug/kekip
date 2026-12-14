@@ -1,5 +1,5 @@
 // Review-only planning, not live balances, purchase prices, rewards or an economy mutation.
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=24';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=25-six-collections';
 import {FACE_PRODUCTS} from './avatar-face-catalog.mjs?v=1';
 import {proposedFacePrice} from './avatar-face-price-proposal.mjs?v=1';
 export const BASELINE=Object.freeze({dailyLoginKC:10,matchDailyCapKC:100,matchRewardMinKC:5,matchRewardMaxKC:15});

@@ -11,10 +11,10 @@ export const SHOP_CATEGORIES=Object.freeze([
  {id:'accessories',name:'Aksesuar',icon:'gem'}
 ]);
 import {createFaceThumbnailQueue,faceThumbnail} from './face-thumbnail-queue.mjs?v=1';
-import {COLLECTION_PREVIEWS} from './avatar-collection-preview.mjs?v=1';
+import {COLLECTION_PREVIEWS} from './avatar-collection-preview.mjs?v=2-six-collections';
 import {NEW_COLLECTIONS} from './avatar-new-collection-catalog.mjs?v=1';
 import {FACE_PRODUCTS} from './avatar-face-catalog.mjs?v=1';
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=24';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=25-six-collections';
 const fashionCategory={hair:'hair',top:'tops',bottom:'bottoms',skirt:'bottoms',shoes:'shoes',hat:'accessories',glasses:'accessories',earrings:'accessories',clip:'accessories',neck:'accessories',gloves:'accessories'};
 export const SHOP_CATALOG=Object.freeze(COSMETIC_PRODUCTS.filter(p=>fashionCategory[p.slot]).map(p=>Object.freeze({...p,name:p.label,category:fashionCategory[p.slot],price:null,saleEnabled:false})));
 export const HOME_SHOP_CATEGORIES=Object.freeze([
@@ -228,7 +228,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   const epoch=fittingEpoch,abort=new AbortController();fittingAbort=abort;fittingLoading=true;dirty=true;
   let turntable=null;
   try{
-   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=7-new-collections');
+   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=8-six-collections');
    if(abort.signal.aborted)return;
    turntable=await createShopTurntable({character:p.character,signal:abort.signal,faceCore:p.character==='gece'});
    await turntable.selectProduct(p.id,p.set?setVariant:'hat');

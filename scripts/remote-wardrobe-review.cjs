@@ -32,6 +32,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/party-lab/remote-look-review.html');
   const {defaults}=require('../home-wardrobe');
   const g={...defaults(),hair:{style:'shortCurls',color:'silver'},face:{iris:'sapphire',shape:'almond',brow:'arch'}},n={...defaults(),hair:{style:'longNatural',color:'original'},face:{iris:'amethyst',shape:'open',brow:'soft'}},changed={...g,hair:{style:'sideSweep',color:'black'},face:{iris:'emerald',shape:'round',brow:'natural'}};
+  g.items.gloves='aviator';n.items.skirt='rose';changed.items={...g.items,gloves:'none'};
   await page.evaluate(async({g,n})=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs'),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs');
@@ -52,6 +53,7 @@ const server=http.createServer((req,res)=>{
    window.qa={view,actors,baselines,fingerprint,g,n};view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);
   },{g,n});
   await page.waitForFunction(()=>window.qa.view.getActorStatus('remote-g')==='ready'&&window.qa.view.getActorStatus('remote-n')==='ready',null,{timeout:90000});
+  assert.deepEqual(await page.evaluate(()=>({gloves:!!window.qa.actors.golge.model.getObjectByName('draft-aviator-glove-cuff-L'),skirt:!!window.qa.actors.gece.model.getObjectByName('draft-rose-skirt-0')})),{gloves:true,skirt:true});
   const initial=await page.evaluate(()=>{
    const {view,actors,baselines,fingerprint,g,n}=window.qa;
    for(let i=0;i<20;i++){view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);}
@@ -61,6 +63,7 @@ const server=http.createServer((req,res)=>{
   for(const slot of ['iris','shape','brow']){assert.notEqual(initial.gFace[slot],initial.baselineG[slot],'Gölge '+slot+' unchanged from original');assert.notEqual(initial.nFace[slot],initial.baselineN[slot],'Gece '+slot+' unchanged from original');}
   await page.evaluate(changed=>window.qa.view.prepareRemote('remote-g','golge',changed,1),changed);
   await page.waitForFunction(()=>window.qa.view.getActorStatus('remote-g')==='ready'&&window.qa.view.stats.remoteLookMounts===3,null,{timeout:90000});
+  assert.deepEqual(await page.evaluate(()=>({gloves:!!window.qa.actors.golge.model.getObjectByName('draft-aviator-glove-cuff-L'),skirt:!!window.qa.actors.gece.model.getObjectByName('draft-rose-skirt-0')})),{gloves:false,skirt:true});
   const updated=await page.evaluate(()=>({hair:!!window.qa.actors.golge.model.getObjectByName('Golge_HairCards_02'),otherReady:window.qa.view.getActorStatus('remote-n')==='ready',count:window.qa.view.actorCount,gFace:window.qa.fingerprint(window.qa.actors.golge),nFace:window.qa.fingerprint(window.qa.actors.gece),baselineG:window.qa.baselines.golge,error:window.qa.view.stats.remoteLookError||null}));
   assert.deepEqual({hair:updated.hair,otherReady:updated.otherReady,count:updated.count,error:updated.error},{hair:true,otherReady:true,count:2,error:null});
   for(const slot of ['iris','shape','brow']){assert.notEqual(updated.gFace[slot],updated.baselineG[slot],'Updated Gölge '+slot+' unchanged from original');assert.notEqual(updated.gFace[slot],initial.gFace[slot],'Updated Gölge '+slot+' unchanged from prior look');}assert.deepEqual(updated.nFace,initial.nFace,'Gece face changed with another player');

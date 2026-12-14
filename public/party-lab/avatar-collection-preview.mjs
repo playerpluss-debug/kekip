@@ -1,6 +1,6 @@
 // Presentation-only collection presets: not products, inventory grants or offers.
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=24';
-import {collectionLook} from './avatar-premium-wardrobe.mjs?v=40-clips';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=25-six-collections';
+import {collectionLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 const presets=[
  ['gece','moonlight','Ay Işığı','longNatural'],

@@ -1,5 +1,5 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=40-clips';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
 import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
 const names={
