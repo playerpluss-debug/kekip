@@ -1,12 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 43,
+  "iteration": 44,
   "scope": [
-    "purchase UI and simulated purchase entitlement checks passed",
-    "saved home outfit remount via actual city account loader on both characters",
-    "browser history restoration invalidates local and parked cached actors",
-    "existing wardrobe and color regression",
-    "production sale gate and price proposal unchanged"
+    "passed both character account wardrobe city remount and city motion QA",
+    "normalize incompatible headwear on account read and save",
+    "compare server and browser rules across 54 supported combinations",
+    "apply server-confirmed look in home fitting room",
+    "production prices and sales unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
