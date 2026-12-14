@@ -1,6 +1,6 @@
 import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=2-mobile';
 import {FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
-import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
+import {createRecipeBook} from './city-recipe-book.mjs?v=3-mobile';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const el=(t,txt,cls)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const btn=(s,fn)=>{const b=el('button',s);b.type='button';b.onclick=fn;return b};
