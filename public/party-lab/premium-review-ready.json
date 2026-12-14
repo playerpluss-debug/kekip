@@ -1,14 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 53,
+  "iteration": 54,
   "scope": [
-    "previous price and general game checks passed",
-    "match hairstyle sales eligibility to actual account wardrobe support",
-    "seven synthetic purchase/save/read/retry cases",
-    "all 38 production sales remain disabled; five pending visual approvals unchanged"
+    "separate 52 face choices from 38 priced fashion products; 6 original defaults, 46 potential cosmetic variants",
+    "character-scoped entitlement validation and backward compatible optional face field",
+    "owned face fitting tab with close-up preview and original reset",
+    "account face mounts alongside outfits for both characters and suppresses duplicate local preview",
+    "synthetic ownership, save and city return; no pricing, grants or sales changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-shop",
+  "reviewMode": "compact-wardrobe",
   "thirdStyleVisualApproval": true
 }
