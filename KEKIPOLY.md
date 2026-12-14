@@ -107,3 +107,11 @@ Cam, buz, denge ve şans oyunları tahtanın ses motorunu ve efekt kanalını pa
 ## Sekizinci paket
 
 Bağlantı kesildiğinde tahta üzerinde bağlantı durumu ve lobiye dönüş seçeneği gösteriliyor. Geçici kesintide otomatik bağlantı sürüyor. Güncel durum gelince pencere kapanıyor. Yeniden deneme düğmesi 10 saniye sonra veya sunucu bağlantıyı sonlandırınca açılıyor. Pencerenin durum geçişleri basitleştirilmiş DOM ile sınandı. Tarayıcı senaryosuna hazırlık sırasında mobil istemcinin bağlantısını kesip geri dönüşünü sınayan adım eklendi. Bu senaryo henüz tarayıcıda çalıştırılamadı.
+
+## Dokuzuncu paket · Tarayıcı QA devri
+
+14 Aralık 2026 · [GitHub Actions önceki çalıştırması](https://github.com/playerpluss-debug/kekip/actions/runs/49387341891): Chromium kurulumu başarılı; canlı tarayıcı senaryosu ilk oyuncunun `await-roll` durumunu beklerken 30 saniyelik zaman aşımıyla başarısız oldu. Mobil lobi ekran görüntüsü arşivlendi. Bu, bütünleşik maçın başarılı olduğu anlamına gelmez.
+
+İzole tarayıcı testinde lobi kurulduktan sonra sunucu saati test tarafından ilerletiliyor; yazılım tabanlı WebGL çizimi ve ekran görüntüsü süresi oyuncu kararlarını tüketmiyor. Açılış, hareket bitişi ve mini oyun geri sayımı ayrı adımlarla ilerletiliyor; başarısızlıkta istemci durumları ve ekran görüntüleri kaydediliyor. Üretim oyun süreleri, City ve ekonomi dosyaları değişmedi. Mevcut ücretsiz GitHub Actions akışına sekiz salonun masaüstü/mobil WebGL testi ve ortak görsel arşiv eklendi. Bu senaryo gerçek zamanlı animasyon kabulünün ya da gerçek oyunculu testin yerine geçmez.
+
+Yeni CI sonucunun ve ekran görüntülerinin doğrulanması gerekiyor. Tam kabul sayısı 2/13 (%15,4) olarak korunuyor. Render deploy yapılmadı.
