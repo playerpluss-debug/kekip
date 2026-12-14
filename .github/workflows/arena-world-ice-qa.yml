@@ -8,6 +8,8 @@ on:
       - test/arena-world-ice.test.mjs
       - scripts/arena-world-ice-browser.cjs
       - public/party-lab/arena-world-ice.mjs
+      - public/party-lab/arena-world-ice-effects.mjs
+      - public/party-lab/arena-world-ice-audio.mjs
       - public/party-lab/arena-world-preview.html
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-sync.mjs
