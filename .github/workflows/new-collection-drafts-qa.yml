@@ -1,0 +1,30 @@
+name: New collection draft QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/party-lab/avatar-new-collection-drafts.mjs'
+      - 'public/party-lab/new-collection-review.html'
+      - 'scripts/new-collection-drafts-review.cjs'
+      - '.github/workflows/new-collection-drafts-qa.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node scripts/new-collection-drafts-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: new-collection-drafts
+          path: premium-cosmetic-review/
+          retention-days: 7
