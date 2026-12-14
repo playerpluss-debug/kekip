@@ -1,5 +1,5 @@
 /* Cache original butcher geometry as separate room/fixture sprites, once per visit lifecycle. */
-import {createButcherInterior} from './city-butcher-interior-model.mjs?v=1';
+import {createButcherInterior} from './city-butcher-interior-model.mjs?v=2';
 const sprites=new Map();let task=null,phase='idle',error=null;
 export function status(){return {phase,error,ready:sprites.size};}
 export function prepare(){if(!task){phase='loading';task=build().then(()=>{phase='ready';}).catch(e=>{phase='failed';error=String(e.message||e);sprites.clear();console.warn('Kasap 3D',e);});}return task;}
@@ -25,7 +25,7 @@ async function build(){
   group.removeFromParent();model.root.add(group);
  }
  bake('room',model.room,new T.Vector3(0,0,0),48);
- for(const o of layout.objects){bake(o.id,model.fixtures.get(o.id),new T.Vector3(o.x,0,o.y),64);await new Promise(resolve=>setTimeout(resolve,0));}
+ for(const o of layout.objects){const fixture=model.fixtures.get(o.id),anchor=new T.Vector3(o.x,0,o.y);bake(o.id,fixture,anchor,64);if(o.kind==='butcher-npc'&&fixture.userData.blink){fixture.userData.blink(true);bake(o.id+'-blink',fixture,anchor,64);fixture.userData.blink(false);}await new Promise(resolve=>setTimeout(resolve,0));}
  }finally{
  const gs=new Set(),ms=new Set();model?.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);});for(const g of gs)g.dispose();for(const m of ms)m.dispose();r.dispose();r.forceContextLoss();
  }
