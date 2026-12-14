@@ -17,3 +17,6 @@ body.city-hud-08 #cityInventoryOpen svg{display:block;width:26px!important;heigh
 body.city-hud-08 #cityInventoryOpen::after{content:'I';position:absolute;bottom:-4px;right:-4px;background:#e8d6ff;color:#382353;border:1px solid #9b77ca;border-radius:6px;font:800 10px/15px system-ui;text-align:center;width:16px;height:16px}
 @media(max-width:600px){body.city-hud-08 #cityClockLabel{font-size:10px!important;padding:4px 6px!important;line-height:30px}body.city-hud-08 #cityAccountButton{width:36px!important;min-width:36px!important}body.city-hud-08 .hud-tools{gap:4px!important}body.city-hud-08 #cityMapToggle,body.city-hud-08 #citySettingsToggle{font-size:11px!important;padding:5px 7px!important}}
 @media(pointer:coarse){body.city-hud-08 #cityInventoryOpen::after{display:none}}
+
+body.city-hud-08 #cityClockLabel{cursor:pointer;min-height:42px!important;color:#f8efff!important;font-weight:700!important}
+body.city-hud-08 #cityClockLabel:hover{filter:brightness(1.16)}

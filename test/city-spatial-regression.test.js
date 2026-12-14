@@ -671,20 +671,14 @@ test('both piers have accessible fishing positions and the pond blocks walking',
   for(const [x,y] of outline)assert.ok(Number.isFinite(x)&&Number.isFinite(y));
 });
 
-test('cafe terrace has four accessible seats around each table',()=>{
-  const tables=byKind('cafeTable'), seats=byKind('cafeSeat');
-  assert.equal(tables.length,4);
-  assert.equal(seats.length,16);
-  for(const table of tables){
-    const group=seats.filter(s=>s.tableId===table.id);
-    assert.equal(group.length,4);
-    assert.equal(new Set(group.map(s=>Math.atan2(s.y-table.y,s.x-table.x))).size,4);
-    for(const seat of group){
-      assert.equal(seat.action,'sit');
-      assert.ok(world.free(seat.entry.x,seat.entry.y));
-      assert.ok(world.interactionApproach(seat.entry,seat));
-    }
-  }
+test('cafe terrace is removed while the cafe remains accessible',()=>{
+  assert.equal(byKind('cafeTable').length,0);
+  assert.equal(byKind('cafeSeat').length,0);
+  const cafe=world.objects.find(o=>o.id==='cafe');
+  assert.ok(cafe&&cafe.entry&&world.free(cafe.entry.x,cafe.entry.y));
+  assert.equal(world.cafeTerraceEdges.length,0);
+  assert.ok(!world.lifePlaces.some(p=>p.id==='cafe-terrace'));
+  for(let x=1;x<13;x++)for(let y=30;y<38;y++)assert.notEqual(world.surface(x+.5,y+.5),'wood-terrace');
 });
 
 test('coast seats face the sea and keep clear of the offshore lighthouse',()=>{

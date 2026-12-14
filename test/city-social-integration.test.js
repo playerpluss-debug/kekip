@@ -30,7 +30,7 @@ test('social channels preserve game-center transition and party privacy',()=>{
  assert.equal(rooms.view('a').scene,'city');
 });
 test('navigation reaches every active map destination using real collision movement',()=>{
- for(const id of ['fishing-shop','shop','games','cafe','cinema','library','townhall','park','pond','harbor','botanical','culture','north-homes','central-homes','southern-homes','neighborhood-court','cafe-terrace','pond-meadow','garden-west','garden-east']){
+ for(const id of ['fishing-shop','shop','games','cafe','cinema','library','townhall','park','pond','harbor','botanical','culture','north-homes','central-homes','southern-homes','neighborhood-court','pond-meadow','garden-west','garden-east']){
   const end=nav.destination(world,id),path=end&&nav.route(world,{x:17,y:16},end);
   assert.ok(path,id);
   for(let i=1;i<path.length;i++)assert.ok(nav.clearSegment(world,path[i-1],path[i]),id+' segment '+i);

@@ -42,7 +42,7 @@ test('all building centers block movement and every active interaction has an op
  assert.ok(buildings.length>=22);
  for(const o of buildings) assert.equal(w.free(o.x,o.y),false,o.id);
  const entries=w.objects.filter(o=>o.entry);
- assert.ok(entries.length>=24);
+ assert.deepEqual(entries.map(o=>o.id).sort(),['shop','games','cafe','pier','coast-pier','fishing-shop','aligned-bench-coast-north-0','aligned-bench-coast-north-1','aligned-bench-coast-south-0','aligned-bench-coast-south-1','butcher-shop','grocery-shop'].sort());
  for(const o of entries){
   const e=o.entry;
   assert.ok(w.free(e.x,e.y),o.id+' entry blocked');

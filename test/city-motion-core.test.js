@@ -96,3 +96,22 @@ test('same-scene snapshots share one immutable-in-practice player array per serv
  assert.equal(a.players.length,2);assert.equal(c.players.length,1);
  rooms.leave('B');assert.equal(rooms.view('A',new Map()).players.length,1);assert.equal(a.players.length,2);
 });
+
+test('city authority: seating is validated and synchronized; moving releases the bench',()=>{
+ const Regions=require('../public/party-lab/city-regions-1601');
+ const bench=world.objects.find(o=>o.kind==='bench'&&o.action==='sit');
+ assert.ok(bench);
+ const rooms=createCityRooms({roomFor:()=> 'party',now:()=>1000});
+ for(const [id,account] of [['A','a'],['B','b']])rooms.join(id,account,id,'gece',{}, {resume:{account,key:'party',scope:'party',regions:Regions.create(world),x:bench.entry.x,y:bench.entry.y}});
+ rooms.join('C','c','C');
+ assert.equal(rooms.seat('C',bench.id),false);
+ assert.equal(rooms.seat('A','invalid'),false);
+ assert.equal(rooms.seat('A',bench.id),true);
+ assert.equal(rooms.view('B').players.find(v=>v.id==='A').seat.id,bench.id);
+ assert.equal(rooms.seat('B',bench.id),false);
+ assert.equal(rooms.input('A',{seq:1,x:1,y:0,run:false}),true);
+ assert.equal(get(rooms,'A').seat,undefined);
+ assert.equal(rooms.seat('B',bench.id),true);
+ assert.equal(rooms.seat('B',null),true);
+ assert.equal(get(rooms,'B').seat,undefined);
+});

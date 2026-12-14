@@ -110,7 +110,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const w=p.regions.facade,scene=p.regions.current,station=scene==='shop-interior',target=station?w.stations?.find(v=>v.id===targetId&&v.kind==='lounge'):w.objects.find(v=>v.id===targetId&&v.kind==='bench'&&v.action==='sit');
   if(!target)return false;
   const entry=station?{x:target.x,y:target.y}:target.entry;
-  if(!entry||Math.hypot(p.x-entry.x,p.y-entry.y)>(station?.85:1.3)||!w.free(entry.x,entry.y))return false;
+  if(!entry||Math.hypot(p.x-entry.x,p.y-entry.y)>(station ? .85 : 1.3)||!w.free(entry.x,entry.y))return false;
   const probe={x:p.x,y:p.y};w.move(probe,entry.x-probe.x,entry.y-probe.y);if(Math.hypot(probe.x-entry.x,probe.y-entry.y)>1e-5)return false;
   if([...rooms.get(p.key).values()].some(a=>a!==p&&a.regions.current===scene&&a.seat?.id===targetId))return false;
   const direction=station?target.direction:target.seatStyle==='coast'?({east:'front-right',south:'front-left',north:'back-right',west:'back-left'})[target.facing]||'front-right':({east:'right',west:'back',south:'front',north:'left'})[target.facing]||'front';
