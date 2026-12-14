@@ -20,7 +20,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const own=async(p,slot)=>(await read(p)).players.find(q=>q.slot===slot);
  async function tick(ms=50){clock+=ms;await new Promise(r=>setTimeout(r,150));}
  async function until(p,slot,cond){for(let i=0;i<100;i++){if(cond(await own(p,slot)))return;await tick()}throw Error('race condition not reached: '+JSON.stringify(await own(p,slot)))}
- await phase('race');assert.equal((await read(a)).tiles.length,15);assert.ok((await read(b)).tiles.every(t=>t.state==='unknown'));assert.equal((await read(a)).route,undefined);
+ await phase('race');assert.equal((await read(a)).tiles.length,24);assert.equal((await read(a)).rows,8);assert.ok((await read(b)).tiles.every(t=>t.state==='unknown'));assert.equal((await read(a)).route,undefined);
  fs.mkdirSync('arena-world-glass-qa',{recursive:true});await a.screenshot({path:'arena-world-glass-qa/desktop.png',timeout:60000});await b.screenshot({path:'arena-world-glass-qa/mobile.png',timeout:60000});
  await a.keyboard.down('w');await until(a,0,p=>p.z<=.2);await a.keyboard.press('Space');await until(a,0,p=>!p.grounded&&p.status==='racing');await until(a,0,p=>p.z<=-2.2);await a.keyboard.up('w');
  await until(a,0,p=>p.status==='falling');assert.equal((await read(b)).tiles[0].state,'broken');assert.equal((await own(a,0)).falls,1);
