@@ -23,19 +23,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: premium-cosmetic-review
-          run-id: '49253032522'
+          run-id: '49256888830'
           github-token: ${{ github.token }}
           path: /tmp/reviewed-fashion-thumbnails
-      - name: Validate and copy only the 38 reviewed PNG files
+      - name: Validate and copy only the three reviewed clip PNG files
         run: |
           python3 - <<'PY'
           import json, pathlib, shutil, struct
           source=pathlib.Path('/tmp/reviewed-fashion-thumbnails')
           report=json.loads((source/'report.json').read_text())
-          assert report['status']=='browser_checks_passed' and report['scope']=='fashion-thumbnails' and report['count']==38
+          assert report['status']=='browser_checks_passed' and report['scope']=='premium-clip-review' and report['count']==3
           assert report['errors']==[] and report['shaderErrors']==[] and report['salesEnabled'] is False
-          ids=set(json.loads(pathlib.Path('city-fashion-price-proposal.json').read_text())['prices'])
-          assert len(ids)==38 and all(i.startswith('avatar.') and all(c.isascii() and (c.isalnum() or c=='.') for c in i) for i in ids)
+          ids={'avatar.gece.moonlight.clip','avatar.gece.neon.clip','avatar.golge.guardian.clip'}
+          assert ids <= set(json.loads(pathlib.Path('city-fashion-price-proposal.json').read_text())['prices'])
+          assert len(ids)==3 and all(i.startswith('avatar.') and all(c.isascii() and (c.isalnum() or c=='.') for c in i) for i in ids)
           manifest=json.loads((source/'fashion-thumbnails/manifest.json').read_text())
           assert {p['id'] for p in manifest['products']}==ids
           assert {p.name for p in (source/'fashion-thumbnails').glob('*.png')}=={i+'.png' for i in ids}
@@ -52,10 +53,10 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- public/party-lab/city-art/fashion-thumbnails
+          git add -- public/party-lab/city-art/fashion-thumbnails/avatar.gece.moonlight.clip.png public/party-lab/city-art/fashion-thumbnails/avatar.gece.neon.clip.png public/party-lab/city-art/fashion-thumbnails/avatar.golge.guardian.clip.png
           if git diff --cached --quiet; then exit 0; fi
           git diff --cached --name-only
-          git commit -m 'Import 38 generated 3D fashion thumbnails from verified review run'
+          git commit -m 'Refresh three redesigned 3D clip thumbnails from verified review run'
           # Other city development may update main during artifact validation.
           # Rebase only this asset commit; abort on conflicts, never force push.
           for attempt in 1 2 3 4 5; do
