@@ -1,0 +1,19 @@
+name: Arena World glass engine QA
+on:
+  push:
+    paths:
+      - arena-world-glass.js
+      - arena-world-turns.js
+      - arena-world-sync.js
+      - test/arena-world-glass.test.mjs
+      - .github/workflows/arena-world-glass-qa.yml
+  workflow_dispatch:
+jobs:
+  glass:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test test/arena-world-glass.test.mjs
