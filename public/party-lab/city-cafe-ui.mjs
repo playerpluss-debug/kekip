@@ -1,3 +1,4 @@
+import {createRecipeBook} from './city-recipe-book.mjs?v=1';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const el=(t,txt,cls)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const btn=(s,fn)=>{const b=el('button',s);b.type='button';b.onclick=fn;return b};
@@ -8,9 +9,13 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  const title=el('div'),head=el('div',null,'cf-head'),wallet=el('span','— KC','cf-wallet'),close=btn('Kapat',()=>{if(!busy)d.close()});title.append(el('span','KEKIP CITY · YEMEK SATIŞI','cf-muted'),el('h2','Kafeterya'));head.append(title,wallet,close);
  const daily=el('div','Bugünkü satış geliri','cf-muted'),state=el('div','','cf-state');state.setAttribute('role','status');const grid=el('div',null,'cf-grid'),list=el('div',null,'cf-list'),panel=el('div',null,'cf-panel');grid.append(list,panel);d.append(head,daily,state,grid);document.body.append(d);
  let data=null,selected=null,busy=false,loading=false,pending=null,confirm=false,seq=0;
+ const book=createRecipeBook({mode:'cafe'}),bookToggle=btn('Tarif Kitabı',()=>{if(!busy&&!pending)switchBook(book.root.hidden);});
+ bookToggle.setAttribute('aria-pressed','false');head.insertBefore(bookToggle,close);d.append(book.root);
+ function switchBook(show){if(show&&(busy||pending))return;grid.style.display=show?'none':'';state.style.display=show?'none':'';bookToggle.textContent=show?'Satışa dön':'Tarif Kitabı';bookToggle.setAttribute('aria-pressed',String(show));if(show)void book.show();else book.hide();}
+
  async function api(body){const r=await fetch('/api/city/production/cafe',{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});let v;try{v=await r.json()}catch{throw Error('Sunucu yanıtı alınamadı.')}if(!r.ok)throw Object.assign(Error(v.error||'Satış başarısız.'),{status:r.status});return v}
  function icon(key){const i=el('img');i.src=cityItemIcon(key)||'';i.alt='';return i}
- function render(){close.disabled=busy;list.replaceChildren();panel.replaceChildren();wallet.textContent=data?fmt(data.balance)+' KC':'— KC';daily.textContent=data?'Bugünkü toplam satış geliri · '+fmt(data.earnedToday)+' KC':'Bugünkü satış geliri';
+ function render(){close.disabled=busy;bookToggle.disabled=busy||!!pending;list.replaceChildren();panel.replaceChildren();wallet.textContent=data?fmt(data.balance)+' KC':'— KC';daily.textContent=data?'Bugünkü toplam satış geliri · '+fmt(data.earnedToday)+' KC':'Bugünkü satış geliri';
  for(const item of data?.items||[]){const b=btn('',()=>{selected=item.id;confirm=false;render()});b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(item.id===selected));const name=el('div');name.append(el('strong',item.name),el('div',item.rarity+' · '+fmt(item.price)+' KC','cf-muted'));b.append(icon(item.recipeKey),name);list.append(b)}
  if(pending){panel.append(el('p','Önceki satış yanıtı bekleniyor. Aynı işlem kimliğiyle yeniden doğrula.','cf-muted'));const b=btn(busy?'Doğrulanıyor…':'Satışı doğrula',()=>void sell());b.disabled=busy||loading;panel.append(b);return}
  const item=data?.items?.find(i=>i.id===selected);if(!item){panel.append(el('p',loading?'Yemekler yükleniyor…':'Satmak için evinde hazırladığın bir yemek gerekli.','cf-muted'),btn('Yenile',()=>void load()));return}
@@ -18,6 +23,6 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  const b=btn(busy?'Satılıyor…':!data.enabled?'Satış kapalı':confirm?'Onayla · '+fmt(item.price)+' KC':'Yemeği sat',()=>{if(!confirm){confirm=true;render();return}pending={requestId:crypto.randomUUID(),mealId:item.id,expectedPrice:item.price};void sell()});b.className='cf-sell';b.disabled=busy||loading||!data.enabled;panel.append(b)}
  async function load(message=''){const n=++seq;loading=true;state.textContent='Yemekler yükleniyor…';render();try{const v=await api();if(n!==seq||!d.open)return;data=v;if(!v.items.some(i=>i.id===selected))selected=v.items[0]?.id||null;state.textContent=message||'Evinde hazırladığın yemekleri burada satabilirsin.'}catch(e){if(n===seq)state.textContent=e.message}finally{if(n===seq){loading=false;render()}}}
  async function sell(){if(busy||!pending)return;busy=true;render();try{const v=await api(pending);if(!v.ok)throw Error('Satış doğrulanamadı.');pending=null;confirm=false;busy=false;await load(fmt(v.amount)+' KC hesabına eklendi.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render()}}
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{seq++;loading=false;onClose()});
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{switchBook(false);seq++;loading=false;onClose()});
  return {open(){if(d.open||busy||!canOpen())return false;confirm=false;data=null;d.showModal();onOpen();void load();return true},get isOpen(){return d.open}};
 }
