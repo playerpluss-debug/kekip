@@ -32,6 +32,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 
 **Paket 29 — Taç ve eşya görsel dili:** Paket 28 birim/geometri adımı başarılı, canlı tarayıcı sonucu son kontrolde sürüyor. Taç modeli açık altın çember, yükseltilmiş uçlar ve üç mücevher ile yeniden modellendi. On eşyanın sunucudan gelen itemCue değerine göre farklı renk ve hareketli efektler, taç satın alma, portal ve sandık efektleri eklendi. Başlangıç ve yinelenen snapshot eski efekti tetiklemez; azaltılmış hareket tercihinde parçacık gösterilmez. Eşya etkisi görsel amaçlıdır; oyuncu ekonomisine veya sürelerine müdahale etmez. Yeni birim ve tarayıcı doğrulaması bekliyor. Harita/atmosfer görsel kabulü açık; City/KC değişmedi, deploy yok.
 
+**Paket 30 — Zar sunumu ve açılış:** Paket 29 release QA ve geometri/birim adımı başarılı; canlı tarayıcı sonucu son kontrolde bekleniyor. Mor zarların yüzlerine ince kabartmalı çerçeve, gerçek döndürülmüş hacme göre zemin teması ve çarpışmada kısa ışık halkası eklendi. Azaltılmış hareket tercihinde zar dönüşü/sıçraması ve sonuç rozetinin hareketi azaltılır. Sunucunun 2250 ms animasyon süresi, değerleri ve çift zar desteği korunur. Açılış başlığı Taç Yarışı olarak düzeltildi; ilk ekonomi snapshot'ındaki eski ses/bildirim olayları tekrar oynatılmaz. Altı zar yüzü ve iki hareket tercihi için hedefli test eklendi, yeni test sonucu bekleniyor. Görsel kabul açık; City ve ekonomi değişmedi; deploy yok.
+
 ## Aşama takibi
 
 Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 aşamanın 2'si doğrulandı (%15,4). Kısmi çalışmalar bu orana dahil edilmedi.

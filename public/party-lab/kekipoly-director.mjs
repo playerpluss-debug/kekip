@@ -9,7 +9,7 @@ export function direct(T,scene,camera){
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
  active.rotation.x=-Math.PI/2;active.visible=false;scene.add(active);
  const bubbles=new Map(),v=new T.Vector3();
- let eventNo=0,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
+ let eventNo=null,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
  function cue(text,sound){
   clearTimeout(timeout);title.textContent=text;title.hidden=false;
   if(!reduced)title.animate([{opacity:0,transform:'translate(-50%,12px) scale(.9)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240});
@@ -49,6 +49,7 @@ export function direct(T,scene,camera){
    turnKey=s.turn;cue(mine?'SIRA SENDE!':'Sıra '+(who.name||'Oyuncu '+(who.slot+1))+' adlı oyuncuda',mine?'turn':'next');
   }
   const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you);
+  if(eco?.race&&eventNo===null)eventNo=eco.serial;
   if(eco?.race&&eventNo!==eco.serial){
    eventNo=eco.serial;
    if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
@@ -92,7 +93,7 @@ export function direct(T,scene,camera){
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);
   if(opening&&s.opening){
-   const text=who?who.name||'Oyuncu '+(slot+1):s.opening.start===null?'Oyuncular hazırlanıyor · '+s.opening.loaded+'/'+s.players.length:'Büyülü Krallık';
+   const text=who?who.name||'Oyuncu '+(slot+1):s.opening.start===null?'Oyuncular hazırlanıyor · '+s.opening.loaded+'/'+s.players.length:'KEKIPOLY · TAÇ YARIŞI';
    if(text!==lastCast){lastCast=text;cast.textContent=text;cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});audio.play(who?'enter':'welcome',1+(slot??0)*.04)}
   }
   const seat=network.getPawn(who?.slot??s.activeSlot);

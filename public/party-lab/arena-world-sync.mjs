@@ -1,6 +1,6 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=11';
-import {createBoardDice} from './arena-world-dice.mjs?v=2-royal';
+import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadBoardActor} from './arena-world-actor.mjs?v=race-gesture';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
@@ -63,7 +63,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   for(const p of tokens.values())if(p.userData.rollNumber)p.userData.rollNumber.visible=false;
   if(reveal){const p=tokens.get(m.slot);if(p){let sprite=p.userData.rollNumber;if(!sprite){const c=document.createElement('canvas');c.width=c.height=128;const texture=new T.CanvasTexture(c);sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));sprite.renderOrder=1000;p.add(sprite);p.userData.rollNumber=sprite;sprite.userData.canvas=c;}
    if(sprite.userData.value!==(m.total??m.value)){const c=sprite.userData.canvas,g=c.getContext('2d');g.clearRect(0,0,128,128);const ink=g.createRadialGradient(47,29,4,64,64,59);ink.addColorStop(0,'#9563d0');ink.addColorStop(.63,'#512c85');ink.addColorStop(1,'#23143f');g.fillStyle=ink;g.strokeStyle='#ffda8c';g.lineWidth=6;g.beginPath();g.arc(64,64,49,0,Math.PI*2);g.fill();g.stroke();g.font='900 78px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff7d9';g.fillText(String((m.total??m.value)),64,66);sprite.material.map.needsUpdate=true;sprite.userData.value=(m.total??m.value);}
-   const age=(now-m.moveAt+700)/1650,scale=.85+.25*Math.sin(Math.PI*Math.min(1,age*2));sprite.visible=true;sprite.position.set(0,p.userData.label.position.y+.7+age*.55,0);sprite.scale.set(scale,scale,scale);sprite.material.opacity=Math.min(1,age*8,(1-age)*5);}}
+   const age=(now-m.moveAt+700)/1650,scale=.85+.25*Math.sin(Math.PI*Math.min(1,age*2));sprite.visible=true;sprite.position.set(0,p.userData.label.position.y+.7+(reduceMotion?0:age*.55),0);sprite.scale.setScalar(reduceMotion?1:scale);sprite.material.opacity=Math.min(1,age*8,(1-age)*5);}}
   const local=tokens.get(state.you);
   if(state.opening){
    if(connected&&!stats.loadedSent&&state.players.every(p=>!p.appearance||actors.has(p.slot)||failed.has(p.slot))){

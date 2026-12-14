@@ -12,3 +12,6 @@ test('Crown motion is frozen for reduced motion preference',()=>{const scene=new
 
 import {crownEffect} from '../public/party-lab/crown-stage.mjs';
 test('visual cues do not replay initial or repeated snapshots; all ten item cues have a palette',()=>{assert.equal(crownEffect(null,{serial:1,itemCue:0}),null);assert.equal(crownEffect({serial:1},{serial:1,itemCue:0}),null);for(let i=0;i<10;i++){const cue=crownEffect({serial:1},{serial:2,itemCue:i,event:''});assert.ok(cue?.color);assert.ok(cue?.kind);}assert.equal(crownEffect({serial:2},{serial:3,event:'♛ Taç alındı · Yeni hedef #8'}).kind,'crown');assert.equal(crownEffect({serial:3},{serial:4,event:'Portal → 12'}).kind,'orbit');});
+
+import {createBoardDice} from '../public/party-lab/arena-world-dice.mjs';
+test('royal dice preserve all authoritative faces and do not finish early',()=>{for(const still of [false,true]){const scene=new T.Scene(),d=createBoardDice(T,scene,{still});for(let face=1;face<=6;face++){d.start(face,new T.Vector3());assert.equal(d.update(100),null);for(const t of [300,1150,1860,2240]){assert.equal(d.update(t),null);assert.ok(d.body.position.y>=.82);assert.ok(d.body.quaternion.toArray().every(Number.isFinite))}assert.equal(d.update(2350),face);assert.equal(d.topValue(),face);d.reset();assert.equal(d.root.visible,false)}d.dispose();assert.equal(scene.children.length,0)}});
