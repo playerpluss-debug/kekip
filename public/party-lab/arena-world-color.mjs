@@ -1,6 +1,6 @@
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // A shared 3D hall plus exact, unlit PNG choice surfaces for mouse/touch/keyboard.
 export function createColorHall(T,{host,choose,getPawn,getActor}){
