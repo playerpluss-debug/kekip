@@ -1,6 +1,7 @@
 /* Shared recipe book mounted inside an existing shop/kitchen dialog. */
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
-const labels={common:'Sıradan',uncommon:'Sıra dışı',rare:'Nadir',epic:'Destansı',legendary:'Efsanevi',mythic:'Mitik'};
+import {FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
+const labels=Object.fromEntries(Object.entries(FISH_RARITIES).map(([id,r])=>[id,r.label]));
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const btn=(txt,fn)=>{const b=el('button',txt);b.type='button';b.onclick=fn;return b};
 const img=(key,cls)=>{const i=el('img',null,cls);i.alt='';i.src=cityItemIcon(key)||'';return i};
