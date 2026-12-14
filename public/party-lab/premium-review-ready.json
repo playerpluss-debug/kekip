@@ -1,12 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 48,
+  "iteration": 49,
   "scope": [
-    "all 38 generated PNGs imported on latest main without overwriting concurrent changes",
-    "exact catalog ID and 256px dimension verification",
-    "unselected Gece and Gölge product card image loading",
-    "live preview, responsive layout, furniture and simulated purchase regression",
-    "production prices and sales unchanged"
+    "38 static product cards and simulated purchase review passed",
+    "clear stale preview before next character renders",
+    "hide empty categories until actual 3D products exist",
+    "retain static category crop with live thumbnail fallback",
+    "production sales and prices remain disabled"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
