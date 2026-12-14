@@ -193,7 +193,7 @@ const fs=require('node:fs/promises');
 
 
    for(const [mode,expected] of [['walk',false],['run',true]]){
-    if(await page.evaluate(()=>running)!==expected)await page.locator('#run').click();
+    if(expected)await page.keyboard.down('Shift');else await page.keyboard.up('Shift');
     for(const [dir,keys] of [['front',['ArrowDown']],['front-left',['ArrowDown','ArrowLeft']],['left',['ArrowLeft']],['back-left',['ArrowUp','ArrowLeft']],['back',['ArrowUp']],['back-right',['ArrowUp','ArrowRight']],['right',['ArrowRight']],['front-right',['ArrowDown','ArrowRight']]]){
      const start=await page.evaluate(()=>{
       // Select a collision-free neighborhood, independent of the city layout.
@@ -213,6 +213,7 @@ const fs=require('node:fs/promises');
       assert.equal(state.failed,false);assert.equal(state.finite,true);results.push({character,...state});
      }catch(e){console.log('CITY FAILURE',JSON.stringify(await page.evaluate(()=>({pos:{x:p.x,y:p.y},motion:city22State,failed:city22Failed,keys:[...keys],running,activity,hidden:document.hidden}))));await page.screenshot({path:path.join(out,'city-failure.png')});throw e;}finally{for(const key of keys)await page.keyboard.up(key);}
     }
+    await page.keyboard.up('Shift');
    }
   }
   await page.waitForFunction(()=>city22State?.mode==='idle');
@@ -237,7 +238,7 @@ const fs=require('node:fs/promises');
     await page.getByRole('button',{name:'Kapat',exact:true}).click();
    }
    for(const [mode,run] of [['walk',false],['run',true]]){
-    if(await page.evaluate(()=>running)!==run)await page.locator('#run').click();
+    if(run)await page.keyboard.down('Shift');else await page.keyboard.up('Shift');
     for(const [dir,sx,sy] of directions){
      await page.evaluate(spot=>{Object.assign(p,spot);Object.assign(cam,W.project(p.x,p.y));city22State=null;activity=null;},spot);
      const box=await page.locator('#joystick').boundingBox();

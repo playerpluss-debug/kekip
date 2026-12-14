@@ -68,7 +68,7 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#game-list .gc-card').count(),1);
    assert.equal(await page.locator('#game-list img').count(),0);
    assert.equal(await page.locator('#game-list [aria-disabled=true]').count(),0);
-   assert.equal(await page.locator('#game-list a[data-game-id=kekipoly]').getAttribute('href'),'/party-lab/arena-world-lobby.html');
+   assert.equal(await page.locator('#game-list button[data-game-id=kekipoly]').count(),1);
    assert.equal(await page.locator('#game-list strong').textContent(),'Kekipoly');
    const lobby=await page.request.get(origin+'/party-lab/arena-world-lobby.html');
    assert.ok(lobby.ok());assert.match(await lobby.text(),/<title>Kekipoly · Oda<\/title>/);
