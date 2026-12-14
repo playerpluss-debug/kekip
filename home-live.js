@@ -13,7 +13,9 @@ function cleanFrame(p){if(!p||!['gece','golge'].includes(p.kind)||!['idle','walk
 }
 const roomKey=p=>p.houseId?'city:'+p.houseId+':'+p.leaseId:p.hostId;
 function attachHomeLive(io,accounts,{isDraining=()=>false}={}){
- const nsp=io.of('/personal-home'),rooms=new Map(),members=new Map();let connections=0,sweeping=false;
+ const nsp=io.of('/personal-home'),rooms=new Map(),members=new Map(),revokedLeases=new Map();let connections=0,sweeping=false;
+ function pruneRevoked(){const t=Date.now();for(const [key,until] of revokedLeases)if(until<=t)revokedLeases.delete(key);}
+ function revokeLease(houseId,leaseId){if(!houseId||!leaseId)return;pruneRevoked();revokedLeases.set('city:'+houseId+':'+leaseId,Date.now()+60000);kick(m=>m.houseId===houseId&&m.leaseId===leaseId,'Kiralama yönetici tarafından sonlandırıldı.');}
  const publicPlayer=m=>({id:m.socket.id,name:m.name,...m.frame});
  function leave(socket,reason){const m=members.get(socket.id);if(!m)return;members.delete(socket.id);const room=rooms.get(roomKey(m));room?.delete(socket.id);socket.leave('home:'+roomKey(m));if(room&&!room.size)rooms.delete(roomKey(m));else nsp.to('home:'+roomKey(m)).emit('home:leave',{id:socket.id});if(reason)socket.emit('home:ended',{message:reason});}
  function kick(predicate,message){for(const m of [...members.values()])if(predicate(m))leave(m.socket,message)}
@@ -21,6 +23,7 @@ function attachHomeLive(io,accounts,{isDraining=()=>false}={}){
  nsp.on('connection',socket=>{connections++;let pending=false,lastJoin=0,epoch=0;
  socket.on('home:join',async(body,ack)=>{if(typeof ack!=='function')return;const now=Date.now();if(pending||now-lastJoin<1000||isDraining())return ack({ok:false,error:'Tekrar dene.'});lastJoin=now;pending=true;const request=++epoch;
  try{const a=await accounts.socketAccount(socket),db=await accounts.database(),p=await permission(db,a,body?.inviteId??null,body?.houseId??null);if(!socket.connected||request!==epoch)return;
+ pruneRevoked();if(revokedLeases.has(roomKey(p)))throw error('Kiralama sona erdi.');
  leave(socket);let room=rooms.get(roomKey(p));if(!room){if(rooms.size>=MAX_ROOMS)throw error('Ev bağlantıları dolu.');room=new Map();rooms.set(roomKey(p),room)}
  if([...room.values()].some(m=>m.accountId===a.id))throw error('Bu ev başka sekmede açık.');
  if(room.size>=MAX_PLAYERS)throw error('Ev dolu.');
@@ -38,6 +41,6 @@ function attachHomeLive(io,accounts,{isDraining=()=>false}={}){
   for(const m of members.values())if(m.accountId===account&&m.hostId===account&&!m.inviteId&&m.houseId===houseId&&m.leaseId===leaseId&&m.socket.connected&&m.frame&&Date.now()-m.last<8000&&new Date(m.endsAt).getTime()>Date.now()&&accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token)return {...m.frame};
   return null;
  }
- return {kitchenPosition,revoke(id){kick(m=>m.inviteId===id,'Ev sahibi ziyaret iznini iptal etti.')},disconnectAccount(id){kick(m=>m.accountId===id||m.hostId===id,'Ev bağlantısı kapatıldı.')},disconnectSession(token){kick(m=>accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token,'Oturum sona erdi.')},close(){clearInterval(timer);kick(()=>true,'Ev bağlantısı kapatıldı.')}};
+ return {kitchenPosition,revokeLease,revoke(id){kick(m=>m.inviteId===id,'Ev sahibi ziyaret iznini iptal etti.')},disconnectAccount(id){kick(m=>m.accountId===id||m.hostId===id,'Ev bağlantısı kapatıldı.')},disconnectSession(token){kick(m=>accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token,'Oturum sona erdi.')},close(){clearInterval(timer);revokedLeases.clear();kick(()=>true,'Ev bağlantısı kapatıldı.')}};
 }
 module.exports={cleanFrame,permission,attachHomeLive,MAX_PLAYERS};
