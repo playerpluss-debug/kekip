@@ -1,6 +1,6 @@
 import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=1';
 import {FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
-import {createRecipeBook} from './city-recipe-book.mjs?v=1';
+import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const el=(t,txt,cls)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const button=(s,fn)=>{const b=el('button',s);b.type='button';b.onclick=fn;return b};
@@ -26,7 +26,7 @@ export function createKitchenUI({context,canOpen,onClose=()=>{}}){
  panel.append(el('span','Yemek hazırlanırken bir balık dilimi ve listedeki malzemeler kullanılır.','hk-muted'));
  const cook=button(busy?'Hazırlanıyor…':pending?'İşlemi doğrula':!data.enabled?'Üretim kapalı':!ready?'Malzemeler eksik':'Yemeği hazırla',()=>void produce());cook.className='hk-buy';cook.disabled=busy||loading||(!pending&&(!ready||!data.enabled));panel.append(cook);
  }
- async function load(message=''){const n=++seq;loading=true;markTradeStatus(state,'Mutfak yükleniyor…');render();try{const v=await api('quote',context());if(n!==seq||!d.open)return;data=v;if(!v.recipes.some(x=>x.key===recipe))recipe=v.recipes[0]?.key;markTradeStatus(state,message||'Tarifini ve balık dilimini seç.',message?'success':'info')}catch(e){if(n===seq)markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error')}finally{if(n===seq){loading=false;render()}}}
+ async function load(message=''){const n=++seq;loading=true;markTradeStatus(state,'Mutfak yükleniyor…');render();try{const v=await api('quote',context());if(n!==seq||!d.open)return;data=v;if(!v.recipes.some(x=>x.key===recipe))recipe=v.recipes[0]?.key;markTradeStatus(state,message||'Tarifini ve balık dilimini seç.',message?'success':'info')}catch(e){if(n===seq){data=null;markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error')}}finally{if(n===seq){loading=false;render()}}}
  async function produce(){if(busy||!d.open)return;busy=true;if(!pending)pending={...context(),requestId:crypto.randomUUID(),recipeKey:recipe,fishId:fish};render();try{const r=await api('cook',pending);if(!r.ok)throw Error('Üretim doğrulanamadı.');pending=null;busy=false;await load(r.name+' envanterine eklendi. Kafeteryada satabilirsin.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error');render()}}
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{switchBook(false);seq++;loading=false;onClose()});
  return {open(){if(d.open||busy||!canOpen())return false;if(!pending){data=null;recipe=null;fish=null}d.showModal();void load();return true},get busy(){return busy},get isOpen(){return d.open}};
