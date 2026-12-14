@@ -1,4 +1,4 @@
-import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=1';
+import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=2-mobile';
 import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
 /* KEKIP Bakkal — server-priced purchase dialog. */
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
@@ -17,16 +17,16 @@ export function createGroceryUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},r
  const head=node('div','gr-head'),title=node('div'),wallet=node('div','gr-wallet','— KC'),close=button('Kapat',()=>{if(!busy)d.close();});title.append(node('div','gr-muted','KEKIP CITY · MUTFAK'),node('h2','','Mahalle bakkalı'));head.append(title,wallet,close);
  const state=node('div','gr-state');state.setAttribute('role','status');state.setAttribute('aria-live','polite');const grid=node('div','gr-grid'),list=node('div','gr-items'),panel=node('div','gr-panel');grid.append(list,panel);d.append(head,state,grid);document.body.append(d);
  let quote=null,selected=null,qty=1,confirm=false,busy=false,loading=false,seq=0,pending=null;
- const book=createRecipeBook({mode:'grocery',onIngredient:(id,n)=>{selected=id;qty=Math.max(1,Math.min(100,n));confirm=false;switchBook(false);void load('Eksik malzeme seçildi. Satın almayı onaylayabilirsin.');}}),bookToggle=button('Tarif Kitabı',()=>{if(!busy&&!pending)switchBook(book.root.hidden);});
+ const book=createRecipeBook({mode:'grocery',onIngredient:(id,n)=>{selected=id;qty=Math.max(1,Math.min(100,n));confirm=false;switchBook(false);chrome.showDetail();void load('Eksik malzeme seçildi. Satın almayı onaylayabilirsin.');}}),bookToggle=button('Tarif Kitabı',()=>{if(!busy&&!pending)switchBook(book.root.hidden);});
  bookToggle.setAttribute('aria-pressed','false');head.insertBefore(bookToggle,close);d.append(book.root);
  const chrome=mountTradeChrome(d,{head,title,wallet,close,grid,list,panel,state,kicker:'BAKKAL · MUTFAK MALZEMELERİ',bookToggle,mainLabel:'Alışveriş',onMain:()=>{if(!book.root.hidden)switchBook(false)},onBook:()=>{if(book.root.hidden&&!busy&&!pending)switchBook(true)}});chrome.setBook(false);
  function switchBook(show){if(show&&(busy||pending))return;grid.style.display=show?'none':'';state.style.display=show?'none':'';chrome.setBook(show);if(show)void book.show();else book.hide();}
 
  function icon(key){const o=node('div','gr-icon'),src=cityItemIcon(key);if(src){const i=node('img');i.src=src;i.alt='';o.append(i);}else o.textContent=emoji[key]||'◇';return o;}
  function render(){wallet.textContent=quote?fmt(quote.balance)+' KC':'— KC';list.replaceChildren();panel.replaceChildren();close.disabled=busy;chrome.setBusy(busy||!!pending);
- for(const item of quote?.items||[]){const b=button('',()=>{selected=item.key;qty=1;confirm=false;render();});b.className='gr-item';b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(selected===item.key));const info=node('div');info.append(node('strong','',item.name),node('div','gr-muted',fmt(item.price)+' KC · '+fmt(item.owned)+' sende'));b.append(icon(item.key),info);list.append(b);}
- if(pending){const b=button(busy?'Doğrulanıyor…':'İşlemi yeniden doğrula',()=>void purchase(null));b.className='gr-buy';b.disabled=busy||loading;panel.append(node('p','gr-muted','Önceki alışverişi aynı işlem kimliğiyle doğrula.'),b);return;}
- const item=quote?.items?.find(x=>x.key===selected);if(!item){panel.append(node('p','gr-muted',loading?'Ürünler yükleniyor…':'Bir malzeme seç.'),button('Yenile',()=>load()));return;}
+ for(const item of quote?.items||[]){const b=button('',()=>{selected=item.key;qty=1;confirm=false;render();chrome.showDetail();});b.className='gr-item';b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(selected===item.key));const info=node('div');info.append(node('strong','',item.name),node('div','gr-muted',fmt(item.price)+' KC · '+fmt(item.owned)+' sende'));b.append(icon(item.key),info);list.append(b);}
+ if(pending){chrome.showDetail();const b=button(busy?'Doğrulanıyor…':'İşlemi yeniden doğrula',()=>void purchase(null));b.className='gr-buy';b.disabled=busy||loading;panel.append(node('p','gr-muted','Önceki alışverişi aynı işlem kimliğiyle doğrula.'),b);return;}
+ const item=quote?.items?.find(x=>x.key===selected);if(!item){if(!loading){list.append(node('p','kt-empty','Ürün bulunamadı.'),button('Yenile',()=>void load()));}panel.append(node('p','gr-muted',loading?'Ürünler yükleniyor…':'Bir malzeme seç.'),button('Yenile',()=>load()));return;}
  panel.append(icon(item.key),node('strong','',item.name));const total=item.price*qty;
  const q=node('div','gr-qty'),minus=button('−',()=>{qty=Math.max(1,qty-1);confirm=false;render();}),plus=button('+',()=>{qty=Math.min(100,qty+1);confirm=false;render();});minus.disabled=busy||!!pending||qty<=1;plus.disabled=busy||!!pending||qty>=100;q.append(minus,node('strong','',fmt(qty)),plus);const row=node('div','gr-row');row.append(node('span','','Adet'),q);panel.append(row);
  for(const [label,value] of [['Birim fiyat',fmt(item.price)+' KC'],['Envanterde',fmt(item.owned)+' adet'],['Ödenecek toplam',fmt(total)+' KC']]){const r=node('div','gr-line');r.append(node('span','',label),node('strong','',value));panel.append(r);}
@@ -38,5 +38,5 @@ export function createGroceryUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},r
  let workOnClose=false;
  function successfulWork(){workOnClose=true;globalThis.CityGroceryInterior?.play('work');}
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{if(workOnClose){workOnClose=false;globalThis.CityGroceryInterior?.play('work');}switchBook(false);seq++;loading=false;onClose();});
- return {open(){if(d.open||busy||!canOpen())return false;if(!pending){selected=null;qty=1;confirm=false;quote=null;}d.showModal();onOpen();void load();return true;},get isOpen(){return d.open;}};
+ return {open(){if(d.open||busy||!canOpen())return false;if(!pending){selected=null;qty=1;confirm=false;quote=null;}d.showModal();chrome.reset();if(pending)chrome.showDetail();onOpen();void load();return true;},get isOpen(){return d.open;}};
 }
