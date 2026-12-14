@@ -1,8 +1,8 @@
 // Isolated review-only geometry. No product registration, purchase, or inventory writes.
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 import {measureHead,measureEarAttachments} from './avatar-head-measurements.mjs?v=2';
-import {mountAviatorLimbs} from './avatar-aviator-limbs.mjs?v=2';
-import {mountCollectionSkinShell} from './avatar-collection-skin-shell.mjs?v=2';
+import {mountAviatorLimbs} from './avatar-aviator-limbs.mjs?v=3';
+import {mountCollectionSkinShell} from './avatar-collection-skin-shell.mjs?v=3';
 import {mountPremiumJacket} from './avatar-premium-jackets.mjs?v=draft-rose-aviator1';
 export const DRAFTS=Object.freeze({
  rose:Object.freeze({character:'gece',label:'Gül Bahçesi',hair:'longNatural',slots:Object.freeze(['top','skirt','shoes','clip','earrings','neck'])}),
@@ -50,12 +50,12 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
  function skirt(){
   const pants=resolvePremiumGarment(model,'Pants_continuous_hips_legs');const originalMaterial=pants.material;const ivory=mat(0xead8c9,.85);pants.material=ivory;restores.push(()=>{if(pants.material===ivory)pants.material=originalMaterial;});const source=pants.geometry;source.computeBoundingBox();const b=source.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis'),vertices=source.getAttribute('position'),skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');if(pelvis<0)throw Error('Missing skirt pelvis');
   for(let layer=0;layer<2;layer++){
-   const pos=[],colors=[],joints=[],weights=[],indices=[],rings=18,seg=72,waist=b.max.y-s.y*.045,len=s.y*(layer?.66:.59);
-   for(let j=0;j<=rings;j++)for(let k=0;k<=seg;k++){const t=j/rings,a=k/seg*Math.PI*2,fold=Math.cos(a*10),flare=1+.59*t*t+(layer?0:.065);
+   const pos=[],colors=[],joints=[],weights=[],indices=[],rings=28,seg=108,waist=b.max.y-s.y*.045,len=s.y*(layer?.66:.59);
+   for(let j=0;j<=rings;j++)for(let k=0;k<=seg;k++){const t=j/rings,a=k/seg*Math.PI*2,fold=Math.cos(a*10),flare=1+.77*t*t+(layer?0:.075);
     const rx=s.x*.53*flare*(1+.08*t*fold),rz=s.z*.57*flare*(1+.08*t*fold);
     pos.push(c.x+rx*Math.cos(a),waist-len*t-s.y*.035*Math.sin(a)*t*t,c.z+rz*Math.sin(a));
     const color=(layer?palette[0]:palette[2]).clone();color.lerp(layer?palette[1]:palette[3],Math.max(.16*t*(1+fold),j===rings?.65:0));
-    if(!layer&&t>.67){const vine=.74+.04*Math.sin(a*5),line=Math.exp(-((t-vine)**2)/.00055);color.lerp(palette[3],line*.78);const bloom=Math.pow(Math.max(0,Math.cos(a*5)),10)*Math.exp(-((t-.83)**2)/.004);color.lerp(palette[0],bloom*.87);}
+    if(!layer&&t>.67){const vine=.74+.04*Math.sin(a*5),line=Math.exp(-((t-vine)**2)/.00055);color.lerp(palette[3],line*.78);const bloom=Math.pow(Math.max(0,Math.cos(a*6)),5)*Math.exp(-((t-.81)**2)/.005);const leaf=Math.pow(Math.max(0,Math.cos(a*6+.70)),12)*Math.exp(-((t-.74)**2)/.002);color.lerp(palette[4],leaf*.76);color.lerp(palette[0],bloom*.93);if(t>.95)color.lerp(palette[3],.74);}
     colors.push(color.r,color.g,color.b);
     const [xx,yy,zz]=pos.slice(-3);let nearest=0,best=Infinity;for(let n=0;n<vertices.count;n++){const d=(vertices.getX(n)-xx)**2+(vertices.getY(n)-yy)**2+(vertices.getZ(n)-zz)**2;if(d<best){nearest=n;best=d;}}
     const mix=t*.34,blend=new Map([[pelvis,1-mix]]);for(let w=0;w<4;w++){const n=skin.getComponent(nearest,w);blend.set(n,(blend.get(n)||0)+mix*weight.getComponent(nearest,w));}const top=[...blend].sort((a,b)=>b[1]-a[1]).slice(0,4);while(top.length<4)top.push([0,0]);const total=top.reduce((sum,v)=>sum+v[1],0)||1;joints.push(...top.map(v=>v[0]));weights.push(...top.map(v=>v[1]/total));
@@ -81,9 +81,9 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
   }
  }
  function neck(){const anchor=model.getObjectByName('neck'),shirt=resolvePremiumGarment(model,rose?'Top_continuous_sleeves':'Base_tee');if(!anchor?.isBone)throw Error('Missing neck anchor');model.updateWorldMatrix(true,true);shirt.geometry.computeBoundingBox();const b=shirt.geometry.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),root=group(anchor,anchor.matrixWorld.clone().invert().multiply(shirt.matrixWorld),'neck');
-  const y=b.max.y-s.y*.10,rx=s.x*.145,rz=s.z*.36,curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return new T.Vector3(c.x+rx*Math.cos(a),y-(rose?s.y*.065:0)*Math.max(0,Math.sin(a)),c.z+rz*Math.sin(a));}),true);
-  add(root,new T.TubeGeometry(curve,48,rose?s.y*.009:s.y*.055,10,true),rose?metal:cream);
-  if(rose)flower(root,c.x,y-s.y*.075,c.z+rz,s.y*.034);else{for(const sign of [-1,1]){const g=new T.PlaneGeometry(s.x*.105,s.y*(sign===1?.31:.23),12,16),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const x=p.getX(i),yy=p.getY(i);p.setZ(i,s.z*(.025+.025*Math.cos(x/(s.x*.105)*Math.PI*3)+.04*Math.sin(yy/s.y*8)));}g.computeVertexNormals();const fabric=own(cream.clone());fabric.side=T.DoubleSide;const tail=add(root,g,fabric,c.x+sign*s.x*.046,y-s.y*(sign===1?.16:.12),c.z+rz+s.z*.04);tail.rotation.z=sign*.14;}}
+  const y=b.max.y-s.y*(rose?.10:.045),rx=s.x*(rose?.145:.19),rz=s.z*(rose?.48:.66),curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return new T.Vector3(c.x+rx*Math.cos(a),y-(rose?s.y*.065:0)*Math.max(0,Math.sin(a)),c.z+rz*Math.sin(a));}),true);
+  add(root,new T.TubeGeometry(curve,48,rose?s.y*.013:s.y*.065,10,true),rose?metal:cream);
+  if(rose)flower(root,c.x,y-s.y*.075,c.z+rz+s.z*.07,s.y*.042);else{for(const sign of [-1,1]){const g=new T.PlaneGeometry(s.x*.105,s.y*(sign===1?.31:.23),12,16),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const x=p.getX(i),yy=p.getY(i);p.setZ(i,s.z*(.025+.025*Math.cos(x/(s.x*.105)*Math.PI*3)+.04*Math.sin(yy/s.y*8)));}g.computeVertexNormals();const fabric=own(cream.clone());fabric.side=T.DoubleSide;const tail=add(root,g,fabric,c.x+sign*s.x*.046,y-s.y*(sign===1?.16:.12),c.z+rz+s.z*.20);tail.rotation.z=sign*.14;}}
  }
  try{if(slots.includes('top')){garment(rose?'Top_continuous_sleeves':'Base_tee','top');extras.push(mountPremiumJacket(T,model,ch,id));}if(slots.includes('bottom'))garment('Base_shorts','bottom');if(slots.includes('shoes'))for(const name of rose?['Shoe_L','Shoe_R']:['L_shoe','R_shoe'])garment(name,'shoe');if(slots.includes('skirt'))skirt();if(slots.some(s=>['clip','earrings','glasses'].includes(s)))headAccessories();if(slots.includes('neck'))neck();if(slots.includes('top')||(!rose&&slots.includes('bottom')))extras.push(mountCollectionSkinShell(T,model,ch,{sleeves:slots.includes('top'),trousers:!rose&&slots.includes('bottom'),boots:!rose&&slots.includes('shoes')}));if(!rose&&slots.some(s=>['bottom','shoes','gloves'].includes(s)))extras.push(mountAviatorLimbs(T,model,{trousers:slots.includes('bottom'),boots:slots.includes('shoes'),gloves:slots.includes('gloves')}));return {dispose};}catch(e){dispose();throw e;}
 }
