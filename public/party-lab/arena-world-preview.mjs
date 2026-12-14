@@ -1,4 +1,4 @@
-import {createLengthHall} from './arena-world-length.mjs?v=1';
+import {createLengthHall} from './arena-world-length.mjs?v=2';
 import {createColorHall} from './arena-world-color.mjs?v=7';
 import {createReflexHall} from './arena-world-reflex.mjs?v=10';
 import {createPropertyView} from './arena-world-property-view.mjs?v=2';
