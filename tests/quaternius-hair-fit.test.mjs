@@ -5,11 +5,12 @@ assert.deepEqual(interpolateCrownBand(bands,-1),bands[0]);
 assert.deepEqual(interpolateCrownBand(bands,1),bands[4]);
 assert.deepEqual(interpolateCrownBand(bands,.25),bands[2]);
 assert.deepEqual(interpolateCrownBand(bands,.375),[2.5,3.5,4.5,5.5]);
-assert.deepEqual(Object.values(HAIR_CATALOG).map(x=>x.character),['gece','gece','golge']);
+assert.deepEqual(Object.values(HAIR_CATALOG).map(x=>x.character).sort(),[...Array(6).fill('gece'),...Array(3).fill('golge')]);
 console.log('Hair crown interpolation and character catalog verified');
 
-assert.deepEqual(Object.keys(HAIR_FIT_PRESETS),Object.keys(HAIR_CATALOG));
-for(const id of Object.keys(HAIR_CATALOG)){
+assert.deepEqual(Object.keys(HAIR_FIT_PRESETS),['long','buns','parted']);
+for(const [id,style] of Object.entries(HAIR_CATALOG))if(!style.archived){assert.ok(style.visualApproved&&style.fitTag);assert.deepEqual(defaultHairFit(id),defaultHairFit('none'))}
+for(const id of Object.keys(HAIR_FIT_PRESETS)){
  const v=defaultHairFit(id);
  assert.ok([v.width,v.height,v.depth].every(n=>n>=.75&&n<=1.35));
  assert.ok([v.lift,v.forward].every(n=>Math.abs(n)<=.35));

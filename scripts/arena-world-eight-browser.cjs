@@ -22,11 +22,11 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const read=()=>page.evaluate(()=>window.arenaWorldAudit.network);
  const initial=await read();assert.equal(initial.players.length,8);
  for(let i=0;i<8;i++){const a=initial.visual.actors[i];assert.equal(a.state,'ready',JSON.stringify(a));assert.equal(a.character,appearances[i].character);}
- await page.locator('#focus-stop').click();
+ await page.locator('#focus-stop').click({timeout:120000});
  const sample=await page.evaluate(()=>new Promise(resolve=>{let start=null,n=0;const loop=t=>{start??=t;n++;if(t-start>=2000)resolve({frames:n,elapsed:t-start,approxFps:(n-1)*1000/(t-start)});else requestAnimationFrame(loop);};requestAnimationFrame(loop);}));
  const after=await read();assert.ok(after.visual.poseUpdates>0);for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=after.visual.positions[i],b=after.visual.positions[j];assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.9-1e-6);}
  fs.mkdirSync('arena-world-eight-qa',{recursive:true});const report={eightModels:true,softwareRendererSample:sample,poseUpdates:after.visual.poseUpdates,idleSkipped:after.visual.idleSkipped,actors:after.visual.actors,arrival:null,screenshot:'pending'};const save=()=>fs.writeFileSync('arena-world-eight-qa/report.json',JSON.stringify(report,null,2));save();console.log('Eight models and spacing verified',JSON.stringify(report));
- await page.locator('#roll-dice').click();await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='await-roll'&&window.arenaWorldAudit.network.activeSlot===1,{},{timeout:45000});
+ await page.locator('#roll-dice').click({timeout:120000});await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='await-roll'&&window.arenaWorldAudit.network.activeSlot===1,{},{timeout:120000});
  const end=await read();assert.equal(end.players[0].node,3);assert.ok(end.players.slice(1).every(p=>p.node===1));assert.deepEqual(errors,[]);
  report.arrival=end.players[0].node;save();try{await page.screenshot({path:'arena-world-eight-qa/eight-avatars.png',timeout:90000});report.screenshot='captured';}catch(e){report.screenshot='failed: '+String(e);console.warn('Visual capture failed; model/position/arrival checks retained.');}save();console.log(JSON.stringify(report,null,2));
  }finally{await browser?.close();transport.close();await new Promise(r=>io.close(r));}

@@ -37,9 +37,9 @@ export function createCityFishing(actor,dataset){
  if(!original?.isBone)throw Error('Fishing root missing');
  actor.avatar.updateWorldMatrix(true,true);
  const avatar=new T.Group(),normalization=new T.Group();avatar.add(normalization);
- actor.avatar.matrixWorld.clone().invert().multiply(original.parent.matrixWorld).decompose(normalization.position,normalization.quaternion,normalization.scale);
+ (actor.fishingBind?.local ?? actor.avatar.matrixWorld.clone().invert().multiply(original.parent.matrixWorld)).decompose(normalization.position,normalization.quaternion,normalization.scale);
  const bones=[],byName=new Map(),reverse=new Map(Object.entries(aliases).map(([a,b])=>[b,a]));
- function clone(src,parent){const b=new T.Bone();b.name=reverse.get(src.name)??src.name;b.position.copy(src.position);b.quaternion.copy(src.quaternion);b.scale.copy(src.scale);parent.add(b);bones.push(b);byName.set(src.name,b);for(const child of src.children)if(child.isBone)clone(child,b);return b;}
+ function clone(src,parent){const b=new T.Bone();b.name=reverse.get(src.name)??src.name;const pose=actor.fishingBind?.poses.get(src)??src;b.position.copy(pose.position);b.quaternion.copy(pose.quaternion);b.scale.copy(pose.scale);parent.add(b);bones.push(b);byName.set(src.name,b);for(const child of src.children)if(child.isBone)clone(child,b);return b;}
  const root=clone(original,normalization);avatar.updateMatrixWorld(true);
  if(bones.length!==expected||Object.values(aliases).some(n=>!byName.has(n)))throw Error('Unexpected fishing skeleton');
  const targets=Object.values(aliases).filter(n=>n!=='root').map(name=>({name,b:actor.model.getObjectByName(name),src:byName.get(name)}));

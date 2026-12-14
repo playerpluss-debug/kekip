@@ -3780,6 +3780,9 @@ const groceryPlacementReport=(()=>{
  const removedBeds=[];for(let i=landscapeBeds.length-1;i>=0;i--)if(overlap(landscapeBeds[i],.22)){removedBeds.push(landscapeBeds[i].id);landscapeBeds.splice(i,1);}
  addParcel({id:'lot-'+o.id,buildingId:o.id,district:districtAt(o.x,o.y),use:'commercial',status:'occupied',...footprint(o,.10),front:{facing:o.facing,door:{...door},road,approach:route}});
  // Grocery entrance shares its authoritative commercial doorway.
+ // Keep the existing avenue light clear of the door and its approach.
+ const lamp=objects.find(v=>v.id==='paired-lamp-avenue-5-34--1');
+ if(lamp)lamp.y=32;
  o.action='groceryShop';o.entry={...door};rebuildSpatial();
  return {placed:true,id:o.id,door,road,bodyBlocked:!free(o.x,o.y),doorFree:free(door.x,door.y),roadConnected:route.every(p=>free(p.x,p.y)),removedBeds};
 })();

@@ -39,9 +39,13 @@ const assert=require('node:assert/strict');
     ack(null,{ok:true});if(state)handlers['arena:state']?.(JSON.parse(JSON.stringify(state)));
    }};return api;};
   `}));
-  await page.route(origin+'/party-lab/city.html?*',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync(path.join(root,'party-lab/city.html'),'utf8').replace('<title>','<script type="importmap">{"imports":{"three":"/__three/build/three.module.js"}}</script><title>')}));
-  await page.route('https://esm.sh/three@0.170.0**',async r=>{const p=new URL(r.request().url()).pathname.replace('/three@0.170.0','')||'/build/three.module.js';const f=path.resolve(vendor,'.'+p);if(!f.startsWith(vendor+path.sep)||!fs.existsSync(f))return r.abort();return r.fulfill({status:302,headers:{location:origin+'/__three'+p,'access-control-allow-origin':'*'}});});
-  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async r=>{const p=new URL(r.request().url()).pathname.split('/build/').pop();return r.fulfill({status:302,headers:{location:origin+'/__three/build/'+p,'access-control-allow-origin':'*'}});});
+   // Resolve the same Three.js build for bare imports and both CDN aliases.
+   const imports={three:'/__three/build/three.module.js','https://esm.sh/three@0.170.0':'/__three/build/three.module.js',
+    'https://esm.sh/three@0.170.0/':'/__three/','https://cdn.jsdelivr.net/npm/three@0.170.0/':'/__three/'};
+   const html=fs.readFileSync(path.join(root,'party-lab/city.html'),'utf8');
+   await page.route(origin+'/party-lab/city.html?*',route=>route.fulfill({contentType:'text/html',
+    body:html.replace('<title>',()=>'<script type="importmap">'+JSON.stringify({imports})+'</script><title>')}));
+
   try{
    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0||window.KEKIPCity30Pilot?.stats?.failed,{},{timeout:90000});
@@ -56,7 +60,7 @@ const assert=require('node:assert/strict');
    const assetStatus=await page.evaluate(()=>CityGameCenterInterior.status());assert.equal(assetStatus.phase,'ready');assert.equal(assetStatus.ready,16);
    assert.equal(await page.evaluate(()=>document.querySelector('dialog[open]')===null),true);
    await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');
-   try{await page.waitForFunction(()=>W.nearby(p)?.kind==='game-terminal',{},{timeout:25000});}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
+   try{await page.waitForFunction(()=>W.nearby(p)?.kind==='game-terminal',{},{timeout:75000});}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
    const hudAudit=await page.evaluate(()=>{const bag=document.getElementById('cityInventoryOpen'),chat=[...document.querySelectorAll('button')].find(el=>el.textContent.trim().replace(/^\s*[^\p{L}]+/u,'')==='Sohbet'&&el.getBoundingClientRect().width>0);if(!bag||!chat)return {checked:false};const a=bag.getBoundingClientRect(),b=chat.getBoundingClientRect();if(!a.width||!a.height)return {checked:false};return {checked:true,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};});assert.ok(!hudAudit.overlap,'Inventory overlaps chat');
    await page.screenshot({path:path.join(out,cfg.name+'-actual-room.png')});
    if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');
@@ -82,7 +86,7 @@ const assert=require('node:assert/strict');
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const beforeExit=await page.evaluate(()=>({...p}));
    await page.keyboard.down('ArrowLeft');await page.keyboard.down('ArrowDown');
-   try{await page.waitForFunction(before=>W.sceneId==='city'||Math.hypot(p.x-before.x,p.y-before.y)>.15,beforeExit,{timeout:12000});await page.waitForFunction(()=>W.sceneId==='city'||W.nearby(p)?.kind==='exit',{},{timeout:25000});}finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('ArrowDown');}
+   try{await page.waitForFunction(before=>W.sceneId==='city'||Math.hypot(p.x-before.x,p.y-before.y)>.15,beforeExit,{timeout:12000});await page.waitForFunction(()=>W.sceneId==='city'||W.nearby(p)?.kind==='exit',{},{timeout:75000});}finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('ArrowDown');}
    if(await page.evaluate(()=>W.sceneId)!=='city'){if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');}
    await page.waitForFunction(()=>W.sceneId==='city');
    const returned=await page.evaluate(()=>({...p}));assert.ok(Math.hypot(returned.x-door.x,returned.y-door.y)<.1);

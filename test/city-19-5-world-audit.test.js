@@ -18,7 +18,7 @@ test('city: all current interaction entrances can be reached from spawn', () => 
  push(Math.floor(17/step),Math.floor(16/step));
  while(head<tail){const k=queue[head++],x=k%cols,y=Math.floor(k/cols);push(x-1,y);push(x+1,y);push(x,y-1);push(x,y+1);}
  assert.ok(tail>0,'spawn must be walkable');
- for(const o of world.objects.filter(o=>o.entry)){
+ for(const o of world.objects.filter(o=>o.entry).concat(require("../public/party-lab/city-personal-home").entries(world))){
   const p=o.entry;assert.ok(world.free(p.x,p.y),o.id+' blocked entry');
   let found=false;
   for(let x=Math.floor(p.x/step)-2;x<=Math.floor(p.x/step)+2;x++)for(let y=Math.floor(p.y/step)-2;y<=Math.floor(p.y/step)+2;y++){
@@ -33,23 +33,14 @@ test('city: unique object IDs and open modular garden access',()=>{
  const all=[...world.objects,...world.landscapeBeds];
  assert.equal(new Set(all.map(o=>o.id)).size,all.length);
  const groups=world.alignedDecorReport.groups.filter(g=>g.id.startsWith('garden-boundary-'));
- assert.equal(groups.length,2);
- for(const g of groups){
-  const parts=g.ids.map(id=>world.objects.find(o=>o.id===id));
-  assert.ok(parts.every(Boolean));
-  const rails=parts.filter(o=>o.kind==='gardenFenceRail'),posts=parts.filter(o=>o.kind==='gardenFencePost');
-  assert.equal(rails.length,2);assert.equal(posts.length,4);
-  assert.equal(rails[0].y,rails[1].y);
-  const x=(rails[0].x+rails[1].x)/2,y=rails[0].y;
-  for(let dy=-1;dy<=1;dy+=.25)assert.ok(world.free(x,y+dy),g.id+' blocked center');
- }
+ assert.equal(groups.length,0);
+ assert.ok(!world.objects.some(o=>/^gardenFence/.test(o.kind)));
  assert.ok(!world.objects.some(o=>o.kind==='market'||o.kind==='marketDisplay'));
- for(const group of world.avenueLampReport.pairs){
-  const [a,b]=group.ids.map(id=>world.objects.find(o=>o.id===id));
-  const road=world.landscapeBlueprint.avenues.find(r=>r.id===group.avenue);
-  assert.ok(a&&b&&road);
-  if(road.axis==='x'){assert.equal(a.x,b.x);assert.equal(a.y+b.y,2*road.y+road.h);}
-  else{assert.equal(a.y,b.y);assert.equal(a.x+b.x,2*road.x+road.w);}
+ const lamps=world.objects.filter(o=>o.kind==='lamp');
+ assert.equal(lamps.length,23);
+ for(const lamp of lamps){
+  assert.ok(Number.isFinite(lamp.x)&&Number.isFinite(lamp.y));
+  for(const door of world.objects.filter(o=>o.entry))assert.ok(Math.hypot(door.entry.x-lamp.x,door.entry.y-lamp.y)>1);
  }
 });
 

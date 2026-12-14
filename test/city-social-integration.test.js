@@ -39,7 +39,7 @@ test('navigation reaches every active map destination using real collision movem
 test('NPCs use reachable sites and respect region boundaries',()=>{
  const facade=regions.create(world).facade,actors=npc.list(facade);
  assert.equal(actors.length,1);
- assert.equal(actors[0].site.topics.length,8);
+ assert.deepEqual(actors[0].site.topics.map(t=>t.id),['welcome','home','social','tips']);
  assert.equal(npc.nearby(facade,{x:12.5,y:28.5}),null);
  assert.equal(npc.nearby(facade,{x:55.5,y:44.5}),null);
  for(const a of actors){assert.ok(world.free(a.x,a.y));assert.equal(npc.nearby(facade,a).id,a.id);}

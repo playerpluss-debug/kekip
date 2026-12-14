@@ -43,6 +43,18 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  // ready. Yield between calibration stages so the city remains responsive.
  async function prepareNativeActor(rig,id,job){
   const alive=()=>!disposed&&pending.get(id)===job&&!job.controller.signal.aborted;
+  // Fishing assets arrive after publication. Preserve the neutral skeleton
+  // before a turn, seated pose or emote can rotate the pelvis.
+  const root=rig.model?.getObjectByName('root');
+  if(root?.isBone && typeof fishingFactory==='function'){
+   rig.avatar.updateWorldMatrix(true,true);
+   const local=rig.avatar.matrixWorld.clone().invert().multiply(root.parent.matrixWorld);
+   const poses=new Map();
+   root.traverse(b=>{
+    if(b.isBone)poses.set(b,{position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()});
+   });
+   rig.fishingBind={local,poses};
+  }
   // Register supplied clips; retargeting is lazy on the first emote.
   if(Object.keys(EMOTE_CLIPS).length)try{rig.socialEmotes=createCityEmotes(rig);}catch(error){stats.emoteError=String(error);}
   if(id==='local')for(const prepare of [prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]){
