@@ -61,7 +61,7 @@ export async function createHomeLook(THREE,actor,data){
     }else hair.setColor(nextHair.color);
    }
    for(const s of clothing.available())clothing.set(s,value.colors[s]||'original');
-   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=39');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
+   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=40-clips');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
    look=copy(value)
   }
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}
