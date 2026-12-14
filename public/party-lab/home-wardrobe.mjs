@@ -49,7 +49,8 @@ export async function createHomeLook(THREE,actor,data){
      let candidate;
      if(actor.character==='golge'){
       candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
-      attachCityHairMotion(candidate.group,nextHair.style);
+      const motion=attachCityHairMotion(candidate.group,nextHair.style),base=candidate;
+      candidate={group:base.group,setColor:id=>base.setColor(id),updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();base.dispose();}};
      }else{
       const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
       candidate=await mountCityHair({THREE,loader:new GLTFLoader(),actor,character:actor.character,look:{...nextHair,fit:[1,1,1,0,0]}});
@@ -66,7 +67,7 @@ export async function createHomeLook(THREE,actor,data){
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}
  }
  try{await apply(data?.look||empty())}catch(e){premium?.dispose();hair?.dispose();clothing.dispose();throw e}
- return {get look(){return copy(look)},apply,available:()=>clothing.available(),dispose(){if(closed)return;closed=true;premium?.dispose();hair?.dispose();clothing.dispose()}};
+ return {get look(){return copy(look)},apply,updateMotion:frame=>hair?.updateMotion?.(frame),resetMotion:()=>hair?.resetMotion?.(),available:()=>clothing.available(),dispose(){if(closed)return;closed=true;premium?.dispose();hair?.dispose();clothing.dispose()}};
 }
 export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,api,onClose}){
  const $=id=>dialog.querySelector('#'+id),stage=$('wardrobeStage'),status=$('wardrobeStatus'),list=$('wardrobeItems'),filter=$('wardrobeTabs'),search=$('wardrobeSearch');
