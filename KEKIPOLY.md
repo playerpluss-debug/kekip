@@ -12,7 +12,7 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 |---|---|---|
 | 1 | Ana harita: altı bölge | **Başlandı.** Birleşik arazi, özgün yer işaretleri; sahil, orman, buz, krallık, volkan, tapınak ayrı görsel denetim. Yol ve kamera güvenliği. |
 | 2 | Çevre ve atmosfer | **Başlandı.** Su, lav, bayrak, rüzgâr, kar, ışık, portal; düşük maliyetli animasyon ve bölge geçişleri. |
-| 3 | Karakter, zar, taç ve eşya | Giriş, gerçek kombinler, zar, satın alma ve eşya efektlerinin görsel kontrolü. |
+| 3 | Karakter, zar, taç ve eşya | **Başlandı.** Giriş, gerçek kombinler, zar, satın alma ve eşya efektlerinin görsel kontrolü. |
 | 4 | Lobi, arayüz, sekiz salon | Masaüstü/mobil okunabilirlik, 8 karakter, sohbet ve salonların özgün görsel revizyonu. |
 | 5 | Ses | Bölgesel ambiyans, oyun ve eşya efektleri; müzik/ortam/efekt ayarı, dinleme kabulü. |
 | 6 | Final Kaosu ve tören | Podyum, kazanan, unvanlar, taçlar, sonuç ve rövanş; görsel/işitsel kabul. |
@@ -29,6 +29,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 **Harita paketi 5 (paket 27):** [Paket 26 canlı tarayıcı, birim ve sekiz salon doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49406954138) başarılı. Gerçek masaüstü ekran görüntüsü incelendi: altı bölge ayırt ediliyor, fakat iç ada geniş ölçüde boş ve düz. İç peyzaj, bölgesel bitki örtüsü, çiçek tarhları ve kaya kümeleri eklendi; küçük nesneler ortak instanced mesh gruplarında. Göl, köprü, kale, tören meydanı, 44 duraklı rota ve yedi gerçek kestirme koridoru için mesafe denetimi eklendi. Yeni görsel kabul açık; oyun kuralları ve City değişmedi. Deploy yok.
 
 **Harita paketi 6 (paket 28):** Paket 27 hedefli geometri ve birim adımı başarılı, canlı tarayıcı sonucu kontrol sırasında sürüyordu. Bölge renklerinin geçişi iki taraflı yumuşatıldı; lav akışı UV üzerinden hareketli sıcaklık bantlarıyla, tapınak portalı döngüsel enerji yüzeyiyle geliştirildi. İç peyzajda düşük genlikli bitki hareketi ve seçili bölgelerde sıcak fenerler eklendi. Azaltılmış hareket tercihinde yeni çevre, deniz ve şelale animasyonlarının saati sabit tutuluyor. Yeni görsel/GLSL tarayıcı doğrulaması açık; oyun kuralları ve City değişmedi; deploy yok.
+
+**Paket 29 — Taç ve eşya görsel dili:** Paket 28 birim/geometri adımı başarılı, canlı tarayıcı sonucu son kontrolde sürüyor. Taç modeli açık altın çember, yükseltilmiş uçlar ve üç mücevher ile yeniden modellendi. On eşyanın sunucudan gelen itemCue değerine göre farklı renk ve hareketli efektler, taç satın alma, portal ve sandık efektleri eklendi. Başlangıç ve yinelenen snapshot eski efekti tetiklemez; azaltılmış hareket tercihinde parçacık gösterilmez. Eşya etkisi görsel amaçlıdır; oyuncu ekonomisine veya sürelerine müdahale etmez. Yeni birim ve tarayıcı doğrulaması bekliyor. Harita/atmosfer görsel kabulü açık; City/KC değişmedi, deploy yok.
 
 ## Aşama takibi
 

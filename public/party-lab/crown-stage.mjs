@@ -1,4 +1,21 @@
 import {zone,colors} from './crown-ui.mjs?v=4';
+// Client-only presentation. No economy or game timing changes.
+const itemEffects=[
+ ['#e9bbff','orbit'],['#ffb56e','rise'],['#8ee8ff','crystal'],['#c8a6ff','orbit'],
+ ['#9decc6','shield'],['#ffd06a','rise'],['#f0a9df','orbit'],['#ffe6a4','crystal'],
+ ['#ef938e','shield'],['#cab2ff','rise']
+];
+export function crownEffect(previous,next){
+ if(!previous||!next||previous.serial===next.serial)return null;
+ if(next.event?.startsWith('♛ Taç alındı'))return {color:'#ffda7c',kind:'crown'};
+ if(next.event?.includes('Kalkan saldırıyı durdurdu'))return {color:'#9decc6',kind:'shield'};
+ if(Number.isInteger(next.itemCue)&&itemEffects[next.itemCue]){
+  const [color,kind]=itemEffects[next.itemCue];return {color,kind};
+ }
+ if(next.event?.includes('Portal'))return {color:'#87faff',kind:'orbit'};
+ if(next.event?.includes('Sandık'))return {color:'#ffd58a',kind:'rise'};
+ return null;
+}
 export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  const root=new T.Group(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  scene.add(root);
@@ -97,9 +114,16 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const metal=new T.MeshStandardMaterial({color:gold,metalness:.4,roughness:.23,emissive:'#a95000',emissiveIntensity:.55});
   function part(g,k,x,y,z,w,h,d,m=metal){const o=new T.Mesh(geos[k],m);o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o}
   const marker=part(group,'ring',0,.49,0,1.52,1.52,1.52);marker.rotation.x=Math.PI/2;
-  part(hat,'disk',0,0,0,1.4,.43,1.4);
-  for(let i=0;i<7;i++){const a=i*2*Math.PI/7,x=Math.sin(a)*.58,z=Math.cos(a)*.58;part(hat,'spire',x,.44,z,.53,.72,.53);part(hat,'orb',x,.82,z,.16,.16,.16)}
-  part(hat,'gem',0,.05,.72,.42,.48,.2,new T.MeshBasicMaterial({color:'#f14c95'}));
+  // Open circlet, raised rim, alternating gold points and inset jewels.
+  const band=part(hat,'ring',0,0,0,.64,.64,2.5);band.rotation.x=Math.PI/2;
+  const rim=part(hat,'ring',0,.18,0,.64,.64,1.35);rim.rotation.x=Math.PI/2;
+  for(let i=0;i<7;i++){
+   const a=i*2*Math.PI/7,x=Math.sin(a)*.60,z=Math.cos(a)*.60,h=i%2?.50:.69;
+   const point=part(hat,'spire',x,.16+h*.5,z,.38,h,.38);point.rotation.y=a;
+   part(hat,'orb',x,.16+h,z,.13,.13,.13);
+  }
+  const ruby=new T.MeshStandardMaterial({color:'#ec6eb0',metalness:.20,roughness:.24,emissive:'#b22d72',emissiveIntensity:.35});
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const jewel=part(hat,'gem',Math.sin(a)*.63,.10,Math.cos(a)*.63,.24,.32,.15,ruby);jewel.rotation.y=a}
   group.visible=false;return {group,hat,marker};
  }
  const trail=new T.InstancedMesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.84,depthWrite:false}),12);
@@ -128,11 +152,33 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  podium.scale.set(3,1,3);podium.position.set(0,.74,21);podium.visible=false;root.add(podium);
  const halo=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.8}));
  halo.rotation.x=-Math.PI/2;halo.visible=false;root.add(halo);
- let seq=0,burst=0,slot=null;
+ let seq=null,burst=0,slot=null,effect=null;
+ const fx=new T.Group();fx.visible=false;root.add(fx);
+ const fxMat=new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.78,depthWrite:false});
+ const fxRing=new T.Mesh(geos.ring,fxMat);fxRing.rotation.x=-Math.PI/2;fx.add(fxRing);
+ const fxBits=Array.from({length:10},()=>{const o=new T.Mesh(geos.gem,fxMat);fx.add(o);return o});
+ function drawEffect(t,pawn){
+  const u=(t-burst)/1350;
+  fx.visible=!!pawn&&!!effect&&!still&&!finish&&u>=0&&u<1;
+  if(!fx.visible)return;
+  fx.position.copy(pawn.position);fxMat.color.set(effect.color);fxMat.opacity=Math.min(1,u*6)*(1-u)*.9;
+  const radius=effect.kind==='shield'?.95: .48+u*.92;
+  fxRing.position.y=effect.kind==='shield'?.95:.20+u*.65;
+  fxRing.scale.setScalar(radius);fxRing.rotation.x=effect.kind==='shield'?Math.PI/2-u*.35:Math.PI/2;
+  fxBits.forEach((o,i)=>{
+   const a=i*Math.PI*2/fxBits.length+t*.0025;
+   const h=effect.kind==='rise'?u*2.2+i*.035:effect.kind==='crown'?1.6+.6*u:effect.kind==='crystal'?.40+(i%3)*.43:.65+Math.sin(a*2)*.35;
+   o.position.set(Math.cos(a)*radius,h,Math.sin(a)*radius);o.rotation.set(a,t*.003+i,0);o.scale.setScalar((.07+.10*(1-u))*(effect.kind==='crystal'?1.45:1));
+  });
+ }
  const chaosLight=new T.PointLight('#f579bc',0,65);chaosLight.position.set(0,13,0);root.add(chaosLight);
  const confetti=Array.from({length:110},(_,i)=>{const o=new T.Mesh(geos.box,new T.MeshBasicMaterial({color:colors[i%6]}));o.scale.set(.11,.19,.032);o.visible=false;root.add(o);return o});
- return {state(s){state=s;
-  if(seq!==s.economy.serial){seq=s.economy.serial;burst=performance.now();slot=s.activeSlot;halo.material.color.set(s.economy.event.includes('Portal')?'#87faff':s.economy.used?'#e5a4ff':gold)}
+ return {state(s){const previous=state?.economy;state=s;
+  if(seq!==s.economy.serial){
+   effect=crownEffect(previous,s.economy);seq=s.economy.serial;
+   burst=previous?performance.now():-10000;slot=s.activeSlot;
+   halo.material.color.set(effect?.color??(s.economy.used?'#e5a4ff':gold));
+  }
   chaosLight.intensity=s.economy.chaos?470:0;
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,0,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();
@@ -153,6 +199,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const u=(t-burst)/1100;const pawn=slot!=null&&network?.getPawn(slot);
   halo.visible=!!pawn&&!still&&u>=0&&u<1&&!finish;
   if(halo.visible){halo.position.copy(pawn.position);halo.position.y+=.15+u*1.9;halo.scale.setScalar(.6+u);halo.material.opacity=1-u}
+  drawEffect(t,pawn);
   if(!finish)return;
   podium.visible=true;
   const age=still?5:Math.max(0,(t-finish)/1000);
