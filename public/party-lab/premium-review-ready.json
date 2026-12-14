@@ -1,17 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 51,
+  "iteration": 52,
   "scope": [
-    "four complete collections on existing approved avatar rigs",
-    "front, three-quarter, side and rear full-body views",
-    "walking, running, jumping and seated views",
-    "three updated clip alternatives to headwear, with detail views",
-    "31 individual collection items removable and re-applicable",
-    "three existing Gölge hairstyle geometry hashes unchanged",
-    "no price or visual approval changes"
+    "user approved all four collections: 31 collection pieces plus two previously approved hair models",
+    "38 balanced KC prices configured and visible in account-backed store",
+    "all product sale flags remain false even when global gate is true",
+    "five hairstyles await separate visual approval",
+    "verify closed-sales prices and simulated purchase regression"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "collection-final",
+  "reviewMode": "fashion-shop",
   "thirdStyleVisualApproval": true
 }
