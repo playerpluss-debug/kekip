@@ -56,11 +56,12 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
     if(t-(session.lastChat??-Infinity)<800)return fail(ack,'Biraz daha yavaş mesaj gönder.');
    }else if(t-(session.lastTyping??-Infinity)<1000)return fail(ack,'Yazıyor bildirimi bekliyor.');
    if(moderation){
-    if(session.chatCheck)return fail(ack,'Biraz daha yavaş mesaj gönder.');
-    session.chatCheck=true;
-    try{if(await moderation.muted(session.account))return fail(ack,'City sohbet gönderme yetkin geçici olarak kapatıldı.');}
+    const attempt=kind==='message'?'lastChatAttempt':'lastTypingAttempt';
+    if(t-(session[attempt]??-Infinity)<(kind==='message'?800:1000))return fail(ack,'Biraz daha yavaş mesaj gönder.');
+    session[attempt]=t;
+    if(!session.chatCheck){const check=moderation.muted(session.account);session.chatCheck=check;check.finally(()=>{if(session.chatCheck===check)session.chatCheck=null;}).catch(()=>{});}
+    try{if(await session.chatCheck)return fail(ack,'City sohbet gönderme yetkin geçici olarak kapatıldı.');}
     catch{return fail(ack,'Sohbet yetkisi doğrulanamadı. Tekrar dene.');}
-    finally{session.chatCheck=false;}
     if(!session.joined||isDraining())return fail(ack,'Şehir bağlantısı yok.');
    }
    const audience=rooms.chatAudience(s.id,8,channel,request.target);
