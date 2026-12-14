@@ -9,10 +9,10 @@ let catalogPromise;
 function catalog(){
  return catalogPromise??=import('./public/party-lab/avatar-premium-catalog.mjs').then(m=>m.COSMETIC_PRODUCTS).catch(e=>{catalogPromise=null;throw e});
 }
-// Gece GLB hairstyles are previewable but not yet supported by account
-// wardrobe persistence. Do not sell an item that cannot be equipped.
+// Every hairstyle must be supported by account wardrobe persistence.
+// Visual approval, per-item sale flag and global gate remain mandatory.
 function canSell(p,gate){
- return gate===true&&p?.saleEnabled===true&&p.visualApproved===true&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&!(p.character==='gece'&&p.slot==='hair');
+ return gate===true&&p?.saleEnabled===true&&p.visualApproved===true&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&(p.slot!=='hair'||(p.id==='avatar.'+p.character+'.hair.'+p.style&&require('./home-wardrobe').supportsHair(p.character,p.style)));
 }
 function publicProduct(p,gate){
  return {id:p.id,character:p.character,label:p.label,collection:p.collection,slot:p.slot,style:p.style,priceKC:Number.isSafeInteger(p.priceKC)&&p.priceKC>0?p.priceKC:null,saleEnabled:canSell(p,gate),visualApproved:p.visualApproved===true};
