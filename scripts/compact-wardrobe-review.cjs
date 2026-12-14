@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    const T=await import('three');
    const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs');
-   const m=await import('./home-wardrobe.mjs?v=13-clips');
+   const m=await import('./home-wardrobe.mjs?v=14-face');
    const owned=['naturalLayers','sideSweep','shortCurls'].map(id=>'avatar.golge.hair.'+id);
    const original={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'original'}};
    const actor=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
@@ -83,7 +83,7 @@ const server=http.createServer((req,res)=>{
   const saved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(saved.look.hair,{style:'sideSweep',color:'silver'});
   async function verifyCityReturn(expected,ch,groupName){
    const result=await page.evaluate(async({expected,ch,groupName})=>{
-    const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=10-clips');
+    const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=11-face');
     window.qa.controller.dispose();
     const calls=[];
     const fetchImpl=async(url,options)=>{calls.push({url,method:options.method,body:JSON.parse(options.body),cache:options.cache});return {ok:true,json:async()=>({username:'qa',character:ch,saved:true,look:expected})}};
@@ -101,7 +101,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
   await page.evaluate(async()=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
-   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=13-clips');
+   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=14-face');
    let actor=await loadGeceCityActor({THREE:T,loader,commonFaceBody:true});actor=await loadGeceFaceCorePreview({THREE:T,loader,actor,natural:true});
    const owned=['bunsNatural','longNatural','ponyNatural','bobNatural'].map(id=>'avatar.gece.hair.'+id);
    const original={...window.qa.original,hair:{style:'longNatural',color:'original'}};
