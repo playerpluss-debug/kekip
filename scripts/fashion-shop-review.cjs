@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
   const totals=await page.evaluate(async()=>{
-   const m=await import('./city-kekip-shop-ui.mjs?v=16-clip-art');
+   const m=await import('./city-kekip-shop-ui.mjs?v=19-face-frame');
    window.qa={character:'golge',requests:[],shop:null,buyRequests:[],mockSales:false,balance:500,owned:['avatar.golge.hair.shortCurls']};
    window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>window.qa.list(ch),requestFashionBuy:async b=>{
     window.qa.buyRequests.push(b);
@@ -85,6 +85,7 @@ const server=http.createServer((req,res)=>{
   await dialog.getByRole('button',{name:'Göz ve kaş',exact:true}).click();
   await page.waitForFunction(()=>{const cards=[...document.querySelectorAll('#kekipFashionShop .kf-card')];return cards.length===6&&cards.every(c=>{const img=c.querySelector('img.kf-real-thumb');return img?.dataset.source==='live'&&img.complete&&img.naturalWidth>0;});},null,{timeout:90000});
   assert.match(await dialog.locator('.kf-card').first().innerText(),/Ücretsiz/);assert.equal(await buy.isDisabled(),true);await capture('shop-gece-face-cards');
+  const distinct=await dialog.locator('.kf-card img').evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size);assert.ok(distinct>=2,'Face cards must not all render identically');
   await dialog.locator('.kf-card').nth(1).click();await page.waitForFunction(()=>document.querySelector('#kekipFashionShop canvas')?.dataset.productReady?.includes('.face.'),null,{timeout:90000});assert.equal(await buy.isDisabled(),true);await capture('shop-gece-face-preview');
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.qa.requests),['home-furniture-list']);

@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    const T=await import('three');
    const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs');
-   const m=await import('./home-wardrobe.mjs?v=14-face');
+   const m=await import('./home-wardrobe.mjs?v=16-face-cards');
    const owned=['naturalLayers','sideSweep','shortCurls'].map(id=>'avatar.golge.hair.'+id).concat('avatar.golge.face.iris.sapphire');
    const original={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'original'}};
    const actor=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
@@ -82,6 +82,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#wardrobeTabs [data-tab="face"]').click();
   await page.locator('#wardrobeItems [data-product="avatar.golge.face.iris.sapphire"]').click();
   await page.waitForFunction(()=>window.qa.controller.look.face?.iris==='sapphire'&&!document.querySelector('#wardrobeApply').disabled);
+  await page.waitForFunction(()=>document.querySelector('[data-product="avatar.golge.face.iris.sapphire"] img')?.dataset.preview==='model',null,{timeout:90000});
   await verifyLayout('golge-face-closeup');
   await page.locator('#wardrobeApply').click();await wardrobe.waitFor({state:'hidden'});
   const saved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(saved.look.hair,{style:'sideSweep',color:'silver'});assert.equal(saved.look.face.iris,'sapphire');
@@ -105,7 +106,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
   await page.evaluate(async()=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
-   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=14-face');
+   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=16-face-cards');
    let actor=await loadGeceCityActor({THREE:T,loader,commonFaceBody:true});actor=await loadGeceFaceCorePreview({THREE:T,loader,actor,natural:true});
    const owned=['bunsNatural','longNatural','ponyNatural','bobNatural'].map(id=>'avatar.gece.hair.'+id).concat('avatar.gece.face.brow.soft');
    const original={...window.qa.original,hair:{style:'longNatural',color:'original'}};
@@ -124,6 +125,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#wardrobeTabs [data-tab="face"]').click();
   await page.locator('#wardrobeItems [data-product="avatar.gece.face.brow.soft"]').click();
   await page.waitForFunction(()=>window.qa.controller.look.face?.brow==='soft'&&!document.querySelector('#wardrobeApply').disabled);
+  await page.waitForFunction(()=>document.querySelector('[data-product="avatar.gece.face.brow.soft"] img')?.dataset.preview==='model',null,{timeout:90000});
   await verifyLayout('gece-face-closeup');
   await page.locator('#wardrobeApply').click();await wardrobe.waitFor({state:'hidden'});
   const geceSaved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(geceSaved.look.hair,{style:'bobNatural',color:'silver'});assert.equal(geceSaved.look.face.brow,'soft');

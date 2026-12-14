@@ -27,10 +27,22 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   lossHandler=e=>{e.preventDefault();lost=true;};renderer.domElement.addEventListener('webglcontextlost',lossHandler);
   const camera=new T.OrthographicCamera(-1.15,1.15,1.15,-1.15,.01,50),targetY=(Number(actor.modelHeight)||1.75)*.52;
+  // Frame the actual two eyes in world space, not a character-independent Y constant.
+  function faceFrame(){
+   actor.avatar.updateWorldMatrix(true,true);
+   const root=character==='gece'?actor.model.getObjectByName('Gece_Natural_50'):actor.model;
+   const eyes=['eye_L','eye_R'].map(name=>root?.getObjectByName(name));
+   if(eyes.some(eye=>!eye))throw Error('Face preview eye anchors missing');
+   const boxes=eyes.map(eye=>new T.Box3().setFromObject(eye));if(boxes.some(b=>b.isEmpty()))throw Error('Empty eye bounds');
+   const a=boxes[0].getCenter(new T.Vector3()),b=boxes[1].getCenter(new T.Vector3()),center=a.clone().add(b).multiplyScalar(.5);
+   const span=a.distanceTo(b),half=Math.max(.16,span*1.32);center.y+=span*.13;
+   return {center,half};
+  }
+  let frame=null;
   function draw(ctx,angle=0){
    if(closed||lost||signal?.aborted||!ctx||!Number.isFinite(angle)||renderer.getContext().isContextLost())return false;
    try{
-    if(angle!==lastAngle){const y=faceClose?1.28:targetY,half=faceClose?.29:1.15;camera.left=-half;camera.right=half;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();camera.position.set(Math.sin(angle)*6,y+(faceClose?0:1.05),Math.cos(angle)*6);camera.lookAt(0,y,0);camera.updateMatrixWorld(true);renderer.clear(true,true,true);renderer.render(scene,camera);lastAngle=angle;}
+    if(angle!==lastAngle){const center=faceClose?frame.center:new T.Vector3(0,targetY,0),half=faceClose?frame.half:1.15;camera.left=-half;camera.right=half;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();camera.position.set(center.x+Math.sin(angle)*6,center.y+(faceClose?0:1.05),center.z+Math.cos(angle)*6);camera.lookAt(center);camera.updateMatrixWorld(true);renderer.clear(true,true,true);renderer.render(scene,camera);lastAngle=angle;}
     const size=Math.min(ctx.canvas.width,ctx.canvas.height);ctx.save();try{ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,(ctx.canvas.width-size)/2,(ctx.canvas.height-size)/2,size,size);}finally{ctx.restore();}return true;
    }catch{return false;}
   }
@@ -42,7 +54,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     const p=FACE_PRODUCTS.find(p=>p.id===id&&p.character===character);if(!p)throw Error('Yüz kozmetiği bu karaktere uygun değil.');
     const next=p.starter?null:await mountCityFace({THREE:T,actor,character,signal,look:{...defaultFace(),[p.slot]:p.style}});
     if(closed||signal?.aborted){next?.dispose();throw Error('Önizleme iptal edildi.');}
-    if(!p.starter&&!next)throw Error('Yüz önizlemesi açılamadı.');productControl=next;faceClose=true;lastAngle=NaN;return;
+    if(!p.starter&&!next)throw Error('Yüz önizlemesi açılamadı.');productControl=next;frame=faceFrame();faceClose=true;lastAngle=NaN;return;
    }
    const {getProduct}=await import('./avatar-premium-catalog.mjs?v=24');check();
    const p=getProduct(id);if(!p||p.character!==character)throw Error('Ürün bu karaktere uygun değil.');

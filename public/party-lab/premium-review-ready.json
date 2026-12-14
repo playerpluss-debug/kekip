@@ -1,14 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 56,
+  "iteration": 57,
   "scope": [
-    "separate City reward systems from cosmetic roadmap",
-    "real model face cards generated for current page with one reusable turntable and in-session cache",
-    "free original face options always accessible in wardrobe",
-    "preserve 38 fashion items, prices and locked sales"
+    "real eye-anchor framing for both characters",
+    "shared 256px real-model face card cache for shop and wardrobe; cancel on tab or close",
+    "verify distinct shop cards and owned wardrobe previews; preserve prices and sales locks"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-shop",
+  "reviewMode": "compact-wardrobe",
   "thirdStyleVisualApproval": true
 }
