@@ -9,7 +9,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  const mat=(color,options={})=>{const key=color+JSON.stringify(options);if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.56,metalness:.12,...options}));return mats.get(key)};
  function mesh(g,geo,color,x,y,z,w,h,d,options){const m=new T.Mesh(geo,mat(color,options));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m}
  const B=(g,c,x,y,z,w,h,d,opt)=>mesh(g,cube,c,x,y,z,w,h,d,opt);
- const END=-14.9;
+ const ROWS=8,COLS=3,DZ=2.65,END=-ROWS*DZ-1.65;
  function platform(z,d){B(scene,'#38274e',0,-.48,z,8.3,.94,d);B(scene,'#695283',0,-.035,z,8.3,.07,d);
   for(const x of [-4.1,4.1])B(scene,'#c7a779',x,.012,z,.08,.025,d-.1);
   for(const zz of [z-d/2+.07,z+d/2-.07])B(scene,'#c7a779',0,.012,zz,8.14,.025,.08);
@@ -17,20 +17,25 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  }
  platform(1.575,5.05);platform(END-1.8,3.6);
  // A decorative frame BELOW the playable surface, never an invisible shortcut.
- for(const x of [-3.52,3.52]){B(scene,'#6e547e',x,-.55,-7.8,.18,.42,14.0);B(scene,'#bd9d75',x,-.31,-7.8,.12,.075,14);}
- for(let row=0;row<5;row++)for(let col=0;col<3;col++){
+ for(const x of [-3.52,3.52]){const span=ROWS*DZ+.75,center=-1-span/2;B(scene,'#6e547e',x,-.55,center,.18,.42,span);B(scene,'#bd9d75',x,-.31,center,.12,.075,span);}
+ for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
   const x=(col-1)*2.2,z=-(row+1)*2.65,g=new T.Group();g.position.set(x,0,z);scene.add(g);
   const frame=new T.Group();g.add(frame);
   for(const side of [-1,1]){B(frame,'#9b82b5',side*.94,-.10,0,.08,.16,1.96);B(frame,'#9b82b5',0,-.10,side*.94,1.96,.16,.08);}
   const glass=B(frame,'#91c7e3',0,-.055,0,1.80,.11,1.80,{roughness:.17,metalness:.22,transparent:true,opacity:.76,depthWrite:false});
   const shine=B(frame,'#d1eeff',-.35,.009,0,.06,.008,1.39,{emissive:'#b2d5eb',emissiveIntensity:.3,transparent:true,opacity:.55,depthWrite:false});shine.rotation.y=-.46;
-  tiles.set(row*3+col,{frame,glass,shine});
+  tiles.set(row*COLS+col,{frame,glass,shine});
  }
  function sign(text,x,y,z,w=4.7){const c=document.createElement('canvas');c.width=512;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#38264b';ctx.fillRect(0,0,512,100);ctx.strokeStyle='#c6a77c';ctx.lineWidth=5;ctx.strokeRect(5,5,502,90);ctx.fillStyle='#f5e0b9';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 40px system-ui';ctx.fillText(text,256,50);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const geo=new T.PlaneGeometry(w,w*100/512),m=new T.MeshBasicMaterial({map,toneMapped:false});const o=new T.Mesh(geo,m);o.position.set(x,y,z);scene.add(o);labels.push({map,geo,m});}
  for(const [z,text] of [[3.95,'BAŞLANGIÇ'],[END-3.4,'BİTİŞ']]){for(const x of [-3.65,3.65]){B(scene,'#665078',x,1.35,z,.36,2.7,.36);B(scene,'#c3a276',x,2.76,z,.55,.15,.55);}B(scene,'#bda079',0,2.8,z,7.5,.2,.35);sign(text,0,2.35,z+.2);}
+ // Side milestones and suspended arches outside the legal movement area.
+ for(let row=0;row<ROWS;row++){const z=-(row+1)*DZ;
+  for(const x of [-3.7,3.7]){B(scene,'#5d4578',x,-.74,z,.34,.7,.35);B(scene,'#c2a477',x,-.35,z,.48,.10,.48);}
+  if(row===3||row===7){for(const x of [-4.6,4.6]){B(scene,'#665077',x,-.6,z,.38,5.3,.38);B(scene,'#d0ad79',x,2.1,z,.56,.17,.56);}B(scene,'#9c7db0',0,2.35,z,9.5,.23,.36);sign(String(row+1)+' / '+ROWS,0,2.35,z+.22,2.0);}
+ }
  // Low-cost floating rock silhouettes and luminous crystals well below the bridge.
- for(let i=0;i<10;i++){const x=(i%2?1:-1)*(7.4+(i%3)*1.3),z=3-i*2.6;mesh(scene,cyl,'#423250',x,-5.8,z,1.3,3.2,1.3);mesh(scene,cyl,'#74588d',x,-4.2,z,.65,.4,.65,{emissive:'#614486',emissiveIntensity:.35});}
- B(scene,'#342646',0,-11,-7,36,.3,38);
+ for(let i=0;i<ROWS*2;i++){const x=(i%2?1:-1)*(7.4+(i%3)*1.3),z=3-i*2.6;mesh(scene,cyl,'#423250',x,-5.8,z,1.3,3.2,1.3);mesh(scene,cyl,'#74588d',x,-4.2,z,.65,.4,.65,{emissive:'#614486',emissiveIntensity:.35});}
+ B(scene,'#342646',0,-11,END/2,36,.3,Math.abs(END)+22);
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false,cameraReady=false;
  const keys=new Set();
@@ -58,16 +63,16 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   const head=el('div',null,'length-heading');head.append(el('small','KEKIP ARENA / CAM GEÇİT'),el('h2','Cam Geçit'));host.append(head);
   if(r.phase==='race'){const line=el('div',null,'glass-line');line.append(el('strong','90 sn','glass-timer'),el('span','','glass-progress'));host.append(line,el('p','','glass-status'),el('div','','glass-roster'));
    if(p.status==='racing'&&s.connected){const controls=el('div',null,'glass-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run'),j=el('button','ZIPLA','glass-jump');run.type=j.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;buttons.append(run,j);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK','glass-note'));}
-  }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.finishMs!==null?(p.finishMs/1000).toFixed(2)+' sn':Math.max(0,p.bestRow+1)+'/5 cam'));if(r.previewRewards)row.append(el('span','+'+([60,45,30,15][i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
+  }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.finishMs!==null?(p.finishMs/1000).toFixed(2)+' sn':Math.min(r.rows??ROWS,Math.max(0,p.bestRow+1))+'/'+(r.rows??ROWS)+' sıra'));if(r.previewRewards)row.append(el('span','+'+([60,45,30,15][i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
  function render(renderer,t=performance.now()){const r=state?.glass;if(!r)return false;const dt=Math.min(.1,Math.max(0,(t-lastFrame)/1000));lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received);
   const timer=host.querySelector('.glass-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-now)/1000))+' sn';
-  const progress=host.querySelector('.glass-progress');if(progress)progress.textContent=Math.min(5,Math.max(0,me.bestRow+1))+'/5 cam · '+me.falls+' düşüş';
+  const progress=host.querySelector('.glass-progress');if(progress)progress.textContent=Math.min(r.rows??ROWS,Math.max(0,me.bestRow+1))+'/'+(r.rows??ROWS)+' sıra · '+me.falls+' düşüş';
   const status=host.querySelector('.glass-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':me.status==='falling'?'Yeniden doğma: '+Math.max(0,Math.ceil((me.respawnAt-now)/1000))+' sn':me.status==='finished'?'Yarışı bitirdin!':'Sağlam camı bul ve karşıya geç';
   const roster=host.querySelector('.glass-roster');if(roster){const value=r.players.filter(p=>p.status==='finished').length+'/'+r.players.length+' oyuncu bitirdi';if(roster.textContent!==value)roster.textContent=value;}
   const j=host.querySelector('.glass-jump');if(j)j.disabled=!me.grounded;
-  for(const b of r.tiles){const tile=tiles.get(b.row*3+b.col);tile.frame.visible=b.state!=='broken';tile.glass.material=mat(b.state==='safe'?'#71c9a4':'#91c7e3',{roughness:.17,metalness:.22,transparent:true,opacity:.76,depthWrite:false});}
+  for(const b of r.tiles){const tile=tiles.get(b.row*COLS+b.col);tile.frame.visible=b.state!=='broken';tile.glass.material=mat(b.state==='safe'?'#71c9a4':'#91c7e3',{roughness:.17,metalness:.22,transparent:true,opacity:.76,depthWrite:false});}
   for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone(),visible:pawn.visible});scene.add(pawn);}
    let old=poses.get(p.slot);if(!old||old.status!==p.status&&(p.status==='racing'||p.status==='finished'))old={x:p.x,y:p.y,z:p.z,status:p.status};
    const blend=1-Math.exp(-dt*20),dx=p.x-old.x,dz=p.z-old.z,x=Math.abs(dx)<.01?p.x:old.x+dx*blend,z=Math.abs(dz)<.01?p.z:old.z+dz*blend,y=Math.abs(p.y-old.y)<.01?p.y:old.y+(p.y-old.y)*blend;
@@ -75,7 +80,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    pawn.rotation.set(0,actor?0:p.heading,0);if(actor){fitting.fit(p.slot,pawn,actor);actor.update({dt,mode:moving?'run':'idle',heading:p.heading,speed:moving?5:0});}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
-  const targetX=pose.x*.38,targetZ=me.status==='falling'?Math.max(-15,pose.z):pose.z;if(!cameraReady){follow.set(targetX,0,targetZ);cameraReady=true;}else follow.lerp(new T.Vector3(targetX,0,targetZ),1-Math.exp(-dt*5));
+  const targetX=pose.x*.38,targetZ=me.status==='falling'?Math.max(END,pose.z):pose.z;if(!cameraReady){follow.set(targetX,0,targetZ);cameraReady=true;}else follow.lerp(new T.Vector3(targetX,0,targetZ),1-Math.exp(-dt*5));
   camera.aspect=aspect;camera.fov=mobile?55:46;camera.position.set(follow.x+(mobile?0:2.6),mobile?12:10,follow.z+(mobile?11:9));camera.lookAt(follow.x,.3,follow.z-2.8);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);cube.dispose();cyl.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
