@@ -1,3 +1,4 @@
+import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
@@ -12,14 +13,16 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  box(scene,'#38274e',0,-.3,0,19,.6,14);box(scene,'#57416b',0,.04,0,17,.08,12);
  box(scene,'#3c2855',0,3.6,-6.5,19,7.2,.6);box(scene,'#d8b786',0,3.75,-6.05,7.7,7.1,.3);box(scene,'#21182d',0,3.75,-5.85,7.35,6.75,.18);
  const screenGeo=new T.PlaneGeometry(6.3,6.3),screenMat=new T.MeshBasicMaterial({color:'#32263f',toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.75,-5.72);scene.add(screen);
+ const dividerMat=new T.MeshBasicMaterial({color:'#20172b',toneMapped:false});for(const d of [-1.05,1.05]){const vertical=new T.Mesh(cube,dividerMat);vertical.scale.set(.065,6.3,.025);vertical.position.set(d,3.75,-5.68);scene.add(vertical);const horizontal=new T.Mesh(cube,dividerMat);horizontal.scale.set(6.3,.065,.025);horizontal.position.set(0,3.75+d,-5.68);scene.add(horizontal);}
  for(const x of [-7.9,7.9]){box(scene,'#7e5c9a',x,3,-5.95,.55,6,.7);box(scene,'#ceb2eb',x,3,-5.55,.09,5.7,.08);}
  const style=createHallStyle(T,scene,{kind:'color'});
  for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2e2040',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);stations.set(slot,g);}
+ const fitting=createHallAvatarFitting(T);
  const hallCamera=createHallCamera(T,{desktop:camera,host,kind:'color',stations,screenBounds:[[-3.85,.2,-5.72],[3.85,.2,-5.72],[-3.85,7.3,-5.72],[3.85,7.3,-5.72]]});
  let state=null,key='',busy=false,imageKey=null,texture=null,serial=0,received=0;
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
  function setImage(src){if(src===imageKey)return;imageKey=src;const ticket=++serial;texture?.dispose();texture=null;screenMat.map=null;screenMat.color.set('#32263f');screenMat.needsUpdate=true;if(!src)return;new T.TextureLoader().load(src,t=>{if(ticket!==serial){t.dispose();return;}texture=t;t.colorSpace=T.SRGBColorSpace;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;screenMat.map=t;screenMat.color.set('#ffffff');screenMat.needsUpdate=true;});}
- function restore(){for(const {pawn,parent,pos,rot} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();}
+ function restore(){fitting.clear();for(const {pawn,parent,pos,rot} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();}
  function submit(i){const r=state?.color;if(!state?.connected||!r||r.phase!=='lit'||r.choice!==null||busy)return;busy=true;choose(r.id,i,()=>{busy=false;});}
  function keyboard(e){if(!state?.color||e.repeat||!/^Digit[1-9]$/.test(e.code))return;e.preventDefault();submit(Number(e.code.slice(-1))-1);}
  window.addEventListener('keydown',keyboard);
@@ -30,7 +33,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  const status=el('div',null,'color-status');for(const p of r.players){status.append(el('span',(p.slot+1)+' · '+(p.answered?'✓':'…')));}host.append(status);
  if(r.phase==='results'){for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.points===p.points)+1;host.append(el('p',rank+'. Oyuncu '+(p.slot+1)+' · '+p.points+' puan'+(r.previewRewards?' · +'+(p.status==='hit'?([60,45,30,15][i]||0):0)+' KA':'')));}}
  }
- function render(renderer){if(!state?.color)return false;const activeCamera=hallCamera.frame(renderer);const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=Math.max(0,r.endsAt-r.serverTime-(performance.now()-received));timer.textContent=(remaining/1000).toFixed(1)+' sn';}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.33,-.1);pawn.rotation.set(0,Math.PI,0);}}
- host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);renderer.render(scene,activeCamera);return true;}
- return {update,render,dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
+ function render(renderer){if(!state?.color)return false;const activeCamera=hallCamera.frame(renderer);const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=Math.max(0,r.endsAt-r.serverTime-(performance.now()-received));timer.textContent=(remaining/1000).toFixed(1)+' sn';}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));}}
+ host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);renderer.render(scene,activeCamera);return true;}
+ return {update,render,dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
 }
