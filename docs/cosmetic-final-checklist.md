@@ -7,3 +7,6 @@ Run 49281917334: admin, shop, wardrobe succeeded; remote assertion failed becaus
 
 ## Iteration 66
 Owner delegated administrator panel to a separate conversation; existing implementation stays untouched. Run 49284969633: remote, admin and shop passed; wardrobe failed on 360x640 with 39px list overflow. Tighten available height calculation including both paddings, recompute page size on every render while preserving first item, and use compact rows on short mobile displays. Keep no-scroll pagination; rerun required. This stream's remaining technical checks are wardrobe layout, visual approval, price/sale decisions and store purchase readiness; admin excluded.
+
+## Iteration 67
+Separate faceCatalog offers attached to the existing account-authorized, atomic fashion purchase transaction. Existing 38 fashion product API contract preserved; 52 face entries separate, originals never purchasable; all production face prices null and sales false. Synthetic purchase tests cover entitlement, price mismatch, double charge, rollback, cross-character protection and browser selection. No admin files changed. Explicit owner visual, price and sale approval still required.

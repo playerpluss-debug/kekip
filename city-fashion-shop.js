@@ -9,10 +9,14 @@ let catalogPromise;
 function catalog(){
  return catalogPromise??=import('./public/party-lab/avatar-premium-catalog.mjs').then(m=>m.COSMETIC_PRODUCTS).catch(e=>{catalogPromise=null;throw e});
 }
+// Face offers remain separate from the 38-item fashion catalog. All production face prices and flags are still locked.
+const isFace=p=>typeof p?.id==='string'&&p.id.includes('.face.');
+const faceSupported=p=>['gece','golge'].includes(p?.character)&&Object.hasOwn(require('./home-wardrobe').faceStyles,p.slot)&&require('./home-wardrobe').faceStyles[p.slot].includes(p.style)&&p.style!=='default'&&!p.starter&&p.id==='avatar.'+p.character+'.face.'+p.slot+'.'+p.style;
+async function saleCatalog(){const [fashion,{FACE_PRODUCTS}]=await Promise.all([catalog(),import('./public/party-lab/avatar-face-catalog.mjs')]);return [...fashion,...FACE_PRODUCTS];}
 // Every hairstyle must be supported by account wardrobe persistence.
 // Visual approval, per-item sale flag and global gate remain mandatory.
 function canSell(p,gate){
- return gate===true&&p?.saleEnabled===true&&p.visualApproved===true&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&(p.slot!=='hair'||(p.id==='avatar.'+p.character+'.hair.'+p.style&&require('./home-wardrobe').supportsHair(p.character,p.style)));
+ return gate===true&&p?.saleEnabled===true&&p.visualApproved===true&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&(!isFace(p)||faceSupported(p))&&(p.slot!=='hair'||(p.id==='avatar.'+p.character+'.hair.'+p.style&&require('./home-wardrobe').supportsHair(p.character,p.style)));
 }
 function publicProduct(p,gate){
  return {id:p.id,character:p.character,label:p.label,collection:p.collection,slot:p.slot,style:p.style,priceKC:Number.isSafeInteger(p.priceKC)&&p.priceKC>0?p.priceKC:null,saleEnabled:canSell(p,gate),visualApproved:p.visualApproved===true};
@@ -23,16 +27,16 @@ async function balance(db,id){
 }
 async function list(db,a,ch,{saleEnabled=enabled(),products}={}){
  character(ch);
- const items=(products??await catalog()).filter(p=>p.character===ch);
+ const items=(products??await saleCatalog()).filter(p=>p.character===ch);
  const q=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1',[a.id]);
- const ids=new Set(items.map(p=>p.id));
+ const ids=new Set(items.filter(p=>!isFace(p)).map(p=>p.id));
  const faceIds=new Set(Object.entries(require('./home-wardrobe').faceStyles).flatMap(([slot,styles])=>styles.filter(style=>style!=='default').map(style=>'avatar.'+ch+'.face.'+slot+'.'+style)));
- return {faceOwned:q.rows.map(r=>r.item_id).filter(id=>faceIds.has(id)),username:a.username,character:ch,saleEnabled:saleEnabled&&items.some(p=>canSell(p,true)),catalog:items.map(p=>publicProduct(p,saleEnabled)),owned:q.rows.map(r=>r.item_id).filter(id=>ids.has(id)),balance:await balance(db,a.id)};
+ return {faceOwned:q.rows.map(r=>r.item_id).filter(id=>faceIds.has(id)),username:a.username,character:ch,saleEnabled:saleEnabled&&items.some(p=>canSell(p,true)),catalog:items.filter(p=>!isFace(p)).map(p=>publicProduct(p,saleEnabled)),faceCatalog:items.filter(p=>isFace(p)).map(p=>({...publicProduct(p,saleEnabled),starter:p.starter===true})),owned:q.rows.map(r=>r.item_id).filter(id=>ids.has(id)),balance:await balance(db,a.id)};
 }
 async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
  if(!saleEnabled)fail('Moda satışları henüz açılmadı.',409);
  if(!b||b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);
- const ch=character(b.character),items=products??await catalog(),p=items.find(p=>p.id===b.id&&p.character===ch);
+ const ch=character(b.character),items=products??await saleCatalog(),p=items.find(p=>p.id===b.id&&p.character===ch);
  if(!p)fail('Ürün bu karaktere ait değil veya bulunamadı.',404);
  if(!canSell(p,saleEnabled))fail('Bu ürün satışta değil.',409);
  if(b.expectedPrice!==p.priceKC)fail('Fiyat değişti. Mağazayı yenile.',409);
