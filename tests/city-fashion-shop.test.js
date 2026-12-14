@@ -210,3 +210,18 @@ test('existing administrator authentication rejects missing session, non-admin a
  try{await assert.rejects(requireAdmin(req(false),{adminKey:secret},db('qa_admin')),e=>e.status===401);await assert.rejects(requireAdmin(req(true),{adminKey:secret},db('qa_other')),e=>e.status===403);await assert.rejects(requireAdmin(req(true),{adminKey:'wrong'},db('qa_admin')),e=>e.status===403);assert.equal((await requireAdmin(req(true),{adminKey:secret},db('qa_admin'))).username,'qa_admin');}
  finally{if(names===undefined)delete process.env.KEKIP_ADMIN_USERNAMES;else process.env.KEKIP_ADMIN_USERNAMES=names;if(key===undefined)delete process.env.KEKIP_ADMIN_KEY;else process.env.KEKIP_ADMIN_KEY=key;}
 });
+
+
+test('future face offers use the same atomic KC purchase and character entitlement path; production locked',async()=>{
+ const {FACE_PRODUCTS}=await import('../public/party-lab/avatar-face-catalog.mjs');const wardrobe=require('../home-wardrobe');
+ const fixture=fake({coins:200}),p=FACE_PRODUCTS.find(p=>p.id==='avatar.golge.face.iris.sapphire'),offer={...p,priceKC:40,saleEnabled:true,visualApproved:true};
+ const order={username:account.username,character:'golge',id:p.id,expectedPrice:40},options={saleEnabled:true,products:[offer],reauthorize:async()=>account};
+ const live=await shop.list(fixture.db,account,'golge',{saleEnabled:true});assert.equal(live.catalog.length,17);assert.equal(live.faceCatalog.length,26);assert.ok(live.faceCatalog.every(p=>!p.saleEnabled&&p.priceKC===null));
+ await assert.rejects(shop.buy(fixture.db,account,order,{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===409);
+ for(const bad of [{...offer,style:'default'},{...offer,starter:true},{...offer,slot:'unknown'},{...offer,id:'avatar.gece.face.iris.sapphire'},{...offer,visualApproved:false},{...offer,priceKC:null}])assert.equal(shop.canSell(bad,true),false);
+ await assert.rejects(shop.buy(fixture.db,account,{...order,expectedPrice:1},options),e=>e.status===409);
+ const bought=await shop.buy(fixture.db,account,order,options);assert.equal(bought.balance,160);assert.deepEqual(bought.faceOwned,[p.id]);assert.deepEqual(bought.owned,[]);assert.equal(bought.faceCatalog[0].saleEnabled,true);
+ assert.deepEqual(wardrobe.cleanFace('golge',{iris:'sapphire',shape:'default',brow:'default'},bought.faceOwned),{iris:'sapphire',shape:'default',brow:'default'});assert.throws(()=>wardrobe.cleanFace('gece',{iris:'sapphire',shape:'default',brow:'default'},bought.faceOwned));
+ const retry=await shop.buy(fixture.db,account,order,options);assert.equal(retry.alreadyOwned,true);assert.equal(retry.balance,160);assert.equal(fixture.queries.filter(s=>s.startsWith('INSERT INTO kekip_coin_ledger')).length,1);
+ const failed=fake({ledgerFails:true});await assert.rejects(shop.buy(failed.db,account,order,options),/ledger failure/);assert.deepEqual(failed.state,{coins:200,owned:[]});
+});
