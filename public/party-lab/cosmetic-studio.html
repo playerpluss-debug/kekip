@@ -54,7 +54,7 @@ const originalHeadwear={mount(model,ch,id){
  return control;
 },dispose(){}};
 let clothingControl=null,moonlight=null,wardrobeLook=emptyLook();
-import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=39';
+import {COLLECTIONS as collectionCatalog,WARDROBE_SLOTS,optionsFor,emptyLook,collectionLook,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=40-clips';
 import {getProduct,productId,listProducts} from './avatar-premium-catalog.mjs?v=24';
 import {createPresetStore,PRESET_COUNT} from './avatar-premium-presets.mjs?v=18';
 const presetStore=createPresetStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
@@ -161,7 +161,7 @@ async function selectHair(id){
   try{
    stopMotion();const next=await mountGolgeHairStyle(T,owner.model,id,id===cropId?cropDye:id===sideSweepId?sweepDye:dyeMemory[character]);
    if(token!==hairRequest||actor!==owner||disposed){next.dispose();return;}
-   const keep=wardrobeLook.hat!=='none'?{...wardrobeLook}:null;
+   const keep=(wardrobeLook.hat!=='none'||wardrobeLook.clip!=='none')?{...wardrobeLook}:null;
    if(keep)clearMoonlight();
    hairControl?.dispose();hairControl=next;hairId=id;resetFit();
    if(keep)applyWardrobe(keep);
@@ -172,7 +172,7 @@ async function selectHair(id){
   return;
  }
  if(!actor||(id!=='none'&&HAIR_CATALOG[id]?.character!==character))return;if(id!=='none'&&id===hairId&&!hairPending&&!hairFiles.has(HAIR_CATALOG[id].file))return;const token=++hairRequest,owner=actor;hairFetch?.abort();hairFetch=null;hairPending=false;hairWanted=id;
- if(id==='none'){const keep=wardrobeLook.hat!=='none'?{...wardrobeLook}:null;if(keep)clearMoonlight();hairControl?.clear();if(isGolgePrototype(hairId))hairControl=null;hairId='none';resetFit();if(keep)applyWardrobe(keep);$('hairStatus').textContent='Saçsız · Temel model korunuyor.';renderHairChoices();renderPremiumSlots();renderCatalog();dirty=true;return;}
+ if(id==='none'){const keep=(wardrobeLook.hat!=='none'||wardrobeLook.clip!=='none')?{...wardrobeLook}:null;if(keep)clearMoonlight();hairControl?.clear();if(isGolgePrototype(hairId))hairControl=null;hairId='none';resetFit();if(keep)applyWardrobe(keep);$('hairStatus').textContent='Saçsız · Temel model korunuyor.';renderHairChoices();renderPremiumSlots();renderCatalog();dirty=true;return;}
  const item=HAIR_CATALOG[id];if(item?.character!==character)return;
  hairPending=true;const request=new AbortController();hairFetch=request;$('hairStatus').textContent=item.label+' yükleniyor…';renderHairChoices();renderCatalog();let candidate=null,keepLook=null;
  try{
@@ -183,7 +183,7 @@ async function selectHair(id){
   candidate=(await loader.parseAsync(buffer,'')).scene;
   if(token!==hairRequest||actor!==owner||disposed){disposeHairAsset(candidate);return;}
   if(!hairControl)hairControl=bindQuaterniusHair(T,owner.model,character);
-  stopMotion();if(wardrobeLook.hat!=='none'){keepLook={...wardrobeLook};clearMoonlight();}hairControl.mount(id,candidate);candidate=null;hairId=id;hairControl.setColor(dyeMemory[character]);restoreFit(id);hairControl.setScalpVisible($('hairScalpVisible').checked);
+  stopMotion();if(wardrobeLook.hat!=='none'||wardrobeLook.clip!=='none'){keepLook={...wardrobeLook};clearMoonlight();}hairControl.mount(id,candidate);candidate=null;hairId=id;hairControl.setColor(dyeMemory[character]);restoreFit(id);hairControl.setScalpVisible($('hairScalpVisible').checked);
   if(keepLook){applyWardrobe(keepLook);keepLook=null;}
   $('hairStatus').textContent=item.label+(item.fitTag?' · Karaktere özel hazır GLB · Kafa kemiğine doğrudan bağlı.':' · Eski uyum yöntemi');renderHairChoices();renderPremiumSlots();dirty=true;
  }catch(e){disposeHairAsset(candidate);if(token===hairRequest&&actor===owner){if(keepLook)applyWardrobe(keepLook);$('hairStatus').textContent='Saç takılamadı: '+e.message;}}
