@@ -112,6 +112,20 @@ async function kitchenStock(c,id){
  const {priceFish}=require('./city-fish-sales');
  return {fish:fish.rows.filter(r=>FISH_CATALOG.some(s=>s.id===r.species)).map(r=>{const species=FISH_CATALOG.find(s=>s.id===r.species);return {id:r.id,name:species.name+' dilimi',species:r.species,rarity:r.rarity,rawValue:priceFish(species,r.lengthMm)};}),materials:Object.fromEntries(materials.rows.map(r=>[r.key,Number(r.quantity)]))};
 }
+// Read-only recipe book: available even without a house; shares production pricing.
+function buildRecipeBook(stock){
+ const {PRICE_RANGES}=require('./city-fish-sales'),{RARITIES}=require('./city-production-catalog');
+ return {materials:stock.materials,materialsCatalog:Object.values(MATERIALS),fish:stock.fish,recipes:Object.values(RECIPES).map(item=>{
+  const eligible=RARITIES.slice(RARITIES.indexOf(item.minRarity));
+  const range=eligible.map(rarity=>{const [lo,hi]=PRICE_RANGES[rarity];const a=recipeQuote(item.key,lo,rarity),b=recipeQuote(item.key,hi,rarity);return {rarity,raw:[lo,hi],fee:[a.fee,b.fee],sale:[a.salePrice,b.salePrice],net:[a.net,b.net],extra:[a.net-lo,b.net-hi]};});
+  const ownedFish=stock.fish.filter(f=>eligible.includes(f.rarity)).map(f=>{const q=recipeQuote(item.key,f.rawValue,f.rarity);return {id:f.id,fee:q.fee,sale:q.salePrice,net:q.net,extra:q.net-f.rawValue};});
+  return {...item,ingredientsCost:recipeQuote(item.key,PRICE_RANGES[eligible[0]][0],eligible[0]).ingredientsCost,range,ownedFish};
+ })};
+}
+async function quoteRecipeBook(db,id){
+ await ensureProductionSchema(db);
+ return buildRecipeBook(await kitchenStock(db,id));
+}
 async function quoteKitchen(db,id,b,enabled=false){
  await ensureProductionSchema(db);await kitchenAccess(db,id,b);
  return {...await kitchenStock(db,id),recipes:Object.values(RECIPES),materialsCatalog:Object.values(MATERIALS),enabled};
@@ -173,6 +187,7 @@ function attachCityProduction(app,accounts,{city,homeLive}={}){
   if(!pos||pos.denied||pos.scene!==station.scene||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)||Math.hypot(pos.x-station.x,pos.y-station.y)>1.25)fail(station.label+' yaklaş ve şehir bağlantını açık tut.',403);
  }
  const handle=(fn,shop='butcher')=>async(req,res)=>{try{res.set('Cache-Control','no-store');if(req.method==='POST')accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);guard(a.id,req,shop);res.json(await fn(db,a.id,req));}catch(e){if(!e.status)console.warn('City production',e.message);res.status(e.status||503).json({error:e.status?e.message:'Üretim işlemi şu anda yapılamıyor.'});}};
+ app.get('/api/city/production/recipes',async(req,res)=>{try{res.set('Cache-Control','no-store');const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await quoteRecipeBook(db,a.id));}catch(e){if(!e.status)console.warn('City recipe book',e.message);res.status(e.status||503).json({error:e.status?e.message:'Tarif kitabı şu anda açılamıyor.'});}});
  app.get('/api/city/production/butcher',handle((db,id,req)=>quoteButcher(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(90,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0))})));
  app.post('/api/city/production/butcher',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık işleme henüz etkin değil.',503);return sliceFish(db,id,req.body);}));
  const kitchenHandler=mutate=>async(req,res)=>{try{
@@ -188,4 +203,4 @@ function attachCityProduction(app,accounts,{city,homeLive}={}){
  app.get('/api/city/production/grocery',handle((db,id)=>quoteGrocery(db,id,enabled()),'grocery'));
  app.post('/api/city/production/grocery',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Bakkal alışverişi henüz etkin değil.',503);return buyGrocery(db,id,req.body);},'grocery'));
 }
-module.exports={ensureProductionSchema,buyGrocery,sliceFish,quoteButcher,quoteGrocery,kitchenAccess,quoteKitchen,cookMeal,mealPrice,quoteMeals,sellMeal,attachCityProduction};
+module.exports={ensureProductionSchema,buyGrocery,sliceFish,quoteButcher,quoteGrocery,kitchenAccess,quoteKitchen,buildRecipeBook,quoteRecipeBook,cookMeal,mealPrice,quoteMeals,sellMeal,attachCityProduction};
