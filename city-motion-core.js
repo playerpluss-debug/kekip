@@ -46,7 +46,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(frameCache&&!scenes){scenes=new Map();frameCache.set(room,scenes);}
   let players=scenes?.get(scene);
   if(!players){
-   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
+   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,look3d:a.look3d,look3dRevision:a.look3dRevision,...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
    scenes?.set(scene,players);
   }
   return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster:[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}))};
@@ -60,7 +60,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const occupied=[...(room?.values()||[])].filter(a=>a.regions.current==='city');
   const spot=restored?{x:restored.x,y:restored.y}:spawn.find(q=>!occupied.some(a=>Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
   if(!spot)throw Error('Şehir başlangıç noktası bulunamadı.');
-  const p={id,account,key,scope,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0};
+  const p={id,account,key,scope,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0,look3d:options.look3d??null,look3dRevision:0};
   if(!room){room=new Map();rooms.set(key,room);}
   room.set(id,p);members.set(id,p);accounts.set(account,id);return view(id);
  }
@@ -69,6 +69,12 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const look=sanitizeLook(ch,selection);
   if(JSON.stringify(look)===JSON.stringify(p.look22))return false;
   p.look22=look;p.lookRevision++;return true;
+ }
+ // This method is called only by the authenticated server, never a socket payload.
+ function updateLook3d(account,ch,look){
+  const p=members.get(accounts.get(account));if(!p||p.character!==ch)return false;
+  const next=look??null;if(JSON.stringify(next)===JSON.stringify(p.look3d))return false;
+  p.look3d=next;p.look3dRevision++;return true;
  }
  function input(id,b){
   const p=members.get(id);if(!p)return false;
@@ -136,6 +142,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    }
   }
  }
- return {join,input,tick,view,leave,detach,updateLook,shop,chatAudience,emote,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,detach,updateLook,updateLook3d,shop,chatAudience,emote,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
