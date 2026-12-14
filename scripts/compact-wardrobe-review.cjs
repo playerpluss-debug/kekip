@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
    const T=await import('three');
    const {GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs');
-   const m=await import('./home-wardrobe.mjs?v=17-face-fit');
+   const m=await import('./home-wardrobe.mjs?v=18-compact-grid');
    const owned=['naturalLayers','sideSweep','shortCurls'].map(id=>'avatar.golge.hair.'+id).concat('avatar.golge.face.iris.sapphire','avatar.golge.face.shape.almond','avatar.golge.face.brow.arch','avatar.golge.guardian.glasses');
    const original={colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none'])),hair:{style:'naturalLayers',color:'original'}};
    const actor=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader()});
@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
   const wardrobe=page.locator('#wardrobeDialog'),hairTab=page.locator('#wardrobeTabs [data-tab="hair"]'),dye=page.locator('#wardrobeHairColor');
   const layouts=[];
   async function verifyLayout(name){
-   await page.waitForTimeout(180);
+   await page.waitForFunction(()=>{const l=document.querySelector('#wardrobeItems');return l.clientHeight>0&&l.querySelectorAll('.wardrobeCard').length>0&&l.scrollHeight-l.clientHeight<=2;},null,{timeout:5000});
    const layout=await page.evaluate(()=>{const dialog=document.querySelector('#wardrobeDialog'),list=document.querySelector('#wardrobeItems'),tabs=document.querySelector('#wardrobeTabs');return {dialogOverflow:dialog.scrollHeight-dialog.clientHeight,listOverflow:list.scrollHeight-list.clientHeight,tabsOverflow:tabs.scrollWidth-tabs.clientWidth,visibleCards:list.querySelectorAll('.wardrobeCard').length}});
    assert.ok(layout.dialogOverflow<=2,JSON.stringify(layout));assert.ok(layout.listOverflow<=2,JSON.stringify(layout));assert.ok(layout.tabsOverflow<=2,JSON.stringify(layout));
    layouts.push({name,...layout});await wardrobe.screenshot({path:path.join(out,name+'.png')});frames.push(name);
@@ -110,7 +110,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
   await page.evaluate(async()=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
-   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=17-face-fit');
+   const loader=new GLTFLoader(),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs'),m=await import('./home-wardrobe.mjs?v=18-compact-grid');
    let actor=await loadGeceCityActor({THREE:T,loader,commonFaceBody:true});actor=await loadGeceFaceCorePreview({THREE:T,loader,actor,natural:true});
    const owned=['bunsNatural','longNatural','ponyNatural','bobNatural'].map(id=>'avatar.gece.hair.'+id).concat('avatar.gece.face.brow.soft','avatar.gece.face.iris.amethyst','avatar.gece.face.shape.open','avatar.gece.moonlight.glasses');
    const original={...window.qa.original,hair:{style:'longNatural',color:'original'}};
