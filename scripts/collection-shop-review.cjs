@@ -32,14 +32,14 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/party-lab/shop-review.html');
   await page.evaluate(async()=>{const m=await import('./city-kekip-shop-ui.mjs?v=22-set-label');window.qa={ch:'gece',buys:0};window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.ch,request:async()=>({balance:500}),requestOwnership:async ch=>({character:ch,username:'qa',catalog:[],owned:[],balance:500,saleEnabled:false}),requestFashionBuy:async()=>{window.qa.buys++;throw Error('Set must not purchase');}});window.qa.shop.open('sets');});
   const dialog=page.locator('#kekipFashionShop'),buy=dialog.locator('.kf-buy');
-  for(const [ch,sets] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
+  for(const [ch,sets] of [['gece',['moonlight','neon','rose']],['golge',['guardian','street','aviator']]]){
    if(ch==='golge')await page.evaluate(()=>{window.qa.shop.close();window.qa.ch='golge';window.qa.shop.open('sets');});
-   assert.equal(await dialog.locator('.kf-card').count(),2);
+   assert.equal(await dialog.locator('.kf-card').count(),3);
    for(const id of sets){const key='preview.set.'+id;await dialog.locator('[data-product-id="'+key+'"]').click();
     await page.waitForFunction(key=>document.querySelector('#kekipFashionShop canvas')?.dataset.productReady===key,key,{timeout:90000});
     assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-set.png')});frames.push(id);
     await dialog.locator('canvas').press('ArrowRight');
-    if(id!=='street'){await dialog.getByRole('button',{name:'Toka ile incele'}).click();await page.waitForFunction(key=>{const c=document.querySelector('#kekipFashionShop canvas');return c?.dataset.productReady===key&&c.dataset.setVariant==='clip';},key,{timeout:90000});assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-clip.png')});}
+    if(!['street','rose','aviator'].includes(id)){await dialog.getByRole('button',{name:'Toka ile incele'}).click();await page.waitForFunction(key=>{const c=document.querySelector('#kekipFashionShop canvas');return c?.dataset.productReady===key&&c.dataset.setVariant==='clip';},key,{timeout:90000});assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-clip.png')});}
    }
   }
   assert.equal(await page.evaluate(()=>window.qa.buys),0);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyLook,validLook,collectionLook,optionsFor} from '../public/party-lab/avatar-premium-wardrobe.mjs';
 test('character collections cannot cross equip',()=>{
- assert.deepEqual(optionsFor('gece','top'),['moonlight','neon']);
- assert.deepEqual(optionsFor('golge','top'),['guardian','street']);
+ assert.deepEqual(optionsFor('gece','top'),['moonlight','neon','rose']);
+ assert.deepEqual(optionsFor('golge','top'),['guardian','street','aviator']);
  assert.equal(validLook('gece',{...emptyLook(),top:'guardian'}),false);
  assert.equal(validLook('golge',{...emptyLook(),neck:'moonlight'}),false);
  assert.throws(()=>collectionLook('golge','neon'));
