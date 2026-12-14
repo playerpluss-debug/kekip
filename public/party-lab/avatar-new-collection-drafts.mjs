@@ -1,8 +1,9 @@
 // Isolated review-only geometry. No product registration, purchase, or inventory writes.
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 import {measureHead,measureEarAttachments} from './avatar-head-measurements.mjs?v=2';
-import {mountAviatorLimbs} from './avatar-aviator-limbs.mjs?v=1';
-import {mountCollectionSkinShell} from './avatar-collection-skin-shell.mjs?v=1';
+import {mountAviatorLimbs} from './avatar-aviator-limbs.mjs?v=2';
+import {mountCollectionSkinShell} from './avatar-collection-skin-shell.mjs?v=2';
+import {mountPremiumJacket} from './avatar-premium-jackets.mjs?v=draft-rose-aviator1';
 export const DRAFTS=Object.freeze({
  rose:Object.freeze({character:'gece',label:'Gül Bahçesi',hair:'longNatural',slots:Object.freeze(['top','skirt','shoes','clip','earrings','neck'])}),
  aviator:Object.freeze({character:'golge',label:'Kuzey Pilotu',hair:'naturalLayers',slots:Object.freeze(['top','bottom','shoes','glasses','neck','gloves'])})
@@ -82,7 +83,7 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
  function neck(){const anchor=model.getObjectByName('neck'),shirt=resolvePremiumGarment(model,rose?'Top_continuous_sleeves':'Base_tee');if(!anchor?.isBone)throw Error('Missing neck anchor');model.updateWorldMatrix(true,true);shirt.geometry.computeBoundingBox();const b=shirt.geometry.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),root=group(anchor,anchor.matrixWorld.clone().invert().multiply(shirt.matrixWorld),'neck');
   const y=b.max.y-s.y*.10,rx=s.x*.145,rz=s.z*.36,curve=new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2;return new T.Vector3(c.x+rx*Math.cos(a),y-(rose?s.y*.065:0)*Math.max(0,Math.sin(a)),c.z+rz*Math.sin(a));}),true);
   add(root,new T.TubeGeometry(curve,48,rose?s.y*.009:s.y*.055,10,true),rose?metal:cream);
-  if(rose)flower(root,c.x,y-s.y*.075,c.z+rz,s.y*.034);else{const tail=add(root,new T.BoxGeometry(s.x*.11,s.y*.28,s.z*.075),cream,c.x+s.x*.045,y-s.y*.14,c.z+rz);tail.rotation.z=-.13;}
+  if(rose)flower(root,c.x,y-s.y*.075,c.z+rz,s.y*.034);else{for(const sign of [-1,1]){const g=new T.PlaneGeometry(s.x*.105,s.y*(sign===1?.31:.23),12,16),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const x=p.getX(i),yy=p.getY(i);p.setZ(i,s.z*(.025+.025*Math.cos(x/(s.x*.105)*Math.PI*3)+.04*Math.sin(yy/s.y*8)));}g.computeVertexNormals();const fabric=own(cream.clone());fabric.side=T.DoubleSide;const tail=add(root,g,fabric,c.x+sign*s.x*.046,y-s.y*(sign===1?.16:.12),c.z+rz+s.z*.04);tail.rotation.z=sign*.14;}}
  }
- try{if(slots.includes('top'))garment(rose?'Top_continuous_sleeves':'Base_tee','top');if(slots.includes('bottom'))garment('Base_shorts','bottom');if(slots.includes('shoes'))for(const name of rose?['Shoe_L','Shoe_R']:['L_shoe','R_shoe'])garment(name,'shoe');if(slots.includes('skirt'))skirt();if(slots.some(s=>['clip','earrings','glasses'].includes(s)))headAccessories();if(slots.includes('neck'))neck();if(slots.includes('top')||(!rose&&slots.includes('bottom')))extras.push(mountCollectionSkinShell(T,model,ch,{sleeves:slots.includes('top'),trousers:!rose&&slots.includes('bottom')}));if(!rose&&slots.some(s=>['bottom','shoes','gloves'].includes(s)))extras.push(mountAviatorLimbs(T,model,{trousers:slots.includes('bottom'),boots:slots.includes('shoes'),gloves:slots.includes('gloves')}));return {dispose};}catch(e){dispose();throw e;}
+ try{if(slots.includes('top')){garment(rose?'Top_continuous_sleeves':'Base_tee','top');extras.push(mountPremiumJacket(T,model,ch,id));}if(slots.includes('bottom'))garment('Base_shorts','bottom');if(slots.includes('shoes'))for(const name of rose?['Shoe_L','Shoe_R']:['L_shoe','R_shoe'])garment(name,'shoe');if(slots.includes('skirt'))skirt();if(slots.some(s=>['clip','earrings','glasses'].includes(s)))headAccessories();if(slots.includes('neck'))neck();if(slots.includes('top')||(!rose&&slots.includes('bottom')))extras.push(mountCollectionSkinShell(T,model,ch,{sleeves:slots.includes('top'),trousers:!rose&&slots.includes('bottom'),boots:!rose&&slots.includes('shoes')}));if(!rose&&slots.some(s=>['bottom','shoes','gloves'].includes(s)))extras.push(mountAviatorLimbs(T,model,{trousers:slots.includes('bottom'),boots:slots.includes('shoes'),gloves:slots.includes('gloves')}));return {dispose};}catch(e){dispose();throw e;}
 }
