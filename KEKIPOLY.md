@@ -38,7 +38,7 @@ Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3
 
 ## Doğrulama ve hatalar
 
-- node --test --test-concurrency=3 ile 811 test geçti. Atlanan veya başarısız test yok.
+- node --test --test-concurrency=3 ile 812 test geçti. Atlanan veya başarısız test yok.
 - Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Sekiz mini oyunda uygun otomatik istemciler ilk eylemi gönderdi. Kalan süreler hızlandırıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
@@ -99,3 +99,7 @@ Yol ayrımına varıldığında seçimler ve geri sayım panelin başına geliyo
 ## Altıncı paket
 
 Bekleme lobisinde bağlantı kesilince koltuk 90 saniye korunuyor. Süre dolduktan sonraki ilk kontrolde koltuk boşalıyor. Maç sırasında koltuk silinmiyor. Maç sonunda lobiye dönmeyen oda sahibinin yetkisi aynı bekleme süresinden sonra çevrimiçi bir katılımcıya geçiyor. Rövanşta hazırlık sıfırlanıyor. İki yeni sunucu testi geri dönüşü, yetki devrini ve kalan oyuncuların ikinci maça başlamasını kapsıyor. City dönüş bağlantısı kod üzerinden incelendi. Tarayıcıdaki geçiş doğrulanmadı.
+
+## Yedinci paket
+
+Cam, buz, denge ve şans oyunları tahtanın ses motorunu ve efekt kanalını paylaşıyor. Lobi ve tahtada tek düğmeyle tüm sesi kapatma tercihi saklanıyor. Sekme arka plana alındığında açık kanalların sesi kısılıp sıfırlanıyor. Otomatik test, ortak ses motorunu ve kanal seviyelerini taklit edilmiş Web Audio arayüzüyle denetliyor. Gerçek cihazda ses dengesi ve dinleme kontrolü bekliyor.

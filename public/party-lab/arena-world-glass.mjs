@@ -1,7 +1,7 @@
 import {decorate} from './kekipoly-stage.mjs?v=race1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=1';
-import {createGlassAudio} from './arena-world-glass-audio.mjs?v=1-royal';
+import {createGlassAudio} from './arena-world-glass-audio.mjs?v=mix7';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // Render only public tile state and authoritative player coordinates.
 export function createGlassHall(T,{host,input,getPawn,getActor}){

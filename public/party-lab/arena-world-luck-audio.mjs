@@ -1,13 +1,16 @@
 // Short original synthesized UI cues. No external assets or audio before a revealed result.
-export function createLuckAudio({target=window,storage=window.localStorage,Context=window.AudioContext||window.webkitAudioContext}={}){
- let ctx=null,disposed=false,enabled=true,last='',playing=new Set();
- try{enabled=storage?.getItem('kekip-luck-sound')!=='off'}catch{}
+export function createLuckAudio({target=window,storage=null,Context=window.AudioContext||window.webkitAudioContext}={}){
+ let ctx=null,output=null,disposed=false,enabled=true,last='',playing=new Set();
+ try{storage??=window.localStorage;enabled=storage?.getItem('kekip-luck-sound')!=='off'}catch{}
  function stop(){for(const node of playing){try{node.stop()}catch{}}playing.clear()}
- function unlock(){if(disposed||!enabled||!Context)return;try{ctx??=new Context();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
+ function unlock(){if(disposed||!enabled||!Context)return;try{if(!ctx){
+  const bus=globalThis.kekipolyAudioBus?.();
+  ctx=bus?.context??new Context();output=bus?.output??null;
+ }if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
  function tone(start,freq,end,duration,type='sine',volume=.045){
   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,start);osc.frequency.exponentialRampToValueAtTime(end,start+duration);
-  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(globalThis.kekipolyFx??1)),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-  osc.connect(gain);gain.connect(ctx.destination);playing.add(osc);osc.onended=()=>{playing.delete(osc);osc.disconnect();gain.disconnect()};osc.start(start);osc.stop(start+duration+.02);
+  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(output?1:(globalThis.kekipolyFx??1))),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  osc.connect(gain);gain.connect(output??ctx.destination);playing.add(osc);osc.onended=()=>{playing.delete(osc);osc.disconnect();gain.disconnect()};osc.start(start);osc.stop(start+duration+.02);
  }
  function event(key,kind){if(key===last)return false;last=key;if(!enabled||disposed||ctx?.state!=='running')return false;
   const t=ctx.currentTime+.015;
@@ -21,5 +24,5 @@ export function createLuckAudio({target=window,storage=window.localStorage,Conte
  }
  function setEnabled(value){enabled=!!value;try{storage?.setItem('kekip-luck-sound',enabled?'on':'off')}catch{}if(enabled)unlock();else stop();}
  target.addEventListener('pointerdown',unlock,{passive:true});target.addEventListener('keydown',unlock);
- return {event,enabled:()=>enabled,setEnabled,stop,dispose(){disposed=true;stop();target.removeEventListener('pointerdown',unlock);target.removeEventListener('keydown',unlock);if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});}};
+ return {event,enabled:()=>enabled,setEnabled,stop,dispose(){disposed=true;stop();target.removeEventListener('pointerdown',unlock);target.removeEventListener('keydown',unlock);if(ctx&&!output&&ctx.state!=='closed')ctx.close().catch(()=>{});}};
 }

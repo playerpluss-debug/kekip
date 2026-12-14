@@ -1,10 +1,13 @@
 // Original short cues, gated by user gesture and authoritative state transitions.
 export function createIceAudio({target=window,Context=window.AudioContext||window.webkitAudioContext,storage=null}={}){
- let ctx=null,enabled=true,disposed=false,id=null,phase=null,stage=null,count=null,radius=0,players=new Map(),voices=new Set();
+ let ctx=null,output=null,enabled=true,disposed=false,id=null,phase=null,stage=null,count=null,radius=0,players=new Map(),voices=new Set();
  try{storage??=window.localStorage;enabled=storage?.getItem('kekip-ice-sound')!=='off'}catch{}
  function stop(){for(const n of voices){try{n.stop()}catch{}}voices.clear();}
- function unlock(){if(disposed||!enabled||!Context)return;try{ctx??=new Context();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
- function tone(t,f,end,length,volume=.035,type='sine'){const n=ctx.createOscillator(),g=ctx.createGain();n.type=type;n.frequency.setValueAtTime(f,t);n.frequency.exponentialRampToValueAtTime(end,t+length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(globalThis.kekipolyFx??1)),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(g);g.connect(ctx.destination);voices.add(n);n.onended=()=>{voices.delete(n);n.disconnect();g.disconnect()};n.start(t);n.stop(t+length+.01)}
+ function unlock(){if(disposed||!enabled||!Context)return;try{if(!ctx){
+  const bus=globalThis.kekipolyAudioBus?.();
+  ctx=bus?.context??new Context();output=bus?.output??null;
+ }if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
+ function tone(t,f,end,length,volume=.035,type='sine'){const n=ctx.createOscillator(),g=ctx.createGain();n.type=type;n.frequency.setValueAtTime(f,t);n.frequency.exponentialRampToValueAtTime(end,t+length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(output?1:(globalThis.kekipolyFx??1))),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(g);g.connect(output??ctx.destination);voices.add(n);n.onended=()=>{voices.delete(n);n.disconnect();g.disconnect()};n.start(t);n.stop(t+length+.01)}
  function play(kind){if(!enabled||disposed||ctx?.state!=='running')return;const t=ctx.currentTime+.012;try{
   if(kind==='count')tone(t,440,440,.10,.025,'triangle');
   else if(kind==='start'){tone(t,523,659,.14);tone(t+.12,784,880,.18)}
@@ -31,5 +34,5 @@ export function createIceAudio({target=window,Context=window.AudioContext||windo
  }
  function setEnabled(v){enabled=!!v;try{storage?.setItem('kekip-ice-sound',enabled?'on':'off')}catch{}if(enabled)unlock();else stop();}
  target.addEventListener('pointerdown',unlock,{passive:true});target.addEventListener('keydown',unlock);
- return {update,reset,enabled:()=>enabled,setEnabled,dispose(){disposed=true;reset();target.removeEventListener('pointerdown',unlock);target.removeEventListener('keydown',unlock);if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{})}};
+ return {update,reset,enabled:()=>enabled,setEnabled,dispose(){disposed=true;reset();target.removeEventListener('pointerdown',unlock);target.removeEventListener('keydown',unlock);if(ctx&&!output&&ctx.state!=='closed')ctx.close().catch(()=>{})}};
 }

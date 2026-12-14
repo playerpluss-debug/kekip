@@ -26,3 +26,34 @@ test('sound events wait for input, cover all regions, obey tab visibility and cl
  const before=starts;assert.ok(before>50);document.hidden=true;audio.play('dice');step();assert.equal(starts,before);
  audio.dispose();assert.ok(closed);assert.equal(handlers.size,0)
 });
+
+test('Four minigames share mixer, respect mute and leave the context alive until board exit',async t=>{
+ const handlers=new Map(),listeners=[],gains=[],buttons=[];
+ let contexts=0,closed=0,saved;
+ const noop=()=>{},host={append:noop};
+ const param=()=>({setTargetAtTime(n){this.value=n},setValueAtTime:noop,exponentialRampToValueAtTime:noop});
+ class Context{
+  constructor(){contexts++}
+  state='running';currentTime=0;
+  createGain(){const node={connect:noop,gain:param()};gains.push(node);return node}
+  close(){closed++;return Promise.resolve()}
+ }
+ globalThis.window={AudioContext:Context};
+ globalThis.localStorage={getItem:()=>saved,setItem:(_,v)=>saved=v};
+ globalThis.document={createElement(tag){const el={append:noop,remove:noop,contains:()=>true,lastChild:host};if(tag==='button')buttons.push(el);return el},
+ addEventListener:(k,fn)=>handlers.set(k,fn),removeEventListener:k=>handlers.delete(k)};
+ const target={addEventListener(k,fn){if(k==='pointerdown')listeners.push(fn)},removeEventListener:noop};
+ const audio=score(host),games=[];
+ t.after(()=>{audio.dispose();delete globalThis.localStorage;delete globalThis.document;delete globalThis.window});
+ for(const name of ['ice','glass','luck','balance']){
+  const mod=await import('../public/party-lab/arena-world-'+name+'-audio.mjs');
+  games.push(mod['create'+name[0].toUpperCase()+name.slice(1)+'Audio']({target,Context,storage:{getItem:noop}}))
+ }
+ handlers.get('pointerdown')({});listeners.forEach(fn=>fn());
+ assert.equal(contexts,1);assert.equal(gains.length,3);
+ buttons[0].onclick();assert.ok(gains.every(n=>n.gain.value===0));assert.equal(JSON.parse(saved).muted,true);
+ buttons[0].onclick();assert.equal(gains[2].gain.value,.65);
+ document.hidden=true;handlers.get('visibilitychange')();assert.ok(gains.every(n=>n.gain.value===0));
+ document.hidden=false;handlers.get('visibilitychange')();assert.equal(gains[0].gain.value,.18);
+ games.forEach(g=>g.dispose());assert.equal(closed,0);
+});

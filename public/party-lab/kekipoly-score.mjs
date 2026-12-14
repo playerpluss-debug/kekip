@@ -22,34 +22,45 @@ export const soundscapes=[
 ];
 export function score(host=document.querySelector('.tools')){
  let ctx,buses={},beat=0,kind=0,region=3,bed=null;
+ let muted=false;
  const values={music:0.18,air:.32,fx:.65},key='kekipoly.mix.1';
- try{const data=JSON.parse(localStorage.getItem(key));for(const k in values)if(Number.isFinite(data?.[k]))values[k]=Math.max(0,Math.min(1,data[k]))}catch{}
+ try{const data=JSON.parse(localStorage.getItem(key));muted=data?.muted===true;for(const k in values)if(Number.isFinite(data?.[k]))values[k]=Math.max(0,Math.min(1,data[k]))}catch{}
  const ui=document.createElement('details');ui.className='kp-mix';ui.innerHTML='<summary aria-label="Ses ayarları">♫</summary><div></div>';
+ const mute=document.createElement('button');
+ mute.type='button';ui.lastChild.append(mute);
+ function save(){sync();try{localStorage.setItem(key,JSON.stringify({...values,muted}))}catch{}}
+ mute.onclick=()=>{muted=!muted;save()};
+ const shared=()=>ctx&&buses.fx?{context:ctx,output:buses.fx}:null;
+ globalThis.kekipolyAudioBus=shared;
  function sync(){
-  for(const k in buses)buses[k].gain.setTargetAtTime(values[k],ctx.currentTime,.03);
-  globalThis.kekipolyFx=values.fx;
+  const silent=muted||document.hidden;
+  mute.textContent=muted?'Sesi aç':'Tümünü sessize al';
+  mute.setAttribute?.('aria-pressed',String(muted));
+  ui.firstChild&&(ui.firstChild.textContent=muted?'♩ ×':'♫');
+  for(const k in buses)buses[k].gain.setTargetAtTime(silent?0:values[k],ctx.currentTime,.03);
+  globalThis.kekipolyFx=silent?0:values.fx;
  }
  for(const [k,label] of Object.entries({music:'Müzik',air:'Ortam',fx:'Efektler'})){
   const row=document.createElement('label'),slider=document.createElement('input');
   slider.type='range';slider.max=100;slider.value=Math.round(values[k]*100);row.append(label,slider);ui.lastChild.append(row);
-  slider.oninput=()=>{values[k]=slider.value/100;sync();try{localStorage.setItem(key,JSON.stringify(values))}catch{}};
+  slider.oninput=()=>{values[k]=slider.value/100;save()};
  }
  host.append(ui);sync();
  function unlock(e){
   if(!ui.contains(e.target))ui.open=false;
-  try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();for(const k in values){buses[k]=ctx.createGain();buses[k].connect(ctx.destination)}sync()}
+  try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();for(const k in values){buses[k]=ctx.createGain();buses[k].gain.value=muted||document.hidden?0:values[k];buses[k].connect(ctx.destination)}sync()}
    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   }catch{}
  }
  function tone(f,len,type,delay,bus,vol,end){
-  if(!ctx||ctx.state!=='running'||document.hidden||!values[bus])return;
+  if(!ctx||ctx.state!=='running'||muted||document.hidden||!values[bus])return;
   const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.1*len,.25));g.gain.exponentialRampToValueAtTime(.0001,t+len);
   o.connect(g);g.connect(buses[bus]);o.start(t);o.stop(t+len+.01);o.onended=()=>{o.disconnect();g.disconnect()};
  }
  function atmosphere(){
-  if(!ctx||ctx.state!=='running'||document.hidden||!values.air)return;
+  if(!ctx||ctx.state!=='running'||muted||document.hidden||!values.air)return;
   const [cut,q,len,peak]=soundscapes[region]||soundscapes[3];
   if(!bed){
    bed=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
@@ -79,6 +90,10 @@ export function score(host=document.querySelector('.tools')){
   beat++;
  },850);
  function click(e){if(e.target.closest?.('button:not(:disabled)'))play('click')}
+ document.addEventListener('visibilitychange',sync);
  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);document.addEventListener('click',click);
- return {play,theme(i,area=3){kind=i;region=area},dispose(){clearInterval(pulse);document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);document.removeEventListener('click',click);ctx?.close();ui.remove()}};
+ return {play,theme(i,area=3){kind=i;region=area},dispose(){clearInterval(pulse);
+ document.removeEventListener('visibilitychange',sync);
+ if(globalThis.kekipolyAudioBus===shared){delete globalThis.kekipolyAudioBus;delete globalThis.kekipolyFx}
+ document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);document.removeEventListener('click',click);ctx?.close();ui.remove()}};
 }
