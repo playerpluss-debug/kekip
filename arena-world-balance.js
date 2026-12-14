@@ -9,7 +9,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
  const created=now(),startsAt=created+COUNTDOWN,endsAt=startsAt+DURATION,players=new Map(),offset=random(360)*Math.PI/180;
  let sim=created,phase='countdown',revision=0,ranking=null,downhillX=0,downhillZ=0,angularX=0,angularZ=0,stage='grace',lastPulse=created;
- for(const [i,slot] of [...slots].sort((a,b)=>a-b).entries()){const a=offset+i*2*Math.PI/slots.length;players.set(slot,{slot,x:Math.cos(a)*2.4,z:Math.sin(a)*2.4,y:0,vx:0,vz:0,vy:0,heading:a+Math.PI/2,grounded:true,status:'active',eliminatedMs:null,distanceMm:2400,seq:-1,input:{x:0,z:0,run:false,until:created},jumpQueued:false});}
+ for(const [i,slot] of [...slots].sort((a,b)=>a-b).entries()){const a=offset+i*2*Math.PI/slots.length;players.set(slot,{slot,x:Math.cos(a)*2.4,z:Math.sin(a)*2.4,y:0,vx:0,vz:0,vy:0,heading:a+Math.PI/2,grounded:true,slip:0,status:'active',eliminatedMs:null,distanceMm:2400,seq:-1,input:{x:0,z:0,run:false,until:created},jumpQueued:false});}
  const living=()=>[...players.values()].filter(p=>p.status==='active');
  function tilt(list,elapsed,dt){
   stage=elapsed<GRACE?'grace':elapsed>=DURATION-FINAL?'final':'normal';
@@ -34,7 +34,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    if(pass===0){const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(closing>0){const impulse=Math.min(2.4,closing*(elapsed<GRACE?.5:.66));a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;}}
   }
  }
- function eliminate(p,elapsed){p.status='eliminated';p.eliminatedMs=elapsed;p.distanceMm=Math.round(Math.hypot(p.x,p.z)*1000);p.grounded=false;p.vy=Math.min(-.6,p.vy);p.input={x:0,z:0,run:false,until:sim};p.jumpQueued=false;}
+ function eliminate(p,elapsed){p.status='eliminated';p.slip=0;p.eliminatedMs=elapsed;p.distanceMm=Math.round(Math.hypot(p.x,p.z)*1000);p.grounded=false;p.vy=Math.min(-.6,p.vy);p.input={x:0,z:0,run:false,until:sim};p.jumpQueued=false;}
  function finish(){phase='results';ranking=[...players.values()].map(p=>({slot:p.slot,eliminatedMs:p.eliminatedMs,distanceMm:p.status==='active'?Math.round(Math.hypot(p.x,p.z)*1000):p.distanceMm})).sort(compareBalance).map((p,i)=>({...p,rank:i+1,status:i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated'}));revision++;}
  function step(t){const dt=STEP/1000,elapsed=t-startsAt,list=living();tilt(list,elapsed,dt);
   for(const p of list){
@@ -48,6 +48,9 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    const slide=p.grounded?(stage==='final'?23:17):2.5;
    p.vx+=Math.sin(downhillX)*slide*dt;p.vz+=Math.sin(downhillZ)*slide*dt;
    const len=Math.hypot(p.vx,p.vz);if(len>8){p.vx*=8/len;p.vz*=8/len;}
+   // Downhill velocity not explained by the player's requested movement drives visual skid cues.
+   const angle=Math.hypot(downhillX,downhillZ),residual=angle>1e-5?((p.vx-v.x*speed)*downhillX+(p.vz-v.z*speed)*downhillZ)/angle:0;
+   p.slip=p.grounded?clamp((residual-.35)/2.3,0,1)*clamp((angle-.07)/.19,0,1):0;
    p.x+=p.vx*dt;p.z+=p.vz*dt;
    if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;}}
   }
@@ -64,7 +67,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
   tick();if(phase!=='play'||p.status!=='active')return {ok:false,error:'PHASE_LOCKED'};
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
- function snapshot(){return {id,kind:'balance',phase,revision,serverTime:now(),startsAt,endsAt,stage,radius:RADIUS,downhillX,downhillZ,players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,heading:p.heading,grounded:p.grounded,status:p.status,eliminatedMs:p.eliminatedMs,inputSeq:p.seq,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
+ function snapshot(){return {id,kind:'balance',phase,revision,serverTime:now(),startsAt,endsAt,stage,radius:RADIUS,downhillX,downhillZ,players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,heading:p.heading,grounded:p.grounded,status:p.status,eliminatedMs:p.eliminatedMs,inputSeq:p.seq,slip:p.slip,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
  return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createBalanceGame,compareBalance,STEP,COUNTDOWN,DURATION,GRACE,FINAL,RADIUS,BODY};
