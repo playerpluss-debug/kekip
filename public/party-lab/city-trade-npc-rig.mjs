@@ -14,11 +14,11 @@ export function attachTradeNpcRig(T,p,{kind,arms,prop,blink}){
   if(prop)prop.visible=ease>.18;
   if(kind==='butcher'){
    const stroke=(1-Math.cos(t*Math.PI*6))/2;
-   set(right,-(.42+.83*stroke)*ease,.30*ease);set(left,-.73*ease,-.22*ease);
+   set(right,-(.42+.83*stroke)*ease,.30*ease);set(left,-.73*ease,.22*ease);
   }else if(kind==='grocery'){
-   set(left,-1.05*ease,-.48*ease);set(right,-(.65+.36*Math.sin(t*2*Math.PI))*ease,.48*ease);
+   set(left,-1.05*ease,.48*ease);set(right,-(.65+.36*Math.sin(t*2*Math.PI))*ease,-.48*ease);
   }else{
-   set(left,-1.22*ease,-.37*ease);set(right,-1.22*ease,.37*ease);
+   set(left,-1.22*ease,.37*ease);set(right,-1.22*ease,-.37*ease);
   }
  };
  p.userData.pose('idle',0);
