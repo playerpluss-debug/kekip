@@ -10,7 +10,7 @@ const {createEconomy}=require('./arena-world-economy');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
-function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),economyEnabled=false,maxRounds=16,economyRandom=randomInt}={}){
+function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),economyEnabled=false,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
  const seats=players.map(p=>{
   if(!p||typeof p.id!=='string'||!p.id||!Number.isInteger(p.slot)||p.slot<0||p.slot>7)throw Error('Geçersiz oyuncu.');
@@ -22,21 +22,27 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  for(let i=0;i<44;i++){if(seen.has(cursor)||!route.has(cursor)||!Number.isInteger(cursor)||cursor<1||cursor>44)throw Error('Geçersiz rota.');seen.add(cursor);cursor=route.get(cursor);}
  if(cursor!==1||route.size!==44)throw Error('Rota kapalı değil.');
  if(economyEnabled&&![12,16,20].includes(maxRounds))throw Error('Invalid round count');
+ if(offlineTurnMs!==null&&(!Number.isSafeInteger(offlineTurnMs)||offlineTurnMs<1000))throw Error('Invalid offline grace');
  const economy=economyEnabled?createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null;
- let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null;
+ let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null,offlineDeadline=null;
  const fail=error=>({ok:false,error});
  const current=()=>seats[index];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
  function publicEconomy(){if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
- function advance(){if(index===seats.length-1){phase='minigame-pending';}else{index++;turn++;phase='await-roll';}}
+ function resetOffline(){offlineDeadline=offlineTurnMs!==null&&!current().online&&['await-roll','property-action'].includes(phase)?now()+offlineTurnMs:null;}
+ function advance(){if(index===seats.length-1){phase='minigame-pending';}else{index++;turn++;phase='await-roll';}resetOffline();}
  function snapshot(){
   const active=['await-roll','moving','property-action'].includes(phase)?current():null;
-  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
+  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),offlineDeadline,lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
  }
  function tick(){
+  if(offlineDeadline!==null&&now()>=offlineDeadline&&!current().online){
+   if(phase==='await-roll'){startRoll();return true;}
+   if(phase==='property-action'){const r=economy.finishTurn(current().id,turn);if(r.ok){advance();revision++;return true;}}
+  }
   if(phase!=='moving'||now()<motion.endsAt)return false;
   const p=current();if(economy)economy.arrive(p.id,{turn,from:motion.from,path:motion.path});p.node=motion.path.at(-1);last=motion;motion=null;revision++;
-  if(economy)phase='property-action';else advance();
+  if(economy){phase='property-action';resetOffline();}else advance();
   return true;
  }
  function roll(playerId,request){
@@ -46,14 +52,17 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(phase!=='await-roll')return fail('PHASE_LOCKED');
   if(current().id!==playerId)return fail('NOT_YOUR_TURN');
   if(!current().online)return fail('OFFLINE');
+  return startRoll();
+ }
+ function startRoll(){
   const value=random(1,7);if(!Number.isInteger(value)||value<1||value>6)throw Error('Invalid server random source');
   const path=[];let n=current().node;for(let i=0;i<value;i++){n=route.get(n);path.push(n);}
   const startedAt=now(),moveAt=startedAt+VISUAL_TIMING.dice+VISUAL_TIMING.reveal;
   motion={slot:current().slot,turn,from:current().node,value,path,startedAt,moveAt,stepMs:VISUAL_TIMING.step,endsAt:moveAt+path.length*VISUAL_TIMING.step};
-  phase='moving';revision++;
+  phase='moving';offlineDeadline=null;revision++;
   return {ok:true,state:snapshot()};
  }
- function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;revision++;}return true;}
+ function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current())resetOffline();revision++;}return true;}
  // Only the future trusted minigame service may call this. No client event is exposed.
  function propertyAction(playerId,request){
   if(!economy||phase!=='property-action')return fail('PHASE_LOCKED');
@@ -79,7 +88,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function nextRound(completedRound,ranking,qualifiedCount){
   if(phase!=='minigame-pending'||completedRound!==round)return false;
   if(economy){if(!economy.rewardRound(round,ranking,qualifiedCount).ok)return false;if(round===maxRounds){phase='finished';revision++;return true;}}
-  round++;turn++;index=0;phase='await-roll';revision++;return true;
+  round++;turn++;index=0;phase='await-roll';resetOffline();revision++;return true;
  }
  // Trusted reflex completion: ranking contains seats, never user-supplied timing or money.
  function completeReflex(completedRound,ranking){
