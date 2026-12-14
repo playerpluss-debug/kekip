@@ -1,3 +1,4 @@
+import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=1';
 import {createGroceryAssetLibrary,GROCERY_KEYS} from './city-grocery-assets.mjs?v=1';
 /* KEKIP grocery: original reference-1 geometry, in shared layout coordinates. */
 export function createGroceryInterior(T,L){
@@ -34,7 +35,7 @@ export function createGroceryInterior(T,L){
  box(room,8,3.47,.17,16.18,.27,.42,m.dark);box(room,.17,3.47,7,.42,.27,14.18,m.dark);
  box(room,8,3.65,.17,16.18,.10,.43,m.violet);box(room,.17,3.65,7,.43,.10,14.18,m.violet);
  const side=group(room,.25,0,7,Math.PI/2);window(side,-3.7,1.34,0,1.6,1.55);window(side,3.8,1.34,0,1.6,1.55);
- emblem(room,8,3.0,.32,1.27);for(const x of [1.1,4.9,11.1,14.9])lantern(room,x,3.06,.42);
+ for(const x of [1.1,4.9,11.1,14.9])lantern(room,x,3.06,.42);
  for(const z of [-1.6,1.6])lantern(side,z,2.85,.16);
  function rug(x,z,w,d){box(room,x,.038,z,w,.022,d,m.purple);box(room,x,.052,z,w-.12,.013,d-.12,m.gold);box(room,x,.062,z,w-.22,.012,d-.22,m.violet);}
  rug(8,8,5.2,3.35);rug(8,12.9,3.4,1.1);
@@ -53,5 +54,5 @@ export function createGroceryInterior(T,L){
  case 'planter':bloom(p,0,0,0,.39);break;
  default:throw Error('Unknown grocery fixture '+o.kind);
  }}
- root.name='KEKIP_Grocery_Interior_01';root.userData={concept:1,version:'0.2',width:L.width,depth:L.depth};return {root,room,fixtures};
+ root.name='KEKIP_Grocery_Interior_01';root.userData={concept:1,version:'0.3',width:L.width,depth:L.depth};return finishTradeInterior(T,{root,room,fixtures},L,'grocery');
 }
