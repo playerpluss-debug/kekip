@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
   const totals=await page.evaluate(async()=>{
-   const m=await import('./city-kekip-shop-ui.mjs?v=13-catalog-art');
+   const m=await import('./city-kekip-shop-ui.mjs?v=14-final-polish');
    window.qa={character:'golge',requests:[],shop:null,buyRequests:[],mockSales:false,balance:500,owned:['avatar.golge.hair.shortCurls']};
    window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>window.qa.list(ch),requestFashionBuy:async b=>{
     window.qa.buyRequests.push(b);
@@ -77,7 +77,10 @@ const server=http.createServer((req,res)=>{
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   await page.setViewportSize({width:1150,height:900});
   await page.evaluate(()=>{window.qa.character='gece';window.qa.shop.open('hair')});
-  assert.equal(await dialog.locator('.kf-card').count(),4);await readyCatalogArt(4);await capture('shop-gece-before-selection');await select('Uzun dalgalı');await capture('shop-gece-hair');
+  assert.equal(await dialog.locator('.kf-card').count(),4);await readyCatalogArt(4);
+  assert.equal(await dialog.getByRole('button',{name:'Göz ve kaş',exact:true}).count(),0);
+  assert.equal(await dialog.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0)),false,'old character remained on unselected preview');
+  await capture('shop-gece-before-selection');await select('Uzun dalgalı');await capture('shop-gece-hair');
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.qa.requests),['home-furniture-list']);
   assert.equal(await page.evaluate(()=>window.qa.buyRequests.length),0);
@@ -113,7 +116,7 @@ const server=http.createServer((req,res)=>{
   await capture('shop-simulated-purchase');
   await dialog.getByRole('button',{name:'Kapat',exact:true}).click();
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,ownershipVerified:true,staticCatalogImagesVerified:38,unselectedCardsVerified:true,actualViewedThumbnails:true,simulatedPurchaseVerified:true,cancelVerified:true,insufficientBalanceVerified:true,priceErrorVerified:true,wardrobeEntitlementVerified:true,busyCloseBlocked:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-shop-preview',totals,saleDisabled:true,furniturePreserved:true,ownershipVerified:true,staticCatalogImagesVerified:38,unselectedCardsVerified:true,emptyCategoryHidden:true,stalePreviewCleared:true,actualViewedThumbnails:true,simulatedPurchaseVerified:true,cancelVerified:true,insufficientBalanceVerified:true,priceErrorVerified:true,wardrobeEntitlementVerified:true,busyCloseBlocked:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
