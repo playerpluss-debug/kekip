@@ -12,20 +12,21 @@ import {mountPremiumJacket} from './avatar-premium-jackets.mjs?v=3';
 import {mountPremiumArmor} from './avatar-premium-armor.mjs?v=2';
 import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=6';
 import {mountPremiumClip} from './avatar-premium-clips.mjs?v=1';
-export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES});
-export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye'});
+import {DRAFTS,mountCollectionDraft} from './avatar-new-collection-drafts.mjs?v=6';
+export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES,rose:DRAFTS.rose,aviator:DRAFTS.aviator});
+export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye / atkı',gloves:'Eldiven'});
 export function optionsFor(ch,slot){
  if(!Object.hasOwn(WARDROBE_SLOTS,slot))return [];
  const limits={earrings:['moonlight','neon','guardian'],clip:['moonlight','neon','guardian'],skirt:['moonlight']};
- return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(!limits[slot]||limits[slot].includes(id)));
+ return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(DRAFTS[id]?DRAFTS[id].slots.includes(slot):slot!=='gloves'&&(!limits[slot]||limits[slot].includes(id))));
 }
-export const emptyLook=()=>Object.fromEntries(Object.keys(WARDROBE_SLOTS).map(slot=>[slot,'none']));
+export const emptyLook=()=>Object.fromEntries(Object.keys(WARDROBE_SLOTS).filter(s=>s!=='gloves').map(slot=>[slot,'none']));
 export function validLook(ch,look){
- return ['gece','golge'].includes(ch)&&!!look&&Object.keys(WARDROBE_SLOTS).every(slot=>look[slot]==='none'||optionsFor(ch,slot).includes(look[slot]))&&Object.keys(look).every(slot=>Object.hasOwn(WARDROBE_SLOTS,slot)||(slot==='gloves'&&look[slot]==='none'));
+ return ['gece','golge'].includes(ch)&&!!look&&Object.keys(WARDROBE_SLOTS).every(slot=>(slot==='gloves'&&!Object.hasOwn(look,slot))||look[slot]==='none'||optionsFor(ch,slot).includes(look[slot]))&&Object.keys(look).every(slot=>Object.hasOwn(WARDROBE_SLOTS,slot));
 }
 export function collectionLook(ch,id){
  if(COLLECTIONS[id]?.character!==ch)throw Error('Koleksiyon bu karaktere ait değil.');
- return Object.fromEntries(Object.keys(WARDROBE_SLOTS).map(slot=>[slot,optionsFor(ch,slot).includes(id)?id:'none']));
+ return Object.fromEntries(Object.keys(WARDROBE_SLOTS).filter(slot=>slot!=='gloves'||optionsFor(ch,slot).includes(id)).map(slot=>[slot,optionsFor(ch,slot).includes(id)?id:'none']));
 }
 export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
  if(!validLook(ch,look))throw Error('Geçersiz kombin.');
@@ -33,6 +34,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
  const dispose=()=>{if(disposed)return;disposed=true;for(const c of controls.reverse())c.dispose();};
  try{
   for(const id of Object.keys(COLLECTIONS)){
+   if(DRAFTS[id])continue;
    const slots=['top','bottom','shoes'].filter(slot=>look[slot]===id);
    if(id==='moonlight'){
     if(slots.length)controls.push(mountMoonlightClothing(T,model,{slots}));
@@ -58,6 +60,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
   if(look.skirt==='moonlight'||look.neck==='moonlight'){
    const extra=mountMoonlightExtras(T,model,{skirt:look.skirt==='moonlight',neck:look.neck==='moonlight'});controls.push(extra);
   }
+  for(const [id,spec] of Object.entries(DRAFTS)){const slots=spec.slots.filter(slot=>look[slot]===id);if(slots.length)controls.push(mountCollectionDraft(T,model,ch,id,slots,{keepUnderlayer:look.bottom!=='none'&&look.bottom!==undefined}));}
  }catch(error){dispose();throw error;}
  return Object.freeze({dispose,look:Object.freeze({...look})});
 }

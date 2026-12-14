@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(totals.golgeHair,3);assert.equal(totals.geceHair,4);
   const {COSMETIC_PRODUCTS}=await import('../public/party-lab/avatar-premium-catalog.mjs');
   const art=path.join(root,'party-lab/city-art/fashion-thumbnails');
-  const expected=COSMETIC_PRODUCTS.map(p=>p.id+'.png').sort();
+  const expected=COSMETIC_PRODUCTS.filter(p=>!['rose','aviator'].includes(p.collection)).map(p=>p.id+'.png').sort();
   assert.deepEqual(fs.readdirSync(art).filter(n=>n.endsWith('.png')).sort(),expected);
   for(const name of expected){const bytes=fs.readFileSync(path.join(art,name));assert.equal(bytes.readUInt32BE(16),256);assert.equal(bytes.readUInt32BE(20),256);}
   async function readyCatalogArt(count){

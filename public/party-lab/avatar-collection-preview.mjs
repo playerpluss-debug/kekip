@@ -1,21 +1,23 @@
 // Presentation-only collection presets: not products, inventory grants or offers.
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=24';
-import {collectionLook} from './avatar-premium-wardrobe.mjs?v=40-clips';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=25-six-collections';
+import {collectionLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 const presets=[
  ['gece','moonlight','Ay Işığı','longNatural'],
  ['gece','neon','Neon Diva','ponyNatural'],
  ['golge','guardian','Gece Muhafızı','naturalLayers'],
- ['golge','street','Sokak Efsanesi','shortCurls']
+ ['golge','street','Sokak Efsanesi','shortCurls'],
+ ['gece','rose','Gül Bahçesi','longNatural'],
+ ['golge','aviator','Kuzey Pilotu','naturalLayers']
 ];
 export const COLLECTION_PREVIEWS=Object.freeze(presets.map(([character,collection,name,hair])=>{
  const pieces=COSMETIC_PRODUCTS.filter(p=>p.character===character&&p.collection===collection);
- return Object.freeze({id:'preview.set.'+collection,character,collection,name,hair,set:true,category:'sets',saleEnabled:false,priceKC:null,price:null,pieceCount:pieces.length,hasClip:pieces.some(p=>p.slot==='clip'),pieces:Object.freeze(pieces.map(p=>p.id))});
+ return Object.freeze({id:'preview.set.'+collection,character,collection,name,hair,set:true,category:'sets',saleEnabled:false,priceKC:null,price:null,pieceCount:pieces.length,hasClip:pieces.some(p=>p.slot==='clip')&&pieces.some(p=>p.slot==='hat'),pieces:Object.freeze(pieces.map(p=>p.id))});
 }));
 export function getCollectionPreview(id){return COLLECTION_PREVIEWS.find(p=>p.id===id)||null;}
 export function collectionPreviewLook(id,variant='hat'){
  const p=getCollectionPreview(id);if(!p||!['hat','clip'].includes(variant)||(variant==='clip'&&!p.hasClip))throw Error('Geçersiz set önizlemesi.');
  const look=collectionLook(p.character,p.collection);
- if(variant==='clip')look.hat='none';else look.clip='none';
+ if(variant==='clip')look.hat='none';else if(look.hat!=='none')look.clip='none';
  return Object.freeze({character:p.character,hair:p.hair,items:Object.freeze(reconcileHeadwear(look,p.hair).look)});
 }

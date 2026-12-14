@@ -1,5 +1,6 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=40-clips';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
+import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
 const names={
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
@@ -47,15 +48,16 @@ export const FASHION_PRICES=Object.freeze({
   "avatar.golge.street.shoes": 160,
   "avatar.golge.street.hat": 220,
   "avatar.golge.street.glasses": 110,
-  "avatar.golge.street.neck": 110
+  "avatar.golge.street.neck": 110,
+  ...Object.fromEntries(NEW_COLLECTION_PRODUCTS.map(p=>[p.reservedProductId,p.proposedPriceKC]))
 });
 const priceFor=id=>{const v=FASHION_PRICES[id];if(!Number.isSafeInteger(v)||v<=0)throw Error('Missing fashion price '+id);return v;};
 const products=[];
 for(const [collection,config] of Object.entries(COLLECTIONS)){
  for(const slot of Object.keys(WARDROBE_SLOTS)){
   if(!optionsFor(config.character,slot).includes(collection))continue;
-  if(!names[collection]?.[slot])throw Error('Missing product name '+collection+'/'+slot);
-  products.push(Object.freeze({id:productId(config.character,collection,slot),character:config.character,collection,slot,label:names[collection][slot],category:WARDROBE_SLOTS[slot],priceKC:priceFor(productId(config.character,collection,slot)),saleEnabled:false,visualApproved:true}));
+  const label=names[collection]?.[slot]??NEW_COLLECTION_PRODUCTS.find(p=>p.collection===collection&&p.slot===slot)?.label;if(!label)throw Error('Missing product name '+collection+'/'+slot);
+  products.push(Object.freeze({id:productId(config.character,collection,slot),character:config.character,collection,slot,label,category:WARDROBE_SLOTS[slot],priceKC:priceFor(productId(config.character,collection,slot)),saleEnabled:false,visualApproved:true}));
  }
 }
 for(const [id,h] of Object.entries(HAIR_CATALOG)){
@@ -76,7 +78,7 @@ export function productIdsToLook(ch,ids){
  const look=emptyLook();
  for(const id of ids){
   const p=getProduct(id);
-  if(!p||p.character!==ch||!p.collection||look[p.slot]!=='none')throw Error('Incompatible or duplicate product '+id);
+  if(!p||p.character!==ch||!p.collection||(look[p.slot]??'none')!=='none')throw Error('Incompatible or duplicate product '+id);
   look[p.slot]=p.collection;
  }
  return look;

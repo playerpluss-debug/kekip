@@ -10,9 +10,9 @@ test('mixed preview separates old and new pieces, with independent gloves',()=>{
  const pilot={...fittingPreset('golge','aviator'),top:'street',gloves:'none'};assert.equal(prepareFitting('golge',pilot,'naturalLayers').legacy.top,'street');assert.ok(!prepareFitting('golge',pilot,'naturalLayers').drafts[0].slots.includes('gloves'));assert.ok(prepareFitting('golge',{...pilot,gloves:'aviator'},'naturalLayers').drafts[0].slots.includes('gloves'));
  assert.deepEqual(fittingOptions('gece','gloves'),[]);assert.deepEqual(fittingOptions('golge','gloves'),['aviator']);assert.throws(()=>prepareFitting('gece',{...rose,gloves:'aviator'},'longNatural'));
 });
-test('old account records remain identical and only an empty optional glove slot is tolerated',()=>{
+test('old account records remain identical and optional gloves require ownership',()=>{
  const old=server.defaults();old.items.top='guardian';const owned=['avatar.golge.guardian.top'];assert.deepEqual(server.cleanLook('golge',old,owned),old);
  const extended={...old,items:{...old.items,gloves:'none'}};assert.deepEqual(server.cleanLook('golge',extended,owned),old);assert.equal(validLook('golge',{...emptyLook(),gloves:'none'}),true);
- assert.throws(()=>server.cleanLook('golge',{...old,items:{...old.items,gloves:'aviator'}},[...owned,'avatar.golge.aviator.gloves']));assert.equal(validLook('golge',{...emptyLook(),gloves:'aviator'}),false);
- assert.throws(()=>server.cleanLook('gece',{...server.defaults(),items:{...server.defaults().items,top:'rose'}},['avatar.gece.rose.top']));
+ const equipped={...old,items:{...old.items,gloves:'aviator'}};assert.throws(()=>server.cleanLook('golge',equipped,owned),e=>e.status===403);assert.deepEqual(server.cleanLook('golge',equipped,[...owned,'avatar.golge.aviator.gloves']),equipped);assert.equal(validLook('golge',{...emptyLook(),gloves:'aviator'}),true);
+ assert.throws(()=>server.cleanLook('gece',{...server.defaults(),items:{...server.defaults().items,top:'rose'}},[]),e=>e.status===403);
 });

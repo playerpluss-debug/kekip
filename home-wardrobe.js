@@ -8,12 +8,13 @@ const hairStyles={gece:['bunsNatural','longNatural','ponyNatural','bobNatural'],
 const faceStyles=Object.freeze({iris:Object.freeze(['default','sapphire','emerald','amber','amethyst','moonlight','hazel','chestnut','turquoise','graphite','rose']),shape:Object.freeze(['default','almond','round','lifted','softAlmond','open','gentleLift']),brow:Object.freeze(['default','soft','straight','arch','bold','natural','feather','softarch'])});
 const hairColors=['original','black','espresso','chestnut','copper','honey','blonde','silver','plum','pink','blue'];
 const slots=['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'];
-const collections={gece:['moonlight','neon'],golge:['guardian','street']};
+const collections={gece:['moonlight','neon','rose'],golge:['guardian','street','aviator']};
+const newSlots={rose:['top','skirt','shoes','clip','earrings','neck'],aviator:['top','bottom','shoes','glasses','neck','gloves']};
 const legacySlots=['av_top','av_bottom','av_shoes','av_ear','av_wrist','av_glasses','av_neck'];
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 function checkCharacter(ch){if(!Object.hasOwn(collections,ch))fail('Karakter geçersiz.');return ch}
 function defaults(){return {colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(slots.map(s=>[s,'none']))}}
-function productAllowed(ch,slot,id){return collections[ch].includes(id)&&(!['earrings','clip'].includes(slot)||id!=='street')&&(slot!=='skirt'||id==='moonlight')}
+function productAllowed(ch,slot,id){return collections[ch].includes(id)&&(Object.hasOwn(newSlots,id)?newSlots[id].includes(slot):slot!=='gloves'&&(!['earrings','clip'].includes(slot)||id!=='street')&&(slot!=='skirt'||id==='moonlight'))}
 // Match the preview compatibility rule; preserve hair and remove incompatible headwear.
 function normalizeHeadwear(items,hair='none'){
  const hat=items.hat,compatible=hat==='none'||hair==='none'||(hat==='moonlight'&&hair==='longNatural')||(hat==='neon'&&hair==='ponyNatural')||(['guardian','street'].includes(hat)&&hairStyles.golge.includes(hair));
@@ -23,9 +24,9 @@ function normalizeHeadwear(items,hair='none'){
 }
 function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),set=new Set(owned);
  if(!value||typeof value!=='object'||Object.keys(value).some(k=>!['colors','items','hair','face'].includes(k)))fail('Kombin geçersiz.');
- if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)&&!(k==='gloves'&&value.items[k]==='none')))fail('Kategori geçersiz.');
+ if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)&&k!=='gloves'))fail('Kategori geçersiz.');
  for(const slot of Object.keys(result.colors)){const id=value.colors[slot];if(!colors.includes(id))fail('Renk geçersiz.');result.colors[slot]=id}
- for(const slot of slots){const id=value.items[slot];if(id==='none')continue;if(!productAllowed(ch,slot,id))fail('Bu parça bu karaktere uygun değil.');if(!set.has('avatar.'+ch+'.'+id+'.'+slot))fail('Bu 3D ürün envanterinde yok.',403);result.items[slot]=id}
+ for(const slot of [...slots,...(Object.hasOwn(value.items,'gloves')?['gloves']:[])]){const id=value.items[slot];if(id==='none')continue;if(!productAllowed(ch,slot,id))fail('Bu parça bu karaktere uygun değil.');if(!set.has('avatar.'+ch+'.'+id+'.'+slot))fail('Bu 3D ürün envanterinde yok.',403);result.items[slot]=id}
  // Optional field: old outfits without hair remain unchanged. An explicit
  // bald selection is distinct from an old outfit with no hair preference.
  if(Object.hasOwn(value,'hair')){

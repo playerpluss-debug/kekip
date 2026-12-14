@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {COSMETIC_PRODUCTS,getProduct,listProducts,lookToProductIds,productIdsToLook,checkOwnership} from '../public/party-lab/avatar-premium-catalog.mjs';
 import {collectionLook} from '../public/party-lab/avatar-premium-wardrobe.mjs';
-test('38 distinct approved preview products; server alone authorizes purchases',()=>{
- assert.equal(COSMETIC_PRODUCTS.length,38);
- assert.equal(listProducts('gece').length,21);
- assert.equal(listProducts('golge').length,17);
- assert.equal(new Set(COSMETIC_PRODUCTS.map(p=>p.id)).size,38);
+test('50 distinct approved preview products; server alone authorizes purchases',()=>{
+ assert.equal(COSMETIC_PRODUCTS.length,50);
+ assert.equal(listProducts('gece').length,27);
+ assert.equal(listProducts('golge').length,23);
+ assert.equal(new Set(COSMETIC_PRODUCTS.map(p=>p.id)).size,50);
  assert.ok(COSMETIC_PRODUCTS.every(p=>!p.saleEnabled&&p.visualApproved&&Number.isSafeInteger(p.priceKC)&&p.priceKC>0));
  assert.equal(listProducts('gece','hair').length,4);
  assert.equal(listProducts('golge','hair').length,3);

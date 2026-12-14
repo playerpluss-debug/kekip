@@ -3,7 +3,7 @@ import {COLLECTIONS,WARDROBE_SLOTS,emptyLook,optionsFor,mountWardrobeLook} from 
 import {DRAFTS,mountCollectionDraft} from './avatar-new-collection-drafts.mjs?v=6';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 export const FITTING_SLOTS=Object.freeze({...WARDROBE_SLOTS,gloves:'Eldiven'});
-export const fittingOptions=(ch,slot)=>Object.hasOwn(FITTING_SLOTS,slot)?[...optionsFor(ch,slot),...Object.keys(DRAFTS).filter(k=>DRAFTS[k].character===ch&&DRAFTS[k].slots.includes(slot))]:[];
+export const fittingOptions=(ch,slot)=>Object.hasOwn(FITTING_SLOTS,slot)?[...new Set([...optionsFor(ch,slot),...Object.keys(DRAFTS).filter(k=>DRAFTS[k].character===ch&&DRAFTS[k].slots.includes(slot))])]:[];
 export const fittingLabel=id=>DRAFTS[id]?.label||COLLECTIONS[id]?.label||'Orijinal / yok';
 export function fittingPreset(ch,id){if(DRAFTS[id]?.character!==ch)throw Error('Koleksiyon karaktere uygun değil.');return Object.fromEntries(Object.keys(FITTING_SLOTS).map(s=>[s,DRAFTS[id].slots.includes(s)?id:'none']));}
 export function prepareFitting(ch,items,hair){
