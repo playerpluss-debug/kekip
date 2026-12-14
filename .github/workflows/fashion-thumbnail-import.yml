@@ -56,4 +56,14 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git diff --cached --name-only
           git commit -m 'Import 38 generated 3D fashion thumbnails from verified review run'
-          git push origin HEAD:main
+          # Other city development may update main during artifact validation.
+          # Rebase only this asset commit; abort on conflicts, never force push.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort
+              exit 1
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
