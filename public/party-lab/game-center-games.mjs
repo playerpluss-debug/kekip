@@ -1,5 +1,5 @@
 /* City games stay unavailable until their dedicated playable scene is explicitly registered. */
-export const games=Object.freeze([
+export const archivedGames=Object.freeze([
   {
     "id": "battleship",
     "title": "Amiral Battı",
@@ -98,5 +98,6 @@ export const games=Object.freeze([
     "cover": "/images/hayatta-kalma-konseyi.webp",
     "scene": null
   }
-].map(Object.freeze));
-export function gameSceneHref(game){const path=game?.scene;if(game?.id==='arena'&&path==='/arena.html?city=1')return path;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}
+].map(game=>Object.freeze({...game,archived:true})));
+export const games=Object.freeze([Object.freeze({id:'kekipoly',title:'Kekipoly',category:'Strateji',cover:null,scene:'/party-lab/arena-world-lobby.html'})]);
+export function gameSceneHref(game){const path=game?.scene;if(game?.archived)return null;if(game?.id==='kekipoly'&&path==='/party-lab/arena-world-lobby.html')return path;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}

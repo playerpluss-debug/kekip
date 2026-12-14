@@ -166,3 +166,11 @@ dialog.gc-panel::backdrop{background:#13091ecf}
 
 /* Embedded game card is a button, not a navigation link. */
 .gc-panel #game-list button.gc-card{appearance:none;text-align:left;font:inherit;color:inherit;padding:0;min-width:0;min-height:0;border-color:#e2adff;box-shadow:0 0 10px #c36deb55;cursor:pointer}.gc-panel #game-list button.gc-card[aria-busy=true]{opacity:.72;cursor:wait}
+
+/* Kekipoly: single live card, no image fetch; preserve the archived catalog assets. */
+.gc-panel #game-list.gc-grid:has(.gc-kekipoly){grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-content:center;justify-items:center;overflow:auto}
+.gc-panel #game-list .gc-kekipoly{width:min(100%,420px);min-height:0;flex:none;text-align:left}
+.gc-panel .gc-kekipoly .gc-cover-text{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:125px;aspect-ratio:16/8;background:radial-gradient(ellipse at 50% 20%,#9456c96b,transparent 75%),linear-gradient(155deg,#472264,#231331);color:#f6e8ff;padding:20px 10px 14px}
+.gc-panel .gc-kekipoly-symbol svg{width:34px;height:34px}.gc-panel .gc-kekipoly-name{font-weight:850;font-size:clamp(20px,3cqw,32px);line-height:1.1}.gc-panel .gc-cover-text small{font-size:12px;color:#e0c8f4;text-align:center}
+.gc-panel .gc-kekipoly .gc-card-info{flex:none;min-height:38px}
+@media(max-width:650px){.gc-panel #game-list.gc-grid:has(.gc-kekipoly){align-content:start}.gc-panel .gc-kekipoly .gc-cover-text{min-height:125px}}
