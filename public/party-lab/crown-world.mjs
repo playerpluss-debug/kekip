@@ -82,9 +82,10 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    const u=j/(rings-1),d=lerp(r.len+2.75,r.edge,u);
    const y=.19+Math.sin(u*Math.PI)*(.06+.055*Math.sin(i*.11)+.035*Math.cos(i*.27));
    pos.push(r.x*d,y,r.z*d);
-   const c=shade[k][0].clone().lerp(shade[k][1],smooth(u)*.58);
-   if(prev!==k&&f<.5)c.lerp(shade[prev][0],(.5-f)*.7);
-   if(next!==k&&f>.5)c.lerp(shade[next][0],(f-.5)*.7);
+   const tone=q=>shade[q][0].clone().lerp(shade[q][1],smooth(u)*.58);
+   const c=tone(k);
+   if(prev!==k&&f<.5)c.lerp(tone(prev),.5*(1-smooth(f*2)));
+   if(next!==k&&f>.5)c.lerp(tone(next),.5*smooth((f-.5)*2));
    c.multiplyScalar(.96+.04*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);
    if(i<N&&j<rings-1){const a=i*rings+j,b=a+rings;idx.push(a,a+1,b,a+1,b+1,b)}
   }
@@ -190,6 +191,13 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   for(const side of [-1,1])for(let i=0;i<3;i++)mesh(orb,material('#66866c'),g,side*(1.13+.12*Math.sin(i)),.38+.18*i,-.65+.14*i,.13,.18,.15);
   const portal=mesh(ring,material('#73c6ae',{emissive:'#3c9f8f',emissiveIntensity:.56}),g,0,1.37,0,.64,.78,.64);
   const stone=crystal(g,'#8ce0c8',0,1.3,0,.22,.48,.22);
+  const portalClock={value:0};
+  const portalSurface=new T.ShaderMaterial({
+   uniforms:{clock:portalClock},transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:'varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec2 p;uniform float clock;void main(){float r=length(p);float a=atan(p.y,p.x);float w=.5+.5*sin(8.*r-2.5*clock+2.*sin(a*3.+clock*.45));float edge=1.-smoothstep(.72,1.,r);float alpha=edge*(.10+.20*w);gl_FragColor=vec4(mix(vec3(.16,.47,.38),vec3(.54,.94,.75),w),alpha);}'
+  });mats.add(portalSurface);mesh(geometry(new T.CircleGeometry(1,32)),portalSurface,g,0,1.37,-.025,.60,.72,1);
+  animated.push(t=>{portalClock.value=t});
   animated.push(t=>{stone.rotation.y=t*.6;stone.position.y=1.3+.1*Math.sin(t*2);portal.rotation.z=t*.12})
  }
  // Curated smaller locations. Each stays inside its reserved horizontal footprint.
@@ -290,6 +298,17 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   const dark=material('#49353f'),magma=material('#f48a49',{emissive:'#da4322',emissiveIntensity:.85,roughness:.58});
   mesh(geometry(new T.TubeGeometry(curve,30,.28,7)),dark,g);
   const heat=mesh(geometry(new T.TubeGeometry(curve,30,.175,7)),magma,g);heat.position.y=.065;
+  // Animated heat bands along the tube UV, with no per-frame geometry rebuild.
+  const heatClock={value:0};
+  magma.onBeforeCompile=shader=>{
+   shader.uniforms.crownHeat=heatClock;
+   shader.vertexShader='varying vec2 crownLavaUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncrownLavaUV=uv;');
+   shader.fragmentShader='uniform float crownHeat; varying vec2 crownLavaUV;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    float band=.5+.5*sin(crownLavaUV.x*32.-crownHeat*3.+sin(crownLavaUV.y*19.)*1.5);
+    totalEmissiveRadiance*=.72+.45*band;
+    totalEmissiveRadiance+=vec3(.21,.095,.018)*pow(band,5.);`);
+  };
+  magma.customProgramCacheKey=()=> 'crown-lava-flow-v1';animated.push(t=>{heatClock.value=t});
   for(let i=0;i<11;i++){const p=curve.getPoint(i/10),v=curve.getTangent(i/10);for(const side of [-1,1]){const o=mesh(rock,material(i%3?'#65505a':'#80616a'),g,p.x-side*v.z*.28,.19,p.z+side*v.x*.28,.18,.19+.06*Math.sin(i*4),.23);o.rotation.y=i*1.8}}
   const hot=material('#ffd194',{emissive:'#ff7134',emissiveIntensity:1.0});
   const sparks=[];for(let i=0;i<5;i++)sparks.push(mesh(gem,hot,g,0,.30,0,.032,.045,.032));
@@ -335,7 +354,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
  // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
  // Static parts use four instanced draw batches, not one draw per plant.
- const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[]};
+ const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[]};
  function gardenPart(kind,c,x,y,z,sx,sy,sz,ry=0){gardenRows[kind].push({c,x,y,z,sx,sy,sz,ry})}
  const gardenColors=[['#b6a77c','#7a9972','#54836a'],['#665579','#9c6cb8','#704b8b'],['#b7d6de','#dceef0','#7195a1'],['#9b967b','#82a07a','#c4ad81'],['#6b5059','#8d686c','#4e3f4b'],['#82967d','#9ead8b','#5e806c']];
  for(const p of plan.gardens){
@@ -350,15 +369,25 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    gardenPart('trunk',k===0?'#9b7454':'#725466',x,.16+h/2,z,.105,h,.105);
    for(let j=0;j<4;j++){const b=a+j*2.399,rr=j===0?0:r*.30;gardenPart('crown',j%2?leaf:accent,x+Math.cos(b)*rr,.18+h+.18*(j===0),z+Math.sin(b)*rr,.51,.47,.51,b)}
   }
+  if((k===0||k===3||k===5)&&id%2===0){
+   const px=x+Math.cos(a)*r*.69,pz=z+Math.sin(a)*r*.69;
+   gardenPart('trunk','#74605a',px,.58,pz,.045,.84,.045);
+   gardenPart('lantern',k===5?'#8cd3ac':'#ffcf87',px,1.05,pz,.115,.15,.115);
+  }
   for(let j=0;j<5;j++){const b=a+j*1.256;gardenPart('flower',k===2?'#e7f6f8':palettes[k][2],x+Math.cos(b)*r*.72,.24,z+Math.sin(b)*r*.65,.105,.105,.105,b)}
  }
  const gardenBatches=[],gdummy=new T.Object3D();
- const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem};
+ const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:gem};
  for(const [kind,items] of Object.entries(gardenRows)){
   if(!items.length)continue;
-  const m=new T.InstancedMesh(gardenGeos[kind],material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
+  const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#f3c88e',emissiveIntensity:.32}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
   items.forEach((p,i)=>{gdummy.position.set(p.x,p.y,p.z);gdummy.rotation.set(0,p.ry,0);gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix);m.setColorAt(i,new T.Color(p.c))});
   m.computeBoundingSphere();m.receiveShadow=true;root.add(m);gardenBatches.push(m);
+  if(kind==='crown'){
+   // Low-amplitude foliage sway; reserved horizontal footprint includes this margin.
+   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   animated.push(t=>{items.forEach((p,i)=>{gdummy.position.set(p.x+.025*Math.sin(t*1.6+p.x),p.y,p.z+.02*Math.cos(t*1.2+p.z));gdummy.rotation.set(0,p.ry,.025*Math.sin(t*1.5+i*.7));gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix)});m.instanceMatrix.needsUpdate=true});
+  }
  }
  // Small vegetation / stone accents are placed only away from the movement corridor.
  const rows=[];
@@ -370,5 +399,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-05',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-06',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
