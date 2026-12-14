@@ -2,8 +2,8 @@ import {mountFishPortrait} from './city-fish-portraits.mjs?v=1';
 // Shared inventory: cozy illustrated slot grid with account-persistent quick access.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
 import {cityItemIcon} from './city-item-icons.mjs?v=1';
-export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
-const icons={fish:'🐟',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
+export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',processed_fish:'Balık dilimleri',meal:'Hazır yemekler',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
+const icons={fish:'🐟',processed_fish:'🍣',meal:'🍲',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
 const tr=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
 // Icon geometry is independent of item rarity, slot markers and aspect ratio.
 const ITEM_ICON_TWEAKS=Object.freeze(Object.fromEntries([
@@ -583,7 +583,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
    if(item.stackable&&item.quantity>1)add('Yığını böl',()=>{splitting=item.id;moving=null;assigning=false;renderItems();renderQuick();renderDetail();},!!bagState&&!bagState.free);
    if(items.some(x=>compatibleInventoryStacks(item,x)))add('Yığın birleştir',()=>{moving={id:item.id,position:item.position,mode:'merge'};assigning=false;splitting=null;hint.textContent='Aynı türdeki hedef yığını seç.';renderItems();renderQuick();renderDetail();});
   }
-  if(item.category==='fish')menu.append(node('div','ki-context-note','Satış balıkçı dükkânında yapılır.'));
+  if(['fish','processed_fish'].includes(item.category))menu.append(node('div','ki-context-note','Satış balıkçı dükkânında yapılır.'));
   add('Kapat',()=>{});placePopup(menu,anchor,x,y);
  }
  function bindItemInfo(b,item){
