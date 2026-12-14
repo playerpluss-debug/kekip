@@ -1,0 +1,32 @@
+name: New collection shop preview QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/party-lab/avatar-new-collection-catalog.mjs'
+      - 'public/party-lab/city-kekip-shop-ui.mjs'
+      - 'public/party-lab/city-kekip-shop-preview.mjs'
+      - 'scripts/new-collection-shop-review.cjs'
+      - '.github/workflows/new-collection-shop-qa.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
+      - run: npx playwright install chromium
+      - run: node --test tests/city-fashion-shop.test.js
+      - run: node scripts/new-collection-shop-review.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: new-collection-shop-preview
+          path: premium-cosmetic-review/
+          retention-days: 7
