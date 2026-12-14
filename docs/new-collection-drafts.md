@@ -6,3 +6,6 @@ Owner approved concept directions Gül Bahçesi (Gece) and Kuzey Pilotu (Gölge)
 
 ## Iteration 80
 First isolated prototype browser QA 49294924203 succeeded. Add bind-space, skeleton-weighted trouser/boot extensions, cuff geometry and wrist-weighted skin-following glove shell for Gölge, plus gold seams, decorative skirt border and blended pelvis/leg weights for Gece. Individual preview now includes gloves. These remain prototype meshes, not approved or purchasable. The new browser QA must validate full sets and individual pieces before visual approval. No modifications to existing sale catalog, wardrobe data, reward limits or deploy.
+
+## Iteration 81 — screenshot-driven correction
+Run 49297141804 passed; downloaded and inspected rose-45.png and aviator-45.png. The renders showed short sleeves, exposed skin below Gölge shorts despite generated extensions, and Gece's purple underlayer. Added removable skin-weighted limb shell coverage for sleeves and trousers, switched skirt underlayer to ivory while equipped, lengthened/flared skirt. These changes address observed flaws; do not assume visual success until the next screenshot inspection. Existing inventory, pricing, character rig and release unchanged.
