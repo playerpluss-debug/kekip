@@ -37,7 +37,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  const timer=setInterval(()=>{let changed=match.tick();const state=match.snapshot();if((reflexEnabled||colorEnabled)&&state.phase==='minigame-pending'&&reflexRound!==state.round){const kind=order[(state.round-1)%order.length],slots=state.players.map(p=>p.slot);reflex=kind==='reflex'?createReflex({...reflexOptions,slots}):null;color=kind==='color'?createColorGame({...colorOptions,slots}):null;reflexRound=state.round;resultSince=null;changed=true;}if((reflex||color)&&state.phase!=='minigame-pending'){reflex=null;color=null;resultSince=null;changed=true;}if(reflex?.tick()||color?.tick())changed=true;
  const mini=reflex||color;if(reflexAutoAdvance&&mini?.snapshot().phase==='results'){
   const clock=color?(colorOptions.now??Date.now):reflexNow;resultSince??=clock();
-  if(clock()-resultSince>=resultHoldMs&&(color?match.completeColor(reflexRound,color.snapshot().ranking):match.completeReflex(reflexRound,reflex.snapshot().ranking))){reflex=null;color=null;resultSince=null;changed=true;}
+  if(clock()-resultSince>=resultHoldMs&&(color?match.completeColor(reflexRound,color.result()):match.completeReflex(reflexRound,reflex.snapshot().ranking))){reflex=null;color=null;resultSince=null;changed=true;}
  }
  if(changed)broadcast();},intervalMs);timer.unref?.();
  return {publish:broadcast,close(){clearInterval(timer);for(const s of connections.values())s.disconnect(true);connections.clear();}};
