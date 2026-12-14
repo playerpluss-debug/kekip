@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
   const proposal=require('../city-fashion-price-proposal.json');
   const catalog=await page.evaluate(async()=>{
    const {COSMETIC_PRODUCTS}=await import('./avatar-premium-catalog.mjs?v=24');
-   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=2');
+   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=3-clips');
    let turntable=null,current=null;
    window.makeThumb=async p=>{
     if(current!==p.character){turntable?.dispose();turntable=await createShopTurntable({character:p.character,faceCore:p.character==='gece'});current=p.character;}
