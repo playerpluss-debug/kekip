@@ -32,9 +32,9 @@ export function mountAviatorLimbs(T,model,{trousers=false,boots=false,gloves=fal
     tube('draft-aviator-trouser-'+side,[start,knee,mid,end],[r*1.13,r*.91,r*.84,r*.69],[hi,kn,kn,an],[0x172d4b,0x334a68,0xc19a59],{stripe:true});
    }
    if(boots){
-    const start=knee.clone().lerp(ankle,.59),middle=knee.clone().lerp(ankle,.83),end=ankle.clone().lerp(knee,.035);
-    tube('draft-aviator-boot-'+side,[start,middle,end],[r*.86,r*.81,r*.76],[kn,an,an],[0x392921,0x594032,0xba9a68],{rows:12,pleat:.018});
-    const top=start.clone().lerp(middle,.16);tube('draft-aviator-boot-cuff-'+side,[start.clone().lerp(knee,.025),top],[r*.91,r*.91],[kn,kn],[0x241c19,0x594032,0xb89158],{rows:3});
+    const start=knee.clone().lerp(ankle,.51),middle=knee.clone().lerp(ankle,.79),end=ankle.clone().lerp(knee,.035);
+    tube('draft-aviator-boot-'+side,[start,middle,end],[r*1.12,r*1.08,r*.96],[kn,an,an],[0x392921,0x594032,0xba9a68],{rows:12,pleat:.018});
+    const top=start.clone().lerp(middle,.16);tube('draft-aviator-boot-cuff-'+side,[start.clone().lerp(knee,.025),top],[r*1.17,r*1.17],[kn,kn],[0x241c19,0x594032,0xb89158],{rows:3});
    }
   }
   if(gloves){
