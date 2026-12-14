@@ -47,13 +47,13 @@ const server=http.createServer((req,res)=>{
   const initial=await page.evaluate(()=>{
    const {view,actors,g,n}=window.qa;
    for(let i=0;i<20;i++){view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);}
-   return {mounts:view.stats.remoteLookMounts,g:!!actors.golge.model.getObjectByName('Golge_HairCards_Curls'),n:!!actors.gece.model.getObjectByName('gece_PreFitted_Hair'),error:view.stats.remoteLookError||null};
+   return {mounts:view.stats.remoteLookMounts,g:!!actors.golge.model.getObjectByName('Golge_HairCards_Curls'),n:!!actors.gece.model.getObjectByName('gece_PreFitted_Hair'),gFace:actors.golge.cityClothing?.look?.face,nFace:actors.gece.cityClothing?.look?.face,error:view.stats.remoteLookError||null};
   });
-  assert.deepEqual(initial,{mounts:2,g:true,n:true,error:null});
+  assert.deepEqual(initial,{mounts:2,g:true,n:true,gFace:g.face,nFace:n.face,error:null});
   await page.evaluate(changed=>window.qa.view.prepareRemote('remote-g','golge',changed,1),changed);
   await page.waitForFunction(()=>window.qa.view.getActorStatus('remote-g')==='ready'&&window.qa.view.stats.remoteLookMounts===3,null,{timeout:90000});
-  const updated=await page.evaluate(()=>({hair:!!window.qa.actors.golge.model.getObjectByName('Golge_HairCards_02'),otherReady:window.qa.view.getActorStatus('remote-n')==='ready',count:window.qa.view.actorCount,error:window.qa.view.stats.remoteLookError||null}));
-  assert.deepEqual(updated,{hair:true,otherReady:true,count:2,error:null});
+  const updated=await page.evaluate(()=>({hair:!!window.qa.actors.golge.model.getObjectByName('Golge_HairCards_02'),otherReady:window.qa.view.getActorStatus('remote-n')==='ready',count:window.qa.view.actorCount,gFace:window.qa.actors.golge.cityClothing?.look?.face,nFace:window.qa.actors.gece.cityClothing?.look?.face,error:window.qa.view.stats.remoteLookError||null}));
+  assert.deepEqual(updated,{hair:true,otherReady:true,count:2,gFace:changed.face,nFace:n.face,error:null});
   await page.evaluate(()=>{const v=window.qa.view;v.remove('remote-g');v.remove('remote-n');if(v.actorCount!==0)throw Error('Remote cleanup failed');v.dispose();});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'remote-wardrobe',initial,updated,sameRevisionNoReload:true,cleanupVerified:true,errors,shaderErrors},null,2));

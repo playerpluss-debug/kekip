@@ -194,3 +194,19 @@ test('admin fashion snapshot is read-only, separates proposals and reports actua
  const d=await require('../city-fashion-admin').snapshot();assert.equal(d.mode,'review-only');assert.equal(d.items.length,90);assert.equal(d.summary.fashion,38);assert.equal(d.summary.face,52);assert.equal(d.summary.free,6);assert.equal(d.summary.sellable,0);assert.equal(d.collections.length,4);assert.ok(d.items.filter(p=>p.group==='face').every(p=>p.priceKC===null&&!p.sellable));assert.ok(d.items.filter(p=>p.group==='fashion').every(p=>p.proposedPriceKC===null));
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../accounts.js'),'utf8');assert.match(src,/const actor=await requireAdmin\(req,b,db\);\s*if\(action==='admin-fashion-catalog'\)/);
 });
+
+
+test('normal Gece City entry uses Face Core; explicit legacy fallback remains',()=>{
+ const fs=require('node:fs'),path=require('node:path'),city=fs.readFileSync(path.join(__dirname,'../public/party-lab/city.html'),'utf8');
+ assert.match(city,/if\(cityAvatarParams\.get\('facecore'\)==='0'\)return bridge\.loadGeceCityActor/);
+ assert.match(city,/commonFaceBody:true/);assert.match(city,/faceCorePreview='legacy-fallback'/);
+});
+
+test('existing administrator authentication rejects missing session, non-admin and wrong key',async()=>{
+ const {requireAdmin}=require('../accounts');const names=process.env.KEKIP_ADMIN_USERNAMES,key=process.env.KEKIP_ADMIN_KEY;
+ const secret='qa-only-not-a-real-admin-secret-12345';process.env.KEKIP_ADMIN_USERNAMES='qa_admin';process.env.KEKIP_ADMIN_KEY=secret;
+ const req=withSession=>({get:name=>name.toLowerCase()==='cookie'&&withSession?'kekip_session='+'a'.repeat(48):'',ip:'127.0.0.8'});
+ const db=username=>({query:async()=>({rows:username?[{id:'qa',username}]:[]})});
+ try{await assert.rejects(requireAdmin(req(false),{adminKey:secret},db('qa_admin')),e=>e.status===401);await assert.rejects(requireAdmin(req(true),{adminKey:secret},db('qa_other')),e=>e.status===403);await assert.rejects(requireAdmin(req(true),{adminKey:'wrong'},db('qa_admin')),e=>e.status===403);assert.equal((await requireAdmin(req(true),{adminKey:secret},db('qa_admin'))).username,'qa_admin');}
+ finally{if(names===undefined)delete process.env.KEKIP_ADMIN_USERNAMES;else process.env.KEKIP_ADMIN_USERNAMES=names;if(key===undefined)delete process.env.KEKIP_ADMIN_KEY;else process.env.KEKIP_ADMIN_KEY=key;}
+});

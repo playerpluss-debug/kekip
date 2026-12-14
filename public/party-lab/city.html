@@ -477,7 +477,9 @@ if(city30Requested){
   const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172-perf23'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    const loader=new loaders.GLTFLoader();
-   if(cityAvatarParams.get('facecore')!=='1')return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityModelFetch});
+   // Account-backed face cosmetics require Face Core on ordinary City entry too.
+   // Explicit facecore=0 remains a legacy diagnostic escape hatch.
+   if(cityAvatarParams.get('facecore')==='0')return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityModelFetch});
    // Skip all old facial repair stages for the replacement head.
    const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=505');
    const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true,fetchImpl:cityModelFetch});
