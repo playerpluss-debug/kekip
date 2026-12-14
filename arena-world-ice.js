@@ -4,7 +4,7 @@ const {randomUUID,randomInt}=require('node:crypto');
 const STEP=25,COUNTDOWN=3000,DURATION=75000,SHRINK=25000,COOLDOWN=3000,RADIUS=8.4,MIN_RADIUS=3.4,BODY=.4,TTL=450,CREDIT=4500;
 const WALK=4.5,RUN=7.0,JUMP=5.5,GRAVITY=17,MAX_SPEED=12;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function radiusAt(ms){return RADIUS-(RADIUS-MIN_RADIUS)*clamp((ms-DURATION+SHRINK)/SHRINK,0,1);}
+function radiusAt(ms){if(ms>=DURATION)return MIN_RADIUS;if(ms<=DURATION-SHRINK)return RADIUS;return RADIUS-(RADIUS-MIN_RADIUS)*(ms-DURATION+SHRINK)/SHRINK;}
 const compareIce=(a,b)=>(a.eliminatedMs!==null)-(b.eliminatedMs!==null)||(a.eliminatedMs!==null&&b.eliminatedMs!==null?b.eliminatedMs-a.eliminatedMs:0)||b.kills-a.kills||a.distanceMm-b.distanceMm||a.slot-b.slot;
 function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
@@ -12,7 +12,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  let sim=created,phase='countdown',revision=0,ranking=null,radius=RADIUS,pulse=created;
  for(const [i,slot] of [...slots].sort((a,b)=>a-b).entries()){
   const a=offset+2*Math.PI*i/slots.length;
-  players.set(slot,{slot,x:Math.cos(a)*3.2,z:Math.sin(a)*3.2,y:0,vx:0,vz:0,vy:0,heading:a+Math.PI,grounded:true,status:'active',kills:0,eliminatedMs:null,eliminatedBy:null,distanceMm:3200,lastHit:null,seq:-1,pushReadyAt:startsAt,pushAt:null,pushTarget:null,jumpQueued:false,pushQueued:false,input:{x:0,z:0,run:false,until:created}});
+  players.set(slot,{slot,x:Math.cos(a)*3.2,z:Math.sin(a)*3.2,y:0,vx:0,vz:0,vy:0,heading:Math.atan2(-Math.cos(a),-Math.sin(a)),grounded:true,status:'active',kills:0,eliminatedMs:null,eliminatedBy:null,distanceMm:3200,lastHit:null,seq:-1,pushReadyAt:startsAt,pushAt:null,pushTarget:null,jumpQueued:false,pushQueued:false,input:{x:0,z:0,run:false,until:created}});
  }
  const active=()=>[...players.values()].filter(p=>p.status==='active');
  function cap(p){const l=Math.hypot(p.vx,p.vz);if(l>MAX_SPEED){p.vx*=MAX_SPEED/l;p.vz*=MAX_SPEED/l;}}
