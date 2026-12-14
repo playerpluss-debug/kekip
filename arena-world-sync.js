@@ -8,12 +8,15 @@ const {createLuckGame}=require('./arena-world-luck');
 const {createGlassGame}=require('./arena-world-glass');
 const {createBalanceGame}=require('./arena-world-balance');
 const {createIceGame}=require('./arena-world-ice');
-function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,requireMiniReady=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true}){
+function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true}){
  if(!match||typeof authorize!=='function')throw Error('Trusted match and authorization required');
  const ns=io.of(namespace),connections=new Map();let reflex=null,color=null,length=null,timing=null,luck=null,glass=null,balance=null,ice=null,reflexRound=0,resultSince=null,intro=null;const chatAt=new Map();const enabled=[...(reflexEnabled?['reflex']:[]),...(colorEnabled?['color']:[]),...(lengthEnabled?['length']:[]),...(timingEnabled?['timing']:[]),...(luckEnabled?['luck']:[]),...(glassEnabled?['glass']:[]),...(balanceEnabled?['balance']:[]),...(iceEnabled?['ice']:[])];const order=miniGameOrder??enabled;if(!Array.isArray(order)||(enabled.length&&!order.length)||order.some(k=>!enabled.includes(k)))throw Error('Invalid minigame order');const reflexNow=reflexOptions.now??Date.now;if(reflexAutoAdvance&&(!enabled.length||enabled.some(k=>typeof match[({reflex:'completeReflex',color:'completeColor',length:'completeLength',timing:'completeTiming',luck:'completeLuck',glass:'completeGlass',balance:'completeBalance',ice:'completeIce'})[k]]!=='function')||!Number.isFinite(resultHoldMs)||resultHoldMs<0))throw Error('Invalid minigame loop');
  // Appearance comes only from the trusted match creator, never socket payloads.
  const roster=new Map(match.snapshot().players.map(p=>{const raw=appearances[p.slot];if(!raw||!['gece','golge'].includes(raw.character))return [p.slot,null];const copy=JSON.stringify({character:raw.character,saved:raw.saved===true,look:raw.look??null,preview:raw.preview??null});if(copy.length>16384)throw Error('Appearance snapshot too large');return [p.slot,JSON.parse(copy)];}));
- const stateFor=s=>{const state=match.snapshot();return {...state,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
+ // One clock per match. Slow or absent clients cannot hold a room indefinitely.
+ const loaded=new Set(), expected=match.snapshot().players.length;
+ let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
+ const stateFor=s=>{const state=match.snapshot();return {...state,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
  const send=s=>s.emit('board:state',stateFor(s));
  const broadcast=()=>{for(const s of connections.values())if(s.connected)send(s);};
  ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
@@ -28,6 +31,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   s.on('board:mini-ready',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(!requireMiniReady||connections.get(seat.id)!==s||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
+   if(intro.ready.has(seat.slot)===request.ready)return ack({ok:true});
    if(request.ready)intro.ready.add(seat.slot);else intro.ready.delete(seat.slot);intro.launchAt=null;ack({ok:true});broadcast();
   });
   s.on('board:chat',async(request,ack)=>{
@@ -42,9 +46,19 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
    for(const peer of connections.values())if(peer.connected)peer.emit('board:chat',event);ack({ok:true});
   });
   s.on('board:state-request',ack=>{if(connections.get(seat.id)===s&&typeof ack==='function')ack(stateFor(s));});
+  s.on('board:loaded',(_,ack)=>{
+   if(connections.get(seat.id)!==s)return;
+   if(opening&&!loaded.has(seat.slot)){
+    loaded.add(seat.slot);
+    if(loaded.size===expected&&opening.start===null)opening.start=gateNow()+400;
+    broadcast();
+   }
+   if(typeof ack==='function')ack({ok:true});
+  });
   s.on('board:roll',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
+   if(opening)return ack({ok:false,error:'OPENING'});
    const before=match.snapshot().revision,result=match.roll(seat.id,request);
    ack(result.ok?{ok:true}:result);if(match.snapshot().revision!==before)broadcast();
   });
@@ -64,7 +78,14 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   s.on('board:ice-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!ice||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=ice.snapshot().revision,result=ice.input(seat.slot,request);ack(result);if(ice.snapshot().revision!==before)broadcast();});
   s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);if(intro){intro.ready.delete(seat.slot);intro.launchAt=null;intro.offlineGraceUntil=Math.max(intro.offlineGraceUntil,gateNow()+30000);}match.setOnline(seat.id,false);broadcast();});
  });
- const timer=setInterval(()=>{let changed=match.tick();const state=match.snapshot();
+ const timer=setInterval(()=>{
+ let unlocked=false;
+ if(opening){
+  if(opening.start===null&&gateNow()>=opening.deadline){opening.start=gateNow()+400;broadcast();}
+  if(opening.start===null||gateNow()<opening.start+opening.duration)return;
+  opening=null;unlocked=true;
+ }
+ let changed=match.tick()||unlocked;const state=match.snapshot();
  if(intro&&state.phase!=='minigame-pending'){intro=null;changed=true;}
  if(requireMiniReady&&enabled.length&&state.phase==='minigame-pending'&&reflexRound!==state.round){
   if(!intro){intro={round:state.round,kind:order[(state.round-1)%order.length],ready:new Set(),launchAt:null,offlineGraceUntil:gateNow()+30000};changed=true;}

@@ -1,10 +1,11 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createReflexHall(T,{host,press,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#211532');
+ let animateSet;const scene=new T.Scene();scene.background=new T.Color('#211532');
  const camera=new T.PerspectiveCamera(42,1,.1,100);camera.position.set(0,13,23);camera.lookAt(0,1,-1);
  scene.add(new T.HemisphereLight(0xf2dcff,0x51406c,2.2));const light=new T.DirectionalLight(0xffe1bb,2.4);light.position.set(-8,12,8);scene.add(light);
  const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,32),mats=new Map(),stations=new Map(),borrowed=new Map();
@@ -40,7 +41,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  let state=null,enabled=false,busy=false,lastKey='',roundId=null;const presses=new Map(),previous=new Map(),target=new T.Vector3();
  const el=(tag,text,id)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(id)n.id=id;return n};
  function attempt(){if(!enabled||busy||!state?.connected||!state.reflex||['results','intermission'].includes(state.reflex.phase)||state.reflex.players.find(p=>p.slot===state.you)?.status!=='waiting')return;busy=true;press(state.reflex.id,state.reflex.attempt,()=>{busy=false;});}
- function key(e){if(e.code==='KeyE'&&!e.repeat&&enabled&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();attempt();}}
+ function key(e){if((e.code==='KeyE'||(e.code==='Space'&&!e.target?.closest?.('button,summary')))&&!e.repeat&&enabled&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();attempt();}}
  window.addEventListener('keydown',key);
  function restore(){fitting.clear();for(const [slot,{pawn,parent,position,rotation}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();presses.clear();previous.clear();roundId=null;}
  function update(s){state=s;enabled=!!s?.reflex;host.hidden=!enabled;if(!enabled){restore();host.replaceChildren();lastKey='';return;}
@@ -55,7 +56,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer);
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
    if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;const u=Math.min(1,motion.elapsed/520);weight=Math.sin(Math.PI*u);if(u===1)presses.delete(p.slot);}station.cap.position.y=1.4-.10*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
-  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);renderer.render(scene,activeCamera);return true;
+  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'reflex'))(performance.now());renderer.render(scene,activeCamera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',key);cube.dispose();cylinder.dispose();floorTiles.dispose();style.dispose();cueMaterial.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
 }

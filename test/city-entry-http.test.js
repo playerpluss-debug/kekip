@@ -45,7 +45,7 @@ test('real HTTP server: City entry, authenticated gates and legacy routes', {tim
   await redirect('/welcome.html?next='+encodeURIComponent(review),'member',review);
   const reviewPage=await request(review,'member');assert.equal(reviewPage.status,200);assert.match(await reviewPage.text(),/Görsel onay incelemesi/);
   const welcomePage=await request('/welcome.html',null);assert.match(await welcomePage.text(),/cosmetic-approval\.html/);
-  const city=await request('/party-lab/city.html','member');assert.equal(city.status,200);assert.match(await city.text(),/id="cityHubDialog"/);
+  const city=await request('/party-lab/city.html','member');assert.equal(city.status,200);const markup=await city.text();assert.match(markup,/id="cityMapDialog"/);assert.match(markup,/game-center-panel\.mjs/);assert.doesNotMatch(markup,/id="cityHubDialog"/);
   const feature=await request('/api/city-motion/features','member');assert.equal(feature.status,200);assert.equal((await feature.json()).publicCity,true);
  }finally{child.kill();}
 });

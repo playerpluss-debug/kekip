@@ -1,10 +1,11 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // A shared 3D hall plus exact, unlit PNG choice surfaces for mouse/touch/keyboard.
 export function createColorHall(T,{host,choose,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#20152e');
+ let animateSet;const scene=new T.Scene();scene.background=new T.Color('#20152e');
  const camera=new T.PerspectiveCamera(40,1,.1,120);camera.position.set(0,14,25);camera.lookAt(0,2,-1);const light=new T.DirectionalLight(0xffdfc5,2);light.position.set(3,12,8);scene.add(light,new T.HemisphereLight(0xeedfff,0x493558,2));
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),materials=new Map(),stations=new Map(),borrowed=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.7}));return materials.get(c);};
@@ -24,7 +25,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  function setImage(src){if(src===imageKey)return;imageKey=src;const ticket=++serial;texture?.dispose();texture=null;screenMat.map=null;screenMat.color.set('#32263f');screenMat.needsUpdate=true;if(!src)return;new T.TextureLoader().load(src,t=>{if(ticket!==serial){t.dispose();return;}texture=t;t.colorSpace=T.SRGBColorSpace;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;screenMat.map=t;screenMat.color.set('#ffffff');screenMat.needsUpdate=true;});}
  function restore(){fitting.clear();for(const {pawn,parent,pos,rot} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();}
  function submit(i){const r=state?.color;if(!state?.connected||!r||r.phase!=='lit'||!r.colorImage||busy)return;busy=true;const token=r.id+':'+r.question;choose(r.id,r.question,i,()=>{if(state?.color?.id+':'+state?.color?.question===token)busy=false;});}
- function keyboard(e){if(!state?.color||e.repeat||!/^Digit[1-9]$/.test(e.code))return;e.preventDefault();submit(Number(e.code.slice(-1))-1);}
+ function keyboard(e){if(!state?.color||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!/^(Digit|Numpad)[1-9]$/.test(e.code))return;e.preventDefault();submit(Number(e.code.slice(-1))-1);}
  window.addEventListener('keydown',keyboard);
  function update(s){state=s;received=performance.now();const r=s?.color;host.hidden=!r;if(!r){restore();setImage(null);host.replaceChildren();key='';busy=false;return;}
  // Only the local question changes the choice grid. Other players' progress never replaces it.
@@ -40,6 +41,6 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  const status=host.querySelector('.color-status');if(status){status.replaceChildren();for(const p of r.players)status.append(el('span','Oy. '+(p.slot+1)+' · '+p.completed+'/10'));}
  }
  function render(renderer){if(!state?.color)return false;const activeCamera=hallCamera.frame(renderer);const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=Math.max(0,r.endsAt-r.serverTime-(performance.now()-received));timer.textContent=(remaining/1000).toFixed(1)+' sn';}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));}}
- host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);renderer.render(scene,activeCamera);return true;}
+ host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'color'))(performance.now());renderer.render(scene,activeCamera);return true;}
  return {update,render,dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
 }

@@ -56,6 +56,8 @@ test('live-ready gate keeps engine unstarted until all connected players are rea
   await until(()=>!!a.state?.intro,'intro');assert.equal(a.state.reflex,null);
   assert.equal((await a.request('board:mini-ready',{round:2,ready:true})).ok,false);
   assert.equal((await a.request('board:mini-ready',{round:1,ready:true})).ok,true);now+=60000;await wait();assert.equal(a.state.reflex,null);
-  assert.equal((await b.request('board:mini-ready',{round:1,ready:true})).ok,true);await until(()=>a.state.intro?.launchAt!=null,'countdown');assert.equal(a.state.reflex,null);now=a.state.intro.launchAt-1;await wait();assert.equal(a.state.reflex,null);now++;await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
+  assert.equal((await b.request('board:mini-ready',{round:1,ready:true})).ok,true);await until(()=>a.state.intro?.launchAt!=null,'countdown');assert.equal(a.state.reflex,null);const deadline=a.state.intro.launchAt;now+=900;
+  await b.request('board:mini-ready',{round:1,ready:true});await wait();assert.equal(a.state.intro.launchAt,deadline);
+  now=deadline-1;await wait();assert.equal(a.state.reflex,null);now++;await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
  }finally{transport.close()}
 });

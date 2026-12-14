@@ -1,9 +1,10 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=1';
-import {createIceAudio} from './arena-world-ice-audio.mjs?v=1';
+import {createIceAudio} from './arena-world-ice-audio.mjs?v=1-royal';
 // Client presentation only. The server owns the radius, movement, hit and cooldown.
 export function createIceHall(T,{host,input,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#20374e');scene.fog=new T.FogExp2('#253c55',.027);
+ let animateSet;const scene=new T.Scene();scene.background=new T.Color('#20374e');scene.fog=new T.FogExp2('#253c55',.027);
  const camera=new T.PerspectiveCamera(43,1,.1,130),size=new T.Vector2(),rink=new T.Group();scene.add(rink);
  scene.add(new T.HemisphereLight(0xe3f7ff,0x394b72,2.5));const sun=new T.DirectionalLight(0xffecd3,2.2);sun.position.set(-8,18,9);scene.add(sun);
  const geo=[],mats=[],R=8.4;
@@ -33,11 +34,11 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  const own=()=>state?.ice?.players.find(p=>p.slot===state.you);
  const active=()=>state?.connected&&state.ice?.phase==='play'&&own()?.status==='active';
  function clear(){keys.clear();joy={x:0,z:0};touchRun=false;jumpQueued=pushQueued=false;}
- function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
+ function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));if(Math.hypot(x,z)<.1){x=0;z=0}return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
  function send(t,force=false){if(!active())return;const v=vector(),sig=[v.x.toFixed(3),v.z.toFixed(3),v.run].join(':');if(!force&&!jumpQueued&&!pushQueued&&t-lastSend<90)return;if(!jumpQueued&&!pushQueued&&sig===lastSignature&&!v.x&&!v.z&&!force)return;const jump=jumpQueued,push=pushQueued;jumpQueued=pushQueued=false;lastSend=t;lastSignature=sig;input(gameId,++seq,v.x,v.z,v.run,jump,push,()=>{});}
  function jump(){if(!active()||!own()?.grounded)return;jumpQueued=true;send(performance.now(),true);}
  function push(){if(!active()||!own()?.grounded||own().pushReadyAt>state.ice.serverTime)return;pushQueued=true;send(performance.now(),true);}
- function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(!e.repeat)(e.code==='Space'?jump:push)();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();send(performance.now(),true);}}
+ function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(!e.repeat)(e.code==='Space'?jump:push)();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();if(e.repeat)return;keys.add(e.code);send(performance.now(),true);}}
  function keyup(e){if(keys.delete(e.code))send(performance.now(),true);}
  function blur(){clear();send(performance.now(),true);}
  window.addEventListener('keydown',down);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);
@@ -84,7 +85,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:43;
   const distance=Math.max(19,(r.radius+1.65)/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
   if(!cameraDistance||Math.abs(lastAspect-aspect)>.1||reduced)cameraDistance=distance;else cameraDistance+=(distance-cameraDistance)*(1-Math.exp(-dt*4));lastAspect=aspect;
-  camera.position.set(0,cameraDistance*.87,cameraDistance*.64);camera.lookAt(0,-.2,0);if(mobile)camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);else if(size.x>=760)camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
+  camera.position.set(0,cameraDistance*.87,cameraDistance*.64);camera.lookAt(0,-.2,0);if(mobile)camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);else if(size.x>=760)camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'ice'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

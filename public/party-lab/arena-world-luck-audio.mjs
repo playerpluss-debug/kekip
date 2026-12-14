@@ -6,7 +6,7 @@ export function createLuckAudio({target=window,storage=window.localStorage,Conte
  function unlock(){if(disposed||!enabled||!Context)return;try{ctx??=new Context();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
  function tone(start,freq,end,duration,type='sine',volume=.045){
   const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,start);osc.frequency.exponentialRampToValueAtTime(end,start+duration);
-  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(globalThis.kekipolyFx??1)),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
   osc.connect(gain);gain.connect(ctx.destination);playing.add(osc);osc.onended=()=>{playing.delete(osc);osc.disconnect();gain.disconnect()};osc.start(start);osc.stop(start+duration+.02);
  }
  function event(key,kind){if(key===last)return false;last=key;if(!enabled||disposed||ctx?.state!=='running')return false;

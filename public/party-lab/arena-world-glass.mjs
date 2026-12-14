@@ -1,10 +1,11 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=1';
-import {createGlassAudio} from './arena-world-glass-audio.mjs?v=1';
+import {createGlassAudio} from './arena-world-glass-audio.mjs?v=1-royal';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // Render only public tile state and authoritative player coordinates.
 export function createGlassHall(T,{host,input,getPawn,getActor}){
- const scene=new T.Scene(),effects=createGlassEffects(T,scene),audio=createGlassAudio();scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#21162f',.035);
+ let animateSet;const scene=new T.Scene(),effects=createGlassEffects(T,scene),audio=createGlassAudio();scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#21162f',.035);
  const camera=new T.PerspectiveCamera(46,1,.1,100),follow=new T.Vector3(),size=new T.Vector2();
  scene.add(new T.HemisphereLight(0xe3d8ff,0x4c365b,2.1));const sun=new T.DirectionalLight(0xffe3b8,2.6);sun.position.set(-5,10,6);scene.add(sun);
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),rock=new T.DodecahedronGeometry(1,0),crystal=new T.OctahedronGeometry(1),mats=new Map(),tiles=new Map(),borrowed=new Map(),poses=new Map(),fitting=createHallAvatarFitting(T),labels=[];
@@ -45,10 +46,10 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  const own=()=>state?.glass?.players.find(p=>p.slot===state.you);
  const active=()=>state?.connected&&state.glass?.phase==='race'&&own()?.status==='racing';
  function clear(){keys.clear();joy={x:0,z:0};touchRun=false;jumpQueued=false;}
- function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
+ function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));if(Math.hypot(x,z)<.1){x=0;z=0}return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
  function send(t,force=false){if(!active())return;const v=vector(),sig=[v.x.toFixed(3),v.z.toFixed(3),v.run].join(':');if(!force&&!jumpQueued&&t-lastSend<90)return;if(!jumpQueued&&sig===lastSignature&&!v.x&&!v.z&&!force)return;const jump=jumpQueued;jumpQueued=false;lastSend=t;lastSignature=sig;input(gameId,++seq,v.x,v.z,v.run,jump,()=>{});}
  function jump(){if(!active()||!own()?.grounded)return;jumpQueued=true;send(performance.now(),true);}
- function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();send(performance.now(),true);}}
+ function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();if(e.repeat)return;keys.add(e.code);send(performance.now(),true);}}
  function up(e){if(keys.delete(e.code))send(performance.now(),true);}
  function blur(){clear();send(performance.now(),true);}
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
@@ -85,7 +86,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
   const targetX=pose.x*.38,targetZ=me.status==='falling'?Math.max(END,pose.z):pose.z;if(!cameraReady){follow.set(targetX,0,targetZ);cameraReady=true;}else follow.lerp(new T.Vector3(targetX,0,targetZ),1-Math.exp(-dt*5));
-  camera.aspect=aspect;camera.fov=mobile?55:46;camera.position.set(follow.x+(mobile?0:2.6),mobile?12:10,follow.z+(mobile?11:9));camera.lookAt(follow.x,.3,follow.z-2.8);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
+  camera.aspect=aspect;camera.fov=mobile?55:46;camera.position.set(follow.x+(mobile?0:2.6),mobile?12:10,follow.z+(mobile?11:9));camera.lookAt(follow.x,.3,follow.z-2.8);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

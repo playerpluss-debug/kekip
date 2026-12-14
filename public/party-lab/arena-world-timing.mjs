@@ -1,10 +1,11 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // No moving clock, live counter, flashing light or opponent response animation.
 export function createTimingHall(T,{host,press,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#21162f');
+ let animateSet;const scene=new T.Scene();scene.background=new T.Color('#21162f');
  const camera=new T.PerspectiveCamera(40,1,.1,120);camera.position.set(0,14,25);camera.lookAt(0,2,-1);
  const light=new T.DirectionalLight(0xffdfc5,2);light.position.set(3,12,8);scene.add(light,new T.HemisphereLight(0xeedfff,0x493558,2));
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,48),ring=new T.TorusGeometry(1,.025,8,72),gem=new T.OctahedronGeometry(1),mats=new Map(),stations=new Map(),borrowed=new Map();
@@ -39,7 +40,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  function paint(r){const next=[r.id,r.question,r.phase,r.targetMs].join(':');if(next===paintKey)return;paintKey=next;ctx.clearRect(0,0,640,320);ctx.textAlign='center';ctx.fillStyle='#d7bbef';ctx.font='600 28px system-ui';ctx.fillText('TAM ZAMANINDA',320,55);ctx.fillStyle='#f3dfb2';ctx.font='bold 64px system-ui';ctx.fillText(r.phase==='preview'&&Number.isFinite(r.targetMs)?sec(r.targetMs):r.phase==='active'?'BAŞLA':r.phase==='results'?'FİNAL':r.phase==='review'?'TUR BİTTİ':'TUR '+r.question,320,175);ctx.font='24px system-ui';ctx.fillStyle='#d6c1e6';ctx.fillText(r.phase==='active'?'Zamanı hisset':r.phase==='preview'?'Süreyi aklında tut':'KEKIP ARENA',320,235);tex.needsUpdate=true}
  function restore(){fitting.clear();for(const {pawn,parent,pos,rot} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot)}borrowed.clear()}
  function submit(){const r=state?.timing;if(!state?.connected||!r||r.phase!=='active'||r.answered||busy)return;busy=true;const token=r.id+':'+r.question;pending=token;press(r.id,r.question,result=>{if(pending!==token)return;if(!result?.ok){busy=false;pending=null;}else{const b=host.querySelector('.timing-press');if(b){b.disabled=true;b.textContent='Kaydedildi';}}})}
- function keyboard(e){if(!state?.timing||e.code!=='Space'||e.repeat||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement?.tagName))return;e.preventDefault();submit()}
+ function keyboard(e){if(!state?.timing||e.code!=='Space'||e.target?.closest?.('summary')||e.repeat||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(document.activeElement?.tagName))return;e.preventDefault();submit()}
  window.addEventListener('keydown',keyboard);
  function review(a,i){const row=el('div',null,'timing-attempt');const delta=a.status==='miss'?null:a.elapsedMs-a.targetMs,head=el('div',null,'timing-attempt-head');head.append(el('b','Tur '+i),el('strong',delta===null?'10.000 ms ceza':(delta>0?'+':'')+delta+' ms'));row.append(head,el('span','Hedef '+sec(a.targetMs)),el('span',delta===null?'Süre doldu':'Sen '+sec(a.elapsedMs)),el('small',delta===null?'Cevap verilmedi':delta===0?'Tam isabet':delta<0?'Erken bastın':'Geç bastın','timing-verdict'));return row}
  function update(s){state=s;const r=s?.timing;host.hidden=!r;if(!r){restore();host.replaceChildren();key='';paintKey='';busy=false;pending=null;return}
@@ -52,6 +53,6 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  if(r.phase==='review'&&r.review)host.append(review(r.review,r.question));
  if(r.phase==='results'){host.append(el('small','TOPLAM MUTLAK SAPMA · DÜŞÜK OLAN KAZANIR','timing-caption'));const table=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1)));row.append(who,el('strong',p.totalErrorMs+' ms'));if(r.previewRewards)row.append(el('span','+'+(p.answered>0?([60,45,30,15][i]||0):0)+' KA','length-reward'));table.append(row)}host.append(table);for(const [i,a] of (r.attempts??[]).entries())host.append(review(a,i+1));host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'))}
  }
- function render(renderer){if(!state?.timing)return false;const activeCamera=hallCamera.frame(renderer);for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot))}}renderer.render(scene,activeCamera);return true}
+ function render(renderer){if(!state?.timing)return false;const activeCamera=hallCamera.frame(renderer);for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot))}}(animateSet??=decorate(T,scene,'timing'))(performance.now());renderer.render(scene,activeCamera);return true}
  return {update,render,dispose(){restore();window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();ring.dispose();gem.dispose();screenGeo.dispose();screenMat.dispose();tex.dispose();style.dispose();mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

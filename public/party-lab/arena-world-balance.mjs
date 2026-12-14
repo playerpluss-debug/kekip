@@ -1,9 +1,10 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=1';
+import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=1-royal';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
 // All floor coordinates and tilt angles come from the authoritative engine.
 export function createBalanceHall(T,{host,input,getPawn,getActor}){
- const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#20152f',.026);
+ let animateSet;const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#20152f',.026);
  const camera=new T.PerspectiveCamera(42,1,.1,120),size=new T.Vector2(),disk=new T.Group(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),target=new T.Quaternion();scene.add(disk);
  scene.add(new T.HemisphereLight(0xe6d6ff,0x392048,2.1));const sun=new T.DirectionalLight(0xffdfab,2.7);sun.position.set(-7,15,10);scene.add(sun);
  const geo=[],mats=[],R=7.2,make=(g,c,opt={})=>{const m=new T.MeshStandardMaterial({color:c,roughness:.55,metalness:.14,...opt});geo.push(g);mats.push(m);return new T.Mesh(g,m)};
@@ -31,10 +32,10 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  const own=()=>state?.balance?.players.find(p=>p.slot===state.you);
  const active=()=>state?.connected&&state.balance?.phase==='play'&&own()?.status==='active';
  function clear(){keys.clear();joy={x:0,z:0};touchRun=false;jumpQueued=false;}
- function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
+ function vector(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.z,l=Math.max(1,Math.hypot(x,z));if(Math.hypot(x,z)<.1){x=0;z=0}return {x:x/l,z:z/l,run:touchRun||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
  function send(t,force=false){if(!active())return;const v=vector(),sig=[v.x.toFixed(3),v.z.toFixed(3),v.run].join(':');if(!force&&!jumpQueued&&t-lastSend<90)return;if(!jumpQueued&&sig===lastSignature&&!v.x&&!v.z&&!force)return;const jump=jumpQueued;jumpQueued=false;lastSend=t;lastSignature=sig;input(gameId,++seq,v.x,v.z,v.run,jump,()=>{});}
  function jump(){if(!active()||!own()?.grounded)return;jumpQueued=true;send(performance.now(),true);}
- function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){keys.add(e.code);e.preventDefault();send(performance.now(),true);}}
+ function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();if(e.repeat)return;keys.add(e.code);send(performance.now(),true);}}
  function keyup(e){if(keys.delete(e.code))send(performance.now(),true);}
  function blur(){clear();send(performance.now(),true);}
  window.addEventListener('keydown',down);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);
@@ -76,7 +77,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:42;
   // Fixed orientation keeps input axes aligned; portrait distance fits the full disk.
   const distance=Math.max(20,8.9/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
-  camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);if(mobile){camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);}else if(size.x>=760){camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);}else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
+  camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);if(mobile){camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);}else if(size.x>=760){camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);}else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

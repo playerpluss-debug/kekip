@@ -82,7 +82,7 @@ test('parcel approach queries preserve the previous camera envelope and parcel d
 test('static approach geometry is reused and refreshed with the spatial revision', () => {
   const cafe = { id: 'cafe', x: 10, y: 10, w: 4, h: 4 };
   const parcel = { buildingId: cafe.id, front: { door: { x: 12, y: 10 }, road: { x: 14, y: 10 }, facing: 'east' } };
-  const fixture = { objects: [cafe], parcels: [parcel], project: (x, y) => ({ x, y }), spatialRevision: 1 };
+  const fixture = { objects: [cafe], cafeTerraceEdges: [parcel.front], parcels: [parcel], project: (x, y) => ({ x, y }), spatialRevision: 1 };
   const inspect = view => art.queryView(view.approaches, { x: 10, y: 10 }, 390, 760, 1).items[0].paving;
   const before = art.sceneView(fixture);
   const paving = inspect(before);

@@ -1,10 +1,11 @@
+import {decorate} from './kekipoly-stage.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=2';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
-import {createLuckAudio} from './arena-world-luck-audio.mjs?v=1';
+import {createLuckAudio} from './arena-world-luck-audio.mjs?v=1-royal';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#21162f');
+ let animateSet;const scene=new T.Scene();scene.background=new T.Color('#21162f');
  const portrait=new T.OrthographicCamera(-10,10,10,-10,.1,100);portrait.position.set(0,22,25);portrait.lookAt(0,1,0);portrait.updateMatrixWorld(true);
  scene.add(new T.HemisphereLight(0xf1ddff,0x4b385e,2.4));const light=new T.DirectionalLight(0xffe1b9,2.5);light.position.set(-5,13,8);scene.add(light);
  const box=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,32),ring=new T.TorusGeometry(1,.045,8,40),gem=new T.OctahedronGeometry(1),mats=new Map(),buttons=[],borrowed=new Map(),fitting=createHallAvatarFitting(T),reactions=createLuckReactions(T),audio=createLuckAudio();
@@ -46,7 +47,7 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  let state=null,key='',received=0,lastMove=-Infinity,lastInput='',busy=false,token='',joy={x:0,z:0},pressed=new Set(),signKey='',lastFrame=0,revealAt=0,revealKey='',cameraKey='';const size=new T.Vector2(),poses=new Map(),reachTarget=new T.Vector3();
  const active=()=>!!(state?.connected&&state.luck?.phase==='choose'&&state.luck.activeSlot===state.you);
- function vector(){let x=(pressed.has('KeyD')||pressed.has('ArrowRight')?1:0)-(pressed.has('KeyA')||pressed.has('ArrowLeft')?1:0)+joy.x,z=(pressed.has('KeyS')||pressed.has('ArrowDown')?1:0)-(pressed.has('KeyW')||pressed.has('ArrowUp')?1:0)+joy.z;const l=Math.max(1,Math.hypot(x,z));return {x:x/l,z:z/l}}
+ function vector(){let x=(pressed.has('KeyD')||pressed.has('ArrowRight')?1:0)-(pressed.has('KeyA')||pressed.has('ArrowLeft')?1:0)+joy.x,z=(pressed.has('KeyS')||pressed.has('ArrowDown')?1:0)-(pressed.has('KeyW')||pressed.has('ArrowUp')?1:0)+joy.z;const l=Math.max(1,Math.hypot(x,z));if(Math.hypot(x,z)<.1){x=0;z=0}return {x:x/l,z:z/l}}
  function nearest(){const r=state?.luck;if(!r)return null;return r.buttons.filter(b=>b.state==='available').map(b=>({...b,d:Math.hypot(r.position.x-b.x,r.position.z-b.z)})).filter(b=>b.d<=1.55).sort((a,b)=>a.d-b.d)[0]??null}
  function submit(){const r=state?.luck,b=nearest();if(!active()||!b||busy)return;busy=true;const sent=token;choose(r.id,r.turn,b.index,()=>{if(sent===token)busy=false})}
  function keydown(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)submit();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)){pressed.add(e.code);e.preventDefault()}}
@@ -66,7 +67,7 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  if(r.phase==='results'){const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.status==='winner'?'Kazandı':p.status==='timeout'?'Süre doldu':'Elendi'));if(r.previewRewards)row.append(el('span','+'+([60,45,30,15][i]||0)+' KA','length-reward'));list.append(row)}host.append(list)}
  }
  function render(renderer,t=performance.now()){const r=state?.luck;if(!r)return false;const dt=Math.min(.1,Math.max(0,(t-lastFrame)/1000));lastFrame=t;
- if(active()){const v=vector(),signature=v.x.toFixed(2)+':'+v.z.toFixed(2);if(t-lastMove>=100&&(signature!==lastInput||v.x||v.z)){lastMove=t;lastInput=signature;move(r.id,r.turn,v.x,v.z,()=>{})}}
+ if(active()){const v=vector(),signature=v.x.toFixed(2)+':'+v.z.toFixed(2);if(t-lastMove>=(signature!==lastInput?40:100)&&(signature!==lastInput||v.x||v.z)){lastMove=t;lastInput=signature;move(r.id,r.turn,v.x,v.z,()=>{})}}
  const timer=host.querySelector('.luck-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-r.serverTime-(performance.now()-received))/1000))+' sn';
  const action=host.querySelector('.luck-action');if(action){const b=nearest();action.disabled=!b||busy;action.textContent=b?'BAS '+(b.index+1)+' · E':'Sütuna yaklaş'}
  const elapsed=Math.max(0,t-revealAt),reveal=r.phase==='reveal'?elapsed:0,selected=active()?nearest()?.index:null;effects(r,elapsed);
@@ -90,6 +91,6 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),rect=renderer.domElement.getBoundingClientRect(),panel=host.getBoundingClientRect(),mobile=w/h<.85;
  const right=mobile?w:Math.max(w*.48,Math.min(w,(panel.left-rect.left)*w/Math.max(1,rect.width))),bottom=mobile?Math.max(h*.40,Math.min(h,(panel.top-rect.top)*h/Math.max(1,rect.height))):h;
  const ck=[w,h,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-8.85,8.85])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:0,bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
- host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,portrait);return true}
+ host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'luck'))(performance.now());renderer.render(scene,portrait);return true}
  return {update,render,dispose(){restore();audio.dispose();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);box.dispose();cyl.dispose();ring.dispose();gem.dispose();pulseMat.dispose();for(const b of buttons){b.labelTex.dispose();b.labelGeo.dispose();b.labelMat.dispose();}signGeo.dispose();signMat.dispose();tex.dispose();mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
