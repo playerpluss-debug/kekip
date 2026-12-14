@@ -8,6 +8,6 @@ Owner priority (2026-12-14): finish both characters' cosmetics, wardrobe and sho
 4. Eye and brow price proposal prepared (iris 40 KC, shape 70 KC, brow 50 KC; six originals free). Equal prices across characters. Pending owner approval; no sale activation or production price mutation.
 5. Collection and set previews: four character-scoped display presets, rotating 3D, hat/clip alternative where supported. No new purchasable products or bundle prices.
 6. Shop and KC economy balance: review-only earning/saving scenario analysis prepared; existing prices and reward rules unchanged. Admin integration: authenticated read-only catalog, visual/price/sale decision draft export. Actual sale activation and production price changes require separate approval and implementation.
-7. Combined final verification and owner deployment.
+7. Combined final verification initiated: admin browser with simulated API, server authorization unit checks, wardrobe, remote face update and shop. Owner deployment only after review; visual and price approvals remain independent.
 
 Explicitly out of this roadmap: rarity/reward distribution, Daily Wheel, Mystery Chest, Random Workshop. These are separate future City systems; existing implementations must not be removed or modified by this stream.
