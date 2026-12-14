@@ -20,10 +20,10 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const tick=async()=>{clock+=100;await new Promise(r=>setTimeout(r,180))};
  async function advanceUntil(p,cond){for(let i=0;i<120;i++){if(cond(await read(p)))return;await tick()}throw Error('movement did not reach target: '+JSON.stringify(await read(p)))}
  await phase('choose');assert.equal((await read(a)).activeSlot,0);assert.equal((await read(b)).trap,undefined);assert.ok((await read(a)).buttons.every(b=>b.state==='available'));
- assert.equal(await a.locator('.luck-action').isDisabled(),true);assert.equal(await b.locator('.luck-action').count(),0);
+ assert.equal(await a.locator('.luck-action').isDisabled(),true);assert.equal(await b.locator('.luck-action').count(),0);const sound=a.locator('.luck-sound');await sound.click();assert.equal(await sound.getAttribute('aria-pressed'),'false');assert.equal(await a.evaluate(()=>localStorage.getItem('kekip-luck-sound')),'off');await sound.click();assert.equal(await sound.getAttribute('aria-pressed'),'true');
  fs.mkdirSync('arena-world-luck-qa',{recursive:true});await a.screenshot({path:'arena-world-luck-qa/desktop.png',timeout:60000});
  await a.keyboard.down('w');await advanceUntil(a,r=>r.position.z<=-1.12);await a.keyboard.up('w');
- await a.locator('.luck-action').waitFor({state:'visible'});assert.equal(await a.locator('.luck-action').isEnabled(),true);await a.keyboard.press('e');
+ await a.waitForFunction(()=>document.querySelector('.luck-action')?.disabled===false,{},{timeout:10000,polling:50});await a.keyboard.press('e');
  await phase('reveal');assert.equal((await read(b)).buttons[2].state,'safe');assert.equal((await read(a)).last.kind,'safe');assert.equal(await a.locator('.luck-outcome.safe').textContent(),'GÜVENLİ SEÇİM');await a.waitForFunction(()=>document.querySelector('#luck-panel').dataset.reachSlot==='0',{},{timeout:10000,polling:50});await a.waitForFunction(()=>document.querySelector('#luck-panel').dataset.reactionKind==='safe',{},{timeout:10000,polling:50});
  clock+=1600;await phase('choose');assert.equal((await read(b)).activeSlot,1);assert.equal((await read(b)).buttons[2].state,'safe');
  await b.screenshot({path:'arena-world-luck-qa/mobile.png',timeout:60000});
