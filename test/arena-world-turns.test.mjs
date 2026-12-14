@@ -42,3 +42,20 @@ test('reject invalid seats and route',()=>{
  assert.throws(()=>createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:0}],nodes}));
  assert.throws(()=>createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes:nodes.map((n,i)=>i===0?{...n,next:1}:n)}));
 });
+
+test('live-only offline grace: reconnect cancels deadline; automatic roll and rent settle exactly once',()=>{
+ let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:3}],nodes,now:()=>t,random:()=>1,economyEnabled:true,offlineTurnMs:45000,id:'offline'});
+ const req=action=>({matchId:'offline',turn:m.snapshot().turn,...(action?{action}:{})});
+ m.setOnline('a',false);assert.equal(m.snapshot().offlineDeadline,46000);t=45999;assert.equal(m.tick(),false);
+ m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,null);t+=60000;assert.equal(m.tick(),false);
+ assert.equal(m.roll('a',req()).ok,true);t=m.snapshot().motion.endsAt;m.tick();assert.equal(m.propertyAction('a',req('buy')).ok,true);assert.equal(m.propertyAction('a',req('finish')).ok,true);
+ m.setOnline('b',false);const deadline=m.snapshot().offlineDeadline;t=deadline-1;assert.equal(m.tick(),false);t++;assert.equal(m.tick(),true);assert.equal(m.snapshot().motion.slot,3);assert.equal(m.snapshot().motion.value,1);assert.equal(m.snapshot().offlineDeadline,null);
+ t=m.snapshot().motion.endsAt;m.tick();assert.equal(m.snapshot().economy.active.due,10);assert.equal(m.snapshot().offlineDeadline,t+45000);
+ t+=45000;assert.equal(m.tick(),true);assert.equal(m.snapshot().phase,'minigame-pending');assert.equal(m.snapshot().offlineDeadline,null);assert.deepEqual(m.snapshot().economy.players.map(p=>p.cash),[510,590]);assert.equal(m.tick(),false);
+ assert.equal(m.nextRound(1,['a','b']),true);assert.equal(m.snapshot().phase,'await-roll');assert.equal(m.snapshot().offlineDeadline,null);assert.deepEqual(m.snapshot().economy.players.map(p=>p.cash),[570,635]);
+});
+test('disconnect during movement does not alter dice path; property grace starts on arrival',()=>{
+ let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>6,economyEnabled:true,offlineTurnMs:45000,id:'moving'});
+ assert.equal(m.roll('a',{matchId:'moving',turn:1}).ok,true);const motion=m.snapshot().motion;m.setOnline('a',false);assert.deepEqual(m.snapshot().motion,motion);assert.equal(m.snapshot().offlineDeadline,null);
+ t=motion.endsAt;m.tick();assert.equal(m.snapshot().phase,'property-action');assert.equal(m.snapshot().offlineDeadline,t+45000);m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,null);t+=60000;assert.equal(m.tick(),false);assert.equal(m.propertyAction('a',{matchId:'moving',turn:1,action:'finish'}).ok,true);
+});
