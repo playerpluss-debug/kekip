@@ -6,7 +6,8 @@
     "Owner authorized continuation with provisional initial prices on 2026-12-14; future KC price balancing is separate.",
     "Sales eligibility is limited to these exact product IDs and requires the existing server environment gate KEKIP_CITY_FASHION_SALES_ENABLED=true.",
     "Existing legacy prices, reward limits, hair dyes and basic clothing colors unchanged by this package.",
-    "Six original face options remain free and never purchased."
+    "Six original face options remain free and never purchased.",
+    "2026-12-14 owner approved both new collection visuals and continuation to permanent integration. Twelve new provisional prices; existing global sales gate remains required."
   ],
   "prices": {
     "avatar.gece.hair.bunsNatural": 120,
@@ -46,7 +47,19 @@
     "avatar.golge.street.shoes": 160,
     "avatar.golge.street.hat": 220,
     "avatar.golge.street.glasses": 110,
-    "avatar.golge.street.neck": 110
+    "avatar.golge.street.neck": 110,
+    "avatar.gece.rose.top": 260,
+    "avatar.gece.rose.skirt": 220,
+    "avatar.gece.rose.shoes": 180,
+    "avatar.gece.rose.clip": 120,
+    "avatar.gece.rose.earrings": 100,
+    "avatar.gece.rose.neck": 140,
+    "avatar.golge.aviator.top": 280,
+    "avatar.golge.aviator.bottom": 180,
+    "avatar.golge.aviator.shoes": 210,
+    "avatar.golge.aviator.glasses": 150,
+    "avatar.golge.aviator.neck": 110,
+    "avatar.golge.aviator.gloves": 100
   },
   "facePrices": {
     "avatar.gece.face.iris.sapphire": 40,

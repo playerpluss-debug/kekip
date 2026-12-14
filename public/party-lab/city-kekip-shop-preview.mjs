@@ -80,7 +80,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=40-clips');check();
     if(p.slot==='clip'){
      // Show the accessory on an actual hairstyle, not a bald head.
-     const style={moonlight:'longNatural',neon:'ponyNatural',guardian:'naturalLayers'}[p.collection];
+     const style={moonlight:'longNatural',neon:'ponyNatural',guardian:'naturalLayers',rose:'longNatural'}[p.collection];
      const {mountCityHair}=await import('./city-hair-selection.mjs?v=9');check();
      const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style,color:'original',fit:[1,1,1,0,0]}});
      if(!hair)throw Error('Toka saç önizlemesi açılamadı.');

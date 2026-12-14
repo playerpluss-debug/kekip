@@ -11,6 +11,6 @@ export function economyReview(){
   const fashionKC=fashion.reduce((n,p)=>n+p.priceKC,0),faceKC=face.reduce((n,p)=>n+proposedFacePrice(p.id),0);
   return {character,fashionCount:fashion.length,faceCount:face.length,fashionKC,faceKC,totalKC:fashionKC+faceKC};
  });
- const collections=['moonlight','neon','guardian','street'].map(id=>{const pieces=COSMETIC_PRODUCTS.filter(p=>p.collection===id);return {id,character:pieces[0].character,pieces:pieces.length,totalKC:pieces.reduce((n,p)=>n+p.priceKC,0)};});
+ const collections=['moonlight','neon','guardian','street','rose','aviator'].map(id=>{const pieces=COSMETIC_PRODUCTS.filter(p=>p.collection===id);return {id,character:pieces[0].character,pieces:pieces.length,totalKC:pieces.reduce((n,p)=>n+p.priceKC,0)};});
  return {characters,collections,totalKC:characters.reduce((n,p)=>n+p.totalKC,0),salesEnabled:false};
 }
