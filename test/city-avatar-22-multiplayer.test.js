@@ -112,3 +112,19 @@ test('native remotes keep visible yaw and animate between network updates; emote
  let now=100;const rooms=createCityRooms({roomFor:()=> 'party',now:()=>now});rooms.join('a',1,'A');rooms.join('b',2,'B');assert.ok(rooms.input('b',{seq:1,x:0,y:0,run:false,visualYaw:Math.PI/2}));
  assert.equal(rooms.view('a').players.find(p=>p.id==='b').yaw,Math.PI/2);assert.ok(rooms.emote('b','wave',Math.PI/2));assert.equal(rooms.view('a').players.find(p=>p.id==='b').emote.yaw,Math.PI/2);
 });
+
+test('normal and running jumps replicate between snapshots without changing collision or position',()=>{
+ let now=100;const rooms=createCityRooms({roomFor:()=> 'party',now:()=>now});rooms.join('a',1,'A');rooms.join('b',2,'B');
+ const get=()=>rooms.view('a').players.find(p=>p.id==='b'),before=get(),v=view.createView(api);
+ assert.equal(rooms.jump('b','invalid'),false);assert.equal(rooms.jump('unknown','idle'),false);
+ assert.equal(rooms.jump('b','idle'),true);assert.equal(rooms.jump('b','run'),false);
+ assert.equal(rooms.emote('b','wave'),false);
+ assert.deepEqual(get().jump,{id:1,variant:'idle',age:0});assert.equal(get().x,before.x);assert.equal(get().y,before.y);
+ v.accept(rooms.view('a'));const a=v.step(.05,world)[0];assert.equal(a.nativeMotion.jump.variant,'idle');
+ for(let i=0;i<6;i++)v.step(.05,world);assert.ok(a.nativeMotion.jump.age>.3);
+ now+=200;v.accept(rooms.view('a'));v.step(.016,world);assert.ok(a.nativeMotion.jump.age>.3,'snapshot must not rewind jump');
+ now+=820;rooms.tick(.05);assert.equal(get().jump,undefined);v.accept(rooms.view('a'));v.step(.016,world);assert.equal(a.nativeMotion.jump,null);
+ rooms.input('b',{seq:1,x:1,y:0,run:true});rooms.tick(.05);assert.equal(rooms.jump('b','run'),true);assert.equal(get().jump.variant,'run');assert.equal(get().jump.id,2);
+ v.accept(rooms.view('a'));v.step(.05,world);assert.equal(a.nativeMotion.jump.variant,'run');
+ now+=1021;rooms.tick(.05);v.accept(rooms.view('a'));v.step(.016,world);assert.equal(a.nativeMotion.jump,null);
+});

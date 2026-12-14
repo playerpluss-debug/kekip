@@ -1,8 +1,9 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose,idlePose,walkPose,runPose,seatedPose,WALK,RUN} from './avatar30-motion.mjs?v=181';
-export function remoteCityPose(mode,phase,time,seated=false,emote=null){
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose,idlePose,walkPose,runPose,seatedPose,jumpPose,WALK,RUN} from './avatar30-motion.mjs?v=181';
+export function remoteCityPose(mode,phase,time,seated=false,emote=null,jump=null){
  if(seated)return seatedPose(time);
+ if(jump)return jumpPose(jump.age,jump.variant);
  if(emote)return emotePose(emote.age,emote.kind);
  return mode==='walk'?walkPose(phase*WALK.cycle):mode==='run'?runPose(phase*RUN.cycle):idlePose(time);
 }
@@ -76,5 +77,5 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   runningActive=runEligible;walkingActive=eligible;
   return {pose,yaw,mode,rate,speed,distance,mixamoTurn:stationaryTurn?{kind:stationaryTurn.kind,phase:stationaryTurn.time/stationaryTurn.duration}:null,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
- return Object.freeze({advance,reset,emotePose,remoteCityPose,jump:motion.jump,setWalkingProfile,setRunningProfile,limitWalkingInput});
+ return Object.freeze({advance,reset,emotePose,remoteCityPose,jump:motion.jump,get jumpVariant(){return motion.jumpVariant;},setWalkingProfile,setRunningProfile,limitWalkingInput});
 }

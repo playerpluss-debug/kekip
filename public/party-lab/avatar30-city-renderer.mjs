@@ -57,7 +57,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   // Register supplied clips; retargeting is lazy on the first emote.
   if(Object.keys(EMOTE_CLIPS).length)try{rig.socialEmotes=createCityEmotes(rig);}catch(error){stats.emoteError=String(error);}
-  for(const prepare of (id==='local'?[prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]:[prepareRunning,prepareSeating])){
+  for(const prepare of (id==='local'?[prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]:[prepareRunning,prepareJumping,prepareSeating])){
    await new Promise(resolve=>setTimeout(resolve,0));
    if(!alive())return false;
    const start=performance.now();prepare(rig,id);
@@ -125,7 +125,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function prepareRunning(rig,id){if(typeof runningFactory!=='function')return;try{rig.runner=runningFactory(rig);stats.runningReady++;}catch(error){stats.runningFailures++;stats.runningError=String(error);console.warn('Shared run calibration fallback',error);}}
  function prepareSeating(rig,id){if(typeof seatingFactory!=='function')return;try{rig.seater=seatingFactory(rig);stats.seatingReady++;stats.seatingProfiles=rig.seater.profile;}catch(error){stats.seatingFailures++;stats.seatingError=String(error);}}
  function prepareIdleTurn(rig,id){if(id!=='local'||typeof idleTurnFactory!=='function')return;try{rig.idleTurn=idleTurnFactory(rig);stats.idleTurnReady++;stats.idleTurnProfiles=rig.idleTurn.profile;stats.idleTurnErrors=rig.idleTurn.errors;}catch(error){stats.idleTurnFailures++;stats.idleTurnError=String(error);}}
- function prepareJumping(rig,id){if(id!=='local'||typeof jumpingFactory!=='function')return;try{rig.jumper=jumpingFactory(rig);stats.jumpingReady++;stats.jumpProfiles=rig.jumper.profile;stats.jumpClipErrors=rig.jumper.errors;}catch(error){stats.jumpingFailures++;stats.jumpingError=String(error);console.warn('Shared jump calibration fallback',error);}}
+ function prepareJumping(rig,id){if(typeof jumpingFactory!=='function')return;try{rig.jumper=jumpingFactory(rig);stats.jumpingReady++;stats.jumpProfiles=rig.jumper.profile;stats.jumpClipErrors=rig.jumper.errors;}catch(error){stats.jumpingFailures++;stats.jumpingError=String(error);console.warn('Shared jump calibration fallback',error);}}
  const stats={seatingReady:0,seatingFailures:0,seatingFrames:0,idleTurnReady:0,idleTurnFailures:0,idleFrames:0,turnFrames:0,jumpingReady:0,jumpingFailures:0,jumpingFrames:0,runningReady:0,runningFailures:0,runningFrames:0,golgeLoads:0,golgeFailures:0,golgeMixamoFrames:0,renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0,geceMixamoFrames:0,geceMixamoFailures:0};
  // P113: retain the requested baseline but increase raster resolution at close zoom.
  let rasterResolution=resolution;

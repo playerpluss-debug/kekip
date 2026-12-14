@@ -26,6 +26,10 @@
    if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
   }
   function setFacing(angle){if(Number.isFinite(angle))visualYaw=Math.atan2(Math.sin(angle),Math.cos(angle));}
+  function jump(variant,onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||!['idle','walk','run'].includes(variant))return false;
+   const epoch=generation;s.timeout(5000).emit('city:jump',{variant},(error,result)=>{if(socket===s&&epoch===generation&&status==='online')onResult(!error&&result?.ok===true);});return true;
+  }
   function emote(kind,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['wave','clap','cheer','dance'].includes(kind))return false;
    const epoch=generation;
@@ -95,7 +99,7 @@
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,setFacing,shop,seat,chat,emote,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,setFacing,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });

@@ -6,7 +6,7 @@
   function accept(state){
    if(scene!==state.scene||self!==state.self){clear();scene=state.scene;self=state.self;}
    const ids=new Set();
-   for(const p of state.players){if(p.id===self)continue;ids.add(p.id);let a=actors.get(p.id);if(!a){a={id:'@remote:'+p.id,kind:'remoteActor',x:p.x,y:p.y,state:p};actors.set(p.id,a);}a.state=p;}
+   for(const p of state.players){if(p.id===self)continue;ids.add(p.id);let a=actors.get(p.id);if(!a){a={id:'@remote:'+p.id,kind:'remoteActor',x:p.x,y:p.y,state:p};actors.set(p.id,a);}a.state=p;const j=p.jump;if(j&&Number.isSafeInteger(j.id)&&j.id>0&&['idle','walk','run'].includes(j.variant)&&Number.isFinite(j.age)&&j.age>=0&&j.age<1.02&&!p.seat&&!p.fishing){const old=a.jumpClock;a.jumpClock={id:j.id,variant:j.variant,age:old?.id===j.id?Math.max(old.age,j.age):j.age};}else a.jumpClock=null;}
    for(const id of actors.keys())if(!ids.has(id))actors.delete(id);
   }
   function step(dt,world){
@@ -24,7 +24,8 @@
     const yaw=!old||snapped||p.emote?target:old.yaw+Math.sign(delta)*Math.min(Math.abs(delta),elapsed*14);
     let phase=old?.phase??(Number(p.phase)||0);
     if(mode!=='idle'){if(!old||snapped||old.mode==='idle')phase=Number(p.phase)||0;else phase=(phase+elapsed/(mode==='run'?.82:1.12))%1;}
-    a.nativeMotion={yaw,phase,mode,time:(old?.time??0)+elapsed,dt:elapsed};
+    if(a.jumpClock)a.jumpClock.age+=elapsed;const jump=a.jumpClock&&a.jumpClock.age<1.02?{...a.jumpClock}:null;
+    a.nativeMotion={yaw,phase,mode,time:(old?.time??0)+elapsed,dt:elapsed,jump};
     if(avatarAPI){const net=p.avatar22,valid=net&&['front','front-left','left','back-left','back','back-right','right','front-right'].includes(net.dir)&&[net.angle,net.phase,net.walk,net.run].every(Number.isFinite)&&net.phase>=0&&net.phase<1&&net.walk>=0&&net.run>=0&&net.walk+net.run<=1.000001;
      const start=!a.motion22||snapped;
      if(start)a.motion22=valid?{...net,mode:p.mode}:null;
