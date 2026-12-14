@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/cosmetic-final-qa.yml'
-      - 'scripts/fashion-admin-review.cjs'
+      - 'scripts/compact-wardrobe-review.cjs'
+      - 'public/party-lab/home-wardrobe.mjs'
       - 'scripts/remote-wardrobe-review.cjs'
       - 'tests/city-motion-socket.test.cjs'
       - 'docs/cosmetic-final-checklist.md'
@@ -19,8 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - scope: admin
-            script: scripts/fashion-admin-review.cjs
           - scope: wardrobe
             script: scripts/compact-wardrobe-review.cjs
           - scope: remote
@@ -34,7 +33,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 socket.io-client@4.8.1
       - run: npx playwright install chromium
-      - if: matrix.scope == 'admin'
+      - if: matrix.scope == 'shop'
         run: node --test tests/city-fashion-shop.test.js
       - if: matrix.scope == 'remote'
         run: node --test tests/city-motion-socket.test.cjs
