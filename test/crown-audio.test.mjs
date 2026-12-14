@@ -23,7 +23,7 @@ test('sound events wait for input, cover all regions, obey tab visibility and cl
  assert.equal(filters,6);
  for(let i=1;i<=10;i++){audio.theme(i);step();audio.play('item'+(i-1))}
  for(const id of ['trap','crown','duel','win','chaos'])audio.play(id);
- const before=starts;assert.ok(before>50);document.hidden=true;const scheduled=stops;handlers.get('visibilitychange')();assert.ok(stops>scheduled);audio.play('dice');step();assert.equal(starts,before);document.hidden=false;handlers.get('visibilitychange')();audio.play('unknown');assert.equal(starts,before);
+ const before=starts;assert.ok(before>50);const changed=stops;audio.theme(0,2);assert.ok(stops>changed);audio.theme(999,999);step();const beforeHide=starts;document.hidden=true;const scheduled=stops;handlers.get('visibilitychange')();assert.ok(stops>scheduled);audio.play('dice');step();assert.equal(starts,beforeHide);document.hidden=false;handlers.get('visibilitychange')();audio.play('unknown');assert.equal(starts,beforeHide);
  audio.dispose();assert.ok(closed);assert.equal(handlers.size,0)
 });
 

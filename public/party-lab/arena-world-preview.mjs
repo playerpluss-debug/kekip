@@ -1,5 +1,5 @@
 import {connectionNotice,updateHallConnection} from './crown-link.mjs?v=14';
-import {direct} from './kekipoly-director.mjs?v=30';
+import {direct} from './kekipoly-director.mjs?v=32';
 import {kingdom} from './kekipoly-stage.mjs';
 import {createBoardOcclusion,meshOccluder} from './arena-world-occlusion.mjs?v=1';
 import {mountBoardSocial} from './arena-world-social.mjs?v=race2';
@@ -11,8 +11,8 @@ import {createTimingHall} from './arena-world-timing.mjs?v=race3';
 import {createLengthHall} from './arena-world-length.mjs?v=race3';
 import {createColorHall} from './arena-world-color.mjs?v=race3';
 import {createReflexHall} from './arena-world-reflex.mjs?v=race3';
-import {crownUI,colors,zone,zones,marks} from './crown-ui.mjs?v=31';
-import {raceStage} from './crown-stage.mjs?v=29';
+import {crownUI,colors,zone,zones,marks} from './crown-ui.mjs?v=32';
+import {raceStage} from './crown-stage.mjs?v=32';
 import {createCrownWorld} from './crown-world.mjs?v=6';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=30';
 import * as T from 'three';

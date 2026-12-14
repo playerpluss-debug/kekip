@@ -56,9 +56,15 @@ export function crownUI({host,send,nodes,focus}){
   toggle.className='eco-collapse';toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){
-   el('strong','♛ Krallığın Hükümdarı');
-   el('strong',s.standings.filter(x=>x.rank===1).map(who).join(' & '));
-   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text).href=url;
+   const award=el('div','');award.className='race-award';
+   const winners=s.standings.filter(x=>x.rank===1);
+   el('small','TAÇ YARIŞI · MAÇ SONU',award);
+   el('strong',winners.length>1?'♛ Krallığın Hükümdarları':'♛ Krallığın Hükümdarı',award);
+   el('h3',winners.map(who).join(' & '),award);
+   const mine=s.standings.find(q=>q.slot===s.you);
+   if(mine)el('p',mine.rank+'. sıra · ♛ '+mine.crowns+' · '+mine.cash+' KA · '+mine.wins+' galibiyet',award);
+   const links=el('div','');links.className='race-final-links';
+   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text,links).href=url;
   }else{
    const row=el('div','');row.className='race-row race-targets';
    for(const n of e.crowns)button('♛ #'+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),false,row);

@@ -148,8 +148,18 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   xyz.needsUpdate=true
  }
  const targets=[crown(),crown()];let state,finish=0;
- const podium=new T.Mesh(geos.disk,new T.MeshStandardMaterial({color:gold,roughness:.32}));
- podium.scale.set(3,1,3);podium.position.set(0,.74,21);podium.visible=false;root.add(podium);
+ const podium=new T.Group();podium.name='Crown final ceremonial stage';podium.position.set(0,.74,21);podium.visible=false;root.add(podium);
+ const podiumMat=new T.MeshStandardMaterial({color:'#70508e',metalness:.12,roughness:.53});
+ const goldMat=new T.MeshStandardMaterial({color:'#f4c778',metalness:.36,roughness:.31});
+ const stagePart=(geo,m,x,y,z,sx,sy,sz)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.receiveShadow=true;podium.add(o);return o};
+ stagePart(geos.disk,podiumMat,0,-.29,0,1.14,.42,3.5);
+ stagePart(geos.disk,goldMat,0,-.08,0,1.07,.14,3.24);
+ stagePart(geos.disk,podiumMat,0,.18,0,1,.48,3);
+ stagePart(geos.disk,goldMat,0,.44,0,1.01,.10,3.03);
+ const stageRim=stagePart(geos.ring,goldMat,0,.49,0,.49,1.42,1);stageRim.rotation.x=Math.PI/2;
+ // Two decorative lights remain below the player labels.
+ const columns=[];
+ for(const side of [-1,1]){const g=new T.Group();g.position.set(side*.47,-.08,-1.25);podium.add(g);const cap=new T.Mesh(geos.gem,goldMat);cap.position.y=.75;cap.scale.set(.10,.25,.30);g.add(cap);columns.push(cap);}
  const halo=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.8}));
  halo.rotation.x=-Math.PI/2;halo.visible=false;root.add(halo);
  let seq=null,burst=0,slot=null,effect=null;
@@ -172,14 +182,14 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   });
  }
  const chaosLight=new T.PointLight('#f579bc',0,65);chaosLight.position.set(0,13,0);root.add(chaosLight);
- const confetti=Array.from({length:110},(_,i)=>{const o=new T.Mesh(geos.box,new T.MeshBasicMaterial({color:colors[i%6]}));o.scale.set(.11,.19,.032);o.visible=false;root.add(o);return o});
+ const confetti=new T.InstancedMesh(geos.box,new T.MeshBasicMaterial({color:'#ffffff'}),110);confetti.visible=false;confetti.frustumCulled=false;for(let i=0;i<110;i++)confetti.setColorAt(i,new T.Color(colors[i%6]));root.add(confetti);
  return {state(s){const previous=state?.economy;state=s;
   if(seq!==s.economy.serial){
    effect=crownEffect(previous,s.economy);seq=s.economy.serial;
    burst=previous?performance.now():-10000;slot=s.activeSlot;
    halo.material.color.set(effect?.color??(s.economy.used?'#e5a4ff':gold));
   }
-  chaosLight.intensity=s.economy.chaos?470:0;
+  chaosLight.intensity=s.economy.chaos?250:0;
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,0,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();
  },update(t,network,camera,controls){
@@ -222,7 +232,9 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
     if(pawn.userData.label)pawn.userData.label.visible=false;
    }
   });
-  if(!still&&age<8)confetti.forEach((o,i)=>{o.visible=true;o.position.set(Math.sin(i*13)*7,8-((i*.79+age*2)%8),20+Math.cos(i)*3);o.rotation.set(i+age,age*2,i)});else confetti.forEach(o=>o.visible=false);
+  confetti.visible=!still&&age<8;
+  if(confetti.visible){for(let i=0;i<110;i++){dummy.position.set(Math.sin(i*13)*Math.max(7,halfWidth),8-((i*.79+age*2)%8),20+Math.cos(i)*3);dummy.rotation.set(i+age,age*2,i);dummy.scale.set(.11,.19,.032);dummy.updateMatrix();confetti.setMatrixAt(i,dummy.matrix)}confetti.instanceMatrix.needsUpdate=true}
+  for(let i=0;i<columns.length;i++)columns[i].rotation.y=still?0:age*.5+i;
   controls.target.set(0,2.3,20);
   const vertical=Math.tan((camera.fov||39)*Math.PI/360),horizontal=vertical*Math.max(.25,camera.aspect||1);
   const distance=Math.max(12,halfWidth/horizontal+3,5/vertical+2);
