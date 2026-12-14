@@ -134,7 +134,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  const hues=['#bbffff','#ffc5fa','#ffffff','#ffe09d','#ff8844','#73ffe3'].map(c=>new T.Color(c));
  for(let i=0;i<xyz.count;i++){const c=hues[zone(nodes[i%44].id)];tint.setXYZ(i,c.r,c.g,c.b)}
  motes.setAttribute('position',xyz);motes.setAttribute('color',tint);geos.motes=motes;
- const mist=new T.Points(motes,new T.PointsMaterial({vertexColors:true,size:.135,transparent:true,opacity:.86,depthWrite:false}));
+ const mist=new T.Points(motes,new T.PointsMaterial({vertexColors:true,size:.135,transparent:true,opacity:.86,depthWrite:false}));mist.visible=legacyDecor;
  mist.frustumCulled=false;root.add(mist);let previous=-Infinity;
  function ambient(t){
   if(t-previous<66||(still&&previous!==-Infinity))return;

@@ -12,8 +12,8 @@ import {createLengthHall} from './arena-world-length.mjs?v=race3';
 import {createColorHall} from './arena-world-color.mjs?v=race3';
 import {createReflexHall} from './arena-world-reflex.mjs?v=race3';
 import {crownUI,colors,zone,zones,marks} from './crown-ui.mjs?v=34';
-import {raceStage} from './crown-stage.mjs?v=34';
-import {createCrownWorld} from './crown-world.mjs?v=34';
+import {raceStage} from './crown-stage.mjs?v=35';
+import {createCrownWorld} from './crown-world.mjs?v=35';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=30';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -133,7 +133,7 @@ for(const x of [-2.05,2.05]){box(stone,x,3.83,1.86,1.15,1.15,1.06,castle);mesh(c
 for(const x of [-3.35,3.35]){for(const y of [1.42,2.64]){box(glow,x,y,2.73,.24,.52,.09,castle);box(gold,x,y-.30,2.75,.42,.075,.13,castle);}}
 box(gold,0,3.73,2.10,5.85,.13,.13,castle);
 for(const x of [-2.8,2.8]){box(gold,x,3.33,2.14,.12,1.28,.12,castle);box(mat('#61388e'),x,2.99,2.25,.53,.92,.07,castle);mesh(new T.OctahedronGeometry(1),gold,x,3.06,2.30,.15,.22,.045,castle);}
-for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=.38+rand()*.51,x=Math.cos(a)*10.5*r,z=2+Math.sin(a)*7.8*r;if(Math.abs(z-2)<1.4||Math.hypot(x,z-2)<3.2)continue;const pad=mesh(new T.CircleGeometry(.26,12),mat('#72a76d'),x,-.26,z,1,1,1,scene,false);pad.rotation.x=-Math.PI/2;mesh(ball,mat(i%2?'#df9ed5':'#f6c6e5'),x,-.18,z,.13,.11,.13,scene,false);}
+for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=.38+rand()*.51,x=Math.cos(a)*10.5*r,z=2+Math.sin(a)*7.8*r;if(liveMatch||Math.abs(z-2)<1.4||Math.hypot(x,z-2)<3.2)continue;const pad=mesh(new T.CircleGeometry(.26,12),mat('#72a76d'),x,-.26,z,1,1,1,scene,false);pad.rotation.x=-Math.PI/2;mesh(ball,mat(i%2?'#df9ed5':'#f6c6e5'),x,-.18,z,.13,.11,.13,scene,false);}
 for(const n of nodes.filter(n=>n.id%4===1)){const x=n.x+Math.cos(n.yaw)*2.65,z=n.z-Math.sin(n.yaw)*2.65;if(Math.hypot(x,z-2)<12||scenery.relief.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+.5)||scenery.treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<1.1)||scenery.landmarks.some(p=>Math.hypot(p.x-x,p.z-z)<1.8))continue;cyl(wood,x,.83,z,.075,1.6);box(gold,x,1.62,z,.37,.1,.37);box(glow,x,1.84,z,.26,.35,.26);mesh(cone,roof,x,2.08,z,.25,.20,.25);}
 // Batch immutable meshes created by mesh(); hit targets, transparent surfaces and animation are excluded.
 scene.updateMatrixWorld(true);

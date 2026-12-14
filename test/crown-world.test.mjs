@@ -24,3 +24,10 @@ test('seven separate Crown roads match all playable stop positions and preserve 
  for(const [a,b] of [...branchPrimary,...branchAlternates])for(const u of [0,.5,1]){const q=crownRouteBetweenStops(crownNodes[a-1],crownNodes[b-1],u);assert.ok([q.x,q.y,q.z].every(Number.isFinite))}
  const plan=planCrownLandscape(crownNodes);assert.equal(plan.footprints.length,6);for(const f of [...plan.footprints,...plan.details])assert.ok(plan.samples.every(p=>Math.hypot(p.x-f.x,p.z-f.z)>=f.radius+2.35));
 });
+
+
+test('branched board neighborhood parcels preserve all walking corridors and do not intersect',()=>{
+ const plan=planCrownLandscape(crownNodes),lots=plan.neighborhoods;assert.ok(lots.length>=6,JSON.stringify(lots));
+ for(const p of lots){assert.ok(crownGardenClear(p.x,p.z,p.radius,crownNodes,plan.samples));for(const q of [...plan.footprints,...plan.details,...lots])if(q!==p)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>=p.radius+q.radius+.52);for(const q of plan.gardens)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>=p.radius+q.radius+.35)}
+ const scene=new T.Scene(),world=createCrownWorld(T,scene,crownNodes);assert.equal(world.stats.neighborhoods.length,lots.length);assert.ok(world.stats.animatedSystems>0);world.update(1000);scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isMesh)assert.ok(o.matrixWorld.elements.every(Number.isFinite))});world.dispose();assert.equal(scene.children.length,0);
+});

@@ -51,17 +51,35 @@ export function planCrownLandscape(nodes){
   reserve(k,1.35,id,kind,details)||reserve(k,1.0,id,kind,details);
  }
  // Inner garden parcels replace the blank grass seen in the real board capture.
+ const neighborhoods=[];
+ if(nodes[0]?.crownBranch){
+  const zonesByAngle=classicNodes;
+  const available=[];
+  for(let z=-27;z<=27;z+=1.45)for(let x=-35;x<=35;x+=1.45){
+   if(Math.hypot(x/38,z/30)>.94||!crownGardenClear(x,z,1.48,nodes,samples))continue;
+   const n=zonesByAngle.reduce((a,b)=>Math.hypot(x-a.x,z-a.z)<Math.hypot(x-b.x,z-b.z)?a:b);
+   const margin=Math.min(...samples.map(p=>Math.hypot(p.x-x,p.z-z)))-2.6;
+   available.push({x,z,node:n.id,zone:zone(n.id),yaw:Math.atan2(n.x-x,n.z-z),margin});
+  }
+  for(let pass=0;pass<3;pass++)for(let k=0;k<6;k++){
+   const candidates=available.filter(p=>p.zone===k).sort((a,b)=>b.margin-a.margin||a.node-b.node||a.x-b.x);
+   for(const radius of [1.9,1.6,1.35]){
+    const p=candidates.find(p=>p.margin>=radius&&Math.hypot(p.x/38,p.z/30)<1-radius/29&&crownGardenClear(p.x,p.z,radius,nodes,samples)&&[...footprints,...details,...neighborhoods].every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=radius+q.radius+.52));
+    if(p){neighborhoods.push({...p,radius,kind:['harbor-house','forest-lodge','winter-chalet','royal-townhouse','forge','temple-keeper'][k],variant:pass});break}
+   }
+  }
+ }
  const gardens=[];
  // Sample at several distances and alternate orientation, leaving all game corridors clear.
- for(const offset of [6.0,9.0,4.8,11.4]){
+ for(const offset of (nodes[0]?.crownBranch?[6,9,4.8,11.4,13.2,3.9,7.5]:[6.0,9.0,4.8,11.4])){
   for(let i=0;i<nodes.length;i++){
    const n=nodes[(i*13)%nodes.length],p=radial(n),d=p.len-offset,x=p.x*d,z=p.z*d;
    const r=offset===4.8?1.05:1.32;
-   if(d<4||!crownGardenClear(x,z,r,nodes,samples)||gardens.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.radius+.32))continue;
+   if(d<4||!crownGardenClear(x,z,r,nodes,samples)||gardens.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.radius+.32)||neighborhoods.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.radius+.35))continue;
    gardens.push({x,z,radius:r,zone:zone(n.id),node:n.id});
   }
  }
- return {footprints,details,gardens,samples};
+ return {footprints,details,neighborhoods,gardens,samples};
 }
 export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const plan=planCrownLandscape(nodes),root=new T.Group();root.name='Crown World / six landscapes';scene.add(root);
@@ -312,8 +330,8 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   };
   magma.customProgramCacheKey=()=> 'crown-lava-flow-v1';animated.push(t=>{heatClock.value=t});
   for(let i=0;i<11;i++){const p=curve.getPoint(i/10),v=curve.getTangent(i/10);for(const side of [-1,1]){const o=mesh(rock,material(i%3?'#65505a':'#80616a'),g,p.x-side*v.z*.28,.19,p.z+side*v.x*.28,.18,.19+.06*Math.sin(i*4),.23);o.rotation.y=i*1.8}}
-  const hot=material('#ffd194',{emissive:'#ff7134',emissiveIntensity:1.0});
-  const sparks=[];for(let i=0;i<5;i++)sparks.push(mesh(gem,hot,g,0,.30,0,.032,.045,.032));
+  const hot=material('#ce6660',{emissive:'#b74932',emissiveIntensity:.45});
+  const sparks=[];for(let i=0;i<(nodes[0]?.crownBranch?0:5);i++)sparks.push(mesh(gem,hot,g,0,.30,0,.032,.045,.032));
   animated.push(t=>{magma.emissiveIntensity=.72+.13*Math.sin(t*1.8);for(let i=0;i<sparks.length;i++){const u=(i*.19+t*.23)%1,p=curve.getPoint(u);sparks[i].position.set(p.x,.30+.065*Math.sin(t*4+i),p.z)}});
  }
  const basaltGeo=geometry(new T.CylinderGeometry(.22,.30,1,6,1));
@@ -350,13 +368,55 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    for(let i=0;i<4;i++){const p=pts[i*2];const leaf=mesh(leafShape,material('#77a17a',{side:T.DoubleSide}),g,p.x,p.y,p.z,.26,.34,.26);leaf.rotation.y=i*2.4;leaf.rotation.x=.45}
   }
  }
+ // New district buildings: roof silhouettes, frames, recessed entrances and animated local details.
+ const gableShape=new T.Shape();gableShape.moveTo(-.9,0);gableShape.lineTo(.9,0);gableShape.lineTo(0,.79);gableShape.closePath();
+ const gableGeo=geometry(new T.ExtrudeGeometry(gableShape,{depth:1.55,bevelEnabled:false}));gableGeo.translate(0,0,-.775);
+ const roofBox=geometry(new T.BoxGeometry(1.13,.095,1.83)),windowGeo=geometry(new T.BoxGeometry(.31,.49,.045));
+ const colorsByZone=[['#e8c6a5','#775264','#866345'],['#bda3d4','#6d468a','#64475d'],['#d6e5ed','#557d9d','#6b7c89'],['#e6c6b7','#86519f','#9e7b86'],['#80656b','#503a48','#54404b'],['#bdc8ad','#69866d','#647d65']];
+ function neighborhood(g,k,variant){
+  const [wall,roof,trim]=colorsByZone[k],s=variant%2===0?1:.84,hh=k===3?1.95:1.46;
+  const windows=material('#fce4be',{emissive:'#d39a65',emissiveIntensity:.27,roughness:.52});
+  box(g,trim,0,.11,0,1.92,.22,1.7);box(g,wall,0,.22+hh*.5,0,1.68,hh,1.46);
+  for(const x of [-.82,.82])for(const z of [-.71,.71])box(g,trim,x,.22+hh*.5,z,.13,hh,.13);
+  box(g,trim,0,.27,0,1.76,.14,1.54);
+  const top=.22+hh;mesh(gableGeo,material(roof),g,0,top,0,1,1,1);
+  for(const sign of [-1,1]){
+   const r=mesh(roofBox,material(roof),g,sign*.46,top+.42,0);r.rotation.z=-sign*.72;
+   const lip=box(g,trim,sign*.91,top+.01,0,.11,.11,1.85);lip.rotation.z=-sign*.72;
+  }
+  const door=box(g,trim,0,.72,.756,.46,1.01,.09);box(g,wall,0,1.25,.79,.61,.12,.16);
+  box(g,'#544353',0,.70,.817,.34,.91,.055);box(g,trim,0,.18,.91,.75,.13,.42);
+  for(const x of [-.55,.55])for(const z of [-.757,.757]){
+   const y=1.16;box(g,trim,x,y,z,.43,.63,.10);mesh(windowGeo,windows,g,x,y,z+Math.sign(z)*.057);
+   box(g,trim,x,y,z+Math.sign(z)*.09,.045,.49,.022);box(g,trim,x,y,z+Math.sign(z)*.09,.31,.045,.022);
+   box(g,trim,x,y-.30,z+Math.sign(z)*.11,.43,.07,.15);
+  }
+  if(k===3){for(const x of [-.47,.47]){box(g,trim,x,1.78,.76,.41,.39,.09);box(g,'#fce0bf',x,1.78,.82,.28,.26,.04)}}
+  const chimney=box(g,trim,.56,top+.55,-.30,.24,.70,.25);box(g,wall,.56,top+.91,-.30,.32,.10,.33);
+  if(k===2){for(const sign of [-1,1]){const snow=mesh(roofBox,material('#e8f6fa'),g,sign*.46,top+.47,0,.92,.65,.92);snow.rotation.z=-sign*.72}}
+  if(k===0||k===3||k===5){
+   const banner=new T.Group();banner.position.set(-.75,top-.12,.87);g.add(banner);
+   box(banner,trim,0,0,0,.72,.055,.055);
+   const cloth=mesh(geometry(new T.PlaneGeometry(.51,.66,6,4)),material(k===0?'#c36d75':k===3?'#9d76ce':'#7dbd9d',{side:T.DoubleSide}),banner,0,-.38,.02);
+   const a=cloth.geometry.attributes.position;
+   animated.push(t=>{for(let i=0;i<a.count;i++)a.setZ(i,.055*Math.sin(a.getX(i)*5+a.getY(i)*3+t*2+variant)*Math.max(0,.33-a.getY(i)));a.needsUpdate=true});
+  }
+  if(k===4||k===2||k===1){
+   const smoke=material('#b9b0c1',{transparent:true,opacity:.22,depthWrite:false});
+   const puffs=Array.from({length:3},(_,i)=>mesh(orb,smoke,g,.56,top+1.06,-.30,.13,.19,.13));
+   animated.push(t=>{puffs.forEach((p,i)=>{const u=(t*.26+i/3+variant*.17)%1;p.position.set(.56+.32*u,top+1.04+u*.86,-.30+.14*Math.sin(u*4));p.scale.setScalar(.10+.22*u)})});
+  }
+  for(const [x,z] of [[-.92,-.54],[.92,.48]]){disc(g,trim,x,.09,z,.19,.18);mesh(orb,material(k===2?'#deeff5':k===4?'#8a6d78':'#91af88'),g,x,.27,z,.23,.28,.23);}
+  g.scale.multiplyScalar(s);
+ }
  const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion,'lava-channel':lavaChannel,'basalt-spires':basaltSpire,'sun-altar':sunAltar,'overgrown-ruins':overgrownRuins};
  const builders=[harbor,grove,glacier,royal,volcano,temple];
  for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
+ for(const p of plan.neighborhoods){const g=new T.Group();g.name='Crown district / '+p.kind+' '+p.variant;g.position.set(p.x,.18,p.z);g.rotation.y=p.yaw;g.scale.setScalar(p.radius/1.9);root.add(g);neighborhood(g,p.zone,p.variant);buildings.push(g)}
  // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
  // Static parts use four instanced draw batches, not one draw per plant.
- const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[]};
+ const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[],lampCap:[]};
  function gardenPart(kind,c,x,y,z,sx,sy,sz,ry=0){gardenRows[kind].push({c,x,y,z,sx,sy,sz,ry})}
  const gardenColors=[['#b6a77c','#7a9972','#54836a'],['#665579','#9c6cb8','#704b8b'],['#b7d6de','#dceef0','#7195a1'],['#9b967b','#82a07a','#c4ad81'],['#6b5059','#8d686c','#4e3f4b'],['#82967d','#9ead8b','#5e806c']];
  for(const p of plan.gardens){
@@ -367,22 +427,23 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   }else if(k===2){
    for(let j=0;j<2;j++){const b=a+j*Math.PI,px=x+Math.cos(b)*r*.38,pz=z+Math.sin(b)*r*.38,h=.74+j*.18;gardenPart('trunk','#796663',px,.18+h*.36,pz,.07,h*.72,.07);for(let l=0;l<3;l++){const w=.48-l*.11;gardenPart('stone',l%2?leaf:accent,px,.43+h*.38+l*.28,pz,w,.47,w,b)}}
   }else{
-   const h=k===1?1.02: .80;
+   const h=(k===1?1.02:.80)*(nodes[0]?.crownBranch?1.48:1);
    gardenPart('trunk',k===0?'#9b7454':'#725466',x,.16+h/2,z,.105,h,.105);
-   for(let j=0;j<4;j++){const b=a+j*2.399,rr=j===0?0:r*.30;gardenPart('crown',j%2?leaf:accent,x+Math.cos(b)*rr,.18+h+.18*(j===0),z+Math.sin(b)*rr,.51,.47,.51,b)}
+   for(let j=0;j<4;j++){const b=a+j*2.399,rr=j===0?0:r*.30;gardenPart('crown',j%2?leaf:accent,x+Math.cos(b)*rr,.18+h+.18*(j===0),z+Math.sin(b)*rr,nodes[0]?.crownBranch?.65:.51,nodes[0]?.crownBranch?.62:.47,nodes[0]?.crownBranch?.65:.51,b)}
   }
   if((k===0||k===3||k===5)&&id%2===0){
    const px=x+Math.cos(a)*r*.69,pz=z+Math.sin(a)*r*.69;
    gardenPart('trunk','#74605a',px,.58,pz,.045,.84,.045);
-   gardenPart('lantern',k===5?'#8cd3ac':'#ffcf87',px,1.05,pz,.115,.15,.115);
+   gardenPart('lantern','#e1e8df',px,1.05,pz,.115,.15,.115);
+   gardenPart('lampCap','#554958',px,1.21,pz,.17,.08,.17);
   }
   for(let j=0;j<5;j++){const b=a+j*1.256;gardenPart('flower',k===2?'#e7f6f8':palettes[k][2],x+Math.cos(b)*r*.72,.24,z+Math.sin(b)*r*.65,.105,.105,.105,b)}
  }
  const gardenBatches=[],gdummy=new T.Object3D();
- const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:gem};
+ const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:cube,lampCap:cone};
  for(const [kind,items] of Object.entries(gardenRows)){
   if(!items.length)continue;
-  const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#f3c88e',emissiveIntensity:.32}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
+  const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#d4e1d9',emissiveIntensity:.09}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
   items.forEach((p,i)=>{gdummy.position.set(p.x,p.y,p.z);gdummy.rotation.set(0,p.ry,0);gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix);m.setColorAt(i,new T.Color(p.c))});
   m.computeBoundingSphere();m.receiveShadow=true;root.add(m);gardenBatches.push(m);
   if(kind==='crown'){
@@ -394,12 +455,12 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  // Small vegetation / stone accents are placed only away from the movement corridor.
  const rows=[];
  for(const n of nodes){const r=radial(n),d=lerp(r.len+2.85,r.edge,.27),x=r.x*d,z=r.z*d;
-  if(plan.samples.some(p=>Math.hypot(x-p.x,z-p.z)<2.65)||[...plan.footprints,...plan.details].some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+.5)||Math.abs(x)<8.5&&z>17&&z<26)continue;
+  if(plan.samples.some(p=>Math.hypot(x-p.x,z-p.z)<2.65)||[...plan.footprints,...plan.details,...plan.neighborhoods].some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+.5)||Math.abs(x)<8.5&&z>17&&z<26)continue;
   rows.push({x,z,k:zone(n.id),s:.18+.14*(.5+.5*Math.sin(n.id*2.7))})
  }
  const dummy=new T.Object3D(),batch=new T.InstancedMesh(rock,material('#ffffff'),rows.length);rows.forEach((p,i)=>{dummy.position.set(p.x,.31,p.z);dummy.rotation.set(0,i*.76,0);dummy.scale.set(p.s*1.4,p.s*.8,p.s);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new T.Color(palettes[p.k][2]))});batch.computeBoundingSphere();root.add(batch);
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-06',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-07',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
