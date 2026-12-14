@@ -88,15 +88,15 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'reflex',round:completedRound,ranking:rows};return true;
  }
- // Color results use the existing Arena 95+5 scoring. Equal scores share rank;
- // slot order is a temporary deterministic reward tie-break, not a speed claim.
+ // Ten private questions: correctness first, then total server-measured response time.
  function completeColor(completedRound,ranking){
   if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
-  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!['hit','wrong','early','miss'].includes(p.status)))return false;
-  for(const p of ranking){if(p.status==='miss'){if(p.ms!==null||p.choice!==null||p.points!==0)return false;continue;}if(!Number.isInteger(p.choice)||p.choice<0||p.choice>8||!Number.isFinite(p.ms)||p.ms<0||p.ms>=4000)return false;if((p.ms<120)!==(p.status==='early'))return false;const expected=p.status==='hit'?95+Math.round(5*Math.max(0,1-p.ms/4000)):0;if(p.points!==expected)return false;}
-  if(ranking.some((p,i)=>i>0&&(p.points>ranking[i-1].points||(p.points===ranking[i-1].points&&p.slot<ranking[i-1].slot))))return false;
-  const qualified=ranking.filter(p=>p.status==='hit').length;
-  const rows=ranking.map((p,i)=>({...p,rank:ranking.findIndex(q=>q.points===p.points)+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!Array.isArray(p.answers)||p.answers.length!==10))return false;
+  for(const p of ranking){for(const a of p.answers){if(!a||!['hit','wrong','early','miss'].includes(a.status)||!Number.isFinite(a.ms))return false;if(a.status==='miss'){if(a.choice!==null||a.ms!==4000)return false;}else{if(!Number.isInteger(a.choice)||a.choice<0||a.choice>8)return false;if(a.status==='early'?a.ms!==4000:a.ms<120||a.ms>=4000)return false;}}
+   if(p.correct!==p.answers.filter(a=>a.status==='hit').length||p.totalMs!==p.answers.reduce((n,a)=>n+a.ms,0))return false;}
+  if(ranking.some((p,i)=>i>0&&(p.correct>ranking[i-1].correct||(p.correct===ranking[i-1].correct&&(p.totalMs<ranking[i-1].totalMs||(p.totalMs===ranking[i-1].totalMs&&p.slot<ranking[i-1].slot))))))return false;
+  const qualified=ranking.filter(p=>p.correct>0).length;
+  const rows=ranking.map((p,i)=>({slot:p.slot,correct:p.correct,totalMs:p.totalMs,rank:ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'color',round:completedRound,ranking:rows};return true;
  }
