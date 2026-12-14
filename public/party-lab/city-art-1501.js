@@ -8034,7 +8034,7 @@ function paintIntegratedVegetation(o,t){
 // Load one cache on first visibility, then draw within the existing depth order.
 let butcherExteriorTask=null,butcherExterior=null,butcherExteriorError=null;
 function paintButcherShop(o){
- if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=1').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
+ if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=2').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
  const q=P(o.x,o.y),facade=butcherExterior?.facades[o.facing];
  if(facade&&butcherExterior.draw(g,facade,q[0],q[1],o.modelScale,zoom))return;
  // A visible solid fallback prevents an invisible collision during loading or GPU failure.
@@ -8298,6 +8298,12 @@ function paintCafeTerraceLanding(cafe,landing){
 function paintParcelApproaches(index){
  const visible=queryView(index,cam,width,height,zoom,frameApproaches,viewMatches);
  for(const {building:o,parcel,paving:f} of visible.items){
+  if(o.id==='butcher-shop'){
+   const d=o.productionDoor;
+   tile(o.x+2.02,d.y-.48,.48,.96,'#846b9a');
+   tile(o.x+2.05,d.y-.44,.45,.88,'#c7b2d7');
+   continue;
+  }
   const a=records.get(o.id);if(!a||!f)continue;
   const classic=a.facade?.classic;
   const hasFacade=facadeReady(a,sources.get(a.facade?.src))||
