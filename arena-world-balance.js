@@ -68,6 +68,8 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
  function snapshot(){return {id,kind:'balance',phase,revision,serverTime:now(),startsAt,endsAt,stage,radius:RADIUS,downhillX,downhillZ,players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,heading:p.heading,grounded:p.grounded,status:p.status,eliminatedMs:p.eliminatedMs,inputSeq:p.seq,slip:p.slip,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
- return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
+ // Disconnect cancels intent, not existing physical momentum or game time.
+ function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;}
+ return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createBalanceGame,compareBalance,STEP,COUNTDOWN,DURATION,GRACE,FINAL,RADIUS,BODY};

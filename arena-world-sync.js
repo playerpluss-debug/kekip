@@ -26,10 +26,11 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   for(const s of connections.values())if(s.connected)s.emit('board:state',stateFor(s,shared));
  };
  ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
+ const clearSeatInput=slot=>{for(const game of [luck,glass,balance,ice])game?.clearInput(slot)};
  ns.on('connection',s=>{
   const seat=s.data.boardSeat,old=connections.get(seat.id);
   // Replace stale socket before disconnect, preserving authoritative seat.
-  connections.set(seat.id,s);if(old&&old!==s)old.disconnect(false);
+  connections.set(seat.id,s);if(old&&old!==s){clearSeatInput(seat.slot);old.disconnect(false);}
   if(!match.setOnline(seat.id,true)){connections.delete(seat.id);s.disconnect(false);return;}
   broadcast();
   // Allow realtime movement rates while bounding abusive input per connection.
@@ -84,7 +85,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   s.on('board:glass-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!glass||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=glass.snapshot().revision,result=glass.input(seat.slot,request);ack(result);if(glass.snapshot().revision!==before)broadcast();});
   s.on('board:balance-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!balance||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=balance.snapshot().revision,result=balance.input(seat.slot,request);ack(result);if(balance.snapshot().revision!==before)broadcast();});
   s.on('board:ice-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!ice||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=ice.snapshot().revision,result=ice.input(seat.slot,request);ack(result);if(ice.snapshot().revision!==before)broadcast();});
-  s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);if(intro){intro.ready.delete(seat.slot);if(gateNow()<intro.expiresAt)intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
+  s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);clearSeatInput(seat.slot);if(intro){intro.ready.delete(seat.slot);if(gateNow()<intro.expiresAt)intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{
  let unlocked=false;

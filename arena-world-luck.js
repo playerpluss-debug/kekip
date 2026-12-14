@@ -33,6 +33,7 @@ function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   settle(t,r.button===trap?'red':'safe',r.button);return {ok:true};}
  function snapshot(){return {id,kind:'luck',revision,phase,turn,cycle,serverTime:now(),endsAt:deadline,activeSlot:phase==='results'?null:active(),order:[...order],players:order.map(slot=>({slot,status:eliminated.some(e=>e.slot===slot)?'eliminated':slot===active()&&phase!=='results'?'active':'waiting'})),buttons:BUTTONS.map(b=>({...b,state:phase==='reveal'&&last.kind==='red'&&last.button===b.index?'red':used.has(b.index)?'safe':'available'})),position:{...position},last:last?{...last}:null,...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
  function result(){return ranking?.map(r=>({...r}))??null;}
- reset();begin(now());return {tick,move,choose,snapshot,result};
+ function clearInput(slot){if(phase!=='choose'||slot!==active())return;simulate(now());input={x:0,z:0,until:now()};}
+ reset();begin(now());return {tick,move,choose,clearInput,snapshot,result};
 }
 module.exports={createLuckGame,BUTTONS,TURN_MS,REVEAL_MS,SPEED,REACH,SPAWN};

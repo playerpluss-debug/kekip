@@ -151,3 +151,15 @@ test('Eight tied champions fit a portrait podium without animated confetti in re
  assert.equal(scene.children[0].children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&o.scale.x===.11&&o.visible).length,0);
  stage.dispose();
 });
+
+test('Disconnect cancels pending motion and jump or push without resetting physics or sequence',()=>{
+ for(const [kind,create] of [['glass',require('../arena-world-glass').createGlassGame],['balance',require('../arena-world-balance').createBalanceGame],['ice',require('../arena-world-ice').createIceGame]]){
+  let time=0;const make=()=>create({slots:[0,1],now:()=>time,random:()=>0,id:kind}),g=make(),control=make();
+  time=3000;g.tick();control.tick();const input={id:kind,seq:1,x:0,z:1,run:true,jump:kind!=='ice',...(kind==='ice'?{push:true}:{})};
+  assert.ok(g.input(0,input).ok);g.clearInput(0);time+=100;g.tick();control.tick();
+  const read=x=>x.snapshot().players[0];const p=read(g),q=read(control);
+  for(const k of ['x','y','z','grounded','status','speed','pushAt'])assert.equal(p[k],q[k],kind+' '+k);
+  assert.equal(p.inputSeq,1);assert.equal(g.input(0,input).ok,false);
+  assert.ok(g.input(0,{...input,seq:2}).ok);
+ }
+});

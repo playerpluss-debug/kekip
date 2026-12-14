@@ -45,6 +45,12 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
    time+=200;
    if(k==='luck'){
     assert.ok((await send(activeSlot,'luck-move',{id,turn,x:0,z:-1})).ok);
+    const witness=(activeSlot+1)%size;
+    clients[activeSlot].disconnect();await wait(()=>clients[witness].state.players.find(p=>p.slot===activeSlot).online===false);
+    const before=clients[witness].state.luck;await open(activeSlot);
+    time+=500;await new Promise(r=>setTimeout(r,40));
+    const recovered=await clients[activeSlot].timeout(3500).emitWithAck('board:state-request');
+    assert.deepEqual(recovered.luck.position,before.position);assert.equal(recovered.luck.endsAt,before.endsAt);
    }else{
     const [event,body]={
      reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],

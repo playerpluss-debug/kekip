@@ -88,6 +88,8 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   return {ok:true};
  }
  function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
- return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
+ // Disconnect cancels intent, not existing physical momentum or game time.
+ function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;p.pushQueued=false;}
+ return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createIceGame,compareIce,radiusAt,STEP,COUNTDOWN,DURATION,SHRINK,COOLDOWN,RADIUS,MIN_RADIUS,BODY,CREDIT};
