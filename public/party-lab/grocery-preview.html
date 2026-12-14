@@ -1,0 +1,40 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KEKIP City · Bakkal 3D Önizleme</title><style>
+*{box-sizing:border-box}body{margin:0;background:#21162f;color:#f7edff;font:15px system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:22px;margin:0}p{color:#cbb6df;line-height:1.5}#stage{height:clamp(330px,66vh,760px);position:relative;border:1px solid #694c88;border-radius:20px;overflow:hidden;background:#392448}canvas{display:block;width:100%;height:100%;touch-action:none}#status{position:absolute;left:12px;top:12px;background:#241731d9;padding:8px 12px;border-radius:10px;pointer-events:none}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,a{padding:10px 16px;border:1px solid #8763ad;background:#51356e;color:white;border-radius:10px;font:inherit;text-decoration:none;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #e1baff}button[aria-pressed=true]{background:#8751bb}#facades{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}#facades[hidden]{display:none}#facades figure{margin:0;border:1px solid #694c88;background:#30213d;border-radius:12px;padding:8px;text-align:center}#facades canvas{width:100%;height:auto;aspect-ratio:1}#facades figcaption{color:#d9c2ee}.note{font-size:13px}
+</style></head><body><main><header><div><h1>KEKIP City · Bakkal</h1><p>Referans 2 · Gerçek 3D dış mimari · v0.1</p></div><div><a href="./city.html">Şehre dön</a></div></header><div id="stage" aria-label="Döndürülebilir üç boyutlu bakkal modeli"><div id="status" role="status">Model hazırlanıyor…</div></div><div class="controls"><button id="front">Ön</button><button id="right">Sağ</button><button id="rear">Arka</button><button id="left">Sol</button><button id="iso">İzometrik</button><button id="day">Gündüz / gece</button><button id="zoomout">−</button><button id="zoomin">+</button><button id="facadeButton">Dört şehir cephesi</button></div><section id="facades" hidden aria-label="Dört izometrik şehir cephesi"></section><p class="note">Fareyle veya dokunarak sürükle, tekerlekle yakınlaş. Model yalnızca önizlemededir; şehirde henüz yerleştirilmemiştir.</p></main><script type="module">
+const stage=document.querySelector('#stage'),status=document.querySelector('#status');
+try{
+ const [T,{createGroceryExterior}]=await Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),import('./city-grocery-model.mjs?v=1')]);
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;stage.prepend(renderer.domElement);
+ const scene=new T.Scene();scene.background=new T.Color(0x392448);
+ const model=createGroceryExterior(T);scene.add(model);
+ const bounds=new T.Box3().setFromObject(model),center=bounds.getCenter(new T.Vector3());center.y=2.55;
+ const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x483050,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor);
+ const ambient=new T.HemisphereLight(0xf6dfff,0x6c4b84,2.1);scene.add(ambient);
+ const sun=new T.DirectionalLight(0xffebd3,3.3);sun.position.set(7,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.5,far:35});sun.shadow.bias=-.0002;scene.add(sun);
+ const fill=new T.DirectionalLight(0xbda9ff,.9);fill.position.set(-6,5,-4);scene.add(fill);
+ const camera=new T.OrthographicCamera(-8,8,6,-6,.1,100);
+ let angle=Math.PI/4,elev=.52,zoom=1,night=false,drag=null;
+ function draw(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const aspect=w/h,half=Math.max(4.6,5.8/aspect)/zoom;camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();camera.position.set(center.x+18*Math.sin(angle)*Math.cos(elev),center.y+18*Math.sin(elev),center.z+18*Math.cos(angle)*Math.cos(elev));camera.lookAt(center);renderer.render(scene,camera);}
+ function view(a,e=.44){angle=a;elev=e;draw();}
+ for(const [id,a,e] of [['front',0,.15],['right',Math.PI/2,.15],['rear',Math.PI,.15],['left',-Math.PI/2,.15],['iso',Math.PI/4,.52]])document.getElementById(id).onclick=()=>view(a,e);
+ document.getElementById('day').onclick=()=>{night=!night;ambient.intensity=night?.65:2.1;sun.intensity=night?.48:3.3;fill.intensity=night?.55:.9;scene.background.set(night?0x211630:0x392448);draw();};
+ function scale(delta){zoom=Math.min(1.9,Math.max(.65,zoom*delta));draw();}
+ document.getElementById('zoomout').onclick=()=>scale(.88);document.getElementById('zoomin').onclick=()=>scale(1.14);
+ const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drag)return;angle-=(e.clientX-drag.x)*.009;elev=Math.max(.08,Math.min(1.24,elev+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};draw();});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>drag=null);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();scale(e.deltaY>0?.93:1.07);},{passive:false});
+ new ResizeObserver(draw).observe(stage);draw();status.textContent='3D model hazır · sürükleyerek döndür';
+ const facadeButton=document.getElementById('facadeButton'),facadeGrid=document.getElementById('facades');
+ let cached=false;
+ facadeButton.onclick=async()=>{
+  if(!facadeGrid.hidden){facadeGrid.hidden=true;return;}
+  facadeGrid.hidden=false;if(cached)return;
+  facadeButton.disabled=true;facadeGrid.textContent='Cepheler hazırlanıyor…';
+  try{const {prepareGroceryFacades}=await import('./city-grocery-facades.mjs?v=1');const facades=await prepareGroceryFacades();
+   facadeGrid.textContent='';
+   for(const [id,label] of Object.entries({south:'Güney',east:'Doğu',north:'Kuzey',west:'Batı'})){
+    const figure=document.createElement('figure'),caption=document.createElement('figcaption');caption.textContent=label;figure.append(facades[id].canvas,caption);facadeGrid.append(figure);
+   }cached=true;
+  }catch(e){facadeGrid.textContent='Cepheler oluşturulamadı: '+e.message;}finally{facadeButton.disabled=false;}
+ };
+}catch(error){status.textContent='3D önizleme açılamadı: '+error.message;console.error(error);}
+</script></body></html>
