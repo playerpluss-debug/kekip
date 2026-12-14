@@ -2,7 +2,7 @@ import {decorate} from './kekipoly-stage.mjs?v=race1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=2';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
-import {createLuckAudio} from './arena-world-luck-audio.mjs?v=mix7';
+import {createLuckAudio} from './arena-world-luck-audio.mjs?v=18';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  let animateSet;const scene=new T.Scene();scene.background=new T.Color('#21162f');

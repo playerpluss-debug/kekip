@@ -12,11 +12,12 @@ export function createLuckAudio({target=window,storage=null,Context=window.Audio
   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(output?1:(globalThis.kekipolyFx??1))),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
   osc.connect(gain);gain.connect(output??ctx.destination);playing.add(osc);osc.onended=()=>{playing.delete(osc);osc.disconnect();gain.disconnect()};osc.start(start);osc.stop(start+duration+.02);
  }
- function event(key,kind){if(key===last)return false;last=key;if(!enabled||disposed||ctx?.state!=='running')return false;
+ function event(key,kind){if(key===last)return false;last=key;if(!enabled||disposed||ctx?.state!=='running'||globalThis.kekipolyFx===0||globalThis.document?.hidden)return false;
   const t=ctx.currentTime+.015;
   try{if(kind==='safe'||kind==='red'){tone(t,240,110,.09,'triangle',.025)}
    if(kind==='safe'){tone(t+.14,520,650,.14);tone(t+.27,660,880,.20);}
    else if(kind==='red'){tone(t+.14,260,145,.28,'triangle',.04);}
+   else if(kind==='winner'){[523,659,784,1047].forEach((f,i)=>tone(t+i*.12,f,f,.24,'sine',.04));}
    else if(kind==='timeout'){tone(t,210,125,.28,'triangle',.035);}
    else if(kind==='winner'){for(const [i,f] of [523,659,784,1047].entries())tone(t+i*.13,f,f,.24,'sine',.04);}
    else return false;return true;

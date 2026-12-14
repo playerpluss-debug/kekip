@@ -21,7 +21,8 @@ export const soundscapes=[
  [380,.6,3.8,.037],[190,1.1,3.1,.15],[550,3.6,4.1,.032]
 ];
 export function score(host=document.querySelector('.tools')){
- let ctx,buses={},beat=0,kind=0,region=3,bed=null;
+ let ctx,buses={},beat=0,kind=0,region=3,bed=null;const voices=new Set();
+ function stopVoices(){for(const source of voices){try{source.stop()}catch{}}voices.clear();}
  let muted=false;
  const values={music:0.18,air:.32,fx:.65},key='kekipoly.mix.1';
  try{const data=JSON.parse(localStorage.getItem(key));muted=data?.muted===true;for(const k in values)if(Number.isFinite(data?.[k]))values[k]=Math.max(0,Math.min(1,data[k]))}catch{}
@@ -33,7 +34,7 @@ export function score(host=document.querySelector('.tools')){
  const shared=()=>ctx&&buses.fx?{context:ctx,output:buses.fx}:null;
  globalThis.kekipolyAudioBus=shared;
  function sync(){
-  const silent=muted||document.hidden;
+  const silent=muted||document.hidden;if(silent)stopVoices();
   mute.textContent=muted?'Sesi aç':'Tümünü sessize al';
   mute.setAttribute?.('aria-pressed',String(muted));
   ui.firstChild&&(ui.firstChild.textContent=muted?'♩ ×':'♫');
@@ -57,7 +58,7 @@ export function score(host=document.querySelector('.tools')){
   const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.1*len,.25));g.gain.exponentialRampToValueAtTime(.0001,t+len);
-  o.connect(g);g.connect(buses[bus]);o.start(t);o.stop(t+len+.01);o.onended=()=>{o.disconnect();g.disconnect()};
+  o.connect(g);g.connect(buses[bus]);voices.add(o);o.start(t);o.stop(t+len+.01);o.onended=()=>{voices.delete(o);o.disconnect();g.disconnect()};
  }
  function atmosphere(){
   if(!ctx||ctx.state!=='running'||muted||document.hidden||!values.air)return;
@@ -71,18 +72,20 @@ export function score(host=document.querySelector('.tools')){
   src.buffer=bed;filter.type='lowpass';filter.Q.value=q;
   filter.frequency.setValueAtTime(cut*.6,t);filter.frequency.exponentialRampToValueAtTime(cut*1.6,t+len*.45);filter.frequency.exponentialRampToValueAtTime(cut*.55,t+len);
   amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(peak,t+len*.42);amp.gain.linearRampToValueAtTime(0,t+len);
-  src.connect(filter);filter.connect(amp);amp.connect(buses.air);src.start(t);src.stop(t+len);
-  src.onended=()=>{src.disconnect();filter.disconnect();amp.disconnect()};
+  src.connect(filter);filter.connect(amp);amp.connect(buses.air);voices.add(src);src.start(t);src.stop(t+len);
+  src.onended=()=>{voices.delete(src);src.disconnect();filter.disconnect();amp.disconnect()};
   if(region===1)tone(1250,.24,'sine',1.2,'air',.024,1700);
   if(region===3||region===5)tone(region===3?587:440,2.7,'sine',.7,'air',.026,region===3?588:438);
   if(region===4)tone(130,.28,'triangle',.4,'air',.038,56);
  }
  function play(id,scale=1){
+  if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;
   if(id==='crown')cues.spawn[0].forEach((n,i)=>tone(n,.27,'sine',1.2+i*.15,'fx',.045,n));
   const [notes,len,type='sine']=cues[id];
   notes.forEach((f,i)=>tone(f*scale,len,type,i*len*.55,'fx',id==='step'?.025:.075,f*scale*(['hit','step','click'].includes(id)?.43:1.002)));
  }
  const pulse=setInterval(()=>{
+  if(!ctx||ctx.state!=='running'||muted||document.hidden)return;
   const base=[146.83,164.81,196,130.81,220,174.61,246.94,185,207.65,233.08,293.66][kind];
   if(beat%4===0&&(kind===0||kind===9))atmosphere();
   if(beat%4===0)tone(base,5,'sine',0,'air',.04,base*1.004);
@@ -92,7 +95,7 @@ export function score(host=document.querySelector('.tools')){
  function click(e){if(e.target.closest?.('button:not(:disabled)'))play('click')}
  document.addEventListener('visibilitychange',sync);
  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);document.addEventListener('click',click);
- return {play,theme(i,area=3){kind=i;region=area},dispose(){clearInterval(pulse);
+ return {play,theme(i,area=3){kind=i;region=area},dispose(){clearInterval(pulse);stopVoices();
  document.removeEventListener('visibilitychange',sync);
  if(globalThis.kekipolyAudioBus===shared){delete globalThis.kekipolyAudioBus;delete globalThis.kekipolyFx}
  document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);document.removeEventListener('click',click);ctx?.close();ui.remove()}};
