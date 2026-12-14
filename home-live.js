@@ -34,6 +34,10 @@ function attachHomeLive(io,accounts,{isDraining=()=>false}={}){
  });
  // Recheck accepted friendship, session expiry and blocking even when the guest is idle.
  const timer=setInterval(async()=>{if(sweeping)return;sweeping=true;try{for(const m of [...members.values()]){try{const a=await accounts.socketAccount(m.socket);if(a.id!==m.accountId)throw error('Oturum değişti.');const p=await permission(await accounts.database(),a,m.inviteId,m.houseId??null);if(p.hostId!==m.hostId||roomKey(p)!==roomKey(m))throw error('Ev izni değişti.');m.endsAt=p.endsAt}catch{if(members.get(m.socket.id)===m)leave(m.socket,'Ev bağlantı izni sona erdi.')}}}finally{sweeping=false}},15000);timer.unref?.();
- return {revoke(id){kick(m=>m.inviteId===id,'Ev sahibi ziyaret iznini iptal etti.')},disconnectAccount(id){kick(m=>m.accountId===id||m.hostId===id,'Ev bağlantısı kapatıldı.')},disconnectSession(token){kick(m=>accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token,'Oturum sona erdi.')},close(){clearInterval(timer);kick(()=>true,'Ev bağlantısı kapatıldı.')}};
+ function kitchenPosition(account,token,houseId,leaseId){
+  for(const m of members.values())if(m.accountId===account&&m.hostId===account&&!m.inviteId&&m.houseId===houseId&&m.leaseId===leaseId&&m.socket.connected&&m.frame&&Date.now()-m.last<8000&&new Date(m.endsAt).getTime()>Date.now()&&accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token)return {...m.frame};
+  return null;
+ }
+ return {kitchenPosition,revoke(id){kick(m=>m.inviteId===id,'Ev sahibi ziyaret iznini iptal etti.')},disconnectAccount(id){kick(m=>m.accountId===id||m.hostId===id,'Ev bağlantısı kapatıldı.')},disconnectSession(token){kick(m=>accounts.sessionToken({get:k=>m.socket.request.headers[k.toLowerCase()]})===token,'Oturum sona erdi.')},close(){clearInterval(timer);kick(()=>true,'Ev bağlantısı kapatıldı.')}};
 }
 module.exports={cleanFrame,permission,attachHomeLive,MAX_PLAYERS};
