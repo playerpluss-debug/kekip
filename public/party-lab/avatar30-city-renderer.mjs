@@ -56,7 +56,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
    try{
-    const {createHomeLook}=await import('./home-wardrobe.mjs?v=11');
+    const {createHomeLook}=await import('./home-wardrobe.mjs?v=12');
     if(!alive())return false;
     const control=await createHomeLook(T,rig,{look:remoteLooks.get(id).look});
     if(!alive()){control.dispose();return false;}
@@ -175,7 +175,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    disposeParked(parkedLocal);parkedLocal={rig,walk};
   }else releaseRig('local');
   if(!next)return false;
-  const resumed=next.rig;resumed.avatar.visible=false;resumed.lastAnimationTime=undefined;resumed.cityHair?.resetMotion?.();resumed.locomotionMode=null;resumed.locomotionBlend=null;resumed.locomotionSnapshot=null;resumed.jumpVisualMode=null;resumed.jumpBlend=null;resumed.jumpSnapshot=null;resumed.wasMixamo=false;resumed.fishingVisual=null;
+  const resumed=next.rig;resumed.avatar.visible=false;resumed.lastAnimationTime=undefined;resumed.cityHair?.resetMotion?.();resumed.cityClothing?.resetMotion?.();resumed.locomotionMode=null;resumed.locomotionBlend=null;resumed.locomotionSnapshot=null;resumed.jumpVisualMode=null;resumed.jumpBlend=null;resumed.jumpSnapshot=null;resumed.wasMixamo=false;resumed.fishingVisual=null;
   actors.set('local',resumed);scene.add(resumed.avatar);if(next.walk)geceWalks.set('local',next.walk);posedYaw.delete(resumed);rasters.delete('local');stats.localActorReuses=(stats.localActorReuses||0)+1;
   return true;
  }
@@ -259,7 +259,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
    ensurePose();
    const hairAnim=animationFrame?.animation;
-   rig.cityHair?.updateMotion?.({time:pose?.faceTime??hairAnim?.time??0,yaw,mode:fishActive?'idle':hairAnim?.mode??'idle',action:fishActive?'fishing':hairAnim?.action??null,phase:hairAnim?.gaitPhase??0});
+   const hairFrame={time:pose?.faceTime??hairAnim?.time??0,yaw,mode:fishActive?'idle':hairAnim?.mode??'idle',action:fishActive?'fishing':hairAnim?.action??null,phase:hairAnim?.gaitPhase??0};
+   rig.cityHair?.updateMotion?.(hairFrame);rig.cityClothing?.updateMotion?.(hairFrame);
    // Restore exact dry material parameters and invalidate shader variants when wetness changes.
    if(env.wet!==wet){
     for(const {mesh,dry} of env.bindings){
