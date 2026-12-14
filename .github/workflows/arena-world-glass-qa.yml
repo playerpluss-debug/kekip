@@ -9,6 +9,8 @@ on:
       - scripts/arena-world-glass-browser.cjs
       - public/party-lab/arena-world-glass.mjs
       - public/party-lab/arena-world-glass-effects.mjs
+      - public/party-lab/arena-world-glass-audio.mjs
+      - public/party-lab/arena-world-actor.mjs
       - public/party-lab/arena-world-preview.html
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-sync.mjs
