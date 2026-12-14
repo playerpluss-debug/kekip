@@ -1,4 +1,4 @@
-name: Arena World ice engine QA
+name: Arena World ice QA
 on:
   push:
     paths:
@@ -6,6 +6,11 @@ on:
       - arena-world-turns.js
       - arena-world-sync.js
       - test/arena-world-ice.test.mjs
+      - scripts/arena-world-ice-browser.cjs
+      - public/party-lab/arena-world-ice.mjs
+      - public/party-lab/arena-world-preview.html
+      - public/party-lab/arena-world-preview.mjs
+      - public/party-lab/arena-world-sync.mjs
       - .github/workflows/arena-world-ice-qa.yml
   workflow_dispatch:
 jobs:
@@ -17,3 +22,12 @@ jobs:
         with:
           node-version: 22
       - run: node --test test/arena-world-ice.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/arena-world-ice-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ice-arena
+          path: arena-world-ice-qa/
+          retention-days: 3
