@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 42,
+  "iteration": 43,
   "scope": [
-    "fix rapid shop close/reopen session cleanup and stable product identity",
-    "explicit insufficient balance and offer state",
-    "block Escape and close during pending purchase",
-    "simulated purchase entitlement through real wardrobe save/read methods",
+    "purchase UI and simulated purchase entitlement checks passed",
+    "saved home outfit remount via actual city account loader on both characters",
+    "browser history restoration invalidates local and parked cached actors",
+    "existing wardrobe and color regression",
     "production sale gate and price proposal unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-shop",
+  "reviewMode": "compact-wardrobe",
   "thirdStyleVisualApproval": true
 }
