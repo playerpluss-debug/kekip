@@ -3786,7 +3786,34 @@ const groceryPlacementReport=(()=>{
  o.action='groceryShop';o.entry={...door};rebuildSpatial();
  return {placed:true,id:o.id,door,road,bodyBlocked:!free(o.x,o.y),doorFree:free(door.x,door.y),roadConnected:route.every(p=>free(p.x,p.y)),removedBeds};
 })();
-// Preserve the existing cafe building and terrace; enable its planned doorway.
+// City revision: retire the outdoor café entirely, keeping the building and public access.
+const terraceRemoved=o=>o.id!=='cafe'&&(o.kind==='cafeTable'||o.kind==='cafeSeat'||/^cafe(?:-terrace|-rail|-lantern|-menu|-pot)|^terrace-premium|^aligned-cafe-|^premium-terrace-|^reference-cafe-(?:rail|bloom)|^aligned-plant-cafe-border-/.test(o.id)||['cafeRailVisual','cafeLanternVisual','cafePotVisual','cafeMenuVisual'].includes(o.kind));
+for(let i=objects.length-1;i>=0;i--)if(terraceRemoved(objects[i]))objects.splice(i,1);
+for(let i=landscapeBeds.length-1;i>=0;i--)if(terraceRemoved(landscapeBeds[i])||landscapeBeds[i].cafeBorderBloom)landscapeBeds.splice(i,1);
+for(let i=lifePlaces.length-1;i>=0;i--)if(lifePlaces[i].id==='cafe-terrace')lifePlaces.splice(i,1);
+cafeTerraceEdges.length=0;expandedCafeCells.clear();cafeTerraceReport.area=0;cafeCollectionReport.tables=0;cafeCollectionReport.seats=0;cafeLoungeReport.groups=0;cafeLoungeReport.seats=0;cafeLoungeReport.edgeTiles=0;
+const retiredTerraceSurface=surface;
+surface=function(x,y){const v=retiredTerraceSurface(x,y);return v==='wood-terrace'?'grass':v;};
+rebuildSpatial();
+// Permanent sign footprint: server and client use the exact same collision and depth coordinates.
+// Rented properties keep their small identification board, not a misleading "Kiralık" label.
+const rentalSignFacings={east:[1,0],south:[0,1],west:[-1,0],north:[0,-1]};
+for(const parcel of parcels.filter(p=>p.use==='residential')){
+ const d=parcel.front?.door,dir=rentalSignFacings[parcel.front?.facing];if(!d||!dir)continue;
+ const [dx,dy]=dir;let point=null;
+ for(const offset of [1.15,-1.15,1.55,-1.55,1.85,-1.85,.85,-.85]){
+  for(const outward of [.15,.45,-.4,.75]){
+   const x=d.x-dy*offset+dx*outward,y=d.y+dx*offset+dy*outward;
+   if(walkClass(x,y)!=='none'||![-.15,0,.15].every(a=>[-.15,0,.15].every(b=>free(x+a,y+b))))continue;
+   point={x,y};break;
+  }if(point)break;
+ }
+ if(!point)continue;
+ const sign={id:'rental-sign:'+parcel.buildingId,kind:'rentalSign',houseId:parcel.buildingId,...point,w:.24,h:.24};
+ objects.push(sign);rebuildSpatial();
+ if(!free(d.x,d.y)){objects.pop();rebuildSpatial();}
+}
+// Preserve the cafe building and enable its doorway.
 const cafeMealEntry=(()=>{const o=objects.find(v=>v.id==='cafe'),p=parcels.find(v=>v.buildingId==='cafe'),entry=p?.front?.door;if(!o||!entry||!free(entry.x,entry.y))return false;o.action='cafeShop';o.entry={...entry};rebuildSpatial();return true;})();
 const api={cafeMealEntry,groceryPlacementReport,butcherPlacementReport,fishingShoreTarget,premiumNeighborhoodReport,southernLayoutReport,finalJunctionReport,neighborhoodDecorReport,neighborhoodGardenReport,neighborhoodPathReport,neighborhoodHouseReport,neighborhoodParcelReport,neighborhoodLampReport,southernDecorCleanup,compactForestReport,compactStreetReport,compactCityReport,get playableHeight(){return playableHeight;},pavingContinuityReport,roadGeometryReport,backgroundExteriorAt,backgroundBoundaryReport,cityReleaseAudit,backgroundLandscapeReport,sidewalkRepairReport,coastalBenchReport,fishingShopAccessAudit,referenceLandscapeAudit,auditReferenceLandscape,referenceCafeGardenReport,referenceCafeRailReport,referencePromenadeReport,referencePierReport,referenceMeadowReport,streetFurnitureAudit,auditStreetFurniture,premiumGardenEntryReport,premiumBuildingGardenReport,premiumTreeVarietyReport,premiumCafeLayoutReport,premiumCafeAisleAt,premiumPondLinkReport,premiumPondFurnitureReport,premiumPondGardenReport,premiumPromenadeReport,landscapeBalanceReport,denseInfillReport,layeredFlowerReport,denseLandscapeReport,premiumAccessRepairReport,premiumCompositionReport,premiumGardenTransitionReport,premiumBorderGardenReport,premiumLayeredGardenReport,premiumScaleStandard,premiumScaleReport,socialCompositionReport,buildingGardenReport,lampCompositionReport,cafeCompositionReport,pondCompositionReport,centralGardenReport,centralCanopyReport,premiumGardenEdgeReport,premiumTreeGardenReport,premiumFrontageReport,premiumGroveReport,lawnEnrichmentReport,alignedSignReport,alignedDecorReport,alignedPlantReport,alignedTreeReport,pondPromenadeReport,alignedCafeReport,alignedBenchReport,avenueLampReport,landscapeStandards,landscapeFootprint,landscapeBlueprint,landscapeResetReport,waterfrontDetailReport,publicGreenDetailReport,neighborhoodDetailReport,integratedMarketReport,integratedSocialReport,integratedCoastReport,coastBuoys,integratedWaterLandmarkReport,integratedSmallDecorReport,modularFenceReport,integratedLampReport,integratedBenchReport,landscapeClusterReport,vegetationRecoveryReport,integratedVegetationReport,decorPlacementDraft,decorPlacementCheck,fishingShopReport,cafeLoungeReport,cafeTerraceEdges,cafeCollectionReport,expandedCafeTerrace,cafeTerraceReport,landscapeHandoffReport,landscapeOpenSpaces,finalGroundReport,neighborhoodAccessReport,neighborhoodSocialLawns,expansionBuildingPlan,expansionAccessReport,southernLandscapeReport,southernBuildingReserves,waterfrontLandscapeReport,deferredPlantingSites,deferredPlantingReport,avenueLandscapeReport,landscapeDesignQueue,treeRedesignSites,treeRedesignReport,residentialLandscapeReport,socialLandscapeReport,pondLinkReport,pondAccessReport,pondMoveReport,cleanLayoutReport,planningDecor,roadFinishReport,pathCleanupReport,distributedHousingReport,housingDistricts,meadowReport,socialCoreReport,clarityReport,publicLawns,lightingLayoutReport,naturalLandscapeReport,frontagePathReport,junctionChanges,coreLandscapeReport,centralLawns,redesignReport,publicGardenLots,publicGardenReport,residentialPlan,commercePlan,waterfrontPlan,redesignSites,SIZE,WIDTH,HEIGHT,reserves,plannedExits,lifePlaces,lifePlaceAt,lifeReport,seatVector,marketDoorPoint,cafeChairLayout,natureReport,pondOutline,pondContains,homeStyles,homeYards,homePavers,homeReport,coastBoats,coastReport,coastalProfile,gardenZones,gardenPaths,gardenPathAt,gardenReport,plazaPlan,plazaReport,plazaTile,treeSizes,landscapeBeds,landscapeReport,plantingSafe,treeClearsDoorways,districtStyles,districtAt,parcels,parcelAt,parcelForBuilding,landUseAt,walkClass,pedestrianAt,blocksWalk,placementReport,footpaths,shoreX,isSea,onDeck,TILE,CHUNK,project,inverse,chunk,districts,zones,objects,roads,roadAt,roadRoleAt,surface,districtName,free,move,nearby,interactionApproach,nearestInteraction,visible,rebuildSpatial,get spatialRevision(){return spatialRevision;}};if(typeof module!=='undefined')module.exports=api;else root.KekipCity=api;
 })(globalThis);

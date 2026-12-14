@@ -73,6 +73,11 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    for(const id of recipients){ns.sockets.get(id)?.emit('city:chat',event);}
    if(typeof ack==='function')ack({ok:true});
   });
+  s.on('city:seat',(request,ack)=>{
+   if(typeof ack!=='function')return;
+   if(!session.joined||isDraining()||!rooms.seat(s.id,request?.id))return fail(ack,'Oturma alanına yaklaş veya boş bir yer seç.');
+   const state=rooms.view(s.id);ack({ok:true,state});s.emit('city:state',state);
+  });
   s.on('city:shop',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
@@ -93,7 +98,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision,p.look3dRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null]))};sceneMeta.set(state.players,meta);}
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision,p.look3dRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null,p.seat?.id||null]))};sceneMeta.set(state.players,meta);}
    const {roster,active,motion}=meta,rosterChanged=roster!==session.lastRoster,motionChanged=motion!==session.lastMotion;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving

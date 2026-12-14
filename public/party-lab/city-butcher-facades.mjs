@@ -17,11 +17,11 @@ async function build(){
  try{
  renderer.setSize(SIZE,SIZE,false);renderer.setPixelRatio(1);
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  scene=new T.Scene();model=createButcherExterior(T);scene.add(model);
- const ambient=new T.HemisphereLight(0xf7e7ff,0x76558e,2.0);scene.add(ambient);
- const sun=new T.DirectionalLight(0xffe7cf,3.0);sun.position.set(-4,10,7);scene.add(sun);
- const fill=new T.DirectionalLight(0xbca8ff,.85);fill.position.set(5,4,-4);scene.add(fill);
+ const ambient=new T.HemisphereLight(0xf0e4ff,0x50415f,1.05);scene.add(ambient);
+ const sun=new T.DirectionalLight(0xffe9d8,3.2);sun.position.set(-6,11,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:30});sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;scene.add(sun);
+ const fill=new T.DirectionalLight(0xbca8ff,.48);fill.position.set(5,4,-4);scene.add(fill);
  const camera=new T.OrthographicCamera(-HALF,HALF,HALF,-HALF,.1,100);
  const target=new T.Vector3(0,2.0,0),d=22,a=Math.PI/4;
  camera.position.set(d*Math.cos(ELEV)*Math.sin(a),target.y+d*Math.sin(ELEV),d*Math.cos(ELEV)*Math.cos(a));

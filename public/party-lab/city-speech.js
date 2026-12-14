@@ -148,7 +148,7 @@
   @media(pointer:coarse) and (max-height:450px){#citySpeechButton,#citySpeechForm{bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 104px)}}
   `;
   doc.head.append(css);
-  const button=doc.createElement('button');button.id='citySpeechButton';button.type='button';button.textContent='💬 Sohbet';button.title='Enter — Sohbeti aç';button.disabled=true;
+  const button=doc.createElement('button');button.id='citySpeechButton';button.type='button';button.textContent='Sohbet';button.title='Enter — Sohbeti aç';button.disabled=true;
   const form=doc.createElement('form');form.id='citySpeechForm';form.hidden=true;form.autocomplete='off';
   const input=doc.createElement('input');input.type='text';input.placeholder='Yakınındaki oyunculara yaz…';input.setAttribute('aria-label','Sohbet mesajı');input.maxLength=MAX*2;
   const submit=doc.createElement('button');submit.type='submit';submit.textContent='Gönder';
@@ -166,7 +166,7 @@
   form.append(tabs,picker,log,compose,status);doc.body.append(button,form,notices);
   function updateControls(){for(const [key,tab] of tabButtons)tab.setAttribute('aria-pressed',String(channel===key));picker.hidden=channel!=='private';picker.disabled=pending;for(const tab of tabButtons.values())tab.disabled=pending;submit.disabled=pending||(channel==='private'&&!roster.some(a=>a.id===peer));input.placeholder=channel==='nearby'?'Yakınındaki oyunculara yaz…':channel==='general'?'Şehre mesaj yaz…':'Özel mesaj yaz…';}
   function renderLog(){log.replaceChildren();const visible=history.filter(v=>v.channel===channel&&(channel!=='private'||(v.sender===self?v.target===peer:v.sender===peer))&&(channel!=='nearby'||v.scene===scene));if(!visible.length){const row=doc.createElement('p');row.textContent=channel==='private'&&!peer?'Mesaj göndereceğin oyuncuyu seç.':'Henüz mesaj yok.';log.append(row);}for(const v of visible){const row=doc.createElement('p'),name=doc.createElement('strong'),text=doc.createElement('span');if(v.admin===true||v.official){name.className='city-admin-label';name.textContent=v.official?'♛ Duyuru: ':'♛ Yönetici · '+(v.sender===self?'Sen':v.senderName)+': ';}else name.textContent=v.sender===self?'Sen: ':v.senderName+': ';if(v.official)row.className='city-official';text.textContent=v.text;row.append(name,text);log.append(row);}log.scrollTop=log.scrollHeight;}
-  function updateBadge(){button.textContent='💬 Sohbet'+(unread?' ('+Math.min(99,unread)+')':'');}
+  function updateBadge(){button.textContent='Sohbet'+(unread?' ('+Math.min(99,unread)+')':'');}
   function switchChannel(next){if(pending)return;channel=next;status.textContent='';updateControls();renderLog();input.focus();}
   function setRoster(state){self=state.self;const next=(state.chatRoster||state.players||[]).filter(a=>a.id!==self&&typeof a.id==='string').map(a=>({id:a.id,name:String(a.name||'Oyuncu').slice(0,32)}));const key=JSON.stringify(next);if(key===rosterKey)return;rosterKey=key;roster=next;picker.replaceChildren();const empty=doc.createElement('option');empty.value='';empty.textContent='Oyuncu seç';picker.append(empty);for(const a of roster){const opt=doc.createElement('option');opt.value=a.id;opt.textContent=a.name;picker.append(opt);}if(!roster.some(a=>a.id===peer))peer='';picker.value=peer;updateControls();if(active&&channel==='private')renderLog();}
   updateControls();

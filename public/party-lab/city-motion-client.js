@@ -40,6 +40,14 @@
     onResult(!error&&result?.ok===true,result?.error||'Mesaj gönderilemedi.');
    });return true;
   }
+  function seat(id,onResult=()=>{}){
+   const s=socket;if(!s?.connected||status!=='online'||(id!==null&&(typeof id!=='string'||id.length>100)))return false;
+   setInput(0,0,false);const epoch=generation;
+   s.timeout(5000).emit('city:seat',{id},(error,result)=>{
+    if(socket!==s||generation!==epoch||status!=='online')return;
+    if(error||!result?.ok||!accept(result.state,s)){onResult(false,result?.error||'Oturma işlemi başarısız.');return;}onResult(true);
+   });return true;
+  }
   function shop(action,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['enter','fish-enter','games-enter','butcher-enter','grocery-enter','cafe-enter','exit'].includes(action))return false;
    setInput(0,0,false);const epoch=generation;
@@ -86,7 +94,7 @@
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,shop,chat,emote,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,shop,seat,chat,emote,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });
