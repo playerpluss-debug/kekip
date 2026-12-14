@@ -50,3 +50,15 @@ test('friends presence only exposes accepted friends with nonhidden status',()=>
  const result=friends.mergePeople(people,[{username:'alice',activity:'home'},{username:'bobby',activity:'offline'},{username:'carol',activity:'home'}]);
  assert.deepEqual(result.map(a=>a.online),[true,false,false]);
 });
+
+// City navigation is independent of the retired landing-page menu.
+test('city has no legacy home hub and the direct admin entry is server gated',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const html=fs.readFileSync(path.join(__dirname,'../public/party-lab/city.html'),'utf8');
+ assert.doesNotMatch(html,/cityHubDialog|cityAccountButton|openCityHub|href="\/(?:city-tools|settings|friends|messages|party|stats|missions|daily-rewards|achievements|wallet)\.html/);
+ assert.match(html,/fetch\('\/api\/account\/admin-access-status'/);
+ assert.match(html,/data\?\.isAdmin===true/);
+ assert.match(html,/if\(!ok\)\{removeAccess\(\);return false;\}/);
+ assert.match(html,/if\(!await refresh\(\)\|\|!entry\)return;/);
+ assert.match(html,/frame\.src='\/admin\.html\?embed=city'/);
+});
