@@ -74,7 +74,14 @@ app.use(async (req,res,next)=>{
  pathname=path.posix.normalize(pathname).toLowerCase();
  if(pathname!=='/'&&!pathname.endsWith('.html')&&!pathname.endsWith('/'))return next();
  if(pathname==='/football.html')return res.set('Cache-Control','no-store').redirect(302,'/');
- if(pathname==='/admin.html')return next(); // Admin endpoints retain their separate administrator-key checks.
+ if(pathname.replace(/\/$/,'')==='/admin.html'){
+  // Admin page access requires an authenticated eligible account; mutations
+  // still require the separately configured administrator key.
+  res.set('Cache-Control','no-store');res.set('Content-Security-Policy',"frame-ancestors 'self'");
+  if(!accounts.sessionToken(req))return res.status(401).send('Önce yetkili KEKIP hesabınla giriş yap.');
+  try{const actor=await accounts.getAccount(await accounts.database(),req);if(!actor)return res.status(401).send('Oturum geçersiz. Yeniden giriş yap.');if(!accounts.adminAccessStatus(actor).isAdmin)return res.status(403).send('Bu sayfaya erişim yetkin yok.');return next();}
+  catch{return res.status(503).send('Yönetici yetkisi doğrulanamadı.');}
+ }
  if(['/late-answer.html','/mikrofon-sende.html','/mahkeme.html','/acik-artirma.html','/ayni-kafadayiz.html'].includes(pathname))res.set('Permissions-Policy','microphone=(self), camera=()');
  const welcome=pathname==='/welcome.html';
  const motionLabs=['/avatar-motion-lab.html','/avatar-gece-rig-lab.html','/avatar-gece-motion-lab.html','/party-lab/city.html','/party-lab/city.html?avatar22=1','/party-lab/city.html?avatar30=1','/party-lab/avatar-core-22-lab.html','/party-lab/arcade-geometry-preview.html','/party-lab/city-benchmark.html','/party-lab/city-bench-old.html','/party-lab/city-bench-new.html','/party-lab/city-bench-old.html?night=1','/party-lab/city-bench-new.html?night=1','/party-lab/gece-inspection.html','/party-lab/gece-mixamo-walk.html','/party-lab/city.html?gece3d=1&mixamowalk=1','/party-lab/city.html?avatar30=1&mixamowalk=1','/party-lab/avatar30.html','/party-lab/cosmetic-audit.html','/party-lab/fishing-preview.html','/party-lab/city.html?fishpilot=1','/party-lab/city.html?fishrewards=1','/party-lab/city.html?facecore=1','/party-lab/cosmetic-studio.html','/party-lab/home-studio.html','/party-lab/home-studio.html?account=1','/party-lab/arena-world-preview.html'];
