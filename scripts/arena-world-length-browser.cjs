@@ -17,7 +17,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const a=await open(0),b=await open(1);start=true;
  const phase=async name=>Promise.all([a,b].map(p=>p.waitForFunction(v=>window.arenaWorldAudit.network.length?.phase===v,name,{timeout:30000,polling:100})));
  await phase('prepare');clock=2000;await phase('preview');const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.length);assert.equal((await read(a)).targetImage,(await read(b)).targetImage);assert.equal((await read(a)).lengthImage,undefined);
- const targetWidth=await b.locator('.length-target .length-bar').evaluate(e=>e.getBoundingClientRect().width);
+ const targetWidth=await b.locator('.length-target .length-bar').evaluate(e=>e.getBoundingClientRect().width);assert.equal(await b.locator('.length-progress .current').textContent(),'1');
  fs.mkdirSync('arena-world-length-qa',{recursive:true});await b.screenshot({path:'arena-world-length-qa/target-mobile.png',timeout:60000});
  clock=4000;await phase('lit');assert.equal((await read(a)).targetImage,undefined);assert.equal((await read(a)).correct,undefined);assert.equal(await b.locator('.length-option').count(),4);
  const optionWidth=await b.locator('.length-option .length-bar').first().evaluate(e=>e.getBoundingClientRect().width);assert.ok(Math.abs(targetWidth-optionWidth)<1,JSON.stringify({targetWidth,optionWidth}));
@@ -28,7 +28,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
   clock=base+4200;await a.keyboard.press('4');await a.waitForFunction(()=>window.arenaWorldAudit.network.length.choice===3,{},{timeout:30000,polling:100});assert.equal((await read(b)).choice,null);
   clock=base+4500;await b.locator('[data-index="0"]').click();
  }
- await phase('results');const result=await read(a);assert.deepEqual(result.ranking,(await read(b)).ranking);assert.equal(result.ranking[0].correct,3);assert.equal(result.ranking[0].totalMs,600);assert.equal(result.ranking[1].correct,0);assert.equal(result.ranking[1].totalMs,1500);
+ await phase('results');assert.equal(await b.locator('.length-result-row').count(),2);assert.equal(await b.locator('.length-review > div').count(),3);assert.equal(await b.locator('.length-progress .done').count(),3);const result=await read(a);assert.deepEqual(result.ranking,(await read(b)).ranking);assert.equal(result.ranking[0].correct,3);assert.equal(result.ranking[0].totalMs,600);assert.equal(result.ranking[1].correct,0);assert.equal(result.ranking[1].totalMs,1500);
  await b.screenshot({path:'arena-world-length-qa/results-mobile.png',timeout:60000});clock+=7001;
  for(const p of [a,b]){await p.waitForFunction(()=>{const n=window.arenaWorldAudit.network;return n.round===2&&n.phase==='await-roll'&&!n.length&&n.lastMiniGame?.kind==='length';},{},{timeout:45000,polling:100});assert.equal(await p.locator('#length-panel').isVisible(),false);}
  assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),[660,600]);assert.deepEqual(errors,[]);console.log('Length: target memory, equal scale, keyboard/touch, reward and return verified.');
