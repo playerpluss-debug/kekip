@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),deeds=require('../public/party-lab/city-house-deeds');
+test('deed placement is beside the door, not on its approach centerline',()=>{for(const facing of ['east','south','west','north']){const p=deeds.anchor({free:()=>true},{front:{door:{x:10,y:10},facing}});assert.ok(p);assert.ok(Math.hypot(p.x-10,p.y-10)>1)}});
+test('blocked site chooses another side or skips sign',()=>{const parcel={front:{door:{x:10,y:10},facing:'east'}};assert.ok(deeds.anchor({free:(x,y)=>y<10},parcel).y<10);assert.equal(deeds.anchor({free:()=>false},parcel),null)});
+test('stale rental snapshot is not displayed',()=>{assert.equal(deeds.fresh(null,1),false);assert.equal(deeds.fresh(100,35099),true);assert.equal(deeds.fresh(100,35100),false)});
+test('valid state requires eight different houses and server price',()=>{const houses=Array.from({length:8},(_,i)=>({houseId:'house'+(i+1),available:true,isMine:false}));assert.equal(deeds.validState({houses,price:null,balance:0}),true);assert.equal(deeds.validState({houses,price:-1,balance:0}),false);assert.equal(deeds.validState({houses:[...houses.slice(1),houses[1]],price:1,balance:0}),false)});
