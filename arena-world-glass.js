@@ -1,7 +1,7 @@
 'use strict';
 // Fixed-step authoritative racing simulation. The safe route is never serialized.
 const {randomInt,randomUUID}=require('node:crypto');
-const ROWS=8,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
+const ROWS=8,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=150000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
 const TILES=Object.freeze(Array.from({length:ROWS*COLS},(_,i)=>Object.freeze({row:Math.floor(i/COLS),col:i%COLS,x:(i%COLS-1)*DX,z:-(Math.floor(i/COLS)+1)*DZ})));
 const END=-ROWS*DZ-1.65;
 const compareGlass=(a,b)=>(a.finishMs===null)-(b.finishMs===null)||(a.finishMs!==null&&b.finishMs!==null?a.finishMs-b.finishMs:b.bestRow-a.bestRow||a.bestMs-b.bestMs)||a.slot-b.slot;

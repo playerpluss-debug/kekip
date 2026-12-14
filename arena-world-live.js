@@ -3,7 +3,7 @@ const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=requi
 const ORDER=Object.freeze(['reflex','color','length','timing','luck','glass','balance','ice']);
 const MAX_CONNECTIONS=128,MAX_MATCH_MS=3*60*60*1000;
 const tokenOf=(accounts,s)=>accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});
-function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now}={}){
+function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async()=>true}={}){
  const ns=io.of('/arena-world-lobby'),connections=new Map(),matches=new Map();let nodes=null,closed=false,loading=null,pending=0,sweeping=false;
  const readyNodes=()=>loading??=(Promise.resolve().then(loadNodes).then(n=>{nodes=n;return n}).catch(e=>{loading=null;throw e}));
  const fail=error=>({ok:false,error});
@@ -15,7 +15,7 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
    if(closed||isDraining()||!matches.has(code))return null;
    const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
-  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,{character:p.character,saved:false}])),reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,{character:p.character,saved:false}])),requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};

@@ -1,0 +1,29 @@
+const RULES={
+ reflex:['Refleks','Yeşil sinyal geldiğinde hemen bas. Erken basmak cezalandırılır. En hızlı oyuncu kazanır.','⚡'],
+ color:['Renk Farkı','Farklı renkteki kareyi bul ve süre dolmadan seç. Doğru cevap ve hız önemlidir.','◈'],
+ length:['Hedef Boyu','Hedefe en uygun uzunluğu seç. Doğruluk ve cevap süresi sıralamayı belirler.','↔'],
+ timing:['Tam Zamanında','Gösterilen süreyi aklında tut; sayaç görünmeden doğru anda bas.','◷'],
+ luck:['Şans Butonları','Sıran geldiğinde bir butona yaklaş ve seç. Gizli tuzağı seçersen elenirsin.','?'],
+ glass:['Cam Geçit','3 × 8 camlı köprüde güvenli camları bul. Düşersen yeniden başlarsın. 150 saniyen var.','◇'],
+ balance:['Denge Savaşı','Eğilen platformda dengeni koru. Kenardan düşmeden en uzun süre dayan.','⚖'],
+ ice:['Buz Pistinde İtişme','Rakipleri daralan buz pistinden it, kendin pistte kal. Son kalan kazanır.','❄']
+};
+const el=(tag,cls,text)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(text!==undefined)o.textContent=text;return o;};
+export function mountBoardSocial({send,ready}){
+ const chat=el('section','kp-chat'),toggle=el('button','kp-chat-toggle','Sohbet'),panel=el('div','kp-chat-panel'),log=el('div','kp-chat-log'),form=el('form','kp-chat-form'),input=el('input'),submit=el('button',null,'Gönder'),error=el('div','kp-chat-error');
+ chat.hidden=true;panel.hidden=true;toggle.type='button';input.maxLength=160;input.placeholder='Odaya mesaj yaz…';input.setAttribute('aria-label','Sohbet mesajı');submit.type='submit';log.setAttribute('role','log');form.append(input,submit);panel.append(log,form,error);chat.append(toggle,panel);document.body.append(chat);
+ let unread=0,last=null,connected=false,waiting=false,renderKey='',introState=null;
+ toggle.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){unread=0;toggle.textContent='Sohbet';input.focus();}};
+ input.addEventListener('keydown',e=>e.stopPropagation());form.onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text||!connected||submit.disabled)return;submit.disabled=true;send(text,result=>{submit.disabled=false;if(result?.ok){input.value='';error.textContent='';}else error.textContent=result?.error||'Mesaj gönderilemedi.';});};
+ const cover=el('section','kp-intro'),card=el('div','kp-intro-card'),icon=el('div','kp-intro-icon'),eyebrow=el('div','kp-intro-eyebrow'),title=el('h2'),description=el('p'),roster=el('div','kp-intro-roster'),info=el('div','kp-intro-info'),button=el('button','kp-ready','Hazırım');button.type='button';cover.hidden=true;cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','Mini oyun hazırlığı');card.append(icon,eyebrow,title,description,roster,info,button);cover.append(card);document.body.append(cover);
+ button.onclick=()=>{if(!introState||waiting)return;waiting=true;button.disabled=true;ready(introState.round,!introState.ready.includes(introState.you),r=>{waiting=false;button.disabled=false;if(!r?.ok)info.textContent='Hazırlık durumu gönderilemedi.';});};
+ function countdown(){if(!introState)return;const now=introState.serverTime+performance.now()-introState.received;if(introState.launchAt!==null)info.textContent='Başlıyor · '+Math.max(0,Math.ceil((introState.launchAt-now)/1000));else if(introState.offline&&now<introState.offlineGraceUntil)info.textContent='Çevrimdışı oyuncular bekleniyor · '+Math.max(0,Math.ceil((introState.offlineGraceUntil-now)/1000))+' sn';else info.textContent='Bağlı oyuncuların hazır olması bekleniyor.';}
+ const timer=setInterval(countdown,200);
+ return {update(s){
+  if(s.chatEvent){const event=s.chatEvent;if(event===last)return;last=event;const row=el('div','kp-chat-message'),name=el('b',null,event.name+' '),message=el('span',null,event.text);row.append(name,message);log.append(row);while(log.children.length>50)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(panel.hidden){unread++;toggle.textContent='Sohbet ('+Math.min(unread,99)+')';}return;}
+  connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice);chat.hidden=!connected||inHall||!!s.intro;if(chat.hidden){panel.hidden=true;input.blur();}
+  cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';return;}
+  const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};
+  const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];eyebrow.textContent='TUR '+v.round+' · SIRADAKİ MİNİ OYUN';title.textContent=rule[0];description.textContent=rule[1];roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.append(n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));button.disabled=waiting;}countdown();
+ },dispose(){clearInterval(timer);chat.remove();cover.remove();}};
+}
