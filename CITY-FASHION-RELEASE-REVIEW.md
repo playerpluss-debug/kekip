@@ -13,9 +13,12 @@
 ## Görsel karar
 - Katalogda visualApproved=true: Gölge Kısa Kıvırcık ve Doğal Katmanlı (2 ürün).
 - Diğer 36 üründe görsel onay bayrağı açık değildir. Test başarısı görsel onay değildir.
-- Özellikle yeniden değerlendirilmesi önerilen parçalar: Hilal Toka, Turkuaz Toka, Muhafız Rozeti. Mevcut tasarımlar basit görünüyor; saç üzerinde oturuşu ayrı değerlendirilmelidir.
+- Hilal Toka, Turkuaz Toka ve Muhafız Rozeti yeniden modellendi; üç yeni katalog görseli aktarıldı. [Toka kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49256888830) başarılı.
+- [Son koleksiyon kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49258579748) başarılı: 31 koleksiyon ürünü, 44 gerçek görüntü, üç alternatif toka kombini, sıfır tarayıcı/shader hatası. Onaylı saç geometrileri değişmedi.
+- Ay Işığı ve Sokak Efsanesi görsel olarak daha bütünlüklü; Neon Diva'da neon detaylarının belirginliği ve Gece Muhafızı zırhının hacmi kullanıcı değerlendirmesine açık.
+- Aynı commit'teki genel oyun QA ev modülü sözdizimi hatası nedeniyle başarısız oldu. Son ev güncellemesinde ilgili sözdizimi hatası görünmüyor; genel QA tekrar doğrulanmadan canlı yayın hazır kabul edilmez.
 - Ürün görselleri: public/party-lab/city-art/fashion-thumbnails/.
-- Model geometri veya onay bayrağı değiştirilmemiştir.
+- Üç toka dışında koleksiyon geometrileri korunmuştur. Görsel onay ve fiyat bayrakları değiştirilmemiştir.
 
 ## Fiyat önerisi (onaylanmadı)
 Kaynak: city-fashion-price-proposal.json. Ay Işığı 1.480 KC, Neon Diva 1.180 KC, Gece Muhafızı 1.400 KC, Sokak Efsanesi 1.000 KC (ürünler tek tek alındığında). Saçlar 120–180 KC. Temel kıyafet renkleri ve saç boyaları ayrı ücretli ürün yapılmayacak.
