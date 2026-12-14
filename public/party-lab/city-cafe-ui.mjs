@@ -1,4 +1,4 @@
-import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=1';
+import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=2-mobile';
 import {FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
 import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
@@ -19,9 +19,9 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  async function api(body){const r=await fetch('/api/city/production/cafe',{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});let v;try{v=await r.json()}catch{throw Error('Sunucu yanıtı alınamadı.')}if(!r.ok)throw Object.assign(Error(v.error||'Satış başarısız.'),{status:r.status});return v}
  function icon(key){const i=el('img');i.src=cityItemIcon(key)||'';i.alt='';return i}
  function render(){close.disabled=busy;chrome.setBusy(busy||!!pending);list.replaceChildren();panel.replaceChildren();wallet.textContent=data?fmt(data.balance)+' KC':'— KC';daily.textContent=data?'Bugünkü toplam satış geliri · '+fmt(data.earnedToday)+' KC':'Bugünkü satış geliri';
- for(const item of data?.items||[]){const b=btn('',()=>{selected=item.id;confirm=false;render()});b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(item.id===selected));const name=el('div');name.append(el('strong',item.name),el('div',(FISH_RARITIES[item.rarity]?.label||item.rarity)+' · '+fmt(item.price)+' KC','cf-muted'));b.append(icon(item.recipeKey),name);list.append(b)}
- if(pending){panel.append(el('p','Önceki satış yanıtı bekleniyor. Aynı işlem kimliğiyle yeniden doğrula.','cf-muted'));const b=btn(busy?'Doğrulanıyor…':'Satışı doğrula',()=>void sell());b.disabled=busy||loading;panel.append(b);return}
- const item=data?.items?.find(i=>i.id===selected);if(!item){panel.append(el('p',loading?'Yemekler yükleniyor…':'Satmak için evinde hazırladığın bir yemek gerekli.','cf-muted'),btn('Yenile',()=>void load()));return}
+ for(const item of data?.items||[]){const b=btn('',()=>{selected=item.id;confirm=false;render();chrome.showDetail()});b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(item.id===selected));const name=el('div');name.append(el('strong',item.name),el('div',(FISH_RARITIES[item.rarity]?.label||item.rarity)+' · '+fmt(item.price)+' KC','cf-muted'));b.append(icon(item.recipeKey),name);list.append(b)}
+ if(pending){chrome.showDetail();panel.append(el('p','Önceki satış yanıtı bekleniyor. Aynı işlem kimliğiyle yeniden doğrula.','cf-muted'));const b=btn(busy?'Doğrulanıyor…':'Satışı doğrula',()=>void sell());b.disabled=busy||loading;panel.append(b);return}
+ const item=data?.items?.find(i=>i.id===selected);if(!item){if(!loading)list.append(el('p','Hazır yemek bulunamadı.','kt-empty'),btn('Yenile',()=>void load()));panel.append(el('p',loading?'Yemekler yükleniyor…':'Satmak için evinde hazırladığın bir yemek gerekli.','cf-muted'),btn('Yenile',()=>void load()));return}
  panel.append(icon(item.recipeKey),el('strong',item.name),el('span','Tek satış · '+fmt(item.price)+' KC','cf-wallet'));
  const b=btn(busy?'Satılıyor…':!data.enabled?'Satış kapalı':confirm?'Onayla · '+fmt(item.price)+' KC':'Yemeği sat',()=>{if(!confirm){confirm=true;render();return}pending={requestId:crypto.randomUUID(),mealId:item.id,expectedPrice:item.price};void sell()});b.className='cf-sell';b.disabled=busy||loading||!data.enabled;panel.append(b);if(confirm&&!busy){const cancel=btn('Vazgeç',()=>{confirm=false;render()});cancel.className='kt-cancel-confirm';panel.append(cancel)}}
  async function load(message=''){const n=++seq;loading=true;markTradeStatus(state,'Yemekler yükleniyor…');render();try{const v=await api();if(n!==seq||!d.open)return;data=v;if(!v.items.some(i=>i.id===selected))selected=v.items[0]?.id||null;markTradeStatus(state,message||'Evinde hazırladığın yemekleri burada satabilirsin.',message?'success':'info')}catch(e){if(n===seq){data=null;markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error')}}finally{if(n===seq){loading=false;render()}}}
@@ -29,5 +29,5 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  let workOnClose=false;
  function successfulWork(){workOnClose=true;globalThis.CityCafeInterior?.play('work');}
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{if(workOnClose){workOnClose=false;globalThis.CityCafeInterior?.play('work');}switchBook(false);seq++;loading=false;onClose()});
- return {open(){if(d.open||busy||!canOpen())return false;confirm=false;data=null;d.showModal();onOpen();void load();return true},get isOpen(){return d.open}};
+ return {open(){if(d.open||busy||!canOpen())return false;confirm=false;data=null;d.showModal();chrome.reset();if(pending)chrome.showDetail();onOpen();void load();return true},get isOpen(){return d.open}};
 }
