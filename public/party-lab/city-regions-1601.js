@@ -385,12 +385,15 @@ function create(city){
  const groceryLayout=typeof module!=='undefined'&&module.exports?require('./city-grocery-layout.js'):root.CityGroceryLayout;
  const groceryWorld={...shopWorld,objects:groceryLayout.objects,free:groceryLayout.free,move:groceryLayout.move,nearby:groceryLayout.nearby,stations:[groceryLayout.station,groceryLayout.exit],districtName:()=> 'KEKIP Bakkal'};
  register({id:'grocery-interior',name:'KEKIP Bakkal',world:groceryWorld,gates:[]});
+ const cafeLayout=typeof module!=='undefined'&&module.exports?require('./city-cafe-layout.js'):root.CityCafeLayout;
+ const cafeWorld={...shopWorld,objects:cafeLayout.objects,free:cafeLayout.free,move:cafeLayout.move,nearby:cafeLayout.nearby,stations:[cafeLayout.station,cafeLayout.exit],districtName:()=> 'KEKIP Kafeterya'};
+ register({id:'cafe-interior',name:'KEKIP Kafeterya',world:cafeWorld,gates:[]});
  let pendingShop=null,shopReturn=null;
  function requestShop(p,scene='shop-interior'){
-  if(current.id!=='city'||!['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior'].includes(scene)||!city.free(p.x,p.y))return false;
+  if(current.id!=='city'||!['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(scene)||!city.free(p.x,p.y))return false;
   pendingShop={x:p.x,y:p.y,scene};return true;
  }
- function requestShopExit(){if(!['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior'].includes(current.id)||!shopReturn)return false;pendingShop='exit';return true;}
+ function requestShopExit(){if(!['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(current.id)||!shopReturn)return false;pendingShop='exit';return true;}
  function validate(){for(const s of scenes.values())for(const gate of s.gates){const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y)||!s.world.free(gate.x+gate.w/2,gate.y+gate.h/2)||target.gates.some(g=>bounds(gate.spawn.x,gate.spawn.y,g)))throw Error('Invalid gate '+gate.id);}return true;}
  validate();
  let current=scenes.get('city'),blockedUntil=-Infinity,arrivalAt=-Infinity;
@@ -400,18 +403,18 @@ function create(city){
   const request=pendingShop;pendingShop=null;
   const from=current.id;
   if(request==='exit'){current=scenes.get('city');Object.assign(p,shopReturn);shopReturn=null;}
-  else{shopReturn={x:request.x,y:request.y};current=scenes.get(request.scene);p.x=8;p.y=['butcher-interior','grocery-interior'].includes(request.scene)?11.8:12;}
+  else{shopReturn={x:request.x,y:request.y};current=scenes.get(request.scene);p.x=8;p.y=['butcher-interior','grocery-interior','cafe-interior'].includes(request.scene)?11.8:12;}
   arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};
  }
- if(['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
+ if(['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
  if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
  const changed=current!==target,from=current.id;
  // Client may lose its party connection indoors. Retain an accessible
  // outdoor doorway for a local exit without trusting remote room coordinates.
- if(changed&&['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior'].includes(scene)){
-  const action=scene==='grocery-interior'?'groceryShop':scene==='butcher-interior'?'butcherShop':scene==='game-center-interior'?'games':scene==='fish-shop-interior'?'fishShop':'shop';
+ if(changed&&['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(scene)){
+  const action=scene==='cafe-interior'?'cafeShop':scene==='grocery-interior'?'groceryShop':scene==='butcher-interior'?'butcherShop':scene==='game-center-interior'?'games':scene==='fish-shop-interior'?'fishShop':'shop';
   const entry=city.objects.find(o=>o.action===action)?.entry;
   shopReturn=entry&&city.free(entry.x,entry.y)?{...entry}:city.free(p.x,p.y)&&from==='city'?{x:p.x,y:p.y}:{x:17,y:16};
   pendingShop=null;
