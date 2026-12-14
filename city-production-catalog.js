@@ -1,7 +1,7 @@
 'use strict';
 // KEKIP City production v0.1. Internal server catalog; prices are initial proposals.
 // Nothing is exposed to players until the dedicated production routes are attached.
-const {priceFish}=require('./city-fish-sales');
+const {priceFish,priceFillet}=require('./city-fish-sales');
 const material=(key,name,price)=>Object.freeze({key,name,price,category:'material',stackable:true});
 const MATERIALS=Object.freeze(Object.fromEntries([
  material('grocery_salt','Tuz',1),material('grocery_lemon','Limon',2),
@@ -26,7 +26,7 @@ const get=(catalog,key)=>typeof key==='string'&&Object.hasOwn(catalog,key)?catal
 function requireKC(value){if(!Number.isSafeInteger(value)||value<1)fail('Geçersiz ürün değeri.');return value;}
 function slicePricing(rawValue){
  const raw=requireKC(rawValue),fee=Math.max(1,Math.ceil(raw*.1)),bonus=Math.max(1,Math.ceil(raw*.15));
- return {rawValue:raw,fee,salePrice:raw+fee+bonus,net:raw+bonus};
+ return {rawValue:raw,fee,salePrice:priceFillet(raw),net:raw+bonus};
 }
 function groceryQuote(key,quantity){
  const item=get(MATERIALS,key);
