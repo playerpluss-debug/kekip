@@ -49,10 +49,11 @@ async function debit(c,accountId,requestId,kind,label,amount){
  if(await balance(c,accountId)<amount)fail('Yeterli KC yok.',409);
  await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[accountId,kind,requestId,label,-amount]);
 }
-async function buyGrocery(db,accountId,{requestId,key,quantity,expectedTotal}={}){
+async function buyGrocery(db,accountId,{requestId,key,quantity,expectedTotal}={}, {reauthorize=async()=>{},guard=()=>{}}={}){
  const quote=groceryQuote(key,quantity);
  if(quote.total!==expectedTotal)fail('Ürün fiyatı değişti. Listeyi yenile.',409);
  return runOperation(db,accountId,requestId,'grocery_buy',{key,quantity,expectedTotal},async(c,id)=>{
+ await reauthorize(c);guard();
  const {item,total}=quote,metadata={name:item.name};
  await requireInventorySpace(c,accountId,item,metadata);
  await debit(c,accountId,id,'city_grocery_buy','Bakkal · '+item.name,total);
@@ -61,10 +62,11 @@ async function buyGrocery(db,accountId,{requestId,key,quantity,expectedTotal}={}
  return {ok:true,outputId,quantity,paid:total,balance:await balance(c,accountId)};
  });
 }
-async function sliceFish(db,accountId,{requestId,fishId,expectedFee}={}){
+async function sliceFish(db,accountId,{requestId,fishId,expectedFee}={}, {reauthorize=async()=>{},guard=()=>{}}={}){
  if(typeof fishId!=='string'||!fishId.startsWith('fish:')||!validRequest(fishId.slice(5))||!Number.isSafeInteger(expectedFee)||expectedFee<1)fail('Geçersiz dilimleme isteği.');
  const {FISH_CATALOG}=await import('./public/party-lab/avatar30-fish-catalog.mjs');
  return runOperation(db,accountId,requestId,'fish_slice',{fishId,expectedFee},async(c,id)=>{
+ await reauthorize(c);guard();
  const q=await c.query(`SELECT f.id AS "catchId",f.species,f.rarity,f.length_mm AS "lengthMm",f.weight_g AS "weightG"
  FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON i.id='fish:'||f.id AND i.account_id=f.account_id
  WHERE i.account_id=$1 AND i.id=$2 AND i.category='fish' AND i.quantity=1 AND f.sold_at IS NULL
@@ -106,7 +108,7 @@ async function kitchenAccess(c,id,b,lock=false){
 }
 async function kitchenStock(c,id){
  const [fish,materials]=await Promise.all([
- c.query(`SELECT i.id,i.metadata AS meta,f.species,f.rarity,f.length_mm AS "lengthMm" FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON f.id=i.metadata->>'originCatchId' AND f.account_id=i.account_id WHERE i.account_id=$1 AND i.category='processed_fish' AND i.quantity=1 AND f.sold_at IS NULL ORDER BY i.acquired_at DESC,i.id`,[id]),
+ c.query(`SELECT i.id,i.metadata AS meta,f.species,f.rarity,f.length_mm AS "lengthMm" FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON f.id=i.metadata->>'originCatchId' AND f.account_id=i.account_id WHERE i.account_id=$1 AND i.category='processed_fish' AND i.source='butcher' AND i.id LIKE 'fillet:%' AND i.quantity=1 AND f.sold_at IS NULL ORDER BY i.acquired_at DESC,i.id`,[id]),
  c.query("SELECT item_key AS key,sum(quantity)::bigint AS quantity FROM kekip_city_inventory WHERE account_id=$1 AND category='material' AND quantity>0 GROUP BY item_key",[id])]);
  const {FISH_CATALOG}=await import('./public/party-lab/avatar30-fish-catalog.mjs');
  const {priceFish}=require('./city-fish-sales');
@@ -135,10 +137,10 @@ async function cookMeal(db,id,b,{reauthorize=async()=>{},guard=()=>{}}={}){
  const payload={houseId:b.houseId,leaseId:b.leaseId,fishId:b.fishId,recipeKey:b.recipeKey};
  return runOperation(db,id,b.requestId,'meal_cook',payload,async(c)=>{
  await reauthorize(c);const kitchen=await kitchenAccess(c,id,b,true);guard(kitchen);
- const q=await c.query(`SELECT i.id,i.metadata AS meta,f.id AS "catchId",f.species,f.rarity,f.length_mm AS "lengthMm",f.weight_g AS "weightG" FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON f.id=i.metadata->>'originCatchId' AND f.account_id=i.account_id WHERE i.account_id=$1 AND i.id=$2 AND i.category='processed_fish' AND i.quantity=1 AND f.sold_at IS NULL FOR UPDATE OF i,f`,[id,b.fishId]);
+ const q=await c.query(`SELECT i.id,i.metadata AS meta,f.id AS "catchId",f.species,f.rarity,f.length_mm AS "lengthMm",f.weight_g AS "weightG" FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON f.id=i.metadata->>'originCatchId' AND f.account_id=i.account_id WHERE i.account_id=$1 AND i.id=$2 AND i.category='processed_fish' AND i.source='butcher' AND i.id LIKE 'fillet:%' AND i.quantity=1 AND f.sold_at IS NULL FOR UPDATE OF i,f`,[id,b.fishId]);
  if(!q.rowCount)fail('Balık dilimi envanterinde yok.',409);
  const fish=q.rows[0],{FISH_CATALOG}=await import('./public/party-lab/avatar30-fish-catalog.mjs'),species=FISH_CATALOG.find(s=>s.id===fish.species);
- if(!species)fail('Balık türü doğrulanamadı.',409);
+ if(!species||species.rarity!==fish.rarity)fail('Balık türü doğrulanamadı.',409);
  const raw=require('./city-fish-sales').priceFish(species,fish.lengthMm),quote=recipeQuote(b.recipeKey,raw,fish.rarity);
  for(const [key,quantity] of Object.entries(quote.item.ingredients)){
   const rows=await c.query("SELECT id,quantity FROM kekip_city_inventory WHERE account_id=$1 AND category='material' AND item_key=$2 AND quantity>0 ORDER BY acquired_at,id FOR UPDATE",[id,key]);
@@ -149,7 +151,7 @@ async function cookMeal(db,id,b,{reauthorize=async()=>{},guard=()=>{}}={}){
  const metadata={name:quote.item.name,recipeKey:b.recipeKey,originCatchId:fish.catchId,species:fish.species,rarity:fish.rarity,lengthMm:fish.lengthMm,weightG:fish.weightG,rawValue:raw};
  await requireInventorySpace(c,id,quote.item,metadata);
  // Recheck clock after consumption and before grant, still holding the lease lock.
- await kitchenAccess(c,id,b,true);
+ guard(await kitchenAccess(c,id,b,true));
  const outputId='meal:'+randomUUID();await grantInventoryItem(c,{id:outputId,accountId:id,definition:quote.item,metadata,source:'kitchen'});
  return {ok:true,outputId,name:quote.item.name,salePrice:quote.salePrice};
  });
@@ -189,7 +191,7 @@ function attachCityProduction(app,accounts,{city,homeLive}={}){
  const handle=(fn,shop='butcher')=>async(req,res)=>{try{res.set('Cache-Control','no-store');if(req.method==='POST')accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);guard(a.id,req,shop);res.json(await fn(db,a.id,req));}catch(e){if(!e.status)console.warn('City production',e.message);res.status(e.status||503).json({error:e.status?e.message:'Üretim işlemi şu anda yapılamıyor.'});}};
  app.get('/api/city/production/recipes',async(req,res)=>{try{res.set('Cache-Control','no-store');const db=await accounts.database(),a=await accounts.requireAccount(db,req);res.json(await quoteRecipeBook(db,a.id));}catch(e){if(!e.status)console.warn('City recipe book',e.message);res.status(e.status||503).json({error:e.status?e.message:'Tarif kitabı şu anda açılamıyor.'});}});
  app.get('/api/city/production/butcher',handle((db,id,req)=>quoteButcher(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(90,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0))})));
- app.post('/api/city/production/butcher',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık işleme henüz etkin değil.',503);return sliceFish(db,id,req.body);}));
+ app.post('/api/city/production/butcher',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık işleme henüz etkin değil.',503);return sliceFish(db,id,req.body,{guard:()=>guard(id,req,'butcher'),reauthorize:async c=>{if((await accounts.requireAccount(c,req)).id!==id)fail('Oturum değişti.',403);}});}));
  const kitchenHandler=mutate=>async(req,res)=>{try{
   res.set('Cache-Control','no-store');accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req),b=req.body||{},token=accounts.sessionToken(req);
   const guard=k=>{const p=homeLive?.kitchenPosition(a.id,token,b.houseId,b.leaseId);if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||p.action==='edit'||Math.hypot(p.x-k.x,p.z-k.z)>1.8)fail('Kendi evindeki mutfak tezgâhına yaklaş ve bağlantını açık tut.',403);};
@@ -201,6 +203,6 @@ function attachCityProduction(app,accounts,{city,homeLive}={}){
  app.get('/api/city/production/cafe',handle((db,id)=>quoteMeals(db,id,enabled()),'cafe'));
  app.post('/api/city/production/cafe',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Yemek satışı henüz etkin değil.',503);return sellMeal(db,id,req.body,{guard:()=>guard(id,req,'cafe'),reauthorize:async c=>{if((await accounts.requireAccount(c,req)).id!==id)fail('Oturum değişti.',403);}});},'cafe'));
  app.get('/api/city/production/grocery',handle((db,id)=>quoteGrocery(db,id,enabled()),'grocery'));
- app.post('/api/city/production/grocery',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Bakkal alışverişi henüz etkin değil.',503);return buyGrocery(db,id,req.body);},'grocery'));
+ app.post('/api/city/production/grocery',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Bakkal alışverişi henüz etkin değil.',503);return buyGrocery(db,id,req.body,{guard:()=>guard(id,req,'grocery'),reauthorize:async c=>{if((await accounts.requireAccount(c,req)).id!==id)fail('Oturum değişti.',403);}});},'grocery'));
 }
 module.exports={ensureProductionSchema,buyGrocery,sliceFish,quoteButcher,quoteGrocery,kitchenAccess,quoteKitchen,buildRecipeBook,quoteRecipeBook,cookMeal,mealPrice,quoteMeals,sellMeal,attachCityProduction};
