@@ -1,10 +1,13 @@
 /* Original KEKIP butcher exterior — concept 2. Real geometry, no image planes.
    Front = +Z. Ground = Y0. Footprint 6.4 x 5.0. No external textures. */
 export function createButcherExterior(T){
- const root=new T.Group();root.name='KEKIP_Butcher_Exterior_02';
+ const root=new T.Group();root.name='KEKIP_Butcher_Exterior_03';
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.78,...extra});
  const m={wall:mat(0xcba2e6),wallSide:mat(0xb58ad2),stone:mat(0xf2d4cf),stoneDark:mat(0xc8a5bd),roof:mat(0x6731a1),roof2:mat(0x8145ba),roof3:mat(0x9251cf),trim:mat(0xa75cda),wood:mat(0x875033),woodDark:mat(0x4d2c31),woodLight:mat(0xb97842),door:mat(0x5b287e),gold:mat(0xd4a052,{metalness:.3}),dark:mat(0x392340),glass:mat(0xffbe58,{emissive:0xff9427,emissiveIntensity:.48,roughness:.27}),cream:mat(0xffe3ec),awning:mat(0x8c38c5),leaf:mat(0x538548),leaf2:mat(0x83a84e),flower:mat(0xcc68e8),flower2:mat(0xf4a8ef),floor:mat(0x9b78b4),floor2:mat(0xb692c7),fish:mat(0x7cabc9),fishBelly:mat(0xd6e6ee),meat:mat(0xe76f70),fat:mat(0xffc9aa),counter:mat(0x62415d)};
  const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,10,8),cyl=new T.CylinderGeometry(1,1,1,12);
+ // Rounded tile edges are real geometry, with one shared buffer for all shingles.
+ const tileShape=new T.Shape();tileShape.moveTo(-.44,-.44);tileShape.lineTo(.44,-.44);tileShape.lineTo(.44,.44);tileShape.lineTo(-.44,.44);tileShape.closePath();
+ const tileGeometry=new T.ExtrudeGeometry(tileShape,{depth:.78,bevelEnabled:true,bevelSize:.055,bevelThickness:.11,bevelSegments:2,steps:1});tileGeometry.translate(0,0,-.39);
  function mesh(g,material,x,y,z,parent=root){const o=new T.Mesh(g,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  function box(x,y,z,w,h,d,material,parent=root){const o=mesh(cube,material,x,y,z,parent);o.scale.set(w,h,d);return o;}
  function ball(x,y,z,w,h,d,material,parent=root){const o=mesh(sphere,material,x,y,z,parent);o.scale.set(w,h,d);return o;}
@@ -13,7 +16,10 @@ export function createButcherExterior(T){
  function shapeMesh(points,depth,material,x,y,z,parent=root){const s=new T.Shape();points.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));s.closePath();const g=new T.ExtrudeGeometry(s,{depth,bevelEnabled:false});return mesh(g,material,x,y,z,parent);}
  function archShape(w,h){const s=new T.Shape(),r=w/2,rise=Math.min(r,h*.68),spring=h-rise;s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,spring);for(let i=1;i<=24;i++){const a=i*Math.PI/24;s.lineTo(Math.cos(a)*r,spring+Math.sin(a)*rise);}s.closePath();return s;}
  function arch(x,y,z,w,h,material,parent=root,depth=.08){return mesh(new T.ExtrudeGeometry(archShape(w,h),{depth,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:1,curveSegments:16,steps:1}),material,x,y,z,parent);}
- function windowArch(x,y,z,w,h,parent=root){arch(x,y,z,w+.22,h+.20,m.stone,parent);arch(x,y+.09,z+.11,w,h,m.woodDark,parent);arch(x,y+.15,z+.22,w-.16,h-.17,m.glass,parent);box(x,y+h*.49,z+.33,w-.12,.07,.06,m.woodDark,parent);box(x,y+h*.5,z+.33,.065,h-.22,.06,m.woodDark,parent);box(x,y-.015,z+.22,w+.3,.13,.36,m.stone,parent);}
+ function windowArch(x,y,z,w,h,parent=root){arch(x,y,z,w+.22,h+.20,m.stone,parent);arch(x,y+.09,z+.11,w,h,m.woodDark,parent);arch(x,y+.15,z+.22,w-.16,h-.17,m.glass,parent);box(x,y+h*.49,z+.33,w-.12,.075,.08,m.woodDark,parent);box(x,y+h*.5,z+.33,.075,h-.22,.08,m.woodDark,parent);
+ box(x,y+h*.24,z+.32,w-.18,.028,.04,m.woodLight,parent);
+ box(x,y-.015,z+.22,w+.3,.13,.36,m.stone,parent);
+ box(x,y-.09,z+.19,w+.18,.07,.27,m.stoneDark,parent);}
  function lantern(x,y,z,parent=root){box(x,y+.22,z,.08,.28,.16,m.dark,parent);box(x,y+.12,z+.1,.32,.09,.3,m.dark,parent);box(x,y-.04,z+.1,.24,.25,.22,m.glass,parent);box(x,y-.18,z+.1,.32,.08,.3,m.dark,parent);for(const dx of [-.13,.13])for(const dz of [-.01,.21])box(x+dx,y-.03,z+dz,.035,.3,.035,m.dark,parent);const cap=mesh(new T.ConeGeometry(.23,.16,4),m.dark,x,y+.22,z+.1,parent);cap.rotation.y=Math.PI/4;}
  function planter(x,y,z,w=1,parent=root){box(x,y,z,w,.23,.35,m.wood,parent);box(x,y+.13,z,w+.06,.07,.39,m.woodLight,parent);for(let i=0;i<Math.ceil(w*6);i++){const a=x-w*.43+i*w*.86/Math.max(1,Math.ceil(w*6)-1);ball(a,y+.25,z,.18,.13,.17,i%2?m.leaf:m.leaf2,parent);ball(a,y+.34+(i%3)*.04,z+.04,.105,.105,.10,i%2?m.flower:m.flower2,parent);}}
  function crate(x,y,z,w=.7,parent=root){box(x,y+.25,z,w,.5,.58,m.wood,parent);for(let i=0;i<3;i++)box(x,y+.08+i*.16,z+.30,w-.04,.11,.045,m.woodLight,parent);for(const dx of [-w*.42,w*.42])box(x+dx,y+.25,z+.325,.075,.53,.06,m.woodDark,parent);box(x,y+.52,z,w+.03,.07,.62,m.woodLight,parent);}
@@ -33,7 +39,7 @@ export function createButcherExterior(T){
  const nx=7,nz=10;
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
  const f=(i+.5)/nx;const z=-2.325+(j+.5)*4.65/nz;
- const tile=box(sign*f*half,3.42+(1-f)*rise+.13,z,sl/nx+.035,.12,4.65/nz-.025,((i+j*3)%11===0?m.roof3:(i*7+j)%4===0?m.roof:m.roof2));tile.rotation.z=-sign*slope;
+ const tile=mesh(tileGeometry,((i+j*3)%11===0?m.roof3:(i*7+j)%4===0?m.roof:m.roof2),sign*f*half,3.42+(1-f)*rise+.15,z);tile.scale.set(sl/nx+.035,.14,4.65/nz-.016);tile.rotation.z=-sign*slope;
  }
  for(const z of [-2.36,2.36]){const fascia=box(sign*half/2,3.42+rise/2+.08,z,sl+.1,.20,.15,m.trim);fascia.rotation.z=-sign*slope;}
  }
@@ -86,7 +92,7 @@ export function createButcherExterior(T){
  box(0,1.29,.80,2.91,.06,.05,m.gold,side);box(0,1.74,.06,2.91,.05,.05,m.gold,side);
  for(let i=0;i<5;i++){steak(-1.0+i*.5,1.35,.35,side);fish(-1.0+i*.5,1.36,.61,side);}
  crate(-1.05,0,1.14,.95,side);crate(.15,0,1.14,.95,side);
- for(let i=0;i<3;i++){fish(-1.36+i*.30,.60,1.15,side);steak(-.16+i*.30,.59,1.15,side);}
+ for(let i=0;i<3;i++){fish(-1.32+i*.28,.60,1.10,side);steak(-.12+i*.28,.59,1.10,side);}
  // Side upper dormer, chimney and rear windows (fully 3D).
  const dormer=group(2.00,3.78,-.65,Math.PI/2);
  box(0,.24,0,1.40,.80,1.05,m.wall,dormer);windowArch(0,-.04,.57,.75,.92,dormer);
@@ -109,6 +115,6 @@ export function createButcherExterior(T){
  for(const [x,z] of [[-2.58,1.1],[2.46,-1.5]]){cylinder(x,.15,z,.23,.30,m.stoneDark);ball(x,.43,z,.33,.36,.33,m.leaf);for(let i=0;i<5;i++){const a=i*2.4;ball(x+Math.cos(a)*.19,.51+(i%2)*.13,z+Math.sin(a)*.19,.11,.10,.11,i%2?m.flower:m.flower2);}}
  cylinder(2.49,.32,-1.82,.31,.63,m.wood);for(const y of [.15,.48])cylinder(2.49,y,-1.82,.325,.075,m.dark);
  // Removable base is kept separate for city placement.
- root.userData={front:'+Z',footprint:{width:6.4,depth:5},entry:{x:-1.55,z:2.8},version:'0.2',concept:2};
+ root.userData={front:'+Z',footprint:{width:6.4,depth:5},entry:{x:-1.55,z:2.8},version:'0.3',concept:2};
  return root;
 }
