@@ -1,15 +1,16 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 44,
+  "iteration": 45,
   "scope": [
-    "passed both character account wardrobe city remount and city motion QA",
-    "normalize incompatible headwear on account read and save",
-    "compare server and browser rules across 54 supported combinations",
-    "apply server-confirmed look in home fitting room",
-    "production prices and sales unchanged"
+    "server-validated 3D outfit broadcast and independent revision",
+    "real socket party isolation and live account wardrobe update",
+    "actual Gece and Gölge remote model mounting",
+    "same revision no reload and remote actor cleanup",
+    "preserve two-remote native actor budget",
+    "prices and sale gates unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "compact-wardrobe",
+  "reviewMode": "remote-wardrobe",
   "thirdStyleVisualApproval": true
 }
