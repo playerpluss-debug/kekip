@@ -49,3 +49,25 @@ test('12-round opt-in match finishes once and produces ranked standings',()=>{
  for(let r=1;r<=12;r++){for(const id of ['a','b']){const turn=m.snapshot().turn;assert.equal(m.roll(id,{matchId:'end',turn}).ok,true);time=m.snapshot().motion.endsAt;m.tick();assert.equal(m.propertyAction(id,{matchId:'end',turn,action:'finish'}).ok,true);}assert.equal(m.nextRound(r,['a','b']),true);}
  assert.equal(m.snapshot().phase,'finished');assert.equal(m.snapshot().standings[0].slot,0);assert.equal(m.nextRound(12,['a','b']),false);
 });
+
+test('16-round board progression buys a district, builds all tiers, collects rent and settles a voluntary KA trade',()=>{
+ let t=1000,rollIndex=0;const rolls=[1,1,2,2,2,2,...Array(26).fill(1)];
+ const m=turnEngine.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>rolls[rollIndex++],economyRandom:()=>3,id:'district',economyEnabled:true,maxRounds:16});
+ const cash=slot=>m.snapshot().economy.players.find(p=>p.slot===slot).cash,lot=id=>m.snapshot().economy.properties.find(p=>p.id===id);
+ const action=(id,action,extra={})=>m.propertyAction(id,{matchId:'district',turn:m.snapshot().turn,action,...extra});
+ const roll=id=>{assert.equal(m.roll(id,{matchId:'district',turn:m.snapshot().turn}).ok,true);t=m.snapshot().motion.endsAt;assert.equal(m.tick(),true);};
+ let totalRent=0;
+ for(let round=1;round<=16;round++){
+  roll('a');
+  if(round<=3){const n=[2,4,6][round-1],before=cash(0);assert.equal(action('a','buy').cost,100);assert.equal(cash(0),before-100);assert.equal(lot(n).ownerSlot,0);}
+  if(round===10){const beforeA=cash(0),beforeB=cash(1);const o=action('a','propose',{toSlot:1,give:{cash:0,cities:[]},take:{cash:150,cities:[]}});assert.equal(o.ok,true);assert.equal(action('b','respond',{offerId:o.offerId,accept:true}).ok,true);assert.equal(cash(0),beforeA+150);assert.equal(cash(1),beforeB-150);assert.equal(action('b','respond',{offerId:o.offerId,accept:true}).ok,false);}
+  if(round>=3&&round<=11){const n=[2,4,6][(round-3)%3],before=cash(0),level=lot(n).level;const r=action('a','upgrade',{node:n});assert.equal(r.ok,true,'upgrade round '+round+' '+JSON.stringify(r));assert.equal(cash(0),before-r.cost);assert.equal(lot(n).level,level+1);assert.equal(action('a','upgrade',{node:n}).ok,false);}
+  assert.equal(action('a','finish').ok,true);roll('b');
+  const due=m.snapshot().economy.active.due,beforeA=cash(0),beforeB=cash(1);
+  if(due){const r=action('b','finish');assert.equal(r.paid,Math.min(beforeB,due));assert.equal(cash(0),beforeA+r.paid);assert.equal(cash(1),beforeB-r.paid);totalRent+=r.paid;}
+  else assert.equal(action('b','finish').ok,true);
+  assert.equal(m.nextRound(round,['a','b']),true);
+ }
+ assert.ok(totalRent>0);for(const n of [2,4,6]){assert.equal(lot(n).level,3);assert.equal(lot(n).rent,80);}assert.equal(m.snapshot().phase,'finished');assert.equal(m.snapshot().standings.find(p=>p.slot===0).regions,1);
+ assert.equal(m.snapshot().standings.find(p=>p.slot===0).buildingValue,612);
+});
