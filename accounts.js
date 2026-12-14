@@ -358,6 +358,7 @@ async function registrationAction(db,req,action,b){
 // Admin-only management. No password hashes, session tokens or career secrets are returned.
 async function adminAction(db,req,action,b,options){
  const actor=await requireAdmin(req,b,db);
+ if(action==='admin-city-fishing-economy')return require('./city-fishing-admin').snapshot(db,b);
  if(action.startsWith('admin-city-event-'))return require('./city-events').admin(db,actor,action,b);
  if(action.startsWith('admin-city-')){if(!options.cityModeration)fail('City yönetimi kullanılamıyor.',503);return options.cityModeration(db,actor,action,b);}
  if(action==='admin-fashion-catalog')return require('./city-fashion-admin').snapshot();
