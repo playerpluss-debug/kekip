@@ -46,7 +46,7 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   tick();if(phase!=='race'||p.status!=='racing')return {ok:false,error:'PHASE_LOCKED'};
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
- function snapshot(){return {id,kind:'glass',phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
+ function snapshot(){return {id,kind:'glass',phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,seq})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,inputSeq:seq})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
  return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createGlassGame,compareGlass,TILES,ROWS,COLS,DX,DZ,HALF,END,DURATION,RESPAWN,STEP,RADIUS};
