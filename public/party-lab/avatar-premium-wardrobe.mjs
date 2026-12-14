@@ -21,7 +21,7 @@ export function optionsFor(ch,slot){
 }
 export const emptyLook=()=>Object.fromEntries(Object.keys(WARDROBE_SLOTS).map(slot=>[slot,'none']));
 export function validLook(ch,look){
- return ['gece','golge'].includes(ch)&&!!look&&Object.keys(WARDROBE_SLOTS).every(slot=>look[slot]==='none'||optionsFor(ch,slot).includes(look[slot]))&&Object.keys(look).every(slot=>Object.hasOwn(WARDROBE_SLOTS,slot));
+ return ['gece','golge'].includes(ch)&&!!look&&Object.keys(WARDROBE_SLOTS).every(slot=>look[slot]==='none'||optionsFor(ch,slot).includes(look[slot]))&&Object.keys(look).every(slot=>Object.hasOwn(WARDROBE_SLOTS,slot)||(slot==='gloves'&&look[slot]==='none'));
 }
 export function collectionLook(ch,id){
  if(COLLECTIONS[id]?.character!==ch)throw Error('Koleksiyon bu karaktere ait değil.');

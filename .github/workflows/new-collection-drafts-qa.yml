@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'public/party-lab/avatar-new-collection-drafts.mjs'
+      - 'public/party-lab/avatar-new-collection-fitting.mjs'
+      - 'test/avatar-premium-new-fitting.test.mjs'
       - 'public/party-lab/new-collection-review.html'
       - 'scripts/new-collection-drafts-review.cjs'
       - '.github/workflows/new-collection-drafts-qa.yml'
@@ -21,6 +23,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0
       - run: npx playwright install chromium
+      - run: node --test test/avatar-premium-new-fitting.test.mjs test/home-wardrobe-hair.test.js
       - run: node scripts/new-collection-drafts-review.cjs
       - uses: actions/upload-artifact@v4
         if: always()

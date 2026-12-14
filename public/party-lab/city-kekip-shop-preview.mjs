@@ -92,6 +92,12 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
    if(closed||signal?.aborted){next.dispose();throw Error('Önizleme iptal edildi.');}
    productControl=next;lastAngle=NaN;
   }
-  check();return Object.freeze({draw,selectProduct,dispose,faceCoreActive:actor.faceCoreActive===true});
+  async function selectFitting(items,hairStyle){
+   check();const [{mountFitting,prepareFitting},{mountCityHair}]=await Promise.all([import('./avatar-new-collection-fitting.mjs?v=1'),import('./city-hair-selection.mjs?v=9')]);check();const plan=prepareFitting(character,items,hairStyle);
+   productControl?.dispose();productControl=null;faceClose=false;lastAngle=NaN;
+   const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:hairStyle,color:'original',fit:[1,1,1,0,0]}});if(!hair)throw Error('Kombin saçı yüklenemedi.');
+   let outfit;try{check();outfit=mountFitting(T,actor.model,character,plan.look,hairStyle);check();productControl={dispose(){try{outfit.dispose();}finally{hair.dispose();}}};return outfit.look;}catch(e){outfit?.dispose();hair.dispose();throw e;}
+  }
+  check();return Object.freeze({draw,selectProduct,selectFitting,dispose,faceCoreActive:actor.faceCoreActive===true});
  }catch(error){dispose();throw error;}
 }
