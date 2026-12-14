@@ -2,15 +2,16 @@
 import {idlePose,walkPose,runPose,jumpPose,JUMP} from './avatar30-motion.mjs?v=181';
 export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=()=>{},useAccount=true,appearance=null,previewOnly=false}){
  if(!['gece','golge'].includes(character))throw Error('Bilinmeyen karakter');
- let actor,clothes,hair,face,walking,running,closed=false;
+ let emotes,actor,clothes,hair,face,walking,running,closed=false;
  const warnings=[],check=()=>{if(signal?.aborted)throw new DOMException('Karakter değiştirildi','AbortError')};
- const cleanup=()=>{if(closed)return;closed=true;running?.dispose();walking?.dispose();face?.dispose();hair?.dispose();clothes?.dispose();actor?.dispose();};
+ const cleanup=()=>{if(closed)return;closed=true;emotes?.dispose();running?.dispose();walking?.dispose();face?.dispose();hair?.dispose();clothes?.dispose();actor?.dispose();};
  const optional=async(name,fn)=>{try{const result=await fn();if(signal?.aborted){if(result&&result!==actor)result.dispose?.();check();}return result;}catch(e){if(signal?.aborted)throw e;warnings.push(name+': '+e.message);return null;}};
  try{
   onStatus('Karakter modeli yükleniyor…');
   const bridge=character==='gece'?await import('./gece-city-v79.mjs?v=172-perf23'):await import('./golge-city-glb.mjs?v=8');
   check();
   actor=await (character==='gece'?bridge.loadGeceCityActor:bridge.loadGolgeCityActor)({THREE:T,loader,signal});check();
+  if(!previewOnly&&appearance)emotes=await optional('Hareketler',async()=>{const m=await import('./avatar30-city-emotes.mjs');return m.createCityEmotes(actor)});
   if(character==='gece'){const enhanced=await optional('Face Core',async()=>{const m=await import('./gece-face-core-city.mjs?v=505');return m.loadGeceFaceCorePreview({THREE:T,loader,actor,signal,natural:true});});if(enhanced)actor=enhanced;}
   check();onStatus('Kombin hazırlanıyor…');
   if(appearance?.character===character&&appearance.saved&&appearance.look)clothes=await optional('Maç kombini',async()=>{const m=await import('./home-wardrobe.mjs?v=15-six-collections');return m.createHomeLook(T,actor,appearance);});
@@ -35,8 +36,8 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    arm.slice(0,2).forEach((joint,i)=>{const solved=joint.quaternion.clone();joint.quaternion.copy(reachSaved[i]).slerp(solved,weight);});root.updateWorldMatrix(true,true);return true;
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
-  function update({dt=0,mode='idle',heading=0,speed=0,air=null}={}){
-   if(closed)return;dt=Math.min(.1,Math.max(0,dt));elapsed+=dt;
+  function update({dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null}={}){
+   if(closed)return;emotes?.restore();dt=Math.min(.1,Math.max(0,dt));elapsed+=dt;
    if(lastMode!==mode){phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
    const nominal=profile?.modelSpeed;
@@ -54,6 +55,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    if(character==='gece'){actor.update({action:mode==='idle'?'idle':mode==='walk'&&walking||mode==='run'&&running?'idle':mode,yaw,phase,faceTime:elapsed,dt});if(mode==='walk'&&walking)walking.apply(phase);}
    else{const pose=mode==='run'?runPose(phase*.82):mode==='walk'?walkPose(phase*1.12):idlePose(elapsed);actor.update({pose,yaw,faceTime:elapsed,walkPhase:mode==='walk'?phase:null,calibratedWalk:mode==='walk',standingIdle:mode==='idle',idlePose:mode==='idle'?pose:null});}
    if(mode==='run'&&running)running.apply(phase);
+   if(gesture&&mode==='idle')emotes?.apply(gesture.kind,gesture.age);
   }
   update({dt:0});
   return {root,character,update,reach,restoreReach,stats:{character,model:true,accountLook:!!clothes,appearanceSource:appearance?'match':useAccount?'local-account':'default',faceCore:actor.faceCoreActive===true,walking:character==='golge'?'embedded':walking?'mixamo':'native',running:running?'mixamo':'fallback',warnings},dispose(){restoreReach();root.removeFromParent();cleanup();}};

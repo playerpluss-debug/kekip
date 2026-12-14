@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs';
+import {decorate} from './kekipoly-stage.mjs?v=race1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
@@ -63,7 +63,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  if(r.phase==='lit'&&r.choice!==null)host.append(el('p','Diğer oyuncular bekleniyor…','length-wait'));
  if(r.phase!=='results')host.append(el('div',null,'length-status'));
  if(r.phase==='results'){
-  const table=el('div',null,'length-ranking');r.ranking.forEach((p,i)=>{const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1;const row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1)));row.append(who,el('strong',p.correct+'/'+r.questionCount),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?([60,45,30,15][i]||0):0)+' KA','length-reward'));table.append(row);});host.append(table);
+  const table=el('div',null,'length-ranking');r.ranking.forEach((p,i)=>{const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1;const row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1)));row.append(who,el('strong',p.correct+'/'+r.questionCount),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row);});host.append(table);
   if(r.answers?.length){host.append(el('small','TUR PERFORMANSIN','length-review-title'));const review=el('div',null,'length-review');r.answers.forEach((a,i)=>{const chip=el('div',null,a.status==='hit'?'hit':'miss');const label={hit:'Doğru',wrong:'Yanlış',miss:'Süre doldu',early:'Erken'}[a.status]||'—';chip.append(el('small','Tur '+(i+1)),el('b',label),el('span',(a.ms/1000).toFixed(2)+' sn'));review.append(chip);});host.append(review);}
   host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'));
  }

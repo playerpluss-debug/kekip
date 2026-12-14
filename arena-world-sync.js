@@ -16,7 +16,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  // One clock per match. Slow or absent clients cannot hold a room indefinitely.
  const loaded=new Set(), expected=match.snapshot().players.length;
  let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
- const stateFor=s=>{const state=match.snapshot();return {...state,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
+ const stateFor=s=>{const state=match.snapshot();return {...state,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
  const send=s=>s.emit('board:state',stateFor(s));
  const broadcast=()=>{for(const s of connections.values())if(s.connected)send(s);};
  ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
@@ -65,6 +65,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   s.on('board:property-action',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
+   if(opening)return ack({ok:false,error:'OPENING'});
    const before=match.snapshot().revision,result=match.propertyAction(seat.id,request);
    ack(result);if(match.snapshot().revision!==before)broadcast();
   });
@@ -83,7 +84,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  if(opening){
   if(opening.start===null&&gateNow()>=opening.deadline){opening.start=gateNow()+400;broadcast();}
   if(opening.start===null||gateNow()<opening.start+opening.duration)return;
-  opening=null;unlocked=true;
+  opening=null;match.beginClock?.();unlocked=true;
  }
  let changed=match.tick()||unlocked;const state=match.snapshot();
  if(intro&&state.phase!=='minigame-pending'){intro=null;changed=true;}

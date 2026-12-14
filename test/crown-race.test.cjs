@@ -1,0 +1,71 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createRace,compare}=require('../arena-world-crown');
+const {createBoardMatch}=require('../arena-world-turns');
+const seats=()=>[0,1].map(slot=>({slot,id:String(slot),node:1}));
+const low=lo=>lo;
+test('crown purchase requires funds, changes location and cannot repeat',()=>{
+ const players=seats(),r=createRace(players,12,low);
+ players[0].node=10;r.arrive(players[0],[10]);const buy=()=>r.purchase(players[0],{action:'crown'});
+ assert.equal(buy(),false);r.reset();r.settle(['0','1'],2);r.arrive(players[0],[10]);
+ assert.ok(buy());assert.equal(buy(),false);assert.equal(r.snapshot().players[0].crowns,1);
+ assert.ok(!r.snapshot().crowns.includes(10));assert.equal(r.snapshot().players[0].cash,90-r.snapshot().price);
+ for(let i=2;i<9;i++)r.settle(['0','1'],2);
+ assert.equal(r.snapshot().chaos,false);r.settle(['0','1'],2);
+ assert.equal(r.snapshot().crowns.length,2);assert.equal(r.reward(0),60);
+ assert.equal(compare({crowns:2,cash:0},{crowns:1,cash:999}),-1);
+ assert.equal(compare({crowns:2,cash:1,wins:0},{crowns:2,cash:1,wins:1}),1);
+});
+test('shop, shield, ice, trap, alternate route, portal and all item ids',()=>{
+ for(let i=0;i<10;i++){
+  const [a,b]=seats(),r=createRace([a,b],16,low);
+  const shop=(p,item)=>{p.node=5;r.arrive(p,[5]);assert.ok(r.purchase(p,{action:'shop',item}));assert.ok(!r.purchase(p,{action:'shop',item}));r.reset()};
+  shop(b,4);assert.ok(r.use(b,{action:'use',item:4}));r.reset();
+  shop(a,i);a.node=1;b.node=1;
+  if([2,3,5].includes(i))assert.ok(!r.use(a,{action:'use',item:i,toSlot:0}));
+  assert.ok(r.use(a,{action:'use',item:i,toSlot:1,offset:1}));
+  assert.ok(!r.use(a,{action:'use',item:9}));
+  if([2,3,5].includes(i))assert.equal(r.snapshot().players[1].shield,false);
+  if(i===8){b.node=2;r.arrive(b,[2]);assert.equal(r.snapshot().traps.length,0);assert.equal(r.snapshot().players[1].shield,false)}
+  r.reset();r.use(a,{action:'route',fast:true});assert.equal(r.roll(a,low).path[0],5);
+  a.node=12;r.arrive(a,[12]);assert.equal(a.node,23);
+ }
+});
+test('server deadlines, out-of-turn and stale actions, reconnect',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ let now=0;const m=createBoardMatch({players:seats(),nodes,crownRace:true,random:low,now:()=>now});
+ const req={matchId:m.snapshot().id,turn:1};
+ m.beginClock();assert.ok(!m.roll('1',req).ok);assert.ok(!m.propertyAction('1',{...req,action:'use',item:9}).ok);
+ now=35001;m.tick();assert.deepEqual(m.snapshot().motion.path,[2]);assert.ok(!m.roll('0',req).ok);
+ assert.ok(!m.propertyAction('0',{...req,action:'use',item:9}).ok);
+ now=m.snapshot().motion.endsAt;m.tick();m.setOnline('0',false);now+=6001;m.tick();m.setOnline('0',true);
+ assert.equal(m.snapshot().activeSlot,1);assert.ok(!m.propertyAction('0',{...req,action:'finish'}).ok)
+});
+test('rematch preserves seats and clears readiness',()=>{
+ const {createArenaLobby}=require('../arena-world-lobby');let phase='playing',closed=0;
+ const l=createArenaLobby({onStart:()=>({snapshot:()=>({phase})}),onClose:()=>closed++});
+ const code=l.create({id:'a',username:'A'}).room.code;l.join({id:'b',username:'B'},code);
+ for(const id of ['a','b'])l.ready(id,true,'gece');
+ assert.ok(l.start('a').ok);assert.ok(!l.rematch('a',()=>true).ok);phase='finished';
+ assert.ok(!l.rematch('b',()=>true).ok);const r=l.rematch('a',()=>true).room;
+ assert.equal(r.code,code);assert.equal(closed,1);assert.ok(r.players.every(p=>!p.ready));assert.equal(r.phase,'waiting')
+});
+test('Three stage uses finite matrices and supports podium and disposal',async t=>{
+ try{require.resolve('three')}catch{return t.skip('Optional Three.js QA dependency')}
+ global.matchMedia=()=>({matches:false});
+ const T=await import('three'),{raceStage}=await import('../public/party-lab/crown-stage.mjs'),{nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const scene=new T.Scene(),stage=raceStage(T,scene,nodes),race=createRace(seats(),12,low);
+ const camera=new T.PerspectiveCamera(),pawns=[new T.Group(),new T.Group()];
+ for(const phase of ['await-roll','finished']){
+  stage.state({phase,economy:race.snapshot(),standings:race.standings()});stage.update(performance.now()+2000,{getPawn:i=>pawns[i]},camera,{target:new T.Vector3()});
+  scene.updateMatrixWorld();scene.traverse(o=>{assert.ok(o.matrixWorld.elements.every(Number.isFinite));if(o.instanceMatrix)assert.ok(o.instanceMatrix.array.every(Number.isFinite))})
+ }
+ stage.dispose();assert.equal(scene.children.length,0)
+});
+test('balanced bags have no adjacent repeats, including across cycles',()=>{
+ const {schedule}=require('../arena-world-live');
+ for(let i=0;i<50;i++){
+  const order=schedule(20);assert.equal(order.length,20);
+  for(let j=0;j<20;j+=8)assert.equal(new Set(order.slice(j,j+8)).size,Math.min(8,20-j));
+  assert.ok(order.every((x,k)=>x!==order[k-1]))
+ }
+});

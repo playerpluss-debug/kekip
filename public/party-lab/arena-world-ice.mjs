@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs';
+import {decorate} from './kekipoly-stage.mjs?v=race1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=1';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=1-royal';
@@ -56,7 +56,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','ice-timer glass-timer'),el('span','','ice-alive glass-progress'));host.append(line,el('p','','ice-status glass-status'));
    const stats=el('div',null,'ice-stats');stats.append(el('span','','ice-kills'),el('span','','ice-speed'));host.append(stats);const meter=el('div',null,'ice-meter');meter.append(el('i'));host.append(meter,el('small','','ice-radius'),el('div','','ice-cooldown'));
    if(r.phase==='play'&&p.status==='active'&&s.connected){const controls=el('div',null,'glass-controls ice-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run ice-run'),j=el('button','ZIPLA','glass-jump ice-jump'),shove=el('button','İT','ice-push');run.type=j.type=shove.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;shove.onclick=push;buttons.append(run,j,shove);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK · E: İT','glass-note'));}
-  }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.kills+' eleme'));if(r.previewRewards)row.append(el('span','+'+([60,45,30,15][i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
+  }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.kills+' eleme'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
  function render(renderer,t=performance.now()){const r=state?.ice;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),ratio=r.radius/R;

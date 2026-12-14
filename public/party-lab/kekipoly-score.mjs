@@ -1,5 +1,7 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
+ crown:[[392,494,587,784,988,1175],.29,'triangle'],chaos:[[147,220,294,349,440,587],.19,'triangle'],
+ item:[[660,523,784],.11,'sine'],
  welcome:[[294,440,587,740],.29,'sine'],enter:[[440,660],.14],turn:[[392,494,784],.2],next:[[392,494],.12],
  dice:[[240,360,270],.07,'triangle'],hit:[[105],.09,'triangle'],reveal:[[587,880],.22],
  step:[[140],.06,'triangle'],buy:[[523,659,784],.18],rent:[[392,294],.21],gain:[[784,988],.14],
@@ -40,7 +42,7 @@ export function score(){
   notes.forEach((f,i)=>tone(f*scale,len,type,i*len*.55,'fx',id==='step'?.025:.075,f*scale*(['hit','step','click'].includes(id)?.43:1.002)));
  }
  const pulse=setInterval(()=>{
-  const base=[146.83,164.81,196,130.81,220,174.61,246.94,185,207.65][kind];
+  const base=[146.83,164.81,196,130.81,220,174.61,246.94,185,207.65,233.08][kind];
   if(beat%4===0)tone(base,5,'sine',0,'air',.04,base*1.004);
   if(beat%8!==7)tone(base*[2,3,4,3,2.5,3,1.5,2][beat%8],1.3,'sine',0,'music',.055,base*[2,3,4,3,2.5,3,1.5,2][beat%8]);
   beat++;

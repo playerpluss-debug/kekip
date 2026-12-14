@@ -11,7 +11,11 @@ const RULES={
 const el=(tag,cls,text)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(text!==undefined)o.textContent=text;return o;};
 export function mountBoardSocial({send,ready}){
  const chat=el('section','kp-chat'),toggle=el('button','kp-chat-toggle','Sohbet'),panel=el('div','kp-chat-panel'),log=el('div','kp-chat-log'),form=el('form','kp-chat-form'),input=el('input'),submit=el('button',null,'Gönder'),error=el('div','kp-chat-error');
- chat.hidden=true;panel.hidden=true;toggle.type='button';input.maxLength=160;input.placeholder='Odaya mesaj yaz…';input.setAttribute('aria-label','Sohbet mesajı');submit.type='submit';log.setAttribute('role','log');form.append(input,submit);panel.append(log,form,error);chat.append(toggle,panel);document.body.append(chat);
+ chat.hidden=true;panel.hidden=true;toggle.type='button';input.maxLength=160;input.placeholder='Odaya mesaj yaz…';input.setAttribute('aria-label','Sohbet mesajı');submit.type='submit';log.setAttribute('role','log');form.append(input,submit);const reacts=el('div','race-emotes');
+ for(const symbol of ['👋','👏','🎉','💃']){
+  const b=el('button',null,symbol);b.type='button';b.onclick=()=>{if(!connected||b.disabled)return;b.disabled=true;send(symbol,r=>{b.disabled=false;error.textContent=r?.ok?'':r?.error||'Biraz bekle'})};reacts.append(b)
+ }
+ panel.append(log,reacts,form,error);chat.append(toggle,panel);document.body.append(chat);
  let unread=0,last=null,connected=false,waiting=false,renderKey='',introState=null;
  toggle.onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden){unread=0;toggle.textContent='Sohbet';input.focus();}};
  input.addEventListener('keydown',e=>e.stopPropagation());form.onsubmit=e=>{e.preventDefault();const text=input.value.trim();if(!text||!connected||submit.disabled)return;submit.disabled=true;send(text,result=>{submit.disabled=false;if(result?.ok){input.value='';error.textContent='';}else error.textContent=result?.error||'Mesaj gönderilemedi.';});};
@@ -24,9 +28,9 @@ export function mountBoardSocial({send,ready}){
   connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice);chat.hidden=!connected||inHall||!!s.intro;if(chat.hidden){panel.hidden=true;input.blur();}
   cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';return;}
   const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};
-  const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];eyebrow.textContent='TUR '+v.round+' · SIRADAKİ MİNİ OYUN';title.textContent=rule[0];description.textContent=rule[1]+' '+({
+  const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];eyebrow.textContent='TUR '+v.round+' · SIRADAKİ MİNİ OYUN';title.textContent=rule[0];if(s.economy?.rewards)eyebrow.textContent+=' · '+s.economy.rewards[0]+' KA';description.textContent=rule[1]+' '+({
    reflex:'E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD + E veya numaralı düğme',
    glass:'WASD · Shift koş · Boşluk zıpla',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
-  })[v.kind];roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.append(n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));button.disabled=waiting;}countdown();
+  })[v.kind];roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),n=el('span',null,(p.appearance?.character==='golge'?'Gölge · ':'Gece · ')+(p.name||'Oyuncu '+(p.slot+1))),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.append(n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));button.disabled=waiting;}countdown();
  },dispose(){clearInterval(timer);chat.remove();cover.remove();}};
 }

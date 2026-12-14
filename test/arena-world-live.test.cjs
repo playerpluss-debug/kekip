@@ -14,6 +14,10 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
   const [a,b,c,d,e]=await Promise.all(['a','b','c','d','e'].map(id=>open('/arena-world-lobby',id)));
   const r1=(await cmd(a,'arena:create',{maxRounds:12})).room,r2=(await cmd(c,'arena:create',{maxRounds:16})).room;
   assert.notEqual(r1.code,r2.code);assert.equal((await cmd(b,'arena:join',{code:r1.code})).ok,true);assert.equal((await cmd(d,'arena:join',{code:r2.code})).ok,true);
+  const messages=[];b.on('arena:chat',v=>messages.push(v));c.on('arena:chat',()=>messages.push('leak'));
+  assert.ok((await cmd(a,'arena:chat',{text:'Merhaba'})).ok);
+  assert.ok(!(await cmd(a,'arena:chat',{text:'Tekrar'})).ok);
+  await new Promise(r=>setTimeout(r,50));assert.deepEqual(messages.map(m=>m.text),['Merhaba']);
   assert.equal((await cmd(b,'arena:start',{})).error,'HOST_ONLY');
   for(const [s,ch] of [[a,'gece'],[b,'golge'],[c,'golge'],[d,'gece']])assert.equal((await cmd(s,'arena:ready',{ready:true,character:ch})).ok,true);
   assert.equal((await cmd(a,'arena:start',{})).ok,true);assert.equal((await cmd(c,'arena:start',{})).ok,true);

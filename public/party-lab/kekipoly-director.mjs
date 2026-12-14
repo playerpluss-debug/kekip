@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs';
+import {score} from './kekipoly-score.mjs?v=race1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
@@ -9,7 +9,7 @@ export function direct(T,scene,camera){
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
  active.rotation.x=-Math.PI/2;active.visible=false;scene.add(active);
  const bubbles=new Map(),v=new T.Vector3();
- let timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
+ let eventNo=0,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
  function cue(text,sound){
   clearTimeout(timeout);title.textContent=text;title.hidden=false;
   if(!reduced)title.animate([{opacity:0,transform:'translate(-50%,12px) scale(.9)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240});
@@ -37,7 +37,7 @@ export function direct(T,scene,camera){
    document.body.style.setProperty('--kp-shade',shade);
   }
   const who=s.players.find(p=>p.slot===s.activeSlot),mine=s.activeSlot===s.you;
-  game=kinds.findIndex(k=>s[k]);audio.theme(game+1);
+  game=kinds.findIndex(k=>s[k]);audio.theme(game<0&&s.economy?.chaos?9:game+1);
   const hidden=opening||game>=0||!!s.intro||!who;
   if(game>=0||s.intro)for(const b of bubbles.values())b.node.hidden=true;
   turn.hidden=hidden;
@@ -48,12 +48,20 @@ export function direct(T,scene,camera){
    turnKey=s.turn;cue(mine?'SIRA SENDE!':'Sıra '+(who.name||'Oyuncu '+(who.slot+1))+' adlı oyuncuda',mine?'turn':'next');
   }
   const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you);
+  if(eco?.race&&eventNo!==eco.serial){
+   eventNo=eco.serial;
+   if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
+   else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
+   else if(eco.event.includes('Portal'))audio.play('upgrade');
+   else if(eco.event.includes('Sandık'))audio.play('buy');
+   else if(eco.used)audio.play('item',.8+(eventNo%5)*.1);
+  }
   if(me){
    const n=eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0);
    if(prevCash!=null&&prevCash!==me.cash)audio.play(n>upgrades?(eco.active?.upgraded?'upgrade':'buy'):me.cash>prevCash?'gain':'rent');
    prevCash=me.cash;upgrades=n;
   }
-  if(s.phase==='finished'&&phase!==s.phase)cue(s.standings?.[0]?.slot===s.you?'ŞAMPİYONSUN!':'Maç tamamlandı',s.standings?.[0]?.slot===s.you?'win':'finish');
+  if(s.phase==='finished'&&phase!==s.phase)cue(s.standings?.some(p=>p.slot===s.you&&p.rank===1)?'ŞAMPİYONSUN!':'Maç tamamlandı',s.standings?.some(p=>p.slot===s.you&&p.rank===1)?'win':'finish');
   phase=s.phase;
   if(game<0)return;
   const r=s[kinds[game]],key=r.id+':'+r.phase,player=r.players?.find(p=>p.slot===s.you);

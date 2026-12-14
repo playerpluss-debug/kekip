@@ -1,0 +1,8 @@
+#economy-panel.race{font:600 14px/1.4 system-ui;color:#fff4da;background:linear-gradient(145deg,#392251f5,#19122af5);border:1px solid #c194ed77;box-shadow:0 12px 38px #18092355}
+.race>*{flex-shrink:0}.race small{color:#ded1f3}.race a{color:#fcd779}.race summary{cursor:pointer;padding:7px 0}.race details{border-top:1px solid #ffffff25}.race details strong{display:block;margin:8px 0}
+#economy-panel.race :is(button,select){font:inherit;min-height:36px;padding:7px 10px;border:1px solid #e7cffc45;background:#583881;color:white;cursor:pointer;box-shadow:none;border-radius:12px;max-width:100%}
+#economy-panel.race .eco-collapse,#economy-panel.race #eco-finish{background:linear-gradient(110deg,#ffe6a4,#efb65e);color:#36203e;font-weight:850}
+#economy-panel.race button:disabled{opacity:.6}.race-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.race-row>*{flex:auto}.race details button{margin:2px;font-size:12px!important}
+@media(max-height:500px){.live-arena #economy-panel.race{top:56px;max-height:54dvh;width:230px}}
+.race-emotes{display:flex;gap:6px;padding:4px}.race-emotes button{flex:1;font-size:18px;min-height:36px;padding:4px}
+@media(prefers-reduced-motion:no-preference){.race button{transition:filter .15s,transform .15s}.race button:enabled:hover{filter:brightness(1.18)}.race button:enabled:active{transform:scale(.96)}}

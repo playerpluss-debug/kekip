@@ -96,6 +96,8 @@ export function decorate(T,scene,kind){
   for(let i=0;i<17;i++){const x=(i-8)*1.3;box('#543459',x,1.2,-9,.77,4,.8);gem(gold,x,3.7,-9,.22,.42,.22)}
   for(const x of [-9,9])rings.push([c,x,3,-6,2.3,2.3,2.3]);
  }
+ // Separate silhouettes and motion rhythms for each hall.
+ const tempo={reflex:2.6,color:1.1,length:.75,timing:Math.PI,luck:1.9,glass:.65,balance:1.35,ice:1.65}[kind];
  const systems=[];
  if(rows.length)systems.push(batch(T,scene,new T.BoxGeometry(),rows));
  if(marks.length)systems.push(batch(T,scene,new T.OctahedronGeometry(),marks,true));
@@ -103,7 +105,16 @@ export function decorate(T,scene,kind){
  const particles=sparks(T,scene,48,gold);let last=-Infinity;
  return function animate(ms){
   if(ms-last<50||(still&&last>=0))return;last=ms;
-  const t=ms*.001;light.intensity=35+5*Math.sin(t*1.7);
+  const t=ms*.001;light.intensity=35+5*Math.sin(t*tempo);
+  light.position.x=-5+2*Math.sin(t*tempo*.45);
+  if(kind==='balance')systems.at(-1).rotation.y=t*.22;
+  if(kind==='ice')systems[0].rotation.y=t*.028;
+  if(kind==='luck')systems[0].position.y=.16*Math.sin(t*tempo);
+  if(kind==='length')systems[1].position.y=.11*Math.sin(t*tempo);
+  if(kind==='reflex')systems[1].position.y=.15*Math.sin(t*tempo);
+  if(kind==='color')systems[0].position.y=.22*Math.sin(t*tempo);
+  if(kind==='glass')systems[1].position.y=.12*Math.sin(t*tempo);
+  if(kind==='timing')systems[1].scale.setScalar(1+.012*Math.cos(t*tempo));
   particles((i,a)=>{const angle=i*2.4+t*.08,r=10+i%5,f=(i*.317+t*.12)%1;
    a.setXYZ(i,r*Math.sin(angle),kind==='ice'?6-f*8:f*6-2,kind==='glass'?2-i*.55:r*Math.cos(angle))});
  };

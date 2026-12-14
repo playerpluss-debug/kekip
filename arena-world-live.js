@@ -1,6 +1,16 @@
 'use strict';
 const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=require('./arena-world-turns'),{attachBoardSync}=require('./arena-world-sync');
 const ORDER=Object.freeze(['reflex','color','length','timing','luck','glass','balance','ice']);
+function schedule(rounds,rng=require('node:crypto').randomInt){
+ const list=[];
+ while(list.length<rounds){
+  const bag=[...ORDER];
+  for(let i=bag.length-1;i>0;i--){const j=rng(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
+  if(list.at(-1)===bag[0])[bag[0],bag[1]]=[bag[1],bag[0]];
+  list.push(...bag);
+ }
+ return list.slice(0,rounds)
+}
 const MAX_CONNECTIONS=128,MAX_MATCH_MS=3*60*60*1000;
 const tokenOf=(accounts,s)=>accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});
 function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async(id)=>typeof accounts.database!=='function'||!await require('./city-moderation').createCityModeration(accounts).muted(id),readAppearance=async(a,ch)=>{if(typeof accounts.database!=='function')return null;const v=await require('./home-wardrobe').read(await accounts.database(),a,ch);return {character:ch,saved:v.saved===true,look:v.saved?v.look:null};}}={}){
@@ -9,19 +19,19 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
  const fail=error=>({ok:false,error});
  const lobby=createArenaLobby({now,onStart:({code,maxRounds,seats})=>{
   if(!nodes||closed||isDraining())throw Error('Not available');
-  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,maxRounds,now,offlineTurnMs:45000});
+  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,crownRace:true,maxRounds,now,offlineTurnMs:45000});
   for(const p of seats)match.setOnline(p.id,false);
   const namespace='/arena-world-match-'+code;
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
    if(closed||isDraining()||!matches.has(code))return null;
    const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
-  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,reflexAutoAdvance:true,miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
  ns.use(async(s,next)=>{if(closed||isDraining()||connections.size+pending>=MAX_CONNECTIONS)return next(Error('ARENA_UNAVAILABLE'));pending++;try{const a=await accounts.socketAccount(s);if(!a||a.onboarded===false||closed||isDraining())return next(Error('ACCOUNT_REQUIRED'));s.data.arenaAccount=a;next();}catch{next(Error('ACCOUNT_REQUIRED'));}finally{pending--;}});
  ns.on('connection',s=>{
-  const a=s.data.arenaAccount,id=a.id,old=connections.get(id);connections.set(id,s);if(old&&old!==s)old.disconnect(false);lobby.reconnect(a);broadcast();
+  const a=s.data.arenaAccount,id=a.id,old=connections.get(id);connections.set(id,s);if(old&&old!==s)old.disconnect(false);lobby.sweep();lobby.reconnect(a);broadcast();
   let busy=false,last=0;
   const command=(event,fn)=>s.on(event,async(body,ack)=>{
    if(typeof ack!=='function')return;
@@ -35,6 +45,16 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
   command('arena:create',async(a,b)=>lobby.create(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),b?.maxRounds));
   command('arena:join',async(a,b)=>lobby.join(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),String(b?.code??'').trim().toUpperCase()));
   command('arena:ready',async(a,b)=>{if(!['gece','golge'].includes(b?.character)||typeof b.ready!=='boolean')return fail('INVALID_READY');const v=await withLook(a,b.character);return lobby.ready(a.id,b.ready,b.character,v.appearance);});
+  let lastChat=-Infinity;
+  command('arena:chat',async (a,b)=>{
+   const room=lobby.state(id),text=typeof b?.text==='string'?b.text.trim():'';
+   if(room?.phase!=='waiting'||!text||text.length>160||/[\u0000-\u001f\u007f]/.test(text)||now()-lastChat<1000)return fail('TRY_AGAIN');
+   lastChat=now();
+   if(!await canChat(id)||connections.get(id)!==s||lobby.state(id)?.code!==room.code||lobby.state(id)?.phase!=='waiting')return fail('CHAT_DISABLED');
+   for(const [other,peer] of connections)if(peer.connected&&lobby.state(other)?.code===room.code)peer.emit('arena:chat',{code:room.code,name:a.username.slice(0,40),text});
+   return {ok:true}
+  });
+  command('arena:rematch',a=>lobby.rematch(a.id,id=>connections.has(id)));
   command('arena:leave',a=>lobby.leave(a.id));
   command('arena:start',async a=>{await readyNodes();if(!s.connected||connections.get(id)!==s||closed||isDraining())return fail('STALE_CONNECTION');return lobby.start(a.id);});
   s.on('disconnect',()=>{if(connections.get(id)!==s)return;connections.delete(id);lobby.disconnect(id);broadcast();});
@@ -48,4 +68,4 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
  }finally{sweeping=false;}},30000);timer.unref?.();
  return {disconnectSession:t=>disconnectWhere(s=>tokenOf(accounts,s)===t),disconnectAccount:id=>disconnectWhere((_s,i)=>i===id),close(){closed=true;clearInterval(timer);for(const s of [...connections.values()])s.disconnect(false);connections.clear();lobby.close();}};
 }
-module.exports={attachArenaWorldLive,ORDER};
+module.exports={attachArenaWorldLive,ORDER,schedule};

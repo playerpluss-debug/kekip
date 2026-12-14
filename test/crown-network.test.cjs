@@ -1,0 +1,40 @@
+const {Server}=require('socket.io'),{io}=require('socket.io-client'),http=require('node:http');
+const test=require('node:test'),assert=require('node:assert/strict');
+const {attachBoardSync}=require('../arena-world-sync'),{createBoardMatch}=require('../arena-world-turns');
+const games='reflex color length timing luck glass balance ice'.split(' ');
+for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const server=http.createServer(),net=new Server(server),clients=[];
+ let time=1000;const now=()=>time,players=Array.from({length:size},(_,slot)=>({slot,id:'p'+slot}));
+ const match=createBoardMatch({players,nodes,now,crownRace:true,maxRounds});
+ const sync=attachBoardSync(net,{intervalMs:5,match,gateNow:now,authorize:s=>players[s.handshake.auth.slot],requireMiniReady:true,reflexAutoAdvance:true,miniGameOrder:games,...Object.fromEntries(games.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now}]]))});
+ const wait=async(check,step=0)=>{for(let i=0;i<250;i++){if(check())return;time+=step;await new Promise(r=>setTimeout(r,6))}throw Error(JSON.stringify([match.snapshot().phase,match.snapshot().round,clients[0]?.state?.intro]))};
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const open=async slot=>{const c=io('http://127.0.0.1:'+server.address().port+'/arena-world-lab',{auth:{slot},transports:['websocket'],forceNew:true});clients[slot]=c;c.on('board:state',s=>c.state=s);await wait(()=>!!c.state)};
+  await Promise.all(players.map(p=>open(p.slot)));
+  const send=(slot,k,v)=>clients[slot].timeout(3500).emitWithAck('board:'+k,v);
+  for(let round=1;round<=maxRounds;round++){
+   for(let i=0;i<size;i++){
+    const s=match.snapshot(),slot=s.activeSlot,req={turn:s.turn,matchId:s.id};
+    assert.equal(s.economy.chaos,round>maxRounds-(maxRounds===5?1:maxRounds===10?2:3));
+    const rolls=await Promise.all([send(slot,'roll',req),send(slot,'roll',req)]);assert.equal(rolls.filter(r=>r.ok).length,1);
+    time=match.snapshot().motion.endsAt;await wait(()=>clients[slot].state.phase==='property-action');
+    const e=clients[slot].state.economy;
+    if(e.offer.buy&&e.players.find(p=>p.slot===slot).cash>=e.price){
+     const buy=j=>send(j,'property-action',{...req,action:'crown'});
+     assert.deepEqual((await Promise.all([buy(slot),buy((slot+1)%size),buy(slot)])).map(r=>r.ok),[true,false,false]);
+    }
+    assert.ok((await send(slot,'property-action',{...req,action:'finish'})).ok);
+   }
+   await wait(()=>clients[0].state.intro?.round===round);
+   if(round===1){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
+   await Promise.all(players.map(p=>send(p.slot,'mini-ready',{round,ready:true})));
+   const k=games[(round-1)%8];await wait(()=>!!clients[0].state[k],3500);
+   if(round===2){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
+   await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
+   assert.equal(clients[0].state.lastMiniGame.kind,k);
+  }
+  await wait(()=>clients.every(c=>c.state.phase==='finished'));for(const c of clients)assert.deepEqual(c.state.standings,match.snapshot().standings)
+ }finally{clients.forEach(c=>c.disconnect());sync.close();await new Promise(r=>net.close(r))}
+});

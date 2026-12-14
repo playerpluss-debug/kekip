@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs';
+import {decorate} from './kekipoly-stage.mjs?v=race1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
@@ -36,7 +36,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  const progress=el('div',null,'color-progress');for(let i=0;i<r.questionCount;i++){const dot=el('i',null,i<r.completed?'done':i===r.completed?'current':'');progress.append(dot);}host.append(progress);
  if(r.colorImage){const grid=el('div',null,'color-grid');for(let i=0;i<9;i++){const b=el('button',null,'color-cell');b.type='button';b.dataset.index=String(i);b.setAttribute('aria-label','Kare '+(i+1));b.style.backgroundImage='url('+r.colorImage+')';b.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*50)+'%';b.disabled=!s.connected||r.phase!=='lit';b.onclick=()=>submit(i);grid.append(b);}host.append(grid);}
  const status=el('div',null,'color-status');host.append(status);
- if(r.phase==='results'){const table=el('div',null,'color-ranking');for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,row=el('div',null,'color-result-row');row.append(el('b',rank+'. Oy. '+(p.slot+1)),el('strong',p.correct+'/10'),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?([60,45,30,15][i]||0):0)+' KA'));table.append(row);}host.append(table);const own=el('div',null,'color-review');r.answers.forEach((a,i)=>own.append(el('span',(i+1)+' · '+(a.status==='hit'?'✓':'×'),a.status==='hit'?'hit':'miss')));host.append(own);}
+ if(r.phase==='results'){const table=el('div',null,'color-ranking');for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,row=el('div',null,'color-result-row');row.append(el('b',rank+'. Oy. '+(p.slot+1)),el('strong',p.correct+'/10'),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}host.append(table);const own=el('div',null,'color-review');r.answers.forEach((a,i)=>own.append(el('span',(i+1)+' · '+(a.status==='hit'?'✓':'×'),a.status==='hit'?'hit':'miss')));host.append(own);}
  }
  const status=host.querySelector('.color-status');if(status){status.replaceChildren();for(const p of r.players)status.append(el('span','Oy. '+(p.slot+1)+' · '+p.completed+'/10'));}
  }
