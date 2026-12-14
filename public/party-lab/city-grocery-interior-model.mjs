@@ -1,6 +1,8 @@
+import {createGroceryAssetLibrary,GROCERY_KEYS} from './city-grocery-assets.mjs?v=1';
 /* KEKIP grocery: original reference-1 geometry, in shared layout coordinates. */
 export function createGroceryInterior(T,L){
  const root=new T.Group(),room=new T.Group(),fixtures=new Map();root.add(room);
+ const groceryAssets=createGroceryAssetLibrary(T);
  const mat=(color,e={})=>new T.MeshStandardMaterial({color,roughness:.76,...e});
  const m={wood:mat(0x925832),trim:mat(0xc3894e),dark:mat(0x57352d),wall:mat(0xe0bdb7),stone:mat(0xb992b2),tile:mat(0xc6a1ab),tile2:mat(0xd6b3b6),purple:mat(0x71378e),violet:mat(0x9252ad),gold:mat(0xdca953,{metalness:.35}),cream:mat(0xffe3bd),warm:mat(0xffd18a,{emissive:0xffa13b,emissiveIntensity:.65}),glass:mat(0xc6e5ff,{transparent:true,opacity:.19,depthWrite:false}),red:mat(0xd8443f),green:mat(0x8bac45),leaf:mat(0x4a793a),yellow:mat(0xf1c13d),orange:mat(0xe98333),bread:mat(0xd99648),bag:mat(0xe8c99b),white:mat(0xf4eadd),black:mat(0x302536),blue:mat(0x8fa6e9,{emissive:0x6d87d2,emissiveIntensity:.2}),flower:mat(0xc267d7),pink:mat(0xe99bdc),skin:mat(0xd8a27e),hair:mat(0x58382d)};
  const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,10,8),cyl=new T.CylinderGeometry(1,1,1,12);
@@ -21,7 +23,7 @@ export function createGroceryInterior(T,L){
  function fruit(p,x,y,z,k){let ma=[m.red,m.green,m.yellow,m.orange,m.purple][k%5];if(k===3){const a=mesh(p,new T.ConeGeometry(.09,.30,8),ma,x,y+.12,z);a.rotation.x=1.1;ball(p,x,y+.19,z-.11,.07,.10,.07,m.leaf);}else{ball(p,x,y+.12,z,.12,.12,.12,ma);if(k===1)ball(p,x+.06,y+.15,z,.07,.09,.09,m.leaf);else box(p,x,y+.25,z,.023,.05,.024,m.dark);}}
  function crate(p,x,y,z,w,d,k){box(p,x,y+.08,z,w,.16,d,m.dark);for(const a of [-d/2,d/2])box(p,x,y+.25,z+a,w,.30,.07,m.trim);for(const a of [-w/2,w/2])box(p,x+a,y+.25,z,.07,.30,d,m.wood);const nx=Math.max(2,Math.floor(w/.28)),nz=Math.max(2,Math.floor(d/.28));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)fruit(p,x+(i-(nx-1)/2)*w*.77/nx,y+.25,z+(j-(nz-1)/2)*d*.76/nz,k);box(p,x,y+.20,z+d/2+.045,.28,.15,.025,m.gold);box(p,x,y+.20,z+d/2+.063,.24,.11,.02,m.dark);}
  function cabinet(p,w,d,h=.85){box(p,0,h/2,0,w,h,d,m.wood);box(p,0,.085,0,w+.025,.14,d+.025,m.dark);box(p,0,h,0,w+.05,.13,d+.05,m.trim);const n=Math.max(1,Math.round(w/.7));for(let i=0;i<n;i++){const x=-w/2+(i+.5)*w/n;box(p,x,h*.49,d/2+.018,w/n-.07,h*.63,.038,m.dark);box(p,x,h*.49,d/2+.04,w/n-.15,h*.49,.025,m.purple);}}
- function shelf(p,w,d,mode='pantry'){cabinet(p,w-.08,d-.08,.55);box(p,0,1.61,-d*.43,w,2.2,.08,m.dark);for(const x of [-w/2+.06,w/2-.06])box(p,x,1.56,0,.12,2.1,d,m.wood);for(let j=0;j<4;j++){const y=.65+j*.48;box(p,0,y,0,w,.09,d,m.trim);const n=Math.max(2,Math.floor((w-.25)/.32));for(let i=0;i<n;i++){const x=-w/2+.21+(i+.5)*(w-.42)/n;const z=.01;if(mode==='bakery')loaf(p,x,y+.06,z);else if((i+j)%5===0)bag(p,x,y+.055,z);else if((i+j)%5===1)bottle(p,x,y+.055,z,m.yellow);else jar(p,x,y+.055,z,[m.red,m.orange,m.green,m.purple][(i+j)%4]);}}box(p,0,2.58,0,w+.03,.15,d+.02,m.trim);}
+ function shelf(p,w,d,mode='pantry'){cabinet(p,w-.08,d-.08,.55);box(p,0,1.61,-d*.43,w,2.2,.08,m.dark);for(const x of [-w/2+.06,w/2-.06])box(p,x,1.56,0,.12,2.1,d,m.wood);for(let j=0;j<4;j++){const y=.65+j*.48;box(p,0,y,0,w,.09,d,m.trim);const n=Math.max(2,Math.floor((w-.25)/.32));for(let i=0;i<n;i++){const x=-w/2+.21+(i+.5)*(w-.42)/n;const z=.01;if(i===Math.floor(n/2)&&j<3){const key=mode==='bakery'?'grocery_bread':GROCERY_KEYS[(j+Math.round(w*3))%GROCERY_KEYS.length];const item=groceryAssets.create(key);item.position.set(x,y+.055,z);item.scale.setScalar(.35);p.add(item);}else if(mode==='bakery')loaf(p,x,y+.06,z);else if((i+j)%5===0)bag(p,x,y+.055,z);else if((i+j)%5===1)bottle(p,x,y+.055,z,m.yellow);else jar(p,x,y+.055,z,[m.red,m.orange,m.green,m.purple][(i+j)%4]);}}box(p,0,2.58,0,w+.03,.15,d+.02,m.trim);}
  // Cutaway room: no foreground wall to obscure characters.
  box(room,8,-.14,7,16,.28,14,m.dark);for(let x=0;x<16;x++)for(let z=0;z<14;z++)box(room,x+.5,.013,z+.5,.975,.026,.975,(x*3+z)%4?m.tile:m.tile2);
  box(room,8,1.75,.12,16,3.5,.24,m.wall);box(room,.12,1.75,7,.24,3.5,14,m.wall);
@@ -51,5 +53,5 @@ export function createGroceryInterior(T,L){
  case 'planter':bloom(p,0,0,0,.39);break;
  default:throw Error('Unknown grocery fixture '+o.kind);
  }}
- root.name='KEKIP_Grocery_Interior_01';root.userData={concept:1,version:'0.1',width:L.width,depth:L.depth};return {root,room,fixtures};
+ root.name='KEKIP_Grocery_Interior_01';root.userData={concept:1,version:'0.2',width:L.width,depth:L.depth};return {root,room,fixtures};
 }
