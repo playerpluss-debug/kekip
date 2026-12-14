@@ -20,7 +20,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  const own=async(p,slot)=>(await read(p)).players.find(q=>q.slot===slot);
  async function tick(ms=50){clock+=ms;await new Promise(r=>setTimeout(r,150));}
  async function until(p,slot,cond){for(let i=0;i<160;i++){if(cond(await own(p,slot)))return;await tick()}throw Error('ice condition not reached: '+JSON.stringify(await own(p,slot)))}
- await phase('countdown');assert.equal((await read(a)).radius,8.4);clock+=3000;await phase('play');
+ await phase('countdown');assert.equal((await read(a)).radius,8.4);clock+=3000;await phase('play');const mute=a.locator('.ice-sound');await mute.click();assert.equal(await mute.getAttribute('aria-pressed'),'false');assert.equal(await a.evaluate(()=>localStorage.getItem('kekip-ice-sound')),'off');await mute.click();assert.equal(await mute.getAttribute('aria-pressed'),'true');
  fs.mkdirSync('arena-world-ice-qa',{recursive:true});await a.screenshot({path:'arena-world-ice-qa/desktop.png',timeout:60000});await b.screenshot({path:'arena-world-ice-qa/mobile.png',timeout:60000});
  await a.keyboard.press('e');await until(a,0,p=>p.pushAt!==null);const pushed=await own(a,0);assert.equal(pushed.pushReadyAt-pushed.pushAt,3000);assert.ok(pushed.speed>0);await a.waitForFunction(()=>document.querySelector('#ice-panel').dataset.pose==='push',{},{timeout:10000,polling:50});
  await a.keyboard.press('e');await tick(50);assert.equal((await own(a,0)).pushAt,pushed.pushAt);
