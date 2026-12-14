@@ -1,10 +1,10 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 61,
+  "iteration": 62,
   "scope": [
-    "four character-scoped collection previews in existing shop",
-    "hat or compatible clip alternative; approved hair models preserved",
-    "no set purchase, price, ownership or sales changes"
+    "review-only economy scenario calculator using existing 38 prices and 46 proposed paid face variants",
+    "fix set toggle accessible label; verify actual clip variant",
+    "do not change any income, sales, inventory, reward or City subsystem"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,

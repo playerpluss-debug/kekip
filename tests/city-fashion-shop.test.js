@@ -179,3 +179,12 @@ test('four collection previews are character scoped, compatible and never purcha
  for(const p of COLLECTION_PREVIEWS){assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);assert.equal(shop.canSell(p,true),false);const a=collectionPreviewLook(p.id);assert.equal(a.character,p.character);assert.equal(a.items.hat,p.collection);assert.equal(a.items.clip,'none');if(p.hasClip){const b=collectionPreviewLook(p.id,'clip');assert.equal(b.items.hat,'none');assert.equal(b.items.clip,p.collection);}else assert.throws(()=>collectionPreviewLook(p.id,'clip'));}
  assert.throws(()=>collectionPreviewLook('unknown'));assert.equal((await shop.catalog()).length,38);
 });
+
+
+test('economy planning reconciles every fashion and face price without changing live sales',async()=>{
+ const {BASELINE,SCENARIOS,savingDays,economyReview}=await import('../public/party-lab/avatar-fashion-economy-review.mjs');
+ assert.deepEqual(SCENARIOS,[10,30,50,110]);assert.equal(BASELINE.dailyLoginKC,10);assert.equal(BASELINE.matchDailyCapKC,100);
+ const e=economyReview();assert.deepEqual(e.characters.map(p=>[p.character,p.fashionKC,p.faceKC,p.totalKC]),[['gece',3260,1170,4430],['golge',2930,1170,4100]]);assert.equal(e.totalKC,8530);assert.equal(e.salesEnabled,false);
+ assert.deepEqual(e.collections.map(p=>p.totalKC),[1490,1200,1420,1000]);assert.equal(savingDays(160,50),4);assert.equal(savingDays(0,10),0);assert.throws(()=>savingDays(50,0));
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../accounts.js'),'utf8');assert.match(source,/const DAILY_LOGIN_KC=10;/);assert.match(source,/const MATCH_DAILY_CAP=100;/);
+});
