@@ -6,6 +6,9 @@ on:
       - arena-games.js
       - test/arena-world-eight-game-loop.test.cjs
       - test/arena-world-lobby.test.cjs
+      - test/arena-world-turns.test.mjs
+      - test/arena-world-economy.test.mjs
+      - public/party-lab/arena-world-economy-ui.mjs
       - test/arena-world-live.test.cjs
       - server.js
       - 'public/party-lab/arena-world-lobby.*'
@@ -21,4 +24,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false socket.io-client@4.8.1
-      - run: node --test test/arena-world-eight-game-loop.test.cjs test/arena-world-lobby.test.cjs test/arena-world-live.test.cjs
+      - run: node --test test/arena-world-eight-game-loop.test.cjs test/arena-world-lobby.test.cjs test/arena-world-live.test.cjs test/arena-world-turns.test.mjs test/arena-world-economy.test.mjs
