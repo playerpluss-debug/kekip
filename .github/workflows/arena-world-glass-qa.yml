@@ -8,6 +8,7 @@ on:
       - test/arena-world-glass.test.mjs
       - scripts/arena-world-glass-browser.cjs
       - public/party-lab/arena-world-glass.mjs
+      - public/party-lab/arena-world-glass-effects.mjs
       - public/party-lab/arena-world-preview.html
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-sync.mjs
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
 jobs:
   glass:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +24,7 @@ jobs:
           node-version: 22
       - run: node --test test/arena-world-glass.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
       - run: node scripts/arena-world-glass-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
