@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {crownUI} from '../public/party-lab/crown-ui.mjs';
+function element(tag){
+ return {tag,children:[],dataset:{},classList:{add(){}},setAttribute(){},
+ append(child){this.children.push(child)},prepend(child){this.children.unshift(child)},replaceChildren(){this.children=[]}};
+}
+function setup(t){
+ globalThis.document={createElement:element};globalThis.matchMedia=()=>({matches:true});
+ t.after(()=>{delete globalThis.document;delete globalThis.matchMedia});
+ const host=element('div'),actions=[];
+ const ui=crownUI({host,send:(...a)=>actions.push(a)});
+ const state={turn:1,phase:'moving',activeSlot:0,you:0,received:100,serverTime:1000,
+ players:[{slot:0,name:'A'},{slot:1,name:'B'}],
+ economy:{race:true,players:[{slot:0,cash:50,crowns:0}],crowns:[6],tiles:Array(44).fill('gain'),forks:[2],traps:[]}};
+ return {state,ui,host,actions}
+}
+test('Mobile fork starts on arrival, remains reachable and expires on server time',t=>{
+ const {state,ui,host,actions}=setup(t);
+ state.motion={fork:{node:2,index:1,at:2000,until:7000},moveAt:1350,path:[2,3],faces:[2],total:2,value:2};
+ ui.update(state);host.scrollTop=150;
+ const box=host.children[0],toggle=host.children[1];
+ ui.frame(1099);assert.equal(box.hidden,true);
+ ui.frame(1100);assert.equal(host.scrollTop,0);assert.equal(box.hidden,false);
+ assert.equal(toggle.disabled,true);assert.equal(box.children[1].textContent,'5 sn');
+ assert.match(box.children[3].textContent,/#6.*♛/);
+ box.children[3].onclick();assert.deepEqual(actions[0].slice(0,2),['fork',{fast:true}]);
+ ui.frame(6100);assert.equal(box.hidden,true);assert.equal(toggle.disabled,false);
+});
+test('Non-active duel participant gets all three actions before other panel content',t=>{
+ const {state,ui,host,actions}=setup(t);
+ state.you=1;state.phase='property-action';state.offlineDeadline=8500;
+ state.economy.players.push({slot:1,cash:20,crowns:0});state.economy.duel={slots:[0,1],ready:[0]};
+ ui.update(state);ui.frame(600);
+ const row=host.children[0];
+ assert.equal(row.children[1].textContent,'7 sn');
+ assert.deepEqual(row.children.slice(2).map(x=>x.textContent),['Taş','Kağıt','Makas']);
+ row.children[4].onclick();assert.deepEqual(actions[0].slice(0,2),['duel',{move:2}]);
+});

@@ -21,3 +21,10 @@
 .kp-balloon[data-theme=chat_night_sky] span:before{content:'☽ ✦ ';color:#b5a5ff}
 .kp-balloon[data-theme=chat_lavender_bloom] span:before{content:'✿ ';color:#91519b}
 .kp-balloon[data-theme=chat_neon_prism] span:before{content:'◈ ';color:#a8dcff}
+.race-choice:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:5px;padding:6px;background:#241435;border:1px solid #ffc870;border-radius:12px}
+.race-choice small:last-child{grid-column:1/-1}
+.race-choice:not(.race-row) button{grid-column:1/-1}
+.race-choice.race-row:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.race-choice.race-row strong{grid-column:span 2}
+#economy-panel.race .race-choice.race-row button{padding-inline:2px}
+.race-choice small{color:#ffdc93}

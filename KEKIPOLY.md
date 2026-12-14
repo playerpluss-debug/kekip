@@ -38,7 +38,7 @@ Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3
 
 ## Doğrulama ve hatalar
 
-- node --test --test-concurrency=3 ile 807 test geçti. Atlanan veya başarısız test yok.
+- node --test --test-concurrency=3 ile 809 test geçti. Atlanan veya başarısız test yok.
 - Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Sekiz mini oyunda uygun otomatik istemciler ilk eylemi gönderdi. Kalan süreler hızlandırıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
@@ -91,3 +91,7 @@ Açık kabul adımları arasında WebGL, gerçek oyunculu süre ölçümü, ger�
 - Kamera yeni tacı kısa süre izliyor. Elle kontrol bu hareketi kesiyor. Beraberlikte tüm şampiyonlar podyumda taç takıyor.
 - Sunucu ortak tahta verisini yayın başına bir kez hazırlıyor. Özel sorular oyuncuya göre ayrı kalıyor.
 - Gerçek tarayıcıda görsel kontrol, sesleri dinleme ve insanlarla çok oyunculu maç doğrulaması bekliyor. Render yayını yapılmadı.
+
+## Beşinci paket
+
+Yol ayrımına varıldığında seçimler ve geri sayım panelin başına geliyor. Düelloda sıra kendisinde olmayan katılımcı da hamleleri en üstte görüyor. Seçim beklenirken panelin yanlışlıkla kapanması engellendi. Lobi sohbeti ayrı satıra taşındı. İki yeni test, basitleştirilmiş bir DOM üzerinde süreleri ve gönderilen seçimleri doğruluyor. Gerçek ekran yerleşimi henüz doğrulanmadı.

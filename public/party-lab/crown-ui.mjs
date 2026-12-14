@@ -26,13 +26,15 @@ export function crownUI({host,send,nodes,focus}){
  host.classList.add('race');
  let forkPanel=null,rolling=null;
  function update(s){
-  forkPanel=null;rolling=null;
+  forkPanel=null;rolling=null;clock=null;
   const e=s.economy;
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending';
   if(host.hidden)return;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
-  if(key!==prev||e.duel){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
+  const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen;
+  const responding=e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
+  if(key!==prev||responding||pendingFork){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
   const received=s.received??performance.now();
   deadline=s.offlineDeadline?received+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
@@ -44,7 +46,8 @@ export function crownUI({host,send,nodes,focus}){
    if(busy)return;busy=true;send(action,extra,r=>{busy=false;if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.')})
   }
   const final=s.phase==='finished';
-  button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?'＋':'−'),()=>{collapsed=!collapsed;update(s)}).className='eco-collapse';
+  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?'＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
+  toggle.className='eco-collapse';
   if(collapsed)return;
   if(final){
    el('strong','♛ Krallığın Hükümdarı');
@@ -73,11 +76,13 @@ export function crownUI({host,send,nodes,focus}){
      el('small',item.info);
     }
    }
-   if(mine&&s.motion?.fork&&!s.motion.fork.chosen){
+   if(pendingFork){
     const f=s.motion.fork,box=el('div','');box.hidden=true;
     const arrive=received+f.at-s.serverTime;
-    forkPanel={box,arrive,end:arrive+f.until-f.at};
-    el('strong','Yol ayrımı #'+f.node,box);
+    forkPanel={box,arrive,end:arrive+f.until-f.at,toggle};
+    box.className='race-choice';box.setAttribute('aria-live','polite');
+    host.prepend(box);
+    el('strong','Yol ayrımı #'+f.node,box);clock=el('small','',box);
     for(const fast of [false,true]){
      const end=(s.motion.path.at(-1)-1+(fast?3:0))%44+1;
      const passes=s.motion.path.slice(f.index).some(n=>e.crowns.includes((n-1+(fast?3:0))%44+1));
@@ -87,8 +92,10 @@ export function crownUI({host,send,nodes,focus}){
    }
    if(e.duel){
     el('strong',e.duel.slots.map(slot=>who({slot})).join(' × '));
-    if(e.duel.slots.includes(s.you)&&!e.duel.ready.includes(s.you)){
-     const row=el('div','');row.className='race-row';
+    if(responding){
+     const row=el('div','');row.className='race-row race-choice';
+     host.prepend(row);host.scrollTop=0;
+     el('strong','Düello',row);clock=el('small','',row);
      ['Taş','Kağıt','Makas'].forEach((label,move)=>button(label,()=>act('duel',{move}),false,row))
     }else el('small','Hamleler bekleniyor…');
    }else if(mine&&s.phase==='property-action'){
@@ -107,5 +114,16 @@ export function crownUI({host,send,nodes,focus}){
    e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?' ⇢ '+((i+4)%44+1):''),()=>focus(nodes[i]),false,map)});
   }
  }
- return {update,frame(t){if(rolling&&t>=rolling.at){rolling.node.textContent=rolling.text;rolling=null}if(forkPanel){const {box,arrive,end}=forkPanel;box.hidden=t<arrive||t>=end;deadline=t<arrive?0:end}if(clock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(clock.textContent!==v)clock.textContent=v}},dispose(){host.replaceChildren()}}
+ return {update,frame(t){
+  if(rolling&&t>=rolling.at){rolling.node.textContent=rolling.text;rolling=null}
+  if(forkPanel){
+   const {box,arrive,end,toggle}=forkPanel;
+   if(t>=end){box.hidden=true;toggle.disabled=false;deadline=0;forkPanel=null}
+   else if(t>=arrive&&box.hidden){box.hidden=false;host.scrollTop=0;deadline=end}
+  }
+  if(clock&&deadline){
+   const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
+   if(clock.textContent!==v)clock.textContent=v
+  }
+ },dispose(){host.replaceChildren()}}
 }
