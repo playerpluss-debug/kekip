@@ -78,6 +78,7 @@
     if(v.kind==='message'&&(typeof v.text!=='string'||Array.from(v.text).length>160||!v.text.trim()))return;
     onChat({...v,channel});
    });
+   s.on('city:admin-notice',v=>{if(socket===s&&status==='online'&&['announcement','warning'].includes(v?.kind)&&typeof v.text==='string'&&v.text.trim()&&Array.from(v.text).length<=240)onChat({kind:'admin-notice',noticeKind:v.kind,text:v.text});});
    s.on('city:chat-remove',v=>{if(socket===s&&status==='online'&&typeof v?.messageId==='string'&&/^[a-f0-9-]{36}$/i.test(v.messageId))onChat({kind:'remove',messageId:v.messageId});});
    s.on('city:ended',v=>{if(socket===s)close('ended',v?.message||'Şehir oturumu sona erdi.');});
    s.on('connect_error',e=>{if(socket!==s)return;if(s.active){resetTransport();report('reconnecting','Şehre yeniden bağlanılıyor…');}else close('error',e?.message||'Bağlantı kurulamadı.');});
