@@ -4,6 +4,42 @@
  // Each message owns its lifetime; typing never replaces a visible message.
  function live(list,t){return (list||[]).filter(b=>b.until>t);}
  function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
+ const products=Object.freeze([
+  {id:'chat_crystal',slot:'chat',name:'Lavanta Kristali',description:'Kristal işlemeli lavanta baloncuğu',price:180,rarity:'Epik'},
+  {id:'chat_atlas',slot:'chat',name:'Gece Atlası',description:'Ay ve yıldız işlemeli gece laciverdi',price:240,rarity:'Epik'},
+  {id:'chat_aurora',slot:'chat',name:'Aurora',description:'Turkuaz ve mor ışık geçişli baloncuk',price:280,rarity:'Efsanevi'},
+  {id:'chat_royal',slot:'chat',name:'Kraliyet Mührü',description:'Altın çerçeveli mürdüm baloncuk',price:320,rarity:'Efsanevi'}
+ ].map(Object.freeze));
+ const themes=Object.freeze({
+  default:['#fcf9ff','#fcf9ff','#a98bd7','#362747','',10],
+  chat_violet:['#e9d5ff','#c7a5f0','#9764d6','#43216b','',10],
+  chat_gold:['#fff7db','#f0d298','#bb873e','#4d2e15','',10],
+  chat_crystal:['#f8ebff','#d6b6ff','#9a65de','#44226b','crystal',10],
+  chat_atlas:['#323663','#171a37','#aaa9f2','#faf2ff','moon',10],
+  chat_aurora:['#285e71','#493365','#83f0e0','#f4ffff','star',12],
+  chat_royal:['#70405e','#35223f','#efcd86','#fff1d7','crown',7]
+ });
+ const normalizeStyle=id=>typeof id==='string'&&Object.hasOwn(themes,id)?id:'default';
+ function paintBubble(g,{cx,top,w,h,lines,style,tail=true,tip=cx}){
+  const [a,b,border,ink,ornament,radius]=themes[normalizeStyle(style)],left=cx-w/2;
+  const fill=a===b?a:(()=>{const gradient=g.createLinearGradient(left,top,left+w,top+h);gradient.addColorStop(0,a);gradient.addColorStop(1,b);return gradient;})();
+  g.save();g.fillStyle=fill;g.strokeStyle=border;g.lineWidth=ornament?1.5:1;
+  g.beginPath();g.roundRect(left,top,w,h,radius);g.fill();g.stroke();
+  if(tail){const x=Math.max(left+10,Math.min(left+w-10,tip));g.beginPath();g.moveTo(x-5,top+h-1);g.lineTo(x,top+h+6);g.lineTo(x+5,top+h-1);g.fill();if(ornament)g.stroke();}
+  if(ornament){
+   g.strokeStyle=border;g.globalAlpha*=.72;g.lineWidth=.65;g.beginPath();g.roundRect(left+3,top+3,w-6,h-6,Math.max(3,radius-3));g.stroke();g.globalAlpha/=.72;
+   const x=left+w-5,y=top+4;g.fillStyle=border;g.beginPath();
+   if(ornament==='moon'){g.arc(x,y,5,0,Math.PI*2);g.fill();g.fillStyle=a;g.beginPath();g.arc(x+2,y-2,4,0,Math.PI*2);g.fill();}
+   else if(ornament==='crown'){g.moveTo(x-6,y-3);g.lineTo(x-3,y);g.lineTo(x,y-6);g.lineTo(x+3,y);g.lineTo(x+6,y-3);g.lineTo(x+4,y+5);g.lineTo(x-4,y+5);g.closePath();g.fill();}
+   else{g.moveTo(x,y-6);g.lineTo(x+4,y);g.lineTo(x,y+6);g.lineTo(x-4,y);g.closePath();g.fill();}
+  }
+  g.fillStyle=ink;lines.forEach((line,j)=>g.fillText(line,cx,top+14+j*16));g.restore();
+ }
+ function preview(g,style,width,height){
+  g.save();g.clearRect(0,0,width,height);const scale=Math.min(width/160,height/100);g.translate(width/2,height/2);g.scale(scale,scale);g.font='500 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  paintBubble(g,{cx:0,top:-29,w:98,h:28,lines:['Selam!'],style,tail:false});
+  paintBubble(g,{cx:0,top:4,w:120,h:28,lines:['Nasılsınız?'],style,tail:true});g.restore();
+ }
  function create({send,canOpen,stopMovement,doc=root.document,now=()=>performance.now()}){
   const bubbles=new Map(),history=[];let active=false,pending=false,epoch=0,lastTyping=-Infinity,scene=null,self=null,channel='nearby',roster=[],peer='',unread=0,rosterKey='';
   const css=doc.createElement('style');
@@ -58,7 +94,7 @@
   function accept(v){const ch=v.channel??'nearby',t=now();if(ch==='nearby'&&v.scene!==scene)return;
    if(v.kind==='typing'){if(ch!=='nearby')return;bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'typing',text:'',start:t,until:t+TYPING},t));return;}
    if(v.kind!=='message')return;
-   if(ch==='nearby')bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'message',text:v.text,start:t,until:t+TTL},t));
+   if(ch==='nearby')bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'message',text:v.text,style:normalizeStyle(v.style),start:t,until:t+TTL},t));
    history.push({...v,channel:ch,senderName:String(v.senderName||roster.find(a=>a.id===v.sender)?.name||'Oyuncu').slice(0,32)});if(history.length>100)history.shift();
    if(ch==='private'&&v.sender!==self&&!peer&&roster.some(a=>a.id===v.sender)){peer=v.sender;picker.value=peer;updateControls();}
    const shown=active&&ch===channel&&(ch!=='private'||(v.sender===self?v.target===peer:v.sender===peer));
@@ -111,11 +147,7 @@
      items.forEach(({b,lines,w,h},i)=>{
       const top=cursor-h;cursor=top-gap;
       g.globalAlpha=Math.min(1,Math.max(0,(t-b.start)/150),Math.max(0,(b.until-t)/300));
-      g.fillStyle='#fcf9ff';g.strokeStyle='#a98bd7';g.lineWidth=1;
-      g.beginPath();g.roundRect(cx-w/2,top,w,h,10);g.fill();g.stroke();
-      // Only the newest bubble points to the avatar.
-      if(i===0){const tip=Math.max(cx-w/2+10,Math.min(cx+w/2-10,x));g.beginPath();g.moveTo(tip-5,top+h-1);g.lineTo(tip,top+h+6);g.lineTo(tip+5,top+h-1);g.fill();}
-      g.fillStyle='#362747';lines.forEach((line,j)=>g.fillText(line,cx,top+14+j*16));
+      paintBubble(g,{cx,top,w,h,lines,style:b.style,tail:i===0,tip:x});
      });
      break;
     }
@@ -124,5 +156,5 @@
   }
   return {accept,setScene,setRoster,reset,syncUI,draw,get active(){return active;}};
  }
- root.CitySpeech={create};
+ const api={create,products,normalizeStyle,preview};if(typeof module==='object'&&module.exports)module.exports=api;else root.CitySpeech=api;
 })(globalThis);
