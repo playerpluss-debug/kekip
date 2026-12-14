@@ -35,11 +35,13 @@ export function wardrobeTab(p){return p.legacy?'legacy':p.slot==='hair'?'hair':p
 export function wardrobePage(all,tab,query,page,pageSize){const q=query.trim().toLocaleLowerCase('tr-TR'),matches=all.filter(p=>wardrobeTab(p)===tab&&(!q||p.label.toLocaleLowerCase('tr-TR').includes(q))),pages=Math.max(1,Math.ceil(matches.length/pageSize)),index=Math.max(0,Math.min(pages-1,page));return {items:matches.slice(index*pageSize,(index+1)*pageSize),pages,index,total:matches.length}}
 const empty=()=>({colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none']))});
 export async function createHomeLook(THREE,actor,data){
- const clothing=bindClothing(actor.model,actor.character);let premium=null,hair=null,hairStyle=null,look=empty(),closed=false;
+ const clothing=bindClothing(actor.model,actor.character);let premium=null,hair=null,hairStyle=null,face=null,faceKey=null,look=empty(),closed=false;
  async function apply(next){
   if(closed)throw Error('Gardırop kapalı.');const previous=copy(look);next=copy(next);next.items=reconcileHeadwear(next.items,next.hair?.style||'none').look;
   async function mount(value){
    premium?.dispose();premium=null;
+   const nextFace=value.face, nextFaceKey=nextFace?JSON.stringify(nextFace):null;
+   if(nextFaceKey!==faceKey){face?.dispose();face=null;faceKey=null;if(nextFace&&Object.values(nextFace).some(id=>id!=='default')){const {mountCityFace}=await import('./city-face-selection.mjs?v=1');if(closed)throw Error('Gardırop kapalı.');const candidate=await mountCityFace({THREE,actor,character:actor.character,look:nextFace});if(closed){candidate?.dispose();throw Error('Gardırop kapalı.');}if(!candidate)throw Error('Yüz kozmetiği yüklenemedi.');face=candidate;}faceKey=nextFaceKey;}
    const nextHair=value.hair;
    if(hair&&(!nextHair||nextHair.style!==hairStyle)){hair.dispose();hair=null;hairStyle=null;}
    if(nextHair?.style&&nextHair.style!=='none'){
@@ -66,8 +68,8 @@ export async function createHomeLook(THREE,actor,data){
   }
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}
  }
- try{await apply(data?.look||empty())}catch(e){premium?.dispose();hair?.dispose();clothing.dispose();throw e}
- return {get look(){return copy(look)},apply,updateMotion:frame=>hair?.updateMotion?.(frame),resetMotion:()=>hair?.resetMotion?.(),available:()=>clothing.available(),dispose(){if(closed)return;closed=true;premium?.dispose();hair?.dispose();clothing.dispose()}};
+ try{await apply(data?.look||empty())}catch(e){premium?.dispose();hair?.dispose();face?.dispose();clothing.dispose();throw e}
+ return {get look(){return copy(look)},apply,updateMotion:frame=>hair?.updateMotion?.(frame),resetMotion:()=>hair?.resetMotion?.(),available:()=>clothing.available(),dispose(){if(closed)return;closed=true;premium?.dispose();hair?.dispose();face?.dispose();clothing.dispose()}};
 }
 export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,api,onClose}){
  const $=id=>dialog.querySelector('#'+id),stage=$('wardrobeStage'),status=$('wardrobeStatus'),list=$('wardrobeItems'),filter=$('wardrobeTabs'),search=$('wardrobeSearch');
