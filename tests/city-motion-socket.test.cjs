@@ -7,7 +7,8 @@ test('City real transport: party isolation, version, duplicate, movement, sessio
  const members=new Map([['a','party1'],['b','party1'],['c','party2']]);
  const accounts={socketAccount:async s=>members.has(s.handshake.auth.id)?{id:s.handshake.auth.id,username:s.handshake.auth.id,onboarded:true}:null,sessionToken:req=>req.get('x-qa-token')};
  const parties={motionRoom:id=>members.get(id)||null};
- const service=attachCityMotion(io,accounts,parties,{readAppearance:async a=>({character:a.id==='b'?'golge':'gece'}),readLook22:async()=>({})});
+ const wardrobe=require('../home-wardrobe'),initial={...wardrobe.defaults(),hair:{style:'longNatural',color:'original'}},changed={...initial,hair:{style:'bobNatural',color:'silver'}};
+ const service=attachCityMotion(io,accounts,parties,{readAppearance:async a=>({character:a.id==='b'?'golge':'gece'}),readLook22:async()=>({}),readLook3d:async a=>a.id==='a'?initial:null});
  const clients=[];
  const wait=(s,event,predicate=()=>true)=>new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{s.off(event,handler);reject(Error('timeout '+event));},6000);
@@ -28,6 +29,13 @@ test('City real transport: party isolation, version, duplicate, movement, sessio
   assert.equal(av.ok,true);assert.equal(bv.ok,true);assert.equal(cv.ok,true);
   assert.equal(bv.state.players.length,2);assert.equal(cv.state.players.length,1);
   assert.equal(bv.state.players.find(p=>p.id===bv.state.self).character,'golge');
+  const remote=bv.state.players.find(p=>p.id===av.state.self);assert.deepEqual(remote.look3d,initial);assert.equal(remote.look3dRevision,0);
+  assert.equal(cv.state.players.some(p=>p.id===av.state.self),false);
+  assert.equal(service.updateLook3d('a','golge',changed),false);
+  const updated=wait(b,'city:state',d=>d.players.some(p=>p.id===av.state.self&&p.look3dRevision===1));
+  assert.equal(service.updateLook3d('a','gece',changed),true);
+  assert.deepEqual((await updated).players.find(p=>p.id===av.state.self).look3d,changed);
+  assert.equal(service.updateLook3d('a','gece',changed),false);
   const dup=await open('a');assert.equal((await join(dup)).ok,false);dup.disconnect();
   const start=av.state.players.find(p=>p.id===av.state.self);
   const moved=wait(b,'city:state',d=>d.players.some(p=>p.id===start.id&&Math.hypot(p.x-start.x,p.y-start.y)>.01));
