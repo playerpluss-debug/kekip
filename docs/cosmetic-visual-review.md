@@ -1,0 +1,4 @@
+# Aşama 59 — Görsel inceleme
+The four collection visuals are approved; the 38-product catalog has 33 true individual visual flags and five false/missing flags. Remaining hair items: Gece bunsNatural, longNatural, ponyNatural, bobNatural; Gölge sideSweep. Gece's missing flags are not evidence of user rejection. Do not redraw or infer new approval.
+52 face options (26 per character, six originals free) remain a separate visual review scope. Owner may review each real model in public/party-lab/cosmetic-approval.html, compare front and 45-degree views, and export explicit visual decisions. No catalog flags, prices, entitlement or sales change from the preview page.
+After review: face pricing proposal, collection previews, economy and admin, final verification. The four City reward systems remain outside this roadmap.
