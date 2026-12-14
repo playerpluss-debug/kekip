@@ -1,14 +1,13 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 58,
+  "iteration": 61,
   "scope": [
-    "eye-anchored fitting room close-up on both rigs",
-    "combined iris, shape, brow, hair and glasses account save and city return scenarios",
-    "remote face revision scenario prepared for remote review",
-    "no changes to existing fashion products, prices, or sales"
+    "four character-scoped collection previews in existing shop",
+    "hat or compatible clip alternative; approved hair models preserved",
+    "no set purchase, price, ownership or sales changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "compact-wardrobe",
+  "reviewMode": "collection-shop",
   "thirdStyleVisualApproval": true
 }
