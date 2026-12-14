@@ -172,10 +172,10 @@
   function close(){epoch++;active=false;pending=false;form.hidden=true;button.hidden=false;input.value='';status.textContent='';updateControls();input.blur();stopMovement();}
   function open(){if(active||!canOpen())return;active=true;stopMovement();form.hidden=false;button.hidden=true;status.textContent='';unread=0;updateBadge();updateControls();renderLog();input.focus();}
   function reset(next=null){bubbles.clear();scene=next;history.length=0;self=null;roster=[];rosterKey='';peer='';channel='nearby';unread=0;picker.replaceChildren();updateBadge();if(active)close();updateControls();}
-  function accept(v){const ch=v.channel??'nearby',t=now();if(ch==='nearby'&&v.scene!==scene)return;
+  function accept(v){if(v.kind==='remove'){if(typeof v.messageId!=='string')return;for(const [id,list] of bubbles){const remaining=list.filter(b=>b.messageId!==v.messageId);if(remaining.length)bubbles.set(id,remaining);else bubbles.delete(id);}const index=history.findIndex(m=>m.messageId===v.messageId);if(index>=0){history.splice(index,1);if(active)renderLog();}return;}const ch=v.channel??'nearby',t=now();if(ch==='nearby'&&v.scene!==scene)return;
    if(v.kind==='typing'){if(ch!=='nearby')return;bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'typing',text:'',start:t,until:t+TYPING},t));return;}
    if(v.kind!=='message')return;
-   if(ch==='nearby')bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'message',text:v.text,style:normalizeStyle(v.style),start:t,until:t+TTL},t));
+   if(ch==='nearby')bubbles.set(v.sender,appendBubble(bubbles.get(v.sender),{kind:'message',messageId:v.messageId,text:v.text,style:normalizeStyle(v.style),start:t,until:t+TTL},t));
    history.push({...v,channel:ch,senderName:String(v.senderName||roster.find(a=>a.id===v.sender)?.name||'Oyuncu').slice(0,32)});if(history.length>100)history.shift();
    if(ch==='private'&&v.sender!==self&&!peer&&roster.some(a=>a.id===v.sender)){peer=v.sender;picker.value=peer;updateControls();}
    const shown=active&&ch===channel&&(ch!=='private'||(v.sender===self?v.target===peer:v.sender===peer));
