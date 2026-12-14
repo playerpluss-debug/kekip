@@ -144,6 +144,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  }
  function remove(id){cancelLoad(id);releaseRig(id);}
  function disposeParked(record){if(!record)return;record.walk?.dispose();disposeRig(record.rig);}
+ // A restored browser history entry can contain a stale account outfit.
+ function invalidateLocalLook(){if(disposed)return;remove('local');disposeParked(parkedLocal);parkedLocal=null;}
  function switchLocalCharacter(character){
   if(disposed)return false;
   character=character==='golge'?'golge':'gece';
@@ -378,5 +380,5 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,dispose,getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }
