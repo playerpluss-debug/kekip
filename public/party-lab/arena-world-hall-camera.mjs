@@ -1,10 +1,10 @@
 // Shared portrait camera: frame playable geometry, not the entire wide decorative room.
-export function fitPortraitFrame(points,{width,height,top,bottom,padding=12}){
+export function fitPortraitFrame(points,{width,height,top,bottom,left=0,right=width,padding=12}){
  const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x)),minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
- const usableWidth=Math.max(1,width-padding*2),usableHeight=Math.max(1,bottom-top-padding*2);
+ const usableWidth=Math.max(1,right-left-padding*2),usableHeight=Math.max(1,bottom-top-padding*2);
  const unitsPerPixel=Math.max((maxX-minX)/usableWidth,(maxY-minY)/usableHeight);
  const halfW=unitsPerPixel*width/2,halfH=unitsPerPixel*height/2;
- const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2-(1-(top+bottom)/height)*halfH;
+ const centerX=(minX+maxX)/2-((left+right)/width-1)*halfW,centerY=(minY+maxY)/2-(1-(top+bottom)/height)*halfH;
  return {left:centerX-halfW,right:centerX+halfW,bottom:centerY-halfH,top:centerY+halfH};
 }
 export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
@@ -19,17 +19,17 @@ export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
  function frame(renderer){renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),aspect=w/h,mobile=aspect<.85;
  if(mobile!==lastMode){layout(mobile);sample();lastMode=mobile;lastKey='';}
  host.dataset.cameraMode=mobile?'portrait':'desktop';
- if(!mobile){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
+ if(!mobile&&kind!=='color'){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
  const phase=host.dataset.phase,rect=renderer.domElement.getBoundingClientRect(),ratio=h/Math.max(1,rect.height);
  const info=host.querySelector('.reflex-info'),button=host.querySelector('#reflex-press');
- let top=0,bottom=h;
+ let top=0,bottom=h,left=0,right=w;
  if(phase!=='results'){
   if(kind==='reflex'){top=info?Math.max(0,(info.getBoundingClientRect().bottom-rect.top)*ratio):0;bottom=button?Math.min(h,(button.getBoundingClientRect().top-rect.top)*ratio):h;}
-  else {bottom=Math.min(h,(host.getBoundingClientRect().top-rect.top)*ratio);}
+  else if(mobile){bottom=Math.min(h,(host.getBoundingClientRect().top-rect.top)*ratio);}else{right=Math.min(w,(host.getBoundingClientRect().left-rect.left)*w/Math.max(1,rect.width));}
  }
  // Keep the stage visible even on extremely short displays.
- if(bottom-top<100){top=0;bottom=h;}
- const key=[w,h,Math.round(top),Math.round(bottom)].join(':');if(key!==lastKey){cached=fitPortraitFrame(points,{width:w,height:h,top,bottom});Object.assign(portrait,cached);portrait.updateProjectionMatrix();lastKey=key;}
+ if(bottom-top<100){top=0;bottom=h;}if(right-left<100){left=0;right=w;}
+ const key=[w,h,Math.round(top),Math.round(bottom),Math.round(left),Math.round(right)].join(':');if(key!==lastKey){cached=fitPortraitFrame(points,{width:w,height:h,top,bottom,left,right});Object.assign(portrait,cached);portrait.updateProjectionMatrix();lastKey=key;}
  return portrait;
  }
  return {frame};
