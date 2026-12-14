@@ -1,9 +1,9 @@
 /* KEKIP City butcher interior painter. Uses existing city actor renderer. */
 (function(root){'use strict';
  let assets=null,task=null,error=null;
- function prepare(){if(!task)task=import('./city-butcher-interior-sprites.mjs?v=1').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kasap',e);});return task;}
+ function prepare(){if(!task)task=import('./city-butcher-interior-sprites.mjs?v=2').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Kasap',e);});return task;}
  function status(){return assets?.status()||{phase:error?'failed':task?'loading':'idle',error};}
- function paint({g,P,W,zoom,p,actors,drawPlayer,drawRemote}){
+ function paint({g,P,W,zoom,p,actors,t=0,drawPlayer,drawRemote}){
   prepare();
   const poly=(pts,color)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=color;g.fill();};
   const top=(x,y,w,h,z,color)=>poly([P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)],color);
@@ -18,7 +18,8 @@
   for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){const a=bounds[i],b=bounds[j];if(a.x1-a.y0+.45<b.x0-b.y1||b.x1-b.y0+.45<a.x0-a.y1)continue;const ab=a.x1<=b.x0+.001||a.y1<=b.y0+.001,ba=b.x1<=a.x0+.001||b.y1<=a.y0+.001;if(ab===ba)continue;const from=ab?i:j,to=ab?j:i;edges[from].push(to);incoming[to]++;}
   const todo=new Set(entries.map((_,i)=>i)),byDepth=(i,j)=>entries[i].x+entries[i].y-entries[j].x-entries[j].y||i-j;
   while(todo.size){const i=[...todo].filter(i=>!incoming[i]).sort(byDepth)[0]??[...todo].sort(byDepth)[0];todo.delete(i);for(const j of edges[i])incoming[j]--;const o=entries[i];if(o.kind==='localActor'){drawPlayer();continue;}if(o.kind==='remoteActor'){drawRemote(o);continue;}
-   if(!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,(o.kind==='butcher-npc'?1.7:o.kind==='stock-shelf'?2.5:1.1)*tile,['#ae86ba','#674374','#593660']);
+   const blink=o.kind==='butcher-npc'&&t%4900>4740&&!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   if(!(blink&&draw(o.id+'-blink',o.x,o.y))&&!draw(o.id,o.x,o.y))solid(o.x-o.w/2,o.y-o.h/2,o.w,o.h,(o.kind==='butcher-npc'?1.7:o.kind==='stock-shelf'?2.5:1.1)*tile,['#ae86ba','#674374','#593660']);
   }
  }
  root.CityButcherInterior={paint,prepare,status};
