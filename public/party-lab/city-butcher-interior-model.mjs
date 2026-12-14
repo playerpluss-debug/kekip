@@ -1,3 +1,4 @@
+import {attachTradeNpcRig} from './city-trade-npc-rig.mjs?v=1';
 import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=1';
 /* KEKIP City butcher: concept 4, original geometry.
    Units match city-butcher-layout.js; X = city x, Z = city y.
@@ -60,11 +61,11 @@ export function createButcherInterior(T,layout){
  // Friendly chibi butcher; cached blink poses avoid a live renderer.
  for(const x of [-.16,.16]){ball(p,x,.11,.07,.15,.13,.22,m.black);box(p,x,.29,0,.21,.32,.22,m.iron);}
  ball(p,0,.63,0,.34,.38,.23,m.purple);box(p,0,.60,.20,.47,.49,.075,m.purpleLight);for(const x of [-.15,.15]){box(p,x,.90,.17,.085,.29,.055,m.gold);ball(p,x,.75,.26,.035,.035,.025,m.gold);}
- for(const x of [-.37,.37]){ball(p,x,.81,0,.14,.19,.15,m.white);ball(p,x,.59,.10,.105,.16,.11,m.skin);}
+ const arms=[];for(const x of [-.37,.37]){const a=group(p,x,.94,0);ball(a,0,-.13,0,.14,.19,.15,m.white);ball(a,0,-.35,.10,.105,.16,.11,m.skin);arms.push(a);}
  ball(p,0,1.25,0,.35,.33,.29,m.skin);ball(p,0,1.46,-.04,.35,.22,.30,m.hair);for(const x of [-.30,.30])ball(p,x,1.24,0,.09,.13,.085,m.skin);
  const eyes=[];for(const x of [-.115,.115]){const eye=group(p,x,1.28,.258);ball(eye,0,0,0,.065,.082,.045,m.white);ball(eye,0,0,.037,.031,.052,.020,m.black);const lid=box(eye,0,0,.052,.115,.018,.018,m.hair);lid.visible=false;eyes.push({eye,lid});const b=box(p,x,1.40,.258,.13,.032,.035,m.hair);b.rotation.z=x<0?-.12:.12;}p.userData.blink=closed=>{for(const {eye,lid} of eyes){eye.children[0].visible=!closed;eye.children[1].visible=!closed;lid.visible=closed;}};
  ball(p,0,1.20,.30,.07,.06,.08,m.skin);for(const x of [-.085,.085]){const b=ball(p,x,1.13,.27,.115,.045,.065,m.hair);b.rotation.z=x<0?-.20:.20;}
- cyl(p,0,1.53,0,.30,.14,m.white);ball(p,0,1.67,0,.34,.19,.30,m.white);break;
+ cyl(p,0,1.53,0,.30,.14,m.white);ball(p,0,1.67,0,.34,.19,.30,m.white);const prop=group(arms[1],0,-.43,.12);box(prop,0,-.04,.02,.065,.18,.07,m.woodDark);box(prop,.095,-.16,.02,.23,.16,.045,m.steel);attachTradeNpcRig(T,p,{kind:'butcher',arms,prop,blink:p.userData.blink});break;
  }
  case 'cutting-block':{cabinet(p,w-.12,d-.12,1.0);box(p,0,1.10,0,w-.08,.20,d-.08,m.woodLight);for(let j=0;j<7;j++)box(p,-w/2+.21+j*(w-.42)/6,1.207,0,.012,.012,d-.16,m.woodDark);fish(p,-.40,1.32,0,.3);fillet(p,.45,1.31,-.22);const cleaver=group(p,.62,1.23,.35);cleaver.rotation.y=-.6;box(cleaver,-.23,.05,0,.28,.07,.10,m.woodDark);box(cleaver,.10,.055,0,.43,.07,.27,m.steel);break;}
  case 'sink':{cabinet(p,w-.1,d-.1,.91);box(p,0,1.0,0,w-.05,.12,d-.05,m.steel);box(p,0,1.065,0,w*.69,.045,d*.65,m.iron);box(p,0,1.075,0,w*.56,.028,d*.49,m.steel);cyl(p,0,1.22,-d*.28,.07,.34,m.gold);box(p,0,1.39,-d*.16,.10,.08,.33,m.gold);cyl(p,0,1.34,.01,.05,.12,m.gold);break;}
