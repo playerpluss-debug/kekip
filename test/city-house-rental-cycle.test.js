@@ -25,11 +25,12 @@ function database(){
  return {query,connect:async()=>({query,release(){}}),advance:ms=>{now+=ms},archive,balances};
 }
 test('rental cycle keeps each tenant archive and rejects duplicate or stale actions',async()=>{
- const old=process.env.KEKIP_HOME_WEEKLY_PRICE_KC;process.env.KEKIP_HOME_WEEKLY_PRICE_KC='100';
+ const old=process.env.KEKIP_HOME_WEEKLY_PRICE_KC;delete process.env.KEKIP_HOME_WEEKLY_PRICE_KC;
  try{
  const db=database(),a={id:'a',username:'alice'},b={id:'b',username:'bob'},auth=x=>({reauthorize:async()=>x}),id='neighborhood-east-4';
- const rent=(x,n,h=id)=>leases.rent(db,x,{houseId:h,expectedPrice:100,requestId:String(n).padStart(32,'0')},auth(x));
- const first=await rent(a,1);assert.equal(db.balances.get('a'),900);await rent(a,1);assert.equal(db.balances.get('a'),900);
+ const rent=(x,n,h=id)=>leases.rent(db,x,{houseId:h,expectedPrice:250,requestId:String(n).padStart(32,'0')},auth(x));
+ assert.equal(leases.price(),250);await assert.rejects(leases.rent(db,a,{houseId:id,expectedPrice:100,requestId:'0'.repeat(32)},auth(a)),{status:409});assert.equal(db.balances.get('a'),1000);
+ const first=await rent(a,1);assert.equal(db.balances.get('a'),750);await rent(a,1);assert.equal(db.balances.get('a'),750);
  await assert.rejects(rent(b,2),{status:409});assert.equal(db.balances.get('b'),1000);await assert.rejects(rent(a,3,'house2'),{status:409});
  await homes.save(db,a,{houseId:id,username:a.username,leaseId:first.leaseId,revision:0,layout:homes.defaults([]),finishes:{...homes.DEFAULT_FINISHES,wall:'sage'}},auth(a));
  db.advance(604800001);assert.deepEqual(await homes.read(db,a,{houseId:id}),{houseId:id,unclaimed:true});
@@ -37,6 +38,8 @@ test('rental cycle keeps each tenant archive and rejects duplicate or stale acti
  await assert.rejects(homes.save(db,a,{houseId:id,username:a.username,leaseId:first.leaseId,revision:1,layout:homes.defaults([]),finishes:homes.DEFAULT_FINISHES},auth(a)),{status:403});
  await leases.release(db,b,{houseId:id,leaseId:second.leaseId},auth(b));
  const again=await rent(a,5);assert.equal((await homes.read(db,a,{houseId:id})).finishes.wall,'sage');assert.notEqual(again.leaseId,first.leaseId);
- const extended=await leases.rent(db,a,{houseId:id,leaseId:again.leaseId,expectedPrice:100,requestId:'6'.padStart(32,'0')},{...auth(a),extend:true});assert.equal(extended.endsAt-again.endsAt,604800000);assert.equal(db.balances.get('a'),700);
+ const extended=await leases.rent(db,a,{houseId:id,leaseId:again.leaseId,expectedPrice:250,requestId:'6'.padStart(32,'0')},{...auth(a),extend:true});assert.equal(extended.endsAt-again.endsAt,604800000);assert.equal(db.balances.get('a'),250);
+ db.balances.set('a',249);await assert.rejects(leases.rent(db,a,{houseId:id,leaseId:again.leaseId,expectedPrice:250,requestId:'7'.padStart(32,'0')},{...auth(a),extend:true}),{status:409});assert.equal(db.balances.get('a'),249);
  }finally{if(old===undefined)delete process.env.KEKIP_HOME_WEEKLY_PRICE_KC;else process.env.KEKIP_HOME_WEEKLY_PRICE_KC=old}
 });
+test('weekly price defaults to 250 KC; explicit zero or invalid settings fail closed',()=>{const old=process.env.KEKIP_HOME_WEEKLY_PRICE_KC;try{delete process.env.KEKIP_HOME_WEEKLY_PRICE_KC;assert.equal(leases.price(),250);for(const value of ['0','-1','abc','12.5']){process.env.KEKIP_HOME_WEEKLY_PRICE_KC=value;assert.equal(leases.price(),null)}process.env.KEKIP_HOME_WEEKLY_PRICE_KC='250';assert.equal(leases.price(),250)}finally{if(old===undefined)delete process.env.KEKIP_HOME_WEEKLY_PRICE_KC;else process.env.KEKIP_HOME_WEEKLY_PRICE_KC=old}});

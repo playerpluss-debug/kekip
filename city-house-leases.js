@@ -1,10 +1,10 @@
 'use strict';
 const crypto=require('node:crypto'),furniture=require('./home-furniture');
 const {HOUSE_IDS:IDS,houseName,validHouseId}=require('./public/party-lab/city-personal-home');
-const WEEK_HOURS=168;
+const WEEK_HOURS=168,DEFAULT_WEEKLY_PRICE_KC=250;
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 function checkId(id){if(!validHouseId(id))fail('Ev kimliği geçersiz.');return id}
-function price(){const n=Number(process.env.KEKIP_HOME_WEEKLY_PRICE_KC);return Number.isSafeInteger(n)&&n>0&&n<=1000000?n:null}
+function price(){const configured=process.env.KEKIP_HOME_WEEKLY_PRICE_KC;if(configured===undefined||configured.trim()==='')return DEFAULT_WEEKLY_PRICE_KC;const n=Number(configured);return Number.isSafeInteger(n)&&n>0&&n<=1000000?n:null}
 const SCHEMA=`
 CREATE TABLE IF NOT EXISTS kekip_city_house_leases (
  house_id text PRIMARY KEY, tenant_id text REFERENCES kekip_football_accounts(id) ON DELETE SET NULL,
@@ -57,4 +57,4 @@ async function save(db,a,b,{reauthorize}={}){const id=checkId(b?.houseId);if(b.u
  const q=await c.query('SELECT revision FROM kekip_city_house_archive WHERE house_id=$1 AND account_id=$2 FOR UPDATE',[id,a.id]);if((q.rows[0]?.revision??0)!==b.revision)fail('Ev başka bir oturumda değişti.',409);
  const next=b.revision+1;await c.query('INSERT INTO kekip_city_house_archive(house_id,account_id,revision,layout,finishes) VALUES($1,$2,$3,$4::jsonb,$5::jsonb) ON CONFLICT(house_id,account_id) DO UPDATE SET revision=EXCLUDED.revision,layout=EXCLUDED.layout,finishes=EXCLUDED.finishes,updated_at=now()',[id,a.id,next,JSON.stringify(layout),JSON.stringify(finishes)]);return {houseId:id,revision:next,layout,finishes};
  })}
-module.exports={SCHEMA,IDS,WEEK_HOURS,validHouseId,price,list,read,rent,release,save,activeLease};
+module.exports={SCHEMA,IDS,WEEK_HOURS,DEFAULT_WEEKLY_PRICE_KC,validHouseId,price,list,read,rent,release,save,activeLease};
