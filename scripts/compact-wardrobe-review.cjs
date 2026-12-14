@@ -81,6 +81,21 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>window.qa.controller.look.hair?.color==='silver');await page.waitForFunction(()=>!document.querySelector('#wardrobeApply').disabled);
   await page.locator('#wardrobeApply').click();await wardrobe.waitFor({state:'hidden'});
   const saved=await page.evaluate(()=>window.qa.saves[0]);assert.deepEqual(saved.look.hair,{style:'sideSweep',color:'silver'});
+  async function verifyCityReturn(expected,ch,groupName){
+   const result=await page.evaluate(async({expected,ch,groupName})=>{
+    const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=7');
+    window.qa.controller.dispose();
+    const calls=[];
+    const fetchImpl=async(url,options)=>{calls.push({url,method:options.method,body:JSON.parse(options.body),cache:options.cache});return {ok:true,json:async()=>({username:'qa',character:ch,saved:true,look:expected})}};
+    const control=await mountAccountCityLook(window.qa.actor,{fetchImpl,allowLocalHair:false});
+    if(!control)throw Error('Account city look not mounted');
+    window.qa.controller=control;
+    return {look:control.look,calls,hairMounted:!!window.qa.actor.model.getObjectByName(groupName)};
+   },{expected,ch,groupName});
+   assert.deepEqual(result.look,expected);assert.equal(result.hairMounted,true);
+   assert.deepEqual(result.calls,[{url:'/api/account/home-wardrobe-read',method:'POST',body:{character:ch},cache:'no-store'}]);
+  }
+  await verifyCityReturn(saved.look,'golge','Golge_HairCards_02');
   const account=require('../home-wardrobe.js');assert.deepEqual(account.cleanLook('golge',saved.look,['avatar.golge.hair.sideSweep']).hair,saved.look.hair);
   assert.throws(()=>account.cleanLook('golge',saved.look,[]),e=>e.status===403);
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
@@ -107,9 +122,10 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(account.cleanLook('gece',geceSaved.look,['avatar.gece.hair.bobNatural']).hair,geceSaved.look.hair);
   assert.throws(()=>account.cleanLook('gece',geceSaved.look,[]),e=>e.status===403);
   assert.throws(()=>account.cleanLook('golge',geceSaved.look,['avatar.gece.hair.bobNatural']));
+  await verifyCityReturn(geceSaved.look,'gece','gece_PreFitted_Hair');
   await page.evaluate(()=>{window.qa.controller.dispose();window.qa.actor.dispose()});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'compact-wardrobe',layouts,styleCards:4,dyeOptions:11,cancelVerified:true,savePayloadVerified:true,ownershipVerified:true,geceHairStylesTested:4,geceSaveVerified:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'compact-wardrobe',layouts,styleCards:4,dyeOptions:11,cancelVerified:true,savePayloadVerified:true,ownershipVerified:true,geceHairStylesTested:4,geceSaveVerified:true,cityReturnVerified:['gece','golge'],frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
