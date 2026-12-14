@@ -358,6 +358,7 @@ async function registrationAction(db,req,action,b){
 // Admin-only management. No password hashes, session tokens or career secrets are returned.
 async function adminAction(db,req,action,b,options){
  const actor=await requireAdmin(req,b,db);
+ if(action.startsWith('admin-city-event-'))return require('./city-events').admin(db,actor,action,b);
  if(action.startsWith('admin-city-')){if(!options.cityModeration)fail('City yönetimi kullanılamıyor.',503);return options.cityModeration(db,actor,action,b);}
  if(action==='admin-fashion-catalog')return require('./city-fashion-admin').snapshot();
  if(action==='admin-system-status'){
@@ -872,6 +873,7 @@ function attachAccounts(app,options={}){app.post(['/api/account/:action','/api/f
 if(['admin-registration-list','admin-registration-approve','admin-registration-reject'].includes(action))return res.json(await registrationAction(db,req,action,b));
 if(action==='admin-access-status')return res.json(adminAccessStatus(await getAccount(db,req)));
 if(action.startsWith('admin-'))return res.json(await adminAction(db,req,action,b,options));
+if(action==='city-event-status'){await requireAccount(db,req);return res.json(await require('./city-events').read(db));}
 if(action==='arena-daily'||action==='arena-daily-claim'){const a=await requireAccount(db,req),daily=require('./arena-daily');return res.json(action==='arena-daily'?await daily.list(db,a):await daily.claim(db,a,b,fail));}
 if(action==='arena-stats'){const a=await requireAccount(db,req);return res.json(await require('./arena-stats').readArenaStats(db,a));}
 if(['home-invites','home-invite-send','home-invite-accept','home-invite-decline','home-invite-revoke','home-visit'].includes(action)){const a=await requireAccount(db,req),visits=require('./home-visits');if(action==='home-invites')return res.json(await visits.list(db,a));if(action==='home-invite-send')return res.json(await visits.send(db,a,b,{reauthorize:c=>requireAccount(c,req)}));if(action==='home-visit')return res.json(await visits.visit(db,a,b));const result=await visits.respond(db,a,b,action.slice('home-invite-'.length));if(action==='home-invite-revoke')options.onHomeInviteRevoked?.(b.id);return res.json(result);}
