@@ -8059,7 +8059,7 @@ function paintIntegratedVegetation(o,t){
 // Load one cache on first visibility, then draw within the existing depth order.
 let butcherExteriorTask=null,butcherExterior=null,butcherExteriorError=null;
 function paintButcherShop(o){
- if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=3-depth').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
+ if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=4-heritage').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
  const q=P(o.x,o.y),facade=butcherExterior?.facades[o.facing];
  if(facade&&butcherExterior.draw(g,facade,q[0],q[1],o.modelScale,zoom))return;
  // A visible solid fallback prevents an invisible collision during loading or GPU failure.
@@ -8069,7 +8069,7 @@ function paintButcherShop(o){
 }
 let groceryExteriorTask=null,groceryExterior=null;
 function paintGroceryShop(o){
- if(!groceryExteriorTask)groceryExteriorTask=import('./city-grocery-facades.mjs?v=3-depth').then(async m=>({facades:await m.prepareGroceryFacades(),draw:m.drawGroceryFacade})).then(v=>{groceryExterior=v;}).catch(e=>console.warn('Bakkal dış cephesi yüklenemedi',e));
+ if(!groceryExteriorTask)groceryExteriorTask=import('./city-grocery-facades.mjs?v=4-heritage').then(async m=>({facades:await m.prepareGroceryFacades(),draw:m.drawGroceryFacade})).then(v=>{groceryExterior=v;}).catch(e=>console.warn('Bakkal dış cephesi yüklenemedi',e));
  const q=P(o.x,o.y),facade=groceryExterior?.facades[o.facing];
  if(facade&&groceryExterior.draw(g,facade,q[0],q[1],o.modelScale,zoom))return;
  furniturePrism({...o,z:110},0,['#78449c','#ead0bc','#b58da9']);

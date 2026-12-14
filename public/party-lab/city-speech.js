@@ -198,12 +198,12 @@
   function draw({g,project,local,remotes,self,zoom,width,height,dpr=1,t=now()}){
    for(const [id,list] of bubbles){const current=live(list,t);if(!current.length)bubbles.delete(id);else if(current.length!==list.length)bubbles.set(id,current);}
    if(!bubbles.size||!self)return;
-   const candidates=[{id:self,x:local.x,y:local.y},...remotes.filter(a=>a.state?.id).map(a=>({id:a.state.id,x:a.x,y:a.y}))].filter(a=>bubbles.has(a.id));
+   const candidates=[{id:self,x:local.x,y:local.y,anchor:local.speechAnchor},...remotes.filter(a=>a.state?.id).map(a=>({id:a.state.id,x:a.x,y:a.y,anchor:a.speechAnchor}))].filter(a=>bubbles.has(a.id));
    if(!candidates.length)return;
    g.save();g.setTransform(dpr,0,0,dpr,0,0);g.font='500 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
    const placed=[],reduced=reducedMotion();
    for(const a of candidates){
-    const [x,y]=project(a.x,a.y);if(x<-20||x>width+20||y<0||y>height+120)continue;
+    const anchored=a.anchor&&Number.isFinite(a.anchor.x)&&Number.isFinite(a.anchor.y);const [x,y]=anchored?[a.anchor.x,a.anchor.y]:project(a.x,a.y);if(x<-20||x>width+20||y<0||y>height+120)continue;
     const maxW=Math.max(40,Math.min(190,width-44));
     // Measure newest first, then pack older messages above it as one group.
     const items=bubbles.get(a.id).slice().reverse().map(b=>{
@@ -212,7 +212,7 @@
      const {lines,w,h}=b.measured;if(!lines.length)return null;return {b,lines,w,h};
     }).filter(Boolean);
     if(!items.length)continue;
-    const bottom=y-Math.max(78,(a.id===self?119:160)*zoom),gap=items.some(v=>premium(v.b.style))?15:5;
+    const bottom=anchored?y-Math.max(12,20*zoom):y-Math.max(78,(a.id===self?119:160)*zoom),gap=items.some(v=>premium(v.b.style))?15:5;
     const groupWidth=Math.max(...items.map(v=>v.w));
     const margin=items.some(v=>premium(v.b.style))?12:6,cx=Math.max(groupWidth/2+margin,Math.min(width-groupWidth/2-margin,x));
     let groupBottom=bottom;

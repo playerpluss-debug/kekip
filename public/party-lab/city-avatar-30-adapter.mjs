@@ -1,6 +1,11 @@
 // Opt-in motion bridge: consumes actual collision-resolved projected displacement.
 // Does not move the player, alter the world, or replace the renderer.
-import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose,idlePose} from './avatar30-motion.mjs?v=181';
+import {createMotionController,plantedFootSpeed,advanceYaw,bodyBalance,applyBodyBalance,applyTurnBalance,emotePose,idlePose,walkPose,runPose,seatedPose,WALK,RUN} from './avatar30-motion.mjs?v=181';
+export function remoteCityPose(mode,phase,time,seated=false,emote=null){
+ if(seated)return seatedPose(time);
+ if(emote)return emotePose(emote.age,emote.kind);
+ return mode==='walk'?walkPose(phase*WALK.cycle):mode==='run'?runPose(phase*RUN.cycle):idlePose(time);
+}
 export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75}={}){
  if(![height,depth,modelHeight].every(v=>Number.isFinite(v)&&v>0))throw new RangeError('Invalid city avatar scale');
  const motion=createMotionController();let yaw=0,target=0,previous={x:0,z:0},balance={pitch:0,roll:0},stationaryTurn=null;
@@ -71,5 +76,5 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   runningActive=runEligible;walkingActive=eligible;
   return {pose,yaw,mode,rate,speed,distance,mixamoTurn:stationaryTurn?{kind:stationaryTurn.kind,phase:stationaryTurn.time/stationaryTurn.duration}:null,phase:motion.gaitPhase,action:motion.action,...(runningProfile?{mixamoRunning:{active:runEligible,phase:runningPhase,rate:runEligible?runRate:0}}:{}),...(walkingProfile?{mixamoWalking:{active:eligible,phase:walkingPhase,rate:eligible?walkingRate:0}}:{}),animation:{mode:motion.mode,action:motion.action,time:motion.time,actionTime:motion.actionTime,gaitPhase:motion.gaitPhase,jumpVariant:motion.jumpVariant}};
  }
- return Object.freeze({advance,reset,emotePose,jump:motion.jump,setWalkingProfile,setRunningProfile,limitWalkingInput});
+ return Object.freeze({advance,reset,emotePose,remoteCityPose,jump:motion.jump,setWalkingProfile,setRunningProfile,limitWalkingInput});
 }

@@ -15,6 +15,16 @@
     const p=a.state,dx=p.x-a.x,dy=p.y-a.y,ox=a.x,oy=a.y;let snapped=false;
     if(Math.hypot(dx,dy)>1.5){if(world.free(p.x,p.y)){a.x=p.x;a.y=p.y;snapped=true;}}
     else if(k>0&&(dx!==0||dy!==0))world.move(a,dx*k,dy*k);
+    // Native pose clock is independent of interpolation speed and the legacy sprite's reversed angle.
+    const mode=['walk','run'].includes(p.mode)&&!p.seat&&!p.fishing&&!p.emote?p.mode:'idle';
+    const legacyYaw=Number.isFinite(p.avatar22?.angle)?-p.avatar22.angle:0;
+    const target=Number.isFinite(p.emote?.yaw)?p.emote.yaw:Number.isFinite(p.yaw)?p.yaw:legacyYaw;
+    const elapsed=Math.max(0,Math.min(.05,dt)),old=a.nativeMotion;
+    const delta=old?Math.atan2(Math.sin(target-old.yaw),Math.cos(target-old.yaw)):0;
+    const yaw=!old||snapped||p.emote?target:old.yaw+Math.sign(delta)*Math.min(Math.abs(delta),elapsed*14);
+    let phase=old?.phase??(Number(p.phase)||0);
+    if(mode!=='idle'){if(!old||snapped||old.mode==='idle')phase=Number(p.phase)||0;else phase=(phase+elapsed/(mode==='run'?.82:1.12))%1;}
+    a.nativeMotion={yaw,phase,mode,time:(old?.time??0)+elapsed,dt:elapsed};
     if(avatarAPI){const net=p.avatar22,valid=net&&['front','front-left','left','back-left','back','back-right','right','front-right'].includes(net.dir)&&[net.angle,net.phase,net.walk,net.run].every(Number.isFinite)&&net.phase>=0&&net.phase<1&&net.walk>=0&&net.run>=0&&net.walk+net.run<=1.000001;
      const start=!a.motion22||snapped;
      if(start)a.motion22=valid?{...net,mode:p.mode}:null;

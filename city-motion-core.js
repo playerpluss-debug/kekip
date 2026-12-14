@@ -46,7 +46,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(frameCache&&!scenes){scenes=new Map();frameCache.set(room,scenes);}
   let players=scenes?.get(scene);
   if(!players){
-   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,look3d:a.look3d,look3dRevision:a.look3dRevision,...(a.seat?{seat:a.seat}:{}),...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
+   players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,yaw:a.yaw,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,look3d:a.look3d,look3dRevision:a.look3dRevision,...(a.seat?{seat:a.seat}:{}),...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,yaw:a.emote.yaw,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
    scenes?.set(scene,players);
   }
   return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster:[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}))};
@@ -60,7 +60,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   const occupied=[...(room?.values()||[])].filter(a=>a.regions.current==='city');
   const spot=restored?{x:restored.x,y:restored.y}:spawn.find(q=>!occupied.some(a=>Math.hypot(a.x-q.x,a.y-q.y)<.5))||spawn[0];
   if(!spot)throw Error('Şehir başlangıç noktası bulunamadı.');
-  const p={id,account,key,scope,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0,look3d:options.look3d??null,look3dRevision:0};
+  const p={id,account,key,scope,name:String(name||'Oyuncu').slice(0,32),character:character==='golge'?'golge':'gece',regions,...spot,seq:-1,seen:now(),last:-Infinity,input:{x:0,y:0,run:false},dir:'front',yaw:Number.isFinite(restored?.yaw)?restored.yaw:0,mode:'idle',phase:0,avatar22:null,look22:sanitizeLook(character==='golge'?'golge':'gece',selection),lookRevision:0,look3d:options.look3d??null,look3dRevision:0};
   if(!room){room=new Map();rooms.set(key,room);}
   room.set(id,p);members.set(id,p);accounts.set(account,id);return view(id);
  }
@@ -98,7 +98,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
  function emote(id,kind){
   const p=members.get(id),t=now();
   if(!p||roomFor(p.account,p.scope)!==p.key||!Object.hasOwn(EMOTES,kind)||p.fishing||p.seat||(p.emote&&p.emote.until>t)||p.mode!=='idle'||p.input.x||p.input.y||t-(p.lastEmote??-Infinity)<800)return false;
-  p.lastEmote=t;p.emote={kind,since:t,until:t+EMOTES[kind]};return true;
+  p.lastEmote=t;p.emote={kind,yaw:p.yaw,since:t,until:t+EMOTES[kind]};return true;
  }
  function fishingPosition(account){const p=members.get(accounts.get(account));return p&&roomFor(account,p.scope)===p.key?{id:p.id,scene:p.regions.current,x:p.x,y:p.y,fishingId:p.fishing?.id??null}:null;}
  function beginFishing(account,id,target,rod,ttl=60000){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.regions.current!=='city'||p.fishing||p.seat)return false;const actual=World.fishingShoreTarget(p);if(!actual||actual.waterBody!==target.waterBody)return false;p.emote=null;p.input={x:0,y:0,run:false};p.mode='idle';p.fishing={id,phase:rod?'cast':'preparing',since:now(),until:now()+ttl,direction:actual.direction,cast:actual.cast,rod:rod||'bamboo_rod'};return true;}
@@ -150,8 +150,10 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    p.avatar22=Avatar22.advance(p.avatar22,{dx:b.x-a.x,dy:b.y-a.y,dt,run});
    if(d>=1e-6){
     const sx=dx-dy,sy=dx+dy;
+    // Match the native 3D city adapter: positive screen X, depth .28.
+    const target=Math.atan2(b.x-a.x,(b.y-a.y)/.28),delta=Math.atan2(Math.sin(target-p.yaw),Math.cos(target-p.yaw));p.yaw+=Math.sign(delta)*Math.min(Math.abs(delta),10*dt);p.yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
     p.dir=Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'front':'back';
-    p.phase=(p.phase+d*(run?1.47/SPEED.run:.945/SPEED.walk))%1;
+    p.phase=(p.phase+dt*(run?1/.82:1/1.12)*Math.min(1,d/(speed*dt)))%1;
     if(p.regions.advance(p,t,true)){p.mode='idle';p.phase=0;p.avatar22=null;}
    }
   }
