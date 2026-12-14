@@ -1,4 +1,4 @@
-import {createGlassHall} from './arena-world-glass.mjs?v=4';
+import {createGlassHall} from './arena-world-glass.mjs?v=5';
 import {createLuckHall} from './arena-world-luck.mjs?v=4';
 import {createTimingHall} from './arena-world-timing.mjs?v=2';
 import {createLengthHall} from './arena-world-length.mjs?v=3';
@@ -15,7 +15,7 @@ import {addKingdomScenery} from './arena-world-scenery.mjs?v=8';
 import {createKingdomArchitecture,buildingLevels} from './arena-world-architecture.mjs?v=2';
 import {createSettlementFrontages} from './arena-world-settlements.mjs?v=2';
 const $=id=>document.getElementById(id),view=$('view'),status=$('status');
-const audit=window.arenaWorldAudit={...mapMeta,revision:'glass-43',loadedAssets:[],failedAssets:[],ready:false,selected:1};
+const audit=window.arenaWorldAudit={...mapMeta,revision:'glass-44',loadedAssets:[],failedAssets:[],ready:false,selected:1};
 const scene=new T.Scene();scene.background=new T.Color('#9c87c2');scene.fog=new T.FogExp2('#9c87c2',.0026);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.append(renderer.domElement);
 const camera=new T.PerspectiveCamera(39,1,.1,400),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=20;controls.maxDistance=260;controls.minPolarAngle=.20;controls.maxPolarAngle=1.20;
