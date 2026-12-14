@@ -31,6 +31,8 @@ test('production catalog contains all 38 products and no purchasable entries',as
  assert.equal(products.filter(p=>p.character==='golge').length,17);
  assert.ok(products.every(p=>!shop.canSell(p,true)));
  const db=fake({owned:[item.id,'avatar.gece.hair.longNatural','legacy']}),result=await shop.list(db.db,account,'golge',{saleEnabled:true});
+ assert.ok(result.catalog.every(p=>Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&!p.saleEnabled));
+ await assert.rejects(shop.buy(db.db,account,{...input,expectedPrice:180},{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===409);
  assert.equal(result.saleEnabled,false);assert.deepEqual(result.owned,[item.id]);assert.equal(result.catalog.length,17);
 });
 test('even with gate enabled, unapproved, unpriced or unsupported hair cannot be sold',()=>{
@@ -52,11 +54,11 @@ test('insufficient balance, blocked account, changed session or ledger failure r
  }
 });
 
-test('price proposal covers exactly the current catalog without activating any price',async()=>{
+test('balanced configured prices and visual approvals do not activate any sale',async()=>{
  const draft=require('../city-fashion-price-proposal.json'),products=await shop.catalog();
- assert.equal(draft.status,'proposal-only');assert.equal(draft.salesEnabled,false);
+ assert.equal(draft.status,'prices-set-sales-closed');assert.equal(draft.salesEnabled,false);
  assert.deepEqual(Object.keys(draft.prices).sort(),products.map(p=>p.id).sort());
- for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,null);assert.equal(p.saleEnabled,false);}
+ for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,draft.prices[p.id]);assert.equal(p.saleEnabled,false);assert.equal(p.visualApproved,!!p.collection||['avatar.golge.hair.shortCurls','avatar.golge.hair.naturalLayers'].includes(p.id));}
 });
 
 test('a purchased 3D item is immediately available in account wardrobe and saved look is restored',async()=>{
