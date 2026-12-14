@@ -1,15 +1,14 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 54,
+  "iteration": 56,
   "scope": [
-    "separate 52 face choices from 38 priced fashion products; 6 original defaults, 46 potential cosmetic variants",
-    "character-scoped entitlement validation and backward compatible optional face field",
-    "owned face fitting tab with close-up preview and original reset",
-    "account face mounts alongside outfits for both characters and suppresses duplicate local preview",
-    "synthetic ownership, save and city return; no pricing, grants or sales changes"
+    "separate City reward systems from cosmetic roadmap",
+    "real model face cards generated for current page with one reusable turntable and in-session cache",
+    "free original face options always accessible in wardrobe",
+    "preserve 38 fashion items, prices and locked sales"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "compact-wardrobe",
+  "reviewMode": "fashion-shop",
   "thirdStyleVisualApproval": true
 }
