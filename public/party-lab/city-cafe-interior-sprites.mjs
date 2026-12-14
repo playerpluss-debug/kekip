@@ -1,5 +1,6 @@
+import {tradeLighting} from './city-trade-interior-finish.mjs?v=1';
 /* Cache original cafe geometry as separate room/fixture sprites, once per visit lifecycle. */
-import {createCafeInterior} from './city-cafe-interior-model.mjs?v=1';
+import {createCafeInterior} from './city-cafe-interior-model.mjs?v=3-finish';
 const sprites=new Map();let task=null,phase='idle',error=null;
 export function status(){return {phase,error,ready:sprites.size};}
 export function prepare(){if(!task){phase='loading';task=build().then(()=>{phase='ready';}).catch(e=>{phase='failed';error=String(e.message||e);sprites.clear();console.warn('Kafeterya 3D',e);});}return task;}
@@ -8,8 +9,8 @@ async function build(){
  const layout=globalThis.CityCafeLayout;if(!layout)throw Error('Kafeterya yerleşimi bulunamadı.');
  const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});let model;
  try{
- r.setPixelRatio(1);r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
- const scene=new T.Scene();scene.add(new T.HemisphereLight(0xf4e3ff,0x71517f,2));const sun=new T.DirectionalLight(0xffe2c6,3);sun.position.set(7,12,8);scene.add(sun);const fill=new T.DirectionalLight(0xbfa7ff,.8);fill.position.set(-6,5,-4);scene.add(fill);
+ r.setPixelRatio(1);r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;const light=tradeLighting('cafe');r.toneMappingExposure=light.exposure;
+ const scene=new T.Scene();scene.add(new T.HemisphereLight(light.sky,light.ground,light.ambient));const sun=new T.DirectionalLight(light.key,light.power);sun.position.set(7,12,8);scene.add(sun);const fill=new T.DirectionalLight(light.fill,light.fillPower);fill.position.set(-6,5,-4);scene.add(fill);
  model=createCafeInterior(T,layout);
  function bake(id,group,anchor,ppu){
   scene.add(group);scene.updateMatrixWorld(true);
@@ -27,7 +28,7 @@ async function build(){
  bake('room',model.room,new T.Vector3(0,0,0),48);
  for(const o of layout.objects){const fixture=model.fixtures.get(o.id),anchor=new T.Vector3(o.x,0,o.y);bake(o.id,fixture,anchor,64);if(o.kind==='grocer'&&fixture.userData.blink){fixture.userData.blink(true);bake(o.id+'-blink',fixture,anchor,64);fixture.userData.blink(false);}await new Promise(resolve=>setTimeout(resolve,0));}
  }finally{
- const gs=new Set(),ms=new Set();model?.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);});for(const g of gs)g.dispose();for(const m of ms)m.dispose();r.dispose();r.forceContextLoss();
+ const gs=new Set(),ms=new Set();model?.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);});for(const g of gs)g.dispose();const textures=new Set();for(const m of ms){if(m.map)textures.add(m.map);m.dispose();}for(const texture of textures)texture.dispose();r.dispose();r.forceContextLoss();
  }
 }
 export function drawSprite(g,id,x,y,zoom,tile){const s=sprites.get(id);if(!s)return false;const k=zoom*tile*Math.SQRT2/s.ppu;g.drawImage(s.canvas,x-s.ax*k,y-s.ay*k,s.canvas.width*k,s.canvas.height*k);return true;}
