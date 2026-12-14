@@ -2,6 +2,7 @@
 import {resolvePremiumGarment} from './avatar-premium-garment-resolver.mjs?v=1';
 import {measureHead,measureEarAttachments} from './avatar-head-measurements.mjs?v=2';
 import {mountAviatorLimbs} from './avatar-aviator-limbs.mjs?v=1';
+import {mountCollectionSkinShell} from './avatar-collection-skin-shell.mjs?v=1';
 export const DRAFTS=Object.freeze({
  rose:Object.freeze({character:'gece',label:'Gül Bahçesi',hair:'longNatural',slots:Object.freeze(['top','skirt','shoes','clip','earrings','neck'])}),
  aviator:Object.freeze({character:'golge',label:'Kuzey Pilotu',hair:'naturalLayers',slots:Object.freeze(['top','bottom','shoes','glasses','neck','gloves'])})
@@ -46,10 +47,10 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
   mesh.geometry=g;mesh.material=material;restores.push(()=>{if(mesh.geometry===g)mesh.geometry=old;if(mesh.material===material)mesh.material=oldMat;});
  }
  function skirt(){
-  const pants=resolvePremiumGarment(model,'Pants_continuous_hips_legs'),source=pants.geometry;source.computeBoundingBox();const b=source.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis'),vertices=source.getAttribute('position'),skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');if(pelvis<0)throw Error('Missing skirt pelvis');
+  const pants=resolvePremiumGarment(model,'Pants_continuous_hips_legs');const originalMaterial=pants.material;const ivory=mat(0xead8c9,.85);pants.material=ivory;restores.push(()=>{if(pants.material===ivory)pants.material=originalMaterial;});const source=pants.geometry;source.computeBoundingBox();const b=source.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis'),vertices=source.getAttribute('position'),skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');if(pelvis<0)throw Error('Missing skirt pelvis');
   for(let layer=0;layer<2;layer++){
-   const pos=[],colors=[],joints=[],weights=[],indices=[],rings=18,seg=72,waist=b.max.y-s.y*.045,len=s.y*(layer?.49:.42);
-   for(let j=0;j<=rings;j++)for(let k=0;k<=seg;k++){const t=j/rings,a=k/seg*Math.PI*2,fold=Math.cos(a*10),flare=1+.47*t*t+(layer?0:.06);
+   const pos=[],colors=[],joints=[],weights=[],indices=[],rings=18,seg=72,waist=b.max.y-s.y*.045,len=s.y*(layer?.66:.59);
+   for(let j=0;j<=rings;j++)for(let k=0;k<=seg;k++){const t=j/rings,a=k/seg*Math.PI*2,fold=Math.cos(a*10),flare=1+.59*t*t+(layer?0:.065);
     const rx=s.x*.53*flare*(1+.08*t*fold),rz=s.z*.57*flare*(1+.08*t*fold);
     pos.push(c.x+rx*Math.cos(a),waist-len*t-s.y*.035*Math.sin(a)*t*t,c.z+rz*Math.sin(a));
     const color=(layer?palette[0]:palette[2]).clone();color.lerp(layer?palette[1]:palette[3],Math.max(.16*t*(1+fold),j===rings?.65:0));
@@ -83,5 +84,5 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
   add(root,new T.TubeGeometry(curve,48,rose?s.y*.009:s.y*.055,10,true),rose?metal:cream);
   if(rose)flower(root,c.x,y-s.y*.075,c.z+rz,s.y*.034);else{const tail=add(root,new T.BoxGeometry(s.x*.11,s.y*.28,s.z*.075),cream,c.x+s.x*.045,y-s.y*.14,c.z+rz);tail.rotation.z=-.13;}
  }
- try{if(slots.includes('top'))garment(rose?'Top_continuous_sleeves':'Base_tee','top');if(slots.includes('bottom'))garment('Base_shorts','bottom');if(slots.includes('shoes'))for(const name of rose?['Shoe_L','Shoe_R']:['L_shoe','R_shoe'])garment(name,'shoe');if(slots.includes('skirt'))skirt();if(slots.some(s=>['clip','earrings','glasses'].includes(s)))headAccessories();if(slots.includes('neck'))neck();if(!rose&&slots.some(s=>['bottom','shoes','gloves'].includes(s)))extras.push(mountAviatorLimbs(T,model,{trousers:slots.includes('bottom'),boots:slots.includes('shoes'),gloves:slots.includes('gloves')}));return {dispose};}catch(e){dispose();throw e;}
+ try{if(slots.includes('top'))garment(rose?'Top_continuous_sleeves':'Base_tee','top');if(slots.includes('bottom'))garment('Base_shorts','bottom');if(slots.includes('shoes'))for(const name of rose?['Shoe_L','Shoe_R']:['L_shoe','R_shoe'])garment(name,'shoe');if(slots.includes('skirt'))skirt();if(slots.some(s=>['clip','earrings','glasses'].includes(s)))headAccessories();if(slots.includes('neck'))neck();if(slots.includes('top')||(!rose&&slots.includes('bottom')))extras.push(mountCollectionSkinShell(T,model,ch,{sleeves:slots.includes('top'),trousers:!rose&&slots.includes('bottom')}));if(!rose&&slots.some(s=>['bottom','shoes','gloves'].includes(s)))extras.push(mountAviatorLimbs(T,model,{trousers:slots.includes('bottom'),boots:slots.includes('shoes'),gloves:slots.includes('gloves')}));return {dispose};}catch(e){dispose();throw e;}
 }
