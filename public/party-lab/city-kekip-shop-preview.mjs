@@ -49,6 +49,12 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
   async function selectProduct(id,variant='hat'){
    check();productControl?.dispose();productControl=null;lastAngle=NaN;faceClose=false;
    if(!id)return;
+   if(id.startsWith('draft.set.')){
+    const [{DRAFTS,mountCollectionDraft},{mountCityHair}]=await Promise.all([import('./avatar-new-collection-drafts.mjs?v=1'),import('./city-hair-selection.mjs?v=9')]);check();
+    const key=id.slice('draft.set.'.length),spec=DRAFTS[key];if(spec?.character!==character)throw Error('Taslak bu karaktere ait değil.');
+    const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:spec.hair,color:'original',fit:[1,1,1,0,0]}});if(!hair)throw Error('Taslak saçı yüklenemedi.');
+    let outfit;try{check();outfit=mountCollectionDraft(T,actor.model,character,key,variant==='hat'?spec.slots:[variant]);check();productControl={dispose(){try{outfit.dispose();}finally{hair.dispose();}}};return;}catch(e){outfit?.dispose();hair.dispose();throw e;}
+   }
    if(id.startsWith('preview.set.')){
     const [{collectionPreviewLook},{mountCityHair},{mountWardrobeLook}]=await Promise.all([import('./avatar-collection-preview.mjs?v=1'),import('./city-hair-selection.mjs?v=9'),import('./avatar-premium-wardrobe.mjs?v=40-clips')]);check();
     const look=collectionPreviewLook(id,variant);if(look.character!==character)throw Error('Set bu karaktere uygun değil.');
