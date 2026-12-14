@@ -56,7 +56,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
    try{
-    const {createHomeLook}=await import('./home-wardrobe.mjs?v=13-clips');
+    const {createHomeLook}=await import('./home-wardrobe.mjs?v=14-face');
     if(!alive())return false;
     const control=await createHomeLook(T,rig,{look:remoteLooks.get(id).look});
     if(!alive()){control.dispose();return false;}
@@ -64,7 +64,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     stats.remoteLookMounts=(stats.remoteLookMounts||0)+1;
    }catch(error){if(alive()){stats.remoteLookError=String(error);console.warn('Remote city outfit unavailable',error);}}
   }
-  if(id==='local'&&typeof localFaceFactory==='function'&&alive()){
+  if(id==='local'&&typeof localFaceFactory==='function'&&alive()&&!rig.cityClothing?.look?.face){
    try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}
   }
   if(id==='local'&&typeof localHairFactory==='function'&&alive()){
