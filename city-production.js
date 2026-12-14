@@ -4,7 +4,7 @@
 const {randomUUID}=require('node:crypto');
 const {ensureFishingSchema}=require('./city-fishing-book');
 const {ensureInventorySchema,grantInventoryItem,requireInventorySpace}=require('./city-inventory');
-const {groceryQuote,sliceProduct,slicePricing}=require('./city-production-catalog');
+const {MATERIALS,groceryQuote,sliceProduct,slicePricing}=require('./city-production-catalog');
 const schemas=new WeakMap();
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const validRequest=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
@@ -89,14 +89,23 @@ async function quoteButcher(db,id,{limit=24,offset=0,enabled=false}={}){
  const q=await require('./city-fish-sales').quoteFishSales(db,id,{limit,offset,enabled});
  return {...q,items:q.items.map(f=>({...f,...slicePricing(f.price)}))};
 }
+async function quoteGrocery(db,id,enabled=false){
+ await ensureInventorySchema(db);
+ const [wallet,owned]=await Promise.all([balance(db,id),db.query("SELECT item_key AS key,coalesce(sum(quantity),0) AS quantity FROM kekip_city_inventory WHERE account_id=$1 AND category='material' AND quantity>0 GROUP BY item_key",[id])]);
+ const counts=new Map(owned.rows.map(r=>[r.key,Number(r.quantity)]));
+ return {enabled,balance:wallet,items:Object.values(MATERIALS).map(item=>({...item,owned:counts.get(item.key)||0}))};
+}
 function attachCityProduction(app,accounts,{city}={}){
  const enabled=()=>process.env.KEKIP_FISHING_REWARDS_ENABLED==='true'&&process.env.KEKIP_FISHING_SALES_ENABLED==='true';
- function guard(id,req){
+ function guard(id,req,shop){
   const pos=city?.fishingPosition(id,accounts.sessionToken(req));
-  if(!pos||pos.denied||pos.scene!=='butcher-interior'||Math.hypot(pos.x-8,pos.y-6.55)>1.25)fail('Kasap tezgâhına yaklaş ve şehir bağlantını açık tut.',403);
+  const station=shop==='grocery'?{scene:'grocery-interior',x:8,y:5.4,label:'Bakkal kasasına'}:{scene:'butcher-interior',x:8,y:6.55,label:'Kasap tezgâhına'};
+  if(!pos||pos.denied||pos.scene!==station.scene||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)||Math.hypot(pos.x-station.x,pos.y-station.y)>1.25)fail(station.label+' yaklaş ve şehir bağlantını açık tut.',403);
  }
- const handle=fn=>async(req,res)=>{try{res.set('Cache-Control','no-store');if(req.method==='POST')accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);guard(a.id,req);res.json(await fn(db,a.id,req));}catch(e){if(!e.status)console.warn('City production',e.message);res.status(e.status||503).json({error:e.status?e.message:'Kasap işlemi şu anda yapılamıyor.'});}};
+ const handle=(fn,shop='butcher')=>async(req,res)=>{try{res.set('Cache-Control','no-store');if(req.method==='POST')accounts.safeRequest(req);const db=await accounts.database(),a=await accounts.requireAccount(db,req);guard(a.id,req,shop);res.json(await fn(db,a.id,req));}catch(e){if(!e.status)console.warn('City production',e.message);res.status(e.status||503).json({error:e.status?e.message:'Üretim işlemi şu anda yapılamıyor.'});}};
  app.get('/api/city/production/butcher',handle((db,id,req)=>quoteButcher(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(90,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0))})));
  app.post('/api/city/production/butcher',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık işleme henüz etkin değil.',503);return sliceFish(db,id,req.body);}));
+ app.get('/api/city/production/grocery',handle((db,id)=>quoteGrocery(db,id,enabled()),'grocery'));
+ app.post('/api/city/production/grocery',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Bakkal alışverişi henüz etkin değil.',503);return buyGrocery(db,id,req.body);},'grocery'));
 }
-module.exports={ensureProductionSchema,buyGrocery,sliceFish,quoteButcher,attachCityProduction};
+module.exports={ensureProductionSchema,buyGrocery,sliceFish,quoteButcher,quoteGrocery,attachCityProduction};
