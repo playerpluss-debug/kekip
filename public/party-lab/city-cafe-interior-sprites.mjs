@@ -1,6 +1,7 @@
+import {NPC_POSE_COUNTS} from './city-trade-npc-rig.mjs?v=1';
 import {tradeLighting} from './city-trade-interior-finish.mjs?v=1';
 /* Cache original cafe geometry as separate room/fixture sprites, once per visit lifecycle. */
-import {createCafeInterior} from './city-cafe-interior-model.mjs?v=3-finish';
+import {createCafeInterior} from './city-cafe-interior-model.mjs?v=4-npc';
 const sprites=new Map();let task=null,phase='idle',error=null;
 export function status(){return {phase,error,ready:sprites.size};}
 export function prepare(){if(!task){phase='loading';task=build().then(()=>{phase='ready';}).catch(e=>{phase='failed';error=String(e.message||e);sprites.clear();console.warn('Kafeterya 3D',e);});}return task;}
@@ -26,7 +27,11 @@ async function build(){
   group.removeFromParent();model.root.add(group);
  }
  bake('room',model.room,new T.Vector3(0,0,0),48);
- for(const o of layout.objects){const fixture=model.fixtures.get(o.id),anchor=new T.Vector3(o.x,0,o.y);bake(o.id,fixture,anchor,64);if(o.kind==='grocer'&&fixture.userData.blink){fixture.userData.blink(true);bake(o.id+'-blink',fixture,anchor,64);fixture.userData.blink(false);}await new Promise(resolve=>setTimeout(resolve,0));}
+ for(const o of layout.objects){const fixture=model.fixtures.get(o.id),anchor=new T.Vector3(o.x,0,o.y);bake(o.id,fixture,anchor,64);if(o.kind==='grocer'&&fixture.userData.blink){fixture.userData.blink(true);bake(o.id+'-blink',fixture,anchor,64);fixture.userData.blink(false);}
+ if(fixture.userData.pose){
+  try{for(const [name,count] of Object.entries(NPC_POSE_COUNTS)){for(let i=0;i<count;i++){fixture.userData.pose(name,i);bake(o.id+'-'+name+'-'+i,fixture,anchor,64);}await new Promise(resolve=>setTimeout(resolve,0));}}
+  finally{fixture.userData.pose('idle',0);}
+ }await new Promise(resolve=>setTimeout(resolve,0));}
  }finally{
  const gs=new Set(),ms=new Set();model?.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);});for(const g of gs)g.dispose();const textures=new Set();for(const m of ms){if(m.map)textures.add(m.map);m.dispose();}for(const texture of textures)texture.dispose();r.dispose();r.forceContextLoss();
  }
