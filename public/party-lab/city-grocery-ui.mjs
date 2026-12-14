@@ -1,3 +1,4 @@
+import {createRecipeBook} from './city-recipe-book.mjs?v=1';
 /* KEKIP Bakkal — server-priced purchase dialog. */
 import {cityItemIcon} from './city-item-icons.mjs?v=2-grocery';
 const node=(tag,cls,txt)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(txt!=null)o.textContent=txt;return o;};
@@ -15,8 +16,12 @@ export function createGroceryUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},r
  const head=node('div','gr-head'),title=node('div'),wallet=node('div','gr-wallet','— KC'),close=button('Kapat',()=>{if(!busy)d.close();});title.append(node('div','gr-muted','KEKIP CITY · MUTFAK'),node('h2','','Mahalle bakkalı'));head.append(title,wallet,close);
  const state=node('div','gr-state');state.setAttribute('role','status');state.setAttribute('aria-live','polite');const grid=node('div','gr-grid'),list=node('div','gr-items'),panel=node('div','gr-panel');grid.append(list,panel);d.append(head,state,grid);document.body.append(d);
  let quote=null,selected=null,qty=1,confirm=false,busy=false,loading=false,seq=0,pending=null;
+ const book=createRecipeBook({mode:'grocery',onIngredient:(id,n)=>{selected=id;qty=Math.max(1,Math.min(100,n));confirm=false;switchBook(false);void load('Eksik malzeme seçildi. Satın almayı onaylayabilirsin.');}}),bookToggle=button('Tarif Kitabı',()=>{if(!busy&&!pending)switchBook(book.root.hidden);});
+ bookToggle.setAttribute('aria-pressed','false');head.insertBefore(bookToggle,close);d.append(book.root);
+ function switchBook(show){if(show&&(busy||pending))return;grid.style.display=show?'none':'';state.style.display=show?'none':'';bookToggle.textContent=show?'Alışverişe dön':'Tarif Kitabı';bookToggle.setAttribute('aria-pressed',String(show));if(show)void book.show();else book.hide();}
+
  function icon(key){const o=node('div','gr-icon'),src=cityItemIcon(key);if(src){const i=node('img');i.src=src;i.alt='';o.append(i);}else o.textContent=emoji[key]||'◇';return o;}
- function render(){wallet.textContent=quote?fmt(quote.balance)+' KC':'— KC';list.replaceChildren();panel.replaceChildren();close.disabled=busy;
+ function render(){wallet.textContent=quote?fmt(quote.balance)+' KC':'— KC';list.replaceChildren();panel.replaceChildren();close.disabled=busy;bookToggle.disabled=busy||!!pending;
  for(const item of quote?.items||[]){const b=button('',()=>{selected=item.key;qty=1;confirm=false;render();});b.className='gr-item';b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(selected===item.key));const info=node('div');info.append(node('strong','',item.name),node('div','gr-muted',fmt(item.price)+' KC · '+fmt(item.owned)+' sende'));b.append(icon(item.key),info);list.append(b);}
  const item=quote?.items?.find(x=>x.key===selected);if(!item){panel.append(node('p','gr-muted',loading?'Ürünler yükleniyor…':'Bir malzeme seç.'),button('Yenile',()=>load()));return;}
  panel.append(icon(item.key),node('strong','',item.name));const total=item.price*qty;
@@ -27,6 +32,6 @@ export function createGroceryUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{},r
  }
  async function load(message=''){if(busy)return;const token=++seq;loading=true;state.textContent='Ürünler yükleniyor…';render();try{const v=await request('/api/city/production/grocery');if(token!==seq||!d.open)return;quote=v;if(!v.items.some(x=>x.key===selected))selected=v.items[0]?.key||null;state.textContent=message||(!v.enabled?'Bakkal alışverişi henüz etkin değil.':'Yemek malzemelerini seç.');}catch(e){if(token===seq)state.textContent=e.message;}finally{if(token===seq){loading=false;render();}}}
  async function purchase(item){if(busy||!d.open)return;busy=true;confirm=false;if(!pending)pending={requestId:crypto.randomUUID(),key:item.key,quantity:qty,expectedTotal:qty*item.price};render();state.textContent='Satın alma işleniyor…';try{const result=await request('/api/city/production/grocery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)});if(!result.ok)throw Error('İşlem doğrulanamadı.');pending=null;busy=false;qty=1;await load('Malzemeler envanterine eklendi.');}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render();}}
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{seq++;loading=false;onClose();});
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{switchBook(false);seq++;loading=false;onClose();});
  return {open(){if(d.open||busy||!canOpen())return false;if(!pending){selected=null;qty=1;confirm=false;quote=null;}d.showModal();onOpen();void load();return true;},get isOpen(){return d.open;}};
 }
