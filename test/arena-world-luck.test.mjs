@@ -36,3 +36,14 @@ test('board ranking rejects invalid elimination order and settles exactly once',
  const rank=[{slot:0,rank:1,status:'winner',eliminatedTurn:null},{slot:1,rank:2,status:'red',eliminatedTurn:5},{slot:2,rank:3,status:'timeout',eliminatedTurn:2}];
  assert.equal(m.completeLuck(1,[rank[0],rank[1],{...rank[2],eliminatedTurn:6}]),false);assert.equal(m.completeLuck(1,rank),true);assert.equal(m.completeLuck(1,rank),false);assert.equal(m.snapshot().round,2);assert.equal(m.snapshot().lastMiniGame.kind,'luck');assert.deepEqual(m.snapshot().economy.players.map(p=>p.cash),[660,645,630]);
 });
+
+test('local luck pose clock starts on the first rendered frame and samples a skipped reaction',async()=>{
+ const {createLuckVisualClock}=await import('../public/party-lab/arena-world-luck-reactions.mjs');
+ const clock=createLuckVisualClock();
+ assert.equal(clock.sample(80000,'reveal'),16);
+ assert.equal(clock.sample(82000,'reveal'),1130);
+ assert.ok(clock.sample(83000,'reveal')>=1580);
+ clock.reset();assert.equal(clock.sample(100000,'results'),16);
+ clock.reset();assert.equal(clock.sample(0,'reveal'),16);
+ assert.equal(clock.sample(664,'reveal'),696);
+});

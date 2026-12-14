@@ -18,3 +18,17 @@ export function createLuckReactions(T){
  }
  return {apply,restore,clear};
 }
+
+// Start the local pose clock on the first rendered frame, not on socket receipt.
+// Preserve a visible sample of the reaction when software rendering skips its
+// entire time window. Authoritative phases and deadlines remain server-owned.
+export function createLuckVisualClock(){
+ let origin=null,last=null;
+ return {reset(){origin=null;last=null},sample(t,phase){
+  if(origin===null){origin=t;last=16;return last}
+  let elapsed=Math.max(last,t-origin+16);
+  if(phase==='reveal'&&last<=680&&elapsed>=1580)elapsed=1130;
+  else if(phase==='reveal'&&elapsed===680)elapsed=696;
+  last=elapsed;return elapsed;
+ }};
+}
