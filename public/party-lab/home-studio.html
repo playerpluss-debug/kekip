@@ -408,7 +408,7 @@ async function flushHomeSave(){clearTimeout(saveTimer);saveTimer=0;if(!ACCOUNT_M
  saveBusy=true;savePromise=(async()=>{try{while(homeDirty){const before=JSON.stringify({layout:snapshot(),finishes});syncStatus('Ev kaydediliyor…');const data=await homeApi('home-save',{username:accountHome.username,houseId:accountHome.houseId??null,leaseId:accountHome.leaseId??null,revision:accountHome.revision,layout:snapshot().filter(r=>r.owned).map(({owned,...r})=>r),finishes},true);accountHome.revision=data.revision;homeDirty=before!==JSON.stringify({layout:snapshot(),finishes})}syncStatus('Ev hesabına kaydedildi.');return true}catch(e){syncStatus('Kayıt başarısız: '+e.message);return false}finally{saveBusy=false;savePromise=null;$('saveAccountHome').disabled=!homeDirty||!accountHome||buyBusy}})();return savePromise
 }
 $('saveAccountHome').onclick=flushHomeSave;
-async function leaveHome(destination=$('returnCity').href){if(leavingHome)return;if(buyBusy){syncStatus('Satın alma tamamlanmadan çıkılamıyor.');return}leavingHome=true;stopMotion();setPlacing(false);closeFurnitureMenu();cancelAnimationFrame(raf);raf=0;const ok=await flushHomeSave();if(!ok||homeDirty){leavingHome=false;syncStatus('Ev kaydedilemedi; çıkış durduruldu. Tekrar dene.');startLoop();return}location.assign(destination)}
+async function leaveHome(destination=$('returnCity').href){if(leavingHome)return;if(buyBusy||kitchenUI?.busy){syncStatus('İşlem tamamlanmadan çıkılamıyor.');return}leavingHome=true;stopMotion();setPlacing(false);closeFurnitureMenu();cancelAnimationFrame(raf);raf=0;const ok=await flushHomeSave();if(!ok||homeDirty){leavingHome=false;syncStatus('Ev kaydedilemedi; çıkış durduruldu. Tekrar dene.');startLoop();return}location.assign(destination)}
 $('returnCity').onclick=e=>{e.preventDefault();void leaveHome($('returnCity').href)};
 $('homeMode').onclick=e=>{e.preventDefault();void leaveHome($('homeMode').href)};
 window.addEventListener('online',()=>{if(homeDirty)scheduleHomeSave()});
@@ -570,7 +570,21 @@ $('wardrobeLink').onclick=()=>{if(actor&&!editing&&closestItem()?.name==='rack')
 function avatarMove(x,z){if(leavingHome)return false;const b=obstacles(),ox=avatarPos.x,oz=avatarPos.z;if(!editing&&!leavingHome&&doorCrossed(ox,oz,x,z)){void leaveHome();return false}const n=Math.max(1,Math.ceil(Math.hypot(x-ox,z-oz)/.06));for(let i=1;i<=n;i++)if(!walkable(ox+(x-ox)*i/n,oz+(z-oz)*i/n,b))return false;avatarPos.x=x;avatarPos.z=z;avatarRoot.position.set(x,.027,z);return true}
 function setTarget(x,z,action=null){if(!actor||editing)return;exitUse();$('wardrobeLink').hidden=true;const next=findRoute(avatarPos,{x,z},obstacles());if(!next){avatarNote('Bu alana ulaşamıyorum.');return}route=next;intent=action;avatarNote('Yürüyor…')}
 function closestItem(){let best=null,dist=Infinity;for(const b of obstacles()){const dx=avatarPos.x-Math.max(b.minX,Math.min(b.maxX,avatarPos.x)),dz=avatarPos.z-Math.max(b.minZ,Math.min(b.maxZ,avatarPos.z)),d=Math.hypot(dx,dz);if(d<dist){best=byId.get(b.id);dist=d}}return dist<=.85?best:null}
-function interactWith(g){if(g===EXIT_INTENT){void leaveHome();return}if(!actor||editing||!g?.visible)return;if(VISIT_MODE&&!USE_ANCHORS[g.name]){avatarNote('Misafir modu · Bu eşya yalnızca görüntülenebilir.');return}if(USE_ANCHORS[g.name]){beginUse(g);return}if(g.name==='lamp'||g.name==='lav-light'||g.name==='night-lamp'){const light=g.children.find(o=>o.isPointLight);if(light){light.visible=!light.visible;avatarNote(light.visible?'Lamba açıldı.':'Lamba kapandı.');draw();return}}if(g.name==='rack'){$('wardrobeLink').hidden=false;void openWardrobe();return}avatarNote(g.userData.name+' · İncelendi.')}
+let kitchenUI=null,kitchenOpening=false;
+async function openHomeKitchen(g){
+ if(kitchenOpening||kitchenUI?.isOpen)return;
+ if(VISIT_MODE||HOUSE_ID===null||!accountHome?.canEdit||leasePanel?.locked()){avatarNote('Yemek yapmak için aktif kiralık evin gerekli.');return}
+ if(!homeJoined||!homeSocket?.connected){avatarNote('Yemek yapmak için canlı ev bağlantısı gerekli.');return}
+ kitchenOpening=true;stopMotion();
+ try{
+ if(!(await flushHomeSave())||homeDirty)throw Error('Önce ev düzenini kaydet.');
+ if(!g.visible||editing||!accountHome||leasePanel?.locked())throw Error('Mutfak şu anda kullanılamıyor.');
+ const {createKitchenUI}=await import('./home-kitchen-ui.mjs?v=1');
+ kitchenUI??=createKitchenUI({context:()=>({houseId:HOUSE_ID,leaseId:accountHome?.leaseId}),canOpen:()=>!!accountHome?.canEdit&&!editing&&!leavingHome&&!leasePanel?.locked()&&homeJoined&&g.visible,onClose:stopMotion});
+ publishHomeFrame(false,true);kitchenUI.open();
+ }catch(e){avatarNote(e.message)}finally{kitchenOpening=false}
+}
+function interactWith(g){if(g===EXIT_INTENT){void leaveHome();return}if(!actor||editing||!g?.visible)return;if(VISIT_MODE&&!USE_ANCHORS[g.name]){avatarNote('Misafir modu · Bu eşya yalnızca görüntülenebilir.');return}if(USE_ANCHORS[g.name]){beginUse(g);return}if(g.name==='lamp'||g.name==='lav-light'||g.name==='night-lamp'){const light=g.children.find(o=>o.isPointLight);if(light){light.visible=!light.visible;avatarNote(light.visible?'Lamba açıldı.':'Lamba kapandı.');draw();return}}if(g.name==='kitchen'){void openHomeKitchen(g);return}if(g.name==='rack'){$('wardrobeLink').hidden=false;void openWardrobe();return}avatarNote(g.userData.name+' · İncelendi.')}
 function approach(g){if(!actor||editing||!g.visible)return;exitUse();$('wardrobeLink').hidden=true;const b=bounds(g),d=.36,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;const a=anchorFor(g);const fallback=[[b.minX-d,cz],[b.maxX+d,cz],[cx,b.minZ-d],[cx,b.maxZ+d]].map(([x,z])=>({x,z})).sort((a,b)=>Math.hypot(a.x-avatarPos.x,a.z-avatarPos.z)-Math.hypot(b.x-avatarPos.x,b.z-avatarPos.z));const candidates=a?[a.approach,...(a.mode==='lie'?[localXZ(-USE_ANCHORS[g.name].approach[0],USE_ANCHORS[g.name].approach[1],g.rotation.y,g.position.x,g.position.z)]:[]),...fallback]:fallback;const obs=obstacles();for(const p of candidates){const next=findRoute(avatarPos,p,obs);if(next){route=next;intent=g;avatarNote(g.userData.name+' yanına gidiliyor…');return}}avatarNote('Mobilyaya erişilemiyor.')}
 // Live peers are independent of the local actor and of saved furniture ownership.
 let homeSocket=null,homeJoined=false,liveFrameAt=0,peerRAF=0,peerLast=0,peerLoading=false;const peers=new Map(),peerQueue=[];
