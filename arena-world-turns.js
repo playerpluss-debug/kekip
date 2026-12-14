@@ -234,6 +234,6 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'ice',round:completedRound,ranking:rows};return true;
  }
- return {beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
+ return {phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};

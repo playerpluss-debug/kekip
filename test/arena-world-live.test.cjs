@@ -5,7 +5,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
 test('private live rooms isolate matches, authorize roster and reconnect', {timeout:30000},async()=>{
  let now=10000;const server=http.createServer(),io=new Server(server);const sockets=[];
  const accounts={socketAccount:async s=>{const id=s.handshake.auth.user;if(!['a','b','c','d','e'].includes(id))throw Error('unauthorized');return {id,username:'Oyuncu '+id,onboarded:true}},sessionToken:r=>r.get('cookie')};
- const service=attachArenaWorldLive(io,accounts,{now:()=>now});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ const service=attachArenaWorldLive(io,accounts,{now:()=>now,readChatStyle:async a=>a.id==='a'?'chat_neon_prism':'default'});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  const open=(ns,user)=>new Promise((resolve,reject)=>{const s=client(base+ns,{forceNew:true,reconnection:false,auth:{user},timeout:4000});sockets.push(s);s.on('arena:state',r=>s.lobby=r);s.on('board:state',r=>s.board=r);s.once('connect',()=>resolve(s));s.once('connect_error',reject);});
  const cmd=(s,event,body)=>{now+=300;return new Promise((resolve,reject)=>s.timeout(4000).emit(event,body,(err,r)=>err?reject(err):resolve(r)))};
  const board=s=>new Promise((resolve,reject)=>s.timeout(4000).emit('board:state-request',(err,r)=>err?reject(err):resolve(r)));
@@ -25,6 +25,9 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
   const [ma,mb,mc,md]=await Promise.all([[r1,'a'],[r1,'b'],[r2,'c'],[r2,'d']].map(([r,u])=>open('/arena-world-match-'+r.code,u)));
   const x=await board(ma),y=await board(mc);assert.notEqual(x.id,y.id);assert.equal(x.maxRounds,12);assert.equal(y.maxRounds,16);assert.deepEqual(x.players.map(p=>p.name),['Oyuncu a','Oyuncu b']);assert.equal(x.players[1].appearance.character,'golge');
   assert.equal((await cmd(ma,'board:roll',{matchId:x.id,turn:x.turn})).error,'OPENING');
+  const chat=new Promise(resolve=>mb.once('board:chat',resolve));
+  assert.ok((await cmd(ma,'board:chat',{text:'Selam',style:'chat_gold'})).ok);
+  assert.equal((await chat).style,'chat_neon_prism');
   await cmd(ma,'board:loaded',{});await cmd(mb,'board:loaded',{});
   const opening=(await board(ma)).opening;
   assert.equal(opening.loaded,2);now=opening.start+opening.duration+1;

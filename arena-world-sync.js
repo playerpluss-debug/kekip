@@ -16,9 +16,14 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  // One clock per match. Slow or absent clients cannot hold a room indefinitely.
  const loaded=new Set(), expected=match.snapshot().players.length;
  let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
- const stateFor=s=>{const state=match.snapshot();return {...state,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
+ const info=()=>match.phaseInfo?.()??match.snapshot();
+ const stateFor=(s,state=match.snapshot())=>{return {...state,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
  const send=s=>s.emit('board:state',stateFor(s));
- const broadcast=()=>{for(const s of connections.values())if(s.connected)send(s);};
+ const broadcast=()=>{
+  if(!connections.size)return;
+  const shared=match.snapshot();
+  for(const s of connections.values())if(s.connected)s.emit('board:state',stateFor(s,shared));
+ };
  ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
  ns.on('connection',s=>{
   const seat=s.data.boardSeat,old=connections.get(seat.id);
@@ -30,7 +35,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(typeof s.use==='function'){let windowAt=Date.now(),commands=0;s.use((packet,next)=>{const t=Date.now();if(t-windowAt>=1000){windowAt=t;commands=0;}if(++commands>90){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'RATE_LIMIT'});return;}next();});}
   s.on('board:mini-ready',(request,ack)=>{
    if(typeof ack!=='function')return;
-   if(!requireMiniReady||connections.get(seat.id)!==s||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
+   if(!requireMiniReady||connections.get(seat.id)!==s||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
    if(intro.launchAt!==null&&gateNow()>=intro.expiresAt)return ack({ok:false,error:'COUNTDOWN'});
    if(intro.ready.has(seat.slot)===request.ready)return ack({ok:true});
    if(request.ready)intro.ready.add(seat.slot);else intro.ready.delete(seat.slot);intro.launchAt=null;ack({ok:true});broadcast();
@@ -39,11 +44,11 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
    if(typeof ack!=='function')return;
    const t=gateNow(),value=typeof request?.text==='string'?request.text.trim():'';
    if(!chatEnabled||connections.get(seat.id)!==s||!value||Array.from(value).length>160||/[\u0000-\u001f\u007f]/.test(value)||t-(chatAt.get(seat.id)??-Infinity)<1000)return ack({ok:false,error:'Mesajı kısalt veya biraz bekle.'});
-   if(match.snapshot().phase==='minigame-pending'&&!intro)return ack({ok:false,error:'Mini oyun sırasında sohbet kapalı.'});
+   if(info().phase==='minigame-pending'&&!intro)return ack({ok:false,error:'Mini oyun sırasında sohbet kapalı.'});
    chatAt.set(seat.id,t);
    try{if(!await canChat(seat.id))return ack({ok:false,error:'Sohbet yetkin kapalı.'});}catch{return ack({ok:false,error:'Sohbet yetkisi doğrulanamadı.'});}
    if(connections.get(seat.id)!==s||!s.connected)return ack({ok:false,error:'Bağlantı kesildi.'});
-   const event={slot:seat.slot,name:String(names[seat.slot]||'Oyuncu').slice(0,40),text:value,at:t};
+   const event={style:require('./public/party-lab/city-speech').normalizeStyle(appearances[seat.slot]?.chatStyle),slot:seat.slot,name:String(names[seat.slot]||'Oyuncu').slice(0,40),text:value,at:t};
    for(const peer of connections.values())if(peer.connected)peer.emit('board:chat',event);ack({ok:true});
   });
   s.on('board:state-request',ack=>{if(connections.get(seat.id)===s&&typeof ack==='function')ack(stateFor(s));});
@@ -60,24 +65,24 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
    if(typeof ack!=='function')return;
    if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
    if(opening)return ack({ok:false,error:'OPENING'});
-   const before=match.snapshot().revision,result=match.roll(seat.id,request);
-   ack(result.ok?{ok:true}:result);if(match.snapshot().revision!==before)broadcast();
+   const before=info().revision,result=match.roll(seat.id,request);
+   ack(result.ok?{ok:true}:result);if(info().revision!==before)broadcast();
   });
   s.on('board:property-action',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
    if(opening)return ack({ok:false,error:'OPENING'});
-   const before=match.snapshot().revision,result=match.propertyAction(seat.id,request);
-   ack(result);if(match.snapshot().revision!==before)broadcast();
+   const before=info().revision,result=match.propertyAction(seat.id,request);
+   ack(result);if(info().revision!==before)broadcast();
   });
-  s.on('board:reflex-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!reflex||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=reflex.press(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:color-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!color||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=color.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:length-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!length||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=length.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:timing-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!timing||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=timing.snapshot().revision,result=timing.press(seat.slot,request);ack(result);if(result.ok){if(timing.snapshot().revision!==before)broadcast();else send(s);}});
-  for(const [event,method] of [['board:luck-move','move'],['board:luck-choose','choose']])s.on(event,(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!luck||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=luck.snapshot().revision,result=luck[method](seat.slot,request);ack(result);if(luck.snapshot().revision!==before)broadcast();});
-  s.on('board:glass-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!glass||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=glass.snapshot().revision,result=glass.input(seat.slot,request);ack(result);if(glass.snapshot().revision!==before)broadcast();});
-  s.on('board:balance-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!balance||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=balance.snapshot().revision,result=balance.input(seat.slot,request);ack(result);if(balance.snapshot().revision!==before)broadcast();});
-  s.on('board:ice-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!ice||match.snapshot().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=ice.snapshot().revision,result=ice.input(seat.slot,request);ack(result);if(ice.snapshot().revision!==before)broadcast();});
+  s.on('board:reflex-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!reflex||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=reflex.press(seat.slot,request);ack(result);if(result.ok)broadcast();});
+  s.on('board:color-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!color||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=color.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
+  s.on('board:length-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!length||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=length.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
+  s.on('board:timing-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!timing||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=timing.snapshot().revision,result=timing.press(seat.slot,request);ack(result);if(result.ok){if(timing.snapshot().revision!==before)broadcast();else send(s);}});
+  for(const [event,method] of [['board:luck-move','move'],['board:luck-choose','choose']])s.on(event,(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!luck||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=luck.snapshot().revision,result=luck[method](seat.slot,request);ack(result);if(luck.snapshot().revision!==before)broadcast();});
+  s.on('board:glass-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!glass||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=glass.snapshot().revision,result=glass.input(seat.slot,request);ack(result);if(glass.snapshot().revision!==before)broadcast();});
+  s.on('board:balance-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!balance||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=balance.snapshot().revision,result=balance.input(seat.slot,request);ack(result);if(balance.snapshot().revision!==before)broadcast();});
+  s.on('board:ice-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!ice||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=ice.snapshot().revision,result=ice.input(seat.slot,request);ack(result);if(ice.snapshot().revision!==before)broadcast();});
   s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);if(intro){intro.ready.delete(seat.slot);if(gateNow()<intro.expiresAt)intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{
@@ -87,7 +92,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(opening.start===null||gateNow()<opening.start+opening.duration)return;
   opening=null;match.beginClock?.();unlocked=true;
  }
- let changed=match.tick()||unlocked;const state=match.snapshot();
+ let changed=match.tick()||unlocked;const state=info();
  if(intro&&state.phase!=='minigame-pending'){intro=null;changed=true;}
  if(requireMiniReady&&enabled.length&&state.phase==='minigame-pending'&&reflexRound!==state.round){
   if(!intro){intro={round:state.round,kind:order[(state.round-1)%order.length],ready:new Set(),expiresAt:gateNow()+90000,launchAt:null,offlineGraceUntil:gateNow()+30000};changed=true;}

@@ -24,16 +24,17 @@ export function crownUI({host,send,nodes,focus}){
  let prev='',collapsed=matchMedia('(max-width:650px)').matches,last,deadline,clock,busy=false;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
- let forkPanel=null;
+ let forkPanel=null,rolling=null;
  function update(s){
-  forkPanel=null;
+  forkPanel=null;rolling=null;
   const e=s.economy;
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending';
   if(host.hidden)return;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
   if(key!==prev||e.duel){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
-  deadline=s.offlineDeadline?performance.now()+s.offlineDeadline-s.serverTime:0;
+  const received=s.received??performance.now();
+  deadline=s.offlineDeadline?received+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
   host.replaceChildren();host.dataset.collapsed=String(collapsed);
   function button(label,fn,disabled=false,parent=host){
@@ -55,7 +56,7 @@ export function crownUI({host,send,nodes,focus}){
    clock=el('small','',row);
    if(e.event){const msg=el('span',e.event);if(last!==e.serial&&!matchMedia('(prefers-reduced-motion:reduce)').matches)msg.animate([{transform:'translateY(7px)',opacity:.3},{}],{duration:360});last=e.serial}
    if(e.traps.length)el('small','Tuzaklar · '+e.traps.map(x=>'#'+x.node).join(' '));
-   if(s.motion)el('strong','Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım');
+   if(s.motion)rolling={node:el('strong','Zar dönüyor…'),at:received+s.motion.moveAt-700-s.serverTime,text:'Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım'};
    if(mine&&s.phase==='await-roll'){
     const node=s.players.find(x=>x.slot===s.you).node;
     const fork=e.forks.map(n=>[n,(n-node+44)%44]).sort((a,b)=>a[1]-b[1]).find(([,dist])=>dist<(p.ice?3:e.boost===0?12:e.boost===1?11:6))?.[0];
@@ -74,7 +75,7 @@ export function crownUI({host,send,nodes,focus}){
    }
    if(mine&&s.motion?.fork&&!s.motion.fork.chosen){
     const f=s.motion.fork,box=el('div','');box.hidden=true;
-    const arrive=performance.now()+f.at-s.serverTime;
+    const arrive=received+f.at-s.serverTime;
     forkPanel={box,arrive,end:arrive+f.until-f.at};
     el('strong','Yol ayrımı #'+f.node,box);
     for(const fast of [false,true]){
@@ -106,5 +107,5 @@ export function crownUI({host,send,nodes,focus}){
    e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?' ⇢ '+((i+4)%44+1):''),()=>focus(nodes[i]),false,map)});
   }
  }
- return {update,frame(t){if(forkPanel){const {box,arrive,end}=forkPanel;box.hidden=t<arrive||t>=end;deadline=t<arrive?0:end}if(clock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(clock.textContent!==v)clock.textContent=v}},dispose(){host.replaceChildren()}}
+ return {update,frame(t){if(rolling&&t>=rolling.at){rolling.node.textContent=rolling.text;rolling=null}if(forkPanel){const {box,arrive,end}=forkPanel;box.hidden=t<arrive||t>=end;deadline=t<arrive?0:end}if(clock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(clock.textContent!==v)clock.textContent=v}},dispose(){host.replaceChildren()}}
 }

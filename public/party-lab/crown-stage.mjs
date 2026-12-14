@@ -1,4 +1,4 @@
-import {zone,colors} from './crown-ui.mjs?v=3';
+import {zone,colors} from './crown-ui.mjs?v=4';
 export function raceStage(T,scene,nodes){
  const root=new T.Group(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  scene.add(root);
@@ -156,8 +156,24 @@ export function raceStage(T,scene,nodes){
   if(!finish)return;
   podium.visible=true;
   const age=still?5:(t-finish)/1000;
-  state.standings.forEach((q,i)=>{const pawn=network.getPawn(q.slot);if(!pawn)return;const x=i?Math.ceil(i/2)*(i%2?-1:1)*1.65:0;pawn.position.set(x,i?.55:1.25,i?19:21);if(!i){const {hat,group}=targets[0];group.position.set(x,.69,21);hat.position.y=2.22+Math.max(0,3-age);hat.scale.setScalar(.5);targets[1].group.visible=false}});
+  const winners=state.standings.filter(q=>q.rank===1).length;
+  while(targets.length<winners)targets.push(crown());
+  const span=Math.max(3,1.65*winners+.8);
+  podium.scale.x=span;
+  for(let i=0;i<targets.length;i++)targets[i].group.visible=i<winners;
+  state.standings.forEach((q,i)=>{
+   const pawn=network.getPawn(q.slot);if(!pawn)return;
+   const offset=i-winners,top=i<winners;
+   const x=top?(i-(winners-1)/2)*1.65:(offset%2?1:-1)*(span*.5+.4+Math.floor(offset/2)*1.5);
+   pawn.position.set(x,top?1.25:.55,top?21:19);
+   if(top){
+    const {hat,group}=targets[i];group.position.set(x,.69,21);
+    hat.position.y=(pawn.userData.label?.position.y||2.22)+Math.max(0,3-age);
+    hat.scale.setScalar(.5);
+    if(pawn.userData.label)pawn.userData.label.visible=false;
+   }
+  });
   if(age<8)confetti.forEach((o,i)=>{o.visible=true;o.position.set(Math.sin(i*13)*7,8-((i*.79+age*2)%8),20+Math.cos(i)*3);o.rotation.set(i+age,age*2,i)});else confetti.forEach(o=>o.visible=false);
-  controls.target.set(0,2,20);camera.position.set(0,5,32);camera.lookAt(controls.target)
+  controls.target.set(0,2,20);camera.position.set(0,5,20+Math.max(12,Math.min(45,23/Math.max(.4,camera.aspect))));camera.lookAt(controls.target)
  },dispose(){root.removeFromParent();root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
 }

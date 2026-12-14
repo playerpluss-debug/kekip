@@ -13,7 +13,11 @@ function schedule(rounds,rng=require('node:crypto').randomInt){
 }
 const MAX_CONNECTIONS=128,MAX_MATCH_MS=3*60*60*1000;
 const tokenOf=(accounts,s)=>accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});
-function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async(id)=>typeof accounts.database!=='function'||!await require('./city-moderation').createCityModeration(accounts).muted(id),readAppearance=async(a,ch)=>{if(typeof accounts.database!=='function')return null;const v=await require('./home-wardrobe').read(await accounts.database(),a,ch);return {character:ch,saved:v.saved===true,look:v.saved?v.look:null};}}={}){
+function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async(id)=>typeof accounts.database!=='function'||!await require('./city-moderation').createCityModeration(accounts).muted(id),readChatStyle=async a=>{
+ const db=await accounts.database();
+ const q=await db.query("SELECT item_id FROM kekip_cosmetic_equipped WHERE account_id=$1 AND slot='chat'",[a.id]);
+ return q.rows[0]?.item_id
+},readAppearance=async(a,ch)=>{if(typeof accounts.database!=='function')return null;const v=await require('./home-wardrobe').read(await accounts.database(),a,ch);return {character:ch,saved:v.saved===true,look:v.saved?v.look:null};}}={}){
  const ns=io.of('/arena-world-lobby'),connections=new Map(),matches=new Map();let nodes=null,closed=false,loading=null,pending=0,sweeping=false;
  const readyNodes=()=>loading??=(Promise.resolve().then(loadNodes).then(n=>{nodes=n;return n}).catch(e=>{loading=null;throw e}));
  const fail=error=>({ok:false,error});
@@ -41,7 +45,12 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
     const r=await fn(account,body);ack(r);broadcast();
    }catch{ack(fail('ARENA_UNAVAILABLE'));}finally{busy=false;}
   });
-  async function withLook(a,ch='gece'){let appearance=null;try{appearance=await readAppearance(a,ch);if(JSON.stringify(appearance).length>16000)appearance=null;}catch{}return {...a,appearance,character:ch};}
+  async function withLook(a,ch='gece'){let appearance=null;try{appearance=await readAppearance(a,ch);if(JSON.stringify(appearance).length>16000)appearance=null;}catch{}
+   try{
+    const style=require('./public/party-lab/city-speech').normalizeStyle(await readChatStyle(a));
+    if(style!=='default')appearance={...(appearance||{character:ch,saved:false}),chatStyle:style};
+   }catch{}
+   return {...a,appearance,character:ch};}
   command('arena:create',async(a,b)=>lobby.create(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),b?.maxRounds));
   command('arena:join',async(a,b)=>lobby.join(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),String(b?.code??'').trim().toUpperCase()));
   command('arena:ready',async(a,b)=>{if(!['gece','golge'].includes(b?.character)||typeof b.ready!=='boolean')return fail('INVALID_READY');const v=await withLook(a,b.character);return lobby.ready(a.id,b.ready,b.character,v.appearance);});

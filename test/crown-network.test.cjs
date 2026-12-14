@@ -37,6 +37,21 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
    await Promise.all(players.map(p=>send(p.slot,'mini-ready',{round,ready:true})));
    const k=games[(round-1)%8];await wait(()=>!!clients[0].state[k],3500);
    if(round===2){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
+   // Drive a live input from each eligible seat before advancing the remaining deadlines.
+   const phase=['green','lit','lit','active','choose','race','play','play'][games.indexOf(k)];
+   await wait(()=>clients.every(c=>c.state[k]?.phase===phase),150);
+   const {id,attempt,question,turn,activeSlot}=clients[0].state[k];
+   time+=200;
+   if(k==='luck'){
+    assert.ok((await send(activeSlot,'luck-move',{id,turn,x:0,z:-1})).ok);
+   }else{
+    const [event,body]={
+     reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],
+     length:['length-choose',{id,choice:1}],timing:['timing-press',{id,question}]
+    }[k]||[k+'-input',{id,seq:1,x:0,z:-1,run:true,jump:k!=='ice',...(k==='ice'?{push:true}:{})}];
+    const responses=await Promise.all(players.map(p=>send(p.slot,event,body)));
+    for(const r of responses)assert.ok(r.ok,k+' '+JSON.stringify(r));
+   }
    await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
    assert.equal(clients[0].state.lastMiniGame.kind,k);
   }

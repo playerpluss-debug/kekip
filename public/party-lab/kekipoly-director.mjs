@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs?v=race3';
+import {score} from './kekipoly-score.mjs?v=race4';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
@@ -19,6 +19,7 @@ export function direct(T,scene,camera){
   if(!Number.isInteger(e.slot)||typeof e.text!=='string')return;
   let b=bubbles.get(e.slot);
   if(!b){b={node:el('kp-balloon'),messages:[]};bubbles.set(e.slot,b)}
+  b.node.dataset.theme=e.style||'default';
   b.messages.push({text:e.text,until:performance.now()+Math.min(8500,3500+e.text.length*38)});
   if(b.messages.length>3)b.messages.shift();
   b.dirty=true;audio.play('note');
@@ -37,7 +38,7 @@ export function direct(T,scene,camera){
    document.body.style.setProperty('--kp-shade',shade);
   }
   const who=s.players.find(p=>p.slot===s.activeSlot),mine=s.activeSlot===s.you;
-  game=kinds.findIndex(k=>s[k]);audio.theme(game<0&&s.economy?.chaos?9:game+1);
+  game=kinds.findIndex(k=>s[k]);audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game+1,Math.floor(((who?.node||1)-1)*6/44));
   const hidden=opening||game>=0||!!s.intro||!who;
   if(game>=0||s.intro)for(const b of bubbles.values())b.node.hidden=true;
   turn.hidden=hidden;
@@ -52,12 +53,18 @@ export function direct(T,scene,camera){
    eventNo=eco.serial;
    if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
    else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
+   else if(eco.event.includes('Kalkan'))audio.play('item4');
+   else if(eco.event.includes('Tuzak'))audio.play('trap');
+   else if(eco.event.includes('alındı'))audio.play('buy');
    else if(eco.event.includes('Portal'))audio.play('upgrade');
    else if(eco.event.includes('Sandık'))audio.play('buy');
    else if(eco.duel)audio.play('duel');
    else if(eco.itemCue!=null)audio.play('item'+eco.itemCue);
   }
-  if(me){
+  if(me&&eco.race){
+   if(prevCash!=null&&prevCash!==me.cash&&!eco.event.includes('alındı'))audio.play(me.cash>prevCash?'gain':'rent');
+   prevCash=me.cash;
+  }else if(me){
    const n=eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0);
    if(prevCash!=null&&prevCash!==me.cash)audio.play(n>upgrades?(eco.active?.upgraded?'upgrade':'buy'):me.cash>prevCash?'gain':'rent');
    prevCash=me.cash;upgrades=n;
@@ -115,12 +122,14 @@ export function direct(T,scene,camera){
   }
   for(const [id,b] of bubbles){
    const p=network.getPawn(id),node=b.node;
-   while(b.messages[0]?.until<t){b.messages.shift();b.dirty=true}
+   const live=b.messages.filter(msg=>msg.until>t);
+   if(live.length!==b.messages.length){b.messages=live;b.dirty=true}
    if(!b.messages.length){node.remove();bubbles.delete(id);continue}
    if(b.dirty){
     node.replaceChildren(...b.messages.map(msg=>{const span=document.createElement('span');span.textContent=msg.text;return span}));
     b.dirty=false;
    }
+   for(let j=0;j<b.messages.length;j++)node.children[j].style.opacity=String(Math.min(1,(b.messages[j].until-t)/300));
    if(!p||game>=0||s.intro){node.hidden=true;continue}
    v.copy(p.position);v.y+=(p.userData.label?.position.y||2)+.5+(s.visual.rollNumber?.slot===id?1.9:0);v.project(camera);
    node.hidden=Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1;if(node.hidden)continue;

@@ -10,3 +10,14 @@
 .hall-preview~.kp-intro-icon{display:none}
 @media(max-height:620px){.hall-preview{display:none}}
 .item-art{width:25px;height:25px;vertical-align:middle;margin-right:7px;fill:none;stroke:#ffde91;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.kp-balloon[data-theme=chat_violet]{--a:#e9d5ff;--b:#c7a5f0;--edge:#9764d6;--ink:#43216b}
+.kp-balloon[data-theme=chat_gold]{--a:#fff7db;--b:#f0d298;--edge:#bb873e;--ink:#4d2e15}
+.kp-balloon[data-theme=chat_lavender_bloom]{--a:#fff8ef;--b:#e5c3ed;--edge:#d5a47e;--ink:#49294f}
+.kp-balloon[data-theme=chat_night_sky]{--a:#332450;--b:#100d29;--edge:#b5a5ff;--ink:#fff2ff}
+.kp-balloon[data-theme=chat_neon_prism]{--a:#32274a;--b:#171c36;--edge:#a8dcff;--ink:#fdf4ff}
+.kp-balloon[data-theme=chat_royal_filigree]{--a:#79345f;--b:#320d30;--edge:#ebbf75;--ink:#fff0d3}
+.kp-balloon[data-theme] span{background:linear-gradient(145deg,var(--a,#fcf9ff),var(--b,#fcf9ff));color:var(--ink,#362747);border-color:var(--edge,#a98bd7)}
+.kp-balloon[data-theme=chat_royal_filigree] span:before{content:'♛ ';color:#ebbf75}
+.kp-balloon[data-theme=chat_night_sky] span:before{content:'☽ ✦ ';color:#b5a5ff}
+.kp-balloon[data-theme=chat_lavender_bloom] span:before{content:'✿ ';color:#91519b}
+.kp-balloon[data-theme=chat_neon_prism] span:before{content:'◈ ';color:#a8dcff}

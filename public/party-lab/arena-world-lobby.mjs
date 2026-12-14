@@ -1,3 +1,7 @@
+import {score} from './kekipoly-score.mjs?v=race4';
+const lobbyAudio=score(document.querySelector('.lobby-top'));
+lobbyAudio.theme(0,3);
+window.addEventListener('pagehide',()=>lobbyAudio.dispose(),{once:true});
 const $=id=>document.getElementById(id),socket=window.io('/arena-world-lobby',{forceNew:true});
 const messages={ACCOUNT_REQUIRED:'Önce KEKIP hesabına giriş yap.',ARENA_UNAVAILABLE:'Kekipoly bağlantısı kurulamadı.',STALE_CONNECTION:'Bağlantı değişti. Sayfayı yenile.',TRY_AGAIN:'Biraz sonra tekrar dene.',ALREADY_IN_ROOM:'Önce mevcut odandan ayrıl.',INVALID_ROUNDS:'Maç uzunluğu geçersiz.',INVALID_CODE:'Davet kodunu kontrol et.',ROOM_UNAVAILABLE:'Oda bulunamadı veya maç başladı.',ROOM_FULL:'Oda dolu.',ROOM_LIMIT:'Sunucu oda kapasitesine ulaştı.',HOST_ONLY:'Yalnızca oda sahibi başlatabilir.',NOT_READY:'En az iki oyuncu ve herkes hazır olmalı.',MATCH_RUNNING:'Maç devam ediyor.',START_FAILED:'Maç başlatılamadı.',NO_ROOM:'Aktif odan yok.'};
 let room=null,busy=false,connected=false,invite=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
@@ -9,7 +13,7 @@ $('talk').onsubmit=e=>{
  socket.timeout(5000).emit('arena:chat',{text},(err,r)=>{if(err||!r?.ok)status('Mesaj iletilemedi. Biraz bekle.');else if(field.value.trim()===text)field.value=''})
 };
 socket.on('arena:chat',m=>{
- if(!room||m.code!==room.code)return;
+ if(!room||m.code!==room.code)return;lobbyAudio.play('note');
  const log=$('talk-log'),row=document.createElement('p');row.textContent=m.name+' · '+m.text;log.append(row);
  while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight;
  if(!log.parentElement.open)log.parentElement.querySelector('summary').textContent='Oda sohbeti • Yeni mesaj';

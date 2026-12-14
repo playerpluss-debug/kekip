@@ -94,3 +94,14 @@ test('duel timeout credits a sole participant once and leaves both idle players 
  const ps=seats(),r=createRace(ps,10,low);ps[0].node=7;r.arrive(ps[0],[7]);r.settleDuel();
  assert.equal(r.snapshot().players[0].cash,50);r.arrive(ps[0],[7]);r.play(1,2);r.settleDuel();r.settleDuel();assert.equal(r.snapshot().players[1].cash,68)
 });
+test('all tied champions have an elevated podium position and no nameplate over the crown',async t=>{
+ try{require.resolve('three')}catch{return t.skip('Optional Three.js QA dependency')}
+ global.matchMedia=()=>({matches:true});
+ const T=await import('three'),{raceStage}=await import('../public/party-lab/crown-stage.mjs'),{nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const scene=new T.Scene(),stage=raceStage(T,scene,nodes),race=createRace(seats(),10,low),pawns=[new T.Group(),new T.Group()];
+ for(const p of pawns)p.userData.label=new T.Group();
+ stage.state({phase:'finished',economy:race.snapshot(),standings:race.standings()});
+ stage.update(100,{getPawn:i=>pawns[i]},new T.PerspectiveCamera(),{target:new T.Vector3()});
+ assert.equal(pawns[0].position.y,pawns[1].position.y);assert.notEqual(pawns[0].position.x,pawns[1].position.x);
+ assert.ok(pawns.every(p=>!p.userData.label.visible));stage.dispose()
+});

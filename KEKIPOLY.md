@@ -19,10 +19,10 @@ Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 a
 | 7 Karakter ve kamera | Mevcut açılış, zar ve baloncuklar korundu. Dört City hareketi ve taç odağı bağlandı. Kombin, kamera ve animasyon doğrulaması bekliyor. |
 | 8 Lobi ve arayüz | Canlı 3D lobi, kayıtlı kombinler, sohbet, oda sahibi ve süre seçimi bağlandı. Gerçek cihaz doğrulaması bekliyor. |
 | 9 Mini oyunlar | Bütün motorlar yeni ödül ve tekrarsız seçim düzenine bağlandı. Salon hareketleri güncellendi. Fizik, kamera ve dokunmatik kontrollerin oyun bazında kabulü açık. |
-| 10 Ses | Mevcut mikser korunarak taç, kaos ve eşya motifleri eklendi. Dinleme, ses düzeyi ve eşya bazında çeşitlilik bekliyor. |
+| 10 Ses | Ortak mikser, altı bölgeye özgü ortam sesleri ve tören müziği eklendi. Dinleme ve ses dengesi kontrolü bekliyor. |
 | 11 Final | İkinci taç, %50 fazla ödül, podyum, konfeti, unvanlar ve rövanş eklendi. Törenin görsel kabulü açık. |
 | 12 Kalite kontrolü | Yerel testler geçti. Gerçek telefon, masaüstü, Render yükü, gerçek oyuncular ve tam City dönüşü bekliyor. |
-| 13 Yayın | Başlanmadı. Render yayını kullanıcıya ait. |
+| 13 Yayın | Teknik hazırlık sürüyor. Render yayını kullanıcıya ait. |
 
 ## Oynanış
 
@@ -38,8 +38,8 @@ Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3
 
 ## Doğrulama ve hatalar
 
-- node --test test/arena-world-*.test.* test/crown-*.test.cjs test/hall-preview.test.mjs test/game-center-games.test.mjs ile 115 test geçti. Three.js sahne testi için yerel 0.170.0 kullanıldı. Paket yoksa yalnız bu kontrol atlanır.
-- Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Oyuncuların mini oyun girdileri yerine süre sonları kullanıldı.
+- node --test --test-concurrency=3 ile 807 test geçti. Atlanan veya başarısız test yok.
+- Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Sekiz mini oyunda uygun otomatik istemciler ilk eylemi gönderdi. Kalan süreler hızlandırıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
 
@@ -83,3 +83,11 @@ Lobide aynı kombinler tek bir 3D sahneyi paylaşır. Görünür portreler saniy
 ![Refleks, Renk Farkı, Hedef Boyu, Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı ve Buz Pistinde İtişme](docs/kekipoly/salonlar.jpg)
 
 Açık kabul adımları arasında WebGL, gerçek oyunculu süre ölçümü, gerçek cihazlarda ses ve kontrol, sohbet kozmetikleri ve Render performansı bulunuyor. Yeni 8 salon testi Three.js geometri oluşturma ve kaynak bırakma işlemlerini basitleştirilmiş DOM ile denetler. Tarayıcıda görüntü çizmez.
+
+## Dördüncü paket
+
+- Sunucu sohbet balonu stilini City hesabından okuyor. İstemcinin gönderdiği sahte stil geçersiz sayılıyor. Tahtada altı stil destekleniyor.
+- Lobi ve oyun aynı ses ayarlarını kullanıyor. Otomatik ses testleri ses motorunu taklit ediyor.
+- Kamera yeni tacı kısa süre izliyor. Elle kontrol bu hareketi kesiyor. Beraberlikte tüm şampiyonlar podyumda taç takıyor.
+- Sunucu ortak tahta verisini yayın başına bir kez hazırlıyor. Özel sorular oyuncuya göre ayrı kalıyor.
+- Gerçek tarayıcıda görsel kontrol, sesleri dinleme ve insanlarla çok oyunculu maç doğrulaması bekliyor. Render yayını yapılmadı.
