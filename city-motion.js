@@ -1,8 +1,9 @@
 'use strict';
 const {createCityRooms,VERSION}=require('./city-motion-core');
 const {performance}=require('node:perf_hooks');
+const {normalizeStyle}=require('./public/party-lab/city-speech');
 const {clock}=require('./public/party-lab/motion-smooth-693');
-function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,readLook3d=async(a,ch)=>{const data=await require('./home-wardrobe').read(await accounts.database(),a,ch);return data.saved?data.look:null;},now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
+function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,readLook3d=async(a,ch)=>{const data=await require('./home-wardrobe').read(await accounts.database(),a,ch);return data.saved?data.look:null;},readChatStyle=async a=>{const db=await accounts.database();const q=await db.query("SELECT item_id FROM kekip_cosmetic_equipped WHERE account_id=$1 AND slot='chat'",[a.id]);return q.rows[0]?.item_id;},now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
  const ns=io.of('/city-motion');
  // Browser background timers may be throttled for a minute; keep the party slot
  // while stopping stale movement after 1.5s in the authoritative simulation.
@@ -20,8 +21,9 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const character=appearance?.character==='golge'?'golge':'gece';
    let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
    let look3d=null;try{look3d=await readLook3d(a,character);}catch{/* Optional 3D wardrobe must not block city access. */}
+   let chatStyle='default';try{chatStyle=normalizeStyle(await readChatStyle(a));}catch{/* Speech remains available with the default theme. */}
    if(isDraining()||(!publicCity&&!parties.motionRoom(a.id)))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,look3d,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,look3d,chatStyle,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
    next();
   }catch{next(Error(publicCity?'Şehre katılmak için KEKIP hesabına giriş yap.':'Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -56,7 +58,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const audience=rooms.chatAudience(s.id,8,channel,request.target);
    if(!audience)return fail(ack,channel==='private'?'Oyuncu artık çevrimiçi değil.':'Şehir bağlantısı yok.');
    if(kind==='message')session.lastChat=t;else session.lastTyping=t;
-   const event={kind,text,channel,sender:audience.sender,senderName:audience.senderName,scene:audience.scene,target:audience.target,targetName:audience.targetName};
+   const event={kind,text,channel,...(kind==='message'&&channel==='nearby'?{style:session.chatStyle}:{}),sender:audience.sender,senderName:audience.senderName,scene:audience.scene,target:audience.target,targetName:audience.targetName};
    for(const id of audience.recipients){const recipient=ns.sockets.get(id);if(sessions.get(recipient)?.joined)recipient.emit('city:chat',event);}
    if(typeof ack==='function')ack({ok:true});
   });
@@ -109,6 +111,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  }
  function beginFishing(account,token,id,target,rod,ttl){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.beginFishing(account,id,target,rod,ttl);}
  function updateFishing(account,token,id,phase,ttl,rod,fish){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.updateFishing(account,id,phase,ttl,rod,fish);}
- return {updateLook,updateLook3d,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>{clearResumes((_r,key)=>key===id);disconnectWhere(s=>s.account===id);},disconnectSession:token=>{if(token){clearResumes(r=>r.token===token);disconnectWhere(s=>s.token===token);}},close(){unschedule(timer);resumes.clear();disconnectWhere(()=>true);},get size(){return rooms.size;}};
+ function updateChatStyle(account,id){for(const s of ns.sockets.values()){const session=sessions.get(s);if(session?.account===account)session.chatStyle=normalizeStyle(id);}}
+ return {updateLook,updateLook3d,updateChatStyle,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>{clearResumes((_r,key)=>key===id);disconnectWhere(s=>s.account===id);},disconnectSession:token=>{if(token){clearResumes(r=>r.token===token);disconnectWhere(s=>s.token===token);}},close(){unschedule(timer);resumes.clear();disconnectWhere(()=>true);},get size(){return rooms.size;}};
 }
 module.exports={attachCityMotion};
