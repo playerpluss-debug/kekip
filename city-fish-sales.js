@@ -4,7 +4,6 @@
 const {ensureFishingSchema}=require('./city-fishing-book');
 const {ensureInventorySchema}=require('./city-inventory');
 const PRICE_RANGES=Object.freeze({common:[1,2],uncommon:[2,4],rare:[4,7],epic:[7,12],legendary:[15,25],mythic:[30,50]});
-const DAILY_CAP=100;
 const catalog=()=>import('./public/party-lab/avatar30-fish-catalog.mjs');
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 function priceFish(species,lengthMm){
@@ -16,7 +15,7 @@ function priceFish(species,lengthMm){
 function priceFillet(raw){if(!Number.isSafeInteger(raw)||raw<1)fail('Geçersiz balık değeri.');return raw+Math.max(1,Math.ceil(raw*.1))+Math.max(1,Math.ceil(raw*.15));}
 async function totals(db,accountId){
  const q=await db.query(`SELECT coalesce(sum(amount),0) AS balance,coalesce(sum(amount) FILTER(WHERE source_kind IN ('city_fish_sale','city_fillet_sale') AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')),0) AS "earnedToday" FROM kekip_coin_ledger WHERE account_id=$1`,[accountId]);
- const r=q.rows[0];return {balance:Number(r.balance),earnedToday:Number(r.earnedToday),dailyCap:DAILY_CAP,remaining:Math.max(0,DAILY_CAP-Number(r.earnedToday))};
+ const r=q.rows[0];return {balance:Number(r.balance),earnedToday:Number(r.earnedToday),dailyCap:null,remaining:null};
 }
 async function quoteFishSales(db,accountId,{limit=24,offset=0,enabled=false,processed=false}={}){
  await ensureFishingSchema(db);await ensureInventorySchema(db);
@@ -45,7 +44,6 @@ async function sellFish(db,accountId,id,expectedPrice){
   if(!q.rowCount)fail('Bu balık envanterinde bulunamadı.',404);
   const fish=q.rows[0],species=FISH_CATALOG.find(x=>x.id===fish.species),raw=priceFish(species,fish.lengthMm),amount=processed?priceFillet(raw):raw;
   if(amount!==expectedPrice)fail('Satış fiyatı değişti. Listeyi yenile.',409);
-  const wallet=await totals(client,accountId);if(amount>wallet.remaining)fail('Bugünkü balık satış limitin bu satış için yetersiz. Balığın envanterinde kalacak.',409);
   await client.query('UPDATE kekip_city_inventory SET quantity=0 WHERE id=$1 AND account_id=$2',[id,accountId]);
   await client.query('UPDATE kekip_city_fish_catches SET sold_at=now() WHERE id=$1 AND account_id=$2',[fish.catchId,accountId]);
   await client.query("INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$5,$2,$3,$4)",[accountId,id,'Balıkçı · '+species.name+(processed?' dilimi':''),amount,source]);
@@ -58,4 +56,4 @@ function attachCityFishSales(app,accounts){
  app.get('/api/city/fishing/sales',handle((db,id,req)=>quoteFishSales(db,id,{enabled:enabled(),limit:Math.max(1,Math.min(100,parseInt(req.query.limit,10)||24)),offset:Math.max(0,Math.min(100000,parseInt(req.query.offset,10)||0)),processed:req.query.processed==='1'})));
  app.post('/api/city/fishing/sales',require('express').json({limit:'4kb'}),handle((db,id,req)=>{if(!enabled())fail('Balık satışı henüz etkin değil.',503);return sellFish(db,id,req.body?.id,req.body?.expectedPrice);}));
 }
-module.exports={PRICE_RANGES,DAILY_CAP,priceFish,priceFillet,quoteFishSales,sellFish,attachCityFishSales};
+module.exports={PRICE_RANGES,priceFish,priceFillet,quoteFishSales,sellFish,attachCityFishSales};
