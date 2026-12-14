@@ -3,12 +3,12 @@ export {HAIR_DYES};
 // Quaternius CC0 hair pilot. Real mesh geometry; no changes to approved face or rig.
 export const HAIR_CATALOG=Object.freeze({
  shortCurls:{label:'Kısa Kıvırcık',character:'golge',fitTag:'golge-curls-v2-frozen',procedural:true,visualApproved:true},
- sideSweep:{label:'Yana Taranmış',character:'golge',fitTag:'golge-hair-cards-02-v3-frozen',procedural:true,visualApproved:false},
+ sideSweep:{label:'Yana Taranmış',character:'golge',fitTag:'golge-hair-cards-02-v3-frozen',procedural:true,visualApproved:true},
  naturalLayers:{label:'Doğal Katmanlı',character:'golge',fitTag:'golge-hair-cards-v9-approved',procedural:true,visualApproved:true},
- bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',assetVersion:'08f8d862d310',fitTag:'gece-natural-50-final-v1'},
- longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',assetVersion:'4133d65fd944',fitTag:'gece-natural-50-final-v1'},
- ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',assetVersion:'98c15f38c318',fitTag:'gece-natural-50-final-v1'},
- bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',assetVersion:'13d9fb745c0c',fitTag:'gece-natural-50-final-v1'},
+ bunsNatural:{label:'Doğal çift topuz',character:'gece',file:'Gece_Cift_Topuz_Dogal.glb',assetVersion:'08f8d862d310',fitTag:'gece-natural-50-final-v1',visualApproved:true},
+ longNatural:{label:'Uzun dalgalı',character:'gece',file:'Gece_Uzun_Dalgali.glb',assetVersion:'4133d65fd944',fitTag:'gece-natural-50-final-v1',visualApproved:true},
+ ponyNatural:{label:'At kuyruğu',character:'gece',file:'Gece_At_Kuyrugu.glb',assetVersion:'98c15f38c318',fitTag:'gece-natural-50-final-v1',visualApproved:true},
+ bobNatural:{label:'Kısa bob',character:'gece',file:'Gece_Kisa_Bob.glb',assetVersion:'13d9fb745c0c',fitTag:'gece-natural-50-final-v1',visualApproved:true},
  long:{label:'Uzun saç (eski)',character:'gece',file:'Hair_Long.glb',archived:true},
  buns:{label:'Çift topuz (eski)',character:'gece',file:'Hair_Buns.glb',archived:true},
 });

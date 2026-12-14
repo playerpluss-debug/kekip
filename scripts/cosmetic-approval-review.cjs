@@ -32,8 +32,8 @@ const server=http.createServer((req,res)=>{
   await page.goto(origin+'/party-lab/cosmetic-approval.html');
   const {COSMETIC_PRODUCTS}=await import('../public/party-lab/avatar-premium-catalog.mjs');
   const {FACE_PRODUCTS}=await import('../public/party-lab/avatar-face-catalog.mjs');
-  const pending=COSMETIC_PRODUCTS.filter(p=>!p.visualApproved);
-  assert.equal(pending.length,5);assert.equal(FACE_PRODUCTS.length,52);
+  const pending=COSMETIC_PRODUCTS.filter(p=>p.slot==='hair');
+  assert.equal(pending.length,7);assert.equal(FACE_PRODUCTS.length,52);assert.ok(pending.every(p=>p.visualApproved));assert.ok(FACE_PRODUCTS.every(p=>p.visualApproved&&!p.saleEnabled&&p.priceKC===null));
   const decisions=[];
   async function inspect(p,decision){
    const card=page.locator('#cards [data-id="'+p.id+'"]');await card.click();
@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{
   const dp=page.waitForEvent('download');await page.locator('#export').click();const download=await dp;
   const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.deepEqual(exported,{scope:'visual-only',salesEnabled:false,decisions});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'cosmetic-approval',syntheticDecisions:true,hairChecks:5,faceChecks:2,exportVerified:true,salesEnabled:false},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'cosmetic-approval',syntheticDecisions:true,hairChecks:7,faceChecks:2,exportVerified:true,salesEnabled:false},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),errors,shaderErrors},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();

@@ -58,7 +58,7 @@ test('balanced configured prices and visual approvals do not activate any sale',
  const draft=require('../city-fashion-price-proposal.json'),products=await shop.catalog();
  assert.equal(draft.status,'prices-set-sales-closed');assert.equal(draft.salesEnabled,false);
  assert.deepEqual(Object.keys(draft.prices).sort(),products.map(p=>p.id).sort());
- for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,draft.prices[p.id]);assert.equal(p.saleEnabled,false);assert.equal(p.visualApproved,!!p.collection||['avatar.golge.hair.shortCurls','avatar.golge.hair.naturalLayers'].includes(p.id));}
+ for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,draft.prices[p.id]);assert.equal(p.saleEnabled,false);assert.equal(p.visualApproved,true);}
 });
 
 test('a purchased 3D item is immediately available in account wardrobe and saved look is restored',async()=>{
@@ -122,7 +122,7 @@ test('separate face catalog matches renderer styles and enforces character owner
  const {FACE_PRODUCTS,FACE_STYLES,defaultFace,faceProducts,cleanOwnedFace}=await import('../public/party-lab/avatar-face-catalog.mjs');
  assert.equal(FACE_PRODUCTS.length,52);assert.equal(new Set(FACE_PRODUCTS.map(p=>p.id)).size,52);
  assert.equal(FACE_PRODUCTS.filter(p=>p.starter).length,6);
- assert.ok(FACE_PRODUCTS.every(p=>p.saleEnabled===false&&p.priceKC===null));
+ assert.ok(FACE_PRODUCTS.every(p=>p.saleEnabled===false&&p.priceKC===null&&p.visualApproved===true));
  for(const [slot,styles] of Object.entries(FACE_STYLES))assert.deepEqual([...wardrobe.faceStyles[slot]].sort(),Object.keys(styles).sort());
  for(const ch of ['gece','golge']){
   assert.equal(faceProducts(ch,[]).length,3);
