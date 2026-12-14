@@ -105,15 +105,15 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
  function updateFishing(account,id,phase,ttl=60000,rod=null,fish=null){const p=members.get(accounts.get(account));if(!p||roomFor(account,p.scope)!==p.key||p.fishing?.id!==id||p.regions.current!=='city')return false;if(phase==='cancel'){p.fishing=null;return true;}if(!['cast','idle','reel','failed'].includes(phase))return false;if(phase==='cast'){if(p.fishing.phase!=='preparing')return false;p.fishing.rod=['bamboo_rod','river_rod','ocean_rod'].includes(rod)?rod:'bamboo_rod';}if(phase==='reel'&&fish)p.fishing.fish=fish;p.fishing.phase=phase;p.fishing.since=now();p.fishing.until=now()+ttl;return true;}
  function shop(id,action){
   const p=members.get(id);if(!p||roomFor(p.account,p.scope)!==p.key||p.fishing)return false;
-  if(action==='enter'||action==='fish-enter'||action==='games-enter'){
+  if(action==='enter'||action==='fish-enter'||action==='games-enter'||action==='butcher-enter'){
    if(p.regions.current!=='city')return false;
    const w=p.regions.facade,target=w.nearby(p);
-   if(target?.action!==(action==='games-enter'?'games':action==='fish-enter'?'fishShop':'shop'))return false;
+   if(target?.action!==(action==='butcher-enter'?'butcherShop':action==='games-enter'?'games':action==='fish-enter'?'fishShop':'shop'))return false;
    const entry=w.interactionApproach(p,target);
    if(!entry||!w.free(entry.x,entry.y))return false;
-   if(!p.regions.requestShop(entry,action==='games-enter'?'game-center-interior':action==='fish-enter'?'fish-shop-interior':'shop-interior'))return false;
+   if(!p.regions.requestShop(entry,action==='butcher-enter'?'butcher-interior':action==='games-enter'?'game-center-interior':action==='fish-enter'?'fish-shop-interior':'shop-interior'))return false;
   }else if(action==='exit'){
-   if(!['shop-interior','fish-shop-interior','game-center-interior'].includes(p.regions.current)||Math.hypot(p.x-8,p.y-12.8)>.95||!p.regions.requestShopExit())return false;
+   if(!['shop-interior','fish-shop-interior','game-center-interior','butcher-interior'].includes(p.regions.current)||Math.hypot(p.x-8,p.y-12.8)>.95||!p.regions.requestShopExit())return false;
   }else return false;
   if(!p.regions.advance(p,now(),false))return false;
   p.emote=null;p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;p.avatar22=null;
