@@ -14,7 +14,7 @@ function priceFish(species,lengthMm){
 }
 function priceFillet(raw){if(!Number.isSafeInteger(raw)||raw<1)fail('Geçersiz balık değeri.');return raw+Math.max(1,Math.ceil(raw*.1))+Math.max(1,Math.ceil(raw*.15));}
 async function totals(db,accountId){
- const q=await db.query(`SELECT coalesce(sum(amount),0) AS balance,coalesce(sum(amount) FILTER(WHERE source_kind IN ('city_fish_sale','city_fillet_sale') AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')),0) AS "earnedToday" FROM kekip_coin_ledger WHERE account_id=$1`,[accountId]);
+ const q=await db.query(`SELECT coalesce(sum(amount),0) AS balance,coalesce(sum(amount) FILTER(WHERE source_kind IN ('city_fish_sale','city_fillet_sale','city_meal_sale') AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')),0) AS "earnedToday" FROM kekip_coin_ledger WHERE account_id=$1`,[accountId]);
  const r=q.rows[0];return {balance:Number(r.balance),earnedToday:Number(r.earnedToday),dailyCap:null,remaining:null};
 }
 async function quoteFishSales(db,accountId,{limit=24,offset=0,enabled=false,processed=false}={}){
