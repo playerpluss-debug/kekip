@@ -2,7 +2,7 @@
 const {createCityRooms,VERSION}=require('./city-motion-core');
 const {performance}=require('node:perf_hooks');
 const {clock}=require('./public/party-lab/motion-smooth-693');
-function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
+function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,readLook3d=async(a,ch)=>{const data=await require('./home-wardrobe').read(await accounts.database(),a,ch);return data.saved?data.look:null;},now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
  const ns=io.of('/city-motion');
  // Browser background timers may be throttled for a minute; keep the party slot
  // while stopping stale movement after 1.5s in the authoritative simulation.
@@ -19,8 +19,9 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const appearance=await readAppearance(a);
    const character=appearance?.character==='golge'?'golge':'gece';
    let look22={};try{look22=await readLook22(a,character);}catch{/* Preview storage must not prevent legacy city access. */}
+   let look3d=null;try{look3d=await readLook3d(a,character);}catch{/* Optional 3D wardrobe must not block city access. */}
    if(isDraining()||(!publicCity&&!parties.motionRoom(a.id)))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
+   sessions.set(s,{account:a.id,name:a.username,token,character,look22,look3d,joined:false,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
    next();
   }catch{next(Error(publicCity?'Şehre katılmak için KEKIP hesabına giriş yap.':'Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -32,7 +33,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
+   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
@@ -79,7 +80,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null]))};sceneMeta.set(state.players,meta);}
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision,p.look3dRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null]))};sceneMeta.set(state.players,meta);}
    const {roster,active,motion}=meta,rosterChanged=roster!==session.lastRoster,motionChanged=motion!==session.lastMotion;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
@@ -96,6 +97,10 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
   for(const s of ns.sockets.values()){const session=sessions.get(s);if(session?.account===account&&session.character===ch)session.look22=selection;}
   return rooms.updateLook(account,ch,selection);
  }
+ function updateLook3d(account,ch,look){
+  for(const s of ns.sockets.values()){const session=sessions.get(s);if(session?.account===account&&session.character===ch)session.look3d=look;}
+  return rooms.updateLook3d(account,ch,look);
+ }
  function fishingPosition(account,token){
   const p=rooms.fishingPosition(account);if(!p)return null;
   const socket=ns.sockets.get(p.id),session=socket&&sessions.get(socket);
@@ -104,6 +109,6 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  }
  function beginFishing(account,token,id,target,rod,ttl){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.beginFishing(account,id,target,rod,ttl);}
  function updateFishing(account,token,id,phase,ttl,rod,fish){const p=fishingPosition(account,token);return !!p&&!p.denied&&rooms.updateFishing(account,id,phase,ttl,rod,fish);}
- return {updateLook,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>{clearResumes((_r,key)=>key===id);disconnectWhere(s=>s.account===id);},disconnectSession:token=>{if(token){clearResumes(r=>r.token===token);disconnectWhere(s=>s.token===token);}},close(){unschedule(timer);resumes.clear();disconnectWhere(()=>true);},get size(){return rooms.size;}};
+ return {updateLook,updateLook3d,fishingPosition,beginFishing,updateFishing,disconnectAccount:id=>{clearResumes((_r,key)=>key===id);disconnectWhere(s=>s.account===id);},disconnectSession:token=>{if(token){clearResumes(r=>r.token===token);disconnectWhere(s=>s.token===token);}},close(){unschedule(timer);resumes.clear();disconnectWhere(()=>true);},get size(){return rooms.size;}};
 }
 module.exports={attachCityMotion};
