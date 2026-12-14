@@ -27,6 +27,7 @@ const server=http.createServer((req,res)=>{
    if(!file.startsWith(three+path.sep)||!fs.existsSync(file))return route.abort();
    await route.fulfill({status:302,headers:{location:origin+'/__three'+target,'access-control-allow-origin':'*'}});
   });
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',route=>route.fulfill({status:302,headers:{location:origin+'/__three/build/three.module.js','access-control-allow-origin':'*'}}));
   await page.goto(origin+'/party-lab/cosmetic-studio.html');
   const stage=page.locator('#stage canvas');
   async function capture(name){await stage.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
@@ -39,7 +40,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(blob('avatar-golge-hair-curls.mjs'),'235a9bf4653610c0bf949e2aebcfcfed5a114a81');
   // Review the actual four existing collections, not new recolors.
   const catalog=await page.evaluate(async()=> (await import('/party-lab/avatar-premium-catalog.mjs?v=23')).COSMETIC_PRODUCTS);
-  const checked=[],pairs=[['gece','moonlight','Uzun dalgalı'],['gece','neon','At kuyruğu'],['golge','guardian','Doğal Katmanlı'],['golge','street','Kısa Kıvırcık']];
+  const checked=[],clipVariants=[],pairs=[['gece','moonlight','Uzun dalgalı'],['gece','neon','At kuyruğu'],['golge','guardian','Doğal Katmanlı'],['golge','street','Kısa Kıvırcık']];
   const savedBefore=await page.evaluate(()=>({hair:localStorage.getItem('kekip.city.hair.v1'),clothes:localStorage.getItem('kekip.city.clothing.v1')}));
   async function chooseHair(label){
    await page.locator('#hairStyles').getByRole('button',{name:label,exact:true}).click();
@@ -66,6 +67,15 @@ const server=http.createServer((req,res)=>{
     await page.waitForTimeout(350);await capture(ch+'-'+id+'-'+motion);
    }
    await page.locator('#previewMotion').selectOption('idle');
+   // The hair clip is an alternative to a hat, not an extra simultaneous slot.
+   if(products.some(p=>p.slot==='clip')){
+    const hat=page.locator('#premiumSlots select[aria-label="Şapka"]'),clip=page.locator('#premiumSlots select[aria-label="Saç aksesuarı"]');
+    await hat.selectOption('none');await clip.selectOption(id);assert.equal(await clip.inputValue(),id);
+    assert.doesNotMatch(await page.locator('#collectionStatus').innerText(),/uygulanamadı|yüklenemedi/i);
+    await page.locator('#body').click();await angle(45);await page.waitForTimeout(150);await capture(ch+'-'+id+'-clip-full');
+    await page.locator('#closeup').click();for(const a of [0,45,-45]){await angle(a);await page.waitForTimeout(150);await capture(ch+'-'+id+'-clip-'+a);}
+    await page.locator('#body').click();await hat.selectOption(id);assert.equal(await clip.inputValue(),'none');clipVariants.push(id);
+   }
    // Each separate product must be removable and re-applicable.
    for(const p of products){
     const slot=page.locator('#premiumSlots select[aria-label="'+p.category+'"]');
@@ -84,7 +94,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(new Set(checked).size,catalog.filter(p=>p.collection).length);
   assert.deepEqual(await page.evaluate(()=>({hair:localStorage.getItem('kekip.city.hair.v1'),clothes:localStorage.getItem('kekip.city.clothing.v1')})),savedBefore);
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'collection-final-quality',collections:pairs.map(p=>p[1]),productsTested:checked,visualApproval:false,priorModelsUnchanged:true,previewSaveUnchanged:true,frames,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'collection-final-quality',collections:pairs.map(p=>p[1]),productsTested:checked,clipVariants,visualApproval:false,priorModelsUnchanged:true,previewSaveUnchanged:true,frames,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
