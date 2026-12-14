@@ -44,8 +44,10 @@ const server=http.createServer((req,res)=>{
    await page.locator('#applyMix').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});
    assert.equal(await page.locator('[data-slot="'+slot+'"]').inputValue(),old);
    if(id==='aviator'){assert.equal(await page.locator('[data-slot="gloves"]').inputValue(),'none');await page.locator('[data-slot="gloves"]').selectOption('aviator');await page.locator('#applyMix').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});}
-   await page.screenshot({path:path.join(out,id+'-mixed.png')});
+   const pixels=await page.evaluate(()=>{const c=document.querySelector('#front'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n;});assert.ok(pixels>1000,'mixed model pixels');await page.locator('.grid').screenshot({path:path.join(out,id+'-mixed.png')});
   }
+  for(const id of ['rose','aviator']){await page.locator('#'+id).click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});assert.equal(await page.locator('#priceList div').count(),6);await page.locator('#approveSet').click();}
+  const dl=page.waitForEvent('download');await page.locator('#exportReview').click();const download=await dl;await download.saveAs(path.join(out,'synthetic-review.json'));const exported=JSON.parse(fs.readFileSync(path.join(out,'synthetic-review.json'),'utf8'));assert.equal(exported.scope,'new-collections-visual-only');assert.equal(exported.salesEnabled,false);assert.equal(exported.decisions.length,2);assert.ok(exported.decisions.every(d=>d.products.length===6));
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'passed',scope:'isolated drafts',salesEnabled:false},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),errors,shaderErrors},null,2));console.error(e);process.exitCode=1;}
