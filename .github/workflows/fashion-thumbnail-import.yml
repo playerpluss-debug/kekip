@@ -1,0 +1,59 @@
+name: Import reviewed fashion thumbnails
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fashion-thumbnail-import.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: fashion-thumbnail-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: premium-cosmetic-review
+          run-id: '49253032522'
+          github-token: ${{ github.token }}
+          path: /tmp/reviewed-fashion-thumbnails
+      - name: Validate and copy only the 38 reviewed PNG files
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, shutil, struct
+          source=pathlib.Path('/tmp/reviewed-fashion-thumbnails')
+          report=json.loads((source/'report.json').read_text())
+          assert report['status']=='browser_checks_passed' and report['scope']=='fashion-thumbnails' and report['count']==38
+          assert report['errors']==[] and report['shaderErrors']==[] and report['salesEnabled'] is False
+          ids=set(json.loads(pathlib.Path('city-fashion-price-proposal.json').read_text())['prices'])
+          assert len(ids)==38 and all(i.startswith('avatar.') and all(c.isascii() and (c.isalnum() or c=='.') for c in i) for i in ids)
+          manifest=json.loads((source/'fashion-thumbnails/manifest.json').read_text())
+          assert {p['id'] for p in manifest['products']}==ids
+          assert {p.name for p in (source/'fashion-thumbnails').glob('*.png')}=={i+'.png' for i in ids}
+          dest=pathlib.Path('public/party-lab/city-art/fashion-thumbnails')
+          dest.mkdir(parents=True,exist_ok=True)
+          for id in sorted(ids):
+              f=source/'fashion-thumbnails'/(id+'.png')
+              data=f.read_bytes()
+              assert 1000<len(data)<200000 and data[:8]==b'\x89PNG\r\n\x1a\n' and data[12:16]==b'IHDR'
+              assert struct.unpack('>II',data[16:24])==(256,256)
+              shutil.copyfile(f,dest/f.name)
+          PY
+      - name: Commit approved technical artifact only (no force push)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/city-art/fashion-thumbnails
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --name-only
+          git commit -m 'Import 38 generated 3D fashion thumbnails from verified review run'
+          git push origin HEAD:main
