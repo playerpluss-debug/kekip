@@ -5,6 +5,7 @@
 const {randomInt,randomUUID}=require('node:crypto');
 const {createEconomy}=require('./arena-world-economy');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
+const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
 function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),economyEnabled=false,maxRounds=16,economyRandom=randomInt}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
@@ -111,6 +112,18 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'length',round:completedRound,ranking:rows};return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength};
+ function completeTiming(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!Array.isArray(p.attempts)||p.attempts.length!==TIMING_RANGES.length))return false;
+  for(const p of ranking){for(const [i,a] of p.attempts.entries()){const [lo,hi]=TIMING_RANGES[i];if(!a||!Number.isInteger(a.targetMs)||a.targetMs<lo||a.targetMs>hi||a.targetMs%10!==0||a.targetMs!==ranking[0].attempts[i]?.targetMs)return false;
+   if(a.status==='miss'){if(a.elapsedMs!==null||a.errorMs!==TIMING_PENALTY)return false;}else if(a.status!=='press'||!Number.isInteger(a.elapsedMs)||a.elapsedMs<0||a.elapsedMs>=TIMING_WINDOW||a.errorMs!==Math.abs(a.elapsedMs-a.targetMs))return false;}
+   if(p.totalErrorMs!==p.attempts.reduce((n,a)=>n+a.errorMs,0)||p.answered!==p.attempts.filter(a=>a.status==='press').length)return false;}
+  if(ranking.some((p,i)=>i>0&&compareTiming(ranking[i-1],p)>0))return false;
+  const qualified=ranking.filter(p=>p.answered>0).length;
+  const rows=ranking.map((p,i)=>({slot:p.slot,totalErrorMs:p.totalErrorMs,answered:p.answered,rank:ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,reward:economy&&i<qualified?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
+  lastMiniGame={kind:'timing',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
