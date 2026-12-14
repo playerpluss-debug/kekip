@@ -53,3 +53,9 @@ export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
  socket.on('connect_error',()=>disconnect(!socket.active));
  return ()=>{closed=true;generation++;};
 }
+
+// Keep hall input gates synchronized with the transport, including while the
+// reconnect dialog overlays a still-visible minigame. No game is restarted.
+export function updateHallConnection(state,halls){
+ for(const hall of halls)hall?.update(state);
+}

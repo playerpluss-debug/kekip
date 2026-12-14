@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {connectionNotice,bindBoardConnection} from '../public/party-lab/crown-link.mjs';
+import {connectionNotice,bindBoardConnection,updateHallConnection} from '../public/party-lab/crown-link.mjs';
 test('Transient network loss recovers without reloading or stealing another session',t=>{
  const button={},heading={},body={};let opens=0,reloads=0,late;
  const dialog={setAttribute(){},querySelector:k=>({button,h2:heading,p:body})[k],
@@ -37,4 +37,14 @@ test('Board state recovery stops after two missing responses without taking over
  bindBoardConnection(socket,{receive:()=>false,lost:v=>loss.push(v)});
  socket.fire('connect');socket.requests[0](Error('timeout'));socket.requests[1](Error('timeout'));
  assert.deepEqual(loss,[true]);assert.equal(socket.requests.length,2);
+});
+
+test('All eight hall input gates receive disconnect and fresh reconnect snapshots',()=>{
+ const calls=Array.from({length:8},()=>[]);
+ const halls=calls.map(log=>({update:s=>log.push([s.connected,s.ice?.id])}));
+ const snapshot={connected:true,ice:{id:'match-ice'}};
+ updateHallConnection(snapshot,halls);
+ updateHallConnection({...snapshot,connected:false},halls);
+ updateHallConnection({...snapshot,connected:true},halls);
+ for(const log of calls)assert.deepEqual(log,[[true,'match-ice'],[false,'match-ice'],[true,'match-ice']]);
 });
