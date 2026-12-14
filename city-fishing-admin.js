@@ -2,7 +2,6 @@
 const {ensureFishingSchema}=require('./city-fishing-book');
 const {ensureInventorySchema}=require('./city-inventory');
 const {ensureProductionSchema}=require('./city-production');
-const {DAILY_CAP}=require('./city-fish-sales');
 const kinds=Object.freeze(['city_fish_sale','city_fillet_sale','city_fish_purchase','city_fish_slice','city_grocery_buy']);
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 async function snapshot(db,body={}){
@@ -23,9 +22,8 @@ async function snapshot(db,body={}){
   const inventory=(await client.query("SELECT category,coalesce(sum(quantity),0)::text AS quantity FROM kekip_city_inventory WHERE quantity>0 AND category IN ('fish','processed_fish','meal') AND ($1::text IS NULL OR account_id=$1) GROUP BY category",[account])).rows;
   const recent=(await client.query(`SELECT a.username,l.source_kind,l.label,l.amount,l.created_at FROM kekip_coin_ledger l JOIN kekip_football_accounts a ON a.id=l.account_id WHERE l.created_at >= $1 AND l.created_at <= $2 AND ($3::text IS NULL OR l.account_id=$3) AND l.source_kind=ANY($4::text[]) ORDER BY l.created_at DESC,l.id DESC LIMIT 50`,[...args,kinds])).rows;
   const leaders=(await client.query(`SELECT a.username,count(*)::int AS sales,sum(l.amount)::text AS kc FROM kekip_coin_ledger l JOIN kekip_football_accounts a ON a.id=l.account_id WHERE l.created_at >= $1 AND l.created_at <= $2 AND ($3::text IS NULL OR l.account_id=$3) AND l.source_kind IN ('city_fish_sale','city_fillet_sale') GROUP BY a.username ORDER BY sum(l.amount) DESC,a.username LIMIT 20`,args)).rows;
-  const review=(await client.query(`SELECT a.username,(l.created_at AT TIME ZONE 'Europe/Istanbul')::date::text AS day,sum(l.amount)::text AS kc FROM kekip_coin_ledger l JOIN kekip_football_accounts a ON a.id=l.account_id WHERE l.created_at >= $1 AND l.created_at <= $2 AND ($3::text IS NULL OR l.account_id=$3) AND l.source_kind IN ('city_fish_sale','city_fillet_sale') GROUP BY a.username,(l.created_at AT TIME ZONE 'Europe/Istanbul')::date HAVING sum(l.amount)>$4 ORDER BY sum(l.amount) DESC LIMIT 30`,[...args,DAILY_CAP])).rows;
   await client.query('COMMIT');
-  return {days,username,since:clock.since_at,until:clock.until_at,dailyCap:DAILY_CAP,catches,rarity,flows,production,inventory,recent,leaders,review};
+  return {days,username,since:clock.since_at,until:clock.until_at,dailyCap:null,catches,rarity,flows,production,inventory,recent,leaders};
  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }
 module.exports={snapshot,kinds};
