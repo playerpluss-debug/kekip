@@ -1,0 +1,44 @@
+name: Import CC0 city librarian
+on:
+  push:
+    branches: [npc-librarian-import]
+    paths: ['.github/workflows/npc-librarian-import.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate original GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=public/party-lab/assets/npcs/city-guide
+          mkdir -p "$dir"
+          base=https://grab3d.com/dl/cozy-villager-librarian
+          curl -fL --retry 2 --max-time 40 "$base/cozy-villager-librarian.glb" -o "$dir/cozy-villager-librarian.glb"
+          curl -fL --max-time 25 "$base/LICENSE.txt" -o "$dir/LICENSE.txt"
+          curl -fL --max-time 25 "$base/manifest.json" -o "$dir/manifest.json"
+          python3 - "$dir" <<'PY'
+          import json, pathlib, struct, sys
+          p = pathlib.Path(sys.argv[1])
+          b = (p/'cozy-villager-librarian.glb').read_bytes()
+          assert 20 < len(b) < 5_000_000
+          magic, version, size = struct.unpack_from('<4sII', b)
+          assert magic == b'glTF' and version == 2 and size == len(b)
+          length, kind = struct.unpack_from('<I4s', b, 12)
+          assert kind == b'JSON'
+          data = json.loads(b[20:20+length])
+          assert data.get('meshes')
+          assert all('uri' not in x for x in data.get('buffers', []))
+          assert all('uri' not in x for x in data.get('images', []))
+          assert 'CC0' in (p/'LICENSE.txt').read_text()
+          print('GLB bytes:',len(b),'meshes:',len(data['meshes']),'skins:',len(data.get('skins',[])),'clips:',[a.get('name') for a in data.get('animations',[])])
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$dir"
+          git diff --cached --quiet || git commit -m 'Import original CC0 librarian GLB and license'
+          git push origin HEAD:npc-librarian-import
