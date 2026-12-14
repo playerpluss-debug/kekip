@@ -24,7 +24,9 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 socket.io-client@4.8.1
       - run: npx playwright install chromium
       - run: |
-          if node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'remote-wardrobe' ? 0 : 1)"; then
+          if node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'fashion-thumbnails' ? 0 : 1)"; then
+            node scripts/fashion-thumbnail-review.cjs
+          elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'remote-wardrobe' ? 0 : 1)"; then
             node --test tests/city-motion-socket.test.cjs
             node scripts/remote-wardrobe-review.cjs
           elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'fashion-shop' ? 0 : 1)"; then
