@@ -48,7 +48,8 @@ function draw(g,x,y,zoom,t,name='Şehir Rehberi'){
  g.save();g.fillStyle='#20182b55';g.beginPath();g.ellipse(x,y,15*zoom,6*zoom,0,0,Math.PI*2);g.fill();
  g.drawImage(pose.canvas,x-side/2,y-(pose.bounds.bottom+1)*scale,side,side);g.restore();nameLabel(g,x,y,zoom,name);return true
 }
+function drawPortrait(canvas){if(status!=='ready'||!frames.length||!canvas)return false;const pose=frames[(POSES-1)/2],b=pose.bounds,ctx=canvas.getContext('2d');if(!ctx)return false;const h=Math.max(1,(b.bottom-b.top+1)*.58),cx=(b.left+b.right)/2,w=Math.min(SIZE,h*1.15),sx=Math.max(0,Math.min(SIZE-w,cx-w/2)),sy=Math.max(0,b.top-4),sh=Math.min(SIZE-sy,h+8),scale=Math.min(canvas.width/w,canvas.height/sh)*.94;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(pose.canvas,sx,sy,w,sh,(canvas.width-w*scale)/2,(canvas.height-sh*scale)/2,w*scale,sh*scale);return true}
 function dispose(){disposed=true;frames=[];metrics=null}
 root.addEventListener('pagehide',e=>{if(!e.persisted)dispose()});
-root.CityGuideModel=Object.freeze({prepare,draw,status:()=>({status,error,animation:'cached-grounded-idle',drawCount,frames:frames.length,webglActive:status==='loading'})});
+root.CityGuideModel=Object.freeze({prepare,draw,drawPortrait,status:()=>({status,error,animation:'cached-grounded-idle',drawCount,frames:frames.length,webglActive:status==='loading'})});
 })(globalThis);
