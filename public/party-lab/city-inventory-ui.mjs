@@ -1,7 +1,7 @@
 import {mountFishPortrait} from './city-fish-portraits.mjs?v=1';
 // Shared inventory: cozy illustrated slot grid with account-persistent quick access.
 import {FISH_CATALOG,FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
-import {cityItemIcon} from './city-item-icons.mjs?v=2-grocery';
+import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 export const INVENTORY_CATEGORIES=Object.freeze({fish:'Balıklar',processed_fish:'Balık dilimleri',meal:'Hazır yemekler',equipment:'Ekipman',consumable:'Tüketilebilirler',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const icons={fish:'🐟',processed_fish:'🍣',meal:'🍲',equipment:'🧰',consumable:'🧪',material:'💎',collectible:'🏆',quest:'📜',reward:'🎁'};
 const tr=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2});
