@@ -5,19 +5,11 @@
  function live(list,t){return (list||[]).filter(b=>b.until>t);}
  function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
  const products=Object.freeze([
-  {id:'chat_crystal',slot:'chat',name:'Lavanta Kristali',description:'Kristal işlemeli lavanta baloncuğu',price:180,rarity:'Epik'},
-  {id:'chat_atlas',slot:'chat',name:'Gece Atlası',description:'Ay ve yıldız işlemeli gece laciverdi',price:240,rarity:'Epik'},
-  {id:'chat_aurora',slot:'chat',name:'Aurora',description:'Turkuaz ve mor ışık geçişli baloncuk',price:280,rarity:'Efsanevi'},
-  {id:'chat_royal',slot:'chat',name:'Kraliyet Mührü',description:'Altın çerçeveli mürdüm baloncuk',price:320,rarity:'Efsanevi'}
  ].map(Object.freeze));
  const themes=Object.freeze({
   default:['#fcf9ff','#fcf9ff','#a98bd7','#362747','',10],
   chat_violet:['#e9d5ff','#c7a5f0','#9764d6','#43216b','',10],
   chat_gold:['#fff7db','#f0d298','#bb873e','#4d2e15','',10],
-  chat_crystal:['#f8ebff','#d6b6ff','#9a65de','#44226b','crystal',10],
-  chat_atlas:['#323663','#171a37','#aaa9f2','#faf2ff','moon',10],
-  chat_aurora:['#285e71','#493365','#83f0e0','#f4ffff','star',12],
-  chat_royal:['#70405e','#35223f','#efcd86','#fff1d7','crown',7]
  });
  const normalizeStyle=id=>typeof id==='string'&&Object.hasOwn(themes,id)?id:'default';
  function paintBubble(g,{cx,top,w,h,lines,style,tail=true,tip=cx}){
