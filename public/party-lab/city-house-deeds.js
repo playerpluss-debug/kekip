@@ -20,7 +20,7 @@ function validState(data){return !!data&&Array.isArray(data.houses)&&data.houses
 const fresh=(at,now)=>at!==null&&now-at<35000;
 function requestId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}
 const api=async(action,body={})=>{const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.error||'Kiralama bilgisi alınamadı.');return data};
-let options=null,data=null,received=null,lastTry=-Infinity,pending=null,busy=false,dialog=null,selected=null,hit=[],anchors=new WeakMap(),request=null,notice='',lastStateError='';
+let options=null,data=null,received=null,lastTry=-Infinity,pending=null,busy=false,dialog=null,selected=null,hit=[],anchors=new WeakMap(),request=null,releaseConfirm=false,notice='',lastStateError='';
 function get(id){if(!fresh(received,performance.now()))return null;const h=data?.houses.find(h=>h.houseId===id);if(!h||h.available)return h;const serverTime=Date.parse(data.serverNow)+(performance.now()-received);if(Number.isFinite(serverTime)&&Date.parse(h.endsAt)<=serverTime)return null;return h}
 function refresh(force=false){
  if(pending)return pending;if(!force&&performance.now()-lastTry<12000)return Promise.resolve(data);
@@ -54,14 +54,14 @@ function drawSign({g,P,W,zoom,width,height,o}){
  const h=get(o.houseId),[x,y]=P(o.x,o.y),s=Math.max(.68,Math.min(1.55,zoom));
  if(x<-70||x>width+70||y<-20||y>height+95)return;
  deed(g,x,y,s,h?.available?'KİRALIK':h?'KİRALANDI':'KONUT');
- if(h?.available)hit.push({id:o.houseId,x0:x-27*s,x1:x+27*s,y0:y-59*s,y1:y+4*s});
- else if(h?.owner)ownerLabel(g,x,y-45*s,h.owner,s);
+ if(h?.available||h?.isMine)hit.push({id:o.houseId,x0:x-27*s,x1:x+27*s,y0:y-59*s,y1:y+4*s});
+ if(!h?.available&&h?.owner)ownerLabel(g,x,y-45*s,h.owner,s);
 }
 function hitAt(x,y){return hit.slice().reverse().find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1)}
 function build(){
  if(dialog)return;dialog=document.createElement('dialog');dialog.id='cityDeedDialog';dialog.setAttribute('aria-labelledby','cityDeedTitle');
- dialog.innerHTML='<div class="deed-top"><span>KEKIP CITY · KİRALIK EVLER</span><button type="button" data-close aria-label="Kapat">×</button></div><div class="deed-hero" aria-hidden="true"><svg viewBox="0 0 180 100"><path d="M12 83 90 48l78 35-78 14Z" fill="#6d557f"/><path d="m43 39 47 23 47-23v38L90 96 43 74Z" fill="#bba1d5"/><path d="m90 62 47-23v38L90 96Z" fill="#987bb7"/><path d="m33 38 57-33 57 33-57 32Z" fill="#5b3d77"/><path d="m33 38 57 32v-8L43 35Z" fill="#462c60"/><path d="m90 70 57-32-7-5-50 29Z" fill="#8561a3"/><path d="m78 89 0-25 17 7v24Z" fill="#493254"/><path d="m54 53 13 6v13l-13-6Zm52 10 14-7v13l-14 7Z" fill="#f4d395"/><path d="m60 56 0 13m53-10v13" stroke="#8e655e" stroke-width="2"/><path d="m14 77 10-5 10 5-10 5Z" fill="#e5bb9b"/><path d="M24 77V54" stroke="#b88964" stroke-width="4"/><rect x="9" y="42" width="31" height="18" rx="3" fill="#704b89" stroke="#e5c497"/><text x="24.5" y="54" font-size="8" fill="#fff2d0" text-anchor="middle">KİRALIK</text></svg></div><div class="deed-info"><div data-tag class="deed-tag"></div><h2 id="cityDeedTitle"></h2><p data-description></p><div class="deed-facts"><div><span>Süre</span><strong>7 gün</strong></div><div><span>Haftalık ücret</span><strong data-price>—</strong></div><div><span>Bakiyen</span><strong data-balance>—</strong></div></div><p class="deed-archive" data-archive></p><p class="deed-notice" data-notice role="status"></p><button type="button" data-rent>7 günlüğüne kirala</button></div>';
- document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>{selected=null;notice='';request=null});dialog.querySelector('[data-rent]').onclick=()=>void rent();
+ dialog.innerHTML='<div class="deed-top"><span>KEKIP CITY · KİRALIK EVLER</span><button type="button" data-close aria-label="Kapat">×</button></div><div class="deed-hero" aria-hidden="true"><svg viewBox="0 0 180 100"><path d="M12 83 90 48l78 35-78 14Z" fill="#6d557f"/><path d="m43 39 47 23 47-23v38L90 96 43 74Z" fill="#bba1d5"/><path d="m90 62 47-23v38L90 96Z" fill="#987bb7"/><path d="m33 38 57-33 57 33-57 32Z" fill="#5b3d77"/><path d="m33 38 57 32v-8L43 35Z" fill="#462c60"/><path d="m90 70 57-32-7-5-50 29Z" fill="#8561a3"/><path d="m78 89 0-25 17 7v24Z" fill="#493254"/><path d="m54 53 13 6v13l-13-6Zm52 10 14-7v13l-14 7Z" fill="#f4d395"/><path d="m60 56 0 13m53-10v13" stroke="#8e655e" stroke-width="2"/><path d="m14 77 10-5 10 5-10 5Z" fill="#e5bb9b"/><path d="M24 77V54" stroke="#b88964" stroke-width="4"/><rect x="9" y="42" width="31" height="18" rx="3" fill="#704b89" stroke="#e5c497"/><text x="24.5" y="54" font-size="8" fill="#fff2d0" text-anchor="middle">KİRALIK</text></svg></div><div class="deed-info"><div data-tag class="deed-tag"></div><h2 id="cityDeedTitle"></h2><p data-description></p><div class="deed-facts"><div><span>Süre</span><strong>7 gün</strong></div><div><span>Haftalık ücret</span><strong data-price>—</strong></div><div><span>Bakiyen</span><strong data-balance>—</strong></div></div><p class="deed-archive" data-archive></p><p class="deed-notice" data-notice role="status"></p><button type="button" data-rent>7 günlüğüne kirala</button><button type="button" data-release hidden>Kiralamayı iptal et</button><div data-release-confirm hidden class="deed-release-confirm"><p data-release-copy></p><div><button type="button" data-release-no>Vazgeç</button><button type="button" data-release-yes>Onayla</button></div></div></div>';
+ document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>{selected=null;notice='';request=null;releaseConfirm=false});dialog.querySelector('[data-rent]').onclick=()=>void rent();dialog.querySelector('[data-release]').onclick=()=>{releaseConfirm=true;render()};dialog.querySelector('[data-release-no]').onclick=()=>{releaseConfirm=false;render()};dialog.querySelector('[data-release-yes]').onclick=()=>void release();
 }
 function render(){
  if(!dialog?.open||!selected)return;const h=get(selected),el=q=>dialog.querySelector(q),price=data?.price;
@@ -71,6 +71,7 @@ function render(){
  el('[data-price]').textContent=Number.isInteger(price)?price+' KC':'Belirlenmedi';el('[data-balance]').textContent=data?data.balance+' KC':'—';
  el('[data-archive]').textContent=h?.archived?'Bu evdeki eski dekorasyonun saklanıyor. Yeniden kiralarsan geri yüklenir.':'Dekorasyonun kiralama sonrasında hesabında saklanır.';
  const btn=el('[data-rent]');btn.textContent=busy?'İşlem yapılıyor…':h?.isMine?'Evime gir':'7 günlüğüne kirala';btn.disabled=busy||!h||(!h.isMine&&(!h.available||!Number.isInteger(price)||data.balance<price||data.houses.some(v=>v.isMine)));
+ const refundable=h?.isMine&&Number.isSafeInteger(h.refundKC)&&h.refundKC>=0;el('[data-release]').hidden=!refundable||releaseConfirm;el('[data-release]').disabled=busy;el('[data-release-confirm]').hidden=!refundable||!releaseConfirm;el('[data-release-copy]').textContent=refundable?'Evi hemen bırakacaksın. Ödediğin kiraların yarısı ('+h.refundKC+' KC) hesabına geri yatırılacak. Dekorasyonun arşivde kalacak.':'';el('[data-release-yes]').disabled=busy||!refundable;el('[data-release-no]').disabled=busy;btn.disabled||=releaseConfirm;
  el('[data-close]').disabled=busy;
  el('[data-notice]').textContent=notice||lastStateError||(!h?'Kiralama sorgulanıyor…':h.isMine?'Kiralama aktif.':!h.available?'Bu konut başka bir oyuncuya ait.':data.price===null?'Kiralama ücreti henüz belirlenmedi.':data.houses.some(v=>v.isMine)?'Aynı anda yalnızca bir ev kiralayabilirsin.':data.balance<price?'Yeterli KC yok.':'Ödeme sonrasında 168 saatlik sahiplik başlar.');
 }
@@ -83,6 +84,13 @@ async function interact(id){
  if(h?.isMine&&options.canInteract()){options.enter(id);return}
  if(h&&!h.available){options.notice('Bu konut '+(h.owner||'başka bir oyuncu')+' tarafından kiralandı. Davet ile ziyaret edebilirsin.');return}
  await open(id);
+}
+async function release(){
+ const h=get(selected);if(!h?.isMine||busy||!releaseConfirm||!Number.isSafeInteger(h.refundKC))return;
+ busy=true;notice='';render();
+ try{const result=await api('home-release',{houseId:h.houseId,leaseId:h.leaseId,expectedRefund:h.refundKC});releaseConfirm=false;notice='Kiralama iptal edildi. '+result.refundKC+' KC hesabına iade edildi.';await refresh(true);options.notice(notice);}
+ catch(e){notice=e.message;await refresh(true);}
+ finally{busy=false;render()}
 }
 async function rent(){
  const h=get(selected);if(!h||busy)return;if(h.isMine){const id=selected;dialog.close();options.enter(id);return}

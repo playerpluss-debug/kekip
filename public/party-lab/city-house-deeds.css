@@ -16,3 +16,5 @@
 #cityDeedDialog [data-rent]{width:100%;min-height:45px;background:#d7bdf6;color:#2c1d41;border:0;border-radius:12px;font-weight:700}
 #cityDeedDialog [data-rent]:disabled{opacity:.44;cursor:not-allowed}
 #cityDeedDialog button:focus-visible{outline:2px solid #fff2cd;outline-offset:3px}
+
+#cityDeedDialog [data-release]{width:100%;min-height:41px;margin-top:9px;border:1px solid #cb9aac77;border-radius:12px;background:#59364f;color:#ffe3e9;font-weight:700;cursor:pointer}#cityDeedDialog .deed-release-confirm{margin-top:10px;padding:12px;border-radius:12px;background:#43253f;border:1px solid #c58caa80;color:#f9e3ed}#cityDeedDialog .deed-release-confirm>div{display:flex;gap:8px}#cityDeedDialog .deed-release-confirm button{flex:1;min-height:42px;border-radius:10px;border:1px solid #b79bda;background:#47345e;color:white;font-weight:700}#cityDeedDialog [data-release-yes]{background:#a64f67;border-color:#eea5b7}#cityDeedDialog [hidden]{display:none!important}
