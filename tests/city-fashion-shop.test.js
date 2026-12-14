@@ -169,3 +169,13 @@ test('face price proposal covers 52 options without altering production prices, 
  for(const ch of ['gece','golge'])assert.equal(FACE_PRODUCTS.filter(p=>p.character===ch).reduce((sum,p)=>sum+proposedFacePrice(p.id),0),1170);
  assert.equal(proposedFacePrice('unknown'),null);assert.equal((await shop.catalog()).length,38);
 });
+
+
+test('four collection previews are character scoped, compatible and never purchasable',async()=>{
+ const {COLLECTION_PREVIEWS,collectionPreviewLook}=await import('../public/party-lab/avatar-collection-preview.mjs');
+ const {shopProducts}=await import('../public/party-lab/city-kekip-shop-ui.mjs');
+ assert.equal(COLLECTION_PREVIEWS.length,4);assert.equal(shopProducts('sets','gece').length,2);assert.equal(shopProducts('sets','golge').length,2);
+ assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,38);
+ for(const p of COLLECTION_PREVIEWS){assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);assert.equal(shop.canSell(p,true),false);const a=collectionPreviewLook(p.id);assert.equal(a.character,p.character);assert.equal(a.items.hat,p.collection);assert.equal(a.items.clip,'none');if(p.hasClip){const b=collectionPreviewLook(p.id,'clip');assert.equal(b.items.hat,'none');assert.equal(b.items.clip,p.collection);}else assert.throws(()=>collectionPreviewLook(p.id,'clip'));}
+ assert.throws(()=>collectionPreviewLook('unknown'));assert.equal((await shop.catalog()).length,38);
+});

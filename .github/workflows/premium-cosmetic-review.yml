@@ -37,6 +37,9 @@ jobs:
           elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'compact-wardrobe' ? 0 : 1)"; then
             node --test tests/city-fashion-shop.test.js
             node scripts/compact-wardrobe-review.cjs
+          elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'collection-shop' ? 0 : 1)"; then
+            node --test tests/city-fashion-shop.test.js
+            node scripts/collection-shop-review.cjs
           elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'collection-final' ? 0 : 1)"; then
             node scripts/collection-final-review.cjs
           elif node -e "process.exit(require('./public/party-lab/premium-review-ready.json').reviewMode === 'basic-clothing' ? 0 : 1)"; then
