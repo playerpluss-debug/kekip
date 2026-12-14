@@ -12,30 +12,30 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Solid horizontal footprints also prevent landing inside another player.
  function occupied(p,x,z){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.hypot(q.x-x,q.z-z)<2*RADIUS-1e-6);}
- function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false});return true}
+ function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,speed:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false});return true}
  for(const [index,slot] of [...slots].sort((a,b)=>a-b).entries()){const p={slot,index,status:'falling',bestRow:-1,bestMs:0,finishMs:null,falls:0,seq:-1,heading:Math.PI};players.set(slot,p);spawn(p,started)}
  function floor(x,z){if(Math.abs(x)<=4.15&&z>=-.95&&z<=4.1)return {row:-1};if(Math.abs(x)<=4.15&&z<=END&&z>=END-3.6)return {row:ROWS};return tiles.find(b=>Math.abs(x-b.x)<=HALF&&Math.abs(z-b.z)<=HALF)??null}
- function fall(p,t){if(p.status!=='racing')return;p.status='falling';p.falls++;p.grounded=false;p.vy=Math.min(-1,p.vy);p.respawnAt=t+RESPAWN;p.jumpQueued=false;p.input={x:0,z:0,run:false,until:t};}
+ function fall(p,t){if(p.status!=='racing')return;p.status='falling';p.speed=0;p.falls++;p.grounded=false;p.vy=Math.min(-1,p.vy);p.respawnAt=t+RESPAWN;p.jumpQueued=false;p.input={x:0,z:0,run:false,until:t};}
  function land(p,f,t){if(!f||f.row>p.row+1||f.state==='broken'){fall(p,t);return}
   if(f.row>=0&&f.row<ROWS){if(route[f.row]!==f.col){f.state='broken';fall(p,t);return}f.state='safe';}
   p.y=0;p.vy=0;p.grounded=true;p.row=f.row;
   if(f.row>p.bestRow){p.bestRow=f.row;p.bestMs=t-started;}
-  if(f.row===ROWS){p.status='finished';p.finishMs=t-started;p.input={x:0,z:0,run:false,until:t};p.jumpQueued=false;}
+  if(f.row===ROWS){p.status='finished';p.speed=0;p.finishMs=t-started;p.input={x:0,z:0,run:false,until:t};p.jumpQueued=false;}
  }
  function step(t){const dt=STEP/1000;let changed=false;
   // Rotate simulation order each step to avoid permanent seat priority.
   const list=[...players.values()],offset=Math.floor((t-started)/STEP)%list.length;
   for(let i=0;i<list.length;i++){const p=list[(i+offset)%list.length];if(p.status==='finished')continue;
    if(p.status==='falling'){if(t>=p.respawnAt){if(spawn(p,t))changed=true;}else if(p.y>-8){p.vy-=GRAVITY*dt;p.y=Math.max(-8,p.y+p.vy*dt);changed=true;}continue;}
-   const old=[p.x,p.y,p.z,p.grounded,p.status,p.heading];const v=t<=p.input.until?p.input:{x:0,z:0,run:false};
+   const old=[p.x,p.y,p.z,p.grounded,p.status,p.heading,p.speed];const v=t<=p.input.until?p.input:{x:0,z:0,run:false};
    if(p.jumpQueued&&p.grounded){p.vy=JUMP;p.grounded=false;}p.jumpQueued=false;
    const speed=v.run?RUN:WALK;if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
    const nx=clamp(p.x+v.x*speed*dt,-5.3,5.3),nz=clamp(p.z+v.z*speed*dt,END-3.7,4.35);
-   if(!occupied(p,nx,p.z))p.x=nx;if(!occupied(p,p.x,nz))p.z=nz;
+   if(!occupied(p,nx,p.z))p.x=nx;if(!occupied(p,p.x,nz))p.z=nz;p.speed=Math.hypot(p.x-old[0],p.z-old[2])/dt;
    if(p.grounded){const f=floor(p.x,p.z);if(!f||f.state==='broken')fall(p,t);else if(f.row!==p.row)land(p,f,t);}
    else{const before=p.y;p.vy-=GRAVITY*dt;const ny=p.y+p.vy*dt;p.y=ny;
     if(before>=0&&p.y<=0)land(p,floor(p.x,p.z),t);}
-   if(old.some((v,i)=>v!==[p.x,p.y,p.z,p.grounded,p.status,p.heading][i]))changed=true;
+   if(old.some((v,i)=>v!==[p.x,p.y,p.z,p.grounded,p.status,p.heading,p.speed][i]))changed=true;
   }return changed;
  }
  function finish(){phase='results';ranking=[...players.values()].map(({slot,bestRow,bestMs,finishMs,falls})=>({slot,bestRow,bestMs,finishMs,falls})).sort(compareGlass).map((p,i)=>({...p,rank:i+1}));revision++;}
@@ -46,7 +46,7 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   tick();if(phase!=='race'||p.status!=='racing')return {ok:false,error:'PHASE_LOCKED'};
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
- function snapshot(){return {id,kind:'glass',rows:ROWS,cols:COLS,phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,seq})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,inputSeq:seq})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
+ function snapshot(){return {id,kind:'glass',rows:ROWS,cols:COLS,phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,seq,speed,vy})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,inputSeq:seq,speed:Math.round(speed*100)/100,jumpProgress:status==='racing'&&!grounded?clamp((JUMP-vy)/(2*JUMP),0,1):0})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
  return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createGlassGame,compareGlass,TILES,ROWS,COLS,DX,DZ,HALF,END,DURATION,RESPAWN,STEP,RADIUS};
