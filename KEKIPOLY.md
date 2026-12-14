@@ -34,11 +34,11 @@ City Oyun Merkezi → Kekipoly → oda → hazır → maça gir. İlk koltuk ras
 | Normal | 10 | 50 | 65 | 2 |
 | Uzun | 15 | 50 | 80 | 3 |
 
-Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3,2 saniye. Çevrimdışı aktif koltuk için 4,5 saniye. Hazırlıkta kopan oyuncu için 30 saniye tolerans var. Bağlı ama hazır vermeyen kişi hâlâ bekletebilir. Odalar bellekte tutulur. Sunucu yeniden başlarsa maç kaldığı yerden dönmez.
+Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3,2 saniye. Çevrimdışı aktif koltuk için 4,5 saniye. Hazırlıkta kopan oyuncu için 30 saniye tolerans var. Hazırlık başladıktan 90 saniye sonra en az bir bağlı oyuncu hazırsa son üç saniyelik geri sayım başlar. Kimse hazır değilse oyun bekler. Odalar bellekte tutulur. Sunucu yeniden başlarsa maç kaldığı yerden dönmez.
 
 ## Doğrulama ve hatalar
 
-- node --test test/arena-world-*.test.* test/crown-*.test.cjs test/game-center-games.test.mjs ile 103 test geçti. Three.js sahne testi için yerel 0.170.0 kullanıldı. Paket yoksa yalnız bu kontrol atlanır.
+- node --test test/arena-world-*.test.* test/crown-*.test.cjs test/game-center-games.test.mjs ile 105 test geçti. Three.js sahne testi için yerel 0.170.0 kullanıldı. Paket yoksa yalnız bu kontrol atlanır.
 - Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Oyuncuların mini oyun girdileri yerine süre sonları kullanıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
@@ -61,3 +61,11 @@ node scripts/crown-balance.cjs ile 12 oyuncu sayısı ve tur kombinasyonu, üç 
 | 8 | 5 | 3.77/0/60/10 | 3.33/0/62/10 | 2.82/1/67/15 |
 | 8 | 10 | 5.97/0/45/17 | 5.69/0/46/8 | 5.3/0/48/12 |
 | 8 | 15 | 9.03/0/31/15 | 9.46/0/30/12 | 8.98/0/29/10 |
+
+## İkinci paket · Bağlantı ve oyun akışı
+
+Aşama 2, 7, 8 ve 12 üzerinde çalışıldı. Tam kabul sayısı 2/13. Yeniden bağlanmak hamle süresini uzatmıyor. Çevrimdışı bekleme 4,5 saniyeyi veya kalan süreyi aşmıyor. Hazırlık için 90 saniyelik sınır ve ekranda sayaç eklendi. Son geri sayımda hazır durumunu değiştirerek maçı bekletme engellendi. Kimse hazır değilken otomatik başlama yok.
+
+Çift Zar artık her yüzü ayrı modelde gösteriyor. Geçilen duraklar sunucu saatine göre altın halkalarla işaretleniyor. Ses menüsüne otomatik, tasarruf ve yüksek grafik ayarları eklendi. Tasarruf gölgeleri kapatıyor. Ayar bu tarayıcıda saklanıyor.
+
+İki yeni test hazırlık süresini ve bağlantı yenilemesini kapsıyor. Chromium çalıştırılabilir dosyası hâlâ eksik. Görsel kabul, insanlarla oynanış ve yayın aşamaları açık.

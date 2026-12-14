@@ -69,3 +69,11 @@ test('balanced bags have no adjacent repeats, including across cycles',()=>{
   assert.ok(order.every((x,k)=>x!==order[k-1]))
  }
 });
+test('reconnecting never extends the original turn deadline',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ let now=100;const m=createBoardMatch({players:seats(),nodes,crownRace:true,random:low,now:()=>now});
+ m.beginClock();const end=m.snapshot().offlineDeadline;
+ now=end-1200;m.setOnline('0',false);assert.equal(m.snapshot().offlineDeadline,end);
+ now+=500;m.setOnline('0',true);assert.equal(m.snapshot().offlineDeadline,end);
+ now=end;m.tick();assert.equal(m.snapshot().phase,'moving')
+});

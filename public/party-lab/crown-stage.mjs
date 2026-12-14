@@ -50,6 +50,8 @@ export function raceStage(T,scene,nodes){
   part(hat,'gem',0,.05,.72,.42,.48,.2,new T.MeshBasicMaterial({color:'#f14c95'}));
   group.visible=false;return {group,hat};
  }
+ const trail=new T.InstancedMesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.84,depthWrite:false}),12);
+ trail.count=0;trail.frustumCulled=false;root.add(trail);
  const targets=[crown(),crown()];let state,finish=0;
  const podium=new T.Mesh(geos.disk,new T.MeshStandardMaterial({color:gold,roughness:.32}));
  podium.scale.set(3,1,3);podium.position.set(0,.74,21);podium.visible=false;root.add(podium);
@@ -65,6 +67,17 @@ export function raceStage(T,scene,nodes){
   if(s.phase==='finished'&&!finish)finish=performance.now();
  },update(t,network,camera,controls){
   if(!state)return;
+  const m=state.motion;
+  trail.count=0;
+  if(m&&network){
+   const step=(network.clock(t)-m.moveAt)/m.stepMs;
+   for(let i=0;i<m.path.length&&i<=step;i++){
+    const n=nodes[m.path[i]-1],size=still?1.15:1+.25*Math.min(1,step-i);
+    dummy.position.set(n.x,.47,n.z);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();
+    trail.setMatrixAt(trail.count++,dummy.matrix);
+   }
+   trail.instanceMatrix.needsUpdate=true
+  }
   targets.forEach(({hat,group})=>{if(!group.visible)return;hat.rotation.y=still?0:t*.0015;hat.position.y=2.65+(still?0:.21*Math.sin(t*.003));hat.scale.setScalar(still?1:Math.min(1,Math.max(.01,(t-group.userData.born)/650)))});
   const u=(t-burst)/1100;const pawn=slot!=null&&network?.getPawn(slot);
   halo.visible=!!pawn&&!still&&u>=0&&u<1&&!finish;

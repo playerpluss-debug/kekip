@@ -61,3 +61,19 @@ test('live-ready gate keeps engine unstarted until all connected players are rea
   now=deadline-1;await wait();assert.equal(a.state.reflex,null);now++;await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
  }finally{transport.close()}
 });
+test('ready deadline waits for one human and locks the final countdown',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}];const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:12});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,reflexEnabled:true,reflexOptions:{now:()=>now},requireMiniReady:true,gateNow:()=>now,chatEnabled:true,names:{0:'A',1:'B'}});
+ try{
+  const [a,b]=await Promise.all(seats.map(p=>net.open(p)));
+  for(const client of [a,b]){const before=match.snapshot();assert.equal((await client.request('board:roll',{matchId:before.id,turn:before.turn})).ok,true);now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');assert.equal((await client.request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok,true);}
+  await until(()=>a.state?.intro,'intro');
+  now=a.state.intro.expiresAt+10;await wait();assert.equal(a.state.intro.launchAt,null);
+  assert.ok((await a.request('board:mini-ready',{round:1,ready:true})).ok);
+  await until(()=>a.state.intro.launchAt!==null,'AFK countdown');
+  const at=a.state.intro.launchAt;assert.equal(at,now+3000);
+  assert.equal((await a.request('board:mini-ready',{round:1,ready:false})).ok,false);
+  b.disconnect();now=at;await until(()=>!!a.state.reflex,'AFK launch');
+ }finally{transport.close()}
+});

@@ -31,8 +31,12 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const current=()=>seats[(index+first+(race&&maxRounds%5===0?round-1:0))%seats.length];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
  function publicEconomy(){if(race)return race.snapshot();if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
+ let phaseLimit=null;
  function resetOffline(){
-  if(race){offlineDeadline=['await-roll','property-action'].includes(phase)?now()+(!current().online?4500:phase==='await-roll'?30000:race.needsChoice(current())?20000:3200):null;return}
+  if(race){
+   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?30000:race.needsChoice(current())?20000:3200):null;
+   offlineDeadline=phaseLimit===null||current().online?phaseLimit:Math.min(phaseLimit,now()+4500);return
+  }
  offlineDeadline=offlineTurnMs!==null&&!current().online&&['await-roll','property-action'].includes(phase)?now()+offlineTurnMs:null;}
  function advance(){race?.reset();if(index===seats.length-1){phase='minigame-pending';}else{index++;turn++;phase='await-roll';}resetOffline();}
  function beginClock(){if(race)resetOffline()}
@@ -68,7 +72,10 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   phase='moving';offlineDeadline=null;revision++;
   return {ok:true,state:snapshot()};
  }
- function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current())resetOffline();revision++;}return true;}
+ function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current()){
+   if(!race)resetOffline();
+   else if(offlineDeadline!==null)offlineDeadline=online?phaseLimit:Math.min(offlineDeadline,now()+4500);
+  }revision++;}return true;}
  // Only the future trusted minigame service may call this. No client event is exposed.
  function propertyAction(playerId,request){
   if(race){
