@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(async({g,n})=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs'),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs');
-   const {createAvatar30CityRenderer}=await import('./avatar30-city-renderer.mjs?v=123-remote-wardrobe');
+   const {createAvatar30CityRenderer}=await import('./avatar30-city-renderer.mjs?v=124-wardrobe-motion');
    const actors={};
    const view=createAvatar30CityRenderer({maxActors:3,golgeFactory:async({signal})=>actors.golge=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader(),signal}),geceFactory:async({signal})=>{
     const loader=new GLTFLoader();const actor=await loadGeceCityActor({THREE:T,loader,signal,commonFaceBody:true});
