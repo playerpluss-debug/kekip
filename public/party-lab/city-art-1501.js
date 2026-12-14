@@ -6290,7 +6290,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Oyun kataloğu';return;
 }if(W.sceneId==='butcher-interior'&&root.CityButcherInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
- root.CityButcherInterior.paint({g,P,W,zoom,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
+ root.CityButcherInterior.paint({g,P,W,zoom,p,actors,t,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
  const station=W.nearby(p),district=document.getElementById('district');if(district)district.textContent='KEKIP Kasap';
  if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
  msg.textContent=t<noticeUntil&&notice!=='KEKIP Kasap'?notice:station?.kind==='exit'?'E · Şehre dön':station?.kind==='butcher-trader'?'E · Kasapla konuş':'KEKIP Kasap · Tezgâha yaklaş';
