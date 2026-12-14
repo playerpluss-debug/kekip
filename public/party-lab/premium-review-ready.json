@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 49,
+  "iteration": 50,
   "scope": [
-    "38 static product cards and simulated purchase review passed",
-    "clear stale preview before next character renders",
-    "hide empty categories until actual 3D products exist",
-    "retain static category crop with live thumbnail fallback",
-    "production sales and prices remain disabled"
+    "redesigned Hilal Toka, Turkuaz Toka and Muhafız Rozeti",
+    "measured temple anchoring on actual preview hairstyles",
+    "front and two side angles per accessory",
+    "approved face and hair meshes unchanged",
+    "visual approval and prices unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "fashion-shop",
+  "reviewMode": "clip-review",
   "thirdStyleVisualApproval": true
 }
