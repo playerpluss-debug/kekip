@@ -6268,7 +6268,7 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  if(document.body.classList.contains('city-shop-mobile')!==mobileShop)document.body.classList.toggle('city-shop-mobile',mobileShop);
  const q=W.project(p.x,p.y),a=1-Math.exp(-dt*10);
  let tx=q.x,ty=q.y;
- if(['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior'].includes(W.sceneId)){
+ if(['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(W.sceneId)){
   const mid=W.project(8,7),corners=[[0,0],[16,0],[16,14],[0,14]].map(([x,y])=>W.project(x,y));
   const rx=(Math.max(...corners.map(v=>v.x))-Math.min(...corners.map(v=>v.x)))/2;
   const fishRoom=W.sceneId!=='shop-interior';
@@ -6288,6 +6288,13 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
  if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
  msg.textContent=t<noticeUntil&&notice!=='Oyun Merkezi'?notice:station?.kind==='game-terminal'?'E · Oyun kataloğu':station?.kind==='exit'?'E · Şehre dön':'Oyun Merkezi · Ortak terminale yaklaş';
  act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Oyun kataloğu';return;
+}if(W.sceneId==='cafe-interior'&&root.CityCafeInterior){
+ const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
+ root.CityCafeInterior.paint({g,P,W,zoom,p,actors,t,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
+ const station=W.nearby(p),district=document.getElementById('district');if(district)district.textContent='KEKIP Kafeterya';
+ if(typeof updateShoreFishingButton==='function')updateShoreFishingButton(null);
+ msg.textContent=t<noticeUntil&&notice!=='KEKIP Kafeterya'?notice:station?.kind==='exit'?'E · Şehre dön':station?.kind==='cafe-trader'?'E · Yemek sat':'KEKIP Kafeterya · Kasaya yaklaş';
+ act.hidden=!station;act.disabled=!station;act.textContent=station?.kind==='exit'?'Şehre dön':'Yemek sat';return;
 }if(W.sceneId==='grocery-interior'&&root.CityGroceryInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityGroceryInterior.paint({g,P,W,zoom,p,actors,t,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
