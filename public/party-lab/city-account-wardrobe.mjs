@@ -1,6 +1,6 @@
 // Fetch authoritative saved 3D outfit, independently of optional local preview flags.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {createHomeLook} from './home-wardrobe.mjs?v=12';
+import {createHomeLook} from './home-wardrobe.mjs?v=13-clips';
 import {readCityHair} from './city-hair-selection.mjs?v=8';
 export async function mountAccountCityLook(rig,{signal,fetchImpl=globalThis.fetch,allowLocalHair=true}={}){
  if(!rig?.model||!['gece','golge'].includes(rig.character)||signal?.aborted)return null;
