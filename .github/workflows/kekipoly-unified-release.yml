@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - .github/workflows/kekipoly-unified-release.yml
+      - scripts/arena-world-browser-ready.cjs
   workflow_dispatch:
 jobs:
   browser:

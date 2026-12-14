@@ -1,5 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),express=require('express'),http=require('node:http'),{Server}=require('socket.io'),{randomUUID}=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {openBoard}=require('./arena-world-browser-ready.cjs');
 const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=require('../arena-world-sync');
 (async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let t=1000,clock=0,start=false;
@@ -13,7 +14,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  let browser;const errors=[];
  try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?sync=1';
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- async function open(i){const p=await browser.newPage({viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);await p.goto(url,{waitUntil:'commit',timeout:90000});await p.waitForFunction(()=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.rendered,{},{timeout:90000,polling:250});return p;}
+ async function open(i){const p=await browser.newPage({viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);return openBoard(p,url,i,'arena-world-length-qa',errors);}
  const a=await open(0),b=await open(1);start=true;
  const phase=async name=>Promise.all([a,b].map(p=>p.waitForFunction(v=>window.arenaWorldAudit.network.length?.phase===v,name,{timeout:30000,polling:100})));
  await phase('prepare');clock=2000;await phase('preview');const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.length);assert.equal((await read(a)).targetImage,(await read(b)).targetImage);assert.equal((await read(a)).lengthImage,undefined);
