@@ -1,5 +1,5 @@
 /* KEKIP Bakkal — server-priced purchase dialog. */
-import {cityItemIcon} from './city-item-icons.mjs?v=1';
+import {cityItemIcon} from './city-item-icons.mjs?v=2-grocery';
 const node=(tag,cls,txt)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(txt!=null)o.textContent=txt;return o;};
 const button=(txt,fn)=>{const b=node('button','',txt);b.type='button';b.onclick=fn;return b;};
 const fmt=n=>Number(n).toLocaleString('tr-TR');
