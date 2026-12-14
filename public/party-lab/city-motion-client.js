@@ -3,19 +3,19 @@
  const VERSION=1;
  function create({io,onState=()=>{},onStatus=()=>{},onChat=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
-  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0;
+  let socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0,visualYaw=null;
   const zero=()=>({x:0,y:0,run:false});
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
-  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;lastInput=null;}
+  function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;lastInput=null;visualYaw=null;}
   function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest','shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){if(socket!==s||!valid(v,s))return false;state=v;onState(v);return true;}
   function send(force=false){
    if(!socket?.connected||status!=='online')return;
-   const t=now(),moving=!!(input.x||input.y),dirty=!lastInput||input.x!==lastInput.x||input.y!==lastInput.y||input.run!==lastInput.run;
+   const t=now(),moving=!!(input.x||input.y),dirty=!lastInput||input.x!==lastInput.x||input.y!==lastInput.y||input.run!==lastInput.run||(visualYaw!==null&&Math.abs(Math.atan2(Math.sin(visualYaw-(lastInput.visualYaw??0)),Math.cos(visualYaw-(lastInput.visualYaw??0))))>.05);
    const interval=dirty?50:moving?100:1000;
    if(!force&&t-lastSent<interval)return;
-   lastSent=t;lastInput={...input};socket.emit('city:input',{seq:seq++,...input});
+   lastSent=t;lastInput={...input,...(visualYaw===null?{}:{visualYaw})};socket.emit('city:input',{seq:seq++,...lastInput});
   }
   function setInput(x=0,y=0,run=false){
    if(status!=='online'||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -25,10 +25,11 @@
    // Stop immediately; cap analog changes while retaining periodic heartbeat.
    if(changed&&((!moving&&wasMoving)||(moving&&now()-lastSent>=50)||(!wasMoving&&moving&&now()-lastSent>=30)))send(true);
   }
+  function setFacing(angle){if(Number.isFinite(angle))visualYaw=Math.atan2(Math.sin(angle),Math.cos(angle));}
   function emote(kind,onResult=()=>{}){
    const s=socket;if(!s?.connected||status!=='online'||!['wave','clap','cheer','dance'].includes(kind))return false;
    const epoch=generation;
-   s.timeout(5000).emit('city:emote',{kind},(error,result)=>{if(socket===s&&epoch===generation&&status==='online')onResult(!error&&result?.ok===true,result?.error||'Hareket gönderilemedi.');});
+   s.timeout(5000).emit('city:emote',{kind,...(visualYaw===null?{}:{visualYaw})},(error,result)=>{if(socket===s&&epoch===generation&&status==='online')onResult(!error&&result?.ok===true,result?.error||'Hareket gönderilemedi.');});
    return true;
   }
   function chat(kind,text='',onResult=()=>{},channel='nearby',target=null){
@@ -94,7 +95,7 @@
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,shop,seat,chat,emote,get state(){return state;},get status(){return status;}};
+  return {connect,disconnect,setInput,setFacing,shop,seat,chat,emote,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });

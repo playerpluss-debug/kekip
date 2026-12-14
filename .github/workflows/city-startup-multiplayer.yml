@@ -3,6 +3,10 @@ on:
   push:
     branches: [main, city-first-performance]
     paths:
+      - 'city-motion-core.js'
+      - 'city-house-leases.js'
+      - 'test/city-house-rental-cycle.test.js'
+      - 'test/city-avatar-22-multiplayer.test.js'
       - 'tests/city-motion-socket.test.cjs'
       - 'scripts/city-startup-browser.cjs'
       - 'public/party-lab/city-boot-assets.js'
@@ -23,7 +27,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-audit --no-fund --package-lock=false socket.io-client@4.8.1 playwright@1.55.0 three@0.170.0
-      - run: node --test tests/city-motion-socket.test.cjs test/city-avatar-22-multiplayer.test.js
+      - run: node --test tests/city-motion-socket.test.cjs test/city-avatar-22-multiplayer.test.js test/city-house-rental-cycle.test.js test/city-house-deeds.test.js
       - run: npx playwright install chromium
       - run: node scripts/city-startup-browser.cjs
       - uses: actions/upload-artifact@v4

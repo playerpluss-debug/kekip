@@ -102,3 +102,13 @@ test('native remote loads wait for local first frame and run sequentially',()=>{
  states.set('a','ready');assert.equal(view.nextNativeRemote(candidates,started,status,true),b);
  started.add('b');states.set('b','error');assert.equal(view.nextNativeRemote(candidates,started,status,true),null);
 });
+
+test('native remotes keep visible yaw and animate between network updates; emotes freeze facing',()=>{
+ const v=view.createView(api);
+ const state={scene:'city',self:'a',players:[{id:'a',x:17,y:16},{id:'b',x:17.75,y:16,mode:'run',character:'gece',yaw:Math.PI/2,phase:.2,avatar22:{dir:'right',angle:-Math.PI/2,phase:.2,walk:0,run:1}}]};
+ v.accept(state);const a=v.step(.016,world)[0];assert.equal(a.nativeMotion.yaw,Math.PI/2);
+ const first=a.nativeMotion.phase;for(let i=0;i<10;i++)v.step(.016,world);assert.notEqual(a.nativeMotion.phase,first);assert.equal(a.nativeMotion.mode,'run');
+ const b={...state.players[1],mode:'idle',yaw:-Math.PI/2,emote:{kind:'wave',yaw:Math.PI/2,age:.1}};v.accept({...state,players:[state.players[0],b]});v.step(.016,world);assert.equal(a.nativeMotion.mode,'idle');assert.equal(a.nativeMotion.yaw,Math.PI/2);
+ let now=100;const rooms=createCityRooms({roomFor:()=> 'party',now:()=>now});rooms.join('a',1,'A');rooms.join('b',2,'B');assert.ok(rooms.input('b',{seq:1,x:0,y:0,run:false,visualYaw:Math.PI/2}));
+ assert.equal(rooms.view('a').players.find(p=>p.id==='b').yaw,Math.PI/2);assert.ok(rooms.emote('b','wave',Math.PI/2));assert.equal(rooms.view('a').players.find(p=>p.id==='b').emote.yaw,Math.PI/2);
+});
