@@ -155,3 +155,17 @@ test('face shop is a separate preview catalog with no sale or price, and account
  }
  assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,38);
 });
+
+
+test('face price proposal covers 52 options without altering production prices, ownership or sales',async()=>{
+ const {FACE_PRODUCTS}=await import('../public/party-lab/avatar-face-catalog.mjs');
+ const {FACE_PRICE_PROPOSAL,FACE_CATEGORY_PRICES,proposedFacePrice,FACE_PRICE_STATUS}=await import('../public/party-lab/avatar-face-price-proposal.mjs');
+ assert.equal(FACE_PRICE_STATUS,'proposal-awaiting-owner-approval');
+ assert.deepEqual(FACE_CATEGORY_PRICES,{iris:40,shape:70,brow:50});
+ assert.equal(Object.keys(FACE_PRICE_PROPOSAL).length,52);
+ assert.equal(Object.values(FACE_PRICE_PROPOSAL).filter(v=>v===0).length,6);
+ assert.equal(Object.values(FACE_PRICE_PROPOSAL).filter(v=>v>0).length,46);
+ for(const p of FACE_PRODUCTS){assert.equal(proposedFacePrice(p.id),p.starter?0:FACE_CATEGORY_PRICES[p.slot]);assert.equal(p.priceKC,null);assert.equal(p.saleEnabled,false);assert.equal(shop.canSell(p,true),false);}
+ for(const ch of ['gece','golge'])assert.equal(FACE_PRODUCTS.filter(p=>p.character===ch).reduce((sum,p)=>sum+proposedFacePrice(p.id),0),1170);
+ assert.equal(proposedFacePrice('unknown'),null);assert.equal((await shop.catalog()).length,38);
+});
