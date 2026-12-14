@@ -39,7 +39,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    }
    await page.locator('#eco-finish').click();
   }
-  await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();
+  await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);const mobileSocket=[...io.of('/arena-world-match-'+code).sockets.values()].find(s=>s.data.boardSeat.id==='b');
+  assert.ok(mobileSocket);
+  const visible=b.locator('dialog.race-link').waitFor({state:'visible',timeout:10000});
+  mobileSocket.conn.close();
+  await visible;
+  await b.locator('dialog.race-link').waitFor({state:'hidden',timeout:30000});
+  await b.waitForFunction(()=>window.arenaWorldAudit.network.connected&&window.arenaWorldAudit.network.intro);
+  await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();
   await b.waitForFunction(()=>['reflex','color','length','timing','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, responsive economy, and first minigame entry passed.');
  }finally{await browser?.close();live.close();await new Promise(r=>io.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});

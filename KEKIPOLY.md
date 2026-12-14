@@ -38,7 +38,7 @@ Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3
 
 ## Doğrulama ve hatalar
 
-- node --test --test-concurrency=3 ile 812 test geçti. Atlanan veya başarısız test yok.
+- node --test --test-concurrency=3 ile 813 test geçti. Atlanan veya başarısız test yok.
 - Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Sekiz mini oyunda uygun otomatik istemciler ilk eylemi gönderdi. Kalan süreler hızlandırıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
@@ -103,3 +103,7 @@ Bekleme lobisinde bağlantı kesilince koltuk 90 saniye korunuyor. Süre doldukt
 ## Yedinci paket
 
 Cam, buz, denge ve şans oyunları tahtanın ses motorunu ve efekt kanalını paylaşıyor. Lobi ve tahtada tek düğmeyle tüm sesi kapatma tercihi saklanıyor. Sekme arka plana alındığında açık kanalların sesi kısılıp sıfırlanıyor. Otomatik test, ortak ses motorunu ve kanal seviyelerini taklit edilmiş Web Audio arayüzüyle denetliyor. Gerçek cihazda ses dengesi ve dinleme kontrolü bekliyor.
+
+## Sekizinci paket
+
+Bağlantı kesildiğinde tahta üzerinde bağlantı durumu ve lobiye dönüş seçeneği gösteriliyor. Geçici kesintide otomatik bağlantı sürüyor. Güncel durum gelince pencere kapanıyor. Yeniden deneme düğmesi 10 saniye sonra veya sunucu bağlantıyı sonlandırınca açılıyor. Pencerenin durum geçişleri basitleştirilmiş DOM ile sınandı. Tarayıcı senaryosuna hazırlık sırasında mobil istemcinin bağlantısını kesip geri dönüşünü sınayan adım eklendi. Bu senaryo henüz tarayıcıda çalıştırılamadı.

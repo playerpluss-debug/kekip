@@ -28,3 +28,9 @@
 .race-choice.race-row strong{grid-column:span 2}
 #economy-panel.race .race-choice.race-row button{padding-inline:2px}
 .race-choice small{color:#ffdc93}
+dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border-radius:20px;border:1px solid #c497ea;color:#fff3dc;background:linear-gradient(145deg,#40265e,#1e152e);box-shadow:0 16px 60px #10092088;font:500 15px/1.5 system-ui}
+.race-link::backdrop{background:#100821b5}
+.race-link h2{margin:0;font-size:21px}
+.race-link nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.race-link a{color:#ffdc93;padding:10px}
+.race-link button[hidden]{display:none}
