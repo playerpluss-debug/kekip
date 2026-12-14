@@ -235,9 +235,9 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   }catch(e){if(epoch===fittingEpoch&&!abort.signal.aborted)fittingError='Ürün önizlemesi açılamadı.';}
   finally{turntable?.dispose();if(epoch===fittingEpoch){fittingLoading=false;setToggle.disabled=false;dirty=true;if(fittingError){canvas.getContext('2d').clearRect(0,0,384,384);status.textContent=fittingError;}}}
  }
- let speechData=null,speechLoading=false,speechError='',speechNotice='',speechEpoch=0;
+ let speechData=null,speechLoading=false,speechError='',speechNotice='',speechEpoch=0,speechPreviewId=null,speechPreviewStart=0,speechFrameAt=-Infinity;
  const rarityColors={common:'#d6c6d9',rare:'#8db5cf',epic:'#b185d7',legendary:'#d9ad64',mythic:'#e891b7'};
- function switchDepartment(value){if(buyBusy||value===department)return;const previous=department;department=value;category=value==='home'?'home-all':'all';page=0;selectedProduct=null;clearFashionPreview();previewProduct(null);dirty=true;render();if(value==='speech')void loadSpeech();if(value==='home'&&(previous==='speech'||!furnitureData)&&!furnitureLoading)void loadFurniture();if(value==='fashion'&&(previous==='speech'||!ownedFashion)&&!ownershipLoading)void loadOwnership();}
+ function switchDepartment(value){if(buyBusy||value===department)return;const previous=department;speechPreviewId=null;speechFrameAt=-Infinity;department=value;category=value==='home'?'home-all':'all';page=0;selectedProduct=null;clearFashionPreview();previewProduct(null);dirty=true;render();if(value==='speech')void loadSpeech();if(value==='home'&&(previous==='speech'||!furnitureData)&&!furnitureLoading)void loadFurniture();if(value==='fashion'&&(previous==='speech'||!ownedFashion)&&!ownershipLoading)void loadOwnership();}
  const defaultSpeech={id:'default',name:'Klasik',description:'Ücretsiz orijinal baloncuk',price:0,rarity:'Standart'};
  function setSpeechData(data){
   if(typeof data?.username!=='string'||!Array.isArray(data.catalog)||!Array.isArray(data.owned)||!Number.isSafeInteger(data.balance))throw Error('Baloncuk kataloğu doğrulanamadı.');
@@ -275,8 +275,8 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
    const art=el('canvas');art.width=240;art.height=124;art.style.cssText='width:100%;height:auto;aspect-ratio:240/124;border-radius:10px;background:linear-gradient(135deg,#61516e,#30283f)';art.setAttribute('aria-hidden','true');globalThis.CitySpeech?.preview(art.getContext('2d'),item.id,art.width,art.height);
    card.append(art,el('strong','',item.name),el('span','kf-price'+(d.owned.has(item.id)?' kf-owned':''),item.previewOnly?'Yeni · Önizleme':item.id===d.equipped?'Aktif':d.owned.has(item.id)?'Sahipsin':item.price.toLocaleString('tr-TR')+' KC'));grid.append(card);
   }
-  name.textContent=p?.name||'Sohbet koleksiyonu';detail.textContent=p?.description||'Gece ve Gölge ile ortak kullanım';status.textContent='Gerçek oyun baloncuğu önizlemesi';
-  globalThis.CitySpeech?.preview(canvas.getContext('2d'),p?.id||'default',canvas.width,canvas.height);
+  name.textContent=p?.name||'Sohbet koleksiyonu';detail.textContent=p?.description||'Gece ve Gölge ile ortak kullanım';status.textContent='Canlı animasyon · İki mesajlık örnek';
+  const previewId=p?.id||'default';if(previewId!==speechPreviewId){speechPreviewId=previewId;speechPreviewStart=performance.now();speechFrameAt=-Infinity;}globalThis.CitySpeech?.preview(canvas.getContext('2d'),previewId,canvas.width,canvas.height,performance.now()-speechPreviewStart);
   const owned=p&&d.owned.has(p.id),active=p&&d.equipped===p.id,affordable=p&&d.balance>=p.price;
   buy.disabled=buyBusy||speechLoading||!p||p.previewOnly||active||(!owned&&!affordable);close.disabled=buyBusy;buy.dataset.state=buyBusy?'busy':active?'owned':!p?'unselected':p.previewOnly?'closed':owned||affordable?'ready':'insufficient';
   buyLabel.textContent=buyBusy?'İşleniyor…':speechLoading?'Yükleniyor…':!p?'Tasarım seç':p.previewOnly?'Önizleme · Satış kapalı':active?'Aktif':owned?'Tak':!affordable?'Yetersiz KC':'Satın Al · '+p.price+' KC';
@@ -321,6 +321,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   if(!dialog.open)return;
   // First frame is synchronous on open. Subsequent frames are limited to
   // ~30 FPS during dragging; nothing is rendered while the preview is still.
+  if(department==='speech'&&now-speechFrameAt>=33){speechFrameAt=now;globalThis.CitySpeech?.preview(canvas.getContext('2d'),speechPreviewId||'default',canvas.width,canvas.height,now-speechPreviewStart);}
   if(department==='fashion'&&!fittingError&&(dirty||!previewReady)&&now-lastPreview>=(previewReady?32:80)){
    lastPreview=now;const g=canvas.getContext('2d');let ok=false;
    try{ok=selectedProduct?fitting?.draw(g,angle)===true:drawTurntable(g,angle,getCharacter())===true;}catch{}
@@ -347,7 +348,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  async function loadWallet(){const id=seq;amount.textContent='— KC';try{const data=await request();if(id!==seq||!dialog.open)return;if(typeof data.balance!=='number'||!Number.isFinite(data.balance))throw Error('Bakiye yok');if(!furnitureData&&!fashionData&&!speechData)amount.textContent=data.balance.toLocaleString('tr-TR')+' KC';}catch{if(id===seq&&dialog.open&&!furnitureData&&!fashionData&&!speechData)amount.textContent='KC —';}}
  function open(initial='all'){if(dialog.open||buyBusy||!canOpen())return false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;ownershipError='';cancelAnimationFrame(raf);raf=0;speechData=null;speechLoading=false;speechError='';speechNotice='';++speechEpoch;department=initial==='speech'?'speech':HOME_SHOP_CATEGORIES.some(c=>c.id===initial)?'home':'fashion';category=department==='home'?initial:SHOP_CATEGORIES.some(c=>c.id===initial)?initial:'all';page=0;furnitureData=null;furnitureLoading=false;furnitureError='';fashionData=null;fashionError='';fashionNotice='';selectedProduct=null;clearFashionPreview();angle=0;dirty=true;previewReady=false;drag=null;dialog.showModal();activeSession=true;render();onOpen();loadWallet();if(department==='home')void loadFurniture();else if(department==='speech')void loadSpeech();else void loadOwnership();lastPreview=-Infinity;tick();return true;}
  let activeSession=false;
- function cleanupShop(){if(!activeSession)return;++speechEpoch;speechData=null;speechLoading=false;faceThumbs.stop();activeSession=false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;fashionData=null;cancelAnimationFrame(raf);raf=0;drag=null;previewReady=false;selectedProduct=null;clearFashionPreview();previewProduct(null);onClose();}
+ function cleanupShop(){if(!activeSession)return;speechPreviewId=null;speechFrameAt=-Infinity;++speechEpoch;speechData=null;speechLoading=false;faceThumbs.stop();activeSession=false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;fashionData=null;cancelAnimationFrame(raf);raf=0;drag=null;previewReady=false;selectedProduct=null;clearFashionPreview();previewProduct(null);onClose();}
  function closeShop(){if(buyBusy||!dialog.open)return false;dialog.close();cleanupShop();return true;}
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeShop();});
  // A queued native close event from an earlier session must not reset a reopened shop.
