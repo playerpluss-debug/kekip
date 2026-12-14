@@ -9,7 +9,7 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
  const fail=error=>({ok:false,error});
  const lobby=createArenaLobby({now,onStart:({code,maxRounds,seats})=>{
   if(!nodes||closed||isDraining())throw Error('Not available');
-  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,maxRounds,now});
+  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,maxRounds,now,offlineTurnMs:45000});
   for(const p of seats)match.setOnline(p.id,false);
   const namespace='/arena-world-match-'+code;
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
