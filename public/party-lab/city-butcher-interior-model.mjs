@@ -57,12 +57,12 @@ export function createButcherInterior(T,layout){
  box(p,0,.44,d/2,.95,.38,.06,m.gold);box(p,0,.44,d/2+.04,.83,.28,.035,m.purple);for(const a of [-.19,.19]){const k=group(p,a,.44,d/2+.07);k.rotation.z=a>0?.45:-.45;box(k,0,-.05,0,.055,.14,.04,m.woodLight);box(k,.045,.07,0,.15,.11,.035,m.steel);}break;
  }
  case 'butcher-npc':{
- // Friendly chibi butcher, all geometry original. Not an animated rig yet.
+ // Friendly chibi butcher; cached blink poses avoid a live renderer.
  for(const x of [-.16,.16]){ball(p,x,.11,.07,.15,.13,.22,m.black);box(p,x,.29,0,.21,.32,.22,m.iron);}
  ball(p,0,.63,0,.34,.38,.23,m.purple);box(p,0,.60,.20,.47,.49,.075,m.purpleLight);for(const x of [-.15,.15]){box(p,x,.90,.17,.085,.29,.055,m.gold);ball(p,x,.75,.26,.035,.035,.025,m.gold);}
  for(const x of [-.37,.37]){ball(p,x,.81,0,.14,.19,.15,m.white);ball(p,x,.59,.10,.105,.16,.11,m.skin);}
  ball(p,0,1.25,0,.35,.33,.29,m.skin);ball(p,0,1.46,-.04,.35,.22,.30,m.hair);for(const x of [-.30,.30])ball(p,x,1.24,0,.09,.13,.085,m.skin);
- for(const x of [-.115,.115]){ball(p,x,1.28,.258,.065,.082,.045,m.white);ball(p,x,1.28,.295,.031,.052,.020,m.black);const b=box(p,x,1.40,.258,.13,.032,.035,m.hair);b.rotation.z=x<0?-.12:.12;}
+ const eyes=[];for(const x of [-.115,.115]){const eye=group(p,x,1.28,.258);ball(eye,0,0,0,.065,.082,.045,m.white);ball(eye,0,0,.037,.031,.052,.020,m.black);const lid=box(eye,0,0,.052,.115,.018,.018,m.hair);lid.visible=false;eyes.push({eye,lid});const b=box(p,x,1.40,.258,.13,.032,.035,m.hair);b.rotation.z=x<0?-.12:.12;}p.userData.blink=closed=>{for(const {eye,lid} of eyes){eye.children[0].visible=!closed;eye.children[1].visible=!closed;lid.visible=closed;}};
  ball(p,0,1.20,.30,.07,.06,.08,m.skin);for(const x of [-.085,.085]){const b=ball(p,x,1.13,.27,.115,.045,.065,m.hair);b.rotation.z=x<0?-.20:.20;}
  cyl(p,0,1.53,0,.30,.14,m.white);ball(p,0,1.67,0,.34,.19,.30,m.white);break;
  }
