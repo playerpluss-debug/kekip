@@ -46,6 +46,30 @@ const css=`
  .kt-trade .kt-kicker{font-size:9px;letter-spacing:.08em}.kt-trade .kt-status{margin-top:6px}
  .kt-trade .rb-layout{grid-template-columns:1fr}.kt-trade .rb-list{max-height:26dvh;overflow:auto}
 }
+/* On small screens use a single scroll surface rather than nested scrolling lists. */
+@media(max-width:620px){
+ :is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade{width:calc(100vw - max(12px,env(safe-area-inset-left) + env(safe-area-inset-right)));max-height:calc(100dvh - max(12px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));padding:12px;touch-action:pan-y}
+ :is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade .kt-head{position:sticky;top:-12px;z-index:3;background:#30233f;padding-top:8px;margin-top:-8px}
+ :is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade .kt-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;overflow:visible;gap:6px;padding:0}
+ :is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade .kt-list button{min-height:56px;padding:6px;gap:5px;flex-wrap:wrap;align-content:center}
+ .kt-trade .bu-img{width:42px!important;height:34px!important}.kt-trade .bu-info{flex:1 1 65px!important}.kt-trade .bu-row>strong{margin-left:auto;font-size:11px}
+ .kt-trade .cf-list img,.kt-trade .hk-list img,.kt-trade .gr-icon{width:36px!important;height:36px!important}
+ .kt-trade .kt-list button strong,.kt-trade .kt-list button span{font-size:12px}
+ .kt-trade .kt-panel select,.kt-trade .rb-root select{font-size:16px;min-height:44px;max-width:100%}
+ :is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade .kt-tabs button{min-height:44px;min-width:0}
+ .kt-trade .rb-list{max-height:none;overflow:visible}.kt-trade .rb-list button{min-height:48px}
+ .kt-trade .rb-line{flex-wrap:wrap}.kt-trade .rb-line button{min-height:44px}
+ .kt-trade .kt-actions{flex-wrap:nowrap}.kt-trade .kt-close{min-width:44px;min-height:44px}
+ .kt-trade .kt-mobile-detail{display:none}
+ .kt-trade[data-mobile-view=list] .kt-panel,.kt-trade[data-mobile-view=list] .kt-grid>.kt-mobile-back{display:none!important}
+ .kt-trade[data-mobile-view=detail] .kt-list{display:none!important}
+ .kt-trade[data-mobile-view=detail] .kt-grid>.kt-mobile-back{display:block}
+ .kt-trade .kt-mobile-back{width:100%;text-align:left}
+ .kt-trade[data-mobile-view=detail] .bu-foot{display:none}
+}
+@media(min-width:621px){.kt-trade .kt-mobile-back{display:none!important}}
+@media(max-width:360px){.kt-trade .kt-wallet{font-size:11px;padding:5px}.kt-trade .kt-kicker{font-size:8px}.kt-trade .rb-stats{grid-template-columns:1fr}.kt-trade .rb-list button{font-size:11px}}
+@media(max-height:460px) and (orientation:landscape){:is(#cityButcherDialog,#cityGroceryDialog,#cityCafeDialog,#homeKitchenDialog).kt-trade{max-height:calc(100dvh - 8px);padding:10px}.kt-trade .kt-head{padding-bottom:6px}.kt-trade .kt-list{max-height:none;overflow:visible}.kt-trade .kt-grid{align-items:start}}
 @media(prefers-reduced-motion:reduce){.kt-trade button{transition:none!important}}
 `;
 export function mountTradeChrome(d,{head,title,wallet,close,grid,list,panel,state,kicker,bookToggle,mainLabel,onMain,onBook}){
@@ -56,6 +80,13 @@ export function mountTradeChrome(d,{head,title,wallet,close,grid,list,panel,stat
  close.classList.add('kt-close');close.textContent='×';close.setAttribute('aria-label','Kapat');close.title='Kapat';actions.append(close);head.replaceChildren(title,actions);
  let mainTab=null;
  if(bookToggle){const tabs=document.createElement('nav');tabs.className='kt-tabs';tabs.setAttribute('aria-label','İşlem bölümleri');mainTab=document.createElement('button');mainTab.type='button';mainTab.textContent=mainLabel;mainTab.onclick=onMain;bookToggle.textContent='Tarif Kitabı';bookToggle.onclick=onBook;bookToggle.classList.add('kt-book-toggle');tabs.append(mainTab,bookToggle);head.after(tabs);}
- return {setBook(show){if(!mainTab)return;mainTab.setAttribute('aria-pressed',String(!show));bookToggle.setAttribute('aria-pressed',String(show));},setBusy(busy){if(mainTab)mainTab.disabled=busy;if(bookToggle)bookToggle.disabled=busy;}};
+ const back=document.createElement('button');back.type='button';back.className='kt-mobile-back';back.textContent='‹ Listeye dön';grid.prepend(back);
+ let locked=false,showingBook=false;
+ function setMobileView(view){d.dataset.mobileView=view;back.disabled=locked;if(d.open&&globalThis.matchMedia?.('(max-width:620px)')?.matches)d.scrollTop=0;}
+ back.onclick=()=>{if(!locked)setMobileView('list')};
+ list.addEventListener('click',event=>{const button=event.target?.closest?.('button[aria-pressed]');if(button&&!button.disabled&&!locked)setMobileView('detail')});
+ d.addEventListener('close',()=>{setMobileView('list')});
+ setMobileView('list');
+ return {setBook(show){showingBook=show;if(!mainTab)return;mainTab.setAttribute('aria-pressed',String(!show));bookToggle.setAttribute('aria-pressed',String(show));if(show)setMobileView('list');},setBusy(busy){locked=!!busy;back.disabled=locked;if(mainTab)mainTab.disabled=busy;if(bookToggle)bookToggle.disabled=busy;},showDetail(){if(!showingBook)setMobileView('detail')},reset(){setMobileView('list')}};
 }
 export function markTradeStatus(node,message,type='info'){node.textContent=message;node.dataset.state=type;}
