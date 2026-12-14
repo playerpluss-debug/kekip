@@ -1,0 +1,51 @@
+'use strict';
+// Fixed-step authoritative racing simulation. The safe route is never serialized.
+const {randomInt,randomUUID}=require('node:crypto');
+const ROWS=5,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,HEIGHT=1.5,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
+const TILES=Object.freeze(Array.from({length:ROWS*COLS},(_,i)=>Object.freeze({row:Math.floor(i/COLS),col:i%COLS,x:(i%COLS-1)*DX,z:-(Math.floor(i/COLS)+1)*DZ})));
+const END=-ROWS*DZ-1.65;
+const compareGlass=(a,b)=>(a.finishMs===null)-(b.finishMs===null)||(a.finishMs!==null&&b.finishMs!==null?a.finishMs-b.finishMs:b.bestRow-a.bestRow||a.bestMs-b.bestMs)||a.slot-b.slot;
+function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
+ if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
+ const started=now(),deadline=started+DURATION,route=Array.from({length:ROWS},()=>random(COLS)),tiles=TILES.map(t=>({...t,state:'unknown'})),players=new Map();let sim=started,phase='race',revision=0,ranking=null;
+ const spawnPoints=Array.from({length:8},(_,i)=>({x:(i%4-1.5)*1.15,z:1.15+Math.floor(i/4)*1.1}));
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function occupied(p,x,y,z){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.abs(q.y-y)<HEIGHT&&Math.hypot(q.x-x,q.z-z)<2*RADIUS-1e-6);}
+ function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,0,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false});return true}
+ for(const [index,slot] of [...slots].sort((a,b)=>a-b).entries()){const p={slot,index,status:'falling',bestRow:-1,bestMs:0,finishMs:null,falls:0,seq:-1,heading:Math.PI};players.set(slot,p);spawn(p,started)}
+ function floor(x,z){if(Math.abs(x)<=4.15&&z>=-.95&&z<=4.1)return {row:-1};if(Math.abs(x)<=4.15&&z<=END&&z>=END-3.6)return {row:ROWS};return tiles.find(b=>Math.abs(x-b.x)<=HALF&&Math.abs(z-b.z)<=HALF)??null}
+ function fall(p,t){if(p.status!=='racing')return;p.status='falling';p.falls++;p.grounded=false;p.vy=Math.min(-1,p.vy);p.respawnAt=t+RESPAWN;p.jumpQueued=false;p.input={x:0,z:0,run:false,until:t};}
+ function land(p,f,t){if(!f||f.row>p.row+1||f.state==='broken'){fall(p,t);return}
+  if(f.row>=0&&f.row<ROWS){if(route[f.row]!==f.col){f.state='broken';fall(p,t);return}f.state='safe';}
+  p.y=0;p.vy=0;p.grounded=true;p.row=f.row;
+  if(f.row>p.bestRow){p.bestRow=f.row;p.bestMs=t-started;}
+  if(f.row===ROWS){p.status='finished';p.finishMs=t-started;p.input={x:0,z:0,run:false,until:t};p.jumpQueued=false;}
+ }
+ function step(t){const dt=STEP/1000;let changed=false;
+  // Rotate simulation order each step to avoid permanent seat priority.
+  const list=[...players.values()],offset=Math.floor((t-started)/STEP)%list.length;
+  for(let i=0;i<list.length;i++){const p=list[(i+offset)%list.length];if(p.status==='finished')continue;
+   if(p.status==='falling'){if(t>=p.respawnAt){if(spawn(p,t))changed=true;}else if(p.y>-8){p.vy-=GRAVITY*dt;p.y=Math.max(-8,p.y+p.vy*dt);changed=true;}continue;}
+   const old=[p.x,p.y,p.z,p.grounded,p.status,p.heading];const v=t<=p.input.until?p.input:{x:0,z:0,run:false};
+   if(p.jumpQueued&&p.grounded){p.vy=JUMP;p.grounded=false;}p.jumpQueued=false;
+   const speed=v.run?RUN:WALK;if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
+   const nx=clamp(p.x+v.x*speed*dt,-5.3,5.3),nz=clamp(p.z+v.z*speed*dt,END-3.7,4.35);
+   if(!occupied(p,nx,p.y,p.z))p.x=nx;if(!occupied(p,p.x,p.y,nz))p.z=nz;
+   if(p.grounded){const f=floor(p.x,p.z);if(!f||f.state==='broken')fall(p,t);else if(f.row!==p.row)land(p,f,t);}
+   else{const before=p.y;p.vy-=GRAVITY*dt;const ny=p.y+p.vy*dt;if(!occupied(p,p.x,Math.max(0,ny),p.z)||ny<=0)p.y=ny;else if(p.vy>0)p.vy=0;
+    if(before>=0&&p.y<=0)land(p,floor(p.x,p.z),t);}
+   if(old.some((v,i)=>v!==[p.x,p.y,p.z,p.grounded,p.status,p.heading][i]))changed=true;
+  }return changed;
+ }
+ function finish(){phase='results';ranking=[...players.values()].map(({slot,bestRow,bestMs,finishMs,falls})=>({slot,bestRow,bestMs,finishMs,falls})).sort(compareGlass).map((p,i)=>({...p,rank:i+1}));revision++;}
+ function tick(){if(phase!=='race')return false;const t=Math.min(now(),deadline);let changed=false;while(sim+STEP<=t){sim+=STEP;if(step(sim))changed=true;if([...players.values()].every(p=>p.status==='finished')){finish();return true;}}
+  if(t>=deadline){finish();return true;}if(changed)revision++;return changed;}
+ function input(slot,r){const p=players.get(slot);if(phase!=='race'||now()>=deadline||!p||p.status!=='racing'||!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).length!==6||r.id!==id||!Number.isSafeInteger(r.seq)||r.seq<=p.seq||!Number.isFinite(r.x)||!Number.isFinite(r.z)||Math.abs(r.x)>1||Math.abs(r.z)>1||typeof r.run!=='boolean'||typeof r.jump!=='boolean')return {ok:false,error:'INVALID_INPUT'};
+  // Apply input only after advancing all previous authoritative motion.
+  tick();if(phase!=='race'||p.status!=='racing')return {ok:false,error:'PHASE_LOCKED'};
+  const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
+ }
+ function snapshot(){return {id,kind:'glass',phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
+ return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
+}
+module.exports={createGlassGame,compareGlass,TILES,ROWS,COLS,DX,DZ,HALF,END,DURATION,RESPAWN,STEP,RADIUS};
