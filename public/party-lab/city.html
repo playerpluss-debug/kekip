@@ -831,6 +831,78 @@ const cityBootMarks=new Set();
  function openCityHub(section='account'){if(cityHub.open||document.querySelector('dialog[open]'))return;keys.clear();resetJoy();window.CityOnline?.input(0,0,false);document.getElementById('cityHubGames').hidden=section!=='games';document.getElementById('cityHubAccount').hidden=section==='games';cityHub.showModal();}
  document.getElementById('cityHubClose').onclick=()=>cityHub.close();
  const hubButton=document.createElement('button');hubButton.type='button';hubButton.textContent='Hesap';hubButton.onclick=()=>openCityHub();document.querySelector('header').append(hubButton);
+ // City administration uses the existing, separately key-protected workspace.
+ // No control, iframe or admin data is constructed before the server approves the account.
+ (function(){
+  const accountLinks=document.querySelector('#cityHubAccount .hub-links');
+  if(!accountLinks)return;
+  let entry=null,panel=null,frame=null,pending=null,epoch=0,opening=false;
+  const pollMs=60000;let poll=null;
+  async function eligible(){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+   try{
+    const response=await fetch('/api/account/admin-access-status',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:controller.signal});
+    if(!response.ok)return false;const data=await response.json();
+    return data?.isAdmin===true&&['ready','key_not_configured'].includes(data.status);
+   }catch{return false;}finally{clearTimeout(timer);}
+  }
+  function closePanel(){
+   if(frame){try{frame.contentWindow?.postMessage({type:'kekip-city-admin-lock'},location.origin);}catch{}frame.remove();frame=null;}
+   if(panel?.open)panel.close();
+   if(poll!==null){clearInterval(poll);poll=null;}
+   keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
+  }
+  function removeAccess(){closePanel();entry?.remove();entry=null;panel?.remove();panel=null;}
+  function buildPanel(){
+   if(panel)return panel;
+   const style=document.createElement('style');style.textContent=`
+    #cityAdminEntry{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;padding:10px 12px;background:linear-gradient(135deg,#624487,#39254e);border:1px solid #cfad83;border-radius:10px;color:#fff5dc;font:700 13px system-ui;cursor:pointer}
+    #cityAdminEntry:focus-visible,#cityAdminClose:focus-visible{outline:2px solid #e7c995;outline-offset:3px}
+    #cityAdminDialog{box-sizing:border-box;display:none;flex-direction:column;width:min(1320px,calc(100vw - 28px));height:min(920px,calc(100dvh - 28px));max-width:none;max-height:none;padding:0;border:1px solid #9d7ebf;border-radius:20px;background:#170f26;color:#f8f0ff;overflow:hidden;box-shadow:0 20px 80px #120a20aa}
+    #cityAdminDialog[open]{display:flex}
+    #cityAdminDialog::backdrop{background:#10091dc9;backdrop-filter:blur(4px)}
+    #cityAdminDialog .ca-head{display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;gap:12px;padding:12px 18px;background:linear-gradient(120deg,#4e316c,#241734);border-bottom:1px solid #9e7bbe}
+    #cityAdminDialog .ca-head h2{font:700 clamp(16px,3vw,21px) system-ui;margin:0;color:#fff0d1}
+    #cityAdminDialog .ca-head small{font:500 11px system-ui;color:#d6c1e5}
+    #cityAdminClose{min-height:42px;padding:9px 15px;color:#fff;border:1px solid #9d7ebf;border-radius:10px;background:#533a72;cursor:pointer}
+    #cityAdminDialog iframe{display:block;flex:1 1 0;width:100%;min-height:0;border:0;background:#130e20}
+    @media(max-width:600px){#cityAdminDialog{width:calc(100vw - 12px);height:calc(100dvh - 12px);border-radius:13px}#cityAdminDialog .ca-head{padding:8px 10px}}
+   `;document.head.append(style);
+   panel=document.createElement('dialog');panel.id='cityAdminDialog';panel.setAttribute('aria-labelledby','cityAdminTitle');
+   const head=document.createElement('div');head.className='ca-head';const titles=document.createElement('div'),title=document.createElement('h2'),sub=document.createElement('small');
+   title.id='cityAdminTitle';title.textContent='Yönetim Merkezi';sub.textContent='KEKIP CITY · Yetkili erişim';titles.append(title,sub);
+   const close=document.createElement('button');close.type='button';close.id='cityAdminClose';close.textContent='Şehre dön';close.onclick=closePanel;head.append(titles,close);panel.append(head);document.body.append(panel);
+   panel.addEventListener('cancel',e=>{e.preventDefault();closePanel();});
+   panel.addEventListener('close',()=>{if(!panel?.open&&frame)closePanel();});
+   return panel;
+  }
+  async function refresh(){
+   if(pending)return pending;const id=epoch;
+   pending=eligible().then(ok=>{
+    if(id!==epoch)return false;
+    if(!ok){removeAccess();return false;}
+    if(!entry){
+     buildPanel();entry=document.createElement('button');entry.type='button';entry.id='cityAdminEntry';entry.textContent='♛  Yönetim Merkezi';entry.setAttribute('aria-haspopup','dialog');entry.setAttribute('aria-controls','cityAdminDialog');entry.onclick=openPanel;accountLinks.append(entry);
+    }return true;
+   }).finally(()=>{pending=null;});return pending;
+  }
+  async function openPanel(){
+   if(opening||panel?.open||!entry)return;opening=true;
+   try{if(!await refresh()||!entry||!cityHub.open)return;
+    if([...document.querySelectorAll('dialog[open]')].some(d=>d!==cityHub))return;
+    keys.clear();resetJoy();window.CityOnline?.input(0,0,false);cityHub.close();
+    const dialog=buildPanel();frame=document.createElement('iframe');frame.title='KEKIP yönetim paneli';frame.referrerPolicy='same-origin';frame.src='/admin.html?embed=city';dialog.append(frame);dialog.showModal();
+    poll=setInterval(()=>{if(panel?.open)void refresh();},pollMs);
+   }finally{opening=false;}
+  }
+  addEventListener('message',e=>{if(frame&&e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='kekip-city-admin-close')closePanel();});
+  cityHub.addEventListener('close',()=>{if(entry&&!opening)void refresh();});
+  hubButton.addEventListener('click',()=>void refresh());
+  addEventListener('focus',()=>void refresh());
+  addEventListener('pagehide',()=>{epoch++;removeAccess();});
+  addEventListener('pageshow',()=>void refresh());
+  void refresh();
+ })();
  let cityFrameRequest=null;
 function scheduleCityFrame(){
  if(document.hidden||cityFrameRequest!==null)return;
@@ -839,7 +911,7 @@ function scheduleCityFrame(){
   if(document.hidden)return;
   // The boutique already paints its own orbit. Do not repaint the entire
   // city behind the modal offline; keep online sync at a low visual cadence.
-  const modal=cityHub.open||window.CityHouseDeeds?.isOpen()||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityButcherUI?.isOpen===true||cityGroceryUI?.isOpen===true||cityInventoryUI?.isOpen===true;
+  const modal=cityHub.open||document.getElementById('cityAdminDialog')?.open||window.CityHouseDeeds?.isOpen()||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityButcherUI?.isOpen===true||cityGroceryUI?.isOpen===true||cityInventoryUI?.isOpen===true;
   if(modal&&!window.CityOnline?.online){last=0;scheduleCityFrame();return;}
   if(!modal||!last||t-last>=100){window.CityNav?.update(W,p,t);(window.draw||draw)(t);if(!modal){g.save();g.setTransform(dpr,0,0,dpr,0,0);window.CityHouseDeeds?.draw({g,P,W,zoom,width,height,t});g.restore();if(!fishShopLoading())window.CityOnline?.drawSpeech(t);}markCityBoot('world-frame');}
   scheduleCityFrame();
