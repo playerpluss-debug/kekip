@@ -13,6 +13,13 @@ const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status
 function checkCharacter(ch){if(!Object.hasOwn(collections,ch))fail('Karakter geçersiz.');return ch}
 function defaults(){return {colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(slots.map(s=>[s,'none']))}}
 function productAllowed(ch,slot,id){return collections[ch].includes(id)&&(!['earrings','clip'].includes(slot)||id!=='street')&&(slot!=='skirt'||id==='moonlight')}
+// Match the preview compatibility rule; preserve hair and remove incompatible headwear.
+function normalizeHeadwear(items,hair='none'){
+ const hat=items.hat,compatible=hat==='none'||hair==='none'||(hat==='moonlight'&&hair==='longNatural')||(hat==='neon'&&hair==='ponyNatural')||(['guardian','street'].includes(hat)&&hairStyles.golge.includes(hair));
+ if(!compatible)items.hat='none';
+ if(items.hat!=='none'&&items.clip!=='none')items.clip='none';
+ return items;
+}
 function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),set=new Set(owned);
  if(!value||typeof value!=='object'||Object.keys(value).some(k=>!['colors','items','hair'].includes(k)))fail('Kombin geçersiz.');
  if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)))fail('Kategori geçersiz.');
@@ -30,6 +37,7 @@ function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),se
    result.hair={style:hair.style,color:hair.color};
   }
  }
+ normalizeHeadwear(result.items,result.hair?.style||'none');
  return result;
 }
 async function inventory(db,a,ch){checkCharacter(ch);const q=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1',[a.id]),owned=q.rows.map(r=>r.item_id);const set=new Set(owned);return {owned:owned.filter(id=>id.startsWith('avatar.'+ch+'.')),legacy:Wardrobe.collection(ch).items.filter(i=>legacySlots.includes(i.slot)&&(i.starter||set.has(i.id))).map(i=>({id:i.id,name:i.name,slot:i.slot}))}}
