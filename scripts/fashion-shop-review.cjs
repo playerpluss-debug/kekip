@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
   const totals=await page.evaluate(async()=>{
-   const m=await import('./city-kekip-shop-ui.mjs?v=15-clips');
+   const m=await import('./city-kekip-shop-ui.mjs?v=16-clip-art');
    window.qa={character:'golge',requests:[],shop:null,buyRequests:[],mockSales:false,balance:500,owned:['avatar.golge.hair.shortCurls']};
    window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.character,request:async()=>({balance:500}),requestOwnership:async ch=>window.qa.list(ch),requestFashionBuy:async b=>{
     window.qa.buyRequests.push(b);
@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
     if(window.qa.holdPurchase)await new Promise(resolve=>{window.qa.releasePurchase=resolve});
     window.qa.balance-=180;window.qa.owned.push(b.id);return window.qa.list(b.character);
    },requestFurniture:async(action)=>{window.qa.requests.push(action);if(action!=='home-furniture-list')throw Error('Unexpected purchase');return {username:'qa',catalog:[{id:'test-sofa',name:'Test koltuk',category:'Oturma',price:50}],owned:[],balance:500,saleEnabled:false}}});
-   window.qa.list=ch=>({username:'qa',character:ch,owned:ch==='golge'?[...window.qa.owned,'avatar.gece.hair.longNatural']:[],balance:window.qa.balance,saleEnabled:window.qa.mockSales,catalog:m.shopProducts('all',ch).map(p=>({...p,priceKC:window.qa.mockSales&&p.id==='avatar.golge.hair.sideSweep'?180:window.qa.mockSales&&p.id==='avatar.golge.hair.naturalLayers'?600:null,saleEnabled:window.qa.mockSales&&['avatar.golge.hair.sideSweep','avatar.golge.hair.naturalLayers'].includes(p.id),visualApproved:true}))});
+   window.qa.list=ch=>({username:'qa',character:ch,owned:ch==='golge'?[...window.qa.owned,'avatar.gece.hair.longNatural']:[],balance:window.qa.balance,saleEnabled:window.qa.mockSales,catalog:m.shopProducts('all',ch).map(p=>({...p,priceKC:window.qa.mockSales&&p.id==='avatar.golge.hair.sideSweep'?180:window.qa.mockSales&&p.id==='avatar.golge.hair.naturalLayers'?600:p.priceKC,saleEnabled:window.qa.mockSales&&['avatar.golge.hair.sideSweep','avatar.golge.hair.naturalLayers'].includes(p.id),visualApproved:true}))});
    const golge=m.shopProducts('all','golge'),gece=m.shopProducts('all','gece');
    if([...golge,...gece].some(p=>p.saleEnabled||p.price!==null))throw Error('Sale unexpectedly enabled');
    window.qa.shop.open('hair');
@@ -66,6 +66,7 @@ const server=http.createServer((req,res)=>{
   async function capture(name){await page.waitForTimeout(250);const overflow=await dialog.evaluate(el=>el.scrollWidth-el.clientWidth);assert.ok(overflow<=2,'horizontal dialog overflow: '+overflow);await dialog.screenshot({path:path.join(out,name+'.png')});frames.push(name);}
   assert.equal(await dialog.locator('.kf-card').count(),3);await readyCatalogArt(3);await capture('shop-golge-before-selection');
   await dialog.locator('[data-product-id="avatar.golge.hair.shortCurls"] .kf-owned').waitFor();assert.equal(await dialog.locator('.kf-card .kf-owned').count(),1);
+  await dialog.locator('[data-product-id="avatar.golge.hair.naturalLayers"] .kf-price').filter({hasText:'150 KC'}).waitFor();
   await select('Kısa Kıvırcık');await capture('shop-golge-curls');
   await dialog.getByRole('button',{name:'Üst giyim',exact:true}).click();await select('Oversize Sokak Ceketi');await capture('shop-golge-jacket');
   await page.setViewportSize({width:390,height:844});await capture('shop-mobile');
