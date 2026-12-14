@@ -178,3 +178,10 @@ test('branched Crown map has exclusive playable stops and a remote-weighted crow
  assert.deepEqual(f.paths,{main:[2,3,6],side:[4,5,6]});now=f.at+1;assert.ok(m.propertyAction('0',{...req,action:'fork',fast:true}).ok);
  assert.deepEqual(m.snapshot().motion.path,[4,5,6]);assert.ok(!m.propertyAction('0',{...req,action:'fork',fast:true}).ok);
 });
+
+
+test('arrival reports original portal landing, authoritative balance and resets once per turn',()=>{
+ const ps=seats(),r=createRace(ps,10,low);ps[0].node=2;r.arrive(ps[0],[2]);let a=r.snapshot().arrival;
+ assert.equal(a.tile,'gain');assert.equal(a.cashDelta,14);assert.equal(a.slot,0);assert.equal(a.node,2);
+ r.reset();assert.equal(r.snapshot().arrival,null);ps[0].node=12;r.arrive(ps[0],[12]);a=r.snapshot().arrival;assert.equal(a.tile,'portal');assert.equal(a.node,12);assert.equal(a.to,23);assert.equal(ps[0].node,23);
+});

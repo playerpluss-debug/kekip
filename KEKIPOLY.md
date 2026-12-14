@@ -10,6 +10,8 @@
 
 **35. paket / Aşama 2:** 34. paketin [canlı tarayıcı](https://github.com/playerpluss-debug/kekip/actions/runs/49421865796) ve [tam maç](https://github.com/playerpluss-debug/kekip/actions/runs/49421865652) doğrulamaları geçti. Masaüstü/mobil ekran görüntülerinde gerçek ayrılan yollar doğrulandı, dekor hâlâ seyrek ve su üstünde küçük sarı noktalar görüldü. Yeni bölgesel ev/atölye/şale yapıları için yürüyüş koridorlarına ve mevcut yapılara çakışmayan deterministik parseller ayrıldı, ağaçlar büyütüldü, çatı/pencere/kapı detayları, dalgalanan bayrak ve baca dumanı eklendi. Bağımsız ortam noktaları, gölet üzerindeki küçük diskler ve lav kıvılcımları canlı Crown sahnesinde kaldırıldı. Yeni çevrenin tarayıcı ve görsel doğrulaması bekliyor; 3. aşamaya geçilmedi. Render deploy yok.
 
+**36. paket / Aşama 3:** 35. paket canlı tarayıcı ve sekiz salon kontrolleri başarılı; yeni mahallelerin gerçek masaüstü/mobil görüntüsü incelendi. 36. pakette sunucu her hareket sonunda durak türünü, durak numarasını, portal hedefini, gerçek KA farkını, kazanılan eşyayı, düelloyu ve taç teklifini tek bir olay olarak bildirir. Sekiz durak için modern, 4,2 saniyelik, ekranı ve tıklamaları engellemeyen bilgi kartı eklendi; aynı snapshot tekrar animasyon başlatmaz. Mobil/masaüstü düzeni ve azaltılmış hareket tercihi desteklenir. Yeni kartın tarayıcı kabulü bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.

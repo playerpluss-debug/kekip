@@ -57,3 +57,14 @@ test('An unrelated board snapshot preserves the chosen item target and route pan
  find(host,n=>n.tag==='button'&&n.textContent==='Buz Kristali').onclick();
  assert.deepEqual(actions[0].slice(0,2),['use',{item:2,toSlot:2}]);
 });
+
+
+import {createArrivalCard,landingSummary,stops} from '../public/party-lab/crown-arrival.mjs';
+test('landing notice explains all eight tiles without replaying on duplicate snapshots',t=>{
+ const {state}=setup(t),host=element('aside'),card=createArrivalCard(host);
+ for(const tile of Object.keys(stops))assert.ok(landingSummary({tile,node:1,to:1}).info);
+ state.connected=true;state.id='match';state.phase='property-action';state.economy.arrival={serial:3,slot:0,node:12,tile:'portal',to:23,cashDelta:0};
+ card.update(state,100);assert.equal(host.hidden,false);assert.equal(host.dataset.tone,'portal');assert.match(host.children[1].children[3].textContent,/#23/);
+ const first=host.children[1];card.update(state,2000);assert.equal(host.children[1],first);card.frame(4300);assert.equal(host.hidden,true);card.update(state,5000);assert.equal(host.hidden,true);
+ state.turn++;state.economy.arrival={serial:4,slot:1,node:2,tile:'gain',to:2,cashDelta:14};card.update(state,5100);assert.equal(host.hidden,false);assert.match(host.children[1].children[3].textContent,/\+14 KA/);state.phase='minigame-pending';card.update(state,5200);assert.equal(host.hidden,true);
+});
