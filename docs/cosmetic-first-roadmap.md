@@ -5,7 +5,7 @@ Owner priority (2026-12-14): finish both characters' cosmetics, wardrobe and sho
 1. Real-model eye and brow product cards (52 options total; 6 originals free).
 2. Finish account wardrobe access, save/load, equip and city/remote synchronization.
 3. Review remaining individual product visuals; do not redesign approved items.
-4. Propose eye and brow prices separately; no sale activation.
+4. Eye and brow price proposal prepared (iris 40 KC, shape 70 KC, brow 50 KC; six originals free). Equal prices across characters. Pending owner approval; no sale activation or production price mutation.
 5. Collection and set previews.
 6. Shop, KC economy balance and admin integration.
 7. Combined final verification and owner deployment.
