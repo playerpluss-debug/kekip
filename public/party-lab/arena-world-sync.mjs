@@ -48,7 +48,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   if(!introDone&&local){introWait??=t;if(inHall||state.phase!=='await-roll'||state.round!==1||state.turn!==1)stopIntro();
    else if(reduceMotion){stopIntro();focus=true;controls.target.set(local.position.x,1.2,local.position.z);camera.position.set(local.position.x+8,8,local.position.z+10);}
    else if(!introCamera&&(actors.has(state.you)||t-introWait>6500)){introCamera={at:t,from:camera.position.clone(),target:controls.target.clone()};}
-   if(introCamera){const u=Math.min(1,(t-introCamera.at)/4200),e=u*u*(3-2*u),angle=.7+u*.55,goal=new T.Vector3(local.position.x+Math.sin(angle)*13,11,local.position.z+Math.cos(angle)*14);camera.position.copy(introCamera.from).lerp(goal,e);controls.target.copy(introCamera.target).lerp(new T.Vector3(local.position.x,1.1,local.position.z),e);if(u===1){stopIntro();focus=true;}}
+   if(introCamera){const u=Math.min(1,(t-introCamera.at)/4200),e=u*u*(3-2*u),angle=.7+u*.55,goal=new T.Vector3(local.position.x+Math.sin(angle)*8.7,5.7,local.position.z+Math.cos(angle)*9.8);camera.position.copy(introCamera.from).lerp(goal,e);controls.target.copy(introCamera.target).lerp(new T.Vector3(local.position.x,1.1,local.position.z),e);if(u===1){stopIntro();focus=true;}}
   }
   stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
   if(focus&&!inHall){const p=tokens.get(state.you);if(p){const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;}}

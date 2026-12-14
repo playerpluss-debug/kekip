@@ -38,10 +38,10 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,rou
  const treeSpots=[];
  function tree(x,z,scale,pine,palette){const h=scale*(2.65+rand()*.95);C('#6c4e58',x,h*.33,z,.105*scale,h*.66);if(pine){for(let j=0;j<3;j++)K(['#345e55','#43745d','#527f67'][j],x,h*(.42+j*.24),z,scale*(.90-j*.19),h*.65,scale*(.90-j*.19));}else{for(let j=0;j<5;j++){const a=j*2.399;L(palette[j%palette.length],x+Math.cos(a)*scale*.43,h*(.72+rand()*.18),z+Math.sin(a)*scale*.43,scale*.79,scale*.70,scale*.79,a);}}}
  // Eight district landmarks placed on free inner land. Property lots stay empty.
- const landmarks=[];
+ const landmarks=[],buildingRoots=[];
  const rotors=[];
  for(const d of districts){const ns=nodes.filter(n=>n.group===d.id);const mid=ns[1];const inward={x:mid.x*.77,z:mid.z*.77};let place=null;for(let i=0;i<60;i++){const a=i*2.399,r=Math.sqrt(i)*.66,x=inward.x+Math.cos(a)*r,z=inward.z+Math.sin(a)*r;if(clear(x,z,1.6)&&inIsland(x,z,2)&&treeSpots.every(p=>Math.hypot(x-p.x,z-p.z)>2.1)&&landmarks.every(p=>Math.hypot(x-p.x,z-p.z)>3.6)){place={x,z};break;}}if(!place)continue;const {x,z}=place;landmarks.push({x,z,group:d.id});const yaw=Math.atan2(mid.x-x,mid.z-z);
- const model=architecture.landmark(d.id);model.root.position.set(x,.13,z);model.root.rotation.y=yaw;group.add(model.root);if(model.rotor)rotors.push(model.rotor);
+ const model=architecture.landmark(d.id);model.root.position.set(x,.13,z);model.root.rotation.y=yaw;group.add(model.root);buildingRoots.push(model.root);if(model.rotor)rotors.push(model.rotor);
  }
  const terrain=addKingdomTerrain(T,{scene:group,nodes,landmarks});
  const relief=[...terrain.beds,...terrain.hills];
@@ -52,5 +52,5 @@ export function addKingdomScenery(T,{scene,nodes,districts,lake,architecture,rou
  // Flower beds and warm path lamps. Preserve all route tiles and plots.
  for(const n of nodes){const dx=Math.sin(n.yaw),dz=Math.cos(n.yaw),x=n.x+dz*2.2,z=n.z-dx*2.2;if(Math.hypot(x/1.15,(z-2)/.86)<13||Math.abs(x)<6.5&&Math.abs(z+12.1)<4.5||!outsideRelief(x,z,.6)||landmarks.some(p=>Math.hypot(x-p.x,z-p.z)<2.2)||treeSpots.some(p=>Math.hypot(x-p.x,z-p.z)<1.1))continue;for(let j=0;j<5;j++){const X=x+(rand()-.5)*.8,Z=z+(rand()-.5)*.8;L('#60865d',X,.09,Z,.19,.13,.19);L(['#b979d8','#dba7ed','#f0d1ef'][j%3],X,.24,Z,.12,.15,.12);}}
  for(const b of batches.values()){const o=new T.InstancedMesh(b.g,b.a,b.rows.length);b.rows.forEach(([x,y,z,w,h,d,ry,rz],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,ry,rz);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)});o.castShadow=true;o.receiveShadow=true;group.add(o);}
- return {landmarks,treeSpots,relief,stats:{terrain:terrain.stats,specials:specials.stats,trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){specials.update(t);const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=2.55-5.1*((seconds*.65+f.phase)%1);}};
+ return {landmarks,treeSpots,relief,buildingRoots,stats:{terrain:terrain.stats,specials:specials.stats,trees:treeSpots.length,landmarks:landmarks.map(l=>l.group),waterfalls:3,batches:batches.size},update(t){specials.update(t);const seconds=t*.001;for(const rotor of rotors)rotor.rotation.z=seconds*.42;if(lake.userData.waterTime)lake.userData.waterTime.value=seconds;for(const f of falls)f.streak.position.y=2.55-5.1*((seconds*.65+f.phase)%1);}};
 }
