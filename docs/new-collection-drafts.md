@@ -9,3 +9,6 @@ First isolated prototype browser QA 49294924203 succeeded. Add bind-space, skele
 
 ## Iteration 81 — screenshot-driven correction
 Run 49297141804 passed; downloaded and inspected rose-45.png and aviator-45.png. The renders showed short sleeves, exposed skin below Gölge shorts despite generated extensions, and Gece's purple underlayer. Added removable skin-weighted limb shell coverage for sleeves and trousers, switched skirt underlayer to ivory while equipped, lengthened/flared skirt. These changes address observed flaws; do not assume visual success until the next screenshot inspection. Existing inventory, pricing, character rig and release unchanged.
+
+## Iteration 84 — verified screenshots and silhouette refinement
+Run 49300739695 passed. Inspected actual rose-45 and aviator-45: long sleeves and trouser coverage now visible; ivory underlayer and longer skirt visible. Remaining visible issues: light shoulder gaps, flat jacket appearance, boot shafts visually merge with trousers. Add opt-in rose/aviator styles to existing physically cut skinned jacket renderer (old styles unchanged), widen upper arm coverage, separate boot shaft radius and stop trouser shell near boot, curved double scarf tails. Recheck real renders before integration. No changes to existing catalog, character, pricing, KC limits, or Render.

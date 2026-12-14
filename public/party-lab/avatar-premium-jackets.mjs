@@ -5,7 +5,9 @@ import {blendSkinWeights} from './avatar-premium-trim.mjs?v=5';
 const styles=Object.freeze({
  moonlight:{base:0x49335c,cloth:0x77528f,sleeve:0x69467c,edge:0xcbd6ec,inner:0x33243e,opening:.18,offset:.021},
  neon:{base:0x171a2b,cloth:0x363052,sleeve:0x423466,edge:0x27e3d6,inner:0xcac1e4,opening:.09,offset:.014},
- street:{base:0x3b4237,cloth:0x777d64,sleeve:0x606852,edge:0xd9b887,inner:0xeee6d5,opening:.16,offset:.024}
+ street:{base:0x3b4237,cloth:0x777d64,sleeve:0x606852,edge:0xd9b887,inner:0xeee6d5,opening:.16,offset:.024},
+ rose:{base:0x59132c,cloth:0x8f2547,sleeve:0x751e3c,edge:0xd3ae6a,inner:0xffe6c9,opening:.20,offset:.028},
+ aviator:{base:0x13233b,cloth:0x263f5e,sleeve:0x1e3654,edge:0xb18b50,inner:0xf1e1c8,opening:.14,offset:.034}
 });
 export function jacketCut(id,x,y,z){
  const s=styles[id];if(!s)throw Error('Unknown jacket');
@@ -43,6 +45,7 @@ function makeGeometry(T,source,id){
    q.y-=s.y*.085*low*torso;
    if(binding&&!raised)q.addScaledVector(v.normal,-lift*.25);
   }
+  if((id==='rose'||id==='aviator')&&raised){const torso=Math.max(0,1-Math.abs(v.x)/.68),low=Math.max(0,1-v.y/.5);q.x+=(q.x-c.x)*torso*low*(id==='rose'?.13:.04);q.z+=(q.z-c.z)*torso*(.045+.045*low);q.y-=s.y*low*torso*(id==='rose'?.12:.035);}
   const hem=Math.max(0,1-v.y/.13),arm=Math.max(0,Math.min(1,(Math.abs(v.x)-.45)/.4));
   const color=binding?edge:base.clone().lerp(cloth,.68).lerp(sleeve,arm).lerp(base,hem*.7);
   if(id==='street'&&!binding){
@@ -52,6 +55,7 @@ function makeGeometry(T,source,id){
    color.multiplyScalar(1+.028*fold*(1-arm));
   }
   if(id==='moonlight'&&!binding){const sash=Math.exp(-((v.y-.28)**2)/.002)*(1-arm);color.lerp(base,sash*.8);color.lerp(edge,.65*Math.max(0,1-v.y/.035));}
+  if((id==='rose'||id==='aviator')&&!binding){const front=Math.max(0,Math.min(1,(v.z-.1)*3)),torso=1-arm;const band=Math.max(0,1-v.y/.065);color.lerp(edge,.55*band*torso);if(id==='rose'){const vine=Math.exp(-((Math.abs(v.x)-(.35+.055*Math.sin(v.y*21)))**2)/.0018)*front*torso;color.lerp(edge,.8*vine);}else{const pocket=(v.y>.35&&v.y<.53&&Math.abs(v.x)>.25&&Math.abs(v.x)<.44)?front:0;color.lerp(edge,.35*pocket*Math.max(0,1-Math.abs(v.y-.52)/.06));}}
   positions.push(q.x,q.y,q.z);normals.push(v.normal.x,v.normal.y,v.normal.z);joints.push(...v.joints);weights.push(...v.weights);colors.push(color.r,color.g,color.b);
  }
  let cutCount=0;
@@ -82,7 +86,7 @@ function makeGeometry(T,source,id){
  return geometry;
 }
 export function mountPremiumJacket(T,model,ch,id){
- if(!styles[id]||(id==='neon'||id==='moonlight'?ch!=='gece':ch!=='golge'))throw Error('Invalid jacket character');
+ if(!styles[id]||(['neon','moonlight','rose'].includes(id)?ch!=='gece':ch!=='golge'))throw Error('Invalid jacket character');
  const source=resolvePremiumGarment(model,ch==='gece'?'Top_continuous_sleeves':'Base_tee');
  const old=source.material,geometry=makeGeometry(T,source,id);
  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:id==='neon'?.59:.82,metalness:.02});
