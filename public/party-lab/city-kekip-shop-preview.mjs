@@ -49,6 +49,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
   async function selectProduct(id,variant='hat'){
    check();productControl?.dispose();productControl=null;lastAngle=NaN;faceClose=false;
    if(!id)return;
+   if(id.startsWith('draft.part.')){const {newCollectionProduct}=await import('./avatar-new-collection-catalog.mjs?v=1');check();const p=newCollectionProduct(id);if(p?.character!==character)throw Error('Taslak parça bu karaktere uygun değil.');id='draft.set.'+p.collection;variant=p.slot;}
    if(id.startsWith('draft.set.')){
     const [{DRAFTS,mountCollectionDraft},{mountCityHair}]=await Promise.all([import('./avatar-new-collection-drafts.mjs?v=5'),import('./city-hair-selection.mjs?v=9')]);check();
     const key=id.slice('draft.set.'.length),spec=DRAFTS[key];if(spec?.character!==character)throw Error('Taslak bu karaktere ait değil.');

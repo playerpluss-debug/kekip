@@ -223,3 +223,11 @@ test('owner-approved release has exactly 84 paid offers, six free originals and 
  await assert.rejects(shop.buy(f.db,account,{...order,id:'avatar.golge.face.iris.default',expectedPrice:0},{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===409);
  const old=process.env.KEKIP_CITY_FASHION_SALES_ENABLED;try{delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;assert.equal(shop.enabled(),false);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='true';assert.equal(shop.enabled(),true);}finally{if(old===undefined)delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;else process.env.KEKIP_CITY_FASHION_SALES_ENABLED=old;}
 });
+
+
+test('new collection review items have stable reserved IDs but no sale or wardrobe entitlement',async()=>{
+ const {NEW_COLLECTIONS,NEW_COLLECTION_PRODUCTS,newCollectionPreviews}=await import('../public/party-lab/avatar-new-collection-catalog.mjs');const {DRAFTS}=await import('../public/party-lab/avatar-new-collection-drafts.mjs');const {shopProducts}=await import('../public/party-lab/city-kekip-shop-ui.mjs');const wardrobe=require('../home-wardrobe');
+ assert.equal(NEW_COLLECTIONS.length,2);assert.equal(NEW_COLLECTION_PRODUCTS.length,12);assert.equal(new Set(NEW_COLLECTION_PRODUCTS.map(p=>p.reservedProductId)).size,12);assert.equal((await shop.saleCatalog()).length,90);
+ for(const ch of ['gece','golge']){const items=newCollectionPreviews(ch),spec=NEW_COLLECTIONS.find(p=>p.character===ch);assert.equal(items.length,7);assert.deepEqual(spec.slots,DRAFTS[spec.id].slots);assert.deepEqual(shopProducts('new-collections',ch),items);assert.ok(items.every(p=>p.character===ch&&p.draft&&!p.saleEnabled&&!p.visualApproved&&p.priceKC===null));}
+ for(const p of NEW_COLLECTION_PRODUCTS){const f=fake();for(const id of [p.id,p.reservedProductId])await assert.rejects(shop.buy(f.db,account,{username:account.username,character:p.character,id,expectedPrice:p.proposedPriceKC},{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===404);assert.equal(f.queries.length,0);const look=wardrobe.defaults();look.items.top=p.collection;assert.throws(()=>wardrobe.cleanLook(p.character,look,[p.reservedProductId]));}
+});
