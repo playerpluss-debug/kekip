@@ -137,3 +137,17 @@ test('Rejoining during the grace period keeps the seat and cancels expiry',()=>{
  l.disconnect('a');t+=90000;l.sweep();assert.equal(l.state('b').hostSlot,1);
  assert.equal(l.join(a,code).room.you,0);assert.equal(l.state('a').hostSlot,1)
 });
+
+test('Eight tied champions fit a portrait podium without animated confetti in reduced motion',async t=>{
+ try{require.resolve('three')}catch{return t.skip('Optional Three.js QA dependency')}
+ const old=global.matchMedia;global.matchMedia=()=>({matches:true});t.after(()=>{global.matchMedia=old});
+ const T=await import('three'),{raceStage}=await import('../public/party-lab/crown-stage.mjs'),{nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ const scene=new T.Scene(),stage=raceStage(T,scene,nodes),players=Array.from({length:8},(_,slot)=>({slot,id:String(slot),node:1}));
+ const race=createRace(players,10,low),camera=new T.PerspectiveCamera(39,390/844,.1,400),pawns=players.map(()=>new T.Group());
+ const standings=race.standings();assert.equal(standings.filter(p=>p.rank===1).length,8);
+ stage.state({phase:'finished',economy:race.snapshot(),standings});stage.update(performance.now()+1000,{getPawn:i=>pawns[i]},camera,{target:new T.Vector3()});
+ camera.updateMatrixWorld(true);
+ for(const p of pawns){assert.equal(p.position.y,1.25);for(const x of [-.7,.7]){const v=p.position.clone().add(new T.Vector3(x,2,0)).project(camera);assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1,JSON.stringify(v))}}
+ assert.equal(scene.children[0].children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&o.scale.x===.11&&o.visible).length,0);
+ stage.dispose();
+});

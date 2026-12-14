@@ -96,11 +96,11 @@ export function raceStage(T,scene,nodes){
   const group=new T.Group(),hat=new T.Group();root.add(group);group.add(hat);
   const metal=new T.MeshStandardMaterial({color:gold,metalness:.4,roughness:.23,emissive:'#a95000',emissiveIntensity:.55});
   function part(g,k,x,y,z,w,h,d,m=metal){const o=new T.Mesh(geos[k],m);o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o}
-  part(group,'ring',0,.49,0,1.52,1.52,1.52).rotation.x=Math.PI/2;
+  const marker=part(group,'ring',0,.49,0,1.52,1.52,1.52);marker.rotation.x=Math.PI/2;
   part(hat,'disk',0,0,0,1.4,.43,1.4);
   for(let i=0;i<7;i++){const a=i*2*Math.PI/7,x=Math.sin(a)*.58,z=Math.cos(a)*.58;part(hat,'spire',x,.44,z,.53,.72,.53);part(hat,'orb',x,.82,z,.16,.16,.16)}
   part(hat,'gem',0,.05,.72,.42,.48,.2,new T.MeshBasicMaterial({color:'#f14c95'}));
-  group.visible=false;return {group,hat};
+  group.visible=false;return {group,hat,marker};
  }
  const trail=new T.InstancedMesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.84,depthWrite:false}),12);
  trail.count=0;trail.frustumCulled=false;root.add(trail);
@@ -155,25 +155,30 @@ export function raceStage(T,scene,nodes){
   if(halo.visible){halo.position.copy(pawn.position);halo.position.y+=.15+u*1.9;halo.scale.setScalar(.6+u);halo.material.opacity=1-u}
   if(!finish)return;
   podium.visible=true;
-  const age=still?5:(t-finish)/1000;
+  const age=still?5:Math.max(0,(t-finish)/1000);
   const winners=state.standings.filter(q=>q.rank===1).length;
   while(targets.length<winners)targets.push(crown());
   const span=Math.max(3,1.65*winners+.8);
   podium.scale.x=span;
+  let halfWidth=span/2+.8;
   for(let i=0;i<targets.length;i++)targets[i].group.visible=i<winners;
   state.standings.forEach((q,i)=>{
    const pawn=network.getPawn(q.slot);if(!pawn)return;
    const offset=i-winners,top=i<winners;
    const x=top?(i-(winners-1)/2)*1.65:(offset%2?1:-1)*(span*.5+.4+Math.floor(offset/2)*1.5);
+   halfWidth=Math.max(halfWidth,Math.abs(x)+1.25);
    pawn.position.set(x,top?1.25:.55,top?21:19);
    if(top){
-    const {hat,group}=targets[i];group.position.set(x,.69,21);
+    const {hat,group,marker}=targets[i];group.position.set(x,.69,21);marker.visible=false;
     hat.position.y=(pawn.userData.label?.position.y||2.22)+Math.max(0,3-age);
     hat.scale.setScalar(.5);
     if(pawn.userData.label)pawn.userData.label.visible=false;
    }
   });
-  if(age<8)confetti.forEach((o,i)=>{o.visible=true;o.position.set(Math.sin(i*13)*7,8-((i*.79+age*2)%8),20+Math.cos(i)*3);o.rotation.set(i+age,age*2,i)});else confetti.forEach(o=>o.visible=false);
-  controls.target.set(0,2,20);camera.position.set(0,5,20+Math.max(12,Math.min(45,23/Math.max(.4,camera.aspect))));camera.lookAt(controls.target)
+  if(!still&&age<8)confetti.forEach((o,i)=>{o.visible=true;o.position.set(Math.sin(i*13)*7,8-((i*.79+age*2)%8),20+Math.cos(i)*3);o.rotation.set(i+age,age*2,i)});else confetti.forEach(o=>o.visible=false);
+  controls.target.set(0,2.3,20);
+  const vertical=Math.tan((camera.fov||39)*Math.PI/360),horizontal=vertical*Math.max(.25,camera.aspect||1);
+  const distance=Math.max(12,halfWidth/horizontal+3,5/vertical+2);
+  camera.position.set(0,5.3,20+distance);camera.lookAt(controls.target)
  },dispose(){root.removeFromParent();root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
 }

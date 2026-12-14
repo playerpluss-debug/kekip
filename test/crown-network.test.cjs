@@ -7,7 +7,8 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
  const server=http.createServer(),net=new Server(server),clients=[];
  let time=1000;const now=()=>time,players=Array.from({length:size},(_,slot)=>({slot,id:'p'+slot}));
  const match=createBoardMatch({players,nodes,now,crownRace:true,maxRounds});
- const sync=attachBoardSync(net,{intervalMs:5,match,gateNow:now,authorize:s=>players[s.handshake.auth.slot],requireMiniReady:true,reflexAutoAdvance:true,miniGameOrder:games,...Object.fromEntries(games.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now}]]))});
+ let finished=0;
+ const sync=attachBoardSync(net,{intervalMs:5,match,gateNow:now,onFinished:()=>finished++,authorize:s=>players[s.handshake.auth.slot],requireMiniReady:true,reflexAutoAdvance:true,miniGameOrder:games,...Object.fromEntries(games.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now}]]))});
  const wait=async(check,step=0)=>{for(let i=0;i<250;i++){if(check())return;time+=step;await new Promise(r=>setTimeout(r,6))}throw Error(JSON.stringify([match.snapshot().phase,match.snapshot().round,clients[0]?.state?.intro]))};
  try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -55,6 +56,7 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
    await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
    assert.equal(clients[0].state.lastMiniGame.kind,k);
   }
-  await wait(()=>clients.every(c=>c.state.phase==='finished'));for(const c of clients)assert.deepEqual(c.state.standings,match.snapshot().standings)
+  await wait(()=>clients.every(c=>c.state.phase==='finished')&&finished===1);for(const c of clients)assert.deepEqual(c.state.standings,match.snapshot().standings);
+  await new Promise(r=>setTimeout(r,30));assert.equal(finished,1);
  }finally{clients.forEach(c=>c.disconnect());sync.close();await new Promise(r=>net.close(r))}
 });
