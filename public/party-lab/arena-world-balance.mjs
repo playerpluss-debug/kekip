@@ -25,7 +25,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  const skidGeo=new T.PlaneGeometry(.065,.45),skidMat=new T.MeshBasicMaterial({color:'#e6cef6',transparent:true,opacity:.55,depthWrite:false});geo.push(skidGeo);mats.push(skidMat);
  const skids=Array.from({length:8},()=>{const g=new T.Group();disk.add(g);for(const x of [-.14,.14]){const m=new T.Mesh(skidGeo,skidMat);m.rotation.x=-Math.PI/2;m.position.set(x,.028,-.18);g.add(m)}g.visible=false;return g});
  const floor=make(new T.PlaneGeometry(80,80),'#30203f');floor.rotation.x=-Math.PI/2;floor.position.y=-13;scene.add(floor);
- const fitting=createHallAvatarFitting(T),borrowed=new Map(),poses=new Map(),keys=new Set();
+ const fallPoint=new T.Vector3(),fitting=createHallAvatarFitting(T),borrowed=new Map(),poses=new Map(),keys=new Set();
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false;
  const own=()=>state?.balance?.players.find(p=>p.slot===state.you);
@@ -59,20 +59,24 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   host.dataset.stage=r.stage;host.dataset.tilt=String(angle);const timer=host.querySelector('.balance-timer');if(timer)timer.textContent=Math.max(0,Math.ceil(((r.phase==='countdown'?r.startsAt:r.endsAt)-now)/1000))+' sn';
   const alive=host.querySelector('.balance-alive');if(alive)alive.textContent=r.players.filter(p=>p.status==='active').length+'/'+r.players.length+' hayatta';
   const status=host.querySelector('.balance-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':r.stage==='grace'?'Başlangıç koruması':r.stage==='final'?'SON 20 SANİYE · DENGEYİ KORU':'Merkezde kal, rakiplerini kenara it';
-  const slip=host.querySelector('.balance-slip');if(slip){const sliding=me.status==='active'&&(me.slip??0)>.25;slip.textContent=sliding?'KAYIYORSUN · TERS YÖNE HAREKET ET':'';slip.hidden=!sliding;}host.dataset.slip=String(me.slip??0);
+  const slip=host.querySelector('.balance-slip');if(slip){const sliding=me.status==='active'&&(me.slip??0)>.25;const directions=[];if(Math.abs(r.downhillX)>.045)directions.push(r.downhillX>0?'←':'→');if(Math.abs(r.downhillZ)>.045)directions.push(r.downhillZ>0?'↑':'↓');slip.textContent=sliding?'KAYIYORSUN · '+(directions.join(' ')||'MERKEZE DÖN'):'';slip.hidden=!sliding;}host.dataset.slip=String(me.slip??0);
   const meter=host.querySelector('.balance-meter i');if(meter)meter.style.width=Math.min(100,angle/.68*100)+'%';const label=host.querySelector('.balance-angle');if(label)label.textContent='Platform eğimi: '+Math.round(angle*180/Math.PI)+'°';const j=host.querySelector('.balance-jump');if(j)j.disabled=!me.grounded;
   for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;const actor=getActor?.(p.slot);
    if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone(),visible:pawn.visible});disk.add(pawn);if(actor)fitting.fit(p.slot,pawn,actor);}
    if(actor)fitting.fit(p.slot,pawn,actor);
    reactions.restore(p.slot);const old=poses.get(p.slot)??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
-   const fallAt=p.status==='eliminated'?(old.fallAt??t):null,fallY=fallAt!==null?Math.min(y,-Math.min(10,((t-fallAt)/1000)**2*7)):y;
-   poses.set(p.slot,{x,y,z,fallAt});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
-   const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20;pawn.rotation.set(p.status==='eliminated'?.35:-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air});if(sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you)host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);}
+   const falling=p.status==='eliminated',fallAt=falling?(old.fallAt??t):null,fallY=fallAt!==null?Math.min(y,-Math.min(10,((t-fallAt)/1000)**2*7)):y;
+   // Detach once at the lip: a falling body travels down the world, not with the moving disk.
+   let fallOrigin=old.fallOrigin??null;
+   if(falling){if(!fallOrigin){disk.updateWorldMatrix(true,false);fallPoint.set(x,0,z);disk.localToWorld(fallPoint);fallOrigin=fallPoint.clone();scene.add(pawn);}pawn.position.set(fallOrigin.x,fallOrigin.y+fallY+.025,fallOrigin.z);}
+   else{if(pawn.parent!==disk)disk.add(pawn);pawn.position.set(x,y+.025,z);}
+   poses.set(p.slot,{x,y,z,fallAt,fallOrigin});pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
+   const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20;pawn.rotation.set(p.status==='eliminated'?.35:-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air});if(sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you){host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);host.dataset.fallSpace=falling?'world':'platform';}}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:42;
   // Fixed orientation keeps input axes aligned; portrait distance fits the full disk.
   const distance=Math.max(20,8.9/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
-  camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
+  camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);if(mobile){camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);}else if(size.x>=760){camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);}else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';renderer.render(scene,camera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
