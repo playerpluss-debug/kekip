@@ -23,7 +23,7 @@ function normalizeHeadwear(items,hair='none'){
 }
 function cleanLook(ch,value,owned){checkCharacter(ch);const result=defaults(),set=new Set(owned);
  if(!value||typeof value!=='object'||Object.keys(value).some(k=>!['colors','items','hair','face'].includes(k)))fail('Kombin geçersiz.');
- if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)))fail('Kategori geçersiz.');
+ if(!value.colors||!value.items||Object.keys(value.colors).some(k=>!Object.hasOwn(result.colors,k))||Object.keys(value.items).some(k=>!slots.includes(k)&&!(k==='gloves'&&value.items[k]==='none')))fail('Kategori geçersiz.');
  for(const slot of Object.keys(result.colors)){const id=value.colors[slot];if(!colors.includes(id))fail('Renk geçersiz.');result.colors[slot]=id}
  for(const slot of slots){const id=value.items[slot];if(id==='none')continue;if(!productAllowed(ch,slot,id))fail('Bu parça bu karaktere uygun değil.');if(!set.has('avatar.'+ch+'.'+id+'.'+slot))fail('Bu 3D ürün envanterinde yok.',403);result.items[slot]=id}
  // Optional field: old outfits without hair remain unchanged. An explicit

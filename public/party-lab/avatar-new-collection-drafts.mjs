@@ -10,7 +10,7 @@ export const DRAFTS=Object.freeze({
 });
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
-export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
+export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots,{keepUnderlayer=false}={}){
  const spec=DRAFTS[id];if(!spec||spec.character!==ch||!Array.isArray(slots)||slots.some(s=>!spec.slots.includes(s)))throw Error('Invalid draft');
  const resources=[],groups=[],restores=[],extras=[];let disposed=false;
  const own=x=>(resources.push(x),x);
@@ -48,7 +48,7 @@ export function mountCollectionDraft(T,model,ch,id,slots=DRAFTS[id]?.slots){
   mesh.geometry=g;mesh.material=material;restores.push(()=>{if(mesh.geometry===g)mesh.geometry=old;if(mesh.material===material)mesh.material=oldMat;});
  }
  function skirt(){
-  const pants=resolvePremiumGarment(model,'Pants_continuous_hips_legs');const originalMaterial=pants.material;const ivory=mat(0xead8c9,.85);pants.material=ivory;restores.push(()=>{if(pants.material===ivory)pants.material=originalMaterial;});const source=pants.geometry;source.computeBoundingBox();const b=source.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis'),vertices=source.getAttribute('position'),skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');if(pelvis<0)throw Error('Missing skirt pelvis');
+  const pants=resolvePremiumGarment(model,'Pants_continuous_hips_legs');const originalMaterial=pants.material;const ivory=mat(0xead8c9,.85);if(!keepUnderlayer){pants.material=ivory;restores.push(()=>{if(pants.material===ivory)pants.material=originalMaterial;});}const source=pants.geometry;source.computeBoundingBox();const b=source.boundingBox,c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),pelvis=pants.skeleton.bones.findIndex(x=>x.name==='pelvis'),vertices=source.getAttribute('position'),skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');if(pelvis<0)throw Error('Missing skirt pelvis');
   for(let layer=0;layer<2;layer++){
    const pos=[],colors=[],joints=[],weights=[],indices=[],rings=28,seg=108,waist=b.max.y-s.y*.045,len=s.y*(layer?.66:.59);
    for(let j=0;j<=rings;j++)for(let k=0;k<=seg;k++){const t=j/rings,a=k/seg*Math.PI*2,fold=Math.cos(a*10),flare=1+.77*t*t+(layer?0:.075);

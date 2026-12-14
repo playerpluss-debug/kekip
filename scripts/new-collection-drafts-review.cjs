@@ -36,6 +36,16 @@ const server=http.createServer((req,res)=>{
     const pixels=await page.evaluate(()=>['front','side'].map(id=>{const c=document.getElementById(id),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let visible=0,hash=2166136261;for(let i=0;i<d.length;i+=4){if(d[i+3])visible++;for(let k=0;k<4;k++)hash=Math.imul(hash^d[i+k],16777619);}return {visible,hash:hash>>>0};}));assert.ok(pixels.every(p=>p.visible>1000));assert.notEqual(pixels[0].hash,pixels[1].hash);await page.screenshot({path:path.join(out,id+'-'+angle+'.png')});}
    for(const slot of id==='rose'?['clip','skirt','top']:['glasses','bottom','shoes','gloves']){await page.locator('#slot').selectOption(slot);await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});await page.screenshot({path:path.join(out,id+'-'+slot+'.png')});}
   }
+  for(const [id,slot,old] of [['rose','top','neon'],['aviator','top','street']]){
+   await page.locator('#'+id).click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});
+   await page.locator('#mix').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});
+   await page.locator('[data-slot="'+slot+'"]').selectOption(old);
+   if(id==='aviator')await page.locator('[data-slot="gloves"]').selectOption('none');
+   await page.locator('#applyMix').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});
+   assert.equal(await page.locator('[data-slot="'+slot+'"]').inputValue(),old);
+   if(id==='aviator'){assert.equal(await page.locator('[data-slot="gloves"]').inputValue(),'none');await page.locator('[data-slot="gloves"]').selectOption('aviator');await page.locator('#applyMix').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});}
+   await page.screenshot({path:path.join(out,id+'-mixed.png')});
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'passed',scope:'isolated drafts',salesEnabled:false},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),errors,shaderErrors},null,2));console.error(e);process.exitCode=1;}
