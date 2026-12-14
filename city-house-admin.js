@@ -23,7 +23,7 @@ async function snapshot(db){
  return {serverNow:clock,weeklyPrice:price(),durationHours:WEEK_HOURS,houses,income,recent,log};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
 }
-async function admin(db,actor,action,b,{reauthorize}={}){
+async function admin(db,actor,action,b,{reauthorize,onLeaseEnded}={}){
  if(action==='admin-city-house-list')return snapshot(db);
  if(!['admin-city-house-extend','admin-city-house-end'].includes(action))fail('İşlem bulunamadı.',404);
  if(!validHouseId(b.houseId)||typeof b.version!=='string'||!/^[a-f0-9]{64}$/.test(b.version))fail('Tapu bilgisi geçersiz.');
@@ -42,7 +42,10 @@ async function admin(db,actor,action,b,{reauthorize}={}){
  const newEnd=updated.rows[0].ends_at;
  await c.query('INSERT INTO kekip_city_house_admin_log(house_id,actor_name,tenant_name,operation,reason,previous_end,new_end) VALUES($1,$2,$3,$4,$5,$6,$7)',[b.houseId,actor.username,row.username,extend?'extend':'end',reason,row.ends_at,newEnd]);
  await c.query('INSERT INTO kekip_admin_audit(username,action) VALUES($1,$2)',[row.username,action]);
- await c.query('COMMIT');return {ok:true,houseId:b.houseId,endsAt:newEnd};
+ await c.query('COMMIT');
+ // Live delivery is best effort; a committed lease change must never be retried as a failed write.
+ if(!extend){try{onLeaseEnded?.(b.houseId,row.lease_id);}catch(e){console.warn('City lease live revoke:',e.message);}}
+ return {ok:true,houseId:b.houseId,endsAt:newEnd};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
 }
 module.exports={admin,snapshot};
