@@ -1,0 +1,32 @@
+name: Arena World length QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'arena-world-length.js'
+      - 'public/party-lab/arena-world-length.mjs'
+      - 'test/arena-world-length.test.mjs'
+      - 'scripts/arena-world-length-browser.cjs'
+      - '.github/workflows/arena-world-length-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  length:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/arena-world-length.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
+      - run: npx playwright install chromium
+      - run: node scripts/arena-world-length-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: length-hall
+          path: arena-world-length-qa/
+          retention-days: 3
