@@ -1,8 +1,9 @@
+import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=1';
 import {createMealAssetLibrary,MEAL_KEYS} from './city-meal-assets.mjs?v=1';
 export function createCafeInterior(T,L){
  const root=new T.Group(),room=new T.Group(),fixtures=new Map();root.add(room);const meal=createMealAssetLibrary(T);
  const mat=(c,e={})=>new T.MeshStandardMaterial({color:c,roughness:.75,...e});
- const m={wood:mat(0x9d633c),light:mat(0xd9aa72),dark:mat(0x55323d),wall:mat(0xe3c7bf),purple:mat(0x76468e),gold:mat(0xd5a456,{metalness:.3}),tile:mat(0xc8a7b5),tile2:mat(0xe0bdbe),cream:mat(0xffe9cf),warm:mat(0xffcb77,{emissive:0xff9e3d,emissiveIntensity:.7}),glass:mat(0xc7eaff,{transparent:true,opacity:.18,depthWrite:false}),leaf:mat(0x678942),pink:mat(0xdb8dd6),skin:mat(0xd6a17e),hair:mat(0x65402d),black:mat(0x302334),coffee:mat(0x74442c)};
+ const m={wood:mat(0x9d633c),light:mat(0xd9aa72),dark:mat(0x55323d),wall:mat(0xe3c7bf),purple:mat(0x76468e),gold:mat(0xd5a456,{metalness:.3}),tile:mat(0xb98a63),tile2:mat(0xcfa179),cream:mat(0xffe9cf),warm:mat(0xffcb77,{emissive:0xff9e3d,emissiveIntensity:.7}),glass:mat(0xc7eaff,{transparent:true,opacity:.18,depthWrite:false}),leaf:mat(0x678942),pink:mat(0xdb8dd6),skin:mat(0xd6a17e),hair:mat(0x65402d),black:mat(0x302334),coffee:mat(0x74442c)};
  const cube=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,12,9),cyl=new T.CylinderGeometry(1,1,1,24);
  function mesh(p,g,ma,x,y,z,w=1,h=1,d=1){const o=new T.Mesh(g,ma);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
  const box=(p,x,y,z,w,h,d,ma)=>mesh(p,cube,ma,x,y,z,w,h,d),ball=(p,x,y,z,w,h,d,ma)=>mesh(p,sphere,ma,x,y,z,w,h,d),disk=(p,x,y,z,r,h,ma)=>mesh(p,cyl,ma,x,y,z,r,h,r);
@@ -12,14 +13,14 @@ export function createCafeInterior(T,L){
  function window(p,x,y,z){box(p,x,y,z,1.8,1.85,.14,m.dark);box(p,x,y,z+.085,1.59,1.64,.06,m.warm);box(p,x,y,z+.13,.08,1.65,.06,m.wood);box(p,x,y,z+.13,1.60,.08,.06,m.wood);box(p,x,y-.94,z+.15,1.98,.14,.34,m.light)}
  function counter(p,w,d){box(p,0,.52,0,w,.98,d,m.wood);box(p,0,1.05,0,w+.06,.16,d+.06,m.light);for(let i=0;i<6;i++){const x=-w/2+(i+.5)*w/6;box(p,x,.50,d/2+.01,w/6-.11,.73,.035,m.purple);box(p,x,.50,d/2+.04,w/6-.22,.58,.025,m.wood);}}
  function dish(p,key,x,y,z,s=.46){const a=meal.create(key);a.position.set(x,y,z);a.scale.set(s,s,s);p.add(a);}
- box(room,8,-.13,7,16,.26,14,m.dark);for(let x=0;x<16;x++)for(let z=0;z<14;z++)box(room,x+.5,.012,z+.5,.975,.024,.975,(x+z)%2?m.tile:m.tile2);
+ box(room,8,-.13,7,16,.26,14,m.dark);for(let z=0;z<28;z++){const shift=z%2?.75:0;for(let x=-1;x<12;x++){const a=Math.max(0,x*1.5+shift),b=Math.min(16,(x+1)*1.5+shift);if(b-a>.035)box(room,(a+b)/2,.012,z*.5+.25,b-a-.025,.024,.475,(x+z*3)%4?m.tile:m.tile2);}}
  box(room,8,1.7,.12,16,3.4,.24,m.wall);box(room,.12,1.7,7,.24,3.4,14,m.wall);
  for(const x of [.2,4.9,11.1,15.8])box(room,x,1.7,.24,.24,3.4,.28,m.dark);
  for(const z of [.2,4.5,9,13.8])box(room,.24,1.7,z,.28,3.4,.24,m.dark);
  box(room,8,3.38,.15,16.2,.23,.35,m.dark);box(room,.15,3.38,7,.35,.23,14.2,m.dark);
  for(const x of [2.8,13.2])window(room,x,2.15,.28);
  for(const x of [5.3,10.7])lamp(room,x,2.65,.4);
- box(room,8,2.9,.28,2.1,.75,.18,m.gold);box(room,8,2.9,.39,1.92,.60,.05,m.purple);mug(room,8,2.68,.52);
+ 
  box(room,8,.036,9.8,2.9,.025,6.8,m.purple);box(room,8,.05,9.8,2.73,.012,6.62,m.gold);box(room,8,.062,9.8,2.59,.012,6.48,m.purple);
  for(const o of L.objects){const p=new T.Group();p.position.set(o.x,0,o.y);p.name=o.id;root.add(p);fixtures.set(o.id,p);
  switch(o.kind){
@@ -31,5 +32,5 @@ export function createCafeInterior(T,L){
  case 'planter':flower(p,0,0,0);break;
  default:throw Error('Unknown cafe fixture');
  }}
- return {root,room,fixtures};
+ root.name='KEKIP_Cafe_Interior_02';return finishTradeInterior(T,{root,room,fixtures},L,'cafe');
 }
