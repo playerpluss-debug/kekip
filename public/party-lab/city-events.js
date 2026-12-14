@@ -1,0 +1,24 @@
+/* KEKIP City public event card. Server timestamps are authoritative. */
+(function(root){'use strict';
+ function create({doc=root.document,request=root.fetch.bind(root),now=()=>performance.now()}={}){
+  const style=doc.createElement('style');style.textContent=`
+  #cityEventCard{position:fixed;z-index:8;top:calc(max(14px,env(safe-area-inset-top,0px)) + 58px);left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 110px));border:1px solid #b69a70;border-radius:12px;background:#261a39ee;color:#f9edff;font:500 12px system-ui;box-shadow:0 6px 18px #150d2355;overflow:hidden}
+  #cityEventCard[hidden]{display:none!important}#cityEventCard button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;color:inherit;padding:9px 12px;text-align:left;cursor:pointer;font:inherit}#cityEventCard strong{color:#f4d49c;overflow-wrap:anywhere}#cityEventCard .event-clock{font-variant-numeric:tabular-nums;white-space:nowrap;color:#e6d3fb}#cityEventCard .event-detail{padding:0 12px 12px;overflow-wrap:anywhere}#cityEventCard .event-detail p{margin:5px 0;color:#e8daf6}#cityEventCard .event-detail[hidden]{display:none!important}
+  @media(max-width:600px){#cityEventCard{top:calc(max(8px,env(safe-area-inset-top,0px)) + 55px);width:min(235px,calc(100vw - 140px))}#cityEventCard button{padding:7px 9px;flex-wrap:wrap;gap:3px}}
+  `;doc.head.append(style);
+  const card=doc.createElement('aside');card.id='cityEventCard';card.hidden=true;card.setAttribute('aria-label','Şehir etkinliği');
+  const button=doc.createElement('button');button.type='button';button.setAttribute('aria-expanded','false');
+  const title=doc.createElement('strong'),clock=doc.createElement('span');clock.className='event-clock';button.append(title,clock);
+  const details=doc.createElement('div');details.className='event-detail';details.hidden=true;const desc=doc.createElement('p'),location=doc.createElement('p');details.append(desc,location);card.append(button,details);doc.body.append(card);
+  button.onclick=()=>{details.hidden=!details.hidden;button.setAttribute('aria-expanded',String(!details.hidden));};
+  let active=false,epoch=0,refreshTimer=null,tickTimer=null,controller=null,event=null,baseTime=0,baseNow=0;
+  function hide(){event=null;card.hidden=true;details.hidden=true;button.setAttribute('aria-expanded','false');title.textContent=clock.textContent=desc.textContent=location.textContent='';}
+  function render(){if(!event)return;const t=baseTime+Math.max(0,now()-baseNow),scheduled=t<event.start,remaining=(scheduled?event.start:event.end)-t;if(t>=event.end){hide();return;}const seconds=Math.max(0,Math.ceil(remaining/1000)),minutes=Math.floor(seconds/60);title.textContent=(scheduled?'◷ ':'✦ ')+event.title;clock.textContent=(scheduled?'Başlangıç ':'Kalan ')+minutes+':'+String(seconds%60).padStart(2,'0');desc.textContent=event.description;location.textContent='Konum: '+event.location;card.hidden=false;}
+  function apply(data){const raw=data?.event,server=Date.parse(data?.serverTime);if(!raw||!['scheduled','active'].includes(raw.status)||!Number.isFinite(server)){hide();return;}const start=Date.parse(raw.starts_at),end=Date.parse(raw.ends_at);if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end<=server||typeof raw.id!=='string'||typeof raw.title!=='string'||typeof raw.description!=='string'||typeof raw.location!=='string'){hide();return;}if(event?.id!==raw.id){details.hidden=true;button.setAttribute('aria-expanded','false');}event={id:raw.id,title:raw.title,description:raw.description,location:raw.location,start,end};baseTime=server;baseNow=now();render();}
+  async function refresh(){if(!active||doc.hidden||controller)return;const version=epoch,check=new AbortController();controller=check;const timeout=root.setTimeout(()=>check.abort(),5000);try{const res=await request('/api/account/city-event-status',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}',signal:check.signal});if(!res.ok)throw Error();const data=await res.json();if(active&&epoch===version)apply(data);}catch{if(active&&epoch===version)hide();}finally{root.clearTimeout(timeout);if(controller===check)controller=null;}}
+  function sync(online){const next=online===true;if(next===active)return;active=next;++epoch;if(!active){controller?.abort();controller=null;root.clearInterval(refreshTimer);root.clearInterval(tickTimer);refreshTimer=tickTimer=null;hide();return;}void refresh();refreshTimer=root.setInterval(()=>void refresh(),20000);tickTimer=root.setInterval(render,1000);}
+  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&active){render();void refresh();}});root.addEventListener('pagehide',()=>sync(false));
+  return {sync,refresh};
+ }
+ root.KEKIPCityEvents={create};
+})(globalThis);
