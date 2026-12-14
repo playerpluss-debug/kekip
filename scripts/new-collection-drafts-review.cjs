@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#'+id).click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});
    for(const angle of [45,90,180]){await page.locator('#angle').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'));},angle);
     const pixels=await page.evaluate(()=>['front','side'].map(id=>{const c=document.getElementById(id),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let visible=0,hash=2166136261;for(let i=0;i<d.length;i+=4){if(d[i+3])visible++;for(let k=0;k<4;k++)hash=Math.imul(hash^d[i+k],16777619);}return {visible,hash:hash>>>0};}));assert.ok(pixels.every(p=>p.visible>1000));assert.notEqual(pixels[0].hash,pixels[1].hash);await page.screenshot({path:path.join(out,id+'-'+angle+'.png')});}
-   const slot=id==='rose'?'clip':'glasses';await page.locator('#slot').selectOption(slot);await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});await page.screenshot({path:path.join(out,id+'-'+slot+'.png')});
+   for(const slot of id==='rose'?['clip','skirt','top']:['glasses','bottom','shoes','gloves']){await page.locator('#slot').selectOption(slot);await page.waitForFunction(()=>document.querySelector('#status').textContent==='3D taslak hazır',null,{timeout:90000});await page.screenshot({path:path.join(out,id+'-'+slot+'.png')});}
   }
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'passed',scope:'isolated drafts',salesEnabled:false},null,2));
