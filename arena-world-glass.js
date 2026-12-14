@@ -1,7 +1,7 @@
 'use strict';
 // Fixed-step authoritative racing simulation. The safe route is never serialized.
 const {randomInt,randomUUID}=require('node:crypto');
-const ROWS=5,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,HEIGHT=1.5,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
+const ROWS=5,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
 const TILES=Object.freeze(Array.from({length:ROWS*COLS},(_,i)=>Object.freeze({row:Math.floor(i/COLS),col:i%COLS,x:(i%COLS-1)*DX,z:-(Math.floor(i/COLS)+1)*DZ})));
 const END=-ROWS*DZ-1.65;
 const compareGlass=(a,b)=>(a.finishMs===null)-(b.finishMs===null)||(a.finishMs!==null&&b.finishMs!==null?a.finishMs-b.finishMs:b.bestRow-a.bestRow||a.bestMs-b.bestMs)||a.slot-b.slot;
@@ -10,8 +10,9 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  const started=now(),deadline=started+DURATION,route=Array.from({length:ROWS},()=>random(COLS)),tiles=TILES.map(t=>({...t,state:'unknown'})),players=new Map();let sim=started,phase='race',revision=0,ranking=null;
  const spawnPoints=Array.from({length:8},(_,i)=>({x:(i%4-1.5)*1.15,z:1.15+Math.floor(i/4)*1.1}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- function occupied(p,x,y,z){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.abs(q.y-y)<HEIGHT&&Math.hypot(q.x-x,q.z-z)<2*RADIUS-1e-6);}
- function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,0,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false});return true}
+ // Solid horizontal footprints also prevent landing inside another player.
+ function occupied(p,x,z){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.hypot(q.x-x,q.z-z)<2*RADIUS-1e-6);}
+ function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false});return true}
  for(const [index,slot] of [...slots].sort((a,b)=>a-b).entries()){const p={slot,index,status:'falling',bestRow:-1,bestMs:0,finishMs:null,falls:0,seq:-1,heading:Math.PI};players.set(slot,p);spawn(p,started)}
  function floor(x,z){if(Math.abs(x)<=4.15&&z>=-.95&&z<=4.1)return {row:-1};if(Math.abs(x)<=4.15&&z<=END&&z>=END-3.6)return {row:ROWS};return tiles.find(b=>Math.abs(x-b.x)<=HALF&&Math.abs(z-b.z)<=HALF)??null}
  function fall(p,t){if(p.status!=='racing')return;p.status='falling';p.falls++;p.grounded=false;p.vy=Math.min(-1,p.vy);p.respawnAt=t+RESPAWN;p.jumpQueued=false;p.input={x:0,z:0,run:false,until:t};}
@@ -30,9 +31,9 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    if(p.jumpQueued&&p.grounded){p.vy=JUMP;p.grounded=false;}p.jumpQueued=false;
    const speed=v.run?RUN:WALK;if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
    const nx=clamp(p.x+v.x*speed*dt,-5.3,5.3),nz=clamp(p.z+v.z*speed*dt,END-3.7,4.35);
-   if(!occupied(p,nx,p.y,p.z))p.x=nx;if(!occupied(p,p.x,p.y,nz))p.z=nz;
+   if(!occupied(p,nx,p.z))p.x=nx;if(!occupied(p,p.x,nz))p.z=nz;
    if(p.grounded){const f=floor(p.x,p.z);if(!f||f.state==='broken')fall(p,t);else if(f.row!==p.row)land(p,f,t);}
-   else{const before=p.y;p.vy-=GRAVITY*dt;const ny=p.y+p.vy*dt;if(!occupied(p,p.x,Math.max(0,ny),p.z)||ny<=0)p.y=ny;else if(p.vy>0)p.vy=0;
+   else{const before=p.y;p.vy-=GRAVITY*dt;const ny=p.y+p.vy*dt;p.y=ny;
     if(before>=0&&p.y<=0)land(p,floor(p.x,p.z),t);}
    if(old.some((v,i)=>v!==[p.x,p.y,p.z,p.grounded,p.status,p.heading][i]))changed=true;
   }return changed;
