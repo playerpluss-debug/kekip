@@ -23,3 +23,33 @@ export function connectionNotice(doc=document){
  }
  return {update,dispose(){disposed=true;clearTimeout(timer);dialog.remove()}};
 }
+
+// A transport connection is not yet an authenticated, usable match snapshot.
+// Keep commands locked until a valid state arrives. Ignore callbacks from a
+// previous transport connection; never reconnect an explicitly rejected socket.
+export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
+ let generation=0,ready=false,closed=false;
+ function accept(s){
+  if(closed||!socket.connected)return false;
+  if(!receive(s))return false;
+  ready=true;return true;
+ }
+ function request(g,attempt=0){
+  socket.timeout(5000).emit('board:state-request',(err,s)=>{
+   if(closed||g!==generation||!socket.connected)return;
+   if(!err&&accept(s))return;
+   if(ready)return;
+   if(attempt===0)request(g,1);
+   else lost(true);
+  });
+ }
+ function disconnect(stopped){
+  if(closed)return;
+  generation++;ready=false;lost(stopped);
+ }
+ socket.on('connect',()=>{if(closed)return;onConnect();request(++generation);});
+ socket.on('board:state',accept);
+ socket.on('disconnect',reason=>disconnect(reason==='io server disconnect'||!socket.active));
+ socket.on('connect_error',()=>disconnect(!socket.active));
+ return ()=>{closed=true;generation++;};
+}
