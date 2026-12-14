@@ -1,4 +1,5 @@
 'use strict';
+const {compareBalance,STEP:BALANCE_STEP,DURATION:BALANCE_DURATION,GRACE:BALANCE_GRACE,RADIUS:BALANCE_RADIUS}=require('./arena-world-balance');
 const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESPAWN:GLASS_RESPAWN}=require('./arena-world-glass');
 // Server-authoritative board pilot. No account writes, economy, winner or live lobby wiring.
 // Caller must supply authenticated participant IDs and the trusted server clock.
@@ -145,6 +146,20 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'glass',round:completedRound,ranking:rows};return true;
  }
- return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass};
+ function completeBalance(completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some((p,i)=>!p||!seats.some(s=>s.slot===p.slot)||p.rank!==i+1))return false;
+  for(const [i,p] of ranking.entries()){
+   if(!Number.isSafeInteger(p.distanceMm)||p.distanceMm<0||p.distanceMm>Math.ceil((BALANCE_RADIUS+10)*1000))return false;
+   if(p.eliminatedMs!==null&&(!Number.isInteger(p.eliminatedMs)||p.eliminatedMs<BALANCE_GRACE||p.eliminatedMs>BALANCE_DURATION||p.eliminatedMs%BALANCE_STEP!==0||p.distanceMm<Math.floor(BALANCE_RADIUS*1000)))return false;
+   if(p.eliminatedMs===null&&p.distanceMm>Math.round(BALANCE_RADIUS*1000)+5000)return false;
+   if(p.status!==(i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated'))return false;
+   if(i>0&&compareBalance(ranking[i-1],p)>0)return false;
+  }
+  const rows=ranking.map((p,i)=>({...p,reward:economy?([60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
+  lastMiniGame={kind:'balance',round:completedRound,ranking:rows};return true;
+ }
+ return {snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance};
 }
 module.exports={createBoardMatch,VISUAL_TIMING};
