@@ -35,11 +35,11 @@ const server=http.createServer((req,res)=>{
    const {COSMETIC_PRODUCTS}=await import('./avatar-premium-catalog.mjs?v=24');
    const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=3-clips');
    let turntable=null,current=null;
-   window.makeThumb=async p=>{
+   window.makeThumb=async(p,angle=.25)=>{
     if(current!==p.character){turntable?.dispose();turntable=await createShopTurntable({character:p.character,faceCore:p.character==='gece'});current=p.character;}
     await turntable.selectProduct(p.id);
     const full=document.createElement('canvas');full.width=full.height=320;const g=full.getContext('2d',{willReadFrequently:true});
-    if(!turntable.draw(g,.25))throw Error('No 3D render: '+p.id);
+    if(!turntable.draw(g,angle))throw Error('No 3D render: '+p.id);
     const data=g.getImageData(0,0,320,320).data;let minX=320,minY=320,maxX=-1,maxY=-1,pixels=0;
     for(let y=0;y<320;y++)for(let x=0;x<320;x++){if(data[(y*320+x)*4+3]<35)continue;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);pixels++;}
     if(pixels<1000)throw Error('Empty product render: '+p.id);
@@ -61,18 +61,21 @@ const server=http.createServer((req,res)=>{
   });
   assert.equal(catalog.length,38);assert.equal(new Set(catalog.map(p=>p.id)).size,38);
   const directory=path.join(out,'fashion-thumbnails');fs.mkdirSync(directory,{recursive:true});
+  const clipReview=process.env.KEKIP_CLIP_REVIEW==='1',selected=clipReview?catalog.filter(p=>p.slot==='clip'):catalog;
+  if(clipReview)assert.equal(selected.length,3);
   const products=[];
-  for(const p of catalog){
+  for(const p of selected){
    assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);
    const thumb=await page.evaluate(p=>window.makeThumb(p),p);
    const filename=p.id+'.png';const bytes=Buffer.from(thumb.image,'base64');assert.ok(bytes.length>1000);
    fs.writeFileSync(path.join(directory,filename),bytes);
+   if(clipReview){for(const [label,angle] of [['front',0],['side',Math.PI/3],['opposite',-Math.PI/3]]){const frame=await page.evaluate(({p,angle})=>window.makeThumb(p,angle),{p,angle});fs.writeFileSync(path.join(out,p.id+'-'+label+'.png'),Buffer.from(frame.image,'base64'));}}
    products.push({id:p.id,label:p.label,character:p.character,slot:p.slot,collection:p.collection,filename,proposedPriceKC:proposal.prices[p.id],visualApproved:p.visualApproved===true,pixels:thumb.pixels});
   }
   await page.evaluate(()=>window.closeThumbs());
   fs.writeFileSync(path.join(directory,'manifest.json'),JSON.stringify({status:'review-only',products},null,2));
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'fashion-thumbnails',count:products.length,visualApproval:false,salesEnabled:false,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:clipReview?'premium-clip-review':'fashion-thumbnails',count:products.length,visualApproval:false,salesEnabled:false,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();
