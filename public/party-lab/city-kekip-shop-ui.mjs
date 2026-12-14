@@ -213,6 +213,23 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   finally{if(epoch===ownershipEpoch&&dialog.open){ownershipLoading=false;render();}}
  }
  let fitting=null,fittingAbort=null,fittingEpoch=0,fittingError='',fittingLoading=false;
+ let faceThumbJob=null;
+ function stopFaceThumbs(){faceThumbJob?.abort.abort();faceThumbJob=null;}
+ function paintFaceThumb(id,url){const card=[...grid.children].find(b=>b.dataset.productId===id),old=card?.querySelector('.kf-furniture-art');if(old){const img=el('img','kf-real-thumb');img.src=url;img.alt='';img.dataset.source='live';old.replaceWith(img);}}
+ function syncFaceThumbs(products){
+  const visible=products.slice(page*pageSize,(page+1)*pageSize),key=visible.map(p=>p.id).join('|');
+  if(!dialog.open||department!=='fashion'||category!=='face'){stopFaceThumbs();return;}
+  if(faceThumbJob?.key===key)return;
+  stopFaceThumbs();const pending=visible.filter(p=>p.face&&!fashionThumbs.has(p.id));if(!pending.length)return;
+  const abort=new AbortController(),job={key,abort};faceThumbJob=job;
+  void (async()=>{let table=null;try{
+   await new Promise(resolve=>requestAnimationFrame(resolve));if(abort.signal.aborted)return;
+   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=4-face');if(abort.signal.aborted)return;
+   const ch=pending[0].character;table=await createShopTurntable({character:ch,signal:abort.signal,faceCore:ch==='gece'});
+   const thumb=document.createElement('canvas');thumb.width=thumb.height=256;const ctx=thumb.getContext('2d');
+   for(const p of pending){if(abort.signal.aborted)return;if(fashionThumbs.has(p.id))continue;try{await table.selectProduct(p.id);if(abort.signal.aborted)return;if(table.draw(ctx,0)){const url=thumb.toDataURL('image/png');fashionThumbs.set(p.id,url);paintFaceThumb(p.id,url);}}catch(e){if(abort.signal.aborted)return;console.warn('Face thumbnail unavailable',p.id,e);}await new Promise(resolve=>requestAnimationFrame(resolve));}
+  }catch(e){if(!abort.signal.aborted)console.warn('Face thumbnails unavailable',e);}finally{table?.dispose();}})();
+ }
  function clearFashionPreview(){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);delete canvas.dataset.productReady;++fittingEpoch;fittingAbort?.abort();fittingAbort=null;fitting?.dispose();fitting=null;fittingError='';fittingLoading=false;dirty=true;previewReady=false;}
  async function showFashionProduct(p){
   clearFashionPreview();previewProduct(p);
@@ -249,6 +266,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
    img.onerror=()=>{if(!img.isConnected)return;const cached=fashionThumbs.get(p.id);if(cached&&img.dataset.source!=='live'){img.dataset.source='live';img.src=cached;return;}const thumb=el('div','kf-furniture-art');thumb.append(icon(SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'gem'));img.replaceWith(thumb);};
    if(p.face){const cached=fashionThumbs.get(p.id);if(cached){img.src=cached;img.dataset.source='live';card.append(img);}else{const thumb=el('div','kf-furniture-art');thumb.append(icon('face'));card.append(thumb);}}else{img.src=new URL('./city-art/fashion-thumbnails/'+encodeURIComponent(p.id)+'.png?v='+(p.id.endsWith('.clip')?'2':'1'),import.meta.url).href;card.append(img)}
   }const owned=isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id);card.append(el('strong','',p.name),el('span','kf-price'+(owned?' kf-owned':''),p.starter?'Ücretsiz · Orijinal':owned?'Sahipsin':isHome?p.price.toLocaleString('tr-TR')+' KC':fashionOffer(p)?.priceKC?fashionOffer(p).priceKC.toLocaleString('tr-TR')+' KC':'Önizleme'));grid.append(card)}
+  syncFaceThumbs(products);
   const p=selectedProduct,owned=p&&(isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id)),affordable=isHome&&p&&furnitureData?.balance>=p.price;
   const offer=fashionOffer(p),fashionEnabled=!p?.face&&fashionData?.saleEnabled&&offer?.saleEnabled&&offer.visualApproved===true;
   const eligible=isHome?furnitureData?.saleEnabled&&affordable:fashionEnabled&&fashionData.balance>=offer.priceKC;
@@ -271,7 +289,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
    previewReady=ok;dirty=!ok&&!fittingError;
    if(ok&&selectedProduct&&fitting){
     canvas.dataset.productReady=selectedProduct.id;
-    if(!fashionThumbs.has(selectedProduct.id)){
+    if(!selectedProduct.face&&!fashionThumbs.has(selectedProduct.id)){
      try{
       const thumb=document.createElement('canvas');thumb.width=thumb.height=144;
       thumb.getContext('2d').drawImage(canvas,0,0,144,144);
@@ -291,7 +309,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  async function loadWallet(){const id=seq;amount.textContent='— KC';try{const data=await request();if(id!==seq||!dialog.open)return;if(typeof data.balance!=='number'||!Number.isFinite(data.balance))throw Error('Bakiye yok');if(!furnitureData&&!fashionData)amount.textContent=data.balance.toLocaleString('tr-TR')+' KC';}catch{if(id===seq&&dialog.open&&!furnitureData&&!fashionData)amount.textContent='KC —';}}
  function open(initial='all'){if(dialog.open||buyBusy||!canOpen())return false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;ownershipError='';cancelAnimationFrame(raf);raf=0;department=HOME_SHOP_CATEGORIES.some(c=>c.id===initial)?'home':'fashion';category=department==='home'?initial:SHOP_CATEGORIES.some(c=>c.id===initial)?initial:'all';page=0;furnitureData=null;furnitureLoading=false;furnitureError='';fashionData=null;fashionError='';fashionNotice='';selectedProduct=null;clearFashionPreview();angle=0;dirty=true;previewReady=false;drag=null;dialog.showModal();activeSession=true;render();onOpen();loadWallet();if(department==='home')void loadFurniture();else void loadOwnership();lastPreview=-Infinity;tick();return true;}
  let activeSession=false;
- function cleanupShop(){if(!activeSession)return;activeSession=false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;fashionData=null;cancelAnimationFrame(raf);raf=0;drag=null;previewReady=false;selectedProduct=null;clearFashionPreview();previewProduct(null);onClose();}
+ function cleanupShop(){if(!activeSession)return;stopFaceThumbs();activeSession=false;seq++;++ownershipEpoch;ownershipLoading=false;ownedFashion=null;fashionData=null;cancelAnimationFrame(raf);raf=0;drag=null;previewReady=false;selectedProduct=null;clearFashionPreview();previewProduct(null);onClose();}
  function closeShop(){if(buyBusy||!dialog.open)return false;dialog.close();cleanupShop();return true;}
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeShop();});
  // A queued native close event from an earlier session must not reset a reopened shop.

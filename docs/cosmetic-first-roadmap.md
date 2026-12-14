@@ -1,10 +1,13 @@
 # KEKIP cosmetic-first roadmap
-Owner priority (2026-12-13): all cosmetics, at least two distinct full set collections per character, wardrobe and shop before other city work. Owner performs manual Render deploy. Preserve approved Gece hair. Gölge hair quality gate is open; rejected procedural method stays closed.
 
-1. Face: 11 iris choices including original, 7 eye shapes, 8 brows per character; full visual review before approval.
-2. Hair: Gece approved, Gölge unresolved.
-3. Clothing and accessories: existing base recolor is not an original collection. Design reference approval before real geometry; at least two distinct collections per character.
-4. Wardrobe: ownership, save/load, preview, equip, synchronization.
-5. Shop: categories, sets, KC, economy integration and final verification. No city performance, multiplayer or landscape changes until owner directs.
+Owner priority (2026-12-14): finish both characters' cosmetics, wardrobe and shop before moving to other work in this stream. Preserve the four approved collection visuals and all 38 existing fashion products. Sales remain disabled until explicit owner approval. Owner performs manual Render deploy.
 
-Current: face review and reversible preview reset. No visual approval inferred.
+1. Real-model eye and brow product cards (52 options total; 6 originals free).
+2. Finish account wardrobe access, save/load, equip and city/remote synchronization.
+3. Review remaining individual product visuals; do not redesign approved items.
+4. Propose eye and brow prices separately; no sale activation.
+5. Collection and set previews.
+6. Shop, KC economy balance and admin integration.
+7. Combined final verification and owner deployment.
+
+Explicitly out of this roadmap: rarity/reward distribution, Daily Wheel, Mystery Chest, Random Workshop. These are separate future City systems; existing implementations must not be removed or modified by this stream.
