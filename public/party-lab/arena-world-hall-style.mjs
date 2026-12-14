@@ -1,0 +1,14 @@
+// Shared hand-built royal arcade trim, using a few reusable low-poly geometries.
+export function createHallStyle(T,scene,{kind}){
+ const geo=new Map(),mats=new Map();
+ const material=(color,metal=0,glow=0)=>{const k=[color,metal,glow].join(':');if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color,metalness:metal,roughness:.56,emissive:color,emissiveIntensity:glow}));return mats.get(k);};
+ function rounded(w,h,d,r=.1){const k=[w,h,d,r].join(':');if(geo.has(k))return geo.get(k);const s=new T.Shape(),x=-w/2,y=-h/2;const R=Math.min(r,w/2-.001,h/2-.001);s.moveTo(x+R,y);s.lineTo(x+w-R,y);s.quadraticCurveTo(x+w,y,x+w,y+R);s.lineTo(x+w,y+h-R);s.quadraticCurveTo(x+w,y+h,x+w-R,y+h);s.lineTo(x+R,y+h);s.quadraticCurveTo(x,y+h,x,y+h-R);s.lineTo(x,y+R);s.quadraticCurveTo(x,y,x+R,y);const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:3,steps:1});g.translate(0,0,-d/2);geo.set(k,g);return g;}
+ function piece(parent,c,x,y,z,w,h,d,r=.08,metal=0,glow=0){const m=new T.Mesh(rounded(w,h,d,r),material(c,metal,glow));m.position.set(x,y,z);parent.add(m);return m;}
+ // Ornament stays behind the display; never changes signal color or silhouette.
+ for(const x of [-8,-6.8,6.8,8]){piece(scene,'#463158',x,3.1,-6.57,.36,5.8,.26,.1);piece(scene,'#c3a179',x,5.85,-6.40,.58,.20,.35,.06,.35);piece(scene,'#c3a179',x,.45,-6.40,.58,.20,.35,.06,.35);}
+ for(const x of [-7.4,7.4]){piece(scene,'#251b38',x,3.55,-6.19,.68,1.6,.22,.2);piece(scene,'#bea0dc',x,3.55,-6.04,.30,1.18,.09,.13,.05,.25);}
+ piece(scene,'#c2a178',0,.19,-5.95,18,.10,.12,.03,.25);
+ // Console fronts face the players; side accents remain muted during cues.
+ function console(group,color){piece(group,'#2c203c',0,.73,-.86,1.37,.76,.79,.15);piece(group,'#59446f',0,1.14,-.86,1.55,.16,.94,.10);piece(group,'#be9c75',0,1.20,-.86,1.44,.055,.88,.05,.3);piece(group,'#241b33',0,.72,-.445,1.10,.32,.045,.10);piece(group,color,0,.82,-.41,.84,.065,.035,.03,0,.22);for(const x of [-.56,.56])piece(group,'#ad8fbf',x,.63,-.40,.075,.28,.045,.025,.1);}
+ return {console,dispose(){geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}};
+}
