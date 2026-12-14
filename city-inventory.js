@@ -4,7 +4,7 @@
 const {randomUUID}=require('node:crypto');
 const schemas=new WeakMap();
 const BAG_TIERS=Object.freeze([{level:0,capacity:30,name:'Başlangıç çantası',price:0},{level:1,capacity:60,name:'Gezgin çantası',price:150},{level:2,capacity:90,name:'Usta çantası',price:300}].map(Object.freeze));
-const CATEGORY_LABELS=Object.freeze({fish:'Balıklar',equipment:'Ekipman',consumable:'Tüketilebilir',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
+const CATEGORY_LABELS=Object.freeze({fish:'Balıklar',processed_fish:'Balık dilimleri',meal:'Hazır yemekler',equipment:'Ekipman',consumable:'Tüketilebilir',material:'Malzemeler',collectible:'Koleksiyon',quest:'Görev eşyaları',reward:'Ödüller'});
 const token=/^[a-z][a-z0-9_-]{0,63}$/;
 function ensureInventorySchema(db){
  let pending=schemas.get(db);if(!pending){
