@@ -10,14 +10,15 @@
  // Each message owns its lifetime; typing never replaces a visible message.
  function live(list,t){return (list||[]).filter(b=>b.until>t);}
  function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
- // Reference-approved shapes; sale catalog is intentionally separate.
+ // Reference-approved animated chat collection. KC prices are authoritative in the server catalog.
  const concepts=Object.freeze([
   {id:'chat_lavender_bloom',name:'Lavanta Çiçeği',description:'Porselen, altın kıvrımlar ve lavanta çiçekleri',rarity:'Epik'},
   {id:'chat_night_sky',name:'Gece Göğü',description:'Ay, takımyıldızları ve mor cam',rarity:'Epik'},
   {id:'chat_neon_prism',name:'Neon Kristal',description:'Holografik kristal, fasetli çerçeve',rarity:'Efsanevi'},
   {id:'chat_royal_filigree',name:'Kraliyet',description:'Kadife mürdüm, altın filigran ve mücevherler',rarity:'Efsanevi'}
  ].map(Object.freeze));
- const products=Object.freeze([]);
+ const prices=Object.freeze({chat_lavender_bloom:200,chat_night_sky:250,chat_neon_prism:350,chat_royal_filigree:400});
+ const products=Object.freeze(concepts.map(p=>Object.freeze({...p,slot:'chat',price:prices[p.id]})));
  const themes=Object.freeze({
   default:['#fcf9ff','#fcf9ff','#a98bd7','#362747','',10],
   chat_violet:['#e9d5ff','#c7a5f0','#9764d6','#43216b','',10],
