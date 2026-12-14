@@ -1027,7 +1027,7 @@ if(cityGeceRequested){
  loadCityButcher=lazyCityUI(()=>import('./city-butcher-ui.mjs?v=1').then(({createButcherUI})=>{cityButcherUI=createButcherUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='butcher-interior'&&cityIndoorStation()?.kind==='butcher-trader'&&canOpenCityItems()});return cityButcherUI;}));
  loadCityGrocery=lazyCityUI(()=>import('./city-grocery-ui.mjs?v=2-assets').then(({createGroceryUI})=>{cityGroceryUI=createGroceryUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='grocery-interior'&&cityIndoorStation()?.kind==='grocery-trader'&&canOpenCityItems()});return cityGroceryUI;}));
  // Fish book module retained for future integration into the fish shop; no world launcher.
- loadCityFishingShop=lazyCityUI(()=>import('./city-fishing-shop-ui.mjs?v=25-fillet').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});return cityFishingShopUI;}));
+ loadCityFishingShop=lazyCityUI(()=>import('./city-fishing-shop-ui.mjs?v=26-unlimited-sales').then(({createFishingShopUI})=>{cityFishingShopUI=createFishingShopUI({...itemUIOptions,canOpen:()=>W.sceneId==='fish-shop-interior'&&W.nearby(p)?.kind==='fish-trader'&&canOpenCityItems()});return cityFishingShopUI;}));
   // Keep quickbar initialization, but give the first world frame priority.
   const warmInventory=()=>loadCityInventory().catch(e=>console.warn('City inventory UI unavailable',e));
   requestAnimationFrame(()=>requestAnimationFrame(warmInventory));
