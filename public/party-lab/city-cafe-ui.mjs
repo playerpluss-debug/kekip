@@ -1,6 +1,6 @@
 import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=1';
 import {FISH_RARITIES} from './avatar30-fish-catalog.mjs?v=1';
-import {createRecipeBook} from './city-recipe-book.mjs?v=1';
+import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const el=(t,txt,cls)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const btn=(s,fn)=>{const b=el('button',s);b.type='button';b.onclick=fn;return b};
@@ -24,7 +24,7 @@ export function createCafeUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}}={})
  const item=data?.items?.find(i=>i.id===selected);if(!item){panel.append(el('p',loading?'Yemekler yükleniyor…':'Satmak için evinde hazırladığın bir yemek gerekli.','cf-muted'),btn('Yenile',()=>void load()));return}
  panel.append(icon(item.recipeKey),el('strong',item.name),el('span','Tek satış · '+fmt(item.price)+' KC','cf-wallet'));
  const b=btn(busy?'Satılıyor…':!data.enabled?'Satış kapalı':confirm?'Onayla · '+fmt(item.price)+' KC':'Yemeği sat',()=>{if(!confirm){confirm=true;render();return}pending={requestId:crypto.randomUUID(),mealId:item.id,expectedPrice:item.price};void sell()});b.className='cf-sell';b.disabled=busy||loading||!data.enabled;panel.append(b);if(confirm&&!busy){const cancel=btn('Vazgeç',()=>{confirm=false;render()});cancel.className='kt-cancel-confirm';panel.append(cancel)}}
- async function load(message=''){const n=++seq;loading=true;markTradeStatus(state,'Yemekler yükleniyor…');render();try{const v=await api();if(n!==seq||!d.open)return;data=v;if(!v.items.some(i=>i.id===selected))selected=v.items[0]?.id||null;markTradeStatus(state,message||'Evinde hazırladığın yemekleri burada satabilirsin.',message?'success':'info')}catch(e){if(n===seq)markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error')}finally{if(n===seq){loading=false;render()}}}
+ async function load(message=''){const n=++seq;loading=true;markTradeStatus(state,'Yemekler yükleniyor…');render();try{const v=await api();if(n!==seq||!d.open)return;data=v;if(!v.items.some(i=>i.id===selected))selected=v.items[0]?.id||null;markTradeStatus(state,message||'Evinde hazırladığın yemekleri burada satabilirsin.',message?'success':'info')}catch(e){if(n===seq){data=null;markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error')}}finally{if(n===seq){loading=false;render()}}}
  async function sell(){if(busy||!pending)return;busy=true;render();try{const v=await api(pending);if(!v.ok)throw Error('Satış doğrulanamadı.');successfulWork();pending=null;confirm=false;busy=false;await load(fmt(v.amount)+' KC hesabına eklendi.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;markTradeStatus(state,e.message||'İşlem tamamlanamadı.','error');render()}}
  let workOnClose=false;
  function successfulWork(){workOnClose=true;globalThis.CityCafeInterior?.play('work');}
