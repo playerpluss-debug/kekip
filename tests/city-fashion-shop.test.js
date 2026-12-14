@@ -58,3 +58,27 @@ test('price proposal covers exactly the current catalog without activating any p
  assert.deepEqual(Object.keys(draft.prices).sort(),products.map(p=>p.id).sort());
  for(const p of products){assert.ok(Number.isSafeInteger(draft.prices[p.id])&&draft.prices[p.id]>0);assert.equal(p.priceKC,null);assert.equal(p.saleEnabled,false);}
 });
+
+test('a purchased 3D item is immediately available in account wardrobe and saved look is restored',async()=>{
+ const wardrobe=require('../home-wardrobe'),f=fake(),stored=new Map();
+ const db={...f.db,async query(sql,args=[]){
+  if(sql.startsWith('INSERT INTO kekip_home_wardrobe')){
+   stored.set(args[0]+':'+args[1],JSON.parse(args[2]));return {rows:[]};
+  }
+  if(sql.startsWith('SELECT look FROM kekip_home_wardrobe')){
+   const look=stored.get(args[0]+':'+args[1]);return {rows:look?[{look}]:[]};
+  }
+  return f.db.query(sql,args);
+ }};
+ const look={...wardrobe.defaults(),hair:{style:'shortCurls',color:'silver'}};
+ const body={username:account.username,character:'golge',look};
+ await assert.rejects(wardrobe.save(db,account,body),e=>e.status===403);
+ await shop.buy(db,account,input,opts);
+ const available=await wardrobe.read(db,account,'golge');
+ assert.ok(available.owned.includes(item.id));assert.equal(available.saved,false);
+ await wardrobe.save(db,account,body);
+ const restored=await wardrobe.read(db,account,'golge');
+ assert.equal(restored.saved,true);assert.deepEqual(restored.look,look);
+ assert.equal(f.state.coins,100);
+ assert.equal((await wardrobe.read(db,account,'gece')).saved,false);
+});
