@@ -1,0 +1,50 @@
+'use strict';
+const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=require('./arena-world-turns'),{attachBoardSync}=require('./arena-world-sync');
+const ORDER=Object.freeze(['reflex','color','length','timing','luck','glass','balance','ice']);
+const MAX_CONNECTIONS=128,MAX_MATCH_MS=3*60*60*1000;
+const tokenOf=(accounts,s)=>accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});
+function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now}={}){
+ const ns=io.of('/arena-world-lobby'),connections=new Map(),matches=new Map();let nodes=null,closed=false,loading=null,pending=0,sweeping=false;
+ const readyNodes=()=>loading??=(Promise.resolve().then(loadNodes).then(n=>{nodes=n;return n}).catch(e=>{loading=null;throw e}));
+ const fail=error=>({ok:false,error});
+ const lobby=createArenaLobby({now,onStart:({code,maxRounds,seats})=>{
+  if(!nodes||closed||isDraining())throw Error('Not available');
+  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,maxRounds,now});
+  for(const p of seats)match.setOnline(p.id,false);
+  const namespace='/arena-world-match-'+code;
+  const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
+   if(closed||isDraining()||!matches.has(code))return null;
+   const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,{character:p.character,saved:false}])),reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  matches.set(code,{match,transport,started:now(),namespace});return match;
+ },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
+ const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
+ ns.use(async(s,next)=>{if(closed||isDraining()||connections.size+pending>=MAX_CONNECTIONS)return next(Error('ARENA_UNAVAILABLE'));pending++;try{const a=await accounts.socketAccount(s);if(!a||a.onboarded===false||closed||isDraining())return next(Error('ACCOUNT_REQUIRED'));s.data.arenaAccount=a;next();}catch{next(Error('ACCOUNT_REQUIRED'));}finally{pending--;}});
+ ns.on('connection',s=>{
+  const a=s.data.arenaAccount,id=a.id,old=connections.get(id);connections.set(id,s);if(old&&old!==s)old.disconnect(false);lobby.reconnect(a);broadcast();
+  let busy=false,last=0;
+  const command=(event,fn)=>s.on(event,async(body,ack)=>{
+   if(typeof ack!=='function')return;
+   if(closed||isDraining()||connections.get(id)!==s||!s.connected)return ack(fail('STALE_CONNECTION'));
+   if(busy||now()-last<250)return ack(fail('TRY_AGAIN'));busy=true;last=now();
+   try{const account=await accounts.socketAccount(s);if(!account||account.id!==id||account.onboarded===false||!s.connected||connections.get(id)!==s||closed||isDraining())return ack(fail('ACCOUNT_REQUIRED'));
+    const r=await fn(account,body);ack(r);broadcast();
+   }catch{ack(fail('ARENA_UNAVAILABLE'));}finally{busy=false;}
+  });
+  command('arena:create',(a,b)=>lobby.create(a,b?.maxRounds));
+  command('arena:join',(a,b)=>lobby.join(a,String(b?.code??'').trim().toUpperCase()));
+  command('arena:ready',(a,b)=>lobby.ready(a.id,b?.ready,b?.character));
+  command('arena:leave',a=>lobby.leave(a.id));
+  command('arena:start',async a=>{await readyNodes();if(!s.connected||connections.get(id)!==s||closed||isDraining())return fail('STALE_CONNECTION');return lobby.start(a.id);});
+  s.on('disconnect',()=>{if(connections.get(id)!==s)return;connections.delete(id);lobby.disconnect(id);broadcast();});
+ });
+ function disconnectWhere(predicate){for(const [id,s] of [...connections])if(predicate(s,id))s.disconnect(false);for(const m of matches.values())m.transport.disconnectWhere((s,seat)=>predicate(s,seat.id));}
+ const timer=setInterval(async()=>{if(sweeping||closed)return;sweeping=true;try{
+  for(const [code,m] of matches)if(now()-m.started>=MAX_MATCH_MS)lobby.terminate(code);
+  lobby.sweep();
+  for(const [id,s] of [...connections]){try{const a=await accounts.socketAccount(s);if(!a||a.id!==id||a.onboarded===false)s.disconnect(false);}catch{s.disconnect(false);}}
+  broadcast();
+ }finally{sweeping=false;}},30000);timer.unref?.();
+ return {disconnectSession:t=>disconnectWhere(s=>tokenOf(accounts,s)===t),disconnectAccount:id=>disconnectWhere((_s,i)=>i===id),close(){closed=true;clearInterval(timer);for(const s of [...connections.values()])s.disconnect(false);connections.clear();lobby.close();}};
+}
+module.exports={attachArenaWorldLive,ORDER};
