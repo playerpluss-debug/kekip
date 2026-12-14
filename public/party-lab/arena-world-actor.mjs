@@ -1,5 +1,5 @@
 // Single local character pilot for the isolated board preview.
-import {idlePose,walkPose,runPose} from './avatar30-motion.mjs?v=181';
+import {idlePose,walkPose,runPose,jumpPose,JUMP} from './avatar30-motion.mjs?v=181';
 export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=()=>{},useAccount=true,appearance=null}){
  if(!['gece','golge'].includes(character))throw Error('Bilinmeyen karakter');
  let actor,clothes,hair,face,walking,running,closed=false;
@@ -35,7 +35,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    arm.slice(0,2).forEach((joint,i)=>{const solved=joint.quaternion.clone();joint.quaternion.copy(reachSaved[i]).slerp(solved,weight);});root.updateWorldMatrix(true,true);return true;
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
-  function update({dt=0,mode='idle',heading=0,speed=0}={}){
+  function update({dt=0,mode='idle',heading=0,speed=0,air=null}={}){
    if(closed)return;dt=Math.min(.1,Math.max(0,dt));elapsed+=dt;
    if(lastMode!==mode){phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
@@ -44,6 +44,13 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    if(mode!=='idle')phase=(phase+dt*rate/duration(mode))%1;
    let delta=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw));yaw+=Math.max(-dt*14,Math.min(dt*14,delta));
    restoreReach();running?.restore();walking?.restore();
+   if(air&&['jump','fall','land'].includes(air.kind)){
+    const u=Math.max(0,Math.min(1,Number(air.progress)||0));
+    const time=air.kind==='land'?JUMP.prepare+JUMP.air+u*JUMP.land:air.kind==='fall'?JUMP.prepare+JUMP.air*.5:JUMP.prepare+u*JUMP.air;
+    if(character==='gece'){actor.update({action:'jump',yaw,phase:time/JUMP.duration,faceTime:elapsed,dt});}
+    else{const pose=jumpPose(time,'run');pose.root=[0,0,0];if(air.kind==='fall'){for(const side of ['left','right']){pose.joints[side+'_shoulder']=[-.68,0,side==='left'?.55:-.55];pose.joints[side+'_elbow']=[-.42,0,0];}}actor.update({pose,yaw,faceTime:elapsed});}
+    return;
+   }
    if(character==='gece'){actor.update({action:mode==='idle'?'idle':mode==='walk'&&walking||mode==='run'&&running?'idle':mode,yaw,phase,faceTime:elapsed,dt});if(mode==='walk'&&walking)walking.apply(phase);}
    else{const pose=mode==='run'?runPose(phase*.82):mode==='walk'?walkPose(phase*1.12):idlePose(elapsed);actor.update({pose,yaw,faceTime:elapsed,walkPhase:mode==='walk'?phase:null,calibratedWalk:mode==='walk',standingIdle:mode==='idle',idlePose:mode==='idle'?pose:null});}
    if(mode==='run'&&running)running.apply(phase);
