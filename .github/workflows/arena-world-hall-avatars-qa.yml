@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'public/party-lab/arena-world-hall-style.mjs'
+      - 'public/party-lab/arena-world-hall-avatar.mjs'
+      - 'test/arena-world-hall-avatar.test.mjs'
       - 'public/party-lab/arena-world-hall-camera.mjs'
       - 'public/party-lab/arena-world-actor.mjs'
       - 'scripts/arena-world-hall-avatars-browser.cjs'
@@ -20,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test test/arena-world-hall-avatar.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
       - run: npx playwright install chromium
       - run: node scripts/arena-world-hall-avatars-browser.cjs
