@@ -20,3 +20,6 @@ body.city-hud-08 #cityInventoryOpen::after{content:'I';position:absolute;bottom:
 
 body.city-hud-08 #cityClockLabel{cursor:pointer;min-height:42px!important;color:#f8efff!important;font-weight:700!important}
 body.city-hud-08 #cityClockLabel:hover{filter:brightness(1.16)}
+
+/* A single dimensional backpack asset, with no competing thick frame. */
+body.city-hud-08 #cityQuickbar #cityInventoryOpen{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;background:radial-gradient(ellipse at 50% 35%,#5c427c,#291d40 85%)!important;border:1px solid #b795d85c!important;border-radius:12px!important;padding:0!important;box-shadow:0 3px 8px #1d123957!important}body.city-hud-08 #cityQuickbar #cityInventoryOpen svg{width:39px!important;height:39px!important;filter:drop-shadow(0 2px 2px #180f2c90)}body.city-hud-08 #cityQuickbar #cityInventoryOpen::after{right:1px;bottom:1px;width:13px;height:13px;line-height:12px;font-size:8px;border-radius:4px;background:#f0dcff;color:#442e5b}body.city-hud-08 #cityQuickbar #cityInventoryOpen:active{transform:scale(.94)}

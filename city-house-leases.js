@@ -24,7 +24,7 @@ INSERT INTO kekip_city_house_archive(house_id,account_id,revision,layout,finishe
  WHERE house_id IN ('house1','house2','house3','house4','house5','house6','house7','house8')
  ON CONFLICT DO NOTHING;
 `;
-const paidDuringLease=`COALESCE((SELECT -sum(k.amount) FROM kekip_coin_ledger k WHERE k.account_id=l.tenant_id AND k.source_kind='home_rent' AND k.amount<0 AND split_part(k.source_id,':',2)=l.house_id AND k.created_at>=l.starts_at),0)`;
+const paidDuringLease=`COALESCE((SELECT -sum(k.amount) FROM kekip_coin_ledger k WHERE k.account_id=l.tenant_id AND k.source_kind='home_rent' AND k.amount<0 AND split_part(k.source_id,':',2)=l.house_id AND k.id>=(SELECT max(start.id) FROM kekip_coin_ledger start WHERE start.account_id=l.tenant_id AND start.source_kind='home_rent' AND start.amount<0 AND split_part(start.source_id,':',1)='rent' AND split_part(start.source_id,':',2)=l.house_id)),0)`;
 const description='Şehirde kendine ait yaşam alanını dekore et, arkadaşlarını davet et. Süren bittiğinde düzenin arşivde saklanır.';
 async function list(db,a){const q=await db.query(`SELECT l.house_id,l.tenant_id,l.lease_id,l.ends_at,clock_timestamp() AS server_now,u.username,CASE WHEN l.tenant_id=$1 AND l.ends_at>clock_timestamp() THEN floor((${paidDuringLease})/2) ELSE 0 END AS refund_kc, (l.tenant_id IS NOT NULL AND l.ends_at>clock_timestamp()) AS active, EXISTS(SELECT 1 FROM kekip_city_house_archive r WHERE r.house_id=l.house_id AND r.account_id=$1) AS archived FROM kekip_city_house_leases l LEFT JOIN kekip_football_accounts u ON u.id=l.tenant_id ORDER BY l.house_id`,[a.id]);
  const bal=await db.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[a.id]);
@@ -60,12 +60,12 @@ async function release(db,a,b,{reauthorize}={}){
   const prior=await c.query("SELECT amount FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind='home_rent_refund' AND source_id=$2",[a.id,source]);
   if(prior.rows.length)return {ok:true,alreadyReleased:true,houseId:id,leaseId:token,refundKC:Number(prior.rows[0].amount)};
   const row=await activeLease(c,a,id,token);
-  const paid=await c.query("SELECT COALESCE(-sum(amount),0) AS paid FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind='home_rent' AND amount<0 AND split_part(source_id,':',2)=$2 AND created_at>=$3",[a.id,id,row.starts_at]);
+  const paid=await c.query("SELECT COALESCE(-sum(amount),0) AS paid FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind='home_rent' AND amount<0 AND split_part(source_id,':',2)=$2 AND id>=(SELECT max(start.id) FROM kekip_coin_ledger start WHERE start.account_id=$1 AND start.source_kind='home_rent' AND start.amount<0 AND split_part(start.source_id,':',1)='rent' AND split_part(start.source_id,':',2)=$2)",[a.id,id]);
   const refundKC=Math.floor(Number(paid.rows[0].paid)/2);
   if(!Number.isSafeInteger(refundKC)||refundKC<0)fail('İade tutarı doğrulanamadı.',409);
   if(b.expectedRefund!==undefined&&b.expectedRefund!==refundKC)fail('İade tutarı değişti. Tekrar kontrol et.',409);
   await c.query('UPDATE kekip_city_house_leases SET tenant_id=NULL,lease_id=NULL,starts_at=NULL,ends_at=NULL WHERE house_id=$1',[id]);
-  await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[a.id,'home_rent_refund',source,houseName(id)+' · Kira iptali iadesi',refundKC]);
+  if(refundKC>0)await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[a.id,'home_rent_refund',source,houseName(id)+' · Kira iptali iadesi',refundKC]);
   const balance=await c.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[a.id]);
   return {ok:true,houseId:id,leaseId:token,refundKC,balance:Number(balance.rows[0].balance)};
  });
