@@ -1,3 +1,4 @@
+import {createRecipeBook} from './city-recipe-book.mjs?v=1';
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const el=(t,txt,cls)=>{const n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n};
 const button=(s,fn)=>{const b=el('button',s);b.type='button';b.onclick=fn;return b};
@@ -8,8 +9,12 @@ export function createKitchenUI({context,canOpen,onClose=()=>{}}){
  const head=el('div',null,'hk-head'),close=button('Kapat',()=>{if(!busy)d.close()});head.append(el('h2','Ev mutfağı'),close);
  const state=el('div','','hk-state');state.setAttribute('role','status');const grid=el('div',null,'hk-grid'),list=el('div',null,'hk-list'),panel=el('div',null,'hk-panel');grid.append(list,panel);d.append(head,state,grid);document.body.append(d);
  let data=null,recipe=null,fish=null,busy=false,loading=false,pending=null,seq=0;
+ const book=createRecipeBook({mode:'kitchen',onRecipe:(key,id)=>{recipe=key;fish=id;switchBook(false);void load('Tarif seçildi. Malzemelerini kontrol et.');}}),bookToggle=button('Tarif Kitabı',()=>{if(!busy&&!pending)switchBook(book.root.hidden);});
+ bookToggle.setAttribute('aria-pressed','false');head.insertBefore(bookToggle,close);d.append(book.root);
+ function switchBook(show){if(show&&(busy||pending))return;grid.style.display=show?'none':'';state.style.display=show?'none':'';bookToggle.textContent=show?'Mutfağa dön':'Tarif Kitabı';bookToggle.setAttribute('aria-pressed',String(show));if(show)void book.show();else book.hide();}
+
  async function api(path,body){const r=await fetch('/api/city/production/kitchen/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});let v;try{v=await r.json()}catch{throw Error('Sunucu yanıtı alınamadı.')}if(!r.ok)throw Object.assign(Error(v.error||'Mutfak işlemi başarısız.'),{status:r.status});return v}
- function render(){list.replaceChildren();panel.replaceChildren();close.disabled=busy;for(const r of data?.recipes||[]){const b=button('',()=>{recipe=r.key;render()});const img=el('img');img.alt='';img.src=cityItemIcon(r.key);b.append(img,el('span',r.name));b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(recipe===r.key));list.append(b)}
+ function render(){list.replaceChildren();panel.replaceChildren();close.disabled=busy;bookToggle.disabled=busy||!!pending;for(const r of data?.recipes||[]){const b=button('',()=>{recipe=r.key;render()});const img=el('img');img.alt='';img.src=cityItemIcon(r.key);b.append(img,el('span',r.name));b.disabled=busy||loading||!!pending;b.setAttribute('aria-pressed',String(recipe===r.key));list.append(b)}
  const r=data?.recipes?.find(x=>x.key===recipe);if(!r){panel.append(el('p',loading?'Tarifler yükleniyor…':'Tarif bulunamadı.','hk-muted'));return}
  const hero=el('img',null,'hk-meal-hero');hero.src=cityItemIcon(r.key);hero.alt=r.name;panel.append(hero,el('strong',r.name),el('span','Balık dilimi seç','hk-muted'));const select=el('select');select.setAttribute('aria-label','Balık dilimi');
  const choices=data.fish.filter(f=>ranks.indexOf(f.rarity)>=ranks.indexOf(r.minRarity));if(!choices.some(f=>f.id===fish))fish=choices[0]?.id||null;for(const f of choices){const o=el('option',f.name);o.value=f.id;o.selected=f.id===fish;select.append(o)}if(!choices.length)select.append(el('option','Uygun balık dilimi yok'));select.disabled=busy||!!pending||!choices.length;select.onchange=()=>{fish=select.value;render()};panel.append(select);
@@ -18,7 +23,7 @@ export function createKitchenUI({context,canOpen,onClose=()=>{}}){
  const cook=button(busy?'Hazırlanıyor…':pending?'İşlemi doğrula':!data.enabled?'Üretim kapalı':!ready?'Malzemeler eksik':'Yemeği hazırla',()=>void produce());cook.className='hk-buy';cook.disabled=busy||loading||(!pending&&(!ready||!data.enabled));panel.append(cook);
  }
  async function load(message=''){const n=++seq;loading=true;state.textContent='Mutfak yükleniyor…';render();try{const v=await api('quote',context());if(n!==seq||!d.open)return;data=v;if(!v.recipes.some(x=>x.key===recipe))recipe=v.recipes[0]?.key;state.textContent=message||'Tarifini ve balık dilimini seç.'}catch(e){if(n===seq)state.textContent=e.message}finally{if(n===seq){loading=false;render()}}}
- async function produce(){if(busy||!d.open)return;busy=true;if(!pending)pending={...context(),requestId:crypto.randomUUID(),recipeKey:recipe,fishId:fish};render();try{const r=await api('cook',pending);if(!r.ok)throw Error('Üretim doğrulanamadı.');pending=null;busy=false;await load(r.name+' envanterine eklendi. Kafeterya satışı sonraki pakette açılacak.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render()}}
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{seq++;loading=false;onClose()});
+ async function produce(){if(busy||!d.open)return;busy=true;if(!pending)pending={...context(),requestId:crypto.randomUUID(),recipeKey:recipe,fishId:fish};render();try{const r=await api('cook',pending);if(!r.ok)throw Error('Üretim doğrulanamadı.');pending=null;busy=false;await load(r.name+' envanterine eklendi. Kafeteryada satabilirsin.')}catch(e){busy=false;if(e.status>=400&&e.status<500)pending=null;state.textContent=e.message;render()}}
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{switchBook(false);seq++;loading=false;onClose()});
  return {open(){if(d.open||busy||!canOpen())return false;if(!pending){data=null;recipe=null;fish=null}d.showModal();void load();return true},get busy(){return busy},get isOpen(){return d.open}};
 }
