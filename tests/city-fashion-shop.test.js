@@ -116,3 +116,27 @@ test('each supported hairstyle can be purchased and saved only after a future ex
   const retry=await shop.buy(db,account,order,options);assert.equal(retry.alreadyOwned,true);assert.equal(retry.balance,500-p.priceKC);
  }
 });
+
+test('separate face catalog matches renderer styles and enforces character ownership without pricing or granting items',async()=>{
+ const wardrobe=require('../home-wardrobe');
+ const {FACE_PRODUCTS,FACE_STYLES,defaultFace,faceProducts,cleanOwnedFace}=await import('../public/party-lab/avatar-face-catalog.mjs');
+ assert.equal(FACE_PRODUCTS.length,52);assert.equal(new Set(FACE_PRODUCTS.map(p=>p.id)).size,52);
+ assert.equal(FACE_PRODUCTS.filter(p=>p.starter).length,6);
+ assert.ok(FACE_PRODUCTS.every(p=>p.saleEnabled===false&&p.priceKC===null));
+ for(const [slot,styles] of Object.entries(FACE_STYLES))assert.deepEqual([...wardrobe.faceStyles[slot]].sort(),Object.keys(styles).sort());
+ for(const ch of ['gece','golge']){
+  assert.equal(faceProducts(ch,[]).length,3);
+  assert.equal(faceProducts(ch,FACE_PRODUCTS.map(p=>p.id)).length,26);
+  assert.deepEqual(wardrobe.cleanLook(ch,{...wardrobe.defaults(),face:defaultFace()},[]).face,defaultFace());
+  for(const p of FACE_PRODUCTS.filter(p=>p.character===ch&&!p.starter)){
+   const look={...defaultFace(),[p.slot]:p.style};
+   assert.throws(()=>wardrobe.cleanFace(ch,look,[]),e=>e.status===403);
+   assert.throws(()=>cleanOwnedFace(ch,look,[]));
+   assert.deepEqual(wardrobe.cleanFace(ch,look,[p.id]),cleanOwnedFace(ch,look,[p.id]));
+   const other=ch==='gece'?'golge':'gece';assert.throws(()=>wardrobe.cleanFace(other,look,[p.id]),e=>e.status===403);
+  }
+  assert.equal(Object.hasOwn(wardrobe.cleanLook(ch,wardrobe.defaults(),[]),'face'),false);
+  assert.throws(()=>wardrobe.cleanFace(ch,{...defaultFace(),brow:'invalid'},[]));
+ }
+ assert.equal((await shop.catalog()).length,38);
+});
