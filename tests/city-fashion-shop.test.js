@@ -82,3 +82,17 @@ test('a purchased 3D item is immediately available in account wardrobe and saved
  assert.equal(f.state.coins,100);
  assert.equal((await wardrobe.read(db,account,'gece')).saved,false);
 });
+
+test('account wardrobe headwear normalization agrees with preview for every supported hairstyle',async()=>{
+ const wardrobe=require('../home-wardrobe');
+ const {reconcileHeadwear}=await import('../public/party-lab/avatar-headwear-compatibility.mjs');
+ for(const [ch,hats,hairs] of [['gece',['moonlight','neon'],['none','bunsNatural','longNatural','ponyNatural','bobNatural']],['golge',['guardian','street'],['none','naturalLayers','sideSweep','shortCurls']]]){
+  for(const hat of ['none',...hats])for(const style of hairs)for(const clip of ['none',hats[0]]){
+   const look=wardrobe.defaults();look.items.hat=hat;look.items.clip=clip;look.hair={style,color:'original'};
+   const owned=[...(hat==='none'?[]:[`avatar.${ch}.${hat}.hat`]),...(clip==='none'?[]:[`avatar.${ch}.${clip}.clip`]),...(style==='none'?[]:[`avatar.${ch}.hair.${style}`])];
+   const clean=wardrobe.cleanLook(ch,look,owned);
+   assert.deepEqual(clean.items,reconcileHeadwear(look.items,style).look);
+   assert.deepEqual(clean.hair,look.hair);
+  }
+ }
+});
