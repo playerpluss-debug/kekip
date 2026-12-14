@@ -5,6 +5,10 @@ on:
       - 'arena-world-*.js'
       - arena-games.js
       - test/arena-world-eight-game-loop.test.cjs
+      - test/arena-world-lobby.test.cjs
+      - test/arena-world-live.test.cjs
+      - server.js
+      - 'public/party-lab/arena-world-lobby.*'
       - .github/workflows/arena-world-release-qa.yml
   workflow_dispatch:
 jobs:
@@ -16,4 +20,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test test/arena-world-eight-game-loop.test.cjs
+      - run: npm install --no-save --package-lock=false socket.io-client@4.8.1
+      - run: node --test test/arena-world-eight-game-loop.test.cjs test/arena-world-lobby.test.cjs test/arena-world-live.test.cjs
