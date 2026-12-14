@@ -1,5 +1,5 @@
 import {mountTradeChrome,markTradeStatus} from './city-trade-chrome.mjs?v=2-mobile';
-import {createRecipeBook} from './city-recipe-book.mjs?v=2-chrome';
+import {createRecipeBook} from './city-recipe-book.mjs?v=3-mobile';
 /* KEKIP Bakkal — server-priced purchase dialog. */
 import {cityItemIcon} from './city-item-icons.mjs?v=3-meals';
 const node=(tag,cls,txt)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(txt!=null)o.textContent=txt;return o;};
