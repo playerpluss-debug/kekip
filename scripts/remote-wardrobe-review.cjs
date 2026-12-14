@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.route(origin+'/party-lab/remote-look-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body><canvas id="preview" width="800" height="500"></canvas></body></html>'}));
   await page.goto(origin+'/party-lab/remote-look-review.html');
   const {defaults}=require('../home-wardrobe');
-  const g={...defaults(),hair:{style:'shortCurls',color:'silver'}},n={...defaults(),hair:{style:'longNatural',color:'original'}},changed={...g,hair:{style:'sideSweep',color:'black'}};
+  const g={...defaults(),hair:{style:'shortCurls',color:'silver'},face:{iris:'sapphire',shape:'almond',brow:'arch'}},n={...defaults(),hair:{style:'longNatural',color:'original'},face:{iris:'amethyst',shape:'open',brow:'soft'}},changed={...g,hair:{style:'sideSweep',color:'black'},face:{iris:'emerald',shape:'round',brow:'natural'}};
   await page.evaluate(async({g,n})=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs'),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs');
