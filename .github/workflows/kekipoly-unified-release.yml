@@ -43,4 +43,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false three@0.170.0 socket.io-client@4.8.1
-      - run: node --test test/crown-*.test.* test/arena-world-seats.test.mjs test/arena-world-hall-camera.test.mjs
+      - run: node --test test/crown-*.test.* test/arena-world-seats.test.mjs test/arena-world-hall-camera.test.mjs test/arena-world-luck.test.mjs
