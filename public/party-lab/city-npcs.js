@@ -141,7 +141,7 @@
     "steps": [
       [
         "Hareket menüsünü aç",
-        "Ekrandaki sosyal hareketler düğmesini kullan."
+        "Z tuşuyla hareket çarkını aç. Mobilde oyun alanına iki parmakla kısa dokun."
       ],
       [
         "Bir hareket seç",
@@ -183,11 +183,11 @@
     "label": "Ev ve tarz",
     "sub": "Evini ve avatarını kişiselleştir",
     "title": "Şehri kendi tarzınla yaşa",
-    "intro": "Evine girebilir, gardırobundan kombinini düzenleyebilir ve şehir mağazasına uğrayabilirsin.",
+    "intro": "Sahipsiz bir evin tapusundan haftalık kiralama yapabilir, evini dekore edebilir ve gardırobunu kullanabilirsin.",
     "steps": [
       [
-        "Evine git",
-        "Bir konut girişine yaklaş ve E ile ev ekranına geç."
+        "Ev kirala",
+        "Sahipsiz konutun tapusuna tıkla veya girişinde E tuşuna bas. Ücreti ve 7 günlük kiralama koşullarını incele."
       ],
       [
         "Gardırobu kullan",
@@ -198,7 +198,7 @@
         "Şehir mağazasına kapısından girerek mevcut ürünleri incele."
       ]
     ],
-    "tip": "Ev ve gardırop işlemlerinde hesabını kullan; kaydetme göstergelerini kontrol et."
+    "tip": "Kiran bitince kaydedilmiş dekorasyonun arşivde kalır. Aynı evi tekrar kiraladığında düzenin geri gelir."
   }
 ];
  const sites=[{id:'welcome',name:'Şehir Rehberi',character:'city-guide',x:14.5,y:16.5,yaw:Math.PI/4,topics}];
