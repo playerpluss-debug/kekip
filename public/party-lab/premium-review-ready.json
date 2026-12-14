@@ -1,15 +1,17 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 50,
+  "iteration": 51,
   "scope": [
-    "redesigned Hilal Toka, Turkuaz Toka and Muhafız Rozeti",
-    "measured temple anchoring on actual preview hairstyles",
-    "front and two side angles per accessory",
-    "approved face and hair meshes unchanged",
-    "visual approval and prices unchanged"
+    "four complete collections on existing approved avatar rigs",
+    "front, three-quarter, side and rear full-body views",
+    "walking, running, jumping and seated views",
+    "three updated clip alternatives to headwear, with detail views",
+    "31 individual collection items removable and re-applicable",
+    "three existing Gölge hairstyle geometry hashes unchanged",
+    "no price or visual approval changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "clip-review",
+  "reviewMode": "collection-final",
   "thirdStyleVisualApproval": true
 }
