@@ -3,7 +3,7 @@ const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=requi
 const ORDER=Object.freeze(['reflex','color','length','timing','luck','glass','balance','ice']);
 const MAX_CONNECTIONS=128,MAX_MATCH_MS=3*60*60*1000;
 const tokenOf=(accounts,s)=>accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});
-function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async()=>true}={}){
+function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>import('./public/party-lab/arena-world-layout.mjs').then(m=>m.nodes),now=Date.now,canChat=async(id)=>typeof accounts.database!=='function'||!await require('./city-moderation').createCityModeration(accounts).muted(id),readAppearance=async(a,ch)=>{if(typeof accounts.database!=='function')return null;const v=await require('./home-wardrobe').read(await accounts.database(),a,ch);return {character:ch,saved:v.saved===true,look:v.saved?v.look:null};}}={}){
  const ns=io.of('/arena-world-lobby'),connections=new Map(),matches=new Map();let nodes=null,closed=false,loading=null,pending=0,sweeping=false;
  const readyNodes=()=>loading??=(Promise.resolve().then(loadNodes).then(n=>{nodes=n;return n}).catch(e=>{loading=null;throw e}));
  const fail=error=>({ok:false,error});
@@ -15,7 +15,7 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
    if(closed||isDraining()||!matches.has(code))return null;
    const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
-  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,{character:p.character,saved:false}])),requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
@@ -31,9 +31,10 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
     const r=await fn(account,body);ack(r);broadcast();
    }catch{ack(fail('ARENA_UNAVAILABLE'));}finally{busy=false;}
   });
-  command('arena:create',(a,b)=>lobby.create(a,b?.maxRounds));
-  command('arena:join',(a,b)=>lobby.join(a,String(b?.code??'').trim().toUpperCase()));
-  command('arena:ready',(a,b)=>lobby.ready(a.id,b?.ready,b?.character));
+  async function withLook(a,ch='gece'){let appearance=null;try{appearance=await readAppearance(a,ch);if(JSON.stringify(appearance).length>16000)appearance=null;}catch{}return {...a,appearance,character:ch};}
+  command('arena:create',async(a,b)=>lobby.create(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),b?.maxRounds));
+  command('arena:join',async(a,b)=>lobby.join(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),String(b?.code??'').trim().toUpperCase()));
+  command('arena:ready',async(a,b)=>{if(!['gece','golge'].includes(b?.character)||typeof b.ready!=='boolean')return fail('INVALID_READY');const v=await withLook(a,b.character);return lobby.ready(a.id,b.ready,b.character,v.appearance);});
   command('arena:leave',a=>lobby.leave(a.id));
   command('arena:start',async a=>{await readyNodes();if(!s.connected||connections.get(id)!==s||closed||isDraining())return fail('STALE_CONNECTION');return lobby.start(a.id);});
   s.on('disconnect',()=>{if(connections.get(id)!==s)return;connections.delete(id);lobby.disconnect(id);broadcast();});

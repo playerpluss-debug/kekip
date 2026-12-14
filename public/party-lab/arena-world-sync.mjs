@@ -1,7 +1,7 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {createBoardDice} from './arena-world-dice.mjs?v=2';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=5';
+import {loadBoardActor} from './arena-world-actor.mjs?v=6-portrait';
 import {seatOffsets,poseSchedule} from './arena-world-seat-layout.mjs?v=1';
 export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createGameCenterPanel} from './game-center-panel.mjs?v=10-kekipoly';
+import {createGameCenterPanel} from './game-center-panel.mjs?v=11-kekipoly-lobby';
 const status=document.querySelector('#status'), host=document.querySelector('#view');
 const response=await fetch('./game-center-layout.json');if(!response.ok)throw Error('Room layout unavailable');
 const layout=await response.json();

@@ -1,6 +1,6 @@
 // Single local character pilot for the isolated board preview.
 import {idlePose,walkPose,runPose,jumpPose,JUMP} from './avatar30-motion.mjs?v=181';
-export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=()=>{},useAccount=true,appearance=null}){
+export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=()=>{},useAccount=true,appearance=null,previewOnly=false}){
  if(!['gece','golge'].includes(character))throw Error('Bilinmeyen karakter');
  let actor,clothes,hair,face,walking,running,closed=false;
  const warnings=[],check=()=>{if(signal?.aborted)throw new DOMException('Karakter değiştirildi','AbortError')};
@@ -13,15 +13,15 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   actor=await (character==='gece'?bridge.loadGeceCityActor:bridge.loadGolgeCityActor)({THREE:T,loader,signal});check();
   if(character==='gece'){const enhanced=await optional('Face Core',async()=>{const m=await import('./gece-face-core-city.mjs?v=505');return m.loadGeceFaceCorePreview({THREE:T,loader,actor,signal,natural:true});});if(enhanced)actor=enhanced;}
   check();onStatus('Kombin hazırlanıyor…');
-  if(appearance?.character===character&&appearance.saved&&appearance.look)clothes=await optional('Maç kombini',async()=>{const m=await import('./home-wardrobe.mjs?v=2');return m.createHomeLook(T,actor,appearance);});
+  if(appearance?.character===character&&appearance.saved&&appearance.look)clothes=await optional('Maç kombini',async()=>{const m=await import('./home-wardrobe.mjs?v=15-six-collections');return m.createHomeLook(T,actor,appearance);});
   else if(useAccount)clothes=await optional('Gardırop',async()=>{const m=await import('./city-account-wardrobe.mjs?v=4');return m.mountAccountCityLook(actor,{signal});});
   if(appearance?.character===character&&appearance.preview?.hair&&!clothes?.look?.hair)hair=await optional('Maç saçı',async()=>{const m=await import('./city-hair-selection.mjs?v=7');return m.mountCityHair({THREE:T,loader,actor,character,signal,look:appearance.preview.hair});});
   else if(useAccount&&!clothes?.look?.hair)hair=await optional('Saç',async()=>{const m=await import('./city-hair-selection.mjs?v=7');return m.mountCityHair({THREE:T,loader,actor,character,signal});});
   if(appearance?.character===character&&appearance.preview?.face)face=await optional('Maç yüzü',async()=>{const m=await import('./city-face-selection.mjs?v=1');return m.mountCityFace({THREE:T,actor,character,signal,look:appearance.preview.face});});
   else if(useAccount)face=await optional('Yüz',async()=>{const m=await import('./city-face-selection.mjs?v=1');return m.mountCityFace({THREE:T,actor,character,signal});});
   check();onStatus('Hareketler hazırlanıyor…');
-  if(character==='gece')walking=await optional('Mixamo yürüyüş',async()=>{const m=await import('./gece-city-walking.mjs');return m.createGeceCityWalking(actor);});
-  running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
+  if(!previewOnly&&character==='gece')walking=await optional('Mixamo yürüyüş',async()=>{const m=await import('./gece-city-walking.mjs');return m.createGeceCityWalking(actor);});
+  if(!previewOnly)running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
   check();
   const root=new T.Group();root.name='Arena '+character;root.add(actor.avatar);
   const scale=.94;root.scale.setScalar(scale);
