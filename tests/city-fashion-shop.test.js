@@ -188,3 +188,9 @@ test('economy planning reconciles every fashion and face price without changing 
  assert.deepEqual(e.collections.map(p=>p.totalKC),[1490,1200,1420,1000]);assert.equal(savingDays(160,50),4);assert.equal(savingDays(0,10),0);assert.throws(()=>savingDays(50,0));
  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../accounts.js'),'utf8');assert.match(source,/const DAILY_LOGIN_KC=10;/);assert.match(source,/const MATCH_DAILY_CAP=100;/);
 });
+
+
+test('admin fashion snapshot is read-only, separates proposals and reports actual sale gates',async()=>{
+ const d=await require('../city-fashion-admin').snapshot();assert.equal(d.mode,'review-only');assert.equal(d.items.length,90);assert.equal(d.summary.fashion,38);assert.equal(d.summary.face,52);assert.equal(d.summary.free,6);assert.equal(d.summary.sellable,0);assert.equal(d.collections.length,4);assert.ok(d.items.filter(p=>p.group==='face').every(p=>p.priceKC===null&&!p.sellable));assert.ok(d.items.filter(p=>p.group==='fashion').every(p=>p.proposedPriceKC===null));
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../accounts.js'),'utf8');assert.match(src,/const actor=await requireAdmin\(req,b,db\);\s*if\(action==='admin-fashion-catalog'\)/);
+});

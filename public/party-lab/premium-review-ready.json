@@ -1,10 +1,10 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 62,
+  "iteration": 63,
   "scope": [
-    "review-only economy scenario calculator using existing 38 prices and 46 proposed paid face variants",
-    "fix set toggle accessible label; verify actual clip variant",
-    "do not change any income, sales, inventory, reward or City subsystem"
+    "authenticated admin fashion snapshot, existing catalog prices versus face proposals",
+    "admin filters and export-only visual/price/sale decision drafts, clear on lock",
+    "preserve all purchase gates and reward subsystems"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
