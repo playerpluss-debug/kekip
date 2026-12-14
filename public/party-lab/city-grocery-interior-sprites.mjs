@@ -1,5 +1,5 @@
 /* Cache original grocery geometry as separate room/fixture sprites, once per visit lifecycle. */
-import {createGroceryInterior} from './city-grocery-interior-model.mjs?v=1';
+import {createGroceryInterior} from './city-grocery-interior-model.mjs?v=2';
 const sprites=new Map();let task=null,phase='idle',error=null;
 export function status(){return {phase,error,ready:sprites.size};}
 export function prepare(){if(!task){phase='loading';task=build().then(()=>{phase='ready';}).catch(e=>{phase='failed';error=String(e.message||e);sprites.clear();console.warn('Bakkal 3D',e);});}return task;}
