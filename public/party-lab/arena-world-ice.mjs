@@ -46,7 +46,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);lastFrame=0;cameraDistance=0;lastAspect=0;}
+ function restore(){audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
  function update(s){state=s;received=performance.now();const r=s?.ice;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -71,11 +71,15 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
    if(actor)fitting.fit(p.slot,pawn,actor);
    const old=poses.get(p.slot)??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
    const falling=p.status==='eliminated',fallAt=falling?(old.fallAt??t):null,fallY=fallAt!==null?Math.min(y,-Math.min(10,((t-fallAt)/1000)**2*7)):y;
-   poses.set(p.slot,{x,y,z,fallAt});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;
+   // Latch a new authoritative shove on its first rendered frame, not on a wall-clock estimate.
+   // A short event must still be visible after a slow frame or a delayed snapshot.
+   const newPush=p.pushAt!==null&&p.pushAt!==old.seenPushAt;
+   const pushStart=newPush?(r.serverTime-p.pushAt<=450?t:null):(old.pushStart??null);
+   poses.set(p.slot,{x,y,z,fallAt,seenPushAt:p.pushAt,pushStart});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;
    const moving=!falling&&p.grounded&&p.speed>.2,heading=p.heading,velocityHeading=Math.atan2(p.vx,p.vz),alignment=(Math.sin(heading)*p.vx+Math.cos(heading)*p.vz)/Math.max(.001,p.speed),sliding=moving&&p.speed>1.25&&alignment<.55,mode=moving&&!sliding?(p.speed>4.8?'run':'walk'):'idle';
-   const pushing=!falling&&p.pushAt!==null&&now-p.pushAt<390,pushWeight=pushing?Math.sin(Math.PI*Math.max(0,Math.min(1,(now-p.pushAt+35)/425))):0;
+   const pushAge=pushStart===null?Infinity:Math.max(0,t-pushStart),pushing=!falling&&p.grounded&&pushAge<390,pushWeight=pushing?Math.sin(Math.PI*Math.min(1,(pushAge+35)/425)):0;
    const skid=skids[p.slot];skid.visible=!reduced&&moving&&p.speed>1.7&&Math.hypot(x,z)<r.radius-.2;skid.position.set(x,0,z);skid.rotation.y=Math.atan2(p.vx,p.vz);
-   const slideLean=sliding?Math.min(.16,p.speed*.022):0;const pushLean=pushing?.14*pushWeight:0;pawn.rotation.set(falling?.35:Math.cos(heading)*pushLean-Math.cos(velocityHeading)*slideLean,actor?0:heading,-Math.sin(heading)*pushLean+Math.sin(velocityHeading)*slideLean);if(actor){const air=falling?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode,heading,speed:moving?p.speed:0,air});if(pushWeight>0){reachTarget.set(x+Math.sin(heading)*.82,fallY+1.17,z+Math.cos(heading)*.82);actor.reach?.(reachTarget,pushWeight*.96);}if(p.slot===state.you)host.dataset.pose=air?.kind??(pushing?'push':sliding?'slip':mode);}
+   const slideLean=sliding?Math.min(.16,p.speed*.022):0;const pushLean=pushing?.14*pushWeight:0;pawn.rotation.set(falling?.35:Math.cos(heading)*pushLean-Math.cos(velocityHeading)*slideLean,actor?0:heading,-Math.sin(heading)*pushLean+Math.sin(velocityHeading)*slideLean);if(actor){const air=falling?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode,heading,speed:moving?p.speed:0,air});if(pushWeight>0){reachTarget.set(x+Math.sin(heading)*.82,fallY+1.17,z+Math.cos(heading)*.82);const reached=actor.reach?.(reachTarget,pushWeight*.96)===true;if(p.slot===state.you){host.dataset.lastPushAt=String(p.pushAt);host.dataset.pushReach=String(reached);}}if(p.slot===state.you)host.dataset.pose=air?.kind??(pushing?'push':sliding?'slip':mode);}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:43;
   const distance=Math.max(19,(r.radius+1.65)/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
