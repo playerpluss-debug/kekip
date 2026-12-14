@@ -1,0 +1,45 @@
+{
+ "slug": "cozy-villager-librarian",
+ "triangles": 12710,
+ "texture_px": 0,
+ "triangles_light": null,
+ "texture_px_light": null,
+ "files": {
+  "glb": {
+   "name": "cozy-villager-librarian.glb",
+   "bytes": 251408
+  },
+  "blend": {
+   "name": "cozy-villager-librarian.blend",
+   "bytes": 349286
+  },
+  "fbx": {
+   "name": "cozy-villager-librarian.fbx",
+   "bytes": 303404
+  },
+  "obj": {
+   "name": "cozy-villager-librarian-obj.zip",
+   "bytes": 171503
+  },
+  "usdz": {
+   "name": "cozy-villager-librarian.usdz",
+   "bytes": 548295
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "generator": "Created by grab3d",
+  "set": "Cozy Villagers Kit",
+  "created": "2026-12-01",
+  "dimensions_m": "1.298 x 0.766 x 1.761",
+  "triangles": 12710,
+  "textures": "none (flat color materials)"
+ },
+ "origin": {
+  "method": "procedural",
+  "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+  "ai_content": false,
+  "ai_assisted_code": true
+ }
+}
