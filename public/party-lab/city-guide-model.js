@@ -1,40 +1,54 @@
-/* Dedicated city guide: an independent CC0 GLB, rasterized at a low cadence. */
+/* Independent CC0 librarian. Pre-rendered idle poses; no permanent NPC WebGL context. */
 (function(root){'use strict';
-const URL='./assets/npcs/city-guide/cozy-villager-librarian.glb',SIZE=320,HEIGHT=82;
-let status='idle',error='',task=null,scene=null,renderer=null,camera=null,mixer=null,clip=null,last=-Infinity,frame=null,foot=.86,drawCount=0,disposed=false;
-function nameLabel(g,x,y,zoom,name){g.save();g.textAlign='center';g.font='600 '+Math.max(10,12*zoom)+'px system-ui';g.lineWidth=3;g.strokeStyle='#281c37';g.fillStyle='#fff';g.strokeText(name,x,y-HEIGHT*zoom-15);g.fillText(name,x,y-HEIGHT*zoom-15);g.restore()}
+const URL='./assets/npcs/city-guide/cozy-villager-librarian.glb',SIZE=320,HEIGHT=80,POSES=9,PERIOD=5200;
+function alphaBounds(rgba,w,h){let l=w,r=-1,t=h,b=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rgba[(y*w+x)*4+3]>32){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}return r<0?null:{left:l,right:r,top:t,bottom:b}}
+function idleIndex(t,reduced=false){if(reduced)return (POSES-1)/2;const phase=((t%PERIOD)+PERIOD)%PERIOD/PERIOD;return Math.round((.5-.5*Math.cos(phase*Math.PI*2))*(POSES-1))}
+function rasterMetrics(bounds){const top=Math.min(...bounds.map(b=>b.top)),bottom=Math.max(...bounds.map(b=>b.bottom));return {height:Math.max(1,bottom-top+1),bottom}}
+if(typeof module==='object'&&module.exports){module.exports={alphaBounds,idleIndex,rasterMetrics,POSES,PERIOD};return}
+let status='idle',error='',task=null,frames=[],metrics=null,drawCount=0,disposed=false;
+const reduced=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+function nameLabel(g,x,y,zoom,name){g.save();g.textAlign='center';g.font='600 '+Math.max(10,12*zoom)+'px system-ui';g.lineWidth=3;g.strokeStyle='#281c37';g.fillStyle='#fff';g.strokeText(name,x,y-HEIGHT*zoom-13);g.fillText(name,x,y-HEIGHT*zoom-13);g.restore()}
 function fallback(g,x,y,zoom,name){root.CityNPCs?.drawMarker(g,x,y,zoom,name)}
+function cleanup(renderer,scene){try{scene?.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){for(const value of Object.values(m))if(value?.isTexture)value.dispose();m.dispose()}})}finally{renderer?.dispose();renderer?.forceContextLoss()}}
 async function prepare(){
  if(task||disposed)return task;status='loading';
- task=(async()=>{try{
+ task=(async()=>{let renderer=null,scene=null;try{
   const [T,L]=await Promise.all([import('https://esm.sh/three@0.170.0'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
-  const gltf=await new L.GLTFLoader().loadAsync(URL);if(disposed)return false;
-  const model=gltf.scene;if(!model)throw Error('NPC modeli boş');
-  const group=new T.Group();group.add(model);scene=new T.Scene();scene.add(group);
-  const clips=gltf.animations||[];clip=clips.find(a=>/idle|stand|rest/i.test(a.name))||null;
-  if(clip){mixer=new T.AnimationMixer(model);mixer.clipAction(clip).play();mixer.update(0)}
-  group.updateMatrixWorld(true);const box=new T.Box3().setFromObject(group),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+  const gltf=await new L.GLTFLoader().loadAsync(URL);scene=new T.Scene();const model=gltf.scene;
+  if(!model)throw Error('NPC modeli boş');if(disposed){scene.add(model);return false}
+  // Separate pivot and offset: scale the original model without editing its mesh or materials.
+  const pivot=new T.Group(),offset=new T.Group();offset.add(model);pivot.add(offset);scene.add(pivot);
+  pivot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(pivot),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
   if(!Number.isFinite(size.y)||size.y<.01||box.isEmpty())throw Error('NPC boyutu geçersiz');
-  model.position.sub(new T.Vector3(center.x,box.min.y,center.z));group.scale.setScalar(1.72/size.y);group.rotation.y=-Math.PI/8;group.updateMatrixWorld(true);
-  const target=new T.Vector3(0,.88,0);camera=new T.OrthographicCamera(-1.45,1.45,1.45,-1.45,.01,30);
-  camera.position.set(3.2,2.7,4.5);camera.lookAt(target);camera.updateMatrixWorld(true);
-  const measured=new T.Box3().setFromObject(group),coords=[];for(const xx of [measured.min.x,measured.max.x])for(const yy of [measured.min.y,measured.max.y])for(const zz of [measured.min.z,measured.max.z])coords.push(new T.Vector3(xx,yy,zz).project(camera));
-  const span=Math.max(...coords.map(v=>Math.abs(v.x)),...coords.map(v=>Math.abs(v.y)));if(span>.92){const f=span/.92;camera.left*=f;camera.right*=f;camera.top*=f;camera.bottom*=f;camera.updateProjectionMatrix()}
-  const floor=new T.Vector3(0,0,0).project(camera);foot=(1-floor.y)/2;
+  offset.position.set(-center.x,-box.min.y,-center.z);pivot.scale.setScalar(1.72/size.y);pivot.rotation.y=-Math.PI/8;pivot.updateMatrixWorld(true);
+  const camera=new T.OrthographicCamera(-1.65,1.65,1.65,-1.65,.01,30);
+  camera.position.set(3.2,2.7,4.5);camera.lookAt(0,.88,0);camera.updateMatrixWorld(true);
+  const measured=new T.Box3().setFromObject(pivot),coords=[];for(const x of [measured.min.x,measured.max.x])for(const y of [measured.min.y,measured.max.y])for(const z of [measured.min.z,measured.max.z])coords.push(new T.Vector3(x,y,z).project(camera));
+  const span=Math.max(...coords.map(v=>Math.max(Math.abs(v.x),Math.abs(v.y))));if(span>.85){const f=span/.85;camera.left*=f;camera.right*=f;camera.top*=f;camera.bottom*=f;camera.updateProjectionMatrix()}
   scene.add(new T.HemisphereLight(0xfff1df,0x715e99,2.0));const key=new T.DirectionalLight(0xffe4c7,2.4);key.position.set(-3,5,4);scene.add(key);const fill=new T.DirectionalLight(0xbba4ff,.65);fill.position.set(4,2,-4);scene.add(fill);
   renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.setSize(SIZE,SIZE,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
-  frame=document.createElement('canvas');frame.width=frame.height=SIZE;renderFrame(0);status='ready';
-  if(!mixer){renderer.dispose();renderer.forceContextLoss();renderer=null}
-  return true;
- }catch(e){error=String(e?.message||e);status='error';console.warn('City guide GLB unavailable:',error);return false}})();return task
+  const bounds=[],next=[];
+  for(let i=0;i<POSES;i++){
+   if(disposed)return false;
+   // Only a tiny grounded turn; the asset is unrigged. No fake limb deformation or bobbing.
+   pivot.rotation.y=-Math.PI/8+(i/(POSES-1)-.5)*.12;pivot.updateMatrixWorld(true);
+   renderer.render(scene,camera);
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(renderer.domElement,0,0);
+   const b=alphaBounds(ctx.getImageData(0,0,SIZE,SIZE).data,SIZE,SIZE);if(!b||b.top===0||b.bottom===SIZE-1||b.left===0||b.right===SIZE-1)throw Error('NPC görüntüsü kırpılmış veya boş');
+   bounds.push(b);next.push({canvas,bounds:b});drawCount++;
+   // Yield between frames to avoid a noticeable loading hitch.
+   if(i<POSES-1)await new Promise(resolve=>requestAnimationFrame(resolve));
+  }
+  metrics=rasterMetrics(bounds);frames=next;status='ready';return true;
+ }catch(e){if(!disposed){error=String(e?.message||e);status='error';console.warn('City guide GLB unavailable:',error)}return false}finally{cleanup(renderer,scene)}})();return task
 }
-function renderFrame(t){if(!renderer)return;const dt=last===-Infinity?0:Math.min(.2,Math.max(0,(t-last)/1000));mixer?.update(dt);renderer.render(scene,camera);const ctx=frame.getContext('2d');ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(renderer.domElement,0,0);last=t;drawCount++}
 function draw(g,x,y,zoom,t,name='Şehir Rehberi'){
- if(status==='idle')void prepare();if(status!=='ready'||!frame){fallback(g,x,y,zoom,name);return false}
- if(mixer&&t-last>=125)renderFrame(t);
- const side=HEIGHT*zoom*1.95;g.save();g.fillStyle='#20182b55';g.beginPath();g.ellipse(x,y,15*zoom,6*zoom,0,0,Math.PI*2);g.fill();g.drawImage(frame,x-side/2,y-side*foot,side,side);g.restore();nameLabel(g,x,y,zoom,name);return true
+ if(status==='idle')void prepare();if(status!=='ready'||!frames.length){fallback(g,x,y,zoom,name);return false}
+ const pose=frames[idleIndex(t,reduced?.matches)],scale=HEIGHT*zoom/metrics.height,side=SIZE*scale;
+ g.save();g.fillStyle='#20182b55';g.beginPath();g.ellipse(x,y,15*zoom,6*zoom,0,0,Math.PI*2);g.fill();
+ g.drawImage(pose.canvas,x-side/2,y-(pose.bounds.bottom+1)*scale,side,side);g.restore();nameLabel(g,x,y,zoom,name);return true
 }
-function dispose(){disposed=true;renderer?.dispose();renderer?.forceContextLoss();renderer=null;scene?.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[])m.dispose()});scene=null}
+function dispose(){disposed=true;frames=[];metrics=null}
 root.addEventListener('pagehide',e=>{if(!e.persisted)dispose()});
-root.CityGuideModel=Object.freeze({prepare,draw,status:()=>({status,error,animation:clip?.name||null,drawCount})});
+root.CityGuideModel=Object.freeze({prepare,draw,status:()=>({status,error,animation:'cached-grounded-idle',drawCount,frames:frames.length,webglActive:status==='loading'})});
 })(globalThis);
