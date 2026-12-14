@@ -36,27 +36,37 @@ const server=http.createServer((req,res)=>{
    const T=await import('three'),{GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
    const {loadGolgeCityActor}=await import('./golge-city-glb.mjs'),{loadGeceCityActor}=await import('./gece-city-v79.mjs'),{loadGeceFaceCorePreview}=await import('./gece-face-core-city.mjs');
    const {createAvatar30CityRenderer}=await import('./avatar30-city-renderer.mjs?v=126-face');
-   const actors={};
-   const view=createAvatar30CityRenderer({maxActors:3,golgeFactory:async({signal})=>actors.golge=await loadGolgeCityActor({THREE:T,loader:new GLTFLoader(),signal}),geceFactory:async({signal})=>{
+   const actors={},baselines={};
+   // The renderer creates its own rig wrapper. Inspect the shared actual mesh attributes,
+   // not fields attached only to that wrapper after the factory returns.
+   function fingerprint(actor){
+    const root=actor.character==='gece'?actor.model.getObjectByName('Gece_Natural_50'):actor.model;
+    function hash(name,attribute){const a=root?.getObjectByName(name)?.geometry?.getAttribute(attribute);if(!a)throw Error('Missing face attribute '+name+'/'+attribute);let h=2166136261;const bits=new DataView(new ArrayBuffer(4));for(let i=0;i<a.count;i++)for(let j=0;j<Math.min(3,a.itemSize);j++){const v=j===0?a.getX(i):j===1?a.getY(i):a.getZ(i);if(!Number.isFinite(v))throw Error('Nonfinite face attribute');bits.setFloat32(0,v,true);h=Math.imul(h^bits.getUint32(0,true),16777619);}return (h>>>0).toString(16);}
+    return {iris:hash('eye_L','color')+':'+hash('eye_R','color'),shape:hash('eye_L','position')+':'+hash('eye_R','position'),brow:hash('head_neck_implicit','color')};
+   }
+   function record(ch,actor){actors[ch]=actor;baselines[ch]=fingerprint(actor);return actor;}
+   const view=createAvatar30CityRenderer({maxActors:3,golgeFactory:async({signal})=>record('golge',await loadGolgeCityActor({THREE:T,loader:new GLTFLoader(),signal})),geceFactory:async({signal})=>{
     const loader=new GLTFLoader();const actor=await loadGeceCityActor({THREE:T,loader,signal,commonFaceBody:true});
-    return actors.gece=await loadGeceFaceCorePreview({THREE:T,loader,signal,actor,natural:true});
+    return record('gece',await loadGeceFaceCorePreview({THREE:T,loader,signal,actor,natural:true}));
    }});
-   window.qa={view,actors,g,n};view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);
+   window.qa={view,actors,baselines,fingerprint,g,n};view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);
   },{g,n});
   await page.waitForFunction(()=>window.qa.view.getActorStatus('remote-g')==='ready'&&window.qa.view.getActorStatus('remote-n')==='ready',null,{timeout:90000});
   const initial=await page.evaluate(()=>{
-   const {view,actors,g,n}=window.qa;
+   const {view,actors,baselines,fingerprint,g,n}=window.qa;
    for(let i=0;i<20;i++){view.prepareRemote('remote-g','golge',g,0);view.prepareRemote('remote-n','gece',n,0);}
-   return {mounts:view.stats.remoteLookMounts,g:!!actors.golge.model.getObjectByName('Golge_HairCards_Curls'),n:!!actors.gece.model.getObjectByName('gece_PreFitted_Hair'),gFace:actors.golge.cityClothing?.look?.face,nFace:actors.gece.cityClothing?.look?.face,error:view.stats.remoteLookError||null};
+   return {mounts:view.stats.remoteLookMounts,g:!!actors.golge.model.getObjectByName('Golge_HairCards_Curls'),n:!!actors.gece.model.getObjectByName('gece_PreFitted_Hair'),gFace:fingerprint(actors.golge),nFace:fingerprint(actors.gece),baselineG:baselines.golge,baselineN:baselines.gece,error:view.stats.remoteLookError||null};
   });
-  assert.deepEqual(initial,{mounts:2,g:true,n:true,gFace:g.face,nFace:n.face,error:null});
+  assert.deepEqual({mounts:initial.mounts,g:initial.g,n:initial.n,error:initial.error},{mounts:2,g:true,n:true,error:null});
+  for(const slot of ['iris','shape','brow']){assert.notEqual(initial.gFace[slot],initial.baselineG[slot],'Gölge '+slot+' unchanged from original');assert.notEqual(initial.nFace[slot],initial.baselineN[slot],'Gece '+slot+' unchanged from original');}
   await page.evaluate(changed=>window.qa.view.prepareRemote('remote-g','golge',changed,1),changed);
   await page.waitForFunction(()=>window.qa.view.getActorStatus('remote-g')==='ready'&&window.qa.view.stats.remoteLookMounts===3,null,{timeout:90000});
-  const updated=await page.evaluate(()=>({hair:!!window.qa.actors.golge.model.getObjectByName('Golge_HairCards_02'),otherReady:window.qa.view.getActorStatus('remote-n')==='ready',count:window.qa.view.actorCount,gFace:window.qa.actors.golge.cityClothing?.look?.face,nFace:window.qa.actors.gece.cityClothing?.look?.face,error:window.qa.view.stats.remoteLookError||null}));
-  assert.deepEqual(updated,{hair:true,otherReady:true,count:2,gFace:changed.face,nFace:n.face,error:null});
+  const updated=await page.evaluate(()=>({hair:!!window.qa.actors.golge.model.getObjectByName('Golge_HairCards_02'),otherReady:window.qa.view.getActorStatus('remote-n')==='ready',count:window.qa.view.actorCount,gFace:window.qa.fingerprint(window.qa.actors.golge),nFace:window.qa.fingerprint(window.qa.actors.gece),baselineG:window.qa.baselines.golge,error:window.qa.view.stats.remoteLookError||null}));
+  assert.deepEqual({hair:updated.hair,otherReady:updated.otherReady,count:updated.count,error:updated.error},{hair:true,otherReady:true,count:2,error:null});
+  for(const slot of ['iris','shape','brow']){assert.notEqual(updated.gFace[slot],updated.baselineG[slot],'Updated Gölge '+slot+' unchanged from original');assert.notEqual(updated.gFace[slot],initial.gFace[slot],'Updated Gölge '+slot+' unchanged from prior look');}assert.deepEqual(updated.nFace,initial.nFace,'Gece face changed with another player');
   await page.evaluate(()=>{const v=window.qa.view;v.remove('remote-g');v.remove('remote-n');if(v.actorCount!==0)throw Error('Remote cleanup failed');v.dispose();});
   assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
-  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'remote-wardrobe',initial,updated,sameRevisionNoReload:true,cleanupVerified:true,errors,shaderErrors},null,2));
+  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'browser_checks_passed',scope:'remote-wardrobe',initial,updated,sameRevisionNoReload:true,faceMeshAttributesVerified:true,otherPlayerFacePreserved:true,cleanupVerified:true,errors,shaderErrors},null,2));
  }catch(e){fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({status:'failed',error:String(e),visualApproval:false,frames,errors,shaderErrors,failures},null,2));console.error(e);process.exitCode=1;}
  finally{await browser?.close();server.close();}
 })();

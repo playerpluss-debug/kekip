@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/cosmetic-final-qa.yml'
       - 'scripts/fashion-admin-review.cjs'
+      - 'scripts/remote-wardrobe-review.cjs'
+      - 'tests/city-motion-socket.test.cjs'
       - 'docs/cosmetic-final-checklist.md'
 permissions:
   contents: read

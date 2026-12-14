@@ -7,7 +7,7 @@ test('City real transport: party isolation, version, duplicate, movement, sessio
  const members=new Map([['a','party1'],['b','party1'],['c','party2']]);
  const accounts={socketAccount:async s=>members.has(s.handshake.auth.id)?{id:s.handshake.auth.id,username:s.handshake.auth.id,onboarded:true}:null,sessionToken:req=>req.get('x-qa-token')};
  const parties={motionRoom:id=>members.get(id)||null};
- const wardrobe=require('../home-wardrobe'),initial={...wardrobe.defaults(),hair:{style:'longNatural',color:'original'}},changed={...initial,hair:{style:'bobNatural',color:'silver'}};
+ const wardrobe=require('../home-wardrobe'),initial={...wardrobe.defaults(),hair:{style:'longNatural',color:'original'},face:{iris:'sapphire',shape:'almond',brow:'arch'}},changed={...initial,hair:{style:'bobNatural',color:'silver'},face:{iris:'amethyst',shape:'open',brow:'soft'}};
  const service=attachCityMotion(io,accounts,parties,{readAppearance:async a=>({character:a.id==='b'?'golge':'gece'}),readLook22:async()=>({}),readLook3d:async a=>a.id==='a'?initial:null});
  const clients=[];
  const wait=(s,event,predicate=()=>true)=>new Promise((resolve,reject)=>{
