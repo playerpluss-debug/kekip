@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'arena-world-reflex.js'
+      - 'public/party-lab/arena-world-hall-camera.mjs'
+      - 'test/arena-world-hall-camera.test.mjs'
       - 'public/party-lab/arena-world-reflex.mjs'
       - 'test/arena-world-reflex.test.mjs'
       - 'scripts/arena-world-reflex-browser.cjs'
@@ -20,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/arena-world-reflex.test.mjs
+      - run: node --test test/arena-world-reflex.test.mjs test/arena-world-hall-camera.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 express@4 socket.io@4
       - run: npx playwright install chromium
       - run: node scripts/arena-world-reflex-browser.cjs
