@@ -40,6 +40,11 @@ test('real HTTP server: City entry, authenticated gates and legacy routes', {tim
   for(const target of ['?lobby=battleship','?settings=profile','?room=ABCDE']){
    const r=await request('/city-tools.html'+target,'member');assert.equal(r.status,200);const html=await r.text();assert.match(html,/class="kd-theme kp-motion-page city-tools-only"/);assert.match(html,/id="gameOverlay"/);assert.match(html,/id="kpAccountDialog"/);
   }
+  const review='/party-lab/cosmetic-approval.html';
+  await redirect(review,null,'/welcome.html?next='+encodeURIComponent(review));
+  await redirect('/welcome.html?next='+encodeURIComponent(review),'member',review);
+  const reviewPage=await request(review,'member');assert.equal(reviewPage.status,200);assert.match(await reviewPage.text(),/Görsel onay incelemesi/);
+  const welcomePage=await request('/welcome.html',null);assert.match(await welcomePage.text(),/cosmetic-approval\.html/);
   const city=await request('/party-lab/city.html','member');assert.equal(city.status,200);assert.match(await city.text(),/id="cityHubDialog"/);
   const feature=await request('/api/city-motion/features','member');assert.equal(feature.status,200);assert.equal((await feature.json()).publicCity,true);
  }finally{child.kill();}
