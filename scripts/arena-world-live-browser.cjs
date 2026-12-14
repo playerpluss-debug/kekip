@@ -1,0 +1,29 @@
+'use strict';
+const {chromium}=require('playwright'),express=require('express'),http=require('node:http'),{Server}=require('socket.io'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {attachArenaWorldLive}=require('../arena-world-live');
+(async()=>{
+ const root=path.resolve('public'),app=express();
+ app.get('/party-lab/arena-world-preview.html',(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab/arena-world-preview.html'),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/')));
+ app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
+ const server=http.createServer(app),io=new Server(server);
+ const accounts={async socketAccount(s){const id=/arenaQA=([ab])(?:;|$)/.exec(s.request.headers.cookie||'')?.[1];if(!id)throw Error('unauthorized');return {id,username:id==='a'?'Uzun oyuncu ismi masaüstü':'Mobil oyuncu',onboarded:true}},sessionToken:r=>r.get('cookie')};
+ const live=attachArenaWorldLive(io,accounts);let browser;const errors=[];
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
+  const a=await open('a',false),b=await open('b',true);await a.locator('#create').click();await a.locator('#room').waitFor({state:'visible'});const code=await a.locator('#room-code').textContent();await b.locator('#code').fill(code);await b.locator('#join').click();await b.locator('#room').waitFor({state:'visible'});
+  await b.locator('#character').selectOption('golge');await b.waitForTimeout(400);await a.locator('#ready').click();await b.locator('#ready').click();await a.locator('#start').waitFor({state:'visible'});await a.waitForFunction(()=>!document.querySelector('#start').disabled);await a.waitForTimeout(350);await a.locator('#start').click();
+  for(const p of [a,b])await p.locator('#enter-match').waitFor({state:'visible'});
+  fs.mkdirSync('arena-world-live-qa',{recursive:true});await b.screenshot({path:'arena-world-live-qa/mobile-lobby.png'});await Promise.all([a,b].map(p=>p.locator('#enter-match').click()));
+  for(const p of [a,b])await p.waitForFunction(()=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.rendered,{},{timeout:90000,polling:200});
+  assert.equal(await b.evaluate(()=>window.arenaWorldAudit.pixelRatio),1);assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');
+  await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'false');await b.locator('.eco-collapse').click();
+  assert.equal(await b.locator('#roll-dice').isDisabled(),true);await a.locator('#roll-dice').click();
+  await a.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',{},{timeout:45000,polling:200});await a.locator('#eco-finish').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.phase==='await-roll'&&window.arenaWorldAudit.network.activeSlot===1,{},{timeout:20000,polling:150});
+  await b.locator('#roll-dice').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action'&&window.arenaWorldAudit.network.activeSlot===1,{},{timeout:45000,polling:200});
+  assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'false');const bounds=await b.locator('#economy-panel').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y+bounds.height<=844);
+  await b.screenshot({path:'arena-world-live-qa/mobile-property.png',timeout:60000});await a.screenshot({path:'arena-world-live-qa/desktop-board.png',timeout:60000});await b.locator('#eco-finish').click();
+  await b.waitForFunction(()=>window.arenaWorldAudit.network.reflex!==null,{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, responsive economy, and first minigame entry passed.');
+ }finally{await browser?.close();live.close();await new Promise(r=>io.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1});
