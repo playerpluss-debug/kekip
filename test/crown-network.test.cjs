@@ -21,6 +21,11 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
     const rolls=await Promise.all([send(slot,'roll',req),send(slot,'roll',req)]);assert.equal(rolls.filter(r=>r.ok).length,1);
     time=match.snapshot().motion.endsAt;await wait(()=>clients[slot].state.phase==='property-action');
     const e=clients[slot].state.economy;
+    if(e.duel){
+     const [a,b]=e.duel.slots;
+     assert.ok((await send(a,'property-action',{...req,action:'duel',move:0})).ok);
+     assert.ok((await send(b,'property-action',{...req,action:'duel',move:1})).ok);
+    }
     if(e.offer.buy&&e.players.find(p=>p.slot===slot).cash>=e.price){
      const buy=j=>send(j,'property-action',{...req,action:'crown'});
      assert.deepEqual((await Promise.all([buy(slot),buy((slot+1)%size),buy(slot)])).map(r=>r.ok),[true,false,false]);

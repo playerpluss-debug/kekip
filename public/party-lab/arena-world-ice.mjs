@@ -87,5 +87,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   if(!cameraDistance||Math.abs(lastAspect-aspect)>.1||reduced)cameraDistance=distance;else cameraDistance+=(distance-cameraDistance)*(1-Math.exp(-dt*4));lastAspect=aspect;
   camera.position.set(0,cameraDistance*.87,cameraDistance*.64);camera.lookAt(0,-.2,0);if(mobile)camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);else if(size.x>=760)camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'ice'))(performance.now());renderer.render(scene,camera);return true;
  }
- return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ return {update,render,preview(){
+  (animateSet??=decorate(T,scene,'ice'))(performance.now());return scene
+ },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

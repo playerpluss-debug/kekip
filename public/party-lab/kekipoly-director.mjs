@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs?v=race1';
+import {score} from './kekipoly-score.mjs?v=race3';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
@@ -54,7 +54,8 @@ export function direct(T,scene,camera){
    else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
    else if(eco.event.includes('Portal'))audio.play('upgrade');
    else if(eco.event.includes('Sandık'))audio.play('buy');
-   else if(eco.used)audio.play('item',.8+(eventNo%5)*.1);
+   else if(eco.duel)audio.play('duel');
+   else if(eco.itemCue!=null)audio.play('item'+eco.itemCue);
   }
   if(me){
    const n=eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0);
@@ -95,7 +96,7 @@ export function direct(T,scene,camera){
    const age=network.clock(t)-m.startedAt;
    const i=[0,1050,1760,2140,2250].filter(x=>age>=x).length;
    if(i&&landing!==m.turn+':'+i){landing=m.turn+':'+i;audio.play(i===1?'dice':i===5?'reveal':'hit',1+i*.06)}
-   const n=Math.floor((network.clock(t)-m.moveAt)/m.stepMs);
+   const n=Math.floor((network.clock(t)-m.moveAt-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs);
    if(n>=0&&step!==m.turn+':'+n){step=m.turn+':'+n;audio.play('step',1+.12*(n%2))}
   }
   if(s.intro?.launchAt!=null){

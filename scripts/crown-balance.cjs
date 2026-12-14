@@ -13,6 +13,7 @@ for(const size of [2,4,6,8])for(const rounds of [5,10,15]){
      const item=race.snapshot().players[p.slot].items[0];
      if(item!=null)race.use(p,{action:'use',item,toSlot:(p.slot+1)%size,offset:1});
      const {path}=race.roll(p,rng);p.node=path.at(-1);race.arrive(p,path);
+     if(race.dueling()){for(const slot of race.snapshot().duel.slots)race.play(slot,rng(0,3))}
      race.purchase(p,{action:'crown'});race.purchase(p,{action:'shop',item:rng(0,10)});race.reset();
     }
     const order=seats.map(p=>p.id);for(let i=size-1;i>0;i--){const j=rng(0,i+1);[order[i],order[j]]=[order[j],order[i]]}

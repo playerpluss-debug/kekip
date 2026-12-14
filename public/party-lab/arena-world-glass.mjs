@@ -88,5 +88,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   const targetX=pose.x*.38,targetZ=me.status==='falling'?Math.max(END,pose.z):pose.z;if(!cameraReady){follow.set(targetX,0,targetZ);cameraReady=true;}else follow.lerp(new T.Vector3(targetX,0,targetZ),1-Math.exp(-dt*5));
   camera.aspect=aspect;camera.fov=mobile?55:46;camera.position.set(follow.x+(mobile?0:2.6),mobile?12:10,follow.z+(mobile?11:9));camera.lookAt(follow.x,.3,follow.z-2.8);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
  }
- return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ return {update,render,preview(){
+  (animateSet??=decorate(T,scene,'glass'))(performance.now());return scene
+ },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

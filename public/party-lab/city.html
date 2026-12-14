@@ -824,13 +824,13 @@ const cityBootMarks=new Set();
  function markCityBoot(stage){if(cityBootMarks.has(stage))return;cityBootMarks.add(stage);performance.mark('kekip-city:'+stage);}
  let gameCenterPanel=null,gameCenterOpening=null;
  function clearGameCenterInput(){keys.clear();resetJoy();window.CityOnline?.input(0,0,false);}
- function openGameCenterTerminal(arenaRoom=''){
+ function openGameCenterTerminal(arenaRoom='',returnFromMatch=false){
   if(gameCenterOpening||document.querySelector('dialog[open]'))return;
   clearGameCenterInput();
   if(gameCenterPanel){gameCenterPanel.open({arenaRoom});return;}
   gameCenterOpening=import('./game-center-panel.mjs?v=11-kekipoly-lobby').then(({createGameCenterPanel})=>{
    gameCenterPanel=createGameCenterPanel();
-   if((arenaRoom||(W.sceneId==='game-center-interior'&&W.nearby(p)?.kind==='game-terminal'))&&!document.querySelector('dialog[open]')){clearGameCenterInput();gameCenterPanel.open({arenaRoom});}
+   if((returnFromMatch||arenaRoom||(W.sceneId==='game-center-interior'&&W.nearby(p)?.kind==='game-terminal'))&&!document.querySelector('dialog[open]')){clearGameCenterInput();gameCenterPanel.open({arenaRoom});}
   }).catch(error=>{console.warn('Game center terminal',error);notice='Oyun paneli yüklenemedi. Tekrar dene.';noticeUntil=performance.now()+3000;}).finally(()=>gameCenterOpening=null);
  }
  // City administration uses the existing, separately key-protected workspace.
@@ -1054,6 +1054,10 @@ if(cityGeceRequested){
 window.CityHouseDeeds?.init({canvas:c,world:W,canInteract:()=>W.sceneId==='city'&&!activity&&!cityFishingMovementLocked()&&!cityInventoryUI?.isEquipmentBusy&&!document.querySelector('dialog[open]'),stop:()=>{keys.clear();resetJoy();running=false;window.CityOnline?.input(0,0,false)},notice:cityEntryNotice,enter:id=>{const target=window.CityPersonalHome.entries(W).find(v=>v.id===id);if(target)window.CityPersonalHome.remember(sessionStorage,target,location.search);location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected,id));}});
 if(cityGeceRequested){cityAccountPending=true;loadCityAccountAvatar(serial).finally(()=>{cityAccountPending=false;});}else{selectAvatar(selected);loadCityAccountAvatar(serial);}scheduleCityFrame();
 const incomingArenaRoom=cityAvatarParams.get('arenaRoom')?.trim().toUpperCase();if(/^[A-Z2-9]{5}$/.test(incomingArenaRoom||''))requestAnimationFrame(()=>openGameCenterTerminal(incomingArenaRoom));
+else if(cityAvatarParams.get('from')==='kekipoly'){
+ const clean=new URL(location.href);clean.searchParams.delete('from');history.replaceState(history.state,'',clean);
+ requestAnimationFrame(()=>openGameCenterTerminal('',true));
+}
 if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has('geceqa')&&cityAvatarParams.get('cityScope')!=='party'){
  const deadline=performance.now()+12000;
  let autoJoinTimer=null,autoJoinDone=false;

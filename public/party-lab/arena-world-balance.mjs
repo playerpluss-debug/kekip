@@ -79,5 +79,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   const distance=Math.max(20,8.9/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
   camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);if(mobile){camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);}else if(size.x>=760){camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);}else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());renderer.render(scene,camera);return true;
  }
- return {update,render,dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ return {update,render,preview(){
+  (animateSet??=decorate(T,scene,'balance'))(performance.now());return scene
+ },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

@@ -6,7 +6,7 @@ const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESP
 // Caller must supply authenticated participant IDs and the trusted server clock.
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
 const {randomInt,randomUUID}=require('node:crypto');
-const {createRace}=require('./arena-world-crown');
+const {createRace,forks,jump}=require('./arena-world-crown');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
@@ -33,6 +33,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function publicEconomy(){if(race)return race.snapshot();if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
  let phaseLimit=null;
  function resetOffline(){
+  if(race?.dueling()){offlineDeadline=phaseLimit=now()+7500;return}
   if(race){
    phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?30000:race.needsChoice(current())?20000:3200):null;
    offlineDeadline=phaseLimit===null||current().online?phaseLimit:Math.min(phaseLimit,now()+4500);return
@@ -42,11 +43,12 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function beginClock(){if(race)resetOffline()}
  function snapshot(){
   const active=['await-roll','moving','property-action'].includes(phase)?current():null;
-  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?{...motion,path:[...motion.path]}:null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),offlineDeadline,lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:race?race.standings():economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
+  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?structuredClone(motion):null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),offlineDeadline,lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:race?race.standings():economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
  }
  function tick(){
   if(offlineDeadline!==null&&now()>=offlineDeadline&&(race||!current().online)){
    if(phase==='await-roll'){startRoll();return true;}
+   if(phase==='property-action'&&race?.dueling()){race.settleDuel();resetOffline();revision++;return true}
    if(phase==='property-action'&&race){advance();revision++;return true}
    if(phase==='property-action'){const r=economy.finishTurn(current().id,turn);if(r.ok){advance();revision++;return true;}}
   }
@@ -69,18 +71,39 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   const path=rolled?.path??[];let n=current().node;if(!race)for(let i=0;i<value;i++){n=route.get(n);path.push(n);}
   const startedAt=now(),moveAt=startedAt+VISUAL_TIMING.dice+VISUAL_TIMING.reveal;
   motion={...rolled,slot:current().slot,turn,from:current().node,value,path,startedAt,moveAt,stepMs:race?650:VISUAL_TIMING.step,endsAt:moveAt+path.length*(race?650:VISUAL_TIMING.step)};
+  if(race&&current().online&&!race.snapshot().fast){
+   const index=[current().node,...path.slice(0,-1)].findIndex(n=>forks.includes(n));
+   if(index>=0){
+    const node=index?path[index-1]:current().node,at=moveAt+index*motion.stepMs;
+    motion.fork={node,index,at,until:at+5000};motion.endsAt+=5000;
+   }
+  }
   phase='moving';offlineDeadline=null;revision++;
   return {ok:true,state:snapshot()};
  }
  function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current()){
    if(!race)resetOffline();
-   else if(offlineDeadline!==null)offlineDeadline=online?phaseLimit:Math.min(offlineDeadline,now()+4500);
+   else if(!race.dueling()&&offlineDeadline!==null)offlineDeadline=online?phaseLimit:Math.min(offlineDeadline,now()+4500);
   }revision++;}return true;}
  // Only the future trusted minigame service may call this. No client event is exposed.
  function propertyAction(playerId,request){
   if(race){
    tick();
-   if(!request||request.matchId!==id||request.turn!==turn||playerId!==current().id||!current().online)return fail('STALE_OR_INVALID_TURN');
+   if(!request||request.matchId!==id||request.turn!==turn)return fail('STALE_OR_INVALID_TURN');
+   const actor=seats.find(p=>p.id===playerId);
+   if(!actor?.online)return fail('OFFLINE');
+   if(phase==='property-action'&&race.dueling()){
+    if(request.action!=='duel'||!race.play(actor.slot,request.move))return fail('INVALID_ACTION');
+    if(!race.dueling())resetOffline();revision++;return {ok:true}
+   }
+   if(actor!==current())return fail('NOT_YOUR_TURN');
+   if(phase==='moving'&&request.action==='fork'){
+    const f=motion.fork,t=now();
+    if(!f||f.chosen||typeof request.fast!=='boolean'||t<f.at||t>=f.until)return fail('INVALID_ACTION');
+    f.chosen=true;motion.endsAt-=f.until-t;f.until=t;
+    if(request.fast)for(let i=f.index;i<motion.path.length;i++)motion.path[i]=jump(motion.path[i]+3);
+    revision++;return {ok:true}
+   }
    if(phase==='await-roll'){if(!race.use(current(),request))return fail('INVALID_ACTION')}
    else if(phase==='property-action'){
     if(request.action==='finish')advance();

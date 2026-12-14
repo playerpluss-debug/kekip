@@ -3,17 +3,36 @@ export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
 export const marks={safe:'✦',gain:'+',loss:'−',chest:'◆',duel:'⚔',shop:'▣',portal:'◎',luck:'?'};
 const names={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',shop:'Dükkân',portal:'Portal',luck:'Şans'};
+const itemArt=[
+ 'M3 4h18v18H3z M8 9h.5M16 17h.5M12 13h.5 M12 10l7-7h10v10l-7 7',
+ 'M6 19Q11 4 28 3Q28 19 13 25Z M20 11a2 2 0 1 0 .1 0 M7 23l-4 5 M11 26l-2 3',
+ 'M16 2v28M4 9l24 14M4 23L28 9M11 5l5 5 5-5M11 27l5-5 5 5',
+ 'M4 10h24l-6-6M28 22H4l6 6M4 10l6 6M28 22l-6-6',
+ 'M16 3L4 8Q5 24 16 29Q27 24 28 8Z M10 15l4 5 8-9',
+ 'M9 4h14l-4 6Q39 29 16 29Q-7 29 13 10Z M10 10h12M16 15v9M12 19h8',
+ 'M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z M16 14v4',
+ 'M4 5h23v23H4z M9 10h1M22 23h1M9 23h1M22 10h1 M13 16h6',
+ 'M3 9l5 8 4-8 4 8 4-8 4 8 5-8Q28 27 16 27Q4 27 3 9Z',
+ 'M3 10l13-7 13 7v13l-13 7-13-7Z M3 10l13 7 13-7M16 17v13M10 6l13 8v12'
+];
+function decorateItem(button,item){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+ svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art');
+ path.setAttribute('d',itemArt[item.id]);svg.append(path);button.prepend(svg);
+}
 export function crownUI({host,send,nodes,focus}){
  let prev='',collapsed=matchMedia('(max-width:650px)').matches,last,deadline,clock,busy=false;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
+ let forkPanel=null;
  function update(s){
+  forkPanel=null;
   const e=s.economy;
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending';
   if(host.hidden)return;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
-  if(key!==prev){collapsed=!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
+  if(key!==prev||e.duel){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
   deadline=s.offlineDeadline?performance.now()+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
   host.replaceChildren();host.dataset.collapsed=String(collapsed);
@@ -29,7 +48,7 @@ export function crownUI({host,send,nodes,focus}){
   if(final){
    el('strong','♛ Krallığın Hükümdarı');
    el('strong',s.standings.filter(x=>x.rank===1).map(who).join(' & '));
-   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html']])el('a',text).href=url;
+   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text).href=url;
   }else{
    const row=el('div','');row.className='race-row';
    for(const n of e.crowns)button('♛ #'+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),false,row);
@@ -49,14 +68,32 @@ export function crownUI({host,send,nodes,focus}){
       choose=el('select','',row);choose.setAttribute('aria-label','Hedef');
       for(const q of id===8?[1,2,3]:e.players.filter(x=>x!==p))el('option',id===8?'+'+q:who(q),choose).value=id===8?q:q.slot;
      }
-     button(item.icon+' '+item.name,()=>act('use',{item:id,[id===8?'offset':'toSlot']:Number(choose?.value)}),false,row);
+     decorateItem(button(item.name,()=>act('use',{item:id,[id===8?'offset':'toSlot']:Number(choose?.value)}),false,row),item);
      el('small',item.info);
     }
    }
-   if(mine&&s.phase==='property-action'){
+   if(mine&&s.motion?.fork&&!s.motion.fork.chosen){
+    const f=s.motion.fork,box=el('div','');box.hidden=true;
+    const arrive=performance.now()+f.at-s.serverTime;
+    forkPanel={box,arrive,end:arrive+f.until-f.at};
+    el('strong','Yol ayrımı #'+f.node,box);
+    for(const fast of [false,true]){
+     const end=(s.motion.path.at(-1)-1+(fast?3:0))%44+1;
+     const passes=s.motion.path.slice(f.index).some(n=>e.crowns.includes((n-1+(fast?3:0))%44+1));
+     button((fast?'Kestirme':'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
+    }
+    el('small','Seçim yapmazsan ana yoldan gidersin.',box);
+   }
+   if(e.duel){
+    el('strong',e.duel.slots.map(slot=>who({slot})).join(' × '));
+    if(e.duel.slots.includes(s.you)&&!e.duel.ready.includes(s.you)){
+     const row=el('div','');row.className='race-row';
+     ['Taş','Kağıt','Makas'].forEach((label,move)=>button(label,()=>act('duel',{move}),false,row))
+    }else el('small','Hamleler bekleniyor…');
+   }else if(mine&&s.phase==='property-action'){
     if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price);
     button('Sırayı bitir',()=>act('finish')).id='eco-finish';
-    if(e.offer.shop)for(const i of e.catalog){button(i.icon+' '+i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3);el('small',i.rarity+' · '+i.info)}
+    if(e.offer.shop)for(const i of e.catalog){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
    }
   }
   const list=el('details','');list.open=final;el('summary','Sıralama',list);
@@ -69,5 +106,5 @@ export function crownUI({host,send,nodes,focus}){
    e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?' ⇢ '+((i+4)%44+1):''),()=>focus(nodes[i]),false,map)});
   }
  }
- return {update,frame(t){if(clock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(clock.textContent!==v)clock.textContent=v}},dispose(){host.replaceChildren()}}
+ return {update,frame(t){if(forkPanel){const {box,arrive,end}=forkPanel;box.hidden=t<arrive||t>=end;deadline=t<arrive?0:end}if(clock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(clock.textContent!==v)clock.textContent=v}},dispose(){host.replaceChildren()}}
 }

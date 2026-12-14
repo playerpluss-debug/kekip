@@ -42,5 +42,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  }
  function render(renderer){if(!state?.color)return false;const activeCamera=hallCamera.frame(renderer);const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=Math.max(0,r.endsAt-r.serverTime-(performance.now()-received));timer.textContent=(remaining/1000).toFixed(1)+' sn';}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));}}
  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'color'))(performance.now());renderer.render(scene,activeCamera);return true;}
- return {update,render,dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
+ return {update,render,preview(){
+  (animateSet??=decorate(T,scene,'color'))(performance.now());return scene
+ },dispose(){restore();setImage(null);window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
 }

@@ -77,3 +77,20 @@ test('reconnecting never extends the original turn deadline',async()=>{
  now+=500;m.setOnline('0',true);assert.equal(m.snapshot().offlineDeadline,end);
  now=end;m.tick();assert.equal(m.snapshot().phase,'moving')
 });
+test('a junction accepts exactly one timed choice from the moving seat',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
+ let now=0;const m=createBoardMatch({players:seats(),nodes,crownRace:true,random:()=>3,now:()=>now});
+ const req={matchId:m.snapshot().id,turn:1};
+ m.roll('0',req);const f=m.snapshot().motion.fork;
+ const pick=id=>m.propertyAction(id,{...req,action:'fork',fast:true}).ok;
+ assert.equal(pick('0'),false);now=f.at+200;assert.equal(pick('1'),false);assert.ok(pick('0'));assert.equal(pick('0'),false);
+ assert.deepEqual(m.snapshot().motion.path,[5,6,7]);now=m.snapshot().motion.endsAt;m.tick();
+ const duel=(id,move)=>m.propertyAction(id,{...req,action:'duel',move}).ok;
+ assert.ok(duel('0',0));assert.equal(duel('0',2),false);
+ assert.deepEqual(m.snapshot().economy.duel,{slots:[0,1],ready:[0]});
+ assert.ok(duel('1',2));assert.equal(m.snapshot().economy.players[0].cash,68)
+});
+test('duel timeout credits a sole participant once and leaves both idle players unchanged',()=>{
+ const ps=seats(),r=createRace(ps,10,low);ps[0].node=7;r.arrive(ps[0],[7]);r.settleDuel();
+ assert.equal(r.snapshot().players[0].cash,50);r.arrive(ps[0],[7]);r.play(1,2);r.settleDuel();r.settleDuel();assert.equal(r.snapshot().players[1].cash,68)
+});

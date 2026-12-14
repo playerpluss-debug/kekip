@@ -1,7 +1,12 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
  crown:[[392,494,587,784,988,1175],.29,'triangle'],chaos:[[147,220,294,349,440,587],.19,'triangle'],
- item:[[660,523,784],.11,'sine'],
+ duel:[[294,220,294,440],.11,'triangle'],
+ item0:[[392,587,392,784],.08,'triangle'],item1:[[220,392,660,988],.09],
+ item2:[[1175,1568,1319],.19],item3:[[440,880,440],.15,'triangle'],
+ item4:[[392,494,587],.24],item5:[[698,523,392,330],.09,'triangle'],
+ item6:[[784,988,1175,1568],.17],item7:[[392,523,659],.1,'triangle'],
+ item8:[[147,196,110],.1,'triangle'],item9:[[523,622,784,1047],.13],
  welcome:[[294,440,587,740],.29,'sine'],enter:[[440,660],.14],turn:[[392,494,784],.2],next:[[392,494],.12],
  dice:[[240,360,270],.07,'triangle'],hit:[[105],.09,'triangle'],reveal:[[587,880],.22],
  step:[[140],.06,'triangle'],buy:[[523,659,784],.18],rent:[[392,294],.21],gain:[[784,988],.14],

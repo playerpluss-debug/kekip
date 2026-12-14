@@ -14,7 +14,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();p.setDefaultTimeout(90000);p.on('requestfailed',r=>console.error(r.url().slice(0,140),r.failure()));p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
   const a=await open('a',false),b=await open('b',true);await a.locator('#create').click();await a.locator('#room').waitFor({state:'visible'});const code=await a.locator('#room-code').textContent();await b.locator('#code').fill(code);await b.locator('#join').click();await b.locator('#room').waitFor({state:'visible'});
   await b.waitForTimeout(350);await b.locator('#character').selectOption('golge');await b.waitForTimeout(400);await a.locator('#ready').click();await b.locator('#ready').click();await a.locator('#start').waitFor({state:'visible'});await a.waitForFunction(()=>!document.querySelector('#start').disabled);await a.waitForTimeout(350);await a.locator('#start').click();
-  for(const p of [a,b]){await p.locator('#enter-match').waitFor({state:'visible'});assert.equal(await p.locator('#players .seat').count(),8);assert.equal(await p.locator('#players .seat-portrait img').count(),2);}
+  for(const p of [a,b]){await p.locator('#enter-match').waitFor({state:'visible'});assert.equal(await p.locator('#players .seat').count(),8);assert.equal(await p.locator('#players .seat-portrait canvas').count(),2);}
   fs.mkdirSync('arena-world-live-qa',{recursive:true});await b.screenshot({path:'arena-world-live-qa/mobile-lobby.png'});await Promise.all([a,b].map(p=>p.locator('#enter-match').click()));
   for(const p of [a,b])await p.waitForFunction(()=>window.arenaWorldAudit?.network?.connected&&window.arenaWorldAudit.rendered,{},{timeout:180000,polling:200}).catch(async e=>{console.error(p.url(),await p.evaluate(()=>[document.body.innerText.slice(0,300),window.arenaWorldAudit?.network?.connected,window.arenaWorldAudit?.rendered]));throw e});
   await a.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:100000});await b.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:100000});
@@ -33,6 +33,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    }
    await page.locator('#roll-dice').click();
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:45000,polling:150});
+   if(await page.evaluate(()=>!!window.arenaWorldAudit.network.economy.duel)){
+    await page.getByRole('button',{name:'Taş',exact:true}).click();
+    await [a,b][1-slot].getByRole('button',{name:'Makas',exact:true}).click();
+   }
    await page.locator('#eco-finish').click();
   }
   await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();

@@ -12,12 +12,12 @@ Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 a
 |---|---|
 | 1 Analiz ve arşiv | Tamamlandı. Git arşivi, mevcut sekiz motor, City giriş yolu ve oda bileşenleri kontrol edildi. |
 | 2 Çekirdek | Sunucu ve ağ testleri tamamlandı. Zarın ve kamera takibinin tarayıcıda kabulü kaldı. |
-| 3 Harita altyapısı | 44 durak, 7 kestirme ve geçişte taç teklifi çalışıyor. Karar zar öncesinde veriliyor. Yol ayrımında durup seçim yapma ve görsel kontrol bekliyor. |
-| 4 Eşyalar ve etkinlikler | 10 eşya, üç yuva, tur başına bir kullanım, hedef ve fiyat denetimi mevcut. Düello otomatik zar karşılaştırması. Etkileşimli düello ve özgün eşya modelleri bekliyor. |
+| 3 Harita altyapısı | 44 durak, 7 kestirme, 5 saniyelik yol ayrımı, süre aşımında ana yol ve geçişte taç teklifi. Mobilde karar ekranı doğrulanacak. |
+| 4 Eşyalar ve etkinlikler | 10 eşya, özgün simgeler, üç yuva, tur başına bir kullanım ve gizli hamleli düello eklendi. Eşya etkilerinin görsel kabulü açık. |
 | 5 Sayısal denge | Tamamlandı. Aşağıdaki karşılaştırmalar ilk değerleri belirledi. İnsanlarla eğlence ve süre ölçümü aşama 12'de. |
 | 6 Çevre | Sahil, orman, buz, krallık, volkan ve tapınak için renkler ve 3D nesneler eklendi. Eski çevreyle kesişim, çeşitlilik ve bölgesel animasyonlar kontrol edilmeli. |
 | 7 Karakter ve kamera | Mevcut açılış, zar ve baloncuklar korundu. Dört City hareketi ve taç odağı bağlandı. Kombin, kamera ve animasyon doğrulaması bekliyor. |
-| 8 Lobi ve arayüz | Sohbet, sahibi vurgulama, süre seçimi ve kontrol paneli eklendi. Lobi mevcut portreleri kullanıyor. Canlı 3D lobi ve küçük ekran kontrolü açık. |
+| 8 Lobi ve arayüz | Canlı 3D lobi, kayıtlı kombinler, sohbet, oda sahibi ve süre seçimi bağlandı. Gerçek cihaz doğrulaması bekliyor. |
 | 9 Mini oyunlar | Bütün motorlar yeni ödül ve tekrarsız seçim düzenine bağlandı. Salon hareketleri güncellendi. Fizik, kamera ve dokunmatik kontrollerin oyun bazında kabulü açık. |
 | 10 Ses | Mevcut mikser korunarak taç, kaos ve eşya motifleri eklendi. Dinleme, ses düzeyi ve eşya bazında çeşitlilik bekliyor. |
 | 11 Final | İkinci taç, %50 fazla ödül, podyum, konfeti, unvanlar ve rövanş eklendi. Törenin görsel kabulü açık. |
@@ -38,7 +38,7 @@ Zar bekleme 30 saniye, satın alma kararı 20 saniye, kararsız durak geçişi 3
 
 ## Doğrulama ve hatalar
 
-- node --test test/arena-world-*.test.* test/crown-*.test.cjs test/game-center-games.test.mjs ile 105 test geçti. Three.js sahne testi için yerel 0.170.0 kullanıldı. Paket yoksa yalnız bu kontrol atlanır.
+- node --test test/arena-world-*.test.* test/crown-*.test.cjs test/hall-preview.test.mjs test/game-center-games.test.mjs ile 115 test geçti. Three.js sahne testi için yerel 0.170.0 kullanıldı. Paket yoksa yalnız bu kontrol atlanır.
 - Gerçek Socket.IO bağlantıları, otomatik istemciler ve hızlandırılmış saatle 2×5, 4×10, 6×15, 8×10 maçları tamamlandı. Çift zar isteği, hazırlık ve oyun sırasında yeniden bağlantı, sonuç tutarlılığı sınandı. Oyuncuların mini oyun girdileri yerine süre sonları kullanıldı.
 - Eski sonuç ekranlarındaki sabit 60/45/30/15 ödül dizisi canlı maçlarda sunucu ödülüyle değiştirildi. İlk taçtan önceki portal taşındı. Sürekli ilk oynayan koltuk etkisine karşı sıra döndürülüyor.
 - WebGL tarayıcı testi çalışmadı. Chromium çalıştırılabilir dosyası eksikti ve uzak tarayıcı yerel sunucuya erişemedi. Görseller onaylanmadı. Bir sonraki adım scripts/arena-world-live-browser.cjs ve scripts/kekipoly-halls.cjs ile görsel denetim, ardından insanlarla tam maç ve rövanş.
@@ -49,18 +49,18 @@ node scripts/crown-balance.cjs ile 12 oyuncu sayısı ve tur kombinasyonu, üç 
 
 | Oyuncu | Tur | 60 KA | 65 KA | 80 KA |
 |---:|---:|---:|---:|---:|
-| 2 | 5 | 2.31/0/25/56 | 2.3/3/22/54 | 1.5/20/44/51 |
-| 2 | 10 | 2.73/8/26/58 | 2.8/8/27/50 | 2.35/13/32/59 |
-| 2 | 15 | 4.57/4/10/51 | 4.59/2/13/58 | 4.17/1/10/50 |
-| 4 | 5 | 3.14/0/38/29 | 2.82/1/42/25 | 2.37/4/46/28 |
-| 4 | 10 | 4.36/0/30/18 | 4.51/0/30/22 | 3.79/4/34/23 |
-| 4 | 15 | 6.71/2/18/20 | 6.94/0/14/31 | 5.76/0/22/29 |
-| 6 | 5 | 3.46/0/50/15 | 3.33/0/52/15 | 2.59/3/59/17 |
-| 6 | 10 | 5.31/0/40/14 | 4.83/0/40/23 | 4.48/2/45/21 |
-| 6 | 15 | 8.2/0/22/23 | 8.23/0/25/17 | 8.03/0/21/15 |
-| 8 | 5 | 3.77/0/60/10 | 3.33/0/62/10 | 2.82/1/67/15 |
-| 8 | 10 | 5.97/0/45/17 | 5.69/0/46/8 | 5.3/0/48/12 |
-| 8 | 15 | 9.03/0/31/15 | 9.46/0/30/12 | 8.98/0/29/10 |
+| 2 | 5 | 2.24/0/24/49 | 2.05/5/25/52 | 1.66/19/39/55 |
+| 2 | 10 | 2.89/8/24/41 | 2.8/8/27/50 | 2.64/12/24/45 |
+| 2 | 15 | 5.11/4/10/53 | 4.16/3/14/47 | 4.09/2/14/45 |
+| 4 | 5 | 2.97/0/39/25 | 2.77/1/41/25 | 2.21/5/50/33 |
+| 4 | 10 | 4.62/0/29/19 | 4.3/1/31/22 | 3.82/2/33/22 |
+| 4 | 15 | 6.83/0/16/21 | 6.45/0/18/27 | 6.29/0/18/27 |
+| 6 | 5 | 3.37/0/52/16 | 2.95/0/57/15 | 2.63/4/61/21 |
+| 6 | 10 | 5.35/0/37/15 | 5.19/0/37/20 | 4.51/1/43/14 |
+| 6 | 15 | 8.46/0/20/21 | 8.11/0/25/16 | 7.15/0/27/14 |
+| 8 | 5 | 3.64/0/59/14 | 3.36/0/63/8 | 2.89/0/67/11 |
+| 8 | 10 | 6.24/0/43/18 | 5.69/0/47/14 | 5.25/0/49/16 |
+| 8 | 15 | 9.2/0/31/8 | 9.43/0/29/13 | 8.78/0/30/12 |
 
 ## İkinci paket · Bağlantı ve oyun akışı
 
@@ -69,3 +69,17 @@ Aşama 2, 7, 8 ve 12 üzerinde çalışıldı. Tam kabul sayısı 2/13. Yeniden 
 Çift Zar artık her yüzü ayrı modelde gösteriyor. Geçilen duraklar sunucu saatine göre altın halkalarla işaretleniyor. Ses menüsüne otomatik, tasarruf ve yüksek grafik ayarları eklendi. Tasarruf gölgeleri kapatıyor. Ayar bu tarayıcıda saklanıyor.
 
 İki yeni test hazırlık süresini ve bağlantı yenilemesini kapsıyor. Chromium çalıştırılabilir dosyası hâlâ eksik. Görsel kabul, insanlarla oynanış ve yayın aşamaları açık.
+
+## Üçüncü paket · Etkileşim ve sahneler
+
+Zardan önce kestirme seçilmediyse ilk yol ayrımında beş saniyelik karar süresi verilir. Seçim sunucuda doğrulanır. Süre sonunda ana yol kullanılır. Düelloda iki oyuncu 7,5 saniye içinde taş, kağıt veya makas seçer. Hamleler sonuç çıkana kadar gizlidir. Tek katılımcı 18 KA kazanır. Beraberlikte ödül yoktur. Ekonomi simülasyonu yeni düellolarla yenilendi.
+
+Lobide aynı kombinler tek bir 3D sahneyi paylaşır. Görünür portreler saniyede en fazla 10 kez yenilenir. Hareket azaltma tercihinde sabit görünür. Hazırlık kartı sekiz salonun kendi geometrisini kullanır. Oyun Merkezi bağlantısı City içinde oyun seçiciyi açmayı ister.
+
+[Harita](docs/kekipoly/harita.jpg) ve [salonlar](docs/kekipoly/salonlar.jpg) için aşağıdaki geometri kontrolleri yapıldı. Çevrimdışı çizimler Three.js üçgenleri ve yaklaşık ışıklandırma kullanır. Tarayıcı ekran görüntüsü değildir. Doku, ek varlık, arayüz, avatar ve efektlerin tümünü içermez. İlk denetimde tekrarlayan gemi ve kuleler azaltıldı, ardından köprü ve arena kameraları genişletildi.
+
+![Harita geometrisi](docs/kekipoly/harita.jpg)
+
+![Refleks, Renk Farkı, Hedef Boyu, Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı ve Buz Pistinde İtişme](docs/kekipoly/salonlar.jpg)
+
+Açık kabul adımları arasında WebGL, gerçek oyunculu süre ölçümü, gerçek cihazlarda ses ve kontrol, sohbet kozmetikleri ve Render performansı bulunuyor. Yeni 8 salon testi Three.js geometri oluşturma ve kaynak bırakma işlemlerini basitleştirilmiş DOM ile denetler. Tarayıcıda görüntü çizmez.
