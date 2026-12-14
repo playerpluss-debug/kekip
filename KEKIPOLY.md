@@ -22,6 +22,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 
 **Harita paketi 2 (paket 24):** Paket 23 Crown geometri/birim adımı ve ayrı release QA başarılı; canlı tarayıcı koşusu kontrol sırasında sürüyordu. Korsan Sahili'nin gemisine kavisli küpeşte, güverte kamarası ve hareketli su yüzeyi; sahile kumaş tenteli pazar ve rüzgârda hareket eden biçimlendirilmiş palmiye yaprakları eklendi. Ormana farklı biçimli ikinci ağaç ve mantar bahçesi eklendi. Ek yer işaretleri aynı sürekli rota, ada sınırı ve plaza koridoru rezervasyonu ile konumlandırılıyor; yeni yapılar kamera saydamlığına dahil. Ortak geometri ve materyaller yeniden kullanılıyor. Klasik mod, sunucu, ekonomi, City ve oyun akışı değişmedi. Yeni geometri testi ve gerçek ekran görüntüsü kontrolü bekleniyor. Sonraki iş Buz Vadisi ve Kraliyet Krallığı; görsel kabulden önce altı bölgenin tamamı incelenecek.
 
+**Harita paketi 3 (paket 25):** Paket 23 canlı lobi/maç, yeniden bağlanma ve sekiz salon WebGL koşusu başarılı; paket 24 geometri/birim adımı başarılı, canlı test kontrol sırasında sürüyordu. Buz Vadisi'nde katmanlı buzul, çatlaklı donmuş gölet, karlı köknarlar ve hafif kar animasyonu; Kraliyet Krallığı'nda altın korniş detayları, taş havuzlu hareketli çeşme ve mor çatılı açık kemerli köşk eklendi. Dört yeni konumun rota, ada sınırı ve diğer yapı mesafeleri hesaplandı. Yeni geometri/tarayıcı testi henüz doğrulanmadı. Klasik mod, sunucu, ekonomi, City ve oyun akışı değişmedi. Sonraki iş Volkan Diyarı ve Kayıp Tapınak. Görsel kabul açık, deploy yok.
+
 ## Aşama takibi
 
 Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 aşamanın 2'si doğrulandı (%15,4). Kısmi çalışmalar bu orana dahil edilmedi.

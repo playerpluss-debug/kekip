@@ -34,7 +34,7 @@ export function planCrownLandscape(nodes){
   if(!item)throw Error('No safe landscape footprint for '+zones[k]);
  }
  // Secondary landmarks share the same reserved corridor and plaza checks.
- for(const [k,id,kind] of [[0,4,'harbor-market'],[0,6,'coastal-palms'],[1,10,'mushroom-garden'],[1,14,'forest-canopy']]){
+ for(const [k,id,kind] of [[0,4,'harbor-market'],[0,6,'coastal-palms'],[1,10,'mushroom-garden'],[1,14,'forest-canopy'],[2,17,'frozen-pool'],[2,21,'snow-pines'],[3,25,'royal-fountain'],[3,28,'royal-pavilion']]){
   reserve(k,1.35,id,kind,details)||reserve(k,1.0,id,kind,details);
  }
  return {footprints,details,samples};
@@ -115,17 +115,31 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   animated.push(t=>{canopy.rotation.z=.018*Math.sin(t*1.3);canopy.rotation.x=.015*Math.cos(t*1.5)})
  }
  function glacier(g){
-  mesh(rock,material('#7fa9c8'),g,0,.45,0,1.9,.75,1.5);
+  // Layered glacier with broken snow-covered ledges and distinct facets.
+  mesh(rock,material('#7297b4'),g,0,.35,0,1.9,.61,1.5);
+  mesh(rock,material('#c6e1ee'),g,-.17,.73,-.10,1.42,.35,1.14);
+  mesh(rock,material('#e9f5fa'),g,.56,.38,.66,.71,.24,.59);
   for(const [x,z,h,w] of [[-.55,-.2,2.9,.58],[.55,.14,2.15,.52],[0,.7,1.35,.42],[-1,.65,.9,.36],[.9,-.65,1.25,.40]]){
    const o=crystal(g,h>2?'#c5f0f5':'#82bedf',x,h*.55,z,w,h*.66,w);o.rotation.z=x*.14;o.rotation.y=x*2;
   }
   for(let i=0;i<8;i++){const a=i*.78;mesh(orb,material('#eff5f6'),g,Math.cos(a)*1.44,.09,Math.sin(a)*1.3,.46,.12,.35)}
+  // Thin ice seams follow the surface of the large crystal, not separate glowing cubes.
+  const seam=material('#dff7ff',{emissive:'#94cce3',emissiveIntensity:.16});
+  for(const [x,z,h] of [[-.55,-.2,2.9],[.55,.14,2.15]]){
+   const p=[new T.Vector3(x-.22,h*.36,z+.31),new T.Vector3(x-.08,h*.62,z+.38),new T.Vector3(x+.11,h*.83,z+.17)];
+   mesh(geometry(new T.TubeGeometry(new T.CatmullRomCurve3(p),12,.012,5)),seam,g);
+  }
  }
  function royal(g){
   disc(g,'#a8959d',0,.12,0,1.65,.24);
   disc(g,'#e4d2ba',0,.28,0,1.42,.13);
   for(let i=0;i<6;i++){const a=i*Math.PI/3,x=1.1*Math.cos(a),z=1.1*Math.sin(a);disc(g,'#e8d7be',x,1.15,z,.13,1.7);disc(g,'#c6a16f',x,.35,z,.24,.16);disc(g,'#c6a16f',x,2.02,z,.24,.16)}
   disc(g,'#ddc19a',0,2.1,0,1.36,.20);
+  // Thin fluted shaft strips and arch cornice give the dome a designed silhouette.
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,x=1.1*Math.cos(a),z=1.1*Math.sin(a);
+   disc(g,'#b89364',x,.48,z,.155,.055);disc(g,'#b89364',x,1.86,z,.155,.055);
+  }
+  const cornice=mesh(ring,material('#e2bd82',{metalness:.24}),g,0,2.20,0,1.26,1.26,1.26);cornice.rotation.x=Math.PI/2;
   const dome=geometry(new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2));mesh(dome,material('#775392',{roughness:.42,metalness:.13}),g,0,2.2,0,1.25,1.0,1.25);
   crystal(g,'#f5d68a',0,3.29,0,.19,.27,.19);
   const hoop=mesh(ring,material('#dcb67a',{metalness:.35}),g,0,2.45,0,.72,.72,.72);animated.push(t=>{hoop.rotation.y=t*.42})
@@ -188,7 +202,60 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   for(const [x,y,z,s,c] of [[0,.52,0,.75,'#9a75be'],[-.43,.12,.03,.61,'#6f599e'],[.44,.10,.05,.60,'#b186ce'],[0,.02,-.45,.62,'#8364ad']])mesh(orb,material(c),foliage,x,y,z,s,.71*s,s);
   animated.push(t=>{foliage.rotation.z=.025*Math.cos(t*1.15);foliage.rotation.x=.018*Math.sin(t*1.4)})
  }
- const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest};
+ function frozenPool(g){
+  const snow=material('#e4f0f5'),ice=material('#89b8d7',{roughness:.27,metalness:.18});
+  disc(g,'#d7e7ec',0,.08,0,1.27,.16,1.02);
+  mesh(cyl,ice,g,0,.18,0,1.04,.075,.82);
+  const crack=material('#d6f2fb',{roughness:.42});
+  // Connected irregular fissures remain decorative; no gameplay surface changes.
+  const paths=[[[0,0],[-.33,.24],[-.66,.14],[-.90,.38]],[[0,0],[.23,-.25],[.59,-.35],[.83,-.55]],[[0,0],[.13,.38],[.45,.58]],[[-.33,.24],[-.37,.57]]];
+  for(const path of paths){const pts=path.map(([x,z])=>new T.Vector3(x,.222,z));mesh(geometry(new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.014,5)),crack,g)}
+  for(let i=0;i<9;i++){const a=i*2.399;mesh(orb,snow,g,Math.cos(a)*1.04,.18,Math.sin(a)*.83,.19,.09,.15)}
+  const reflection=mesh(ring,material('#cbe6f2',{transparent:true,opacity:.40,depthWrite:false}),g,0,.232,0,.57,.43,.48);reflection.rotation.x=Math.PI/2;
+  animated.push(t=>{reflection.material.opacity=.22+.10*Math.sin(t*.8)})
+ }
+ // Sculpted fir crown, wider low branches and narrower tips, with distinct snow caps.
+ const firProfile=[[0,0],[.48,0],[.36,.18],[.30,.45],[.18,.68],[0,.90]].map(([x,y])=>new T.Vector2(x,y));
+ const firGeo=geometry(new T.LatheGeometry(firProfile,12));
+ function snowPines(g){
+  for(const [x,z,s] of [[-.42,.06,1],[.54,-.36,.74],[.40,.55,.56]]){
+   disc(g,'#786052',x,.43*s,z,.075*s,.86*s);
+   for(let j=0;j<3;j++){const r=s*(1-j*.20),y=(.40+j*.45)*s;
+    mesh(firGeo,material('#587d83'),g,x,y,z,r,r,r);
+    mesh(firGeo,material('#e8f4f7'),g,x,y+.12*s,z,r*.84,r*.86,r*.84)
+   }
+   mesh(orb,material('#f1f7f8'),g,x,.10,z,.34*s,.12,.28*s);
+  }
+  const points=geometry(new T.BufferGeometry());const a=new Float32Array(24*3);points.setAttribute('position',new T.BufferAttribute(a,3));const pm=new T.PointsMaterial({color:'#eefbff',size:.055,transparent:true,opacity:.78,depthWrite:false});mats.add(pm);const flurries=new T.Points(points,pm);flurries.frustumCulled=false;g.add(flurries);
+  animated.push(t=>{for(let i=0;i<24;i++){const angle=i*2.399+t*.14,r=.8+.19*Math.sin(i*3);a[i*3]=Math.cos(angle)*r;a[i*3+1]=.15+2.55*(1-(t*.22+i*.137)%1);a[i*3+2]=Math.sin(angle)*r}points.attributes.position.needsUpdate=true});
+ }
+ function fountain(g){
+  disc(g,'#aa9384',0,.10,0,1.20,.20);
+  disc(g,'#d8c2a4',0,.24,0,1.03,.13);
+  disc(g,'#78b9c2',0,.33,0,.88,.065);
+  disc(g,'#e2caaa',0,.48,0,.26,.32);
+  const bowl=geometry(new T.LatheGeometry([[0,.0],[.18,.0],[.39,.13],[.48,.23],[.40,.25],[.30,.18],[0,.12]].map(([x,y])=>new T.Vector2(x,y)),24));
+  mesh(bowl,material('#dfc9a6'),g,0,.64,0);
+  const lip=mesh(ring,material('#c39c63',{metalness:.2}),g,0,.89,0,.46,.46,.46);lip.rotation.x=Math.PI/2;
+  crystal(g,'#f3d79a',0,1.10,0,.15,.22,.15);
+  const jets=geometry(new T.BufferGeometry()),positions=new Float32Array(48*3);jets.setAttribute('position',new T.BufferAttribute(positions,3));const dropsMat=new T.PointsMaterial({color:'#c8f3ee',size:.048,transparent:true,opacity:.86,depthWrite:false});mats.add(dropsMat);const drops=new T.Points(jets,dropsMat);drops.frustumCulled=false;g.add(drops);
+  animated.push(t=>{for(let i=0;i<48;i++){const u=(i%8/8+t*.75)%1,angle=Math.floor(i/8)*Math.PI/3;const r=.14+.64*u;positions[i*3]=Math.cos(angle)*r;positions[i*3+1]=.90+.45*Math.sin(Math.PI*u)-.56*u;positions[i*3+2]=Math.sin(angle)*r}jets.attributes.position.needsUpdate=true})
+ }
+ function royalPavilion(g){
+  // Small open arcade, pitched roof and a suspended royal banner.
+  box(g,'#a89691',0,.12,0,1.78,.24,1.48);
+  box(g,'#e5d5c1',0,.27,0,1.66,.12,1.35);
+  for(const x of [-.62,.62])for(const z of [-.45,.45]){disc(g,'#e6d1ba',x,.94,z,.10,1.24);disc(g,'#c8a36d',x,.37,z,.15,.12);disc(g,'#c8a36d',x,1.50,z,.15,.12)}
+  for(const z of [-.45,.45]){
+   const arch=mesh(ring,material('#dbc19b'),g,0,1.28,z,.61,.35,.61);arch.scale.z=.14;
+  }
+  const roof=new T.Shape();roof.moveTo(-.94,0);roof.lineTo(0,.62);roof.lineTo(.94,0);roof.closePath();
+  const rg=geometry(new T.ExtrudeGeometry(roof,{depth:1.18,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.035,bevelThickness:.035}));mesh(rg,material('#785d96'),g,0,1.55,-.59);
+  box(g,'#ccab73',0,1.55,-.64,1.95,.07,.07);
+  const cloth=geometry(new T.PlaneGeometry(.48,.60,8,8));const attr=cloth.attributes.position,base=Float32Array.from(attr.array);mesh(cloth,material('#895b9c',{side:T.DoubleSide}),g,0,1.15,-.54);
+  animated.push(t=>{for(let i=0;i<attr.count;i++){const u=.5-base[i*3+1]/.60;attr.setZ(i,.045*u*Math.sin(base[i*3]*9+t*2))}attr.needsUpdate=true;cloth.computeVertexNormals()})
+ }
+ const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion};
  const builders=[harbor,grove,glacier,royal,volcano,temple];
  for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
@@ -202,5 +269,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-02',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-03',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
