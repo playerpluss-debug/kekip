@@ -1,13 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 45,
+  "iteration": 46,
   "scope": [
-    "server-validated 3D outfit broadcast and independent revision",
-    "real socket party isolation and live account wardrobe update",
-    "actual Gece and Gölge remote model mounting",
-    "same revision no reload and remote actor cleanup",
-    "preserve two-remote native actor budget",
-    "prices and sale gates unchanged"
+    "remote wardrobe socket test dependency installed in CI only",
+    "real transport and remote Gece/Gölge model mounting",
+    "revision-based reload and cleanup",
+    "saved local and remote hair motion connected to animation frame",
+    "existing actor budget and sale lock preserved"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
