@@ -13,7 +13,7 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 | 1 | Ana harita: altı bölge | **Başlandı.** Birleşik arazi, özgün yer işaretleri; sahil, orman, buz, krallık, volkan, tapınak ayrı görsel denetim. Yol ve kamera güvenliği. |
 | 2 | Çevre ve atmosfer | **Başlandı.** Su, lav, bayrak, rüzgâr, kar, ışık, portal; düşük maliyetli animasyon ve bölge geçişleri. |
 | 3 | Karakter, zar, taç ve eşya | **Başlandı.** Giriş, gerçek kombinler, zar, satın alma ve eşya efektlerinin görsel kontrolü. |
-| 4 | Lobi, arayüz, sekiz salon | Masaüstü/mobil okunabilirlik, 8 karakter, sohbet ve salonların özgün görsel revizyonu. |
+| 4 | Lobi, arayüz, sekiz salon | **Başlandı.** Masaüstü/mobil okunabilirlik, 8 karakter, sohbet ve salonların özgün görsel revizyonu. |
 | 5 | Ses | Bölgesel ambiyans, oyun ve eşya efektleri; müzik/ortam/efekt ayarı, dinleme kabulü. |
 | 6 | Final Kaosu ve tören | Podyum, kazanan, unvanlar, taçlar, sonuç ve rövanş; görsel/işitsel kabul. |
 | 7 | Nihai bütünleşik kabul | Oyun Merkezi giriş/dönüş, gerçek 2–8 oyuncu, 5/10/15 tur, cihaz, performans, lisans, manuel yayın kontrol listesi. |
@@ -33,6 +33,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 **Paket 29 — Taç ve eşya görsel dili:** Paket 28 birim/geometri adımı başarılı, canlı tarayıcı sonucu son kontrolde sürüyor. Taç modeli açık altın çember, yükseltilmiş uçlar ve üç mücevher ile yeniden modellendi. On eşyanın sunucudan gelen itemCue değerine göre farklı renk ve hareketli efektler, taç satın alma, portal ve sandık efektleri eklendi. Başlangıç ve yinelenen snapshot eski efekti tetiklemez; azaltılmış hareket tercihinde parçacık gösterilmez. Eşya etkisi görsel amaçlıdır; oyuncu ekonomisine veya sürelerine müdahale etmez. Yeni birim ve tarayıcı doğrulaması bekliyor. Harita/atmosfer görsel kabulü açık; City/KC değişmedi, deploy yok.
 
 **Paket 30 — Zar sunumu ve açılış:** Paket 29 release QA ve geometri/birim adımı başarılı; canlı tarayıcı sonucu son kontrolde bekleniyor. Mor zarların yüzlerine ince kabartmalı çerçeve, gerçek döndürülmüş hacme göre zemin teması ve çarpışmada kısa ışık halkası eklendi. Azaltılmış hareket tercihinde zar dönüşü/sıçraması ve sonuç rozetinin hareketi azaltılır. Sunucunun 2250 ms animasyon süresi, değerleri ve çift zar desteği korunur. Açılış başlığı Taç Yarışı olarak düzeltildi; ilk ekonomi snapshot'ındaki eski ses/bildirim olayları tekrar oynatılmaz. Altı zar yüzü ve iki hareket tercihi için hedefli test eklendi, yeni test sonucu bekleniyor. Görsel kabul açık; City ve ekonomi değişmedi; deploy yok.
+
+**Paket 31 — Birleşik lobi, maç arayüzü ve salon tasarımı:** Tek kapsamlı arayüz paketi. Lobiye maç modu özeti, hazır oyuncu göstergesi ve koltuk durumları eklendi; hazır/çevrimiçi değişikliklerinde aynı karakter portresi korunur, yalnızca görünüm değişirse yeniden oluşturulur. Taç panelinde hedef, eşya ve olaylar ayrıştırıldı; mobil dokunma alanları ve sıralama iyileştirildi. Sekiz salon için bölgeye özgü ortak renk, panel, buton ve joystick görsel sistemi; gerçek salon geometrisi, kontrol davranışı ve renk testinin oyun renkleri korunur. Mevcut canlı testte portre sürekliliği ve hazır sayısı, sekiz salon görsel testinde yeni CSS doğrulanacak. Paket 30 denetimi kontrol anında sürüyordu; balance ve ice başarılı. Yeni görsel kabul ve gerçek cihaz kontrolü açık. City/KC, sunucu kuralları değişmedi; deploy yok.
 
 ## Aşama takibi
 

@@ -8,3 +8,13 @@ button:enabled{transition:transform .16s,filter .16s}
 button:enabled:active{transform:scale(.97)}
 @keyframes lobby-enter{from{opacity:0;transform:translateY(9px)}}
 }
+
+/* Crown lobby: compact invitation and stable eight-seat portrait cards. */
+.lobby-heading{padding:13px 0 4px}.lobby-emblem{display:inline-grid;place-items:center;width:48px;height:48px;border:1px solid #e5bd7777;border-radius:16px;background:radial-gradient(circle,#725296,#3b2655);color:#ffe2a1;font-size:31px;box-shadow:0 4px 20px #1a102b60}
+.lobby-heading h1{font-size:clamp(28px,5vw,45px);letter-spacing:.035em}.lobby-heading p{font-weight:800;letter-spacing:.13em;color:#f2d7a3}.lobby-heading p span{font-weight:500;letter-spacing:0;color:#cbb9e0}
+.entry-kicker{display:block;font-size:10px;letter-spacing:.14em;color:#efd09b;font-weight:800;margin-bottom:8px}.entry-description{font-size:13px;min-height:40px;margin:0 0 10px}.mode-info{font-size:12px;padding:10px;background:#1d142d;border-radius:9px;color:#f2d49d}
+.room-progress{margin-top:14px;display:grid;gap:6px}.room-progress>div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#d5c2e7}.room-progress strong{color:#f2d49b}.room-progress progress{width:100%;height:6px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:#1c142b}.room-progress progress::-webkit-progress-bar{background:#1c142b}.room-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#b087e4,#efcc83);border-radius:99px}.room-progress progress::-moz-progress-bar{background:#c8a2df}
+.seat.self{box-shadow:inset 0 0 0 1px #ead0a777}.seat-portrait{background:radial-gradient(ellipse at 50% 88%,#b57be14d,transparent 62%),linear-gradient(165deg,#392650,#21162f)}.seat.empty .seat-portrait{background:radial-gradient(ellipse at 50% 70%,#5e476a40,transparent)}
+.seat .seat-state{display:inline-block;padding:3px 7px;margin-top:5px;font-size:10px;font-weight:750;border-radius:5px;background:#3b2b4e;color:#ddc9ef}.seat .seat-state[data-state=ready]{background:#254d3c;color:#a6e9bb}.seat .seat-state[data-state=offline]{background:#55333f;color:#ffd3d9}.seat .seat-state[data-state=empty]{background:transparent;color:#bfa9d0}
+@media(max-width:650px){.lobby-heading{padding:4px 0}.lobby-emblem{width:34px;height:34px;font-size:23px;border-radius:10px}.lobby-heading h1{font-size:26px}.players{grid-template-columns:repeat(4,minmax(0,1fr))}.seat .seat-state{font-size:9px;padding:2px 3px}.seat>span:not(.seat-state){display:block;min-height:24px}.entry-description{min-height:0}.room-progress{margin-top:10px}}
+@media(max-width:360px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}}

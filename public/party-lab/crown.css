@@ -34,3 +34,12 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 .race-link nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .race-link a{color:#ffdc93;padding:10px}
 .race-link button[hidden]{display:none}
+
+/* Crown economy: distinguish target, inventory and event without consuming map area. */
+.race-targets button{border-color:#dcb67880!important;color:#ffe4a5!important;background:#4c3656!important}
+.race-event{padding:9px 10px;border-left:3px solid #e4bc81;background:#60416c44;border-radius:7px;color:#ffe3b1;font-size:12px;overflow-wrap:anywhere}
+.race-section{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#d8b8ed;margin-top:3px}
+.race-item{display:grid;grid-template-columns:1fr;gap:5px;padding:7px;border:1px solid #9f81bb44;border-radius:11px;background:#241932}
+.race-item small{font-size:11px;line-height:1.4;padding:0 3px}.race-item button{text-align:left}.race-item select{width:100%}
+.race-rank{padding:7px 8px;border-radius:7px;background:#ffffff0a;margin:3px 0;font-size:12px;overflow-wrap:anywhere}.race-rank.self{border-left:2px solid #edc58c;background:#dfbc8020}
+@media(max-width:650px),(max-aspect-ratio:17/20){#economy-panel.race button,#economy-panel.race select{min-height:42px}#economy-panel.race .eco-collapse{min-height:38px}.race-item{padding:5px}}

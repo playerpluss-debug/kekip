@@ -1,0 +1,24 @@
+
+/* Shared visual system for the eight halls; gameplay colors and geometry stay intact. */
+#reflex-panel{--hall:#ffbca7;--hall-ink:#43243a;--hall-bg:#291a32}
+#color-panel{--hall:#9ddcd1;--hall-ink:#193f3b;--hall-bg:#1d2b3d}
+#length-panel{--hall:#9ad5f5;--hall-ink:#17364b;--hall-bg:#1d293e}
+#timing-panel{--hall:#f1d195;--hall-ink:#3d2a20;--hall-bg:#33243a}
+#luck-panel{--hall:#f0acd2;--hall-ink:#4b273d;--hall-bg:#321f3e}
+#glass-panel{--hall:#9adbea;--hall-ink:#17384b;--hall-bg:#1b2b49}
+#balance-panel{--hall:#eac291;--hall-ink:#443021;--hall-bg:#30233e}
+#ice-panel{--hall:#b2e6f7;--hall-ink:#173b4d;--hall-bg:#19334a}
+:is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel),#reflex-panel .reflex-info{border-color:color-mix(in srgb,var(--hall) 50%,transparent);background:linear-gradient(150deg,var(--hall-bg),#151122f7);box-shadow:0 12px 32px #0a071a70;border-radius:17px;scrollbar-width:thin;overscroll-behavior:contain}
+:is(#reflex-panel,#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel) h2{color:var(--hall);font-weight:850;letter-spacing:.045em;line-height:1.2}
+:is(#reflex-panel,#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel) button:focus-visible{outline:3px solid var(--hall);outline-offset:2px}
+:is(#glass-panel,#balance-panel,#ice-panel) .glass-actions button:enabled,#luck-panel .luck-action:enabled,#reflex-panel #reflex-press:enabled{background:var(--hall);color:var(--hall-ink);border-color:var(--hall);box-shadow:0 3px 0 #11101e80;font-weight:850}
+:is(#glass-panel,#balance-panel,#ice-panel) .glass-stick,.luck-stick{border-color:var(--hall);background:radial-gradient(circle,#ffffff12,#151423)}
+:is(#glass-panel,#balance-panel,#ice-panel) .glass-stick i,.luck-stick i{background:var(--hall);border:1px solid #ffffff88}
+:is(#glass-panel,#balance-panel,#ice-panel) .glass-run[aria-pressed=true]{background:#ffd28c;color:#342519}
+.live-arena [id$="-panel"]:not([hidden]){animation:hall-fade .18s ease-out}
+@keyframes hall-fade{from{opacity:.55}to{opacity:1}}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ :is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel),#reflex-panel .reflex-info{border-radius:13px}
+ :is(#glass-panel,#balance-panel,#ice-panel) .glass-actions button,#luck-panel .luck-action{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.live-arena [id$="-panel"]:not([hidden]){animation:none}}

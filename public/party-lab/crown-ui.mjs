@@ -53,17 +53,17 @@ export function crownUI({host,send,nodes,focus}){
   }
   const final=s.phase==='finished';
   const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?'＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
-  toggle.className='eco-collapse';
+  toggle.className='eco-collapse';toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){
    el('strong','♛ Krallığın Hükümdarı');
    el('strong',s.standings.filter(x=>x.rank===1).map(who).join(' & '));
    for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text).href=url;
   }else{
-   const row=el('div','');row.className='race-row';
+   const row=el('div','');row.className='race-row race-targets';
    for(const n of e.crowns)button('♛ #'+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),false,row);
    clock=el('small','',row);
-   if(e.event){const msg=el('span',e.event);if(last!==e.serial&&!matchMedia('(prefers-reduced-motion:reduce)').matches)msg.animate([{transform:'translateY(7px)',opacity:.3},{}],{duration:360});last=e.serial}
+   if(e.event){const msg=el('span',e.event);msg.className='race-event';if(last!==e.serial&&!matchMedia('(prefers-reduced-motion:reduce)').matches)msg.animate([{transform:'translateY(7px)',opacity:.3},{}],{duration:360});last=e.serial}
    if(e.traps.length)el('small','Tuzaklar · '+e.traps.map(x=>'#'+x.node).join(' '));
    if(s.motion)rolling={node:el('strong','Zar dönüyor…'),at:received+s.motion.moveAt-700-s.serverTime,text:'Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım'};
    if(mine&&s.phase==='await-roll'){
@@ -71,8 +71,9 @@ export function crownUI({host,send,nodes,focus}){
     const fork=e.forks.map(n=>[n,(n-node+44)%44]).sort((a,b)=>a[1]-b[1]).find(([,dist])=>dist<(p.ice?3:e.boost===0?12:e.boost===1?11:6))?.[0];
     if(fork)button('#'+fork+' · '+(e.fast?'Kestirme ✓':'Ana yol ✓')+' ⇄',()=>act('route',{fast:!e.fast}));
     if(p.ice||p.shield||p.charm)el('small',[p.ice?'❄ En çok 3':'',p.shield?'⬡ Kalkan':'',p.charm?'✧ Tılsım':''].join(' '));
+    if(!e.used&&p.items.length){const label=el('strong','Eşyaların · '+p.items.length+'/3');label.className='race-section';}
     if(!e.used)for(const id of new Set(p.items)){
-     const item=e.catalog[id],row=el('div','');row.className='race-row';
+     const item=e.catalog[id],row=el('div','');row.className='race-row race-item';
      let choose;
      if([2,3,5,8].includes(id)){
       choose=el('select','',row);choose.setAttribute('aria-label','Hedef');
@@ -83,7 +84,7 @@ export function crownUI({host,send,nodes,focus}){
       choose.onchange=()=>{const value=Number(choose.value);if(targets.includes(value))selectedTargets.set(id,value);};
      }
      decorateItem(button(item.name,()=>act('use',{item:id,[id===8?'offset':'toSlot']:Number(choose?.value)}),false,row),item);
-     el('small',item.info);
+     el('small',item.info,row);
     }
    }
    if(pendingFork){
@@ -116,7 +117,7 @@ export function crownUI({host,send,nodes,focus}){
   }
   const list=details('ranking',final);if(final)list.open=true;el('summary','Sıralama',list);
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
-   el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet',list);
+   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet',list);rank.className='race-rank'+(q.slot===s.you?' self':'');
    if(q.titles?.length)el('small',q.titles.join(' · '),list);
   }
   if(!final){
