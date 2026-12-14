@@ -358,6 +358,7 @@ async function registrationAction(db,req,action,b){
 // Admin-only management. No password hashes, session tokens or career secrets are returned.
 async function adminAction(db,req,action,b,options){
  const actor=await requireAdmin(req,b,db);
+ if(action==='admin-fashion-catalog')return require('./city-fashion-admin').snapshot();
  if(action==='admin-system-status'){
   const start=Date.now();
   // Count only current valid sessions; respect users' hidden presence preference.
