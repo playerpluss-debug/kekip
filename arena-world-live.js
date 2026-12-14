@@ -21,7 +21,7 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
  const ns=io.of('/arena-world-lobby'),connections=new Map(),matches=new Map();let nodes=null,closed=false,loading=null,pending=0,sweeping=false;
  const readyNodes=()=>loading??=(Promise.resolve().then(loadNodes).then(n=>{nodes=n;return n}).catch(e=>{loading=null;throw e}));
  const fail=error=>({ok:false,error});
- const lobby=createArenaLobby({now,onStart:({code,maxRounds,seats})=>{
+ const lobby=createArenaLobby({now,inLobby:id=>connections.has(id),onStart:({code,maxRounds,seats})=>{
   if(!nodes||closed||isDraining())throw Error('Not available');
   const match=createBoardMatch({players:seats,nodes,economyEnabled:true,crownRace:true,maxRounds,now,offlineTurnMs:45000});
   for(const p of seats)match.setOnline(p.id,false);

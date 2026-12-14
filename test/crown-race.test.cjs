@@ -105,3 +105,35 @@ test('all tied champions have an elevated podium position and no nameplate over 
  assert.equal(pawns[0].position.y,pawns[1].position.y);assert.notEqual(pawns[0].position.x,pawns[1].position.x);
  assert.ok(pawns.every(p=>!p.userData.label.visible));stage.dispose()
 });
+test('A missing host cannot lock a rematch and old board seats survive until rematch',()=>{
+ const {createArenaLobby}=require('../arena-world-lobby');
+ let t=0,phase='playing',closed=0;
+ const online=new Set(['b','c']);
+ const l=createArenaLobby({now:()=>t,inLobby:id=>online.has(id),onStart:()=>({phaseInfo:()=>({phase})}),onClose:()=>closed++});
+ const account=id=>({id,username:id});
+ const code=l.create(account('a'),5).room.code;
+ for(const id of ['b','c'])l.join(account(id),code);
+ for(const id of ['a','b','c'])l.ready(id,true,'gece');
+ assert.ok(l.start('a').ok);l.disconnect('a');t+=120000;l.sweep();
+ assert.equal(l.state('b').hostSlot,0);
+ phase='finished';l.sweep();t+=89999;l.sweep();
+ assert.equal(l.rematch('b',id=>online.has(id)).error,'HOST_ONLY');
+ t++;l.sweep();assert.equal(l.state('b').hostSlot,1);
+ assert.equal(l.authorize('a',code).slot,0);
+ assert.ok(l.rematch('b',id=>online.has(id)).ok);assert.equal(closed,1);
+ assert.equal(l.authorize('a',code),null);
+ t+=89999;l.sweep();assert.equal(l.state('b').players.length,3);
+ t++;l.sweep();assert.equal(l.state('a'),null);
+ for(const id of ['b','c'])l.ready(id,true,'golge');
+ phase='playing';assert.ok(l.start('b').ok);
+ assert.equal(l.authorize('c',code).slot,2)
+});
+test('Rejoining during the grace period keeps the seat and cancels expiry',()=>{
+ const {createArenaLobby}=require('../arena-world-lobby');let t=0;
+ const l=createArenaLobby({now:()=>t}),a={id:'a',username:'A'};
+ const code=l.create(a).room.code;l.join({id:'b',username:'B'},code);
+ l.ready('a',true,'gece');l.disconnect('a');t=89000;l.reconnect(a);t=100000;l.sweep();
+ assert.equal(l.state('a').hostSlot,0);assert.equal(l.state('a').players[0].ready,false);
+ l.disconnect('a');t+=90000;l.sweep();assert.equal(l.state('b').hostSlot,1);
+ assert.equal(l.join(a,code).room.you,0);assert.equal(l.state('a').hostSlot,1)
+});
