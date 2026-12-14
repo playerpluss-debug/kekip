@@ -1,15 +1,15 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 46,
+  "iteration": 47,
   "scope": [
-    "remote wardrobe socket test dependency installed in CI only",
-    "real transport and remote Gece/Gölge model mounting",
-    "revision-based reload and cleanup",
-    "saved local and remote hair motion connected to animation frame",
-    "existing actor budget and sale lock preserved"
+    "remote wardrobe transport and actual remote model checks passed",
+    "bake actual 38 product thumbnails using shop turntable",
+    "one isolated actor per character, reused across products",
+    "category-oriented crop and price approval manifest",
+    "no runtime price or sales changes"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
-  "reviewMode": "remote-wardrobe",
+  "reviewMode": "fashion-thumbnails",
   "thirdStyleVisualApproval": true
 }
