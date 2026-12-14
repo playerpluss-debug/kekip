@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'arena-world-color.js'
+      - 'public/party-lab/arena-world-hall-camera.mjs'
       - 'public/party-lab/arena-world-color.mjs'
       - 'test/arena-world-color.test.mjs'
       - 'scripts/arena-world-color-browser.cjs'
