@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',route=>route.fulfill({status:302,headers:{location:origin+'/__three/build/three.module.js','access-control-allow-origin':'*'}}));
   await page.route(origin+'/party-lab/shop-review.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.170.0"}}</script></head><body></body></html>'}));
   await page.goto(origin+'/party-lab/shop-review.html');
-  await page.evaluate(async()=>{const m=await import('./city-kekip-shop-ui.mjs?v=21-sets');window.qa={ch:'gece',buys:0};window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.ch,request:async()=>({balance:500}),requestOwnership:async ch=>({character:ch,username:'qa',catalog:[],owned:[],balance:500,saleEnabled:false}),requestFashionBuy:async()=>{window.qa.buys++;throw Error('Set must not purchase');}});window.qa.shop.open('sets');});
+  await page.evaluate(async()=>{const m=await import('./city-kekip-shop-ui.mjs?v=22-set-label');window.qa={ch:'gece',buys:0};window.qa.shop=m.createKekipShopUI({getCharacter:()=>window.qa.ch,request:async()=>({balance:500}),requestOwnership:async ch=>({character:ch,username:'qa',catalog:[],owned:[],balance:500,saleEnabled:false}),requestFashionBuy:async()=>{window.qa.buys++;throw Error('Set must not purchase');}});window.qa.shop.open('sets');});
   const dialog=page.locator('#kekipFashionShop'),buy=dialog.locator('.kf-buy');
   for(const [ch,sets] of [['gece',['moonlight','neon']],['golge',['guardian','street']]]){
    if(ch==='golge')await page.evaluate(()=>{window.qa.shop.close();window.qa.ch='golge';window.qa.shop.open('sets');});
@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(key=>document.querySelector('#kekipFashionShop canvas')?.dataset.productReady===key,key,{timeout:90000});
     assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-set.png')});frames.push(id);
     await dialog.locator('canvas').press('ArrowRight');
-    if(id!=='street'){await dialog.getByRole('button',{name:'Toka ile incele'}).click();await page.waitForFunction(key=>document.querySelector('#kekipFashionShop canvas')?.dataset.productReady===key,key,{timeout:90000});assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-clip.png')});}
+    if(id!=='street'){await dialog.getByRole('button',{name:'Toka ile incele'}).click();await page.waitForFunction(key=>{const c=document.querySelector('#kekipFashionShop canvas');return c?.dataset.productReady===key&&c.dataset.setVariant==='clip';},key,{timeout:90000});assert.equal(await buy.isDisabled(),true);await dialog.screenshot({path:path.join(out,id+'-clip.png')});}
    }
   }
   assert.equal(await page.evaluate(()=>window.qa.buys),0);assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);
