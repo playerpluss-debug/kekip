@@ -31,6 +31,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const rim=new T.DirectionalLight(0xc7afff,1.10);rim.position.set(1.8,3.5,-4);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap(),posedYaw=new WeakMap();let disposed=false,active=null;
+ const remoteLooks=new Map();
  const pending=new Map(),failed=new Set(),walkingClips=new Map(),walkingFailed=new Set(),geceWalks=new Map();
  function frameUpdate(rig,frame,last){const elapsed=Number.isFinite(last)?Math.max(0,Math.min(.1,frame.faceTime-last)):frame.dt;rig.update({...frame,dt:elapsed});rig.lastAnimationTime=frame.faceTime;}
  let generation=0;
@@ -52,6 +53,16 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   if(id==='local'&&typeof localClothingFactory==='function'&&alive()){
    try{rig.cityClothing=await localClothingFactory(rig,{signal:job.controller.signal});}catch(error){if(alive()){stats.clothingError=String(error);console.warn('Optional city clothing unavailable',error);}}
+  }
+  if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
+   try{
+    const {createHomeLook}=await import('./home-wardrobe.mjs?v=11');
+    if(!alive())return false;
+    const control=await createHomeLook(T,rig,{look:remoteLooks.get(id).look});
+    if(!alive()){control.dispose();return false;}
+    rig.cityClothing=control;
+    stats.remoteLookMounts=(stats.remoteLookMounts||0)+1;
+   }catch(error){if(alive()){stats.remoteLookError=String(error);console.warn('Remote city outfit unavailable',error);}}
   }
   if(id==='local'&&typeof localFaceFactory==='function'&&alive()){
    try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}
@@ -142,7 +153,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   geceWalks.get(id)?.dispose();geceWalks.delete(id);walkingClips.get(id)?.dispose();walkingClips.delete(id);walkingFailed.delete(id);
   const rig=actors.get(id);if(!rig)return;disposeRig(rig);actors.delete(id);rasters.delete(id);
  }
- function remove(id){cancelLoad(id);releaseRig(id);}
+ function remove(id){cancelLoad(id);releaseRig(id);remoteLooks.delete(id);}
  function disposeParked(record){if(!record)return;record.walk?.dispose();disposeRig(record.rig);}
  // A restored browser history entry can contain a stale account outfit.
  function invalidateLocalLook(){if(disposed)return;remove('local');disposeParked(parkedLocal);parkedLocal=null;}
@@ -331,7 +342,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getRunningProfile(id='local',character=null){const actor=actors.get(id);return actor&&(!character||actor.character===character)?actor.runner?.profile??null:null;}
  function getWalkingProfile(id='local',character=null){const actor=actors.get(id);if(character&&actor?.character!==character)return null;if(actor?.golgeGLB)return actor.walkingProfile;const walk=geceWalks.get(id);if(walk)return walk.profile;const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
- function prepareRemote(id,character='gece'){if(disposed)return false;character=character==='golge'?'golge':'gece';let rig=actors.get(id);if(rig&&rig.character!==character){remove(id);rig=null;}if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
+ function prepareRemote(id,character='gece',look=null,revision=0){if(disposed||id==='local')return false;character=character==='golge'?'golge':'gece';const key=character+':'+(Number.isSafeInteger(revision)?revision:0)+':'+JSON.stringify(look??null);let rig=actors.get(id);if((rig&&rig.character!==character)||(remoteLooks.has(id)&&remoteLooks.get(id).key!==key)){remove(id);rig=null;}remoteLooks.set(id,{key,look:look??null});if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
