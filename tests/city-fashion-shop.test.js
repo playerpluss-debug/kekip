@@ -36,7 +36,7 @@ test('production catalog contains all 38 products and no purchasable entries',as
  assert.equal(result.saleEnabled,false);assert.deepEqual(result.owned,[item.id]);assert.equal(result.catalog.length,17);
 });
 test('even with gate enabled, unapproved, unpriced or unsupported hair cannot be sold',()=>{
- for(const p of [{...item,priceKC:null},{...item,priceKC:0},{...item,visualApproved:false},{...item,saleEnabled:false},{...item,character:'gece'}])assert.equal(shop.canSell(p,true),false);
+ for(const p of [{...item,priceKC:null},{...item,priceKC:0},{...item,visualApproved:false},{...item,saleEnabled:false},{...item,character:'gece'},{...item,style:'unknown'},{...item,id:'avatar.golge.hair.unknown',style:'unknown'}])assert.equal(shop.canSell(p,true),false);
  assert.equal(shop.canSell(item,false),false);
 });
 test('rejects closed sales, changed account, price, character, unknown item and missing reauthorization before transaction',async()=>{
@@ -96,5 +96,23 @@ test('account wardrobe headwear normalization agrees with preview for every supp
    assert.deepEqual(clean.items,reconcileHeadwear(look.items,style).look);
    assert.deepEqual(clean.hair,look.hair);
   }
+ }
+});
+
+// Only synthetic offers: production catalog remains locked for every product.
+test('each supported hairstyle can be purchased and saved only after a future explicit sale approval',async()=>{
+ const wardrobe=require('../home-wardrobe');const hair=(await shop.catalog()).filter(p=>p.slot==='hair');assert.equal(hair.length,7);
+ for(const p of hair){
+  assert.equal(shop.canSell(p,true),false);assert.equal(wardrobe.supportsHair(p.character,p.style),true);
+  const offer={...p,visualApproved:true,saleEnabled:true},fixture=fake({coins:500}),saved=new Map();
+  const db={...fixture.db,async query(sql,args=[]){if(sql.startsWith('INSERT INTO kekip_home_wardrobe')){saved.set(args[0]+':'+args[1],JSON.parse(args[2]));return {rows:[]};}if(sql.startsWith('SELECT look FROM kekip_home_wardrobe')){const look=saved.get(args[0]+':'+args[1]);return {rows:look?[{look}]:[]};}return fixture.db.query(sql,args);}};
+  const look={...wardrobe.defaults(),hair:{style:p.style,color:'silver'}},body={username:account.username,character:p.character,look},order={username:account.username,character:p.character,id:p.id,expectedPrice:p.priceKC};
+  const options={saleEnabled:true,products:[offer],reauthorize:async()=>account};
+  await assert.rejects(wardrobe.save(db,account,body),e=>e.status===403);
+  await assert.rejects(shop.buy(db,account,order,{...options,saleEnabled:false}),e=>e.status===409);
+  const purchase=await shop.buy(db,account,order,options);assert.equal(purchase.balance,500-p.priceKC);assert.deepEqual(purchase.owned,[p.id]);
+  await wardrobe.save(db,account,body);assert.deepEqual((await wardrobe.read(db,account,p.character)).look,look);
+  const other=p.character==='gece'?'golge':'gece';assert.equal((await wardrobe.read(db,account,other)).saved,false);
+  const retry=await shop.buy(db,account,order,options);assert.equal(retry.alreadyOwned,true);assert.equal(retry.balance,500-p.priceKC);
  }
 });
