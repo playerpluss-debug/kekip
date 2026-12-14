@@ -24,6 +24,8 @@ Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.
 
 **Harita paketi 3 (paket 25):** Paket 23 canlı lobi/maç, yeniden bağlanma ve sekiz salon WebGL koşusu başarılı; paket 24 geometri/birim adımı başarılı, canlı test kontrol sırasında sürüyordu. Buz Vadisi'nde katmanlı buzul, çatlaklı donmuş gölet, karlı köknarlar ve hafif kar animasyonu; Kraliyet Krallığı'nda altın korniş detayları, taş havuzlu hareketli çeşme ve mor çatılı açık kemerli köşk eklendi. Dört yeni konumun rota, ada sınırı ve diğer yapı mesafeleri hesaplandı. Yeni geometri/tarayıcı testi henüz doğrulanmadı. Klasik mod, sunucu, ekonomi, City ve oyun akışı değişmedi. Sonraki iş Volkan Diyarı ve Kayıp Tapınak. Görsel kabul açık, deploy yok.
 
+**Harita paketi 4 (paket 26):** Paket 25 Crown geometri/birim adımı başarılı; canlı koşu son kontrolde sürüyordu. Volkan Diyarı'na aşınmış krater yüzeyi, hareketli lav yatağı, koyu bazalt sütunları ve sıcak ışıklı lav kıvılcımları; Kayıp Tapınak'a taş kabartmalar, güneş sunağı, yüzen kristal ve sarmaşıklı antik kalıntılar eklendi. Altı ana yapı + on iki ikincil yer işaretinin konumları sürekli rota ile mesafe, ada sınırı ve plaza koridoruna göre hesaplanıyor. Altı bölgenin ilk detaylandırma turu tamamlandı; gerçek ekran görüntüsü ve görsel bütünlük incelemesi bitmedi. Sıradaki iş: tüm haritayı tek görsel kompozisyon olarak denetlemek ve gerekirse ölçek/yerleşim düzeltmek. Oyun kuralları, City, KA/KC ve klasik mod değişmedi; Render deploy yok.
+
 ## Aşama takibi
 
 Tamamlanma ölçüsü tüm kabul koşullarını geçen aşama sayısıdır. 13 aşamanın 2'si doğrulandı (%15,4). Kısmi çalışmalar bu orana dahil edilmedi.

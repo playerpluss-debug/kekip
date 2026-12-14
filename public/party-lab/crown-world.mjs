@@ -34,7 +34,7 @@ export function planCrownLandscape(nodes){
   if(!item)throw Error('No safe landscape footprint for '+zones[k]);
  }
  // Secondary landmarks share the same reserved corridor and plaza checks.
- for(const [k,id,kind] of [[0,4,'harbor-market'],[0,6,'coastal-palms'],[1,10,'mushroom-garden'],[1,14,'forest-canopy'],[2,17,'frozen-pool'],[2,21,'snow-pines'],[3,25,'royal-fountain'],[3,28,'royal-pavilion']]){
+ for(const [k,id,kind] of [[0,4,'harbor-market'],[0,6,'coastal-palms'],[1,10,'mushroom-garden'],[1,14,'forest-canopy'],[2,17,'frozen-pool'],[2,21,'snow-pines'],[3,25,'royal-fountain'],[3,28,'royal-pavilion'],[4,31,'lava-channel'],[4,34,'basalt-spires'],[5,39,'sun-altar'],[5,43,'overgrown-ruins']]){
   reserve(k,1.35,id,kind,details)||reserve(k,1.0,id,kind,details);
  }
  return {footprints,details,samples};
@@ -146,7 +146,11 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  function volcano(g){
   const profile=[[0,0],[1.74,0],[1.86,.19],[1.32,.67],[1.08,1.02],[.75,1.72],[.53,2.25],[.38,2.13],[.32,1.84],[0,1.83]].map(([x,y])=>new T.Vector2(x,y));
-  const geo=geometry(new T.LatheGeometry(profile,32));mesh(geo,material('#5b4149'),g);
+  // Uneven eroded crater instead of an axially perfect cone.
+  const geo=geometry(new T.LatheGeometry(profile,32)),vertices=geo.attributes.position;
+  for(let i=0;i<vertices.count;i++){const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i),a=Math.atan2(z,x),r=1+.075*Math.sin(a*5)+.045*Math.cos(a*3+y*2);vertices.setXYZ(i,x*r,y+.065*Math.sin(a*7)*Math.min(1,y),z*r)}
+  vertices.needsUpdate=true;geo.computeVertexNormals();mesh(geo,material('#5b4149'),g);
+  for(const [x,z,s] of [[-1.06,.68,.50],[.86,-.76,.45],[-.82,-.85,.35]])mesh(rock,material('#76545a'),g,x,.20,z,s,s*.62,s*.75);
   const magma=disc(g,'#fa733a',0,1.87,0,.32,.05);magma.material=material('#f78645',{emissive:'#e74f20',emissiveIntensity:.8});
   const pts=[new T.Vector3(.45,1.81,.32),new T.Vector3(.7,1.22,.51),new T.Vector3(1.05,.68,.62),new T.Vector3(1.65,.12,.63)];
   const flow=mesh(geometry(new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,.11,7)),magma.material,g);
@@ -159,6 +163,9 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    const x=side*1.05;disc(g,'#aab6a0',x,1.25,z,.16,1.7);box(g,'#c4c2a7',x,.46,z,.46,.18,.46);box(g,'#c1c2aa',x,2.13,z,.43,.22,.43);
   }
   box(g,'#84957d',0,2.32,-.62,2.72,.31,.50);
+  box(g,'#b7b7a0',0,2.52,-.62,2.45,.13,.45);
+  for(const x of [-.86,0,.86]){const relief=crystal(g,'#b8c5a8',x,2.34,-.345,.10,.13,.035);relief.rotation.z=Math.PI/4}
+  for(const side of [-1,1])for(let i=0;i<3;i++)mesh(orb,material('#66866c'),g,side*(1.13+.12*Math.sin(i)),.38+.18*i,-.65+.14*i,.13,.18,.15);
   const portal=mesh(ring,material('#73c6ae',{emissive:'#3c9f8f',emissiveIntensity:.56}),g,0,1.37,0,.64,.78,.64);
   const stone=crystal(g,'#8ce0c8',0,1.3,0,.22,.48,.22);
   animated.push(t=>{stone.rotation.y=t*.6;stone.position.y=1.3+.1*Math.sin(t*2);portal.rotation.z=t*.12})
@@ -255,7 +262,52 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   const cloth=geometry(new T.PlaneGeometry(.48,.60,8,8));const attr=cloth.attributes.position,base=Float32Array.from(attr.array);mesh(cloth,material('#895b9c',{side:T.DoubleSide}),g,0,1.15,-.54);
   animated.push(t=>{for(let i=0;i<attr.count;i++){const u=.5-base[i*3+1]/.60;attr.setZ(i,.045*u*Math.sin(base[i*3]*9+t*2))}attr.needsUpdate=true;cloth.computeVertexNormals()})
  }
- const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion};
+ // Flowing lava through a recessed, jagged rock channel.
+ function lavaChannel(g){
+  const curve=new T.CatmullRomCurve3([new T.Vector3(-.82,.09,-.65),new T.Vector3(-.36,.10,-.24),new T.Vector3(.20,.10,-.03),new T.Vector3(.32,.10,.40),new T.Vector3(.83,.09,.65)]);
+  const dark=material('#49353f'),magma=material('#f48a49',{emissive:'#da4322',emissiveIntensity:.85,roughness:.58});
+  mesh(geometry(new T.TubeGeometry(curve,30,.28,7)),dark,g);
+  const heat=mesh(geometry(new T.TubeGeometry(curve,30,.175,7)),magma,g);heat.position.y=.065;
+  for(let i=0;i<11;i++){const p=curve.getPoint(i/10),v=curve.getTangent(i/10);for(const side of [-1,1]){const o=mesh(rock,material(i%3?'#65505a':'#80616a'),g,p.x-side*v.z*.28,.19,p.z+side*v.x*.28,.18,.19+.06*Math.sin(i*4),.23);o.rotation.y=i*1.8}}
+  const hot=material('#ffd194',{emissive:'#ff7134',emissiveIntensity:1.0});
+  const sparks=[];for(let i=0;i<5;i++)sparks.push(mesh(gem,hot,g,0,.30,0,.032,.045,.032));
+  animated.push(t=>{magma.emissiveIntensity=.72+.13*Math.sin(t*1.8);for(let i=0;i<sparks.length;i++){const u=(i*.19+t*.23)%1,p=curve.getPoint(u);sparks[i].position.set(p.x,.30+.065*Math.sin(t*4+i),p.z)}});
+ }
+ const basaltGeo=geometry(new T.CylinderGeometry(.22,.30,1,6,1));
+ function basaltSpire(g){
+  // Hexagonal basalt columns with irregular tops, not repeated identical cones.
+  for(const [x,z,h,s] of [[-.40,.04,1.43,1],[.04,-.34,1.78,1.04],[.44,.12,1.10,.85],[-.08,.45,.79,.80],[-.58,-.42,.57,.72],[.50,-.44,.66,.78]]){
+   const pillar=mesh(basaltGeo,material(h>1.4?'#4f3f4b':'#6b535c'),g,x,h/2,z,s,h,s);pillar.rotation.y=x*2;
+   mesh(rock,material('#897078'),g,x,h-.02,z,.24*s,.10*s,.25*s);
+  }
+  for(const [x,z,s] of [[-.72,.40,.24],[.65,.55,.22],[.12,-.70,.21]])mesh(rock,material('#73585b'),g,x,.12,z,s,.13,s*.85)
+ }
+ function sunAltar(g){
+  disc(g,'#879882',0,.09,0,1.17,.18);
+  disc(g,'#b1b6a0',0,.23,0,.99,.13);
+  disc(g,'#798f80',0,.36,0,.75,.15);
+  const pedestal=geometry(new T.LatheGeometry([[0,0],[.43,0],[.40,.12],[.25,.21],[.23,.62],[.38,.72],[.38,.82],[0,.82]].map(([x,y])=>new T.Vector2(x,y)),12));
+  mesh(pedestal,material('#a9b29b'),g,0,.42,0);
+  const gold=material('#d4bf87',{metalness:.36,roughness:.47});
+  const halo=mesh(ring,gold,g,0,1.50,0,.43,.43,.43);
+  const relic=mesh(gem,material('#b6e3c6',{emissive:'#64ac91',emissiveIntensity:.54}),g,0,1.5,0,.19,.28,.19);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;const o=mesh(gem,gold,g,Math.cos(a)*.55,1.50+Math.sin(a)*.55,0,.07,.13,.06);o.rotation.z=a-Math.PI/2}
+  animated.push(t=>{relic.rotation.y=t*.45;relic.position.y=1.50+.055*Math.sin(t*1.8);halo.rotation.y=.10*Math.sin(t*.7)})
+ }
+ function overgrownRuins(g){
+  for(let i=0;i<3;i++)box(g,['#839280','#adb6a2','#9aa791'][i],0,.10+i*.10,0,1.72-i*.22,.20,1.38-i*.15);
+  for(const [x,z,h] of [[-.55,-.40,1.50],[.55,-.40,1.03],[-.55,.40,.73],[.55,.40,.42]]){
+   disc(g,'#a1aa96',x,.28+h*.5,z,.14,h);disc(g,'#bfbea5',x,.30,z,.22,.14);
+   const cap=box(g,'#8d9c86',x,.30+h,z,.39,.18,.38);cap.rotation.y=x*.26;
+  }
+  const beam=box(g,'#a4ad98',0,1.65,-.40,1.32,.24,.36);beam.rotation.z=-.33;
+  for(const [x,z] of [[-.60,-.40],[.55,.40]]){
+   const pts=[];for(let i=0;i<8;i++){const u=i/7;pts.push(new T.Vector3(x+.16*Math.sin(u*5),.28+u*1.08,z+.10*Math.cos(u*6)))}
+   mesh(geometry(new T.TubeGeometry(new T.CatmullRomCurve3(pts),16,.025,5)),material('#5a8266'),g);
+   for(let i=0;i<4;i++){const p=pts[i*2];const leaf=mesh(leafShape,material('#77a17a',{side:T.DoubleSide}),g,p.x,p.y,p.z,.26,.34,.26);leaf.rotation.y=i*2.4;leaf.rotation.x=.45}
+  }
+ }
+ const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion,'lava-channel':lavaChannel,'basalt-spires':basaltSpire,'sun-altar':sunAltar,'overgrown-ruins':overgrownRuins};
  const builders=[harbor,grove,glacier,royal,volcano,temple];
  for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
@@ -269,5 +321,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-03',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-04',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),terrainTriangles:idx.length/3,accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
