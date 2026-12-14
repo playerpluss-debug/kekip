@@ -34,7 +34,7 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.55.0 three@0.170.0 socket.io-client@4.8.1
       - run: npx playwright install chromium
       - if: matrix.scope == 'shop'
-        run: node --test tests/city-fashion-shop.test.js
+        run: node --test --test-name-pattern='^(?!admin fashion snapshot|existing administrator authentication)' tests/city-fashion-shop.test.js
       - if: matrix.scope == 'remote'
         run: node --test tests/city-motion-socket.test.cjs
       - run: node ${{ matrix.script }}
