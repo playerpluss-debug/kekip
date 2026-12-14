@@ -5,6 +5,7 @@ on:
       - .github/workflows/kekipoly-unified-release.yml
       - scripts/arena-world-browser-ready.cjs
       - scripts/arena-world-luck-browser.cjs
+      - scripts/kekipoly-halls.cjs
   workflow_dispatch:
 jobs:
   browser:

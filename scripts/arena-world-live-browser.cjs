@@ -39,7 +39,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    assert.equal(await page.evaluate(()=>window.arenaWorldAudit.network.economy.race),true);
    if(slot===1){
     const bounds=await b.locator('#economy-panel').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y+bounds.height<=844);
-    await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');await b.locator('.eco-collapse').click();
+    assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'false');await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');
     await Promise.all([b.screenshot({path:'arena-world-live-qa/mobile-stop.png'}),a.screenshot({path:'arena-world-live-qa/desktop-board.png'})]);
    }
    await page.locator('#roll-dice').click();

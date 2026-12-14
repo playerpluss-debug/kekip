@@ -21,7 +21,8 @@ function decorateItem(button,item){
  path.setAttribute('d',itemArt[item.id]);svg.append(path);button.prepend(svg);
 }
 export function crownUI({host,send,nodes,focus}){
- let prev='',collapsed=matchMedia('(max-width:650px)').matches,last,deadline,clock,busy=false;
+ const compact=()=>matchMedia('(max-width:650px), (max-aspect-ratio:17/20)').matches;
+ let prev='',collapsed=compact(),last,deadline,clock,busy=false;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
  let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
@@ -40,7 +41,7 @@ export function crownUI({host,send,nodes,focus}){
   }
   const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen;
   const responding=e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
-  if(key!==prev||responding||pendingFork){collapsed=!e.duel&&!mine&&s.phase!=='finished'&&matchMedia('(max-width:650px)').matches;prev=key}
+  if(key!==prev||responding||pendingFork){collapsed=compact()&&!responding&&!pendingFork&&s.phase!=='finished'&&!(mine&&s.phase==='property-action');prev=key}
   const received=s.received??performance.now();
   deadline=s.offlineDeadline?received+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
@@ -52,7 +53,7 @@ export function crownUI({host,send,nodes,focus}){
    if(busy)return;busy=true;send(action,extra,r=>{busy=false;if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.')})
   }
   const final=s.phase==='finished';
-  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?'＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
+  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
   toggle.className='eco-collapse';toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){

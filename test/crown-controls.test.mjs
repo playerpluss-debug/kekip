@@ -46,6 +46,7 @@ test('An unrelated board snapshot preserves the chosen item target and route pan
  state.economy.catalog={2:{id:2,name:'Buz Kristali',info:'Rakip seç'}};
  const find=(node,predicate)=>predicate(node)?node:node.children.map(c=>find(c,predicate)).find(Boolean);
  ui.update(state);
+ assert.equal(host.dataset.collapsed,'true');host.children[0].onclick();assert.equal(host.dataset.collapsed,'false');
  let choose=find(host,n=>n.tag==='select');choose.value='2';choose.onchange();
  const guide=find(host,n=>n.tag==='details'&&n.children[0]?.textContent==='Yol rehberi');guide.open=true;guide.ontoggle();
  host.scrollTop=80;

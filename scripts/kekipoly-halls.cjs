@@ -29,6 +29,26 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   }
   console.log(kind,'desktop + mobile');
  }
+ // Check the real ceremony renderer with an eight-seat tied fixture.
+ for(const mobile of [false,true]){
+  await page.setViewportSize(mobile?{width:390,height:844}:{width:1100,height:760});
+  await page.evaluate(async()=>{
+   const {raceStage}=await import('/party-lab/crown-stage.mjs');
+   const {nodes}=await import('/party-lab/arena-world-layout.mjs');
+   const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,innerWidth/innerHeight,.1,180),controls={target:new T.Vector3()};
+   scene.background=new T.Color('#302042');scene.add(new T.HemisphereLight(0xffe7d1,0x614481,2.2));
+   const pawns=Array.from({length:8},(_,i)=>{const p=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.25,1,4,8),new T.MeshStandardMaterial({color:i%2?'#b18be5':'#7db7d6'}));body.position.y=.8;p.add(body);scene.add(p);return p});
+   const stage=raceStage(T,scene,nodes,{legacyDecor:false});
+   const economy={serial:1,event:'Final Kaosu',crowns:[7,17],chaos:true};
+   stage.state({phase:'finished',economy,standings:pawns.map((_,slot)=>({slot,rank:slot<2?1:slot+1}))});
+   stage.update(performance.now()+4500,{getPawn:i=>pawns[i]},camera,controls);
+   camera.updateMatrixWorld(true);
+   for(const pawn of pawns){const p=pawn.position.clone().add(new T.Vector3(0,.8,0)).project(camera);if(![p.x,p.y,p.z].every(Number.isFinite)||Math.abs(p.x)>.99||Math.abs(p.y)>.99)throw Error('Final camera clips a seat')}
+   renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera);
+   window.cleanup=()=>{stage.dispose();for(const p of pawns)p.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})};
+  });
+  await page.screenshot({path:out+'/final-fixture'+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
+ }
  assert.deepEqual(errors,[]);
  }finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
