@@ -8,17 +8,59 @@ const names={
  street:{top:'Oversize Sokak Ceketi',bottom:'Kargo Şort',shoes:'Sokak Sneaker',hat:'Sokak Orbit',glasses:'Bronz Gözlük',neck:'Bronz Plaka Kolye'}
 };
 export const productId=(ch,collection,slot)=>'avatar.'+ch+'.'+collection+'.'+slot;
+// User authorized balanced prices and all four collection visuals, not sales.
+export const FASHION_PRICES=Object.freeze({
+  "avatar.gece.hair.bunsNatural": 120,
+  "avatar.gece.hair.longNatural": 180,
+  "avatar.gece.hair.ponyNatural": 150,
+  "avatar.gece.hair.bobNatural": 120,
+  "avatar.golge.hair.naturalLayers": 150,
+  "avatar.golge.hair.sideSweep": 180,
+  "avatar.golge.hair.shortCurls": 180,
+  "avatar.gece.moonlight.top": 240,
+  "avatar.gece.moonlight.bottom": 160,
+  "avatar.gece.moonlight.shoes": 180,
+  "avatar.gece.moonlight.earrings": 90,
+  "avatar.gece.moonlight.clip": 90,
+  "avatar.gece.moonlight.hat": 300,
+  "avatar.gece.moonlight.glasses": 110,
+  "avatar.gece.moonlight.skirt": 180,
+  "avatar.gece.moonlight.neck": 140,
+  "avatar.gece.neon.top": 220,
+  "avatar.gece.neon.bottom": 180,
+  "avatar.gece.neon.shoes": 160,
+  "avatar.gece.neon.earrings": 80,
+  "avatar.gece.neon.clip": 90,
+  "avatar.gece.neon.hat": 240,
+  "avatar.gece.neon.glasses": 120,
+  "avatar.gece.neon.neck": 110,
+  "avatar.golge.guardian.top": 300,
+  "avatar.golge.guardian.bottom": 180,
+  "avatar.golge.guardian.shoes": 200,
+  "avatar.golge.guardian.earrings": 90,
+  "avatar.golge.guardian.clip": 100,
+  "avatar.golge.guardian.hat": 300,
+  "avatar.golge.guardian.glasses": 110,
+  "avatar.golge.guardian.neck": 140,
+  "avatar.golge.street.top": 240,
+  "avatar.golge.street.bottom": 160,
+  "avatar.golge.street.shoes": 160,
+  "avatar.golge.street.hat": 220,
+  "avatar.golge.street.glasses": 110,
+  "avatar.golge.street.neck": 110
+});
+const priceFor=id=>{const v=FASHION_PRICES[id];if(!Number.isSafeInteger(v)||v<=0)throw Error('Missing fashion price '+id);return v;};
 const products=[];
 for(const [collection,config] of Object.entries(COLLECTIONS)){
  for(const slot of Object.keys(WARDROBE_SLOTS)){
   if(!optionsFor(config.character,slot).includes(collection))continue;
   if(!names[collection]?.[slot])throw Error('Missing product name '+collection+'/'+slot);
-  products.push(Object.freeze({id:productId(config.character,collection,slot),character:config.character,collection,slot,label:names[collection][slot],category:WARDROBE_SLOTS[slot],priceKC:null,saleEnabled:false,visualApproved:false}));
+  products.push(Object.freeze({id:productId(config.character,collection,slot),character:config.character,collection,slot,label:names[collection][slot],category:WARDROBE_SLOTS[slot],priceKC:priceFor(productId(config.character,collection,slot)),saleEnabled:false,visualApproved:true}));
  }
 }
 for(const [id,h] of Object.entries(HAIR_CATALOG)){
  if(h.archived||!h.fitTag)continue;
- products.push(Object.freeze({id:'avatar.'+h.character+'.hair.'+id,character:h.character,collection:null,slot:'hair',style:id,label:h.label,category:'Saç',priceKC:null,saleEnabled:false,visualApproved:h.visualApproved===true}));
+ products.push(Object.freeze({id:'avatar.'+h.character+'.hair.'+id,character:h.character,collection:null,slot:'hair',style:id,label:h.label,category:'Saç',priceKC:priceFor('avatar.'+h.character+'.hair.'+id),saleEnabled:false,visualApproved:h.visualApproved===true}));
 }
 export const COSMETIC_PRODUCTS=Object.freeze(products);
 const byId=new Map(products.map(p=>[p.id,p]));
