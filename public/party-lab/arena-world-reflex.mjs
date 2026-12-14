@@ -1,7 +1,8 @@
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createReflexHall(T,{host,press,getPawn,getActor}){
- const scene=new T.Scene();scene.background=new T.Color('#211532');scene.fog=new T.Fog('#211532',25,70);
+ const scene=new T.Scene();scene.background=new T.Color('#211532');
  const camera=new T.PerspectiveCamera(42,1,.1,100);camera.position.set(0,13,23);camera.lookAt(0,1,-1);
  scene.add(new T.HemisphereLight(0xf2dcff,0x51406c,2.2));const light=new T.DirectionalLight(0xffe1bb,2.4);light.position.set(-8,12,8);scene.add(light);
  const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,32),mats=new Map(),stations=new Map(),borrowed=new Map();
@@ -31,6 +32,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   B(group,'#392a4f',0,.69,-.85,1.45,.85,.78);B(group,'#7b6095',0,1.12,-.85,1.58,.14,.9);B(group,ownerColors[slot],0,.74,-.44,1.15,.12,.04,.28);B(group,'#21182f',0,.49,-.44,1.02,.20,.05);
   mesh(group,cylinder,'#35203e',0,1.24,-.85,.38,.15,.38);const cap=mesh(group,cylinder,ownerColors[slot],0,1.4,-.85,.32,.18,.32,.35);
   const labelCanvas=document.createElement('canvas');labelCanvas.width=128;labelCanvas.height=64;const c=labelCanvas.getContext('2d');c.fillStyle='#21182f';c.fillRect(0,0,128,64);c.fillStyle='#ffffff';c.font='bold 42px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(slot+1).padStart(2,'0'),64,32);const labelTex=new T.CanvasTexture(labelCanvas);labelTex.colorSpace=T.SRGBColorSpace;const labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const labelGeo=new T.PlaneGeometry(.6,.3);const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.49,-.405);group.add(label);stations.set(slot,{group,cap,labelTex,labelMat,labelGeo});}
+ const hallCamera=createHallCamera(T,{desktop:camera,host,kind:'reflex',stations:new Map([...stations].map(([slot,s])=>[slot,s.group])),screenBounds:[[-5.6,.8,-6.37],[5.6,.8,-6.37],[-5.6,6.55,-6.37],[5.6,6.55,-6.37]]});
  let state=null,enabled=false,busy=false,lastKey='',roundId=null;const presses=new Map(),previous=new Map(),target=new T.Vector3();
  const el=(tag,text,id)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(id)n.id=id;return n};
  function attempt(){if(!enabled||busy||!state?.connected||!state.reflex||['results','intermission'].includes(state.reflex.phase)||state.reflex.players.find(p=>p.slot===state.you)?.status!=='waiting')return;busy=true;press(state.reflex.id,state.reflex.attempt,()=>{busy=false;});}
@@ -46,10 +48,10 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. Oyuncu '+(p.slot+1));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?([60,45,30,15][i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
   else if(r.phase==='intermission'){priorButton?.remove();info.append(el('small','Sonraki turda yeniden yeşili yakala.'));}else{const b=priorButton||el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;if(!priorButton)host.append(b);}
  }
- function render(renderer,t=performance.now()){ if(!enabled)return false;
+ function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer);
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
    if(pawn){pawn.position.set(0,.33,-.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let start=presses.get(p.slot);if(start===null){start=t;presses.set(p.slot,start);}const u=Math.min(1,(t-start)/520);weight=Math.sin(Math.PI*u);if(u===1)presses.delete(p.slot);}station.cap.position.y=1.4-.10*weight;const actor=getActor?.(p.slot);if(actor){station.cap.getWorldPosition(target);target.y+=.09;actor.reach(target,weight);}}
-  const size=renderer.getSize(new T.Vector2());camera.aspect=size.x/Math.max(1,size.y);const aspect=camera.aspect,z=Math.max(23,26.5/aspect+4);camera.position.set(0,13+Math.max(0,z-23)*.25,z);camera.updateProjectionMatrix();camera.lookAt(0,1,-1);renderer.render(scene,camera);return true;
+  renderer.render(scene,activeCamera);return true;
  }
  return {update,render,dispose(){restore();window.removeEventListener('keydown',key);cube.dispose();cylinder.dispose();floorTiles.dispose();cueMaterial.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
 }
