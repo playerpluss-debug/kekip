@@ -45,7 +45,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     next=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:p.style,color:'original',fit:[1,1,1,0,0]}});
     if(!next)throw Error('Saç önizlemesi açılamadı.');
    }else{
-    const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=39');check();
+    const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=40-clips');check();
     next=mountWardrobeLook(T,actor.model,character,{...emptyLook(),[p.slot]:p.collection});
    }
    if(closed||signal?.aborted){next.dispose();throw Error('Önizleme iptal edildi.');}
