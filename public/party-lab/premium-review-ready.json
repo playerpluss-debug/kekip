@@ -1,13 +1,12 @@
 {
   "revision": "golge-hair-cards-01",
-  "iteration": 41,
+  "iteration": 42,
   "scope": [
-    "authoritative server prices and offer gates in fashion purchase UI",
-    "cancel and insufficient KC",
-    "simulated price rejection, refresh and successful purchase",
-    "wallet and ownership update from server response",
-    "wardrobe entitlement verified using server validator",
-    "production prices and sales unchanged"
+    "fix rapid shop close/reopen session cleanup and stable product identity",
+    "explicit insufficient balance and offer state",
+    "block Escape and close during pending purchase",
+    "simulated purchase entitlement through real wardrobe save/read methods",
+    "production sale gate and price proposal unchanged"
   ],
   "visualApproval": true,
   "secondStyleVisualApproval": false,
