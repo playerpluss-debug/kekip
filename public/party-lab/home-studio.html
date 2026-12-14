@@ -579,7 +579,7 @@ async function openHomeKitchen(g){
  try{
  if(!(await flushHomeSave())||homeDirty)throw Error('Önce ev düzenini kaydet.');
  if(!g.visible||editing||!accountHome||leasePanel?.locked())throw Error('Mutfak şu anda kullanılamıyor.');
- const {createKitchenUI}=await import('./home-kitchen-ui.mjs?v=2-meals');
+ const {createKitchenUI}=await import('./home-kitchen-ui.mjs?v=3-recipe-book');
  kitchenUI??=createKitchenUI({context:()=>({houseId:HOUSE_ID,leaseId:accountHome?.leaseId}),canOpen:()=>!!accountHome?.canEdit&&!editing&&!leavingHome&&!leasePanel?.locked()&&homeJoined&&g.visible,onClose:stopMotion});
  publishHomeFrame(false,true);kitchenUI.open();
  }catch(e){avatarNote(e.message)}finally{kitchenOpening=false}
