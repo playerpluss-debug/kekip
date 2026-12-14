@@ -158,7 +158,7 @@ async function sellMeal(db,id,b,{guard=()=>{},reauthorize=async()=>{}}={}){
  const q=await c.query(`SELECT i.item_key AS "recipeKey",f.id AS "catchId",f.species,f.rarity,f.length_mm AS "lengthMm" FROM kekip_city_inventory i JOIN kekip_city_fish_catches f ON ${mealJoin} WHERE i.account_id=$1 AND i.id=$2 AND i.quantity=1 AND f.sold_at IS NULL FOR UPDATE OF i,f`,[id,b.mealId]);
  if(!q.rowCount)fail('Bu yemek envanterinde bulunamadı.',404);
  const row=q.rows[0],amount=mealPrice(row,FISH_CATALOG.find(x=>x.id===row.species));if(amount!==b.expectedPrice)fail('Satış fiyatı değişti. Listeyi yenile.',409);
- const {totals}=require('./city-fish-sales'),wallet=await totals(c,id);if(amount>wallet.remaining)fail('Bugünkü satış limitin yetersiz. Yemeğin envanterinde kalacak.',409);
+ const {totals}=require('./city-fish-sales'); // Daily earnings are informational only; no sale cap.
  const used=await c.query('UPDATE kekip_city_inventory SET quantity=0 WHERE account_id=$1 AND id=$2 AND quantity=1 RETURNING id',[id,b.mealId]);if(!used.rowCount)fail('Yemek artık mevcut değil.',409);
  const catchSale=await c.query('UPDATE kekip_city_fish_catches SET sold_at=now() WHERE account_id=$1 AND id=$2 AND sold_at IS NULL RETURNING id',[id,row.catchId]);if(!catchSale.rowCount)fail('Bu balık daha önce satıldı.',409);
  await c.query("INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,'city_meal_sale',$2,$3,$4)",[id,b.mealId,'Kafeterya · '+RECIPES[row.recipeKey].name,amount]);
