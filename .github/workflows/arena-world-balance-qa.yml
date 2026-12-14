@@ -8,6 +8,7 @@ on:
       - test/arena-world-balance.test.mjs
       - scripts/arena-world-balance-browser.cjs
       - public/party-lab/arena-world-balance.mjs
+      - public/party-lab/arena-world-balance-audio.mjs
       - public/party-lab/arena-world-preview.html
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-sync.mjs
