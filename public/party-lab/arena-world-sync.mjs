@@ -28,7 +28,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   finally{pending.delete(slot);}});
  }
  function ingest(s){if(!s||!Array.isArray(s.players)||!Number.isFinite(s.serverTime))return;if(state&&s.id===state.id&&s.revision<state.revision)return;
-  formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null});
+  formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,offlineDeadline:s.offlineDeadline??null,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null});
   for(const p of s.players)ensureActor(p);onState(stats);
  }
  function localTime(t){return state.serverTime+Math.max(0,t-received);}
