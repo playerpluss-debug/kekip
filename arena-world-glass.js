@@ -1,7 +1,7 @@
 'use strict';
 // Fixed-step authoritative racing simulation. The safe route is never serialized.
 const {randomInt,randomUUID}=require('node:crypto');
-const ROWS=5,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
+const ROWS=8,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=90000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=8.1,WALK=4.6,RUN=6.2;
 const TILES=Object.freeze(Array.from({length:ROWS*COLS},(_,i)=>Object.freeze({row:Math.floor(i/COLS),col:i%COLS,x:(i%COLS-1)*DX,z:-(Math.floor(i/COLS)+1)*DZ})));
 const END=-ROWS*DZ-1.65;
 const compareGlass=(a,b)=>(a.finishMs===null)-(b.finishMs===null)||(a.finishMs!==null&&b.finishMs!==null?a.finishMs-b.finishMs:b.bestRow-a.bestRow||a.bestMs-b.bestMs)||a.slot-b.slot;
@@ -46,7 +46,7 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   tick();if(phase!=='race'||p.status!=='racing')return {ok:false,error:'PHASE_LOCKED'};
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
- function snapshot(){return {id,kind:'glass',phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,seq})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,inputSeq:seq})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
+ function snapshot(){return {id,kind:'glass',rows:ROWS,cols:COLS,phase,revision,serverTime:now(),endsAt:deadline,tiles:tiles.map(t=>({...t})),players:[...players.values()].map(({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,seq})=>({slot,x,y,z,heading,status,grounded,row,bestRow,falls,respawnAt,finishMs,inputSeq:seq})),...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
  return {tick,input,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
 }
 module.exports={createGlassGame,compareGlass,TILES,ROWS,COLS,DX,DZ,HALF,END,DURATION,RESPAWN,STEP,RADIUS};
