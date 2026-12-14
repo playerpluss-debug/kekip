@@ -847,15 +847,16 @@ const cityBootMarks=new Set();
    }catch{return false;}finally{clearTimeout(timer);}
   }
   function closePanel(){
+   const wasOpen=Boolean(frame||panel?.open);
    if(frame){try{frame.contentWindow?.postMessage({type:'kekip-city-admin-lock'},location.origin);}catch{}frame.remove();frame=null;}
    if(panel?.open)panel.close();
    if(poll!==null){clearInterval(poll);poll=null;}
-   keys.clear();resetJoy();window.CityOnline?.input(0,0,false);
+   if(wasOpen){keys.clear();resetJoy();window.CityOnline?.input(0,0,false);}
   }
   function removeAccess(){closePanel();entry?.remove();entry=null;panel?.remove();panel=null;}
   function buildPanel(){
    if(panel)return panel;
-   const style=document.createElement('style');style.textContent=`
+   const style=document.getElementById('cityAdminStyle')||document.createElement('style');style.id='cityAdminStyle';style.textContent=`
     #cityAdminEntry{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;padding:10px 12px;background:linear-gradient(135deg,#624487,#39254e);border:1px solid #cfad83;border-radius:10px;color:#fff5dc;font:700 13px system-ui;cursor:pointer}
     #cityAdminEntry:focus-visible,#cityAdminClose:focus-visible{outline:2px solid #e7c995;outline-offset:3px}
     #cityAdminDialog{box-sizing:border-box;display:none;flex-direction:column;width:min(1320px,calc(100vw - 28px));height:min(920px,calc(100dvh - 28px));max-width:none;max-height:none;padding:0;border:1px solid #9d7ebf;border-radius:20px;background:#170f26;color:#f8f0ff;overflow:hidden;box-shadow:0 20px 80px #120a20aa}
@@ -867,7 +868,7 @@ const cityBootMarks=new Set();
     #cityAdminClose{min-height:42px;padding:9px 15px;color:#fff;border:1px solid #9d7ebf;border-radius:10px;background:#533a72;cursor:pointer}
     #cityAdminDialog iframe{display:block;flex:1 1 0;width:100%;min-height:0;border:0;background:#130e20}
     @media(max-width:600px){#cityAdminDialog{width:calc(100vw - 12px);height:calc(100dvh - 12px);border-radius:13px}#cityAdminDialog .ca-head{padding:8px 10px}}
-   `;document.head.append(style);
+   `;if(!style.isConnected)document.head.append(style);
    panel=document.createElement('dialog');panel.id='cityAdminDialog';panel.setAttribute('aria-labelledby','cityAdminTitle');
    const head=document.createElement('div');head.className='ca-head';const titles=document.createElement('div'),title=document.createElement('h2'),sub=document.createElement('small');
    title.id='cityAdminTitle';title.textContent='Yönetim Merkezi';sub.textContent='KEKIP CITY · Yetkili erişim';titles.append(title,sub);
