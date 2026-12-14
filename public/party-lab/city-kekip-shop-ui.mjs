@@ -217,7 +217,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   const epoch=fittingEpoch,abort=new AbortController();fittingAbort=abort;fittingLoading=true;dirty=true;
   let turntable=null;
   try{
-   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=2');
+   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=3-clips');
    if(abort.signal.aborted)return;
    turntable=await createShopTurntable({character:p.character,signal:abort.signal,faceCore:p.character==='gece'});
    await turntable.selectProduct(p.id);
