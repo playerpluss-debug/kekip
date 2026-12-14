@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=require('../arena-world-sync');
+const ORDER=['reflex','color','length','timing','luck','glass','balance','ice'];
+// Exercise the actual transport callbacks and game engines without network or GPU timing.
+function mockNetwork(){
+ let connect,auth;const ns={use(fn){auth=fn},on(event,fn){if(event==='connection')connect=fn}};
+ return {io:{of(name){assert.equal(name,'/arena-world-lab');return ns}},async open(seat){
+  const handlers=new Map(),socket={connected:true,data:{},handshake:{auth:{seat}},state:null,on(k,f){handlers.set(k,f)},emit(k,v){if(k==='board:state')this.state=v},disconnect(){this.connected=false;handlers.get('disconnect')?.()},request(k,v){return new Promise(resolve=>handlers.get(k)(v,resolve))}};
+  await new Promise((resolve,reject)=>auth(socket,e=>e?reject(e):resolve()));connect(socket);return socket;
+ }};
+}
+const wait=()=>new Promise(r=>setTimeout(r,7));
+async function until(fn,label,advance=()=>{}){for(let i=0;i<180;i++){if(fn())return;advance();await wait();}throw Error('Blocked: '+label);}
+test('16-round match rotates all eight real engines twice and settles each exactly once',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}];const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:16});
+ const net=mockNetwork(),options={now:()=>now};
+ const transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.flatMap(k=>[[k+'Enabled',true],[k+'Options',options]]))});
+ try{
+  const clients=await Promise.all(seats.map(p=>net.open(p)));const first=clients[0],seen=[];
+  for(let round=1;round<=16;round++){
+   for(let slot=0;slot<2;slot++){
+    const before=match.snapshot();assert.equal(before.round,round);assert.equal(before.activeSlot,slot);
+    assert.equal((await clients[1-slot].request('board:roll',{matchId:before.id,turn:before.turn})).ok,false);
+    assert.equal((await clients[slot].request('board:roll',{matchId:before.id,turn:before.turn})).ok,true);
+    now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival '+round);
+    assert.equal((await clients[slot].request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok,true);
+   }
+   const kind=ORDER[(round-1)%8];await until(()=>!!first.state?.[kind],'start '+kind);
+   assert.equal(ORDER.filter(k=>first.state[k]).length,1);
+   // Let real deadlines finish the games; no forged result or direct completion calls.
+   await until(()=>first.state?.[kind]?.phase==='results','results '+kind,()=>{now+=10000});
+   assert.ok(first.state[kind].ranking.length===2);await wait();
+   const before=match.snapshot().economy.players.map(p=>p.cash);now+=7001;
+   await until(()=>match.snapshot().lastMiniGame?.round===round,'settlement '+kind);
+   const after=match.snapshot(),result=after.lastMiniGame;assert.equal(result.kind,kind);
+   for(const p of after.economy.players){const row=result.ranking.find(q=>q.slot===p.slot);assert.equal(p.cash-before[p.slot],row.reward);}
+   const cash=after.economy.players.map(p=>p.cash);now+=10000;await wait();assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),cash);
+   assert.ok(ORDER.every(k=>!first.state[k]));seen.push(kind);
+  }
+  assert.deepEqual(seen,[...ORDER,...ORDER]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,2);
+ }finally{transport.close()}
+});
