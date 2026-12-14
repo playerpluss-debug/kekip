@@ -138,7 +138,7 @@ const ray=new T.Raycaster(),mouse=new T.Vector2();let down;renderer.domElement.a
 $('step').onclick=()=>{if(!animation&&!actorLoading&&!rollState)choose(nodes[selected.next-1],true);};
 function lockRoll(value){for(const id of ['step','roll-dice','board-actor','gait','building-level'])$(id).disabled=value||id==='building-level'&&!selected.plot;}
 $('roll-dice').onclick=()=>{if(syncMode){network?.requestRoll();return;}if(animation||actorLoading||rollState)return;const limit=4294967292,buf=new Uint32Array(1);do{crypto.getRandomValues(buf);}while(buf[0]>=limit);const value=buf[0]%6+1;rollState={value,from:selected.id,path:diceRoute(nodes,selected.id,value),revealed:null};audit.dice={state:'rolling',from:selected.id};lockRoll(true);$('dice-status').textContent='Zar dönüyor…';focusStop();dice.start(value,new T.Vector3(marker.position.x+Math.cos(heading)*1.4,marker.position.y+.05,marker.position.z-Math.sin(heading)*1.4));};
-if(liveMatch){
+if(syncMode){
  const selector=document.createElement('select');
  selector.setAttribute('aria-label','Grafik kalitesi');
  for(const [key,label] of [['auto','Otomatik'],['eco','Tasarruf'],['high','Yüksek']])selector.add(new Option(label,key));
@@ -146,7 +146,7 @@ if(liveMatch){
   const low=selector.value==='eco';
   renderer.shadowMap.enabled=!low;
   renderer.setPixelRatio(Math.min(devicePixelRatio,low?.85:selector.value==='high'?2:pixelCap));
-  audit.pixelRatio=renderer.getPixelRatio();resize();
+  audit.pixelRatio=renderer.getPixelRatio();audit.quality=selector.value;resize();
  }
  try{const saved=localStorage.getItem('kekipoly.quality');if(['auto','eco','high'].includes(saved))selector.value=saved}catch{}
  selector.onchange=()=>{quality();try{localStorage.setItem('kekipoly.quality',selector.value)}catch{}};

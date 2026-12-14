@@ -14,7 +14,9 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  let browser;const errors=[];
  try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?sync=1';
  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- async function open(i){const p=await browser.newPage({hasTouch:!!i,viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(token=>sessionStorage.setItem('arena-world-lab-token',token),tokens[i]);return openBoard(p,url,i,'arena-world-luck-qa',errors);}
+ async function open(i){const p=await browser.newPage({hasTouch:!!i,viewport:i?{width:390,height:844}:{width:1000,height:700}});p.on('pageerror',e=>errors.push(e.message));// SwiftShader software graphics: use the existing player-selectable economy mode.
+  await p.addInitScript(token=>{sessionStorage.setItem('arena-world-lab-token',token);localStorage.setItem('kekipoly.quality','eco')},tokens[i]);
+  await openBoard(p,url,i,'arena-world-luck-qa',errors);assert.equal(await p.evaluate(()=>window.arenaWorldAudit.quality),'eco');return p;}
  const a=await open(0),b=await open(1);for(const p of [a,b])await p.waitForFunction(()=>[0,1].every(slot=>window.arenaWorldAudit.network.visual.actors[slot]?.state==='ready'),{},{timeout:90000,polling:250});start=true;
  const phase=async name=>Promise.all([a,b].map(p=>p.waitForFunction(v=>window.arenaWorldAudit.network.luck?.phase===v,name,{timeout:30000,polling:100})));
  const read=p=>p.evaluate(()=>window.arenaWorldAudit.network.luck);
