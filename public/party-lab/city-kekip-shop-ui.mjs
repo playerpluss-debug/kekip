@@ -241,15 +241,16 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  const defaultSpeech={id:'default',name:'Klasik',description:'Ücretsiz orijinal baloncuk',price:0,rarity:'Standart'};
  function setSpeechData(data){
   if(typeof data?.username!=='string'||!Array.isArray(data.catalog)||!Array.isArray(data.owned)||!Number.isSafeInteger(data.balance))throw Error('Baloncuk kataloğu doğrulanamadı.');
-  const catalog=[defaultSpeech,...data.catalog.filter(p=>p.slot==='chat'&&typeof p.name==='string'&&Number.isSafeInteger(p.price)&&p.price>0&&globalThis.CitySpeech?.normalizeStyle(p.id)===p.id)];
-  for(const p of globalThis.CitySpeech?.concepts||[]){if(!catalog.some(item=>item.id===p.id))catalog.push({...p,previewOnly:true,price:null});}
+  const offers=data.catalog.filter(p=>p.slot==='chat'&&typeof p.name==='string'&&Number.isSafeInteger(p.price)&&p.price>0&&globalThis.CitySpeech?.normalizeStyle(p.id)===p.id);
+  const concepts=globalThis.CitySpeech?.concepts||[],premiumIds=new Set(concepts.map(p=>p.id));
+  const catalog=[defaultSpeech,...concepts.map(p=>offers.find(item=>item.id===p.id)||{...p,previewOnly:true,price:null}),...offers.filter(p=>!premiumIds.has(p.id))];
   const owned=new Set(['default',...data.owned]);const equipped=globalThis.CitySpeech?.normalizeStyle(data.equipped?.chat)||'default';
   speechData={username:data.username,catalog,owned,equipped,balance:data.balance};
   if(fashionData)fashionData.balance=data.balance;if(furnitureData)furnitureData.balance=data.balance;
   amount.textContent=data.balance.toLocaleString('tr-TR')+' KC';
  }
  async function loadSpeech(){
-  const token=++speechEpoch,id=seq;speechLoading=true;speechError='';render();
+  const token=++speechEpoch,id=seq;speechLoading=true;speechData=null;speechError='';render();
   try{const data=await homeRequest('shop');if(token!==speechEpoch||id!==seq||!dialog.open)return;setSpeechData(data);}
   catch(e){if(token===speechEpoch&&id===seq)speechError=e.message||'Baloncuklar yüklenemedi.';}
   finally{if(token===speechEpoch&&id===seq&&dialog.open){speechLoading=false;render();}}
@@ -261,8 +262,10 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   try{
    await homeRequest(owned?'shop-equip':'shop-buy',owned?{username:d.username,slot:'chat',id:p.id==='default'?'':p.id}:{username:d.username,id:p.id,expectedPrice:p.price});
    if(id!==seq||!dialog.open)return;
-   setSpeechData(await homeRequest('shop'));speechNotice=owned?'Baloncuk seçildi.':p.name+' hesabına eklendi. Kullanmak için Tak butonuna bas.';
-  }catch(e){if(id===seq&&dialog.open){speechError=e.message||'İşlem tamamlanamadı.';try{setSpeechData(await homeRequest('shop'));}catch{}}}
+   const refreshed=await homeRequest('shop');if(id!==seq||!dialog.open)return;setSpeechData(refreshed);
+   if(owned?speechData.equipped!==p.id:!speechData.owned.has(p.id))throw Error('İşlem sonucu doğrulanamadı.');
+   speechNotice=owned?'Baloncuk seçildi.':p.name+' hesabına eklendi. Kullanmak için Tak butonuna bas.';
+  }catch(e){if(id===seq&&dialog.open){speechError=e.message||'İşlem tamamlanamadı.';speechData=null;try{const refreshed=await homeRequest('shop');if(id===seq&&dialog.open)setSpeechData(refreshed);}catch{if(id===seq&&dialog.open)speechError+=' · Kataloğu yeniden yükle.';}}}
   finally{buyBusy=false;if(id===seq&&dialog.open)render();}
  }
  function renderSpeech(){
