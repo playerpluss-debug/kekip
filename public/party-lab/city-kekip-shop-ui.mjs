@@ -8,6 +8,7 @@ export const SHOP_CATEGORIES=Object.freeze([
  {id:'shoes',name:'Ayakkabı',icon:'shoe'},
  {id:'accessories',name:'Aksesuar',icon:'gem'}
 ]);
+import {FACE_PRODUCTS} from './avatar-face-catalog.mjs?v=1';
 import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=24';
 const fashionCategory={hair:'hair',top:'tops',bottom:'bottoms',skirt:'bottoms',shoes:'shoes',hat:'accessories',glasses:'accessories',earrings:'accessories',clip:'accessories',neck:'accessories'};
 export const SHOP_CATALOG=Object.freeze(COSMETIC_PRODUCTS.filter(p=>fashionCategory[p.slot]).map(p=>Object.freeze({...p,name:p.label,category:fashionCategory[p.slot],price:null,saleEnabled:false})));
@@ -24,7 +25,8 @@ export const HOME_SHOP_CATEGORIES=Object.freeze([
 export function furnitureProducts(catalog,category='home-all'){return (Array.isArray(catalog)?catalog:[]).filter(p=>typeof p?.id==='string'&&typeof p.name==='string'&&Number.isSafeInteger(p.price)&&p.price>0&&HOME_SHOP_CATEGORIES.some(c=>c.id===p.category)&&(category==='home-all'||p.category===category))}
 async function homeRequest(action,body={}){const r=await fetch('/api/account/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Ev ürünleri yüklenemedi.');return data}
 
-export function shopProducts(category,character){return SHOP_CATALOG.filter(p=>(category==='all'||p.category===category)&&(p.character==='both'||p.character===character));}
+export const FACE_SHOP_CATALOG=Object.freeze(FACE_PRODUCTS.map(p=>Object.freeze({...p,face:true,name:p.label,category:'face',price:null})));
+export function shopProducts(category,character){if(category==='face')return FACE_SHOP_CATALOG.filter(p=>p.character===character);return SHOP_CATALOG.filter(p=>(category==='all'||p.category===category)&&(p.character==='both'||p.character===character));}
 const art={
  sofa:'<path d="M4 13V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5M4 11H2v8h20v-8h-2v5H4zM5 19v2m14-2v2"/>',
  bed:'<path d="M3 20V5m0 11h18v4m0-4V9h-9v7M3 9h6v7M3 20h18"/>',
@@ -179,7 +181,8 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   if(data?.character!==ch||typeof data.username!=='string'||!Array.isArray(data.owned)||!Array.isArray(data.catalog)||!Number.isSafeInteger(data.balance))throw Error('Moda kataloğu doğrulanamadı.');
   const ids=new Set(shopProducts('all',ch).map(p=>p.id));
   const catalog=new Map(data.catalog.filter(p=>p.character===ch&&ids.has(p.id)).map(p=>[p.id,p]));
-  ownedFashion=new Set(data.owned.filter(id=>ids.has(id)));
+  const faceIds=new Set(shopProducts('face',ch).filter(p=>!p.starter).map(p=>p.id));
+  ownedFashion=new Set([...data.owned.filter(id=>ids.has(id)),...(Array.isArray(data.faceOwned)?data.faceOwned.filter(id=>faceIds.has(id)):[])]);
   fashionData={username:data.username,character:ch,balance:data.balance,saleEnabled:data.saleEnabled===true,catalog};
   if(furnitureData)furnitureData.balance=data.balance;
   amount.textContent=data.balance.toLocaleString('tr-TR')+' KC';
@@ -187,7 +190,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
  function fashionOffer(p){const offer=p&&fashionData?.character===p.character?fashionData.catalog.get(p.id):null;return offer&&Number.isSafeInteger(offer.priceKC)&&offer.priceKC>0?offer:null;}
  async function purchaseFashion(){
   const p=selectedProduct,offer=fashionOffer(p);
-  if(buyBusy||department!=='fashion'||!fashionData?.saleEnabled||!offer?.saleEnabled||offer.visualApproved!==true||ownedFashion?.has(p.id)||fashionData.balance<offer.priceKC)return;
+  if(p?.face||buyBusy||department!=='fashion'||!fashionData?.saleEnabled||!offer?.saleEnabled||offer.visualApproved!==true||ownedFashion?.has(p.id)||fashionData.balance<offer.priceKC)return;
   if(!window.confirm(p.name+' için '+offer.priceKC+' KC harcansın mı?'))return;
   const id=seq,ch=p.character,username=fashionData.username;buyBusy=true;fashionError='';fashionNotice='';render();
   try{
@@ -217,7 +220,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   const epoch=fittingEpoch,abort=new AbortController();fittingAbort=abort;fittingLoading=true;dirty=true;
   let turntable=null;
   try{
-   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=3-clips');
+   const {createShopTurntable}=await import('./city-kekip-shop-preview.mjs?v=4-face');
    if(abort.signal.aborted)return;
    turntable=await createShopTurntable({character:p.character,signal:abort.signal,faceCore:p.character==='gece'});
    await turntable.selectProduct(p.id);
@@ -236,7 +239,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   page=Math.max(0,Math.min(pages-1,page));fashionTab.setAttribute('aria-pressed',String(!isHome));homeTab.setAttribute('aria-pressed',String(isHome));fashionTab.disabled=homeTab.disabled=buyBusy;canvas.hidden=isHome;furnitureStage.hidden=!isHome;nav.classList.toggle('kf-home-nav',isHome);heading.textContent=cat.name;count.textContent=products.length+' ürün';
   if(selectedProduct){const current=products.find(p=>p.id===selectedProduct.id);if(current)selectedProduct=current;else{selectedProduct=null;clearFashionPreview();previewProduct(null)}}
   if(isHome){const p=selectedProduct,group=HOME_SHOP_CATEGORIES.find(c=>c.id===p?.category);furnitureStage.replaceChildren(icon(group?.icon||'sofa'),el('small','','Kategori çizimi'));name.textContent=p?.name||'Ev ve bina dekorasyonu';detail.textContent=p?(p.collection==='midnight'?'Gece Atlası':'Lavanta Yaşam')+' · '+p.category:'Evin için mobilya ve dekorasyon';status.textContent=p&&furnitureData?.owned.has(p.id)?'Envanterinde · Evinde yerleştir':''}
-  else{name.textContent=selectedProduct?.name||(ch==='golge'?'Gölge':'Gece');detail.textContent=selectedProduct?'3D ürün önizlemesi · Döndürmek için sürükle':'Döndürmek için sürükle'}
+  else{name.textContent=selectedProduct?.name||(ch==='golge'?'Gölge':'Gece');detail.textContent=selectedProduct?.face?'Yakın plan yüz önizlemesi · Döndürmek için sürükle':selectedProduct?'3D ürün önizlemesi · Döndürmek için sürükle':'Döndürmek için sürükle'}
   nav.replaceChildren();for(const c of cats){const b=btn(c.name,()=>{if(buyBusy)return;category=c.id;page=0;selectedProduct=null;clearFashionPreview();previewProduct(null);render()});b.textContent=c.name;b.disabled=buyBusy;b.setAttribute('aria-pressed',String(c.id===cat.id));nav.append(b)}
   // Categories wrap in the existing panel; never scroll the entire dialog on selection.
   grid.replaceChildren();pager.hidden=pages<=1;pageLabel.textContent=(page+1)+' / '+pages;prev.disabled=buyBusy||page===0;next.disabled=buyBusy||page>=pages-1;
@@ -244,15 +247,14 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
   for(const p of products.slice(page*pageSize,(page+1)*pageSize)){const card=btn(p.name,()=>{if(buyBusy)return;selectedProduct=p;furnitureError='';fashionError='';fashionNotice='';if(!isHome)void showFashionProduct(p);render();lastPreview=-Infinity;dirty=true});card.className='kf-card';card.dataset.productId=p.id;card.disabled=buyBusy;card.style.setProperty('--rarity',rarityColors[p.rarity]||rarityColors.common);card.setAttribute('aria-pressed',String(p===selectedProduct));if(isHome){const thumb=el('div','kf-furniture-art');thumb.append(icon(HOME_SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'sofa'));card.append(thumb)}else{
    const img=el('img','kf-real-thumb');img.alt='';img.loading='lazy';img.decoding='async';img.dataset.source='catalog';
    img.onerror=()=>{if(!img.isConnected)return;const cached=fashionThumbs.get(p.id);if(cached&&img.dataset.source!=='live'){img.dataset.source='live';img.src=cached;return;}const thumb=el('div','kf-furniture-art');thumb.append(icon(SHOP_CATEGORIES.find(c=>c.id===p.category)?.icon||'gem'));img.replaceWith(thumb);};
-   img.src=new URL('./city-art/fashion-thumbnails/'+encodeURIComponent(p.id)+'.png?v='+(p.id.endsWith('.clip')?'2':'1'),import.meta.url).href;
-   card.append(img)
-  }const owned=isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id);card.append(el('strong','',p.name),el('span','kf-price'+(owned?' kf-owned':''),owned?'Sahipsin':isHome?p.price.toLocaleString('tr-TR')+' KC':fashionOffer(p)?.priceKC?fashionOffer(p).priceKC.toLocaleString('tr-TR')+' KC':'Önizleme'));grid.append(card)}
+   if(p.face){const cached=fashionThumbs.get(p.id);if(cached){img.src=cached;img.dataset.source='live';card.append(img);}else{const thumb=el('div','kf-furniture-art');thumb.append(icon('face'));card.append(thumb);}}else{img.src=new URL('./city-art/fashion-thumbnails/'+encodeURIComponent(p.id)+'.png?v='+(p.id.endsWith('.clip')?'2':'1'),import.meta.url).href;card.append(img)}
+  }const owned=isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id);card.append(el('strong','',p.name),el('span','kf-price'+(owned?' kf-owned':''),p.starter?'Ücretsiz · Orijinal':owned?'Sahipsin':isHome?p.price.toLocaleString('tr-TR')+' KC':fashionOffer(p)?.priceKC?fashionOffer(p).priceKC.toLocaleString('tr-TR')+' KC':'Önizleme'));grid.append(card)}
   const p=selectedProduct,owned=p&&(isHome?furnitureData?.owned.has(p.id):ownedFashion?.has(p.id)),affordable=isHome&&p&&furnitureData?.balance>=p.price;
-  const offer=fashionOffer(p),fashionEnabled=fashionData?.saleEnabled&&offer?.saleEnabled&&offer.visualApproved===true;
+  const offer=fashionOffer(p),fashionEnabled=!p?.face&&fashionData?.saleEnabled&&offer?.saleEnabled&&offer.visualApproved===true;
   const eligible=isHome?furnitureData?.saleEnabled&&affordable:fashionEnabled&&fashionData.balance>=offer.priceKC;
   buy.disabled=buyBusy||!p||!!owned||!eligible;close.disabled=buyBusy;buy.dataset.state=buyBusy?'busy':!p?'unselected':owned?'owned':isHome?(eligible?'ready':!furnitureData?.saleEnabled?'closed':'insufficient'):ownershipLoading?'loading':!fashionEnabled?'closed':eligible?'ready':'insufficient';
-  buyLabel.textContent=buyBusy?'İşleniyor…':owned?'Sahipsin':isHome?(furnitureData&&!furnitureData.saleEnabled?'Satış yakında':p&&!affordable?'Yetersiz KC':'Satın Al'):ownershipLoading?'Yükleniyor…':!p?'Ürün seç':!fashionEnabled?'Satış kapalı':fashionData.balance<offer.priceKC?'Yetersiz KC':'Satın Al · '+offer.priceKC+' KC';
-  sellerNote.textContent=isHome?(furnitureError||(furnitureData&&!furnitureData.saleEnabled?'Satış açılana kadar ürünleri inceleyebilirsin.':owned?'Bu ürünü evinde yerleştirebilirsin.':'Alınan mobilyalar evinin deposuna eklenir.')):(fashionError||fashionNotice||ownershipError||(ownershipLoading?'Envanter kontrol ediliyor…':owned?'Bu ürün gardırobunda mevcut.':fashionEnabled?'Satın alınan ürün hesabındaki gardıroba eklenir.':'Ürünleri 3D inceleyebilirsin. Satış henüz açılmadı.'));
+  buyLabel.textContent=buyBusy?'İşleniyor…':p?.starter?'Ücretsiz · Gardıropta':owned?'Sahipsin':isHome?(furnitureData&&!furnitureData.saleEnabled?'Satış yakında':p&&!affordable?'Yetersiz KC':'Satın Al'):ownershipLoading?'Yükleniyor…':!p?'Ürün seç':!fashionEnabled?'Satış kapalı':fashionData.balance<offer.priceKC?'Yetersiz KC':'Satın Al · '+offer.priceKC+' KC';
+  sellerNote.textContent=isHome?(furnitureError||(furnitureData&&!furnitureData.saleEnabled?'Satış açılana kadar ürünleri inceleyebilirsin.':owned?'Bu ürünü evinde yerleştirebilirsin.':'Alınan mobilyalar evinin deposuna eklenir.')):(fashionError||fashionNotice||ownershipError||(ownershipLoading?'Envanter kontrol ediliyor…':p?.starter?'Orijinal görünüm; gardıropta ücretsiz.':owned?'Bu ürün gardırobunda mevcut.':p?.face?'Yüz kozmetiğini inceleyebilirsin. Fiyat ve satış henüz onaylanmadı.':fashionEnabled?'Satın alınan ürün hesabındaki gardıroba eklenir.':'Ürünleri 3D inceleyebilirsin. Satış henüz açılmadı.'));
  }
  function rotate(delta){angle=(angle+delta)%(Math.PI*2);dirty=true;}
  canvas.addEventListener('pointerdown',e=>{if(drag||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();drag={id:e.pointerId,x:e.clientX};try{canvas.setPointerCapture(e.pointerId);}catch{}});
