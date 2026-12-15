@@ -13,12 +13,13 @@ import {mountPremiumArmor} from './avatar-premium-armor.mjs?v=2';
 import {mountOriginalHeadwear} from './avatar-original-headwear.mjs?v=6';
 import {mountPremiumClip} from './avatar-premium-clips.mjs?v=1';
 import {DRAFTS,mountCollectionDraft} from './avatar-new-collection-drafts.mjs?v=6';
-export const COLLECTIONS=Object.freeze({moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES,rose:DRAFTS.rose,aviator:DRAFTS.aviator});
+import {WEEKEND,mountEveryday} from './avatar-weekend.mjs?v=1';
+export const COLLECTIONS=Object.freeze({...WEEKEND,moonlight:{character:'gece',label:'Ay Işığı'},...PREMIUM_PROTOTYPES,rose:DRAFTS.rose,aviator:DRAFTS.aviator});
 export const WARDROBE_SLOTS=Object.freeze({top:'Üst giyim',bottom:'Alt giyim',shoes:'Ayakkabı',earrings:'Küpe',clip:'Saç aksesuarı',hat:'Şapka',glasses:'Gözlük',skirt:'Etek',neck:'Kolye / atkı',gloves:'Eldiven'});
 export function optionsFor(ch,slot){
  if(!Object.hasOwn(WARDROBE_SLOTS,slot))return [];
  const limits={earrings:['moonlight','neon','guardian'],clip:['moonlight','neon','guardian'],skirt:['moonlight']};
- return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(DRAFTS[id]?DRAFTS[id].slots.includes(slot):slot!=='gloves'&&(!limits[slot]||limits[slot].includes(id))));
+ return Object.keys(COLLECTIONS).filter(id=>COLLECTIONS[id].character===ch&&(COLLECTIONS[id].slots?COLLECTIONS[id].slots.includes(slot):slot!=='gloves'&&(!limits[slot]||limits[slot].includes(id))));
 }
 export const emptyLook=()=>Object.fromEntries(Object.keys(WARDROBE_SLOTS).filter(s=>s!=='gloves').map(slot=>[slot,'none']));
 export function validLook(ch,look){
@@ -34,7 +35,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
  const dispose=()=>{if(disposed)return;disposed=true;for(const c of controls.reverse())c.dispose();};
  try{
   for(const id of Object.keys(COLLECTIONS)){
-   if(DRAFTS[id])continue;
+   if(DRAFTS[id]||WEEKEND[id])continue;
    const slots=['top','bottom','shoes'].filter(slot=>look[slot]===id);
    if(id==='moonlight'){
     if(slots.length)controls.push(mountMoonlightClothing(T,model,{slots}));
@@ -61,6 +62,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
    const extra=mountMoonlightExtras(T,model,{skirt:look.skirt==='moonlight',neck:look.neck==='moonlight'});controls.push(extra);
   }
   for(const [id,spec] of Object.entries(DRAFTS)){const slots=spec.slots.filter(slot=>look[slot]===id);if(slots.length)controls.push(mountCollectionDraft(T,model,ch,id,slots,{keepUnderlayer:look.bottom!=='none'&&look.bottom!==undefined}));}
+  controls.push(mountEveryday(T,model,ch,look));
  }catch(error){dispose();throw error;}
  return Object.freeze({dispose,look:Object.freeze({...look})});
 }

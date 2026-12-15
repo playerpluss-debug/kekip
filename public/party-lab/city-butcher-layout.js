@@ -4,7 +4,7 @@
 const width=16,depth=14,radius=.24;
 const objects=[
  {id:'butcher-display',kind:'curved-display',x:8,y:5.1,w:9.4,h:1.65},
- {id:'butcher-npc',kind:'butcher-npc',x:6.2,y:3.55,w:.85,h:.85},
+ {id:'butcher-npc',kind:'butcher-npc',x:7.7,y:3.55,w:.85,h:.85},
  {id:'butcher-cutting',kind:'cutting-block',x:8.5,y:2.1,w:2.6,h:1.45},
  {id:'butcher-sink',kind:'sink',x:11.5,y:1.65,w:2.1,h:1.35},
  {id:'butcher-scale',kind:'scale-cabinet',x:14.1,y:2.0,w:1.8,h:1.6},

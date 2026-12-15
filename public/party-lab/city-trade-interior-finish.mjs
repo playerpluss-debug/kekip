@@ -40,7 +40,7 @@ export function finishTradeInterior(T,model,layout,kind){
   const f=fixtures.get('butcher-cutting');if(f){box(f,-.8,1.215,-.32,.43,.035,.31,materials.cream);box(f,-.8,1.24,-.32,.33,.015,.21,materials.light)}
   const display=fixtures.get('butcher-display');if(display)for(const x of [-3.7,3.7])box(display,x,1.69,-.58,.75,.025,.025,materials.light);
  }else if(kind==='grocery'){
-  const island=fixtures.get('grocery-island');if(island){for(let i=0;i<4;i++){const x=-1.62+i*1.08;box(island,x,.43,1.255,.34,.14,.025,materials.gold);box(island,x,.43,1.274,.28,.095,.018,materials.cream);}}
+  for(const id of ['grocery-island','grocery-market']){const island=fixtures.get(id);for(let i=0;i<3;i++){const x=(i-1)*1.14;box(island,x,.43,1.14,.34,.14,.025,materials.gold);box(island,x,.43,1.159,.28,.095,.018,materials.cream);}}
  }else{
   for(const o of layout.objects.filter(v=>v.kind==='cafe-table')){const p=fixtures.get(o.id);if(!p)continue;box(p,0,.858,0,.18,.018,.85,materials.accent);box(p,-.1,.865,-.24,.12,.02,.15,materials.cream);ball(p,-.1,.90,-.24,.035,.045,.035,materials.gold);}
   const d=fixtures.get('cafe-display');if(d)box(d,0,1.58,-.60,2.35,.025,.035,materials.light);

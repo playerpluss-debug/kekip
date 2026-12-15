@@ -4,10 +4,20 @@
  const clock=()=>root.performance?.now?.()??Date.now();
  function play(name){if(!['greet','work'].includes(name))return;clip={name,start:clock()};}
  function frame(p,W,t){const now=clock();if(now-lastPaint>1500){near=false;if(clip&&now-clip.start>1800)clip=null;}lastPaint=now;const station=W.stations?.find(x=>x.kind==='grocery-trader')||{x:8,y:5.4};const close=Math.hypot(p.x-station.x,p.y-station.y)<2.1;if(close&&!near&&!clip)play('greet');near=close;if(root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return '';if(clip){const ms=clip.name==='work'?1400:850,count=clip.name==='work'?12:8,a=now-clip.start;if(a<ms)return '-'+clip.name+'-'+Math.min(count-1,Math.max(0,Math.floor(a/ms*count)));clip=null;}if(t%4900>4740)return '-blink';return '-idle-'+Math.floor(now/420)%4;}
- function prepare(){if(!task)task=import('./city-grocery-interior-sprites.mjs?v=4-npc').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Bakkal',e);});return task;}
+ function prepare(){if(!task)task=import('./city-grocery-interior-sprites.mjs?v=city-market-01').then(m=>{assets=m;return m.prepare();}).catch(e=>{error=String(e);console.warn('Bakkal',e);});return task;}
  function status(){return assets?.status()||{phase:error?'failed':task?'loading':'idle',error};}
  function paint({g,P,W,zoom,p,actors,t=0,drawPlayer,drawRemote}){
   prepare();const npcFrame=frame(p,W,t);
+  const state=status().phase;
+  if(state!=='ready'&&state!=='failed'){
+   // Never paint a temporary floor or substitute furniture during baking.
+   const {width,height}=g.canvas;
+   g.save();g.setTransform(1,0,0,1,0,0);
+   g.fillStyle='#251934';g.fillRect(0,0,width,height);
+   g.fillStyle='#ffe8c7';g.textAlign='center';g.font='600 '+Math.max(15,Math.min(width/23,height/16,32))+'px system-ui';
+   g.fillText('Dükkân hazırlanıyor…',width/2,height/2,width*.9);
+   g.restore();return;
+  }
   const poly=(pts,color)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=color;g.fill();};
   const top=(x,y,w,h,z,color)=>poly([P(x,y,z),P(x+w,y,z),P(x+w,y+h,z),P(x,y+h,z)],color);
   function solid(x,y,w,h,z,colors){poly([P(x,y+h),P(x+w,y+h),P(x+w,y+h,z),P(x,y+h,z)],colors[1]);poly([P(x+w,y),P(x+w,y+h),P(x+w,y+h,z),P(x+w,y,z)],colors[2]);top(x,y,w,h,z,colors[0]);}

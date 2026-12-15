@@ -1,8 +1,10 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
 import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
 const names={
+ meadow:{top:'Adaçayı Reglan Sweatshirt',bottom:'Kıvrık Paça Denim Şort',shoes:'Nane Spor Ayakkabı'},
+ harbor:{top:'Kıyı Bloklu Oversize Tişört',bottom:'Rahat Kesim İndigo Kot',shoes:'Kiremit Süet Sneaker'},
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
  neon:{top:'Neon Bomber',bottom:'Arcade Pantolon',shoes:'Neon Spor Ayakkabı',earrings:'Neon Küpe',clip:'Turkuaz Toka',hat:'Neon Pulse',glasses:'Neon Çerçeve',neck:'Neon Plaka Kolye'},
  guardian:{top:'Muhafız Zırhı',bottom:'Muhafız Şortu',shoes:'Muhafız Botu',earrings:'Muhafız Kulak Aksesuarı',clip:'Muhafız Rozeti',hat:'Kuzey Muhafızı',glasses:'Füme Gözlük',neck:'Muhafız Madalyonu'},
@@ -11,6 +13,12 @@ const names={
 export const productId=(ch,collection,slot)=>'avatar.'+ch+'.'+collection+'.'+slot;
 // User authorized balanced prices and all four collection visuals, not sales.
 export const FASHION_PRICES=Object.freeze({
+  "avatar.gece.meadow.top": 220,
+  "avatar.gece.meadow.bottom": 150,
+  "avatar.gece.meadow.shoes": 160,
+  "avatar.golge.harbor.top": 190,
+  "avatar.golge.harbor.bottom": 180,
+  "avatar.golge.harbor.shoes": 160,
   "avatar.gece.hair.bunsNatural": 120,
   "avatar.gece.hair.longNatural": 180,
   "avatar.gece.hair.ponyNatural": 150,

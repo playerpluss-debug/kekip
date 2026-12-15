@@ -1,7 +1,7 @@
 /* Butcher exterior: prepare four transparent 3D-derived facades once.
    The city projection is (x-y)*48, (x+y)*24. +Z corresponds to world +Y.
    No world registration, collision mutation or continuous renderer. */
-import {createButcherExterior} from './city-butcher-model.mjs?v=4-heritage';
+import {createButcherExterior} from './city-butcher-model.mjs?v=city-market-01';
 export const FACINGS=Object.freeze({south:0,east:Math.PI/2,north:Math.PI,west:-Math.PI/2});
 const SIZE=768, HALF=6.6, ELEV=Math.PI/6;
 let task=null;

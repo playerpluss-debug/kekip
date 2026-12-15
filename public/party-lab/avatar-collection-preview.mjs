@@ -1,8 +1,10 @@
 // Presentation-only collection presets: not products, inventory grants or offers.
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=25-six-collections';
-import {collectionLook} from './avatar-premium-wardrobe.mjs?v=42-six-collections';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=city-market-01';
+import {collectionLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 const presets=[
+ ['gece','meadow','Pazar Sabahı','bunsNatural'],
+ ['golge','harbor','Sahil Molası','sideSweep'],
  ['gece','moonlight','Ay Işığı','longNatural'],
  ['gece','neon','Neon Diva','ponyNatural'],
  ['golge','guardian','Gece Muhafızı','naturalLayers'],

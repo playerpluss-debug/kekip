@@ -57,7 +57,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     let outfit;try{check();outfit=mountCollectionDraft(T,actor.model,character,key,variant==='hat'?spec.slots:[variant]);check();productControl={dispose(){try{outfit.dispose();}finally{hair.dispose();}}};return;}catch(e){outfit?.dispose();hair.dispose();throw e;}
    }
    if(id.startsWith('preview.set.')){
-    const [{collectionPreviewLook},{mountCityHair},{mountWardrobeLook}]=await Promise.all([import('./avatar-collection-preview.mjs?v=2-six-collections'),import('./city-hair-selection.mjs?v=9'),import('./avatar-premium-wardrobe.mjs?v=42-six-collections')]);check();
+    const [{collectionPreviewLook},{mountCityHair},{mountWardrobeLook}]=await Promise.all([import('./avatar-collection-preview.mjs?v=city-market-01'),import('./city-hair-selection.mjs?v=9'),import('./avatar-premium-wardrobe.mjs?v=city-market-01')]);check();
     const look=collectionPreviewLook(id,variant);if(look.character!==character)throw Error('Set bu karaktere uygun değil.');
     const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:look.hair,color:'original',fit:[1,1,1,0,0]}});if(!hair)throw Error('Set saçı yüklenemedi.');
     let outfit=null;try{check();outfit=mountWardrobeLook(T,actor.model,character,look.items);check();productControl={dispose(){try{outfit.dispose();}finally{hair.dispose();}}};lastAngle=NaN;return;}catch(e){outfit?.dispose();hair.dispose();throw e;}
@@ -69,7 +69,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     if(closed||signal?.aborted){next?.dispose();throw Error('Önizleme iptal edildi.');}
     if(!p.starter&&!next)throw Error('Yüz önizlemesi açılamadı.');productControl=next;frame=faceFrame();faceClose=true;lastAngle=NaN;return;
    }
-   const {getProduct}=await import('./avatar-premium-catalog.mjs?v=25-six-collections');check();
+   const {getProduct}=await import('./avatar-premium-catalog.mjs?v=city-market-01');check();
    const p=getProduct(id);if(!p||p.character!==character)throw Error('Ürün bu karaktere uygun değil.');
    let next;
    if(p.slot==='hair'){
@@ -77,7 +77,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     next=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:p.style,color:'original',fit:[1,1,1,0,0]}});
     if(!next)throw Error('Saç önizlemesi açılamadı.');
    }else{
-    const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=42-six-collections');check();
+    const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=city-market-01');check();
     if(p.slot==='clip'){
      // Show the accessory on an actual hairstyle, not a bald head.
      const style={moonlight:'longNatural',neon:'ponyNatural',guardian:'naturalLayers',rose:'longNatural'}[p.collection];
@@ -93,7 +93,7 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
    productControl=next;lastAngle=NaN;
   }
   async function selectFitting(items,hairStyle){
-   check();const [{mountFitting,prepareFitting},{mountCityHair}]=await Promise.all([import('./avatar-new-collection-fitting.mjs?v=1'),import('./city-hair-selection.mjs?v=9')]);check();const plan=prepareFitting(character,items,hairStyle);
+   check();const [{mountFitting,prepareFitting},{mountCityHair}]=await Promise.all([import('./avatar-new-collection-fitting.mjs?v=city-market-01'),import('./city-hair-selection.mjs?v=9')]);check();const plan=prepareFitting(character,items,hairStyle);
    productControl?.dispose();productControl=null;faceClose=false;lastAngle=NaN;
    const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style:hairStyle,color:'original',fit:[1,1,1,0,0]}});if(!hair)throw Error('Kombin saçı yüklenemedi.');
    let outfit;try{check();outfit=mountFitting(T,actor.model,character,plan.look,hairStyle);check();productControl={dispose(){try{outfit.dispose();}finally{hair.dispose();}}};return outfit.look;}catch(e){outfit?.dispose();hair.dispose();throw e;}

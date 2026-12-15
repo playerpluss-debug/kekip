@@ -1,7 +1,7 @@
 import {NPC_POSE_COUNTS} from './city-trade-npc-rig.mjs?v=1';
-import {tradeLighting} from './city-trade-interior-finish.mjs?v=1';
+import {tradeLighting} from './city-trade-interior-finish.mjs?v=city-market-01';
 /* Cache original grocery geometry as separate room/fixture sprites, once per visit lifecycle. */
-import {createGroceryInterior} from './city-grocery-interior-model.mjs?v=4-npc';
+import {createGroceryInterior} from './city-grocery-interior-model.mjs?v=city-market-01';
 const sprites=new Map();let task=null,phase='idle',error=null;
 export function status(){return {phase,error,ready:sprites.size};}
 export function prepare(){if(!task){phase='loading';task=build().then(()=>{phase='ready';}).catch(e=>{phase='failed';error=String(e.message||e);sprites.clear();console.warn('Bakkal 3D',e);});}return task;}

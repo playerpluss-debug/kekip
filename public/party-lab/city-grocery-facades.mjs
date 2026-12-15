@@ -1,7 +1,7 @@
 /* Grocery exterior: prepare four transparent 3D-derived facades once.
    The city projection is (x-y)*48, (x+y)*24. +Z corresponds to world +Y.
    No world registration, collision mutation or continuous renderer. */
-import {createGroceryExterior} from './city-grocery-model.mjs?v=3-heritage';
+import {createGroceryExterior} from './city-grocery-model.mjs?v=city-market-01';
 export const FACINGS=Object.freeze({south:0,east:Math.PI/2,north:Math.PI,west:-Math.PI/2});
 const SIZE=768, HALF=7.5, ELEV=Math.PI/6;
 let task=null;

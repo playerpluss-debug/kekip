@@ -1,5 +1,5 @@
 // Local, preview-only saved combinations. These are not purchases or entitlements.
-import {validLook,emptyLook,WARDROBE_SLOTS,optionsFor} from './avatar-premium-wardrobe.mjs?v=35';
+import {validLook,emptyLook,WARDROBE_SLOTS,optionsFor} from './avatar-premium-wardrobe.mjs?v=city-market-01';
 export const PRESET_KEY='kekip.cosmetic.preview.presets.v1';
 export const PRESET_COUNT=3;
 const chars=['gece','golge'];

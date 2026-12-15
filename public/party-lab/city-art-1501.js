@@ -8057,9 +8057,35 @@ function paintIntegratedVegetation(o,t){
  return true;
 }
 // Load one cache on first visibility, then draw within the existing depth order.
+// The production lots both face east. Bake from marketHouse with a 15-unit
+// orthographic camera looking at (0,2,0), elevation 30 degrees. Keep the
+// procedural facades as a recovery path for missing images or rotated lots.
+const marketImages=new Map();
+function marketImage(kind,time){
+ const key=kind+'-'+time;
+ if(!marketImages.has(key)){
+  const image=new Image();image.decoding='async';
+  image.src='city-'+key+'-01.webp';
+  marketImages.set(key,image);
+ }
+ return marketImages.get(key);
+}
+function paintMarket(o,kind){
+ if(o.facing!=='east')return false;
+ const day=marketImage(kind,'day'),n=Math.min(1,Math.max(0,fxNight||0)),dusk=n>.01?marketImage(kind,'dusk'):null;
+ if(!day.complete)return true;
+ if(!day.naturalWidth)return false;
+ const [x,y]=P(o.x,o.y),size=15*48*Math.SQRT2*o.modelScale*zoom;
+ const draw=image=>g.drawImage(image,x-size/2,y-size*(.5+Math.sqrt(3)/15),size,size);
+ const ready=dusk?.naturalWidth>0;
+ if(!ready||n<1)draw(day);
+ if(ready){g.save();g.globalAlpha*=n;draw(dusk);g.restore()}
+ return true;
+}
 let butcherExteriorTask=null,butcherExterior=null,butcherExteriorError=null;
 function paintButcherShop(o){
- if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=4-heritage').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
+ if(paintMarket(o,'butcher'))return;
+ if(!butcherExteriorTask)butcherExteriorTask=import('./city-butcher-facades.mjs?v=city-market-01').then(async m=>({facades:await m.prepareButcherFacades(),draw:m.drawButcherFacade})).then(v=>{butcherExterior=v;}).catch(e=>{butcherExteriorError=e;console.warn('Kasap dış cephesi yüklenemedi',e);});
  const q=P(o.x,o.y),facade=butcherExterior?.facades[o.facing];
  if(facade&&butcherExterior.draw(g,facade,q[0],q[1],o.modelScale,zoom))return;
  // A visible solid fallback prevents an invisible collision during loading or GPU failure.
@@ -8069,7 +8095,8 @@ function paintButcherShop(o){
 }
 let groceryExteriorTask=null,groceryExterior=null;
 function paintGroceryShop(o){
- if(!groceryExteriorTask)groceryExteriorTask=import('./city-grocery-facades.mjs?v=4-heritage').then(async m=>({facades:await m.prepareGroceryFacades(),draw:m.drawGroceryFacade})).then(v=>{groceryExterior=v;}).catch(e=>console.warn('Bakkal dış cephesi yüklenemedi',e));
+ if(paintMarket(o,'grocery'))return;
+ if(!groceryExteriorTask)groceryExteriorTask=import('./city-grocery-facades.mjs?v=city-market-01').then(async m=>({facades:await m.prepareGroceryFacades(),draw:m.drawGroceryFacade})).then(v=>{groceryExterior=v;}).catch(e=>console.warn('Bakkal dış cephesi yüklenemedi',e));
  const q=P(o.x,o.y),facade=groceryExterior?.facades[o.facing];
  if(facade&&groceryExterior.draw(g,facade,q[0],q[1],o.modelScale,zoom))return;
  furniturePrism({...o,z:110},0,['#78449c','#ead0bc','#b58da9']);

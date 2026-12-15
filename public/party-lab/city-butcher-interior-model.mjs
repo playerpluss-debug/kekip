@@ -1,5 +1,5 @@
 import {attachTradeNpcRig} from './city-trade-npc-rig.mjs?v=1';
-import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=1';
+import {finishTradeInterior} from './city-trade-interior-finish.mjs?v=city-market-01';
 /* KEKIP City butcher: concept 4, original geometry.
    Units match city-butcher-layout.js; X = city x, Z = city y.
    Room and fixtures are separate for sprite caching and actor depth sorting. */
@@ -7,7 +7,7 @@ export function createButcherInterior(T,layout){
  if(!layout||layout.width!==16||layout.depth!==14)throw Error('Invalid butcher layout');
  const root=new T.Group(),room=new T.Group(),fixtures=new Map();root.add(room);
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.78,...extra});
- const m={wall:mat(0xd8b6c5),tile:mat(0xc9a8b3),tile2:mat(0xd3b7c0),tile3:mat(0xb89ab1),grout:mat(0x876b89),purple:mat(0x693578),purpleLight:mat(0x9854b0),purpleDark:mat(0x402146),wood:mat(0x956040),woodDark:mat(0x573528),woodLight:mat(0xc58b50),cream:mat(0xf1d5bd),gold:mat(0xc99346,{metalness:.4,roughness:.42}),iron:mat(0x44404c,{metalness:.45}),steel:mat(0xb9c6ca,{metalness:.6,roughness:.32}),warm:mat(0xffce83,{emissive:0xff9e3f,emissiveIntensity:.65}),glass:mat(0xd0e8ed,{transparent:true,opacity:.19,depthWrite:false,roughness:.13,metalness:.05}),meat:mat(0xd8575d),meat2:mat(0xe78578),fat:mat(0xffd7ba),salmon:mat(0xf49a70),fish:mat(0x7faabf),fishLight:mat(0xc6e0e3),leaf:mat(0x588447),flower:mat(0xc16bdd),flower2:mat(0xe9a2da),skin:mat(0xd7a075),hair:mat(0x493026),white:mat(0xf7e9df),black:mat(0x29202c)};
+ const m={wall:mat(0xedc6b5),tile:mat(0xc4b9bd),tile2:mat(0xe4d2bc),tile3:mat(0xd8c7bc),grout:mat(0x876b89),purple:mat(0x873345),purpleLight:mat(0xbd5865),purpleDark:mat(0x402438),wood:mat(0x956040),woodDark:mat(0x573528),woodLight:mat(0xc58b50),cream:mat(0xf1d5bd),gold:mat(0xc99346,{metalness:.4,roughness:.42}),iron:mat(0x44404c,{metalness:.45}),steel:mat(0xb9c6ca,{metalness:.6,roughness:.32}),warm:mat(0xffce83,{emissive:0xff9e3f,emissiveIntensity:.65}),glass:mat(0xd0e8ed,{transparent:true,opacity:.19,depthWrite:false,roughness:.13,metalness:.05}),meat:mat(0xd8575d),meat2:mat(0xe78578),fat:mat(0xffd7ba),salmon:mat(0xf49a70),fish:mat(0x7faabf),fishLight:mat(0xc6e0e3),leaf:mat(0x588447),flower:mat(0xc16bdd),flower2:mat(0xe9a2da),skin:mat(0xd7a075),hair:mat(0x493026),white:mat(0xf7e9df),black:mat(0x29202c)};
  const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,12,10),cylGeo=new T.CylinderGeometry(1,1,1,16);
  function mesh(g,material,x,y,z,p){const o=new T.Mesh(g,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  function box(p,x,y,z,w,h,d,material){const o=mesh(boxGeo,material,x,y,z,p);o.scale.set(w,h,d);return o;}
@@ -49,15 +49,18 @@ export function createButcherInterior(T,layout){
  const p=group(root,o.x,0,o.y);p.name=o.id;fixtures.set(o.id,p);const w=o.w,d=o.h;
  switch(o.kind){
  case 'curved-display':{
+ // Keep the seller visible across the glass. Lower the complete case,
+ // including its lighting, before the trim pass.
+ p.scale.y=.78;
  cabinet(p,w-.12,d-.10,.72);box(p,0,.84,0,w-.02,.15,d-.02,m.cream);box(p,0,.95,0,w-.24,.10,d-.20,m.steel);
  const n=6,sw=(w-.34)/n;
- for(let i=0;i<n;i++){let x=-w/2+.17+sw*(i+.5);box(p,x,.997,0,sw-.10,.035,d-.31,m.cream);for(let j=0;j<3;j++){let z=-.40+j*.38;if(i>=4)fillet(p,x,1.04,z);else steak(p,x,1.04,z,(j%2)*.25,i===2?m.meat2:m.meat);}box(p,x,1.10,d*.40,.39,.22,.06,m.iron);box(p,x,1.11,d*.40+.04,.26,.035,.014,m.cream);}
+ for(let i=0;i<n;i++){let x=-w/2+.17+sw*(i+.5);box(p,x,.997,0,sw-.10,.035,d-.31,m.cream);for(let j=0;j<3;j++){let z=-.40+j*.38;if(i===3)fish(p,x,1.13,z,.13);else if(i>=4)fillet(p,x,1.04,z);else steak(p,x,1.04,z,(j%2)*.25,i===2?m.meat2:m.meat);}box(p,x,1.10,d*.40,.39,.22,.06,m.iron);box(p,x,1.11,d*.40+.04,.26,.035,.014,m.cream);}
  const contour=[[-d*.44,1.75],[-d*.12,1.75],[d*.10,1.68],[d*.28,1.55],[d*.43,1.31],[d*.46,.96]];
  for(let j=0;j<contour.length-1;j++){let [z0,y0]=contour[j],[z1,y1]=contour[j+1],len=Math.hypot(z1-z0,y1-y0),rot=-Math.atan2(y1-y0,z1-z0);const panel=box(p,0,(y0+y1)/2,(z0+z1)/2,w-.13,.023,len+.015,m.glass);panel.rotation.x=rot;for(let i=0;i<=n;i++){const x=-w/2+.07+(w-.14)*i/n;const rib=box(p,x,(y0+y1)/2,(z0+z1)/2,.062,.052,len+.025,m.gold);rib.rotation.x=rot;}}
  box(p,0,1.75,-d*.44,w-.08,.08,.11,m.gold);box(p,0,.99,d*.46,w-.08,.07,.07,m.gold);box(p,0,1.68,-d*.39,w-.30,.045,.04,m.warm);
  box(p,0,.44,d/2,.95,.38,.06,m.gold);box(p,0,.44,d/2+.04,.83,.28,.035,m.purple);for(const a of [-.19,.19]){const k=group(p,a,.44,d/2+.07);k.rotation.z=a>0?.45:-.45;box(k,0,-.05,0,.055,.14,.04,m.woodLight);box(k,.045,.07,0,.15,.11,.035,m.steel);}break;
  }
- case 'butcher-npc':{
+ case 'butcher-npc':{p.scale.setScalar(1.18);p.rotation.y=.36;
  // Friendly chibi butcher; cached blink poses avoid a live renderer.
  for(const x of [-.16,.16]){ball(p,x,.11,.07,.15,.13,.22,m.black);box(p,x,.29,0,.21,.32,.22,m.iron);}
  ball(p,0,.63,0,.34,.38,.23,m.purple);box(p,0,.60,.20,.47,.49,.075,m.purpleLight);for(const x of [-.15,.15]){box(p,x,.90,.17,.085,.29,.055,m.gold);ball(p,x,.75,.26,.035,.035,.025,m.gold);}
@@ -70,11 +73,27 @@ export function createButcherInterior(T,layout){
  case 'cutting-block':{cabinet(p,w-.12,d-.12,1.0);box(p,0,1.10,0,w-.08,.20,d-.08,m.woodLight);for(let j=0;j<7;j++)box(p,-w/2+.21+j*(w-.42)/6,1.207,0,.012,.012,d-.16,m.woodDark);fish(p,-.40,1.32,0,.3);fillet(p,.45,1.31,-.22);const cleaver=group(p,.62,1.23,.35);cleaver.rotation.y=-.6;box(cleaver,-.23,.05,0,.28,.07,.10,m.woodDark);box(cleaver,.10,.055,0,.43,.07,.27,m.steel);break;}
  case 'sink':{cabinet(p,w-.1,d-.1,.91);box(p,0,1.0,0,w-.05,.12,d-.05,m.steel);box(p,0,1.065,0,w*.69,.045,d*.65,m.iron);box(p,0,1.075,0,w*.56,.028,d*.49,m.steel);cyl(p,0,1.22,-d*.28,.07,.34,m.gold);box(p,0,1.39,-d*.16,.10,.08,.33,m.gold);cyl(p,0,1.34,.01,.05,.12,m.gold);break;}
  case 'scale-cabinet':{cabinet(p,w-.1,d-.1,.95);box(p,0,1.10,0,.62,.18,.55,m.gold);box(p,0,1.39,0,.46,.43,.34,m.gold);ball(p,0,1.39,.18,.18,.18,.025,m.cream);const needle=box(p,0,1.43,.213,.027,.16,.02,m.iron);needle.rotation.z=-.45;box(p,0,1.65,0,.80,.10,.60,m.steel);break;}
- case 'work-cabinet':{cabinet(p,w-.1,d-.1);for(let i=0;i<5;i++)jar(p,-w*.39+i*w*.18,1.02,-d*.20,i%2?m.meat2:m.leaf);break;}
+ case 'work-cabinet':{
+  cabinet(p,w-.1,d-.1);
+  box(p,0,1.045,0,w,.08,d,m.steel);
+  for(let i=0;i<3;i++)jar(p,-1.64+i*.34,1.09,-.24,i%2?m.meat2:m.leaf);
+  box(p,.47,1.13,0,2.21,.105,.94,m.woodLight);
+  fish(p,.12,1.27,-.09,.28);
+  for(const z of [-.2,.17])fillet(p,1.05,1.25,z);
+  for(let i=0;i<7;i++)box(p,-1.22+i*.14,1.092,.24,.055,.018,.37,m.iron);
+  break;
+ }
  case 'stock-shelf':{const shelf=group(p,0,0,0,Math.PI/2);const sw=d-.1,sd=w-.12;box(shelf,0,1.26,-sd*.43,sw,2.52,.10,m.woodDark);for(const x of [-sw/2+.05,sw/2-.05])box(shelf,x,1.26,0,.10,2.52,sd,m.wood);for(let j=0;j<4;j++){box(shelf,0,.17+j*.70,0,sw,.10,sd,m.woodLight);for(let i=0;i<6;i++)jar(shelf,-sw*.39+i*sw*.156,.23+j*.70,0,[m.salmon,m.leaf,m.meat2][(i+j)%3]);}break;}
  case 'fish-crates':{crate(p,0,-d*.25,w-.08,d*.47,true);crate(p,0,d*.25,w-.08,d*.47,true);break;}
  case 'barrels':{for(const z of [-d*.24,d*.24]){const r=Math.min(w*.43,d*.21);cyl(p,0,.49,z,r,.96,m.wood);for(const y of [.15,.80])cyl(p,0,y,z,r+.025,.08,m.iron);cyl(p,0,.99,z,r-.03,.05,m.woodLight);}break;}
- case 'stock-crate':{crate(p,0,0,w-.1,d-.1,false);box(p,0,.62,0,w-.12,.10,d-.12,m.woodLight);break;}
+ case 'stock-crate':{
+  cabinet(p,w-.08,d-.08,.85);
+  box(p,0,.97,0,w,.1,d,m.steel);
+  box(p,0,1.05,0,w-.13,.09,d-.13,m.cream);
+  for(let i=-1;i<=1;i++)fish(p,.01,1.17,i*.37,.22);
+  for(const s of [-1,1])box(p,s*.69,1.15,0,.06,.23,d,m.wood);
+  break;
+ }
  case 'planter':{cyl(p,0,.22,0,.39,.42,m.wood);cyl(p,0,.43,0,.42,.08,m.woodLight);ball(p,0,.59,0,.42,.32,.42,m.leaf);for(let i=0;i<7;i++){let a=i*2.4;ball(p,Math.cos(a)*.27,.75+(i%3)*.065,Math.sin(a)*.27,.13,.12,.13,i%2?m.flower:m.flower2);}break;}
  default:throw Error('Unknown butcher fixture '+o.kind);
  }}

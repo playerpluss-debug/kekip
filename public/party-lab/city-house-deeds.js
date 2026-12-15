@@ -30,16 +30,32 @@ function isOpen(){return !!dialog?.open}
 function parcelAnchors(world){const cached=anchors.get(world);if(cached&&cached.revision===world.spatialRevision)return cached.list;
  const list=(world.parcels||[]).filter(p=>p.use==='residential'&&IDS.includes(p.buildingId)).map(p=>({id:p.buildingId,point:anchor(world,p),door:p.front?.door}));anchors.set(world,{revision:world.spatialRevision,list});return list}
 function round(ctx,x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
-function deed(g,x,y,s,label='KİRALIK'){
+function deed(g,x,y,s,label){
  g.save();g.translate(x,y);g.scale(s,s);
- g.fillStyle='rgba(34,20,43,.27)';g.beginPath();g.ellipse(3,1,21,7,0,0,Math.PI*2);g.fill();
- g.fillStyle='#4d304e';g.beginPath();g.moveTo(-13,-1);g.lineTo(12,-1);g.lineTo(18,-5);g.lineTo(-7,-5);g.closePath();g.fill();
- g.fillStyle='#94708c';g.fillRect(-3,-43,7,41);g.fillStyle='#4b314d';g.fillRect(4,-43,3,41);
- g.fillStyle='#d7b687';g.beginPath();g.moveTo(-24,-51);g.lineTo(-18,-55);g.lineTo(25,-55);g.lineTo(25,-24);g.lineTo(20,-20);g.lineTo(20,-51);g.closePath();g.fill();
- round(g,-24,-51,45,31,4);g.fillStyle='#54366c';g.fill();g.strokeStyle='#e6c795';g.lineWidth=1.7;g.stroke();
- round(g,-20,-47,37,23,2);g.strokeStyle='#a985b8';g.lineWidth=.7;g.stroke();
- g.fillStyle='#f4dfb1';g.beginPath();g.moveTo(-9,-44);g.lineTo(5,-44);g.lineTo(5,-35);g.lineTo(-9,-35);g.closePath();g.fill();g.strokeStyle='#76537f';g.lineWidth=.8;for(const yy of [-41,-38]){g.beginPath();g.moveTo(-6,yy);g.lineTo(2,yy);g.stroke()}
- g.fillStyle='#c77783';g.beginPath();g.arc(4,-36,2.7,0,Math.PI*2);g.fill();g.fillStyle='#fff0ce';g.font='700 8px system-ui';g.textAlign='center';g.textBaseline='middle';g.font='800 7.6px system-ui';g.fillText(label,-1,-29,36);
+ const face=(color,...points)=>{g.fillStyle=color;g.beginPath();points.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.closePath();g.fill()};
+ const gradient=(y,h,...colors)=>{const a=g.createLinearGradient(0,y,0,y+h);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a};
+ const wood=gradient(-67,66,'#573245','#ba7853','#64354c'),brass=gradient(-58,40,'#ffdfa3','#c38345','#ffce7f');
+ const shade=g.createRadialGradient(5,0,1,5,0,26);shade.addColorStop(0,'#21132eb0');shade.addColorStop(1,'#21132e00');
+ g.save();g.scale(1,.32);g.fillStyle=shade;g.fillRect(-22,-28,54,56);g.restore();
+ // Chamfered foot, timber post and a pitched metal cap in local coordinates.
+ face('#4b3052',[-14,-6],[7,-4],[14,-9],[14,-4],[7,1],[-14,-1]);
+ face('#bf93b4',[-14,-6],[-6,-11],[14,-9],[7,-4]);
+ face(wood,[-6,-63],[2,-62],[2,-6],[-6,-7]);
+ face('#45243a',[2,-62],[7,-65],[7,-9],[2,-6]);
+ g.fillStyle='#e3a471';g.fillRect(-5,-58,1,49);
+ for(const h of [-16,-12])face('#ebae60',[-6,h],[2,h+1],[7,h-2],[7,h],[2,h+3],[-6,h+2]);
+ g.transform(1,.095,0,1,-2,0);
+ face('#41253f',[-30,-52],[30,-52],[36,-56],[36,-28],[30,-22],[-30,-22]);
+ face('#9a6046',[30,-52],[36,-56],[36,-28],[30,-22]);
+ face(brass,[-30,-53],[0,-65],[30,-53],[30,-23],[-30,-23]);
+ face(gradient(-57,35,'#9856aa','#492958','#351d48'),[-28,-52],[0,-63],[28,-52],[28,-25],[-28,-25]);
+ face('#422049',[-34,-51],[0,-67],[34,-51],[34,-47],[0,-60],[-34,-47]);
+ face('#bf84de',[0,-67],[6,-72],[40,-56],[34,-51]);
+ face('#8950af',[-34,-51],[-28,-56],[6,-72],[0,-67]);
+ face('#563565',[34,-51],[40,-56],[40,-52],[34,-47]);
+ face('#ffe0a1',[-7,-48],[0,-54],[7,-48],[5,-48],[5,-44],[-5,-44],[-5,-48]);
+ g.fillStyle='#643a74';g.fillRect(-1.5,-48,3,4);
+ g.fillStyle='#fff4d4';g.font='800 14px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,0,-35,49);
  g.restore();
 }
 function ownerLabel(g,x,y,name,s){
@@ -51,11 +67,11 @@ function beginFrame(W){
 }
 function drawSign({g,P,W,zoom,width,height,o}){
  if(W.sceneId!=='city'||o.kind!=='rentalSign')return;
- const h=get(o.houseId),[x,y]=P(o.x,o.y),s=Math.max(.68,Math.min(1.55,zoom));
- if(x<-70||x>width+70||y<-20||y>height+95)return;
- deed(g,x,y,s,h?.available?'KİRALIK':h?'KİRALANDI':'KONUT');
- if(h?.available||h?.isMine)hit.push({id:o.houseId,x0:x-27*s,x1:x+27*s,y0:y-59*s,y1:y+4*s});
- if(!h?.available&&h?.owner)ownerLabel(g,x,y-45*s,h.owner,s);
+ const h=get(o.houseId),[x,y]=P(o.x,o.y),s=Math.max(.79,Math.min(1.5,zoom));
+ if(x<-70||x>width+70||y<-20||y>height+120)return;
+ deed(g,x,y,s,h?.available?'Kiralık':h?'Kirada':'Konut');
+ if(h?.available||h?.isMine)hit.push({id:o.houseId,x0:x-36*s,x1:x+38*s,y0:y-69*s,y1:y-19*s});
+ if(!h?.available&&h?.owner)ownerLabel(g,x,y-62*s,h.owner,s);
 }
 function hitAt(x,y){return hit.slice().reverse().find(h=>x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1)}
 function build(){

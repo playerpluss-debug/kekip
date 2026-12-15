@@ -10,6 +10,12 @@
     "2026-12-14 owner approved both new collection visuals and continuation to permanent integration. Twelve new provisional prices; existing global sales gate remains required."
   ],
   "prices": {
+    "avatar.gece.meadow.top": 220,
+    "avatar.gece.meadow.bottom": 150,
+    "avatar.gece.meadow.shoes": 160,
+    "avatar.golge.harbor.top": 190,
+    "avatar.golge.harbor.bottom": 180,
+    "avatar.golge.harbor.shoes": 160,
     "avatar.gece.hair.bunsNatural": 120,
     "avatar.gece.hair.longNatural": 180,
     "avatar.gece.hair.ponyNatural": 150,

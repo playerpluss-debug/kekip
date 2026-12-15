@@ -1,6 +1,6 @@
 // Review-only mixed fitting; never grants ownership or writes local/account looks.
-import {COLLECTIONS,WARDROBE_SLOTS,emptyLook,optionsFor,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=41-optional-gloves';
-import {DRAFTS,mountCollectionDraft} from './avatar-new-collection-drafts.mjs?v=6';
+import {COLLECTIONS,WARDROBE_SLOTS,emptyLook,optionsFor,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
+import {DRAFTS} from './avatar-new-collection-drafts.mjs?v=6';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 export const FITTING_SLOTS=Object.freeze({...WARDROBE_SLOTS,gloves:'Eldiven'});
 export const fittingOptions=(ch,slot)=>Object.hasOwn(FITTING_SLOTS,slot)?[...new Set([...optionsFor(ch,slot),...Object.keys(DRAFTS).filter(k=>DRAFTS[k].character===ch&&DRAFTS[k].slots.includes(slot))])]:[];
@@ -14,9 +14,6 @@ export function prepareFitting(ch,items,hair){
  return {look:resolved.look,legacy,drafts,removed:resolved.removed};
 }
 export function mountFitting(T,model,ch,items,hair){
- const plan=prepareFitting(ch,items,hair),controls=[];let disposed=false;
- const dispose=()=>{if(disposed)return;disposed=true;for(const c of controls.reverse())c.dispose();};
- try{if(Object.values(plan.legacy).some(v=>v!=='none'))controls.push(mountWardrobeLook(T,model,ch,plan.legacy));
- for(const p of plan.drafts)controls.push(mountCollectionDraft(T,model,ch,p.id,p.slots,{keepUnderlayer:plan.legacy.bottom!=='none'}));
- return {look:plan.look,dispose};}catch(e){dispose();throw e;}
+ const plan=prepareFitting(ch,items,hair);
+ return mountWardrobeLook(T,model,ch,plan.look);
 }

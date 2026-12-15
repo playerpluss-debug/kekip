@@ -8,8 +8,8 @@ const hairStyles={gece:['bunsNatural','longNatural','ponyNatural','bobNatural'],
 const faceStyles=Object.freeze({iris:Object.freeze(['default','sapphire','emerald','amber','amethyst','moonlight','hazel','chestnut','turquoise','graphite','rose']),shape:Object.freeze(['default','almond','round','lifted','softAlmond','open','gentleLift']),brow:Object.freeze(['default','soft','straight','arch','bold','natural','feather','softarch'])});
 const hairColors=['original','black','espresso','chestnut','copper','honey','blonde','silver','plum','pink','blue'];
 const slots=['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'];
-const collections={gece:['moonlight','neon','rose'],golge:['guardian','street','aviator']};
-const newSlots={rose:['top','skirt','shoes','clip','earrings','neck'],aviator:['top','bottom','shoes','glasses','neck','gloves']};
+const collections={gece:['moonlight','neon','rose','meadow'],golge:['guardian','street','aviator','harbor']};
+const newSlots={meadow:['top','bottom','shoes'],harbor:['top','bottom','shoes'],rose:['top','skirt','shoes','clip','earrings','neck'],aviator:['top','bottom','shoes','glasses','neck','gloves']};
 const legacySlots=['av_top','av_bottom','av_shoes','av_ear','av_wrist','av_glasses','av_neck'];
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 function checkCharacter(ch){if(!Object.hasOwn(collections,ch))fail('Karakter geçersiz.');return ch}

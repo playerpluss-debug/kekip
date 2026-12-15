@@ -173,7 +173,7 @@ function onDeck(x,y,coastal=true){
 const CELL=4,solidCells=new Map(),entryObjects=objects.filter(o=>o.entry),decks=objects.filter(o=>o.kind==='pier');
 const cellKey=(x,y)=>Math.floor(x/CELL)+':'+Math.floor(y/CELL);
 let spatialRevision=0;
-function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat'||o.backgroundVisual)continue;const b=collisionBody(o);for(let i=Math.floor((b.x-b.w/2-R)/CELL);i<=Math.floor((b.x+b.w/2+R)/CELL);i++)for(let j=Math.floor((b.y-b.h/2-R)/CELL);j<=Math.floor((b.y+b.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
+function rebuildSpatial(){solidCells.clear();for(const o of objects){if(o.kind==='pier'||o.kind==='cafeSeat'||o.kind==='rentalSign'||o.backgroundVisual)continue;const b=collisionBody(o);for(let i=Math.floor((b.x-b.w/2-R)/CELL);i<=Math.floor((b.x+b.w/2+R)/CELL);i++)for(let j=Math.floor((b.y-b.h/2-R)/CELL);j<=Math.floor((b.y+b.h/2+R)/CELL);j++){const k=i+':'+j;let bucket=solidCells.get(k);if(!bucket)solidCells.set(k,bucket=[]);bucket.push(o);}}entryObjects.splice(0,entryObjects.length,...objects.filter(o=>o.entry));decks.splice(0,decks.length,...objects.filter(o=>o.kind==='pier'));spatialRevision++;}
 rebuildSpatial();
 const pondControlPoints=[
  [-.50,-.20],[-.46,-.34],[-.34,-.45],[-.15,-.49],[.05,-.47],[.24,-.49],[.40,-.39],
@@ -3795,7 +3795,7 @@ cafeTerraceEdges.length=0;expandedCafeCells.clear();cafeTerraceReport.area=0;caf
 const retiredTerraceSurface=surface;
 surface=function(x,y){const v=retiredTerraceSurface(x,y);return v==='wood-terrace'?'grass':v;};
 rebuildSpatial();
-// Permanent sign footprint: server and client use the exact same collision and depth coordinates.
+// Signs use world depth only. Keep the approach and walking paths free.
 // Rented properties keep their small identification board, not a misleading "Kiralık" label.
 const rentalSignFacings={east:[1,0],south:[0,1],west:[-1,0],north:[0,-1]};
 for(const parcel of parcels.filter(p=>p.use==='residential')){
