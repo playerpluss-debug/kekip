@@ -1,4 +1,4 @@
-/* Only user-approved, locally hosted sound assets go here.
+/* Only user-approved sound assets go here. The local src is a logical path; playback resolves it to the Cloudflare CDN, never Render.
  * Asset example (not enabled): id: {approved:true, src:'/party-lab/audio/id.ogg', bus:'music', volume:.8, loop:true}
  * Route examples: 'music.city.day', 'music.cafe', 'ambience.city.night',
  * 'ambience.pond', 'step.stone.walk', 'step.grass.run', 'jump.wood', 'land.wood',

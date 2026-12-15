@@ -5,7 +5,31 @@ const buses=['music','ambience','effects','ui'],defaults=Object.freeze({master:.
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),num=(x,d)=>typeof x==='number'&&Number.isFinite(x)?x:d;
 function attenuation(distance,near=2,far=18){near=Math.max(0,num(near,2));far=Math.max(near+.01,num(far,18));return Math.pow(1-clamp((Math.max(0,num(distance,Infinity))-near)/(far-near)),2)}
 function sanitizeSettings(input){const out={...defaults};for(const k of ['master',...buses])out[k]=clamp(num(input?.[k],defaults[k]));out.muted=input?.muted===true;return out}
+// Resolve only approved local asset IDs to verified content-addressed CDN paths.
+// No same-origin fallback: a missing or unavailable sound must stay silent.
+const cdnOrigin='https://kekip-assets.pages.dev';
+const audioPath=/^\/party-lab\/audio\/[a-zA-Z0-9_/-]+\.(ogg|mp3|wav|m4a|webm)$/;
+function createAudioCdnResolver(fetcher,now=()=>Date.now()){
+ let manifestPromise=null,retryAt=0;
+ return async function resolveAudio(src){
+  if(typeof src!=='string'||!audioPath.test(src))throw Error('Unapproved audio path');
+  if(!manifestPromise){
+   if(now()<retryAt)throw Error('Audio CDN manifest temporarily unavailable');
+   manifestPromise=Promise.resolve().then(async()=>{
+    const r=await fetcher(cdnOrigin+'/media-manifest.json',{mode:'cors',credentials:'omit',cache:'no-cache'});
+    if(!r.ok)throw Error('Audio CDN manifest HTTP '+r.status);
+    const m=await r.json();if(m?.version!==1||!m.files||typeof m.files!=='object')throw Error('Invalid audio CDN manifest');
+    return m.files;
+   }).catch(e=>{manifestPromise=null;retryAt=now()+30000;throw e});
+  }
+  const files=await manifestPromise;
+  const a=Object.hasOwn(files,src)?files[src]:null;
+  if(!a||typeof a.sha256!=='string'||!/^[a-f0-9]{64}$/.test(a.sha256)||a.url!=='/media-v1/'+a.sha256+src||!Number.isSafeInteger(a.size)||a.size<=0||a.size>25*1024*1024)throw Error('Audio not published on CDN: '+src);
+  return cdnOrigin+a.url;
+ };
+}
 function create(manifest={},options={}){
+ const resolveAudio=createAudioCdnResolver((...args)=>root.fetch(...args));
  const assets=new Map();for(const [id,a] of Object.entries(manifest||{})){if(a?.approved===true&&typeof a.src==='string'&&/^\/party-lab\/audio\/[a-zA-Z0-9_/-]+\.(ogg|mp3|wav|m4a|webm)$/.test(a.src)&&buses.includes(a.bus))assets.set(id,{src:a.src,bus:a.bus,volume:clamp(num(a.volume,1)),loop:a.loop===true})}
  const key='kekip-city-audio-settings-v1';let settings=sanitizeSettings();try{settings=sanitizeSettings(JSON.parse(root.localStorage.getItem(key)||'{}'))}catch{}
  let ctx,master,disposed=false,paused=false,unlocking=null,listener={x:0,z:0},epoch=0;
@@ -30,8 +54,8 @@ function create(manifest={},options={}){
   const old=layers.get(slot);if(old?.id===id&&!old.dead&&!old.media.paused)return true;
   if(!old&&!pendingLayers.has(slot)&&layers.size+pendingLayers.size>=8)return false;
   const prior=pendingLayers.get(slot);if(prior)destroy(prior);
-  const fade=clamp(num(opt.fade,1.5),0,8),media=new root.Audio();media.preload='auto';media.loop=opt.loop??a.loop;
-  let l;try{const source=ctx.createMediaElementSource(media),gain=ctx.createGain(),position=toPosition(opt.position);gain.gain.value=0;const pan=wire(source,gain,a.bus,position);l={id,media,source,gain,pan,position,volume:a.volume*clamp(num(opt.volume,1)),dead:false,timer:null};pendingLayers.set(slot,l);media.src=a.src;await media.play();if(!ready()||pendingLayers.get(slot)!==l||l.dead){destroy(l);return false}
+  const fade=clamp(num(opt.fade,1.5),0,8),media=new root.Audio();media.preload='auto';media.crossOrigin='anonymous';media.loop=opt.loop??a.loop;
+  let l;try{const source=ctx.createMediaElementSource(media),gain=ctx.createGain(),position=toPosition(opt.position);gain.gain.value=0;const pan=wire(source,gain,a.bus,position);l={id,media,source,gain,pan,position,volume:a.volume*clamp(num(opt.volume,1)),dead:false,timer:null};pendingLayers.set(slot,l);const cdnSrc=await resolveAudio(a.src);if(!ready()||pendingLayers.get(slot)!==l||l.dead){destroy(l);return false}media.src=cdnSrc;await media.play();if(!ready()||pendingLayers.get(slot)!==l||l.dead){destroy(l);return false}
    pendingLayers.delete(slot);layers.set(slot,l);spatial(l,fade);retire(old,fade);
    const finish=()=>{if(layers.get(slot)===l)layers.delete(slot);destroy(l)};media.addEventListener('ended',finish,{once:true});media.addEventListener('error',()=>{finish();report(Error('Audio layer failed: '+id))},{once:true});return true
   }catch(e){if(l){if(pendingLayers.get(slot)===l)pendingLayers.delete(slot);destroy(l)}else{media.pause();media.removeAttribute('src')}if(!disposed)report(e);return false}
@@ -42,7 +66,7 @@ function create(manifest={},options={}){
   if(cache.has(id)){const item=cache.get(id);cache.delete(id);cache.set(id,item);return item.buffer}
   if(downloads.has(id))return downloads.get(id).promise;if(downloads.size>=4)return null;
   const controller=new root.AbortController(),entry={controller};downloads.set(id,entry);
-  entry.promise=(async()=>{try{const r=await root.fetch(a.src,{signal:controller.signal,credentials:'same-origin'});if(!r.ok)throw Error('Audio HTTP '+r.status);if(Number(r.headers.get('content-length'))>maxBytes)throw Error('Audio too large');const data=await r.arrayBuffer();if(data.byteLength>maxBytes||disposed)return null;const buffer=await ctx.decodeAudioData(data),bytes=buffer.length*buffer.numberOfChannels*4;if(buffer.duration>30||bytes>maxBytes||disposed)return null;while(cache.size&&(cacheBytes+bytes>24*1024*1024||cache.size>=24)){const first=cache.keys().next().value;cacheBytes-=cache.get(first).bytes;cache.delete(first)}cache.set(id,{buffer,bytes});cacheBytes+=bytes;return buffer}catch(e){if(!disposed&&!controller.signal.aborted)report(e);return null}finally{downloads.delete(id)}})();return entry.promise
+  entry.promise=(async()=>{try{const cdnSrc=await resolveAudio(a.src);if(disposed||controller.signal.aborted)return null;const r=await root.fetch(cdnSrc,{signal:controller.signal,mode:'cors',credentials:'omit'});if(!r.ok)throw Error('Audio HTTP '+r.status);if(Number(r.headers.get('content-length'))>maxBytes)throw Error('Audio too large');const data=await r.arrayBuffer();if(data.byteLength>maxBytes||disposed)return null;const buffer=await ctx.decodeAudioData(data),bytes=buffer.length*buffer.numberOfChannels*4;if(buffer.duration>30||bytes>maxBytes||disposed)return null;while(cache.size&&(cacheBytes+bytes>24*1024*1024||cache.size>=24)){const first=cache.keys().next().value;cacheBytes-=cache.get(first).bytes;cache.delete(first)}cache.set(id,{buffer,bytes});cacheBytes+=bytes;return buffer}catch(e){if(!disposed&&!controller.signal.aborted)report(e);return null}finally{downloads.delete(id)}})();return entry.promise
  }
  function endVoice(v){if(!voices.delete(v))return;try{v.source.stop()}catch{}try{v.source.disconnect();v.gain.disconnect();v.pan?.disconnect()}catch{}}
  async function play(id,opt={}){
@@ -58,5 +82,5 @@ function create(manifest={},options={}){
  async function dispose(){if(disposed)return;disposed=true;epoch++;for(const d of downloads.values())d.controller.abort();for(const v of [...voices])endVoice(v);for(const l of [...layers.values(),...pendingLayers.values(),...retiring])destroy(l);layers.clear();pendingLayers.clear();cache.clear();cacheBytes=0;cooldowns.clear();variants.clear();if(ctx)try{await ctx.close()}catch{}}
  return Object.freeze({unlock,getSettings:()=>({...settings}),setSettings,setListener,setLayer,stopLayer,play,playVariant,suspend,resume,dispose,has:id=>assets.has(id)})
 }
-root.KEKIPCityAudio=Object.freeze({create,attenuation,sanitizeSettings,defaults});
+root.KEKIPCityAudio=Object.freeze({create,createAudioCdnResolver,attenuation,sanitizeSettings,defaults});
 })(typeof window!=='undefined'?window:globalThis);
