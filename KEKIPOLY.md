@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Refleks arenası · 15 Aralık 2026
+
+- [x] Önceki canlı HUD/mağaza/hazırlık adayı `078f11c`: [birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122) Node 871/871, sıfır hata ve atlama; Chromium son kontrolde devam ediyordu. Bir önceki HUD Chromium testi başarılıydı. Bu sonuç son Refleks değişikliklerini içermez.
+- [x] Refleks 3.1: koyu çelik-mavi zemin, bakır tonlu çerçeveler, basamaklı tribünler, taşıyıcı direk ve üst kirişleri ile ayrı yarışma stüdyosu kimliği. Çevre ekleri tek instanced grup; ekran, sekiz istasyon ve oyuncu konumları korunur. Dekor ışıkları sabit ve nötr; yalnız sunucunun açık sinyali yeşil/kırmızı/sarı durumunu gösterir.
+- [x] Kalıcı üst bilgi kutusu yerine şeffaf oyun HUD'u, küçük oyuncu durum göstergeleri ve arena tarzında BAS kontrolü. E/Boşluk ve mevcut düğme yanında 3D sahneye dokunma/tıklama da aynı yetkili hamleyi gönderir; erken basma cezası ve sunucu zamanlaması değişmez. Bağlantı/oyuncu durumu ve tekrar istek kilidi korunur. Sonuç ekranı kalır.
+- [x] `v70`, son üretim commit'i `d9dfa2a`. Refleks yeni görünümü ve doğrudan sahne girdisi henüz güncel Chromium senaryosu veya insan gözüyle doğrulanmadı. Yeni CI tetiklenmedi; mini oyun paketleri biriktirilip hedefli ve toplu doğrulama yapılacak.
+- [ ] Mini oyun sırası: Renk Farkı, Hedef Boyu, Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı, Buz Pistinde İtişme. Sonrasında ışık/ses/atmosfer ve nihai doğrulama. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 4 — Oyun HUD'u, ilk dönüşüm · 15 Aralık 2026
 
 - [x] Canlı dallanan haritanın sürekli sağ ekonomi paneli kaldırıldı. Taç, KA, tur, aktif oyuncu, diğer oyuncular ve taç hedefleri sahne kenarlarında küçük HUD göstergeleri olarak yer alır. Eski sıralama, görev ve yol rehberi yalnız Rehber düğmesiyle açılır; sıra/faz değişince kapanır. Klasik pilot ve final ekranı korunur.
