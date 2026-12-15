@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs?v=32';
+import {score} from './kekipoly-score.mjs?v=40';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 

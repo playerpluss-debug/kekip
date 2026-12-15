@@ -17,25 +17,61 @@ const cues={
 };
 // Filter cutoff, resonance, fade length and peak gain.
 export const soundscapes=[
- [680,.45,3.6,.105],[1600,.9,2.9,.034],[970,2.1,4.2,.044],
- [380,.6,3.8,.037],[190,1.1,3.1,.15],[550,3.6,4.1,.032]
+ [520,.55,4.8,.12],[1850,.7,4.4,.048],[1150,1.35,4.8,.058],
+ [460,.55,4.6,.043],[145,.8,4.8,.13],[650,1.7,4.8,.042]
 ];
-// Original motifs: each hall has its own rhythmic phrase, while the six board
-// regions share a melodic language. No samples, downloads or third-party music.
-const themes=[
- [146.83,[0,7,12,14,12,7,4,7],.85],
- [164.81,[0,12,7,12,4,7,12,7],.72],
- [196,[0,4,7,11,7,4,2,7],.84],
- [130.81,[0,7,12,16,12,7,5,9],.82],
- [220,[0,7,0,12,7,14,12,7],.70],
- [174.61,[0,3,7,10,7,3,12,7],.91],
- [246.94,[0,5,7,12,7,5,2,5],.85],
- [185,[0,7,10,12,10,7,3,7],.90],
- [207.65,[0,7,12,19,14,12,7,14],.78],
- [233.08,[0,7,12,10,7,15,12,19],.65],
- [293.66,[0,4,7,12,16,12,7,12],1.12]
+// Original four-bar arrangements: harmony, soft sustained voices, moving bass,
+// syncopated plucked melody and occasional low percussion. No downloaded samples.
+const major=[[0,4,7],[5,9,12],[9,12,16],[7,11,14]];
+const minor=[[0,3,7],[8,12,15],[3,7,10],[7,10,14]];
+const dorian=[[0,3,7],[5,9,12],[10,14,17],[7,10,14]];
+const modal=[[0,5,7],[3,7,10],[5,10,12],[7,12,14]];
+const profile=(base,chords,melody,pace,timbre='sine')=>({base,chords,melody,pace,timbre});
+const regions=[
+ profile(130.81,major,[0,2,1,2,-1,1,2,1],.95,'triangle'),
+ profile(146.83,dorian,[0,-1,2,1,2,-1,0,1],.82),
+ profile(164.81,modal,[2,-1,1,-1,0,2,-1,1],.71),
+ profile(130.81,major,[0,-1,1,2,-1,1,2,-1],.91),
+ profile(110,minor,[0,-1,0,2,1,-1,2,1],.78,'triangle'),
+ profile(146.83,modal,[0,2,-1,1,-1,2,1,-1],.74)
 ];
-const regionMotifs=[[0,7,4,7,12,7,9,4],[0,3,7,12,10,7,3,10],[0,7,12,14,16,14,7,12],[0,4,7,12,7,9,11,12],[0,3,6,7,10,7,3,6],[0,5,7,10,12,10,5,7]];
+const halls=[
+ profile(164.81,minor,[0,1,2,-1,1,0,2,1],1.20,'triangle'),
+ profile(196,major,[0,-1,2,1,2,1,-1,0],1.10),
+ profile(130.81,dorian,[0,1,-1,2,1,-1,2,-1],.86),
+ profile(146.83,major,[0,-1,1,-1,2,-1,1,-1],1.08),
+ profile(174.61,minor,[0,2,-1,1,2,-1,1,0],1.08,'triangle'),
+ profile(130.81,modal,[0,-1,2,1,-1,2,-1,1],.83),
+ profile(146.83,dorian,[0,2,1,-1,0,2,1,-1],1.15,'triangle'),
+ profile(196,major,[0,1,2,-1,2,1,-1,2],1.24),
+ profile(110,minor,[0,2,1,2,0,-1,2,1],1.32,'triangle'),
+ profile(130.81,major,[0,1,2,-1,2,1,0,2],.88)
+];
+const pitch=(base,semi)=>base*2**(semi/12);
+export function arrangement(kind,region,beat){
+ const p=(kind===0?regions[region]:halls[kind-1])||regions[3];
+ const t=((beat%32)+32)%32,step=t%8,bar=Math.floor(t/8),chord=p.chords[bar],notes=[];
+ const add=(semi,len,type,delay,vol,role)=>notes.push({f:pitch(p.base,semi),len,type,delay,vol,role});
+ // Bass and warm chord voicings span bars rather than repeating the same arpeggio.
+ if(step===0){
+  add(chord[0]-12,2.8,'sine',0,.048,'bass');
+  chord.forEach((n,i)=>add(n,3.8,'sine',i*.035,.016,'pad'));
+  add(chord[1]+12,3.5,'sine',.06,.009,'pad');
+ }
+ if(step===4)add(chord[2]-12,1.6,'sine',0,.035,'bass');
+ const index=p.melody[(step+(bar===2?2:0))%8];
+ if(index>=0){
+  const n=chord[index]+12+(bar===3&&step===6?12:0),duration=(step%2===0?.65:.44)/p.pace;
+  add(n,duration,p.timbre,0,.033,'melody');
+  add(n+12,duration*.62,'sine',.085,.006,'overtone');
+  if(step===2||step===6)add(n,duration*.75,'sine',.19,.007,'echo');
+ }
+ if((kind!==0&&kind!==10)||region===0||region===4){
+  if(step===0||step===4)notes.push({f:step===0?72:95,end:43,len:.18,type:'sine',delay:0,vol:.027,role:'pulse'});
+  if(step===2||step===6)add(chord[1]+12,.12,'triangle',.01,.008,'accent');
+ }
+ return notes;
+}
 export function score(host=document.querySelector('.tools')){
  let ctx,buses={},beat=0,kind=0,region=3,bed=null;const voices=new Map();
  function stopVoices(bus){for(const [source,channel] of voices){if(bus&&bus!==channel)continue;try{source.stop()}catch{}voices.delete(source)}}
@@ -81,17 +117,17 @@ export function score(host=document.querySelector('.tools')){
   const [cut,q,len,peak]=soundscapes[region]||soundscapes[3];
   if(!bed){
    bed=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
-   const data=bed.getChannelData(0);
-   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   const data=bed.getChannelData(0);let smooth=0;
+   for(let i=0;i<data.length;i++){const white=Math.random()*2-1;smooth=.91*smooth+.09*white;data[i]=smooth*2.1+white*.26;}
   }
   const t=ctx.currentTime,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
   src.buffer=bed;filter.type=region===2||region===5?'bandpass':'lowpass';filter.Q.value=q;
-  filter.frequency.setValueAtTime(cut*.6,t);filter.frequency.exponentialRampToValueAtTime(cut*1.6,t+len*.45);filter.frequency.exponentialRampToValueAtTime(cut*.55,t+len);
+  filter.frequency.setValueAtTime(cut*.72,t);filter.frequency.exponentialRampToValueAtTime(cut*1.22,t+len*.46);filter.frequency.exponentialRampToValueAtTime(cut*.74,t+len);
   amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(peak,t+len*.42);amp.gain.linearRampToValueAtTime(0,t+len);
   src.connect(filter);filter.connect(amp);amp.connect(buses.air);voices.set(src,'air');src.start(t);src.stop(t+len);
   src.onended=()=>{voices.delete(src);src.disconnect();filter.disconnect();amp.disconnect()};
   if(region===0){tone(174,.85,'sine',.7,'air',.016,135);tone(246,.45,'sine',2.4,'air',.011,195)}
-  if(region===1)tone(1250,.24,'sine',1.2,'air',.024,1700);
+  if(region===1){tone(1250,.19,'sine',1.2,'air',.012,1480);tone(1480,.16,'sine',1.43,'air',.009,1190);}
   if(region===2){tone(784,.75,'sine',.4,'air',.013,783);tone(1175,.5,'sine',1.6,'air',.009,1174)}
   if(region===3||region===5)tone(region===3?587:440,2.7,'sine',.7,'air',.026,region===3?588:438);
   if(region===4)tone(130,.28,'triangle',.4,'air',.038,56);
@@ -104,19 +140,14 @@ export function score(host=document.querySelector('.tools')){
  }
  const pulse=setInterval(()=>{
   if(!ctx||ctx.state!=='running'||muted||document.hidden)return;
-  const [base,phrase,len]=themes[kind]||themes[0],motif=kind===0?regionMotifs[region]||regionMotifs[3]:phrase;
-  if(beat%4===0&&(kind===0||kind===9))atmosphere();
-  if(beat%4===0)tone(base,3.5,'sine',0,'air',.025,base*1.004);
-  const pitch=base*2**(motif[beat%8]/12);
-  if(beat%8!==7)tone(pitch*2,len,'sine',0,'music',.040,pitch*2);
-  if(beat%4===0){tone(base,len*2.3,'triangle',0,'music',.019,base);tone(base*1.5,len*1.8,'sine',.13,'music',.014,base*1.5)}
-  if(kind===9||kind===10)tone(pitch*3,len*.42,'triangle',.24,'music',.012,pitch*3);
+  if(beat%8===0&&(kind===0||kind===9))atmosphere();
+  for(const n of arrangement(kind,region,beat))tone(n.f,n.len,n.type,n.delay,'music',n.vol,n.end??n.f);
   beat++;
- },850);
+ },500);
  function click(e){if(e.target.closest?.('button:not(:disabled)'))play('click')}
  document.addEventListener('visibilitychange',sync);
  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);document.addEventListener('click',click);
- return {play,theme(i,area=3){const next=Number.isInteger(i)&&themes[i]?i:0,nextArea=Number.isInteger(area)&&soundscapes[area]?area:3;if(next!==kind){stopVoices('music');stopVoices('air');kind=next;}else if(nextArea!==region){stopVoices('air');}region=nextArea;},dispose(){clearInterval(pulse);stopVoices();
+ return {play,theme(i,area=3){const next=Number.isInteger(i)&&i>=0&&i<=halls.length?i:0,nextArea=Number.isInteger(area)&&soundscapes[area]?area:3;if(next!==kind||(next===0&&nextArea!==region)){stopVoices('music');stopVoices('air');beat=0;}kind=next;region=nextArea;},dispose(){clearInterval(pulse);stopVoices();
  document.removeEventListener('visibilitychange',sync);
  if(globalThis.kekipolyAudioBus===shared){delete globalThis.kekipolyAudioBus;delete globalThis.kekipolyFx}
  document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);document.removeEventListener('click',click);ctx?.close();ui.remove()}};

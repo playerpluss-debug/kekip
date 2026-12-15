@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {score,soundscapes} from '../public/party-lab/kekipoly-score.mjs';
+import {score,soundscapes,arrangement} from '../public/party-lab/kekipoly-score.mjs';
 test('sound events wait for input, cover all regions, obey tab visibility and close cleanly',t=>{
  const handlers=new Map(),empty=()=>{},host={append:empty},element=()=>({append:empty,remove:empty,contains:()=>false,lastChild:host});
  const param={setTargetAtTime:empty,setValueAtTime(n){assert.ok(Number.isFinite(n))},exponentialRampToValueAtTime(n){assert.ok(n>0&&Number.isFinite(n))},linearRampToValueAtTime:empty};
@@ -70,4 +70,15 @@ test('Luck winner cue is played once and obeys the master mute',async t=>{
  t.after(()=>{a.dispose();globalThis.window=old.window;globalThis.document=old.document;if(old.fx===undefined)delete globalThis.kekipolyFx;else globalThis.kekipolyFx=old.fx});
  listeners.get('pointerdown')();assert.equal(a.event('final','winner'),true);assert.equal(starts,4);assert.equal(a.event('final','winner'),false);
  globalThis.kekipolyFx=0;assert.equal(a.event('next','winner'),false);assert.equal(starts,4);
+});
+
+
+test('original music contains four distinct bars, safe frequencies and separate biome and hall arrangements',()=>{
+ const keys=new Set();for(let kind=0;kind<=10;kind++)for(let zone=0;zone<(kind===0?6:1);zone++){
+  const bars=Array.from({length:4},(_,b)=>Array.from({length:8},(_,s)=>arrangement(kind,zone,b*8+s)));
+  assert.equal(new Set(bars.map(b=>JSON.stringify(b))).size,4);
+  for(const n of bars.flat(2)){assert.ok(n.f>20&&n.f<3000);assert.ok(n.len>0&&n.len<=4);assert.ok(n.vol>0&&n.vol<=.05);assert.ok(n.delay>=0);}
+  assert.ok(bars.flat(2).some(n=>n.role==='bass'));assert.ok(bars.flat(2).some(n=>n.role==='pad'));assert.ok(bars.flat(2).some(n=>n.role==='melody'));
+  keys.add(JSON.stringify(bars));assert.deepEqual(arrangement(kind,zone,0),arrangement(kind,zone,32));
+ }assert.equal(keys.size,16);
 });

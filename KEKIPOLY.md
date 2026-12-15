@@ -18,6 +18,8 @@
 
 **39. paket / Aşama 6:** [38. paket Cam Geçit klavye/dokunmatik ve sunucu testleri](https://github.com/playerpluss-debug/kekip/actions/runs/49426370704) başarılı. Beş salondaki 3D yazı dokuları, mantıksal boyutlar ve soru görselleri değiştirilmeden iki kat yoğunlukla çiziliyor; mipmap ve anizotropik örnekleme eklendi. Sekiz salonun DOM yazı stili ortak netleştirme aldı. Her salona oyun alanı dışında ayrı mimari arka plan, sütun, kemer, kaplama ve bölgeye özgü dekor eklendi; donanım instancing kullanıldı, oynanış fiziği ve kamera değişmedi. Mobil tahta çözünürlüğü ve performans seçeneği korundu. Yeni sahnelerin görsel doğrulaması bekliyor. Render deploy yok.
 
+**40. paket / Aşama 7:** 39. paketin salon tarayıcı doğrulaması henüz sürüyor. Müzik altyapısı özgün dört ölçülü armonik düzenlere dönüştürüldü: altı bölge, sekiz mini oyun, final kaosu ve maç sonu için ayrı düzenler. Bas, akor, melodik ses, yumuşak üst harmonik, eko ve ritmik vuruş katmanları; filtrelenmiş doğal ortam dokusu. Ücretli örnek veya harici müzik yok. Ortak ses bağlamı, ayrı ses düzeyleri, sessize alma, sekme görünürlüğü ve efektler korunuyor. Bölge geçişlerinde eski armoni durur. İşitsel kullanıcı kabulü ve CI bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.

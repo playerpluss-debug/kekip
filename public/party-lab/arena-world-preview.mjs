@@ -1,6 +1,6 @@
 import {createArrivalCard} from './crown-arrival.mjs?v=1';
 import {connectionNotice,updateHallConnection} from './crown-link.mjs?v=14';
-import {direct} from './kekipoly-director.mjs?v=32';
+import {direct} from './kekipoly-director.mjs?v=40';
 import {kingdom} from './kekipoly-stage.mjs?v=39';
 import {createBoardOcclusion,meshOccluder} from './arena-world-occlusion.mjs?v=1';
 import {mountBoardSocial} from './arena-world-social.mjs?v=race2';
