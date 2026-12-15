@@ -17,7 +17,7 @@ import {createColorHall} from './arena-world-color.mjs?v=51';
 import {createReflexHall} from './arena-world-reflex.mjs?v=59';
 import {crownUI,colors,zone,zones,marks} from './crown-ui.mjs?v=62';
 import {raceStage} from './crown-stage.mjs?v=57';
-import {createCrownWorld} from './crown-world.mjs?v=63';
+import {createCrownWorld} from './crown-world.mjs?v=64';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=30';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -65,7 +65,31 @@ const seaTime={value:0};sea.material.onBeforeCompile=sh=>{
 const lake=mesh(new T.CircleGeometry(1,96),mat('#458ac2',{roughness:.18,metalness:.23}),0,-.30,2,12.1,9.1,1,scene,false);lake.rotation.x=-Math.PI/2;
 // Remove artificial concentric water rings; animated lake shader supplies the surface detail.
 const pos=[],idx=[];for(let i=0;i<=352;i++){const t=i/352,p=routePoint(t),a=routePoint(t-.0001),b=routePoint(t+.0001),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);for(const sign of [-1,1])pos.push(p.x-sign*dz/l*1.68,.14,p.z+sign*dx/l*1.68);if(i<352){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
-const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(pos,3));ribbon.setIndex(idx);ribbon.computeVertexNormals();mesh(ribbon,mat('#514063',{side:T.DoubleSide}),0,0,0,1,1,1,scene,false);
+const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(pos,3));ribbon.setIndex(idx);ribbon.computeVertexNormals();
+let roadMat=mat('#514063',{side:T.DoubleSide});
+if(liveMatch){
+ // The walkable geometry is unchanged. A single vertex-coloured road material
+ // blends regional surfaces; the shader adds subtle local grain and joints.
+ const tones=['#8c7054','#6d626d','#8faec2','#b1a18a','#55454c','#81917a'].map(c=>new T.Color(c)),roadColors=[],roadUV=[];
+ for(let i=0;i<=352;i++){
+  const p=routePoint((i%352)/352),n=classicNodes.reduce((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)<Math.hypot(p.x-b.x,p.z-b.z)?a:b);
+  const k=zone(n.id),c=tones[k].clone(),prev=classicNodes[(n.id+42)%44],next=classicNodes[n.id%44];
+  for(const q of [prev,next]){const d=Math.hypot(p.x-n.x,p.z-n.z),e=Math.hypot(p.x-q.x,p.z-q.z);if(zone(q.id)!==k&&e-d<2)c.lerp(tones[zone(q.id)],.5*Math.max(0,1-(e-d)/2));}
+  for(const side of [0,1]){roadColors.push(c.r,c.g,c.b);roadUV.push(side,i/352*150);}
+ }
+ ribbon.setAttribute('color',new T.Float32BufferAttribute(roadColors,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(roadUV,2));
+ roadMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide});
+ roadMat.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec2 crownRoadUV;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncrownRoadUV=uv;');
+  sh.fragmentShader='varying vec2 crownRoadUV;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 p=crownRoadUV;
+    float grain=sin(p.x*91.+p.y*11.)*sin(p.y*37.-p.x*19.);
+    float seam=1.-smoothstep(.02,.09,abs(fract(p.y*.73)-.5));
+    float edge=smoothstep(.31,.49,abs(p.x-.5));
+    diffuseColor.rgb*=.96+.035*grain-.10*seam-.16*edge;`);
+ };
+}
+mesh(ribbon,roadMat,0,0,0,1,1,1,scene,false);
 for(const sign of [-1,1]){const v=[];for(let i=0;i<352;i++){const t=i/352,p=routePoint(t),a=routePoint(t-.0001),b=routePoint(t+.0001),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);v.push(new T.Vector3(p.x-sign*dz/len*1.77,.16,p.z+sign*dx/len*1.77));}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v,true),352,.085,5,true),mat('#bca2bb'),0,0,0,1,1,1,scene,false);}
 if(liveMatch)for(const {fork,points} of crownRoadLanes()){
  const v=[],ix=[],borders=[[],[]];for(let i=0;i<points.length;i++){
