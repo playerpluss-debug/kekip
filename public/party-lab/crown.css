@@ -99,3 +99,16 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
  .kp-final .race-award{padding:7px}.kp-final .race-award h3{margin:4px 0;font-size:17px}.kp-final .race-final-own{padding:5px;margin:5px 0;font-size:10px}
  .kp-final .race-final-own b{font-size:16px}.kp-final .race-final-links{grid-template-columns:1fr 1fr}.kp-final .race-final-links a{padding:7px;font-size:11px}
 }
+
+/* Crown 3.1: route decisions are in the world, not the economy sidebar. */
+.kp-route-world{position:fixed;inset:0;pointer-events:none;z-index:18}
+.kp-route-world[hidden]{display:none}
+.kp-route-active #economy-panel,.kp-route-active .kp-turn,.kp-route-active .kp-cue,.kp-route-active #crown-arrival{visibility:hidden}
+.kp-route-prompt{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 20px;min-width:190px;text-align:center;background:#1d1427e8;border:1px solid #d5b9f088;border-radius:14px;box-shadow:0 6px 22px #10071b99;display:grid;gap:2px;color:#f5e9ff}
+.kp-route-prompt strong{font-size:20px;letter-spacing:.02em}.kp-route-prompt span{font-size:12px;color:#e7c98e;font-variant-numeric:tabular-nums}
+.kp-route-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;gap:3px;min-height:54px;padding:8px 10px;text-align:center;border:2px solid #74dcff;background:linear-gradient(155deg,#234256ef,#162634f5);color:#e1f8ff;border-radius:14px;box-shadow:0 4px 15px #030a15b3;touch-action:manipulation}
+.kp-route-marker.side{border-color:#ffd078;background:linear-gradient(155deg,#674a2ef5,#302032f5);color:#fff1ce}
+.kp-route-marker b{font-size:13px;line-height:1.15}.kp-route-marker small{font-size:10px;line-height:1.2;white-space:normal}.kp-route-marker:disabled{opacity:.65}
+.kp-route-marker::after{content:'';position:absolute;width:10px;height:10px;bottom:-7px;left:calc(50% - 5px);background:#203747;border-right:2px solid #74dcff;border-bottom:2px solid #74dcff;transform:rotate(45deg)}
+.kp-route-marker.side::after{background:#4a352b;border-color:#ffd078}
+@media(max-width:650px){.kp-route-prompt{top:max(62px,env(safe-area-inset-top));padding:7px 14px}.kp-route-prompt strong{font-size:17px}.kp-route-marker{padding:7px 5px}.kp-route-marker b{font-size:12px}}
