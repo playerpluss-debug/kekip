@@ -4,7 +4,7 @@ import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-c
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=67';
+import {loadBoardActor} from './arena-world-actor.mjs?v=68';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
@@ -163,7 +163,11 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(reach){
   reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
   actor.reach(reachPoint,reach.weight);
- }poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}
+ }poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}else if(actor){
+    // These four halls own actor poses. Do not carry a throttled board-idle
+    // frame across their ownership boundary when returning to the board.
+    poseFrames.delete(p.slot);
+   }
   }
   if(m&&now<m.moveAt){const key=state.id+':'+m.turn;if(activeRoll!==key){if(activeRoll!==null){dice.reset();secondDie?.reset()}const n=byId.get(m.from);dice.start(m.value,new T.Vector3(n.x+Math.cos(n.yaw)*1.45,.44+((n.y??.34)-.34),n.z-Math.sin(n.yaw)*1.45));if(m.faces?.length===2){
     secondDie??=createBoardDice(T,scene);
