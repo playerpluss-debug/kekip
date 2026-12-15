@@ -150,3 +150,71 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
  .live-arena:not(.kp-final) .brand h1{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.kp-game-clock *{animation:none!important;transition:none!important}}
+
+/* 3.1 live game HUD. No persistent sidebar; information floats at the edges,
+   while item and arrival actions exist only in their valid game phase. */
+.kp-live-hud{position:fixed;inset:0;z-index:10;pointer-events:none;font:700 13px/1.25 system-ui;color:#fff2de;text-shadow:0 2px 4px #160e26}
+.kp-live-hud[hidden]{display:none!important}
+.kp-live-hud button{pointer-events:auto;color:#fff1d9;background:#261c35e8;border:1px solid #c6b09a80;box-shadow:0 3px 12px #120d2390;font:750 12px/1.2 system-ui;border-radius:12px;padding:8px 10px;min-height:40px}
+.kp-live-hud button:disabled{opacity:.48}
+.kp-hud-roster{position:absolute;left:max(12px,env(safe-area-inset-left));top:105px;display:grid;gap:5px;width:150px}
+.kp-hud-seat{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 6px;border-left:2px solid transparent;border-radius:8px;background:linear-gradient(90deg,#171126d9,#17112620);font-size:11px}
+.kp-hud-seat[data-active=true]{border-left-color:#ffcf76;background:linear-gradient(90deg,#67492fe8,#33214160)}
+.kp-hud-seat[data-offline=true]{opacity:.48}
+.kp-hud-seat-number{width:25px;height:25px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--seat-color);color:#241632;text-shadow:none;box-shadow:0 2px 5px #100a1d}
+.kp-hud-seat>div{min-width:0;display:grid;gap:2px}
+.kp-hud-seat strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;color:#fff}
+.kp-hud-seat small{color:#ffdb93;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kp-hud-status{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:7px;align-items:center;flex-wrap:wrap;max-width:225px}
+.kp-hud-status span{font-size:20px;font-weight:900;color:#ffe0a0;line-height:1.1}
+.kp-hud-status .kp-hud-cash{color:#fff3df}
+.kp-hud-status .kp-hud-guide{min-height:32px;padding:5px 9px;border-radius:20px}
+.kp-hud-goals{position:absolute;right:12px;top:110px;display:grid;gap:5px;justify-items:end}
+.kp-hud-goal{min-height:32px!important;border-radius:30px!important;color:#ffd98c!important;padding:6px 9px!important}
+.kp-hud-buffs{color:#bceaff;max-width:150px;text-align:right}
+.kp-hud-slots{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px}
+.kp-hud-slots .kp-hud-slot{position:relative;display:grid;place-items:center;gap:3px;width:72px;height:74px;padding:6px;border-radius:12px;background:linear-gradient(160deg,#533769e8,#21172df0);border:1px solid #b39bcb9a}
+.kp-hud-slot .item-art{width:29px;height:29px;stroke:#ffe0a0;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.kp-hud-slot span{font-size:10px;line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kp-hud-slot-index{position:absolute;left:5px;top:3px;font-size:9px;color:#dfc7ef}
+.kp-hud-slot[data-rarity=Nadir]{border-color:#89dded}.kp-hud-slot[data-rarity=Destansı]{border-color:#e4b3ff}
+.kp-hud-slot[data-selected=true]{outline:2px solid #ffdc8a;transform:translateY(-5px);box-shadow:0 5px 18px #fbc96c50}
+.kp-hud-action{position:absolute;left:50%;bottom:max(102px,calc(env(safe-area-inset-bottom) + 88px));transform:translateX(-50%);display:grid;justify-items:center;gap:7px;width:min(470px,calc(100vw - 24px));padding:12px 10px;background:linear-gradient(0deg,#1c1327ee,#2b1d40a8);border-radius:18px;box-shadow:0 8px 28px #10091e55;pointer-events:auto;text-align:center}
+.kp-hud-action:not(.kp-hud-item-action){bottom:max(18px,env(safe-area-inset-bottom))}
+.kp-hud-action>strong{font-size:18px;font-weight:900;color:#ffe2ab}.kp-hud-action>small{font-size:12px;font-weight:600}
+.kp-hud-buttons{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.kp-hud-buttons button{flex:0 1 auto;min-width:64px}
+.kp-live-hud .primary{background:linear-gradient(145deg,#ffdf9c,#d9a253);color:#30203a;text-shadow:none;border-color:#ffe8b5}
+.kp-hud-message,.kp-hud-error{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);text-align:center;color:#ffe1a1}
+.kp-hud-error{bottom:190px;color:#ffb1a3}
+.kp-hud-mode:not(.kp-final) header .brand,.kp-hud-mode footer .panel,.kp-hud-mode #dice-status,.kp-hud-mode #actor-status{display:none}
+.kp-hud-mode header{justify-content:flex-end;z-index:12}
+.kp-hud-mode header .tools{max-width:44vw;gap:4px!important}
+.kp-hud-mode header .tools button,.kp-hud-mode header .arena-back{font-size:11px;padding:6px 9px!important;min-height:32px}
+.kp-hud-mode footer{justify-content:flex-end;z-index:11}
+.kp-hud-mode #roll-dice{border-radius:50%;min-width:76px;min-height:76px;width:76px;padding:8px;box-shadow:0 5px 20px #10091e90;font-size:15px}
+.kp-hud-mode #roll-dice:disabled{visibility:hidden}
+.kp-hud-mode #economy-panel.race:not([hidden]){z-index:13;top:150px;max-height:calc(100dvh - 250px)}
+.kp-hud-mode .kp-chat:not(.kp-chat-hall){bottom:66px}
+.kp-route-active .kp-live-hud{visibility:hidden}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .kp-hud-roster{left:7px;right:7px;top:112px;width:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .kp-hud-seat{gap:3px;padding:3px;border-radius:6px}.kp-hud-seat-number{width:17px;height:17px;font-size:10px}
+ .kp-hud-seat strong{max-width:100%;font-size:9px}.kp-hud-seat small{font-size:8px}
+ .kp-hud-status{left:8px;bottom:91px;max-width:145px;gap:4px}.kp-hud-status span{font-size:16px}
+ .kp-hud-status .kp-hud-guide{font-size:10px;min-height:28px;padding:4px 7px}
+ .kp-hud-goals{top:181px;right:8px;gap:3px}.kp-hud-goal{font-size:10px!important;min-height:28px!important}
+ .kp-hud-slots{left:8px;transform:none;bottom:10px;gap:4px}.kp-hud-slots .kp-hud-slot{width:55px;height:62px;padding:4px}
+ .kp-hud-slot .item-art{width:24px;height:24px}.kp-hud-slot span{font-size:9px}
+ .kp-hud-action{bottom:153px;max-width:calc(100vw - 16px);padding:9px 7px;gap:5px}
+ .kp-hud-action:not(.kp-hud-item-action){bottom:10px}
+ .kp-hud-action>strong{font-size:15px}.kp-hud-action>small{font-size:11px}
+ .kp-hud-mode header .tools{max-width:37vw;gap:3px!important}
+ .kp-hud-mode header .tools button,.kp-hud-mode header .arena-back{font-size:10px;min-height:28px;padding:4px 6px!important}
+ .kp-hud-mode header #zoom-in,.kp-hud-mode header #zoom-out{display:none}
+ .kp-hud-mode #roll-dice{min-width:66px;min-height:66px;width:66px;font-size:13px}
+ .kp-hud-mode .kp-chat:not(.kp-chat-hall){bottom:141px;left:8px}
+ .kp-hud-mode #economy-panel.race:not([hidden]){top:190px;max-height:calc(100dvh - 315px)}
+}
+@media(max-height:500px) and (min-width:651px){.kp-hud-roster{top:65px;grid-template-columns:repeat(2,112px);width:auto;gap:2px}.kp-hud-seat-number{width:19px;height:19px}.kp-hud-seat strong{max-width:77px}.kp-hud-goals{top:70px}.kp-hud-action{bottom:86px}.kp-hud-mode #economy-panel.race:not([hidden]){top:60px;max-height:60dvh}}
+@media(prefers-reduced-motion:reduce){.kp-hud-slot[data-selected=true]{transform:none}}
