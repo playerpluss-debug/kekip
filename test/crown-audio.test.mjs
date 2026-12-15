@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {score,soundscapes,arrangement} from '../public/party-lab/kekipoly-score.mjs';
 test('sound events wait for input, cover all regions, obey tab visibility and close cleanly',t=>{
- const handlers=new Map(),empty=()=>{},host={append:empty},element=()=>({append:empty,remove:empty,contains:()=>false,lastChild:host});
+ const handlers=new Map(),empty=()=>{},host={append:empty},element=()=>({append:empty,remove:empty,contains:()=>false,setAttribute:empty,lastChild:host});
  const param={setTargetAtTime:empty,setValueAtTime(n){assert.ok(Number.isFinite(n))},exponentialRampToValueAtTime(n){assert.ok(n>0&&Number.isFinite(n))},linearRampToValueAtTime:empty};
  let starts=0,stops=0,closed=false,step,filters=0;
  const node=()=>({frequency:param,gain:param,Q:{},connect:empty,disconnect:empty,start(){starts++},stop(){stops++}});
@@ -11,7 +11,7 @@ test('sound events wait for input, cover all regions, obey tab visibility and cl
   createBuffer(){return {getChannelData:()=>new Float32Array(40000)}}
   createOscillator=node;createBufferSource=node;createGain=node;
   createBiquadFilter(){filters++;return node()}
-  close(){closed=true}
+  close(){closed=true;return Promise.resolve()}
  }
  globalThis.window={AudioContext:Context};
  globalThis.document={createElement:element,addEventListener:(id,fn)=>handlers.set(id,fn),removeEventListener:id=>handlers.delete(id)};
@@ -40,7 +40,7 @@ test('Four minigames share mixer, respect mute and leave the context alive until
  }
  globalThis.window={AudioContext:Context};
  globalThis.localStorage={getItem:()=>saved,setItem:(_,v)=>saved=v};
- globalThis.document={createElement(tag){const el={append:noop,remove:noop,contains:()=>true,lastChild:host};if(tag==='button')buttons.push(el);return el},
+ globalThis.document={createElement(tag){const el={append:noop,remove:noop,contains:()=>true,setAttribute:noop,lastChild:host};if(tag==='button')buttons.push(el);return el},
  addEventListener:(k,fn)=>handlers.set(k,fn),removeEventListener:k=>handlers.delete(k)};
  const target={addEventListener(k,fn){if(k==='pointerdown')listeners.push(fn)},removeEventListener:noop};
  const audio=score(host),games=[];
@@ -50,11 +50,13 @@ test('Four minigames share mixer, respect mute and leave the context alive until
   games.push(mod['create'+name[0].toUpperCase()+name.slice(1)+'Audio']({target,Context,storage:{getItem:noop}}))
  }
  handlers.get('pointerdown')({});listeners.forEach(fn=>fn());
- assert.equal(contexts,1);assert.equal(gains.length,3);
- buttons[0].onclick();assert.ok(gains.every(n=>n.gain.value===0));assert.equal(JSON.parse(saved).muted,true);
- buttons[0].onclick();assert.equal(gains[2].gain.value,.65);
- document.hidden=true;handlers.get('visibilitychange')();assert.ok(gains.every(n=>n.gain.value===0));
- document.hidden=false;handlers.get('visibilitychange')();assert.equal(gains[0].gain.value,.18);
+ assert.equal(contexts,1);assert.equal(gains.length,4);const [master,...channels]=gains;assert.equal(master.gain.value,.82);
+ buttons[0].onclick();assert.ok(channels.every(n=>n.gain.value===0));assert.equal(JSON.parse(saved).muted,true);
+ buttons[0].onclick();assert.equal(channels[2].gain.value,.65);
+ document.hidden=true;handlers.get('visibilitychange')();assert.ok(channels.every(n=>n.gain.value===0));
+ document.hidden=false;handlers.get('visibilitychange')();assert.equal(channels[0].gain.value,.18);
+ audio.setQuiet(true);assert.ok(channels.every(n=>n.gain.value===0));audio.setQuiet(false);assert.equal(channels[2].gain.value,.65);
+ audio.setPaused(true);assert.ok(channels.every(n=>n.gain.value===0));audio.setPaused(false);assert.equal(channels[0].gain.value,.18);
  games.forEach(g=>g.dispose());assert.equal(closed,0);
 });
 
