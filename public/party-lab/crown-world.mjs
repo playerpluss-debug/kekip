@@ -487,12 +487,59 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  for(const p of plan.neighborhoods){const g=new T.Group();g.name='Crown district / '+p.kind+' '+p.variant;g.position.set(p.x,.18,p.z);g.rotation.y=p.yaw;g.scale.set(p.radius/1.9,p.radius/1.9*1.22,p.radius/1.9);root.add(g);neighborhood(g,p.zone,p.variant);buildings.push(g)}
  // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
  // Static parts use four instanced draw batches, not one draw per plant.
- const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[],lampCap:[]};
+ const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[],lampCap:[],spire:[],mushroom:[],trim:[]};
+ const regionalGardens=Array(6).fill(0);
  function gardenPart(kind,c,x,y,z,sx,sy,sz,ry=0){gardenRows[kind].push({c,x,y,z,sx,sy,sz,ry})}
  const gardenColors=[['#b6a77c','#7a9972','#54836a'],['#665579','#9c6cb8','#704b8b'],['#b7d6de','#dceef0','#7195a1'],['#9b967b','#82a07a','#c4ad81'],['#6b5059','#8d686c','#4e3f4b'],['#82967d','#9ead8b','#5e806c']];
  for(const p of plan.gardens){
   const {x,z,radius:r,zone:k,node:id}=p,[soil,leaf,accent]=gardenColors[k],a=id*2.399;
   gardenPart('bed',soil,x,.135,z,r*.93,.085,r*.83,a);
+  if(nodes[0]?.crownBranch){
+   regionalGardens[k]++;
+   const part=(kind,color,dx,y,dz,sx,sy,sz,yaw=0)=>gardenPart(kind,color,x+dx*r,y,z+dz*r,sx*r,sy,sz*r,yaw);
+   const ringPoint=(j,n,d=.53)=>[Math.cos(a+j*Math.PI*2/n)*d,Math.sin(a+j*Math.PI*2/n)*d];
+   if(k===0){
+    // Coastal palm, fan canopy and small driftwood cargo.
+    const h=1.9+.32*Math.sin(id*2.4);
+    part('trunk','#987254',0,.18+h/2,0,.085,h,.085);
+    for(let j=0;j<6;j++){const b=a+j*Math.PI/3;part('crown',j%2?'#71ae88':'#497e73',Math.sin(b)*.28,h+.20,Math.cos(b)*.28,.18,.16,.48,b);}
+    for(let j=0;j<3;j++){const [dx,dz]=ringPoint(j,3,.60);part('stone','#e6c797',dx,.24,dz,.19,.16,.15,a+j);}
+    part('trim','#aa7752',.40,.31,-.25,.28,.36,.30,a);
+   }else if(k===1){
+    // Enchanted forest: oversized violet canopy and glowing mushroom clusters.
+    const h=1.65+.32*Math.cos(id);
+    part('trunk','#634258',0,.18+h/2,0,.12,h,.12);
+    for(let j=0;j<5;j++){const [dx,dz]=ringPoint(j,5,.23);part('crown',j%2?'#b68bd7':'#76519f',dx,h+.38+(j%2)*.24,dz,.48,.48,.48,a+j);}
+    for(let j=0;j<4;j++){const [dx,dz]=ringPoint(j,4,.65);const h=.35+j*.045;part('trunk','#ead0d0',dx,.18+h*.5,dz,.055,h,.055);part('mushroom',j%2?'#e2a0d3':'#9b75d4',dx,.18+h,dz,.15,.17,.15,a+j);}
+   }else if(k===2){
+    // Winter valley: tiered spruce and ice crystals instead of generic round trees.
+    const h=1.68+.24*Math.sin(id);part('trunk','#746568',0,.18+h*.37,0,.07,h*.74,.07);
+    for(let j=0;j<3;j++){const w=.61-j*.15,y=.56+j*.43;part('spire','#557e8d',0,y,0,w,.78,w,a);part('spire','#e3f4f8',0,y+.20,0,w*.78,.47,w*.78,a);}
+    for(let j=0;j<3;j++){const [dx,dz]=ringPoint(j,3,.65);part('flower',j%2?'#c5f1fa':'#75c8e5',dx,.37,dz,.14,.38,.14,a+j);}
+   }else if(k===3){
+    // Royal gardens: ordered topiary, golden urns and flower beds.
+    part('trim','#cbb798',0,.29,0,.43,.23,.43,a);
+    part('trunk','#806451',0,.78,0,.065,.80,.065);
+    part('crown','#759b70',0,1.33,0,.42,.52,.42,a);
+    part('crown','#b0c492',0,1.86,0,.28,.35,.28,a);
+    for(let j=0;j<6;j++){const [dx,dz]=ringPoint(j,6,.67);part('flower',j%2?'#f0c66e':'#e3a4b6',dx,.24,dz,.11,.13,.11,a+j);}
+   }else if(k===4){
+    // Lava field: angular basalt, broken obsidian and warm magma seams.
+    for(let j=0;j<4;j++){const [dx,dz]=ringPoint(j,4,.36),h=.65+.38*Math.sin(id+j*1.9)**2;
+     part('stone',j%2?'#51414d':'#74535a',dx,.16+h*.51,dz,.29,h,.27,a+j);
+     part('flower','#ee9253',dx,.27,dz,.12,.13,.12,a+j);}
+    part('mushroom','#e87540',0,.19,0,.20,.09,.20,a);
+   }else{
+    // Lost temple: broken stone pillars, moss and jade relics.
+    for(let j=0;j<3;j++){const [dx,dz]=ringPoint(j,3,.42),h=.55+j*.25;
+     part('trim','#9aaa93',dx,.24,dz,.25,.17,.25,a+j);
+     part('trunk','#a4ad99',dx,.32+h*.5,dz,.16,h,.16,a+j);
+     part('trim','#c6c6a6',dx,.35+h,dz,.22,.14,.22,a+j);
+     part('crown','#68876f',dx,.42+h,dz,.22,.15,.22,a+j);}
+    part('flower','#8ed3b1',0,.43,0,.17,.39,.17,a);
+   }
+   continue;
+  }
   if(k===4){
    for(let j=0;j<3;j++){const b=a+j*2.09,h=.35+j*.18;gardenPart('stone',j%2?accent:leaf,x+Math.cos(b)*r*.42,.22+h*.45,z+Math.sin(b)*r*.42,.32,h,.36,b)}
   }else if(k===2){
@@ -511,7 +558,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   for(let j=0;j<5;j++){const b=a+j*1.256;gardenPart('flower',k===2?'#e7f6f8':palettes[k][2],x+Math.cos(b)*r*.72,.24,z+Math.sin(b)*r*.65,.105,.105,.105,b)}
  }
  const gardenBatches=[],gdummy=new T.Object3D();
- const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:cube,lampCap:cone};
+ const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:cube,lampCap:cone,spire:cone,mushroom:orb,trim:cube};
  for(const [kind,items] of Object.entries(gardenRows)){
   if(!items.length)continue;
   const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#d4e1d9',emissiveIntensity:.09}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
@@ -612,5 +659,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-10',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
