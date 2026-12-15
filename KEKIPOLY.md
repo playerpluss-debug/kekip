@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 2/8 — Denge Savaşı · 15 Aralık 2026
+
+- [x] Platformun çevresine sunucudan gelen eğime göre renk değiştiren 24 alçak tehlike işareti eklendi; tek instanced mesh, eğim anlamlı değiştiğinde renk güncellemesi. Tehlikeli yönü görsel olarak okuma kolaylaşır.
+- [x] Kayma izleri kayma şiddetine göre uzuyor. Düşüş animasyonu sunucu eleme zamanına bağlı; platformdan ayrılan karakter dünya koordinatında aşağıya ve az miktarda dışa ilerliyor. Azaltılmış hareket tercihi ve kopan bağlantıda ses temizliği korundu.
+- [x] Yeni saf yardımcı hesaplar için 101 JS sayısal kontrol yapıldı (96 eğim örneği, 5 düşüş zamanı). İstemci sürümleri yenilendi; 75 saniyelik süre, fizik, çarpışma, ödül ve City değişmedi.
+- [ ] Gerçek cihazda eğim göstergeleri, kamera, düşüş, kayma ve 2–8 kişilik oyun kabulü yapılmadı. Tam proje testi çalıştırılmadı.
+- [ ] Sırada Buz Pistinde İtişme ve diğer beş mini oyun. Render deploy yok.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 1/8 — Cam Geçit · 15 Aralık 2026
 
 - [x] Cam kırılması yalnızca sunucuda yeni kırılan cam için tetikleniyor. Kısa çatlak çizgileri, 16 farklı açılı parça, yerçekimli düşüş ve küçülerek kaybolma eklendi. 96 ayrı parça mesh yerine tek InstancedMesh ve 96 parçalık sabit havuz; azaltılmış hareket tercihinde kırılma efektleri kapalı.
