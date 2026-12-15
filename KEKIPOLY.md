@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Renk Farkı / Prizma Galerisi · 15 Aralık 2026
+
+- [x] Önceki `078f11c` HUD, mağaza ve hazırlık adayının [birleşik doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122) iki işte de başarılı: 871/871 Node, sıfır hata/atlama, sekiz salon ve final masaüstü/mobil, iki istemci lobi/tahta/kavşak/hazırlık. [Görüntüler](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122/artifacts/16881677464); yeni salon tasarımlarını içermez.
+- [x] Renk Farkı: turkuaz ve çelik tonlu Prizma Galerisi, mimari sütunlar, farklı zemin ve ekran çerçevesi. Tek instance grubuyla yakın çevre; soru görseli unlit materyalde aynen korunuyor. Dokuz kareye doğrudan 3D ekran üzerinde raycast ve UV eşleme ile seçim yapılabilir; alternatif klavye ve küçültülmüş dokunmatik tuşlar korunur. Büyük ortak sayaç korunur. 4 saniyelik soru süresi, soru/cevap otoritesi, tekrar istek kilidi değişmez.
+- [x] Dokuz UV hücresi ve sınır durumları için regresyon testi eklendi. `v71`; son giriş kaydı `d0f831f`, test `817fe72`. Yeni Refleks ve Renk Farkı kodları henüz toplu test veya görsel kabulden geçmedi; gereksiz CI tetiklenmedi.
+- [ ] Sırada Hedef Boyu, ardından Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı, Buz Pistinde İtişme. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Refleks arenası · 15 Aralık 2026
 
 - [x] Önceki canlı HUD/mağaza/hazırlık adayı `078f11c`: [birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122) Node 871/871, sıfır hata ve atlama; Chromium son kontrolde devam ediyordu. Bir önceki HUD Chromium testi başarılıydı. Bu sonuç son Refleks değişikliklerini içermez.
