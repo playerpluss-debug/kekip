@@ -16,12 +16,14 @@ function selfContainedGlb(data,total=data.length){
 }
 async function verifyFile(file,expected,size,glb){
  const hash=crypto.createHash('sha1').update('blob '+size+'\0');
+ const sha256=crypto.createHash('sha256');
  let actual=0;
  for await(const chunk of fs.createReadStream(file)){
-  actual+=chunk.length;if(actual>size)return false;hash.update(chunk);
+  actual+=chunk.length;if(actual>size)return false;hash.update(chunk);sha256.update(chunk);
  }
  if(actual!==size||hash.digest('hex')!==expected)return false;
- if(!glb)return true;
+ const digest=sha256.digest('hex');
+ if(!glb)return digest;
  const handle=await fs.promises.open(file,'r');
  try{
   const head=Buffer.alloc(20);
@@ -30,7 +32,7 @@ async function verifyFile(file,expected,size,glb){
   if(length>4*1024*1024||length>size-20)return false;
   const json=Buffer.alloc(20+length);head.copy(json);
   if((await handle.read(json,20,length,20)).bytesRead!==length)return false;
-  return selfContainedGlb(json,size);
+  return selfContainedGlb(json,size)?digest:false;
  }finally{await handle.close();}
 }
 function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true',imageEnabled=process.env.KEKIP_CDN_IMAGES==='true',manifest=snapshot){
@@ -59,9 +61,10 @@ function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'
    if(headers['sec-fetch-mode']!=='cors'||headers.range||headers['if-range']||headers.authorization)return next();
    if(!['empty','image'].includes(headers['sec-fetch-dest']))return next();
    try{
-     if(!await eligible(p))return next();
+     const digest=await eligible(p);
+     if(!digest)return next();
      res.set('Cache-Control','no-store');
-     const versioned=manifest.files[p][2];
+     const versioned=manifest.contentAddressed?'/media-v1/'+digest+p:manifest.files[p][2];
      return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned.slice(75)===p.slice(1)?versioned:p));
    }catch{return next();}
  };

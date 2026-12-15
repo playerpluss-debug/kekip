@@ -1,6 +1,6 @@
 {
- "origin": "https://9165ccad.kekip-assets.pages.dev",
- "sourceCommit": "10a752b804185215196c910ca7ffe6119e92294d",
+ "origin": "https://5c08d287.kekip-assets.pages.dev",
+ "sourceCommit": "a42b9007231a7695756373413dc3d4511dffd5e0",
  "files": {
   "/futbol-kariyer.webp": [
    "763a6c5c9c3cd4e829a91a457ab5812f1916f9c5",
@@ -4166,5 +4166,6 @@
    "3e1f44a3f409cb87c954ee7f96319eda96eb82d2",
    2278516
   ]
- }
+ },
+ "contentAddressed": true
 }

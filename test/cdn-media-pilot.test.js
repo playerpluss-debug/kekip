@@ -38,6 +38,9 @@ test('redirect only verified, opted-in CORS assets',async t=>{
  assert.equal(await invoke(enabled,{...req,headers:{...req.headers,range:'bytes=0-1'}}),'next');
  assert.equal(await invoke(enabled,{...req,path:'/api/account'}),'next');
  assert.deepEqual(await invoke(enabled),[302,'https://example.invalid/image.png']);
+ const versioned=createCdnMiddleware(root,true,true,{...manifest,contentAddressed:true});
+ const digest=crypto.createHash('sha256').update(bytes).digest('hex');
+ assert.deepEqual(await invoke(versioned),[302,'https://example.invalid/media-v1/'+digest+'/image.png']);
  await fs.writeFile(path.join(root,'image.png'),'change');
  assert.equal(await invoke(createCdnMiddleware(root,true,true,manifest)),'next');
 });
