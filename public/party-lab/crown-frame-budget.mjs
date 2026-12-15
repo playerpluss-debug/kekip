@@ -22,3 +22,11 @@ export function frameBudget(gl){
  }
  return {ready,submit,dispose:release};
 }
+
+export function adaptiveScale(state,delta,cap,mobile=false){
+ if(!Number.isFinite(delta)||delta<=0||delta>250)return {...state,slow:0,fast:0};
+ const slow=delta>45?state.slow+1:Math.max(0,state.slow-1),fast=delta<23?state.fast+1:0;
+ if(slow>=24&&state.scale>Math.min(.75,cap))return {scale:Math.max(Math.min(.75,cap),Math.round((state.scale-.125)*1000)/1000),slow:0,fast:0};
+ if(fast>=300&&state.scale<cap)return {scale:Math.min(cap,state.scale+.125),slow:0,fast:0};
+ return {scale:state.scale,slow,fast};
+}
