@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 2 — Bölgesel siluet ve yol yüzeyleri · 15 Aralık 2026
+
+- [x] [Önceki doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49540606938): 865 testten 864 geçti; tek hata klasik pilotun eski 2816 üçgen bütçesini beklemesiydi. Sekiz salon ve final Chromium testi geçti. Canlı tarayıcı adımı test betiğindeki `clock` değişken gölgelemesi nedeniyle durdu; oyun davranışı bu adımda doğrulanmadı.
+- [x] Klasik pilot 5 radyal sıra/2816 üçgen olarak korundu; canlı 3.1 haritası 9 sıra/5632 üçgen kullanır. Canlı geometri bütçesine ve yeni siluet instance sınırına regresyon kontrolü eklendi; önceki rezervasyon ve koridor testleri korunuyor.
+- [x] Altı bölge için kıyı ötesinde farklı renk ve yükseklik profiline sahip kayalık siluetler: en fazla 30 kayalık ve 30 üst katman, iki instanced çizim grubu. Yürüyüş örneklerine mesafe kontrolü var; harita koordinatları veya sunucu rotası değişmedi. `biomes-10`.
+- [x] Ana yol artık tek mor şerit yerine altı bölgeye göre renk geçişli, ince yüzey dokusu ve derz görünümü olan tek malzeme kullanır. Ek harici asset, doku indirmesi veya fizik değişikliği yok. Klasik pilot malzemesi değişmedi.
+- [x] Tarayıcı testindeki `clockBounds` isim çakışması giderildi; ekrandaki sayaç sınırları ve kavşak kontrolleri korunuyor. [Yeni birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063), aday `d5db855`, başladı; henüz sonuç ve görsel kabul yok.
+- [ ] Aşama 2: güncel harita görüntüsünün değerlendirilmesi, bölgeye özel yakın çevre/kompozisyon iyileştirmeleri ve okunabilirlik. Ardından kamera, karakterler ve kalıcı panellerin bağlamsal HUD'a dönüşümü. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Harita başlangıcı, büyük süre göstergesi ve panel azaltma · 15 Aralık 2026
 
 Kullanıcının ek kabul şartları: süreler büyük, animasyonlu, oyun tarzı HUD olarak gösterilir; kalıcı web panelleri yerine sahne içi etkileşim ve bağlamsal kararlar kullanılır. Bu şartlar tüm 3.1 aşamalarına uygulanır.
