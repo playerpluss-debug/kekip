@@ -36,7 +36,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  const fitting=createHallAvatarFitting(T),audio=createIceAudio(),borrowed=new Map(),poses=new Map(),keys=new Set(),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  const effects=createIceEffects(T,scene,{reduced}),reachTarget=new T.Vector3();let cameraDistance=0,lastAspect=0;
- let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,pushQueued=false,joy={x:0,z:0},touchRun=false;
+ let wasConnected=false,state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,pushQueued=false,joy={x:0,z:0},touchRun=false;
  const own=()=>state?.ice?.players.find(p=>p.slot===state.you);
  const active=()=>state?.connected&&state.ice?.phase==='play'&&own()?.status==='active';
  function clear(){keys.clear();joy={x:0,z:0};touchRun=false;jumpQueued=pushQueued=false;}
@@ -54,10 +54,15 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
  function restore(){audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);warning.visible=false;lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
- function update(s){state=s;received=performance.now();const r=s?.ice;host.hidden=!r;
+ function update(s){const reconnect=!!s?.connected&&!wasConnected;wasConnected=!!s?.connected;state=s;received=performance.now();const r=s?.ice;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
-  if(!s.connected){audio.reset();effects.reset();for(const p of poses.values())p.pushStart=null;}else audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
+  if(!s.connected){audio.reset();effects.reset();for(const p of poses.values())p.pushStart=null;}
+  else{
+   if(reconnect){effects.reset();for(const p of r.players){const pose=poses.get(p.slot);if(pose){pose.seenPushAt=p.pushAt;pose.pushStart=null;}}}
+   audio.update(r,s.you);
+  }
+  const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
   const head=el('div',null,'luck-heading'),title=el('div',null,'length-heading');title.append(el('small','KEKIP ARENA / BUZ PİSTİ'),el('h2','Buz Pistinde İtişme'));const sound=el('button',audio.enabled()?'Ses açık':'Ses kapalı','luck-sound ice-sound');sound.type='button';sound.setAttribute('aria-pressed',String(audio.enabled()));sound.onclick=()=>{audio.setEnabled(!audio.enabled());sound.textContent=audio.enabled()?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(audio.enabled()))};head.append(title,sound);host.append(head);
   if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','ice-timer glass-timer'),el('span','','ice-alive glass-progress'));host.append(line,el('p','','ice-status glass-status'));
    const stats=el('div',null,'ice-stats');stats.append(el('span','','ice-kills'),el('span','','ice-speed'));host.append(stats);const meter=el('div',null,'ice-meter');meter.append(el('i'));host.append(meter,el('small','','ice-radius'),el('div','','ice-cooldown'));
