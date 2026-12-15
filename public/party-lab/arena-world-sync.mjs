@@ -31,10 +31,26 @@ export function cardReach(id,u,recipient=false,blocked=false){
  return {height:height+.12*Math.sin(u*Math.PI),distance,side,weight};
 }
 
+export function freshCrownCue(previous,next,connected){
+ const p=previous?.economy,e=next?.economy;
+ if(!connected||!p?.race||!e?.race||previous.id!==next.id||!Number.isInteger(e.serial)||e.serial===p.serial)return null;
+ // Confirm the award by the authoritative crown count rather than just a text.
+ const winners=e.players.filter(q=>Number.isInteger(q.crowns)&&q.crowns>(p.players.find(old=>old.slot===q.slot)?.crowns??Infinity));
+ if(winners.length!==1||!e.event?.startsWith('♛ Taç alındı'))return null;
+ return {slot:winners[0].slot,serial:e.serial,turn:next.turn,node:next.players.find(q=>q.slot===winners[0].slot)?.node};
+}
+export function diceReach(elapsed,duration){
+ if(!Number.isFinite(elapsed)||!Number.isFinite(duration)||duration<=0||elapsed<0||elapsed>=duration)return null;
+ const t=elapsed/Math.min(760,duration);
+ if(t>=1)return null;
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ const throwPhase=smooth((t-.20)/.35);
+ return {distance:.28+.58*throwPhase,height:1.16+.42*Math.sin(Math.PI*throwPhase),side:.20,weight:smooth(t/.18)*smooth((1-t)/.28)};
+}
 export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
- const gestures=new Map();let cardCue=null;
+ const gestures=new Map();let cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
@@ -79,6 +95,10 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   if(cue)cardCue={...cue,start:performance.now()};
   else if(!connected||s.turn!==state?.turn||s.phase!=='await-roll'||s.opening)cardCue=null;
   stats.cardCue=cardCue;
+  const award=freshCrownCue(state,s,connected);
+  if(award)crownCue={...award,start:performance.now()};
+  else if(!connected||s.turn!==state?.turn||s.opening||s.phase==='finished')crownCue=null;
+  stats.crownCue=crownCue;
   const arrival=s.economy?.arrival;
   if(!connected||s.phase!=='property-action'||slide?.turn!==s.turn)slide=null;
   if(connected&&!reduceMotion&&arrival?.node===16&&arrival.to===18&&arrival.transport&&
@@ -123,6 +143,14 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
     }
    }
   }
+ }
+ if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&m?.slot===p.slot&&now<m.moveAt){
+  reach=diceReach(now-m.startedAt,m.moveAt-m.startedAt);
+  if(reach){gesture=null;heading=n.yaw+Math.PI/2;}
+ }
+ if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&crownCue?.slot===p.slot&&state.turn===crownCue.turn&&state.phase!=='finished'){
+  const age=(t-crownCue.start)/1000;
+  if(age>=0&&age<1.8)gesture={kind:'cheer',age};
  }
  actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?5.4:0});
  if(reach){
@@ -170,7 +198,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    const fresh=observed!==null;
    observed=eco.serial;
    const won=eco.event.includes('Taç alındı')&&state.phase==='property-action';
-   if(fresh&&won&&!reduceMotion)gestures.set(state.activeSlot,{kind:'dance',at:now});
+   // Award pose is driven by the received crown count change, not camera frames.
    const targeted=state.phase==='await-roll'&&Number.isInteger(eco.itemTarget);
    if(fresh&&!reduceMotion&&focus==='active'&&!inHall&&(won||targeted)){
     const target=targeted?tokens.get(eco.itemTarget)?.position:byId.get(eco.crowns.at(-1));
@@ -225,7 +253,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;cardCue=null;stats.cardCue=null;
+  connected=stats.connected=false;cardCue=null;crownCue=null;stats.cardCue=null;stats.crownCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);
