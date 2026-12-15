@@ -336,3 +336,27 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 }
 @media(max-height:550px){.crown-shop[data-live=true]{overflow:auto;padding:7px;gap:4px}.crown-shop[data-live=true] .kp-shop-feature{padding:4px;gap:2px}.crown-shop[data-live=true] .kp-shop-feature-art{width:43px;height:43px}.crown-shop[data-live=true] .kp-shop-feature-art .item-art{width:36px;height:36px}.crown-shop[data-live=true] .kp-shop-feature strong{font-size:16px}.crown-shop[data-live=true] .kp-shop-strip button{min-height:34px}.crown-shop[data-live=true] .kp-shop-strip button .item-art{width:20px;height:20px}.crown-shop[data-live=true] .kp-shop-buy,.crown-shop[data-live=true] .crown-shop-footer button{min-height:34px}}
 @media(prefers-reduced-motion:reduce){.kp-route-marker{transition:none}}
+
+/* Compact merchant: never let flex shrink the two-row catalog beneath its
+   buttons. On unusually short screens scroll the panel, not overlapping rows. */
+.crown-shop[data-live=true]{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
+.crown-shop[data-live=true]>.crown-shop-head,.crown-shop[data-live=true]>.kp-shop-browse,.crown-shop[data-live=true]>.kp-shop-strip,.crown-shop[data-live=true]>.kp-shop-buy,.crown-shop[data-live=true]>.crown-shop-footer{flex:0 0 auto}
+.crown-shop[data-live=true]>.kp-shop-strip{grid-auto-rows:minmax(47px,auto);min-height:min-content;overflow:hidden;padding-bottom:6px}
+.crown-shop[data-live=true]>.kp-shop-buy{position:relative;z-index:1}
+.crown-shop[data-live=true] .kp-shop-strip button{box-sizing:border-box;min-height:47px}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .crown-shop[data-live=true]>.kp-shop-strip{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(44px,auto);min-height:min-content}
+ .crown-shop[data-live=true] .kp-shop-strip button{min-height:44px}
+ .crown-shop[data-live=true]>.kp-shop-buy,.crown-shop[data-live=true] .crown-shop-footer button{min-height:44px}
+}
+@media(max-height:600px){
+ .crown-shop[data-live=true]{padding:7px 8px;gap:5px}
+ .crown-shop[data-live=true] .crown-shop-head{padding-bottom:4px}
+ .crown-shop[data-live=true] .kp-shop-feature{padding:5px;gap:3px}
+ .crown-shop[data-live=true] .kp-shop-feature-art{width:48px;height:48px}
+ .crown-shop[data-live=true] .kp-shop-feature-art .item-art{width:42px;height:42px}
+ .crown-shop[data-live=true] .kp-shop-feature strong{font-size:16px}
+ .crown-shop[data-live=true] .kp-shop-feature p{font-size:11px}
+ .crown-shop[data-live=true] .kp-shop-feature b{font-size:14px;padding:2px 12px}
+ .crown-shop[data-live=true] .kp-shop-strip button .item-art{width:20px;height:20px}
+}
