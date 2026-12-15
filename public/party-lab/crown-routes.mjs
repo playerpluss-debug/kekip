@@ -23,6 +23,12 @@ function distances(start,links=[]){
  for(let i=0;i<queue.length;i++){const n=queue[i];for(const next of [primary.get(n),alternates.get(n),...links.filter(l=>l.from===n).map(l=>l.to)])if(next&&!result.has(next)){result.set(next,result.get(n)+1);queue.push(next)}}
  return result;
 }
+function shortCrownOptions(eligible,seats,walks,buyers){
+ const near=(m,n)=>m.get(n)>=4&&m.get(n)<=10;
+ const reachable=eligible.filter(n=>walks.some(m=>near(m,n)));
+ const funded=reachable.filter(n=>walks.some((m,i)=>buyers.includes(seats[i].slot)&&near(m,n)));
+ return funded.length?funded:reachable;
+}
 function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  const occupied=new Set(seats.map(p=>p.node));
  const valid=Array.from({length:44},(_,i)=>i+1).filter(n=>n!==old&&!crowns.includes(n)&&!occupied.has(n));
@@ -39,13 +45,19 @@ function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  const candidates=far.length&&random(0,100)<85?far:eligible;
  // A five-round opening should be reachable in roughly two ordinary rolls.
  const walks=short?seats.map(p=>distances(p.node)):[];
- const shortList=short?eligible.filter(n=>walks.some(m=>m.get(n)>=4&&m.get(n)<=10)):null;
+ const shortList=short?shortCrownOptions(eligible,seats,walks,buyers):null;
  const options=shortList?.length?shortList:candidates;
- const regions=[...new Set(options.map(zone))];
+ // In Final Chaos, spread concurrent crowns across regions whenever the
+ // already-selected safe/reachable pool permits it. Never relax affordability
+ // or occupied-stop constraints just to obtain regional variety.
+ const activeRegions=new Set(crowns.map(zone));
+ const spread=options.filter(n=>!activeRegions.has(zone(n)));
+ const distributed=spread.length?spread:options;
+ const regions=[...new Set(distributed.map(zone))];
  const fresh=regions.filter(z=>!old||z!==zone(old));
  const choices=fresh.length?fresh:regions;
  const selected=choices[random(0,choices.length)];
- const pool=options.filter(n=>zone(n)===selected);
+ const pool=distributed.filter(n=>zone(n)===selected);
  return pool[random(0,pool.length)];
 }
 

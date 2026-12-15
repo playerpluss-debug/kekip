@@ -47,3 +47,23 @@ test('blocked offensive card counts as a consumed item without granting a hit or
  assert.equal(a.shield,false);assert.equal(b.hits,0);assert.equal(b.uses,2);
  assert.deepEqual(b.items,[]);
 });
+
+test('Final Chaos prefers a region without an active crown, without relaxing the safe pool',()=>{
+ const seats=[{slot:0,node:1},{slot:1,node:1}],region=n=>Math.floor((n-1)*6/44);
+ const buyers=[0,1],active=[16];
+ for(let i=0;i<60;i++){
+  const rng=(a,b)=>b===100?99:a+i%(b-a);
+  const n=chooseCrown(seats,active,undefined,rng,[],buyers,false);
+  assert.notEqual(region(n),region(active[0]));
+  assert.ok(distances(1).get(n)>2);
+ }
+});
+test('client and server crown selection agree for short and long matches with existing crowns',async()=>{
+ const client=await import('../public/party-lab/crown-routes.mjs');
+ for(let count=2;count<=8;count++)for(const short of [false,true])for(let i=0;i<44;i+=3){
+  const seats=Array.from({length:count},(_,slot)=>({slot,node:(i+slot*5)%44+1}));
+  const buyers=[0,count-1],active=[(i+17)%44+1],old=(i+25)%44+1;
+  const rng=(a,b)=>a+i%(b-a);
+  assert.equal(client.chooseCrown(seats,active,old,rng,[],buyers,short),chooseCrown(seats,active,old,rng,[],buyers,short));
+ }
+});

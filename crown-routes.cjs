@@ -47,11 +47,17 @@ function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  const walks=short?seats.map(p=>distances(p.node)):[];
  const shortList=short?shortCrownOptions(eligible,seats,walks,buyers):null;
  const options=shortList?.length?shortList:candidates;
- const regions=[...new Set(options.map(zone))];
+ // In Final Chaos, spread concurrent crowns across regions whenever the
+ // already-selected safe/reachable pool permits it. Never relax affordability
+ // or occupied-stop constraints just to obtain regional variety.
+ const activeRegions=new Set(crowns.map(zone));
+ const spread=options.filter(n=>!activeRegions.has(zone(n)));
+ const distributed=spread.length?spread:options;
+ const regions=[...new Set(distributed.map(zone))];
  const fresh=regions.filter(z=>!old||z!==zone(old));
  const choices=fresh.length?fresh:regions;
  const selected=choices[random(0,choices.length)];
- const pool=options.filter(n=>zone(n)===selected);
+ const pool=distributed.filter(n=>zone(n)===selected);
  return pool[random(0,pool.length)];
 }
 
