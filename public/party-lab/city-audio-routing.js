@@ -42,6 +42,7 @@ function create(config={},options={}){
   const opt={emitter:id,cooldown:.12,...(s.local?{}:{position:{x:s.x,z:s.y,near:1,far:10}})};
   if(action==='jump'&&prior.action!=='jump'){void event('jump.'+surface,opt);return}
   if(prior.action==='jump'&&action!=='jump'){void event('land.'+surface,opt);return}
+  if(['clap','cheer'].includes(action)&&prior.action!==action){void event('emote.'+action,opt);return}
   if(action||!['walk','run'].includes(mode)||prior.mode!==mode||step===null||prior.step===null||step===prior.step)return;
   void event('step.'+surface+'.'+mode,opt)
  }
