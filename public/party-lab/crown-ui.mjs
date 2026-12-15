@@ -47,7 +47,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    const panel=el('details','');panel.open=expanded.get(key)??initial;
    panel.ontoggle=()=>{expanded.set(key,panel.open)};return panel;
   }
-  const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen;
+  const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen&&!e.branching;
   const responding=e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
   if(key!==prev||responding||pendingFork){collapsed=compact()&&!responding&&!pendingFork&&s.phase!=='finished'&&!(mine&&s.phase==='property-action');prev=key}
   const received=s.received??performance.now();
@@ -121,7 +121,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     const node=s.players.find(x=>x.slot===s.you).node;
     const reach=p.ice?3:e.boost===0?12:e.boost===1?11:6;
     const fork=e.branching?[node,...routePath(node,reach-1)].find(n=>e.forks.includes(n)):e.forks.map(n=>[n,(n-node+44)%44]).sort((a,b)=>a[1]-b[1]).find(([,dist])=>dist<reach)?.[0];
-    if(fork)button('#'+fork+' · '+(e.fast?(e.branching?'Yan yol ✓':'Kestirme ✓'):'Ana yol ✓')+' ⇄',()=>act('route',{fast:!e.fast}));
+    if(fork&&!e.branching)button('#'+fork+' · '+(e.fast?(e.branching?'Yan yol ✓':'Kestirme ✓'):'Ana yol ✓')+' ⇄',()=>act('route',{fast:!e.fast}));
     if(p.ice||p.shield||p.charm)el('small',[p.ice?'❄ En çok 3':'',p.shield?'⬡ Kalkan':'',p.charm?'✧ Tılsım':''].join(' '));
     if(!e.used&&p.items.length){const label=el('strong','Eşyaların · '+p.items.length+'/3');label.className='race-section';}
     if(!e.used)for(const id of new Set(p.items)){
