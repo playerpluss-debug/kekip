@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "U04",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "filename": "u04.ogg",
+      "logicalPath": "/party-lab/audio/u04.ogg",
+      "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+      "size": 4275,
+      "duration": 0.010023,
+      "codec": "vorbis",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "archiveMember": "Audio/click_002.ogg",
+      "licenseEvidence": "https://opengameart.org/content/interface-sounds"
+    },
+    {
+      "id": "U12",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "filename": "u12.ogg",
+      "logicalPath": "/party-lab/audio/u12.ogg",
+      "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+      "size": 8968,
+      "duration": 0.289841,
+      "codec": "vorbis",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "archiveMember": "Audio/confirmation_001.ogg",
+      "licenseEvidence": "https://opengameart.org/content/interface-sounds"
+    },
+    {
+      "id": "U16",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "filename": "u16.ogg",
+      "logicalPath": "/party-lab/audio/u16.ogg",
+      "sha256": "76810ec365f41078fd0507101da5bb7b8730fe011dde43908329fdabd8575e79",
+      "size": 7369,
+      "duration": 0.164558,
+      "codec": "vorbis",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "archiveMember": "Audio/error_002.ogg",
+      "licenseEvidence": "https://opengameart.org/content/interface-sounds"
+    },
+    {
+      "id": "U19",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "filename": "u19.ogg",
+      "logicalPath": "/party-lab/audio/u19.ogg",
+      "sha256": "43d086d50f90493a98cd2e09aa6dbf150d164f1578e1ec768d21cb185571ad87",
+      "size": 6288,
+      "duration": 0.191088,
+      "codec": "vorbis",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "archiveMember": "Audio/drop_003.ogg",
+      "licenseEvidence": "https://opengameart.org/content/interface-sounds"
+    },
+    {
+      "id": "U23",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "filename": "u23.ogg",
+      "logicalPath": "/party-lab/audio/u23.ogg",
+      "sha256": "ca1d2dde5f0b286abac4f070e23edab8f30927c8a533665cdf2ac6492a415e49",
+      "size": 7369,
+      "duration": 0.13932,
+      "codec": "vorbis",
+      "download": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+      "archiveMember": "Audio/toggle_001.ogg",
+      "licenseEvidence": "https://opengameart.org/content/interface-sounds"
+    }
+  ],
+  "playbackEnabled": false
+}
