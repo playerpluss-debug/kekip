@@ -115,8 +115,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     }
     await Promise.all([b.screenshot({path:'arena-world-live-qa/mobile-stop.png'}),a.screenshot({path:'arena-world-live-qa/desktop-board.png'})]);
    }
+   // Reproduce the real regression: inspect the map, then roll without
+   // manually pressing the focus button again.
+   await page.locator('#overview').click();
+   await page.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
    await page.locator('#roll-dice').click();
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='moving'&&window.arenaWorldAudit.network.motion,null,{timeout:30000,polling:200});
+   await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.visible===true;},null,{timeout:15000});
+   console.log('Overview-to-roll camera reacquired slot '+slot);
    const fork=await page.evaluate(()=>window.arenaWorldAudit.network.motion.fork);
    if(fork?.paths){
     advance(Math.max(1,fork.at-clock+200));
@@ -149,6 +155,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     assert.deepEqual(await page.evaluate(()=>{const m=window.arenaWorldAudit.network.motion;return m.path.slice(m.fork.index)}),expected);
     await page.locator('.kp-route-world').waitFor({state:'hidden'});
    }
+   const moving=await page.evaluate(()=>window.arenaWorldAudit.network.motion);
+   const walkingAt=moving.moveAt+(moving.fork?Math.max(0,moving.fork.until-moving.fork.at):0)+100;
+   const sample=Math.min(moving.endsAt-100,Math.max(clock+1,walkingAt));
+   if(sample>clock){advance(sample-clock);await refreshBoard();await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.phase==='walk'&&s.visual.cameraFraming.visible===true;},null,{timeout:15000});}
    const endsAt=await page.evaluate(()=>window.arenaWorldAudit.network.motion.endsAt);
    advance(Math.max(1,endsAt-clock+1));
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:30000,polling:200});
