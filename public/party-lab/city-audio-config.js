@@ -1,0 +1,8 @@
+/* Only user-approved, locally hosted sound assets go here.
+ * Asset example (not enabled): id: {approved:true, src:'/party-lab/audio/id.ogg', bus:'music', volume:.8, loop:true}
+ * Route examples: 'music.city.day', 'music.cafe', 'ambience.city.night',
+ * 'ambience.pond', 'step.stone.walk', 'step.grass.run', 'jump.wood', 'land.wood',
+ * 'scene.transition'. Values are a list of approved asset IDs.
+ * Keep author, source and license metadata with every selected asset.
+ */
+window.KEKIPCityAudioConfig=Object.freeze({assets:Object.freeze({}),routes:Object.freeze({})});
