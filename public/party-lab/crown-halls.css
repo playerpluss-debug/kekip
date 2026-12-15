@@ -250,3 +250,45 @@
 .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-controls{
  left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
 }
+
+/* Eight-seat result layout. Results are a distinct phase, not a gameplay
+   sidebar: use a bounded readable surface and keep the world visible around it. */
+.live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel)[data-phase=results],
+.live-arena.reflex-active #reflex-panel[data-phase=results] .reflex-info{
+ position:fixed;top:50%;bottom:auto;left:50%;right:auto;
+ transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));
+ max-width:calc(100vw - 32px);max-height:min(82dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;
+ padding:14px;gap:8px;box-sizing:border-box;pointer-events:auto;
+}
+.live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel)[data-phase=results] :is(.length-ranking,.color-ranking),
+.live-arena.reflex-active #reflex-panel[data-phase=results] .reflex-ranks{flex-shrink:0;min-width:0}
+.live-arena.reflex-active [data-phase=results] :is(.length-result-row,.color-result-row,.reflex-rank){
+ min-width:0;overflow-wrap:anywhere;line-height:1.3;font-variant-numeric:tabular-nums;
+}
+.live-arena.reflex-active [data-phase=results] .length-result-row>b{flex:1;min-width:0}
+.live-arena.reflex-active [data-phase=results] .length-result-row>span:not(.length-reward){min-width:0}
+.live-arena.reflex-active [data-phase=results] :is(.length-result-row,.color-result-row,.reflex-rank).winner{border-color:var(--hall)}
+.live-arena.reflex-active [data-phase=results] .color-result-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.55fr) minmax(0,.9fr) minmax(0,.65fr)}
+.live-arena.reflex-active [data-phase=results] .reflex-rank{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,.65fr)}
+@media(max-width:650px),(max-height:500px){
+ .live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel)[data-phase=results],
+ .live-arena.reflex-active #reflex-panel[data-phase=results] .reflex-info{
+  width:min(430px,calc(100vw - 20px));max-width:calc(100vw - 20px);padding:10px;gap:5px;
+ }
+ .live-arena.reflex-active [data-phase=results] :is(.length-result-row,.color-result-row,.reflex-rank){padding:6px;gap:4px;min-height:30px;font-size:11px}
+ .live-arena.reflex-active [data-phase=results] .reflex-rank small{font-size:10px}
+}
+/* Physics halls: chat has one anchor, not competing top and bottom values.
+   A closed chat stays above the joystick; an open chat grows upward. */
+.live-arena.reflex-active:has(:is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])):not([hidden])) .kp-chat.kp-chat-hall{
+ top:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 92px);flex-direction:column-reverse;
+}
+.live-arena.reflex-active:has(:is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])):not([hidden])) .kp-chat.kp-chat-hall .kp-chat-panel{
+ max-height:min(40dvh,max(76px,calc(100dvh - 220px)));overflow:auto;touch-action:pan-y;
+}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .live-arena.reflex-active:has(:is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])):not([hidden])) .kp-chat.kp-chat-hall{
+  bottom:calc(max(16px,env(safe-area-inset-bottom)) + 82px);
+ }
+}
