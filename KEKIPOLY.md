@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 13 — Lobi ve oyun arayüzleri · 15 Aralık 2026
+
+- [x] Sekiz karakterli mevcut lobi korunarak yeşil hazır düğmesi, hazır ilerleme çubuğu, oyuncu kartları, oda sahibi ve kendi koltuğu daha belirgin hale getirildi. Dar ekranlarda davet kodu ve kontrol alanları düzenlendi.
+- [x] Lobi sohbeti yeni mesaj bildiriminin yanlış DOM öğesini kullanması düzeltildi. Davet kodu ve bağlantısı ayrıştırma, eski bağlantının komut onaylarını yok sayma, çevrimdışıyken mevcut koltukları soluk ve eylemleri kilitli gösterme eklendi. Yeniden bağlanınca güncel oda durumuna dönülür. Altı davet kodu örneği saf JS ile doğrulandı.
+- [x] Mini oyun hazırlığında eski turdan kalan hazır onayları ayıklandı, başlama kesinleştiğinde düğme kilitleniyor, küçük ekranlar için hazırlık kartı sıkıştırıldı. Sohbet mini oyunlarda da açılabilir; mevcut sohbet sunucu sözleşmesi değişmedi.
+- [ ] Gerçek tarayıcı/cihazda sekiz portre, sohbetin oyun paneli ile çakışmaması, yeniden bağlantı ve hazır ekranı, küçük ekran klavyesi, kaydırmasız yerleşim ve tam maç testleri bekliyor. Sunucu/City değişmedi, Render deploy yok.
+- [ ] Sırada 14. aşama: müzik ve ses efektleri, ardından final töreni, ekonomi, performans ve toplu doğrulama.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 8/8 — Şans Butonları · 15 Aralık 2026
 
 - [x] Buton basışı sunucu onayı gelene kadar kilitli; başarılı istekte yeni faz beklenir. Sıraya ve erişim mesafesine göre seçim göstergesi, 15 saniyelik süre çubuğu, yalnızca sunucu sonucu geldikten sonra güvenli/elenme renkli halkaları.
