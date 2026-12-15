@@ -1,0 +1,47 @@
+name: Prepare Cozy audio audition files
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cozy-audio-preview-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/prepare-cozy-audio-preview.py
+            docs/cozy-audio-catalog-v2.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - name: Validate and prepare source-listed candidates
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 scripts/prepare-cozy-audio-preview.py
+      - name: Publish preview-only files, never game routes
+        working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/audio/cozy-v2-* docs/cozy-audio-preview-v2.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Stage licensed Cozy v2 audition-only audio"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+          fi
+          git rev-parse HEAD
