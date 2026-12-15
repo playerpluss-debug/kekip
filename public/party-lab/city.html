@@ -598,6 +598,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
   const emote=!activity&&frame.mode==='idle'&&!frame.action?window.CityOnline?.emoteFor():null;
   if(emote&&city30Bridge.emotePose){if(Number.isFinite(emote.yaw))frame.yaw=emote.yaw;frame.pose=city30Bridge.emotePose(emote.age,emote.kind);frame.action=emote.kind;frame.animation={...frame.animation,mode:'idle',action:emote.kind,actionTime:emote.age};frame.mixamoTurn=null;}
   frame.mixamoSeat=mixamoSeat;
+  if(window.CityAudioPreview?.isEnabled())try{window.CityAudioPreview.motion({id:'local',local:true,x:p.x,y:p.y,mode:frame.mode,action:frame.action||frame.animation?.action||activity?.kind,phase:frame.mixamoRunning?.active?frame.mixamoRunning.phase:frame.mixamoWalking?.active?frame.mixamoWalking.phase:frame.animation?.gaitPhase,surface:cityAudioSurface(p.x,p.y),t:performance.now()});}catch{}
   city30Clock+=dt;
   const visualMode=frame.action||frame.mixamoTurn?.kind||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
   city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;city30Stats.position={x:p.x,y:p.y};city30Stats.motionMode=frame.mode;city30Stats.mixamoActive=!!frame.mixamoWalking?.active;city30Stats.runningActive=!!frame.mixamoRunning?.active;city30Stats.runningRate=frame.mixamoRunning?.rate??null;city30Stats.activity=activity?.kind??null;city30Stats.yaw=frame.yaw;window.CityOnline?.facing(frame.yaw);city30Stats.seatSlot=mixamoSeat?(activity.seatSlot??0):null;
@@ -692,6 +693,7 @@ function drawRemoteGece(actor,t,x,y){
  const seated=actor.state.seat,emote=!seated&&!fishing&&mode==='idle'?window.CityOnline?.emoteFor(actor.state.id):null;
  const yaw=seated?Math.max(0,dirs.indexOf(seated.direction))*Math.PI/4:fishing?Math.max(0,dirs.indexOf(fishing.direction))*Math.PI/4:Number.isFinite(emote?.yaw)?emote.yaw:m.yaw,time=t/1000;
  const gaitPhase=m.phase,jump=!seated&&!fishing&&!emote?m.jump:null;
+ if(window.CityAudioPreview?.isEnabled())try{window.CityAudioPreview.motion({id:actor.id,x:actor.x,y:actor.y,mode,action:seated?'sit':fishing?'fish':jump?'jump':emote?.kind,phase:gaitPhase,surface:cityAudioSurface(actor.x,actor.y),t});}catch{}
  const animationFrame={yaw,mixamoSeat:!!seated,mixamoWalking:{active:!jump&&mode==='walk',phase:gaitPhase},mixamoRunning:{active:!jump&&mode==='run',phase:gaitPhase},animation:{mode,action:seated?'seated':jump?'jump':emote?.kind??null,time,actionTime:seated?1:jump?jump.age:emote?.age??0,gaitPhase,jumpVariant:jump?.variant??null}};
  const pose=city30Bridge.remoteCityPose(mode,gaitPhase,time,!!seated,emote,jump);
  // Pending model loads use the existing 22 renderer, not an intermediate rig.
@@ -916,7 +918,7 @@ function scheduleCityFrame(){
   // city behind the modal offline; keep online sync at a low visual cadence.
   const modal=document.getElementById('cityAdminDialog')?.open||window.CityHouseDeeds?.isOpen()||gameCenterPanel?.isOpen||document.getElementById('cityMapDialog')?.open||window.CityNPCUI?.active||window.CityFriendsUI?.active||cityKekipShopUI?.isOpen===true||cityFishingShopUI?.isOpen===true||cityButcherUI?.isOpen===true||cityGroceryUI?.isOpen===true||cityCafeUI?.isOpen===true||cityInventoryUI?.isOpen===true;
   if(modal&&!window.CityOnline?.online){last=0;scheduleCityFrame();return;}
-  if(!modal||!last||t-last>=100){window.CityNav?.update(W,p,t);(window.draw||draw)(t);if(!modal){g.save();g.setTransform(dpr,0,0,dpr,0,0);/* rental signs are painted inside the scene depth order */g.restore();if(!fishShopLoading())window.CityOnline?.drawSpeech(t);}markCityBoot('world-frame');}
+  if(!modal||!last||t-last>=100){window.CityNav?.update(W,p,t);(window.draw||draw)(t);if(!modal){g.save();g.setTransform(dpr,0,0,dpr,0,0);/* rental signs are painted inside the scene depth order */g.restore();if(!fishShopLoading())window.CityOnline?.drawSpeech(t);}markCityBoot('world-frame');if(window.CityAudioPreview?.isEnabled())try{const pond=W.sceneId==='city'?W.objects.find(o=>o.kind==='water'):null;window.CityAudioPreview.refresh({scene:W.sceneId,phase:cityLight(t).phase,x:p.x,y:p.y,t,pond:pond?{x:pond.x,y:pond.y}:null});}catch{}}
   scheduleCityFrame();
  });
 }
@@ -1077,5 +1079,37 @@ if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has(
  document.addEventListener('visibilitychange',resumeJoin);
  addEventListener('pagehide',()=>{autoJoinDone=true;if(autoJoinTimer!==null)clearTimeout(autoJoinTimer);document.removeEventListener('visibilitychange',resumeJoin);},{once:true});
  resumeJoin();
+}
+
+/* Audio preview is opt-in (?cityaudio=1). Normal City loads no audio code. */
+function cityAudioSurface(x,y){
+ if(W.sceneId!=='city'&&W.sceneId!=='forest')return 'wood';
+ if(W.sceneId==='forest')return 'grass';
+ if(W.objects.some(o=>o.kind==='pier'&&Math.abs(x-o.x)<(o.w||1)/2&&Math.abs(y-o.y)<(o.h||1)/2))return 'wood';
+ const terrain=terrainType(Math.floor(x),Math.floor(y));return terrain==='street'||terrain==='plaza'?'stone':'grass';
+}
+if(cityAvatarParams.get('cityaudio')==='1'){
+ const panel=document.createElement('dialog');panel.setAttribute('aria-label','City ses ayarları');
+ panel.style.cssText='border:1px solid #63517c;border-radius:16px;background:#241b34;color:#f4edff;padding:20px;width:min(360px,90vw);font:14px system-ui;z-index:9999';
+ const heading=document.createElement('h2');heading.textContent='Şehir sesleri';heading.style.margin='0 0 12px';panel.append(heading);
+ const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Önizleme modu. Onaylı kayıt yoksa sessiz kalır.';panel.append(status);
+ const controls=document.createElement('div');panel.append(controls);
+ const start=document.createElement('button'),close=document.createElement('button'),mute=document.createElement('button');
+ start.textContent='Sesi etkinleştir';close.textContent='Kapat';mute.textContent='Sesi kapat';mute.disabled=true;
+ for(const el of [start,mute,close]){el.type='button';el.style.cssText='margin:5px;padding:9px 12px;border:1px solid #79609e;border-radius:9px;background:#493461;color:#fff';panel.append(el)}
+ const link=document.createElement('a');link.href='sound-studio.html';link.textContent='Ses Atölyesi';link.style.cssText='display:block;margin-top:12px;color:#c7afff';panel.append(link);
+ const trigger=document.createElement('button');trigger.type='button';trigger.textContent='Ses';trigger.setAttribute('aria-label','Ses önizleme ayarları');trigger.style.cssText='position:fixed;right:12px;bottom:90px;z-index:1000;border:1px solid #79609e;border-radius:12px;background:#493461;color:white;padding:10px 16px';
+ document.body.append(panel,trigger);trigger.onclick=()=>{keys.clear();resetJoy();if(!panel.open)panel.showModal()};close.onclick=()=>panel.close();
+ const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Ses modülü yüklenemedi'))};document.head.append(s)});
+ let preview;
+ const setup=async()=>{await load('city-audio-engine.js?v=1');await load('city-audio-routing.js?v=1');await load('city-audio-config.js?v=1');preview=window.KEKIPCityAudioRouting.create(window.KEKIPCityAudioConfig,{onError:()=>{status.textContent='Bir ses yüklenemedi. Oyun çalışmaya devam ediyor.'}});window.CityAudioPreview=preview;
+ const settings=preview.getSettings();for(const [k,name] of [['master','Ana ses'],['music','Müzik'],['ambience','Çevre'],['effects','Efekt'],['ui','Arayüz']]){const label=document.createElement('label');label.style.cssText='display:block;margin:12px 0';const amount=document.createElement('span');amount.textContent=' %'+Math.round(settings[k]*100);const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=Math.round(settings[k]*100);range.style.cssText='display:block;width:100%;accent-color:#b69af6';range.oninput=()=>{const v=Number(range.value);preview.setSettings({[k]:v/100});amount.textContent=' %'+v};label.append(document.createTextNode(name),amount,range);controls.append(label)}
+ mute.disabled=false;mute.textContent=settings.muted?'Sesi aç':'Sesi kapat';mute.onclick=()=>{const s=preview.setSettings({muted:!preview.getSettings().muted});mute.textContent=s.muted?'Sesi aç':'Sesi kapat'};
+ start.disabled=false;start.textContent='Sesi etkinleştir';status.textContent=preview.hasAssets()?'Hazır. Etkinleştirmek için düğmeye bas.':'Altyapı hazır; henüz onaylı ses yok.'};
+ start.disabled=true;status.textContent='Ses önizleme modülleri yükleniyor…';
+ setup().catch(()=>{status.textContent='Ses önizlemesi yüklenemedi; City etkilenmedi.'});
+ start.onclick=async()=>{if(!preview)return;start.disabled=true;try{const ok=await preview.unlock();status.textContent=ok?(preview.hasAssets()?'Ses önizlemesi etkin.':'Motor etkin; onaylı kayıt bekleniyor.'):'Ses başlatılamadı. Tekrar dene.';if(ok)preview.refresh({scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now()},true)}finally{start.disabled=false}};
+ let restore=false;document.addEventListener('visibilitychange',()=>{if(!preview)return;if(document.hidden){restore=preview.isEnabled();if(restore)void preview.stop()}else if(restore){restore=false;void preview.resume()}});
+ addEventListener('pagehide',e=>{if(!e.persisted)void preview?.dispose()});
 }
 </script></html>
