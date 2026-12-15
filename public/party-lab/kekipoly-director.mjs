@@ -1,11 +1,11 @@
-import {createPodium} from './crown-podium.mjs';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=57';
 import {score} from './kekipoly-score.mjs?v=56';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let podium=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;
+ let podium=null,finalPodium=null,finalResult=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;
  const el=(cls)=>{const n=document.createElement('div');n.className=cls;n.hidden=true;document.body.append(n);return n};
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
@@ -40,14 +40,17 @@ export function direct(T,scene,camera){
  }
  function update(s){
   if(s.chatEvent){if(connected)chat(s.chatEvent);return}
-  result=null;
+  result=null;finalResult=null;
   if(!s.connected||!s.players){
-   connected=false;audio.setPaused(true);turn.hidden=true;cast.hidden=true;title.hidden=true;lastCast=null;
+   connected=false;audio.setPaused(true);document.body.classList.remove('kp-final');turn.hidden=true;cast.hidden=true;title.hidden=true;lastCast=null;
    for(const b of bubbles.values())b.node.hidden=true;
    return;
   }
   const baseline=!connected||matchId!==s.matchId;connected=true;matchId=s.matchId;
   opening=!!s.opening;
+  const final=s.phase==='finished'&&s.economy?.race&&Array.isArray(s.standings)&&s.standings.length>0;
+  document.body.classList.toggle('kp-final',!!final);
+  if(final)finalResult={id:s.matchId,ranking:s.standings};
   if(s.intro && palettes[s.intro.kind]){
    const [shade,light]=palettes[s.intro.kind];
    document.body.style.setProperty('--kp-light',light);
@@ -201,5 +204,5 @@ export function direct(T,scene,camera){
    node.style.opacity=Math.min(1,(b.messages.at(-1).until-t)/300);
   }
  }
- return {update,frame,showPodium(renderer,network,t){return result&&network?.stats?.connected&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){podium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
+ return {update,frame,showPodium(renderer,network,t){if(!network?.stats?.connected)return false;if(finalResult)return (finalPodium??=createFinalPodium(T,reduced)).render(renderer,network,t,finalResult);return result&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){document.body.classList.remove('kp-final');podium?.dispose();finalPodium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
 }
