@@ -20,6 +20,8 @@
 
 **40. paket / Aşama 7:** 39. paketin salon tarayıcı doğrulaması henüz sürüyor. Müzik altyapısı özgün dört ölçülü armonik düzenlere dönüştürüldü: altı bölge, sekiz mini oyun, final kaosu ve maç sonu için ayrı düzenler. Bas, akor, melodik ses, yumuşak üst harmonik, eko ve ritmik vuruş katmanları; filtrelenmiş doğal ortam dokusu. Ücretli örnek veya harici müzik yok. Ortak ses bağlamı, ayrı ses düzeyleri, sessize alma, sekme görünürlüğü ve efektler korunuyor. Bölge geçişlerinde eski armoni durur. İşitsel kullanıcı kabulü ve CI bekliyor. Render deploy yok.
 
+**41. paket / Aşama 8:** Lobi sabit ekran yüksekliği içinde yeniden düzenlendi. Sekiz portre esnek iki sıra ve dört sütunda, davet kodu ve hazır durumu üstte, karakter ve maç kontrolleri altta. Sohbet paneli açılınca sayfayı uzatmayan bir açılır kutu. Küçük ekran ve yatay ekran kuralları eklendi; 320×568, 390×844 ve masaüstünde giriş ve oda kontrollerinin görünür kalması için tarayıcı testi genişletildi. Lobi de 40. paketin müzik sürümüne geçirildi. 39. paketin eski birleşik tarayıcı çalışması iptal edilmiş; yeni birleşik doğrulama bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.

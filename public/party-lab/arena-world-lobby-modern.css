@@ -18,3 +18,82 @@ button:enabled:active{transform:scale(.97)}
 .seat .seat-state{display:inline-block;padding:3px 7px;margin-top:5px;font-size:10px;font-weight:750;border-radius:5px;background:#3b2b4e;color:#ddc9ef}.seat .seat-state[data-state=ready]{background:#254d3c;color:#a6e9bb}.seat .seat-state[data-state=offline]{background:#55333f;color:#ffd3d9}.seat .seat-state[data-state=empty]{background:transparent;color:#bfa9d0}
 @media(max-width:650px){.lobby-heading{padding:4px 0}.lobby-emblem{width:34px;height:34px;font-size:23px;border-radius:10px}.lobby-heading h1{font-size:26px}.players{grid-template-columns:repeat(4,minmax(0,1fr))}.seat .seat-state{font-size:9px;padding:2px 3px}.seat>span:not(.seat-state){display:block;min-height:24px}.entry-description{min-height:0}.room-progress{margin-top:10px}}
 @media(max-width:360px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Full-viewport lobby: fixed controls, flexible portrait rows, no page scrolling. */
+html,body{height:100%;min-height:0;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 25% 10%,#66478c66,transparent 44%),radial-gradient(ellipse at 90% 85%,#48336266,transparent 42%),#1b1229}
+main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:flex;flex-direction:column;gap:clamp(5px,1.15vh,12px);padding:clamp(8px,2vh,20px) clamp(10px,2.8vw,28px)}
+.lobby-top{flex:0 0 auto;min-height:32px;gap:8px}
+.lobby-top a{font-size:12px;padding:6px 10px}
+.lobby-heading{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;padding:0!important}
+.lobby-heading h1{font-size:clamp(24px,3.4vw,39px);margin:0;line-height:1.1}
+.lobby-heading p{font-size:11px;margin:0;line-height:1.35;text-align:left;letter-spacing:.08em}
+.lobby-heading p span{display:block}
+.lobby-emblem{height:36px;width:36px;font-size:24px;border-radius:12px;flex-shrink:0}
+.status{flex:0 0 auto;margin:0;min-height:14px;line-height:1.25;font-size:11px;overflow-wrap:anywhere}
+#entry{flex:1 1 0;min-height:0;align-items:center;margin:0;gap:12px}
+#entry>.panel{padding:clamp(12px,2.5vw,24px);min-width:0}
+#entry h2{margin:0 0 6px;font-size:clamp(18px,2vw,22px)}
+#entry label{margin:6px 0 4px}
+#entry .actions{margin-top:8px}
+#entry .entry-description{min-height:0;margin:0 0 6px}
+#entry .mode-info{margin:7px 0;padding:7px}
+#room{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:clamp(5px,1vh,10px);padding:clamp(9px,1.7vh,18px);overflow:visible}
+.room-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;min-width:0}
+#room h2{font-size:clamp(16px,2.1vw,23px);margin:0 0 3px}
+#room-meta{float:none;display:inline-block;padding:3px 6px;font-size:11px}
+.room-invite{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border:1px solid #9d7abd70;background:#21172f;border-radius:12px;min-width:0}
+#room-code{font-size:clamp(10px,1.4vw,14px);letter-spacing:.08em;white-space:nowrap}
+#copy{flex:none;padding:6px 8px;min-height:30px;border-radius:8px;background:#654787;font-size:11px}
+.room-progress{margin:0;flex:0 0 auto;gap:3px}
+.players{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(4px,1vh,9px);margin:0}
+.seat{display:flex;flex-direction:column;align-items:stretch;min-height:0;min-width:0;gap:2px;padding:clamp(4px,.8vh,8px)}
+.seat-portrait{height:auto;flex:1 1 0;min-height:0;max-height:none}
+.seat b{flex:0 0 auto;font-size:clamp(10px,1.4vw,13px);line-height:1.15}
+.seat>span:not(.seat-state){min-height:0!important;line-height:1.15;flex:0 0 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .seat-state{margin:0;align-self:center;line-height:1.15;flex-shrink:0}
+.seat-portrait .seat-plus{font-size:clamp(22px,4vh,35px)}
+#return-note{flex:0 0 auto;margin:0;font-size:11px;line-height:1.25;max-height:2.5em;overflow:auto}
+#waiting-controls{position:relative;flex:0 0 auto;display:grid;grid-template-columns:auto minmax(70px,115px) auto 1fr;gap:6px;align-items:center}
+#waiting-controls label{font-size:11px}
+#waiting-controls select{font-size:12px;padding:7px 8px;min-height:34px}
+#waiting-controls .actions{grid-column:auto;gap:5px;flex-wrap:nowrap;margin:0}
+#waiting-controls .actions button,#match-controls button{min-height:36px;font-size:12px;padding:6px 9px;white-space:nowrap}
+#waiting-controls .lobby-talk{grid-column:auto;position:relative;min-width:0;padding:6px 8px;border-radius:9px;font-size:12px}
+.lobby-talk-pop{position:absolute;z-index:12;bottom:calc(100% + 7px);left:0;width:min(330px,calc(100vw - 42px));padding:10px;background:#271a3bf7;border:1px solid #bd9be3;border-radius:14px;box-shadow:0 12px 35px #10091dcc}
+#talk-log{max-height:min(120px,25dvh);font-size:12px}
+#talk input,#talk button{font-size:12px;padding:8px}
+#match-controls{flex:0 0 auto;margin:0!important;gap:6px}
+.lobby-foot{flex:0 0 auto;margin:0;font-size:10px;line-height:1}
+@media(max-width:650px){
+ .lobby-heading{gap:6px}.lobby-heading h1{font-size:25px}.lobby-emblem{width:31px;height:31px;font-size:21px}
+ #entry{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:9px}
+ #entry>.panel{padding:12px}#entry .entry-description{font-size:12px}#entry .entry-kicker{margin-bottom:4px}
+ #entry input,#entry select,#entry button{padding:9px;min-height:36px;font-size:13px}
+ .room-heading{gap:5px}.room-invite{flex-direction:column;align-items:stretch;gap:3px;padding:4px 6px}
+ #room h2{font-size:17px}#room-code{font-size:10px}#copy{min-height:24px;padding:3px 5px}
+ #waiting-controls{grid-template-columns:auto minmax(70px,1fr) auto;gap:5px}
+ #waiting-controls .lobby-talk{grid-column:3;grid-row:1}
+ #waiting-controls label{grid-column:1;grid-row:1}
+ #waiting-controls select{grid-column:2;grid-row:1}
+ #waiting-controls .actions{grid-column:1/-1;grid-row:2}
+ .lobby-talk-pop{left:auto;right:0}
+ .players{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .seat>span:not(.seat-state){font-size:9px}
+ .seat .seat-state{font-size:9px;padding:2px 3px}
+}
+@media(max-height:620px){
+ main,.embedded-lobby main{gap:4px;padding:6px 9px}.lobby-heading h1{font-size:22px}.lobby-heading p{font-size:10px}
+ .lobby-emblem{width:28px;height:28px;font-size:19px}.lobby-top{min-height:26px}.lobby-top a{padding:4px 7px}
+ #room{gap:4px;padding:7px}.room-progress progress{height:4px}.lobby-foot{display:none}
+ #entry>.panel{padding:9px}#entry .entry-kicker{margin-bottom:3px}
+ #entry .entry-description{font-size:11px;margin:0 0 3px}
+ #entry label{margin:3px 0;font-size:11px}#entry .mode-info{margin:4px 0;padding:4px;font-size:11px}
+ #entry .actions{margin-top:5px}#entry button,#entry input,#entry select{min-height:32px;padding:6px}
+}
+@media(max-height:450px) and (min-width:651px){
+ .lobby-heading{display:none}.lobby-top .eyebrow{font-size:10px}
+ #room{padding:6px;gap:3px}.seat>span:not(.seat-state){display:none}
+ .seat{padding:3px}.room-progress{gap:2px}#waiting-controls .actions button{min-height:30px}
+}
+@media(max-width:360px){.players{grid-template-columns:repeat(4,minmax(0,1fr))}.seat>span:not(.seat-state){display:none}.lobby-heading p span{font-size:10px}.room-invite{gap:1px}#waiting-controls .actions button{padding:5px 4px;font-size:11px}}
