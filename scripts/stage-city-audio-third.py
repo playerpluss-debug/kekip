@@ -97,7 +97,7 @@ def main():
                         rec['processing']='WAV to Ogg Vorbis quality 8; no edits'
                         rec['originalSha256']=hashlib.sha256(data).hexdigest()
                 else:
-                    patterns={'H21':r'^jumpland44100\.mp3:r'forget.*loop.*\.ogg$','M31':r'^empacotatron_loop\.ogg$'}
+                    patterns={'H21':r'^jumpland44100\.mp3$'}
                     url=pick(urls,patterns[ident])
                     rec=save(row,base.read(url,HOSTS,base.LIMIT),pathlib.PurePosixPath(basename(url)).suffix.lower(),url)
         except Exception as e:
@@ -105,13 +105,4 @@ def main():
         results.append(rec);print(ident,rec['status'],rec.get('reason',rec.get('filename','')),flush=True)
     (OUT/'stage-report.json').write_text(json.dumps({'version':1,'status':'staging-only','records':results},ensure_ascii=False,indent=2)+'\n')
     print('Third pass staged:',sum(r['status']=='staged' for r in results),'/',len(results))
-if __name__=='__main__':main()
-,'M10':r'forget.*loop.*\.ogg$','M31':r'^empacotatron_loop\.ogg$'}
-                    url=pick(urls,patterns[ident])
-                    rec=save(row,base.read(url,HOSTS,base.LIMIT),pathlib.PurePosixPath(basename(url)).suffix.lower(),url)
-        except Exception as e:
-            rec['reason']=str(e)[:500]
-        results.append(rec);print(ident,rec['status'],rec.get('reason',rec.get('filename','')),flush=True)
-    (OUT/'stage-report.json').write_text(json.dumps({'version':1,'status':'staging-only','records':results},ensure_ascii=False,indent=2)+'\n')
-    print('Second pass staged:',sum(r['status']=='staged' for r in results),'/',len(results))
 if __name__=='__main__':main()
