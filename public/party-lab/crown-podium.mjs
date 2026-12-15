@@ -75,3 +75,70 @@ export function createPodium(T,reduced){
  }
  return {render,dispose(){cylinders.dispose();torus.dispose();velvet.dispose();floorMaterial.dispose();confettiGeometry.dispose();confettiMaterial.dispose();confetti.dispose();columns.forEach(c=>c.accent.dispose())}};
 }
+
+
+// Final match has its own scene; it does not move players on the game board.
+export function finalPodiumLayout(rows,aspect){
+ const count=Math.min(8,rows.length),cols=Math.min(count,aspect<.82?3:4),positions=[];
+ if(!count)return {positions,halfWidth:1,depth:1,height:1};
+ const groups=Math.ceil(count/cols);
+ for(let i=0;i<count;i++){
+  const row=Math.floor(i/cols),n=Math.min(cols,count-row*cols),col=i%cols;
+  positions.push({x:(col-(n-1)/2)*2.15,z:(groups-1)*1.3-row*2.6,y:(rows[i].rank===1?1.3:.7)+row*1.25});
+ }
+ return {positions,halfWidth:Math.max(...positions.map(p=>Math.abs(p.x)))+1.2,depth:Math.max(...positions.map(p=>Math.abs(p.z)))+1.1,height:Math.max(...positions.map(p=>p.y))+3.4};
+}
+export function createFinalPodium(T,reduced){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,200);
+ scene.background=new T.Color('#21152f');
+ scene.add(new T.HemisphereLight('#fff1dc','#8c69b0',2.4));
+ const key=new T.DirectionalLight('#ffdfaa',2.5);key.position.set(4,8,8);scene.add(key);
+ const rim=new T.DirectionalLight('#c8adff',1.6);rim.position.set(-5,5,-5);scene.add(rim);
+ const geos=[new T.CylinderGeometry(1,1.06,1,40),new T.TorusGeometry(1,.055,6,48),new T.ConeGeometry(.22,.48,8),new T.SphereGeometry(.095,10,8),new T.PlaneGeometry(.11,.18)];
+ const [disk,ring,point,jewel,flake]=geos;
+ const velvet=new T.MeshStandardMaterial({color:'#654581',roughness:.66}),gold=new T.MeshStandardMaterial({color:'#ffd378',metalness:.48,roughness:.28,emissive:'#b77525',emissiveIntensity:.24}),silver=new T.MeshStandardMaterial({color:'#c3b2db',metalness:.2,roughness:.42}),floorMat=new T.MeshStandardMaterial({color:'#39264e',roughness:.8}),particleMat=new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide});
+ function part(parent,geometry,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
+ const floor=part(scene,disk,floorMat,0,-.13,0,8,.26,6.5);
+ const platforms=Array.from({length:8},()=>{
+  const group=new T.Group(),crown=new T.Group();scene.add(group);
+  const base=part(group,disk,velvet,0,-.5,0,.96,1,.96);
+  const trim=part(group,ring,gold,0,-.035,0,.94,.94,.94);trim.rotation.x=Math.PI/2;
+  group.add(crown);const band=part(crown,ring,gold,0,0,0,.34,.34,.34);band.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,x=Math.cos(a)*.29,z=Math.sin(a)*.29;part(crown,point,gold,x,.15,z,.65,.8,.65);part(crown,jewel,gold,x,.35,z,.75,.75,.75);}
+  return {group,crown,base,trim};
+ });
+ const confetti=new T.InstancedMesh(flake,particleMat,64),dummy=new T.Object3D();
+ for(let i=0;i<64;i++)confetti.setColorAt(i,new T.Color(['#ffdc91','#caa3f4','#f9f1dd'][i%3]));
+ confetti.frustumCulled=false;scene.add(confetti);
+ let id=null,start=0;
+ function render(renderer,network,t,match){
+  const rows=match?.ranking?.slice(0,8);if(!rows?.length)return false;
+  if(id!==match.id){id=match.id;start=t;}
+  const age=Math.max(0,(t-start)/1000),restore=[];
+  const rect=renderer.domElement.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height),panel=document.getElementById('economy-panel');
+  const p=panel&&!panel.hidden?panel.getBoundingClientRect():null,portrait=w/h<.85||w<=650;
+  const safeW=!portrait&&p?Math.max(w*.48,Math.min(w,p.left-rect.left-12)):w;
+  const safeH=portrait&&p?Math.max(h*.38,Math.min(h,p.top-rect.top-8)):h;
+  const layout=finalPodiumLayout(rows,safeW/safeH),v=Math.tan(camera.fov*Math.PI/360),a=safeW/safeH;
+  const d=Math.max(12,layout.halfWidth/(v*a)+layout.depth+2,layout.height/(2*v)+layout.depth+3)*(h/safeH);
+  camera.aspect=w/h;camera.position.set(0,layout.height*.66+2,d+(reduced?0:1.6*Math.exp(-age*2)));
+  camera.lookAt(0,layout.height*.48,0);camera.setViewOffset(w,h,(w-safeW)/2,(h-safeH)/2,w,h);camera.updateProjectionMatrix();
+  floor.scale.set(Math.max(4,layout.halfWidth+1),.26,Math.max(4,layout.depth+1.6));
+  confetti.visible=!reduced&&age<6;
+  if(confetti.visible){for(let i=0;i<64;i++){const a=i*2.399963,u=(i*.093+age*.55)%1;dummy.position.set(Math.cos(a)*(layout.halfWidth+.8)*(.35+(i%5)*.13),layout.height+1-u*(layout.height+1),Math.sin(a)*(layout.depth+1));dummy.rotation.set(age*2+i,age*3,i*.4);dummy.scale.setScalar(1);dummy.updateMatrix();confetti.setMatrixAt(i,dummy.matrix)}confetti.instanceMatrix.needsUpdate=true}
+  try{
+   for(let i=0;i<platforms.length;i++){
+    const {group,crown,base,trim}=platforms[i],row=rows[i],pawn=row&&network.getPawn(row.slot);
+    group.visible=!!pawn;if(!pawn)continue;
+    const p=layout.positions[i],winner=row.rank===1;
+    group.position.set(p.x,p.y,p.z);base.position.y=-p.y/2;base.scale.y=p.y;trim.material=winner?gold:silver;
+    const parent=pawn.parent,pos=pawn.position.clone(),rot=pawn.quaternion.clone(),visible=pawn.visible,label=pawn.userData.label,labelVisible=label?.visible;
+    restore.push(()=>{group.remove(pawn);parent?.add(pawn);pawn.position.copy(pos);pawn.quaternion.copy(rot);pawn.visible=visible;if(label)label.visible=labelVisible});
+    group.add(pawn);pawn.visible=true;pawn.position.set(0,0,0);pawn.rotation.set(0,0,0);if(label)label.visible=true;
+    crown.visible=winner;crown.position.set(0,(label?.position.y??2.2)+.45+(reduced?0:Math.max(0,2-age)*.8),0);crown.rotation.y=reduced?0:age*.65;
+   }
+   if(!restore.length)return false;renderer.render(scene,camera);return true;
+  }finally{for(const reset of restore)reset()}
+ }
+ return {render,dispose(){confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
+}
