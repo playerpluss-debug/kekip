@@ -33,6 +33,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
  host.classList.add('race');
  let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
  let guideVisible=false,guideContext=null,lastState=null;
+ let shopSelection=0,shopTurn=null;
  let hud=null;
  function ensureHud(){return hud??=createLiveHud({decorate:decorateItem,send,focus,nodes,guide(visible){guideVisible=visible;if(lastState)update(lastState,true);}});}
  function hideShop(){if(shopHost){shopHost.hidden=true;shopHost.replaceChildren()}shopKey=null;shopGrid=shopClock=null}
@@ -73,6 +74,8 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    return l?' · '+l.name+' → #'+l.to+(l.cost?' (−'+l.cost+' KA)':'')+(e.crowns.includes(l.to)?' ♛':''):'';
   };
   const shopping=!!shopHost&&mine&&s.phase==='property-action'&&!!e.offer?.shop&&!e.duel;
+  if(s.turn!==shopTurn){shopTurn=s.turn;shopSelection=0;}
+  if(shopHost)shopHost.dataset.live=String(modern);
   if(!shopping)hideShop();
   if(shopping){
    const next=[s.id,s.turn,p.cash,p.items.length,e.offer.buy,e.serial].join(':');
@@ -81,6 +84,20 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     const head=el('div','',shopHost);head.className='crown-shop-head';
     const title=el('div','',head);el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
     const meta=el('div','',head);meta.className='crown-shop-meta';el('strong',p.cash+' KA',meta);el('small',p.items.length+'/3 eşya',meta);shopClock=el('small','',meta);
+    if(modern){
+     const catalog=e.catalog,full=p.items.length>=3;
+     shopSelection=Math.max(0,Math.min(catalog.length-1,shopSelection));
+     const browse=el('div','',shopHost);browse.className='kp-shop-browse';
+     const change=delta=>{shopSelection=(shopSelection+delta+catalog.length)%catalog.length;shopKey=null;update(s,true)};
+     const previous=button('‹',()=>change(-1),false,browse);previous.className='kp-shop-arrow';previous.setAttribute('aria-label','Önceki kart');
+     const item=catalog[shopSelection],card=el('div','',browse);card.className='kp-shop-feature';card.dataset.rarity=item.rarity;
+     const art=el('div','',card);art.className='kp-shop-feature-art';decorateItem(art,item);
+     el('small',item.rarity,card);el('strong',item.name,card);el('p',item.info,card);el('b',item.price+' KA',card);
+     const nextCard=button('›',()=>change(1),false,browse);nextCard.className='kp-shop-arrow';nextCard.setAttribute('aria-label','Sonraki kart');
+     shopGrid=el('div','',shopHost);shopGrid.className='kp-shop-strip';
+     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String(!full&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');decorateItem(b,q);el('small',String(i+1),b);});
+     const buy=button(full?'Envanter dolu':p.cash<item.price?'KA yetersiz':'Satın al · '+item.price+' KA',()=>act('shop',{item:item.id}),full||p.cash<item.price,shopHost);buy.className='kp-shop-buy';
+    }else{
     el('p','Bir kart seç, yarışta avantaj kazan. Bu durakta en fazla bir eşya alınabilir.',shopHost).className='crown-shop-intro';
     shopGrid=el('div','',shopHost);shopGrid.className='crown-shop-grid';
     for(const i of e.catalog){
@@ -92,11 +109,12 @@ export function crownUI({host,shopHost,send,nodes,focus}){
      const price=el('span',i.price+' KA',card);price.className='crown-shop-price';
      el('small',full?'Envanter dolu':poor?'Bakiye yetersiz':'Satın al',card).className='crown-shop-state';
     }
+    }
     const footer=el('div','',shopHost);footer.className='crown-shop-footer';
     if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price,footer);
     button('Almadan devam et',()=>act('finish'),false,footer).id='eco-finish';
     shopHost.hidden=false;shopGrid.scrollTop=scroll;
-    if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&scroll===0)shopHost.animate?.([{opacity:.65,transform:'translate(-50%,-50%) scale(.98)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:200});
+    if(!modern&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&scroll===0)shopHost.animate?.([{opacity:.65,transform:'translate(-50%,-50%) scale(.98)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:200});
    }
   }
   if(modern){
