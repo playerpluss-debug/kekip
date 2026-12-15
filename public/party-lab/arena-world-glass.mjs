@@ -1,4 +1,4 @@
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=56';
@@ -100,8 +100,8 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  function blur(){clear();send(performance.now(),true);}
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
  function joystick(){const pad=el('div',null,'glass-stick'),knob=el('i');pad.append(knob);let pointer=null;
-  function apply(e){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),z=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(x,z));joy={x:x/n,z:z/n};knob.style.transform='translate('+joy.x*23+'px,'+joy.z*23+'px)';send(performance.now(),true);}
-  pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
+  function apply(e,force=false){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),z=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(x,z));joy={x:x/n,z:z/n};knob.style.transform='translate('+joy.x*23+'px,'+joy.z*23+'px)';send(performance.now(),force);}
+  pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true);};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
  function restore(){effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;}
