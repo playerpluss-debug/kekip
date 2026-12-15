@@ -4,6 +4,7 @@ import {zone,zones} from './crown-ui.mjs?v=12';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=42';
 import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
+import {createRegionAtmosphere} from './crown-region-atmosphere.mjs?v=1';
 const palettes=[['#d7b586','#6bb6b1','#f4deb0'],['#5a416e','#9766b0','#c7a4e0'],['#b4d5e4','#79a5c3','#e8f4fb'],['#b89a75','#cfb37c','#e7d9b5'],['#493840','#81524c','#b37c63'],['#6c8b76','#9aab8c','#c7c6a0']];
 const keyNames=['pirate-harbor','enchanted-grove','glacier','royal-observatory','volcanic-crater','temple-ruins'];
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -541,6 +542,13 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
      part('crown','#68876f',dx,.42+h,dz,.22,.15,.22,a+j);}
     part('flower','#8ed3b1',0,.43,0,.17,.39,.17,a);
    }
+   // Warm garden lanterns: decorative emissive geometry, not extra light sources.
+   if((k===0||k===3)&&id%2===0){
+    const [dx,dz]=ringPoint(0,1,.69);
+    part('trunk','#63506a',dx,.45,dz,.045,.68,.045);
+    part('lantern','#ffdf9c',dx,.84,dz,.11,.17,.11);
+    part('lampCap','#775444',dx,.97,dz,.16,.10,.16);
+   }
    continue;
   }
   if(k===4){
@@ -564,7 +572,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const gardenGeos={bed:cyl,trunk:cyl,crown:orb,stone:rock,flower:gem,lantern:cube,lampCap:cone,spire:cone,mushroom:orb,trim:cube};
  for(const [kind,items] of Object.entries(gardenRows)){
   if(!items.length)continue;
-  const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#d4e1d9',emissiveIntensity:.09}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
+  const m=new T.InstancedMesh(gardenGeos[kind],kind==='lantern'?material('#ffffff',{emissive:'#e6be7a',emissiveIntensity:.38}):material('#ffffff'),items.length);m.name='Crown landscape / '+kind;
   items.forEach((p,i)=>{gdummy.position.set(p.x,p.y,p.z);gdummy.rotation.set(0,p.ry,0);gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix);m.setColorAt(i,new T.Color(p.c))});
   m.computeBoundingSphere();m.receiveShadow=true;root.add(m);gardenBatches.push(m);
   if(kind==='crown'){
@@ -659,8 +667,13 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   }
   coast.name='Tidal shelves';root.add(coast);gardenBatches.push(coast);
  }
+ let atmosphereCount=0;
+ if(nodes[0]?.crownBranch){
+  const air=createRegionAtmosphere(T,plan.footprints);root.add(air.points);geos.add(air.geometry);mats.add(air.material);atmosphereCount=air.count;
+  animated.push(air.update);
+ }
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,atmosphereParticles:atmosphereCount,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
