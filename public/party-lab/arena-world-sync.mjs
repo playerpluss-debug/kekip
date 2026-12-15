@@ -114,8 +114,8 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  }
  function localTime(t){return state.serverTime+Math.max(0,t-received);}
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
-  for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle';
-   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until))mode='run';}
+  for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle',speed=0;
+   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until)){mode='run';const sampleSpan=Math.min(1,u+.015)-Math.max(0,u-.015);speed=Math.min(9,Math.max(1.2,Math.hypot(b.x-a.x,b.z-a.z)/Math.max(.001,sampleSpan*m.stepMs/1000)));}}
    if(slide?.slot===p.slot){
     const u=Math.max(0,(t-slide.start)/820);
     if(u>=1||m||inHall)slide=null;
@@ -154,7 +154,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   const age=(t-crownCue.start)/1000;
   if(age>=0&&age<1.8)gesture={kind:'cheer',age};
  }
- actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?5.4:0});
+ actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?speed:0});
  if(reach){
   reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
   actor.reach(reachPoint,reach.weight);
