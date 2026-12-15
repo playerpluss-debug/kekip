@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 4/8 — Refleks · 15 Aralık 2026
+
+- [x] 3D sinyal ekranına renk yanında okunabilir işaret ve metin eklendi; BAS yalnızca sunucu yeşil fazı yayınladığında görünür. İstemci gelecekteki sinyali tahmin etmez.
+- [x] Her oyuncunun istasyonunda isabet, erken basış ve süre dolumu için bağımsız buton/halka renkleri. Yumuşak basılı tutma ve bırakma animasyonu ortak el erişim sistemiyle eşleşiyor. Anlık deneme süresi ve toplam süre ayrı gösteriliyor.
+- [x] Yeniden bağlantıda önceki yanıtlar yeni basış animasyonu oluşturmaz; bağlantı kesilince ekran bekleme durumuna geçer. İstemci modül sürümleri yenilendi.
+- [x] Saf sinyal ve animasyon hesaplarında 36 kontrol yapıldı. Sunucunun üç denemesi, rastgele sinyal zamanlaması, ceza, sıralama ve ödül kuralları değiştirilmedi.
+- [ ] Tarayıcıda ekran okunabilirliği, gerçek el/buton teması, mobil giriş ve gecikme adaleti, çok oyunculu ve tam proje testleri bekliyor. Render deploy yok.
+- [ ] Sırada Renk Farkı, Hedef Boyu, Tam Zamanında, Şans Butonları.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 3/8 — Buz Pistinde İtişme · 15 Aralık 2026
 
 - [x] Sunucu tarafından doğrulanan isabet, boşa itişten farklı altın renkli temas halkası ve kar sıçraması ile ayrılıyor. Buz kırıkları ve kar parçacıkları iki InstancedMesh havuzuna taşındı; önceki 136 ayrı parçacık mesh'i kaldırıldı.
