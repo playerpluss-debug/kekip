@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 3 — Oyun kamerası ve hareket · 15 Aralık 2026
+
+- [x] Önceki `d5db855` harita/sayaç adayı [birleşik doğrulamada](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063) 865/865 Node ve masaüstü/mobil Chromium iki istemci, sekiz salon, final sahnesi testlerini geçti. [Ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063/artifacts/16880705845) mevcut; bu notta yeni görüntülerin insan gözüyle incelemesi yapılmadı.
+- [x] `crown-camera.mjs` ile canlı dallanan tahta için zar, normal sıra, hareket, kavşak ve durak ayrı kadraj profilleri; ekran oranı/FOV'a göre mutlak kamera mesafesi, karakter yüksekliği, sonraki durak yönünde ön izleme, zaman tabanlı yumuşak takip. Azaltılmış hareket modunda interpolasyon yok. Elle genel görünüm/oyuncuya odaklanma korunur; klasik pilot takip davranışı korunur.
+- [x] Dünya içi yön seçicisi kamerayı yönetirken arka plandaki takip uygulanmaz. Seçim kapanınca mevcut takip tekrar çalışır. Koşu klibi hızı artık sabit 5.4 yerine sunucu yol örneklerinden türetilen görsel hızla eşleştirilir; oyun zamanlaması ve hareket otoritesi değişmedi.
+- [x] Kamera profili ve interpolasyon için iki yeni regresyon testi; gerçek iki istemci senaryosunda masaüstü/mobil takip mesafesi ve yeni görüntüler için kontrol eklendi. Aday `dc602bc`; son bölgesel bahçeler de aynı adaya dahil.
+- [ ] Güncel test sonucu, karakter animasyonlarının görsel kabulü, kart/taç sahnelerinin kamera değerlendirmesi. Sonra kalıcı panellerin bağlamsal oyun HUD'una dönüşümü. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 2 — Yakın çevre kimliği · 15 Aralık 2026
 
 - [x] [Önceki harita/sayaç doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063) Node işi: 865/865 geçti, sıfır hata/atlama. Chromium işi son kontrolde devam ediyordu; sonuç henüz bu nota alınmadı.
