@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Tam Zamanında / Zaman Odası · 15 Aralık 2026
+
+- [x] Tam Zamanında: sıcak bronz ve koyu taş paleti, ağır kaideler, statik aydınlatma detayları ve taşıyıcı mimari. Tek instanced mimari grup, mevcut sekiz istasyon ve ekran geometrisi korunur.
+- [x] Aktif süre tahmininde doğrudan 3D sahne tıklaması/dokunması, mevcut BAS ve Boşluk kontrolüyle aynı sunucu hamlesine bağlandı. Bağlantı, aktif faz, tek cevap ve bekleyen istek kontrolleri korunur.
+- [x] Sade HUD ve hedef süreyi ön izleme sırasında öne çıkaran büyük rakam; aktif fazda sayaç, geçiş animasyonu veya ritmik dekor ipucu yok. Önceki sabit dekor zamanı ve yalnız yerel cevap sonrası el hareketi korunur. Sonuç karşılaştırması mevcut haliyle erişilebilir.
+- [x] Yeni sahne girdisinin aktif faz ve istek kilidi için regresyon testi eklendi. `v73`, üretim giriş kaydı `d614e29`, test `a50ff30`. İlk dört mini oyunun yeni tasarım kodları hazır; yeni toplu test ve görsel kabul henüz yapılmadı.
+- [ ] Sırada Şans Butonları, Cam Geçit, Denge Savaşı, Buz Pistinde İtişme. Ardından ışık/ses/atmosfer ve nihai doğrulama. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Hedef Boyu / Ölçüm Atölyesi · 15 Aralık 2026
 
 - [x] Hedef Boyu: mavi-gri atölye zemini, pirinç detaylar, taşıyıcı kirişler ve ölçüm atölyesi çevresi; tek instanced mimari grup. Ekran ve sekiz istasyon koordinatları korunur; dekor soru hakkında ipucu vermez.
