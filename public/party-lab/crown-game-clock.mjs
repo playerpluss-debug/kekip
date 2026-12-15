@@ -12,7 +12,7 @@ export function gameClockState(s,now,elapsed=0){
   const r=s[kind];if(!r)continue;
   if(r.phase==='results'||r.phase==='waiting'||r.phase==='reveal'||kind==='length'&&r.phase==='lit'&&r.choice!=null)return null;
   const text=kind==='length'&&r.phase==='preview'?'Hedefi incele':r.phase==='prepare'?'Hazırlan':label;
-  return make(kind+':'+r.id+':'+(r.question??r.turn??'')+':'+r.phase,text,r.endsAt,r.serverTime+elapsed,kind==='luck'?(r.turnMs??span):kind==='length'&&r.phase==='preview'?2000:r.phase==='prepare'?2000:span);
+  return make(kind+':'+r.id+':'+(r.question??r.turn??'')+':'+r.phase,text,r.phase==='prepare'?(r.endsAt??r.startsAt):r.endsAt,r.serverTime+elapsed,kind==='luck'?(r.turnMs??span):kind==='length'&&r.phase==='preview'?2000:r.phase==='prepare'?2000:span);
  }
  const f=s.motion?.fork;
  if(s.phase==='moving'&&f&&!f.chosen&&now>=f.at&&now<f.until)return make('fork:'+s.turn,'Yolunu seç',f.until,now,f.until-f.at,'fork');
