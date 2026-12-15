@@ -162,19 +162,71 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  for(const side of [-1,1]){const g=new T.Group();g.position.set(side*.47,-.08,-1.25);podium.add(g);const cap=new T.Mesh(geos.gem,goldMat);cap.position.y=.75;cap.scale.set(.10,.25,.30);g.add(cap);columns.push(cap);}
  const halo=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.8}));
  halo.rotation.x=-Math.PI/2;halo.visible=false;root.add(halo);
+ // Transfer fixtures occupy the edges of existing stops, never create
+ // extra walkable edges. Only the authoritative snapshot can open them.
  const gates=new Map();
- function refreshGates(links){
-  for(const gate of gates.values())gate.visible=false;
-  for(const {from,to} of links){
-   let gate=gates.get(from);
-   if(!gate){
-    const n=nodes[from-1];
-    gate=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:colors[zone(to)],transparent:true,opacity:.84,depthWrite:false}));
-    gate.position.set(n.x,(n.y??.34)+.19,n.z);gate.rotation.x=Math.PI/2;
-    gates.set(from,gate);root.add(gate);
-   }
-   gate.visible=true;gate.material.color.set(colors[zone(to)]);
+ const transferThemes={
+  3:{kind:'ferry',frame:'#946745',accent:'#7ee5dd'},
+  11:{kind:'fairy',frame:'#735097',accent:'#e6a5ff'},
+  16:{kind:'ice',frame:'#759fb9',accent:'#bceeff'},
+  24:{kind:'tunnel',frame:'#927e97',accent:'#f1c777'},
+  30:{kind:'lava',frame:'#513945',accent:'#ff925d'},
+  40:{kind:'ancient',frame:'#718c79',accent:'#95e7c7'}
+ };
+ function makeGate(from){
+  const n=nodes[from-1],theme=transferThemes[from];
+  if(!n||!theme)return null;
+  const group=new T.Group();group.name='Regional transfer / '+theme.kind;
+  group.position.set(n.x,n.y??.34,n.z);group.rotation.y=n.yaw||0;root.add(group);
+  const stone=new T.MeshStandardMaterial({color:theme.frame,roughness:.76});
+  const trim=new T.MeshStandardMaterial({color:theme.accent,roughness:.48,metalness:.16});
+  const signal=new T.MeshBasicMaterial({color:theme.accent,transparent:true,opacity:.85,depthWrite:false});
+  const rim=new T.Mesh(geos.ring,signal);rim.rotation.x=-Math.PI/2;rim.position.y=.105;rim.scale.setScalar(1.19);group.add(rim);
+  const markers=new T.Group();group.add(markers);
+  function part(kind,mat,x,y,z,w,h,d,rz=0){
+   const o=new T.Mesh(geos[kind],mat);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.z=rz;group.add(o);return o;
   }
+  function beacon(kind,x,y,z,w,h,d){
+   const o=new T.Mesh(geos[kind],signal);o.position.set(x,y,z);o.scale.set(w,h,d);markers.add(o);return o;
+  }
+  // Fixtures sit within the existing tile's edge. Clear central 2.1 units
+  // and keep them below character height so labels and camera stay readable.
+  for(const side of [-1,1]){
+   const x=side*1.28;
+   part('box',stone,x,.06,0,.20,.12,.48);
+   if(theme.kind==='ferry'){
+    part('disk',stone,x,.37,0,.20,.62,.20);part('ring',trim,x,.48,0,.17,.17,.17);beacon('orb',x,.76,0,.17,.17,.17);
+   }else if(theme.kind==='fairy'){
+    part('disk',stone,x,.23,0,.15,.36,.15);part('orb',trim,x,.50,0,.39,.16,.39);beacon('gem',x,.67,0,.14,.24,.14);
+   }else if(theme.kind==='ice'){
+    part('gem',trim,x,.38,0,.23,.66,.27,side*.16);beacon('gem',x,.75,0,.10,.23,.10);
+   }else if(theme.kind==='tunnel'){
+    part('box',stone,x,.34,0,.26,.62,.34);part('box',trim,x,.68,0,.35,.09,.40);beacon('orb',x,.83,0,.16,.16,.16);
+   }else if(theme.kind==='lava'){
+    part('disk',stone,x,.31,0,.24,.52,.24);part('ring',trim,x,.52,0,.18,.18,.18);beacon('gem',x,.75,0,.17,.29,.17);
+   }else{
+    part('box',stone,x,.36,0,.25,.66,.30);part('gem',trim,x,.73,0,.26,.27,.24);beacon('gem',x,.94,0,.12,.20,.12);
+   }
+  }
+  return {group,rim,signal,markers,active:false};
+ }
+ if(!legacyDecor)for(const from of Object.keys(transferThemes).map(Number)){
+  const gate=makeGate(from);if(gate){gates.set(from,gate);gate.group.visible=false;}
+ }
+ function refreshGates(links){
+  // Preserve a dormant lava fixture when its server-controlled link closes.
+  for(const gate of gates.values()){
+   gate.active=false;gate.group.visible=false;
+   gate.rim.visible=false;gate.markers.visible=false;
+  }
+  for(const {from,to} of links){
+   if(!Number.isInteger(to)||to<1||to>nodes.length)continue;
+   const gate=gates.get(from);if(!gate)continue;
+   gate.active=true;gate.group.visible=true;gate.rim.visible=true;gate.markers.visible=true;
+   gate.signal.color.set(colors[zone(to)]);
+  }
+  const lava=gates.get(30);
+  if(lava&&links.length&&!lava.active)lava.group.visible=true;
  }
  const trophy=crown();trophy.group.visible=false;trophy.group.children[0].visible=false;
  let seq=null,burst=0,slot=null,effect=null;
@@ -279,7 +331,11 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const u=(t-burst)/1100;const pawn=slot!=null&&network?.getPawn(slot);
   halo.visible=!!pawn&&!still&&u>=0&&u<1&&!finish;
   if(halo.visible){halo.position.copy(pawn.position);halo.position.y+=.15+u*1.9;halo.scale.setScalar(.6+u);halo.material.opacity=1-u}
-  for(const gate of gates.values())if(gate.visible)gate.scale.setScalar(1.18+(still?0:.075*Math.sin(t*.004)));
+  for(const gate of gates.values())if(gate.active){
+   const pulse=still?0:Math.sin(t*.0035);
+   gate.rim.scale.setScalar(1.19+.045*pulse);gate.signal.opacity=.78+.10*pulse;
+   gate.markers.rotation.y=0;
+  }
   trophy.group.visible=!!pawn&&effect?.kind==='crown'&&!still&&!finish&&u>=0&&u<1;
   if(trophy.group.visible){
    trophy.group.position.copy(pawn.position);trophy.hat.position.y=2.1+1.4*Math.sin(u*Math.PI);
