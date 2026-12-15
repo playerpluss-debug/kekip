@@ -22,6 +22,8 @@
 
 **41. paket / Aşama 8:** Lobi sabit ekran yüksekliği içinde yeniden düzenlendi. Sekiz portre esnek iki sıra ve dört sütunda, davet kodu ve hazır durumu üstte, karakter ve maç kontrolleri altta. Sohbet paneli açılınca sayfayı uzatmayan bir açılır kutu. Küçük ekran ve yatay ekran kuralları eklendi; 320×568, 390×844 ve masaüstünde giriş ve oda kontrollerinin görünür kalması için tarayıcı testi genişletildi. Lobi de 40. paketin müzik sürümüne geçirildi. 39. paketin eski birleşik tarayıcı çalışması iptal edilmiş; yeni birleşik doğrulama bekliyor. Render deploy yok.
 
+**42. paket / Aşama 9:** 41. paketin release QA başarılı; sekiz salonun masaüstü ve mobil WebGL çıktıları oluşturuldu ve masaüstü görselleri incelendi. 320×568 giriş ekranı sınır testi başarısız olduğundan küçük ekranda yazı, kart aralığı ve başlık düzeni sıkılaştırıldı. Test, geçici animasyon/resize kareleri yerine gerçek yerleşimi doğrular ve başarısızlıkta koordinatları raporlar; sınır koşulları kaldırılmadı. Bağımsız Party Motion city testinde Avatar30 pilot hazır olma zaman aşımı ayrıca görüldü (KEKIPOLY değişiklikleriyle ilişki kanıtlanmadı); şehir kaynaklarına müdahale edilmedi. Birleşik kabul henüz bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.
