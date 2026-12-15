@@ -27,3 +27,30 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund three@0.170.0
       - name: Run tests
         run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.0 three@0.170.0
+          npx playwright install --with-deps chromium
+      - name: Eight halls and final podium desktop and mobile WebGL
+        run: node scripts/kekipoly-halls.cjs
+      - name: Live two-player lobby, board turns, chat and reconnect
+        run: node scripts/arena-world-live-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kekipoly-browser-verification
+          path: |
+            kekipoly-review/
+            arena-world-live-qa/
+          retention-days: 7
+          if-no-files-found: warn
