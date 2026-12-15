@@ -78,6 +78,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   const cue=freshCardCue(state,s,connected);
   if(cue)cardCue={...cue,start:performance.now()};
   else if(!connected||s.turn!==state?.turn||s.phase!=='await-roll'||s.opening)cardCue=null;
+  stats.cardCue=cardCue;
   const arrival=s.economy?.arrival;
   if(!connected||s.phase!=='property-action'||slide?.turn!==s.turn)slide=null;
   if(connected&&!reduceMotion&&arrival?.node===16&&arrival.to===18&&arrival.transport&&
@@ -224,7 +225,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;cardCue=null;
+  connected=stats.connected=false;cardCue=null;stats.cardCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);
