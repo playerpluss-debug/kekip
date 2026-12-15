@@ -128,7 +128,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    const offset=formation[p.slot];if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
- if(state.phase==='finished'&&state.standings){gesture=finalGesture(state,p.slot,now,finalStartedAt);heading=0}
+ if(state.phase==='finished'&&state.standings){gesture=reduceMotion?null:finalGesture(state,p.slot,now,finalStartedAt);heading=0}
  let reach=null;
  if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&state.phase==='await-roll'&&state.turn===cardCue.turn){
   const recipient=p.slot===cardCue.target,casting=p.slot===cardCue.slot;
