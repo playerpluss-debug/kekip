@@ -285,5 +285,12 @@ for(const a of Object.values(routes))Object.freeze(a);
 const candidate=Object.freeze({assets:Object.freeze(assets),routes:Object.freeze(routes)});
 const empty=Object.freeze({assets:Object.freeze({}),routes:Object.freeze({})});
 root.KEKIPCityAudioPrepared=Object.freeze({release,candidate});
+// Normal release remains gated. Explicit user-initiated test mode only.
+const previewRoutes=Object.fromEntries(Object.entries(routes).filter(([key])=>!key.startsWith('step.')));
+const previewIds=new Set(Object.values(previewRoutes).flat());
+const previewAssets=Object.fromEntries(Object.entries(assets).filter(([id])=>previewIds.has(id)&&!['H02','H05','H15'].includes(id)));
+for(const ids of Object.values(previewRoutes))if(ids.some(id=>!previewAssets[id]))throw Error('Unapproved preview route');
+const preview=Object.freeze({assets:Object.freeze(previewAssets),routes:Object.freeze(previewRoutes)});
+root.KEKIPCityAudioPreviewConfig=preview;
 root.KEKIPCityAudioConfig=release.dashboardConfirmed&&release.browserPlaybackConfirmed?candidate:empty;
 })(typeof window!=='undefined'?window:globalThis);
