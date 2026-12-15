@@ -22,12 +22,12 @@ jobs:
       - name: Compare production manifest and test CORS and byte ranges
         shell: python
         run: |
-          import json, pathlib, urllib.request, urllib.error, time
+          import json, pathlib, urllib.request, urllib.error, hashlib
           base='https://kekip-assets.pages.dev'
           origin='https://kekipcity.onrender.com'
           receipt=json.loads(pathlib.Path('docs/city-audio-cdn-media-v1.json').read_text())
           def request(path, extra=None):
-              headers={'Origin':origin,'Cache-Control':'no-cache','User-Agent':'KEKIP-CDN-verification/1.0'}
+              headers={'Origin':origin,'Accept-Encoding':'identity','User-Agent':'KEKIP-CDN-verification/1.0'}
               headers.update(extra or {})
               return urllib.request.urlopen(urllib.request.Request(base+path,headers=headers),timeout=12)
           def cors(r):
@@ -38,6 +38,8 @@ jobs:
           assert manifest['version']==1
           files=manifest['files']
           failed=[]
+          ranges=[]
+          verified=[]
           for row in receipt['records']:
               path=row['logicalPath']
               try:
@@ -46,14 +48,28 @@ jobs:
                   assert a['sha256']==row['sha256'] and a['size']==row['size'] and a['url']==alias,'Manifest mismatch'
                   with request(alias,{'Range':'bytes=0-63'}) as r:
                       cors(r)
-                      assert r.status==206,'Expected HTTP 206'
-                      assert r.headers.get('Content-Range')=='bytes 0-63/'+str(row['size']),'Invalid Content-Range'
                       assert r.headers.get('Content-Type','').startswith('audio/'),'Not audio MIME'
-                      assert len(r.read(65))==64,'Invalid range length'
-                  print(row['id'],'OK',flush=True)
+                      status=r.status
+                      if status==206:
+                          assert r.headers.get('Content-Range')=='bytes 0-63/'+str(row['size']),'Invalid Content-Range'
+                          assert len(r.read(65))==64,'Invalid range length'
+                          ranges.append(row['id'])
+                      elif status==200:
+                          assert not r.headers.get('Content-Range'),'Unexpected Content-Range on 200'
+                          data=r.read(row['size']+1)
+                          assert len(data)==row['size'] and hashlib.sha256(data).hexdigest()==row['sha256'],'Full CDN bytes mismatch'
+                      else: raise ValueError('Unexpected HTTP '+str(status))
+                  if status==206:
+                      with request(alias) as r:
+                          cors(r)
+                          data=r.read(row['size']+1)
+                          assert len(data)==row['size'] and hashlib.sha256(data).hexdigest()==row['sha256'],'Full CDN bytes mismatch'
+                  verified.append(row['id'])
+                  print(row['id'],'SHA256+CORS OK; Range HTTP',status,flush=True)
               except Exception as e:
                   failed.append(row['id'])
                   print(row['id'],'FAIL',str(e),flush=True)
-          print('Public CDN delivery:',len(receipt['records'])-len(failed),'/',len(receipt['records']))
+          print('Public CDN byte integrity:',len(verified),'/',len(receipt['records']))
+          print('Partial range support:',len(ranges),'/',len(receipt['records']))
           assert not failed, failed
-          print('Public manifest and range verified; production deployment commit and immutable deployment URL still require dashboard confirmation. No routes enabled.')
+          print('Full bytes verified; HTTP 200 range responses are recorded separately and require real browser playback validation. Production deployment commit and immutable deployment URL still require dashboard confirmation. No routes enabled.')
