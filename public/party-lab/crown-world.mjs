@@ -81,14 +81,14 @@ export function planCrownLandscape(nodes){
  }
  return {footprints,details,neighborhoods,gardens,samples};
 }
-export function crownReliefHeight(x,z,zoneIndex,samples,parcels){
+export function crownReliefHeight(x,z,zoneIndex,samples,parcels,nextZone=zoneIndex,blend=0){
  const clamp=v=>Math.max(0,Math.min(1,v));
  const fade=(distance,start,width)=>{const t=clamp((distance-start)/width);return t*t*(3-2*t)};
  // All board infrastructure keeps its original height. The hill surface sinks
  // below the existing island slab in reserved areas, rather than lifting pawns.
- let clearance=Infinity;
- for(const p of samples)clearance=Math.min(clearance,Math.hypot(x-p.x,z-p.z));
- let mask=fade(clearance,3.55,1.9);
+ let clearance2=Infinity;
+ for(const p of samples){const d2=(x-p.x)**2+(z-p.z)**2;if(d2<=3.55**2)return 0;clearance2=Math.min(clearance2,d2)}
+ let mask=fade(Math.sqrt(clearance2),3.55,1.9);
  if(!mask)return 0;
  for(const p of parcels){mask=Math.min(mask,fade(Math.hypot(x-p.x,z-p.z)-p.radius,.65,1.65));if(!mask)return 0}
  // Existing lake, bridges, castle/terrace and ceremony plaza.
@@ -99,7 +99,8 @@ export function crownReliefHeight(x,z,zoneIndex,samples,parcels){
  const wave=.5+.5*Math.sin(x*.29+z*.13+1.3*Math.sin(z*.24));
  const detail=.5+.5*Math.cos(z*.38-x*.17+.7*Math.sin(x*.31));
  const profile=.24+.52*wave+.24*detail;
- const strength=[.85,1.35,1.65,.72,1.5,1.0][zoneIndex]??1;
+ const strengths=[.85,1.35,1.65,.72,1.5,1.0],a=strengths[zoneIndex]??1,b=strengths[nextZone]??a;
+ const strength=a+(b-a)*clamp(blend);
  return mask*strength*profile;
 }
 export function createCrownWorld(T,scene,nodes,{still=false}={}){
@@ -153,11 +154,11 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    for(let j=0;j<=radialSteps;j++){
     const u=j/radialSteps,d=lerp(inner,outer,u),x=r.x*d,z=r.z*d;
     const edge=smooth(Math.min(1,u*5))*smooth(Math.min(1,(1-u)*5));
-    const h=lerp(crownReliefHeight(x,z,k,plan.samples,parcels),crownReliefHeight(x,z,next,plan.samples,parcels),blend)*edge;
+    const h=crownReliefHeight(x,z,k,plan.samples,parcels,next,blend)*edge;
     maxRelief=Math.max(maxRelief,h);v.push(x,.025+h,z);
     const color=shade[k][0].clone().lerp(shade[next][0],blend).lerp(shade[k][1],.12+.18*Math.min(1,h));
     color.multiplyScalar(.87+.12*Math.sin(x*.33+z*.27)+.06*Math.cos(z*.7));c.push(color.r,color.g,color.b);
-    if(i<sectors&&j<radialSteps){const a=i*(radialSteps+1)+j,b=a+radialSteps+1;tri.push(a,b,a+1,a+1,b,b+1)}
+    if(i<sectors&&j<radialSteps){const a=i*(radialSteps+1)+j,b=a+radialSteps+1;tri.push(a,a+1,b,a+1,b+1,b)}
    }
   }
   const relief=geometry(new T.BufferGeometry());relief.setAttribute('position',new T.Float32BufferAttribute(v,3));relief.setAttribute('color',new T.Float32BufferAttribute(c,3));relief.setIndex(tri);relief.computeVertexNormals();
