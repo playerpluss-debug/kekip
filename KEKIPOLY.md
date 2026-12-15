@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 19 hazırlığı — Yayın kapısı henüz açık değil · 15 Aralık 2026
+
+- [x] [Altıncı doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532951719), aday `382270c`: 858/858 Node testi, sıfır hata/atlama; sekiz salon ve final podyumu masaüstü/mobil Chromium adımı yeniden başarılı. İki istemci canlı senaryosu son kontrolde devam ediyor.
+- [x] Render salt okunur denetimi: kekipcity, ücretsiz hizmet, main dalı, otomatik deploy kapalı, build `npm install`, start `npm start`. Canlı sürüm `50f62adc868371c4a20780288cc1b17bf3669a60`; son başarılı manuel deploy 15 Aralık 2026. [Render paneli](https://dashboard.render.com/web/srv-dcf73mdg1s2s739lldn0).
+- [x] Canlı sürüm ile `6ecfcbf` arasında 132 commit, 57 dosya; paket manifesti, kilit dosyası ve veritabanı şeması değişmiyor. Astra'nın daha önce yaptığı Avatar30 pilot dosyası değişikliği de bu farkta mevcut. Devralma sonrasındaki geliştirmeler City üretim dosyalarını değiştirmedi. Pilotun gerçek tarayıcı kabulü ayrı açık.
+- [ ] Yayın kapısı: güncel iki istemci tarayıcı sonucu, aday commit'in son değişikliklerle eşleşmesi, görsel/işitsel kalite ve fiziksel cihaz kabulü. Bu kayıt bir yayın onayı değildir.
+- [ ] Kullanıcının onayından sonra Render > kekipcity > Manual Deploy > Deploy a specific commit yoluyla yalnızca doğrulanmış aday commit seçilir. Canlıda hesap/City giriş, Oyun Merkezi, lobi, zar ve mini oyun geçişi kontrol edilir. Kritik regresyonda önceki canlı commit'e manuel dönüş yapılır; çalışan maçların yeniden başlatma nedeniyle kesilebileceği dikkate alınır. Veritabanı geri yüklemesi veya ortam değişkeni değiştirme yapılmaz.
+- Render ayarları değiştirilmedi, deploy başlatılmadı.
+
+
 ## KEKIPOLY 3.0 · Aşama 18 — Mobil lobi düzeltmesi · 15 Aralık 2026
 
 - [x] [Beşinci doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532642083): 858/858 Node testi, sıfır hata ve atlama; sekiz salon ve sekiz koltuklu final podyumu masaüstü/mobil Chromium WebGL testini geçti. [20 ekran görüntüsü](https://github.com/playerpluss-debug/kekip/actions/runs/49532642083/artifacts/16875471377) kaydedildi; insan gözüyle görsel kabul yapılmadı.
