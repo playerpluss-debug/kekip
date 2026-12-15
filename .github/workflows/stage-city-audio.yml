@@ -13,10 +13,17 @@ concurrency:
 jobs:
   stage:
     if: github.ref == 'refs/heads/city-audio-engine'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Ensure audio validation tool is available on cloud runner
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffprobe -version | head -n 1
       - name: Validate and stage source recordings
         run: python3 scripts/stage-city-audio.py
       - name: Save validated audio and audit report
