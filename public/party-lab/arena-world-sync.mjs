@@ -204,7 +204,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   const kind=cue===cardCue&&cue?'card':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
   if(eventKey&&eventKey!==observed){
    observed=eventKey;
-   if(connected&&!reduceMotion&&focus==='active'&&!inHall&&!state.opening&&controls.enabled){
+   if(connected&&!reduceMotion&&focus==='active'&&!inHall&&!state.opening&&controls.enabled&&!controls.kpRouteActive){
     const caster=tokens.get(cue.slot);
     if(caster){resetShot();cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?cue.target:null,turn:state.turn,key:eventKey};}
    }
@@ -213,7 +213,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    const caster=tokens.get(cut.slot),recipient=cut.recipient!=null?tokens.get(cut.recipient):null;
    const distance=caster&&recipient?caster.position.distanceTo(recipient.position):0;
    const shot=boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
-   if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled)resetShot();
+   if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive)resetShot();
    else{
     eventGoal.copy(caster.position);if(shot.together&&recipient)eventGoal.lerp(recipient.position,shot.mix);
     eventGoal.y+=shot.targetY;
@@ -231,7 +231,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    if(p){
     // The world-space fork selector temporarily owns the camera. Do not
     // keep applying a relative zoom underneath it.
-    if(!controls.enabled)return;
+    if(!controls.enabled||controls.kpRouteActive)return;
     if(eco?.branching){
      const f=m?.slot===targetSlot?m.fork:null,choosing=f&&!f.chosen&&now>=f.at&&now<f.until;
      const phase=choosing?'fork':m?.slot===targetSlot?(now<m.moveAt?'roll':'walk'):state.phase==='property-action'?'arrival':'idle';
