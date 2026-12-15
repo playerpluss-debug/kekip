@@ -99,7 +99,7 @@ export function crownReliefHeight(x,z,zoneIndex,samples,parcels,nextZone=zoneInd
  const wave=.5+.5*Math.sin(x*.29+z*.13+1.3*Math.sin(z*.24));
  const detail=.5+.5*Math.cos(z*.38-x*.17+.7*Math.sin(x*.31));
  const profile=.24+.52*wave+.24*detail;
- const strengths=[.85,1.35,1.65,.72,1.5,1.0],a=strengths[zoneIndex]??1,b=strengths[nextZone]??a;
+ const strengths=[1.4,2.45,3.5,1.25,3.0,2.05],a=strengths[zoneIndex]??1,b=strengths[nextZone]??a;
  const strength=a+(b-a)*clamp(blend);
  return mask*strength*profile;
 }
@@ -115,20 +115,24 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const crystal=(g,c,x,y,z,w,h,d)=>mesh(gem,material(c,{roughness:.32,metalness:.12}),g,x,y,z,w,h,d);
  const shade=palettes.map(p=>p.map(c=>new T.Color(c)));
  // One continuous outer landscape mesh: blended biome edges instead of 44 disks.
- const pos=[],col=[],idx=[],rings=5,N=352;
+ const pos=[],col=[],idx=[],rings=9,N=352;
+ const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];let outerMax=0;
  for(let i=0;i<=N;i++){
   const p=routeAtDistance(routeLength*(i%N)/N),r=radial(p),node=(i%N)/8;
   const k=zone(Math.floor(node)+1),prev=zone((Math.floor(node)+43)%44+1),next=zone((Math.floor(node)+1)%44+1);
   const f=node%1;
   for(let j=0;j<rings;j++){
    const u=j/(rings-1),d=lerp(r.len+2.75,r.edge,u);
-   const y=.19+Math.sin(u*Math.PI)*(.06+.055*Math.sin(i*.11)+.035*Math.cos(i*.27));
+   const x=r.x*d,z=r.z*d;
+   const terrainHeight=nodes[0]?.crownBranch?crownReliefHeight(x,z,k,plan.samples,parcels,next,k===next?0:smooth(f))*Math.sin(u*Math.PI):0;
+   outerMax=Math.max(outerMax,terrainHeight);
+   const y=.19+terrainHeight+Math.sin(u*Math.PI)*(.06+.055*Math.sin(i*.11)+.035*Math.cos(i*.27));
    pos.push(r.x*d,y,r.z*d);
    const tone=q=>shade[q][0].clone().lerp(shade[q][1],smooth(u)*.58);
    const c=tone(k);
    if(prev!==k&&f<.5)c.lerp(tone(prev),.5*(1-smooth(f*2)));
    if(next!==k&&f>.5)c.lerp(tone(next),.5*smooth((f-.5)*2));
-   c.multiplyScalar(.96+.04*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);
+   c.lerp(shade[k][2],Math.min(.25,terrainHeight*.09));c.multiplyScalar(.90+.09*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);
    if(i<N&&j<rings-1){const a=i*rings+j,b=a+rings;idx.push(a,a+1,b,a+1,b+1,b)}
   }
  }
@@ -478,9 +482,9 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion,'lava-channel':lavaChannel,'basalt-spires':basaltSpire,'sun-altar':sunAltar,'overgrown-ruins':overgrownRuins};
  const builders=[harbor,grove,glacier,royal,volcano,temple];
- for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.set(f.radius/2.15,f.radius/1.56,f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
+ for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.set(f.radius/2.15,f.radius/1.56*1.28,f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
- for(const p of plan.neighborhoods){const g=new T.Group();g.name='Crown district / '+p.kind+' '+p.variant;g.position.set(p.x,.18,p.z);g.rotation.y=p.yaw;g.scale.setScalar(p.radius/1.9);root.add(g);neighborhood(g,p.zone,p.variant);buildings.push(g)}
+ for(const p of plan.neighborhoods){const g=new T.Group();g.name='Crown district / '+p.kind+' '+p.variant;g.position.set(p.x,.18,p.z);g.rotation.y=p.yaw;g.scale.set(p.radius/1.9,p.radius/1.9*1.22,p.radius/1.9);root.add(g);neighborhood(g,p.zone,p.variant);buildings.push(g)}
  // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
  // Static parts use four instanced draw batches, not one draw per plant.
  const gardenRows={bed:[],trunk:[],crown:[],stone:[],flower:[],lantern:[],lampCap:[]};
@@ -576,5 +580,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-08',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-09',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
