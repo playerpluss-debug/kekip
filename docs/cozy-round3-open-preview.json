@@ -1,0 +1,49 @@
+{
+  "round": 3,
+  "gameplayEnabled": false,
+  "records": [
+    {
+      "id": "M301",
+      "category": "Müzik / Orman",
+      "name": "A Dreamy Forest",
+      "author": "Sen",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-dreamy-forest",
+      "file": "forest_1.wav",
+      "status": "preview-only",
+      "download": "https://opengameart.org/sites/default/files/forest_1.wav",
+      "sourceSha256": "eac92cfb7bc1baab79f7fccaea0cbda8403e5be94f29654b8649bfefb004b3d6",
+      "sha256": "68b6a047d4bea5168eb0eb6de5e43c483ffbd0500d7f0b2158840cee5ad2e3fe",
+      "size": 367651,
+      "duration": 44.812188,
+      "logicalPath": "/party-lab/audio/cozy-round3-m301.ogg"
+    },
+    {
+      "id": "M302",
+      "category": "Müzik / Orman",
+      "name": "Peaceful Forest",
+      "author": "Samza",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/peaceful-forest",
+      "file": "Peaceful Forest.wav",
+      "status": "preview-only",
+      "download": "https://opengameart.org/sites/default/files/Peaceful%20Forest.wav",
+      "sourceSha256": "acf1576167caffddf87599bec49d1d37f83c4dd0b11c7d744cc12ea30232ebc0",
+      "sha256": "513bd9aeef678006b53ccf289b3a035ad00c506fb571a960ffce6e08b76d9cf8",
+      "size": 1243948,
+      "duration": 63.109365,
+      "logicalPath": "/party-lab/audio/cozy-round3-m302.ogg"
+    },
+    {
+      "id": "M303",
+      "category": "Müzik / Orman",
+      "name": "choco birds forest",
+      "author": "Bobjt",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/choco-birds-forest",
+      "file": "choco birds forest.mp3",
+      "status": "held",
+      "reason": "Source-listed filename missing or ambiguous"
+    }
+  ]
+}
