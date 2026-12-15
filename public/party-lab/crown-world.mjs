@@ -3,6 +3,7 @@
 import {zone,zones} from './crown-ui.mjs?v=12';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=42';
+import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
 const palettes=[['#d7b586','#6bb6b1','#f4deb0'],['#5a416e','#9766b0','#c7a4e0'],['#b4d5e4','#79a5c3','#e8f4fb'],['#b89a75','#cfb37c','#e7d9b5'],['#493840','#81524c','#b37c63'],['#6c8b76','#9aab8c','#c7c6a0']];
 const keyNames=['pirate-harbor','enchanted-grove','glacier','royal-observatory','volcanic-crater','temple-ruins'];
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -115,12 +116,13 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const crystal=(g,c,x,y,z,w,h,d)=>mesh(gem,material(c,{roughness:.32,metalness:.12}),g,x,y,z,w,h,d);
  const shade=palettes.map(p=>p.map(c=>new T.Color(c)));
  // One continuous outer landscape mesh: blended biome edges instead of 44 disks.
- const pos=[],col=[],idx=[],rings=nodes[0]?.crownBranch?9:5,N=352;
+ const pos=[],col=[],surface=[],idx=[],rings=nodes[0]?.crownBranch?9:5,N=352;
  const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];let outerMax=0;
  for(let i=0;i<=N;i++){
   const p=routeAtDistance(routeLength*(i%N)/N),r=radial(p),node=(i%N)/8;
   const k=zone(Math.floor(node)+1),prev=zone((Math.floor(node)+43)%44+1),next=zone((Math.floor(node)+1)%44+1);
   const f=node%1;
+  const style=f<.5?biomeSurfaceStyle(k,prev,.5*(1-smooth(f*2))):biomeSurfaceStyle(k,next,.5*smooth((f-.5)*2));
   for(let j=0;j<rings;j++){
    const u=j/(rings-1),d=lerp(r.len+2.75,r.edge,u);
    const x=r.x*d,z=r.z*d;
@@ -132,12 +134,12 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    const c=tone(k);
    if(prev!==k&&f<.5)c.lerp(tone(prev),.5*(1-smooth(f*2)));
    if(next!==k&&f>.5)c.lerp(tone(next),.5*smooth((f-.5)*2));
-   c.lerp(shade[k][2],Math.min(.25,terrainHeight*.09));c.multiplyScalar(.90+.09*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);
+   c.lerp(shade[k][2],Math.min(.25,terrainHeight*.09));c.multiplyScalar(.90+.09*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);surface.push(...style);
    if(i<N&&j<rings-1){const a=i*rings+j,b=a+rings;idx.push(a,a+1,b,a+1,b+1,b)}
   }
  }
- const terrain=geometry(new T.BufferGeometry());terrain.setAttribute('position',new T.Float32BufferAttribute(pos,3));terrain.setAttribute('color',new T.Float32BufferAttribute(col,3));terrain.setIndex(idx);terrain.computeVertexNormals();
- const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});mats.add(terrainMat);const belt=mesh(terrain,terrainMat,root);belt.name='Continuous six-biome terrain';
+ const terrain=geometry(new T.BufferGeometry());terrain.setAttribute('position',new T.Float32BufferAttribute(pos,3));terrain.setAttribute('color',new T.Float32BufferAttribute(col,3));terrain.setIndex(idx);terrain.computeVertexNormals();if(nodes[0]?.crownBranch)terrain.setAttribute('crownTerrainStyle',new T.Float32BufferAttribute(surface,4));
+ const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});if(nodes[0]?.crownBranch)applyCrownTerrainSurface(terrainMat);mats.add(terrainMat);const belt=mesh(terrain,terrainMat,root);belt.name='Continuous six-biome terrain';
  let reliefStats={triangles:0,maximumHeight:0};
 
 // Inner relief is a single static, vertex-coloured mesh. No new textures,
@@ -145,12 +147,13 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
 // underneath; the relief blends into it at all protected boundaries.
  if(nodes[0]?.crownBranch){
   const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];
-  const v=[],c=[],tri=[],sectors=264,radialSteps=24;
+  const v=[],c=[],surface=[],tri=[],sectors=264,radialSteps=24;
   let maxRelief=0;
   for(let i=0;i<=sectors;i++){
    const at=(i%sectors)/sectors,p=routeAtDistance(routeLength*at),r=radial(p);
    const stop=at*44,base=Math.floor(stop),k=zone(base+1),next=zone((base+1)%44+1),f=stop-base;
-   const blend=k===next?0:smooth(f);
+   const blend=k===next?0:smooth(f),prev=zone((base+43)%44+1);
+   const style=f<.5?biomeSurfaceStyle(k,prev,.5*(1-smooth(f*2))):biomeSurfaceStyle(k,next,.5*smooth((f-.5)*2));
    // Exact outward ray / enlarged lake ellipse intersection. This leaves
    // the water plane and its shoreline free of land triangles.
    const A=(r.x/13.1)**2+(r.z/10.2)**2,B=-4*r.z/(10.2**2),C=4/(10.2**2)-1;
@@ -161,11 +164,11 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
     const h=crownReliefHeight(x,z,k,plan.samples,parcels,next,blend)*edge;
     maxRelief=Math.max(maxRelief,h);v.push(x,.025+h,z);
     const color=shade[k][0].clone().lerp(shade[next][0],blend).lerp(shade[k][1],.12+.18*Math.min(1,h));
-    color.multiplyScalar(.87+.12*Math.sin(x*.33+z*.27)+.06*Math.cos(z*.7));c.push(color.r,color.g,color.b);
+    color.multiplyScalar(.87+.12*Math.sin(x*.33+z*.27)+.06*Math.cos(z*.7));c.push(color.r,color.g,color.b);surface.push(...style);
     if(i<sectors&&j<radialSteps){const a=i*(radialSteps+1)+j,b=a+radialSteps+1;tri.push(a,a+1,b,a+1,b+1,b)}
    }
   }
-  const relief=geometry(new T.BufferGeometry());relief.setAttribute('position',new T.Float32BufferAttribute(v,3));relief.setAttribute('color',new T.Float32BufferAttribute(c,3));relief.setIndex(tri);relief.computeVertexNormals();
+  const relief=geometry(new T.BufferGeometry());relief.setAttribute('position',new T.Float32BufferAttribute(v,3));relief.setAttribute('color',new T.Float32BufferAttribute(c,3));relief.setIndex(tri);relief.computeVertexNormals();relief.setAttribute('crownTerrainStyle',new T.Float32BufferAttribute(surface,4));
   const hills=mesh(relief,terrainMat,root);hills.name='Protected inner hills and valleys';
   reliefStats={triangles:tri.length/3,maximumHeight:Math.round(maxRelief*100)/100};
  }
@@ -659,5 +662,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
