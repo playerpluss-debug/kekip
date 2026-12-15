@@ -134,6 +134,10 @@ export function score(host=document.querySelector('.tools')){
  }
  function play(id,scale=1){
   if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;
+  if(id==='crown'){
+   for(const [i,f] of [196,294,392,494].entries())tone(f,1.35,'triangle',.06*i,'fx',.024,f);
+  }
+  if(id==='gain'||id==='win')tone(392,.46,'sine',.14,'fx',.025,784);
   if(id==='crown')cues.spawn[0].forEach((n,i)=>tone(n,.27,'sine',1.2+i*.15,'fx',.045,n));
   const [notes,len,type='sine']=cues[id];
   notes.forEach((f,i)=>tone(f*scale,len,type,i*len*.55,'fx',id==='step'?.025:.075,f*scale*(['hit','step','click'].includes(id)?.43:1.002)));

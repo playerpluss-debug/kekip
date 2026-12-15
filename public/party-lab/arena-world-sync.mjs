@@ -11,6 +11,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
+ let followTime=0,framing=1;
  let secondDie=null,cut=null,observed=0;
  function resetShot(){
   if(!cut)return;
@@ -18,7 +19,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  }
  controls.addEventListener('start',resetShot);
  let socket,unbindConnection,state=null,received=0,connected=false,activeRoll=null,rollClock=0,focus='off',closed=false,introCamera=null,introDone=!room,introWait=null,finalStartedAt=null;const reduceMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const stopIntro=()=>{if(!state||state.opening)return;introDone=true;introCamera=null;};controls.addEventListener('start',stopIntro);
- const manualCamera=()=>{focus='off';};controls.addEventListener('start',manualCamera);
+ const manualCamera=()=>{focus='off';framing=1;};controls.addEventListener('start',manualCamera);
  const stats={connected:false,transport:'loading',players:[],phase:'connecting',you:null,visual:{positions:{},dieTop:null,dieVisible:false,actors:{},poseUpdates:0,idleSkipped:0}};
  function pawn(slot){if(tokens.has(slot))return tokens.get(slot);const p=new T.Group(),m=new T.MeshStandardMaterial({color:colors[slot]});
   for(const [g,y] of [[base,.06],[body,.62],[sphere,1.23]]){const o=new T.Mesh(g,m);o.position.y=y;o.castShadow=true;p.add(o);}
@@ -107,7 +108,32 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    }
   }
   const targetSlot=followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;
-  if(targetSlot!==null&&!cut&&!inHall){const p=tokens.get(targetSlot);if(p){const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;}}
+  const dt=Math.min(.1,Math.max(0,(t-followTime)/1000));followTime=t;
+  if(targetSlot!==null&&!cut&&!inHall){
+   const p=tokens.get(targetSlot);
+   if(p){
+    const ease=reduceMotion||!eco?.branching?1:1-Math.exp(-10*dt);
+    let x=p.position.x,z=p.position.z,zoom=1;
+    if(!reduceMotion&&eco?.branching&&m?.slot===targetSlot){
+     const f=m.fork;
+     if(now<m.moveAt)zoom=.88;
+     else if(f?.paths&&!f.chosen&&now>=f.at&&now<f.until){
+      const a=byId.get(f.paths.main[0]),b=byId.get(f.paths.side[0]);
+      x=(2*x+a.x+b.x)/4;z=(2*z+a.z+b.z)/4;zoom=1.28;
+     }else{
+      const pause=f?Math.max(0,Math.min(now,f.until)-f.at):0;
+      const next=byId.get(m.path[Math.floor((now-m.moveAt-pause)/m.stepMs)]);
+      if(next){x+=(next.x-x)*.24;z+=(next.z-z)*.24}
+     }
+    }
+    const dx=(x-controls.target.x)*ease,dz=(z-controls.target.z)*ease;
+    controls.target.x+=dx;controls.target.z+=dz;
+    camera.position.x+=dx;camera.position.z+=dz;
+    const scale=framing+(zoom-framing)*ease;
+    camera.position.sub(controls.target).multiplyScalar(scale/framing).add(controls.target);
+    framing=scale;
+   }
+  }
  }
  function requestRoll(){if(!connected||!state||state.opening||state.phase!=='await-roll'||state.activeSlot!==state.you)return;socket.timeout(5000).emit('board:roll',{matchId:state.id,turn:state.turn},(err,result)=>{if(err||!result?.ok){stats.error=err?'Bağlantı zaman aşımı':result?.error||'Hamle uygulanamadı';onState(stats);}});}
  function loadSocket(){return typeof window.io==='function'?Promise.resolve():new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/socket.io/socket.io.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});}

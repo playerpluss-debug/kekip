@@ -16,20 +16,34 @@ function routePath(start,steps,side=false){
  for(let i=0;i<steps;i++){if(choice&&alternates.has(n)){n=alternates.get(n);choice=false}else n=primary.get(n);path.push(n)}
  return path;
 }
-function distances(start){
+function distances(start,links=[]){
  const result=new Map([[start,0]]),queue=[start];
- for(let i=0;i<queue.length;i++){const n=queue[i];for(const next of [primary.get(n),alternates.get(n)])if(next&&!result.has(next)){result.set(next,result.get(n)+1);queue.push(next)}}
+ for(let i=0;i<queue.length;i++){const n=queue[i];for(const next of [primary.get(n),alternates.get(n),...links.filter(l=>l.from===n).map(l=>l.to)])if(next&&!result.has(next)){result.set(next,result.get(n)+1);queue.push(next)}}
  return result;
 }
-function chooseCrown(seats,crowns,old,random){
+function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  const occupied=new Set(seats.map(p=>p.node));
  const valid=Array.from({length:44},(_,i)=>i+1).filter(n=>n!==old&&!crowns.includes(n)&&!occupied.has(n));
  if(!valid.length)throw Error('No vacant crown location');
- const maps=seats.map(p=>distances(p.node));
+ const maps=seats.map(p=>distances(p.node,links));
  const distance=n=>Math.min(...maps.map(m=>m.get(n)??Infinity));
  let remote=valid.filter(n=>distance(n)>=7);
  if(!remote.length){const sorted=[...valid].sort((a,b)=>distance(b)-distance(a)),threshold=distance(sorted[Math.floor((sorted.length-1)*.25)]);remote=valid.filter(n=>distance(n)>=threshold)}
- const pool=random(0,100)<85?remote:valid;
+ const zone=n=>Math.floor((n-1)*6/44);
+ const safe=valid.filter(n=>maps.every(m=>m.has(n))&&maps.every((m,i)=>!buyers.includes(seats[i].slot)||m.get(n)>2));
+ const eligible=safe.length?safe:valid.filter(n=>maps.every(m=>m.has(n)));
+ if(!eligible.length)throw Error('No reachable crown location');
+ const far=remote.filter(n=>eligible.includes(n));
+ const candidates=far.length&&random(0,100)<85?far:eligible;
+ // A five-round opening should be reachable in roughly two ordinary rolls.
+ const walks=short?seats.map(p=>distances(p.node)):[];
+ const shortList=short?candidates.filter(n=>walks.some(m=>m.get(n)>=4&&m.get(n)<=9)):null;
+ const options=shortList?.length?shortList:candidates;
+ const regions=[...new Set(options.map(zone))];
+ const fresh=regions.filter(z=>!old||z!==zone(old));
+ const choices=fresh.length?fresh:regions;
+ const selected=choices[random(0,choices.length)];
+ const pool=options.filter(n=>zone(n)===selected);
  return pool[random(0,pool.length)];
 }
 

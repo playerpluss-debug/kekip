@@ -191,6 +191,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   actors.set('local',resumed);scene.add(resumed.avatar);if(next.walk)geceWalks.set('local',next.walk);posedYaw.delete(resumed);rasters.delete('local');stats.localActorReuses=(stats.localActorReuses||0)+1;
   return true;
  }
+ const speechAnchors=new WeakMap();
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
@@ -349,7 +350,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const image=raster.canvas;
   // Read the same raster used on screen, not the player's collision/approach point.
   if(!raster.head||raster.headKey!==raster.key||raster.key===null){let top=0,mid=raster.canvas.width/2;const n=raster.canvas.width,pixels=raster.pixels?.data;if(pixels){outer:for(let row=0;row<n;row++){let lo=n,hi=-1,count=0;for(let col=0;col<n;col++)if(pixels[(row*n+col)*4+3]>100){lo=Math.min(lo,col);hi=Math.max(hi,col);count++;}if(count>=3){top=row/n;mid=(lo+hi)/2;break outer;}}}raster.head={x:mid/n-.5,y:top};raster.headKey=raster.key;}
-  rig.speechAnchor={x:x+raster.head.x*size,y:y-footY+raster.head.y*size};
+  speechAnchors.set(rig,{x:x+raster.head.x*size,y:y-footY+raster.head.y*size});
   if(!seatAnchor&&wetGround&&wet>.15&&lift<.08){ctx.save();ctx.translate(x,y);ctx.scale(1,-.22);ctx.globalAlpha*=wet*.11;ctx.beginPath();ctx.rect(-size/2,-size,size,size);ctx.clip();ctx.drawImage(image,-size/2,-footY,size,size);ctx.restore();}
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(image,x-size/2,y-footY,size,size);ctx.restore();return true;
@@ -407,5 +408,5 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return actors.get(id)?.speechAnchor??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return speechAnchors.get(actors.get(id))??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }

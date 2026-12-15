@@ -1,6 +1,6 @@
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
+import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // No moving clock, live counter, flashing light or opponent response animation.
@@ -32,7 +32,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  const canvas=document.createElement('canvas');const ctx=sharpCanvas(canvas,640,320),tex=sharpTexture(T,canvas);tex.colorSpace=T.SRGBColorSpace;
  const screenGeo=new T.PlaneGeometry(5.1,2.55),screenMat=new T.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.85,-5.28);scene.add(screen);
  const style=createHallStyle(T,scene,{kind:'color'});
- for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2d203d',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);mesh(g,cyl,'#ceb080',0,1.26,-.66,.34,.12,.34);mesh(g,cyl,ownerColors[slot],0,1.37,-.66,.29,.16,.29);stations.set(slot,g)}
+ for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2d203d',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot],true);stations.set(slot,g)}
  const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'color',stations,screenBounds:[[-5.9,.4,-5.28],[5.9,.4,-5.28],[-5.9,7.1,-5.28],[5.9,7.1,-5.28]]});
  let state=null,key='',paintKey='',busy=false,pending=null;
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -53,7 +53,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  if(r.phase==='review'&&r.review)host.append(review(r.review,r.question));
  if(r.phase==='results'){host.append(el('small','TOPLAM MUTLAK SAPMA · DÜŞÜK OLAN KAZANIR','timing-caption'));const table=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1)));row.append(who,el('strong',p.totalErrorMs+' ms'));if(r.previewRewards)row.append(el('span','+'+(p.answered>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row)}host.append(table);for(const [i,a] of (r.attempts??[]).entries())host.append(review(a,i+1));host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'))}
  }
- function render(renderer){if(!state?.timing)return false;const activeCamera=hallCamera.frame(renderer);for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot))}}(animateSet??=decorate(T,scene,'timing'))(performance.now());renderer.render(scene,activeCamera);return true}
+ function render(renderer){if(!state?.timing)return false;const activeCamera=hallCamera.frame(renderer);for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot));style.respond(g,getActor?.(slot),state.timing.id+":"+state.timing.question,Number(state.you===slot&&state.timing.answered))}}(animateSet??=decorate(T,scene,'timing'))(performance.now());renderer.render(scene,activeCamera);return true}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'timing'))(performance.now());return scene
  },dispose(){restore();window.removeEventListener('keydown',keyboard);cube.dispose();cyl.dispose();ring.dispose();gem.dispose();screenGeo.dispose();screenMat.dispose();tex.dispose();style.dispose();mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};

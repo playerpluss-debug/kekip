@@ -32,7 +32,8 @@ function render(r){
  const ready=r.players.filter(p=>p.ready&&p.online).length;
  $('ready-count').textContent=ready+' / '+r.players.length+' hazır';
  $('ready-progress').max=Math.max(2,r.players.length);$('ready-progress').value=ready;
- $('room-hint').textContent=r.phase==='finished'?'Maç tamamlandı':r.phase==='playing'?'Maç başladı':r.players.length<2?'En az 2 oyuncu gerekli':ready===r.players.length?'Başlamaya hazır':'Oyuncular bekleniyor';
+ const pending=r.players.filter(p=>!p.ready||!p.online);
+ $('room-hint').textContent=r.phase==='finished'?'Maç tamamlandı':r.phase==='playing'?'Maç başladı':r.players.length<2?'En az 2 oyuncu gerekli':ready===r.players.length?'Başlamaya hazır':pending.length===1?(pending[0].slot===r.you?'Hazır olman bekleniyor':pending[0].name.slice(0,14)+' bekleniyor'):pending.length+' oyuncu bekleniyor';
  for(let i=0;i<8;i++){
   const p=r.players.find(x=>x.slot===i),key=JSON.stringify(p?[p.character,p.appearance??null]:null);
   let entry=seats.get(i);
@@ -62,6 +63,16 @@ function render(r){
 function command(event,body){if(!connected||busy)return;busy=true;render(room);socket.timeout(8000).emit(event,body,(err,res)=>{busy=false;if(err||!res?.ok){status(err?'İstek zaman aşımına uğradı.':messages[res?.error]||'İşlem tamamlanamadı.');render(room);return}status('');render(res.room);});}
 socket.on('connect',()=>{connected=true;status('Bağlandı.');render(room);});socket.on('arena:state',r=>{const previous=room?.phase;render(r);if(previous==='finished'&&r?.phase==='waiting')status('Rövanş için tekrar hazır ol.');else if(r?.phase==='playing')status('Maç hazır. Maça gir!');else if(r?.phase==='finished')status('Maç tamamlandı.');});socket.on('disconnect',()=>{connected=false;busy=false;render(null);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});socket.on('connect_error',e=>status(messages[e.message]||'Kekipoly bağlantısı kurulamadı.'));
 function preferred(){const q=new URLSearchParams(location.search).get('character');return q==='golge'?'golge':'gece';}
+$('code').addEventListener('paste',event=>{
+ const raw=event.clipboardData?.getData('text')?.trim()||'';
+ let code=raw;
+ try{code=new URL(raw).searchParams.get('room')||''}catch{}
+ code=code.replace(/[ -]/g,'').toUpperCase();
+ if(/^[0-9A-F]{16}$/.test(code)){event.preventDefault();$('code').value=code}
+});
+$('code').addEventListener('keydown',event=>{
+ if(event.key==='Enter'&&!event.isComposing){event.preventDefault();$('join').click()}
+});
 $('create').onclick=()=>command('arena:create',{maxRounds:Number($('rounds').value),character:preferred()});$('join').onclick=()=>command('arena:join',{code:$('code').value.trim().toUpperCase(),character:preferred()});
 $('ready').onclick=()=>{const me=room?.players.find(p=>p.slot===room.you);if(me)command('arena:ready',{ready:!me.ready,character:$('character').value});};$('character').onchange=()=>command('arena:ready',{ready:false,character:$('character').value});
 $('rematch').onclick=()=>command('arena:rematch',{});$('start').onclick=()=>command('arena:start',{});$('leave').onclick=$('leave-finished').onclick=()=>command('arena:leave',{});

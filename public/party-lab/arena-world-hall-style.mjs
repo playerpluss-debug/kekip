@@ -11,5 +11,23 @@ export function createHallStyle(T,scene,{kind}){
  piece(scene,'#c2a178',0,.19,-5.95,18,.10,.12,.03,.25);
  // Console fronts face the players; side accents remain muted during cues.
  function console(group,color){piece(group,'#2c203c',0,.73,-.86,1.37,.76,.79,.15);piece(group,'#59446f',0,1.14,-.86,1.55,.16,.94,.10);piece(group,'#be9c75',0,1.20,-.86,1.44,.055,.88,.05,.3);piece(group,'#241b33',0,.72,-.445,1.10,.32,.045,.10);piece(group,color,0,.82,-.41,.84,.065,.035,.03,0,.22);for(const x of [-.56,.56])piece(group,'#ad8fbf',x,.63,-.40,.075,.28,.045,.025,.1);}
- return {console,dispose(){geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}};
+ const target=new T.Vector3(),motions=new WeakMap();
+ function respond(group,actor,key,signal){
+  const cap=group.userData.answerKey;
+  if(!cap)return;
+  let m=motions.get(group);
+  if(!m||m.key!==key){m={key,signal:0,at:-Infinity};motions.set(group,m)}
+  const now=performance.now();
+  if(signal>m.signal)m.at=now;
+  m.signal=signal;
+  const weight=Math.sin(Math.PI*Math.min(1,(now-m.at)/460));
+  cap.position.y=1.37-.11*weight;
+  if(actor?.reach){cap.getWorldPosition(target);target.y+=.08;actor.reach(target,weight)}
+ }
+ function answerKey(group,color,lever=false){
+  const cap=piece(group,color,0,1.37,-.72,lever?.88:.67,.15,lever?.18:.46,.065,.1,.23);
+  if(lever)for(const x of [-.31,.31])piece(group,'#f7c679',x,1.29,-.74,.09,.23,.09,.025,.38);
+  group.userData.answerKey=cap;
+ }
+ return {console,answerKey,respond,dispose(){geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}};
 }

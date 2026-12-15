@@ -1,6 +1,6 @@
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
+import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function createLengthHall(T,{host,choose,getPawn,getActor}){
@@ -38,7 +38,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  tex.needsUpdate=true;};im.src=image;}
  }
  const style=createHallStyle(T,scene,{kind:'color'});
- for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2e2040',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);stations.set(slot,g);}
+ for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2e2040',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot]);stations.set(slot,g);}
  const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'color',stations,screenBounds:[[-5.6,.4,-5.72],[5.6,.4,-5.72],[-5.6,7.1,-5.72],[5.6,7.1,-5.72]]});
  let state=null,key='',busy=false,received=0;
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -72,7 +72,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  }
  function render(renderer){if(!state?.length)return false;const activeCamera=hallCamera.frame(renderer),r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=Math.max(0,r.endsAt-r.serverTime-(performance.now()-received)),duration=r.phase==='lit'?5000:2000;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';}
 
- for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));}}
+ for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));style.respond(g,getActor?.(p.slot),r.id,Number(p.answered));}}
  host.dataset.avatarCount=String(r.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'length'))(performance.now());renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'length'))(performance.now());return scene

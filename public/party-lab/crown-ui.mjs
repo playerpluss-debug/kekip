@@ -55,6 +55,10 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    if(busy)return;busy=true;send(action,extra,r=>{busy=false;if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.')})
   }
   const final=s.phase==='finished';
+  const linkLabel=n=>{
+   const l=e.links?.find(l=>l.from===n);
+   return l?' · '+l.name+' → #'+l.to+(l.cost?' (−'+l.cost+' KA)':'')+(e.crowns.includes(l.to)?' ♛':''):'';
+  };
   const shopping=!!shopHost&&mine&&s.phase==='property-action'&&!!e.offer?.shop&&!e.duel;
   if(!shopping)hideShop();
   if(shopping){
@@ -134,7 +138,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     for(const fast of [false,true]){
      const path=f.paths?.[fast?'side':'main']??s.motion.path.slice(f.index).map(n=>(n-1+(fast?3:0))%44+1);
      const end=path.at(-1),passes=path.some(n=>e.crowns.includes(n));
-     button((fast?(e.branching?'Yan yol':'Kestirme'):'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
+     button((fast?(e.branching?'Yan yol':'Kestirme'):'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+linkLabel(end)+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
     }
     el('small','Seçim yapmazsan ana yoldan gidersin.',box);
    }
@@ -148,18 +152,20 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     }else el('small','Hamleler bekleniyor…');
    }else if(mine&&s.phase==='property-action'&&!shopping){
     if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price);
+    const link=e.offer.transfer;
+    if(link)button(link.name+' → '+zones[zone(link.to)]+' #'+link.to+(e.crowns.includes(link.to)?' ♛':'')+(link.cost?' · '+link.cost+' KA':' · Ücretsiz'),()=>act('transfer'),p.cash<link.cost||!!e.offer.buy&&p.cash>=e.price);
     button('Sırayı bitir',()=>act('finish')).id='eco-finish';
     if(e.offer.shop)for(const i of e.catalog){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
    }
   }
   const list=details('ranking',final);if(final)list.open=true;el('summary','Sıralama',list);
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
-   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet',list);rank.className='race-rank'+(q.slot===s.you?' self':'');
+   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet'+(final?' · '+(q.uses??0)+' eşya':''),list);rank.className='race-rank'+(q.slot===s.you?' self':'');
    if(q.titles?.length)el('small',q.titles.join(' · '),list);
   }
   if(!final){
    const map=details('route');el('summary','Yol rehberi',map);
-   e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+(e.forks.includes(i+1)?(e.branching?' · Yol ayrımı':' ⇢ '+((i+4)%44+1)):''),()=>focus(nodes[i]),false,map)});
+   e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+linkLabel(i+1)+(e.forks.includes(i+1)?(e.branching?' · Yol ayrımı':' ⇢ '+((i+4)%44+1)):''),()=>focus(nodes[i]),false,map)});
   }
   if(!responding&&!pendingFork)host.scrollTop=scroll;
  }

@@ -18,6 +18,11 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  for(let i=0;i<12;i++){const a=i*Math.PI/6,m=inlay.clone();m.position.set(Math.sin(a)*4.38,.012,Math.cos(a)*4.38);m.rotation.y=a;disk.add(m)}
  const jewel=make(new T.OctahedronGeometry(.22),'#b49bea',{emissive:'#6944af',emissiveIntensity:.7});
  for(let i=0;i<16;i++){const a=i*Math.PI/8,m=jewel.clone();m.position.set(Math.cos(a)*6.9,-.42,Math.sin(a)*6.9);m.scale.y=1.25;disk.add(m)}
+ // The perimeter weights track the authoritative slope without affecting collisions.
+ const weights=Array.from({length:6},(_,i)=>{
+  const m=make(new T.DodecahedronGeometry(.46),'#edb679',{metalness:.52,roughness:.35});
+  const a=i*Math.PI/3;m.position.set(8.35*Math.sin(a),-.8,8.35*Math.cos(a));scene.add(m);return m;
+ });
  const core=make(new T.OctahedronGeometry(1.65),'#ac8ada',{emissive:'#7b42ba',emissiveIntensity:.7});core.position.y=-2.55;scene.add(core);
  ring(scene,2.05,.065,-2.55,'#bd9de0',{emissive:'#6e4399',emissiveIntensity:.7});ring(scene,3.2,.05,-3.3,'#a27db7',{emissive:'#744b9d',emissiveIntensity:.4});
  const rock=make(new T.DodecahedronGeometry(1),'#49365f'),crystal=make(new T.OctahedronGeometry(.7),'#936dd0',{emissive:'#603799',emissiveIntensity:.5});
@@ -56,6 +61,10 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  }
  function render(renderer,t=performance.now()){const r=state?.balance;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),angle=Math.hypot(r.downhillX,r.downhillZ),factor=angle>1e-7?Math.sin(angle)/angle:1;
+  for(const m of weights){
+   const slope=(m.position.x*r.downhillX+m.position.z*r.downhillZ)/8.35;
+   m.position.y=-.85-Math.max(-.7,Math.min(.7,slope*3));m.rotation.z=slope*2;
+  }
   normal.set(r.downhillX*factor,Math.cos(angle),r.downhillZ*factor).normalize();target.setFromUnitVectors(up,normal);disk.quaternion.slerp(target,1-Math.exp(-dt*15));core.rotation.y=t*.0004;rim.material.emissive.set(r.stage==='final'?'#a95f22':'#463056');rim.material.emissiveIntensity=r.stage==='final'?.65:.15;dangerRing.visible=r.stage==='final';dangerRing.material.emissiveIntensity=r.stage==='final'?(reduced?.6:.65+.28*Math.sin(t*.005)):0;core.material.emissiveIntensity=r.stage==='final'?(reduced?.8:.9+.25*Math.sin(t*.004)):.7;
   host.dataset.stage=r.stage;host.dataset.tilt=String(angle);const timer=host.querySelector('.balance-timer');if(timer)timer.textContent=Math.max(0,Math.ceil(((r.phase==='countdown'?r.startsAt:r.endsAt)-now)/1000))+' sn';
   const alive=host.querySelector('.balance-alive');if(alive)alive.textContent=r.players.filter(p=>p.status==='active').length+'/'+r.players.length+' hayatta';

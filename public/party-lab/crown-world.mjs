@@ -411,7 +411,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  const detailBuilders={'harbor-market':market,'coastal-palms':palms,'mushroom-garden':mushrooms,'forest-canopy':forest,'frozen-pool':frozenPool,'snow-pines':snowPines,'royal-fountain':fountain,'royal-pavilion':royalPavilion,'lava-channel':lavaChannel,'basalt-spires':basaltSpire,'sun-altar':sunAltar,'overgrown-ruins':overgrownRuins};
  const builders=[harbor,grove,glacier,royal,volcano,temple];
- for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
+ for(const f of plan.footprints){const g=new T.Group();g.name=keyNames[f.zone];g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.set(f.radius/2.15,f.radius/1.56,f.radius/2.15);root.add(g);builders[f.zone](g);buildings.push(g)}
  for(const f of plan.details){const g=new T.Group();g.name=f.kind;g.position.set(f.x,.29,f.z);g.rotation.y=f.yaw;g.scale.setScalar(f.radius/1.35);root.add(g);detailBuilders[f.kind](g);buildings.push(g)}
  for(const p of plan.neighborhoods){const g=new T.Group();g.name='Crown district / '+p.kind+' '+p.variant;g.position.set(p.x,.18,p.z);g.rotation.y=p.yaw;g.scale.setScalar(p.radius/1.9);root.add(g);neighborhood(g,p.zone,p.variant);buildings.push(g)}
  // Landscaped inner ring: low flower beds, region-specific trees, stone and foliage.
@@ -459,6 +459,24 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   rows.push({x,z,k:zone(n.id),s:.18+.14*(.5+.5*Math.sin(n.id*2.7))})
  }
  const dummy=new T.Object3D(),batch=new T.InstancedMesh(rock,material('#ffffff'),rows.length);rows.forEach((p,i)=>{dummy.position.set(p.x,.31,p.z);dummy.rotation.set(0,i*.76,0);dummy.scale.set(p.s*1.4,p.s*.8,p.s);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new T.Color(palettes[p.k][2]))});batch.computeBoundingSphere();root.add(batch);
+ // Continue the shoreline below the board with staggered basalt shelves.
+ // Keep the rim below walking height and build taller peaks only offshore.
+ if(nodes[0]?.crownBranch){
+  const coast=new T.InstancedMesh(rock,material('#ffffff'),144);
+  for(let i=0;i<144;i++){
+   const a=(i+.37*Math.sin(i*4.13))*Math.PI/72,x=Math.sin(a),z=Math.cos(a);
+   const near=nodes.reduce((best,n)=>radial(n).x*x+radial(n).z*z>radial(best).x*x+radial(best).z*z? n:best,nodes[0]);
+   const k=zone(near.id),peak=Math.sin(a*5+.6)>.36&&Math.cos(i*3.7)>.05,ice=k===2,lava=k===4;
+   const r=peak?1.085+.054*Math.cos(i*5):.995+.013*Math.sin(i*4);
+   const h=peak?(ice?6:lava?4.6:2.25)+Math.sin(i*2):2.4+.4*Math.cos(i*7);
+   dummy.position.set(38.6*x*r,peak?-2.3:-3.1,30.6*z*r);
+   dummy.rotation.set(.08*Math.sin(i),a,.14*Math.cos(i));
+   dummy.scale.set(peak?2.9:1.85,h,peak?2.5:1.55);dummy.updateMatrix();
+   coast.setMatrixAt(i,dummy.matrix);
+   coast.setColorAt(i,shade[k][ice&&peak?2:0].clone().multiplyScalar(peak?.86:.52));
+  }
+  coast.name='Tidal shelves';root.add(coast);gardenBatches.push(coast);
+ }
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);

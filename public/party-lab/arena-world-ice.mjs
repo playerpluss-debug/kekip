@@ -1,6 +1,6 @@
 import {decorate} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createIceEffects} from './arena-world-ice-effects.mjs?v=1';
+import {createIceEffects} from './arena-world-ice-effects.mjs?v=41';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=mix7';
 // Client presentation only. The server owns the radius, movement, hit and cooldown.
 export function createIceHall(T,{host,input,getPawn,getActor}){

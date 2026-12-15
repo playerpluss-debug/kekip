@@ -1,13 +1,27 @@
-import {score} from './kekipoly-score.mjs?v=40';
+import {createPodium} from './crown-podium.mjs';
+import {score} from './kekipoly-score.mjs?v=41';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let podium=null,result=null,paidRound=null;
  const el=(cls)=>{const n=document.createElement('div');n.className=cls;n.hidden=true;document.body.append(n);return n};
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
  active.rotation.x=-Math.PI/2;active.visible=false;scene.add(active);
+ const gains=new Map(),balances=new Map();
+ function cashChanges(eco){
+  for(const player of eco.players){
+   const delta=player.cash-balances.get(player.slot);
+   balances.set(player.slot,player.cash);
+   if(!delta||game>=0)continue;
+   const node=gains.get(player.slot)?.node??el('kp-cash');
+   node.textContent=(delta>0?'+':'')+delta+' KA';
+   node.style.cssText='position:fixed;pointer-events:none;z-index:22;left:0;top:0;font:bold 18px system-ui;text-shadow:0 2px 4px #160e28,0 0 5px #160e28;color:'+(delta>0?'#ffe595':'#ff8794');
+   gains.set(player.slot,{node,start:performance.now()});
+  }
+ }
  const bubbles=new Map(),v=new T.Vector3();
  let eventNo=null,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
  function cue(text,sound){
@@ -26,6 +40,7 @@ export function direct(T,scene,camera){
  }
  function update(s){
   if(s.chatEvent){chat(s.chatEvent);return}
+  result=null;
   if(!s.connected||!s.players){
    turn.hidden=true;cast.hidden=true;lastCast=null;
    for(const b of bubbles.values())b.node.hidden=true;
@@ -62,6 +77,7 @@ export function direct(T,scene,camera){
    else if(eco.duel)audio.play('duel');
    else if(eco.itemCue!=null)audio.play('item'+eco.itemCue);
   }
+  if(eco?.race)cashChanges(eco);
   if(me&&eco.race){
    if(prevCash!=null&&prevCash!==me.cash&&!eco.event.includes('alındı'))audio.play(me.cash>prevCash?'gain':'rent');
    prevCash=me.cash;
@@ -72,8 +88,17 @@ export function direct(T,scene,camera){
   }
   if(s.phase==='finished'&&phase!==s.phase)cue(s.standings?.some(p=>p.slot===s.you&&p.rank===1)?'ŞAMPİYONSUN!':'Maç tamamlandı',s.standings?.some(p=>p.slot===s.you&&p.rank===1)?'win':'finish');
   phase=s.phase;
-  if(game<0)return;
+  if(game<0){
+   const paid=s.lastMiniGame;
+   if(paid&&paidRound!==paid.round){
+    paidRound=paid.round;
+    const award=paid.ranking?.find(row=>row.slot===s.you);
+    if(award?.reward&&s.phase!=='finished')cue('Mini oyun · +'+award.reward+' KA','gain');
+   }
+   return;
+  }
   const r=s[kinds[game]],key=r.id+':'+r.phase,player=r.players?.find(p=>p.slot===s.you);
+  if(eco?.race&&r.phase==='results')result=r;
   if(roundKey!==r.id){roundKey=r.id;previousStatus=null;lastCount=null;audio.play('go',.82+game*.07)}
   if(key!==startKey){
    startKey=key;
@@ -90,6 +115,14 @@ export function direct(T,scene,camera){
   }
  }
  function frame(t,network){
+  for(const [id,{node,start}] of gains){
+   const u=(t-start)/1300,pawn=network?.getPawn(id);
+   if(u>=1||!pawn||game>=0||!network.stats.connected){node.remove();gains.delete(id);continue}
+   v.copy(pawn.position);v.y+=3.3;v.project(camera);
+   node.hidden=Math.abs(v.z)>1;
+   node.style.transform='translate('+Math.round((1+v.x)*innerWidth/2)+'px,'+Math.round((1-v.y)*innerHeight/2-(reduced?0:u*42))+'px) translateX(-50%)';
+   node.style.opacity=String(Math.min(1,4*(1-u)));
+  }
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);
   if(opening&&s.opening){
@@ -150,5 +183,5 @@ export function direct(T,scene,camera){
    node.style.opacity=Math.min(1,(b.messages.at(-1).until-t)/300);
   }
  }
- return {update,frame,dispose(){clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
+ return {update,frame,showPodium(renderer,network,t){return result&&network?.stats?.connected&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){podium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
 }

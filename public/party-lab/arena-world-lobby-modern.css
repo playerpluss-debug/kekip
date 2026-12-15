@@ -104,3 +104,13 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
  #entry>.panel{padding:8px}#entry .entry-description{font-size:10px;line-height:1.3;margin:0 0 3px}#entry .entry-kicker{font-size:9px;margin:0 0 2px}#entry h2{font-size:17px;line-height:1.15;margin:0 0 3px}#entry .mode-info{font-size:10px;line-height:1.3;padding:4px;margin:4px 0}#entry label{font-size:10px;margin:3px 0}#entry .actions{margin-top:4px}#entry button,#entry select,#entry input{min-height:32px;padding:5px 7px;font-size:12px}#entry:not([hidden]),#room:not([hidden]){animation:none}
  .lobby-heading{gap:5px}.lobby-heading h1{font-size:20px;white-space:nowrap}.lobby-heading p{font-size:9px}.lobby-emblem{width:25px;height:25px;font-size:18px}
 }
+
+#room-hint{overflow-wrap:anywhere}
+.seat.ready .seat-state::before{content:"✓ ";font-weight:900}
+.seat .seat-state[data-state=offline]{color:#ffd6d6;background:#562f46}
+#room :is(button,select,input):focus-visible,#entry :is(button,select,input):focus-visible{outline:3px solid #ffdd92;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .seat{transition:background-color .18s,border-color .18s,box-shadow .18s}
+ .seat.ready .seat-state{animation:readyIn .2s ease-out}
+ @keyframes readyIn{from{transform:translateY(3px);opacity:.5}to{transform:none;opacity:1}}
+}

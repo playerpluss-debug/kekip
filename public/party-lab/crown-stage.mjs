@@ -162,11 +162,81 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  for(const side of [-1,1]){const g=new T.Group();g.position.set(side*.47,-.08,-1.25);podium.add(g);const cap=new T.Mesh(geos.gem,goldMat);cap.position.y=.75;cap.scale.set(.10,.25,.30);g.add(cap);columns.push(cap);}
  const halo=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.8}));
  halo.rotation.x=-Math.PI/2;halo.visible=false;root.add(halo);
+ const gates=new Map();
+ function refreshGates(links){
+  for(const gate of gates.values())gate.visible=false;
+  for(const {from,to} of links){
+   let gate=gates.get(from);
+   if(!gate){
+    const n=nodes[from-1];
+    gate=new T.Mesh(geos.ring,new T.MeshBasicMaterial({color:colors[zone(to)],transparent:true,opacity:.84,depthWrite:false}));
+    gate.position.set(n.x,(n.y??.34)+.19,n.z);gate.rotation.x=Math.PI/2;
+    gates.set(from,gate);root.add(gate);
+   }
+   gate.visible=true;gate.material.color.set(colors[zone(to)]);
+  }
+ }
+ const trophy=crown();trophy.group.visible=false;trophy.group.children[0].visible=false;
  let seq=null,burst=0,slot=null,effect=null;
  const fx=new T.Group();fx.visible=false;root.add(fx);
  const fxMat=new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.78,depthWrite:false});
  const fxRing=new T.Mesh(geos.ring,fxMat);fxRing.rotation.x=-Math.PI/2;fx.add(fxRing);
  const fxBits=Array.from({length:10},()=>{const o=new T.Mesh(geos.gem,fxMat);fx.add(o);return o});
+ // Reuse a fixed pool across all ten cards. Coordinates are local to the caster.
+ const props=new T.Group();props.visible=false;root.add(props);
+ const paints=['#ffcf63','#7246a5','#9ceaff','#fff2c0'].map(color=>new T.MeshStandardMaterial({color,roughness:.32,metalness:.32}));
+ const pool=Array.from({length:24},()=>{const o=new T.Mesh(geos.box,paints[0]);props.add(o);return o});
+ const delta=new T.Vector3();
+ function drawCard(t,pawn,network){
+  const u=(t-burst)/1200,e=state.economy,id=e.itemCue;
+  props.visible=!!pawn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
+  if(!props.visible)return;
+  props.position.copy(pawn.position);
+  const target=e.itemTarget!=null?network?.getPawn(e.itemTarget):null;
+  if(target)delta.subVectors(target.position,pawn.position);else delta.set(0,0,0);
+  const a=u*Math.PI*2,h=2.4+.55*Math.sin(a/2),s=Math.min(1,u*8,(1-u)*8);
+  let used=0;
+  function part(k,m,x,y,z,w,b=w,d=w,rx=0,ry=0,rz=0){
+   const o=pool[used++];o.visible=true;o.geometry=geos[k];o.material=paints[m];
+   o.position.set(x,y,z);o.scale.set(w*s,b*s,d*s);o.rotation.set(rx,ry,rz);
+  }
+  if(id===0||id===7){
+   for(let i=0;i<(id===0?2:3);i++){
+    const x=(i-(id===0?.5:1))*.82,angle=id===0?a*(i?1:-1):0;
+    part('box',0,x,h,0,.64,.64,.64,0,angle);
+    const count=id===0?i+1:i+4;
+    for(let j=0;j<count;j++){
+     const dx=j===4&&count===5?0:j%2?.16:-.16,dy=j===4&&count===5?0:Math.floor(j/2)*.29-.15;
+     part('orb',1,x+dx*Math.cos(angle)+.33*Math.sin(angle),h+dy,.33*Math.cos(angle)-dx*Math.sin(angle),.095);
+    }
+   }
+  }else if(id===1){
+   part('disk',3,0,h,0,.55,1.1,.55);part('spire',1,0,h+.8,0,.55,.55,.55);
+   part('gem',0,0,h-.68,0,.29,.55+.18*Math.sin(6*a),.29);
+   for(const x of [-.3,.3])part('box',1,x,h-.36,0,.16,.45,.19);
+  }else if(id===2){
+   const f=Math.min(1,u*1.6);
+   for(let i=0;i<5;i++){
+    const b=a+i*1.257;
+    part('gem',2,delta.x*f+Math.cos(b)*.54,1+delta.y*f+Math.sin(f*Math.PI)*2,delta.z*f+Math.sin(b)*.54,.34,1,.34,0,b,.3);
+   }
+  }else if(id===3||id===4||id===6){
+   for(let i=0;i<3;i++)part('ring',id===4?2:id===6?0:1,0,.5+i*.57,0,.94,.94,.94,Math.PI/2+.24*Math.sin(a+i),0,a);
+   if(id===3)part('ring',2,delta.x,delta.y+1,delta.z,1,1,1,0,a);
+  }else if(id===5){
+   for(let i=0;i<9;i++){
+    const f=Math.min(1,Math.max(0,u*1.65-i*.08));
+    part('disk',0,delta.x*(1-f),1+delta.y*(1-f)+2*Math.sin(Math.PI*f),delta.z*(1-f),.34,.07,.34,1.2,a+i);
+   }
+  }else if(id===8){
+   for(const sign of [-1,1])for(let i=-3;i<=3;i++)part('spire',i%2?0:1,i*.19,.3,sign*(.5-.4*u),.2,.36,.2,-sign*u,0);
+  }else{
+   part('box',1,0,h,0,.93,.68,.88,0,0,.09*Math.sin(a*5));
+   part('box',0,0,h+.42+u*.72,0,1,.18,.95,0,0,u*.55);
+   part('gem',2,0,h+.4+u*.35,0,.42,.7,.42,0,a);
+  }
+  for(let i=used;i<pool.length;i++)pool[i].visible=false;
+ }
  function drawEffect(t,pawn){
   const u=(t-burst)/1350;
   fx.visible=!!pawn&&!!effect&&!still&&!finish&&u>=0&&u<1;
@@ -183,7 +253,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  }
  const chaosLight=new T.PointLight('#f579bc',0,65);chaosLight.position.set(0,13,0);root.add(chaosLight);
  const confetti=new T.InstancedMesh(geos.box,new T.MeshBasicMaterial({color:'#ffffff'}),110);confetti.visible=false;confetti.frustumCulled=false;for(let i=0;i<110;i++)confetti.setColorAt(i,new T.Color(colors[i%6]));root.add(confetti);
- return {state(s){const previous=state?.economy;state=s;
+ return {state(s){const previous=state?.economy;state=s;refreshGates(s.economy.links??[]);
   if(seq!==s.economy.serial){
    effect=crownEffect(previous,s.economy);seq=s.economy.serial;
    burst=previous?performance.now():-10000;slot=s.activeSlot;
@@ -209,7 +279,13 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const u=(t-burst)/1100;const pawn=slot!=null&&network?.getPawn(slot);
   halo.visible=!!pawn&&!still&&u>=0&&u<1&&!finish;
   if(halo.visible){halo.position.copy(pawn.position);halo.position.y+=.15+u*1.9;halo.scale.setScalar(.6+u);halo.material.opacity=1-u}
-  drawEffect(t,pawn);
+  for(const gate of gates.values())if(gate.visible)gate.scale.setScalar(1.18+(still?0:.075*Math.sin(t*.004)));
+  trophy.group.visible=!!pawn&&effect?.kind==='crown'&&!still&&!finish&&u>=0&&u<1;
+  if(trophy.group.visible){
+   trophy.group.position.copy(pawn.position);trophy.hat.position.y=2.1+1.4*Math.sin(u*Math.PI);
+   trophy.hat.rotation.y=u*Math.PI*2;trophy.group.scale.setScalar(Math.min(1,8*u,8*(1-u)));
+  }
+  drawCard(t,pawn,network);drawEffect(t,pawn);
   if(!finish)return;
   podium.visible=true;
   const age=still?5:Math.max(0,(t-finish)/1000);
@@ -239,5 +315,5 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const vertical=Math.tan((camera.fov||39)*Math.PI/360),horizontal=vertical*Math.max(.25,camera.aspect||1);
   const distance=Math.max(12,halfWidth/horizontal+3,5/vertical+2);
   camera.position.set(0,5.3,20+distance);camera.lookAt(controls.target)
- },dispose(){root.removeFromParent();root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
+ },dispose(){root.removeFromParent();paints.forEach(m=>m.dispose());root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
 }

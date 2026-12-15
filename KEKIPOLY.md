@@ -1,5 +1,16 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · 15 Aralık 2026 · Geliştirme kontrol listesi
+
+- [x] 44 durağı ve yedi ayrımı koruyan isteğe bağlı altı bağlantı, değişken orman hedefi, tek turlarda açık lav köprüsü ve sunucuda ücret kontrolü.
+- [x] Taç seçiminde erişim, bölge, satın alabilecek oyuncuların mesafesi ve kısa maç filtresi. scripts/crown-balance.cjs artık dallı haritayı kullanıyor. İki kişi, beş tur ve 60 KA için aynı başlangıç tohumu ile 100'er yapay maçta taçsız maç sayısı 50'den 15'e indi. İnsan oyuncu dengesi ayrıca değerlendirilecek.
+- [x] Kıyı kabartıları, geçit halkaları, kamera takibi, KA geri bildirimi, kart modelleri, mini oyun podyumu ve salon etkileşimleri. Mevcut geometriler ve özgün kod kullanıldı.
+- [x] Avatar30 çiziminde salt okunur karaktere konuşma konumu yazılması düzeltildi. Tarayıcı kontrolü bu noktayı geçti, yön ekran görüntüsünde zaman aşımı sürdü.
+- [x] Birleşik 171 test geçti. Chromium ile ana harita ve sekiz boş salon önizlemesi incelendi. Ağ testleri hızlandırılmış yerel istemcilerle çalıştı.
+- [ ] Uzun yürünebilir alternatif yollar, köprü ve tünellerin kesintisiz geometrisi, bölge görevleri, doğal iç arazi ve su geçişleri.
+- [ ] Kartların tam karakter koreografisi, eşya hedef kamerası, daha kapsamlı bölgesel sesler, karakter kontrollü seçimler ve mini oyun fizik ayarlarının gerçek oyuncularla değerlendirilmesi.
+- [ ] Dolu lobide ve sekiz salonda gerçek masaüstü ve mobil maç, yeniden bağlanma, cihaz performansı, görsel kabul, Avatar30 kontrolünün tamamı. Yayın bekliyor.
+
 14 Aralık 2026 · Entegrasyon paketi. Görsel kabul ve yayın bekliyor.
 
 [Klasik Kekipoly arşivi](https://github.com/playerpluss-debug/kekip/tree/archive/kekipoly-classic-50c590d) önceki ağacı 50c590de98a58b2de9aa38cabba1aade15b414e7 sürümünde korur. Geri dönüşte bu paketle değişen oyun dosyalarını seçerek geri alın. City ana dalını geçmişe taşımayın. Yeni canlı maçlar mülk ekonomisini yüklemez. Eski birim testleri için klasik yol korunur. Veri tabanı geçişi veya KC işlemi yok.
