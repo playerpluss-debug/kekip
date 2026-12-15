@@ -4,6 +4,21 @@ import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
+export function reflexCue(phase){
+ switch(phase){
+ case 'green':return {label:'BAS!',symbol:'✓',instruction:'Şimdi bas!',color:'#24e675'};
+ case 'red':return {label:'BEKLE',symbol:'×',instruction:'Bekle · yeşil sinyali bekle',color:'#ef364c'};
+ case 'yellow':return {label:'BEKLE',symbol:'Ⅱ',instruction:'Bekle · yeşil sinyali bekle',color:'#ffd33e'};
+ case 'intermission':return {label:'TUR BİTTİ',symbol:'—',instruction:'Tur tamamlandı',color:'#241d31'};
+ case 'results':return {label:'SONUÇLAR',symbol:'★',instruction:'Toplam süre · sonuçlar',color:'#6e4e9e'};
+ default:return {label:'BEKLE',symbol:'Ⅱ',instruction:'Yeşil yanınca bas',color:'#241d31'};
+ }
+}
+export function reflexPressWeight(age){
+ if(!Number.isFinite(age)||age<0||age>=520)return 0;
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ return smooth(age/135)*smooth((520-age)/220);
+}
 export function createReflexHall(T,{host,press,getPawn,getActor}){
  let animateSet;const scene=new T.Scene();scene.background=new T.Color('#211532');
  const camera=new T.PerspectiveCamera(42,1,.1,100);camera.position.set(0,13,23);camera.lookAt(0,1,-1);
@@ -20,8 +35,21 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  B(scene,'#3f2c59',0,3.2,-7,19,6.4,.65);B(scene,'#a082c1',0,3.2,-6.58,10.6,4.7,.3);
  const screen=B(scene,'#342744',0,3.2,-6.37,10,4.1,.14);
  // An unlit cue preserves the exact signal hue regardless of room lighting.
- const cueColors={dark:'#241d31',red:'#ef364c',yellow:'#ffd33e',green:'#24e675',intermission:'#241d31',results:'#6e4e9e'};
- const cueMaterial=new T.MeshBasicMaterial({color:cueColors.dark,toneMapped:false});screen.material=cueMaterial;
+ const cueMaterial=new T.MeshBasicMaterial({color:reflexCue('dark').color,toneMapped:false});screen.material=cueMaterial;
+ // Readable shape and word cue, updated only from the public server phase.
+ const signalCanvas=document.createElement('canvas'),signalCtx=sharpCanvas(signalCanvas,768,288);
+ const signalTex=sharpTexture(T,signalCanvas);signalTex.colorSpace=T.SRGBColorSpace;
+ const signalGeo=new T.PlaneGeometry(9.4,3.53),signalMat=new T.MeshBasicMaterial({map:signalTex,transparent:true,depthWrite:false,toneMapped:false});
+ const signalMesh=new T.Mesh(signalGeo,signalMat);signalMesh.position.set(0,3.2,-6.285);scene.add(signalMesh);
+ let lastPhase=null;
+ function showSignal(phase){
+  if(lastPhase===phase)return;lastPhase=phase;const cue=reflexCue(phase);cueMaterial.color.set(cue.color);
+  signalCtx.clearRect(0,0,768,288);signalCtx.textAlign='center';signalCtx.textBaseline='middle';
+  signalCtx.fillStyle=['red','yellow','green'].includes(phase)?'#20182f':'#f3e6ff';
+  signalCtx.font='900 100px system-ui';signalCtx.fillText(cue.symbol,384,91);
+  signalCtx.font='900 66px system-ui';signalCtx.fillText(cue.label,384,204);signalTex.needsUpdate=true;
+ }
+ showSignal('dark');
  for(const y of [0.88,5.52])B(scene,'#e0b984',0,y,-6.3,11,.13,.16);
  for(const x of [-5.48,5.48])B(scene,'#b99cdd',x,3.2,-6.3,.15,4.65,.16);
  B(scene,'#21182f',0,6.1,-6.42,9.6,.58,.45);
@@ -35,30 +63,40 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   mesh(group,cylinder,'#21172d',0,.13,0,1.53,.25,1.53);mesh(group,cylinder,ownerColors[slot],0,.25,0,1.47,.10,1.47,.25);mesh(group,cylinder,'#544363',0,.315,0,1.31,.07,1.31);
   style.console(group,ownerColors[slot]);
   mesh(group,cylinder,'#35203e',0,1.24,-.66,.38,.15,.38);const cap=mesh(group,cylinder,ownerColors[slot],0,1.4,-.66,.32,.18,.32,.35);
-  const labelCanvas=document.createElement('canvas');const c=sharpCanvas(labelCanvas,128,64);c.fillStyle='#21182f';c.fillRect(0,0,128,64);c.fillStyle='#ffffff';c.font='bold 42px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(slot+1).padStart(2,'0'),64,32);const labelTex=sharpTexture(T,labelCanvas);labelTex.colorSpace=T.SRGBColorSpace;const labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const labelGeo=new T.PlaneGeometry(.6,.3);const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.49,-.405);group.add(label);stations.set(slot,{group,cap,labelTex,labelMat,labelGeo});}
+  // Independent cap material: feedback must not recolor another station or console.
+  cap.material=cap.material.clone();
+  const statusHalo=mesh(group,cylinder,ownerColors[slot],0,1.305,-.66,.45,.035,.45,.35);statusHalo.material=statusHalo.material.clone();
+  const labelCanvas=document.createElement('canvas');const c=sharpCanvas(labelCanvas,128,64);c.fillStyle='#21182f';c.fillRect(0,0,128,64);c.fillStyle='#ffffff';c.font='bold 42px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(slot+1).padStart(2,'0'),64,32);const labelTex=sharpTexture(T,labelCanvas);labelTex.colorSpace=T.SRGBColorSpace;const labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const labelGeo=new T.PlaneGeometry(.6,.3);const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.49,-.405);group.add(label);stations.set(slot,{group,cap,statusHalo,labelTex,labelMat,labelGeo});}
  const fitting=createHallAvatarFitting(T);
  const hallCamera=createHallCamera(T,{desktop:camera,host,kind:'reflex',stations:new Map([...stations].map(([slot,s])=>[slot,s.group])),screenBounds:[[-5.6,.8,-6.37],[5.6,.8,-6.37],[-5.6,6.55,-6.37],[5.6,6.55,-6.37]]});
- let state=null,enabled=false,busy=false,lastKey='',roundId=null;const presses=new Map(),previous=new Map(),target=new T.Vector3();
+ let state=null,enabled=false,busy=false,lastKey='',roundId=null,wasConnected=false;const presses=new Map(),previous=new Map(),target=new T.Vector3();
  const el=(tag,text,id)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(id)n.id=id;return n};
  function attempt(){if(!enabled||busy||!state?.connected||!state.reflex||['results','intermission'].includes(state.reflex.phase)||state.reflex.players.find(p=>p.slot===state.you)?.status!=='waiting')return;busy=true;press(state.reflex.id,state.reflex.attempt,()=>{busy=false;});}
  function key(e){if((e.code==='KeyE'||(e.code==='Space'&&!e.target?.closest?.('button,summary')))&&!e.repeat&&enabled&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();attempt();}}
  window.addEventListener('keydown',key);
- function restore(){fitting.clear();for(const [slot,{pawn,parent,position,rotation}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();presses.clear();previous.clear();roundId=null;}
+ function restore(){fitting.clear();wasConnected=false;lastPhase=null;showSignal('dark');for(const [slot,{pawn,parent,position,rotation}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();presses.clear();previous.clear();roundId=null;}
  function update(s){state=s;enabled=!!s?.reflex;host.hidden=!enabled;if(!enabled){restore();host.replaceChildren();lastKey='';return;}
   const r=s.reflex;const key=r.id+':'+r.revision+':'+s.connected+':'+s.you;if(key===lastKey)return;lastKey=key;
-  if(roundId!==r.id+':'+r.attempt){delete host.dataset.reachSlot;roundId=r.id+':'+r.attempt;busy=false;presses.clear();previous.clear();for(const p of r.players)previous.set(p.slot,p.status);}else for(const p of r.players){if(previous.get(p.slot)==='waiting'&&['hit','early'].includes(p.status))presses.set(p.slot,null);previous.set(p.slot,p.status);}
-  cueMaterial.color.set(cueColors[r.phase]||cueColors.dark);host.dataset.phase=r.phase;
-  let info=host.querySelector('.reflex-info');if(!info){info=el('div',null,'reflex-info');info.className='reflex-info';host.prepend(info);}const priorButton=host.querySelector('#reflex-press');info.replaceChildren();const h=el('h2','REFLEKS ARENASI · '+r.attempt+'/'+r.attemptCount);info.append(h,el('strong',({dark:'Yeşil yanınca bas',red:'Yeşil yanınca bas',yellow:'Yeşil yanınca bas',green:'Yeşil yanınca bas',intermission:'Tur tamamlandı',results:'TOPLAM SÜRE · SONUÇLAR'})[r.phase],'reflex-signal'));
-  const status=el('div',null,'reflex-status');status.className='reflex-status';for(const p of r.players){status.append(el('span',(p.slot+1)+': '+({waiting:'Bekliyor',hit:'Bastı',early:'Erken',missed:'Süre doldu'})[p.status]+' · '+p.totalMs+' ms'));}info.append(status);
+  const reconnect=!!s.connected&&!wasConnected;wasConnected=!!s.connected;
+  if(roundId!==r.id+':'+r.attempt||reconnect||!s.connected){delete host.dataset.reachSlot;roundId=r.id+':'+r.attempt;busy=false;presses.clear();previous.clear();for(const p of r.players)previous.set(p.slot,p.status);}else for(const p of r.players){if(previous.get(p.slot)==='waiting'&&['hit','early'].includes(p.status))presses.set(p.slot,null);previous.set(p.slot,p.status);}
+  showSignal(s.connected?r.phase:'dark');host.dataset.phase=r.phase;
+  for(const [slot,station] of stations){
+   const p=r.players.find(q=>q.slot===slot),status=p?.status??'waiting';
+   const color=status==='hit'?'#62e7a6':status==='early'?'#ff697e':status==='missed'?'#a396b1':ownerColors[slot];
+   station.cap.material.color.set(color);station.statusHalo.material.color.set(color);
+   station.statusHalo.material.emissive.set(color);station.statusHalo.material.emissiveIntensity=p&&status!=='waiting'?.7:.18;
+  }
+  let info=host.querySelector('.reflex-info');if(!info){info=el('div',null,'reflex-info');info.className='reflex-info';host.prepend(info);}const priorButton=host.querySelector('#reflex-press');info.replaceChildren();const h=el('h2','REFLEKS ARENASI · '+r.attempt+'/'+r.attemptCount);info.append(h,el('strong',s.connected?reflexCue(r.phase).instruction:'Bağlantı bekleniyor','reflex-signal'));
+  const status=el('div',null,'reflex-status');status.className='reflex-status';for(const p of r.players){status.append(el('span',(p.slot+1)+': '+({waiting:'Bekliyor',hit:'Bastı',early:'Erken',missed:'Süre doldu'})[p.status]+' · '+(Number.isFinite(p.ms)&&!['results','intermission'].includes(r.phase)?p.ms+' ms / toplam '+(p.totalMs+p.ms):p.totalMs)+' ms'));}info.append(status);
   if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. Oyuncu '+(p.slot+1));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
   else if(r.phase==='intermission'){priorButton?.remove();info.append(el('small','Sonraki turda yeniden yeşili yakala.'));}else{const b=priorButton||el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;if(!priorButton)host.append(b);}
  }
  function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer);
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
-   if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;const u=Math.min(1,motion.elapsed/520);weight=Math.sin(Math.PI*u);if(u===1)presses.delete(p.slot);}station.cap.position.y=1.4-.13*weight;station.cap.scale.x=station.cap.scale.z=(station.cap.userData.width??=station.cap.scale.x)*(1+.09*weight);const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
+   if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;weight=reflexPressWeight(motion.elapsed);if(motion.elapsed>=520)presses.delete(p.slot);}station.cap.position.y=1.4-.13*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
   host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'reflex'))(performance.now());renderer.render(scene,activeCamera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'reflex'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('keydown',key);cube.dispose();cylinder.dispose();floorTiles.dispose();style.dispose();cueMaterial.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
+ },dispose(){restore();window.removeEventListener('keydown',key);cube.dispose();cylinder.dispose();floorTiles.dispose();style.dispose();cueMaterial.dispose();signalTex.dispose();signalGeo.dispose();signalMat.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();st.cap.material.dispose();st.statusHalo.material.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
 }
