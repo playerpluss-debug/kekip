@@ -4,6 +4,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
 (async()=>{
  const root=path.resolve('public'),app=express();
  for(const page of ['arena-world-preview.html','arena-world-lobby.html'])app.get('/party-lab/'+page,(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab',page),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/').replace('"imports":{','"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/":"/__three/",')));
+ app.get('/merchant-qa',(_q,res)=>res.type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+fs.readFileSync(path.join(root,'party-lab','arena-world-preview.html'),'utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><body class="live-arena kp-clock-visible"><section id="economy-panel" hidden></section><section id="crown-shop" class="crown-shop" hidden></section></body>'));
  app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
  const server=http.createServer(app),io=new Server(server);
  const accounts={async socketAccount(s){const id=/arenaQA=([ab])(?:;|$)/.exec(s.request.headers.cookie||'')?.[1];if(!id)throw Error('unauthorized');return {id,username:id==='a'?'Uzun oyuncu ismi masaüstü':'Mobil oyuncu',onboarded:true}},sessionToken:r=>r.get('cookie')};
@@ -15,6 +16,34 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(90000);p.on('requestfailed',r=>console.error(r.url().slice(0,140),r.failure()));p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
+  // Guaranteed shop case, independent of the random dice in the live match.
+  // Use the real economy ledger and UI, including all ten actual catalog items.
+  {
+   const seats=[{slot:0,node:1},{slot:1,node:1}],race=require('../arena-world-crown').createRace(seats,5,(lo,hi)=>lo,60,{branching:true});
+   seats[0].node=5;race.arrive(seats[0],[4,5]);const economy=race.snapshot();assert.equal(economy.offer.shop,true);
+   fs.mkdirSync('arena-world-live-qa',{recursive:true});
+   const fixture=await browser.newPage({viewport:{width:1100,height:760}});fixture.on('pageerror',e=>errors.push(e.message));
+   try{
+    await fixture.goto(base+'/merchant-qa');
+    await fixture.evaluate(async economy=>{
+     const {crownUI}=await import('/party-lab/crown-ui.mjs'),{crownNodes}=await import('/party-lab/crown-routes.mjs');
+     const now=performance.now(),state={id:'merchant-qa',matchId:'merchant-qa',connected:true,you:0,activeSlot:0,turn:1,round:1,maxRounds:5,phase:'property-action',serverTime:1000,received:now,offlineDeadline:61000,players:[{slot:0,name:'QA',node:5},{slot:1,name:'QA 2',node:1}],economy};
+     window.shopRequests=[];window.merchantUI=crownUI({host:document.getElementById('economy-panel'),shopHost:document.getElementById('crown-shop'),nodes:crownNodes,focus(){},send(action,extra,done){window.shopRequests.push({action,...extra});done({ok:true});}});
+     window.merchantUI.update(state);window.merchantUI.frame(now);
+    },economy);
+    const shop=fixture.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
+    await shop.waitFor({state:'visible'});assert.equal(await strip.count(),10);
+    for(const viewport of [{width:1100,height:760},{width:390,height:844},{width:320,height:568}]){
+     await fixture.setViewportSize(viewport);
+     for(let i=0;i<10;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
+     await strip.nth(3).click();const box=await shop.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Merchant outside viewport');
+     await fixture.screenshot({path:'arena-world-live-qa/merchant-fixture-'+viewport.width+'.png'});
+    }
+    await shop.locator('.kp-shop-buy').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'shop',item:3});
+    await shop.locator('#eco-finish').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'finish'});
+    console.log('Merchant guaranteed fixture: ten cards, 3 viewport sizes, selection, purchase and finish verified.');
+   }finally{await fixture.close();}
+  }
   const a=await open('a',false),b=await open('b',true);
   async function fits(p,ids){
    // A viewport resize and entrance animation can take several frames. Require stable final bounds.
