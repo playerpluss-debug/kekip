@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Hedef Boyu / Ölçüm Atölyesi · 15 Aralık 2026
+
+- [x] Hedef Boyu: mavi-gri atölye zemini, pirinç detaylar, taşıyıcı kirişler ve ölçüm atölyesi çevresi; tek instanced mimari grup. Ekran ve sekiz istasyon koordinatları korunur; dekor soru hakkında ipucu vermez.
+- [x] Dört seçenek 3D ekran üzerinde raycast ile seçilebilir. UV eşlemesi mevcut 600×336 mantıksal tuvaldeki 450×63 seçenek satırlarının aynısını kullanır; boşluk, başlık ve ekran kenarları geçerli seçim değildir. Görsel yüklenmeden dünya seçimi yapılmaz. Klavye ve yardımcı dokunmatik seçenekler korunur. Hedef ve seçeneklerin 1.5× çizim ölçeği, 2 sn inceleme ve 5 sn karar, üç tur ve sunucu otoritesi değişmez.
+- [x] Hedef Boyu bilgi alanı sadeleştirildi. Mobilde büyük sayaç açıkken Renk Farkı ve Hedef Boyu yardımcı kontrollerinin ekranın altına sabitlenmesi düzenlendi. Görsel sonuç ekranları ve erişilebilir alternatifler korunuyor.
+- [x] UV satır eşlemesi, satır boşlukları ve geçersiz tıklamalar için regresyon testi eklendi. `v72`; giriş commit'i `d0ab85e`, test `ef2c871`. İlk üç mini oyunun yeni tasarım kodları hazır; henüz yeni toplu doğrulama ve görsel kabul yapılmadı. Önceki 871/871 doğrulaması bu değişiklikleri içermez.
+- [ ] Sırada Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı, Buz Pistinde İtişme. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Renk Farkı / Prizma Galerisi · 15 Aralık 2026
 
 - [x] Önceki `078f11c` HUD, mağaza ve hazırlık adayının [birleşik doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122) iki işte de başarılı: 871/871 Node, sıfır hata/atlama, sekiz salon ve final masaüstü/mobil, iki istemci lobi/tahta/kavşak/hazırlık. [Görüntüler](https://github.com/playerpluss-debug/kekip/actions/runs/49544989122/artifacts/16881677464); yeni salon tasarımlarını içermez.
