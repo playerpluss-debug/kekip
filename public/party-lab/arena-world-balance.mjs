@@ -13,18 +13,25 @@ export function balanceEdgeRisk(angle,downhillX,downhillZ){
  const dot=(Math.sin(angle)*downhillX+Math.cos(angle)*downhillZ)/tilt;
  return Math.max(0,dot)*Math.min(1,(tilt-.045)/.40);
 }
+// Full-disk framing with room for edge controls; retain world-aligned movement axes.
+export function balanceCameraFrame(aspect){
+ const a=Number.isFinite(aspect)?Math.max(.35,Math.min(3,aspect)):1.6;
+ const mobile=a<.85,fov=mobile?50:42;
+ const distance=Math.max(19.5,8.65/Math.tan(fov*Math.PI/360)/Math.min(1,a));
+ return {mobile,fov,distance};
+}
 export function createBalanceHall(T,{host,input,getPawn,getActor}){
- let animateSet;const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#20152f',.026);
+ let animateSet;const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#261f45');scene.fog=new T.FogExp2('#261f45',.022);
  const camera=new T.PerspectiveCamera(42,1,.1,120),size=new T.Vector2(),disk=new T.Group(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),target=new T.Quaternion();scene.add(disk);
- scene.add(new T.HemisphereLight(0xe6d6ff,0x392048,2.1));const sun=new T.DirectionalLight(0xffdfab,2.7);sun.position.set(-7,15,10);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xf3e6de,0x332844,1.85));const sun=new T.DirectionalLight(0xffcf91,2.9);sun.position.set(-7,15,10);scene.add(sun);
  const geo=[],mats=[],R=7.2,make=(g,c,opt={})=>{const m=new T.MeshStandardMaterial({color:c,roughness:.55,metalness:.14,...opt});geo.push(g);mats.push(m);return new T.Mesh(g,m)};
  const cylinder=(parent,rt,rb,h,color,y,opts)=>{const m=make(new T.CylinderGeometry(rt,rb,h,80),color,opts);m.position.y=y;parent.add(m);return m};
- cylinder(disk,R,6.82,.65,'#51386c',-.36);cylinder(disk,6.82,5.6,.44,'#38274f',-.86);cylinder(disk,R,R,.075,'#715b91',-.0375);
+ cylinder(disk,R,6.82,.65,'#554354',-.36);cylinder(disk,6.82,5.6,.44,'#332a41',-.86);cylinder(disk,R,R,.075,'#79717f',-.0375);
  function ring(parent,r,t,y,color,opt={}){const m=make(new T.TorusGeometry(r,t,8,96),color,opt);m.rotation.x=-Math.PI/2;m.position.y=y;parent.add(m);return m}
  const dangerRing=ring(disk,7.05,.032,.016,'#d3a078',{emissive:'#c07c37',emissiveIntensity:0});dangerRing.visible=false;
  const rim=ring(disk,R-.045,.048,-.015,'#d7b477',{metalness:.55});ring(disk,6.75,.028,.012,'#c5a0dc');ring(disk,2.05,.025,.014,'#dfbf81');ring(disk,.72,.025,.014,'#ddbf87');
  // Flat radial inlays, not physical obstacles.
- const inlay=make(new T.BoxGeometry(.035,.012,4.55),'#aa8abf');
+ const inlay=make(new T.BoxGeometry(.035,.012,4.55),'#c4ac8c');
  for(let i=0;i<12;i++){const a=i*Math.PI/6,m=inlay.clone();m.position.set(Math.sin(a)*4.38,.012,Math.cos(a)*4.38);m.rotation.y=a;disk.add(m)}
  // Continuous server-driven warning markers lie flush with the disk surface.
  const edgeGeo=new T.BoxGeometry(.34,.015,.16),edgeMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.7,metalness:.16});geo.push(edgeGeo);mats.push(edgeMat);
@@ -46,6 +53,31 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  const skidGeo=new T.PlaneGeometry(.065,.45),skidMat=new T.MeshBasicMaterial({color:'#e6cef6',transparent:true,opacity:.55,depthWrite:false});geo.push(skidGeo);mats.push(skidMat);
  const skids=Array.from({length:8},()=>{const g=new T.Group();disk.add(g);for(const x of [-.14,.14]){const m=new T.Mesh(skidGeo,skidMat);m.rotation.x=-Math.PI/2;m.position.set(x,.028,-.18);g.add(m)}g.visible=false;return g});
  const floor=make(new T.PlaneGeometry(80,80),'#30203f');floor.rotation.x=-Math.PI/2;floor.position.y=-13;scene.add(floor);
+ // The rotating mechanism is purely decorative and entirely below the
+ // playing surface. Shared instance groups avoid additional asset downloads.
+ const metalRows=[],trimRows=[];
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,x=Math.sin(a),z=Math.cos(a);
+  metalRows.push([x*6.55,-.56,z*6.55,.28,.34,.68,a]);
+  trimRows.push([x*6.92,-.25,z*6.92,.19,.13,.32,a]);
+ }
+ const mechanical=[];
+ const mount=(parent,rows,color,name)=>{
+  const shape=new T.BoxGeometry(),material=new T.MeshStandardMaterial({color,roughness:.5,metalness:.35}),batch=new T.InstancedMesh(shape,material,rows.length),o=new T.Object3D();
+  geo.push(shape);mats.push(material);batch.name=name;
+  rows.forEach(([x,y,z,w,h,d,ry],i)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);o.scale.set(w,h,d);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});
+  batch.computeBoundingSphere();parent.add(batch);mechanical.push(batch);return batch;
+ };
+ mount(disk,metalRows,'#493b52','Platform mechanical segments');mount(disk,trimRows,'#d4a971','Brass rim details');
+ const pillars=[];
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=Math.sin(a)*10.6,z=Math.cos(a)*10.6;
+  pillars.push([x,-5.2,z,.56,3.3,.72,a],[x,-3.48,z,.90,.22,.90,a]);
+ }
+ mount(scene,pillars,'#6b596c','Suspended machine supports');
+ ring(scene,5.9,.115,-2.35,'#766379',{metalness:.5});
+ ring(scene,5.9,.045,-2.12,'#cda87c',{metalness:.4});
+ ring(scene,8.95,.11,-3.1,'#574761',{metalness:.25});
  const fallPoint=new T.Vector3(),fitting=createHallAvatarFitting(T),borrowed=new Map(),poses=new Map(),keys=new Set();
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false;
@@ -101,12 +133,11 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
    poses.set(p.slot,{x,y,z,fallAt,fallOrigin});pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
    const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20;pawn.rotation.set(falling?(reduced?0:Math.min(.8,.20+fallAge*.65)):-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;skid.scale.set(1,1,.65+sliding*1.5);if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air});if(sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you){host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);host.dataset.fallSpace=falling?'world':'platform';}}
   }
-  renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:42;
-  // Fixed orientation keeps input axes aligned; portrait distance fits the full disk.
-  const distance=Math.max(20,8.9/Math.tan(camera.fov*Math.PI/360)/Math.min(1,aspect));
-  camera.position.set(0,distance*.87,distance*.64);camera.lookAt(0,-.25,0);if(mobile){camera.setViewOffset(size.x,size.y,0,Math.min(72,size.y*.075),size.x,size.y);}else if(size.x>=760){camera.setViewOffset(size.x,size.y,Math.min(100,size.x*.09),0,size.x,size.y);}else camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());renderer.render(scene,camera);return true;
+  renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),{mobile,fov,distance}=balanceCameraFrame(aspect);camera.aspect=aspect;camera.fov=fov;
+  // The new edge HUD leaves the whole arena available. No sideways camera shift.
+  camera.position.set(0,distance*.83,distance*.66);camera.lookAt(0,-.45,0);camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'balance'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
