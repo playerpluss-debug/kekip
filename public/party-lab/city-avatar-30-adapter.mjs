@@ -37,15 +37,18 @@ export function createCityAvatar30Adapter({height=108,depth=.28,modelHeight=1.75
   return {x:x*factor,y:y*factor};
  }
  function reset(){motion.cancelAction();motion.setMode('idle');motion.setGaitRate(0);target=yaw;previous={x:0,z:0};balance={pitch:0,roll:0};walkingPhase=0;walkingActive=false;runningPhase=0;runningActive=false;stationaryTurn=null;}
- function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null,intentYaw=null,idleTurn=false}={}){
+ function advance({dx=0,dy=0,dt=0,run=false,seated=false,facing=null,activity=null,intentYaw=null,idleTurn=false,movementIntent=null}={}){
   if(![dx,dy,dt].every(Number.isFinite)||dt<=0||dt>.1||Math.hypot(dx,dy/depth)>height*.75){reset();return null;}
   if(seated){if(!motion.seated||motion.action==='standing'){motion.cancelAction();motion.sit();}if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;}else if(motion.seated)motion.stand();
   if(!seated&&activity){if(Number.isFinite(facing))yaw=target=facing;dx=dy=0;if(activity==='fish'&&!motion.activity&&!motion.seated){if(motion.action)motion.cancelAction();motion.startActivity('cast');}else if(activity!=='fish'&&motion.activity)motion.stopActivity();}else if(motion.activity)motion.stopActivity();
+  // A released local control is authoritative for the visual gait. Network
+  // reconciliation and subpixel drift must not leave a foot in a walk sample.
+  if(movementIntent===false&&!seated&&!activity)dx=dy=0;
   const x=dx*modelHeight/height,z=dy/depth*modelHeight/height,distance=Math.hypot(x,z);
-  const speed=distance/dt,mode=distance>.00001?(run?'run':'walk'):'idle';
+  const speed=distance/dt,mode=distance>.00001&&speed>.015?(run?'run':'walk'):'idle';
   if(mode!=='idle')target=Math.atan2(x,z);
   else if(idleTurn&&!seated&&!activity&&!motion.action&&Number.isFinite(intentYaw))target=intentYaw;
-  const released=mode==='idle'&&!Number.isFinite(intentYaw)&&!seated&&!activity&&!motion.action;
+  const released=mode==='idle'&&(movementIntent===false||!Number.isFinite(intentYaw))&&!seated&&!activity&&!motion.action;
   if(released){target=yaw;stationaryTurn=null;}
   const errorBefore=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
   if(idleTurn&&mode==='idle'&&!released&&!seated&&!activity&&!motion.action){
