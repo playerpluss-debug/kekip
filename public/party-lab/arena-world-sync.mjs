@@ -4,10 +4,38 @@ import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadBoardActor} from './arena-world-actor.mjs?v=43';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
+
+// Visual-only choreography. The authoritative snapshot owns the result;
+// reconnects, repeated revisions and subsequent turns cannot replay a card.
+export function freshCardCue(previous,next,connected){
+ const p=previous?.economy,e=next?.economy,id=e?.itemCue;
+ if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
+    previous.activeSlot!==next.activeSlot||next.phase!=='await-roll'||next.opening||
+    !e?.race||!e.used||p?.used||!Number.isInteger(id)||id<0||id>9||
+    !Number.isInteger(e.serial)||p?.serial===e.serial)return null;
+ return {id,slot:next.activeSlot,target:Number.isInteger(e.itemTarget)?e.itemTarget:null,
+  blocked:typeof e.event==='string'&&e.event.includes('Kalkan saldırıyı durdurdu'),turn:next.turn,serial:e.serial};
+}
+export function cardReach(id,u,recipient=false,blocked=false){
+ if(!Number.isFinite(u)||u<=0||u>=1||!Number.isInteger(id)||id<0||id>9)return null;
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ const weight=smooth(u/.18)*smooth((1-u)/.25);
+ if(recipient){
+  if(u<.38)return null;
+  const w=smooth((u-.38)/.16)*smooth((1-u)/.25);
+  return {height:blocked?1.35:id===2?.85:id===3?1.65:1.05,distance:blocked?.32:.48,side:blocked?-.16:.24,weight:w};
+ }
+ const profiles=[[1.68,.58,.24],[1.38,.72,.08],[1.42,.83,.04],[1.52,.67,.08],[1.13,.34,-.18],
+  [1.15,.68,.12],[1.44,.38,.12],[1.65,.52,.28],[.55,.66,.18],[1.05,.48,.16]];
+ const [height,distance,side]=profiles[id];
+ return {height:height+.12*Math.sin(u*Math.PI),distance,side,weight};
+}
+
 export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
- const gestures=new Map();
+ const gestures=new Map();let cardCue=null;
+ const reachPoint=new T.Vector3();
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
@@ -47,6 +75,9 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   });
  }
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
+  const cue=freshCardCue(state,s,connected);
+  if(cue)cardCue={...cue,start:performance.now()};
+  else if(!connected||s.turn!==state?.turn||s.phase!=='await-roll'||s.opening)cardCue=null;
   const arrival=s.economy?.arrival;
   if(!connected||s.phase!=='property-action'||slide?.turn!==s.turn)slide=null;
   if(connected&&!reduceMotion&&arrival?.node===16&&arrival.to===18&&arrival.transport&&
@@ -77,7 +108,26 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=finalGesture(state,p.slot,now,finalStartedAt);heading=0}
- actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?5.4:0});poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}
+ let reach=null;
+ if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&state.phase==='await-roll'&&state.turn===cardCue.turn){
+  const recipient=p.slot===cardCue.target,casting=p.slot===cardCue.slot;
+  if(casting||recipient){
+   reach=cardReach(cardCue.id,(t-cardCue.start)/1200,recipient,cardCue.blocked);
+   if(reach){
+    gesture=null;
+    const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
+    if(other&&byId.has(other.node)){
+     const dest=byId.get(other.node);const dx=dest.x-point.x,dz=dest.z-point.z;
+     if(Math.hypot(dx,dz)>.3)heading=Math.atan2(dx,dz);
+    }
+   }
+  }
+ }
+ actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?5.4:0});
+ if(reach){
+  reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
+  actor.reach(reachPoint,reach.weight);
+ }poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}
   }
   if(m&&now<m.moveAt){const key=state.id+':'+m.turn;if(activeRoll!==key){if(activeRoll!==null){dice.reset();secondDie?.reset()}const n=byId.get(m.from);dice.start(m.value,new T.Vector3(n.x+Math.cos(n.yaw)*1.45,.44+((n.y??.34)-.34),n.z-Math.sin(n.yaw)*1.45));if(m.faces?.length===2){
     secondDie??=createBoardDice(T,scene);
@@ -174,7 +224,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;
+  connected=stats.connected=false;cardCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);
