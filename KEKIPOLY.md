@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Şans Butonları / Şans Kasası · 15 Aralık 2026
+
+- [x] Şans Kasası: mürdüm/bordo taş zemin, pirinç detaylı beş eş sütun, yan galeriler, kasalı arka duvar ve taşıyıcı mimari. Tek instanced çevre grubu. Seçim öncesi sütunlar aynı geometri ve malzemededir; gizli tuzak bilgisi görsel katmana aktarılmaz.
+- [x] Yakındaki kullanılabilir sütunun tepesine doğrudan 3D tıklama/dokunma; yalnız sunucunun mevcut mesafe ve sıra kurallarına uygun en yakın sütun kabul edilir. Farklı veya uzaktaki sütuna tıklama başka bir sütunu tetiklemez. WASD, joystick, E ve mevcut BAS kontrolü korunur.
+- [x] Sonuç açıklandıktan sonra 18 parçalık yeniden kullanılan efekt havuzu; güvenli seçimde yeşil, tuzakta sıcak kırmızı/turuncu parçacıklar, mevcut el uzatma ve iki kollu tepki animasyonlarıyla birlikte. Düşük hareket tercihinde yeni parçacıklar kapalı. Tekrar bağlantıda eski olaylar yeniden oynatılmaz.
+- [x] Küçük durum HUD'u, daha belirgin seçim sonucu, mobil alt kontrol yerleşimi ve önceki ortak 30 sn animasyonlu sayaç korunur. Yeni mesafe/eşleşme ve efekt zaman sınırı regresyon testleri eklendi.
+- [x] `v74`, giriş commit'i `647ac08`, test `703acaa`. İlk beş mini oyunun yeni tasarım kodları hazır; yeni toplu doğrulama ve insan gözüyle görsel kabul henüz yapılmadı.
+- [ ] Sırada Cam Geçit, Denge Savaşı, Buz Pistinde İtişme; sonra ışık/ses/atmosfer ve nihai doğrulama. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Tam Zamanında / Zaman Odası · 15 Aralık 2026
 
 - [x] Tam Zamanında: sıcak bronz ve koyu taş paleti, ağır kaideler, statik aydınlatma detayları ve taşıyıcı mimari. Tek instanced mimari grup, mevcut sekiz istasyon ve ekran geometrisi korunur.
