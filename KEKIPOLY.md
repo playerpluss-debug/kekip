@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 7 — Teknik kabul tamamlandı · 15 Aralık 2026
+
+- [x] [889/889 tam test ve Chromium birleşik kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847); [7 ayrıntılı mini oyun ve canlı tahta](https://github.com/playerpluss-debug/kekip/actions/runs/49553054675); [Renk Farkı 10 soru/iki istemci/ödül dönüşü](https://github.com/playerpluss-debug/kekip/actions/runs/49554512737). Sekiz mini oyunun ayrıntılı senaryoları başarılı. `00bcd9b` üretim adayı sonrasında yalnız test, dokümantasyon ve CDN doğrulama iş akışı değişti.
+- [x] [Sabit CDN tarayıcı kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49555772484) başarılı: 1402 manifest girdisi, 33986 bayt örnek WebP ve 19260448 bayt Gölge GLB; SHA-256, CORS, immutable önbellek, görsel decode/canvas piksel erişimi, 19 mesh/10 skinned mesh/498588 üçgen ve iki kamera karesi. GLB materyallerinde texture sayısı 0; test tüm karakter kombinlerini, Gece modelini veya canlı Render yönlendirmesini doğrulamaz. CDN sürümü `5c08d287` korundu, yeni medya yok.
+- [x] Render servis durumu salt okunur kontrol edildi: Free, main, autoDeploy=no/off, canlı eski commit `68b58d6`. Render deploy veya ortam değişkeni değişikliği yapılmadı.
+- [ ] Kullanıcı kabulü: gerçek cihazlarda 2–8 arkadaşla oynanış, görsel kalite, gerçek kombin/karakterler ve CDN yönlendirme doğrulaması. Mobil salonlarda boş alanlar var; Pummel Party kalite eşdeğerliği henüz kabul edilmiş değil. Mevcut aday manuel deneme yayınına teknik olarak hazır; yayın kararı yalnız kullanıcıda. CDN bayrakları kullanıcı onayı olmadan değiştirilmeyecek.
+
+
 ## KEKIPOLY 3.1 · Aşama 7 — Sekiz oyun doğrulandı; CDN kapısı · 15 Aralık 2026
 
 - [x] [Birleşik aday](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847): 889/889 otomatik test; sekiz salon masaüstü/mobil ilk kare, final podyumu, canlı iki cihazlı lobi/tahta/HUD başarılı.
