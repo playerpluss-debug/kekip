@@ -23,6 +23,13 @@ export function forkCameraBounds(points,aspect=1.6,fov=39){
  const narrow=Math.atan(Math.tan(half)*Math.min(1,a));
  return {x,y,z,radius,distance:Math.max(15,radius/Math.sin(Math.atan(Math.tan(narrow)*.78)))};
 }
+// Keep the entire pair of touch targets inside even very narrow viewports.
+export function routeDockLayout(width){
+ const w=Number.isFinite(width)?Math.max(0,width):0;
+ const gap=8,margin=8;
+ const buttonWidth=Math.max(0,Math.min(164,Math.max(132,w*.37),(w-2*margin-gap)/2));
+ return {width:buttonWidth,offset:(buttonWidth+gap)/2};
+}
 export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBetweenStops,send}){
  const byId=new Map(nodes.map(n=>[n.id,n])),root=new T.Group();root.visible=false;scene.add(root);
  const overlay=document.createElement('div');overlay.className='kp-route-world';overlay.hidden=true;document.body.append(overlay);
@@ -65,13 +72,15 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   send('fork',{fast:i===1},r=>{if(ticket!==attempt||key!==prior)return;if(!r?.ok){busy=false;for(const l of lanes)l.button.disabled=false;}});
  }
  lanes.forEach((l,i)=>{l.button.onclick=()=>choose(i)});
- function pointerdown(e){if(active&&e.isPrimary!==false&&e.button===0)down={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ function pointerdown(e){if(!active)return;if(e.isPrimary===false||e.button!==0){down=null;return}down={id:e.pointerId,x:e.clientX,y:e.clientY};}
+ function pointermove(e){if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down=null;}
+ function pointercancel(){down=null;}
  function pointerup(e){const d=down;down=null;if(!active||!d||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
   const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(mouse,camera);
   const hit=ray.intersectObjects(lanes.flatMap(l=>l.hit),false)[0];if(hit)choose(hit.object.userData.lane);
  }
  function keyboard(e){if(!active||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;const i=e.code==='Digit1'||e.code==='Numpad1'?0:e.code==='Digit2'||e.code==='Numpad2'?1:null;if(i!==null){e.preventDefault();choose(i)}}
- canvas.addEventListener('pointerdown',pointerdown);canvas.addEventListener('pointerup',pointerup);window.addEventListener('keydown',keyboard);
+ canvas.addEventListener('pointerdown',pointerdown);canvas.addEventListener('pointermove',pointermove);canvas.addEventListener('pointerup',pointerup);canvas.addEventListener('pointercancel',pointercancel);canvas.addEventListener('lostpointercapture',pointercancel);window.addEventListener('blur',pointercancel);window.addEventListener('keydown',keyboard);
  function frame(includeCrown=true){
   if(!from)return;withCrown=includeCrown;lastAspect=camera.aspect;
   const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:routePoints,camera.aspect,camera.fov);if(!fit)return;
@@ -111,7 +120,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);l.endTag.textContent='VARIŞ '+finish.id;l.label.textContent=i?'2 · Yan yol':'1 · Ana yol';
    const player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
    l.detail.textContent=['Durak '+finish.id,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
-   const c=info.lanes[i];l.crown.textContent=c?c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç yol üzerinde':'♛ '+c.steps+' adım':'';
+   const c=info.lanes[i];l.crown.textContent=c?c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'♛ '+c.steps+' adım':'';
   }
   frame(true);return true;
  }
@@ -123,12 +132,12 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   if(Math.abs(lastAspect-camera.aspect)>.02)frame(withCrown);
   timer.textContent=Math.ceil((f.until-now)/1000)+' sn · Seçmezsen ana yol';
   const r=canvas.getBoundingClientRect(),spot=v=>{project.copy(v).project(camera);return {x:r.left+(project.x+1)*r.width/2,y:r.top+(1-project.y)*r.height/2,visible:project.z>=-1&&project.z<=1&&Math.abs(project.x)<.94&&Math.abs(project.y)<.87}};
-  const spots=lanes.map(l=>spot(l.anchor)),width=Math.min(164,Math.max(132,r.width*.37)),gap=width+10;
+  const spots=lanes.map(l=>spot(l.anchor)),layout=routeDockLayout(r.width),width=layout.width,gap=width+10;
   // Labels become a compact bottom dock if the player pans away or overlaps them.
   const dock=spots.some(p=>!p.visible||p.y<r.top+(r.width<650?211:145)||p.y>r.bottom-86||p.x<r.left+width/2||p.x>r.right-width/2)||Math.abs(spots[0].x-spots[1].x)<gap&&Math.abs(spots[0].y-spots[1].y)<78;
   overlay.dataset.docked=String(dock);
-  for(let i=0;i<2;i++){const l=lanes[i],p=spots[i];l.button.style.width=width+'px';l.button.style.left=(dock?r.left+r.width/2+(i?1:-1)*(width+8)/2:p.x)+'px';l.button.style.top=(dock?r.bottom-65:p.y-20)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
+  for(let i=0;i<2;i++){const l=lanes[i],p=spots[i];l.button.style.width=width+'px';l.button.style.left=(dock?r.left+r.width/2+(i?1:-1)*layout.offset:p.x)+'px';l.button.style.top=(dock?r.bottom-65:p.y-20)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
   for(const tag of crownTags){const p=spot(tag.anchor);tag.el.hidden=tag.node===null||!p.visible||p.y<r.top+95;tag.el.style.left=p.x+'px';tag.el.style.top=p.y+'px';}
  }
- return {update,hide,get active(){return !!active},frame,dispose(){hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointerup',pointerup);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
+ return {update,hide,get active(){return !!active},frame,dispose(){hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
 }
