@@ -1,6 +1,10 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const os=require('node:os');
+const crypto=require('node:crypto');
 const {createCdnMiddleware,selfContainedGlb}=require('../cdn-media-pilot');
 function glb(json){
  const payload=Buffer.from(JSON.stringify(json));
@@ -14,10 +18,26 @@ test('self-contained and external GLB checks',()=>{
  assert.equal(selfContainedGlb(glb({images:[{uri:'external.png'}]})),false);
  assert.equal(selfContainedGlb(Buffer.alloc(12)),false);
 });
-test('default disabled, unknown paths and missing files pass through',async()=>{
- for(const [enabled,req] of [[false,{method:'GET',path:'/party-lab/Golge_GUNCEL_ORTAK_CORE.glb'}],[true,{method:'GET',path:'/api/account'}],[true,{method:'POST',path:'/party-lab/Golge_GUNCEL_ORTAK_CORE.glb'}],[true,{method:'GET',path:'/party-lab/Golge_GUNCEL_ORTAK_CORE.glb'}]]){
-   let passed=0;
-   await createCdnMiddleware('/nonexistent-cdn-pilot-test',enabled)(req,{},()=>{passed++});
-   assert.equal(passed,1);
- }
+test('redirect only verified, opted-in CORS assets',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'kekip-cdn-'));
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const bytes=Buffer.from('sample');
+ const hash=crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ await fs.writeFile(path.join(root,'image.png'),bytes);
+ const manifest={origin:'https://example.invalid',files:{'/image.png':[hash,bytes.length]}};
+ const req={method:'GET',path:'/image.png',headers:{'sec-fetch-mode':'cors','sec-fetch-dest':'image'}};
+ const invoke=async(m,r=req)=>{
+  let result='next';
+  await m(r,{set(){},redirect(status,url){result=[status,url];}},()=>{});
+  return result;
+ };
+ const enabled=createCdnMiddleware(root,true,true,manifest);
+ assert.equal(await invoke(createCdnMiddleware(root,false,true,manifest)),'next');
+ assert.equal(await invoke(createCdnMiddleware(root,true,false,manifest)),'next');
+ assert.equal(await invoke(enabled,{...req,headers:{'sec-fetch-mode':'no-cors','sec-fetch-dest':'image'}}),'next');
+ assert.equal(await invoke(enabled,{...req,headers:{...req.headers,range:'bytes=0-1'}}),'next');
+ assert.equal(await invoke(enabled,{...req,path:'/api/account'}),'next');
+ assert.deepEqual(await invoke(enabled),[302,'https://example.invalid/image.png']);
+ await fs.writeFile(path.join(root,'image.png'),'change');
+ assert.equal(await invoke(createCdnMiddleware(root,true,true,manifest)),'next');
 });

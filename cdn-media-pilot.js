@@ -1,50 +1,67 @@
 'use strict';
-// Pilot: only byte-identical, self-contained public GLB models from the
-// confirmed Pages deployment. Default off. No API/session/socket changes.
+// Opt-in public media only; pinned Pages deployment, exact Git blob equality.
+// Do not redirect no-cors images (canvas/WebGL taint), ranges, or credentials.
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const origin='https://9165ccad.kekip-assets.pages.dev';
-const models=Object.freeze({
- '/party-lab/Golge_GUNCEL_ORTAK_CORE.glb':['5766e295e3cc25ceb733df85ac7ad3ad574aa7ed',19260448],
- '/party-lab/gece/Gece_FaceCore_332.glb':['372ebfa2fac7cec6220c3369042d40f632cf8998',13509736],
- '/party-lab/gece/Gece_Natural_50.glb':['762527951aa4bce3c65d88d13fb447efddeba3c5',13509692],
- '/party-lab/gece/Gece_V73_Uzak.glb':['11f59e32295cdd7e7d385d12d4161854c9a4bdab',9199576]
-});
-function selfContainedGlb(data){
- if(data.length<20||data.readUInt32LE(0)!==0x46546c67||data.readUInt32LE(4)!==2||data.readUInt32LE(8)!==data.length||data.readUInt32LE(16)!==0x4e4f534a)return false;
- const jsonLength=data.readUInt32LE(12);
- if(jsonLength>data.length-20||jsonLength>4*1024*1024)return false;
- const json=JSON.parse(data.subarray(20,20+jsonLength).toString('utf8'));
- return [...(json.buffers||[]),...(json.images||[])].every(item=>item.uri===undefined||(typeof item.uri==='string'&&item.uri.startsWith('data:')));
+const snapshot=require('./cdn-media-manifest.json');
+function selfContainedGlb(data,total=data.length){
+ try{
+  if(data.length<20||data.readUInt32LE(0)!==0x46546c67||data.readUInt32LE(4)!==2||data.readUInt32LE(8)!==total||data.readUInt32LE(16)!==0x4e4f534a)return false;
+  const len=data.readUInt32LE(12);
+  if(len>data.length-20||len>4*1024*1024)return false;
+  const json=JSON.parse(data.subarray(20,20+len).toString('utf8'));
+  return [...(json.buffers||[]),...(json.images||[])].every(item=>item.uri===undefined||(typeof item.uri==='string'&&item.uri.startsWith('data:')));
+ }catch{return false;}
 }
-function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'){
+async function verifyFile(file,expected,size,glb){
+ const hash=crypto.createHash('sha1').update('blob '+size+'\0');
+ let actual=0;
+ for await(const chunk of fs.createReadStream(file)){
+  actual+=chunk.length;if(actual>size)return false;hash.update(chunk);
+ }
+ if(actual!==size||hash.digest('hex')!==expected)return false;
+ if(!glb)return true;
+ const handle=await fs.promises.open(file,'r');
+ try{
+  const head=Buffer.alloc(20);
+  if((await handle.read(head,0,20,0)).bytesRead!==20)return false;
+  const length=head.readUInt32LE(12);
+  if(length>4*1024*1024||length>size-20)return false;
+  const json=Buffer.alloc(20+length);head.copy(json);
+  if((await handle.read(json,20,length,20)).bytesRead!==length)return false;
+  return selfContainedGlb(json,size);
+ }finally{await handle.close();}
+}
+function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true',imageEnabled=process.env.KEKIP_CDN_IMAGES==='true',manifest=snapshot){
  const checks=new Map();
+ let active=0;
  async function eligible(p){
-   const [expected,size]=models[p];
+   const [expected,size]=manifest.files[p];
    const file=path.join(root,p.slice(1));
    const stat=await fs.promises.stat(file);
    if(!stat.isFile()||stat.size!==size)return false;
-   const key=stat.size+':'+stat.mtimeMs;
+   const key=stat.size+':'+stat.mtimeMs+':'+stat.ctimeMs;
    const prev=checks.get(p);
    if(prev?.key===key)return prev.promise;
-   const promise=(async()=>{
-     const bytes=await fs.promises.readFile(file);
-     if(bytes.length!==size)return false;
-     const hash=crypto.createHash('sha1').update('blob '+size+'\0').update(bytes).digest('hex');
-     return hash===expected&&selfContainedGlb(bytes);
-   })().catch(()=>false);
+   // Do not queue or overwhelm the free server during a cold loading burst.
+   // Unverified requests keep using the ordinary static handler.
+   if(active>=4)return false;
+   active++;
+   const promise=verifyFile(file,expected,size,p.endsWith('.glb')).catch(()=>false).finally(()=>active--);
    checks.set(p,{key,promise});
    return promise;
  }
  return async function cdnPilot(req,res,next){
-   if(!enabled||!['GET','HEAD'].includes(req.method)||!Object.hasOwn(models,req.path))return next();
+   const p=req.path,headers=req.headers||{};
+   if(!enabled||!['GET','HEAD'].includes(req.method)||!Object.hasOwn(manifest.files,p))return next();
+   if(!p.endsWith('.glb')&&!imageEnabled)return next();
+   if(headers['sec-fetch-mode']!=='cors'||headers.range||headers['if-range']||headers.authorization)return next();
+   if(!['empty','image'].includes(headers['sec-fetch-dest']))return next();
    try{
-     if(!await eligible(req.path))return next();
-     // Never cache the redirect; rollback remains possible. The actual bytes
-     // use a fixed Pages deployment URL, not the mutable production alias.
+     if(!await eligible(p))return next();
      res.set('Cache-Control','no-store');
-     return res.redirect(302,origin+req.path);
+     return res.redirect(302,manifest.origin+p);
    }catch{return next();}
  };
 }
