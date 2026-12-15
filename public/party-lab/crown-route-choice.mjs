@@ -21,7 +21,7 @@ export function forkCameraBounds(points,aspect=1.6,fov=39){
  const y=.8,radius=Math.max(3.5,...valid.map(p=>Math.hypot(p.x-x,p.z-z,(p.y??.34)-y)))+2.4;
  const a=Math.max(.35,Math.min(3,Number.isFinite(aspect)?aspect:1.6)),half=Math.max(25,Math.min(70,fov))*Math.PI/360;
  const narrow=Math.atan(Math.tan(half)*Math.min(1,a));
- return {x,y,z,distance:Math.max(15,radius/Math.sin(Math.atan(Math.tan(narrow)*.78)))};
+ return {x,y,z,radius,distance:Math.max(15,radius/Math.sin(Math.atan(Math.tan(narrow)*.78)))};
 }
 export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBetweenStops,send}){
  const byId=new Map(nodes.map(n=>[n.id,n])),root=new T.Group();root.visible=false;scene.add(root);
@@ -42,7 +42,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   const group=new T.Group();root.add(group);
   const mat=new T.MeshBasicMaterial({color:p.base,transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide});
   const glow=new T.MeshBasicMaterial({color:p.base,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide});
-  const core=new T.MeshBasicMaterial({color:p.light,depthWrite:false});
+  const core=new T.MeshBasicMaterial({color:p.light,depthWrite:false,side:T.DoubleSide});
   const arrowMat=new T.MeshStandardMaterial({color:p.light,emissive:p.base,emissiveIntensity:.7,metalness:.35,roughness:.3});
   const hitMat=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
   const button=el('button','kp-route-marker '+(i?'side':'main'),overlay);button.type='button';button.setAttribute('aria-label',i?'Yan yolu seç':'Ana yolu seç');
@@ -56,7 +56,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  let key=null,busy=false,attempt=0,active=null,saved=null,down=null,from=null,routePoints=[],crownPoints=[],direction={x:0,z:1},lastAspect=0,withCrown=true;
  function clearLane(l){for(const g of l.owned)g.dispose();l.owned=[];l.group.clear();l.hit=[];l.arrows=[];}
  function hide(){
-  if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
+  if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.maxDistance=saved.maxDistance;camera.far=saved.far;camera.updateProjectionMatrix();controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
   overlay.hidden=true;root.visible=false;document.body.classList.remove('kp-route-active');
  }
  function choose(i){
@@ -75,6 +75,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  function frame(includeCrown=true){
   if(!from)return;withCrown=includeCrown;lastAspect=camera.aspect;
   const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:routePoints,camera.aspect,camera.fov);if(!fit)return;
+  controls.maxDistance=Math.max(saved?.maxDistance??260,fit.distance*1.08);camera.far=Math.max(saved?.far??400,controls.maxDistance+fit.radius+30);camera.updateProjectionMatrix();
   controls.target.set(fit.x,fit.y,fit.z);camera.position.set(fit.x-direction.x*fit.distance*.43,fit.y+fit.distance*.903,fit.z-direction.z*fit.distance*.43);
   camera.lookAt(controls.target);controls.update();camera.updateMatrixWorld();
   crownButton.setAttribute('aria-pressed',String(includeCrown));routeButton.setAttribute('aria-pressed',String(!includeCrown));
@@ -88,7 +89,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  function setup(f,s){
   from=byId.get(f.node);const first=[byId.get(f.paths.main[0]),byId.get(f.paths.side[0])];
   if(!from||first.some(n=>!n))return false;
-  saved={enabled:controls.enabled,target:controls.target.clone(),eye:camera.position.clone()};controls.enabled=true;controls.kpRouteActive=true;
+  saved={enabled:controls.enabled,maxDistance:controls.maxDistance,far:camera.far,target:controls.target.clone(),eye:camera.position.clone()};controls.enabled=true;controls.kpRouteActive=true;
   const info=forkCrownInfo(f,s.economy.crowns);routePoints=[from,...[...new Set([...f.paths.main,...f.paths.side])].map(n=>byId.get(n)).filter(Boolean)];
   crownPoints=s.economy.crowns.map(n=>byId.get(n)).filter(Boolean);
   const dx=(first[0].x+first[1].x)/2-from.x,dz=(first[0].z+first[1].z)/2-from.z,len=Math.max(.01,Math.hypot(dx,dz));direction={x:dx/len,z:dz/len};
@@ -124,7 +125,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   const r=canvas.getBoundingClientRect(),spot=v=>{project.copy(v).project(camera);return {x:r.left+(project.x+1)*r.width/2,y:r.top+(1-project.y)*r.height/2,visible:project.z>=-1&&project.z<=1&&Math.abs(project.x)<.94&&Math.abs(project.y)<.87}};
   const spots=lanes.map(l=>spot(l.anchor)),width=Math.min(164,Math.max(132,r.width*.37)),gap=width+10;
   // Labels become a compact bottom dock if the player pans away or overlaps them.
-  const dock=spots.some(p=>!p.visible||p.y<r.top+145||p.y>r.bottom-86||p.x<r.left+width/2||p.x>r.right-width/2)||Math.abs(spots[0].x-spots[1].x)<gap&&Math.abs(spots[0].y-spots[1].y)<78;
+  const dock=spots.some(p=>!p.visible||p.y<r.top+(r.width<650?211:145)||p.y>r.bottom-86||p.x<r.left+width/2||p.x>r.right-width/2)||Math.abs(spots[0].x-spots[1].x)<gap&&Math.abs(spots[0].y-spots[1].y)<78;
   overlay.dataset.docked=String(dock);
   for(let i=0;i<2;i++){const l=lanes[i],p=spots[i];l.button.style.width=width+'px';l.button.style.left=(dock?r.left+r.width/2+(i?1:-1)*(width+8)/2:p.x)+'px';l.button.style.top=(dock?r.bottom-65:p.y-20)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
   for(const tag of crownTags){const p=spot(tag.anchor);tag.el.hidden=tag.node===null||!p.visible||p.y<r.top+95;tag.el.style.left=p.x+'px';tag.el.style.top=p.y+'px';}
