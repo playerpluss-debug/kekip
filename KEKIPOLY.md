@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Zar ve taç koreografisi · 15 Aralık 2026
+
+- [x] Sunucunun mevcut zar zamanlamasıyla ilk 760 ms içinde Gece/Gölge için kısa hazırlık ve sağ kol bırakma hareketi; mevcut rig reach çözücüsü ve azaltılmış hareket desteği kullanılıyor. Zar fiziği, sonuç, oyuncu konumu ve süreler değişmedi.
+- [x] Taç kazanımı artık gerçek sunucu taç sayısı artışına ve yeni seri numarasına göre sahibine bağlanıyor. Yeniden bağlanmada eski ödül oynatılmıyor. Kısa cheer hareketi, başa göre konumlanan taç yükselmesi, hedef halkasının hafif animasyonu ve mevcut kamera/efektler korunuyor.
+- [x] Yeni iki saf yardımcı fonksiyonda 30 JS aritmetik ve olay senaryosu kontrol edildi. Modül önbellek sürümleri güncellendi. City, sunucu, ekonomi ve kayıtlı karakterler değiştirilmedi.
+- [ ] Tam proje testi ve gerçek tarayıcı/cihaz görüntüsü çalıştırılmadı. Zarın elle görsel teması, taç sahnesi, kamera, gerçek oyuncu rigleri ve performans kabulü açık. Önceki açık maddeler korunuyor.
+- [ ] Sonraki büyük çalışma: sekiz mini oyunun revizyonu; özellikle Cam Geçit, Denge Savaşı, Buz Pistinde İtişme. Render deploy yok.
+
+
 ## KEKIPOLY 3.0 · Kart ve karakter koreografileri · 15 Aralık 2026
 
 - [x] On avantaj kartının her biri için farklı sağ el/kol hedef yüksekliği, mesafesi, yönü ve yumuşak geçiş profili eklendi. Gece/Gölge ortak rigindeki mevcut reach çözücüsü kullanılıyor; hedefli üç kartta rakip de tepki veriyor. Azaltılmış hareket, yürüyüş, salon ve final animasyonları korunuyor.
