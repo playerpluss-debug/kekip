@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Expand second-round source cards into exact licensed audition recordings; never touch gameplay."""
-import hashlib, html, io, json, pathlib, re, subprocess, tempfile, urllib.parse, urllib.request, zipfile, concurrent.futures
+import hashlib, html, io, json, pathlib, re, subprocess, tempfile, urllib.parse, urllib.request, zipfile, concurrent.futures, shutil
+assert shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Required audio tools missing'
 from html.parser import HTMLParser
 root=pathlib.Path.cwd()
 cdn=root/'cdn-tree'
@@ -64,7 +65,9 @@ def get_members(row):
         k=re.sub(r'-(?:[0-9]+)?$','',stem(f[0])) if False else stem(f[0])
         unique.setdefault(k,f)
     caps={'M206':3,'M207':8,'M208':1,'M209':2,'M210':2,'H204':3,'D201':6,'A203':20,'U203':6,'U204':4}
-    return author,list(unique.values())[:caps[row['id']]]
+    selected=list(unique.values())[:caps[row['id']]]
+    print(row['id'],'source-listed candidates:',[x[0] for x in selected],flush=True)
+    return author,selected
 def prepare(row):
     records=[];errors=[]
     try:author,files=get_members(row)
@@ -90,7 +93,10 @@ def prepare(row):
                 else:target.write_bytes(data)
             records.append(dict(id=ident,parent=row['id'],category=row['category'],name=row['name']+' — '+name,author=author,license=row['license'],source=row['source'],download=url,archiveMember=member,sourceSha256=sourcehash,sha256=hashlib.sha256(data).hexdigest(),size=len(data),duration=duration,logicalPath='/party-lab/audio/'+target.name,description=row['description'],status='preview-only'))
             print(ident,'prepared',duration,flush=True)
-        except Exception as e:errors.append({'file':name,'reason':str(e)[:180]})
+        except Exception as e:
+            reason=str(e)[:300] or repr(e)
+            errors.append({'file':name,'reason':reason})
+            print(row['id'],name,'held:',reason,flush=True)
     return {'id':row['id'],'status':'prepared' if records else 'held','records':records,'errors':errors}
 pending=[x for x in cat['catalog'] if not x.get('audio') and x['id'] not in cat['lockedRound1']]
 assert len(pending)==10
@@ -101,8 +107,8 @@ for result in results:
         if rec['sourceSha256'] in seen:duplicates.append(rec['id']);continue
         seen.add(rec['sourceSha256']);records.append(rec)
     result['count']=sum(r['parent']==result['id'] for r in records)
-    print(result['id'],result['status'],result['count'],result.get('reason',''),flush=True)
+    print(result['id'],result['status'],result['count'],result.get('reason',''),json.dumps(result.get('errors',[]),ensure_ascii=False),flush=True)
 receipt=cdn/'docs/cozy-round2-source-expansion.json'
 receipt.write_text(json.dumps({'version':1,'status':'audition-only','gameplayEnabled':False,'parents':results,'records':records,'duplicates':duplicates},ensure_ascii=False,indent=2)+'\n')
 print('Expanded recordings',len(records),flush=True)
-assert records,'No new validated recordings'
+if not records:print('No newly validated recordings; report retained for diagnosis',flush=True)

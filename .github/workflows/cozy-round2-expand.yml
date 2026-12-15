@@ -1,4 +1,4 @@
-name: Expand remaining Cozy sound source cards
+name: Retry only unresolved Cozy sound sources with explicit audio prerequisites
 on:
   push:
     branches: [main]
@@ -28,13 +28,21 @@ jobs:
           ref: infra/cdn-assets
           path: cdn-tree
       - name: Extract only source-listed licensed candidates
-        run: python3 scripts/expand-cozy-round2.py
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          python3 scripts/expand-cozy-round2.py
       - name: Publish audition-only media and provenance
         working-directory: cdn-tree
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- public/party-lab/audio/cozy-round2-* docs/cozy-round2-source-expansion.json
+          git add -- docs/cozy-round2-source-expansion.json
+          if compgen -G 'public/party-lab/audio/cozy-round2-*' >/dev/null; then git add -- public/party-lab/audio/cozy-round2-*; fi
           if ! git diff --cached --quiet; then
             git commit -m "Stage source-expanded Cozy round two auditions"
             git push origin HEAD:refs/heads/infra/cdn-assets
