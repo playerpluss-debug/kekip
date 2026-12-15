@@ -33,13 +33,14 @@ export function crownUI({host,shopHost,send,nodes,focus}){
  host.classList.add('race');
  let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
  let guideVisible=false,guideContext=null,lastState=null;
- const hud=createLiveHud({decorate:decorateItem,send,focus,nodes,guide(visible){guideVisible=visible;if(lastState)update(lastState,true);}});
+ let hud=null;
+ function ensureHud(){return hud??=createLiveHud({decorate:decorateItem,send,focus,nodes,guide(visible){guideVisible=visible;if(lastState)update(lastState,true);}});}
  function hideShop(){if(shopHost){shopHost.hidden=true;shopHost.replaceChildren()}shopKey=null;shopGrid=shopClock=null}
  function update(s,force=false){
   const e=s.economy;lastState=s;
   const modern=!!e?.branching&&s.phase!=='finished',context=[s.matchId,s.turn,s.phase,s.you].join(':');
   if(guideContext!==context||!s.connected){guideVisible=false;guideContext=context;}
-  if(!modern||!s.connected||s.opening||s.phase==='minigame-pending')hud.hide();
+  if(!modern||!s.connected||s.opening||s.phase==='minigame-pending')hud?.hide();
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending'||(modern&&!s.connected);
   if(host.hidden){renderKey=null;forkPanel=rolling=clock=null;if(shopKey!==null||!shopHost?.hidden)hideShop();return;}
   const nextRender=economyRenderKey(s);
@@ -99,11 +100,11 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    }
   }
   if(modern){
-   hud.update(s,shopping,force);host.hidden=!guideVisible;
+   ensureHud().update(s,shopping,force);host.hidden=!guideVisible;
    if(!guideVisible)return;
    collapsed=false;host.dataset.collapsed='false';
   }
-  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{if(modern){guideVisible=false;hud.hide();}else collapsed=!collapsed;update(s,true)},!!(pendingFork||responding));
+  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{if(modern){guideVisible=false;hud?.hide();}else collapsed=!collapsed;update(s,true)},!!(pendingFork||responding));
   toggle.className='eco-collapse';if(modern)toggle.hidden=true;toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){
@@ -219,5 +220,5 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
    if(clock.textContent!==v)clock.textContent=v
   }
- },hideShop(){renderKey=null;hideShop();},dispose(){hud.dispose();hideShop();selectedTargets.clear();expanded.clear();host.replaceChildren()}}
+ },hideShop(){renderKey=null;hideShop();},dispose(){hud?.dispose();hideShop();selectedTargets.clear();expanded.clear();host.replaceChildren()}}
 }
