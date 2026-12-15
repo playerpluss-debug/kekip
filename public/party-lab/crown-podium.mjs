@@ -100,7 +100,7 @@ export function createFinalPodium(T,reduced){
  function part(parent,geometry,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
  const floor=part(scene,disk,floorMat,0,-.13,0,8,.26,6.5);
  const platforms=Array.from({length:8},()=>{
-  const group=new T.Group(),crown=new T.Group();scene.add(group);
+  const group=new T.Group(),crown=new T.Group();crown.name='Final champion crown';scene.add(group);
   const base=part(group,disk,velvet,0,-.5,0,.96,1,.96);
   const trim=part(group,ring,gold,0,-.035,0,.94,.94,.94);trim.rotation.x=Math.PI/2;
   group.add(crown);const band=part(crown,ring,gold,0,0,0,.34,.34,.34);band.rotation.x=Math.PI/2;
@@ -109,7 +109,7 @@ export function createFinalPodium(T,reduced){
  });
  const confetti=new T.InstancedMesh(flake,particleMat,64),dummy=new T.Object3D();
  for(let i=0;i<64;i++)confetti.setColorAt(i,new T.Color(['#ffdc91','#caa3f4','#f9f1dd'][i%3]));
- confetti.frustumCulled=false;scene.add(confetti);
+ confetti.name='Final confetti';confetti.frustumCulled=false;scene.add(confetti);
  let id=null,start=0;
  function render(renderer,network,t,match){
   const rows=match?.ranking?.slice(0,8);if(!rows?.length)return false;
@@ -134,7 +134,7 @@ export function createFinalPodium(T,reduced){
     group.position.set(p.x,p.y,p.z);base.position.y=-p.y/2;base.scale.y=p.y;trim.material=winner?gold:silver;
     const parent=pawn.parent,pos=pawn.position.clone(),rot=pawn.quaternion.clone(),visible=pawn.visible,label=pawn.userData.label,labelVisible=label?.visible;
     restore.push(()=>{group.remove(pawn);parent?.add(pawn);pawn.position.copy(pos);pawn.quaternion.copy(rot);pawn.visible=visible;if(label)label.visible=labelVisible});
-    group.add(pawn);pawn.visible=true;pawn.position.set(0,0,0);pawn.rotation.set(0,0,0);if(label)label.visible=true;
+    group.add(pawn);pawn.visible=true;pawn.position.set(0,0,0);pawn.rotation.set(0,0,0);if(label)label.visible=!winner;
     crown.visible=winner;crown.position.set(0,(label?.position.y??2.2)+.45+(reduced?0:Math.max(0,2-age)*.8),0);crown.rotation.y=reduced?0:age*.65;
    }
    if(!restore.length)return false;renderer.render(scene,camera);return true;
