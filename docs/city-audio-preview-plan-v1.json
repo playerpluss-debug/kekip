@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "status": "inactive-preview-proposal",
+  "mediaCommit": "bd249d9c0a9c78ff6c33b1084ea25cdd81baae43",
+  "assets": {
+    "M07": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m07.mp3",
+      "bus": "music",
+      "volume": 0.42,
+      "loop": true,
+      "sha256": "f92e840209eb8fad1b71b3b11973aa6ed47dcb012a3b6b5bdcfaddd17e975f48",
+      "author": "Gigawowski",
+      "source": "https://opengameart.org/content/menutown-music",
+      "license": "CC BY 4.0",
+      "duration": 18.494694,
+      "size": 296332
+    },
+    "M08": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m08.ogg",
+      "bus": "music",
+      "volume": 0.62,
+      "loop": true,
+      "sha256": "8a701a803f365c8fe1257b2e18276a7fa8b0d62a9af601f973d43ccf4e354705",
+      "author": "pebonius",
+      "source": "https://opengameart.org/content/calm-music-0",
+      "license": "CC0",
+      "duration": 117.202721,
+      "size": 1271470
+    },
+    "M10": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m10.ogg",
+      "bus": "music",
+      "volume": 0.58,
+      "loop": true,
+      "sha256": "2b9b9fc512c34d52b999ed1fd7e01f960f830f3defc5d2241f6e02f8be81ef77",
+      "author": "Kistol",
+      "source": "https://opengameart.org/content/forget-me-not",
+      "license": "CC0",
+      "duration": 124.1,
+      "size": 3341384
+    },
+    "M14": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m14.ogg",
+      "bus": "music",
+      "volume": 0.52,
+      "loop": true,
+      "sha256": "1546f1e6d7f42e380b9f608a41e640f98ed48a96f3df3bc704663f4c824f2e8d",
+      "author": "CleytonKauffman",
+      "source": "https://opengameart.org/content/exploration-theme",
+      "license": "CC0",
+      "duration": 134.4,
+      "size": 5438663
+    },
+    "M06": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m06.ogg",
+      "bus": "music",
+      "volume": 0.55,
+      "loop": true,
+      "sha256": "43289fcf8daa8d042a0a5f7078816fa3328ea647413dfabe51a81163e8991002",
+      "author": "OatCog",
+      "source": "https://opengameart.org/content/coffee-house-bump",
+      "license": "CC0",
+      "duration": 156,
+      "size": 3723580
+    },
+    "M23": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m23.ogg",
+      "bus": "music",
+      "volume": 0.55,
+      "loop": true,
+      "sha256": "694e109421e0a1d8fa88463659de00acb84a8a83dc9c899215bfd5da5dc9ae9e",
+      "author": "Brandon Morris / AntumDeluge",
+      "source": "https://opengameart.org/content/feel-good-island-loop",
+      "license": "CC0 veya OGA BY 3.0",
+      "duration": 51.690907,
+      "size": 356652
+    },
+    "M31": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/m31.ogg",
+      "bus": "music",
+      "volume": 0.52,
+      "loop": true,
+      "sha256": "da95a6c87759d0b82f6153970a19c345a30241f2705b798eaca93b0a40e209e8",
+      "author": "Fupi",
+      "source": "https://opengameart.org/content/empacotatron",
+      "license": "CC0",
+      "duration": 80,
+      "size": 1819852
+    },
+    "D05": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/d05.mp3",
+      "bus": "ambience",
+      "volume": 0.42,
+      "loop": true,
+      "sha256": "c6c04cce07cbdb11ec8732ca28035213a5bcbcb5d3638112b71d0ed90edeabec",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/forest-s0100.html",
+      "license": "CC0",
+      "duration": 54.408,
+      "size": 1307883
+    },
+    "D06": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/d06.mp3",
+      "bus": "ambience",
+      "volume": 0.3,
+      "loop": true,
+      "sha256": "26602b36e86219b4f5ccea96c84756d825bea6bdc5bc3009140c3aa6c23f2756",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/awakening-birds-s0222.html",
+      "license": "CC0",
+      "duration": 174.8898,
+      "size": 6997704
+    },
+    "D07": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/d07.mp3",
+      "bus": "ambience",
+      "volume": 0.3,
+      "loop": true,
+      "sha256": "aa98471a9f33755284d6456cd2a3b9425ae6efa57cb7a8df6bb1ff0597b0ddab",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/wake-birds-3-s0999.html",
+      "license": "CC0",
+      "duration": 245.3072,
+      "size": 9813248
+    },
+    "D18": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/d18.mp3",
+      "bus": "ambience",
+      "volume": 0.3,
+      "loop": true,
+      "sha256": "4f8bb77496d50e6fed74b46cbd77ce2cfa6aaad118ecd5090321341c730baf29",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/birds-at-night-s0315.html",
+      "license": "CC0",
+      "duration": 126.5926,
+      "size": 5063704
+    },
+    "D10": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/d10.mp3",
+      "bus": "ambience",
+      "volume": 0.24,
+      "loop": true,
+      "sha256": "153ec87a4b9889efa6c7fa3c9f7115d24a234f25d3178de0056d8cf7f30cd6c1",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/wind-in-tall-grass-s0908.html",
+      "license": "CC0",
+      "duration": 85.1552,
+      "size": 3407168
+    },
+    "B01": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/b01.mp3",
+      "bus": "effects",
+      "volume": 0.55,
+      "loop": false,
+      "sha256": "188da2726c7434316f9c5c9499ff747d8783c5440fbd75ca86299492b30471a9",
+      "author": "Joseph SARDIN",
+      "source": "https://bigsoundbank.com/splash-small-1-s1529.html",
+      "license": "CC0",
+      "duration": 2.664,
+      "size": 107748
+    },
+    "B07": {
+      "approved": false,
+      "userApproved": true,
+      "src": "/party-lab/audio/b07.mp3",
+      "bus": "effects",
+      "volume": 0.55,
+      "loop": false,
+      "sha256": "235a3f076d0492b62198040fb9132c9d719d029b1d283923977a84246eb4e3f7",
+      "author": "BigSoundBank / LaSonotheque",
+      "source": "https://bigsoundbank.com/splash-small-6-s1534.html",
+      "license": "CC0",
+      "duration": 1.296,
+      "size": 53028
+    }
+  },
+  "routes": {
+    "music.city.day": [
+      "M08"
+    ],
+    "music.city.golden": [
+      "M10"
+    ],
+    "music.city.night": [
+      "M14"
+    ],
+    "music.cafe": [
+      "M06"
+    ],
+    "music.fish-shop": [
+      "M23"
+    ],
+    "music.arcade": [
+      "M31"
+    ],
+    "music.forest.day": [
+      "M08"
+    ],
+    "music.forest.golden": [
+      "M10"
+    ],
+    "music.forest.night": [
+      "M14"
+    ],
+    "ambience.city.day": [
+      "D05"
+    ],
+    "ambience.city.golden": [
+      "D10"
+    ],
+    "ambience.city.night": [
+      "D18"
+    ],
+    "ambience.forest.day": [
+      "D05"
+    ],
+    "ambience.forest.golden": [
+      "D05"
+    ],
+    "ambience.forest.night": [
+      "D18"
+    ],
+    "fish.splash": [
+      "B01",
+      "B07"
+    ]
+  },
+  "releaseGates": [
+    "Verify current CDN bytes, CORS, deployment commit and immutable URL.",
+    "Real browser desktop and mobile playback including HTTP 200 full response behavior; test transitions, loops, volume and mute.",
+    "Confirm precise licensing choice for M23, provide author credits for M07 and M23.",
+    "No activation of cut excerpts until audition confirms individual step/takeoff/landing/reel classification."
+  ],
+  "notes": [
+    "Configuration is documentation only; all assets explicitly approved:false for runtime; no active route modifications.",
+    "Initial gain values are proposed, not measured loudness normalization. Adjust by listening.",
+    "M07 short loop and D06/D07 long bird recordings remain alternative options; no simultaneous preload.",
+    "D14 running stream recording is not appropriate for stationary pond. No invented sounds.",
+    "Use only a single music and ambience layer per scene; no Render fallback."
+  ]
+}
