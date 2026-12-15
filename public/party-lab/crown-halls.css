@@ -128,37 +128,37 @@
 
 /* Glass crossing: information at the top edge, movement controls at the
    lower corners. No permanent opaque sidebar over the bridge. */
-.live-arena.reflex-active :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])){
+.live-arena.reflex-active :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])){
  position:fixed;inset:0;transform:none;width:100%;max-width:none;max-height:none;height:100%;padding:0;gap:0;overflow:visible;
  background:transparent;border:0;border-radius:0;box-shadow:none;pointer-events:none;
 }
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .luck-heading{position:absolute;left:max(12px,env(safe-area-inset-left));top:12px;gap:8px}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .length-heading small{display:none}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) h2{font-size:18px;font-weight:950;letter-spacing:.06em;color:#d7efff;text-shadow:0 2px 6px #091637}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) :is(.glass-sound,.balance-sound){pointer-events:auto;background:#172942db;border-radius:20px}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-line{position:absolute;top:49px;left:12px}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-progress{font-size:14px;font-weight:850;color:#d9f2ff;text-shadow:0 2px 5px #0c1d31}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-status{position:absolute;left:50%;top:112px;transform:translateX(-50%);width:min(400px,90vw);text-align:center;color:#e1f2ff;text-shadow:0 2px 5px #0c1d31}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-roster{position:absolute;right:14px;top:49px;color:#d9f2ff;font-weight:800;text-shadow:0 2px 5px #0c1d31}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-controls{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:16px;right:16px;justify-content:space-between;pointer-events:none}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-stick{pointer-events:auto;background:#142c4399;border-color:#97d1ee80;box-shadow:0 3px 14px #07132775}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-actions{flex:0 0 auto;flex-direction:row;gap:7px;pointer-events:auto}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-actions button{width:70px;height:70px;min-height:70px;border-radius:50%;background:#294c68db;color:#e1f2ff;border:1px solid #b8e0f0;box-shadow:0 4px 0 #142b43}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-actions button.glass-run[aria-pressed=true]{background:#e2bc7d;color:#253449}
-.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-note{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#d9edff;text-shadow:0 2px 5px #091637}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .luck-heading{position:absolute;left:max(12px,env(safe-area-inset-left));top:12px;gap:8px}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .length-heading small{display:none}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) h2{font-size:18px;font-weight:950;letter-spacing:.06em;color:#d7efff;text-shadow:0 2px 6px #091637}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) :is(.glass-sound,.balance-sound,.ice-sound){pointer-events:auto;background:#172942db;border-radius:20px}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-line{position:absolute;top:49px;left:12px}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-progress{font-size:14px;font-weight:850;color:#d9f2ff;text-shadow:0 2px 5px #0c1d31}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-status{position:absolute;left:50%;top:112px;transform:translateX(-50%);width:min(400px,90vw);text-align:center;color:#e1f2ff;text-shadow:0 2px 5px #0c1d31}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-roster{position:absolute;right:14px;top:49px;color:#d9f2ff;font-weight:800;text-shadow:0 2px 5px #0c1d31}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-controls{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:16px;right:16px;justify-content:space-between;pointer-events:none}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-stick{pointer-events:auto;background:#142c4399;border-color:#97d1ee80;box-shadow:0 3px 14px #07132775}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-actions{flex:0 0 auto;flex-direction:row;gap:7px;pointer-events:auto}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-actions button{width:70px;height:70px;min-height:70px;border-radius:50%;background:#294c68db;color:#e1f2ff;border:1px solid #b8e0f0;box-shadow:0 4px 0 #142b43}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-actions button.glass-run[aria-pressed=true]{background:#e2bc7d;color:#253449}
+.live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-note{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#d9edff;text-shadow:0 2px 5px #091637}
 .live-arena #glass-panel[data-phase=results]{background:#192d48f5;border-color:#9dd2eb}
-.live-arena:has(:is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])):not([hidden])) .kp-chat.kp-chat-hall{bottom:115px}
+.live-arena:has(:is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])):not([hidden])) .kp-chat.kp-chat-hall{bottom:115px}
 @media(max-width:650px),(max-aspect-ratio:17/20){
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .luck-heading{top:8px;left:8px;flex-direction:column;align-items:flex-start;gap:3px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) h2{font-size:13px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) :is(.glass-sound,.balance-sound){font-size:9px;padding:4px 6px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-line{top:69px;left:8px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-progress{font-size:10px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-roster{top:69px;right:8px;font-size:10px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-status{top:100px;font-size:11px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-controls{left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom))}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-actions button{width:60px;height:60px;min-height:60px;font-size:11px}
- .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results])) .glass-note{display:none}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .luck-heading{top:8px;left:8px;flex-direction:column;align-items:flex-start;gap:3px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) h2{font-size:13px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) :is(.glass-sound,.balance-sound,.ice-sound){font-size:9px;padding:4px 6px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-line{top:69px;left:8px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-progress{font-size:10px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-roster{top:69px;right:8px;font-size:10px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-status{top:100px;font-size:11px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-controls{left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom))}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-actions button{width:60px;height:60px;min-height:60px;font-size:11px}
+ .live-arena :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])) .glass-note{display:none}
 }
 
 /* Balance: inclination and slip indicators remain visible without a sidebar. */
@@ -179,3 +179,29 @@
  .live-arena #balance-panel:not([data-phase=results]) .balance-slip{top:126px;font-size:11px;padding:4px 8px}
 }
 @media(prefers-reduced-motion:reduce){.live-arena #balance-panel .balance-meter i{transition:none}}
+
+/* Ice arena: shrinking surface, speed and shove readiness are edge HUDs. */
+.live-arena #ice-panel:not([data-phase=results]) .ice-stats{
+ position:absolute;left:12px;top:74px;gap:10px;color:#d8f5ff;font-size:11px;font-weight:800;text-shadow:0 2px 5px #102946
+}
+.live-arena #ice-panel:not([data-phase=results]) .ice-meter{
+ position:absolute;right:14px;top:48px;width:min(155px,26vw);height:6px;
+ background:#1b354bb8;border:1px solid #9dd2eb60
+}
+.live-arena #ice-panel:not([data-phase=results]) .ice-radius{position:absolute;right:14px;top:61px;font-size:11px;color:#d5f4ff;text-shadow:0 2px 4px #102946}
+.live-arena #ice-panel:not([data-phase=results]) .ice-cooldown{position:absolute;right:16px;bottom:98px;color:#d9efff;font-size:12px;font-weight:800;text-shadow:0 2px 5px #102946}
+.live-arena #ice-panel:not([data-phase=results]) .glass-actions .ice-push{background:#294c68db;color:#e2f4ff}
+.live-arena #ice-panel:not([data-phase=results]) .glass-actions .ice-push[data-ready=true]{background:#bce8f3;color:#16364f;border-color:#effaff;box-shadow:0 4px 0 #416e8a}
+.live-arena #ice-panel[data-edge-risk=high] .ice-status{color:#ffca9d!important;font-weight:950}
+.live-arena #ice-panel[data-stage=shrink] .ice-meter i{background:#ffc58e}
+.live-arena #ice-panel[data-phase=results]{background:#19354cf5;border-color:#9ed5e8}
+.live-arena.kp-clock-visible.reflex-active :is(#glass-panel[data-phase=race],#balance-panel:not([data-phase=results]),#ice-panel:not([data-phase=results])){inset:0;max-height:none}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .live-arena #ice-panel:not([data-phase=results]) .ice-stats{top:83px;left:8px;gap:5px;font-size:9px}
+ .live-arena #ice-panel:not([data-phase=results]) .ice-meter{right:8px;top:69px;width:min(115px,30vw)}
+ .live-arena #ice-panel:not([data-phase=results]) .ice-radius{right:8px;top:81px;font-size:9px}
+ .live-arena #ice-panel:not([data-phase=results]) .ice-status{top:111px}
+ .live-arena #ice-panel:not([data-phase=results]) .ice-cooldown{bottom:81px;right:12px;font-size:10px}
+ .live-arena #ice-panel:not([data-phase=results]) .glass-actions{gap:4px}
+ .live-arena #ice-panel:not([data-phase=results]) .glass-actions button{width:clamp(45px,15vw,60px);height:clamp(45px,15vw,60px);min-height:45px}
+}
