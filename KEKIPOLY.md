@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 2 — Yakın çevre kimliği · 15 Aralık 2026
+
+- [x] [Önceki harita/sayaç doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063) Node işi: 865/865 geçti, sıfır hata/atlama. Chromium işi son kontrolde devam ediyordu; sonuç henüz bu nota alınmadı.
+- [x] `biomes-11`: canlı dallanan haritada mevcut korumalı bahçe parselleri altı farklı yakın çevre kompozisyonuna çevrildi. Korsan Sahili palmiye/yük, Büyülü Orman mor ağaç/mantar, Buz Vadisi katmanlı karlı çam/kristal, Kraliyet düzenli topiary/çiçek, Volkan bazalt/kor, Tapınak kırık sütun/yosun. Yalnız mevcut parsellerde, paylaşımlı geometriler ve instance gruplarıyla; yeni yürüyüş engeli veya sunucu rota değişikliği yok. Klasik pilot bahçe davranışı korunuyor.
+- [x] Bölge bazında bahçe sayısı ve parsel başına en fazla 16 instance bütçesi için regresyon kontrolü eklendi. Son kod paketi v65; son bahçe değişiklikleri önceki 865 test sonucuna dahil değil. Yeni testleri bir sonraki birleşik doğrulamada çalıştır; gereksiz CI tekrarı yapılmadı.
+- [ ] Güncel 3.1 sahnesinin gerçek ekran görüntüsüyle harita kabulü; ardından kamera/karakter ve panellerin kaldırılması. Büyük animasyonlu sayaç şartı korunur. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 2 — Bölgesel siluet ve yol yüzeyleri · 15 Aralık 2026
 
 - [x] [Önceki doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49540606938): 865 testten 864 geçti; tek hata klasik pilotun eski 2816 üçgen bütçesini beklemesiydi. Sekiz salon ve final Chromium testi geçti. Canlı tarayıcı adımı test betiğindeki `clock` değişken gölgelemesi nedeniyle durdu; oyun davranışı bu adımda doğrulanmadı.
