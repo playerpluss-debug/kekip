@@ -28,7 +28,9 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
       - name: Retrieve and validate remaining individual approvals
-        run: python3 scripts/stage-city-audio-third.py
+        run: |
+          python3 -m py_compile scripts/stage-city-audio-third.py
+          python3 scripts/stage-city-audio-third.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
