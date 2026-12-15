@@ -15,8 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d4e157c0d9902604a1f149ff0b79527b1a5d7e9b
-          sparse-checkout: docs/city-audio-cdn-media-v1.json
+          ref: bd249d9c0a9c78ff6c33b1084ea25cdd81baae43
+          sparse-checkout: |
+            docs/city-audio-cdn-media-v1.json
+            docs/city-audio-cdn-media-v2.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Compare production manifest and test CORS and byte ranges
@@ -26,6 +28,8 @@ jobs:
           base='https://kekip-assets.pages.dev'
           origin='https://kekipcity.onrender.com'
           receipt=json.loads(pathlib.Path('docs/city-audio-cdn-media-v1.json').read_text())
+          receipt['records']+=json.loads(pathlib.Path('docs/city-audio-cdn-media-v2.json').read_text())['records']
+          assert len(receipt['records'])==len({r['id'] for r in receipt['records']})==32
           def request(path, extra=None):
               headers={'Origin':origin,'Accept-Encoding':'identity','User-Agent':'KEKIP-CDN-verification/1.0'}
               headers.update(extra or {})
