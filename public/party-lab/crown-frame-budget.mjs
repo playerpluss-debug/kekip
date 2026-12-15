@@ -6,8 +6,8 @@ export function frameBudget(gl){
   if(sync!==null){gl.deleteSync(sync);sync=null}
  }
  function ready(t){
+  if(gl?.isContextLost?.()){sync=null;return false;}
   if(!enabled||sync===null)return true;
-  if(gl.isContextLost()){sync=null;return false}
   const result=gl.clientWaitSync(sync,0,0);
   if(result===gl.TIMEOUT_EXPIRED&&t-submittedAt<1000)return false;
   release();
@@ -23,7 +23,7 @@ export function frameBudget(gl){
  return {ready,submit,dispose:release};
 }
 
-export function adaptiveScale(state,delta,cap,mobile=false){
+export function adaptiveScale(state,delta,cap){
  if(!Number.isFinite(delta)||delta<=0||delta>250)return {...state,slow:0,fast:0};
  const slow=delta>45?state.slow+1:Math.max(0,state.slow-1),fast=delta<23?state.fast+1:0;
  if(slow>=24&&state.scale>Math.min(.75,cap))return {scale:Math.max(Math.min(.75,cap),Math.round((state.scale-.125)*1000)/1000),slow:0,fast:0};
