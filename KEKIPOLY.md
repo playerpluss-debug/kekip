@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.2 · Rota inceleme ve gezgin tüccar — teknik kabul · 15 Aralık 2026
+
+- [x] `v82`: gerçek taç durakları, yürüyüş grafiğinden adım sayısı (isteğe bağlı ücretli geçişler hariç), her iki zar rotasının tamamı, dar ışıklı rota çizgileri ve 3B yön işaretleri. Serbest orbit/zoom, taç ve yollar/rotalara yaklaş; sunucu otoriteli seçim, varsayılan yol ve süre korunur. `b38f00a` eksik DOM montajını düzeltti; portre kamera sınırları ve çıkışta normal kamera ayarları geri yüklenir.
+- [x] Mor-altın tüccar, on özgün katmanlı SVG kabartma simge (3B görünüm, harici model değil), kart seçimi ve satın alma. `529e3b7` küçük ekran satır çakışmasını giderdi; gerektiğinde panel içi kaydırma. Fiyat, kapasite ve sunucu satın alma kuralları değişmedi.
+- [x] [894/894 otomatik test](https://github.com/playerpluss-debug/kekip/actions/runs/49573303274); bu sonuç son CSS ve simge refinements öncesindedir. [Nihai hedefli Chromium](https://github.com/playerpluss-debug/kekip/actions/runs/49574408700) başarılı, aday `6182b17`: gerçek katalog ile 10 kart, 1100×760 / 390×844 / 320×568, satın alma/bitirme istemci komutları, canlı iki oyunculu tahta dönüşleri, rota ve mini oyun girişi. [Ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49574408700/artifacts/16897825815) incelendi: taç ve güzergâhlar görünür, küçük ekranda tüccar kontrolleri çakışmıyor. Tüccar görsel fixture'ı arka plan sahnesi yerine düz zeminde; gerçek cihaz/oyuncu kabulü bekliyor.
+- [x] Yeni medya dosyası yok; CDN dalı ve sürüm listesi değişmedi. Render deploy yapılmadı. Kullanıcı manuel deneme yayınına hazır; gerçek oynanışta rota kamera mesafesi, taç işareti ve tüccar görsel kabulü kullanıcıda.
+
+
 ## KEKIPOLY 3.1 · Aşama 7 — Teknik kabul tamamlandı · 15 Aralık 2026
 
 - [x] [889/889 tam test ve Chromium birleşik kontrolü](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847); [7 ayrıntılı mini oyun ve canlı tahta](https://github.com/playerpluss-debug/kekip/actions/runs/49553054675); [Renk Farkı 10 soru/iki istemci/ödül dönüşü](https://github.com/playerpluss-debug/kekip/actions/runs/49554512737). Sekiz mini oyunun ayrıntılı senaryoları başarılı. `00bcd9b` üretim adayı sonrasında yalnız test, dokümantasyon ve CDN doğrulama iş akışı değişti.
