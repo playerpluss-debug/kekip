@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 6/8 — Hedef Boyu · 15 Aralık 2026
+
+- [x] Hedef ve seçenek görselleri sunucu tarafından bildirilen süre dolduğunda istemcide gizleniyor; gecikmiş snapshot ekstra inceleme süresi vermiyor. Bağlantı kesilince eski görsel kaldırılıyor. Mevcut hedef ve seçenek ölçeği korundu.
+- [x] Seçim gönderim kilidi, eski istek onaylarının yeni turu etkilememesi, istasyonların cevaplanma ışığı ve yalnızca yeni cevaplarda el erişim animasyonu. Yeniden bağlantıda geçmiş cevaplar hareketi yeniden tetiklemez. Süre çubuğu faz süresine göre ayarlanıyor.
+- [x] İki saf yardımcı fonksiyonda 32 JS kontrolü yapıldı. Modül sürümleri yenilendi. Üç tur, iki saniye hedef gösterimi, beş saniye cevap penceresi, sunucu sıralaması, City ve ekonomi korunuyor.
+- [ ] Gerçek tarayıcıda hedef ve seçenek piksel ölçeği, süre sonu gizleme, bağlantı, mobil ekran, 2–8 oyuncu ve tam proje testleri bekliyor. Render deploy yok.
+- [ ] Sırada Tam Zamanında ve Şans Butonları.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 5/8 — Renk Farkı · 15 Aralık 2026
 
 - [x] Seçim gönderildikten sonra yeni soru gelene kadar giriş kilidi; gecikmiş onay yeni sorunun düğmelerini açmıyor. Yalnızca sunucunun kabul ettiği yerel seçimde el/kol basış hareketi, diğer oyuncularda tarafsız ilerleme ışığı. Zaman aşımı doğru seçim gibi gösterilmez.
