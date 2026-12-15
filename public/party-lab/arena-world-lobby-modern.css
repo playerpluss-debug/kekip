@@ -114,3 +114,40 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
  .seat.ready .seat-state{animation:readyIn .2s ease-out}
  @keyframes readyIn{from{transform:translateY(3px);opacity:.5}to{transform:none;opacity:1}}
 }
+
+/* Lobby 55: emphasize readiness and reserve space for all eight seats. */
+#room .room-progress progress{accent-color:#74cc9b}
+#room .room-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#398c67,#88dcb0)}
+#room .room-progress progress::-moz-progress-bar{background:#74cc9b}
+#room #ready:enabled{background:linear-gradient(145deg,#39865f,#236144);border-color:#8de3ae;color:#f1fff5}
+#room #ready[aria-pressed=true]:enabled{background:#1d573b;border-color:#8de3ae;color:#c4f8d5}
+#room .seat.ready{background:linear-gradient(160deg,#3d594d,#2a2440);border-color:#80d8a3}
+#room .seat.self b{color:#ffe3ad}
+#room .seat.host b{color:#f4d19a}
+.lobby-offline #room .players{opacity:.65}
+.lobby-offline #room .room-progress{opacity:.65}
+#waiting-controls .actions button:disabled{box-shadow:none}
+#talk-log p{margin:4px 0;line-height:1.35;font-size:12px}
+#waiting-controls .lobby-talk summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#room .room-progress>div{min-width:0}
+#room-hint{min-width:0;text-align:right}
+@media(max-width:650px){
+ #room .room-invite{max-width:45%}
+ #room-code{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+ #waiting-controls .actions button,#match-controls button{min-height:44px;min-width:0;padding:5px}
+ #waiting-controls .lobby-talk{max-width:125px}
+ #waiting-controls .lobby-talk-pop{width:min(320px,calc(100vw - 30px));max-height:45dvh;overflow:auto}
+ #talk input{font-size:16px}
+}
+@media(max-height:480px){
+ #room .seat-portrait span:not(.seat-plus){font-size:9px}
+ #room .seat>span:not(.seat-state){display:none}
+ #room .room-progress>div{font-size:10px}
+}
+@media(max-width:360px) and (max-height:620px){
+ #waiting-controls .actions button,#match-controls button{min-height:36px}
+ #room .room-heading{gap:4px}
+ #room .seat .seat-state{font-size:8px}
+ #room .seat b{font-size:9px}
+ #room .room-invite{max-width:49%}
+}
