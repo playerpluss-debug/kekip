@@ -660,6 +660,40 @@
       "size": 112718,
       "duration": 0.638549,
       "logicalPath": "/party-lab/audio/cozy-v2-h203.wav"
+    },
+    {
+      "id": "M211",
+      "name": "Simple menu/background music loop",
+      "author": "polosik",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/simple-menubackground-music-loop",
+      "audio": "https://opengameart.org/sites/default/files/simple_loop.ogg",
+      "status": "preview-only",
+      "sourceSha256": "31ffea0b986eaba7f3f5c3ddf50dc2f68f51085a7a232cc346af6af722b72550",
+      "sha256": "6b3e465b3d088763a4cffd0f3ecf9956e23dc000f06d6bcc3ef76603f27ac181",
+      "size": 1478953,
+      "duration": 119.783651,
+      "logicalPath": "/party-lab/audio/cozy-v2-m211.ogg"
+    },
+    {
+      "id": "M212",
+      "name": "Main Menu Music (Loop)",
+      "author": "Pro Sensory / Alex McCulloch",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/main-menu-music-loop",
+      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered.mp3",
+      "status": "held",
+      "reason": "exact file absent from source"
+    },
+    {
+      "id": "U205",
+      "name": "Error",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/error",
+      "audio": "https://opengameart.org/sites/default/files/error.ogg",
+      "status": "held",
+      "reason": "exact file absent from source"
     }
   ]
 }
