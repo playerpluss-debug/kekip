@@ -79,3 +79,24 @@
   max-height:47dvh
  }
 }
+
+/* Time chamber: static presentation throughout the hidden timing phase. */
+.live-arena #timing-panel:not([data-phase=results]):not([data-phase=review]){
+ width:min(230px,31vw);padding:8px 10px;gap:6px;border:0;border-radius:0;
+ background:linear-gradient(90deg,transparent,#2b202de0);box-shadow:none;
+}
+.live-arena #timing-panel:not([data-phase=results]) .length-heading small{display:none}
+.live-arena #timing-panel:not([data-phase=results]) h2{font-size:17px;font-weight:950;color:#f6dfb2;letter-spacing:.065em}
+.live-arena #timing-panel:not([data-phase=results]) .length-hint{font-size:12px;min-height:0}
+.live-arena #timing-panel .timing-target{background:transparent;border:0;box-shadow:none;padding:8px;font-size:clamp(30px,4vw,52px);color:#ffe1a6}
+.live-arena #timing-panel .timing-press{background:#d4b17b;color:#30212e;border:2px solid #f4ddaf;border-radius:18px;box-shadow:0 4px 0 #765842;min-height:64px;font-size:23px;letter-spacing:.08em}
+.live-arena #timing-panel .timing-press:not(:disabled):hover{background:#d4b17b}
+.live-arena #timing-panel .timing-press:disabled{background:#55464c;color:#e7d0ae;box-shadow:none;border-color:#9a8169}
+.live-arena #timing-panel[data-phase=active],.live-arena #timing-panel[data-phase=active] *{animation:none!important;transition:none!important}
+.live-arena #timing-panel[data-phase=review],.live-arena #timing-panel[data-phase=results]{background:#2b202ef2;border-color:#b89a72}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .live-arena #timing-panel:not([data-phase=results]):not([data-phase=review]){width:min(235px,86vw);padding:6px 8px;gap:4px;background:linear-gradient(0deg,#2b202de6,transparent)}
+ .live-arena #timing-panel:not([data-phase=results]) h2{font-size:14px}
+ .live-arena #timing-panel .timing-target{padding:4px;font-size:32px}
+ .live-arena #timing-panel .timing-press{min-height:54px}
+}
