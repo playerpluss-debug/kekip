@@ -59,3 +59,10 @@
 - Credits page public/party-lab/city-audio-credits.html is linked from City/home opt-in controls. Runtime config remains gated; no main merge or Render deployment.
 - Cook/butcher hooks currently fire only after successful server response; leave long physical foley unbound until matching animated actions exist. No fake progress audio.
 - A real listening result, exact Cloudflare deployment proof, and audition decisions are now the remaining dependencies; do not substitute additional automated byte checks for listening.
+
+## User-directed in-game listening preview
+
+- User rejected the current footstep sounds; H02, H05 and H15 and all their derivative step clips are excluded from preview and must not be published as approved movement sounds. Keep original records for provenance, not playback. New natural footstep candidates require selection.
+- Explicit `?cityaudio=1` city and home mode uses `KEKIPCityAudioPreviewConfig`: 17 source records, 27 routes, no `step.*` routes. Normal configuration remains empty until release gates pass. User must press the audio activation control. Landing H21 is separate from footsteps; cut jump/reel recordings remain held.
+- The uploaded Chromium results verified 38 original recordings technically, but real audible game quality, actual production site origin and Cloudflare dashboard deployment commit are not confirmed. Preview is for audition, not production approval.
+- Preview commits: 72e4781d0b90a71fc11c11cb66ded3562b27c7f9 (config), 3918f60c3d057f443a652722d3a1972f050d6174 (city), c59a4e05ec8c19a3a334eda89a8a46496f4ef5e1 (home). No main merge or Render deploy. Before any manual deployment reconcile current main, verify opt-in preview navigation, and keep Kekipoly independent.
