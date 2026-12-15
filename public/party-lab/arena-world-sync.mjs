@@ -1,5 +1,6 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
+import {boardCameraFrame,cameraEase} from './crown-camera.mjs?v=66';
 import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadBoardActor} from './arena-world-actor.mjs?v=43';
@@ -52,6 +53,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
  const gestures=new Map();let cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
+ const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3();
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
@@ -224,26 +226,31 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   if(targetSlot!==null&&!cut&&!inHall){
    const p=tokens.get(targetSlot);
    if(p){
-    const ease=reduceMotion||!eco?.branching?1:1-Math.exp(-10*dt);
-    let x=p.position.x,z=p.position.z,zoom=1;
-    if(!reduceMotion&&eco?.branching&&m?.slot===targetSlot){
-     const f=m.fork;
-     if(now<m.moveAt)zoom=.88;
-     else if(f?.paths&&!f.chosen&&now>=f.at&&now<f.until){
-      const a=byId.get(f.paths.main[0]),b=byId.get(f.paths.side[0]);
-      x=(2*x+a.x+b.x)/4;z=(2*z+a.z+b.z)/4;zoom=1.28;
-     }else{
+    // The world-space fork selector temporarily owns the camera. Do not
+    // keep applying a relative zoom underneath it.
+    if(!controls.enabled)return;
+    if(eco?.branching){
+     const f=m?.slot===targetSlot?m.fork:null,choosing=f&&!f.chosen&&now>=f.at&&now<f.until;
+     const phase=choosing?'fork':m?.slot===targetSlot?(now<m.moveAt?'roll':'walk'):state.phase==='property-action'?'arrival':'idle';
+     const profile=boardCameraFrame({aspect:camera.aspect,fov:camera.fov,phase}),ease=cameraEase(dt,reduceMotion);
+     let x=p.position.x,z=p.position.z,y=p.position.y+profile.targetY;
+     if(choosing&&f.paths){const a=byId.get(f.paths.main[0]),b=byId.get(f.paths.side[0]);if(a&&b){x=(2*x+a.x+b.x)/4;z=(2*z+a.z+b.z)/4;}}
+     else if(phase==='walk'){
       const pause=f?Math.max(0,Math.min(now,f.until)-f.at):0;
       const next=byId.get(m.path[Math.floor((now-m.moveAt-pause)/m.stepMs)]);
-      if(next){x+=(next.x-x)*.24;z+=(next.z-z)*.24}
+      if(next){x+=(next.x-x)*profile.lead;z+=(next.z-z)*profile.lead;}
      }
+     followGoal.set(x,y,z);
+     followOffset.copy(camera.position).sub(controls.target);
+     const horizontal=Math.hypot(followOffset.x,followOffset.z),nx=horizontal>.001?followOffset.x/horizontal:.60,nz=horizontal>.001?followOffset.z/horizontal:.80;
+     const planar=profile.distance*Math.sqrt(1-profile.elevation**2);
+     followEye.set(x+nx*planar,y+profile.distance*profile.elevation,z+nz*planar);
+     controls.target.lerp(followGoal,ease);camera.position.lerp(followEye,ease);
+     stats.visual.cameraFraming={phase,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
+    }else{
+     const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;
+     controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;
     }
-    const dx=(x-controls.target.x)*ease,dz=(z-controls.target.z)*ease;
-    controls.target.x+=dx;controls.target.z+=dz;
-    camera.position.x+=dx;camera.position.z+=dz;
-    const scale=framing+(zoom-framing)*ease;
-    camera.position.sub(controls.target).multiplyScalar(scale/framing).add(controls.target);
-    framing=scale;
    }
   }
  }
