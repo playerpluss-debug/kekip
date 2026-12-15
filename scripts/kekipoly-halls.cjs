@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
 (async()=>{
  const app=express(),out='kekipoly-review';fs.mkdirSync(out,{recursive:true});
  app.use('/three',express.static('node_modules/three'));
- app.get('/qa',(_,res)=>res.type('html').send('<meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","https://cdn.jsdelivr.net/npm/three@0.170.0/":"/three/"}}</script>'+fs.readFileSync('public/party-lab/arena-world-preview.html','utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown-halls.css"><body><canvas id="view"></canvas>'));
+ app.get('/qa',(_,res)=>res.type('html').send('<meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","https://cdn.jsdelivr.net/npm/three@0.170.0/":"/three/"}}</script>'+fs.readFileSync('public/party-lab/arena-world-preview.html','utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><link rel="stylesheet" href="/party-lab/crown-halls.css"><body class="live-arena reflex-active"><canvas id="view"></canvas>'));
  app.use(express.static('public'));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
  const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
@@ -23,6 +23,8 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
     const noop=()=>{},hall=create(T,{host,input:noop,press:noop,move:noop,choose:noop,getPawn:()=>null,getActor:()=>null});
     renderer.setSize(innerWidth,innerHeight);hall.update(s);
     if(!hall.render(renderer,performance.now())||renderer.info.render.calls===0)throw Error(kind);
+    const rect=host.getBoundingClientRect();if(rect.width<=0||rect.height<=0||rect.left<-.5||rect.top<-.5||rect.right>innerWidth+.5||rect.bottom>innerHeight+.5)throw Error(kind+' HUD outside viewport');
+    for(const control of host.querySelectorAll('button:not(:disabled),.glass-stick,.luck-stick')){const b=control.getBoundingClientRect();if(b.width&&b.height&&(b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5))throw Error(kind+' control outside viewport: '+control.className);}
     window.cleanup=()=>{hall.dispose();host.remove()};
    },{kind,s});
    await page.screenshot({path:out+'/'+kind+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
