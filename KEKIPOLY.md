@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 7/8 — Tam Zamanında · 15 Aralık 2026
+
+- [x] Salondaki ritmik dekor animasyonu sabitlendi; aktif oyunda zamanı ölçmek için kullanılabilecek periyodik görsel ipucu kaldırıldı. Canlı sayaç veya rakibin basışını bildiren hareket eklenmedi.
+- [x] Hamle gönderilirken buton kilitleniyor; eski tur veya bağlantı onayı yeni hamleyi etkilemez. Yeniden bağlantıda eski basış animasyonu oynatılmaz. Bağlantı kaybında hedef süre ekrandan gizlenir.
+- [x] Yalnızca tur değerlendirmesi ve finalde hedef süre ile gerçekleşen süreyi aynı ölçekte gösteren karşılaştırma çubukları eklendi; erken/geç/tam isabet ve ceza bilgisi korunuyor.
+- [x] Karşılaştırma hesabında 24 JS kontrolü yapıldı. Modül sürümleri yenilendi. Üç tur, mevcut hedef aralıkları, on saniye cevap penceresi, sunucu zamanlaması ve ödül kuralları değişmedi.
+- [ ] Gerçek tarayıcıda ritmik ipucu yokluğu, sonuç çubukları, mobil giriş, gecikme adaleti, 2–8 oyunculu ve tam proje testleri bekliyor. Render deploy yok.
+- [ ] Sırada Şans Butonları; ardından genel doğrulama.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 6/8 — Hedef Boyu · 15 Aralık 2026
 
 - [x] Hedef ve seçenek görselleri sunucu tarafından bildirilen süre dolduğunda istemcide gizleniyor; gecikmiş snapshot ekstra inceleme süresi vermiyor. Bağlantı kesilince eski görsel kaldırılıyor. Mevcut hedef ve seçenek ölçeği korundu.
