@@ -227,6 +227,7 @@ app.use((req,res,next)=>{
  if(['GET','HEAD'].includes(req.method)&&Object.hasOwn(cityModelVersions,req.path)&&req.query.asset===cityModelVersions[req.path])res.set('Cache-Control','public, max-age=604800, immutable');
  next();
 });
+app.use(require('./cdn-media-pilot').createCdnMiddleware(publicRoot));
 app.use(express.static(path.join(__dirname, 'public'),{redirect:false,setHeaders(res,file){if(file.endsWith('.html'))res.setHeader('Cache-Control','no-store');}}));
 // Admin monitoring: sanitized snapshot only; no private room codes, player IDs or board data.
 function adminBattleSnapshot(){
