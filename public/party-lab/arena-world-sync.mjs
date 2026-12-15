@@ -1,3 +1,4 @@
+import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
 import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=67';
@@ -185,19 +186,20 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    const age=(now-m.moveAt+700)/1650,scale=.85+.25*Math.sin(Math.PI*Math.min(1,age*2));sprite.visible=true;sprite.position.set(0,p.userData.label.position.y+.7+(reduceMotion?0:age*.55),0);sprite.scale.setScalar(reduceMotion?1:scale);sprite.material.opacity=Math.min(1,age*8,(1-age)*5);}}
   const local=tokens.get(state.you);
   if(state.opening){
-   const {start,duration}=state.opening,age=start===null?-1:now-start;
-   const k=Math.floor((age-2600)/1050),seat=state.players[k];
+   const shot=openingShot(state.opening,now,state.players),{age,seat}=shot;
    stats.visual.presented=seat?.slot;
    if(!introCamera)introCamera={from:camera.position.clone(),target:controls.target.clone()};
    if(local&&age>=0){
     const u=Math.min(1,age/2600),e=reduceMotion?1:u*u*(3-2*u);
-    const end=Math.max(0,Math.min(1,(age-duration+1600)/1600));
-    const center=tokens.get(state.players[0].slot).position;
-    const dest=seat?tokens.get(seat.slot).position:local.position;
-    const point=seat?center.clone().lerp(dest,.68):local.position;
-    const distance=7+end*5+Math.max(0,1/camera.aspect-1)*2;
+    const end=shot.end,group=openingGroupFrame(state.players.map(p=>tokens.get(p.slot)?.position).filter(Boolean),camera.aspect);
+    const dest=seat?tokens.get(seat.slot)?.position:null;
+    const center=new T.Vector3(group.x,0,group.z);
+    const point=dest?dest.clone().lerp(center,end):center;
+    const close=7+Math.max(0,1/Math.max(.4,camera.aspect)-1)*2;
+    const distance=dest?close+(group.distance-close)*end:group.distance;
     const angle=.32+.55*u+.35*end;
-    const goal=new T.Vector3(point.x+Math.sin(angle)*distance,3.7+end*5,point.z+Math.cos(angle)*distance);
+    const height=dest?3.7+end*5:7.8;
+    const goal=new T.Vector3(point.x+Math.sin(angle)*distance,height,point.z+Math.cos(angle)*distance);
     if(u<1){camera.position.copy(introCamera.from).lerp(goal,e);controls.target.copy(introCamera.target).lerp(new T.Vector3(point.x,1.25,point.z),e);}
     else{const blend=reduceMotion?1:1-Math.exp(-Math.min(.15,(t-(introCamera.prev??t))/1000)*7);
      camera.position.lerp(goal,blend);controls.target.lerp(new T.Vector3(point.x,1.25,point.z),blend);}

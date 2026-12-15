@@ -408,3 +408,10 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
  .kp-hud-seat{grid-template-columns:19px minmax(0,1fr) 17px;gap:3px;padding:3px}
  .kp-hud-rank{font-size:10px}
 }
+
+/* Crown opening lower-third: player names stay readable without covering the stage. */
+.kp-opening .kp-cast:not([hidden]){display:grid;justify-items:center;gap:4px;bottom:max(9%,calc(env(safe-area-inset-bottom) + 18px));padding:12px 25px;max-width:min(78vw,440px);box-sizing:border-box;border:1px solid #e6c68e;border-radius:15px;background:linear-gradient(130deg,#583772f2,#241832f5);box-shadow:0 8px 30px #11091c90,inset 0 1px #f8d9ab66}
+.kp-opening .kp-cast small{font-size:10px;letter-spacing:.15em;color:#ebc88c}
+.kp-opening .kp-cast strong{font-size:clamp(20px,4vw,32px);line-height:1.1;max-width:100%;overflow-wrap:anywhere;color:#fff3d7}
+.kp-opening .kp-cast span{font-size:12px;letter-spacing:0;color:#dfcbed}
+@media(max-height:500px){.kp-opening .kp-cast:not([hidden]){bottom:max(5%,env(safe-area-inset-bottom));padding:7px 16px;gap:2px}.kp-opening .kp-cast strong{font-size:19px}.kp-opening .kp-cast span{font-size:10px}}

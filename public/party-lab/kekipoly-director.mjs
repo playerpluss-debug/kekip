@@ -1,3 +1,4 @@
+import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=60';
 import {score} from './kekipoly-score.mjs?v=78';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
@@ -72,7 +73,7 @@ export function direct(T,scene,camera){
   turn.hidden=hidden;
   if(!hidden)turn.textContent='Tur '+s.round+'  ·  '+(mine?'Sen':who.name||'Oyuncu '+(who.slot+1));
   document.body.classList.toggle('kp-opening',opening);
-  if(!opening)cast.hidden=true;
+  if(!opening){cast.hidden=true;lastCast=null;}
   if(!hidden&&s.phase==='await-roll'&&turnKey!==s.turn){
    turnKey=s.turn;cue(mine?'SIRA SENDE!':'Sıra '+(who.name||'Oyuncu '+(who.slot+1))+' adlı oyuncuda',mine?'turn':'next');
   }
@@ -124,7 +125,8 @@ export function direct(T,scene,camera){
    startKey=key;
    if(r.phase==='results'){
     const i=r.ranking?.findIndex(p=>p.slot===s.you)??-1;
-    cue(i<0?'Tur tamamlandı':i===0?'BİRİNCİSİN!':(i+1)+'. sıra',['luck','balance','ice'].includes(kinds[game])?null:i===0?'win':i<0?'finish':'lose');
+    const rank=i<0?null:r.ranking[i].rank??i+1;
+    cue(rank===null?'Tur tamamlandı':rank===1?'BİRİNCİSİN!':rank+'. sıra',['luck','balance','ice'].includes(kinds[game])?null:rank===1?'win':rank===null?'finish':'lose');
    }
   }
   if(player?.status!==previousStatus){
@@ -147,8 +149,16 @@ export function direct(T,scene,camera){
   const suppress=seedFrame;seedFrame=false;
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);
   if(opening&&s.opening){
-   const text=who?who.name||'Oyuncu '+(slot+1):s.opening.start===null?'Oyuncular hazırlanıyor · '+s.opening.loaded+'/'+s.players.length:'KEKIPOLY · TAÇ YARIŞI';
-   if(text!==lastCast){lastCast=text;cast.textContent=text;cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});if(!suppress)audio.play(who?'enter':'welcome',1+(slot??0)*.04)}
+   const shot=openingShot(s.opening,network.clock(t),s.players);
+   const text=who?who.name||'Oyuncu '+(slot+1):shot.stage==='loading'?'Oyuncular hazırlanıyor':shot.stage==='team'?'Taç yarışı başlıyor':'KEKIPOLY';
+   const eyebrow=who?'OYUNCU '+(shot.index+1)+' / '+s.players.length:shot.stage==='loading'?'BAĞLANTI':shot.stage==='team'?'HERKES HAZIR':'TAÇ YARIŞI';
+   const detail=who?(slot===s.you?'Sen · ':'')+'Yarışmacı':shot.stage==='loading'?s.opening.loaded+'/'+s.players.length+' oyuncu hazır':shot.stage==='team'?'İlk zar için hazırlan':'Altı bölge · Tek taç yarışı';
+   const castKey=[shot.stage,slot,text,eyebrow,detail].join('|');
+   if(castKey!==lastCast){const previous=lastCast;lastCast=castKey;cast.dataset.stage=shot.stage;cast.replaceChildren();
+    for(const [tag,value] of [['small',eyebrow],['strong',text],['span',detail]]){const n=document.createElement(tag);n.textContent=value;cast.append(n);}
+    cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});
+    if(!suppress&&(shot.stage!=='loading'||!previous))audio.play(who?'enter':'welcome',1+(slot??0)*.04);
+   }
   }
   const seat=network.getPawn(who?.slot??s.activeSlot);
   active.visible=!!seat&&!s.intro&&game<0;
