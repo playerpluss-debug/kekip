@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 5/8 — Renk Farkı · 15 Aralık 2026
+
+- [x] Seçim gönderildikten sonra yeni soru gelene kadar giriş kilidi; gecikmiş onay yeni sorunun düğmelerini açmıyor. Yalnızca sunucunun kabul ettiği yerel seçimde el/kol basış hareketi, diğer oyuncularda tarafsız ilerleme ışığı. Zaman aşımı doğru seçim gibi gösterilmez.
+- [x] Dört saniyelik sunucu penceresine bağlı süre çubuğu; rakip ilerlemesi değişmedikçe liste yeniden oluşturulmaz. Bağlantı kopunca eski renk sorusu gizlenir. Ekran dokusu yükleme hatasında sonraki snapshot ile yeniden denenebilir.
+- [x] Sonuçlarda soru bazında seçim ve doğru kare bilgisi erişilebilir açıklama olarak ekleniyor; maç sırasında doğru cevap açıklanmıyor. Mevcut PNG renkleri, ışıklandırmadan bağımsız görüntü, süre, on soru ve sunucu sıralaması korundu.
+- [x] İki saf yardımcı fonksiyon için 24 JS kontrolü gerçekleştirildi. Modül sürümleri yenilendi. City ve sunucu kodu değişmedi.
+- [ ] Gerçek tarayıcıda renk eşitliği, mobil ekran, gecikmiş onay, dokunma, 2–8 oyuncu, performans ve tam proje testleri bekliyor. Render deploy yok.
+- [ ] Sırada Hedef Boyu, Tam Zamanında, Şans Butonları.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 4/8 — Refleks · 15 Aralık 2026
 
 - [x] 3D sinyal ekranına renk yanında okunabilir işaret ve metin eklendi; BAS yalnızca sunucu yeşil fazı yayınladığında görünür. İstemci gelecekteki sinyali tahmin etmez.
