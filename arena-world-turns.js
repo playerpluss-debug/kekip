@@ -11,7 +11,7 @@ const {routePath}=require('./crown-routes.cjs');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
-function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,branching=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null}={}){
+function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,branching=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null,relaxedDecisions=false}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
  const seats=players.map(p=>{
   if(!p||typeof p.id!=='string'||!p.id||!Number.isInteger(p.slot)||p.slot<0||p.slot>7)throw Error('Geçersiz oyuncu.');
@@ -32,11 +32,12 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const current=()=>seats[(index+first+(race&&maxRounds%5===0?round-1:0))%seats.length];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
  function publicEconomy(){if(race)return race.snapshot();if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
+ const decision=relaxedDecisions?{roll:60000,stop:45000,shop:60000,duel:20000,fork:20000}:{roll:30000,stop:20000,shop:35000,duel:7500,fork:5000};
  let phaseLimit=null;
  function resetOffline(){
-  if(race?.dueling()){offlineDeadline=phaseLimit=now()+7500;return}
+  if(race?.dueling()){offlineDeadline=phaseLimit=now()+decision.duel;return}
   if(race){
-   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?30000:race.needsChoice(current())?(race.snapshot().offer?.shop?35000:20000):3200):null;
+   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?decision.roll:race.needsChoice(current())?(race.snapshot().offer?.shop?decision.shop:decision.stop):3200):null;
    offlineDeadline=phaseLimit===null||current().online?phaseLimit:Math.min(phaseLimit,now()+4500);return
   }
  offlineDeadline=offlineTurnMs!==null&&!current().online&&['await-roll','property-action'].includes(phase)?now()+offlineTurnMs:null;}
@@ -76,7 +77,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    const index=[current().node,...path.slice(0,-1)].findIndex(n=>forks.includes(n));
    if(index>=0){
     const node=index?path[index-1]:current().node,at=moveAt+index*motion.stepMs;
-    motion.fork={node,index,at,until:at+5000,...(branching?{paths:{main:path.slice(index),side:routePath(node,path.length-index,true)}}:{})};motion.endsAt+=5000;
+    motion.fork={node,index,at,until:at+decision.fork,...(branching?{paths:{main:path.slice(index),side:routePath(node,path.length-index,true)}}:{})};motion.endsAt+=decision.fork;
    }
   }
   phase='moving';offlineDeadline=null;revision++;
