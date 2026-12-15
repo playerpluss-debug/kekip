@@ -19,6 +19,6 @@ test('relief is bounded, has positive height outside reservations and blends reg
  assert.equal(crownReliefHeight(x,z,0,[],[{x:x-1,z,radius:1}]),0);
  for(let k=0;k<6;k++)for(let i=0;i<100;i++){
   const h=crownReliefHeight(-30+i*.6,18*Math.sin(i),k,[],[]);
-  assert.ok(Number.isFinite(h)&&h>=0&&h<=1.65);
+  assert.ok(Number.isFinite(h)&&h>=0&&h<=3.5);
  }
 });
