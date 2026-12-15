@@ -19,7 +19,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  const ray=new T.Raycaster(),mouse=new T.Vector2(),project=new T.Vector3(),eye=new T.Vector3(),target=new T.Vector3();
  let key=null,busy=false,attempt=0,active=null,saved=null,down=null;
  function hide(){
-  if(key!==null){attempt++;key=null;busy=false;active=null;if(saved){controls.enabled=saved.enabled;controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
+  if(key!==null){attempt++;key=null;busy=false;active=null;down=null;if(saved){controls.enabled=saved.enabled;controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
   overlay.hidden=true;root.visible=false;document.body.classList.remove('kp-route-active');
  }
  function choose(i){
@@ -49,7 +49,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeBoundingSphere();
    l.hit=new T.Mesh(geo,l.mat);l.hit.userData.lane=i;l.group.add(l.hit);l.arrow.userData.lane=i;
    const p=routeBetweenStops(from,to,.82),a=routeBetweenStops(from,to,.78),b=routeBetweenStops(from,to,.86);
-   l.arrow.position.set(p.x,(p.y??.34)+.13,p.z);l.arrow.rotation.set(-Math.PI/2,0,Math.atan2(b.x-a.x,b.z-a.z));l.arrow.scale.setScalar(.9);
+   l.arrow.position.set(p.x,(p.y??.34)+.13,p.z);l.arrow.rotation.set(-Math.PI/2,0,Math.PI+Math.atan2(b.x-a.x,b.z-a.z));l.arrow.scale.setScalar(.9);
    l.anchor.set(to.x,(to.y??.34)+1.15,to.z);l.label.textContent=i?'2 · Yan yol':'1 · Ana yol';
    const end=path.at(-1),crown=path.some(n=>s.economy.crowns.includes(n));l.detail.textContent=(crown?'♛ Taç rotası · ':'')+'Durak '+end;
   }
