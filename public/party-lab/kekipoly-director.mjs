@@ -1,7 +1,7 @@
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=60';
-import {score} from './kekipoly-score.mjs?v=56';
+import {score} from './kekipoly-score.mjs?v=78';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
-import {palettes} from './kekipoly-stage.mjs';
+import {palettes} from './kekipoly-stage.mjs?v=78';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
