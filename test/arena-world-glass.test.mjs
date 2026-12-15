@@ -8,8 +8,8 @@ function setup(random=()=>1){let t=0;const g=createGlassGame({slots:[0,1],now:()
  function input(i,x,z,jump=false,run=false){return g.input(i,{id:'g',seq:++seq[i],x,z,jump,run});}
  function tick(ms=STEP){t+=ms;g.tick();}
  function walk(i,x,z){for(let k=0;k<180;k++){const p=read(i),dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.035)break;const n=Math.max(.115,d);assert.equal(input(i,dx/n,dz/n).ok,true);tick();}input(i,0,0);assert.ok(Math.hypot(read(i).x-x,read(i).z-z)<.05);}
- function jump(i,x,z){let p=read(i);assert.equal(p.grounded,true);let dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);assert.equal(input(i,dx/Math.max(d,1),dz/Math.max(d,1),true,true).ok,true);
- for(let k=0;k<70;k++){tick();p=read(i);if(p.status!=='racing'||(k>0&&p.grounded))break;dx=x-p.x;dz=z-p.z;d=Math.hypot(dx,dz);const n=Math.max(.155,d);input(i,dx/n,dz/n,false,true);}input(i,0,0);}
+ function jump(i,x,z,run=true){let p=read(i);assert.equal(p.grounded,true);let dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);assert.equal(input(i,dx/Math.max(d,1),dz/Math.max(d,1),true,run).ok,true);
+ for(let k=0;k<70;k++){tick();p=read(i);if(p.status!=='racing'||(k>0&&p.grounded))break;dx=x-p.x;dz=z-p.z;d=Math.hypot(dx,dz);const n=Math.max(run?.17:.145,d);input(i,dx/n,dz/n,false,run);}input(i,0,0);}
  return {g,read,input,tick,walk,jump};
 }
 test('24 identical unknown panels, no route leakage and no forged input',()=>{const h=setup();const s=h.g.snapshot();assert.equal(s.tiles.length,24);assert.equal(s.rows,8);assert.equal(s.cols,3);assert.ok(s.tiles.every(t=>t.state==='unknown'));assert.equal(s.route,undefined);assert.equal(h.g.input(0,{id:'g',seq:1,x:0,z:0,run:false,jump:false,y:5}).ok,false);assert.equal(h.input(0,3,0).ok,false);assert.equal(h.input(0,0,0).ok,true);assert.equal(h.g.input(0,{id:'g',seq:2,x:0,z:0,run:false,jump:false}).ok,false)});
@@ -26,3 +26,12 @@ test('board validates ordered finish and timeout standings and rewards once',()=
 
 test('extreme diagonal route can be completed without skips',()=>{let index=0;const route=[0,2,0,2,0,2,0,2],h=setup(()=>route[index++]);h.walk(0,-2.2,0);for(let row=0;row<ROWS;row++){h.jump(0,(route[row]-1)*2.2,-(row+1)*2.65);assert.equal(h.read(0).row,row);assert.equal(h.read(0).status,'racing');}h.jump(0,2.2,END-.6);assert.equal(h.read(0).status,'finished');});
 test('eight simultaneous racers maintain non-overlapping spawn and movement footprints',()=>{let t=0;const g=createGlassGame({slots:[0,1,2,3,4,5,6,7],now:()=>t,random:()=>1,id:'g'});for(let k=0;k<40;k++){for(let i=0;i<8;i++){assert.equal(g.input(i,{id:'g',seq:k,x:i%4<2?1:-1,z:i<4?0:-1,run:false,jump:false}).ok,true);}t+=STEP;g.tick();const p=g.snapshot().players;for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){if(p[i].status==='racing'&&p[j].status==='racing')assert.ok(Math.hypot(p[i].x-p[j].x,p[i].z-p[j].z)>=2*RADIUS-1e-5);}}});
+
+
+test('opposite-column jumps are reachable even without sprint and with visible edge contact',()=>{
+ let i=0;const route=[0,2,0,2,0,2,0,2],h=setup(()=>route[i++]);h.walk(0,-2.2,0);
+ for(let row=0;row<ROWS;row++){h.jump(0,(route[row]-1)*2.2,-(row+1)*2.65,false);assert.equal(h.read(0).row,row);assert.equal(h.read(0).status,'racing');}
+ h.jump(0,2.2,END-.6,false);assert.equal(h.read(0).status,'finished');
+ const edge=setup(()=>1);edge.walk(0,0,0);edge.jump(0,0,-2.65+.98+.11,false);assert.equal(edge.read(0).row,0);assert.equal(edge.read(0).grounded,true);edge.tick(250);assert.equal(edge.read(0).status,'racing');assert.ok(Math.abs(edge.read(0).z+2.65)<=.98);
+});
+test('wide unsupported gaps and broken panels do not become walkable with edge tolerance',()=>{const h=setup();h.walk(0,0,-.7);h.jump(0,0,-1.32,false);assert.equal(h.read(0).status,'falling');assert.equal(h.read(0).bestRow,-1);assert.ok(h.g.snapshot().tiles.every(p=>p.state==='unknown'));});

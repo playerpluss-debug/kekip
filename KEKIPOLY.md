@@ -14,6 +14,8 @@
 
 **37. paket / Aşama 4:** [36. paket tarayıcı ve salon doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49424367394) başarılı. Aktif oyuncu dükkâna geldiğinde on avantaj kartının resimli kataloğu otomatik açılır; kartın adı, nadirliği, avantajı, bedeli ve satın alınabilirliği görünür. Bakiye ve envanter sayısı ile sunucu süresi gösterilir; tek satın alma kuralı, varsa taç alımı ve sırayı bitirme korunur. Okuma için satın alma hakkı olan dükkân duraklarının süre sınırı 35 saniyeye çıkarıldı (diğer durak süreleri değişmedi). Yeni ekranın doğrulaması bekliyor. Render deploy yok.
 
+**38. paket / Aşama 5:** 37. paket birim ve tam maç testleri geçti; tarayıcı kabulü henüz tamamlanmamıştı. Cam Geçit'in görünen 1,96 birimlik çerçevesinde ayak temasına 0,18 iniş ve 0,075 destek toleransı verildi. Başarılı kenar inişi gerçek çerçeve içine yerleşir; yanlış cam, geniş boşluk ve sıra atlama kuralları korunur. Yerden yürüyüş/koşu hızı değişmedi; havadaki kontrollü hareket ve sıçrama süresi artırıldı, iki uç sütun arasındaki çapraz yol koşmadan da ulaşılabilir oldu. 32 çapraz iniş, bitiş, kenar ve boşluk senaryosu sunucu simülasyonunda kontrol edildi; gerçek tarayıcı ve dokunmatik kontrol kabulü bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.
