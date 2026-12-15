@@ -60,6 +60,13 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    if(fork?.paths){
     advance(Math.max(1,fork.at-clock+200));
     await page.locator('.kp-route-world').waitFor({state:'visible',timeout:20000});
+    await page.locator('.kp-game-clock').waitFor({state:'visible',timeout:10000});
+    assert.equal(await page.locator('.kp-clock-label').textContent(),'Yolunu seç');
+    const clock=await page.locator('.kp-game-clock').boundingBox(),viewport=page.viewportSize();
+    assert.ok(clock.x>=0&&clock.y>=0&&clock.x+clock.width<=viewport.width&&clock.y+clock.height<=viewport.height,'Game clock must fit viewport');
+    assert.ok(Number(await page.locator('.kp-clock-number').textContent())>0);
+    await page.screenshot({path:'arena-world-live-qa/route-'+slot+'.png'});
+
     assert.equal(await page.locator('.kp-route-marker').count(),2);
     assert.equal(await page.locator('#economy-panel').isVisible(),false);
     assert.equal(await [a,b][1-slot].locator('.kp-route-world').isVisible(),false);
