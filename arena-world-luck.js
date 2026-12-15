@@ -5,13 +5,14 @@ const {randomInt,randomUUID}=require('node:crypto');
 const BUTTONS=Object.freeze(Array.from({length:5},(_,index)=>Object.freeze({index,x:(index-2)*2.6,z:-2.6})));
 const TURN_MS=15000,REVEAL_MS=1600,SPEED=5,REACH=1.55,INPUT_TTL=400;
 const SPAWN=Object.freeze({x:0,z:2.8});
-function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
+function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID(),turnMs=TURN_MS}){
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
+ if(!Number.isSafeInteger(turnMs)||turnMs<5000||turnMs>60000)throw Error('Invalid turn duration');
  const order=[...slots];for(let i=order.length-1;i>0;i--){const j=random(i+1);[order[i],order[j]]=[order[j],order[i]];}
  const eliminated=[],used=new Set();let trap,cycle=0,turn=0,index=0,phase,deadline,last=null,revision=0,position,input,simAt,ranking=null;
  const active=()=>order[index],alive=()=>order.filter(s=>!eliminated.some(e=>e.slot===s));
  function reset(){used.clear();trap=random(BUTTONS.length);cycle++;}
- function begin(t){turn++;phase='choose';deadline=t+TURN_MS;position={...SPAWN};input={x:0,z:0,until:t};simAt=t;revision++;}
+ function begin(t){turn++;phase='choose';deadline=t+turnMs;position={...SPAWN};input={x:0,z:0,until:t};simAt=t;revision++;}
  function advance(t){do{index=(index+1)%order.length;}while(eliminated.some(e=>e.slot===active()));begin(t);}
  function settle(t,kind,button=null){const slot=active();last={slot,kind,button,turn,cycle};
   if(kind==='safe')used.add(button);else eliminated.push({slot,kind,turn});
@@ -31,7 +32,7 @@ function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  function choose(slot,r){if(!validRequest(slot,r,3)||!Number.isInteger(r.button)||r.button<0||r.button>=BUTTONS.length||used.has(r.button))return {ok:false,error:'INVALID_CHOICE'};
   const t=now();simulate(t);const b=BUTTONS[r.button];if(Math.hypot(position.x-b.x,position.z-b.z)>REACH)return {ok:false,error:'TOO_FAR'};
   settle(t,r.button===trap?'red':'safe',r.button);return {ok:true};}
- function snapshot(){return {id,kind:'luck',revision,phase,turn,cycle,serverTime:now(),endsAt:deadline,activeSlot:phase==='results'?null:active(),order:[...order],players:order.map(slot=>({slot,status:eliminated.some(e=>e.slot===slot)?'eliminated':slot===active()&&phase!=='results'?'active':'waiting'})),buttons:BUTTONS.map(b=>({...b,state:phase==='reveal'&&last.kind==='red'&&last.button===b.index?'red':used.has(b.index)?'safe':'available'})),position:{...position},last:last?{...last}:null,...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
+ function snapshot(){return {id,kind:'luck',revision,phase,turn,cycle,serverTime:now(),endsAt:deadline,turnMs,activeSlot:phase==='results'?null:active(),order:[...order],players:order.map(slot=>({slot,status:eliminated.some(e=>e.slot===slot)?'eliminated':slot===active()&&phase!=='results'?'active':'waiting'})),buttons:BUTTONS.map(b=>({...b,state:phase==='reveal'&&last.kind==='red'&&last.button===b.index?'red':used.has(b.index)?'safe':'available'})),position:{...position},last:last?{...last}:null,...(ranking?{ranking:ranking.map(r=>({...r}))}:{})};}
  function result(){return ranking?.map(r=>({...r}))??null;}
  function clearInput(slot){if(phase!=='choose'||slot!==active())return;simulate(now());input={x:0,z:0,until:now()};}
  reset();begin(now());return {tick,move,choose,clearInput,snapshot,result};
