@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 1/8 — Cam Geçit · 15 Aralık 2026
+
+- [x] Cam kırılması yalnızca sunucuda yeni kırılan cam için tetikleniyor. Kısa çatlak çizgileri, 16 farklı açılı parça, yerçekimli düşüş ve küçülerek kaybolma eklendi. 96 ayrı parça mesh yerine tek InstancedMesh ve 96 parçalık sabit havuz; azaltılmış hareket tercihinde kırılma efektleri kapalı.
+- [x] Düşüş kamerası, yarış bitirildikten sonraki seyirci takibi ve köprü altında iki instanced dekor grubu geliştirildi. Bağlantı kopunca eski efekt ve sesler temizleniyor; geri dönünce mevcut cam durumu başlangıç kabul ediliyor.
+- [x] Ana tahta modül sürümleri yenilendi. 3×8 düzen, 150 saniye, hareket girdisi, cam çarpışmaları, fizik, ödüller ve sunucu kodu değiştirilmedi.
+- [ ] Gerçek Chromium görüntüsü, cam parçalarının şeffaflık sıralaması, düşüş/seyirci kamerası, dokunmatik kontrol, 2–8 oyunculu fizik ve performans kabulü yapılmadı. Tam proje testi çalıştırılmadı. Bu kayıt geliştirme adımıdır, nihai kalite onayı değildir.
+- [ ] Sırada Denge Savaşı ve Buz Pistinde İtişme, sonra Refleks, Renk Farkı, Hedef Boyu, Tam Zamanında ve Şans Butonları. Render deploy yok.
+
+
 ## KEKIPOLY 3.0 · Zar ve taç koreografisi · 15 Aralık 2026
 
 - [x] Sunucunun mevcut zar zamanlamasıyla ilk 760 ms içinde Gece/Gölge için kısa hazırlık ve sağ kol bırakma hareketi; mevcut rig reach çözücüsü ve azaltılmış hareket desteği kullanılıyor. Zar fiziği, sonuç, oyuncu konumu ve süreler değişmedi.
