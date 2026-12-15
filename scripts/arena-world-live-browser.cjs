@@ -37,6 +37,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
      await fixture.setViewportSize(viewport);
      for(let i=0;i<10;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
      await strip.nth(3).click();const box=await shop.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Merchant outside viewport');
+     const layout=await shop.evaluate(el=>{const strip=el.querySelector('.kp-shop-strip'),buy=el.querySelector('.kp-shop-buy'),footer=el.querySelector('.crown-shop-footer');return {rowsBottom:Math.max(...Array.from(strip.querySelectorAll('button'),b=>b.getBoundingClientRect().bottom)),buyTop:buy.getBoundingClientRect().top,buyBottom:buy.getBoundingClientRect().bottom,footerTop:footer.getBoundingClientRect().top,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight};});
+     assert.ok(layout.rowsBottom<=layout.buyTop+.5&&layout.buyBottom<=layout.footerTop+.5,'Merchant controls overlap: '+JSON.stringify(layout));
+     await shop.locator('.kp-shop-buy').click({trial:true,timeout:5000});
+     await shop.locator('#eco-finish').click({trial:true,timeout:5000});
      await fixture.screenshot({path:'arena-world-live-qa/merchant-fixture-'+viewport.width+'.png'});
     }
     await shop.locator('.kp-shop-buy').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'shop',item:3});
