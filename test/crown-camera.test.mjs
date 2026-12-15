@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {boardCameraFrame,cameraEase} from '../public/party-lab/crown-camera.mjs';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from '../public/party-lab/crown-camera.mjs';
 test('responsive turn camera gives close dice shots and readable junctions',()=>{
  for(const aspect of [.38,.46,.56,1,1.33,1.77,2.4]){
   const phases=['idle','roll','walk','arrival','fork'];
@@ -26,4 +26,37 @@ test('smooth camera interpolation is bounded, frame-rate aware and reduced-motio
  assert.equal(cameraEase(.016,true),1);
  const one=cameraEase(.032),two=cameraEase(.016);
  assert.ok(Math.abs(one-(1-(1-two)**2))<1e-12);
+});
+
+test('card and crown shots use bounded windows and frame nearby recipients without chasing remote seats',()=>{
+ for(const kind of ['card','crown']){
+  const duration=kind==='card'?1200:1800;
+  assert.equal(boardEventShot({kind,elapsed:-1}),null);
+  assert.equal(boardEventShot({kind,elapsed:duration}),null);
+  assert.equal(boardEventShot({kind,elapsed:0}).weight,0);
+  assert.ok(boardEventShot({kind,elapsed:duration-1}).weight<.01);
+  for(const aspect of [.4,.6,1,1.77,2.4])for(const distance of [0,2,7,8,90]){
+   const shot=boardEventShot({kind,elapsed:duration*.5,aspect,distance});
+   assert.equal(shot.weight,1);assert.equal(shot.together,kind==='card'&&distance>0&&distance<=7);
+   assert.ok(shot.distance>=9&&shot.distance<=46);
+   assert.ok(shot.mix>=0&&shot.mix<=.42);
+  }
+ }
+});
+test('all ten visual card poses are bounded and recipient reaction starts after the caster',()=>{
+ const signatures=new Set();
+ for(let id=0;id<10;id++){
+  assert.equal(cardBodyPose(id,0),null);assert.equal(cardBodyPose(id,1),null);
+  assert.equal(cardBodyPose(id,.2,true),null);
+  signatures.add(JSON.stringify(cardBodyPose(id,.5)));
+  for(const recipient of [false,true])for(const blocked of [false,true])for(let j=1;j<100;j++){
+   const p=cardBodyPose(id,j/100,recipient,blocked);
+   if(!p)continue;
+   assert.ok(p.lift>=0&&p.lift<=.34);
+   assert.ok(Math.abs(p.lean)<=.15&&Math.abs(p.pitch)<=.17);
+   assert.ok(Object.values(p).every(Number.isFinite));
+  }
+ }
+ assert.equal(signatures.size,10);
+ assert.equal(cardBodyPose(10,.5),null);
 });
