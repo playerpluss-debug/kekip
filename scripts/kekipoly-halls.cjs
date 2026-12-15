@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    const scene=new T.Scene(),pawns=Array.from({length:8},(_,i)=>{const p=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.25,1,4,8),new T.MeshStandardMaterial({color:i%2?'#b18be5':'#7db7d6'}));body.position.y=.8;p.add(body);p.position.set(i,0,-2);scene.add(p);return p});
    const podium=createFinalPodium(T,true),originals=pawns.map(p=>p.position.clone());
    renderer.setSize(innerWidth,innerHeight);
-   const panel=document.createElement('aside');panel.id='economy-panel';panel.style.cssText=innerWidth<=650?'position:fixed;bottom:0;left:0;width:100%;height:40vh':'position:fixed;right:0;top:0;width:30%;height:100%';document.body.append(panel);
+   const panel=document.createElement('aside');panel.id='economy-panel';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
    const render=renderer.render.bind(renderer),canvas=renderer.domElement.getBoundingClientRect(),reserved=panel.getBoundingClientRect();
    let inspected=0;
    renderer.render=(world,camera)=>{
@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
      const pos=pawn.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.8,0)).project(camera);
      const x=canvas.left+(pos.x+1)*canvas.width/2,y=canvas.top+(1-pos.y)*canvas.height/2;
      if(![x,y,pos.z].every(Number.isFinite)||Math.abs(pos.x)>.99||Math.abs(pos.y)>.99||Math.abs(pos.z)>1)throw Error('Final camera clips a seat');
-     if(innerWidth<=650?y>=reserved.top:x>=reserved.left)throw Error('Final seat under results panel');
+     if(innerWidth<=650?y>=reserved.top:x>=reserved.left)throw Error('Final seat under results panel '+JSON.stringify({x,y,top:reserved.top,left:reserved.left,width:innerWidth,height:innerHeight}));
      inspected++;
     }render(world,camera);
    };
