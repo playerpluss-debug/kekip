@@ -1,3 +1,4 @@
+import {glassSpectator} from './crown-hall-transitions.mjs?v=1';
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
@@ -87,7 +88,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  }
  B(scene,'#101d38',0,-15,END/2,48,.3,Math.abs(END)+28);
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
- let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false,cameraReady=false;
+ let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false,cameraReady=false,spectatorSlot=null;
  const keys=new Set();
  const own=()=>state?.glass?.players.find(p=>p.slot===state.you);
  const active=()=>state?.connected&&state.glass?.phase==='race'&&own()?.status==='racing';
@@ -104,7 +105,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true);};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;}
+ function restore(){effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;spectatorSlot=null;lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.glass;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return;}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -115,7 +116,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    if(p.status==='racing'&&s.connected){const controls=el('div',null,'glass-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run'),j=el('button','ZIPLA','glass-jump');run.type=j.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;buttons.append(run,j);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK','glass-note'));}
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.finishMs!==null?(p.finishMs/1000).toFixed(2)+' sn':Math.min(r.rows??ROWS,Math.max(0,p.bestRow+1))+'/'+(r.rows??ROWS)+' sıra'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
- function render(renderer,t=performance.now()){const r=state?.glass;if(!r)return false;const dt=Math.min(.1,Math.max(0,(t-lastFrame)/1000));lastFrame=t;send(t);
+ function render(renderer,t=performance.now()){const r=state?.glass;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   if(state.connected)effects.update(r,t);const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received);
   const timer=host.querySelector('.glass-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-now)/1000))+' sn';
   const progress=host.querySelector('.glass-progress');if(progress)progress.textContent=Math.min(r.rows??ROWS,Math.max(0,me.bestRow+1))+'/'+(r.rows??ROWS)+' sıra · '+me.falls+' düşüş';
@@ -131,7 +132,8 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    const airborne=p.status==='racing'&&!p.grounded,falling=p.status==='falling',tilt=falling?Math.min(.5,Math.max(0,-y*.10)):airborne?-.10:0;pawn.rotation.set(Math.cos(p.heading)*tilt,actor?0:p.heading,-Math.sin(p.heading)*tilt);if(actor){fitting.fit(p.slot,pawn,actor);const air=falling?{kind:'fall',progress:Math.min(1,-y/4)}:airborne?{kind:'jump',progress:p.jumpProgress??Math.min(1,Math.max(0,(t-airAt)/820))}:landAt!==null&&landAt!==undefined&&t-landAt<180?{kind:'land',progress:(t-landAt)/180}:null;actor.update({dt,mode,heading:p.heading,speed:moving?(p.speed??4.6):0,air});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
-  const spectator=me.status==='finished'&&r.phase==='race'?r.players.filter(p=>p.status==='racing').sort((a,b)=>a.z-b.z||a.slot-b.slot)[0]:null;
+  const spectator=me.status==='finished'&&r.phase==='race'?glassSpectator(r.players,spectatorSlot):null;
+  spectatorSlot=spectator?.slot??null;
   const subject=spectator?(poses.get(spectator.slot)??spectator):pose;
   const falling=state.connected&&!stillCamera&&me.status==='falling'&&!spectator;
   const drop=falling?Math.max(-3.2,Math.min(0,pose.y*.75)):0;
