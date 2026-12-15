@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 6 — Ortak atmosfer ve performans · 15 Aralık 2026
+
+- [x] Refleks, Renk Farkı, Hedef Boyu ve Tam Zamanında için sabit dekor ışığı; ritmik hareket ve atmosfer parçacığı yok. Diğer dört salonda salona özgü ışık, en fazla 28 çevre parçacığı ve yaklaşık 15 Hz dekor güncellemesi. Azaltılmış hareket ilk kareden itibaren sabit. Ortak geometri grupları için sınır küresi hesaplanır; yeni salon renk paletleri korunur.
+- [x] Salona özgü düşük seviyeli prosedürel ortam sesleri, mevcut müzik ve efekt mikseri. Tam Zamanında aktif fazı sessiz kalır, Refleks ve Tam Zamanında ritmik müzik çalmaz. Ses dosyası indirilmez.
+- [x] Cam Geçit, Denge Savaşı ve Buz Pistinde İtişme dokunmatik joystick hareketleri mevcut 90 ms gönderim aralığıyla sınırlanır. İlk dokunma, bırakma ve kritik zıplama/itme eylemleri geciktirilmez. Sunucu kuralları değişmedi. Gerçek bant genişliği tasarrufu henüz ölçülmedi.
+- [x] Yeni atmosfer ve ses profili regresyonları. Sekiz salonun Chromium kontrolü artık canlı HUD sınıfları ve CSS ile ekran sınırlarını da denetler. `v78`, üretim girişi `f00ec17`; birleşik doğrulama adayı `d1b8d28`.
+- [x] CDN: yeni medya dosyası yok. Doğrulanmış Cloudflare dağıtımı ve `infra/cdn-assets` dalı değiştirilmedi. Render yayınlanmadı.
+- [ ] Aşama 7: tüm yeni salonlar/atmosfer için birleşik test sonuçları, hata düzeltmeleri, gerçek oynanış/görsel kabul, CDN tarayıcı kapısı ve manuel Render yayınına hazırlık. Önceki 871/871 sonucu yeni salon paketini kapsamıyor.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Buz Pistinde İtişme / Donmuş Amfitiyatro · 15 Aralık 2026
 
 - [x] Buz çevresine karla kaplı teraslar, buz sivrileri, soğuk aydınlatma; üç instanced mimari grup. Mevcut fizik, pist yarıçapı, daralma, 75 saniyelik yarış, çarpışma ve itme kuralları korunur.
