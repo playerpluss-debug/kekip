@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 17 — Performans optimizasyonu · 15 Aralık 2026
+
+- [x] Otomatik grafik modunda sürekli yavaş karelerde çözünürlük 0.125 adımla düşürülür, yeterince uzun süre hızlı karelerde tekrar artırılır. Alt sınır 0.75 (cihaz üst sınırı daha düşükse o değer); manuel yüksek/tasarruf tercihleri değişmedi. Gölge uyarlaması korunuyor.
+- [x] Değişmeyen ekonomi HUD'u sunucu heartbeat/snapshot tekrarlarında baştan oluşturulmaz. Gerçek ekonomi, rota, seçim, tur, oyuncu konumu değişiklikleri ve panel aç/kapat eylemi yeniden çizim tetikler. Harici dükkân gizleme önbelleği geçersiz kılar.
+- [x] Salon önizleme çizimi GPU kare kapısına taşındı. Mini oyun ve final sırasında görünmeyen tahta efektlerinin kare başı güncellemesi atlanır. Gizli sekmede çizim atlanır; WebGL context loss durumunda yeni GPU işi başlatılmaz. Mevcut karakter geometri optimizasyonları ve sunucu fiziği korunuyor.
+- [x] arenaWorldAudit.performance alanı yaklaşık FPS, GPU bekleme nedeniyle atlanan kareler, ortalama CPU kare süresi, piksel oranı, gölge durumu ve renderer geometri/doku sayılarını kaydeder. Bu değerler henüz gerçek cihazdan ölçülmedi.
+- [x] Saf çözünürlük hesabında 9, HUD imzasında 7 kontrol başarılı; test/crown-adaptive-performance.test.mjs dosyasına üç regresyon testi eklendi. Tam Node test paketi ve gerçek tarayıcı/cihaz ölçümleri henüz çalıştırılmadı.
+- [ ] 18. aşama: birikmiş değişikliklerin toplu sözdizimi/entegrasyon ve mümkün olan otomatik testleri, gerçek maç ve görsel kabul kontrolleri. 19. aşama: doğrulanmış manuel yayın hazırlığı. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.0 · Aşama 16 — Ekonomi ve oyun dengesi · 15 Aralık 2026
 
 - [x] Mevcut 5/10/15 tur fiyatları (60/65/80 KA), başlangıç bakiyeleri (60/50/50 KA), on eşya fiyatı, bölge ödülleri ve mini oyun ödülleri incelendi. Henüz gerçek maç sonuçları olmadığından fiyatlar ve mevcut ödül eğrisi korunuyor. Sekiz kişilik normal ödüller 40/30/25/20/15/10/5/3, final kaosunda %50 artış ve yuvarlama korunuyor.
