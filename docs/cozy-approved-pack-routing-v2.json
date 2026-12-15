@@ -1,0 +1,1441 @@
+{
+  "version": 1,
+  "scope": "audio-only; no runtime routes enabled",
+  "status": "source and duration verified; usage classification provisional; not human listening approval",
+  "approvedPackIds": [
+    "H103",
+    "A102",
+    "U108"
+  ],
+  "totalExtracted": 102,
+  "eligible": 80,
+  "excluded": [
+    {
+      "id": "a102-creature-die-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-hurt-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-hurt-02",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-02",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-03",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-04",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-05",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-06",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-07",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-misc-08",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-monster-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-monster-02",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-monster-03",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-monster-04",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-roar-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-roar-02",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-roar-03",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-slime-01",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-slime-02",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-slime-03",
+      "reason": "creature/combat outside City"
+    },
+    {
+      "id": "a102-creature-slime-04",
+      "reason": "creature/combat outside City"
+    }
+  ],
+  "groups": [
+    {
+      "event": "step.generic",
+      "ids": [
+        "h103-footstep00",
+        "h103-footstep01",
+        "h103-footstep02",
+        "h103-footstep03",
+        "h103-footstep04",
+        "h103-footstep05",
+        "h103-footstep06",
+        "h103-footstep07",
+        "h103-footstep08",
+        "h103-footstep09"
+      ],
+      "notes": "10 short generic variations. No grass/stone/wood assignment without actual listening. Do not change gait code."
+    },
+    {
+      "event": "door.open",
+      "ids": [
+        "h103-dooropen-1",
+        "h103-dooropen-2"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "door.close",
+      "ids": [
+        "h103-doorclose-1",
+        "h103-doorclose-2",
+        "h103-doorclose-3",
+        "h103-doorclose-4"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "book.open",
+      "ids": [
+        "h103-bookopen"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "book.close",
+      "ids": [
+        "h103-bookclose"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "book.page",
+      "ids": [
+        "h103-bookflip1",
+        "h103-bookflip2",
+        "h103-bookflip3"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "book.place",
+      "ids": [
+        "h103-bookplace1",
+        "h103-bookplace2",
+        "h103-bookplace3"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "wardrobe.fabric",
+      "ids": [
+        "h103-cloth1",
+        "h103-cloth2",
+        "h103-cloth3",
+        "h103-cloth4",
+        "h103-clothbelt",
+        "h103-clothbelt2"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "seat.creak",
+      "ids": [
+        "h103-creak1",
+        "h103-creak2",
+        "h103-creak3"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "cook.chop",
+      "ids": [
+        "h103-chop",
+        "h103-knifeslice",
+        "h103-knifeslice2"
+      ],
+      "notes": "Only on actual cutting event, not transaction."
+    },
+    {
+      "event": "cook.pot",
+      "ids": [
+        "h103-metalpot1",
+        "h103-metalpot2",
+        "h103-metalpot3"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "trade.coin",
+      "ids": [
+        "h103-handlecoins",
+        "h103-handlecoins2",
+        "a102-item-coins-01",
+        "a102-item-coins-02",
+        "a102-item-coins-03",
+        "a102-item-coins-04"
+      ],
+      "notes": "Only after confirmed transaction."
+    },
+    {
+      "event": "inventory.item",
+      "ids": [
+        "a102-item-misc-01",
+        "a102-item-misc-02",
+        "a102-item-misc-03",
+        "a102-item-misc-04",
+        "a102-item-misc-05",
+        "a102-item-misc-06"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "reward.gem",
+      "ids": [
+        "a102-item-gem-01",
+        "a102-item-gem-02",
+        "a102-item-gem-03",
+        "a102-item-gem-04"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "furniture.wood",
+      "ids": [
+        "a102-item-wood-01",
+        "a102-item-wood-02",
+        "a102-item-wood-03",
+        "a102-wood-01",
+        "a102-wood-02",
+        "a102-wood-03",
+        "a102-wood-04",
+        "a102-wood-05"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "furniture.stone",
+      "ids": [
+        "a102-item-stone-01",
+        "a102-item-stone-02",
+        "a102-item-stone-03",
+        "a102-item-stone-04"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "ui.pop",
+      "ids": [
+        "u108-pop1",
+        "u108-pop2",
+        "u108-pop3",
+        "u108-pop4",
+        "u108-pop5",
+        "u108-pop6",
+        "u108-pop7",
+        "u108-pop8",
+        "u108-pop9"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    },
+    {
+      "event": "book.alternative",
+      "ids": [
+        "a102-book-01",
+        "a102-book-02",
+        "a102-book-03",
+        "a102-book-04"
+      ],
+      "notes": "Candidate grouping based on original filenames and duration; exact variant not yet selected."
+    }
+  ],
+  "records": [
+    {
+      "id": "h103-bookclose",
+      "pack": "H103",
+      "member": "OGG/bookClose.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "81e976532565f4372abd14e83d2684195fa548d0a28d345de221e56052454f32",
+      "sha256": "9a96a26837ad17b285b0166aee077de66bd4899ef559913896b2d62dca9ce47b",
+      "size": 44354,
+      "duration": 0.230604,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookclose.wav"
+    },
+    {
+      "id": "h103-bookflip1",
+      "pack": "H103",
+      "member": "OGG/bookFlip1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d",
+      "sha256": "74c8c06eadc63f83d221f48907f90216407732d4c8f49585351c9774bb907013",
+      "size": 147658,
+      "duration": 0.768646,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookflip1.wav"
+    },
+    {
+      "id": "h103-bookflip2",
+      "pack": "H103",
+      "member": "OGG/bookFlip2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c",
+      "sha256": "ba19da8ee22d4b01cc1569a87cc6f838b64e3882ba7613d5e80dedd1e310889e",
+      "size": 82722,
+      "duration": 0.430438,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookflip2.wav"
+    },
+    {
+      "id": "h103-bookflip3",
+      "pack": "H103",
+      "member": "OGG/bookFlip3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be",
+      "sha256": "1525952ed45150e81170d91273fb93aa9dc11e99147e99f448381715fde0b676",
+      "size": 44354,
+      "duration": 0.230604,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookflip3.wav"
+    },
+    {
+      "id": "h103-bookopen",
+      "pack": "H103",
+      "member": "OGG/bookOpen.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "953390534377222bee89ac8cd9e60a58fdc037c71a4d7c18c43cd647c7f34ba8",
+      "sha256": "aec573766e13128d9b69a652a92058b578bf32ae02fd08fe6db8797d85c6999a",
+      "size": 29082,
+      "duration": 0.151063,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookopen.wav"
+    },
+    {
+      "id": "h103-bookplace1",
+      "pack": "H103",
+      "member": "OGG/bookPlace1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977",
+      "sha256": "b547249d085b43e3e5a595d1391462d56ebc6316dd4cb97e87f4a11ac1ef7ed7",
+      "size": 53206,
+      "duration": 0.276708,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookplace1.wav"
+    },
+    {
+      "id": "h103-bookplace2",
+      "pack": "H103",
+      "member": "OGG/bookPlace2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "831874e8fd142d4d0a03ff009f1f83966338a7878c0f6f38c613ae5b80dd731e",
+      "sha256": "47fe55f939a8597f5de1ca4f9b75722fe80db52dc2dc7b12d5785e92cf29cec3",
+      "size": 67966,
+      "duration": 0.353583,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookplace2.wav"
+    },
+    {
+      "id": "h103-bookplace3",
+      "pack": "H103",
+      "member": "OGG/bookPlace3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "b1afa711e1cabfe5b2c56e20e20e0f9d82142d067727447fa992ddc43dbdb06e",
+      "sha256": "55f7e5d0da1cb2caeb5489ca2b62e3385f7d23f18f0e8bbda401578873726f1b",
+      "size": 50254,
+      "duration": 0.261333,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-bookplace3.wav"
+    },
+    {
+      "id": "h103-chop",
+      "pack": "H103",
+      "member": "OGG/chop.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486",
+      "sha256": "f441df1ebd143e9eb4e16a918a6bf4f0da630643ef552e58f1a86dc6fc0ca5b2",
+      "size": 46206,
+      "duration": 0.24025,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-chop.wav"
+    },
+    {
+      "id": "h103-cloth1",
+      "pack": "H103",
+      "member": "OGG/cloth1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+      "sha256": "61bfa24ba6274ceb493cecab286a84ec868c8288df2f639faf381d1a3293b070",
+      "size": 126998,
+      "duration": 0.661042,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-cloth1.wav"
+    },
+    {
+      "id": "h103-cloth2",
+      "pack": "H103",
+      "member": "OGG/cloth2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+      "sha256": "2220de336a2467fa6ad25d708e4f5200d98cad124f731b919b6919bc6b3b1424",
+      "size": 79770,
+      "duration": 0.415063,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-cloth2.wav"
+    },
+    {
+      "id": "h103-cloth3",
+      "pack": "H103",
+      "member": "OGG/cloth3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+      "sha256": "09433cdf96583200c26cc6abbe81c962473e2b084d5eebbc1d04478eec1572c6",
+      "size": 91578,
+      "duration": 0.476563,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-cloth3.wav"
+    },
+    {
+      "id": "h103-cloth4",
+      "pack": "H103",
+      "member": "OGG/cloth4.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+      "sha256": "270506bbe3178bb292464d712730e8ab5d197fb68c270f60184765d7e6bf2cc2",
+      "size": 73870,
+      "duration": 0.384333,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-cloth4.wav"
+    },
+    {
+      "id": "h103-clothbelt",
+      "pack": "H103",
+      "member": "OGG/clothBelt.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253",
+      "sha256": "df4ee49223c42d9b86903700e947eee9124c48b44be2702231b1d72e9f6267cd",
+      "size": 138802,
+      "duration": 0.722521,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-clothbelt.wav"
+    },
+    {
+      "id": "h103-clothbelt2",
+      "pack": "H103",
+      "member": "OGG/clothBelt2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038",
+      "sha256": "7ec22fa9916c72fe1bcd5cd4f2cd5eea5acdeadb18c69c8ca11d270a48c9d116",
+      "size": 144710,
+      "duration": 0.753292,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-clothbelt2.wav"
+    },
+    {
+      "id": "h103-creak1",
+      "pack": "H103",
+      "member": "OGG/creak1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+      "sha256": "25474b10bc9d62108596d1de553328b98d6ec2609aa81ff5cac86c89fdb80630",
+      "size": 126998,
+      "duration": 0.661042,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-creak1.wav"
+    },
+    {
+      "id": "h103-creak2",
+      "pack": "H103",
+      "member": "OGG/creak2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+      "sha256": "53d81d4ba6944f824b75efd964b86c56af88288d05ed41c715357cf970d4a43b",
+      "size": 159466,
+      "duration": 0.830146,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-creak2.wav"
+    },
+    {
+      "id": "h103-creak3",
+      "pack": "H103",
+      "member": "OGG/creak3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
+      "sha256": "3f8fc7f4a9706e9b6ca0a78a8e5e7c6ce22a7cb74f82cc1445a8a2971597af68",
+      "size": 65014,
+      "duration": 0.338208,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-creak3.wav"
+    },
+    {
+      "id": "h103-doorclose-1",
+      "pack": "H103",
+      "member": "OGG/doorClose_1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb",
+      "sha256": "8213ef2c5284971601431024b47fc923a0a6a740c62f3845516a87088572cffa",
+      "size": 129686,
+      "duration": 0.675042,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-doorclose-1.wav"
+    },
+    {
+      "id": "h103-doorclose-2",
+      "pack": "H103",
+      "member": "OGG/doorClose_2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "4aa4fe79836c53cd6d0cb0b22ddc33b9901429463ae1bb75131f072683f63f21",
+      "sha256": "06913cafb15a3fb1c5a3516c594830fed9654e74bea43359f0f3731b21b628db",
+      "size": 117674,
+      "duration": 0.612479,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-doorclose-2.wav"
+    },
+    {
+      "id": "h103-doorclose-3",
+      "pack": "H103",
+      "member": "OGG/doorClose_3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "d0a2540e5e1639bc2fbeef34e76f28e9f9cb8a151736a0ac4c13859994328d0e",
+      "sha256": "2b1d643c8d3dac67af7b9ab2674f21bd99a02b55ab2b46a451b8bcd3c7128561",
+      "size": 137154,
+      "duration": 0.713938,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-doorclose-3.wav"
+    },
+    {
+      "id": "h103-doorclose-4",
+      "pack": "H103",
+      "member": "OGG/doorClose_4.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "fd21c0e7a9d0317375d2561590f0770dd3380ee35507d064862cb44d6f71595b",
+      "sha256": "ec1fe608634e9851184c3c7d1feac99e3735efb971d19844d72eb0d56bcc4a37",
+      "size": 115926,
+      "duration": 0.603375,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-doorclose-4.wav"
+    },
+    {
+      "id": "h103-dooropen-1",
+      "pack": "H103",
+      "member": "OGG/doorOpen_1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b",
+      "sha256": "64a74a778f52243e012c70e5a0c970fd042ed3de57ffccee36cd24d078248e23",
+      "size": 176518,
+      "duration": 0.918958,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-dooropen-1.wav"
+    },
+    {
+      "id": "h103-dooropen-2",
+      "pack": "H103",
+      "member": "OGG/doorOpen_2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "68962fb0458c9bac59dec3adefa9849703c7c89d34712de03dd0075d095e79e9",
+      "sha256": "bf90c0f8df325d82892edaa3a907602e1f9ed12145a7aa7e088f1440da9c53ae",
+      "size": 271434,
+      "duration": 1.413313,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-dooropen-2.wav"
+    },
+    {
+      "id": "h103-footstep00",
+      "pack": "H103",
+      "member": "OGG/footstep00.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "6fe61ef1fc3bcf0e253bf2eb64759db6cb69e2fe452f4d88cc597ecf78a3d601",
+      "sha256": "7b66b0f54844d84b2957bfc3ee96a94aae9e948743577b1ef8585928387da8e6",
+      "size": 47858,
+      "duration": 0.248854,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep00.wav"
+    },
+    {
+      "id": "h103-footstep01",
+      "pack": "H103",
+      "member": "OGG/footstep01.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "313472dba31fd0c855376069fa368bb5a198c27251cc8398ef464578b7047a4c",
+      "sha256": "02bdc0ca62db3fdc251da50521be8ed46be324565ab6a031722bc1e5d95b186c",
+      "size": 54314,
+      "duration": 0.282479,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep01.wav"
+    },
+    {
+      "id": "h103-footstep02",
+      "pack": "H103",
+      "member": "OGG/footstep02.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "2d9575b7dead6e1217ca113991fc5229e9b6d998ea0726ebbb277e7398ab888f",
+      "sha256": "6c03433d576d4273e716383823aba224484e6afd071c1436ffa7028d0201d77a",
+      "size": 46570,
+      "duration": 0.242146,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep02.wav"
+    },
+    {
+      "id": "h103-footstep03",
+      "pack": "H103",
+      "member": "OGG/footstep03.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "a86756b9af9f370455ab47844239bb07fd1bee7a113068c91f0fcd9b72703fae",
+      "sha256": "582b314a8daec5d523e9d80c07617942ee45a17083b0f6aebe713eaf027d44af",
+      "size": 51730,
+      "duration": 0.269021,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep03.wav"
+    },
+    {
+      "id": "h103-footstep04",
+      "pack": "H103",
+      "member": "OGG/footstep04.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "fd264d72a7cd622b82abde202f4ed09fa7de95d34c36473ee938ce66cdf39830",
+      "sha256": "7851b602814d6c9357346cdc39318cfb335b9fb3f4599d6cf53df2971dd94174",
+      "size": 62062,
+      "duration": 0.322833,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep04.wav"
+    },
+    {
+      "id": "h103-footstep05",
+      "pack": "H103",
+      "member": "OGG/footstep05.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "817957e1f95d97fd36870064c41673895575cde17bccb245f50364c86ed10198",
+      "sha256": "7380de4b203f3ffb556804a43939c8a664812452d7cbb428c41ae8d070c51e88",
+      "size": 53026,
+      "duration": 0.275771,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep05.wav"
+    },
+    {
+      "id": "h103-footstep06",
+      "pack": "H103",
+      "member": "OGG/footstep06.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "6cabfe7ae95d227a84066c6e17014ac31cc7c89b14ef51d7877e98352d4a64fb",
+      "sha256": "d405c0cd13eda5ce76dab0c8498265e400a1dba29b89febdf916d6b8f2745e44",
+      "size": 46566,
+      "duration": 0.242125,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep06.wav"
+    },
+    {
+      "id": "h103-footstep07",
+      "pack": "H103",
+      "member": "OGG/footstep07.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "42924cdbf998d5b3db180a339fd74afc94c570d594a536687e337ef1bdfdb346",
+      "sha256": "781c7368f72daa55327102f520bd51c8d5820bc16b474fd93740eb5945470a6d",
+      "size": 49150,
+      "duration": 0.255583,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep07.wav"
+    },
+    {
+      "id": "u108-pop1",
+      "pack": "U108",
+      "member": "pop1.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "758416a61890a61f4e1f00a65531e75e7d867cad1e96392d829860b8aa3a66f6",
+      "sha256": "191ff1d5c8fd87822acf8dac8add3bea17317bfe0ad963343d8415f41e9699e0",
+      "size": 10690,
+      "duration": 0.060159,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop1.wav"
+    },
+    {
+      "id": "u108-pop2",
+      "pack": "U108",
+      "member": "pop2.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "4d3ab0324964adfcddca88c9f7340497e6dbe1ab30e7df474022e50a025ff5ba",
+      "sha256": "c09e81d91016bcb204c8929a8a0ffd0fbaba172b611f577a0f8ab039d49ff521",
+      "size": 13378,
+      "duration": 0.075397,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop2.wav"
+    },
+    {
+      "id": "u108-pop3",
+      "pack": "U108",
+      "member": "pop3.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "30faec930c94f3812bf9c065f11c67bfca91ac0a5f5da3f84013de0ef1144a6b",
+      "sha256": "a9c789432dbc9719c5d9548fe549db3b410ca6500c82e1d9d8eab19c73c972ca",
+      "size": 23094,
+      "duration": 0.130476,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop3.wav"
+    },
+    {
+      "id": "u108-pop4",
+      "pack": "U108",
+      "member": "pop4.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "58f92fff4601ffaf6c789bd636bff03c4a9ead002d0f081834c943968f9072e3",
+      "sha256": "f8f39c42d35a95d729584804c43bae39779997211adea7e8a3545b23c6ba361c",
+      "size": 15474,
+      "duration": 0.087279,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop4.wav"
+    },
+    {
+      "id": "u108-pop5",
+      "pack": "U108",
+      "member": "pop5.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "f9cbf450849fd9db716359412664736bbd565800bfd31fb917860bf440c6f82a",
+      "sha256": "c24aecbaef06fccc417c64ea41dbb909c4a66cd19090cd9cd153fff18640f705",
+      "size": 74358,
+      "duration": 0.421088,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop5.wav"
+    },
+    {
+      "id": "u108-pop6",
+      "pack": "U108",
+      "member": "pop6.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "e5283d0cb7411da8185c8d93510b5a83b10525f4af34fdd845c1374db0000538",
+      "sha256": "694db48e090029d2d4e4928fac8838c43d6e9da679683f2105db402123143ad6",
+      "size": 33258,
+      "duration": 0.188095,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop6.wav"
+    },
+    {
+      "id": "u108-pop7",
+      "pack": "U108",
+      "member": "pop7.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "a40f1291337bec27f39d8c3b205b61a336f04bc0a269b67c14b4ebe1fb1b0474",
+      "sha256": "d1e69e6310f2ec3adc5b0d04d5c9531cf95606a55e5939d1ca66b416901ad364",
+      "size": 8298,
+      "duration": 0.046599,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop7.wav"
+    },
+    {
+      "id": "u108-pop8",
+      "pack": "U108",
+      "member": "pop8.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "cd3aba60c291ad8491dc5f21f3ff1bdd4ab2c575952562566ec1dc0f61fb5f87",
+      "sha256": "4142f465fbbbd8f419f8c511a42e0d8efa6e0d1c6ad97d4a5022d1967dca79b6",
+      "size": 18162,
+      "duration": 0.102517,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop8.wav"
+    },
+    {
+      "id": "u108-pop9",
+      "pack": "U108",
+      "member": "pop9.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "sourceSha256": "32befa90941346efcde9bedba2da4024279f33f84a47c783a31acf4d568bc050",
+      "sha256": "5bfb374e82ceb76b18b5fa088403cc8447be107bd57b946511242bb8fc3dc551",
+      "size": 15770,
+      "duration": 0.088957,
+      "logicalPath": "/party-lab/audio/cozy-pack-u108-pop9.wav"
+    },
+    {
+      "id": "h103-footstep08",
+      "pack": "H103",
+      "member": "OGG/footstep08.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "668f14dc1254d0d0f33025e9c7dbcdf2c2f00462ed0e07fb8f099c1d711c1337",
+      "sha256": "bb648ef0f69c76c71cea6ae07a31eaa79073a8ba9ba4f2791fd1ed5bbb24c6ee",
+      "size": 49150,
+      "duration": 0.255583,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep08.wav"
+    },
+    {
+      "id": "h103-footstep09",
+      "pack": "H103",
+      "member": "OGG/footstep09.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "9324ebb9b2c5bcd078dcb523c6518d38a9f34081069d511602c2efb14ce06ce2",
+      "sha256": "6205204ff9da85cdf5ea09e264f3f684e697e37fd0387f546094a645e3b08f00",
+      "size": 41402,
+      "duration": 0.215229,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-footstep09.wav"
+    },
+    {
+      "id": "h103-handlecoins",
+      "pack": "H103",
+      "member": "OGG/handleCoins.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "8a91f969e932df709df80ee124d86a51389eed9b67f22e5e716bc2bbf60d8dab",
+      "sha256": "51520bbc3175f0270c8d4443c16c69042a28d0ac43aebbdb97abf8580e6db06a",
+      "size": 162418,
+      "duration": 0.845521,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-handlecoins.wav"
+    },
+    {
+      "id": "h103-handlecoins2",
+      "pack": "H103",
+      "member": "OGG/handleCoins2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32",
+      "sha256": "2be0c15df3caf30e32d2f20fbc4323ee91d789d57234f2132cc05e22f23bc68c",
+      "size": 65014,
+      "duration": 0.338208,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-handlecoins2.wav"
+    },
+    {
+      "id": "h103-knifeslice",
+      "pack": "H103",
+      "member": "OGG/knifeSlice.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f",
+      "sha256": "057b38c01135d015e68a0421c5f6f4d2387683b11271e4609c9c4b5b7a829b43",
+      "size": 115190,
+      "duration": 0.599542,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-knifeslice.wav"
+    },
+    {
+      "id": "h103-knifeslice2",
+      "pack": "H103",
+      "member": "OGG/knifeSlice2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def",
+      "sha256": "cb7c8212433b225a4e3a846ba22147c0d5e1db16946741b1e3c2655faab30f51",
+      "size": 109286,
+      "duration": 0.568792,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-knifeslice2.wav"
+    },
+    {
+      "id": "h103-metalpot1",
+      "pack": "H103",
+      "member": "OGG/metalPot1.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "159def979e8e386c2c539f5e99cc30a080eb2dcb6c911fa2e4ccc0785b2522fd",
+      "sha256": "31c78e5176d533089165c10e594c83b0edb7b407841f2893b584ba41bc13c66b",
+      "size": 280486,
+      "duration": 1.460458,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-metalpot1.wav"
+    },
+    {
+      "id": "h103-metalpot2",
+      "pack": "H103",
+      "member": "OGG/metalPot2.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "8e1f820d217d380fde10e969d109db34303e3f4d11c3951926eddef813d04ae2",
+      "sha256": "0a5997b3c9300352689513d55e925bf51030b21e158d10006216ae03d13e9792",
+      "size": 180130,
+      "duration": 0.937771,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-metalpot2.wav"
+    },
+    {
+      "id": "h103-metalpot3",
+      "pack": "H103",
+      "member": "OGG/metalPot3.ogg",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "sourceSha256": "d306e5b848f6843332d0ca19f8f7dfe5796aeb56d8273902b085df463273f1dc",
+      "sha256": "c697d07f3a1d9e7db3078a095f8f5cb60f99205ee9879850ec83c2078b0ab463",
+      "size": 174222,
+      "duration": 0.907,
+      "logicalPath": "/party-lab/audio/cozy-pack-h103-metalpot3.wav"
+    },
+    {
+      "id": "a102-book-01",
+      "pack": "A102",
+      "member": "book_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "39b2d652dc8de9d4100ae8a1d23364077fff39bf1c90009b0c0d72af8c47d0d4",
+      "sha256": "520fc55a382aac845cc02e2215f0535c16030d54128c268f57e490862208f068",
+      "size": 138850,
+      "duration": 0.722771,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-book-01.wav"
+    },
+    {
+      "id": "a102-book-02",
+      "pack": "A102",
+      "member": "book_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "a3f87cfd37a452231a05ceebf746ae2459849c2e20f7b244e4a9b7dbc1d9e76b",
+      "sha256": "b48d70fb5dfe09df8f53fe6fe7e6abb39f5fea6f6a7744cdca6dfc796c100619",
+      "size": 169978,
+      "duration": 0.884896,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-book-02.wav"
+    },
+    {
+      "id": "a102-book-03",
+      "pack": "A102",
+      "member": "book_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "f72e4af8172ae98eaa350892072120e79eb87f91448b99aeaaf1febe070fbb2e",
+      "sha256": "5ad4161864149c371ff581d77cf116408899039699dec2f24363fab16943d4c0",
+      "size": 233418,
+      "duration": 1.215313,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-book-03.wav"
+    },
+    {
+      "id": "a102-book-04",
+      "pack": "A102",
+      "member": "book_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "0696632485ed31406f22e97dd38e7f46826739c0ad792878969a44a6e38a260f",
+      "sha256": "2d02d41afce3761eb072617f15027ac8ebd5d087dcb7150b8cf6e5a3fb3fe084",
+      "size": 221202,
+      "duration": 1.151688,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-book-04.wav"
+    },
+    {
+      "id": "a102-item-coins-01",
+      "pack": "A102",
+      "member": "item_coins_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "4e701b281a4f88768beccbe87af4574d13ac5a4bc5cab6c522f0e79823d6e428",
+      "sha256": "e4aada01960272ec93214f51dbde670bade38519c8c4948c6eb18dec6029e813",
+      "size": 78094,
+      "duration": 0.406333,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-coins-01.wav"
+    },
+    {
+      "id": "a102-item-coins-02",
+      "pack": "A102",
+      "member": "item_coins_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "c1124868c928ef06e9b95fd9bd314eb3aa9a2869cbfde7f5aadcc341fe3edca0",
+      "sha256": "8f3f90d3293eb94fcc8be3fcfc6a46e94e6a5e5c28320beeb7ffe8309425a064",
+      "size": 118346,
+      "duration": 0.615979,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-coins-02.wav"
+    },
+    {
+      "id": "a102-item-coins-03",
+      "pack": "A102",
+      "member": "item_coins_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "cd89cae2221ab5e911f93c208e8b905290f695eea3b1830bc9012cc46f6c047b",
+      "sha256": "c3397d677790cec47350f5c5412b54ced279a5ebc7f9805e05f1dd9f549d295b",
+      "size": 92694,
+      "duration": 0.482375,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-coins-03.wav"
+    },
+    {
+      "id": "a102-item-coins-04",
+      "pack": "A102",
+      "member": "item_coins_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "122b633be3e61f35363b28e7ca5f11257d9d7f2759547ba1441cf541a3e5792b",
+      "sha256": "d38f7cc9587ffdec8756672fc1c71ceec16ed55d015efc3287b24edd9ab7a958",
+      "size": 309150,
+      "duration": 1.60975,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-coins-04.wav"
+    },
+    {
+      "id": "a102-item-gem-01",
+      "pack": "A102",
+      "member": "item_gem_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "8a5d2964febb0c69cc4df2ee5257d173f2cae6960d9534df0001dbf356f27028",
+      "sha256": "88856febe8edbadc1d467fab4dfb83adddbaeaf4717eca59c5af5511bb2efff7",
+      "size": 47474,
+      "duration": 0.246854,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-gem-01.wav"
+    },
+    {
+      "id": "a102-item-gem-02",
+      "pack": "A102",
+      "member": "item_gem_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "a5f4b0b3ae0e272765619289ef6709513e0dfa0785d7559e8a223176a8bcf181",
+      "sha256": "738f08b8911819e8c6d30ed3137ed61aad5445b52841870b8f8840c89ab625d7",
+      "size": 38398,
+      "duration": 0.199583,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-gem-02.wav"
+    },
+    {
+      "id": "a102-item-gem-03",
+      "pack": "A102",
+      "member": "item_gem_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "7b29674b7c8fb0069814623d86fa56a3f370eedcde73d5ce1ecc7339be3a3cba",
+      "sha256": "a42b4a60402e59344d99daa06cef9b1c7dc1f174f43d6e0b372084dc0ae46730",
+      "size": 55366,
+      "duration": 0.287958,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-gem-03.wav"
+    },
+    {
+      "id": "a102-item-gem-04",
+      "pack": "A102",
+      "member": "item_gem_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "e12eb95d0458675c2692831454ed09c7a680de966e7c705ce67a7e12560aa73a",
+      "sha256": "74d33ed720344d0f0744e4c9bf974bd9fd5ec84e6a02b6c8cbc4fcc698c192e8",
+      "size": 113778,
+      "duration": 0.592188,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-gem-04.wav"
+    },
+    {
+      "id": "a102-item-misc-01",
+      "pack": "A102",
+      "member": "item_misc_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "b1a884ddff3c77f1bb365c466fe6bff1507be82a910e10e56b6166dff0804387",
+      "sha256": "1fe900edeccafe6562d9ef78810c39a25a8b1abac2375c08b5b7855c31e8fd37",
+      "size": 78358,
+      "duration": 0.407708,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-01.wav"
+    },
+    {
+      "id": "a102-item-misc-02",
+      "pack": "A102",
+      "member": "item_misc_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "d6061d8cb295d2d01d9519c09f96e3e31898f2f919a9ab564c30694dfc10a98e",
+      "sha256": "8075f628d7cc6b849c8eb4b3fa1a7d03118d034a1fa3f6bf95ea331b227e07a8",
+      "size": 84146,
+      "duration": 0.437854,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-02.wav"
+    },
+    {
+      "id": "a102-item-misc-03",
+      "pack": "A102",
+      "member": "item_misc_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "6240b0727c7815dd4b039b4f5adf288e3cd76a7532eda38ef976f17d3bdec6e0",
+      "sha256": "57073dae18f788bb831d02e330eba67753c381da5818637a8a8f15bd06401ff9",
+      "size": 65626,
+      "duration": 0.341396,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-03.wav"
+    },
+    {
+      "id": "a102-item-misc-04",
+      "pack": "A102",
+      "member": "item_misc_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "560304098c339cc948845dcbff5db58abd4391316f1d697a79aad0f4e35c349c",
+      "sha256": "73beaeb34c8f7998f020541a6881fb5463d15186efeccf584f88f16fe7176401",
+      "size": 73606,
+      "duration": 0.382958,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-04.wav"
+    },
+    {
+      "id": "a102-item-misc-05",
+      "pack": "A102",
+      "member": "item_misc_05.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "8cfab891c2867fa2177d18350107068a962b92045af72043e9bc0ea167b9c0db",
+      "sha256": "3a60ad4745c7a52e7fea00ea251cea89048ab953aed0cd9a2684a1d138593aaf",
+      "size": 75530,
+      "duration": 0.392979,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-05.wav"
+    },
+    {
+      "id": "a102-item-misc-06",
+      "pack": "A102",
+      "member": "item_misc_06.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "ff7ae8c4934e1b2d6f323b99dc9a5bc1f684b9ec050dc659a126676cb16c8140",
+      "sha256": "f3bf68df583986cb52db300ffaf12f2ed61fef69f2e98d8000c947199175001a",
+      "size": 137482,
+      "duration": 0.715646,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-misc-06.wav"
+    },
+    {
+      "id": "a102-item-stone-01",
+      "pack": "A102",
+      "member": "item_stone_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "ca630a5d7420d031588b4f5f4e60273d5e6e30b71c6e5a34ec733fb10089b829",
+      "sha256": "0c62bcf12f300f274ee8c963151f7cf3082537eb4471c0c901b2463f99eee905",
+      "size": 141134,
+      "duration": 0.734667,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-stone-01.wav"
+    },
+    {
+      "id": "a102-item-stone-02",
+      "pack": "A102",
+      "member": "item_stone_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "bc9d36c83f44415b16411878f460a5005bea1ede42259daeb179f59d82a754b5",
+      "sha256": "0cbccf3a7a127416ef875fe21f77a6cb4d0428acee1aa305341bf53e5fb2c20a",
+      "size": 57314,
+      "duration": 0.298104,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-stone-02.wav"
+    },
+    {
+      "id": "a102-item-stone-03",
+      "pack": "A102",
+      "member": "item_stone_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "91bc96742252fedcfed2b664f03336c33f6ffbc2039ba6fcaada32b9bb758da6",
+      "sha256": "fb60d2a492017ec5f7421868d783adf57dcd06667102d2c8dc7e22c251459dc0",
+      "size": 75562,
+      "duration": 0.393146,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-stone-03.wav"
+    },
+    {
+      "id": "a102-item-stone-04",
+      "pack": "A102",
+      "member": "item_stone_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "bfd2516d62b68f9c0fa02ad2924065b4d7dadbb2fba04e229da774df75ea45b6",
+      "sha256": "f532ff3709cc24a9433ce93f952900a6677c67c541e1289e7a801e9950d65473",
+      "size": 57310,
+      "duration": 0.298083,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-stone-04.wav"
+    },
+    {
+      "id": "a102-item-wood-01",
+      "pack": "A102",
+      "member": "item_wood_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "86c961b9d266911d76e307486bee3c3a7734a200e2e59db10c59e5fc80181e45",
+      "sha256": "4760a5da3c1d1b82862225c64387f5ac5946a52a1da4aadf8908f3d718ed1c7f",
+      "size": 104178,
+      "duration": 0.542188,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-wood-01.wav"
+    },
+    {
+      "id": "a102-item-wood-02",
+      "pack": "A102",
+      "member": "item_wood_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "2de39fd5be0ab8a6089bad92847fa725b3afa2195a5f6220c9b4c5424777cefd",
+      "sha256": "96de5d46901a0702bca7cef76694ac7531102edb5dd5476be951e16e4e54b267",
+      "size": 50662,
+      "duration": 0.263458,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-wood-02.wav"
+    },
+    {
+      "id": "a102-item-wood-03",
+      "pack": "A102",
+      "member": "item_wood_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "a1f62c20ac2c294309966037fe66fbd5cddbee5df7ae6d6c29e4b2607a0db1e4",
+      "sha256": "5cf754d9dda605159a8414d45bf4294eb901a27174372322243fe90824e89493",
+      "size": 62634,
+      "duration": 0.325813,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-item-wood-03.wav"
+    },
+    {
+      "id": "a102-wood-01",
+      "pack": "A102",
+      "member": "wood_01.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "55d4527a1f7d8e158eff0921f7a533340ab6be69a7b9b52fdac7a19b9d8e1cb2",
+      "sha256": "a8d2f936dc8a78e0d7426e713c2e1e4165ef399db7f08a874577c0e59ae21c7f",
+      "size": 46026,
+      "duration": 0.239313,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-wood-01.wav"
+    },
+    {
+      "id": "a102-wood-02",
+      "pack": "A102",
+      "member": "wood_02.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "e64b95a1ec7675f28f8837ee4e4e81aa8e5b28e272159a0b3ed124fed037fc4f",
+      "sha256": "ee37861f4a2264620881bc27aec658b6c97d83ab461a16c148200217c5de256f",
+      "size": 36222,
+      "duration": 0.18825,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-wood-02.wav"
+    },
+    {
+      "id": "a102-wood-03",
+      "pack": "A102",
+      "member": "wood_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "64bc25ac915ded78136ef36f71867b08ac462b9178f7db9b461dafaea0a27fdd",
+      "sha256": "571db5f2b7972e5744c8b75fe7246a1779a82fb2619b4e6b0fee6426355182ec",
+      "size": 57306,
+      "duration": 0.298063,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-wood-03.wav"
+    },
+    {
+      "id": "a102-wood-04",
+      "pack": "A102",
+      "member": "wood_04.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "bd5dc8469c4f1cb3abff35e2e01b541d4c97d58033f67dfe1c8e3b62ad5350ba",
+      "sha256": "212858ed0cc89c7ac0351f7c54fb9ce7be16dbbede9a1cc26f3d2d12580cfbd2",
+      "size": 124654,
+      "duration": 0.648833,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-wood-04.wav"
+    },
+    {
+      "id": "a102-wood-05",
+      "pack": "A102",
+      "member": "wood_05.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "sourceSha256": "767fbe18abd5c37ced7d9fa86b36862f9680abb79bb0acda448f70850675e7bf",
+      "sha256": "e0ecd22a490adc807beccafd8ebae3d35ac4a3bd15a2b89d9fb571c04768bef2",
+      "size": 74530,
+      "duration": 0.387771,
+      "logicalPath": "/party-lab/audio/cozy-pack-a102-wood-05.wav"
+    }
+  ],
+  "round2Verified": [
+    {
+      "id": "M201",
+      "sha256": "77b3dd1c449f9e0d52a55b0b249731bd1503a212ffbfaa60a43e1bc1ad3130cc",
+      "logicalPath": "/party-lab/audio/cozy-v2-m201.ogg",
+      "size": 757912,
+      "duration": 44.736
+    },
+    {
+      "id": "M202",
+      "sha256": "46fc3f4e6e1cfcba4836c83cd8a4afc536447694ada1a8e890e837035d8b23be",
+      "logicalPath": "/party-lab/audio/cozy-v2-m202.ogg",
+      "size": 672591,
+      "duration": 46.811429
+    },
+    {
+      "id": "M203",
+      "sha256": "deefaf0b00bf08828652d347000819ea04f5407e69672e707386ea7df29b08da",
+      "logicalPath": "/party-lab/audio/cozy-v2-m203.ogg",
+      "size": 1765665,
+      "duration": 130.008526
+    },
+    {
+      "id": "M204",
+      "sha256": "ffd88671629d188bc53825ef5dd3c20b9aff875366df6f7b6cbdf7d59a2d8cd0",
+      "logicalPath": "/party-lab/audio/cozy-v2-m204.ogg",
+      "size": 1298644,
+      "duration": 73.846167
+    },
+    {
+      "id": "H202",
+      "sha256": "7f199562d6dead575f67e073cac2e66c9373494d79536a1aebe056fec6c859ee",
+      "logicalPath": "/party-lab/audio/cozy-v2-h202.wav",
+      "size": 50254,
+      "duration": 0.284444
+    },
+    {
+      "id": "U201",
+      "sha256": "0d358a85ef85f65d8bd97db147a5b768f17b1280d7103c8f13a6b5f9e0ae069d",
+      "logicalPath": "/party-lab/audio/cozy-v2-u201.wav",
+      "size": 68686,
+      "duration": 0.388934
+    },
+    {
+      "id": "U202",
+      "sha256": "5b20bae97552097f066b6337968d632f19db31e6bc955c50b0f31c5e9b99837c",
+      "logicalPath": "/party-lab/audio/cozy-v2-u202.wav",
+      "size": 45134,
+      "duration": 0.25542
+    },
+    {
+      "id": "B201",
+      "sha256": "3db8d3c9d2789b6786942dddb7791b2d46e789942672dc3983a543d7b092938e",
+      "logicalPath": "/party-lab/audio/cozy-v2-b201.wav",
+      "size": 106574,
+      "duration": 0.603719
+    },
+    {
+      "id": "B202",
+      "sha256": "1366c2d851477a05352d441232730d6f4d6fa9e29179174232f5ad1ce9599b63",
+      "logicalPath": "/party-lab/audio/cozy-v2-b202.wav",
+      "size": 55374,
+      "duration": 0.313469
+    },
+    {
+      "id": "B203",
+      "sha256": "c9ba7299b50e1840502b610f040edc6a9a6ab0a4c513677cb1b0597028c22df9",
+      "logicalPath": "/party-lab/audio/cozy-v2-b203.wav",
+      "size": 67718,
+      "duration": 0.383447
+    },
+    {
+      "id": "A201",
+      "sha256": "dc244989a14d7216e2aa0a4755bcde8f3b0cd945bf0a0eb1038e2462adef7c15",
+      "logicalPath": "/party-lab/audio/cozy-v2-a201.wav",
+      "size": 335950,
+      "duration": 1.904036
+    },
+    {
+      "id": "A202",
+      "sha256": "ea156fb4482d2dc4fd275c3ed052e1050dd8a25e9dbc1bdff486e874e0499357",
+      "logicalPath": "/party-lab/audio/cozy-v2-a202.wav",
+      "size": 90186,
+      "duration": 0.510816
+    },
+    {
+      "id": "M205",
+      "sha256": "97501349f77a458fd9b8adbc70a60ea3086c71e6c8e4a56e57a3582e63728128",
+      "logicalPath": "/party-lab/audio/cozy-v2-m205.ogg",
+      "size": 1301035,
+      "duration": 87.156009
+    },
+    {
+      "id": "H201",
+      "sha256": "1b80c4dddc18c2ef402cbe5486db681c32a4d8c912120fc5b4a435af36e2b490",
+      "logicalPath": "/party-lab/audio/cozy-v2-h201.wav",
+      "size": 50766,
+      "duration": 0.287347
+    },
+    {
+      "id": "H203",
+      "sha256": "61f0a360507795a2e146014ed9ad605edc02ea2a66e48d6ea1bab333005fb3b8",
+      "logicalPath": "/party-lab/audio/cozy-v2-h203.wav",
+      "size": 112718,
+      "duration": 0.638549
+    }
+  ]
+}
