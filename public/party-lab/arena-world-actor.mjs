@@ -25,7 +25,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   if(!previewOnly&&character==='gece')walking=await optional('Mixamo yürüyüş',async()=>{const m=await import('./gece-city-walking.mjs');return m.createGeceCityWalking(actor);});
   if(!previewOnly)running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
   check();
-  const root=new T.Group();root.name='Arena '+character;root.add(actor.avatar);
+  const root=new T.Group(),visual=new T.Group();root.name='Arena '+character;visual.name='Presentation-only body motion';root.add(visual);visual.add(actor.avatar);
   const scale=.94;root.scale.setScalar(scale);
   let elapsed=0,phase=0,lastMode='idle',yaw=0,reachSaved=null;
   const arm=['shoulder_R','elbow_R','wrist_R'].map(n=>actor.model.getObjectByName(n));
@@ -37,8 +37,12 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    arm.slice(0,2).forEach((joint,i)=>{const solved=joint.quaternion.clone();joint.quaternion.copy(reachSaved[i]).slerp(solved,weight);});root.updateWorldMatrix(true,true);return true;
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
-  function update({dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null}={}){
+  function update({dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
    if(closed)return;emotes?.restore();dt=Math.min(.1,Math.max(0,dt));elapsed+=dt;
+   // The nested visual group leaves the authoritative pawn and actor root untouched.
+   visual.position.y=mode==='idle'&&!air?(choreography?.lift??0):0;
+   visual.rotation.x=mode==='idle'&&!air?(choreography?.pitch??0):0;
+   visual.rotation.z=mode==='idle'&&!air?(choreography?.lean??0):0;
    if(lastMode!==mode){phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
    const nominal=profile?.modelSpeed;
