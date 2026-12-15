@@ -40,6 +40,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:30000,polling:200});await b.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:30000,polling:200});
   assert.ok(await b.evaluate(()=>{const r=window.arenaWorldAudit.pixelRatio;return r>=.75&&r<=1}),'Adaptive mobile resolution must stay within budget');
   await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='active'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.activeSlot);
+  for(const p of [a,b]){
+   await p.waitForFunction(()=>{const c=window.arenaWorldAudit.network.visual.cameraFraming;return c?.phase==='idle'&&c.distance>=8.9&&c.distance<=26},null,{timeout:30000});
+   await p.screenshot({path:'arena-world-live-qa/turn-camera-'+(p===a?'desktop':'mobile')+'.png'});
+  }
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
   await a.locator('#overview').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
   await a.locator('.kp-chat-toggle').click();await a.locator('.kp-chat-form input').fill('Kekipoly sohbet testi');await a.locator('.kp-chat-form button').click();await b.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-log').getByText('Kekipoly sohbet testi',{exact:true}).waitFor({state:'visible'});await a.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-toggle').click();
