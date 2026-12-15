@@ -1,0 +1,88 @@
+name: Publish verified City audio to CDN branch
+on:
+  push:
+    branches: [city-audio-engine]
+    paths:
+      - '.github/workflows/publish-city-audio-cdn.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/city-audio-engine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/city-audio-selection-v1.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: city-audio-stage
+          path: staged-audio
+          github-token: ${{ github.token }}
+          run-id: 49565648536
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - name: Verify approved bytes and stage additive media changes
+        shell: python
+        run: |
+          import json, pathlib, hashlib, shutil, re
+          selection=json.loads(pathlib.Path('docs/city-audio-selection-v1.json').read_text())
+          stage=pathlib.Path('staged-audio')
+          report=json.loads((stage/'stage-report.json').read_text())
+          assert report['version']==1 and report['status']=='staging-only'
+          source={r['id']:r for r in selection['selected']}
+          approved={k for k,v in selection['decisions'].items() if v=='approved'}
+          expected=set('A01 A03 A05 A06 A07 A08 A09 B04 B07 D05 D06 D07 D08 D09 D10 D14 D18 H02 H05 H15 H16 H17 H18 M07 M08 M23 U29'.split())
+          staged=[r for r in report['records'] if r['status']=='staged']
+          assert len(staged)==len(expected)==27 and {r['id'] for r in staged}==expected
+          dest=pathlib.Path('cdn-tree/public/party-lab/audio')
+          dest.mkdir(parents=True,exist_ok=True)
+          receipts=[]
+          for r in staged:
+              ident=r['id']
+              s=source[ident]
+              assert ident in approved and s['kind']=='recording'
+              assert r['source']==s['source'] and r['license']==s['license'] and r['author']==s['author']
+              assert r['download']==s['previewUrl']
+              name=r['filename']
+              assert re.fullmatch(ident.lower()+r'\.(mp3|ogg|wav|m4a|webm)',name)
+              p=stage/name
+              assert p.is_file() and not p.is_symlink()
+              data=p.read_bytes()
+              assert len(data)==r['size'] and 0<len(data)<=25*1024*1024
+              assert hashlib.sha256(data).hexdigest()==r['sha256']
+              target=dest/name
+              if target.exists():
+                  assert target.read_bytes()==data, f'Existing file conflict: {name}'
+              else:
+                  shutil.copyfile(p,target)
+              receipts.append({**r,'logicalPath':'/party-lab/audio/'+name})
+          receipt=pathlib.Path('cdn-tree/docs/city-audio-cdn-media-v1.json')
+          receipt.parent.mkdir(exist_ok=True)
+          receipt.write_text(json.dumps({'version':1,'sourceRun':49565648536,'sourceCommit':'b27e4231625cc4d1cb8931f2832c152bf195b5c7','records':receipts,'credit':'Menu/Town Music — Gigawowski, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/','playbackEnabled':False},ensure_ascii=False,indent=2)+'\n')
+          print('Validated and staged',len(receipts),'assets; no game routes enabled')
+      - name: Push media only to CDN production branch
+        working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/audio/ docs/city-audio-cdn-media-v1.json
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "No new media changes"
+            git rev-parse HEAD
+          else
+            git commit -m "Publish 27 approved source recordings to Cloudflare media branch"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+            git rev-parse HEAD
+          fi
