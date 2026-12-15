@@ -32,7 +32,7 @@ for rec in previous['records']:
     if rec.get('status')!='preview-only':continue
     target=OUT/pathlib.PurePosixPath(rec['logicalPath']).name
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()==rec['sha256']:verified[rec['id']]=rec
-pending=[row for row in CAT['catalog'] if row['audio'] and row['id'] not in verified and row['id'] not in CAT.get('lockedRound1',{})]
+pending=[row for row in CAT['catalog'] if row['audio'] and row['id'] in {'M211','M212','U205'} and row['id'] not in verified]
 
 for row in pending:
     if row['source'] in pages:continue

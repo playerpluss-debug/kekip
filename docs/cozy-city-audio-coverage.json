@@ -48,7 +48,7 @@
     },
     {
       "area": "Oyun Merkezi / terminal / lobi",
-      "candidates": "M207, M208",
+      "candidates": "M208, M211, M212",
       "notes": "Kekipoly mini oyunlarına müdahale yok"
     },
     {
@@ -63,27 +63,27 @@
     },
     {
       "area": "Zıplama ve iniş, oturma/kalkma, yatma",
-      "candidates": "H201–H203, H103 cloth; A203",
+      "candidates": "H201–H203, H103 cloth",
       "notes": "Hareket kodunu değiştirmeden olay tabanlı; yalnızca mevcut animasyon olayı"
     },
     {
       "area": "Kapı, geçiş, kapı zili, ev giriş/çıkış",
-      "candidates": "H103 door/creak; A203",
+      "candidates": "H103 door/creak",
       "notes": "Açılma/kapanma farklı; sahne geçişi tekrar tetiklenmez"
     },
     {
       "area": "Balıkçılık: atış, su, bekleme, ısırma, kanca, sarma, başarılı/kaçan/nadir",
-      "candidates": "B102 B104 onaylı; B201–B203, A203, U204",
+      "candidates": "B102 B104 onaylı; B201–B203, U204",
       "notes": "Başarı yalnızca kesin sonuçta, nadir ve kaçış ayrı; sarma döngüsü durdurulur"
     },
     {
       "area": "Bakkal alış, kasap dilim, balık satış, kafe yemek satışı",
-      "candidates": "A102 coin/item; H103 coins/chop/slice; A203",
+      "candidates": "A102 coin/item; H103 coins/chop/slice",
       "notes": "Başarılı sunucu işlemi; kesme sesi sadece görsel kesme varsa"
     },
     {
       "area": "Ev tezgâhı, malzeme, tarif defteri, pişirme/sonuç",
-      "candidates": "H103 book/metalPot/chop; A102 book/item; A201 A202 A203",
+      "candidates": "H103 book/metalPot/chop; A102 book/item; A201 A202 U205",
       "notes": "Tarif sayfası, malzeme, tamamlanma; olmayan pişirme animasyonuna ses yok"
     },
     {
@@ -93,12 +93,12 @@
     },
     {
       "area": "Ev düzenle: seç, döndür, yerleştir, geri al, başarısız konum, kaydet",
-      "candidates": "U104 U105 U108; A102; A203 U203",
+      "candidates": "U104 U105 U108; A102 U203",
       "notes": "Yerleştirme sonucu; hata ve kaydetme ayrı"
     },
     {
       "area": "Kiralama, vazgeçme, yenileme, ödeme, iade, süre dolumu",
-      "candidates": "A102 coin; U104 U105; A203 U203",
+      "candidates": "A102 coin; U104 U105 U203",
       "notes": "Yalnızca gerçekleşmiş işlem ve uyarı"
     },
     {
@@ -118,7 +118,7 @@
     },
     {
       "area": "Emote: alkış, sevinme, dans, selam",
-      "candidates": "H204 U107; U108",
+      "candidates": "U204 U107; U108",
       "notes": "Her emote için ses şart değil, yerel/uzak ayrı"
     },
     {
@@ -128,7 +128,7 @@
     },
     {
       "area": "Gün değişimi, etkinlik ve özel ödül",
-      "candidates": "U107 U204 A203",
+      "candidates": "U107 U204 U205",
       "notes": "Yalnızca gerçek olay; yeni sistem eklenmez"
     },
     {
@@ -137,5 +137,10 @@
       "notes": "Gereksiz sürekli uyarı yok; ses kapalıyken sessiz"
     }
   ],
-  "status": "planning only; runtime disabled; no changes to animation"
+  "status": "planning only; runtime disabled; no changes to animation",
+  "unresolved": [
+    "Dedicated rod cast/reel sound and surface-specific footstep assignment remain unresolved; generic and water alternatives are not exact substitutes.",
+    "A203 source inaccessible; no new cast/reel archive downloaded.",
+    "Existing gameplay routes remain disabled; isolated audition only."
+  ]
 }
