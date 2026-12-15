@@ -229,7 +229,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   if(lava&&links.length&&!lava.active)lava.group.visible=true;
  }
  const trophy=crown();trophy.group.visible=false;trophy.group.children[0].visible=false;
- let seq=null,burst=0,slot=null,effect=null;
+ let seq=null,burst=0,slot=null,effect=null,previousEconomy=null,lastMatch=null;
  const fx=new T.Group();fx.visible=false;root.add(fx);
  const fxMat=new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.78,depthWrite:false});
  const fxRing=new T.Mesh(geos.ring,fxMat);fxRing.rotation.x=-Math.PI/2;fx.add(fxRing);
@@ -240,19 +240,23 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  const pool=Array.from({length:24},()=>{const o=new T.Mesh(geos.box,paints[0]);props.add(o);return o});
  const delta=new T.Vector3();
  function drawCard(t,pawn,network){
-  const u=(t-burst)/1200,e=state.economy,id=e.itemCue;
-  props.visible=!!pawn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
+  const cue=state.cardCue,u=cue?(t-cue.start)/1200:-1,id=cue?.id;
+  pawn=cue&&network?.getPawn(cue.slot);
+  props.visible=!!pawn&&state.connected&&state.phase==='await-roll'&&cue.turn===state.turn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
   if(!props.visible)return;
   props.position.copy(pawn.position);
-  const target=e.itemTarget!=null?network?.getPawn(e.itemTarget):null;
+  const target=cue.target!=null?network?.getPawn(cue.target):null;
   if(target)delta.subVectors(target.position,pawn.position);else delta.set(0,0,0);
-  const a=u*Math.PI*2,h=2.4+.55*Math.sin(a/2),s=Math.min(1,u*8,(1-u)*8);
+  const a=u*Math.PI*2,h=1.72+.82*Math.sin(a/2),s=Math.min(1,u*8,(1-u)*8);
   let used=0;
   function part(k,m,x,y,z,w,b=w,d=w,rx=0,ry=0,rz=0){
    const o=pool[used++];o.visible=true;o.geometry=geos[k];o.material=paints[m];
    o.position.set(x,y,z);o.scale.set(w*s,b*s,d*s);o.rotation.set(rx,ry,rz);
   }
-  if(id===0||id===7){
+  if(cue.blocked&&target&&u>.38){
+   const f=Math.min(1,(u-.38)/.62);
+   for(let i=0;i<3;i++)part('ring',2,delta.x,delta.y+.65+i*.36,delta.z,.82+.13*f,.82+.13*f,.82+.13*f,Math.PI/2,0,a);
+  }else if(id===0||id===7){
    for(let i=0;i<(id===0?2:3);i++){
     const x=(i-(id===0?.5:1))*.82,angle=id===0?a*(i?1:-1):0;
     part('box',0,x,h,0,.64,.64,.64,0,angle);
@@ -263,9 +267,10 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
     }
    }
   }else if(id===1){
-   part('disk',3,0,h,0,.55,1.1,.55);part('spire',1,0,h+.8,0,.55,.55,.55);
-   part('gem',0,0,h-.68,0,.29,.55+.18*Math.sin(6*a),.29);
-   for(const x of [-.3,.3])part('box',1,x,h-.36,0,.16,.45,.19);
+   const launch=Math.max(0,(u-.24)/.76),y=.72+launch*2.7,z=.45+launch*.65;
+   part('disk',3,0,y,z,.49,1.04,.49,.22);part('spire',1,0,y+.72,z+.14,.52,.53,.52,.22);
+   part('gem',0,0,y-.59,z-.11,.29,.50+.18*Math.sin(6*a),.29,.22);
+   for(const x of [-.3,.3])part('box',1,x,y-.32,z,.16,.42,.19,.22);
   }else if(id===2){
    const f=Math.min(1,u*1.6);
    for(let i=0;i<5;i++){
@@ -305,12 +310,18 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  }
  const chaosLight=new T.PointLight('#f579bc',0,65);chaosLight.position.set(0,13,0);root.add(chaosLight);
  const confetti=new T.InstancedMesh(geos.box,new T.MeshBasicMaterial({color:'#ffffff'}),110);confetti.visible=false;confetti.frustumCulled=false;for(let i=0;i<110;i++)confetti.setColorAt(i,new T.Color(colors[i%6]));root.add(confetti);
- return {state(s){const previous=state?.economy;state=s;refreshGates(s.economy.links??[]);
+ return {state(s){
+  // The sync client mutates its stats object in place; keep an independent
+  // economy reference and clear event history across a disconnect or match change.
+  const previous=s.connected&&s.matchId===lastMatch?previousEconomy:null;
+  lastMatch=s.matchId;previousEconomy=s.connected?s.economy:null;state=s;refreshGates(s.economy.links??[]);
   if(seq!==s.economy.serial){
    effect=crownEffect(previous,s.economy);seq=s.economy.serial;
-   burst=previous?performance.now():-10000;slot=s.activeSlot;
+   if(Number.isInteger(s.economy.itemCue)&&!s.cardCue)effect=null;
+   burst=previous&&effect?(s.cardCue?.start??performance.now()):-10000;slot=s.cardCue?.slot??s.activeSlot;
    halo.material.color.set(effect?.color??(s.economy.used?'#e5a4ff':gold));
   }
+  if(!s.connected){effect=null;burst=-10000;props.visible=false;fx.visible=false;halo.visible=false;}
   chaosLight.intensity=s.economy.chaos?250:0;
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,(n.y??.34)-.34,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();
