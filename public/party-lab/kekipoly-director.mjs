@@ -1,4 +1,4 @@
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=57';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=60';
 import {score} from './kekipoly-score.mjs?v=56';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
