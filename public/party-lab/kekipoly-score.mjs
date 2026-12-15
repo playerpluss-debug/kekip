@@ -22,6 +22,14 @@ export const soundscapes=[
  [520,.55,4.8,.12],[1850,.7,4.4,.048],[1150,1.35,4.8,.058],
  [460,.55,4.6,.043],[145,.8,4.8,.13],[650,1.7,4.8,.042]
 ];
+// Quiet, non-rhythmic synthesized room tone. No streamed samples.
+const hallBeds=[
+ [420,.45,4.4,.021],[680,.5,4.4,.018],[510,.5,4.6,.020],null,
+ [260,.7,4.8,.031],[940,1.1,4.8,.035],[180,.65,4.6,.036],[1450,.75,4.8,.030]
+];
+export function arenaSoundscape(kind,region){
+ return kind===0||kind===9?soundscapes[region]??soundscapes[3]:hallBeds[kind-1]??null;
+}
 // Original four-bar arrangements: harmony, soft sustained voices, moving bass,
 // syncopated plucked melody and occasional low percussion. No downloaded samples.
 const major=[[0,4,7],[5,9,12],[9,12,16],[7,11,14]];
@@ -118,18 +126,20 @@ export function score(host=document.querySelector('.tools')){
  }
  function atmosphere(){
   if(!ctx||ctx.state!=='running'||silent()||!values.air||voices.size>=88)return;
-  const [cut,q,len,peak]=soundscapes[region]||soundscapes[3];
+  const profile=arenaSoundscape(kind,region);if(!profile)return;
+  const [cut,q,len,peak]=profile;
   if(!bed){
    bed=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate);
    const data=bed.getChannelData(0);let smooth=0;
    for(let i=0;i<data.length;i++){const white=Math.random()*2-1;smooth=.91*smooth+.09*white;data[i]=smooth*2.1+white*.26;}
   }
   const t=ctx.currentTime,src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
-  src.buffer=bed;filter.type=region===2||region===5?'bandpass':'lowpass';filter.Q.value=q;
+  src.buffer=bed;filter.type=kind===6||kind===8||(kind===0&&(region===2||region===5))?'bandpass':'lowpass';filter.Q.value=q;
   filter.frequency.setValueAtTime(cut*.72,t);filter.frequency.exponentialRampToValueAtTime(cut*1.22,t+len*.46);filter.frequency.exponentialRampToValueAtTime(cut*.74,t+len);
   amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(peak,t+len*.42);amp.gain.linearRampToValueAtTime(0,t+len);
   src.connect(filter);filter.connect(amp);amp.connect(buses.air);voices.set(src,'air');src.start(t);src.stop(t+len);
   src.onended=()=>{voices.delete(src);src.disconnect();filter.disconnect();amp.disconnect()};
+  if(kind!==0&&kind!==9)return; // halls get only a soft room bed, never periodic chimes
   if(region===0){tone(174,.85,'sine',.7,'air',.016,135);tone(246,.45,'sine',2.4,'air',.011,195)}
   if(region===1){tone(1250,.19,'sine',1.2,'air',.012,1480);tone(1480,.16,'sine',1.43,'air',.009,1190);}
   if(region===2){tone(784,.75,'sine',.4,'air',.013,783);tone(1175,.5,'sine',1.6,'air',.009,1174)}
@@ -156,8 +166,9 @@ export function score(host=document.querySelector('.tools')){
  }
  const pulse=setInterval(()=>{
   if(!ctx||ctx.state!=='running'||silent())return;
-  if(beat%8===0&&(kind===0||kind===9))atmosphere();
-  for(const n of arrangement(kind,region,beat))tone(n.f,n.len,n.type,n.delay,'music',n.vol,n.end??n.f);
+  if(beat%8===0)atmosphere();
+  // No steady musical beat in the reflex or hidden-duration challenge.
+  if(kind!==1&&kind!==4)for(const n of arrangement(kind,region,beat))tone(n.f,n.len,n.type,n.delay,'music',n.vol,n.end??n.f);
   beat++;
  },500);
  function click(e){if(e.target.closest?.('button:not(:disabled)'))play('click')}
