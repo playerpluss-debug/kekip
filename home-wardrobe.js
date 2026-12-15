@@ -10,6 +10,11 @@ const hairColors=['original','black','espresso','chestnut','copper','honey','blo
 const slots=['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'];
 const collections={gece:['moonlight','orchid','match','opera','slalom','poppy','neon','rose','meadow'],golge:['guardian','eclipse','riviera','pulse','tundra','rally','street','aviator','harbor']};
 const newSlots={eclipse:['top','bottom','shoes'],riviera:['top','bottom','shoes'],pulse:['top','bottom','shoes'],tundra:['top','bottom','shoes'],rally:['top','bottom','shoes'],orchid:['top','bottom','shoes'],match:['top','bottom','shoes'],opera:['top','bottom','shoes'],slalom:['top','bottom','shoes'],poppy:['top','bottom','shoes'],meadow:['top','bottom','shoes'],harbor:['top','bottom','shoes'],rose:['top','skirt','shoes','clip','earrings','neck'],aviator:['top','bottom','shoes','glasses','neck','gloves']};
+for(const p of Object.values(require('./public/party-lab/runway'))){
+ hairStyles[p.character].push(p.style);
+ if(!collections[p.character].includes(p.collection))collections[p.character].push(p.collection);
+ if(p.pin)newSlots[p.collection]=['top','bottom','shoes','clip'];
+}
 const legacySlots=['av_top','av_bottom','av_shoes','av_ear','av_wrist','av_glasses','av_neck'];
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 function checkCharacter(ch){if(!Object.hasOwn(collections,ch))fail('Karakter geçersiz.');return ch}

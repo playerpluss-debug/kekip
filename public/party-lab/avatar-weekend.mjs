@@ -1,8 +1,8 @@
 import {bodyLayers,exposedRegion} from './avatar-body-layers.mjs?v=1';
 import {season,tailor} from './atelier-cuts.mjs';
 export const WEEKEND={...season,
- meadow:{character:'gece',label:'Pazar Sabahı',slots:['top','bottom','shoes']},
- harbor:{character:'golge',label:'Sahil Molası',slots:['top','bottom','shoes']}
+ meadow:{character:'gece',label:'Pazar Sabahı',slots:['top','bottom','shoes','clip']},
+ harbor:{character:'golge',label:'Sahil Molası',slots:['top','bottom','shoes','clip']}
 };
 const full=()=>1;
 const knit=`

@@ -6,8 +6,10 @@ import {createFaceThumbnailQueue,faceThumbnail} from './face-thumbnail-queue.mjs
 import {faceProducts,defaultFace,cleanOwnedFace} from './avatar-face-catalog.mjs?v=1';
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 const copy=v=>JSON.parse(JSON.stringify(v));
-const GOLGE_HAIR_STYLES=Object.freeze([['naturalLayers','Doğal Katmanlı'],['sideSweep','Yana Taranmış'],['shortCurls','Kısa Kıvırcık']]);
-const GECE_HAIR_STYLES=Object.freeze([['bunsNatural','Doğal çift topuz'],['longNatural','Uzun dalgalı'],['ponyNatural','At kuyruğu'],['bobNatural','Kısa bob']]);
+import {hairstyles} from './runway.mjs';
+const cutsFor=ch=>Object.values(hairstyles).filter(p=>p.character===ch).map(p=>[p.style,p.label]);
+const GOLGE_HAIR_STYLES=Object.freeze([['naturalLayers','Doğal Katmanlı'],['sideSweep','Yana Taranmış'],['shortCurls','Kısa Kıvırcık'],...cutsFor('golge')]);
+const GECE_HAIR_STYLES=Object.freeze([['bunsNatural','Doğal çift topuz'],['longNatural','Uzun dalgalı'],['ponyNatural','At kuyruğu'],['bobNatural','Kısa bob'],...cutsFor('gece')]);
 import {reconcileHeadwear,headwearNotice} from './avatar-headwear-compatibility.mjs?v=9';
 export function wardrobeHairProducts(ch,ownedIds){
  const owned=new Set(ownedIds||[]),styles=(ch==='golge'?GOLGE_HAIR_STYLES:ch==='gece'?GECE_HAIR_STYLES:[]).filter(([id])=>owned.has('avatar.'+ch+'.hair.'+id));
@@ -29,7 +31,7 @@ function hairArtwork(style,hex){
  sideSweep:'<path d="M8 36C5 12 22 5 39 9Q60 14 56 37L49 32Q38 26 29 19L19 24 13 39Z"/><path d="M19 16Q35 10 51 26M22 20Q38 16 51 30" stroke="#fff" stroke-opacity=".2" fill="none"/>',
  shortCurls:'<path d="M8 30C4 20 10 14 16 14 15 5 28 4 32 10 39 3 48 8 49 14 57 12 62 22 56 30L52 36 47 32 42 36 36 32 30 36 24 32 17 36 11 32Z"/><g fill="none" stroke="#fff" stroke-opacity=".21" stroke-width="1.6"><path d="M15 21q-4-6 3-6t1 9M25 17q0-7 6-4t-2 9M39 19q-5-6 2-7t4 9M45 26q7-5 8 2M22 28q5-6 9-1"/></g>'
  };
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="'+tone+'">'+(shapes[style]||shapes.none)+'</g></svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="'+tone+'">'+(shapes[hairstyles[style]?.base||style]||shapes.none)+'</g></svg>';
 }
 const FACE_TAB=Object.freeze({id:'face',label:'Yüz',icon:'<path d="M2 12q10-14 20 0-10 14-20 0Z"/><circle cx="12" cy="12" r="3"/>'});
 const HAIR_TAB=Object.freeze({id:'hair',label:'Saç',icon:'<path d="M4 13V9a8 8 0 0 1 16 0v4M4 13c3 0 6-2 8-6 2 4 5 6 8 6M5 16v3m14-3v3"/>'});
@@ -97,7 +99,7 @@ export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,
  $('wardrobeAngle').oninput=e=>rotate(Number(e.target.value));$('wardrobeLeft').onclick=()=>rotate(angle-45);$('wardrobeRight').onclick=()=>rotate(angle+45);
  renderer.domElement.onpointerdown=e=>{drag={x:e.clientX,angle};renderer.domElement.setPointerCapture(e.pointerId)};
  renderer.domElement.onpointermove=e=>{if(drag)rotate(drag.angle+(e.clientX-drag.x)*.65)};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null};
- const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=atelier2');products=cat.listProducts(actor.character).filter(p=>p.collection&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
+ const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=atelier2');products=cat.listProducts(actor.character).filter(p=>p.collection&&p.slot!=='hair'&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
  const legacy=(data.legacy||[]).map(p=>({...p,label:p.name,category:'Eski envanter',legacy:true}));
  const base=controller.available().flatMap(slot=>Object.entries(CLOTHING_COLORS).map(([id,c])=>({id:'base.'+slot+'.'+id,slot,color:id,label:CLOTHING_SLOTS[slot]+' · '+c.label,category:CLOTHING_SLOTS[slot],hex:c.hex,base:true})));
  const hairProducts=wardrobeHairProducts(actor.character,data.owned),canHair=hairProducts.length>0;

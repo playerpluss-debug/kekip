@@ -1,8 +1,9 @@
 // Three individually authored metal/enamel accessories. The hair meshes stay untouched.
 import {measureHead} from './avatar-head-measurements.mjs?v=2';
+import {runway} from './runway.mjs';
 const SPECS=Object.freeze({moonlight:{character:'gece',name:'Hilal Toka'},neon:{character:'gece',name:'Turkuaz Toka'},guardian:{character:'golge',name:'Muhafız Rozeti'}});
 export function mountPremiumClip(T,model,ch,id){
- const spec=SPECS[id];if(spec?.character!==ch)throw Error('Invalid clip');
+ const spec=SPECS[id]||runway[id];if(spec?.character!==ch)throw Error('Invalid clip');
  const m=measureHead(T,model,ch),root=new T.Group();root.name=id+'-premium-clip';
  const resources=[],own=o=>(resources.push(o),o);
  const mat=(color,metalness=.5,roughness=.3,extra={})=>own(new T.MeshStandardMaterial({color,metalness,roughness,...extra}));
@@ -26,7 +27,37 @@ export function mountPremiumClip(T,model,ch,id){
  root.matrixAutoUpdate=false;root.matrix.copy(m.matrix);
  group.position.copy(p);group.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),direction);group.rotateZ(id==='neon'?-.30:id==='moonlight'?-.18:-.10);
  try{
-  if(id==='moonlight'){
+  if(spec.pin){
+   const enamel=mat(spec.color,.25,.24),gold=mat(0xffde9a,.72,.28);
+   add(new T.CylinderGeometry(.005,.004,.012,10),gold,0,0,-.003).rotation.x=Math.PI/2;
+   switch(spec.shape){
+    case 0:
+     for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,o=add(new T.SphereGeometry(.01,12,8),enamel,.012*Math.sin(a),.012*Math.cos(a),.003);
+      o.scale.set(.65,1.18,.46);o.rotation.z=-a;
+     }
+     crystal(0,0,.009,.007,gold);break;
+    case 1:
+     for(let i=0;i<3;i++)add(new T.BoxGeometry(.043-i*.009,.006,.004),i===1?gold:enamel,-.003*i,.009-i*.009,.004).rotation.z=.36;
+     crystal(-.017,-.006,.007,.007,bright);break;
+    case 2:
+     add(new T.BoxGeometry(.046,.006,.005),gold);
+     for(let i=-2;i<=2;i++)crystal(i*.009,.005,.005,.008-.0015*Math.abs(i),enamel);break;
+    case 3:
+     add(new T.TorusGeometry(.021,.0025,8,28),gold,0,0,.005).scale.y=.47;
+     add(new T.SphereGeometry(.011,16,12),enamel,0,0,.007);
+     stud(.021,0,.006,.004);break;
+    case 4:{
+     const pts=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,r=i%2?.011:.025;return [r*Math.sin(a),r*Math.cos(a)]});
+     extrude(pts,.004,.001,gold);extrude(pts.map(p=>p.map(v=>v*.76)),.002,.001,enamel,.005);stud(0,0,.009,.004);break;
+    }
+    case 5:
+     add(new T.BoxGeometry(.05,.003,.003),gold).rotation.z=.23;
+     for(let i=-2;i<=2;i++)for(const s of [-1,1]){
+      const o=add(new T.SphereGeometry(.007,10,8),enamel,i*.01,i*.0023+s*.006,.004);o.scale.set(.53,1.25,.47);o.rotation.z=-s*.46;
+     }break;
+   }
+  }else if(id==='moonlight'){
    // Sculpted crescent, fine pavé stones and a faceted lavender drop.
    const pts=[];for(let i=0;i<=36;i++){const a=(.23+i/36*1.54)*Math.PI;pts.push([.021*Math.cos(a),.021*Math.sin(a)]);}
    for(let i=36;i>=0;i--){const a=(.23+i/36*1.54)*Math.PI;pts.push([.007+.015*Math.cos(a),.015*Math.sin(a)]);}

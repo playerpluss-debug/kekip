@@ -12,7 +12,7 @@ const { createCityRooms } = require('../city-motion-core');
 const { CATALOG } = require('../home-furniture');
 const speech = require('../public/party-lab/city-speech');
 test('every collection survives wardrobe and remote room serialization without mutating trial inputs', () => {
-  assert.equal(Object.keys(season).length, 10);
+  assert.equal(Object.keys(season).length, 20);
   for (const [id, { character: ch }] of Object.entries(season)) {
     const room = createCityRooms({ roomFor: () => 1 });
     room.join('one', 'first', 'One', ch);
@@ -21,7 +21,7 @@ test('every collection survives wardrobe and remote room serialization without m
     const base = neutral(),
       look = trial(base, products);
     assert.deepEqual(base, neutral());
-    assert.equal(products.length, 3);
+    assert.equal(products.length, 5);
     assert.throws(() => wardrobe.cleanLook(ch, look, []));
     assert.deepEqual(
       wardrobe.cleanLook(
@@ -63,5 +63,32 @@ test('each card has a generated WebP and no obsolete entries', () => {
       assert.equal(data.toString('ascii', 8, 12), 'WEBP');
       assert.equal(data.readUInt32LE(4) + 8, data.length);
     }
+  }
+});
+
+test('every shop set supplies hair and an accessory, and can be saved by its owner',()=>{
+  assert.equal(COLLECTION_PREVIEWS.length,28);
+  for(const set of COLLECTION_PREVIEWS){
+    const pieces=set.pieces.map(id=>SHOP_CATALOG.find(p=>p.id===id));
+    const look=trial(neutral(),pieces);
+    assert.equal(look.hair.style,set.hair);
+    assert.ok(pieces.some(p=>p.category==='accessories'));
+    assert.deepEqual(wardrobe.cleanLook(set.character,look,set.pieces),look);
+  }
+});
+
+test('admin gift options honor City sales gates and use distinct furniture IDs',async()=>{
+  const keys=['KEKIP_CITY_FASHION_SALES_ENABLED','KEKIP_HOME_SALES_ENABLED'];
+  const old=keys.map(k=>process.env[k]);
+  try{
+    const {gifts}=require('../city-admin-products');
+    keys.forEach(k=>process.env[k]='false');
+    assert.deepEqual(await gifts(),[]);
+    keys.forEach(k=>process.env[k]='true');
+    const ids=new Set((await gifts()).map(p=>p.id));
+    assert.equal(ids.size,SHOP_CATALOG.length+CATALOG.length);
+    assert.ok(ids.has('homegift.lunar-kitchen')&&ids.has('avatar.gece.hair.lotusCut'));
+  }finally{
+    keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]});
   }
 });

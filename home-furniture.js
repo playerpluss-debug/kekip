@@ -26,7 +26,7 @@ const SOURCE='home_furniture';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
 const enabled=()=>process.env.KEKIP_HOME_SALES_ENABLED==='true';
 async function balance(db,id){const q=await db.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[id]);return Number(q.rows[0].balance)}
-async function owned(db,id){const q=await db.query('SELECT source_id FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind=$2 AND amount<0',[id,SOURCE]);return [...new Set(q.rows.map(r=>r.source_id).filter(v=>BY_ID.has(v)))]}
+async function owned(db,id){const q=await db.query("SELECT source_id FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind=$2 AND amount<0 UNION SELECT substring(item_id from 10) AS source_id FROM kekip_cosmetic_inventory WHERE account_id=$1 AND item_id LIKE 'homegift.%'",[id,SOURCE]);return [...new Set(q.rows.map(r=>r.source_id).filter(v=>BY_ID.has(v)))]}
 async function list(db,a,saleEnabled=enabled()){return {username:a.username,saleEnabled,catalog:CATALOG,starter:STARTER_IDS,owned:await owned(db,a.id),balance:await balance(db,a.id)}}
 async function buy(db,a,body,{saleEnabled=enabled(),reauthorize}={}){
  if(!saleEnabled)fail('Mobilya satışları henüz açılmadı.',409);

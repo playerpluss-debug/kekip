@@ -429,8 +429,9 @@ async function adminAction(db,req,action,b,options){
   const a=q.rows[0];if(!a)fail('Üye bulunamadı.',404);
   const stats=await profileStats(db,a);
   const inventory=await db.query('SELECT item_id FROM kekip_cosmetic_inventory WHERE account_id=$1 ORDER BY item_id',[a.id]);
-  const catalog=adminGiftCatalog();const allItems=new Map([...COSMETICS,...Object.values(Wardrobe.collections).flatMap(c=>c.items),...Object.values(ChestCollections).flatMap(c=>c.items)].map(i=>[i.id,i.name||i.id]));
+  const catalog=await adminGiftCatalog();const allItems=new Map([...catalog,...COSMETICS,...Object.values(Wardrobe.collections).flatMap(c=>c.items),...Object.values(ChestCollections).flatMap(c=>c.items)].map(i=>[i.id,i.name||i.id]));
   const owned=inventory.rows.map(r=>({id:r.item_id,name:allItems.get(r.item_id)||r.item_id}));
+  for(const id of await require('./home-furniture').owned(db,a.id)){const key='homegift.'+id;if(!owned.some(i=>i.id===key))owned.push({id:key,name:allItems.get(key)||id});}
   return {economy:{balance:await coinBalance(db,a),adminXp:stats.progress.adminXp,owned,catalog},member:{username:a.username,created_at:a.created_at,blocked_at:a.blocked_at,sessions:a.sessions,onboarded:a.onboarded},progress:{level:stats.progress.level,xp:stats.progress.xp},battle:stats.battle,football:stats.football,achievements:{earned:stats.achievements.filter(x=>x.unlocked).length,total:stats.achievements.length}};
  }
  if(!['admin-block','admin-unblock','admin-reset','admin-revoke-sessions'].includes(action))fail('İşlem bulunamadı.',404);
@@ -735,10 +736,10 @@ function adminChestGiftCatalog(){
  const labels={rare:'Nadir',epic:'Epik',legendary:'Efsanevi',mythic:'Mitik'};
  return ['gece','golge'].flatMap(character=>(ChestCollections[character]?.items||[]).filter(i=>i.character===character&&i.chestOnly===true&&i.status==='available'&&i.visualApprovalPending!==true&&i.price===0&&i.id.startsWith(character+'_chest_')&&Object.hasOwn(labels,i.chestRarity)&&(i.chestRarity==='mythic'?i.completeSet===true&&i.slot==='av_set':i.completeSet!==true&&i.slot!=='av_set')).map(i=>({id:i.id,name:i.name,character,group:(character==='gece'?'Gece':'Gölge')+' · Sandık · '+labels[i.chestRarity],rarity:i.chestRarity,rarityLabel:labels[i.chestRarity],completeSet:i.completeSet===true,thumbnail:i.thumbnail})));
 }
-function adminGiftCatalog(){
+async function adminGiftCatalog(){
  const valid=i=>typeof i.id==='string'&&Number.isSafeInteger(i.price)&&i.price>0;
  const items=[...COSMETICS.filter(i=>valid(i)&&!i.retired&&!i.legacy&&!i.slot.startsWith('av_')).map(i=>({...i,group:'Profil'})),...Object.entries(Wardrobe.collections).flatMap(([key,c])=>c.saleEnabled?c.items.filter(i=>valid(i)&&i.chestOnly!==true&&!i.starter&&i.status==='available').map(i=>({...i,group:key==='gece'?'Gece':'Gölge'})):[])];
- return [...new Map([...items,...adminChestGiftCatalog()].map(i=>[i.id,{id:i.id,name:i.name||i.id,group:i.group}])).values()];
+ return [...new Map([...items,...adminChestGiftCatalog(),...await require('./city-admin-products').gifts()].map(i=>[i.id,{id:i.id,name:i.name||i.id,group:i.group}])).values()];
 }
 async function adminGrant(db,b,actor){
  const {username,kind,requestId}=b;const reason=typeof b.reason==='string'?b.reason.trim():'';
@@ -752,8 +753,9 @@ async function adminGrant(db,b,actor){
   const prior=await c.query('SELECT account_id,kind,amount,item_id,reason FROM kekip_admin_grants WHERE request_id=$1',[requestId]);
   if(prior.rows.length){const v=prior.rows[0];if(v.account_id!==a.id||v.kind!==kind||v.amount!==amount||v.item_id!==itemId||v.reason!==reason)fail('İşlem anahtarı farklı bir ödüle ait.',409);await c.query('COMMIT');return {ok:true,duplicate:true};}
   if(a.blocked_at)fail('Engellenmiş hesaba ödül verilemez.',403);
-  const item=kind==='item'?adminGiftCatalog().find(i=>i.id===itemId):null;
+  const item=kind==='item'?(await adminGiftCatalog()).find(i=>i.id===itemId):null;
   if(kind==='item'&&!item)fail('Bu ürün hediye edilemez.',409);
+  if(itemId.startsWith('homegift.')&&(await require('./home-furniture').owned(c,a.id)).includes(itemId.slice(9)))fail('Oyuncu bu ürüne zaten sahip.',409);
   await c.query('INSERT INTO kekip_admin_grants(request_id,account_id,kind,amount,item_id,reason) VALUES($1,$2,$3,$4,$5,$6)',[requestId,a.id,kind,amount,itemId,reason]);
   if(kind==='kc')await c.query("INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,'admin_grant',$2,$3,$4)",[a.id,requestId,'Yönetici ödülü',amount]);
   if(kind==='item'){const r=await c.query('INSERT INTO kekip_cosmetic_inventory(account_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING item_id',[a.id,itemId]);if(!r.rows.length)fail('Oyuncu bu ürüne zaten sahip.',409);}

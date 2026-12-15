@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 
 test('admin fashion snapshot is read-only, separates proposals and reports actual sale gates',async()=>{
- const d=await require('../city-fashion-admin').snapshot();assert.equal(d.mode,'review-only');assert.equal(d.items.length,138);assert.equal(d.summary.fashion,86);assert.equal(d.summary.face,52);assert.equal(d.summary.free,6);assert.equal(d.summary.sellable,0);assert.equal(d.collections.length,18);assert.ok(d.items.filter(p=>p.group==='face').every(p=>p.priceKC===null&&!p.sellable));assert.ok(d.items.filter(p=>p.group==='fashion').every(p=>p.proposedPriceKC===null));
+ const d=await require('../city-fashion-admin').snapshot();assert.equal(d.mode,'review-only');assert.equal(d.items.length,214);assert.equal(d.summary.fashion,162);assert.equal(d.summary.face,52);assert.equal(d.summary.free,6);assert.equal(d.summary.sellable,0);assert.equal(d.collections.length,28);assert.ok(d.items.filter(p=>p.group==='face').every(p=>p.priceKC===null&&!p.sellable));assert.ok(d.items.filter(p=>p.group==='fashion').every(p=>p.proposedPriceKC===null));
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../accounts.js'),'utf8');const handler=src.slice(src.indexOf('async function adminAction('));const auth=handler.indexOf('const actor=await requireAdmin(req,b,db);'),route=handler.indexOf("if(action==='admin-fashion-catalog')");assert.ok(auth>=0&&route>auth,'catalog handler must follow administrator authentication');
 });
 

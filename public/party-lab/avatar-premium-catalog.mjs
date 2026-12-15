@@ -3,9 +3,11 @@ import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avata
 import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
 import {season} from './atelier-cuts.mjs';
+import {runway,priceList} from './runway.mjs';
+import {runwayCuts} from './runway-cuts.mjs';
 const names={...Object.fromEntries(Object.entries(season).map(([id,s])=>[id,s.names])),
- meadow:{top:'Adaçayı Reglan Sweatshirt',bottom:'Kıvrık Paça Denim Şort',shoes:'Nane Spor Ayakkabı'},
- harbor:{top:'Kıyı Bloklu Oversize Tişört',bottom:'Rahat Kesim İndigo Kot',shoes:'Kiremit Süet Sneaker'},
+ meadow:{clip:runway.meadow.pin,top:'Adaçayı Reglan Sweatshirt',bottom:'Kıvrık Paça Denim Şort',shoes:'Nane Spor Ayakkabı'},
+ harbor:{clip:runway.harbor.pin,top:'Kıyı Bloklu Oversize Tişört',bottom:'Rahat Kesim İndigo Kot',shoes:'Kiremit Süet Sneaker'},
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
  neon:{top:'Neon Bomber',bottom:'Arcade Pantolon',shoes:'Neon Spor Ayakkabı',earrings:'Neon Küpe',clip:'Turkuaz Toka',hat:'Neon Pulse',glasses:'Neon Çerçeve',neck:'Neon Plaka Kolye'},
  guardian:{top:'Muhafız Zırhı',bottom:'Muhafız Şortu',shoes:'Muhafız Botu',earrings:'Muhafız Kulak Aksesuarı',clip:'Muhafız Rozeti',hat:'Kuzey Muhafızı',glasses:'Füme Gözlük',neck:'Muhafız Madalyonu'},
@@ -14,6 +16,8 @@ const names={...Object.fromEntries(Object.entries(season).map(([id,s])=>[id,s.na
 export const productId=(ch,collection,slot)=>'avatar.'+ch+'.'+collection+'.'+slot;
 // User authorized balanced prices and all four collection visuals, not sales.
 export const FASHION_PRICES=Object.freeze({
+  ...priceList,
+  ...Object.fromEntries(runwayCuts.flatMap(([id],i)=>['top','bottom','shoes'].map((slot,j)=>[productId(season[id].character,id,slot),[230,185,160][j]+i%5*5]))),
   "avatar.gece.poppy.top": 220,
   "avatar.gece.poppy.bottom": 175,
   "avatar.gece.poppy.shoes": 155,
@@ -103,6 +107,10 @@ for(const [id,h] of Object.entries(HAIR_CATALOG)){
  if(h.archived||!h.fitTag)continue;
  products.push(Object.freeze({id:'avatar.'+h.character+'.hair.'+id,character:h.character,collection:null,slot:'hair',style:id,label:h.label,category:'Saç',priceKC:priceFor('avatar.'+h.character+'.hair.'+id),saleEnabled:false,visualApproved:h.visualApproved===true}));
 }
+for(const h of Object.values(runway)){
+ const id='avatar.'+h.character+'.hair.'+h.style;
+ products.push(Object.freeze({id,character:h.character,collection:h.collection,slot:'hair',style:h.style,label:h.label,category:'Saç',priceKC:priceFor(id),saleEnabled:false,visualApproved:true}));
+}
 export const COSMETIC_PRODUCTS=Object.freeze(products);
 const byId=new Map(products.map(p=>[p.id,p]));
 if(byId.size!==products.length)throw Error('Duplicate cosmetic product IDs');
@@ -117,7 +125,7 @@ export function productIdsToLook(ch,ids){
  const look=emptyLook();
  for(const id of ids){
   const p=getProduct(id);
-  if(!p||p.character!==ch||!p.collection||(look[p.slot]??'none')!=='none')throw Error('Incompatible or duplicate product '+id);
+  if(!p||p.character!==ch||!p.collection||p.slot==='hair'||(look[p.slot]??'none')!=='none')throw Error('Incompatible or duplicate product '+id);
   look[p.slot]=p.collection;
  }
  return look;

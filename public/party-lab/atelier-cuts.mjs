@@ -1,5 +1,8 @@
 // Motifs are evaluated in bind space. Edges, cuffs and seams follow the original skin weights.
+import {runwayCuts} from './runway-cuts.mjs';
+import {runway} from './runway.mjs';
 const designs = [
+  ...runwayCuts,
   [
     'poppy',
     'Gelincik',
@@ -145,10 +148,10 @@ export const season = Object.fromEntries(
   designs.map(([id, label, top, bottom, shoes, palette], i) => [
     id,
     {
-      character: i < 5 ? 'gece' : 'golge',
+      character: i % 10 < 5 ? 'gece' : 'golge',
       label,
-      slots: ['top', 'bottom', 'shoes'],
-      names: { top, bottom, shoes },
+      slots: ['top', 'bottom', 'shoes','clip'],
+      names: { top, bottom, shoes, clip:runway[id].pin },
       palette,
     },
   ]),
@@ -185,7 +188,7 @@ export function tailor(cuts, look, ch) {
       };
       cuts.arms = {
         mask: (x, y) => y / scale - wrist,
-        ease: () => volume * 0.8,
+        ease: (x,y) => id==='orbit'?.009+.024*Math.exp(-(((y/scale-.68)/.064)**2)):id==='lotus'?.012+.018*Math.max(0,1-(y/scale-wrist)*8):volume*.8,
         folds: true,
         pattern: pattern(base, 'edge<.026 || abs(edge-.04)<.004'),
       };
@@ -193,7 +196,13 @@ export function tailor(cuts, look, ch) {
     if (look.bottom === id) {
       cuts.bottom = {
         mask: (x, y) => y / scale - hem,
-        ease: (x, y) => volume * (y / scale < 0.34 ? 0.55 : 0.85),
+        ease: (x,y) => {
+          const t=y/scale;
+          if(id==='lotus'||id==='dojo')return volume*(.55+1.25*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-hem)/(.56-hem)))));
+          if(id==='circuit')return volume*(.6+.7*Math.exp(-(((t-.42)/.065)**2)));
+          if(id==='sprint'||id==='orbit')return .003;
+          return volume*(t<.34?.55:.85);
+        },
         folds: hem > 0.2,
         pattern: pattern(dark, leg) + 'if(edge<.012)fabric=' + base + ';',
       };

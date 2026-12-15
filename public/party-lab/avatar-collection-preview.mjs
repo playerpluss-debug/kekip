@@ -3,6 +3,7 @@ import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=atelier2';
 import {collectionLook} from './avatar-premium-wardrobe.mjs?v=atelier2';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 import {season} from './atelier-cuts.mjs';
+import {runway} from './runway.mjs';
 const presets=[
  ...Object.entries(season).map(([id,s],i)=>[s.character,id,s.label,['bobNatural','ponyNatural','longNatural','bunsNatural','longNatural','shortCurls','naturalLayers','sideSweep','shortCurls','naturalLayers'][i]]),
  ['gece','meadow','Pazar Sabahı','bunsNatural'],
@@ -15,7 +16,8 @@ const presets=[
  ['golge','aviator','Kuzey Pilotu','naturalLayers']
 ];
 export const COLLECTION_PREVIEWS=Object.freeze(presets.map(([character,collection,name,hair])=>{
- const pieces=COSMETIC_PRODUCTS.filter(p=>p.character===character&&p.collection===collection);
+ hair=runway[collection]?.style||hair;
+ const pieces=COSMETIC_PRODUCTS.filter(p=>p.character===character&&(p.collection===collection||p.style===hair));
  return Object.freeze({id:'preview.set.'+collection,character,collection,name,hair,set:true,category:'sets',saleEnabled:false,priceKC:null,price:null,pieceCount:pieces.length,hasClip:pieces.some(p=>p.slot==='clip')&&pieces.some(p=>p.slot==='hat'),pieces:Object.freeze(pieces.map(p=>p.id))});
 }));
 export function getCollectionPreview(id){return COLLECTION_PREVIEWS.find(p=>p.id===id)||null;}
