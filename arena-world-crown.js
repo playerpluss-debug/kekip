@@ -24,6 +24,10 @@ const contracts=[
  return {fork,lanes:[{name:main,steps:j.main,reward:a},{name:side,steps:j.side,reward:b}]};
 });
 const compare=(a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins;
+function raceReward(index,count,chaos=false){
+ if(!Number.isInteger(index)||!Number.isInteger(count)||count<2||count>8||index<0||index>=count)return 0;
+ return Math.round([40,30,25,20,15,10,5,3][Math.round(index*7/Math.max(4,count-1))]*(chaos?1.5:1));
+}
 function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=false}={}){
  const people=seats.map(({slot})=>({slot,cash:max===5?60:50,crowns:0,wins:0,items:[9],dice:0,steps:0,chests:0,hits:0,uses:0,rise:0,worst:1}));
  const at=p=>people.find(x=>x.slot===p.slot);
@@ -73,7 +77,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   crowns.push(pick(near.length?near:valid));
  }
  if(branching)spawn();
- const reward=i=>Math.round([40,30,25,20,15,10,5,3][Math.round(i*7/Math.max(4,people.length-1))]*(chaos()?1.5:1));
+ const reward=i=>raceReward(i,people.length,chaos());
  function settle(ids,count){
   ids.forEach((id,i)=>{const p=at(seats.find(s=>s.id===id));if(i<count){p.cash+=reward(i);if(!i)p.wins++}});
   const order=[...people].sort(compare);
@@ -89,7 +93,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   if([2,3,5].includes(i)&&!target||i===4&&p.shield||i===6&&p.charm)return false;
   const trapNode=branching&&[1,2,3].includes(r.offset)?routePath(seat.node,r.offset,false).at(-1):jump(seat.node+r.offset);
   if(i===8&&(![1,2,3].includes(r.offset)||traps.some(t=>t.node===trapNode)))return false;
-  itemCue=i;itemTarget=[2,3,5].includes(i)?target.slot:null;used=true;p.items.splice(k,1);say(catalog[i].name);
+  itemCue=i;itemTarget=[2,3,5].includes(i)?target.slot:null;used=true;p.items.splice(k,1);p.uses++;say(catalog[i].name);
   if([2,3,5].includes(i)){
    const q=at(target);if(defend(q))return true;
    p.hits++;
@@ -101,7 +105,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   else if(i===8)traps.push({node:trapNode,slot:p.slot});
   else if(i===9)p.items.push(random(0,9));
   else boost=i;
-  p.uses++;return true;
+  return true;
  }
  function roll(seat,rng){
   const p=at(seat),faces=[rng(boost===7&&!p.ice?4:1,p.ice?4:7)];
@@ -179,4 +183,4 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
  return {play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
  snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,links:links()}:{}),itemCue,itemTarget,arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog,tiles,forks,properties:[]})};
 }
-module.exports={createRace,compare,forks,jump};
+module.exports={createRace,compare,forks,jump,raceReward};
