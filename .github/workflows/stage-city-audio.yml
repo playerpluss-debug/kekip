@@ -1,0 +1,29 @@
+name: Stage approved City audio
+on:
+  push:
+    branches: [city-audio-engine]
+    paths:
+      - '.github/workflows/stage-city-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: city-audio-stage
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/city-audio-engine'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and stage source recordings
+        run: python3 scripts/stage-city-audio.py
+      - name: Save validated audio and audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: city-audio-stage
+          path: audio-stage/
+          retention-days: 3
+          if-no-files-found: warn
