@@ -51,3 +51,11 @@
 - U16: Kenney — CC0; https://kenney.nl/assets/interface-sounds
 - U19: Kenney — CC0; https://kenney.nl/assets/interface-sounds
 - U23: Kenney — CC0; https://kenney.nl/assets/interface-sounds
+
+## Final test preparation
+
+- Audio engine now pins approved manifest SHA-256 (engine commit 994bf9bc563958ef7d21091f6ba3e52ef4ef9173).
+- Standalone docs/city-audio-playback-check.html embeds that engine; public/party-lab/city-audio-playback-check.html uses the shared engine for testing in the deployed site origin. Neither has been browser-tested or deployed. Use an authorized test environment only.
+- Credits page public/party-lab/city-audio-credits.html is linked from City/home opt-in controls. Runtime config remains gated; no main merge or Render deployment.
+- Cook/butcher hooks currently fire only after successful server response; leave long physical foley unbound until matching animated actions exist. No fake progress audio.
+- A real listening result, exact Cloudflare deployment proof, and audition decisions are now the remaining dependencies; do not substitute additional automated byte checks for listening.
