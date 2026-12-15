@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 14 — Müzik ve ses efektleri · 15 Aralık 2026
+
+- [x] Mevcut özgün altı bölge müzikleri, salon temaları, ortam sesleri ve efekt motifleri korunarak ortak ses miksajına tepe sesleri azaltan dinamik kompresör, ana kazanç ve eşzamanlı ses kaynağı sınırı eklendi. Müzik, ortam ve efekt ses seviyeleri ayrı kalır.
+- [x] Salonlarda üst çubuk gizlendiğinde ortak ses ayarları açılabilir sohbet paneline taşınıyor. Ana sessize alma, arka plan sekmesi ve bağlantı kaybı durumlarında ses üretimi sınırlandırıldı; Cam Geçit, Denge ve Buz Pisti efektleri ana sessize alma durumuna uyuyor.
+- [x] Tam Zamanında aktif fazında ritmik müzik, ortam ve efektler susturuluyor; canlı sayaç veya zaman ölçme ipucu eklenmedi. Tur değerlendirmesine dönüldüğünde kayıtlı ses tercihleri geri uygulanır.
+- [x] Yeniden bağlantıda ilk maç durumundaki eski taç/ödül/sıra olayları ve zar sesleri başlangıç kabul ediliyor; yeni olay sesleri korunuyor. Şans, Denge ve Buz Pisti final/elenme seslerindeki çift oynatma azaltıldı.
+- [ ] Gerçek Web Audio ve tarayıcı testi, ses dengesi dinleme kontrolü, mobil otomatik oynatma izni, sahne geçişleri ve yeniden bağlantı doğrulaması yapılmadı. Bu aşamada yeni dış ses dosyası veya ücretli varlık kullanılmadı. Render deploy yok.
+- [ ] Sırada 15. aşama: final ve ödül töreninin mevcut kodu, sıralama/ödül açıklığı, kamera ve görsel kabul; ardından ekonomi, performans, genel testler, manuel yayın hazırlığı.
+
+
 ## KEKIPOLY 3.0 · Aşama 13 — Lobi ve oyun arayüzleri · 15 Aralık 2026
 
 - [x] Sekiz karakterli mevcut lobi korunarak yeşil hazır düğmesi, hazır ilerleme çubuğu, oyuncu kartları, oda sahibi ve kendi koltuğu daha belirgin hale getirildi. Dar ekranlarda davet kodu ve kontrol alanları düzenlendi.
