@@ -38,7 +38,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.waitForFunction(()=>window.arenaWorldAudit.network.opening?.start!=null,null,{timeout:30000,polling:200});
   advance(7000);
   await a.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:30000,polling:200});await b.waitForFunction(()=>window.arenaWorldAudit.network.opening===null,null,{timeout:30000,polling:200});
-  assert.equal(await b.evaluate(()=>window.arenaWorldAudit.pixelRatio),1);
+  assert.ok(await b.evaluate(()=>{const r=window.arenaWorldAudit.pixelRatio;return r>=.75&&r<=1}),'Adaptive mobile resolution must stay within budget');
   await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='active'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.activeSlot);
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
   await a.locator('#overview').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
