@@ -442,6 +442,444 @@
       "audio": null,
       "description": "RPG ve platform oyunları için sekiz efekt; kısa adım adaylarını tekil dinle.",
       "kind": "pack"
+    },
+    {
+      "id": "M201",
+      "category": "Müzik / Orman",
+      "name": "Forest Ambience",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/forest-ambience",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/Forest_Ambience.mp3",
+      "description": "Orman için sakin oyun müziği; hafif çevre katmanı olarak da değerlendirilebilir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M202",
+      "category": "Müzik / Orman",
+      "name": "Happy Adventure (Loop)",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/happy-adventure-loop",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/happy_adveture.mp3",
+      "description": "Ormanda keşif ve gündüz alternatifi.",
+      "kind": "recording"
+    },
+    {
+      "id": "M203",
+      "category": "Müzik / Bakkal ve kasap",
+      "name": "Which Brand Of Mustard Shall I Buy",
+      "author": "congusbongus",
+      "source": "https://opengameart.org/content/which-brand-of-mustard-shall-i-buy",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/which_brand_of_mustard_shall_i_buy.ogg",
+      "description": "Neşeli alışveriş, bakkal ve kasap için alternatif.",
+      "kind": "recording"
+    },
+    {
+      "id": "M204",
+      "category": "Müzik / Stil Atölyesi ve gardırop",
+      "name": "Furniture Shop — loop",
+      "author": "SkyleTheFrench",
+      "source": "https://opengameart.org/content/furniture-shop",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/furniture_shop_loop.ogg",
+      "description": "Gardırop, dekorasyon ve mağaza için hafif fon.",
+      "kind": "recording"
+    },
+    {
+      "id": "M205",
+      "category": "Müzik / Stil Atölyesi ve gardırop",
+      "name": "Bossa Shop Theme HD",
+      "author": "SpringySpringo",
+      "source": "https://opengameart.org/content/bossa-shop-theme-in-low-fi-and-hd",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/springyspringo_-_bossa_hd.mp3",
+      "description": "Stil atölyesi, mağaza veya bakkal için bossa nova.",
+      "kind": "recording"
+    },
+    {
+      "id": "M206",
+      "category": "Müzik / Mağaza ve sinema",
+      "name": "Shop Theme",
+      "author": "Cleyton Kauffman",
+      "source": "https://opengameart.org/content/shop-theme",
+      "license": "CC0",
+      "audio": null,
+      "description": "Normal ve radyo sürümleri; sinema lobisi veya dükkân için paket.",
+      "kind": "pack"
+    },
+    {
+      "id": "M207",
+      "category": "Müzik / Oyun Merkezi",
+      "name": "12 Music Loops",
+      "author": "Juhani Junkala",
+      "source": "https://opengameart.org/content/12-music-loops",
+      "license": "CC0",
+      "audio": null,
+      "description": "Oyun merkezi terminali ve bekleme alanı için özgün döngüler; paket içinden seç.",
+      "kind": "pack"
+    },
+    {
+      "id": "M208",
+      "category": "Müzik / Oyun Merkezi",
+      "name": "Amusement park Stage",
+      "author": "Airos",
+      "source": "https://opengameart.org/content/amusement-park-stage",
+      "license": "CC0",
+      "audio": null,
+      "description": "Hareketli oyun merkezi adayı; kaynakta ayrı parça.",
+      "kind": "pack"
+    },
+    {
+      "id": "M209",
+      "category": "Müzik / Sinema",
+      "name": "Bossa Nova",
+      "author": "Joth",
+      "source": "https://opengameart.org/content/bossa-nova",
+      "license": "CC0",
+      "audio": null,
+      "description": "Sinema lobisi ve bekleme için yumuşak caz alternatifi.",
+      "kind": "pack"
+    },
+    {
+      "id": "M210",
+      "category": "Müzik / Giriş ve bekleme",
+      "name": "Two Left Socks",
+      "author": "congusbongus",
+      "source": "https://opengameart.org/content/two-left-socks",
+      "license": "CC0",
+      "audio": null,
+      "description": "Giriş, bekleme ve ticaret için hafif fon.",
+      "kind": "pack"
+    },
+    {
+      "id": "H201",
+      "category": "Karakter / Zıplama",
+      "name": "Silly Sounds — blung",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/blung.mp3",
+      "description": "Stilize zıplama adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "H202",
+      "category": "Karakter / Zıplama",
+      "name": "Silly Sounds — plup",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/plup.mp3",
+      "description": "Yumuşak iniş veya zıplama adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "H203",
+      "category": "Karakter / Zıplama",
+      "name": "Plumber Jump",
+      "author": "Kaynak üreticisi",
+      "source": "https://opengameart.org/content/plumber-jump",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/jump.flac",
+      "description": "Kısa oyun zıplaması; önce dinle.",
+      "kind": "recording"
+    },
+    {
+      "id": "H204",
+      "category": "Karakter / Sosyal hareket",
+      "name": "Well Done",
+      "author": "Kaynak üreticisi",
+      "source": "https://opengameart.org/content/well-done",
+      "license": "CC0",
+      "audio": null,
+      "description": "Alkış / sevinme için kısa efekt seçimi; gerçekçi duyulursa reddet.",
+      "kind": "pack"
+    },
+    {
+      "id": "U201",
+      "category": "Sosyal / NPC ve sohbet",
+      "name": "Silly Sounds — blah",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/blah.mp3",
+      "description": "NPC konuşma balonu için çok kısa stilize ses.",
+      "kind": "recording"
+    },
+    {
+      "id": "U202",
+      "category": "Sosyal / NPC ve sohbet",
+      "name": "Silly Sounds — bloop",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/bloop.mp3",
+      "description": "Mesaj veya bildirim için seçenek.",
+      "kind": "recording"
+    },
+    {
+      "id": "B201",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — bubbles",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/bubbles.ogg",
+      "description": "Balığın yeme yaklaşması veya ısırma adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "B202",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — water reentry",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/waterReentry.ogg",
+      "description": "Oltanın suya düşmesi için alternatif.",
+      "kind": "recording"
+    },
+    {
+      "id": "B203",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — water",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/water.ogg",
+      "description": "Hafif su etkileşimi.",
+      "kind": "recording"
+    },
+    {
+      "id": "A201",
+      "category": "Aktivite / Yemek ve kafe",
+      "name": "Skippy Fish — eating",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/eating.ogg",
+      "description": "Yemek yeme etkileşimi varsa; kısa oyun foley.",
+      "kind": "recording"
+    },
+    {
+      "id": "A202",
+      "category": "Aktivite / Yemek ve kafe",
+      "name": "Stove switch",
+      "author": "qubodup",
+      "source": "https://opengameart.org/content/stove-switch",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/switch_strength_stove_01.ogg",
+      "description": "Ocak etkileşimi için kısa alternatif; gerçekçi gelirse reddet.",
+      "kind": "recording"
+    },
+    {
+      "id": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects",
+      "author": "Kaynak üreticisi",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "license": "CC0",
+      "audio": null,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "pack"
+    },
+    {
+      "id": "A203",
+      "category": "Aktivite / Şehir ve ev",
+      "name": "Cozy Farm SFX — yaşam ve etkileşim",
+      "author": "Bramble & Byte / roberto mellado",
+      "source": "https://opengameart.org/content/cozy-farm-sfx-50-farming-game-sound-effects-tools-harvest-shop-ui-jingles",
+      "license": "CC BY 4.0",
+      "audio": null,
+      "description": "Hazır 50 WAV: olta atma/ısırma/sarma, kapı, içme, uyuma, satın alma, üretim, eşya, diyalog, yeni gün. Kaynak, efektleri kendi sentez koduyla üretmiş; yalnızca hazır lisanslı dosyalar incelenecek, KEKIP yeni ses üretmeyecek.",
+      "kind": "pack"
+    },
+    {
+      "id": "U203",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Menu sounds",
+      "author": "Kaynak üreticisi",
+      "source": "https://opengameart.org/content/menu-sounds",
+      "license": "CC0",
+      "audio": null,
+      "description": "Kısa menü, hata ve geri bildirim için yeni seçenek.",
+      "kind": "pack"
+    },
+    {
+      "id": "U204",
+      "category": "Arayüz / Başarı ve ödül",
+      "name": "Win Jingle",
+      "author": "Kaynak üreticisi",
+      "source": "https://opengameart.org/content/win-jingle",
+      "license": "CC0",
+      "audio": null,
+      "description": "Nadir balık, işlem başarısı, özel ödül alternatifi.",
+      "kind": "pack"
     }
-  ]
+  ],
+  "round": 2,
+  "lockedRound1": {
+    "M101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M102": {
+      "status": "approved",
+      "note": ""
+    },
+    "M103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M104": {
+      "status": "approved",
+      "note": ""
+    },
+    "M105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M107": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M108": {
+      "status": "approved",
+      "note": ""
+    },
+    "M109": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M110": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M111": {
+      "status": "approved",
+      "note": ""
+    },
+    "M112": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H103": {
+      "status": "approved",
+      "note": "bu paketin içinde güzel adım sesleri var onları analiz edip ekle."
+    },
+    "H104": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B102": {
+      "status": "approved",
+      "note": ""
+    },
+    "B103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B104": {
+      "status": "approved",
+      "note": ""
+    },
+    "B105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U103": {
+      "status": "approved",
+      "note": ""
+    },
+    "U104": {
+      "status": "approved",
+      "note": ""
+    },
+    "U105": {
+      "status": "approved",
+      "note": ""
+    },
+    "U106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U107": {
+      "status": "approved",
+      "note": ""
+    },
+    "U108": {
+      "status": "approved",
+      "note": ""
+    },
+    "A102": {
+      "status": "approved",
+      "note": "güzel. sesleri doğru analiz edip doğru yerlerde kullan."
+    },
+    "A103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M113": {
+      "status": "approved",
+      "note": ""
+    },
+    "M114": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M115": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M116": {
+      "status": "approved",
+      "note": ""
+    },
+    "M117": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H105": {
+      "status": "rejected",
+      "note": ""
+    }
+  }
 }

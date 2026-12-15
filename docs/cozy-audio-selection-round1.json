@@ -1,0 +1,628 @@
+{
+  "version": 2,
+  "library": "cozy-v2",
+  "round": 1,
+  "locked": true,
+  "decisions": {
+    "M101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M102": {
+      "status": "approved",
+      "note": ""
+    },
+    "M103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M104": {
+      "status": "approved",
+      "note": ""
+    },
+    "M105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M107": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M108": {
+      "status": "approved",
+      "note": ""
+    },
+    "M109": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M110": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M111": {
+      "status": "approved",
+      "note": ""
+    },
+    "M112": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H103": {
+      "status": "approved",
+      "note": "bu paketin içinde güzel adım sesleri var onları analiz edip ekle."
+    },
+    "H104": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B102": {
+      "status": "approved",
+      "note": ""
+    },
+    "B103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B104": {
+      "status": "approved",
+      "note": ""
+    },
+    "B105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U103": {
+      "status": "approved",
+      "note": ""
+    },
+    "U104": {
+      "status": "approved",
+      "note": ""
+    },
+    "U105": {
+      "status": "approved",
+      "note": ""
+    },
+    "U106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U107": {
+      "status": "approved",
+      "note": ""
+    },
+    "U108": {
+      "status": "approved",
+      "note": ""
+    },
+    "A102": {
+      "status": "approved",
+      "note": "güzel. sesleri doğru analiz edip doğru yerlerde kullan."
+    },
+    "A103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M113": {
+      "status": "approved",
+      "note": ""
+    },
+    "M114": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M115": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M116": {
+      "status": "approved",
+      "note": ""
+    },
+    "M117": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H105": {
+      "status": "rejected",
+      "note": ""
+    }
+  },
+  "selected": [
+    {
+      "id": "M102",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Hot Springs Town",
+      "author": "Kistol",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/hot-springs-town",
+      "audio": "https://opengameart.org/sites/default/files/hot_spring_town.mp3",
+      "description": "Rahat ve neşeli kasaba müziği.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "M104",
+      "category": "Müzik / Altın saat",
+      "name": "Sunset Plains",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/sunset-plains",
+      "audio": "https://opengameart.org/sites/default/files/sunset_plains.wav",
+      "description": "Yumuşak gitar ve atmosfer; büyük WAV.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "M108",
+      "category": "Müzik / Kafe",
+      "name": "Apple Cider Juiced! — Course 4 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_4_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "M111",
+      "category": "Müzik / Balıkçı",
+      "name": "Gone Fishin’",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/gone_fishin_by_memoraphile_CC0_0.mp3",
+      "description": "Balıkçılık oyunu müziği.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "H103",
+      "category": "Karakter / Adım",
+      "name": "RPG Audio",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://kenney.nl/assets/rpg-audio",
+      "audio": null,
+      "description": "50 dosyalık oyun ses paketi; adımları ayrı seç.",
+      "kind": "pack",
+      "note": "bu paketin içinde güzel adım sesleri var onları analiz edip ekle."
+    },
+    {
+      "id": "B102",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Splash",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/splash.wav",
+      "description": "Oyun su efekti.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "B104",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Point Normal",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/point_normal.wav",
+      "description": "Yakalama ödülü.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "U103",
+      "category": "Arayüz / Seçim",
+      "name": "Cursor Move",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_move.wav",
+      "description": "Menü hareketi.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "U104",
+      "category": "Arayüz / Seçim",
+      "name": "Cursor Select",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_select.wav",
+      "description": "Onay.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "U105",
+      "category": "Arayüz / Geri",
+      "name": "Cursor Back",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_back.wav",
+      "description": "Geri dönüş.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "U107",
+      "category": "Arayüz / Ödül",
+      "name": "Apple Cider — Victory",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/victory_3.wav",
+      "description": "Melodik başarı adayı.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "U108",
+      "category": "Arayüz / Eşya",
+      "name": "Pop Sounds",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "audio": null,
+      "description": "9 kısa pop alternatifi.",
+      "kind": "pack",
+      "note": ""
+    },
+    {
+      "id": "A102",
+      "category": "Aktivite / Ticaret",
+      "name": "80 CC0 RPG SFX",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "audio": null,
+      "description": "Para, eşya ve kitap sesleri; savaş efektleri kapsam dışı.",
+      "kind": "pack",
+      "note": "güzel. sesleri doğru analiz edip doğru yerlerde kullan."
+    },
+    {
+      "id": "M113",
+      "category": "Müzik / Gece",
+      "name": "Lonely Night",
+      "author": "Centurion_of_war",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/lonely-night",
+      "audio": "https://opengameart.org/sites/default/files/night_tune3_0.ogg",
+      "description": "Sakin döngü; hafif retro alternatif.",
+      "kind": "recording",
+      "note": ""
+    },
+    {
+      "id": "M116",
+      "category": "Müzik / Ev",
+      "name": "A Small Fire Will Do",
+      "author": "Trex0n / Cal McEachern",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop",
+      "audio": "https://opengameart.org/sites/default/files/a_small_fire_will_do.wav",
+      "description": "Akustik gitar, ev veya küçük dükkân için sakin döngü.",
+      "kind": "recording",
+      "note": ""
+    }
+  ],
+  "rejected": [
+    {
+      "id": "M101",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Peaceful Town",
+      "author": "haruta",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/peaceful-town-1",
+      "audio": "https://opengameart.org/sites/default/files/peaceful_town.mp3",
+      "description": "Huzurlu kısa kasaba teması.",
+      "kind": "recording"
+    },
+    {
+      "id": "M103",
+      "category": "Müzik / Şehir gündüz",
+      "name": "JRPG Pack 2: Towns",
+      "author": "Juhani Junkala / SubspaceAudio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/jrpg-pack-2-towns",
+      "audio": null,
+      "description": "Kasaba müziği paketi; parçalar ayrı seçilmeli.",
+      "kind": "pack"
+    },
+    {
+      "id": "M105",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Apple Cider Juiced! — Course 1 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_1_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M106",
+      "category": "Müzik / Altın saat",
+      "name": "Apple Cider Juiced! — Course 2 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_2_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M107",
+      "category": "Müzik / Ev",
+      "name": "Apple Cider Juiced! — Course 3 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_3_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M109",
+      "category": "Müzik / Mağazalar",
+      "name": "Apple Cider Juiced! — Course 5 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_5_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M110",
+      "category": "Müzik / Oyun merkezi",
+      "name": "Apple Cider — Course Select",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/courseselect.wav",
+      "description": "Seçim ekranı müziği adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "M112",
+      "category": "Müzik / Balıkçı",
+      "name": "Beary Fishy Menu Screen",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/beary_fishy_menu_screen_by_memoraphile_CC0.mp3",
+      "description": "Alternatif balıkçı teması.",
+      "kind": "recording"
+    },
+    {
+      "id": "H101",
+      "category": "Karakter / Adım",
+      "name": "Grass",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/grass_1.ogg",
+      "description": "RPG çimen efekti.",
+      "kind": "recording"
+    },
+    {
+      "id": "H102",
+      "category": "Karakter / Adım",
+      "name": "Steps",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/steps_1.ogg",
+      "description": "RPG adım efekti.",
+      "kind": "recording"
+    },
+    {
+      "id": "H104",
+      "category": "Karakter / Adım",
+      "name": "Fantozzi’s Footsteps",
+      "author": "Fantozzi",
+      "license": "CC0",
+      "source": "https://lpc.opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "audio": null,
+      "description": "Çimen, kum ve taş alternatifleri.",
+      "kind": "pack"
+    },
+    {
+      "id": "A101",
+      "category": "Aktivite / Ev",
+      "name": "Door",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/door_1.ogg",
+      "description": "Kapı etkileşimi.",
+      "kind": "recording"
+    },
+    {
+      "id": "U101",
+      "category": "Arayüz / Eşya",
+      "name": "Item",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/item_1.ogg",
+      "description": "Eşya edinme.",
+      "kind": "recording"
+    },
+    {
+      "id": "U102",
+      "category": "Arayüz / Geri",
+      "name": "Cancel",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/cancel_1.ogg",
+      "description": "İptal / geri.",
+      "kind": "recording"
+    },
+    {
+      "id": "B101",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Bloop",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/bloop.wav",
+      "description": "Suya düşüş / ısırma.",
+      "kind": "recording"
+    },
+    {
+      "id": "B103",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Reel",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/reel.wav",
+      "description": "Olta sarma.",
+      "kind": "recording"
+    },
+    {
+      "id": "B105",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Point Special",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/point_special.wav",
+      "description": "Nadir balık ödülü.",
+      "kind": "recording"
+    },
+    {
+      "id": "B106",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Uh-oh",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/uhoh.wav",
+      "description": "Başarısız yakalama.",
+      "kind": "recording"
+    },
+    {
+      "id": "U106",
+      "category": "Arayüz / Ödül",
+      "name": "The Reel Winner",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/the_reel_winner_by_memoraphile_CC0.mp3",
+      "description": "Kısa oyun ödül melodisi.",
+      "kind": "recording"
+    },
+    {
+      "id": "A103",
+      "category": "Aktivite / Yemek",
+      "name": "Cozy Game SFX Free",
+      "author": "heyheythere",
+      "license": "CC BY 4.0",
+      "source": "https://heyheythere.itch.io/cozy-game-sfx-free",
+      "audio": null,
+      "description": "Life-sim sampler; uygun kısa efektler ayrı seçilecek.",
+      "kind": "pack"
+    },
+    {
+      "id": "D101",
+      "category": "Doğa / Çevre",
+      "name": "Birds and Wind — game ambience",
+      "author": "Spring Spring",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth",
+      "audio": null,
+      "description": "Enstrümanlı ambiyans alternatifi; gerçekçi doğa sürümü değil.",
+      "kind": "pack"
+    },
+    {
+      "id": "M114",
+      "category": "Müzik / Gece",
+      "name": "Yoiyami Core Theme",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+      "audio": "https://opengameart.org/sites/default/files/yoiyami_core_theme_0.wav",
+      "description": "Gece için yumuşak piyano, hafif gitar ve atmosfer.",
+      "kind": "recording"
+    },
+    {
+      "id": "M115",
+      "category": "Müzik / Gece",
+      "name": "Bird in Hand Night",
+      "author": "Fupi / Jason Shaw",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bird-in-hand-night",
+      "audio": "https://opengameart.org/sites/default/files/bird_in_hand_night_0.ogg",
+      "description": "Yavaş, yumuşak caz; orijinal CC0 bestenin düzenlemesi.",
+      "kind": "recording"
+    },
+    {
+      "id": "M117",
+      "category": "Müzik / Kafe",
+      "name": "Cozy Puzzle In-Game 1",
+      "author": "MintoDog",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/cozy-puzzle-in-game-1",
+      "audio": "https://opengameart.org/sites/default/files/cozy_puzzle_in-game_1_bpm118_0.ogg",
+      "description": "Bossa nova, flüt ve mallet çalgıları; sıcak kafe adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "H105",
+      "category": "Karakter / Adım",
+      "name": "Different steps on wood, stone, leaves, gravel and mud",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "audio": null,
+      "description": "RPG ve platform oyunları için sekiz efekt; kısa adım adaylarını tekil dinle.",
+      "kind": "pack"
+    }
+  ],
+  "policy": "Do not resurface or reapprove prior decisions. Pack approval authorizes semantic inspection; only suitable exact members are proposed for routing. No runtime activation in this update."
+}

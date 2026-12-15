@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "scope": "KEKIP City including home, shops and game center; not Kekipoly game internals",
+  "approvedRoutesProposed": {
+    "music.city.day": "M102",
+    "music.city.golden": "M104",
+    "music.city.night": "M113",
+    "music.home": "M116",
+    "music.cafe": "M108",
+    "music.fish-shop": "M111",
+    "fish.splash": "B102",
+    "fish.success": "B104",
+    "ui.select": "U104",
+    "ui.navigate": "U103",
+    "ui.back": "U105",
+    "reward.special": "U107"
+  },
+  "coverage": [
+    {
+      "area": "Şehir gündüz / altın saat / gece",
+      "candidates": "M102, M104, M113",
+      "notes": "Onaylı; müzik geçişleri ve aynı müziği yeniden başlatmama"
+    },
+    {
+      "area": "Orman gündüz / altın saat / gece",
+      "candidates": "M201, M202; M113 gece alternatif",
+      "notes": "Orman keşif müziği; ayrı çevre katmanı ancak dinlenerek"
+    },
+    {
+      "area": "Kafe / balıkçı / ev",
+      "candidates": "M108, M111, M116",
+      "notes": "Onaylı; iç mekâna girince yumuşak geçiş"
+    },
+    {
+      "area": "Stil Atölyesi, gardırop, mobilya mağazası",
+      "candidates": "M204, M205, M206",
+      "notes": "Eksik mekân fonları"
+    },
+    {
+      "area": "Bakkal / kasap",
+      "candidates": "M203, M205, M206",
+      "notes": "Farklı kullanım yerleri; aynı parçayı iki kanalda oynatma yok"
+    },
+    {
+      "area": "Sinema lobisi / giriş / bekleme",
+      "candidates": "M206, M209, M210",
+      "notes": "Film içi ses içeriği bu paketin dışında"
+    },
+    {
+      "area": "Oyun Merkezi / terminal / lobi",
+      "candidates": "M207, M208",
+      "notes": "Kekipoly mini oyunlarına müdahale yok"
+    },
+    {
+      "area": "Meydan / gölet / orman ortamı",
+      "candidates": "M201, D201, B203",
+      "notes": "Hafif stilize ortam, seyrek konumsal ses; uygun loop bulunmazsa sessiz"
+    },
+    {
+      "area": "Taş, çimen, ahşap yürüyüş ve koşu; diğer oyuncular",
+      "candidates": "H103: footstep serisi",
+      "notes": "Paket onayı; exact dosya, tek adım uzunluğu, yüzey eşlemesi dinlemeyle; faz temelli senkron ayrı test"
+    },
+    {
+      "area": "Zıplama ve iniş, oturma/kalkma, yatma",
+      "candidates": "H201–H203, H103 cloth; A203",
+      "notes": "Hareket kodunu değiştirmeden olay tabanlı; yalnızca mevcut animasyon olayı"
+    },
+    {
+      "area": "Kapı, geçiş, kapı zili, ev giriş/çıkış",
+      "candidates": "H103 door/creak; A203",
+      "notes": "Açılma/kapanma farklı; sahne geçişi tekrar tetiklenmez"
+    },
+    {
+      "area": "Balıkçılık: atış, su, bekleme, ısırma, kanca, sarma, başarılı/kaçan/nadir",
+      "candidates": "B102 B104 onaylı; B201–B203, A203, U204",
+      "notes": "Başarı yalnızca kesin sonuçta, nadir ve kaçış ayrı; sarma döngüsü durdurulur"
+    },
+    {
+      "area": "Bakkal alış, kasap dilim, balık satış, kafe yemek satışı",
+      "candidates": "A102 coin/item; H103 coins/chop/slice; A203",
+      "notes": "Başarılı sunucu işlemi; kesme sesi sadece görsel kesme varsa"
+    },
+    {
+      "area": "Ev tezgâhı, malzeme, tarif defteri, pişirme/sonuç",
+      "candidates": "H103 book/metalPot/chop; A102 book/item; A201 A202 A203",
+      "notes": "Tarif sayfası, malzeme, tamamlanma; olmayan pişirme animasyonuna ses yok"
+    },
+    {
+      "area": "Envanter: aç/kapat, taşı, sürükle, bırak, donat, depola",
+      "candidates": "U103 U104 U105 U108; H103 cloth/book; A102",
+      "notes": "Kısa pop ve eşya sesi; sürüklerken tekrar yok"
+    },
+    {
+      "area": "Ev düzenle: seç, döndür, yerleştir, geri al, başarısız konum, kaydet",
+      "candidates": "U104 U105 U108; A102; A203 U203",
+      "notes": "Yerleştirme sonucu; hata ve kaydetme ayrı"
+    },
+    {
+      "area": "Kiralama, vazgeçme, yenileme, ödeme, iade, süre dolumu",
+      "candidates": "A102 coin; U104 U105; A203 U203",
+      "notes": "Yalnızca gerçekleşmiş işlem ve uyarı"
+    },
+    {
+      "area": "Gardırop: kategori, kombin, giy/çıkar, satın al/kaydet",
+      "candidates": "H103 cloth; U103 U104 U105 U108; A102",
+      "notes": "Renk ve ürün seçimleri aşırı tekrarlanmaz"
+    },
+    {
+      "area": "Sohbet mesajı, arkadaş isteği, davet, sistem bildirimi",
+      "candidates": "U201 U202 U203; U108",
+      "notes": "Uzak mesaj spamini ve kendi mesajını önle"
+    },
+    {
+      "area": "NPC rehber, konu seçme, aç/kapat, tamamla",
+      "candidates": "U201 U202; U103 U104 U105 U107",
+      "notes": "Kısa konuşma blip, her harfte çalma yok"
+    },
+    {
+      "area": "Emote: alkış, sevinme, dans, selam",
+      "candidates": "H204 U107; U108",
+      "notes": "Her emote için ses şart değil, yerel/uzak ayrı"
+    },
+    {
+      "area": "Arayüz: buton, panel, kategori, seçim, geri, hata, kilit, başarı",
+      "candidates": "U103 U104 U105 U107 U108; U203 U204",
+      "notes": "Onaylı kayıt öncelikli, hata/uyarı farklı"
+    },
+    {
+      "area": "Gün değişimi, etkinlik ve özel ödül",
+      "candidates": "U107 U204 A203",
+      "notes": "Yalnızca gerçek olay; yeni sistem eklenmez"
+    },
+    {
+      "area": "Bağlantı koptu, yeniden bağlanma, yükleme, sessize alma",
+      "candidates": "U203 U105",
+      "notes": "Gereksiz sürekli uyarı yok; ses kapalıyken sessiz"
+    }
+  ],
+  "status": "planning only; runtime disabled; no changes to animation"
+}

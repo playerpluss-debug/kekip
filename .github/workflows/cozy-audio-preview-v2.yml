@@ -1,4 +1,4 @@
-name: Complete Cozy audio audition files
+name: Prepare round 2 Cozy audio and inspect approved packs
 on:
   push:
     branches: [main]
@@ -21,6 +21,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/prepare-cozy-audio-preview.py
+            scripts/inspect-cozy-approved-packs.py
+            docs/cozy-approved-pack-specs.json
             docs/cozy-audio-catalog-v2.json
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@v4
@@ -34,13 +36,15 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 scripts/prepare-cozy-audio-preview.py
+          python3 scripts/inspect-cozy-approved-packs.py
           # Previously verified files are reused by hash; only new candidates download.
       - name: Publish preview-only files, never game routes
         working-directory: cdn-tree
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- public/party-lab/audio/cozy-v2-* docs/cozy-audio-preview-v2.json
+          git add -- public/party-lab/audio/cozy-v2-* docs/cozy-audio-preview-v2.json docs/cozy-approved-pack-members-v2.json
+          if compgen -G 'public/party-lab/audio/cozy-pack-*' >/dev/null; then git add -- public/party-lab/audio/cozy-pack-*; fi
           if ! git diff --cached --quiet; then
             git commit -m "Stage licensed Cozy v2 audition-only audio"
             git push origin HEAD:refs/heads/infra/cdn-assets

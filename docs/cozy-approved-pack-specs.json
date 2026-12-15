@@ -1,0 +1,26 @@
+[
+  {
+    "id": "H103",
+    "source": "https://opengameart.org/content/50-rpg-sound-effects",
+    "author": "Kenney",
+    "archive": "RPGsounds_Kenney.zip",
+    "match": "^(footstep|door(open|close)|book(open|close|flip|place)|cloth|handlecoins|chop|knifeslice|metalpot|creak)",
+    "limit": 32
+  },
+  {
+    "id": "A102",
+    "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+    "author": "rubberduck",
+    "archive": "80-CC0-RPG-SFX.zip",
+    "match": "(coin|book|item|inventory|pickup|door|chest|craft|wood|cloth|step|select|click|error|success|confirm|pop|bell|water|drink|eat)",
+    "limit": 36
+  },
+  {
+    "id": "U108",
+    "source": "https://opengameart.org/content/pop-sounds-0",
+    "author": "EZduzziteh",
+    "archive": null,
+    "match": "pop",
+    "limit": 12
+  }
+]
