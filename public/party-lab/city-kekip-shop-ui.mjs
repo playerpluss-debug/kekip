@@ -113,7 +113,7 @@ function images(key) {
   if (!packs.has(key))
     packs.set(
       key,
-      fetch(new URL('./atelier-' + key + '.json?v=1', import.meta.url))
+      fetch(new URL('./atelier-' + key + '.json?v=runway1', import.meta.url))
         .then((r) => {
           if (!r.ok) throw Error('Görsel yüklenemedi');
           return r.json();
@@ -145,7 +145,7 @@ export function createKekipShopUI({
   dialog.setAttribute('aria-label', 'KEKIP Mağaza');
   const link = node('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./atelier.css?v=2', import.meta.url);
+  link.href = new URL('./atelier.css?v=runway1', import.meta.url);
   document.head.append(link);
   dialog.innerHTML = `<header><b>KEKIP <i>Mağaza</i></b><strong></strong><button aria-label="Kapat">×</button></header>
  <nav></nav><div class="work"><section><div class="filters"></div><div class="meta"></div><div class="cards"></div><div class="pages"></div></section>
@@ -271,7 +271,7 @@ export function createKekipShopUI({
     return wrap;
   }
   function paint() {
-    if (view === 'fashion' && table?.draw) table.draw(ctx, angle);
+    if (view === 'fashion' && table?.draw && !$('.stage').classList.contains('loading')) table.draw(ctx, angle);
   }
   function preview() {
     const n = ++version,
@@ -280,20 +280,27 @@ export function createKekipShopUI({
     cancelAnimationFrame(frame);
     $('.still').replaceChildren();
     $('.tools').replaceChildren();
+
     view = p?.home ? 'home' : p?.speech ? 'speech' : 'fashion';
     canvas.hidden = view === 'home';
+
     $('.stage').classList.remove('loading');
     if (view === 'home') {
       $('.still').append(picture(p));
       return;
     }
     if (view === 'speech') {
+      canvas.hidden=true;
+      const bubble=node('canvas');
+      bubble.width=bubble.height=384;
+      $('.still').append(bubble);
+      const bubbleContext=bubble.getContext('2d');
       let at = 0;
       const start = performance.now();
       function draw(now) {
         if (n !== version) return;
         if (now - at > 45 || !at) {
-          globalThis.CitySpeech.preview(ctx, p.id, 384, 384, now - start + 1500);
+          globalThis.CitySpeech.preview(bubbleContext, p.id, 384, 384, now - start + 1500);
           at = now;
         }
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame = requestAnimationFrame(draw);
@@ -338,15 +345,16 @@ export function createKekipShopUI({
         }
         if (n !== version) return;
         await table.dress(look, detail);
-        if (n === version && !table.draw(ctx, angle)) throw Error();
+        if (n === version && !table.draw(ctx, angle)) {
+          table.dispose();
+          table=null;
+          throw Error();
+        }
       })
       .catch(() => {
         if (n === version) {
-          table?.dispose();
-          table = null;
-          say('3B görünüm açılamadı.');
+          say('Ürün yüklenemedi. Yeniden deneyebilirsin.');
           $('.tools').replaceChildren(button('Tekrar yükle', preview));
-          ctx.clearRect(0, 0, 384, 384);
         }
       })
       .finally(() => {
@@ -379,7 +387,6 @@ export function createKekipShopUI({
   canvas.onlostpointercapture = () => (drag = null);
   function choose(p) {
     selected = p;
-    zoom = false;
     say('');
     if (!p.home && !p.speech) {
       if (p.set) {
@@ -396,7 +403,7 @@ export function createKekipShopUI({
       }
       for (const item of p.set ? fullSet(p) : [p]) {
         const k = item.slot;
-        if (p.set && k === 'clip' && tries.has('hat')) continue;
+        if (p.set && k === 'clip' && fullSet(p).some(v=>v.slot==='hat')) continue;
         if (p.set && k === 'skirt' && tries.has('bottom')) continue;
         if (k === 'hat' && !canPreviewHeadwear(item.collection, wearing().hair?.style)) {
           say('Bu saçla şapka uyumsuz. Şapka için önce saçı değiştir.');
@@ -419,12 +426,13 @@ export function createKekipShopUI({
     render();
     preview();
   }
+  let collection='';
   function switchTo(next, category = 'all') {
+    collection='';
     dept = next;
     cat = category;
     page = 0;
     selected = null;
-    zoom = false;
     say('');
     if (dept === 'home') selected = productList()[0];
     if (dept === 'speech') selected = speech.find((p) => p.id === equipped) || speech[0];
@@ -437,6 +445,10 @@ export function createKekipShopUI({
     if (dept === 'speech') return speech;
     if (dept === 'home')
       return cat === 'all' ? home.catalog : home.catalog.filter((p) => p.category === cat || p.collection === cat);
+    if(collection){
+      const set=shopProducts('sets',ch).find(v=>v.collection===collection);
+      if(set)return [set,...fullSet(set)];
+    }
     return shopProducts(cat, ch);
   }
   async function run(task) {
@@ -548,7 +560,10 @@ export function createKekipShopUI({
       const cats = dept === 'fashion' ? SHOP_CATEGORIES : HOME_SHOP_CATEGORIES;
       for (const c of cats) {
         const id = c.id === 'home-all' ? 'all' : c.id;
-        const b = button(c.name, () => switchTo(dept, id), '', cat === id);
+        const short = {sets:'Setler','new-collections':'Yeniler',face:'Yüz',shoes:'Ayakkabı',accessories:'Aksesuar',tops:'Üst',bottoms:'Alt'};
+        const compact=matchMedia('(max-width:700px), (max-height:540px)').matches;
+        const b = button(compact && short[id] || c.name, () => switchTo(dept, id), '', !collection && cat === id);
+        b.setAttribute('aria-label',c.name);
         const icon = node('span');
         icon.innerHTML = '<svg viewBox="0 0 24 24">' + art[c.icon] + '</svg>';
         b.prepend(icon);
@@ -567,7 +582,16 @@ export function createKekipShopUI({
     } else filters.append(node('b', '', 'Sohbet baloncukları'));
     const meta = $('.meta');
     meta.replaceChildren(node('span', '', products.length + ' ürün'));
-    if (dept === 'home') {
+    if (dept === 'fashion') {
+      const menu=node('select');
+      menu.setAttribute('aria-label','Koleksiyona göre filtrele');
+      menu.add(new Option('Tüm koleksiyonlar',''));
+      for(const set of shopProducts('sets',ch))menu.add(new Option(set.name,set.collection));
+      menu.value=collection;
+      menu.disabled=busy;
+      menu.onchange=()=>{collection=menu.value;page=0;render()};
+      meta.append(menu,button(ch==='gece'?'Gece ⇄':'Gölge ⇄',()=>{collection='';otherCharacter()}));
+    } else if (dept === 'home') {
       const menu = node('select');
       menu.setAttribute('aria-label', 'Ev koleksiyonu');
       menu.add(new Option('Tüm koleksiyonlar', 'all'));
@@ -592,6 +616,16 @@ export function createKekipShopUI({
       const wrap = node('article'),
         card = button('', () => choose(item), 'product', item === p);
       const theme = season[item.collection];
+      if(item.set){
+        wrap.className='ensemble';
+        wrap.style.setProperty('--accent','#'+(theme?.palette.split(' ')[1]||'edcda1'));
+      }
+      if(item.set||item.slot==='hair'){
+        const style=item.style||item.hair;
+        card.onpointerenter=e=>{
+          if(e.pointerType==='mouse')import('./city-hair-selection.mjs?v=9').then(m=>m.warmHair(style)).catch(()=>{});
+        };
+      }
       if (theme) wrap.style.setProperty('--tint', '#' + theme.palette.split(' ')[0] + '55');
       card.append(
         picture(item),
@@ -660,6 +694,7 @@ export function createKekipShopUI({
     const actions = $('.checkout');
     actions.replaceChildren();
     if (p?.set) {
+      if(!collection)actions.append(button('Parçaları gör',()=>{collection=p.collection;page=0;render()}));
       const style = SHOP_CATALOG.find((v) => v.character === ch && v.slot === 'hair' && v.style === p.hair);
       if (style && wearing().hair?.style !== p.hair) actions.append(button('Kapaktaki saçı dene', () => choose(style)));
     }
@@ -774,8 +809,9 @@ export function createKekipShopUI({
     ch = getCharacter() === 'golge' ? 'golge' : 'gece';
     session++;
     ready = busy = false;
-    initialCategory = initial;
+    initialCategory = initial === 'all' ? 'sets' : initial;
     angle = 0.21;
+    zoom = false;
     tries = new Map();
     queue = Promise.resolve();
     controller = new AbortController();

@@ -40,22 +40,23 @@ export function wardrobeTab(p){return p.legacy?'legacy':p.face?'face':p.slot==='
 export function wardrobePage(all,tab,query,page,pageSize){const q=query.trim().toLocaleLowerCase('tr-TR'),matches=all.filter(p=>wardrobeTab(p)===tab&&(!q||p.label.toLocaleLowerCase('tr-TR').includes(q))),pages=Math.max(1,Math.ceil(matches.length/pageSize)),index=Math.max(0,Math.min(pages-1,page));return {items:matches.slice(index*pageSize,(index+1)*pageSize),pages,index,total:matches.length}}
 const empty=()=>({colors:{top:'original',bottom:'original',shoes:'original'},items:Object.fromEntries(['top','bottom','shoes','earrings','clip','hat','glasses','skirt','neck'].map(s=>[s,'none']))});
 export async function createHomeLook(THREE,actor,data){
+ const layers=data?.layers;
  const clothing=bindClothing(actor.model,actor.character);let premium=null,hair=null,hairStyle=null,face=null,faceKey=null,look=empty(),closed=false;
  async function apply(next){
   if(closed)throw Error('Gardırop kapalı.');const previous=copy(look);next=copy(next);next.items=reconcileHeadwear(next.items,next.hair?.style||'none').look;
   async function mount(value){
-   premium?.dispose();premium=null;
+   if(!layers){premium?.dispose();premium=null;}
    const nextFace=value.face, nextFaceKey=nextFace?JSON.stringify(nextFace):null;
    if(nextFaceKey!==faceKey){face?.dispose();face=null;faceKey=null;if(nextFace&&Object.values(nextFace).some(id=>id!=='default')){const {mountCityFace}=await import('./city-face-selection.mjs?v=1');if(closed)throw Error('Gardırop kapalı.');const candidate=await mountCityFace({THREE,actor,character:actor.character,look:nextFace});if(closed){candidate?.dispose();throw Error('Gardırop kapalı.');}if(!candidate)throw Error('Yüz kozmetiği yüklenemedi.');face=candidate;}faceKey=nextFaceKey;}
    const nextHair=value.hair;
-   if(hair&&(!nextHair||nextHair.style!==hairStyle)){hair.dispose();hair=null;hairStyle=null;}
+   if(hair&&(!nextHair||nextHair.style==='none')){hair.dispose();hair=null;hairStyle=null;}
    if(nextHair?.style&&nextHair.style!=='none'){
-    if(!hair){
+    if(!hair||nextHair.style!==hairStyle){
      const {mountApprovedHair,mountCityHair}=await import('./city-hair-selection.mjs?v=9');
      if(closed)throw Error('Gardırop kapalı.');
      let candidate;
      if(actor.character==='golge'){
-      candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color);
+      candidate=await mountApprovedHair(THREE,actor.model,nextHair.style,nextHair.color,data?.templates);
       const motion=attachCityHairMotion(candidate.group,nextHair.style),base=candidate;
       candidate={group:base.group,setColor:id=>base.setColor(id),updateMotion:motion.update,resetMotion:motion.reset,dispose(){motion.reset();base.dispose();}};
      }else{
@@ -64,11 +65,12 @@ export async function createHomeLook(THREE,actor,data){
       if(!candidate)throw Error('Saç modeli yüklenemedi.');
      }
      if(closed){candidate.dispose();throw Error('Gardırop kapalı.');}
-     hair=candidate;hairStyle=nextHair.style;
+     hair?.dispose();hair=candidate;hairStyle=nextHair.style;
     }else hair.setColor(nextHair.color);
    }
    for(const s of clothing.available())clothing.set(s,value.colors[s]||'original');
-   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=atelier2');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
+   if(layers){premium=layers;layers.update(value)}
+   else if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=atelier2');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
    look=copy(value)
   }
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}

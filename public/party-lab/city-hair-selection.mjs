@@ -2,11 +2,12 @@ import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl}
 import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
 import {foundation,sculpt,tone} from './runway-hair.mjs';
 // Only immutable source bytes are shared. Each rig owns its own mesh and materials.
-const buffers=new Map();
+const buffers=new Map(),warming=new Map();
 async function hairBytes(style,fetchImpl,signal){
  const url=hairAssetUrl(foundation(style),import.meta.url);
  const key=url.href;
  if(fetchImpl===globalThis.fetch&&buffers.has(key))return buffers.get(key);
+ if(fetchImpl===globalThis.fetch&&!signal&&warming.has(key))return warming.get(key);
  const res=await fetchImpl(url,{signal});
  if(!res.ok||res.headers.get('content-type')?.includes('text/html'))throw Error('Saç dosyası bulunamadı.');
  const bytes=await res.arrayBuffer();
@@ -18,28 +19,57 @@ async function hairBytes(style,fetchImpl,signal){
 }
 export function warmHair(style){
  const item=HAIR_CATALOG[foundation(style)];
- if(item?.fitTag&&!item.procedural&&!buffers.has(hairAssetUrl(foundation(style),import.meta.url).href))hairBytes(style,globalThis.fetch).catch(()=>{});
+ if(!item?.fitTag||item.procedural||warming.size>=2)return;
+ const key=hairAssetUrl(foundation(style),import.meta.url).href;
+ if(buffers.has(key)||warming.has(key))return;
+ const job=hairBytes(style,globalThis.fetch).finally(()=>warming.delete(key));
+ warming.set(key,job);job.catch(()=>{});
 }
 import {attachHairDye} from './avatar-hair-dyes.mjs?v=1';
 // Shared mounting for both original Gölge hair-card styles.
-export async function mountApprovedHair(THREE,model,style,color='original'){
+export async function mountApprovedHair(THREE,model,style,color='original',templates){
  const cut=style;style=foundation(style);
  if(!Object.hasOwn(HAIR_CATALOG,style)||!HAIR_CATALOG[style].procedural||HAIR_CATALOG[style].character!=='golge')throw Error('Geçersiz saç.');
- return mountGolgeHairStyle(THREE,model,style,color,cut);
+ return mountGolgeHairStyle(THREE,model,style,color,cut,templates);
 }
-export async function mountGolgeHairStyle(THREE,model,style,color='original',cut=style){
+export async function mountGolgeHairStyle(THREE,model,style,color='original',cut=style,templates){
  let builder;
  if(style==='naturalLayers')({buildGolgeHairCards:builder}=await import('./avatar-golge-hair-cards-01.mjs?v=9'));
  else if(style==='sideSweep')({buildGolgeSideSweep:builder}=await import('./avatar-golge-hair-cards-02.mjs?v=8-v3-restored'));
  else if(style==='shortCurls')({buildGolgeCurls:builder}=await import('./avatar-golge-hair-curls.mjs?v=2'));
  else throw Error('Geçersiz Gölge saç modeli.');
- const control=builder(THREE,model);
+ const control=templates?fromTemplate(THREE,model,style,builder,templates):builder(THREE,model);
  try{
   sculpt(THREE,model,control.group,cut);
   const dye=attachHairDye(THREE,control.group,{authored:true});
   if(!dye.materialCount)throw Error('Saç materyali bulunamadı.');
   dye.set(tone(cut,color));control.setColor=id=>dye.set(tone(cut,id));return control;
  }catch(error){control.dispose();throw error;}
+}
+// Cache only two unstyled foundations in the active turntable. A clone owns
+// its attributes and shader hooks; never mutate the shared source.
+function fromTemplate(T,model,key,build,cache){
+ let source=cache.get(key);
+ if(!source){
+  source=build(T,model);
+  source.group.removeFromParent();
+  cache.set(key,source);
+  if(cache.size>2){const oldest=cache.keys().next().value;cache.get(oldest).dispose();cache.delete(oldest)}
+ }
+ const group=source.group.clone(),maps=new Map();
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  o.geometry=o.geometry.clone();
+  const material=o.material=o.material.clone();
+  const map=material.map;
+  if(map){if(!maps.has(map))maps.set(map,map.clone());material.map=maps.get(map)}
+ });
+ model.getObjectByName('head').add(group);
+ return {group,dispose(){
+  group.removeFromParent();
+  group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+  for(const map of maps.values())map.dispose();
+ }};
 }
 export const CITY_HAIR_KEY='kekip.city.hair.v1';
 export function validateHairLook(ch,look){

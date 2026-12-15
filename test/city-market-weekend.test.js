@@ -77,9 +77,9 @@ test('shop, independent slots, saved outfits and two-player appearance updates',
  const room=createCityRooms({roomFor:()=>1});
  room.join('one','first','One','gece');room.join('two','second','Two','golge');
  for(const [ch,id,user,observer] of [['gece','meadow','first','two'],['golge','harbor','second','one']]){
-  const set=collectionPreviewLook('preview.set.'+id),look={...wardrobe.defaults(),items:set.items};
+  const set=collectionPreviewLook('preview.set.'+id),look={...wardrobe.defaults(),items:set.items,hair:{style:set.hair,color:'original'}};
   const offers=catalog.filter(p=>p.collection===id);
-  assert.equal(offers.length,3);
+  assert.equal(offers.length,5);
   assert.throws(()=>wardrobe.cleanLook(ch,look,[]));
   const items=new Set();let saved,coins=1000;
   const db=database((sql,v)=>{

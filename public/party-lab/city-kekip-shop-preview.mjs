@@ -15,8 +15,9 @@ async function deps(character,faceCore=false){
 }
 export async function createShopTurntable({character='gece',signal,faceCore=false,dependencies=deps}={}){
  character=character==='golge'?'golge':'gece';
+ const templates=new Map();
  let actor=null,renderer=null,closed=false,lost=false,lastAngle=NaN,lossHandler=null,productControl=null,faceClose=false;
- function dispose(){if(closed)return;closed=true;try{productControl?.dispose();}catch{}productControl=null;try{actor?.dispose();}catch{}if(renderer){try{renderer.domElement.removeEventListener('webglcontextlost',lossHandler);renderer.dispose();renderer.forceContextLoss();}catch{}}actor=null;renderer=null;}
+ function dispose(){if(closed)return;closed=true;for(const source of templates.values())source.dispose();templates.clear();try{productControl?.dispose();}catch{}productControl=null;try{actor?.dispose();}catch{}if(renderer){try{renderer.domElement.removeEventListener('webglcontextlost',lossHandler);renderer.dispose();renderer.forceContextLoss();}catch{}}actor=null;renderer=null;}
  const check=()=>{if(signal?.aborted||closed)throw Error('Shop preview cancelled');};
  try{
   check();const {T,loader,loadActor,idlePose}=await dependencies(character,faceCore);check();actor=await loadActor({THREE:T,loader,signal});check();if(character==='gece'&&faceCore&&!actor.faceCoreActive)throw Error('Face Core preview mismatch');
@@ -80,7 +81,8 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
     const {emptyLook,mountWardrobeLook}=await import('./avatar-premium-wardrobe.mjs?v=atelier2');check();
     if(p.slot==='clip'){
      // Show the accessory on an actual hairstyle, not a bald head.
-     const style={moonlight:'longNatural',neon:'ponyNatural',guardian:'naturalLayers',rose:'longNatural'}[p.collection];
+     const {COLLECTION_PREVIEWS}=await import('./avatar-collection-preview.mjs?v=atelier2');
+     const style=COLLECTION_PREVIEWS.find(set=>set.collection===p.collection)?.hair;
      const {mountCityHair}=await import('./city-hair-selection.mjs?v=9');check();
      const hair=await mountCityHair({THREE:T,loader,actor,character,signal,look:{style,color:'original',fit:[1,1,1,0,0]}});
      if(!hair)throw Error('Toka saç önizlemesi açılamadı.');
@@ -105,7 +107,9 @@ export async function createShopTurntable({character='gece',signal,faceCore=fals
    check();
    if(!productControl?.apply){
     productControl?.dispose();productControl=null;
-    const control=await createHomeLook(T,actor,{look});
+    const {fittingLayers}=await import('./fitting-layers.mjs');
+    check();
+    const control=await createHomeLook(T,actor,{look,layers:fittingLayers(T,actor),templates});
     if(closed||signal?.aborted){control.dispose();check()}
     productControl=control;
    }else if(fittedKey!==JSON.stringify(look))await productControl.apply(look);

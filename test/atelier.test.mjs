@@ -92,3 +92,25 @@ test('admin gift options honor City sales gates and use distinct furniture IDs',
     keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]});
   }
 });
+
+test('a shoe change keeps the jacket and clip, a haircut refits only the clip',async()=>{
+ const {fittingLayers}=await import('../public/party-lab/fitting-layers.mjs');
+ const mounts=[],drops=[];
+ const layers=fittingLayers(null,{character:'gece'},(_t,_model,_ch,parts)=>{
+   const id=Object.entries(parts).find(([,value])=>value!=='none').join('/');
+   mounts.push(id);
+   return {dispose(){drops.push(id)}};
+ });
+ const look=neutral();
+ Object.assign(look.items,{top:'sprint',shoes:'lotus',clip:'sprint'});
+ layers.update(look);
+ look.items.shoes='noir';
+ layers.update(look);layers.update(look);
+ assert.deepEqual(drops,['shoes/lotus']);
+ look.hair={style:'noirCut',color:'original'};
+ layers.update(look);
+ assert.deepEqual(drops,['shoes/lotus','clip/sprint']);
+ assert.equal(mounts.filter(id=>id==='top/sprint').length,1);
+ layers.dispose();
+ assert.equal(drops.length,mounts.length);
+});
