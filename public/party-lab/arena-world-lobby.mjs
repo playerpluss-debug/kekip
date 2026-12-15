@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs?v=40';
+import {score} from './kekipoly-score.mjs?v=56';
 const lobbyAudio=score(document.querySelector('.lobby-top'));
 lobbyAudio.theme(0,3);
 window.addEventListener('pagehide',()=>lobbyAudio.dispose(),{once:true});
