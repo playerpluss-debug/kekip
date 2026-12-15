@@ -47,3 +47,13 @@ test('local luck pose clock starts on the first rendered frame and samples a ski
  clock.reset();assert.equal(clock.sample(0,'reveal'),16);
  assert.equal(clock.sample(664,'reveal'),696);
 });
+
+test('delayed server ticks consume the same valid movement interval and stop at input expiry',()=>{
+ const regular=setup(),delayed=setup();
+ for(const h of [regular,delayed])assert.ok(h.game.move(h.state().activeSlot,h.request({x:1,z:0})).ok);
+ for(let i=0;i<16;i++)regular.advance(25);
+ delayed.advance(1000);
+ assert.ok(Math.abs(regular.state().position.x-delayed.state().position.x)<1e-9);
+ assert.ok(Math.abs(delayed.state().position.x-2)<1e-9);
+ const stopped=delayed.state().position;delayed.advance(1000);assert.deepEqual(delayed.state().position,stopped);
+});

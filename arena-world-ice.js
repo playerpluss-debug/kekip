@@ -68,14 +68,14 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;}}
   }
   contacts(list,t);
-  for(const p of list)if(p.grounded&&Math.hypot(p.x,p.z)>radius)eliminate(p,t);
+  for(const p of list)if((p.grounded||elapsed>=DURATION)&&Math.hypot(p.x,p.z)>radius)eliminate(p,t);
   for(const p of players.values())if(p.status==='eliminated'&&p.y>-10){p.vy-=GRAVITY*dt;p.y=Math.max(-10,p.y+p.vy*dt);}
   if(active().length<=1)finish();
  }
  function tick(){
   if(phase==='results')return false;const t=Math.min(now(),endsAt);let changed=false;
   while(sim+STEP<=t){sim+=STEP;if(sim<startsAt)continue;if(phase==='countdown')phase='play';step(sim);changed=true;if(phase==='results')return true;}
-  if(t>=endsAt){finish();return true;}
+  if(t>=endsAt){for(const p of active())if(Math.hypot(p.x,p.z)>radiusAt(DURATION))eliminate(p,endsAt);finish();return true;}
   if(changed||t-pulse>=100){pulse=t;revision++;return true;}return false;
  }
  function input(slot,r){

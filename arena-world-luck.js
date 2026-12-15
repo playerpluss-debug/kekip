@@ -19,12 +19,23 @@ function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID(),tur
   phase='reveal';deadline=t+REVEAL_MS;input={x:0,z:0,until:t};revision++;
  }
  function finish(){phase='results';deadline=null;const winner=alive()[0];ranking=[{slot:winner,rank:1,status:'winner',eliminatedTurn:null},...eliminated.slice().reverse().map((e,i)=>({slot:e.slot,rank:i+2,status:e.kind,eliminatedTurn:e.turn}))];revision++;}
- function simulate(t){const end=Math.min(t,deadline,input.until),dt=Math.min(.15,Math.max(0,(end-simAt)/1000));simAt=t;if(!dt||(!input.x&&!input.z))return false;
+ function simulate(t){
+  // Consume the valid input interval even after a delayed server tick.
+  // At most INPUT_TTL is integrated; substeps prevent tunneling through buttons.
+  const end=Math.min(t,deadline,input.until);let remaining=Math.max(0,end-simAt);simAt=t;
+  if(!remaining||(!input.x&&!input.z))return false;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),valid=(x,z)=>BUTTONS.every(b=>Math.hypot(x-b.x,z-b.z)>=.78);
-  const nx=clamp(position.x+input.x*SPEED*dt,-7.3,7.3),nz=clamp(position.z+input.z*SPEED*dt,-4.8,4.8);
-  let changed=false;if(nx!==position.x&&valid(nx,position.z)){position.x=nx;changed=true;}if(nz!==position.z&&valid(position.x,nz)){position.z=nz;changed=true;}if(changed)revision++;return changed;}
+  let changed=false;
+  while(remaining>0){
+   const ms=Math.min(25,remaining),dt=ms/1000;remaining-=ms;
+   const nx=clamp(position.x+input.x*SPEED*dt,-7.3,7.3),nz=clamp(position.z+input.z*SPEED*dt,-4.8,4.8);
+   if(nx!==position.x&&valid(nx,position.z)){position.x=nx;changed=true;}
+   if(nz!==position.z&&valid(position.x,nz)){position.z=nz;changed=true;}
+  }
+  if(changed)revision++;return changed;
+ }
  function tick(){const t=now();if(phase==='results')return false;
-  if(phase==='choose'){if(t>=deadline){settle(t,'timeout');return true;}return simulate(t);}
+  if(phase==='choose'){if(t>=deadline){simulate(deadline);settle(t,'timeout');return true;}return simulate(t);}
   if(t<deadline)return false;if(alive().length===1){finish();return true;}if(last.kind==='red')reset();advance(t);return true;}
  function validRequest(slot,r,fields){return phase==='choose'&&slot===active()&&r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===fields&&r.id===id&&r.turn===turn&&now()<deadline;}
  function move(slot,r){if(!validRequest(slot,r,4)||!Number.isFinite(r.x)||!Number.isFinite(r.z)||Math.abs(r.x)>1||Math.abs(r.z)>1)return {ok:false,error:'INVALID_MOVE'};

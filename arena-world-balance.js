@@ -55,13 +55,13 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;}}
   }
   collide(list,elapsed);
-  for(const p of list){if(p.grounded&&Math.hypot(p.x,p.z)>RADIUS){if(elapsed<GRACE){const d=Math.hypot(p.x,p.z);p.x*= (RADIUS-.1)/d;p.z*=(RADIUS-.1)/d;p.vx*=.15;p.vz*=.15;}else eliminate(p,elapsed);}}
+  for(const p of list){if((p.grounded||elapsed>=DURATION)&&Math.hypot(p.x,p.z)>RADIUS){if(elapsed<GRACE){const d=Math.hypot(p.x,p.z);p.x*= (RADIUS-.1)/d;p.z*=(RADIUS-.1)/d;p.vx*=.15;p.vz*=.15;}else eliminate(p,elapsed);}}
   for(const p of players.values())if(p.status==='eliminated'&&p.y>-10){p.vy-=GRAVITY*dt;p.y=Math.max(-10,p.y+p.vy*dt);}
   if(living().length<=1){finish();return;}
  }
  function tick(){if(phase==='results')return false;const t=Math.min(now(),endsAt);let changed=false;
   while(sim+STEP<=t){sim+=STEP;if(sim<startsAt)continue;if(phase==='countdown'){phase='play';changed=true;}step(sim);changed=true;if(phase==='results')return true;}
-  if(t>=endsAt){finish();return true;}if(changed||t-lastPulse>=100){lastPulse=t;revision++;return true;}return false;
+  if(t>=endsAt){for(const p of living())if(Math.hypot(p.x,p.z)>RADIUS)eliminate(p,DURATION);finish();return true;}if(changed||t-lastPulse>=100){lastPulse=t;revision++;return true;}return false;
  }
  function input(slot,r){const p=players.get(slot);if(!p||phase==='results'||now()>=endsAt||!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).length!==6||r.id!==id||!Number.isSafeInteger(r.seq)||r.seq<=p.seq||!Number.isFinite(r.x)||!Number.isFinite(r.z)||Math.abs(r.x)>1||Math.abs(r.z)>1||typeof r.run!=='boolean'||typeof r.jump!=='boolean')return {ok:false,error:'INVALID_INPUT'};
   tick();if(phase!=='play'||p.status!=='active')return {ok:false,error:'PHASE_LOCKED'};
