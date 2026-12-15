@@ -151,3 +151,13 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
  #room .seat b{font-size:9px}
  #room .room-invite{max-width:49%}
 }
+
+/* Anchor the mobile chat to the full control row, not its narrow summary.
+   The lobby's inline grid rule must not override the mobile column. */
+@media(max-width:650px){
+ #room #waiting-controls .lobby-talk{grid-column:3;grid-row:1;position:static;max-width:125px}
+ #room #waiting-controls .lobby-talk-pop{left:0;right:0;width:auto;max-width:100%;box-sizing:border-box}
+ #room #waiting-controls .lobby-talk summary{max-width:100%}
+ #room #talk{min-width:0}
+ #room #talk button{flex:0 0 auto}
+}
