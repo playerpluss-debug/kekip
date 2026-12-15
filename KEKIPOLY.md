@@ -1,5 +1,24 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Büyük oyun deneyimi dönüşümü — 15 Aralık 2026
+
+Kullanıcı canlı oynanışta sağ panelden yön seçiminin tarayıcı uygulaması hissi verdiğini ve bireysel karar sürelerinin kısa olduğunu bildirdi. 3.0 teknik altyapısı korunarak özgün 3D parti oyunu sunumu hedeflenir; Pummel Party'nin birebir kopyası yapılmaz. Paketler main dalında birikir; Render manuel kalır, City korunur.
+
+1. **Dünya içi yön seçimi ve karar süreleri** — ilk kod paketi kaydedildi, doğrulama açık.
+2. **Harita ve bölge kompozisyonu** — doğal yükselti, geniş ve okunaklı alternatif yollar, güçlü yer işaretleri, çevre bütünlüğü; rota grafiği ile sunucu senkronu korunur.
+3. **Oyun kamerası ve karakterler** — daha yakın, olay odaklı çekimler, masaüstü/mobil kadraj, beden hareketleri ve kart etkileşimleri.
+4. **Oyun HUD'u** — kalıcı sağ panel yerine bağlamsal kararlar; zar, eşya, taç, oyuncu sıralaması ve mağazanın oyun içi sunumu.
+5. **Sekiz mini oyun** — ayrı arena kimlikleri, daha güçlü çevre, animasyon, rekabet ve okunabilirlik; onaysız yeni oyun eklenmez, mevcut zaman temelli kurallar korunur.
+6. **Ses, ışık ve performans** — atmosfer, geçiş ve olay efektleri, ücretsiz kaynaklar, tek renderer ve mobil kalite dengesi.
+7. **Birleşik doğrulama, gerçek oynanış kabulü ve manuel yayın** — değişen kod için hedefli testler, son aday için toplu doğrulama. Her küçük değişiklikte yayına çıkılmaz.
+
+### 3.1 ilk paket
+- [x] Canlı dallanan haritada sağ panelin rota ön seçimi ve yol ayrımı düğmeleri kaldırıldı. Sunucunun açık olan seçim penceresinde oyuncunun önündeki iki yol parçası renkli şerit ve ok ile işaretlenir. Kamera kavşağı kadraja alır; yalnız aktif oyuncu tıklama/dokunma, 1/2 tuşu veya dünya konumuna bağlı erişilebilir düğmeler ile seçim yapabilir. Hedef durak, taç, görev ve tuzak bilgileri korunur. Tek seçim, yetki, süre ve yol sunucuda doğrulanır; seçilmezse ana yol. Klasik pilot paneli korunur.
+- [x] Canlı maç karar süreleri: zar hazırlığı 30→60 sn, yön 5→20 sn, seçimli durak 20→45 sn, dükkân 35→60 sn, düello 7.5→20 sn, Şans Butonları 15→30 sn. Otomatik boş durak 3.2 sn, çevrimdışı kısa grace ve mevcut süreye karşı mini oyun mekanikleri korunur. İzole test varsayılanları değişmez.
+- [x] Canlı iki istemci tarayıcı senaryosunda kavşak atlamak yerine iki dünya seçiminin görünürlüğü, seyircinin seçememesi, tıklama ve sunucu rota eşleşmesi doğrulanacak. Üç hedefli yeni regresyon testi eklendi. [Otomatik koşu](https://github.com/playerpluss-debug/kekip/actions/runs/49539129510) daha önceki `6583b4f` commit'inde tetiklendi; son bilgi etiketi ve yeni birim testler o koşuya dahil değil. Henüz görsel veya işlevsel başarı iddiası yok.
+- [ ] Mobil ok/etiket konumu, kadraj, uzun seçim süresi, kamera geri dönüşü, ikinci kavşak ve gecikmeli bağlantı kabulü. Diğer 3.1 maddeleri açık. Sırada harita ve HUD tasarımının bütünleşik düzeni.
+
+
 ## KEKIPOLY 3.0 · Aşama 18–19 — Doğrulanmış test yayını adayı · 15 Aralık 2026
 
 - [x] Tek aday commit: `382270c631c6064cc3ae1a706dc462d19add0400`. [Altıncı birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532951719) iki işi de geçti: 858/858 Node testi, sıfır hata/atlama; sekiz salon masaüstü/mobil WebGL, sekiz koltuklu final fixture, canlı iki istemcili lobi (320×568 sohbet dahil), açılış, zar/sıra, ekonomi paneli, sohbet, yeniden bağlantı ve ilk mini oyuna geçiş. 2×5, 4×10, 6×15, 8×10 hızlandırılmış tam ağ maçları da aynı adayda geçti.
