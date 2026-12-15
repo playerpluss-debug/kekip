@@ -1,5 +1,17 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Harita başlangıcı, büyük süre göstergesi ve panel azaltma · 15 Aralık 2026
+
+Kullanıcının ek kabul şartları: süreler büyük, animasyonlu, oyun tarzı HUD olarak gösterilir; kalıcı web panelleri yerine sahne içi etkileşim ve bağlamsal kararlar kullanılır. Bu şartlar tüm 3.1 aşamalarına uygulanır.
+
+- [x] İlk rota paketinin `6583b4f` sürümündeki [birleşik test](https://github.com/playerpluss-debug/kekip/actions/runs/49539129510) başarılı: 858/858 Node, salonlar ve iki istemci Chromium. Sonraki rota etiketi ve yeni regresyon testleri bu çalıştırmaya dahil değildi.
+- [x] Aşama 2 başlangıcı: altı bölge için iç arazi yükseklik üst sınırları 1.4/2.45/3.5/1.25/3/2.05, dış şerit 9 radyal sıra, gerçek yol örnekleri ve rezervasyonlar korunarak dış rölyef; landmark ve mahalle yapılarının dikey siluetleri %28/%22 güçlendirildi. Bu sınırlar gerçek sahnede ölçülmüş yükseklikler değildir. Durak kimlikleri, güzergâh, sunucu grafiği değişmedi. `biomes-09`.
+- [x] Ortak `crown-game-clock.mjs`: büyük rakam, azalan alt şerit, saniye değişimi animasyonu, son 5 saniye uyarı rengi, düşük hareket desteği. Zar/rota/alışveriş/karar/düello, mini oyun hazırlığı ve sunucunun açıkça yayınladığı mini oyun süreleri kullanılır. Refleks sinyali ve Tam Zamanında aktif süresi gizli kalır; bağlantı kopunca saat saklanır.
+- [x] Masaüstü ve mobilde ekonomi bilgisi varsayılan küçük kapsül; gerekli karar anında detay açılır. Başlık ve alt bilgi çerçeveleri sadeleştirildi; ortak saat varken mini oyunların tekrarlanan sayaçları gizlenir. Hazırlık sayacı mevcut kart içine alındı. Kalıcı panellerin tamamen bağlamsal oyun HUD'una dönüştürülmesi henüz bitmedi.
+- [x] Dört saat regresyon testi eklendi; rölyef üst sınır testi güncellendi. Canlı tarayıcı testi kavşak saatinin görünürlüğünü, ekran sınırlarını ve pozitif değerini kontrol eder, iki istemci için kavşak görüntülerini kaydeder. `c555f35` doğrulama adayı. Sonuçlar ve görsel kabul henüz açık.
+- [ ] Sonraki adımlar: harita bölgelerinin kompozisyonu ve çevre yoğunluğu, oyun kamerası/karakterler, tüm kalan panel ve kararların dünya içi HUD'a taşınması, sekiz salonun birbirinden ayrışması, ışık/ses ve nihai kabul. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Büyük oyun deneyimi dönüşümü — 15 Aralık 2026
 
 Kullanıcı canlı oynanışta sağ panelden yön seçiminin tarayıcı uygulaması hissi verdiğini ve bireysel karar sürelerinin kısa olduğunu bildirdi. 3.0 teknik altyapısı korunarak özgün 3D parti oyunu sunumu hedeflenir; Pummel Party'nin birebir kopyası yapılmaz. Paketler main dalında birikir; Render manuel kalır, City korunur.
