@@ -1,9 +1,9 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase} from './crown-camera.mjs?v=66';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=67';
 import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=43';
+import {loadBoardActor} from './arena-world-actor.mjs?v=67';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
@@ -53,7 +53,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
  const gestures=new Map();let cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
- const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3();
+ const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3(),eventGoal=new T.Vector3(),eventEye=new T.Vector3();
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
@@ -131,11 +131,13 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=reduceMotion?null:finalGesture(state,p.slot,now,finalStartedAt);heading=0}
- let reach=null;
+ let reach=null,choreography=null;
  if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&state.phase==='await-roll'&&state.turn===cardCue.turn){
   const recipient=p.slot===cardCue.target,casting=p.slot===cardCue.slot;
   if(casting||recipient){
-   reach=cardReach(cardCue.id,(t-cardCue.start)/1200,recipient,cardCue.blocked);
+   const u=(t-cardCue.start)/1200;
+   reach=cardReach(cardCue.id,u,recipient,cardCue.blocked);
+   choreography=cardBodyPose(cardCue.id,u,recipient,cardCue.blocked);
    if(reach){
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
@@ -152,9 +154,9 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  }
  if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&crownCue?.slot===p.slot&&state.turn===crownCue.turn&&state.phase!=='finished'){
   const age=(t-crownCue.start)/1000;
-  if(age>=0&&age<1.8)gesture={kind:'cheer',age};
+  if(age>=0&&age<1.8){gesture={kind:'cheer',age};choreography={lift:.14*Math.sin(Math.PI*age/1.8),lean:0,pitch:0};}
  }
- actor.update({dt:frame.dt,mode,heading,gesture,speed:mode==='run'?speed:0});
+ actor.update({dt:frame.dt,mode,heading,gesture,choreography,speed:mode==='run'?speed:0});
  if(reach){
   reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
   actor.reach(reachPoint,reach.weight);
@@ -196,29 +198,30 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
 
   stats.visual.cameraIntro=introCamera?'playing':introDone?'done':'waiting';stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
   const eco=state.economy;
-  if(eco?.race&&observed!==eco.serial){
-   const fresh=observed!==null;
-   observed=eco.serial;
-   const won=eco.event.includes('Taç alındı')&&state.phase==='property-action';
-   // Award pose is driven by the received crown count change, not camera frames.
-   const targeted=state.phase==='await-roll'&&Number.isInteger(eco.itemTarget);
-   if(fresh&&!reduceMotion&&focus==='active'&&!inHall&&(won||targeted)){
-    const target=targeted?tokens.get(eco.itemTarget)?.position:byId.get(eco.crowns.at(-1));
-    if(target){
-     resetShot();
-     const goal=new T.Vector3(target.x,(target.y??.34)+1,target.z);
-     const offset=targeted?new T.Vector3(4,6,8):new T.Vector3(6,9,10);
-     cut={pos:camera.position.clone(),target:controls.target.clone(),start:t+(won?430:0),
-      goal,eye:goal.clone().add(offset),duration:won?1450:1050,turn:state.turn};
-    }
+  // Use the same fresh cue as the card prop and character animation.
+  // Camera shots do not replay after reconnect, or take over manual views.
+  const cue=state.phase==='await-roll'?cardCue:state.phase==='property-action'?crownCue:null;
+  const kind=cue===cardCue&&cue?'card':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
+  if(eventKey&&eventKey!==observed){
+   observed=eventKey;
+   if(connected&&!reduceMotion&&focus==='active'&&!inHall&&!state.opening&&controls.enabled){
+    const caster=tokens.get(cue.slot);
+    if(caster){resetShot();cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?cue.target:null,turn:state.turn,key:eventKey};}
    }
   }
   if(cut){
-   const elapsed=Math.max(0,t-cut.start),duration=cut.duration;
-   if(elapsed>=duration||cut.turn!==state.turn||inHall||state.phase==='moving'||state.phase==='finished')resetShot();
+   const caster=tokens.get(cut.slot),recipient=cut.recipient!=null?tokens.get(cut.recipient):null;
+   const distance=caster&&recipient?caster.position.distanceTo(recipient.position):0;
+   const shot=boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
+   if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled)resetShot();
    else{
-    const k=Math.min(1,elapsed/(duration*.32),(duration-elapsed)/(duration*.32)),u=k*k*(3-2*k);
-    controls.target.copy(cut.target).lerp(cut.goal,u);camera.position.copy(cut.pos).lerp(cut.eye,u);
+    eventGoal.copy(caster.position);if(shot.together&&recipient)eventGoal.lerp(recipient.position,shot.mix);
+    eventGoal.y+=shot.targetY;
+    const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
+    const planar=shot.distance*Math.sqrt(1-shot.elevation**2);
+    eventEye.set(eventGoal.x+(flat>.001?dx/flat:.6)*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+(flat>.001?dz/flat:.8)*planar);
+    controls.target.copy(cut.target).lerp(eventGoal,shot.weight);camera.position.copy(cut.pos).lerp(eventEye,shot.weight);
+    stats.visual.cameraFraming={phase:cut.kind,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
    }
   }
   const targetSlot=followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;
@@ -260,7 +263,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;cardCue=null;crownCue=null;stats.cardCue=null;stats.crownCue=null;
+  connected=stats.connected=false;resetShot();cardCue=null;crownCue=null;stats.cardCue=null;stats.crownCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);
