@@ -1,0 +1,29 @@
+name: KEKIPOLY pinned CDN browser check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/kekipoly-cdn-browser.yml'
+      - 'scripts/kekipoly-cdn-browser.cjs'
+permissions:
+  contents: read
+concurrency:
+  group: kekipoly-pinned-cdn-check
+  cancel-in-progress: true
+jobs:
+  pinned-cdn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked and test-only dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.0 three@0.170.0
+          npx playwright install --with-deps chromium
+      - name: Verify existing immutable Pages assets from a cross-origin browser
+        run: node scripts/kekipoly-cdn-browser.cjs
