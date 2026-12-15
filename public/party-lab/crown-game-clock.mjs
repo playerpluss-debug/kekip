@@ -10,12 +10,12 @@ export function gameClockState(s,now,elapsed=0){
  if(s.reflex||s.timing)return null;
  for(const [kind,label,span] of [['color','Renk farkı',4000],['length','Hedef boyu',5000],['luck','Seçim süresi',30000],['glass','Cam geçit',150000],['balance','Denge savaşı',75000],['ice','Buz pisti',75000]]){
   const r=s[kind];if(!r)continue;
-  if(r.phase==='results'||r.phase==='waiting'||r.phase==='reveal'||kind==='length'&&r.answered)return null;
+  if(r.phase==='results'||r.phase==='waiting'||r.phase==='reveal'||kind==='length'&&r.phase==='lit'&&r.choice!=null)return null;
   const text=kind==='length'&&r.phase==='preview'?'Hedefi incele':r.phase==='prepare'?'Hazırlan':label;
   return make(kind+':'+r.id+':'+(r.question??r.turn??'')+':'+r.phase,text,r.endsAt,r.serverTime+elapsed,kind==='luck'?(r.turnMs??span):kind==='length'&&r.phase==='preview'?2000:r.phase==='prepare'?2000:span);
  }
  const f=s.motion?.fork;
- if(s.phase==='moving'&&f&&!f.chosen&&now>=f.at&&now<f.until)return make('fork:'+s.turn,'Yol ayrımı',f.until,now,f.until-f.at,'fork');
+ if(s.phase==='moving'&&f&&!f.chosen&&now>=f.at&&now<f.until)return make('fork:'+s.turn,'Yolunu seç',f.until,now,f.until-f.at,'fork');
  if(s.phase==='await-roll')return make('roll:'+s.turn,s.activeSlot===s.you?'Sıra sende':'Oyuncu sırası',s.offlineDeadline,now,60000);
  if(s.phase==='property-action'){
   const e=s.economy,p=e?.players?.find(p=>p.slot===s.activeSlot),o=e?.offer;
@@ -34,6 +34,8 @@ export function createGameClock(){
  function update(s,now,t){
   const c=gameClockState(s,now,Math.max(0,t-(s?.received??t)));if(!c){hide();return}
   const seconds=Math.ceil(c.remaining/1000),newKey=key!==c.id;
+  const parent=s.intro?document.querySelector('.kp-intro-card'):document.body;
+  if(parent&&root.parentElement!==parent){if(s.intro)parent.insertBefore(root,parent.querySelector('.kp-intro-info'));else parent.append(root);}
   root.hidden=false;root.dataset.mode=c.mode;root.dataset.urgent=String(seconds<=5);document.body.classList.add('kp-clock-visible');
   for(const mode of ['launch','fork','ready'])document.body.classList.toggle('kp-clock-'+mode,c.mode===mode);
   if(newKey){key=c.id;label.textContent=c.label;previous=null;}
