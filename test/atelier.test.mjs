@@ -41,9 +41,9 @@ test('trying a different slot preserves compatible accessories and replaces only
   const { items: parts } = trial(neutral(), items);
   assert.deepEqual([parts.hat, parts.bottom, parts.shoes, parts.top], ['moonlight', 'opera', 'match', 'poppy']);
 });
-test('retired styles remain readable and all nine offers have distinct IDs', () => {
+test('retired styles remain readable and all nineteen offers have distinct IDs', () => {
   const ids = new Set(speech.products.map((p) => p.id));
-  assert.equal(ids.size, 9);
+  assert.equal(ids.size, 19);
   for (const id of ['chat_gold', 'chat_violet']) {
     assert.ok(!ids.has(id));
     assert.equal(speech.normalizeStyle(id), id);

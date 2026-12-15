@@ -11,12 +11,24 @@
  function live(list,t){return (list||[]).filter(b=>b.until>t);}
  function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
  // Reference-approved animated chat collection. KC prices are authoritative in the server catalog.
+ const specials=[
+  ['orbit','Satürn','Halkalı gezegen',310,'#372e72','#130d38','#ffd690',[16,6,16,6]],
+  ['volt','Yüksek Voltaj','Çatallanan şimşek',300,'#303647','#121931','#d9ff32',[3,12,3,12]],
+  ['moss','Orman Ruhu','Ateş böcekleri',260,'#155453','#0c292e','#bcf581',[16,16,4,16]],
+  ['radar','Sonar','Dönen tarayıcı',280,'#153754','#052036','#61ffdc',4],
+  ['cloud','Bulut Treni','Süzülen bulutlar',230,'#426595','#353268','#d3f4ff',18],
+  ['quartz','Ametist','Kristal büyümesi',320,'#752983','#301649','#ffb6fb',[2,10,10,2]],
+  ['lace','İpek Kurdele','Dalgalanan fiyonk',250,'#9e3258','#4c1639','#ffd7c8',[6,14,14,6]],
+  ['tide','Gelgit','Akıntı çizgileri',240,'#145685','#09315c','#65e6ff',[14,3,14,3]],
+  ['sun','Gündönümü','Altın ışınlar',290,'#95401a','#511625','#ffdf77',[15,15,5,5]],
+  ['byte','Veri Akışı','Kayan devre izleri',300,'#14374c','#331e56','#65f3fd',1]
+ ];
  const editions=[
   ['reef','Mercan Resifi','Yükselen köpükler',230,'#124654','#07293f','#72ffdd',15],
   ['ember','Kor Ateşi','Süzülen kıvılcımlar',290,'#692537','#361627','#ffae53',7],
   ['sakura','Kiraz Baharı','Savrulan taç yapraklar',260,'#fff4ed','#ffdce4','#db6486',13],
   ['vinyl','Disko Gecesi','Ritme eşlik eden ışıklar',330,'#39116a','#150f45','#f178ed',5],
-  ['frost','Kırağı','Dönen kar kristalleri',320,'#e7ffff','#b9d5ff','#568bde',9]
+  ['frost','Kırağı','Dönen kar kristalleri',320,'#e7ffff','#b9d5ff','#568bde',9],...specials
  ];
  const concepts=Object.freeze([
   ...editions.map(([key,name,description])=>({id:'chat_'+key,name,description,rarity:'Epik'})),
@@ -97,6 +109,37 @@
   }
   g.fillStyle=ink;lines.forEach((line,j)=>g.fillText(line,cx,top+h/2+(j-(lines.length-1)/2)*16));g.restore();
  }
+ function skyline(g,key,l,r,y,b,c,t){
+  const tau=2*Math.PI, pulse=Math.sin(3*t), mid=(l+r)/2;
+  g.save();g.fillStyle=g.strokeStyle=c;g.lineWidth=1.4;g.lineCap='round';
+  const oval=(x,y,a,d,angle=0,ring=false)=>{g.beginPath();g.ellipse(x,y,a,d,angle,0,tau);ring?g.stroke():g.fill()};
+  const line=(...points)=>{g.beginPath();for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);g.stroke()};
+  switch(key){
+   case 'orbit':
+    oval(r-6,y+3,5,5);oval(r-6,y+3,11,3,-.45,true);
+    star(g,r-6+10*Math.cos(t*2),y+3-5*Math.cos(t*2)+2*Math.sin(t*2),2.6,'white');break;
+   case 'volt':
+    for(const x of [l,r])line(x,y,x+3*pulse,y+8,x-3,y+15,x+3*Math.sin(21*t),b-6,x,b);break;
+   case 'moss':
+    for(let i=0;i<4;i++){oval(l+3+i*5,y+1,4,1.9,i%2?.7:-.7);star(g,r-3+3*Math.sin(i+t*2),y+5+i*5,1.6+Math.cos(i+t*3),'#fff7ab')}break;
+   case 'radar':
+    oval(r-4,y+4,7,7,0,true);line(r-4,y+4,r-4+7*Math.cos(3*t),y+4+7*Math.sin(3*t));oval(r-7,y+2,1.3,1.3);break;
+   case 'cloud':
+    for(let i=0;i<5;i++)oval(l+7+i*5,y+2*Math.sin(i+t*2),5,i%2?3:5);break;
+   case 'quartz':
+    for(let i=-1;i<=1;i++)jewel(g,r-6+i*5,b-3,5+2*Math.cos(i*2+t*3),['#953bf6',c,'#fff']);break;
+   case 'lace':
+    for(const d of [-1,1]){oval(mid+5*d,y,6,3,d*(.5+pulse*.2));line(mid,y,mid+9*d,y+4)}star(g,mid,y,4,'white');break;
+   case 'tide':
+    for(let i=0;i<2;i++){g.beginPath();for(let j=0;j<=32;j++)g.lineTo(l+8+(r-l-16)*j/32,b-1+i*2+2*Math.sin(j*.6-t*3+i));g.stroke()}break;
+   case 'sun':
+    g.translate(l+6,y+4);oval(0,0,4,4);g.rotate(t*.6);
+    for(let i=0;i<12;i++){g.rotate(tau/12);line(6,0,i%2?8:10,0)}break;
+   case 'byte':
+    for(let i=0;i<3;i++){g.fillStyle=i===1?'#ff8edf':c;g.fillRect(l+(r-l-12)*((t*.5+i/3)%1),i===1?b-2:y-1,12,3);g.fillRect(r-4,y+5+i*5,5,2)}break;
+  }
+  g.restore();
+ }
  function paintBubble(g,{cx,top,w,h,lines,style,tail=true,tip=cx,age=0,animate=false}){
   style=normalizeStyle(style);if(premium(style)){paintPremium(g,{cx,top,w,h,lines,style,tail,tip,age,animate});return;}
   const [a,b,border,ink,ornament,radius]=themes[style],left=cx-w/2;
@@ -105,10 +148,11 @@
   g.beginPath();g.roundRect(left,top,w,h,radius);g.fill();g.stroke();
   if(tail){const x=Math.max(left+10,Math.min(left+w-10,tip));g.beginPath();g.moveTo(x-5,top+h-1);g.lineTo(x,top+h+6);g.lineTo(x+5,top+h-1);g.fill();if(ornament)g.stroke();}
   if(ornament){
-   g.strokeStyle=border;g.globalAlpha*=.72;g.lineWidth=.65;g.beginPath();g.roundRect(left+3,top+3,w-6,h-6,Math.max(3,radius-3));g.stroke();g.globalAlpha/=.72;
+   g.strokeStyle=border;g.globalAlpha*=.72;g.lineWidth=.65;g.beginPath();g.roundRect(left+3,top+3,w-6,h-6,Array.isArray(radius)?radius.map(n=>Math.max(0,n-3)):Math.max(3,radius-3));g.stroke();g.globalAlpha/=.72;
    const x=left+w-5,y=top+4;g.fillStyle=border;g.beginPath();
    const time=animate?age/1000:0;
-   if(ornament==='reef'){
+   if(specials.some(([k])=>k===ornament))skyline(g,ornament,left,left+w,top,top+h,border,time);
+   else if(ornament==='reef'){
     for(let k=0;k<5;k++){const t=(time*.48+k*.23)%1;g.beginPath();g.arc(x-2+3*Math.sin(t*6),top+h*(1-t),1+k*.52,0,Math.PI*2);g.stroke()}
    }else if(ornament==='ember'){
     for(let k=0;k<6;k++){const t=(time*.75+k*.17)%1;star(g,left+3+t*5,top+h-22*t,3.8*(1-t),k%2?border:'#ffe898')}
