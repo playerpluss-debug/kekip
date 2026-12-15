@@ -102,7 +102,9 @@ async function kitchenAccess(c,id,b,lock=false){
  if(!require('./city-house-leases').validHouseId(b?.houseId)||typeof b.leaseId!=='string'||!/^[a-f0-9]{32}$/.test(b.leaseId))fail('Geçerli ev kiralaması gerekli.',403);
  const q=await c.query("SELECT l.lease_id,a.layout FROM kekip_city_house_leases l JOIN kekip_city_house_archive a ON a.house_id=l.house_id AND a.account_id=l.tenant_id WHERE l.house_id=$1 AND l.tenant_id=$2 AND l.lease_id=$3 AND l.ends_at>clock_timestamp()"+(lock?' FOR UPDATE OF l,a':''),[b.houseId,id,b.leaseId]);
  if(!q.rowCount)fail('Kiralama süren veya ev yetkin sona erdi.',403);
- const kitchen=q.rows[0].layout?.find?.(r=>r.id==='kitchen'&&r.stored===false);
+ const key=b.kitchenId??'kitchen';
+ if(key!=='kitchen'&&!require('./home-furniture').CATALOG.some(i=>i.id===key&&i.category==='Mutfak'&&i.id.endsWith('-kitchen')))fail('Geçersiz tezgâh.',409);
+ const kitchen=q.rows[0].layout?.find?.(r=>r.id===key&&r.stored===false);
  if(!kitchen)fail('Mutfak tezgâhını evine yerleştir.',409);
  return kitchen;
 }

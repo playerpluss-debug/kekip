@@ -24,16 +24,16 @@ function fake({coins=200,owned=[],ledgerFails=false,blocked=false}={}){
  return {db,queries,get state(){return state},get released(){return released}};
 }
 const opts={saleEnabled:true,products:product,reauthorize:async()=>account};
-test('production catalog preserves 50 products; explicit server gate protects release offers',async()=>{
+test('production catalog preserves 86 products; explicit server gate protects release offers',async()=>{
  const products=await shop.catalog();
- assert.equal(products.length,50);assert.equal(new Set(products.map(p=>p.id)).size,50);
- assert.equal(products.filter(p=>p.character==='gece').length,27);
- assert.equal(products.filter(p=>p.character==='golge').length,23);
+ assert.equal(products.length,86);assert.equal(new Set(products.map(p=>p.id)).size,86);
+ assert.equal(products.filter(p=>p.character==='gece').length,45);
+ assert.equal(products.filter(p=>p.character==='golge').length,41);
  assert.ok(products.every(p=>!shop.canSell(p,true)));
  const db=fake({owned:[item.id,'avatar.gece.hair.longNatural','legacy']}),result=await shop.list(db.db,account,'golge',{saleEnabled:false});
  assert.ok(result.catalog.every(p=>Number.isSafeInteger(p.priceKC)&&p.priceKC>0&&!p.saleEnabled));
  await assert.rejects(shop.buy(db.db,account,{...input,expectedPrice:180},{saleEnabled:false,reauthorize:async()=>account}),e=>e.status===409);
- assert.equal(result.saleEnabled,false);assert.deepEqual(result.owned,[item.id]);assert.equal(result.catalog.length,23);
+ assert.equal(result.saleEnabled,false);assert.deepEqual(result.owned,[item.id]);assert.equal(result.catalog.length,41);
 });
 test('even with gate enabled, unapproved, unpriced or unsupported hair cannot be sold',()=>{
  for(const p of [{...item,priceKC:null},{...item,priceKC:0},{...item,visualApproved:false},{...item,saleEnabled:false},{...item,character:'gece'},{...item,style:'unknown'},{...item,id:'avatar.golge.hair.unknown',style:'unknown'}])assert.equal(shop.canSell(p,true),false);
@@ -138,7 +138,7 @@ test('separate face catalog matches renderer styles and enforces character owner
   assert.equal(Object.hasOwn(wardrobe.cleanLook(ch,wardrobe.defaults(),[]),'face'),false);
   assert.throws(()=>wardrobe.cleanFace(ch,{...defaultFace(),brow:'invalid'},[]));
  }
- assert.equal((await shop.catalog()).length,50);
+ assert.equal((await shop.catalog()).length,86);
 });
 
 
@@ -153,7 +153,7 @@ test('face shop is a separate preview catalog with no sale or price, and account
   assert.deepEqual(face.map(p=>p.id),FACE_PRODUCTS.filter(p=>p.character===ch).map(p=>p.id));
   assert.ok(face.every(p=>!shop.canSell(p,true)));
  }
- assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,50);
+ assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,86);
 });
 
 
@@ -167,25 +167,25 @@ test('face price proposal covers 52 options without altering production prices, 
  assert.equal(Object.values(FACE_PRICE_PROPOSAL).filter(v=>v>0).length,46);
  for(const p of FACE_PRODUCTS){assert.equal(proposedFacePrice(p.id),p.starter?0:FACE_CATEGORY_PRICES[p.slot]);assert.equal(p.priceKC,null);assert.equal(p.saleEnabled,false);assert.equal(shop.canSell(p,true),false);}
  for(const ch of ['gece','golge'])assert.equal(FACE_PRODUCTS.filter(p=>p.character===ch).reduce((sum,p)=>sum+proposedFacePrice(p.id),0),1170);
- assert.equal(proposedFacePrice('unknown'),null);assert.equal((await shop.catalog()).length,50);
+ assert.equal(proposedFacePrice('unknown'),null);assert.equal((await shop.catalog()).length,86);
 });
 
 
-test('six collection previews are character scoped, compatible and never purchasable',async()=>{
+test('18 collection previews are character scoped, compatible and never purchasable',async()=>{
  const {COLLECTION_PREVIEWS,collectionPreviewLook}=await import('../public/party-lab/avatar-collection-preview.mjs');
  const {shopProducts}=await import('../public/party-lab/city-kekip-shop-ui.mjs');
- assert.equal(COLLECTION_PREVIEWS.length,6);assert.equal(shopProducts('sets','gece').length,3);assert.equal(shopProducts('sets','golge').length,3);
- assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,50);
- for(const p of COLLECTION_PREVIEWS){assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);assert.equal(shop.canSell(p,true),false);const a=collectionPreviewLook(p.id);assert.equal(a.character,p.character);assert.equal(a.items.hat,['rose','aviator'].includes(p.collection)?'none':p.collection);assert.equal(a.items.clip,p.collection==='rose'?'rose':'none');if(p.hasClip){const b=collectionPreviewLook(p.id,'clip');assert.equal(b.items.hat,'none');assert.equal(b.items.clip,p.collection);}else assert.throws(()=>collectionPreviewLook(p.id,'clip'));}
- assert.throws(()=>collectionPreviewLook('unknown'));assert.equal((await shop.catalog()).length,50);
+ assert.equal(COLLECTION_PREVIEWS.length,18);assert.equal(shopProducts('sets','gece').length,9);assert.equal(shopProducts('sets','golge').length,9);
+ assert.equal(shopProducts('all','gece').length+shopProducts('all','golge').length,86);
+ for(const p of COLLECTION_PREVIEWS){assert.equal(p.saleEnabled,false);assert.equal(p.priceKC,null);assert.equal(shop.canSell(p,true),false);const a=collectionPreviewLook(p.id);assert.equal(a.character,p.character);assert.equal(a.items.hat,p.pieces.some(id=>id.endsWith('.hat'))?p.collection:'none');assert.equal(a.items.clip,p.collection==='rose'?'rose':'none');if(p.hasClip){const b=collectionPreviewLook(p.id,'clip');assert.equal(b.items.hat,'none');assert.equal(b.items.clip,p.collection);}else assert.throws(()=>collectionPreviewLook(p.id,'clip'));}
+ assert.throws(()=>collectionPreviewLook('unknown'));assert.equal((await shop.catalog()).length,86);
 });
 
 
 test('economy planning reconciles every fashion and face price without changing live sales',async()=>{
  const {BASELINE,SCENARIOS,savingDays,economyReview}=await import('../public/party-lab/avatar-fashion-economy-review.mjs');
  assert.deepEqual(SCENARIOS,[10,30,50,110]);assert.equal(BASELINE.dailyLoginKC,10);assert.equal(BASELINE.matchDailyCapKC,100);
- const e=economyReview();assert.deepEqual(e.characters.map(p=>[p.character,p.fashionKC,p.faceKC,p.totalKC]),[['gece',4280,1170,5450],['golge',3960,1170,5130]]);assert.equal(e.totalKC,10580);assert.equal(e.salesEnabled,false);
- assert.deepEqual(e.collections.map(p=>p.totalKC),[1490,1200,1420,1000,1020,1030]);assert.equal(savingDays(160,50),4);assert.equal(savingDays(0,10),0);assert.throws(()=>savingDays(50,0));
+ const e=economyReview();assert.deepEqual(e.characters.map(p=>[p.character,p.fashionKC,p.faceKC,p.totalKC]),[['gece',7770,1170,8940],['golge',7450,1170,8620]]);assert.equal(e.totalKC,17560);assert.equal(e.salesEnabled,false);
+ assert.deepEqual(e.collections.map(p=>p.totalKC),[550,595,670,520,625,550,595,670,520,625,530,530,1490,1200,1420,1000,1020,1030]);assert.equal(savingDays(160,50),4);assert.equal(savingDays(0,10),0);assert.throws(()=>savingDays(50,0));
  // Historic planning scenarios are not assertions about the current reward economy.
 });
 
@@ -200,7 +200,7 @@ test('future face offers use the same atomic KC purchase and character entitleme
  const {FACE_PRODUCTS}=await import('../public/party-lab/avatar-face-catalog.mjs');const wardrobe=require('../home-wardrobe');
  const fixture=fake({coins:200}),p=FACE_PRODUCTS.find(p=>p.id==='avatar.golge.face.iris.sapphire'),offer={...p,priceKC:40,saleEnabled:true,visualApproved:true};
  const order={username:account.username,character:'golge',id:p.id,expectedPrice:40},options={saleEnabled:true,products:[offer],reauthorize:async()=>account};
- const live=await shop.list(fixture.db,account,'golge',{saleEnabled:false});assert.equal(live.catalog.length,23);assert.equal(live.faceCatalog.length,26);assert.ok(live.faceCatalog.every(p=>!p.saleEnabled&&(p.starter?p.priceKC===null:Number.isSafeInteger(p.priceKC)&&p.priceKC>0)));
+ const live=await shop.list(fixture.db,account,'golge',{saleEnabled:false});assert.equal(live.catalog.length,41);assert.equal(live.faceCatalog.length,26);assert.ok(live.faceCatalog.every(p=>!p.saleEnabled&&(p.starter?p.priceKC===null:Number.isSafeInteger(p.priceKC)&&p.priceKC>0)));
  await assert.rejects(shop.buy(fixture.db,account,order,{saleEnabled:false,reauthorize:async()=>account}),e=>e.status===409);
  for(const bad of [{...offer,style:'default'},{...offer,starter:true},{...offer,slot:'unknown'},{...offer,id:'avatar.gece.face.iris.sapphire'},{...offer,visualApproved:false},{...offer,priceKC:null}])assert.equal(shop.canSell(bad,true),false);
  await assert.rejects(shop.buy(fixture.db,account,{...order,expectedPrice:1},options),e=>e.status===409);
@@ -211,14 +211,14 @@ test('future face offers use the same atomic KC purchase and character entitleme
 });
 
 
-test('owner-approved release has exactly 96 paid offers, six free originals and a fail-closed deployment gate',async()=>{
+test('owner-approved release has exactly 132 paid offers, six free originals and a fail-closed deployment gate',async()=>{
  const release=require('../city-fashion-price-proposal.json'),offers=await shop.saleCatalog();
- assert.equal(offers.length,102);assert.equal(Object.keys(release.facePrices).length,46);assert.equal(offers.filter(p=>shop.canSell(p,true)).length,96);assert.ok(offers.every(p=>!shop.canSell(p,false)));assert.ok(offers.filter(p=>p.starter).every(p=>p.priceKC===null&&!p.saleEnabled));
+ assert.equal(offers.length,138);assert.equal(Object.keys(release.facePrices).length,46);assert.equal(offers.filter(p=>shop.canSell(p,true)).length,132);assert.ok(offers.every(p=>!shop.canSell(p,false)));assert.ok(offers.filter(p=>p.starter).every(p=>p.priceKC===null&&!p.saleEnabled));
  const {proposedFacePrice}=await import('../public/party-lab/avatar-face-price-proposal.mjs');
  for(const p of offers.filter(p=>!p.starter)){assert.equal(p.priceKC,p.id.includes('.face.')?proposedFacePrice(p.id):release.prices[p.id]);assert.equal(p.visualApproved,true);}
  const f=fake({coins:500}),id='avatar.golge.face.iris.sapphire',order={username:account.username,character:'golge',id,expectedPrice:40};
  const closed=await shop.list(f.db,account,'golge',{saleEnabled:false});assert.equal(closed.saleEnabled,false);assert.ok([...closed.catalog,...closed.faceCatalog].every(p=>!p.saleEnabled));
- const open=await shop.list(f.db,account,'golge',{saleEnabled:true});assert.equal(open.saleEnabled,true);assert.equal([...open.catalog,...open.faceCatalog].filter(p=>p.saleEnabled).length,46);
+ const open=await shop.list(f.db,account,'golge',{saleEnabled:true});assert.equal(open.saleEnabled,true);assert.equal([...open.catalog,...open.faceCatalog].filter(p=>p.saleEnabled).length,64);
  const got=await shop.buy(f.db,account,order,{saleEnabled:true,reauthorize:async()=>account});assert.equal(got.balance,460);assert.deepEqual(got.faceOwned,[id]);
  await assert.rejects(shop.buy(f.db,account,{...order,id:'avatar.golge.face.iris.default',expectedPrice:0},{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===409);
  const old=process.env.KEKIP_CITY_FASHION_SALES_ENABLED;try{delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;assert.equal(shop.enabled(),false);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='true';assert.equal(shop.enabled(),true);}finally{if(old===undefined)delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;else process.env.KEKIP_CITY_FASHION_SALES_ENABLED=old;}
@@ -227,12 +227,34 @@ test('owner-approved release has exactly 96 paid offers, six free originals and 
 
 test('all twelve approved products purchase atomically and can be saved only by their owner',async()=>{
  const {NEW_COLLECTION_PRODUCTS}=await import('../public/party-lab/avatar-new-collection-catalog.mjs');const {shopProducts}=await import('../public/party-lab/city-kekip-shop-ui.mjs');const wardrobe=require('../home-wardrobe');
- const offers=await shop.saleCatalog();assert.equal(offers.length,102);
- for(const ch of ['gece','golge']){const items=shopProducts('new-collections',ch);assert.equal(items.length,7);assert.equal(items.filter(p=>p.set).length,1);assert.ok(items.every(p=>p.character===ch));}
+ const offers=await shop.saleCatalog();assert.equal(offers.length,138);
+ for(const ch of ['gece','golge']){const items=shopProducts('new-collections',ch);assert.equal(items.length,24);assert.equal(items.filter(p=>p.set).length,6);assert.ok(items.every(p=>p.character===ch));}
  for(const d of NEW_COLLECTION_PRODUCTS){const p=offers.find(p=>p.id===d.reservedProductId);assert.ok(p&&shop.canSell(p,true));assert.equal(p.priceKC,d.proposedPriceKC);const f=fake({coins:500}),order={username:account.username,character:p.character,id:p.id,expectedPrice:p.priceKC},opt={saleEnabled:true,reauthorize:async()=>account};const look=wardrobe.defaults();look.items[p.slot]=p.collection;
  assert.throws(()=>wardrobe.cleanLook(p.character,look,[]),e=>e.status===403);
  await assert.rejects(shop.buy(f.db,account,{...order,id:d.id},opt),e=>e.status===404);await assert.rejects(shop.buy(f.db,account,order,{...opt,saleEnabled:false}),e=>e.status===409);
  const purchase=await shop.buy(f.db,account,order,opt);assert.equal(purchase.balance,500-p.priceKC);assert.ok(purchase.owned.includes(p.id));assert.deepEqual(wardrobe.cleanLook(p.character,look,purchase.owned),look);
  const repeat=await shop.buy(f.db,account,order,opt);assert.equal(repeat.balance,purchase.balance);assert.equal(repeat.alreadyOwned,true);
  assert.throws(()=>wardrobe.cleanLook(p.character==='gece'?'golge':'gece',look,purchase.owned));}
+});
+
+test('atelier checkout verifies whole order, rolls back and never double spends',async()=>{
+ const opt={saleEnabled:true,reauthorize:async()=>account};
+ const products=(await shop.saleCatalog()).filter(p=>p.collection==='pulse');
+ const items=products.map(({id,priceKC})=>({id,expectedPrice:priceKC}));
+ const order={username:account.username,character:'golge',items};
+ const f=fake({coins:1000}),buy=b=>shop.buy(f.db,account,b,opt);
+ assert.equal(items.length,3);
+ for(const invalid of [[],[items[0],items[0]],[items[0],{...items[1],expectedPrice:1}],[...items,{id:'avatar.gece.opera.top',expectedPrice:260}]]){
+  await assert.rejects(buy({...order,items:invalid}));
+  assert.deepEqual(f.state,{coins:1000,owned:[]});
+ }
+ for(const config of [{coins:2},{coins:1000,ledgerFails:true}]){
+  const broken=fake(config);await assert.rejects(shop.buy(broken.db,account,order,opt));
+  assert.deepEqual(broken.state,{coins:config.coins,owned:[]});
+ }
+ const result=await buy(order);
+ assert.equal(result.balance,330);
+ assert.deepEqual(result.owned,items.map(p=>p.id));
+ await assert.rejects(buy(order));
+ assert.equal(f.state.coins,330);
 });

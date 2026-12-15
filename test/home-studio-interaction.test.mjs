@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../public/party-lab/home-studio.html',import.meta.url),'utf8');
 const start=html.indexOf('const USE_ANCHORS='),end=html.indexOf('let useState=',start);
 assert.ok(start>=0&&end>start);
-const {USE_ANCHORS,localXZ,anchorFor}=new Function(html.slice(start,end)+';return {USE_ANCHORS,localXZ,anchorFor}')();
+const {USE_ANCHORS,localXZ,anchorFor}=new Function('roomAnchors',html.slice(start,end)+';return {USE_ANCHORS,localXZ,anchorFor}')({});
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8);
 test('four seating pieces and three beds have unique interaction anchors',()=>{assert.equal(Object.values(USE_ANCHORS).filter(a=>a.mode==='sit').length,4);assert.equal(Object.values(USE_ANCHORS).filter(a=>a.mode==='lie').length,3)});
 test('rotation changes both seat and approach coordinates',()=>{const a=anchorFor({name:'lav-sofa',rotation:{y:Math.PI/2},position:{x:2,y:.027,z:1}});close(a.x,2.1);close(a.z,1.43);close(a.approach.x,2.88);close(a.approach.z,1.43);close(a.y,.627)});

@@ -17,7 +17,8 @@ const CATALOG=Object.freeze([
  ['night-lamp','Takımyıldızı lambası','midnight','Aydınlatma',120],
  ['night-plant','Gece zambağı','midnight','Bitki',50],
  ['night-rug','Takımyıldızı halısı','midnight','Halı',80],
- ['night-table','Yörünge yan sehpa','midnight','Oturma',70]
+ ['night-table','Yörünge yan sehpa','midnight','Oturma',70],
+ ...require('./public/party-lab/atelier-home').catalog
 ].map(([id,name,collection,category,price])=>Object.freeze({id,name,collection,category,price})));
 const STARTER_IDS=Object.freeze(['bed','lamp','kitchen','fridge','rack','desk','chair','rug','shelf']);
 const BY_ID=new Map(CATALOG.map(i=>[i.id,i]));

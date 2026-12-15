@@ -1,5 +1,6 @@
 import {bodyLayers,exposedRegion} from './avatar-body-layers.mjs?v=1';
-export const WEEKEND={
+import {season,tailor} from './atelier-cuts.mjs';
+export const WEEKEND={...season,
  meadow:{character:'gece',label:'Pazar Sabahı',slots:['top','bottom','shoes']},
  harbor:{character:'golge',label:'Sahil Molası',slots:['top','bottom','shoes']}
 };
@@ -59,5 +60,6 @@ export function mountEveryday(T,model,ch,look){
   if(q.z<-.03 || abs(q.z+.45*q.y-.041)<.011)fabric=accent;
   if(q.z>.018 && q.z<.082 && q.y>.078 && sin(q.z*320.)>.17)fabric=vec3(.98,.94,.84);
   if(q.y<.049)fabric=vec3(.36,.23,.13);`};
+ tailor(cuts,look,ch);
  layer.apply(cuts);return layer;
 }

@@ -1,0 +1,462 @@
+#kekipFashionShop {
+  --line: #ffffff20;
+  --soft: #cbbdde;
+  --hot: #dab7ff;
+  width: min(1120px, 96vw);
+  height: min(770px, 95dvh);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 18px;
+  background: radial-gradient(ellipse at 85% 0%, #482e67, transparent 57%), #1a132a;
+  border: 1px solid #9578b987;
+  border-radius: 26px;
+  box-shadow: 0 24px 100px #080119a8;
+  color: #fff8ff;
+  font:
+    500 14px/1.25 system-ui,
+    sans-serif;
+  overflow: hidden;
+  box-sizing: border-box;
+  isolation: isolate;
+}
+#kekipFashionShop[open] {
+  display: grid;
+  grid-template-rows: 44px 46px minmax(0, 1fr) 22px;
+  gap: 8px;
+}
+#kekipFashionShop::backdrop {
+  background: #0c061acf;
+  backdrop-filter: blur(5px);
+}
+#kekipFashionShop * {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+#kekipFashionShop :is(header, footer, section, aside, article, nav) {
+  position: static;
+  inset: auto;
+  pointer-events: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  backdrop-filter: none;
+}
+#kekipFashionShop :is(header, nav, .filters, .meta, .pages, .tools) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#kekipFashionShop header b {
+  font-size: 20px;
+  letter-spacing: 1px;
+  margin-right: auto;
+}
+#kekipFashionShop i {
+  font-style: normal;
+  font-weight: 450;
+  color: var(--soft);
+}
+#kekipFashionShop header strong {
+  background: #291b37;
+  color: #ffdf9c;
+  padding: 8px 14px;
+  border-radius: 24px;
+}
+#kekipFashionShop :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  cursor: pointer;
+  position: relative;
+  background: #ffffff0b;
+  color: inherit;
+  box-shadow: none;
+  font: 600 13px/1.15 system-ui;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 11px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  touch-action: manipulation;
+}
+#kekipFashionShop select {
+  background: #362647;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+#kekipFashionShop button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+#kekipFashionShop button:enabled:hover:not([aria-pressed='true']):not(.primary) {
+  background-color: #ffffff20;
+  border-color: var(--hot);
+}
+#kekipFashionShop button[aria-pressed='true'],
+#kekipFashionShop .primary {
+  background: #d9b9ff;
+  color: #251339;
+  border-color: #efddff;
+}
+#kekipFashionShop nav button {
+  flex: 1;
+  height: 100%;
+  border-radius: 14px;
+}
+#kekipFashionShop .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.74fr) minmax(0, 1fr);
+  gap: 14px;
+}
+#kekipFashionShop section {
+  display: grid;
+  grid-template-rows: 76px 30px 1fr 36px;
+  gap: 5px;
+}
+#kekipFashionShop .filters {
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#kekipFashionShop .filters button {
+  flex: auto;
+  padding: 7px;
+  font-size: 12px;
+}
+#kekipFashionShop svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#kekipFashionShop :is(.meta, footer, small, em) {
+  color: var(--soft);
+  font-size: 12px;
+  font-style: normal;
+}
+#kekipFashionShop .meta {
+  justify-content: space-between;
+}
+#kekipFashionShop .pages {
+  justify-content: center;
+  font-size: 12px;
+}
+#kekipFashionShop .pages button,
+#kekipFashionShop header button {
+  font-size: 21px;
+  padding: 3px;
+  width: 36px;
+  height: 34px;
+}
+#kekipFashionShop .cards {
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+#kekipFashionShop article {
+  position: relative;
+}
+#kekipFashionShop .product {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  gap: 3px;
+  padding: 5px 4px 9px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 37%, var(--tint, #8860a447), transparent 73%), #2c223f;
+  border-radius: 17px;
+}
+#kekipFashionShop .product[aria-pressed='true'] {
+  color: white;
+  background-color: #473264;
+  box-shadow: inset 0 0 0 1px #d9b2ff;
+}
+#kekipFashionShop :is(.product b, .info b, .info small, .product em) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#kekipFashionShop .product small {
+  color: #ffdea0;
+  font-weight: 700;
+}
+#kekipFashionShop .product .mine {
+  color: #8ef2c9;
+}
+#kekipFashionShop :is(.heart, .remove) {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 31px;
+  height: 31px;
+  background: #1c132bbd;
+  padding: 0;
+  font-size: 20px;
+  border-radius: 50%;
+  color: #ffcee8;
+}
+#kekipFashionShop .heart[aria-pressed='true'] {
+  color: #ff95c6;
+  background: #5b284d;
+  border-color: #ff8cbe;
+}
+#kekipFashionShop .remove {
+  right: auto;
+  left: 6px;
+}
+#kekipFashionShop .product :is(.shot, canvas) {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 0;
+  object-fit: contain;
+}
+#kekipFashionShop .shot img,
+#kekipFashionShop .stage canvas,
+#kekipFashionShop .still,
+#kekipFashionShop .still .shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+#kekipFashionShop .stage.loading:has(.still img):after {
+  inset: auto 10px 10px auto;
+}
+#kekipFashionShop .stage canvas[hidden],
+#kekipFashionShop .stage.loading canvas {
+  visibility: hidden;
+}
+#kekipFashionShop .still:empty {
+  pointer-events: none;
+}
+#kekipFashionShop aside {
+  display: grid;
+  grid-template-rows: 1fr 58px 86px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #281c3e;
+}
+#kekipFashionShop .stage {
+  position: relative;
+  background:
+    radial-gradient(ellipse 34% 5% at 50% 83%, #27103270, transparent),
+    radial-gradient(ellipse at 50% 46%, #c7a7de, #73519b 65%, #483367);
+}
+#kekipFashionShop .tools {
+  position: absolute;
+  bottom: 6px;
+  justify-content: center;
+  width: 100%;
+}
+#kekipFashionShop .tools button {
+  background: #251735c9;
+  padding: 6px 12px;
+}
+#kekipFashionShop .info {
+  align-self: center;
+  text-align: center;
+  padding: 0 7px;
+}
+#kekipFashionShop .info b {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+#kekipFashionShop .checkout {
+  display: grid;
+  grid-auto-rows: 1fr;
+  padding: 0 9px 9px;
+  gap: 5px;
+}
+#kekipFashionShop .checkout button {
+  max-height: 48px;
+}
+#kekipFashionShop footer {
+  text-align: center;
+  overflow: auto;
+}
+#kekipFashionShop .empty {
+  grid-area: 1/1/-1/-1;
+  place-self: center;
+  position: relative;
+}
+#kekipFashionShop .loading:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff44;
+  border-top-color: white;
+  border-radius: 100%;
+  animation: atelier-spin 0.8s linear infinite;
+}
+@keyframes atelier-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 930px) {
+  #kekipFashionShop .filters button {
+    font-size: 11px;
+    padding: 7px 5px;
+  }
+  #kekipFashionShop .filters span {
+    display: none;
+  }
+}
+@media (max-width: 700px), (max-height: 540px) {
+  #kekipFashionShop[open] {
+    width: 100vw;
+    height: 100dvh;
+    padding: 7px;
+    gap: 5px;
+    border-radius: 12px;
+    grid-template-rows: 34px 36px 1fr 24px;
+  }
+  #kekipFashionShop nav {
+    gap: 3px;
+  }
+  #kekipFashionShop nav button {
+    padding: 2px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  #kekipFashionShop .work {
+    gap: 6px;
+    grid-template-columns: 1.35fr 1fr;
+  }
+  #kekipFashionShop section {
+    grid-template-rows: 94px 26px 1fr 32px;
+    gap: 4px;
+  }
+  #kekipFashionShop .filters {
+    gap: 3px;
+  }
+  #kekipFashionShop .filters button {
+    padding: 6px 4px;
+    font-size: 10px;
+  }
+  #kekipFashionShop .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #kekipFashionShop .product {
+    font-size: 11px;
+    border-radius: 10px;
+  }
+  #kekipFashionShop :is(.meta, small, em, select, footer) {
+    font-size: 10px;
+  }
+  #kekipFashionShop :is(.heart, .remove) {
+    top: 2px;
+    width: 25px;
+    height: 25px;
+    font-size: 16px;
+  }
+  #kekipFashionShop .heart {
+    right: 2px;
+  }
+  #kekipFashionShop .remove {
+    left: 2px;
+  }
+  #kekipFashionShop .info b {
+    font-size: 12px;
+  }
+  #kekipFashionShop .tools button,
+  #kekipFashionShop .checkout button {
+    font-size: 11px;
+    padding: 5px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #kekipFashionShop .work {
+    grid-template: 34% 1fr / 1fr;
+  }
+  #kekipFashionShop aside {
+    grid-row: 1;
+    grid-template: 1fr 1.4fr/1.1fr 1fr;
+  }
+  #kekipFashionShop .stage {
+    grid-row: 1/3;
+  }
+  #kekipFashionShop section {
+    grid-template-rows: 60px 24px 1fr 30px;
+  }
+  #kekipFashionShop .tools {
+    bottom: 1px;
+  }
+  #kekipFashionShop .tools button {
+    padding: 3px 10px;
+  }
+}
+@media (max-height: 540px) {
+  #kekipFashionShop[open] {
+    grid-template-rows: 26px 26px 1fr 14px;
+    gap: 3px;
+    padding: 3px 6px;
+  }
+  #kekipFashionShop section {
+    grid-template-rows: 46px 18px 1fr 22px;
+    gap: 2px;
+  }
+  #kekipFashionShop .filters button {
+    padding: 4px;
+  }
+  #kekipFashionShop .product {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 0;
+    padding: 2px;
+  }
+  #kekipFashionShop .product :is(.shot, canvas) {
+    grid-row: 1/4;
+    height: 100%;
+  }
+  #kekipFashionShop .product b {
+    align-self: end;
+    padding-right: 20px;
+  }
+  #kekipFashionShop .product small {
+    align-self: start;
+  }
+  #kekipFashionShop aside {
+    grid-template-rows: 1fr 34px 40px;
+  }
+  #kekipFashionShop .checkout {
+    display: flex;
+    padding: 2px;
+  }
+  #kekipFashionShop .checkout button {
+    flex: 1;
+  }
+  #kekipFashionShop .pages button,
+  #kekipFashionShop header button {
+    height: 22px;
+  }
+}

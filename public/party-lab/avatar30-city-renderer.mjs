@@ -68,7 +68,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
    try{
-    const {createHomeLook}=await import('./home-wardrobe.mjs?v=city-market-01');
+    const {createHomeLook}=await import('./home-wardrobe.mjs?v=atelier2');
     if(!alive())return false;
     const control=await createHomeLook(T,rig,{look:remoteLooks.get(id).look});
     if(!alive()){control.dispose();return false;}
