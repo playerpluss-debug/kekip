@@ -103,9 +103,28 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     await [a,b][1-slot].getByRole('button',{name:'Makas',exact:true}).click();
     await page.waitForFunction(()=>!window.arenaWorldAudit.network.economy.duel,null,{timeout:30000,polling:200});
    }
+   if(await page.locator('#crown-shop').isVisible()){
+    const shop=page.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
+    assert.equal(await strip.count(),10);
+    const first=await shop.locator('.kp-shop-feature strong').textContent();
+    await shop.getByRole('button',{name:'Sonraki kart',exact:true}).click();
+    assert.notEqual(await shop.locator('.kp-shop-feature strong').textContent(),first);
+    await shop.getByRole('button',{name:'Önceki kart',exact:true}).click();
+    assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),first);
+    await page.screenshot({path:'arena-world-live-qa/merchant-'+slot+'.png'});
+   }
    await page.locator('#eco-finish').click();
   }
   await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);const mobileSocket=[...io.of('/arena-world-match-'+code).sockets.values()].find(s=>s.data.boardSeat.id==='b');
+  for(const p of [a,b]){
+   const v=p.viewportSize();
+   for(const selector of ['.kp-intro-headline','.kp-intro-roster','.kp-ready']){
+    const bounds=await p.locator(selector).boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=v.width+.5&&bounds.y+bounds.height<=v.height+.5,'Intro outside viewport: '+selector);
+   }
+   const headline=await p.locator('.kp-intro-headline').boundingBox(),roster=await p.locator('.kp-intro-roster').boundingBox();
+   assert.ok(headline.y+headline.height<roster.y,'Intro headline overlaps ready roster');
+   await p.screenshot({path:'arena-world-live-qa/intro-'+(p===a?'desktop':'mobile')+'.png'});
+  }
   assert.ok(mobileSocket);
   const visible=b.locator('dialog.race-link').waitFor({state:'visible',timeout:10000});
   mobileSocket.conn.close();
