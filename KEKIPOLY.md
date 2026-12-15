@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Denge Savaşı / Denge Makinesi · 15 Aralık 2026
+
+- [x] Platformun eğimiyle birlikte hareket eden pirinç kenar parçaları, mekanik alt gövde ve sabit taşıyıcılar; üç instanced grup. Mevcut eğim uyarısı, kayma izi, düşüşün dünya koordinatlarına ayrılması ve final aşaması korunur. Fizik, çarpışma, süre ve sunucu otoritesi değişmedi.
+- [x] Kamera tüm platformu merkeze alır; ekran oranına göre mesafe, sabit hareket yönleri ve portre kadrajı. Sağ opak yarış paneli kaldırıldı. Üst kenarda hayatta kalanlar, eğim/kayma göstergesi; alt köşelerde joystick ve koş/zıpla. Büyük ortak sayaç korunur.
+- [x] Kamera mesafesi, eğim uyarısı ve düşüş yaşı için regresyon testleri eklendi. `v76`, giriş commit'i `bfde7fb`, test `92f5d11`. Yedi mini oyunun yeni tasarım kodları hazır; yeni toplu doğrulama ve görsel kabul henüz yapılmadı.
+- [x] CDN çalışma kuralı: [docs/CDN-ROLLOUT.md](docs/CDN-ROLLOUT.md) esas alınır. Bu paket yalnız kod/CSS/prosedürel geometri; yeni medya dosyası yok, doğrulanmış CDN manifesti ve `infra/cdn-assets` dalı değiştirilmedi. Yeni medya eklenirse CDN dalı, sürüm listesi ve değişmez Pages yayını doğrulanacak. Cloudflare otomatik, Render yalnız kullanıcı tarafından manuel yayınlanır.
+- [ ] Sırada Buz Pistinde İtişme; ardından ışık/ses/atmosfer, toplu doğrulama ve manuel yayın. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Cam Geçit / Uçurum Köprüsü · 15 Aralık 2026
 
 - [x] Soğuk mavi çelik paleti, derin uçurum tabanı ve köprü altında çapraz taşıyıcılar. Yeni viyadük çevresi tek instanced grup; 3×8 cam koordinatları, fizik, çarpışma ve 150 saniyelik yarış değişmedi.
