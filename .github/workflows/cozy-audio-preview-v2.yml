@@ -1,4 +1,4 @@
-name: Prepare round 2 Cozy audio and inspect approved packs
+name: Complete Cozy missing recordings and approved pack inspection
 on:
   push:
     branches: [main]

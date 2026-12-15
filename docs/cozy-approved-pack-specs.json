@@ -5,7 +5,7 @@
     "author": "Kenney",
     "archive": "RPGsounds_Kenney.zip",
     "match": "^(footstep|door(open|close)|book(open|close|flip|place)|cloth|handlecoins|chop|knifeslice|metalpot|creak)",
-    "limit": 32
+    "limit": 50
   },
   {
     "id": "A102",
@@ -13,7 +13,7 @@
     "author": "rubberduck",
     "archive": "80-CC0-RPG-SFX.zip",
     "match": "(coin|book|item|inventory|pickup|door|chest|craft|wood|cloth|step|select|click|error|success|confirm|pop|bell|water|drink|eat)",
-    "limit": 36
+    "limit": 80
   },
   {
     "id": "U108",
