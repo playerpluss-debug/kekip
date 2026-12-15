@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Buz Pistinde İtişme / Donmuş Amfitiyatro · 15 Aralık 2026
+
+- [x] Buz çevresine karla kaplı teraslar, buz sivrileri, soğuk aydınlatma; üç instanced mimari grup. Mevcut fizik, pist yarıçapı, daralma, 75 saniyelik yarış, çarpışma ve itme kuralları korunur.
+- [x] Pist daraldıkça merkezde yaklaşan kamera; sabit hareket eksenleri, mobil/masaüstü kadrajı. Kenar uyarısı, kalan buz alanı, eleme ve hız göstergeleri, belirgin itme hazır/bekleme durumu; alt köşelerde joystick/koş/zıpla/it. Sürekli opak yarış paneli kaldırıldı. Büyük sayaç korunur.
+- [x] Daralma sırasında buz parçaları, doğrulanmış temas ile boş itme için farklı süreli efekt, mevcut kol uzatma ve kayma animasyonları. Yeniden kullanılan sınırlı parçacık havuzları. Azaltılmış hareket tercihinde yeni yoğun efektler kullanılmaz.
+- [x] Kamera, sunucu itme süresi ve temas efekt sınırı testleri eklendi. `v77`, giriş commit'i `877ae9b`, test `fe961a6`. Sekiz mini oyunun 3.1 tasarım kodları hazır; yeni toplu doğrulama ve insan gözüyle görsel kabul bekliyor.
+- [x] CDN: yeni medya dosyası eklenmedi. `infra/cdn-assets` ve doğrulanmış manifest değişmedi; ekstra Cloudflare yayını tetiklenmedi. Yeni görseller prosedürel geometri/CSS; ücretli hizmet yok.
+- [ ] Aşama 6: ışık/ses/atmosfer ve bant genişliği/performans iyileştirmeleri. Aşama 7: birleşik doğrulama, gerçek oyun/görsel kabul ve yalnız kullanıcının manuel Render yayını. City değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Denge Savaşı / Denge Makinesi · 15 Aralık 2026
 
 - [x] Platformun eğimiyle birlikte hareket eden pirinç kenar parçaları, mekanik alt gövde ve sabit taşıyıcılar; üç instanced grup. Mevcut eğim uyarısı, kayma izi, düşüşün dünya koordinatlarına ayrılması ve final aşaması korunur. Fizik, çarpışma, süre ve sunucu otoritesi değişmedi.
