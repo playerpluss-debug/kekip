@@ -202,7 +202,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
    const result=await requestFashionBuy({username,character:ch,id:p.id,expectedPrice:offer.priceKC});
    if(id!==seq||!dialog.open)return;
    setFashionData(result,ch);
-   if(!ownedFashion.has(p.id))throw Error('Ürün sahipliği doğrulanamadı.');
+   if(!ownedFashion.has(p.id))throw Error('Ürün sahipliği doğrulanamadı.');if(!result.alreadyOwned)globalThis.CityAudioEvent?.('trade.buy');
    fashionNotice=result.alreadyOwned?'Bu ürün zaten gardırobunda.':p.name+' gardırobuna eklendi.';
   }catch(e){if(id===seq&&dialog.open){fashionError=e.message||'Satın alma başarısız.';await loadOwnership();}}
   finally{buyBusy=false;if(id===seq&&dialog.open)render();}
@@ -290,7 +290,7 @@ export function createKekipShopUI({canOpen=()=>true,onOpen=()=>{},onClose=()=>{}
 
  function setFurnitureData(data){if(!data||typeof data.username!=='string'||!Array.isArray(data.catalog)||!Array.isArray(data.owned)||!Number.isFinite(data.balance))throw Error('Mağaza bilgileri geçersiz.');furnitureData={...data,catalog:furnitureProducts(data.catalog),owned:new Set(data.owned)};if(fashionData)fashionData.balance=data.balance;amount.textContent=data.balance.toLocaleString('tr-TR')+' KC'}
  async function loadFurniture(){const id=seq;furnitureLoading=true;furnitureError='';render();try{const data=await requestFurniture('home-furniture-list');if(id!==seq||!dialog.open)return;setFurnitureData(data)}catch(e){if(id===seq&&dialog.open)furnitureError=e.message||'Ev ürünleri yüklenemedi.'}finally{if(id===seq&&dialog.open){furnitureLoading=false;render()}}}
- async function purchaseFurniture(){if(buyBusy||department!=='home'||!furnitureData?.saleEnabled||!selectedProduct||furnitureData.owned.has(selectedProduct.id)||furnitureData.balance<selectedProduct.price)return;const p=selectedProduct,id=seq;if(!window.confirm(p.name+' için '+p.price+' KC harcansın mı?'))return;buyBusy=true;render();try{const result=await requestFurniture('home-furniture-buy',{username:furnitureData.username,id:p.id,expectedPrice:p.price});if(id!==seq||!dialog.open)return;setFurnitureData(result);selectedProduct=furnitureData.catalog.find(i=>i.id===p.id)||null;sellerNote.textContent=p.name+' hesabına eklendi.'}catch(e){if(id===seq&&dialog.open)furnitureError=e.message||'Satın alma başarısız.'}finally{buyBusy=false;if(id===seq&&dialog.open)render()}}
+ async function purchaseFurniture(){if(buyBusy||department!=='home'||!furnitureData?.saleEnabled||!selectedProduct||furnitureData.owned.has(selectedProduct.id)||furnitureData.balance<selectedProduct.price)return;const p=selectedProduct,id=seq;if(!window.confirm(p.name+' için '+p.price+' KC harcansın mı?'))return;buyBusy=true;render();try{const result=await requestFurniture('home-furniture-buy',{username:furnitureData.username,id:p.id,expectedPrice:p.price});if(id!==seq||!dialog.open)return;setFurnitureData(result);if(furnitureData.owned.has(p.id))globalThis.CityAudioEvent?.('trade.buy');selectedProduct=furnitureData.catalog.find(i=>i.id===p.id)||null;sellerNote.textContent=p.name+' hesabına eklendi.'}catch(e){if(id===seq&&dialog.open)furnitureError=e.message||'Satın alma başarısız.'}finally{buyBusy=false;if(id===seq&&dialog.open)render()}}
  function render(){
   if(department==='speech'){setToggle.hidden=true;faceThumbs.stop();renderSpeech();return;}
   speechTab.setAttribute('aria-pressed','false');speechTab.disabled=buyBusy;canvas.tabIndex=0;canvas.style.cursor='';
