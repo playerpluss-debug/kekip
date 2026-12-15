@@ -702,6 +702,64 @@
       "size": 563790,
       "duration": 3.195646,
       "logicalPath": "/party-lab/audio/cozy-v2-u205.wav"
+    },
+    {
+      "id": "B301",
+      "name": "Cartoon throw",
+      "author": "copyc4t (Paolo D'Emilio)",
+      "license": "CC BY 3.0",
+      "source": "https://opengameart.org/content/cartoonish-sound-for-throwing-things",
+      "audio": "https://opengameart.org/sites/default/files/cartoon-throw_0.wav",
+      "status": "preview-only",
+      "attribution": "copyc4t (Paolo D'Emilio) from OpenGameArt, based on soundscalpel.com; CC BY 3.0; format conversion",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sourceSha256": "32c15cbf605ac2f09dd6c20fae72fab20485661a817e06a4f9c1ff83ac38df16",
+      "sha256": "297681a5af839d306e47695fe9b21ba46ce2bdd0d6274acab5d490a298f610cc",
+      "size": 76710,
+      "duration": 0.434422,
+      "logicalPath": "/party-lab/audio/cozy-v2-b301.wav"
+    },
+    {
+      "id": "B302",
+      "name": "Mechanical Sounds — mechanical1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical1.wav",
+      "status": "preview-only",
+      "sourceSha256": "de520ad93fa9f4df357b31a8fdef7778d8df994574c861f9337d5241fee5db33",
+      "sha256": "b9df77cddda77b0bfb40c072a25c4b7bfc34e899f3f0df124dfc5a40cde39f1b",
+      "size": 80974,
+      "duration": 0.917188,
+      "logicalPath": "/party-lab/audio/cozy-v2-b302.wav"
+    },
+    {
+      "id": "B303",
+      "name": "Mechanical Sounds — mechanical2.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical2.wav",
+      "status": "preview-only",
+      "sourceSha256": "27b4b6c3517c90d635295fca48fccd747950f869d680c871662f26038c3665ef",
+      "sha256": "a27c3277d60d5a322c1ce5e999a20cfd81ba8ea934bc97da78762fb6f3dde6b7",
+      "size": 53326,
+      "duration": 0.603719,
+      "logicalPath": "/party-lab/audio/cozy-v2-b303.wav"
+    },
+    {
+      "id": "B304",
+      "name": "Mechanical Sounds — squeakyclick1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/squeakyclick1.wav",
+      "status": "preview-only",
+      "sourceSha256": "27b9430c35123a6b2e662b4268adb2238c59fa02522b060756d47666c6b0ffe0",
+      "sha256": "7be21514af7d1eeffcce81af94ddef5ed99e9f506bb7be1f5151edd8ef31998e",
+      "size": 35918,
+      "duration": 0.406349,
+      "logicalPath": "/party-lab/audio/cozy-v2-b304.wav"
     }
   ]
 }
