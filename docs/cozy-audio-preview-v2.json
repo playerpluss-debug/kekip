@@ -681,9 +681,13 @@
       "author": "Pro Sensory / Alex McCulloch",
       "license": "CC0",
       "source": "https://opengameart.org/content/main-menu-music-loop",
-      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered.mp3",
-      "status": "held",
-      "reason": "exact file absent from source"
+      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered_0.mp3",
+      "status": "preview-only",
+      "sourceSha256": "11f62cb892191fc138bef51fee2f7eaae879c1dbf2653f295b45781bb0b98979",
+      "sha256": "2a4f356f58415ec4eeda2f4ae976eb14727c542fbd2a147bb7006c4c793eeab7",
+      "size": 2261116,
+      "duration": 109.680975,
+      "logicalPath": "/party-lab/audio/cozy-v2-m212.ogg"
     },
     {
       "id": "U205",
@@ -691,9 +695,13 @@
       "author": "EZduzziteh",
       "license": "CC0",
       "source": "https://opengameart.org/content/error",
-      "audio": "https://opengameart.org/sites/default/files/error.ogg",
-      "status": "held",
-      "reason": "exact file absent from source"
+      "audio": "https://opengameart.org/sites/default/files/error_0.ogg",
+      "status": "preview-only",
+      "sourceSha256": "64d9464c9223e100014db916f8bf28279de67d4824625fcda8e2251dc1dc79f6",
+      "sha256": "d49dd2bea4d6620f3104494022fb41bf3a5c35d58c03e8e21f56a4d6bf3c8f27",
+      "size": 563790,
+      "duration": 3.195646,
+      "logicalPath": "/party-lab/audio/cozy-v2-u205.wav"
     }
   ]
 }
