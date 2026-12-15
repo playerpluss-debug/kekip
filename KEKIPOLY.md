@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 18 — Mobil lobi düzeltmesi · 15 Aralık 2026
+
+- [x] [Beşinci doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532642083): 858/858 Node testi, sıfır hata ve atlama; sekiz salon ve sekiz koltuklu final podyumu masaüstü/mobil Chromium WebGL testini geçti. [20 ekran görüntüsü](https://github.com/playerpluss-debug/kekip/actions/runs/49532642083/artifacts/16875471377) kaydedildi; insan gözüyle görsel kabul yapılmadı.
+- [ ] Canlı iki istemci testi 320×568 lobi sohbeti açıldığında formun x=-138 piksel konumuna taşması nedeniyle durdu; tahta ve yeniden bağlantı adımlarına ulaşılmadı.
+- [x] Mobil sohbet açılır kutusu artık dar özet öğesine değil tüm kontrol satırına bağlanıyor. Sonradan yüklenen inline grid kuralına karşı mobil seçici güçlendirildi. Form ve gönderme düğmesi satırın içine sığacak biçimde ayarlandı; CSS v61. Mevcut test sınırları değiştirilmedi.
+- [ ] Yeni doğrulama `382270c` tetiklendi. Güncel canlı tarayıcı sonucu henüz alınmadı. City, ekonomi ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.0 · Aşama 18 — Tarayıcı doğrulaması, ikinci tur · 15 Aralık 2026
 
 - [x] [Dördüncü doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532108366): Node/sözdizimi işi yeniden 858/858, sıfır hata ve atlama. Güncel 2×5, 4×10, 6×15 ve 8×10 hızlandırılmış yerel ağ tam maç testleri de geçti.
