@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Bölgesel geçit görünümü · 15 Aralık 2026
+
+- [x] Kraliyet vapuru (#3), peri patikası (#11), buz kaydırağı (#16), saray tüneli (#24), lav köprüsü (#30) ve antik kapı (#40) için birbirinden ayrılan, durak kenarında alçak 3D işaret modelleri eklendi. Hedef bölgenin rengi sunucu snapshot'ından alınır; kapalı lav geçidinde çerçeve kalır, aktif halka ve ışık işaretleri gizlenir. Azaltılmış hareket desteklenir.
+- [x] Altı görsel başlangıç kimliği sunucunun altı geçit kimliğiyle eşleşiyor. İstemci modül sürümleri arazi, geçit ve yönetmen güncellemelerini yükleyecek şekilde yenilendi. Sunucu, City, ekonomi, duraklar ve hareket grafı değiştirilmedi.
+- [ ] Fiziksel yeni tünel/nehir rotası oluşturulmadı; bu paket var olan isteğe bağlı geçitlerin görsel ayrımıdır. Gerçek tarayıcıda durak kenarı açıklığı, kapalı/açık durum, kamera ve mobil performans kontrolü bekliyor. GitHub doğrudan klonlama DNS hatası nedeniyle çalışmadı; test koşusu yapılmadı. Render deploy yok.
+- [ ] Sırada eşya ve karakter koreografileri, ardından mini oyun etkileşimleri; arazi/bağlantı görsel kabulü ve tam maç doğrulaması hâlâ açık.
+
+
 ## KEKIPOLY 3.0 · İç arazi kabartıları · 15 Aralık 2026
 
 - [x] İç adaya altı bölgenin farklı yükseklik profillerini ve yumuşak renk geçişlerini kullanan tek statik arazi katmanı eklendi. Göl, köprü, kale, tören alanı, yürüyüş koridorları ve ayrılmış parseller korunuyor. Oyun kuralları ve City değişmedi.
