@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 8/8 — Şans Butonları · 15 Aralık 2026
+
+- [x] Buton basışı sunucu onayı gelene kadar kilitli; başarılı istekte yeni faz beklenir. Sıraya ve erişim mesafesine göre seçim göstergesi, 15 saniyelik süre çubuğu, yalnızca sunucu sonucu geldikten sonra güvenli/elenme renkli halkaları.
+- [x] Faz geçmişi değişebilir istemci stats nesnesinden bağımsız tutuluyor. Yalnızca yeni açığa çıkan sonuç için ses, el erişimi ve tepki animasyonu; yeniden bağlantıda eski olay tekrarlanmıyor.
+- [x] Finaldeki 36 parçacık tek InstancedMesh ile çiziliyor; azaltılmış hareket tercihi korunuyor. Yakın buton ve faz geçişi yardımcı fonksiyonlarında 37 JS kontrolü yapıldı. Sunucu tuzağı, rastgele seçim, hareket kuralları, eleme, süre, City ve ekonomi değiştirilmedi.
+- [ ] Sekiz mini oyunun tamamında kod revizyonu yapıldı; bu nihai oynanabilirlik onayı değil. Gerçek tarayıcı, normal hareket, mobil, 2–8 oyuncu, sonuç animasyonları ve tam maç testleri açık.
+- [ ] Sırada genel proje doğrulaması: 13–19. aşamalarda lobi/HUD, ses, final, ekonomi/tempo, performans, test ve manuel yayına hazırlık; önceki harita, karakter ve eşya görsel kabul maddeleri korunuyor. Render deploy yok.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 7/8 — Tam Zamanında · 15 Aralık 2026
 
 - [x] Salondaki ritmik dekor animasyonu sabitlendi; aktif oyunda zamanı ölçmek için kullanılabilecek periyodik görsel ipucu kaldırıldı. Canlı sayaç veya rakibin basışını bildiren hareket eklenmedi.
