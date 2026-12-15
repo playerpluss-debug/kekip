@@ -380,6 +380,76 @@
       "size": 1647214,
       "duration": 9.337506,
       "logicalPath": "/party-lab/audio/cozy-v2-u107.wav"
+    },
+    {
+      "id": "M113",
+      "name": "Lonely Night",
+      "author": "Centurion_of_war",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/lonely-night",
+      "audio": "https://opengameart.org/sites/default/files/night_tune3_0.ogg",
+      "status": "preview-only",
+      "sourceSha256": "ef0f3c69e41ee1aad842fdd98735c0b544c2ae68e554bf86aa9f032a27a71464",
+      "sha256": "efd0db645bd319ee9ef0fff392ab5480c2b53b5670b86dfdfa0e17701691a286",
+      "size": 1378970,
+      "duration": 64.429524,
+      "logicalPath": "/party-lab/audio/cozy-v2-m113.ogg"
+    },
+    {
+      "id": "M114",
+      "name": "Yoiyami Core Theme",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+      "audio": "https://opengameart.org/sites/default/files/yoiyami_core_theme_0.wav",
+      "status": "preview-only",
+      "sourceSha256": "613d462f5229568ad98dcbe870036ccdf858f5ae33c63386cace86548809cb60",
+      "sha256": "31f2cfe4b174443e867b79bff0514a23c243960db65153e845b9d37511d7c271",
+      "size": 4129245,
+      "duration": 234.959979,
+      "logicalPath": "/party-lab/audio/cozy-v2-m114.ogg"
+    },
+    {
+      "id": "M115",
+      "name": "Bird in Hand Night",
+      "author": "Fupi / Jason Shaw",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bird-in-hand-night",
+      "audio": "https://opengameart.org/sites/default/files/bird_in_hand_night_0.ogg",
+      "status": "preview-only",
+      "sourceSha256": "f68ec680f599b340c27a8c96aeed40266e350d9f3150ce511c1a2104dc5b579d",
+      "sha256": "2d79083f2e98be082cb1c121d99455904431064c632f07e659f5c46806d7c3fa",
+      "size": 2016261,
+      "duration": 192.385896,
+      "logicalPath": "/party-lab/audio/cozy-v2-m115.ogg"
+    },
+    {
+      "id": "M116",
+      "name": "A Small Fire Will Do",
+      "author": "Trex0n / Cal McEachern",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop",
+      "audio": "https://opengameart.org/sites/default/files/a_small_fire_will_do.wav",
+      "status": "preview-only",
+      "sourceSha256": "1cb42057e724224d6047f651b95598f5c094caaaba47f6430dd5d540c09c4414",
+      "sha256": "cafecbaa77a018e399bfbfa9df37a72b8c7577fa36ef7f1e183f501ec639097f",
+      "size": 985282,
+      "duration": 64.0,
+      "logicalPath": "/party-lab/audio/cozy-v2-m116.ogg"
+    },
+    {
+      "id": "M117",
+      "name": "Cozy Puzzle In-Game 1",
+      "author": "MintoDog",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/cozy-puzzle-in-game-1",
+      "audio": "https://opengameart.org/sites/default/files/cozy_puzzle_in-game_1_bpm118_0.ogg",
+      "status": "preview-only",
+      "sourceSha256": "afa440cb8814907b215b285a0503d39b125b6c83d9fca3f686c969107f04c7f7",
+      "sha256": "7b2ca14b79df9fd446543d17309671497ddeb7c07f6549c6e6a3d65f9c91eaa5",
+      "size": 2355080,
+      "duration": 130.162245,
+      "logicalPath": "/party-lab/audio/cozy-v2-m117.ogg"
     }
   ]
 }
