@@ -1,0 +1,59 @@
+{
+  "version": 2,
+  "source": "User supplied Chromium test reports and original edit-review archive",
+  "originalMedia": {
+    "count": 38,
+    "nativeStartedAndAdvanced": 38,
+    "engineStarted": 38,
+    "nonCdnAudioRequests": 0,
+    "audioRequests": 116,
+    "origin": "isolated localhost, real Chromium",
+    "humanHeard": null,
+    "humanQuality": null
+  },
+  "editReview": {
+    "originalCount": 22,
+    "originalNativeEnded": 21,
+    "originalDemuxErrors": 1,
+    "originalPeakIssues": 3,
+    "unchanged": 18,
+    "repairs": [
+      {
+        "file": "h02_transient_04_v2.wav",
+        "sha256": "f83acb5d5a886a8b272e4431420e24444b6d16e00236dabfee9bb58a3e6eb77c",
+        "peak": 0.568328857421875,
+        "nativeEnded": true,
+        "webAudioDecoded": true
+      },
+      {
+        "file": "h05_transient_01_v2.wav",
+        "sha256": "acd5473385760dad3703727c98e403ba45cab7b0d87b681f0d78850552151c5b",
+        "peak": 0.70794677734375,
+        "nativeEnded": true,
+        "webAudioDecoded": true
+      },
+      {
+        "file": "h15_transient_01_v2.wav",
+        "sha256": "678afc51c67f0cf7d095310b3f9978ceb95602e62c056cf130ae69dffda945cf",
+        "peak": 0.70794677734375,
+        "nativeEnded": true,
+        "webAudioDecoded": true
+      },
+      {
+        "file": "b04_reel_review_v2.wav",
+        "sha256": "df38740fa96b01353ec43f1a4668323fbe5fc63519f4db27e34c88103b4787e3",
+        "peak": 0.7079683542251587,
+        "nativeEnded": true,
+        "webAudioDecoded": true
+      }
+    ],
+    "repairRetestScope": "Chromium data URI, muted hardware output; not a CDN or human audition test",
+    "artifact": "kekip-city-audio-review-v2.zip supplied in chat; not published to GitHub or CDN"
+  },
+  "release": {
+    "dashboardConfirmed": false,
+    "actualSiteOriginConfirmed": false,
+    "humanAuditionConfirmed": false,
+    "activeRoutes": false
+  }
+}

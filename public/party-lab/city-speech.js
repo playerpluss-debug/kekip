@@ -180,7 +180,7 @@
    history.push({...v,channel:ch,senderName:String(v.senderName||roster.find(a=>a.id===v.sender)?.name||'Oyuncu').slice(0,32)});if(history.length>100)history.shift();
    if(ch==='private'&&v.sender!==self&&!peer&&roster.some(a=>a.id===v.sender)){peer=v.sender;picker.value=peer;updateControls();}
    const shown=active&&ch===channel&&(ch!=='private'||(v.sender===self?v.target===peer:v.sender===peer));
-   if(shown)renderLog();else if(v.sender!==self){unread++;updateBadge();}
+   if(shown)renderLog();else if(v.sender!==self){unread++;updateBadge();}if(v.sender!==self)root.CityAudioEvent?.('ui.chat',{cooldown:.7});
   }
   function setScene(next){if(next!==scene){bubbles.clear();scene=next;if(active&&channel==='nearby')close();}}
   button.onclick=open;cancel.onclick=close;
