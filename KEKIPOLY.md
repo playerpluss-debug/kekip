@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Mini oyun revizyonu 3/8 — Buz Pistinde İtişme · 15 Aralık 2026
+
+- [x] Sunucu tarafından doğrulanan isabet, boşa itişten farklı altın renkli temas halkası ve kar sıçraması ile ayrılıyor. Buz kırıkları ve kar parçacıkları iki InstancedMesh havuzuna taşındı; önceki 136 ayrı parçacık mesh'i kaldırıldı.
+- [x] Oyuncunun mevcut konumu ve dışa doğru hızı üzerinden kişisel kenar tehlike göstergesi ve uyarı halkası eklendi. Bu yalnızca görsel risk tahminidir; çarpışma veya eleme kararı değildir. Kayma çizgileri hıza göre uzuyor.
+- [x] Düşüş süresi sunucunun eleme zamanından hesaplanıyor. Bağlantı kesilince efekt/ses temizliği ve yeniden bağlantıda itiş geçmişinin yeni olay gibi oynatılmaması için başlangıç durumu eşleştirildi.
+- [x] Kenar riski hesabında 45 sayısal kontrol yapıldı. Modül sürümleri güncellendi; 75 saniye, daralma, 3 saniyelik itiş bekleme süresi, sunucu fiziği ve ödüller değişmedi.
+- [ ] Gerçek cihazda isabet, buz parçalarının görsel sıralaması, mobil performans, yeniden bağlanma, 2–8 kişilik maç ve tam proje testleri bekliyor. Render deploy yok.
+- [ ] Sırada Refleks, Renk Farkı, Hedef Boyu, Tam Zamanında, Şans Butonları.
+
+
 ## KEKIPOLY 3.0 · Mini oyun revizyonu 2/8 — Denge Savaşı · 15 Aralık 2026
 
 - [x] Platformun çevresine sunucudan gelen eğime göre renk değiştiren 24 alçak tehlike işareti eklendi; tek instanced mesh, eğim anlamlı değiştiğinde renk güncellemesi. Tehlikeli yönü görsel olarak okuma kolaylaşır.
