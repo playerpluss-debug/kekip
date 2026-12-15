@@ -1,0 +1,24 @@
+name: City audio real browser QA (isolated)
+on:
+  push:
+    branches: [qa/city-audio-browser-20261215]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/kekip-audio-qa --no-audit --no-fund playwright
+      - run: node /tmp/kekip-audio-qa/node_modules/playwright/cli.js install --with-deps chromium
+      - run: NODE_PATH=/tmp/kekip-audio-qa/node_modules node tests/city-audio-browser-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-audio-browser-results
+          path: city-audio-browser-results.json
+          if-no-files-found: warn
