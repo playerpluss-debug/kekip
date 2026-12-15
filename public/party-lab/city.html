@@ -589,7 +589,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
  try{
   const a=W.project(0,0),b=W.project(dx,dy);
   const character=window.CityOnline?.character||selected;
-  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||!!window.CityOnline?.online!==!!activity.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);const netFish=activity.online?window.CityOnline.position?.fishing:null;if(netFish){activity.cast=netFish.cast;activity.direction=netFish.direction;facing=Math.max(0,dirs.indexOf(netFish.direction))*Math.PI/4;}if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){const castLoadout=fishingState?.persistent?fishingState.loadout:null;if(castLoadout&&castLoadout!==cityInventoryCastLoadout){cityInventoryCastLoadout=castLoadout;cityInventoryUI?.refresh();}else if(!castLoadout)cityInventoryCastLoadout=null;updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);}
+  const fishOwner=cityFishingPilot?city30Renderer.getFishing(character):null;let fishingState=null;if(activity?.fishingRound){if(!fishOwner||fishOwner.round!==activity.fishingRound||!!window.CityOnline?.online!==!!activity.online||W.sceneId!=='city'){activity.fishingRound.cancel();activity=null;facing=null;}else{fishingState=fishOwner.round.update(dt);const netFish=activity.online?window.CityOnline.position?.fishing:null;if(netFish){activity.cast=netFish.cast;activity.direction=netFish.direction;facing=Math.max(0,dirs.indexOf(netFish.direction))*Math.PI/4;}if(fishingState.faceCamera||fishingState.phase==='done'&&fishingState.resultKind==='success')facing=0;}}if(cityFishingPilot){const castLoadout=fishingState?.persistent?fishingState.loadout:null;if(castLoadout&&castLoadout!==cityInventoryCastLoadout){cityInventoryCastLoadout=castLoadout;cityInventoryUI?.refresh();}else if(!castLoadout)cityInventoryCastLoadout=null;updateCityFishingCard(fishingState,fishOwner);updateCityFishingChallenge(fishingState,fishOwner?.round);cityAudioFishing(fishingState,fishOwner?.round);}
   if(cityMixamoRequested){const profile=city30Renderer.getWalkingProfile('local',character);city30Bridge.setWalkingProfile(profile);city30Stats.walkingProfile=profile?{...profile}:null;}
   if(cityRunningRequested){const profile=city30Renderer.getRunningProfile('local',character);city30Bridge.setRunningProfile(profile);city30Stats.runningProfile=profile?{...profile}:null;}
   const intent=W.project(inputX+inputY,inputY-inputX);const intentYaw=Math.hypot(inputX,inputY)>.01?Math.atan2(intent.x-a.x,(intent.y-a.y)/.28):null;
@@ -1023,14 +1023,14 @@ if(cityGeceRequested){
   const state=activity.fishingRound?.snapshot();
   return !!(state&&!state.pending&&!state.challenge&&['ready','done'].includes(state.phase));
  };
- const openCityItems=()=>{if(activity?.fishingRound){activity.fishingRound.cancel();activity=null;frameKey='';}clearItemInput();};
+ const openCityItems=()=>{window.CityAudioEvent?.('ui.panel.open');if(activity?.fishingRound){activity.fishingRound.cancel();activity=null;frameKey='';}clearItemInput();};
  const itemUIOptions={
   getPortrait:id=>city30Renderer?.getFishing(window.CityOnline?.character||selected)?.portraits.get(id),
   canOpen:canOpenCityItems,
-  onOpen:openCityItems,onClose:()=>{clearItemInput();cityInventoryUI?.refresh();}
+  onOpen:openCityItems,onClose:()=>{window.CityAudioEvent?.('ui.panel.close');clearItemInput();cityInventoryUI?.refresh();}
  };
- loadCityInventory=lazyCityUI(()=>import('./city-inventory-ui.mjs?v=26-heritage-bag').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:clearItemInput});addEventListener('focus',()=>cityInventoryUI?.refresh());markCityBoot('inventory-ready');return cityInventoryUI;}));
- loadCityFashionShop=lazyCityUI(()=>import('./city-kekip-shop-ui.mjs?v=27-six-collections').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:clearItemInput,getCharacter:()=>window.CityOnline?.character||selected,drawTurntable:(...args)=>city30Renderer?.drawShopPreview?.(...args)||false,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});return cityKekipShopUI;}));
+ loadCityInventory=lazyCityUI(()=>import('./city-inventory-ui.mjs?v=26-heritage-bag').then(({createCityInventoryUI})=>{cityInventoryUI=createCityInventoryUI({...itemUIOptions,onClose:()=>{window.CityAudioEvent?.('ui.panel.close');clearItemInput()}});addEventListener('focus',()=>cityInventoryUI?.refresh());markCityBoot('inventory-ready');return cityInventoryUI;}));
+ loadCityFashionShop=lazyCityUI(()=>import('./city-kekip-shop-ui.mjs?v=27-six-collections').then(({createKekipShopUI})=>{cityKekipShopUI=createKekipShopUI({canOpen:()=>W.sceneId==='shop-interior'&&['counter','display'].includes(W.nearby(p)?.kind)&&canOpenCityItems(),onOpen:openCityItems,onClose:()=>{window.CityAudioEvent?.('ui.panel.close');clearItemInput()},getCharacter:()=>window.CityOnline?.character||selected,drawTurntable:(...args)=>city30Renderer?.drawShopPreview?.(...args)||false,drawAvatar:(...args)=>city30Renderer?.drawPreview?.(...args)||false});return cityKekipShopUI;}));
  loadCityButcher=lazyCityUI(()=>import('./city-butcher-ui.mjs?v=6-mobile').then(({createButcherUI})=>{cityButcherUI=createButcherUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='butcher-interior'&&cityIndoorStation()?.kind==='butcher-trader'&&canOpenCityItems()});return cityButcherUI;}));
  loadCityGrocery=lazyCityUI(()=>import('./city-grocery-ui.mjs?v=6-mobile').then(({createGroceryUI})=>{cityGroceryUI=createGroceryUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='grocery-interior'&&cityIndoorStation()?.kind==='grocery-trader'&&canOpenCityItems()});return cityGroceryUI;}));
  loadCityCafe=lazyCityUI(()=>import('./city-cafe-ui.mjs?v=6-mobile').then(({createCafeUI})=>{cityCafeUI=createCafeUI({...itemUIOptions,canOpen:()=>!!window.CityOnline?.online&&W.sceneId==='cafe-interior'&&cityIndoorStation()?.kind==='cafe-trader'&&canOpenCityItems()});return cityCafeUI;}));
@@ -1082,6 +1082,24 @@ if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has(
 }
 
 /* Audio preview is opt-in (?cityaudio=1). Normal City loads no audio code. */
+window.CityAudioEvent=(name,opt)=>{try{if(window.CityAudioPreview?.isEnabled())void window.CityAudioPreview.event(name,opt).catch(()=>{});}catch{}};
+let cityAudioFishState=null;
+function cityAudioFishing(s,round){
+ if(!window.CityAudioPreview?.isEnabled()||!s||!round){cityAudioFishState=null;return}
+ const old=cityAudioFishState,prior=old?.round===round&&old.serial===s.serial?old:null;
+ cityAudioFishState={round,serial:s.serial,phase:s.phase,bite:!!s.bite,challenge:!!s.challenge,held:!!s.challenge?.held,result:s.resultKind,saved:s.saved===true};
+ if(s.phase!==prior?.phase){
+  if(s.phase==='cast')window.CityAudioEvent('fish.cast');
+  if(s.phase==='idle'&&prior?.phase==='cast')window.CityAudioEvent('fish.splash');
+  if(s.phase==='reel')window.CityAudioEvent('fish.reel');
+ }
+ if(s.bite&&!prior?.bite)window.CityAudioEvent('fish.bite');
+ if(s.challenge&&!prior?.challenge)window.CityAudioEvent('fish.hook');
+ if(s.challenge?.held&&!prior?.held)window.CityAudioEvent('fish.reel',{cooldown:.4});
+ if(s.resultKind==='success'&&s.phase==='display'&&(!s.persistent||s.saved)&&prior?.phase!=='display')window.CityAudioEvent('fish.success',{priority:true});
+ if(s.resultKind==='escaped'&&prior?.result!=='escaped')window.CityAudioEvent('fish.failure',{priority:true});
+}
+
 function cityAudioSurface(x,y){
  if(W.sceneId!=='city'&&W.sceneId!=='forest')return 'wood';
  if(W.sceneId==='forest')return 'grass';
