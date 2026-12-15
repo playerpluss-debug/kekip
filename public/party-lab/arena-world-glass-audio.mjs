@@ -10,7 +10,7 @@ export function createGlassAudio({target=window,Context=window.AudioContext||win
  function envelope(source,start,length,volume){const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(output?1:(globalThis.kekipolyFx??1))),start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+length);source.connect(gain);gain.connect(output??ctx.destination);voices.add(source);source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect()};source.start(start);source.stop(start+length+.01)}
  function tone(start,f,end,length,volume=.035,type='sine'){const n=ctx.createOscillator();n.type=type;n.frequency.setValueAtTime(f,start);n.frequency.exponentialRampToValueAtTime(end,start+length);envelope(n,start,length,volume)}
  function noise(start){const len=.18,buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/data.length*4);const n=ctx.createBufferSource();n.buffer=buf;envelope(n,start,len,.055)}
- function play(kind){if(!enabled||disposed||ctx?.state!=='running')return false;const t=ctx.currentTime+.012;try{
+ function play(kind){if(!enabled||disposed||ctx?.state!=='running'||globalThis.kekipolyFx===0||globalThis.document?.hidden)return false;const t=ctx.currentTime+.012;try{
   if(kind==='break'){noise(t);for(let i=0;i<3;i++)tone(t+i*.035,1900-i*420,500+i*130,.13,.018,'triangle')}
   else if(kind==='fall')tone(t,350,110,.27,.038,'triangle');
   else if(kind==='respawn'){tone(t,420,720,.16);tone(t+.10,660,960,.17)}
