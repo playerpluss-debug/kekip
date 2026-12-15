@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/kekipoly-verification.yml'
+      - 'scripts/kekipoly-halls.cjs'
+      - 'scripts/arena-world-live-browser.cjs'
 permissions:
   contents: read
 jobs:
@@ -37,6 +39,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install browser test dependencies
+        id: browser_setup
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.55.0 three@0.170.0
@@ -44,6 +47,7 @@ jobs:
       - name: Eight halls and final podium desktop and mobile WebGL
         run: node scripts/kekipoly-halls.cjs
       - name: Live two-player lobby, board turns, chat and reconnect
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: node scripts/arena-world-live-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
