@@ -508,26 +508,6 @@
       "logicalPath": "/party-lab/audio/cozy-v2-m204.ogg"
     },
     {
-      "id": "M205",
-      "name": "Bossa Shop Theme HD",
-      "author": "SpringySpringo",
-      "license": "CC0",
-      "source": "https://opengameart.org/content/bossa-shop-theme-in-low-fi-and-hd",
-      "audio": "https://opengameart.org/sites/default/files/springyspringo_-_bossa_hd.mp3",
-      "status": "held",
-      "reason": "exact file absent from source"
-    },
-    {
-      "id": "H201",
-      "name": "Silly Sounds — blung",
-      "author": "EZduzziteh",
-      "license": "CC0",
-      "source": "https://opengameart.org/content/silly-sound-effects",
-      "audio": "https://opengameart.org/sites/default/files/blung.mp3",
-      "status": "held",
-      "reason": "exact file absent from source"
-    },
-    {
       "id": "H202",
       "name": "Silly Sounds — plup",
       "author": "EZduzziteh",
@@ -540,16 +520,6 @@
       "size": 50254,
       "duration": 0.284444,
       "logicalPath": "/party-lab/audio/cozy-v2-h202.wav"
-    },
-    {
-      "id": "H203",
-      "name": "Plumber Jump",
-      "author": "Kaynak üreticisi",
-      "license": "CC0",
-      "source": "https://opengameart.org/content/plumber-jump",
-      "audio": "https://opengameart.org/sites/default/files/jump.flac",
-      "status": "held",
-      "reason": "exact file absent from source"
     },
     {
       "id": "U201",
@@ -648,6 +618,48 @@
       "size": 90186,
       "duration": 0.510816,
       "logicalPath": "/party-lab/audio/cozy-v2-a202.wav"
+    },
+    {
+      "id": "M205",
+      "name": "Bossa Shop Theme HD",
+      "author": "SpringySpringo",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bossa-shop-theme-in-low-fi-and-hd",
+      "audio": "https://opengameart.org/sites/default/files/springyspringo_-_bossa_hd_0.mp3",
+      "status": "preview-only",
+      "sourceSha256": "ab25e361bbb637fc3c27d31fa7ca2060ba47eb5418c341aba4de7f32a8c5bc4f",
+      "sha256": "97501349f77a458fd9b8adbc70a60ea3086c71e6c8e4a56e57a3582e63728128",
+      "size": 1301035,
+      "duration": 87.156009,
+      "logicalPath": "/party-lab/audio/cozy-v2-m205.ogg"
+    },
+    {
+      "id": "H201",
+      "name": "Silly Sounds — blung",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "audio": "https://opengameart.org/sites/default/files/blung_0.mp3",
+      "status": "preview-only",
+      "sourceSha256": "310f46f96358f9103fa6940906f2bd9ec3519efd57f9bc9b0280d6c1010a3c4a",
+      "sha256": "1b80c4dddc18c2ef402cbe5486db681c32a4d8c912120fc5b4a435af36e2b490",
+      "size": 50766,
+      "duration": 0.287347,
+      "logicalPath": "/party-lab/audio/cozy-v2-h201.wav"
+    },
+    {
+      "id": "H203",
+      "name": "Plumber Jump",
+      "author": "Aeva",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/plumber-jump",
+      "audio": "https://opengameart.org/sites/default/files/jump_0.flac",
+      "status": "preview-only",
+      "sourceSha256": "6dad97582b5b3f1ce60c8f898896d46bccadcf151fc522a757f2559a1deac954",
+      "sha256": "61f0a360507795a2e146014ed9ad605edc02ea2a66e48d6ea1bab333005fb3b8",
+      "size": 112718,
+      "duration": 0.638549,
+      "logicalPath": "/party-lab/audio/cozy-v2-h203.wav"
     }
   ]
 }
