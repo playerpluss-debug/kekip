@@ -4,26 +4,28 @@ lobbyAudio.theme(0,3);
 window.addEventListener('pagehide',()=>lobbyAudio.dispose(),{once:true});
 const $=id=>document.getElementById(id),socket=window.io('/arena-world-lobby',{forceNew:true});
 const messages={ACCOUNT_REQUIRED:'Önce KEKIP hesabına giriş yap.',ARENA_UNAVAILABLE:'Kekipoly bağlantısı kurulamadı.',STALE_CONNECTION:'Bağlantı değişti. Sayfayı yenile.',TRY_AGAIN:'Biraz sonra tekrar dene.',ALREADY_IN_ROOM:'Önce mevcut odandan ayrıl.',INVALID_ROUNDS:'Maç uzunluğu geçersiz.',INVALID_CODE:'Davet kodunu kontrol et.',ROOM_UNAVAILABLE:'Oda bulunamadı veya maç başladı.',ROOM_FULL:'Oda dolu.',ROOM_LIMIT:'Sunucu oda kapasitesine ulaştı.',HOST_ONLY:'Yalnızca oda sahibi başlatabilir.',NOT_READY:'En az iki oyuncu ve herkes hazır olmalı.',MATCH_RUNNING:'Maç devam ediyor.',START_FAILED:'Maç başlatılamadı.',NO_ROOM:'Aktif odan yok.'};
-let room=null,busy=false,connected=false,invite=new URLSearchParams(location.search).get('room')?.toUpperCase()||'';
+function normalizeInvite(raw){let code=String(raw??'').trim();if(/^https?:\/\//i.test(code)){const m=code.match(/[?&]room=([A-Fa-f0-9]{16})(?=[&#]|$)/);code=m?.[1]??'';}code=code.replace(/[\s-]/g,'').toUpperCase();return /^[A-F0-9]{16}$/.test(code)?code:null;}
+let room=null,busy=false,connected=false,session=0,request=0,invite=normalizeInvite(new URLSearchParams(location.search).get('room'))||'';
 if(/^[A-F0-9]{16}$/.test(invite))$('code').value=invite;
 let portraitTask=null,portraitManager=null,closed=false;function getPortrait(p,canvas){portraitTask??=import('./arena-world-lobby-portraits.mjs?v=5').then(m=>{if(closed)throw Error('Kapalı');return portraitManager=m.createLobbyPortraits();});return portraitTask.then(m=>m.get(p,canvas));}const embedded=window.parent!==window;const seats=new Map();let seatRoom=null;if(embedded){document.body.classList.add('embedded-lobby');$('city-back').onclick=e=>{e.preventDefault();window.parent.postMessage({type:'kekipoly-close'},location.origin);};}
 const status=t=>$('status').textContent=t;
 const modeInfo={5:'5 tur · 60 KA başlangıç · 60 KA / taç',10:'10 tur · 50 KA başlangıç · 65 KA / taç',15:'15 tur · 50 KA başlangıç · 80 KA / taç'};
 $('rounds').onchange=()=>{$('mode-info').textContent=modeInfo[$('rounds').value]};
 $('talk').onsubmit=e=>{
- e.preventDefault();const field=$('talk').querySelector('input'),text=field.value.trim();if(!text||!connected)return;
+ e.preventDefault();const field=$('talk').querySelector('input'),text=field.value.trim();if(!text||!connected||!room)return;
  socket.timeout(5000).emit('arena:chat',{text},(err,r)=>{if(err||!r?.ok)status('Mesaj iletilemedi. Biraz bekle.');else if(field.value.trim()===text)field.value=''})
 };
 socket.on('arena:chat',m=>{
  if(!room||m.code!==room.code)return;lobbyAudio.play('note');
  const log=$('talk-log'),row=document.createElement('p');row.textContent=m.name+' · '+m.text;log.append(row);
  while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight;
- if(!log.parentElement.open)log.parentElement.querySelector('summary').textContent='Oda sohbeti • Yeni mesaj';
+ const details=log.closest('details');if(details&&!details.open)details.querySelector('summary').textContent='Oda sohbeti • Yeni mesaj';
 });
-$('talk-log').parentElement.ontoggle=e=>{if(e.target.open)e.target.querySelector('summary').textContent='Oda sohbeti'};
+$('talk-log').closest('details').ontoggle=e=>{if(e.target.open)e.target.querySelector('summary').textContent='Oda sohbeti'};
 function render(r){
  if(room?.code!==r?.code)$('talk-log').replaceChildren();room=r;
- $('entry').hidden=!connected||!!r;$('room').hidden=!connected||!r;
+ $('entry').hidden=!connected||!!r;$('room').hidden=!r;
+ document.body.classList.toggle('room-open',!!r);document.body.classList.toggle('lobby-offline',!connected);
  for(const id of ['create','join','rounds','code'])$(id).disabled=busy||!connected;
  if(!r){seats.clear();seatRoom=null;$('players').replaceChildren();return;}
  $('room-code').textContent=r.code;$('room-meta').textContent=r.players.length+'/8 oyuncu · '+r.maxRounds+' tur';
@@ -43,7 +45,7 @@ function render(r){
   }
   const {seat,name,info,portrait,tag}=entry;
   seat.className='seat'+(!p?' empty':p.ready&&p.online?' ready':'')+(p&&p.slot===r.hostSlot?' host':'')+(p&&p.slot===r.you?' self':'');
-  name.textContent=p?p.name+(p.slot===r.you?' (Sen)':''):'Boş koltuk';
+  name.textContent=p?p.name+(p.slot===r.you?' (Sen)':''):'Boş koltuk';name.title=name.textContent;
   info.textContent=p?[p.slot===r.hostSlot?'Oda sahibi':null,p.character==='gece'?'Gece':'Gölge'].filter(Boolean).join(' · '):'Arkadaşını davet et';
   tag.textContent=!p?'Boş':!p.online?'Çevrimdışı':p.ready?'Hazır':'Bekliyor';tag.dataset.state=!p?'empty':!p.online?'offline':p.ready?'ready':'waiting';
   if(entry.key===key)continue;entry.key=key;portrait.replaceChildren();
@@ -58,22 +60,21 @@ function render(r){
  note.textContent=r.phase==='finished'?'Oda sahibi lobiye 90 saniye içinde dönmezse yönetim bir sonraki çevrimiçi oyuncuya geçer.':'Bağlantısı kesilen oyuncuların koltukları 90 saniye korunur. Ardından ilk kontrolde boşaltılır.';
  $('enter-match').textContent=r.phase==='finished'?'Sonuçları gör':'Maça gir';
  const me=r.players.find(p=>p.slot===r.you);$('waiting-controls').hidden=r.phase!=='waiting';$('match-controls').hidden=r.phase==='waiting';$('rematch').hidden=r.phase!=='finished'||r.you!==r.hostSlot;$('leave-finished').hidden=r.phase!=='finished';
- if(me){$('character').disabled=busy||!me.online;$('leave').disabled=busy;$('rematch').disabled=busy;$('leave-finished').disabled=busy;$('character').value=me.character;$('ready').textContent=me.ready?'✓ Hazır · İptal':'Hazırım';$('ready').setAttribute('aria-pressed',String(me.ready));$('ready').disabled=busy||!me.online;$('start').disabled=busy||r.hostSlot!==r.you||r.players.length<2||r.players.some(p=>!p.ready||!p.online);}
+ $('copy').disabled=!connected;$('enter-match').disabled=!connected;
+ if(me){const locked=busy||!connected;$('character').disabled=locked||!me.online;$('leave').disabled=locked;$('rematch').disabled=locked;$('leave-finished').disabled=locked;$('character').value=me.character;$('ready').textContent=me.ready?'✓ Hazır · İptal':'Hazırım';$('ready').setAttribute('aria-pressed',String(me.ready));$('ready').disabled=locked||!me.online;$('start').disabled=locked||r.hostSlot!==r.you||r.players.length<2||r.players.some(p=>!p.ready||!p.online);}
 }
-function command(event,body){if(!connected||busy)return;busy=true;render(room);socket.timeout(8000).emit(event,body,(err,res)=>{busy=false;if(err||!res?.ok){status(err?'İstek zaman aşımına uğradı.':messages[res?.error]||'İşlem tamamlanamadı.');render(room);return}status('');render(res.room);});}
-socket.on('connect',()=>{connected=true;status('Bağlandı.');render(room);});socket.on('arena:state',r=>{const previous=room?.phase;render(r);if(previous==='finished'&&r?.phase==='waiting')status('Rövanş için tekrar hazır ol.');else if(r?.phase==='playing')status('Maç hazır. Maça gir!');else if(r?.phase==='finished')status('Maç tamamlandı.');});socket.on('disconnect',()=>{connected=false;busy=false;render(null);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});socket.on('connect_error',e=>status(messages[e.message]||'Kekipoly bağlantısı kurulamadı.'));
+function command(event,body){if(!connected||busy)return;const ticket=++request,connection=session;busy=true;render(room);socket.timeout(8000).emit(event,body,(err,res)=>{if(connection!==session||ticket!==request||!connected)return;busy=false;if(err||!res?.ok){status(err?'İstek zaman aşımına uğradı.':messages[res?.error]||'İşlem tamamlanamadı.');render(room);return}status('');render(res.room);});}
+socket.on('connect',()=>{session++;connected=true;status('Bağlandı.');render(null);});socket.on('arena:state',r=>{const previous=room?.phase;render(r);if(previous==='finished'&&r?.phase==='waiting')status('Rövanş için tekrar hazır ol.');else if(r?.phase==='playing')status('Maç hazır. Maça gir!');else if(r?.phase==='finished')status('Maç tamamlandı.');});socket.on('disconnect',()=>{session++;connected=false;busy=false;render(room);status('Bağlantı kesildi. Yeniden bağlanılıyor…');});socket.on('connect_error',e=>status(messages[e.message]||'Kekipoly bağlantısı kurulamadı.'));
 function preferred(){const q=new URLSearchParams(location.search).get('character');return q==='golge'?'golge':'gece';}
 $('code').addEventListener('paste',event=>{
  const raw=event.clipboardData?.getData('text')?.trim()||'';
- let code=raw;
- try{code=new URL(raw).searchParams.get('room')||''}catch{}
- code=code.replace(/[ -]/g,'').toUpperCase();
- if(/^[0-9A-F]{16}$/.test(code)){event.preventDefault();$('code').value=code}
+ const code=normalizeInvite(raw);
+ if(code){event.preventDefault();$('code').value=code}
 });
 $('code').addEventListener('keydown',event=>{
  if(event.key==='Enter'&&!event.isComposing){event.preventDefault();$('join').click()}
 });
-$('create').onclick=()=>command('arena:create',{maxRounds:Number($('rounds').value),character:preferred()});$('join').onclick=()=>command('arena:join',{code:$('code').value.trim().toUpperCase(),character:preferred()});
+$('create').onclick=()=>command('arena:create',{maxRounds:Number($('rounds').value),character:preferred()});$('join').onclick=()=>{const code=normalizeInvite($('code').value);if(!code){status(messages.INVALID_CODE);return;}command('arena:join',{code,character:preferred()});};
 $('ready').onclick=()=>{const me=room?.players.find(p=>p.slot===room.you);if(me)command('arena:ready',{ready:!me.ready,character:$('character').value});};$('character').onchange=()=>command('arena:ready',{ready:false,character:$('character').value});
 $('rematch').onclick=()=>command('arena:rematch',{});$('start').onclick=()=>command('arena:start',{});$('leave').onclick=$('leave-finished').onclick=()=>command('arena:leave',{});
 $('enter-match').onclick=()=>{if(room&&/^[A-F0-9]{16}$/.test(room.code))(embedded?window.top:window).location.href=new URL('./arena-world-preview.html?sync=1&room='+room.code,location.href).href;};
