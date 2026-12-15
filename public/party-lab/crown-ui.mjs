@@ -49,7 +49,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   }
   const pendingFork=mine&&s.motion?.fork&&!s.motion.fork.chosen&&!e.branching;
   const responding=e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
-  if(key!==prev||responding||pendingFork){collapsed=compact()&&!responding&&!pendingFork&&s.phase!=='finished'&&!(mine&&s.phase==='property-action');prev=key}
+  if(key!==prev||responding||pendingFork){collapsed=(e.branching||compact())&&!responding&&!pendingFork&&s.phase!=='finished'&&!(mine&&s.phase==='property-action');prev=key}
   const received=s.received??performance.now();
   deadline=s.offlineDeadline?received+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
