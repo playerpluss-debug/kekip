@@ -100,3 +100,28 @@
  .live-arena #timing-panel .timing-target{padding:4px;font-size:32px}
  .live-arena #timing-panel .timing-press{min-height:54px}
 }
+
+/* Chance vault: restrained information, direct pillar interaction and touch movement. */
+.live-arena #luck-panel:not([data-phase=results]){
+ width:min(245px,32vw);padding:8px 10px;gap:5px;border:0;border-radius:0;
+ background:linear-gradient(90deg,transparent,#351e32db);box-shadow:none
+}
+.live-arena #luck-panel:not([data-phase=results]) .length-heading small{display:none}
+.live-arena #luck-panel:not([data-phase=results]) h2{font-size:16px;letter-spacing:.055em;color:#ffe2b4;font-weight:950}
+.live-arena #luck-panel .luck-sound{border-radius:20px;padding:5px 8px;background:#301e32c9}
+.live-arena #luck-panel .luck-count{gap:3px}
+.live-arena #luck-panel .luck-count i{padding:4px 0;border-radius:20px;font-size:11px}
+.live-arena #luck-panel .luck-roster span{border-radius:20px;background:#352239ad;border:1px solid #e9c4a127}
+.live-arena #luck-panel .luck-action:not(:disabled){background:#dfb47d;color:#382333;border-color:#ffe4b4;border-radius:16px;box-shadow:0 4px 0 #78563d}
+.live-arena #luck-panel .luck-action:disabled{border-radius:16px}
+.live-arena #luck-panel .luck-outcome{border:0;border-radius:0;font-size:clamp(15px,2vw,22px);font-weight:950;text-shadow:0 2px 5px #2a142b;padding:8px 3px}
+.live-arena #luck-panel .luck-outcome.safe{background:linear-gradient(90deg,transparent,#286345c9,transparent)}
+.live-arena #luck-panel .luck-outcome.red,.live-arena #luck-panel .luck-outcome.timeout{background:linear-gradient(90deg,transparent,#842d45c9,transparent)}
+.live-arena #luck-panel[data-phase=results]{background:#352033f5;border-color:#c3a16e}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .live-arena #luck-panel:not([data-phase=results]){width:min(300px,92vw);padding:6px 8px;gap:4px;background:linear-gradient(0deg,#351e32eb,transparent);max-height:45dvh}
+ .live-arena #luck-panel:not([data-phase=results]) h2{font-size:14px}
+ .live-arena.kp-clock-visible.reflex-active #luck-panel:not([data-phase=results]){
+  top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);max-height:45dvh
+ }
+}
