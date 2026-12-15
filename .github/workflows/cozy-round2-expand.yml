@@ -1,0 +1,41 @@
+name: Expand remaining Cozy sound source cards
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cozy-round2-expand.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  expand:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/expand-cozy-round2.py
+            docs/cozy-audio-catalog-v2.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - name: Extract only source-listed licensed candidates
+        run: python3 scripts/expand-cozy-round2.py
+      - name: Publish audition-only media and provenance
+        working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/audio/cozy-round2-* docs/cozy-round2-source-expansion.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Stage source-expanded Cozy round two auditions"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+          fi
