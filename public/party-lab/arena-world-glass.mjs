@@ -1,20 +1,20 @@
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createGlassEffects} from './arena-world-glass-effects.mjs?v=2';
+import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=56';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // Render only public tile state and authoritative player coordinates.
 export function createGlassHall(T,{host,input,getPawn,getActor}){
- let animateSet;const scene=new T.Scene(),effects=createGlassEffects(T,scene),audio=createGlassAudio();scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#21162f',.035);
+ let animateSet;const scene=new T.Scene(),effects=createGlassEffects(T,scene),audio=createGlassAudio();scene.background=new T.Color('#091637');scene.fog=new T.FogExp2('#091637',.024);
  const stillCamera=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const camera=new T.PerspectiveCamera(46,1,.1,100),follow=new T.Vector3(),goal=new T.Vector3(),size=new T.Vector2();
- scene.add(new T.HemisphereLight(0xe3d8ff,0x4c365b,2.1));const sun=new T.DirectionalLight(0xffe3b8,2.6);sun.position.set(-5,10,6);scene.add(sun);
+ scene.add(new T.HemisphereLight(0xdbefff,0x263857,1.85));const sun=new T.DirectionalLight(0xc8e9ff,2.65);sun.position.set(-5,10,6);scene.add(sun);
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),rock=new T.DodecahedronGeometry(1,0),crystal=new T.OctahedronGeometry(1),mats=new Map(),tiles=new Map(),borrowed=new Map(),poses=new Map(),fitting=createHallAvatarFitting(T),labels=[];
  const mat=(color,options={})=>{const key=color+JSON.stringify(options);if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.56,metalness:.12,...options}));return mats.get(key)};
  function mesh(g,geo,color,x,y,z,w,h,d,options){const m=new T.Mesh(geo,mat(color,options));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m}
  const B=(g,c,x,y,z,w,h,d,opt)=>mesh(g,cube,c,x,y,z,w,h,d,opt);
  const ROWS=8,COLS=3,DZ=2.65,END=-ROWS*DZ-1.65;
- function platform(z,d){B(scene,'#38274e',0,-.48,z,8.3,.94,d);B(scene,'#695283',0,-.035,z,8.3,.07,d);
+ function platform(z,d){B(scene,'#263c59',0,-.48,z,8.3,.94,d);B(scene,'#617891',0,-.035,z,8.3,.07,d);
   for(const x of [-4.1,4.1])B(scene,'#c7a779',x,.012,z,.08,.025,d-.1);
   for(const zz of [z-d/2+.07,z+d/2-.07])B(scene,'#c7a779',0,.012,zz,8.14,.025,.08);
   for(const x of [-3.6,3.6]){B(scene,'#9f80b6',x,-.28,z,.32,.23,d-.3);B(scene,'#493457',x,-2.4,z,.65,3.5,.65);B(scene,'#b99c72',x,-.92,z,.85,.18,.85);}
@@ -38,6 +38,32 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   for(const x of [-3.7,3.7]){B(scene,'#5d4578',x,-.74,z,.34,.7,.35);B(scene,'#c2a477',x,-.35,z,.48,.10,.48);}
   if(row===3||row===7){for(const x of [-4.6,4.6]){B(scene,'#665077',x,-.6,z,.38,5.3,.38);B(scene,'#d0ad79',x,2.1,z,.56,.17,.56);}B(scene,'#9c7db0',0,2.35,z,9.5,.23,.36);sign(String(row+1)+' / '+ROWS,0,2.35,z+.22,2.0);}
  }
+ // Suspended viaduct silhouette. Every new piece is outside the legal
+ // bridge footprint or below it, so the public tile geometry is unchanged.
+ const trusses=[],part=(color,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>trusses.push({color,x,y,z,w,h,d,rx,ry,rz});
+ for(const side of [-1,1]){
+  const x=side*5.55;
+  for(let row=0;row<=ROWS;row++){
+   const z=-row*DZ;
+   part('#384d6b',x,-2.35,z,.25,4.7,.26);
+   part('#6988a7',x,-.40,z,.42,.16,.42);
+   if(row<ROWS){
+    part('#4e6d8b',x,-2.35,z-DZ/2,.15,5.35,.15,-Math.atan2(DZ,4.7));
+    part('#4e6d8b',x,-2.35,z-DZ/2,.15,5.35,.15,Math.atan2(DZ,4.7));
+    part('#526d8e',x,-4.75,z-DZ/2,.20,.25,DZ);
+   }
+  }
+  for(const z of [2.8,-10.6,-23.7]){
+   part('#344960',side*6.1,-3.4,z,.80,7.3,.86);
+   part('#9aaec3',side*6.1,.35,z,1.0,.23,.95);
+   part('#4b6c88',side*6.1,.93,z,.28,1.0,.27);
+  }
+ }
+ for(let i=0;i<6;i++){
+  const z=1.5-i*5.2;
+  part('#2a3e57',0,-6.8,z,12.5,.44,1.1);
+  part('#526b87',0,-6.53,z,11.8,.10,.65);
+ }
  // Low-cost floating rock silhouettes and luminous crystals well below the bridge.
  for(let i=0;i<ROWS*2;i++){const x=(i%2?1:-1)*(7.4+(i%3)*1.3),z=3-i*2.6;const island=mesh(scene,rock,'#48365e',x,-6.2,z,1.7,2.7,1.45);island.rotation.set(.26,i*.83,.18);for(let j=0;j<3;j++){const gem=mesh(scene,crystal,j===0?'#b295e0':'#7154a2',x+(j-1)*.55,-3.9+(j===0?.35:0),z+(j%2)*.38,.36,.8+j*.18,.36,{emissive:'#7351a5',emissiveIntensity:.35});gem.rotation.z=(j-1)*.22;}}
  // Suspended bridge supports add depth without adding a legal landing surface.
@@ -52,12 +78,14 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   }
  }
  const sceneryBatches=[],braceDummy=new T.Object3D();
+ const viaduct=new T.InstancedMesh(cube,mat('#ffffff'),trusses.length);viaduct.name='Suspended viaduct structure';
+ trusses.forEach((p,i)=>{braceDummy.position.set(p.x,p.y,p.z);braceDummy.scale.set(p.w,p.h,p.d);braceDummy.rotation.set(p.rx,p.ry,p.rz);braceDummy.updateMatrix();viaduct.setMatrixAt(i,braceDummy.matrix);viaduct.setColorAt(i,new T.Color(p.color));});viaduct.computeBoundingSphere();scene.add(viaduct);sceneryBatches.push(viaduct);
  for(const [rows,material] of [[braceRows,braceMat],[trimRows,trimMat]]){
   const batch=new T.InstancedMesh(cube,material,rows.length);
   rows.forEach(([x,y,z,w,h,d,rz],i)=>{braceDummy.position.set(x,y,z);braceDummy.scale.set(w,h,d);braceDummy.rotation.set(0,0,rz);braceDummy.updateMatrix();batch.setMatrixAt(i,braceDummy.matrix)});
   batch.computeBoundingSphere();scene.add(batch);sceneryBatches.push(batch);
  }
- B(scene,'#342646',0,-11,END/2,36,.3,Math.abs(END)+22);
+ B(scene,'#101d38',0,-15,END/2,48,.3,Math.abs(END)+28);
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false,cameraReady=false;
  const keys=new Set();
@@ -107,13 +135,13 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   const subject=spectator?(poses.get(spectator.slot)??spectator):pose;
   const falling=state.connected&&!stillCamera&&me.status==='falling'&&!spectator;
   const drop=falling?Math.max(-3.2,Math.min(0,pose.y*.75)):0;
-  const targetX=subject.x*(falling?.70:.38),targetZ=Math.max(END,subject.z);
+  const targetX=subject.x*(falling?.70:mobile?.62:.48),targetZ=Math.max(END,subject.z);
   goal.set(targetX,drop,targetZ);
   if(!cameraReady){follow.copy(goal);cameraReady=true}
   else follow.lerp(goal,stillCamera?1:1-Math.exp(-dt*(falling?8:5)));
-  camera.aspect=aspect;camera.fov=mobile?55:46;
-  camera.position.set(follow.x+(mobile?0:2.6),(mobile?12:10)+follow.y*.65,follow.z+(mobile?11:9)+follow.y*.15);
-  camera.lookAt(follow.x,.3+follow.y,follow.z-2.8-follow.y*.70);camera.updateProjectionMatrix();
+  camera.aspect=aspect;camera.fov=mobile?54:46;
+  camera.position.set(follow.x+(mobile?0:2.15),(mobile?10.8:8.8)+follow.y*.82,follow.z+(mobile?10.5:8.8)+follow.y*.18);
+  camera.lookAt(follow.x,.52+follow.y,follow.z-3.5-follow.y*.70);camera.updateProjectionMatrix();
   host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,preview(){
