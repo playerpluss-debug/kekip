@@ -1,8 +1,9 @@
 // Stable product IDs. Preview availability is NOT ownership or purchase eligibility.
-import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
+import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=atelier2';
 import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
-const names={
+import {season} from './atelier-cuts.mjs';
+const names={...Object.fromEntries(Object.entries(season).map(([id,s])=>[id,s.names])),
  meadow:{top:'Adaçayı Reglan Sweatshirt',bottom:'Kıvrık Paça Denim Şort',shoes:'Nane Spor Ayakkabı'},
  harbor:{top:'Kıyı Bloklu Oversize Tişört',bottom:'Rahat Kesim İndigo Kot',shoes:'Kiremit Süet Sneaker'},
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},
@@ -13,6 +14,36 @@ const names={
 export const productId=(ch,collection,slot)=>'avatar.'+ch+'.'+collection+'.'+slot;
 // User authorized balanced prices and all four collection visuals, not sales.
 export const FASHION_PRICES=Object.freeze({
+  "avatar.gece.poppy.top": 220,
+  "avatar.gece.poppy.bottom": 175,
+  "avatar.gece.poppy.shoes": 155,
+  "avatar.gece.slalom.top": 235,
+  "avatar.gece.slalom.bottom": 190,
+  "avatar.gece.slalom.shoes": 170,
+  "avatar.gece.opera.top": 260,
+  "avatar.gece.opera.bottom": 215,
+  "avatar.gece.opera.shoes": 195,
+  "avatar.gece.match.top": 210,
+  "avatar.gece.match.bottom": 165,
+  "avatar.gece.match.shoes": 145,
+  "avatar.gece.orchid.top": 245,
+  "avatar.gece.orchid.bottom": 200,
+  "avatar.gece.orchid.shoes": 180,
+  "avatar.golge.rally.top": 220,
+  "avatar.golge.rally.bottom": 175,
+  "avatar.golge.rally.shoes": 155,
+  "avatar.golge.tundra.top": 235,
+  "avatar.golge.tundra.bottom": 190,
+  "avatar.golge.tundra.shoes": 170,
+  "avatar.golge.pulse.top": 260,
+  "avatar.golge.pulse.bottom": 215,
+  "avatar.golge.pulse.shoes": 195,
+  "avatar.golge.riviera.top": 210,
+  "avatar.golge.riviera.bottom": 165,
+  "avatar.golge.riviera.shoes": 145,
+  "avatar.golge.eclipse.top": 245,
+  "avatar.golge.eclipse.bottom": 200,
+  "avatar.golge.eclipse.shoes": 180,
   "avatar.gece.meadow.top": 220,
   "avatar.gece.meadow.bottom": 150,
   "avatar.gece.meadow.shoes": 160,

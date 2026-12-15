@@ -1,8 +1,10 @@
 // Presentation-only collection presets: not products, inventory grants or offers.
-import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=city-market-01';
-import {collectionLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
+import {COSMETIC_PRODUCTS} from './avatar-premium-catalog.mjs?v=atelier2';
+import {collectionLook} from './avatar-premium-wardrobe.mjs?v=atelier2';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
+import {season} from './atelier-cuts.mjs';
 const presets=[
+ ...Object.entries(season).map(([id,s],i)=>[s.character,id,s.label,['bobNatural','ponyNatural','longNatural','bunsNatural','longNatural','shortCurls','naturalLayers','sideSweep','shortCurls','naturalLayers'][i]]),
  ['gece','meadow','Pazar Sabahı','bunsNatural'],
  ['golge','harbor','Sahil Molası','sideSweep'],
  ['gece','moonlight','Ay Işığı','longNatural'],

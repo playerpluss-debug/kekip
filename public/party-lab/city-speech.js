@@ -11,15 +11,24 @@
  function live(list,t){return (list||[]).filter(b=>b.until>t);}
  function appendBubble(list,b,t){const current=live(list,t);if(b.kind==='typing')return current.some(v=>v.kind==='message')?current:[b];return [...current.filter(v=>v.kind==='message'),b].slice(-MAX_STACK);}
  // Reference-approved animated chat collection. KC prices are authoritative in the server catalog.
+ const editions=[
+  ['reef','Mercan Resifi','Yükselen köpükler',230,'#124654','#07293f','#72ffdd',15],
+  ['ember','Kor Ateşi','Süzülen kıvılcımlar',290,'#692537','#361627','#ffae53',7],
+  ['sakura','Kiraz Baharı','Savrulan taç yapraklar',260,'#fff4ed','#ffdce4','#db6486',13],
+  ['vinyl','Disko Gecesi','Ritme eşlik eden ışıklar',330,'#39116a','#150f45','#f178ed',5],
+  ['frost','Kırağı','Dönen kar kristalleri',320,'#e7ffff','#b9d5ff','#568bde',9]
+ ];
  const concepts=Object.freeze([
+  ...editions.map(([key,name,description])=>({id:'chat_'+key,name,description,rarity:'Epik'})),
   {id:'chat_lavender_bloom',name:'Lavanta Çiçeği',description:'Porselen, altın kıvrımlar ve lavanta çiçekleri',rarity:'Epik'},
   {id:'chat_night_sky',name:'Gece Göğü',description:'Ay, takımyıldızları ve mor cam',rarity:'Epik'},
   {id:'chat_neon_prism',name:'Neon Kristal',description:'Holografik kristal, fasetli çerçeve',rarity:'Efsanevi'},
   {id:'chat_royal_filigree',name:'Kraliyet',description:'Kadife mürdüm, altın filigran ve mücevherler',rarity:'Efsanevi'}
  ].map(Object.freeze));
- const prices=Object.freeze({chat_lavender_bloom:200,chat_night_sky:250,chat_neon_prism:350,chat_royal_filigree:400});
+ const prices=Object.freeze({...Object.fromEntries(editions.map(([key,,,kc])=>['chat_'+key,kc])),chat_lavender_bloom:200,chat_night_sky:250,chat_neon_prism:350,chat_royal_filigree:400});
  const products=Object.freeze(concepts.map(p=>Object.freeze({...p,slot:'chat',price:prices[p.id]})));
  const themes=Object.freeze({
+  ...Object.fromEntries(editions.map(([key,,,,a,b,edge,r])=>['chat_'+key,[a,b,edge,['frost','sakura'].includes(key)?'#352245':'#ffffff',key,r]])),
   default:['#fcf9ff','#fcf9ff','#a98bd7','#362747','',10],
   chat_violet:['#e9d5ff','#c7a5f0','#9764d6','#43216b','',10],
   chat_gold:['#fff7db','#f0d298','#bb873e','#4d2e15','',10],
@@ -98,7 +107,19 @@
   if(ornament){
    g.strokeStyle=border;g.globalAlpha*=.72;g.lineWidth=.65;g.beginPath();g.roundRect(left+3,top+3,w-6,h-6,Math.max(3,radius-3));g.stroke();g.globalAlpha/=.72;
    const x=left+w-5,y=top+4;g.fillStyle=border;g.beginPath();
-   if(ornament==='moon'){g.arc(x,y,5,0,Math.PI*2);g.fill();g.fillStyle=a;g.beginPath();g.arc(x+2,y-2,4,0,Math.PI*2);g.fill();}
+   const time=animate?age/1000:0;
+   if(ornament==='reef'){
+    for(let k=0;k<5;k++){const t=(time*.48+k*.23)%1;g.beginPath();g.arc(x-2+3*Math.sin(t*6),top+h*(1-t),1+k*.52,0,Math.PI*2);g.stroke()}
+   }else if(ornament==='ember'){
+    for(let k=0;k<6;k++){const t=(time*.75+k*.17)%1;star(g,left+3+t*5,top+h-22*t,3.8*(1-t),k%2?border:'#ffe898')}
+   }else if(ornament==='sakura'){
+    flower(g,x,y,7,time*.5);for(let k=0;k<3;k++){const t=(time*.3+k*.34)%1;g.fillStyle=border;g.beginPath();g.ellipse(left+4+Math.sin(t*7)*3,top+t*h,3,1.6,t*6,0,7);g.fill()}
+   }else if(ornament==='vinyl'){
+    for(let k=0;k<9;k++){const n=2+4*(.5+.5*Math.cos(k*2+time*6));g.fillStyle=k%2?border:'#77f4ff';g.fillRect(x-4*k,top+h-n,2.5,n)}
+   }else if(ornament==='frost'){
+    g.save();g.translate(left+4,top+4);g.rotate(time*.68);g.lineWidth=1.4;
+    for(let k=0;k<6;k++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-8);g.moveTo(-2,-6);g.lineTo(0,-4);g.lineTo(2,-6);g.stroke()}g.restore();
+   }else if(ornament==='moon'){g.arc(x,y,5,0,Math.PI*2);g.fill();g.fillStyle=a;g.beginPath();g.arc(x+2,y-2,4,0,Math.PI*2);g.fill();}
    else if(ornament==='crown'){g.moveTo(x-6,y-3);g.lineTo(x-3,y);g.lineTo(x,y-6);g.lineTo(x+3,y);g.lineTo(x+6,y-3);g.lineTo(x+4,y+5);g.lineTo(x-4,y+5);g.closePath();g.fill();}
    else{g.moveTo(x,y-6);g.lineTo(x+4,y);g.lineTo(x,y+6);g.lineTo(x-4,y);g.closePath();g.fill();}
   }
@@ -106,7 +127,16 @@
  }
  function paintAnimated(g,opts,motion){
   if(motion.alpha<=0)return;
-  g.save();g.globalAlpha*=motion.alpha;const anchor=opts.top+opts.h;g.translate(opts.cx,anchor+motion.dy);g.scale(motion.scale,motion.scale);g.translate(-opts.cx,-anchor);
+  g.save();g.globalAlpha*=motion.alpha;const anchor=opts.top+opts.h;g.translate(opts.cx,anchor+motion.dy);const variant=editions.findIndex(([key])=>'chat_'+key===opts.style);
+  if(variant>=0&&!motion.reduced){
+   const a=1-ease(motion.age/ENTER),z=1-Math.sqrt(motion.alpha),v=motion.age<ENTER?a:-z;
+   if(variant===0)g.translate(0,8*v);
+   if(variant===1)g.scale(1+.18*v,1-.28*v);
+   if(variant===2)g.rotate(.13*v);
+   if(variant===3)g.translate(-14*v,0);
+   if(variant===4)g.scale(1-.47*Math.abs(v),1+.16*v);
+  }
+  g.scale(motion.scale,motion.scale);g.translate(-opts.cx,-anchor);
   paintBubble(g,{...opts,age:motion.age,animate:!motion.reduced});g.restore();
  }
  function preview(g,style,width,height,elapsed=null){

@@ -66,7 +66,7 @@ export async function createHomeLook(THREE,actor,data){
     }else hair.setColor(nextHair.color);
    }
    for(const s of clothing.available())clothing.set(s,value.colors[s]||'original');
-   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=city-market-01');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
+   if(Object.values(value.items).some(v=>v!=='none')){const m=await import('./avatar-premium-wardrobe.mjs?v=atelier2');if(closed)throw Error('Gardırop kapalı.');premium=m.mountWardrobeLook(THREE,actor.model,actor.character,value.items)}
    look=copy(value)
   }
   try{await mount(next)}catch(e){if(!closed)try{await mount(previous)}catch{}throw e}
@@ -97,7 +97,7 @@ export async function openHomeFittingRoom({THREE:T,actor,controller,data,dialog,
  $('wardrobeAngle').oninput=e=>rotate(Number(e.target.value));$('wardrobeLeft').onclick=()=>rotate(angle-45);$('wardrobeRight').onclick=()=>rotate(angle+45);
  renderer.domElement.onpointerdown=e=>{drag={x:e.clientX,angle};renderer.domElement.setPointerCapture(e.pointerId)};
  renderer.domElement.onpointermove=e=>{if(drag)rotate(drag.angle+(e.clientX-drag.x)*.65)};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null};
- const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=city-market-01');products=cat.listProducts(actor.character).filter(p=>p.collection&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
+ const owned=new Set(data.owned||[]);let products=[];try{const cat=await import('./avatar-premium-catalog.mjs?v=atelier2');products=cat.listProducts(actor.character).filter(p=>p.collection&&owned.has(p.id))}catch(e){console.warn('Wardrobe catalog unavailable',e)}
  const legacy=(data.legacy||[]).map(p=>({...p,label:p.name,category:'Eski envanter',legacy:true}));
  const base=controller.available().flatMap(slot=>Object.entries(CLOTHING_COLORS).map(([id,c])=>({id:'base.'+slot+'.'+id,slot,color:id,label:CLOTHING_SLOTS[slot]+' · '+c.label,category:CLOTHING_SLOTS[slot],hex:c.hex,base:true})));
  const hairProducts=wardrobeHairProducts(actor.character,data.owned),canHair=hairProducts.length>0;

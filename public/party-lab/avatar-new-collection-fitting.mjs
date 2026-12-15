@@ -1,5 +1,5 @@
 // Review-only mixed fitting; never grants ownership or writes local/account looks.
-import {COLLECTIONS,WARDROBE_SLOTS,emptyLook,optionsFor,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=city-market-01';
+import {COLLECTIONS,WARDROBE_SLOTS,emptyLook,optionsFor,mountWardrobeLook} from './avatar-premium-wardrobe.mjs?v=atelier2';
 import {DRAFTS} from './avatar-new-collection-drafts.mjs?v=6';
 import {reconcileHeadwear} from './avatar-headwear-compatibility.mjs?v=9';
 export const FITTING_SLOTS=Object.freeze({...WARDROBE_SLOTS,gloves:'Eldiven'});

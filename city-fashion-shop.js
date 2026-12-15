@@ -37,10 +37,19 @@ async function list(db,a,ch,{saleEnabled=enabled(),products}={}){
 async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
  if(!saleEnabled)fail('Moda satışları henüz açılmadı.',409);
  if(!b||b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);
- const ch=character(b.character),items=products??await saleCatalog(),p=items.find(p=>p.id===b.id&&p.character===ch);
- if(!p)fail('Ürün bu karaktere ait değil veya bulunamadı.',404);
- if(!canSell(p,saleEnabled))fail('Bu ürün satışta değil.',409);
- if(b.expectedPrice!==p.priceKC)fail('Fiyat değişti. Mağazayı yenile.',409);
+ const ch=character(b.character),items=products??await saleCatalog();
+ const cart=Object.hasOwn(b,'items')?b.items:[b];
+ if(!Array.isArray(cart)||!cart.length||cart.length>14)fail('Geçersiz sepet.');
+ const slots=new Set();
+ const order=cart.map(row=>{
+  const p=items.find(p=>p.id===row?.id&&p.character===ch);
+  if(!p)fail('Ürün bu karaktere ait değil veya bulunamadı.',404);
+  if(!canSell(p,saleEnabled))fail('Bu ürün satışta değil.',409);
+  if(row.expectedPrice!==p.priceKC)fail('Fiyat değişti. Mağazayı yenile.',409);
+  if(slots.has(p.slot))fail('Tekrarlanan kategori.',409);
+  slots.add(p.slot);
+  return p;
+ });
  if(typeof reauthorize!=='function')fail('Oturum doğrulaması gerekli.',403);
  const c=await db.connect();
  try{
@@ -49,11 +58,20 @@ async function buy(db,a,b,{saleEnabled=enabled(),reauthorize,products}={}){
   if(!lock.rows.length)fail('Hesap erişimi kapalı.',403);
   const current=await reauthorize(c);
   if(current?.id!==a.id||current.username!==a.username)fail('Oturum değişti.',409);
-  const owned=await c.query('SELECT 1 FROM kekip_cosmetic_inventory WHERE account_id=$1 AND item_id=$2',[a.id,p.id]);
-  if(owned.rows.length){const result=await list(c,a,ch,{saleEnabled,products:items});await c.query('COMMIT');return {...result,alreadyOwned:true};}
-  if(await balance(c,a.id)<p.priceKC)fail('Yeterli KC yok.',409);
-  await c.query('INSERT INTO kekip_cosmetic_inventory(account_id,item_id) VALUES($1,$2)',[a.id,p.id]);
-  await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[a.id,SOURCE,p.id,'Moda · '+p.label,-p.priceKC]);
+  let total=0;
+  for(const p of order){
+   const owned=await c.query('SELECT 1 FROM kekip_cosmetic_inventory WHERE account_id=$1 AND item_id=$2',[a.id,p.id]);
+   if(owned.rows.length){
+    if(order.length>1)fail('Envanter değişti. Kombini tekrar kontrol et.',409);
+    const result=await list(c,a,ch,{saleEnabled,products:items});await c.query('COMMIT');return {...result,alreadyOwned:true};
+   }
+   total+=p.priceKC;
+  }
+  if(await balance(c,a.id)<total)fail('Yeterli KC yok.',409);
+  for(const p of order){
+   await c.query('INSERT INTO kekip_cosmetic_inventory(account_id,item_id) VALUES($1,$2)',[a.id,p.id]);
+   await c.query('INSERT INTO kekip_coin_ledger(account_id,source_kind,source_id,label,amount) VALUES($1,$2,$3,$4,$5)',[a.id,SOURCE,p.id,'Moda · '+p.label,-p.priceKC]);
+  }
   const result=await list(c,a,ch,{saleEnabled,products:items});
   await c.query('COMMIT');return {...result,alreadyOwned:false};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
