@@ -1,4 +1,4 @@
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
