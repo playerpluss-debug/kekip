@@ -376,6 +376,72 @@
       "audio": null,
       "description": "Enstrümanlı ambiyans alternatifi; gerçekçi doğa sürümü değil.",
       "kind": "pack"
+    },
+    {
+      "id": "M113",
+      "category": "Müzik / Gece",
+      "name": "Lonely Night",
+      "author": "Centurion_of_war",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/lonely-night",
+      "audio": "https://opengameart.org/sites/default/files/night_tune3_0.ogg",
+      "description": "Sakin döngü; hafif retro alternatif.",
+      "kind": "recording"
+    },
+    {
+      "id": "M114",
+      "category": "Müzik / Gece",
+      "name": "Yoiyami Core Theme",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+      "audio": "https://opengameart.org/sites/default/files/yoiyami_core_theme_0.wav",
+      "description": "Gece için yumuşak piyano, hafif gitar ve atmosfer.",
+      "kind": "recording"
+    },
+    {
+      "id": "M115",
+      "category": "Müzik / Gece",
+      "name": "Bird in Hand Night",
+      "author": "Fupi / Jason Shaw",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bird-in-hand-night",
+      "audio": "https://opengameart.org/sites/default/files/bird_in_hand_night_0.ogg",
+      "description": "Yavaş, yumuşak caz; orijinal CC0 bestenin düzenlemesi.",
+      "kind": "recording"
+    },
+    {
+      "id": "M116",
+      "category": "Müzik / Ev",
+      "name": "A Small Fire Will Do",
+      "author": "Trex0n / Cal McEachern",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop",
+      "audio": "https://opengameart.org/sites/default/files/a_small_fire_will_do.wav",
+      "description": "Akustik gitar, ev veya küçük dükkân için sakin döngü.",
+      "kind": "recording"
+    },
+    {
+      "id": "M117",
+      "category": "Müzik / Kafe",
+      "name": "Cozy Puzzle In-Game 1",
+      "author": "MintoDog",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/cozy-puzzle-in-game-1",
+      "audio": "https://opengameart.org/sites/default/files/cozy_puzzle_in-game_1_bpm118_0.ogg",
+      "description": "Bossa nova, flüt ve mallet çalgıları; sıcak kafe adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "H105",
+      "category": "Karakter / Adım",
+      "name": "Different steps on wood, stone, leaves, gravel and mud",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "audio": null,
+      "description": "RPG ve platform oyunları için sekiz efekt; kısa adım adaylarını tekil dinle.",
+      "kind": "pack"
     }
   ]
 }
