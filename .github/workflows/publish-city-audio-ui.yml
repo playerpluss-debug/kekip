@@ -1,0 +1,109 @@
+name: Publish exact approved City interface clips
+on:
+  push:
+    branches: [city-audio-engine]
+    paths:
+      - '.github/workflows/publish-city-audio-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/city-audio-engine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/stage-city-audio.py
+            docs/city-audio-selection-v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - name: Verify and obtain remaining exact recordings
+        shell: bash
+        run: |
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 - <<'PY'
+          import json, pathlib, hashlib, re, urllib.parse, zipfile, io, tempfile, html, subprocess, math
+          from html.parser import HTMLParser
+          from importlib.machinery import SourceFileLoader
+          base=SourceFileLoader('stage','scripts/stage-city-audio.py').load_module()
+          sel=json.loads(pathlib.Path('docs/city-audio-selection-v1.json').read_text())
+          rows={r['id']:r for r in sel['selected']}
+          dest=pathlib.Path('cdn-tree/public/party-lab/audio')
+          dest.mkdir(parents=True,exist_ok=True)
+          results=[]
+          def store(ident,data,ext,meta):
+              s=rows[ident]
+              assert sel['decisions'][ident]=='approved' and s['kind']=='recording'
+              assert 0<len(data)<=25*1024*1024
+              name=ident.lower()+ext
+              with tempfile.TemporaryDirectory() as tmp:
+                  p=pathlib.Path(tmp)/name;p.write_bytes(data)
+                  probe=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type,codec_name:format=duration','-of','json',str(p)],capture_output=True,text=True,check=True,timeout=20)
+                  info=json.loads(probe.stdout)
+                  assert len(info['streams'])==1 and info['streams'][0]['codec_type']=='audio'
+                  codec=info['streams'][0]['codec_name'];duration=float(info['format']['duration'])
+                  assert codec in ('vorbis','opus') and math.isfinite(duration) and .001<=duration<=10
+                  # Decode entire short source to ensure that it is not a header-only recording.
+                  subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(p),'-f','null','-'],capture_output=True,check=True,timeout=20)
+              target=dest/name
+              if target.exists():assert target.read_bytes()==data,'Existing file conflict'
+              else:target.write_bytes(data)
+              results.append({'id':ident,'source':s['source'],'author':s['author'],'license':s['license'],'filename':name,'logicalPath':'/party-lab/audio/'+name,'sha256':hashlib.sha256(data).hexdigest(),'size':len(data),'duration':duration,'codec':codec,**meta})
+              print(ident,'validated',flush=True)
+          # Author-uploaded CC0 archive on OpenGameArt, not a guessed Kenney URL.
+          pageurl='https://opengameart.org/content/interface-sounds'
+          class Links(HTMLParser):
+              def __init__(self):super().__init__();self.hrefs=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a' and dict(attrs).get('href'):self.hrefs.append(dict(attrs)['href'])
+          try:
+              page=base.read(pageurl,base.HOSTS,4*1024*1024).decode('utf-8','replace')
+              plain=base.norm(re.sub(r'<[^>]+>',' ',page))
+              assert 'kenney' in plain and 'interface sounds' in plain and ('creativecommons.org/publicdomain/zero/1.0' in page or 'cc0' in plain),'Author or license unconfirmed'
+              parser=Links();parser.feed(page)
+              links=set(urllib.parse.urljoin(pageurl,html.unescape(x)) for x in parser.hrefs)
+              urls=[x for x in links if urllib.parse.urlparse(x).hostname in base.HOSTS and urllib.parse.unquote(urllib.parse.urlparse(x).path).rsplit('/',1)[-1].lower()=='kenney_interfacesounds.zip']
+              assert len(urls)==1,'Exact author-uploaded archive not found'
+              url=urls[0]
+              z=zipfile.ZipFile(io.BytesIO(base.read(url,base.HOSTS,10*1024*1024)))
+              assert len(z.infolist())<=300 and sum(i.file_size for i in z.infolist())<30*1024*1024
+              for ident in ('U04','U12','U16','U19','U23'):
+                  matches=[i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename).name==rows[ident]['name']]
+                  if len(matches)!=1:
+                      print(ident,'HELD exact filename missing or ambiguous',flush=True);continue
+                  try:
+                      store(ident,z.read(matches[0]),'.ogg',{'download':url,'archiveMember':matches[0].filename,'licenseEvidence':pageurl})
+                  except Exception as e:
+                      print(ident,'HELD',str(e),flush=True)
+          except Exception as e:
+              print('Kenney acquisition held:',str(e),flush=True)
+          receipt=pathlib.Path('cdn-tree/docs/city-audio-cdn-media-v4.json')
+          receipt.write_text(json.dumps({'version':1,'records':results,'playbackEnabled':False},ensure_ascii=False,indent=2)+'\n')
+          print('Interface batch:',len(results),'/ 5',flush=True)
+          assert results,'No interface recordings validated'
+          PY
+      - name: Push additive media only
+        working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/audio/ docs/city-audio-cdn-media-v4.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified exact Kenney interface clips"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+          fi
+          git rev-parse HEAD

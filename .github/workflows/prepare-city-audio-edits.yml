@@ -1,0 +1,49 @@
+name: Prepare City audio edit review
+on:
+  push:
+    branches: [city-audio-engine]
+    paths:
+      - '.github/workflows/prepare-city-audio-edits.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  edit:
+    if: github.ref == 'refs/heads/city-audio-engine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/prepare-city-audio-edits.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d4e157c0d9902604a1f149ff0b79527b1a5d7e9b
+          path: cdn-source
+          persist-credentials: false
+          sparse-checkout: |
+            docs/city-audio-cdn-media-v1.json
+            public/party-lab/audio/h02.mp3
+            public/party-lab/audio/h05.mp3
+            public/party-lab/audio/h15.mp3
+            public/party-lab/audio/h16.mp3
+            public/party-lab/audio/h17.mp3
+            public/party-lab/audio/h18.mp3
+            public/party-lab/audio/b04.mp3
+          sparse-checkout-cone-mode: false
+      - name: Check hosted audio editor
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Extract audition clips without publishing
+        run: python3 scripts/prepare-city-audio-edits.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-audio-edit-review
+          path: audio-edit-review/
+          retention-days: 3
+          if-no-files-found: error

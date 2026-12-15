@@ -1,0 +1,83 @@
+name: Publish second batch of approved City audio
+on:
+  push:
+    branches: [city-audio-engine]
+    paths:
+      - '.github/workflows/publish-city-audio-second.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/city-audio-engine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/city-audio-selection-v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: city-audio-stage-second
+          path: staged-audio
+          github-token: ${{ github.token }}
+          run-id: 49569807654
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - name: Validate additive approved media
+        shell: python
+        run: |
+          import json, pathlib, hashlib, shutil, re, urllib.parse
+          selection=json.loads(pathlib.Path('docs/city-audio-selection-v1.json').read_text())
+          stage=pathlib.Path('staged-audio')
+          report=json.loads((stage/'stage-report.json').read_text())
+          assert report['version']==1 and report['status']=='staging-only'
+          source={r['id']:r for r in selection['selected']}
+          expected={'B01','M06','M10','M14','M31'}
+          staged=[r for r in report['records'] if r['status']=='staged']
+          assert len(staged)==5 and {r['id'] for r in staged}==expected
+          dest=pathlib.Path('cdn-tree/public/party-lab/audio')
+          dest.mkdir(parents=True,exist_ok=True)
+          receipts=[]
+          for r in staged:
+              ident=r['id'];s=source[ident]
+              assert selection['decisions'][ident]=='approved' and s['kind']=='recording'
+              assert all(r[k]==s[k] for k in ('source','license','author'))
+              u=urllib.parse.urlparse(r['download'])
+              assert u.scheme=='https' and u.hostname in {'bigsoundbank.com','www.bigsoundbank.com','opengameart.org','www.opengameart.org'}
+              name=r['filename']
+              assert re.fullmatch(ident.lower()+r'\.(mp3|ogg|wav|m4a|webm)',name)
+              p=stage/name
+              assert p.is_file() and not p.is_symlink()
+              data=p.read_bytes()
+              assert len(data)==r['size'] and 0<len(data)<=25*1024*1024
+              assert hashlib.sha256(data).hexdigest()==r['sha256']
+              target=dest/name
+              if target.exists():
+                  assert target.read_bytes()==data,'Existing file conflict'
+              else:
+                  shutil.copyfile(p,target)
+              receipts.append({**r,'logicalPath':'/party-lab/audio/'+name})
+          receipt=pathlib.Path('cdn-tree/docs/city-audio-cdn-media-v2.json')
+          receipt.write_text(json.dumps({'version':1,'sourceRun':49569807654,'sourceCommit':'fd6b033417516e8fa098e446ca0cd9753b6b1acc','records':receipts,'playbackEnabled':False},ensure_ascii=False,indent=2)+'\n')
+          print('Validated',len(receipts),'new assets')
+      - name: Push media only
+        working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/party-lab/audio/ docs/city-audio-cdn-media-v2.json
+          git diff --cached --stat
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish five additional approved City audio recordings"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+          fi
+          git rev-parse HEAD
