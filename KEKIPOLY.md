@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Devir ve mini oyun podyumu · 15 Aralık 2026
+
+- [x] Astra'nın son kayıtlı açılış/performans paketi 3775d61d esas alındı. Önceki City ve oyun çalışmaları korunuyor.
+- [x] a26efab3: Bir, iki ve üç sıralı oyuncu için ekran oranına duyarlı podyum yerleşimi, portrede derinlikli düzen, kamera mesafesi hesabı, basamak işaretleri, sahne zemini, ek kenar ışığı ve 48 parçacıklı yeniden kullanılan konfeti grubu. Azaltılmış hareket tercihinde konfeti ve sıçrama kapalı. Sunucu, ödül, maç süresi ve City değişmedi.
+- [x] Kamera yerleşimi formülü için 7 ekran oranı × 3 oyuncu sayısı, 21 aritmetik sınır/çakışma kontrolü başarılı (tarayıcı testi değildir).
+- [ ] Yeni podyumun gerçek Three.js görüntüsü, fiziksel mobil cihaz, gerçek maç, oyuncu pozları ve GPU performansı doğrulanacak. Bu oturumda yerel repo klonlama ağ erişimi başarısız olduğundan Node/Chromium proje testleri çalıştırılmadı.
+- [ ] Kalan öncelik: doğal iç arazi ve kesintisiz bağlantılar; eşya/karakter koreografileri; sekiz salonun oyun fiziği ve etkileşimleri; ses/arayüz/tören kabulü; 2–8 oyunculu tam maç, Avatar30 bağımsız kabulü ve nihai birleşik doğrulama. Önceki üç 3.0 kontrol listesi geçerlidir.
+- [ ] Render yayını yapılmadı; nihai manuel deploy onayı verilmedi.
+
+
 ## KEKIPOLY 3.0 · Açılış ve mobil eşitleme · 15 Aralık 2026
 
 - [x] Sunucu her durum iletisine sıra numarası ekliyor. İstemci eski yanıtları eliyor ve açılış geçişi gecikirse güncel durumu tekrar istiyor. Oyun kilidini yalnızca sunucu açıyor.
