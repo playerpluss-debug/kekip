@@ -83,3 +83,16 @@ export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
 export function updateHallConnection(state,halls){
  for(const hall of halls)hall?.update(state);
 }
+
+// Construct scene geometry only when its hall is first previewed or entered.
+// Existing hall objects retain their normal state/reset and disposal lifecycle.
+export function lazyHall(kind,create){
+ let hall=null,disposed=false;
+ const ensure=()=>disposed?null:(hall??=create());
+ return {
+  update(state){if(disposed)return;if(state?.[kind])ensure()?.update(state);else hall?.update(state);},
+  preview(){return ensure()?.preview();},
+  render(renderer,t){return hall?.render(renderer,t)??false;},
+  dispose(){if(disposed)return;disposed=true;hall?.dispose();hall=null;}
+ };
+}
