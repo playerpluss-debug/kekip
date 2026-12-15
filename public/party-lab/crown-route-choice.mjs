@@ -51,7 +51,8 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    const p=routeBetweenStops(from,to,.82),a=routeBetweenStops(from,to,.78),b=routeBetweenStops(from,to,.86);
    l.arrow.position.set(p.x,(p.y??.34)+.13,p.z);l.arrow.rotation.set(-Math.PI/2,0,Math.PI+Math.atan2(b.x-a.x,b.z-a.z));l.arrow.scale.setScalar(.9);
    l.anchor.set(to.x,(to.y??.34)+1.15,to.z);l.label.textContent=i?'2 · Yan yol':'1 · Ana yol';
-   const end=path.at(-1),crown=path.some(n=>s.economy.crowns.includes(n));l.detail.textContent=(crown?'♛ Taç rotası · ':'')+'Durak '+end;
+   const end=path.at(-1),crown=path.some(n=>s.economy.crowns.includes(n)),player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
+   l.detail.textContent=['Durak '+end,crown?'♛ Taç':null,lane?'+'+lane.reward+' KA görev':null,traps?'⚠ '+traps+' tuzak':null].filter(Boolean).join(' · ');
   }
   target.set((from.x+first[0].x+first[1].x)/3,Math.max(from.y??.34,first[0].y??.34,first[1].y??.34), (from.z+first[0].z+first[1].z)/3);
   const dx=(first[0].x+first[1].x)/2-from.x,dz=(first[0].z+first[1].z)/2-from.z,len=Math.max(.01,Math.hypot(dx,dz));
