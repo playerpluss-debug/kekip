@@ -94,17 +94,33 @@ test('duel timeout credits a sole participant once and leaves both idle players 
  const ps=seats(),r=createRace(ps,10,low);ps[0].node=7;r.arrive(ps[0],[7]);r.settleDuel();
  assert.equal(r.snapshot().players[0].cash,50);r.arrive(ps[0],[7]);r.play(1,2);r.settleDuel();r.settleDuel();assert.equal(r.snapshot().players[1].cash,68)
 });
-test('all tied champions have an elevated podium position and no nameplate over the crown',async t=>{
- try{require.resolve('three')}catch{return t.skip('Optional Three.js QA dependency')}
- global.matchMedia=()=>({matches:true});
- const T=await import('three'),{raceStage}=await import('../public/party-lab/crown-stage.mjs'),{nodes}=await import('../public/party-lab/arena-world-layout.mjs');
- const scene=new T.Scene(),stage=raceStage(T,scene,nodes),race=createRace(seats(),10,low),pawns=[new T.Group(),new T.Group()];
- for(const p of pawns)p.userData.label=new T.Group();
- stage.state({phase:'finished',economy:race.snapshot(),standings:race.standings()});
- stage.update(100,{getPawn:i=>pawns[i]},new T.PerspectiveCamera(),{target:new T.Vector3()});
- assert.equal(pawns[0].position.y,pawns[1].position.y);assert.notEqual(pawns[0].position.x,pawns[1].position.x);
- assert.ok(pawns.every(p=>!p.userData.label.visible));stage.dispose()
-});
+async function inspectFinalPodium(t,count,width,height){
+ try{require.resolve('three')}catch{t.skip('Optional Three.js QA dependency');return;}
+ const T=await import('three'),{createFinalPodium}=await import('../public/party-lab/crown-podium.mjs');
+ const previous=global.document;global.document={getElementById:()=>null};t.after(()=>{global.document=previous});
+ const players=Array.from({length:count},(_,slot)=>({slot,id:String(slot),node:1})),race=createRace(players,10,low),standings=race.standings();
+ assert.equal(standings.filter(p=>p.rank===1).length,count);
+ const scene=new T.Scene(),pawns=players.map((_,i)=>{const p=new T.Group();p.position.set(i,0,-2);p.userData.label=new T.Group();p.userData.label.position.y=2.2;p.add(p.userData.label);scene.add(p);return p});
+ const old=pawns.map(p=>p.position.clone()),podium=createFinalPodium(T,true);let drawn=false;
+ const renderer={domElement:{getBoundingClientRect:()=>({width,height,left:0,top:0})},render(world,camera){
+  drawn=true;world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  const positions=pawns.map(p=>p.getWorldPosition(new T.Vector3()));
+  assert.equal(new Set(positions.map(p=>p.x+':'+p.z)).size,count);
+  for(const [i,p] of pawns.entries()){
+   assert.ok(positions[i].y>=1.3);assert.equal(p.userData.label.visible,false);
+   const crown=p.parent.getObjectByName('Final champion crown');assert.ok(crown?.visible);
+   for(const x of [-.7,.7])for(const y of [0,2.8]){
+    const v=positions[i].clone().add(new T.Vector3(x,y,0)).project(camera);
+    assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&Math.abs(v.z)<1,JSON.stringify(v));
+   }
+  }
+  assert.equal(world.getObjectByName('Final confetti').visible,false);
+ }};
+ try{assert.equal(podium.render(renderer,{getPawn:i=>pawns[i]},100,{id:'test',ranking:standings}),true);assert.ok(drawn);
+  for(const [i,p] of pawns.entries()){assert.equal(p.parent,scene);assert.ok(p.position.equals(old[i]));assert.equal(p.userData.label.visible,true);}
+ }finally{podium.dispose();}
+}
+test('all tied champions have an elevated podium position and no nameplate over the crown',async t=>{await inspectFinalPodium(t,2,1100,760)});
 test('A missing host cannot lock a rematch and old board seats survive until rematch',()=>{
  const {createArenaLobby}=require('../arena-world-lobby');
  let t=0,phase='playing',closed=0;
@@ -138,19 +154,7 @@ test('Rejoining during the grace period keeps the seat and cancels expiry',()=>{
  assert.equal(l.join(a,code).room.you,0);assert.equal(l.state('a').hostSlot,1)
 });
 
-test('Eight tied champions fit a portrait podium without animated confetti in reduced motion',async t=>{
- try{require.resolve('three')}catch{return t.skip('Optional Three.js QA dependency')}
- const old=global.matchMedia;global.matchMedia=()=>({matches:true});t.after(()=>{global.matchMedia=old});
- const T=await import('three'),{raceStage}=await import('../public/party-lab/crown-stage.mjs'),{nodes}=await import('../public/party-lab/arena-world-layout.mjs');
- const scene=new T.Scene(),stage=raceStage(T,scene,nodes),players=Array.from({length:8},(_,slot)=>({slot,id:String(slot),node:1}));
- const race=createRace(players,10,low),camera=new T.PerspectiveCamera(39,390/844,.1,400),pawns=players.map(()=>new T.Group());
- const standings=race.standings();assert.equal(standings.filter(p=>p.rank===1).length,8);
- stage.state({phase:'finished',economy:race.snapshot(),standings});stage.update(performance.now()+1000,{getPawn:i=>pawns[i]},camera,{target:new T.Vector3()});
- camera.updateMatrixWorld(true);
- for(const p of pawns){assert.equal(p.position.y,1.25);for(const x of [-.7,.7]){const v=p.position.clone().add(new T.Vector3(x,2,0)).project(camera);assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1,JSON.stringify(v))}}
- assert.equal(scene.children[0].children.filter(o=>o.isMesh&&o.material?.isMeshBasicMaterial&&o.scale.x===.11&&o.visible).length,0);
- stage.dispose();
-});
+test('Eight tied champions fit a portrait podium without animated confetti in reduced motion',async t=>{await inspectFinalPodium(t,8,390,844)});
 
 test('Disconnect cancels pending motion and jump or push without resetting physics or sequence',()=>{
  for(const [kind,create] of [['glass',require('../arena-world-glass').createGlassGame],['balance',require('../arena-world-balance').createBalanceGame],['ice',require('../arena-world-ice').createIceGame]]){
