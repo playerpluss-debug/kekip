@@ -218,3 +218,9 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 }
 @media(max-height:500px) and (min-width:651px){.kp-hud-roster{top:65px;grid-template-columns:repeat(2,112px);width:auto;gap:2px}.kp-hud-seat-number{width:19px;height:19px}.kp-hud-seat strong{max-width:77px}.kp-hud-goals{top:70px}.kp-hud-action{bottom:86px}.kp-hud-mode #economy-panel.race:not([hidden]){top:60px;max-height:60dvh}}
 @media(prefers-reduced-motion:reduce){.kp-hud-slot[data-selected=true]{transform:none}}
+
+.kp-hud-round{grid-column:1/-1;color:#f9d89e;font-size:10px;letter-spacing:.12em;font-weight:900;text-shadow:0 2px 4px #17101f}
+.kp-live-hud[data-shopping=true]{visibility:hidden}
+.kp-hud-mode:has(.crown-shop:not([hidden])) #economy-panel{visibility:hidden}
+.kp-hud-mode .crown-shop:not([hidden]){z-index:20}
+.kp-hud-mode.kp-clock-visible .crown-shop:not([hidden]){top:calc(50% + 42px);max-height:min(710px,calc(100dvh - 100px))}
