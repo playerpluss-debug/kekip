@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=2';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';
@@ -24,13 +24,13 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  for(const x of [-7.15,7.15])B('#9f8566',x,.13,.8,.045,.025,7.4);
  for(const z of [3.8,5.1])B('#a58967',0,.13,z,14.3,.025,.045);
  B('#c2a378',0,4.5,-5.88,10,.2,.4);B('#2b203a',0,3.6,-5.87,10,1.6,.25);
- const canvas=document.createElement('canvas');canvas.width=900;canvas.height=144;const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const signGeo=new T.PlaneGeometry(9.7,1.55),signMat=new T.MeshBasicMaterial({map:tex,toneMapped:false});const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,3.6,-5.71);scene.add(sign);
+ const canvas=document.createElement('canvas');const ctx=sharpCanvas(canvas,900,144),tex=sharpTexture(T,canvas);tex.colorSpace=T.SRGBColorSpace;const signGeo=new T.PlaneGeometry(9.7,1.55),signMat=new T.MeshBasicMaterial({map:tex,toneMapped:false});const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,3.6,-5.71);scene.add(sign);
  // The five caps have identical geometry and material before selection.
  for(let i=0;i<5;i++){const x=(i-2)*2.6,z=-2.6,g=new T.Group();g.position.set(x,.08,z);scene.add(g);
   mesh(g,cyl,'#30203e',0,.12,0,.77,.24,.77);mesh(g,cyl,'#79618d',0,.67,0,.52,.94,.52);mesh(g,cyl,'#b89b76',0,1.16,0,.65,.15,.65);
   const cap=mesh(g,cyl,'#d9c5ea',0,1.33,0,.48,.20,.48,.17);
   const halo=mesh(g,ring,'#e1bb77',0,.07,0,.91,.91,.91,.4);halo.rotation.x=-Math.PI/2;halo.visible=false;
-  const c=document.createElement('canvas');c.width=128;c.height=96;const cx=c.getContext('2d');cx.fillStyle='#372845';cx.fillRect(0,0,128,96);cx.fillStyle='#f5e4c8';cx.font='bold 62px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(i+1),64,48);const labelTex=new T.CanvasTexture(c);labelTex.colorSpace=T.SRGBColorSpace;const labelGeo=new T.PlaneGeometry(.47,.35),labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.72,.527);g.add(label);buttons.push({g,cap,halo,labelTex,labelGeo,labelMat});}
+  const c=document.createElement('canvas');const cx=sharpCanvas(c,128,96);cx.fillStyle='#372845';cx.fillRect(0,0,128,96);cx.fillStyle='#f5e4c8';cx.font='bold 62px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(i+1),64,48);const labelTex=sharpTexture(T,c);labelTex.colorSpace=T.SRGBColorSpace;const labelGeo=new T.PlaneGeometry(.47,.35),labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.72,.527);g.add(label);buttons.push({g,cap,halo,labelTex,labelGeo,labelMat});}
  B('#402e53',0,.07,6.45,12.2,.14,2.9);B('#a78b66',0,.16,5.05,12.2,.035,.07);
  for(let i=0;i<8;i++){const x=(i%4-1.5)*2.9,z=i<4?5.8:7.1;mesh(scene,cyl,'#3d2b50',x,.10,z,.73,.19,.73);mesh(scene,cyl,ownerColors[i],x,.21,z,.68,.05,.68);}
  for(const x of [-8.1,8.1]){B('#473457',x,.08,2.8,1.35,.16,5.8);B('#7f6691',x,.20,2.8,1.30,.08,5.6);B('#b89b76',x+(x<0?-.65:.65),.65,2.8,.09,.9,5.6);}

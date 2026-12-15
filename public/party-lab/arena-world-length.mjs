@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
@@ -19,7 +19,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  box(scene,'#b89a75',0,7.22,-6.0,11.2,.10,.18);
  box(scene,'#3c2855',0,3.6,-6.5,19,7.2,.6);box(scene,'#d8b786',0,3.75,-6.05,11.2,6.6,.3);box(scene,'#21182d',0,3.75,-5.85,10.8,6.2,.18);
  const screenGeo=new T.PlaneGeometry(10,5.6),screenMat=new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.75,-5.72);scene.add(screen);
- const canvas=document.createElement('canvas');canvas.width=600;canvas.height=336;const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;screenMat.map=tex;
+ const canvas=document.createElement('canvas');const ctx=sharpCanvas(canvas,600,336),tex=sharpTexture(T,canvas);tex.colorSpace=T.SRGBColorSpace;screenMat.map=tex;
  let serial=0,lastScreen='';
  function paint(text,image,phase,r){
  const k=[r?.id,text,image,phase].join(':');if(k===lastScreen)return;lastScreen=k;const ticket=++serial;

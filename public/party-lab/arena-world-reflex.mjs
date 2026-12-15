@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=1';
@@ -25,9 +25,9 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  for(const y of [0.88,5.52])B(scene,'#e0b984',0,y,-6.3,11,.13,.16);
  for(const x of [-5.48,5.48])B(scene,'#b99cdd',x,3.2,-6.3,.15,4.65,.16);
  B(scene,'#21182f',0,6.1,-6.42,9.6,.58,.45);
- const boardCanvas=document.createElement('canvas');boardCanvas.width=1024;boardCanvas.height=96;const ctx=boardCanvas.getContext('2d');
+ const boardCanvas=document.createElement('canvas');const ctx=sharpCanvas(boardCanvas,1024,96);
  ctx.fillStyle='#21182f';ctx.fillRect(0,0,1024,96);ctx.fillStyle='#e7ccff';ctx.font='bold 52px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('K E K I P   •   R E F L E K S',512,48);
- const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;const signGeo=new T.PlaneGeometry(9.2,.86),signMat=new T.MeshBasicMaterial({map:boardTex,toneMapped:false});const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,6.1,-6.15);scene.add(sign);
+ const boardTex=sharpTexture(T,boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;const signGeo=new T.PlaneGeometry(9.2,.86),signMat=new T.MeshBasicMaterial({map:boardTex,toneMapped:false});const sign=new T.Mesh(signGeo,signMat);sign.position.set(0,6.1,-6.15);scene.add(sign);
  for(const x of [-7.8,7.8]){B(scene,'#735092',x,3,-6.5,.7,6,1);B(scene,'#d9aaed',x,3,-5.95,.14,5.6,.09,.65);}
  for(const x of [-9,9]){B(scene,'#563b70',x,1.2,0,.45,2.4,14);for(let z=-5;z<=5;z+=2.5)B(scene,'#c7a0eb',x,1.4,z,.13,.17,1.5,.55);}
  const style=createHallStyle(T,scene,{kind:'reflex'});
@@ -35,7 +35,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   mesh(group,cylinder,'#21172d',0,.13,0,1.53,.25,1.53);mesh(group,cylinder,ownerColors[slot],0,.25,0,1.47,.10,1.47,.25);mesh(group,cylinder,'#544363',0,.315,0,1.31,.07,1.31);
   style.console(group,ownerColors[slot]);
   mesh(group,cylinder,'#35203e',0,1.24,-.66,.38,.15,.38);const cap=mesh(group,cylinder,ownerColors[slot],0,1.4,-.66,.32,.18,.32,.35);
-  const labelCanvas=document.createElement('canvas');labelCanvas.width=128;labelCanvas.height=64;const c=labelCanvas.getContext('2d');c.fillStyle='#21182f';c.fillRect(0,0,128,64);c.fillStyle='#ffffff';c.font='bold 42px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(slot+1).padStart(2,'0'),64,32);const labelTex=new T.CanvasTexture(labelCanvas);labelTex.colorSpace=T.SRGBColorSpace;const labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const labelGeo=new T.PlaneGeometry(.6,.3);const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.49,-.405);group.add(label);stations.set(slot,{group,cap,labelTex,labelMat,labelGeo});}
+  const labelCanvas=document.createElement('canvas');const c=sharpCanvas(labelCanvas,128,64);c.fillStyle='#21182f';c.fillRect(0,0,128,64);c.fillStyle='#ffffff';c.font='bold 42px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(String(slot+1).padStart(2,'0'),64,32);const labelTex=sharpTexture(T,labelCanvas);labelTex.colorSpace=T.SRGBColorSpace;const labelMat=new T.MeshBasicMaterial({map:labelTex,toneMapped:false});const labelGeo=new T.PlaneGeometry(.6,.3);const label=new T.Mesh(labelGeo,labelMat);label.position.set(0,.49,-.405);group.add(label);stations.set(slot,{group,cap,labelTex,labelMat,labelGeo});}
  const fitting=createHallAvatarFitting(T);
  const hallCamera=createHallCamera(T,{desktop:camera,host,kind:'reflex',stations:new Map([...stations].map(([slot,s])=>[slot,s.group])),screenBounds:[[-5.6,.8,-6.37],[5.6,.8,-6.37],[-5.6,6.55,-6.37],[5.6,6.55,-6.37]]});
  let state=null,enabled=false,busy=false,lastKey='',roundId=null;const presses=new Map(),previous=new Map(),target=new T.Vector3();

@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
@@ -29,7 +29,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  for(let i=0;i<4;i++){const a=i*Math.PI/2;const g=mesh(scene,gem,'#d6ba87',Math.sin(a)*2.7,3.85+Math.cos(a)*2.7,-5.27,.13,.19,.07);g.rotation.z=-a;}
  // Static ornament: no hands and no ticking during active play.
  for(let i=0;i<12;i++){if(i%3===0)continue;const a=i*Math.PI/6;const m=B(scene,'#c8ab78',Math.sin(a)*2.7,3.85+Math.cos(a)*2.7,-5.35,.085,.21,.06);m.rotation.z=-a}
- const canvas=document.createElement('canvas');canvas.width=640;canvas.height=320;const ctx=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+ const canvas=document.createElement('canvas');const ctx=sharpCanvas(canvas,640,320),tex=sharpTexture(T,canvas);tex.colorSpace=T.SRGBColorSpace;
  const screenGeo=new T.PlaneGeometry(5.1,2.55),screenMat=new T.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.85,-5.28);scene.add(screen);
  const style=createHallStyle(T,scene,{kind:'color'});
  for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2d203d',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);mesh(g,cyl,'#ceb080',0,1.26,-.66,.34,.12,.34);mesh(g,cyl,ownerColors[slot],0,1.37,-.66,.29,.16,.29);stations.set(slot,g)}

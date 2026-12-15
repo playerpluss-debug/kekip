@@ -5,6 +5,14 @@ export const palettes={
  luck:['#391738','#fc789b','#ffdf7b'],glass:['#091637','#70deff','#ba95ff'],
  balance:['#261f45','#f5ac65','#fbdaba'],ice:['#102946','#8effdb','#d1eeff']
 };
+// Draw at logical coordinates into a denser backing store; gameplay dimensions stay unchanged.
+export function sharpCanvas(canvas,w,h){
+ const factor=Math.min(2,2048/Math.max(w,h));canvas.width=Math.round(w*factor);canvas.height=Math.round(h*factor);
+ const ctx=canvas.getContext('2d');ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);return ctx;
+}
+export function sharpTexture(T,canvas){
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.anisotropy=4;return tex;
+}
 function batch(T,scene,geometry,rows,glow=false){
  const material=glow?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.59,metalness:.22});
  const mesh=new T.InstancedMesh(geometry,material,rows.length),o=new T.Object3D();
@@ -96,13 +104,60 @@ export function decorate(T,scene,kind){
   for(let i=0;i<17;i++){const x=(i-8)*1.3;box('#543459',x,1.2,-9,.77,4,.8);gem(gold,x,3.7,-9,.22,.42,.22)}
   for(const x of [-9,9])rings.push([c,x,3,-6,2.3,2.3,2.3]);
  }
+ // Architectural depth outside the playable footprint. Instanced repeated geometry,
+ // no collisions, no new lights per prop and no changes to cameras or game rules.
+ const structures=[],columns=[],arches=[],trim=[],crystals=[];
+ const dark=kind==='ice'?'#344e65':kind==='glass'?'#252d54':kind==='luck'?'#54304e':'#362b4b';
+ const stone=kind==='ice'?'#64869d':kind==='glass'?'#53628b':kind==='luck'?'#825473':'#66577d';
+ const pillar=(x,y,z,w,h,d)=>{columns.push([stone,x,y,z,w,h,d]);structures.push([dark,x,y-h/2+.14,z,w*2.6,.28,d*2.6]);structures.push([stone,x,y+h/2,z,w*2.25,.19,d*2.25]);trim.push([c,x,y+h/2+.13,z,w*1.9,.055,d*1.9])};
+ const arch=(x,y,z,r,ry=0)=>{arches.push([stone,x,y,z,r,r,r,0,ry]);trim.push([gold,x,y+r+.03,z,.32,.12,.25,0,ry])};
+ if(kind==='glass'){
+  for(const side of [-1,1])for(let i=0;i<7;i++){
+   const z=3-i*4.4,x=side*7.5;
+   pillar(x,-2.5,z,.34,7,.34);structures.push([dark,x,-5.7,z,2.2,.48,2.9]);
+   structures.push([stone,x,-.25,z,.9,.36,.9]);crystals.push([c,x,.5,z,.38,1.1,.38,.10,i*.8]);
+   if(i%2===0){structures.push([dark,x,-3.2,z-1.8,.52,.36,3.6]);trim.push([c,x,-3.0,z-1.8,.10,.04,3.4])}
+  }
+  for(let i=0;i<5;i++){const z=1-i*5.6;structures.push([dark,0,-7.1,z,14,.44,2.1]);structures.push([stone,0,-6.85,z,12.4,.12,1.55]);}
+ }else if(kind==='ice'||kind==='balance'){
+  for(let i=0;i<20;i++){
+   const a=i*Math.PI/10,r=kind==='ice'?16:13.5,x=Math.sin(a)*r,z=Math.cos(a)*r,y=kind==='ice'?-3.3:-5.3;
+   structures.push([dark,x,y-.75,z,2.5,.55,2.1,0,a]);pillar(x,y+.25,z,.27,2.1+(i%3)*.35,.27);
+   if(kind==='ice'){crystals.push([i%3?c:'#e1f6ff',x,y+2.0,z,.52,1.65,.51,.12,a]);crystals.push([stone,x+.55,y+.48,z,.46,.8,.4,.28,a]);}
+   else{arches.push([stone,x,y+1.2,z,.83,.83,.83,0,a]);trim.push([gold,x,y+2.15,z,.24,.10,.24]);}
+   const mid=a+Math.PI/20;structures.push([stone,Math.sin(mid)*r,y-.48,Math.cos(mid)*r,.16,.20,3.7,0,mid+Math.PI/2]);
+  }
+  const r=kind==='ice'?17:14.5;arches.push([dark,0,-5.8,0,r,r,r,Math.PI/2]);
+ }else{
+  // Recessed back-wall arcades with pilasters and side wings, clear of screen and avatars.
+  const z=kind==='luck'?-9.7:-10.9;
+  for(const side of [-1,1]){
+   for(let i=0;i<4;i++){
+    const x=side*(7.2+i*2.15);
+    structures.push([dark,x,1.8,z,2.04,5.5,.48]);structures.push([stone,x,1.05,z+.28,1.65,1.48,.12]);
+    pillar(x-1.03,2.0,z+.53,.13,5.9,.15);arch(x,3.5,z+.56,.84);
+    structures.push([dark,x,3.5,z+.31,1.32,1.72,.16]);trim.push([c,x,3.1,z+.48,.65,.065,.065]);trim.push([gold,x,3.95,z+.48,.14,.65,.07]);
+    structures.push([stone,x,4.78,z+.45,1.8,.19,.45]);
+   }
+   for(let i=0;i<5;i++){const zz=-7.7+i*2.65,x=side*11.8;pillar(x,1.35,zz,.23,3.25,.23);structures.push([dark,x,2.7,zz,.45,.25,2.45]);trim.push([c,x,2.85,zz,.12,.055,2.14]);}
+  }
+  structures.push([dark,0,5.65,z,29,.36,.72]);trim.push([gold,0,5.91,z+.38,28.9,.065,.09]);
+  if(kind==='reflex'||kind==='color'){for(let i=0;i<12;i++){const x=(i-5.5)*2.1;structures.push([stone,x,6.15,z,.82,.66,.5]);trim.push([kind==='color'?['#76d4cb','#dd96c8','#83baf7'][i%3]:c,x,6.43,z+.31,.62,.08,.08]);}}
+  if(kind==='length'||kind==='timing'){for(const x of [-12.5,12.5]){arch(x,5.3,z+.58,1.7);crystals.push([gold,x,5.3,z+.62,.18,1.1,.18]);}}
+  if(kind==='luck'){for(const x of [-12,12]){pillar(x,2.4,z+2,.47,5.1,.47);crystals.push([gold,x,5.6,z+2,.46,.72,.46]);}}
+ }
+ if(structures.length)batch(T,scene,new T.BoxGeometry(),structures);
+ if(columns.length)batch(T,scene,new T.CylinderGeometry(1,1,1,12),columns);
+ if(arches.length)batch(T,scene,new T.TorusGeometry(1,.065,8,40),arches);
+ if(trim.length)batch(T,scene,new T.BoxGeometry(),trim,true);
+ if(crystals.length)batch(T,scene,new T.OctahedronGeometry(),crystals);
  // Separate silhouettes and motion rhythms for each hall.
  const tempo={reflex:2.6,color:1.1,length:.75,timing:Math.PI,luck:1.9,glass:.65,balance:1.35,ice:1.65}[kind];
  const systems=[];
  if(rows.length)systems.push(batch(T,scene,new T.BoxGeometry(),rows));
  if(marks.length)systems.push(batch(T,scene,new T.OctahedronGeometry(),marks,true));
  if(rings.length)systems.push(batch(T,scene,new T.TorusGeometry(1,.019,6,64),rings,true));
- const particles=sparks(T,scene,48,gold);let last=-Infinity;
+ const particles=sparks(T,scene,kind==='glass'?20:28,kind==='ice'?'#d1eeff':c);let last=-Infinity;
  return function animate(ms){
   if(ms-last<50||(still&&last>=0))return;last=ms;
   const t=ms*.001;light.intensity=35+5*Math.sin(t*tempo);

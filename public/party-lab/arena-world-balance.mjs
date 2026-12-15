@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=mix7';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';

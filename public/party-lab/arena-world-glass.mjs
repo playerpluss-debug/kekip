@@ -1,4 +1,4 @@
-import {decorate} from './kekipoly-stage.mjs?v=race1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=1';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=mix7';
@@ -30,7 +30,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   const shine=B(frame,'#d1eeff',-.35,.009,0,.06,.008,1.39,{emissive:'#b2d5eb',emissiveIntensity:.3,transparent:true,opacity:.55,depthWrite:false});shine.rotation.y=-.46;
   tiles.set(row*COLS+col,{frame,glass,shine});
  }
- function sign(text,x,y,z,w=4.7){const c=document.createElement('canvas');c.width=512;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#38264b';ctx.fillRect(0,0,512,100);ctx.strokeStyle='#c6a77c';ctx.lineWidth=5;ctx.strokeRect(5,5,502,90);ctx.fillStyle='#f5e0b9';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 40px system-ui';ctx.fillText(text,256,50);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const geo=new T.PlaneGeometry(w,w*100/512),m=new T.MeshBasicMaterial({map,toneMapped:false});const o=new T.Mesh(geo,m);o.position.set(x,y,z);scene.add(o);labels.push({map,geo,m});}
+ function sign(text,x,y,z,w=4.7){const c=document.createElement('canvas');const ctx=sharpCanvas(c,512,100);ctx.fillStyle='#38264b';ctx.fillRect(0,0,512,100);ctx.strokeStyle='#c6a77c';ctx.lineWidth=5;ctx.strokeRect(5,5,502,90);ctx.fillStyle='#f5e0b9';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 40px system-ui';ctx.fillText(text,256,50);const map=sharpTexture(T,c);map.colorSpace=T.SRGBColorSpace;const geo=new T.PlaneGeometry(w,w*100/512),m=new T.MeshBasicMaterial({map,toneMapped:false});const o=new T.Mesh(geo,m);o.position.set(x,y,z);scene.add(o);labels.push({map,geo,m});}
  for(const [z,text] of [[3.95,'BAŞLANGIÇ'],[END-3.4,'BİTİŞ']]){for(const x of [-3.65,3.65]){B(scene,'#665078',x,1.35,z,.36,2.7,.36);B(scene,'#c3a276',x,2.76,z,.55,.15,.55);}B(scene,'#bda079',0,2.8,z,7.5,.2,.35);sign(text,0,2.35,z+.2);}
  // Side milestones and suspended arches outside the legal movement area.
  for(let row=0;row<ROWS;row++){const z=-(row+1)*DZ;

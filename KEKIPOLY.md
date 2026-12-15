@@ -16,6 +16,8 @@
 
 **38. paket / Aşama 5:** 37. paket birim ve tam maç testleri geçti; tarayıcı kabulü henüz tamamlanmamıştı. Cam Geçit'in görünen 1,96 birimlik çerçevesinde ayak temasına 0,18 iniş ve 0,075 destek toleransı verildi. Başarılı kenar inişi gerçek çerçeve içine yerleşir; yanlış cam, geniş boşluk ve sıra atlama kuralları korunur. Yerden yürüyüş/koşu hızı değişmedi; havadaki kontrollü hareket ve sıçrama süresi artırıldı, iki uç sütun arasındaki çapraz yol koşmadan da ulaşılabilir oldu. 32 çapraz iniş, bitiş, kenar ve boşluk senaryosu sunucu simülasyonunda kontrol edildi; gerçek tarayıcı ve dokunmatik kontrol kabulü bekliyor. Render deploy yok.
 
+**39. paket / Aşama 6:** [38. paket Cam Geçit klavye/dokunmatik ve sunucu testleri](https://github.com/playerpluss-debug/kekip/actions/runs/49426370704) başarılı. Beş salondaki 3D yazı dokuları, mantıksal boyutlar ve soru görselleri değiştirilmeden iki kat yoğunlukla çiziliyor; mipmap ve anizotropik örnekleme eklendi. Sekiz salonun DOM yazı stili ortak netleştirme aldı. Her salona oyun alanı dışında ayrı mimari arka plan, sütun, kemer, kaplama ve bölgeye özgü dekor eklendi; donanım instancing kullanıldı, oynanış fiziği ve kamera değişmedi. Mobil tahta çözünürlüğü ve performans seçeneği korundu. Yeni sahnelerin görsel doğrulaması bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.
