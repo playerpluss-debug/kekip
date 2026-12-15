@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 18 — Toplu doğrulama, ilk tur · 15 Aralık 2026
+
+- [x] Astra 6.3 son kaydı `3775d61` ile performans paketi `2a1a28b` karşılaştırıldı: 105 commit, 35 değişen dosya; City üretim dosyası yok. Zarın durak değişkeni ve taç işaretçisi gerçek kaynakta mevcut.
+- [x] GitHub'ın herkese açık depo için standart ücretsiz çalıştırıcısında, yalnızca kendi YAML dosyası değiştiğinde veya manuel tetiklenince çalışan, deploy yapmayan `KEKIPOLY verification` iş akışı eklendi. İlk [koşu](https://github.com/playerpluss-debug/kekip/actions/runs/49531309002): sözdizimi ve bağımlılık kurulumu başarılı, 850 test: 834 geçti, 5 hata, 11 atlama. Ses test taklidi eksikleri ve test-only Three.js eksikliği saptandı.
+- [x] Ses test taklitleri yeni ana kazanç, erişilebilirlik, sessiz ve bağlantı duraklatma kontrollerine uyumlu hale getirildi. Üretim bağımlılıklarını değiştirmeden CI'ya tarayıcıyla aynı sabit Three.js sürümü eklendi. [İkinci koşu](https://github.com/playerpluss-debug/kekip/actions/runs/49531554073): 858 test, 856 geçti, 2 hata, sıfır atlama. Yeni ekonomi, relief, ses, performans ve avatar optimizasyon testleri geçti. İki hata eski harita-içi final sahnesi beklentisine ait.
+- [x] Refleks'te eski deneme onaylarının yeni denemeyi açması engellendi. Finalde kazanan isim plakası yalnızca çizim süresince saklanır ve geri yüklenir; final testleri yeni gerçek Three.js podyumunda taç görünürlüğü, 2/8 eşit kazanan, kamera, azaltılmış hareket, karakter üst öğesi ve konum geri yükleme üzerinden çalışacak şekilde güncellendi. Tarayıcı final fixture'ı sonuç paneli alanını da kontrol eder; mobil otomatik çözünürlük kabulü 0.75–1 aralığıdır.
+- [ ] [Üçüncü koşu](https://github.com/playerpluss-debug/kekip/actions/runs/49531876199) `f863b6f`: tüm Node testleri ve ayrı Chromium masaüstü/mobil sekiz salon, final fixture, iki istemci lobi/zar/sohbet/yeniden bağlantı ve ilk mini oyun. Bu kayıtta sonuç henüz alınmadı. Tamamlanmış veya yeşil ilan edilmez.
+- [ ] Gerçek fiziksel cihaz, normal oyun sürelerinde tüm mini oyunların oynanması, 2–8 kişilik tam maç, görüntü ve ses kullanıcı kabulü, önceki harita/karakter/eşya açık maddeleri. Render deploy yok; 19. aşamaya onay verilmedi.
+
+
 ## KEKIPOLY 3.0 · Aşama 17 — Performans optimizasyonu · 15 Aralık 2026
 
 - [x] Otomatik grafik modunda sürekli yavaş karelerde çözünürlük 0.125 adımla düşürülür, yeterince uzun süre hızlı karelerde tekrar artırılır. Alt sınır 0.75 (cihaz üst sınırı daha düşükse o değer); manuel yüksek/tasarruf tercihleri değişmedi. Gölge uyarlaması korunuyor.
