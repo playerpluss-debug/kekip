@@ -17,7 +17,7 @@ import {createColorHall} from './arena-world-color.mjs?v=51';
 import {createReflexHall} from './arena-world-reflex.mjs?v=59';
 import {crownUI,colors,zone,zones,marks} from './crown-ui.mjs?v=62';
 import {raceStage} from './crown-stage.mjs?v=57';
-import {createCrownWorld} from './crown-world.mjs?v=64';
+import {createCrownWorld} from './crown-world.mjs?v=65';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=30';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
