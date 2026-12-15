@@ -12,6 +12,8 @@
 
 **36. paket / Aşama 3:** 35. paket canlı tarayıcı ve sekiz salon kontrolleri başarılı; yeni mahallelerin gerçek masaüstü/mobil görüntüsü incelendi. 36. pakette sunucu her hareket sonunda durak türünü, durak numarasını, portal hedefini, gerçek KA farkını, kazanılan eşyayı, düelloyu ve taç teklifini tek bir olay olarak bildirir. Sekiz durak için modern, 4,2 saniyelik, ekranı ve tıklamaları engellemeyen bilgi kartı eklendi; aynı snapshot tekrar animasyon başlatmaz. Mobil/masaüstü düzeni ve azaltılmış hareket tercihi desteklenir. Yeni kartın tarayıcı kabulü bekliyor. Render deploy yok.
 
+**37. paket / Aşama 4:** [36. paket tarayıcı ve salon doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49424367394) başarılı. Aktif oyuncu dükkâna geldiğinde on avantaj kartının resimli kataloğu otomatik açılır; kartın adı, nadirliği, avantajı, bedeli ve satın alınabilirliği görünür. Bakiye ve envanter sayısı ile sunucu süresi gösterilir; tek satın alma kuralı, varsa taç alımı ve sırayı bitirme korunur. Okuma için satın alma hakkı olan dükkân duraklarının süre sınırı 35 saniyeye çıkarıldı (diğer durak süreleri değişmedi). Yeni ekranın doğrulaması bekliyor. Render deploy yok.
+
 ## Nihai ürün yol haritası · 15 Aralık 2026
 
 Teknik referans: [22. paket, 10/10 iş ve 43/43 birim/ağ testi](https://github.com/playerpluss-debug/kekip/actions/runs/49398478332). Bu referans görsel kabul veya gerçek cihaz testi değildir. Eski 13 aşama korunur; aşağıdaki sıra kalan ürün işlerini birleştirir. Yalnızca kabul ölçütü doğrulanınca tamamlandı işaretlenir.

@@ -36,7 +36,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function resetOffline(){
   if(race?.dueling()){offlineDeadline=phaseLimit=now()+7500;return}
   if(race){
-   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?30000:race.needsChoice(current())?20000:3200):null;
+   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?30000:race.needsChoice(current())?(race.snapshot().offer?.shop?35000:20000):3200):null;
    offlineDeadline=phaseLimit===null||current().online?phaseLimit:Math.min(phaseLimit,now()+4500);return
   }
  offlineDeadline=offlineTurnMs!==null&&!current().online&&['await-roll','property-action'].includes(phase)?now()+offlineTurnMs:null;}

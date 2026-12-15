@@ -68,3 +68,15 @@ test('landing notice explains all eight tiles without replaying on duplicate sna
  const first=host.children[1];card.update(state,2000);assert.equal(host.children[1],first);card.frame(4300);assert.equal(host.hidden,true);card.update(state,5000);assert.equal(host.hidden,true);
  state.turn++;state.economy.arrival={serial:4,slot:1,node:2,tile:'gain',to:2,cashDelta:14};card.update(state,5100);assert.equal(host.hidden,false);assert.match(host.children[1].children[3].textContent,/\+14 KA/);state.phase='minigame-pending';card.update(state,5200);assert.equal(host.hidden,true);
 });
+
+
+test('active shop exposes ten cards with prices, real disabled states and one purchase action',t=>{
+ const {state,host,actions}=setup(t),shopHost=element('section');document.createElementNS=(ns,tag)=>({...element(tag),namespaceURI:ns});
+ const ui=crownUI({host,shopHost,nodes:[],focus(){},send:(...a)=>actions.push(a)});
+ state.phase='property-action';state.economy.offer={shop:true,buy:null};state.economy.serial=1;state.economy.players[0].cash=15;state.economy.players[0].items=[];state.offlineDeadline=36000;
+ state.economy.catalog=Array.from({length:10},(_,id)=>({id,name:'Kart '+id,price:10+id,rarity:'Yaygın',info:'Avantaj '+id}));
+ ui.update(state);assert.equal(shopHost.hidden,false);const grid=shopHost.children[2];assert.equal(grid.children.length,10);assert.equal(grid.children[0].disabled,false);assert.equal(grid.children[9].disabled,true);assert.equal(grid.children[0].children[4].textContent,'10 KA');
+ ui.update({...state,received:200});assert.equal(shopHost.children[2],grid);grid.children[0].onclick();grid.children[1].onclick();assert.deepEqual(actions[0].slice(0,2),['shop',{item:0}]);assert.equal(actions.length,1);
+ state.economy.offer.shop=false;ui.update(state);assert.equal(shopHost.hidden,true);
+ state.economy.offer.shop=true;state.activeSlot=1;ui.update(state);assert.equal(shopHost.hidden,true);
+});

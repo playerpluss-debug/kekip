@@ -21,17 +21,18 @@ function decorateItem(button,item){
  svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art');
  path.setAttribute('d',itemArt[item.id]);svg.append(path);button.prepend(svg);
 }
-export function crownUI({host,send,nodes,focus}){
+export function crownUI({host,shopHost,send,nodes,focus}){
  const compact=()=>matchMedia('(max-width:650px), (max-aspect-ratio:17/20)').matches;
- let prev='',collapsed=compact(),last,deadline,clock,busy=false;
+ let prev='',collapsed=compact(),last,deadline,clock,busy=false,shopClock=null,shopGrid=null,shopKey=null;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
  let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
+ function hideShop(){if(shopHost){shopHost.hidden=true;shopHost.replaceChildren()}shopKey=null;shopGrid=shopClock=null}
  function update(s){
   forkPanel=null;rolling=null;clock=null;
   const e=s.economy;
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending';
-  if(host.hidden)return;
+  if(host.hidden){hideShop();return;}
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
   if(choiceTurn!==s.turn){choiceTurn=s.turn;selectedTargets.clear();}
@@ -54,6 +55,33 @@ export function crownUI({host,send,nodes,focus}){
    if(busy)return;busy=true;send(action,extra,r=>{busy=false;if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.')})
   }
   const final=s.phase==='finished';
+  const shopping=!!shopHost&&mine&&s.phase==='property-action'&&!!e.offer?.shop&&!e.duel;
+  if(!shopping)hideShop();
+  if(shopping){
+   const next=[s.id,s.turn,p.cash,p.items.length,e.offer.buy,e.serial].join(':');
+   if(shopKey!==next||shopHost.hidden){
+    const scroll=shopGrid?.scrollTop||0;shopKey=next;shopHost.replaceChildren();
+    const head=el('div','',shopHost);head.className='crown-shop-head';
+    const title=el('div','',head);el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
+    const meta=el('div','',head);meta.className='crown-shop-meta';el('strong',p.cash+' KA',meta);el('small',p.items.length+'/3 eşya',meta);shopClock=el('small','',meta);
+    el('p','Bir kart seç, yarışta avantaj kazan. Bu durakta en fazla bir eşya alınabilir.',shopHost).className='crown-shop-intro';
+    shopGrid=el('div','',shopHost);shopGrid.className='crown-shop-grid';
+    for(const i of e.catalog){
+     const full=p.items.length>=3,poor=p.cash<i.price,card=button('',()=>act('shop',{item:i.id}),full||poor,shopGrid);
+     card.className='crown-shop-card';card.dataset.rarity=i.rarity;card.setAttribute('aria-label',i.name+' · '+i.info+' · '+i.price+' KA');
+     const badge=el('small',i.rarity,card);badge.className='crown-shop-rarity';
+     const art=el('div','',card);art.className='crown-shop-art';decorateItem(art,i);
+     el('strong',i.name,card);el('span',i.info,card).className='crown-shop-info';
+     const price=el('span',i.price+' KA',card);price.className='crown-shop-price';
+     el('small',full?'Envanter dolu':poor?'Bakiye yetersiz':'Satın al',card).className='crown-shop-state';
+    }
+    const footer=el('div','',shopHost);footer.className='crown-shop-footer';
+    if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price,footer);
+    button('Almadan devam et',()=>act('finish'),false,footer).id='eco-finish';
+    shopHost.hidden=false;shopGrid.scrollTop=scroll;
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&scroll===0)shopHost.animate?.([{opacity:.65,transform:'translate(-50%,-50%) scale(.98)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:200});
+   }
+  }
   const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
   toggle.className='eco-collapse';toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
@@ -118,7 +146,7 @@ export function crownUI({host,send,nodes,focus}){
      el('strong','Düello',row);clock=el('small','',row);
      ['Taş','Kağıt','Makas'].forEach((label,move)=>button(label,()=>act('duel',{move}),false,row))
     }else el('small','Hamleler bekleniyor…');
-   }else if(mine&&s.phase==='property-action'){
+   }else if(mine&&s.phase==='property-action'&&!shopping){
     if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price);
     button('Sırayı bitir',()=>act('finish')).id='eco-finish';
     if(e.offer.shop)for(const i of e.catalog){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
@@ -142,9 +170,10 @@ export function crownUI({host,send,nodes,focus}){
    if(t>=end){box.hidden=true;toggle.disabled=false;deadline=0;forkPanel=null}
    else if(t>=arrive&&box.hidden){box.hidden=false;host.scrollTop=0;deadline=end}
   }
+  if(shopClock&&deadline){const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';if(shopClock.textContent!==v)shopClock.textContent=v}
   if(clock&&deadline){
    const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
    if(clock.textContent!==v)clock.textContent=v
   }
- },dispose(){selectedTargets.clear();expanded.clear();host.replaceChildren()}}
+ },hideShop,dispose(){hideShop();selectedTargets.clear();expanded.clear();host.replaceChildren()}}
 }
