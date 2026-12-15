@@ -1,0 +1,43 @@
+name: Prepare new directly playable third-round sound options
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cozy-round3-direct.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: city-audio-cdn-publish
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/cozy-audio-round3-direct-sources.json
+            scripts/expand-cozy-round3-direct.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 scripts/expand-cozy-round3-direct.py
+      - working-directory: cdn-tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- docs/cozy-round3-direct-preview.json
+          if compgen -G 'public/party-lab/audio/cozy-round3-*' >/dev/null; then git add -- public/party-lab/audio/cozy-round3-*; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Stage directly playable round-three audio options"
+            git push origin HEAD:refs/heads/infra/cdn-assets
+          fi

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "round": 3,
+  "lockedDecisions": 76,
+  "status": "source-listed CC0 leads; exact license/download/decoding pending",
+  "sources": [
+    {
+      "id": "H310",
+      "category": "Karakter / Zemine özel adımlar",
+      "name": "Fantozzi's Footsteps",
+      "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 8,
+      "description": "Çim, kum ve taş; yalnızca dosya adı açıkça belirtiyorsa yüzey atanır.",
+      "pattern": "grass|sand|stone|step|foot"
+    },
+    {
+      "id": "H311",
+      "category": "Karakter / Zemine özel adımlar",
+      "name": "Different steps on wood, stone, leaves, gravel and mud",
+      "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 10,
+      "description": "Ahşap, taş, yaprak ve toprak yüzey seçenekleri.",
+      "pattern": "wood|stone|leav|gravel|mud|step|foot"
+    },
+    {
+      "id": "H312",
+      "category": "Karakter / İniş",
+      "name": "Jump Landing Sound",
+      "source": "https://opengameart.org/content/jump-landing-sound",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 3,
+      "description": "Zıplama sonrası iniş için hazır efekt.",
+      "pattern": "."
+    },
+    {
+      "id": "D310",
+      "category": "Doğa / Kuşlar ve rüzgâr",
+      "name": "Ambient Bird Sounds",
+      "source": "https://opengameart.org/content/ambient-bird-sounds",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 4,
+      "description": "Kuşlar için çevre katmanı; müzikten bağımsız.",
+      "pattern": "."
+    },
+    {
+      "id": "D311",
+      "category": "Doğa / Gölet ve çevre",
+      "name": "Park ambiences",
+      "source": "https://opengameart.org/content/park-ambiences",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 3,
+      "description": "Su ve doğal çevre kaydı; yalnızca dinleme sonrasında kullanılır.",
+      "pattern": "bird|river|water|wind|park"
+    },
+    {
+      "id": "A310",
+      "category": "Aktivite / Yemek yeme",
+      "name": "Apple Bite",
+      "source": "https://opengameart.org/content/apple-bite",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 2,
+      "description": "Gerçek elma ısırığı, yiyecek etkileşimi.",
+      "pattern": "."
+    },
+    {
+      "id": "A311",
+      "category": "Aktivite / Yemek yeme",
+      "name": "7 Eating Crunches",
+      "source": "https://opengameart.org/content/7-eating-crunches",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 4,
+      "description": "Yiyecek etkileşimi için kısa alternatifler.",
+      "pattern": "."
+    },
+    {
+      "id": "U310",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Alert/Notification Sound",
+      "source": "https://opengameart.org/content/alertnotification-sound",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 3,
+      "description": "Kısa bildirim alternatifi; önceki reddedilen sesler hariç.",
+      "pattern": "."
+    },
+    {
+      "id": "U311",
+      "category": "Sosyal / NPC ve sohbet",
+      "name": "Dialog vocal samples",
+      "source": "https://opengameart.org/content/dialog-vocal-samples",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 6,
+      "description": "NPC için stilize diyalog; canavar, robot ve fısıltı sesleri alınmaz.",
+      "pattern": "male|female|standard|light|deep|normal"
+    },
+    {
+      "id": "M303",
+      "category": "Müzik / Orman",
+      "name": "choco birds forest",
+      "source": "https://opengameart.org/content/choco-birds-forest",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "cap": 1,
+      "description": "Önceki hatalı adres yerine kaynak sayfasındaki gerçek kayıt.",
+      "pattern": "."
+    }
+  ]
+}
