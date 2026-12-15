@@ -1,0 +1,15 @@
+import json, pathlib, hashlib, base64, html
+p=pathlib.Path('cdn-tree')
+rows=[]
+for name in ['cozy-round3-direct-preview.json','cozy-round3-open-preview.json']:
+ for r in json.loads((p/'docs'/name).read_text())['records']:
+  if r['status']!='preview-only' or r['id'] in ['H312-jumpland44100','H312-jumpland48000']:continue
+  b=(p/('public'+r['logicalPath'])).read_bytes()
+  assert hashlib.sha256(b).hexdigest()==r['sha256'] and len(b)==r['size']
+  r['audio']='data:audio/'+('ogg' if r['logicalPath'].endswith('.ogg') else 'wav')+';base64,'+base64.b64encode(b).decode()
+  rows.append(r)
+archive=json.loads(pathlib.Path('docs/cozy-audio-selection-round2.json').read_text())
+assert len(archive['decisions'])==76
+assert len(rows)==28
+template='''<!doctype html><html lang="tr"><meta charset="utf-8"><title>KEKIP Offline Ses Atölyesi</title><style>body{background:#151020;color:#eee;font:16px system-ui;max-width:950px;margin:30px auto;padding:16px}article{background:#251d36;padding:18px;margin:12px 0;border-radius:14px}audio{width:100%}button,input{padding:10px;margin:4px;border-radius:8px}button.active{background:#9470db;color:white}a{color:#c7adff}</style><h1>KEKIP Ses Atölyesi — 3. tur / Offline</h1><p>28 yeni kayıt. İnternet gerekmez. Önceki 76 karar korunur.</p><button id="export">Seçimleri JSON indir</button><main></main><script>const rows=ROWS;const archive=ARCHIVE;const decisions={};for(const r of rows){const a=document.createElement('article');const h=document.createElement('h3');h.textContent=r.name;a.append(h);const p=document.createElement('p');p.textContent=r.category+' · '+r.id+' · '+r.license;a.append(p);const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=r.audio;a.append(audio);const buttons=[];for(const [label,status] of [['Onayla','approved'],['Reddet','rejected'],['Kararsız','undecided']]){const b=document.createElement('button');b.textContent=label;buttons.push(b);b.onclick=()=>{decisions[r.id]={status,note:note.value};buttons.forEach(x=>x.classList.toggle('active',x===b))};a.append(b)}const note=document.createElement('input');note.placeholder='Not';note.oninput=()=>{decisions[r.id]={status:decisions[r.id]?.status||'undecided',note:note.value}};a.append(note);const link=document.createElement('a');link.href=r.source;link.textContent='Kaynak / lisans';a.append(link);document.querySelector('main').append(a)}document.querySelector('#export').onclick=()=>{const selected=[...archive.selected,...rows.filter(r=>decisions[r.id]?.status==='approved').map(({audio,...r})=>({...r,note:decisions[r.id].note}))];const b=new Blob([JSON.stringify({round:3,decisions:{...archive.decisions,...decisions},selected},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kekip-round3-selections.json';a.click()};</script></html>'''
+pathlib.Path('kekip-ses-atolyesi-offline.html').write_text(template.replace('ROWS',json.dumps(rows,ensure_ascii=False).replace('</','<\\/')).replace('ARCHIVE',json.dumps(archive,ensure_ascii=False).replace('</','<\\/')))

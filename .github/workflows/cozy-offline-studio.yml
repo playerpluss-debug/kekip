@@ -1,0 +1,28 @@
+name: Build and test offline audio studio
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cozy-offline-studio.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: infra/cdn-assets
+          path: cdn-tree
+      - run: python3 scripts/build-cozy-offline-studio.py
+      - run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.55.0
+          npx playwright install chromium
+          node - <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox']});const p=await b.newPage();await p.route('https://**/*',r=>r.abort());await p.goto('file://'+process.cwd()+'/kekip-ses-atolyesi-offline.html');await p.evaluate(async()=>{const list=[...document.querySelectorAll('audio')];if(list.length!==28)throw Error('count');for(const a of list){await a.play();await new Promise(r=>setTimeout(r,120));if(a.currentTime<=0)throw Error('playback');a.pause()}});await b.close();console.log('PASS 28 offline audio recordings')})().catch(e=>{console.error(e);process.exit(1)})
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kekip-offline-studio
+          path: kekip-ses-atolyesi-offline.html
