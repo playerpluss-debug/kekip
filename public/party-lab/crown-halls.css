@@ -35,3 +35,19 @@
 .live-arena #reflex-panel #reflex-press:disabled{opacity:.45}
 .live-arena #reflex-panel[data-phase=results] .reflex-info{background:#182333f5;border-color:#c5aa87}
 @media(max-width:650px){.live-arena #reflex-panel:not([data-phase=results]) .reflex-info{padding:4px 6px 10px}.live-arena #reflex-panel #reflex-press{min-height:56px;bottom:max(12px,env(safe-area-inset-bottom))}}
+
+/* Color Difference: a light, compact control strip; exact puzzle surface is in 3D.
+   The duplicate keypad remains a touch/keyboard-accessible fallback. */
+.live-arena #color-panel:not([data-phase=results]){background:linear-gradient(90deg,transparent,#142c36c9);border:0;box-shadow:none;border-radius:0;width:min(230px,31vw);padding:9px 10px;gap:5px;text-shadow:0 2px 4px #102b32}
+.live-arena #color-panel:not([data-phase=results]) h2{font-size:16px;font-weight:950;letter-spacing:.08em;color:#e0f2e9}
+.live-arena #color-panel:not([data-phase=results]) p{font-size:12px;color:#e7f4ef}
+.live-arena #color-panel .color-grid{max-width:182px;align-self:center;gap:3px}
+.live-arena #color-panel .color-cell{border-radius:5px;min-width:0;min-height:0}
+.live-arena #color-panel .color-status span{background:#213e49ab;border:1px solid #92bcb63d;border-radius:20px;font-size:10px}
+.live-arena #color-panel[data-phase=results]{background:#19323df2;border-color:#a0c4bf}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .live-arena #color-panel:not([data-phase=results]){width:min(250px,90vw);padding:6px 8px;background:linear-gradient(0deg,#142c36d9,transparent);gap:3px}
+ .live-arena #color-panel .color-grid{max-width:min(150px,23dvh)}
+ .live-arena #color-panel:not([data-phase=results]) h2{font-size:13px}
+ .live-arena #color-panel:not([data-phase=results]) p{font-size:11px}
+}
