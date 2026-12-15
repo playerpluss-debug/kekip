@@ -1,7 +1,7 @@
 {
   "version": 1,
   "mediaCommit": "452ac24672dcbbf38d007ce1562ae8308178b298",
-  "status": "all-individual-recordings-published-to-git; final CDN verification pending",
+  "status": "all-38-public-CDN-byte-and-CORS-verified",
   "records": [
     {
       "id": "A01",
@@ -569,11 +569,19 @@
     }
   ],
   "releaseGates": {
-    "publicCDNVerification": "pending",
+    "publicCDNVerification": "passed: 38/38 exact SHA-256 and CORS, 0/38 HTTP 206; all returned valid complete HTTP 200",
     "dashboardDeployment": "pending",
     "browserPlayback": "pending",
     "shortEditsAudition": "pending",
     "activeRoutes": false
   },
-  "policy": "CDN-only audio, no Render fallback; keep source bytes unchanged. Do not activate until release gates are met."
+  "policy": "CDN-only audio, no Render fallback; keep source bytes unchanged. Do not activate until release gates are met.",
+  "verification": {
+    "run": 49573336327,
+    "commit": "452ac24672dcbbf38d007ce1562ae8308178b298",
+    "verifiedAt": "2026-12-15T15:15:23Z",
+    "byteMatches": 38,
+    "corsPass": 38,
+    "range206": 0
+  }
 }
