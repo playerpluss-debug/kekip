@@ -62,8 +62,8 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     await page.locator('.kp-route-world').waitFor({state:'visible',timeout:20000});
     await page.locator('.kp-game-clock').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.kp-clock-label').textContent(),'Yolunu seç');
-    const clock=await page.locator('.kp-game-clock').boundingBox(),viewport=page.viewportSize();
-    assert.ok(clock.x>=0&&clock.y>=0&&clock.x+clock.width<=viewport.width&&clock.y+clock.height<=viewport.height,'Game clock must fit viewport');
+    const clockBounds=await page.locator('.kp-game-clock').boundingBox(),viewport=page.viewportSize();
+    assert.ok(clockBounds.x>=0&&clockBounds.y>=0&&clockBounds.x+clockBounds.width<=viewport.width&&clockBounds.y+clockBounds.height<=viewport.height,'Game clock must fit viewport');
     assert.ok(Number(await page.locator('.kp-clock-number').textContent())>0);
     await page.screenshot({path:'arena-world-live-qa/route-'+slot+'.png'});
 
