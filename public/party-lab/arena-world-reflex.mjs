@@ -35,11 +35,11 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  B(scene,'#263346',0,3.2,-7,19,6.4,.65);B(scene,'#a88e77',0,3.2,-6.58,10.6,4.7,.3);
  const screen=B(scene,'#342744',0,3.2,-6.37,10,4.1,.14);
  // An unlit cue preserves the exact signal hue regardless of room lighting.
- const cueMaterial=new T.MeshBasicMaterial({color:reflexCue('dark').color,toneMapped:false});screen.material=cueMaterial;
+ const cueMaterial=new T.MeshBasicMaterial({color:reflexCue('dark').color,toneMapped:false,fog:false});screen.material=cueMaterial;
  // Readable shape and word cue, updated only from the public server phase.
  const signalCanvas=document.createElement('canvas'),signalCtx=sharpCanvas(signalCanvas,768,288);
  const signalTex=sharpTexture(T,signalCanvas);signalTex.colorSpace=T.SRGBColorSpace;
- const signalGeo=new T.PlaneGeometry(9.4,3.53),signalMat=new T.MeshBasicMaterial({map:signalTex,transparent:true,depthWrite:false,toneMapped:false});
+ const signalGeo=new T.PlaneGeometry(9.4,3.53),signalMat=new T.MeshBasicMaterial({map:signalTex,transparent:true,depthWrite:false,toneMapped:false,fog:false});
  const signalMesh=new T.Mesh(signalGeo,signalMat);signalMesh.position.set(0,3.2,-6.285);scene.add(signalMesh);
  let lastPhase=null;
  function showSignal(phase){
