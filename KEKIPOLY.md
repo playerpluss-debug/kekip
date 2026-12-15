@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · İç arazi kabartıları · 15 Aralık 2026
+
+- [x] İç adaya altı bölgenin farklı yükseklik profillerini ve yumuşak renk geçişlerini kullanan tek statik arazi katmanı eklendi. Göl, köprü, kale, tören alanı, yürüyüş koridorları ve ayrılmış parseller korunuyor. Oyun kuralları ve City değişmedi.
+- [x] 6.625 köşe / 12.672 üçgen; tek ek mesh, yeni doku veya kare başına animasyon yok. Koridor uzaklığı bir kez hesaplanıyor ve yüzey normalleri yukarı bakıyor.
+- [x] İlk yükseklik formülü için 636 aritmetik kontrol yapıldı. Mevcut rota/parsel hesabının ayrı JS rekonstrüksiyonunda 47 parsel, 189 köşe 0,15 birim üzerinde ve yaklaşık 1,04 birim en yüksek kabartı ölçüldü. Bu, gerçek Three.js render testi değildir.
+- [ ] test/crown-relief.test.mjs eklendi; repo klonlaması DNS erişimi olmadığı için çalıştırılamadı. Tarayıcı görüntüsünde doğal arazi görünümü, sahne performansı ve ek tünel/su bağlantıları hâlâ açık. Deploy yapılmadı.
+- [ ] Sonraki iş: doğal araziyi görsel olarak derinleştirme ve bölgesel geçitler; ardından karakter/eşya koreografileri ve mini oyunlar.
+
+
 ## KEKIPOLY 3.0 · Devir ve mini oyun podyumu · 15 Aralık 2026
 
 - [x] Astra'nın son kayıtlı açılış/performans paketi 3775d61d esas alındı. Önceki City ve oyun çalışmaları korunuyor.
