@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 4 — Oyun HUD'u, ilk dönüşüm · 15 Aralık 2026
+
+- [x] Canlı dallanan haritanın sürekli sağ ekonomi paneli kaldırıldı. Taç, KA, tur, aktif oyuncu, diğer oyuncular ve taç hedefleri sahne kenarlarında küçük HUD göstergeleri olarak yer alır. Eski sıralama, görev ve yol rehberi yalnız Rehber düğmesiyle açılır; sıra/faz değişince kapanır. Klasik pilot ve final ekranı korunur.
+- [x] Üç hızlı eşya yuvası; kart seçildiğinde yalnız gerekli hedef/mesafe/kullan/iptal eylemleri görünür. Sayı tuşları ve dokunma desteklenir. Boşluk ile zar, tur sahibinin mevcut zar düğmesini kullanır. Durak, geçiş, taç ve düello seçenekleri yalnız geçerli fazda bağlamsal HUD'da açılır. Sunucu komutları ve ekonomi kuralları değişmedi.
+- [x] Gereksiz başlık/durak çerçeveleri ve kullanılmayan zar düğmesi gizlendi. Mobilde eşya yuvaları altta solda, zar sağda; büyük geri sayım korunur. Yol ayrımı, mağaza ve mini oyun geçişinde HUD gizlenir; bağlantı kaybında eski hamleler kapatılır.
+- [x] Canlı tarayıcı testi güncellendi: mobil HUD ekran sınırları, yuva/zar ayrımı, rehber aç/kapat, eşya seç/iptal ve mevcut çok oyunculu akış. [Birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49544346271) adayı `8d12465`; son iki HUD saf mantık testi `3712d91` bu koşuya dahil değil, sonraki birleşik doğrulamaya alınır.
+- [ ] Yeni HUD ve son olay koreografisinin test sonucu/görsel kabulü açık. Mağaza, mini oyun hazırlık ve sekiz salonun mevcut etkileşim panellerinin daha oyun odaklı tasarımı sonraki paketler. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 3 — Kart ve taç koreografisi · 15 Aralık 2026
 
 - [x] Önceki kamera ve bölgesel çevre adayı `dc602bc`, [birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49542602691): 867/867 Node, sıfır hata ve atlama; sekiz salon, final, iki istemci ve yeni kamera kadrajı Chromium testleri başarılı. [Ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49542602691/artifacts/16880572839); bu notta görüntülerin insan gözüyle kabulü yapılmadı.
