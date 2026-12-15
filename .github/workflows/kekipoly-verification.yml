@@ -23,5 +23,7 @@ jobs:
           node --check crown-routes.cjs
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install test-only Three.js (matches browser import map)
+        run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund three@0.170.0
       - name: Run tests
         run: npm test
