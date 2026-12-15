@@ -1,3 +1,4 @@
+import {buildSalon,salons} from './salons.mjs';
 import './atelier-home.js';
 export const { themes, catalog } = globalThis.AtelierHome;
 export const roomAnchors = {};
@@ -19,6 +20,7 @@ export function furnish({ premium, box, cylinder, sphere, T, mat }) {
         const B = (w, h, d, x, y, z, c = frame, radius = r, em = 0) => box(g, w, h, d, x, y, z, c, radius, em);
         const C = (a, b, h, x, y, z, c = frame, e = 0) => cylinder(g, a, b, h, x, y, z, c, e);
         const S = (a, x, y, z, c = cloth, sx = 1, sy = 1, sz = 1, e = 0) => sphere(g, a, x, y, z, c, sx, sy, sz, e);
+        if(salons.includes(key)) return buildSalon({T,g,B,C,S,id,key,kind,roomAnchors,frame,cloth,gilt,accent});
         function feet(w, d, h) {
           if (cyber) {
             B(w - 0.16, h, d - 0.15, 0, h / 2, 0);

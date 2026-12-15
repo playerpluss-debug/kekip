@@ -711,6 +711,7 @@ export function createKekipShopUI({
     preview();
   }
   const roomLabels = {
+    dune:'Kum Avlusu',fjord:'Fiyort',shell:'Sedef',lunar:'Ay Üssü',jazz:'Plak Odası',
     'lavender-life': 'Lavanta Yaşam',
     midnight: 'Gece Atlası',
     ivory: 'Art Deco',
