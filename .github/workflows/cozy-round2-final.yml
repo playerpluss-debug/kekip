@@ -1,4 +1,4 @@
-name: Resolve two source filename mismatches and verify Cozy auditions
+name: Prepare and verify final four fishing audition alternatives
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
         with:
           ref: infra/cdn-assets
           path: cdn-tree
-      - name: Resolve source-listed filenames for outstanding recordings
+      - name: Prepare only four new fishing alternatives
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
@@ -43,7 +43,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- docs/cozy-audio-preview-v2.json public/party-lab/audio/cozy-v2-*
           if ! git diff --cached --quiet; then
-            git commit -m "Stage three final Cozy audition alternatives"
+            git commit -m "Stage four fishing audition alternatives"
             git push origin HEAD:refs/heads/infra/cdn-assets
           fi
       - uses: actions/setup-node@v4

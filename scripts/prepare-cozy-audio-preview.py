@@ -32,21 +32,23 @@ for rec in previous['records']:
     if rec.get('status')!='preview-only':continue
     target=OUT/pathlib.PurePosixPath(rec['logicalPath']).name
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()==rec['sha256']:verified[rec['id']]=rec
-pending=[row for row in CAT['catalog'] if row['audio'] and row['id'] in {'M211','M212','U205'} and row['id'] not in verified]
+pending=[row for row in CAT['catalog'] if row['audio'] and row['id'] in {'B301','B302','B303','B304'} and row['id'] not in verified]
 
 for row in pending:
     if row['source'] in pages:continue
     try:
         raw=read(row['source'],4*1024*1024).decode('utf-8','replace')
-        assert 'creativecommons.org/publicdomain/zero/1.0' in raw,'CC0 not confirmed'
+        required={'CC0':'creativecommons.org/publicdomain/zero/1.0','CC BY 3.0':'creativecommons.org/licenses/by/3.0'}[row['license']]
+        assert required in raw,'Declared license not confirmed'
         p=Links();p.feed(raw)
         pages[row['source']]={norm(urllib.parse.urljoin(row['source'],html.unescape(x))) for x in p.hrefs}
     except Exception as e:pages[row['source']]=str(e)[:200]
 def stage(row):
     rec={k:row[k] for k in ['id','name','author','license','source','audio']}
     rec['status']='held'
+    if row.get('attribution'):rec['attribution']=row['attribution'];rec['licenseUrl']=row['licenseUrl']
     try:
-        assert re.fullmatch(r'[MHABDU][1-9][0-9]{2}',row['id']) and row['license']=='CC0'
+        assert re.fullmatch(r'[MHABDU][1-9][0-9]{2}',row['id']) and row['license'] in {'CC0','CC BY 3.0'}
         links=pages[row['source']]
         assert isinstance(links,set),links
         # Match the source-listed filename, allowing Drupal's numeric collision suffix.

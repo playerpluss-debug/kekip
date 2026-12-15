@@ -73,8 +73,8 @@
     },
     {
       "area": "Balıkçılık: atış, su, bekleme, ısırma, kanca, sarma, başarılı/kaçan/nadir",
-      "candidates": "B102 B104 onaylı; B201–B203, U204",
-      "notes": "Başarı yalnızca kesin sonuçta, nadir ve kaçış ayrı; sarma döngüsü durdurulur"
+      "candidates": "B102 B104 onaylı; B201–B203, B301–B304, U204",
+      "notes": "B301 cast candidate; B302–B304 mechanical reel substitutes, never claim actual reel recording. Stop on phase exit; no sound on canceled input."
     },
     {
       "area": "Bakkal alış, kasap dilim, balık satış, kafe yemek satışı",
@@ -139,8 +139,8 @@
   ],
   "status": "planning only; runtime disabled; no changes to animation",
   "unresolved": [
-    "Dedicated rod cast/reel sound and surface-specific footstep assignment remain unresolved; generic and water alternatives are not exact substitutes.",
-    "A203 source inaccessible; no new cast/reel archive downloaded.",
-    "Existing gameplay routes remain disabled; isolated audition only."
+    "No exact dedicated reel recording identified; B302–B304 are audition-only mechanical alternatives.",
+    "Approved Kenney footsteps are generic; surface-specific identity unverified. Use generic fallback only until verified.",
+    "Runtime disabled; no animation/scene changes."
   ]
 }

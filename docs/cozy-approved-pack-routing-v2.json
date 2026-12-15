@@ -1437,5 +1437,26 @@
       "size": 112718,
       "duration": 0.638549
     }
-  ]
+  ],
+  "surfacePolicy": {
+    "status": "generic fallback design only; not runtime",
+    "ground": [
+      "stone",
+      "grass",
+      "wood"
+    ],
+    "variants": [
+      "h103-footstep00",
+      "h103-footstep01",
+      "h103-footstep02",
+      "h103-footstep03",
+      "h103-footstep04",
+      "h103-footstep05",
+      "h103-footstep06",
+      "h103-footstep07",
+      "h103-footstep08",
+      "h103-footstep09"
+    ],
+    "walkRun": "Use same approved short recordings at actual footfall cadence, not movement speed edits. No fabricated material classification. If material distinction cannot be confirmed by listening, use generic variations; no rejected sources."
+  }
 }

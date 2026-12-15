@@ -943,7 +943,11 @@
       "source": "https://opengameart.org/content/simple-menubackground-music-loop",
       "audio": "https://opengameart.org/sites/default/files/simple_loop.ogg",
       "description": "Sakin terminal ve bekleme müziği alternatifi; kaynak dosyası.",
-      "kind": "recording"
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m211.ogg",
+      "sha256": "6b3e465b3d088763a4cffd0f3ecf9956e23dc000f06d6bcc3ef76603f27ac181",
+      "size": 1478953,
+      "duration": 119.783651
     },
     {
       "id": "M212",
@@ -952,9 +956,13 @@
       "author": "Pro Sensory / Alex McCulloch",
       "license": "CC0",
       "source": "https://opengameart.org/content/main-menu-music-loop",
-      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered.mp3",
+      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered_0.mp3",
       "description": "Elektronik giriş ve oyun merkezi alternatifi; üreticiye kredi verilecek.",
-      "kind": "recording"
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m212.ogg",
+      "sha256": "2a4f356f58415ec4eeda2f4ae976eb14727c542fbd2a147bb7006c4c793eeab7",
+      "size": 2261116,
+      "duration": 109.680975
     },
     {
       "id": "U205",
@@ -963,8 +971,58 @@
       "author": "EZduzziteh",
       "license": "CC0",
       "source": "https://opengameart.org/content/error",
-      "audio": "https://opengameart.org/sites/default/files/error.ogg",
+      "audio": "https://opengameart.org/sites/default/files/error_0.ogg",
       "description": "Hatalı işlem için kısa oyun efekti; onay sesiyle karıştırılmaz.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-u205.wav",
+      "sha256": "d49dd2bea4d6620f3104494022fb41bf3a5c35d58c03e8e21f56a4d6bf3c8f27",
+      "size": 563790,
+      "duration": 3.195646
+    },
+    {
+      "id": "B301",
+      "category": "Aktivite / Olta atma",
+      "name": "Cartoon throw",
+      "author": "copyc4t (Paolo D'Emilio)",
+      "license": "CC BY 3.0",
+      "source": "https://opengameart.org/content/cartoonish-sound-for-throwing-things",
+      "audio": "https://opengameart.org/sites/default/files/cartoon-throw.wav",
+      "description": "Stilize olta atışına aday; hazır çizgi film ıslık efekti. Atıf: copyc4t (Paolo D'Emilio), OpenGameArt; CC BY 3.0. Yalnızca format dönüştürülür.",
+      "kind": "recording",
+      "attribution": "copyc4t (Paolo D'Emilio) from OpenGameArt, based on soundscalpel.com; CC BY 3.0; format conversion",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    {
+      "id": "B302",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — mechanical1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical1.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
+      "kind": "recording"
+    },
+    {
+      "id": "B303",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — mechanical2.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical2.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
+      "kind": "recording"
+    },
+    {
+      "id": "B304",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — squeakyclick1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/squeakyclick1.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
       "kind": "recording"
     }
   ],
