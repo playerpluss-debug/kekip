@@ -326,7 +326,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   if(!s.connected){effect=null;burst=-10000;props.visible=false;fx.visible=false;halo.visible=false;}
   chaosLight.intensity=s.economy.chaos?250:0;
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,(n.y??.34)-.34,n.z)}});
-  if(s.phase==='finished'&&!finish)finish=performance.now();
+  if(s.phase==='finished'&&!finish)finish=performance.now();else if(s.phase!=='finished')finish=0;
  },update(t,network,camera,controls){
   if(!state)return;ambient(t);
   const m=state.motion;
@@ -365,34 +365,6 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    trophy.hat.scale.setScalar(.76*Math.min(1,celebration*9,(1-celebration)*8));
   }
   drawCard(t,pawn,network);drawEffect(t,pawn);
-  if(!finish)return;
-  podium.visible=true;
-  const age=still?5:Math.max(0,(t-finish)/1000);
-  const winners=state.standings.filter(q=>q.rank===1).length;
-  while(targets.length<winners)targets.push(crown());
-  const span=Math.max(3,1.65*winners+.8);
-  podium.scale.x=span;
-  let halfWidth=span/2+.8;
-  for(let i=0;i<targets.length;i++)targets[i].group.visible=i<winners;
-  state.standings.forEach((q,i)=>{
-   const pawn=network.getPawn(q.slot);if(!pawn)return;
-   const offset=i-winners,top=i<winners;
-   const x=top?(i-(winners-1)/2)*1.65:(offset%2?1:-1)*(span*.5+.4+Math.floor(offset/2)*1.5);
-   halfWidth=Math.max(halfWidth,Math.abs(x)+1.25);
-   pawn.position.set(x,top?1.25:.55,top?21:19);
-   if(top){
-    const {hat,group,marker}=targets[i];group.position.set(x,.69,21);marker.visible=false;
-    hat.position.y=(pawn.userData.label?.position.y||2.22)+Math.max(0,3-age);
-    hat.scale.setScalar(.5);
-    if(pawn.userData.label)pawn.userData.label.visible=false;
-   }
-  });
-  confetti.visible=!still&&age<8;
-  if(confetti.visible){for(let i=0;i<110;i++){dummy.position.set(Math.sin(i*13)*Math.max(7,halfWidth),8-((i*.79+age*2)%8),20+Math.cos(i)*3);dummy.rotation.set(i+age,age*2,i);dummy.scale.set(.11,.19,.032);dummy.updateMatrix();confetti.setMatrixAt(i,dummy.matrix)}confetti.instanceMatrix.needsUpdate=true}
-  for(let i=0;i<columns.length;i++)columns[i].rotation.y=still?0:age*.5+i;
-  controls.target.set(0,2.3,20);
-  const vertical=Math.tan((camera.fov||39)*Math.PI/360),horizontal=vertical*Math.max(.25,camera.aspect||1);
-  const distance=Math.max(12,halfWidth/horizontal+3,5/vertical+2);
-  camera.position.set(0,5.3,20+distance);camera.lookAt(controls.target)
+  if(finish){podium.visible=false;confetti.visible=false;for(const target of targets)target.group.visible=false;}
  },dispose(){root.removeFromParent();paints.forEach(m=>m.dispose());root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
 }
