@@ -13,12 +13,12 @@ function create(config={},options={}){
  const choose=(key,previous)=>{const a=ids(key);if(!a.length)return null;const b=a.filter(x=>x!==previous);const pool=b.length?b:a;return pool[Math.floor(Math.random()*pool.length)]};
  function event(key,opt={}){if(!enabled||disposed)return Promise.resolve(false);const a=ids(key);return a.length?engine.playVariant(key,a,opt):Promise.resolve(false)}
  async function layer(slot,key,opt={},force=false){
-  const previous=active.get(slot);if(!force&&previous?.key===key)return;
+  const previous=active.get(slot);if(!force&&previous?.key===key&&(!previous.retryAt||root.performance.now()<previous.retryAt))return;
   const id=choose(key,previous?.id);const record={key,id};active.set(slot,record);
   if(!id){engine.stopLayer(slot,opt.fade??1.5);return}
-  const ok=await engine.setLayer(slot,id,opt);if(!ok&&active.get(slot)===record)active.delete(slot)
+  const ok=await engine.setLayer(slot,id,opt);if(!ok&&active.get(slot)===record)record.retryAt=root.performance.now()+5000
  }
- async function unlock(){if(disposed)return false;enabled=await engine.unlock();if(enabled){active.clear();if(desired)refresh(desired,true)}return enabled}
+ async function unlock(){if(disposed)return false;if(enabled)return true;enabled=await engine.resume();if(enabled){active.clear();if(desired)refresh(desired,true)}return enabled}
  function refresh(snapshot,force=false){
   if(!snapshot||disposed)return;desired=snapshot;
   if(!enabled)return;
@@ -47,7 +47,7 @@ function create(config={},options={}){
   void event('step.'+surface+'.'+mode,opt)
  }
  function stop(){enabled=false;active.clear();actors.clear();return engine.suspend()}
- async function resume(){if(disposed)return false;const ok=await engine.resume();enabled=ok;return ok}
+ async function resume(){return unlock()}
  async function dispose(){disposed=true;enabled=false;active.clear();actors.clear();await engine.dispose()}
  return Object.freeze({unlock,refresh,motion,event,stop,resume,dispose,getSettings:engine.getSettings,setSettings:engine.setSettings,isEnabled:()=>enabled,hasAssets:()=>Object.keys(config.assets||{}).some(id=>engine.has(id))})
 }
