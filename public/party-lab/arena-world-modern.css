@@ -6,3 +6,29 @@
 .live-arena.reflex-active :is(#reflex-panel,#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel){font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-kerning:normal;text-rendering:optimizeLegibility;color:#fff8ef}
 .live-arena.reflex-active :is(#reflex-panel,#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel) :is(h1,h2,h3,strong,b){font-weight:800;letter-spacing:-.015em;text-shadow:none}
 .live-arena.reflex-active :is(#reflex-panel,#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel) :is(button,select){font-family:inherit;font-weight:750;text-shadow:none;line-height:1.25}
+
+/* Optional chat remains reachable during halls without covering the control panel. */
+.kp-chat.kp-chat-hall{top:max(12px,env(safe-area-inset-top));bottom:auto;flex-direction:column;z-index:15}
+.kp-chat.kp-chat-hall .kp-chat-toggle{min-height:38px;padding:7px 12px;font-size:12px}
+.kp-chat.kp-chat-hall .kp-chat-panel{max-width:min(300px,82vw);max-height:52dvh;overflow:auto}
+.kp-chat.kp-chat-hall .kp-chat-log{height:min(130px,22dvh)}
+.reflex-active .kp-chat.kp-chat-hall{top:max(125px,calc(env(safe-area-inset-top) + 110px))}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .kp-chat.kp-chat-hall{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+ .reflex-active .kp-chat.kp-chat-hall{top:max(118px,calc(env(safe-area-inset-top) + 104px))}
+ .kp-chat.kp-chat-hall .kp-chat-panel{max-height:40dvh}
+ .kp-chat.kp-chat-hall .kp-chat-toggle{min-height:40px}
+}
+.kp-intro-player span{min-width:0}
+.kp-intro-player b{flex-shrink:0}
+@media(max-height:520px){
+ .kp-intro{padding:8px}
+ .kp-intro-card{padding:12px;max-height:96dvh}
+ .kp-intro-card h2{font-size:22px;margin:5px 0}
+ .kp-intro-icon{width:38px;height:38px;font-size:23px;margin:0 auto 5px;border-radius:11px}
+ .kp-intro-card p{font-size:12px;line-height:1.35}
+ .kp-intro-roster{margin:8px 0;gap:4px}
+ .kp-intro-player{padding:5px;font-size:10px}
+ .kp-intro-player b{font-size:10px}
+ .kp-ready{min-height:42px;padding:7px}
+}
