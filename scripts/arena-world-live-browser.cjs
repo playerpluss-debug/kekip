@@ -56,6 +56,19 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    }
    await page.locator('#roll-dice').click();
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='moving'&&window.arenaWorldAudit.network.motion,null,{timeout:30000,polling:200});
+   const fork=await page.evaluate(()=>window.arenaWorldAudit.network.motion.fork);
+   if(fork?.paths){
+    advance(Math.max(1,fork.at-clock+200));
+    await page.locator('.kp-route-world').waitFor({state:'visible',timeout:20000});
+    assert.equal(await page.locator('.kp-route-marker').count(),2);
+    assert.equal(await page.locator('#economy-panel').isVisible(),false);
+    assert.equal(await [a,b][1-slot].locator('.kp-route-world').isVisible(),false);
+    const lane=slot===1?'side':'main',expected=fork.paths[lane];
+    await page.locator('.kp-route-marker.'+lane).click();
+    await page.waitForFunction(()=>window.arenaWorldAudit.network.motion?.fork?.chosen,null,{timeout:15000});
+    assert.deepEqual(await page.evaluate(()=>{const m=window.arenaWorldAudit.network.motion;return m.path.slice(m.fork.index)}),expected);
+    await page.locator('.kp-route-world').waitFor({state:'hidden'});
+   }
    const endsAt=await page.evaluate(()=>window.arenaWorldAudit.network.motion.endsAt);
    advance(Math.max(1,endsAt-clock+1));
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:30000,polling:200});
