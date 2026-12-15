@@ -1,5 +1,7 @@
 // Game HUD for the branching board. The existing guide and final result
 // remain available on demand; all commands still go through the server.
+import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=1';
+import {routePath} from './crown-routes.mjs?v=42';
 export function liveHudState(s){
  const e=s?.economy,p=e?.players?.find(p=>p.slot===s.you);
  if(!s?.connected||!e?.branching||!p||s.opening||s.phase==='finished'||s.phase==='minigame-pending')return null;
@@ -51,10 +53,14 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
    const item=e.catalog[selected];
    if(canUse&&item){
     const choice=el('div','',root,'kp-hud-action kp-hud-item-action');el('strong',item.name,choice);el('small',item.info,choice);
+    const detail=cardDetails(item.id),blocked=cardBlockReason(item.id,p);
+    el('small',detail.category+' · '+detail.timing,choice,'kp-card-timing');if(blocked)el('small',blocked,choice,'kp-card-blocked');
     const row=el('div','',choice,'kp-hud-buttons');
-    if([2,3,5].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending);
-    else if(item.id===8)for(const offset of [1,2,3])button('+'+offset+' durak',()=>act('use',{item:item.id,offset}),row,'',pending);
-    else button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending);
+    if([2,3,5].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending);
+    else if(item.id===8){const start=s.players.find(q=>q.slot===s.you)?.node;for(const offset of [1,2,3]){
+     const node=start?routePath(start,offset,false).at(-1):null,occupied=e.traps?.some(t=>t.node===node);
+     button('+'+offset+' durak'+(node?' · #'+node:'')+(occupied?' · Dolu':''),()=>act('use',{item:item.id,offset}),row,'',pending||!!occupied);
+    }}else button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending||!!blocked);
     button('İptal',()=>{selected=null;update(s,shopping,true)},row,'',pending);
    }
   }

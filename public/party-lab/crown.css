@@ -360,3 +360,14 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
  .crown-shop[data-live=true] .kp-shop-feature b{font-size:14px;padding:2px 12px}
  .crown-shop[data-live=true] .kp-shop-strip button .item-art{width:20px;height:20px}
 }
+
+/* Live merchant card information: stable preview, explicit cost and timing. */
+.crown-shop[data-live=true] .kp-shop-feature .kp-card-timing,.kp-hud-item-action .kp-card-timing{color:#e2c5fa;font-size:11px;font-weight:700;line-height:1.25;text-align:center}
+.crown-shop[data-live=true] .kp-card-quote{color:#f4dbad;font-size:11px;line-height:1.25;font-variant-numeric:tabular-nums}
+.crown-shop[data-live=true] .kp-shop-feature[data-category="Hareket"]{background:radial-gradient(ellipse at 50% 10%,#5c8ad66b,transparent 65%),linear-gradient(160deg,#3e4778,#292741 63%,#3d365d)}
+.crown-shop[data-live=true] .kp-shop-feature[data-category="Saldırı"]{background:radial-gradient(ellipse at 50% 10%,#c66b696b,transparent 65%),linear-gradient(160deg,#713d59,#39243d 63%,#51283c)}
+.crown-shop[data-live=true] .kp-shop-feature[data-category="Savunma"]{background:radial-gradient(ellipse at 50% 10%,#60b6a86b,transparent 65%),linear-gradient(160deg,#32625d,#293843 63%,#334b55)}
+.crown-shop[data-live=true] .kp-shop-feature[data-category="Tuzak"]{background:radial-gradient(ellipse at 50% 10%,#c7a36b6b,transparent 65%),linear-gradient(160deg,#75523c,#392b3d 63%,#5a3c3c)}
+.kp-hud-item-action .kp-card-blocked{color:#ffd2b3;font-weight:800}
+.kp-hud-item-action .kp-hud-buttons button:disabled{opacity:.55;cursor:default}
+@media(pointer:coarse){.crown-shop[data-live=true] .kp-shop-arrow,.kp-hud-item-action .kp-hud-buttons button{min-height:44px}}
