@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "verifiedAt": "2026-12-15T14:57:49Z",
+  "cdnBranch": "infra/cdn-assets",
+  "mediaCommit": "d4e157c0d9902604a1f149ff0b79527b1a5d7e9b",
+  "verificationRun": 49569478978,
+  "publicOrigin": "https://kekip-assets.pages.dev",
+  "manifestMatches": 27,
+  "fullByteSha256Matches": 27,
+  "corsPass": 27,
+  "range206Pass": 0,
+  "rangeResponse200": 27,
+  "productionDashboardCommitConfirmed": false,
+  "immutableDeploymentURLConfirmed": false,
+  "browserPlaybackConfirmed": false,
+  "routesEnabled": false,
+  "policy": "Do not enable routes until dashboard and browser release gates are met. No Render audio fallback. The public manifest and byte checks are not a dashboard confirmation."
+}
