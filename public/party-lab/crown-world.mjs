@@ -115,7 +115,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const crystal=(g,c,x,y,z,w,h,d)=>mesh(gem,material(c,{roughness:.32,metalness:.12}),g,x,y,z,w,h,d);
  const shade=palettes.map(p=>p.map(c=>new T.Color(c)));
  // One continuous outer landscape mesh: blended biome edges instead of 44 disks.
- const pos=[],col=[],idx=[],rings=9,N=352;
+ const pos=[],col=[],idx=[],rings=nodes[0]?.crownBranch?9:5,N=352;
  const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];let outerMax=0;
  for(let i=0;i<=N;i++){
   const p=routeAtDistance(routeLength*(i%N)/N),r=radial(p),node=(i%N)/8;
@@ -523,6 +523,38 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    animated.push(t=>{items.forEach((p,i)=>{gdummy.position.set(p.x+.025*Math.sin(t*1.6+p.x),p.y,p.z+.02*Math.cos(t*1.2+p.z));gdummy.rotation.set(0,p.ry,.025*Math.sin(t*1.5+i*.7));gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix)});m.instanceMatrix.needsUpdate=true});
   }
  }
+ // Regional skyline beyond the shoreline: the silhouette reads as a world,
+ // without sacrificing walkable corridors or filling the camera with obstacles.
+ const skyline=[];
+ if(nodes[0]?.crownBranch){
+  const profiles=[
+   {base:'#637f80',top:'#b5c2a3',height:3.5,wide:2.6},
+   {base:'#49385f',top:'#9a79b5',height:5.2,wide:2.1},
+   {base:'#6b8da7',top:'#e3f4fa',height:7.6,wide:3.4},
+   {base:'#97816e',top:'#d8c8a2',height:3.8,wide:2.9},
+   {base:'#443440',top:'#925a52',height:6.6,wide:3.2},
+   {base:'#536f65',top:'#99ab8c',height:4.9,wide:2.8}
+  ];
+  for(let k=0;k<6;k++){
+   const candidates=classicNodes.filter(n=>zone(n.id)===k),n=candidates[Math.floor(candidates.length/2)],r=radial(n),p=profiles[k];
+   for(let j=0;j<5;j++){
+    const a=Math.atan2(r.z,r.x)+(j-2)*.095,rx=Math.cos(a),rz=Math.sin(a),edge=1/Math.hypot(rx/38.6,rz/30.6);
+    const w=p.wide*(.78+.18*Math.cos(j*2.2)),h=p.height*(.70+.25*Math.cos((j-2)*.85)),d=edge+7.8+w;
+    const x=rx*d,z=rz*d;
+    if(plan.samples.some(q=>Math.hypot(q.x-x,q.z-z)<w*1.4+4.5))continue;
+    skyline.push({x,z,w,h,k,a,color:p.base,cap:p.top});
+   }
+  }
+  const crag=geometry(new T.IcosahedronGeometry(1,0)),stoneBatch=new T.InstancedMesh(crag,material('#ffffff'),skyline.length),capBatch=new T.InstancedMesh(crag,material('#ffffff'),skyline.length);
+  const obj=new T.Object3D();
+  skyline.forEach((p,i)=>{
+   obj.position.set(p.x,-3.1,p.z);obj.rotation.set(.09*Math.sin(i),p.a,.14*Math.cos(i*1.8));obj.scale.set(p.w,p.h,p.w*.82);obj.updateMatrix();
+   stoneBatch.setMatrixAt(i,obj.matrix);stoneBatch.setColorAt(i,new T.Color(p.color));
+   obj.position.set(p.x,-3.1+p.h*.58,p.z);obj.scale.set(p.w*.65,p.h*.43,p.w*.54);obj.updateMatrix();
+   capBatch.setMatrixAt(i,obj.matrix);capBatch.setColorAt(i,new T.Color(p.cap));
+  });
+  for(const [m,name] of [[stoneBatch,'Regional distant crags'],[capBatch,'Regional skyline caps']]){m.name=name;m.computeBoundingSphere();root.add(m);gardenBatches.push(m)}
+ }
  // Small vegetation / stone accents are placed only away from the movement corridor.
  const rows=[];
  for(const n of nodes){const r=radial(n),d=lerp(r.len+2.85,r.edge,.27),x=r.x*d,z=r.z*d;
@@ -580,5 +612,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-09',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-10',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
