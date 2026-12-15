@@ -1,6 +1,6 @@
 import {decorate} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=mix7';
+import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=56';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
 // All floor coordinates and tilt angles come from the authoritative engine.
 export function balanceFallAge(serverTime,startsAt,eliminatedMs){
