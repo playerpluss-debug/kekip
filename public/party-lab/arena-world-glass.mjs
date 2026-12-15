@@ -1,13 +1,13 @@
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createGlassEffects} from './arena-world-glass-effects.mjs?v=1';
+import {createGlassEffects} from './arena-world-glass-effects.mjs?v=2';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=mix7';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // Render only public tile state and authoritative player coordinates.
 export function createGlassHall(T,{host,input,getPawn,getActor}){
  let animateSet;const scene=new T.Scene(),effects=createGlassEffects(T,scene),audio=createGlassAudio();scene.background=new T.Color('#20152f');scene.fog=new T.FogExp2('#21162f',.035);
  const stillCamera=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const camera=new T.PerspectiveCamera(46,1,.1,100),follow=new T.Vector3(),size=new T.Vector2();
+ const camera=new T.PerspectiveCamera(46,1,.1,100),follow=new T.Vector3(),goal=new T.Vector3(),size=new T.Vector2();
  scene.add(new T.HemisphereLight(0xe3d8ff,0x4c365b,2.1));const sun=new T.DirectionalLight(0xffe3b8,2.6);sun.position.set(-5,10,6);scene.add(sun);
  const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),rock=new T.DodecahedronGeometry(1,0),crystal=new T.OctahedronGeometry(1),mats=new Map(),tiles=new Map(),borrowed=new Map(),poses=new Map(),fitting=createHallAvatarFitting(T),labels=[];
  const mat=(color,options={})=>{const key=color+JSON.stringify(options);if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.56,metalness:.12,...options}));return mats.get(key)};
@@ -40,6 +40,23 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  }
  // Low-cost floating rock silhouettes and luminous crystals well below the bridge.
  for(let i=0;i<ROWS*2;i++){const x=(i%2?1:-1)*(7.4+(i%3)*1.3),z=3-i*2.6;const island=mesh(scene,rock,'#48365e',x,-6.2,z,1.7,2.7,1.45);island.rotation.set(.26,i*.83,.18);for(let j=0;j<3;j++){const gem=mesh(scene,crystal,j===0?'#b295e0':'#7154a2',x+(j-1)*.55,-3.9+(j===0?.35:0),z+(j%2)*.38,.36,.8+j*.18,.36,{emissive:'#7351a5',emissiveIntensity:.35});gem.rotation.z=(j-1)*.22;}}
+ // Suspended bridge supports add depth without adding a legal landing surface.
+ const braceMat=mat('#826b9f'),trimMat=mat('#c7a779');
+ const braceRows=[],trimRows=[];
+ for(let row=0;row<ROWS;row+=2){
+  const z=-(row+1)*DZ;
+  for(const side of [-1,1]){
+   braceRows.push([side*4.15,-2.2,z,.28,3.2,.28,-side*.29]);
+   braceRows.push([side*4.55,-3.45,z,.52,.32,.68,0]);
+   trimRows.push([side*3.78,-.86,z,.38,.12,.62,0]);
+  }
+ }
+ const sceneryBatches=[],braceDummy=new T.Object3D();
+ for(const [rows,material] of [[braceRows,braceMat],[trimRows,trimMat]]){
+  const batch=new T.InstancedMesh(cube,material,rows.length);
+  rows.forEach(([x,y,z,w,h,d,rz],i)=>{braceDummy.position.set(x,y,z);braceDummy.scale.set(w,h,d);braceDummy.rotation.set(0,0,rz);braceDummy.updateMatrix();batch.setMatrixAt(i,braceDummy.matrix)});
+  batch.computeBoundingSphere();scene.add(batch);sceneryBatches.push(batch);
+ }
  B(scene,'#342646',0,-11,END/2,36,.3,Math.abs(END)+22);
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  let state=null,key='',gameId='',seq=0,lastSend=-Infinity,lastSignature='',received=0,lastFrame=0,jumpQueued=false,joy={x:0,z:0},touchRun=false,cameraReady=false;
@@ -63,7 +80,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  function update(s){state=s;received=performance.now();const r=s?.glass;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return;}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
-  audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);
+  if(!s.connected){effects.reset();audio.reset();}else audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);
   const k=[r.id,r.phase,p.status,p.falls,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
   const head=el('div',null,'luck-heading'),title=el('div',null,'length-heading');title.append(el('small','KEKIP ARENA / CAM GEÇİT'),el('h2','Cam Geçit'));const sound=el('button',audio.enabled()?'Ses açık':'Ses kapalı','luck-sound glass-sound');sound.type='button';sound.setAttribute('aria-pressed',String(audio.enabled()));sound.onclick=()=>{audio.setEnabled(!audio.enabled());sound.textContent=audio.enabled()?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(audio.enabled()))};head.append(title,sound);host.append(head);
   if(r.phase==='race'){const line=el('div',null,'glass-line');line.append(el('strong','150 sn','glass-timer'),el('span','','glass-progress'));host.append(line,el('p','','glass-status'),el('div','','glass-roster'));
@@ -71,7 +88,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1))),el('span',p.finishMs!==null?(p.finishMs/1000).toFixed(2)+' sn':Math.min(r.rows??ROWS,Math.max(0,p.bestRow+1))+'/'+(r.rows??ROWS)+' sıra'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
  function render(renderer,t=performance.now()){const r=state?.glass;if(!r)return false;const dt=Math.min(.1,Math.max(0,(t-lastFrame)/1000));lastFrame=t;send(t);
-  effects.update(r,t);const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received);
+  if(state.connected)effects.update(r,t);const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received);
   const timer=host.querySelector('.glass-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-now)/1000))+' sn';
   const progress=host.querySelector('.glass-progress');if(progress)progress.textContent=Math.min(r.rows??ROWS,Math.max(0,me.bestRow+1))+'/'+(r.rows??ROWS)+' sıra · '+me.falls+' düşüş';
   const status=host.querySelector('.glass-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':me.status==='falling'?'Yeniden doğma: '+Math.max(0,Math.ceil((me.respawnAt-now)/1000))+' sn':me.status==='finished'?'Yarışı bitirdin!':'Sağlam camı bul ve karşıya geç';
@@ -86,17 +103,20 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    const airborne=p.status==='racing'&&!p.grounded,falling=p.status==='falling',tilt=falling?Math.min(.5,Math.max(0,-y*.10)):airborne?-.10:0;pawn.rotation.set(Math.cos(p.heading)*tilt,actor?0:p.heading,-Math.sin(p.heading)*tilt);if(actor){fitting.fit(p.slot,pawn,actor);const air=falling?{kind:'fall',progress:Math.min(1,-y/4)}:airborne?{kind:'jump',progress:p.jumpProgress??Math.min(1,Math.max(0,(t-airAt)/820))}:landAt!==null&&landAt!==undefined&&t-landAt<180?{kind:'land',progress:(t-landAt)/180}:null;actor.update({dt,mode,heading:p.heading,speed:moving?(p.speed??4.6):0,air});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
-  const spectator=me.status==='finished'?r.players.filter(p=>p.status==='racing').sort((a,b)=>a.z-b.z)[0]:null;
+  const spectator=me.status==='finished'&&r.phase==='race'?r.players.filter(p=>p.status==='racing').sort((a,b)=>a.z-b.z||a.slot-b.slot)[0]:null;
   const subject=spectator?(poses.get(spectator.slot)??spectator):pose;
-  const drop=!stillCamera&&me.status==='falling'?Math.max(-2.4,Math.min(0,pose.y*.55)):0;
-  const targetX=subject.x*.38,targetZ=Math.max(END,subject.z);
-  if(!cameraReady){follow.set(targetX,0,targetZ);cameraReady=true}
-  else follow.lerp(new T.Vector3(targetX,drop,targetZ),1-Math.exp(-dt*5));
+  const falling=state.connected&&!stillCamera&&me.status==='falling'&&!spectator;
+  const drop=falling?Math.max(-3.2,Math.min(0,pose.y*.75)):0;
+  const targetX=subject.x*(falling?.70:.38),targetZ=Math.max(END,subject.z);
+  goal.set(targetX,drop,targetZ);
+  if(!cameraReady){follow.copy(goal);cameraReady=true}
+  else follow.lerp(goal,stillCamera?1:1-Math.exp(-dt*(falling?8:5)));
   camera.aspect=aspect;camera.fov=mobile?55:46;
-  camera.position.set(follow.x+(mobile?0:2.6),(mobile?12:10)+follow.y*.45,follow.z+(mobile?11:9));
-  camera.lookAt(follow.x,.3+follow.y,follow.z-2.8-follow.y*.55);camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
+  camera.position.set(follow.x+(mobile?0:2.6),(mobile?12:10)+follow.y*.65,follow.z+(mobile?11:9)+follow.y*.15);
+  camera.lookAt(follow.x,.3+follow.y,follow.z-2.8-follow.y*.70);camera.updateProjectionMatrix();
+  host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'glass'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();for(const batch of sceneryBatches){scene.remove(batch);batch.dispose()}cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
