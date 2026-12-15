@@ -61,7 +61,8 @@ function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'
    try{
      if(!await eligible(p))return next();
      res.set('Cache-Control','no-store');
-     return res.redirect(302,manifest.origin+p);
+     const versioned=manifest.files[p][2];
+     return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned.slice(75)===p.slice(1)?versioned:p));
    }catch{return next();}
  };
 }
