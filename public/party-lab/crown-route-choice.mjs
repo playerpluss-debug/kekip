@@ -25,7 +25,7 @@ export function forkCameraBounds(points,aspect=1.6,fov=39){
 }
 export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBetweenStops,send}){
  const byId=new Map(nodes.map(n=>[n.id,n])),root=new T.Group();root.visible=false;scene.add(root);
- const overlay=document.createElement('div');overlay.className='kp-route-world';overlay.hidden=true;
+ const overlay=document.createElement('div');overlay.className='kp-route-world';overlay.hidden=true;document.body.append(overlay);
  const el=(tag,cls,parent,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;};
  const prompt=el('div','kp-route-prompt',overlay);prompt.setAttribute('role','status');
  el('strong','',prompt,'Yolunu seç');const timer=el('span','',prompt);
