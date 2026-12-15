@@ -1,11 +1,11 @@
 import {createPodium} from './crown-podium.mjs';
-import {score} from './kekipoly-score.mjs?v=42';
+import {score} from './kekipoly-score.mjs?v=56';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let podium=null,result=null,paidRound=null;
+ let podium=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;
  const el=(cls)=>{const n=document.createElement('div');n.className=cls;n.hidden=true;document.body.append(n);return n};
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
@@ -39,13 +39,14 @@ export function direct(T,scene,camera){
   b.dirty=true;audio.play('note');
  }
  function update(s){
-  if(s.chatEvent){chat(s.chatEvent);return}
+  if(s.chatEvent){if(connected)chat(s.chatEvent);return}
   result=null;
   if(!s.connected||!s.players){
-   turn.hidden=true;cast.hidden=true;lastCast=null;
+   connected=false;audio.setPaused(true);turn.hidden=true;cast.hidden=true;title.hidden=true;lastCast=null;
    for(const b of bubbles.values())b.node.hidden=true;
    return;
   }
+  const baseline=!connected||matchId!==s.matchId;connected=true;matchId=s.matchId;
   opening=!!s.opening;
   if(s.intro && palettes[s.intro.kind]){
    const [shade,light]=palettes[s.intro.kind];
@@ -53,8 +54,17 @@ export function direct(T,scene,camera){
    document.body.style.setProperty('--kp-shade',shade);
   }
   const who=s.players.find(p=>p.slot===s.activeSlot),mine=s.activeSlot===s.you;
-  game=kinds.findIndex(k=>s[k]);audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game+1,Math.floor(((who?.node||1)-1)*6/44));
+  game=kinds.findIndex(k=>s[k]);audio.setHall(game>=0);audio.setQuiet(s.timing?.phase==='active');audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game+1,Math.floor(((who?.node||1)-1)*6/44));
   const hidden=opening||game>=0||!!s.intro||!who;
+  if(baseline){
+   const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you),hall=game>=0?s[kinds[game]]:null;
+   eventNo=eco?.serial??null;prevCash=me?.cash;upgrades=eco&&!eco.race?eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0):0;
+   missions.clear();balances.clear();for(const p of eco?.players??[]){missions.set(p.slot,p.completed?.length??0);balances.set(p.slot,p.cash);}
+   turnKey=s.turn;phase=s.phase;paidRound=s.lastMiniGame?.round??null;roundKey=hall?.id??null;startKey=hall?hall.id+':'+hall.phase:null;previousStatus=hall?.players?.find(p=>p.slot===s.you)?.status;
+   lastCount=null;landing='';step=-1;seedFrame=true;
+   for(const g of gains.values())g.node.remove();gains.clear();
+  }
+  audio.setPaused(false);
   if(game>=0||s.intro)for(const b of bubbles.values())b.node.hidden=true;
   turn.hidden=hidden;
   if(!hidden)turn.textContent='Tur '+s.round+'  ·  '+(mine?'Sen':who.name||'Oyuncu '+(who.slot+1));
@@ -106,17 +116,17 @@ export function direct(T,scene,camera){
   }
   const r=s[kinds[game]],key=r.id+':'+r.phase,player=r.players?.find(p=>p.slot===s.you);
   if(eco?.race&&r.phase==='results')result=r;
-  if(roundKey!==r.id){roundKey=r.id;previousStatus=null;lastCount=null;audio.play('go',.82+game*.07)}
+  if(roundKey!==r.id){roundKey=r.id;previousStatus=null;lastCount=null;if(!['glass','balance','ice','timing'].includes(kinds[game]))audio.play('go',.82+game*.07)}
   if(key!==startKey){
    startKey=key;
    if(r.phase==='results'){
     const i=r.ranking?.findIndex(p=>p.slot===s.you)??-1;
-    cue(i<0?'Tur tamamlandı':i===0?'BİRİNCİSİN!':(i+1)+'. sıra',i===0?'win':i<0?'finish':'lose');
+    cue(i<0?'Tur tamamlandı':i===0?'BİRİNCİSİN!':(i+1)+'. sıra',['luck','balance','ice'].includes(kinds[game])?null:i===0?'win':i<0?'finish':'lose');
    }
   }
   if(player?.status!==previousStatus){
    previousStatus=player?.status;
-   if(previousStatus==='eliminated')cue('Elendin','out');
+   if(previousStatus==='eliminated')cue('Elendin',['luck','balance','ice'].includes(kinds[game])?null:'out');
    if(['correct','success','hit'].includes(previousStatus))audio.play('ok');
    if(['wrong','early','miss'].includes(previousStatus))audio.play('miss');
   }
@@ -131,10 +141,11 @@ export function direct(T,scene,camera){
    node.style.opacity=String(Math.min(1,4*(1-u)));
   }
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
+  const suppress=seedFrame;seedFrame=false;
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);
   if(opening&&s.opening){
    const text=who?who.name||'Oyuncu '+(slot+1):s.opening.start===null?'Oyuncular hazırlanıyor · '+s.opening.loaded+'/'+s.players.length:'KEKIPOLY · TAÇ YARIŞI';
-   if(text!==lastCast){lastCast=text;cast.textContent=text;cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});audio.play(who?'enter':'welcome',1+(slot??0)*.04)}
+   if(text!==lastCast){lastCast=text;cast.textContent=text;cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});if(!suppress)audio.play(who?'enter':'welcome',1+(slot??0)*.04)}
   }
   const seat=network.getPawn(who?.slot??s.activeSlot);
   active.visible=!!seat&&!s.intro&&game<0;
@@ -143,13 +154,13 @@ export function direct(T,scene,camera){
   if(m){
    const age=network.clock(t)-m.startedAt;
    const i=[0,1050,1760,2140,2250].filter(x=>age>=x).length;
-   if(i&&landing!==m.turn+':'+i){landing=m.turn+':'+i;audio.play(i===1?'dice':i===5?'reveal':'hit',1+i*.06)}
+   if(i&&landing!==m.turn+':'+i){landing=m.turn+':'+i;if(!suppress)audio.play(i===1?'dice':i===5?'reveal':'hit',1+i*.06)}
    const n=Math.floor((network.clock(t)-m.moveAt-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs);
-   if(n>=0&&step!==m.turn+':'+n){step=m.turn+':'+n;audio.play('step',1+.12*(n%2))}
+   if(n>=0&&step!==m.turn+':'+n){step=m.turn+':'+n;if(!suppress&&n<m.path.length)audio.play('step',1+.12*(n%2))}
   }
   if(s.intro?.launchAt!=null){
    const count=Math.ceil((s.intro.launchAt-network.clock(t))/1000);
-   if(count>0&&count!==lastCount){lastCount=count;audio.play('count',1.3-count*.07)}
+   if(count>0&&count!==lastCount){lastCount=count;if(!suppress&&count<=3)audio.play('count',1.3-count*.07)}
   }
   if(t-ts<32)return;ts=t;
   if(!bubbles.size)return;
