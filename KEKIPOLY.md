@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 7 — Düzeltme adayının doğrulanması · 15 Aralık 2026
+
+- [x] `00bcd9b` adayı: [KEKIPOLY verification](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847) iki işte başarılı; 889/889 otomatik test, sıfır hata/atlama. Sekiz salonun masaüstü/mobil ilk kareleri, sekiz oyunculu final podyumu ve iki istemcili canlı lobi/tahta/HUD/ilk mini oyun girişi başarılı.
+- [x] [Ayrıntılı doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49553054675): 105/105 hedefli test, Refleks üç tur/ödül/haritaya dönüş ve canlı tahta senaryosu başarılı. Mobil yeşil sinyal 326 px genişlikte görünür. Sis düzeltmesinin Refleks tarayıcı kontrolü geçti.
+- [ ] Aynı adayın kalan ayrıntılı tarayıcı işleri bu kayıt sırasında sürüyordu. Eski adayın Tam Zamanında, Şans Butonları, Cam Geçit, Denge Savaşı ve Buz Pistinde İtişme senaryoları geçmişti; bunlar güncel adayın tamamlanmış sonucu değildir.
+- [ ] [Chromium ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847/artifacts/16885629206) oluşturuldu; insan gözüyle inceleme ve gerçek cihaz/oyuncu kabulü henüz yapılmadı. CDN tarayıcı CORS/GLB kapısı açık. Yeni medya dosyası, CDN sürümü veya Render yayını değişmedi. Testler tamamlanmadan yayın önerilmez.
+
+
 ## KEKIPOLY 3.1 · Aşama 6 — Ortak atmosfer ve performans · 15 Aralık 2026
 
 - [x] Refleks, Renk Farkı, Hedef Boyu ve Tam Zamanında için sabit dekor ışığı; ritmik hareket ve atmosfer parçacığı yok. Diğer dört salonda salona özgü ışık, en fazla 28 çevre parçacığı ve yaklaşık 15 Hz dekor güncellemesi. Azaltılmış hareket ilk kareden itibaren sabit. Ortak geometri grupları için sınır küresi hesaplanır; yeni salon renk paletleri korunur.
