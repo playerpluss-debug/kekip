@@ -5,22 +5,30 @@ export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
 export const marks={safe:'✦',gain:'+',loss:'−',chest:'◆',duel:'⚔',shop:'▣',portal:'◎',luck:'?'};
 const names={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',shop:'Dükkân',portal:'Portal',luck:'Şans'};
-const itemArt=[
- 'M3 4h18v18H3z M8 9h.5M16 17h.5M12 13h.5 M12 10l7-7h10v10l-7 7',
- 'M6 19Q11 4 28 3Q28 19 13 25Z M20 11a2 2 0 1 0 .1 0 M7 23l-4 5 M11 26l-2 3',
- 'M16 2v28M4 9l24 14M4 23L28 9M11 5l5 5 5-5M11 27l5-5 5 5',
- 'M4 10h24l-6-6M28 22H4l6 6M4 10l6 6M28 22l-6-6',
- 'M16 3L4 8Q5 24 16 29Q27 24 28 8Z M10 15l4 5 8-9',
- 'M9 4h14l-4 6Q39 29 16 29Q-7 29 13 10Z M10 10h12M16 15v9M12 19h8',
- 'M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z M16 14v4',
- 'M4 5h23v23H4z M9 10h1M22 23h1M9 23h1M22 10h1 M13 16h6',
- 'M3 9l5 8 4-8 4 8 4-8 4 8 5-8Q28 27 16 27Q4 27 3 9Z',
- 'M3 10l13-7 13 7v13l-13 7-13-7Z M3 10l13 7 13-7M16 17v13M10 6l13 8v12'
+// Original vector reliefs, assembled at runtime; no image downloads or texture atlas.
+const iconShapes=[
+ [['M4 8Q4 5 7 5H19Q22 5 22 8V23Q22 26 19 26H7Q4 26 4 23Z','violet'],['M13 6L20 1 31 7 31 18 20 24 13 17Z','gold'],['M20 1L31 7 20 13 13 6Z','cream'],['M20 13V24L31 18V7Z','amber'],['M8 11h3v3H8z M15 19h3v3h-3z M24 6h2v2h-2z M24 16h2v2h-2z','cream']],
+ [['M7 20L4 25 11 23 15 29 18 22Z','amber'],['M8 19Q13 4 28 3Q29 18 16 25Z','violet'],['M20 5Q24 3 28 3Q28 7 27 12Z','gold'],['M17 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0','blue'],['M9 24L4 30 6 25Z','gold']],
+ [['M16 1L26 10 22 25 16 31 9 25 5 10Z','blue'],['M16 1L16 13 5 10Z','cream'],['M16 13L26 10 22 25 16 31Z','violet'],['M16 13L9 25 5 10Z','cyan']],
+ [['M3 8H19V2L30 11 19 20V14H3Z','violet'],['M29 24H13V30L2 21 13 12V18H29Z','gold']],
+ [['M16 2L29 7V15Q28 24 16 31Q4 24 3 15V7Z','gold'],['M16 6L25 10V16Q23 23 16 26Q9 23 7 16V10Z','violet'],['M16 10L18 15 23 16 18 18 16 23 14 18 9 16 14 15Z','cream']],
+ [['M9 3H23V8H20V12Q32 22 25 28Q16 34 7 28Q0 22 12 12V8H9Z','violet'],['M9 3H23V8H9Z','gold'],['M7 21Q16 17 25 21L25 26Q16 31 7 26Z','gold'],['M16 20v8 M12 24h8','cream','line']],
+ [['M16 1L20 11 31 16 20 20 16 31 12 20 1 16 12 11Z','gold'],['M16 7L16 16 25 16 19 13Z','cream'],['M16 16L16 25 19 19 25 16Z','amber'],['M16 10L22 16 16 22 10 16Z','violet']],
+ [['M4 5L23 2 30 9V26L11 30 3 23Z','violet'],['M4 5L23 2 30 9 11 13Z','cream'],['M11 13L30 9V26L11 30Z','gold'],['M16 16h3v3h-3z M23 21h3v3h-3z M6 9h3v3H6z','amber']],
+ [['M3 10L9 16 16 8 23 16 29 10 25 26H7Z','gold'],['M7 26H25V30H7Z','amber'],['M16 14L20 19 16 24 12 19Z','violet'],['M2 8h4v4H2z M26 8h4v4h-4z','cream']],
+ [['M3 9L16 2 29 9V24L16 31 3 24Z','gold'],['M3 9L16 16 29 9 16 2Z','cream'],['M16 16V31L29 24V9Z','amber'],['M7 12L12 15V23L7 20Z M20 16L25 13V20L20 23Z','violet'],['M13 8L16 6 19 8 16 10Z','violet']]
 ];
+const artColors={violet:['#efccff','#a06aed','#59317e'],gold:['#fff2b1','#ecb454','#a66224'],amber:['#dca058','#ac6828','#603719'],cream:['#fffdf4','#ffe1a0','#c69955'],blue:['#e6fcff','#79d4f1','#346eae'],cyan:['#e1ffff','#59b8dc','#347aab']};
+let artSerial=0;
 function decorateItem(button,item){
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
- svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art');
- path.setAttribute('d',itemArt[item.id]);svg.append(path);button.prepend(svg);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),id='kp-art-'+(++artSerial),defs=document.createElementNS(ns,'defs');
+ svg.setAttribute('viewBox','-2 -2 36 38');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art kp-relief-art');
+ for(const [name,colors] of Object.entries(artColors)){const gradient=document.createElementNS(ns,'linearGradient');gradient.setAttribute('id',id+'-'+name);gradient.setAttribute('x1','0');gradient.setAttribute('y1','0');gradient.setAttribute('x2','.8');gradient.setAttribute('y2','1');for(let i=0;i<3;i++){const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',['0%','52%','100%'][i]);stop.setAttribute('stop-color',colors[i]);gradient.append(stop);}defs.append(gradient);}
+ svg.append(defs);
+ const shapes=iconShapes[item.id]??iconShapes[9];
+ for(const [d,tone,line] of shapes){const layer=document.createElementNS(ns,'path');layer.setAttribute('d',d);layer.setAttribute('transform','translate(0 1.5)');layer.setAttribute('fill',line?'none':'#4d2b4f');layer.setAttribute('stroke','#4d2b4f');layer.setAttribute('stroke-width','1.4');svg.append(layer);}
+ for(const [d,tone,line] of shapes){const layer=document.createElementNS(ns,'path');layer.setAttribute('d',d);layer.setAttribute('fill',line?'none':'url(#'+id+'-'+tone+')');layer.setAttribute('stroke',line?'#fff2ba':artColors[tone][0]);layer.setAttribute('stroke-width',line?'1.8':'.65');layer.setAttribute('stroke-linejoin','round');layer.setAttribute('stroke-linecap','round');svg.append(layer);}
+ button.prepend(svg);
 }
 export function economyRenderKey(s){
  const e=s.economy;
@@ -82,8 +90,8 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    if(shopKey!==next||shopHost.hidden){
     const scroll=shopGrid?.scrollTop||0;shopKey=next;shopHost.replaceChildren();
     const head=el('div','',shopHost);head.className='crown-shop-head';
-    const title=el('div','',head);el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
-    const meta=el('div','',head);meta.className='crown-shop-meta';el('strong',p.cash+' KA',meta);el('small',p.items.length+'/3 eşya',meta);shopClock=el('small','',meta);
+    const title=el('div','',head);title.className='kp-merchant-title';if(modern){const crest=el('span','',title);crest.className='kp-merchant-crest';decorateItem(crest,{id:9});}el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
+    const meta=el('div','',head);meta.className='crown-shop-meta';el('strong',p.cash+' KA',meta).className='kp-merchant-cash';el('small',p.items.length+'/3 eşya',meta).className='kp-merchant-count';shopClock=el('small','',meta);
     if(modern){
      const catalog=e.catalog,full=p.items.length>=3;
      shopSelection=Math.max(0,Math.min(catalog.length-1,shopSelection));
@@ -95,7 +103,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
      el('small',item.rarity,card);el('strong',item.name,card);el('p',item.info,card);el('b',item.price+' KA',card);
      const nextCard=button('›',()=>change(1),false,browse);nextCard.className='kp-shop-arrow';nextCard.setAttribute('aria-label','Sonraki kart');
      shopGrid=el('div','',shopHost);shopGrid.className='kp-shop-strip';
-     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String(!full&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');decorateItem(b,q);el('small',String(i+1),b);});
+     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String(!full&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));decorateItem(b,q);el('small',String(i+1),b);});
      const buy=button(full?'Envanter dolu':p.cash<item.price?'KA yetersiz':'Satın al · '+item.price+' KA',()=>act('shop',{item:item.id}),full||p.cash<item.price,shopHost);buy.className='kp-shop-buy';
     }else{
     el('p','Bir kart seç, yarışta avantaj kazan. Bu durakta en fazla bir eşya alınabilir.',shopHost).className='crown-shop-intro';
