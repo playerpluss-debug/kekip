@@ -8,7 +8,7 @@ export function createIceAudio({target=window,Context=window.AudioContext||windo
   ctx=bus?.context??new Context();output=bus?.output??null;
  }if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}}
  function tone(t,f,end,length,volume=.035,type='sine'){const n=ctx.createOscillator(),g=ctx.createGain();n.type=type;n.frequency.setValueAtTime(f,t);n.frequency.exponentialRampToValueAtTime(end,t+length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*(output?1:(globalThis.kekipolyFx??1))),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+length);n.connect(g);g.connect(output??ctx.destination);voices.add(n);n.onended=()=>{voices.delete(n);n.disconnect();g.disconnect()};n.start(t);n.stop(t+length+.01)}
- function play(kind){if(!enabled||disposed||ctx?.state!=='running')return;const t=ctx.currentTime+.012;try{
+ function play(kind){if(!enabled||disposed||ctx?.state!=='running'||globalThis.kekipolyFx===0||globalThis.document?.hidden)return;const t=ctx.currentTime+.012;try{
   if(kind==='count')tone(t,440,440,.10,.025,'triangle');
   else if(kind==='start'){tone(t,523,659,.14);tone(t+.12,784,880,.18)}
   else if(kind==='final'){tone(t,240,220,.16,.04,'triangle');tone(t+.21,280,240,.20,.045,'triangle')}
