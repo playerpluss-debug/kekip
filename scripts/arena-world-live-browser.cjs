@@ -47,6 +47,15 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
   await a.locator('#overview').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
   await a.locator('.kp-chat-toggle').click();await a.locator('.kp-chat-form input').fill('Kekipoly sohbet testi');await a.locator('.kp-chat-form button').click();await b.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-log').getByText('Kekipoly sohbet testi',{exact:true}).waitFor({state:'visible'});await a.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-toggle').click();
+  // Frozen CI clock: ask the actual transport to produce a fresh per-seat
+  // snapshot (including its normal stream sequence) without changing game rules.
+  async function refreshBoard(){
+   for(const socket of io.of('/arena-world-match-'+code).sockets.values()){
+    const request=socket.listeners('board:state-request')[0];assert.equal(typeof request,'function');
+    request(snapshot=>socket.emit('board:state',snapshot));
+   }
+   await Promise.all([a,b].map(p=>p.waitForFunction(t=>window.arenaWorldAudit.network.serverTime===t,clock,{timeout:20000,polling:100})));
+  }
   const first=await a.evaluate(()=>window.arenaWorldAudit.network.activeSlot);assert.ok(first===0||first===1,'First active slot must be one of the two test players');
   for(const slot of [first,1-first]){
    const page=[a,b][slot];
@@ -78,6 +87,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    const fork=await page.evaluate(()=>window.arenaWorldAudit.network.motion.fork);
    if(fork?.paths){
     advance(Math.max(1,fork.at-clock+200));
+    await refreshBoard();
     await page.locator('.kp-route-world').waitFor({state:'visible',timeout:20000});
     await page.locator('.kp-game-clock').waitFor({state:'visible',timeout:10000});
     assert.equal(await page.locator('.kp-clock-label').textContent(),'Yolunu seç');
@@ -85,6 +95,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     assert.ok(clockBounds.x>=0&&clockBounds.y>=0&&clockBounds.x+clockBounds.width<=viewport.width&&clockBounds.y+clockBounds.height<=viewport.height,'Game clock must fit viewport');
     assert.ok(Number(await page.locator('.kp-clock-number').textContent())>0);
     await page.screenshot({path:'arena-world-live-qa/route-'+slot+'.png'});
+    await refreshBoard();
 
     assert.equal(await page.locator('.kp-route-marker').count(),2);
     const tracker=page.locator('.kp-route-tracker');
@@ -98,6 +109,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
 
     assert.equal(await page.locator('#economy-panel').isVisible(),false);
     assert.equal(await [a,b][1-slot].locator('.kp-route-world').isVisible(),false);
+    await refreshBoard();
     const lane=slot===1?'side':'main',expected=fork.paths[lane];
     await page.locator('.kp-route-marker.'+lane).click();
     await page.waitForFunction(()=>window.arenaWorldAudit.network.motion?.fork?.chosen,null,{timeout:15000});
@@ -151,7 +163,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
  }catch(error){
   fs.mkdirSync('arena-world-live-qa',{recursive:true});
   for(const [i,p] of pages.entries()){
-   try{const state=await p.evaluate(()=>{const s=window.arenaWorldAudit?.network;return s?{phase:s.phase,turn:s.turn,you:s.you,activeSlot:s.activeSlot,opening:s.opening,connected:s.connected,deadline:s.offlineDeadline,intro:s.intro}:null});console.error('QA client',i,JSON.stringify(state));}catch{}
+   try{const state=await p.evaluate(()=>{const s=window.arenaWorldAudit?.network;return s?{phase:s.phase,turn:s.turn,you:s.you,activeSlot:s.activeSlot,opening:s.opening,connected:s.connected,deadline:s.offlineDeadline,intro:s.intro,serverTime:s.serverTime,received:s.received,clientNow:performance.now(),fork:s.motion?.fork,routeHidden:document.querySelector('.kp-route-world')?.hidden}:null});console.error('QA client',i,JSON.stringify(state));}catch{}
    try{await p.screenshot({path:'arena-world-live-qa/failure-'+i+'.png',timeout:5000});}catch{}
   }
   throw error;
