@@ -47,7 +47,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   const received=s.received??performance.now();
   deadline=s.offlineDeadline?received+s.offlineDeadline-s.serverTime:0;
   const who=x=>s.players.find(a=>a.slot===x.slot)?.name||'Oyuncu '+(x.slot+1);
-  host.replaceChildren();host.dataset.collapsed=String(collapsed);
+  host.replaceChildren();host.dataset.collapsed=String(collapsed);host.dataset.final=String(s.phase==='finished');
   function button(label,fn,disabled=false,parent=host){
    const b=el('button',label,parent);b.type='button';b.disabled=disabled;b.onclick=fn;return b
   }
@@ -95,10 +95,11 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    el('small','TAÇ YARIŞI · MAÇ SONU',award);
    el('strong',winners.length>1?'♛ Krallığın Hükümdarları':'♛ Krallığın Hükümdarı',award);
    el('h3',winners.map(who).join(' & '),award);
+   el('small',winners.length>1?'Ortak şampiyonluk':'Şampiyon · '+(winners[0]?.crowns??0)+' taç',award).className='race-final-sub';
    const mine=s.standings.find(q=>q.slot===s.you);
-   if(mine)el('p',mine.rank+'. sıra · ♛ '+mine.crowns+' · '+mine.cash+' KA · '+mine.wins+' galibiyet',award);
+   if(mine){const own=el('div','',award);own.className='race-final-own';el('b',mine.rank+'. sıra',own);el('span','♛ '+mine.crowns+' · '+mine.cash+' KA · '+mine.wins+' galibiyet',own);}
    const links=el('div','');links.className='race-final-links';
-   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text,links).href=url;
+   for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html?return=1'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text,links).href=url;
   }else{
    const row=el('div','');row.className='race-row race-targets';
    for(const n of e.crowns)button('♛ #'+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),false,row);
@@ -167,10 +168,12 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     if(e.offer.shop)for(const i of e.catalog){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
    }
   }
-  const list=details('ranking',final);if(final)list.open=true;el('summary','Sıralama',list);
+  const list=details('ranking',final);if(final)list.className='race-final-ranking';el('summary',final?'Final sıralaması · '+s.standings.length+' oyuncu':'Sıralama',list);
+  if(final)el('small','Önce taç, sonra KA, ardından mini oyun galibiyeti. Eşitlikte ortak sıra.',list).className='race-ranking-rule';
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
-   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet'+(final?' · '+(q.uses??0)+' eşya · '+(q.completed?.length??0)+' görev (+'+(q.contractKA??0)+' KA)':''),list);rank.className='race-rank'+(q.slot===s.you?' self':'');
-   if(q.titles?.length)el('small',q.titles.join(' · '),list);
+   const rank=el('div','',list);rank.className='race-rank'+(q.slot===s.you?' self':'')+(final&&q.rank===1?' champion':'');
+   if(final){const top=el('div','',rank);top.className='race-final-row';el('b',q.rank+'.',top);el('strong',who(q),top);el('span','♛ '+q.crowns,top);el('span',q.cash+' KA',top);el('small',q.wins+' galibiyet · '+(q.uses??0)+' eşya · '+(q.completed?.length??0)+' görev (+'+(q.contractKA??0)+' KA)',rank);}else rank.textContent=who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet';
+   if(q.titles?.length)el('small',q.titles.join(' · '),final?rank:list).className='race-titles';
   }
   if(!final){
    if(e.contracts){
