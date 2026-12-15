@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 16 — Ekonomi ve oyun dengesi · 15 Aralık 2026
+
+- [x] Mevcut 5/10/15 tur fiyatları (60/65/80 KA), başlangıç bakiyeleri (60/50/50 KA), on eşya fiyatı, bölge ödülleri ve mini oyun ödülleri incelendi. Henüz gerçek maç sonuçları olmadığından fiyatlar ve mevcut ödül eğrisi korunuyor. Sekiz kişilik normal ödüller 40/30/25/20/15/10/5/3, final kaosunda %50 artış ve yuvarlama korunuyor.
+- [x] Beş turluk maçlarda, güvenli adaylar arasından 4–10 yürüyüş adımı içinde ödeme gücü olan bir oyuncunun ulaşabileceği taç konumlarına öncelik veriliyor. Böyle aday yoksa önceki kısa maç adaylarına dönülür. Konum rastgeleliği, boş durak şartı ve oyuncunun hemen önünde taç doğmaması kontrolleri korunuyor. Bu değişiklik kısa maçta erişilebilir satın alma fırsatı hedefler; tacın mutlaka alınacağını garanti etmez ve varlıklı oyunculara avantaj etkisi gerçek maçta gözlenmelidir.
+- [x] Kalkan tarafından engellenen ama envanterden harcanan avantaj kartı artık eşya kullanım istatistiğine sayılıyor; isabet ve KA transferi gerçekleşmiyor. Ödül hesabı dışa aktarılan saf yardımcıya taşındı, geçerli oyuncu/sıra kombinasyonlarındaki değerler değiştirilmedi.
+- [x] 2–8 kişilik normal/kaos ödülleri için 70 sayısal kontrol, kısa maç taç adayları için 7 senaryo kontrolü başarılı. Dört regresyon testi (gerçek modül çağrıları, rota adayları, ödüller ve kalkan) test/crown-economy-regression.test.cjs dosyasına eklendi; henüz çalıştırılmadı.
+- [ ] Tam ekonomi simülasyonu, gerçek 2–8 kişilik 5/10/15 tur maçları, taçsız maç oranı, lider avantajı, kart satın alma tercihleri, yeniden bağlantı ve tam test paketi doğrulaması açık. City ekonomisine ve Render yayınına dokunulmadı.
+- [ ] Sırada 17. aşama: performans ve kaynak kullanımı; ardından toplu test ve manuel yayın hazırlığı. Önceki görsel kabul maddeleri açık kalır.
+
+
 ## KEKIPOLY 3.0 · Aşama 15 — Final ve ödül töreni · 15 Aralık 2026
 
 - [x] Maç sonu için dünya haritasından ayrı kraliyet podyumu eklendi. Tek WebGL renderer, sekiz ayrı platform, sunucunun sıralamasına bağlı altın taçlar, 64 parçacıklı instanced kutlama ve mevcut karakterlerin geçici sahneye alınması. Render tamamlandığında karakterlerin önceki konumu, dönüşü, üst öğesi ve görünürlüğü geri yüklenir.
