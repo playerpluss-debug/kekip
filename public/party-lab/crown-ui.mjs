@@ -1,5 +1,5 @@
 import {routePath} from './crown-routes.mjs?v=42';
-import {createLiveHud} from './crown-live-hud.mjs?v=69';
+import {createLiveHud} from './crown-live-hud.mjs?v=70';
 import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);

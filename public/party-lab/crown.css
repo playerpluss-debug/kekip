@@ -371,3 +371,40 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 .kp-hud-item-action .kp-card-blocked{color:#ffd2b3;font-weight:800}
 .kp-hud-item-action .kp-hud-buttons button:disabled{opacity:.55;cursor:default}
 @media(pointer:coarse){.crown-shop[data-live=true] .kp-shop-arrow,.kp-hud-item-action .kp-hud-buttons button{min-height:44px}}
+
+/* Board HUD: stable seat identity with live competition rank, compact balances. */
+.kp-hud-roster{width:184px;gap:4px}
+.kp-hud-round{display:grid;gap:4px;padding:5px 7px;background:linear-gradient(100deg,#38254be8,#21172c9c);border:1px solid #ceb0ea55;border-radius:9px}
+.kp-hud-round-line{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.kp-hud-round-line strong{white-space:nowrap;font-size:11px}
+.kp-hud-chaos{color:#ffe09c;font-size:9px;letter-spacing:0;white-space:nowrap}
+.kp-hud-round-track{height:3px;border-radius:8px;background:#170f25;overflow:hidden}
+.kp-hud-round-track i{display:block;height:100%;background:linear-gradient(90deg,#b787ec,#ffe2a0);border-radius:8px}
+.kp-hud-seat{display:grid;grid-template-columns:25px minmax(0,1fr) 22px;gap:5px;background:linear-gradient(105deg,#38284bde,#21172caa);border:1px solid #a68acb42;border-left:2px solid transparent}
+.kp-hud-seat[data-active=true]{border-color:#d5b075a0;border-left-color:#ffcf76;background:linear-gradient(105deg,#67492fea,#342440d9)}
+.kp-hud-seat[data-self=true] .kp-hud-seat-number{outline:1px solid #fff0c0;outline-offset:1px}
+.kp-hud-seat strong{max-width:none}
+.kp-hud-rank{font-size:11px;text-align:center;font-weight:900;color:#d8c7ef;font-variant-numeric:tabular-nums}
+.kp-hud-seat[data-leader=true] .kp-hud-rank{color:#ffe09c}
+.kp-hud-wallet{display:flex;gap:9px;padding:5px 9px;border:1px solid #b79ad26b;border-radius:12px;background:linear-gradient(145deg,#4b325fdc,#21172de8);box-shadow:0 3px 10px #1a0e2a66;white-space:nowrap}
+.kp-hud-wallet>span{display:grid;gap:2px;align-content:center}
+.kp-hud-wallet small{font-size:8px;letter-spacing:.09em;color:#d7bce9}
+.kp-hud-wallet b{font-size:17px;font-variant-numeric:tabular-nums}
+.kp-hud-slot[data-empty=true]{border-style:dashed;opacity:.5}
+.kp-hud-slot:focus-visible,.kp-live-hud button:focus-visible{outline:2px solid #ffe0a0;outline-offset:2px}
+@media(max-width:650px),(max-aspect-ratio:17/20){
+ .kp-hud-roster{width:auto;left:max(7px,env(safe-area-inset-left));right:max(7px,env(safe-area-inset-right));gap:3px}
+ .kp-hud-round{padding:3px 5px;gap:2px}.kp-hud-round-line strong{font-size:10px}
+ .kp-hud-seat{grid-template-columns:16px minmax(0,1fr) 14px;gap:2px;padding:3px 2px}
+ .kp-hud-rank{font-size:9px}.kp-hud-seat-number{width:16px;height:16px}
+ .kp-hud-wallet{gap:5px;padding:4px 6px}.kp-hud-wallet b{font-size:13px}.kp-hud-wallet small{font-size:7px}
+ .kp-hud-status{left:max(8px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 78px);max-width:160px}
+ .kp-hud-slots{left:max(8px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+ .kp-hud-goals{top:218px;right:max(8px,env(safe-area-inset-right))}
+ .kp-hud-item-action{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 151px);max-height:45dvh;overflow:auto;box-sizing:border-box}
+}
+@media(max-height:500px) and (min-width:651px) and (min-aspect-ratio:17/20){
+ .kp-hud-roster{width:auto;grid-template-columns:repeat(2,130px)}
+ .kp-hud-seat{grid-template-columns:19px minmax(0,1fr) 17px;gap:3px;padding:3px}
+ .kp-hud-rank{font-size:10px}
+}
