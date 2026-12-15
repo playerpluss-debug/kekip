@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 7 — Sekiz oyun doğrulandı; CDN kapısı · 15 Aralık 2026
+
+- [x] [Birleşik aday](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847): 889/889 otomatik test; sekiz salon masaüstü/mobil ilk kare, final podyumu, canlı iki cihazlı lobi/tahta/HUD başarılı.
+- [x] [Ayrıntılı aday](https://github.com/playerpluss-debug/kekip/actions/runs/49553054675): yedi mini oyun ve canlı tahta başarılı; Renk Farkı'nın dondurulmuş test saati düzeltmesi `ae7bbd3` yalnız test dosyasını değiştirdi. [Hedefli renk doğrulaması](https://github.com/playerpluss-debug/kekip/actions/runs/49554512737) başarılı: 5/5 birim test, iki istemcide on soru, klavye/dokunma, sıralama ve haritaya dönüş. Böylece 8/8 ayrıntılı oyun senaryosu başarılı.
+- [x] Chromium görüntülerinin görsel incelemesi: [masaüstü/mobil ve tahta ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847/artifacts/16885629206) incelendi. Dünya içi rota seçimi ve büyük sayaç görünür; salon kimlikleri ayrışmış. Dikey mobil salonlarda boş alan kalıyor; masaüstü/mobil ilk kareler gerçek oyuncu avatarları yerine test geometrisi kullanabiliyor. Pummel Party kalite eşdeğerliği veya gerçek cihaz kabulü iddia edilmez.
+- [ ] CDN: mevcut `5c08d287` sabit dağıtımı için tek hedefli çapraz kaynak tarayıcı kontrolü eklendi (`scripts/kekipoly-cdn-browser.cjs`, `.github/workflows/kekipoly-cdn-browser.yml`, `ac8454a`). Manifest eşleşmesi, görsel SHA-256/decode/canvas, immutable başlık, Gölge GLB SHA-256/rig ve iki WebGL kamera karesi. Render'dan indirme yapılmaz. Sonuç henüz doğrulanmadı; gerçek canlı yönlendirme ve iki avatar/tekstil kombinleri ayrıca kabul gerektirir.
+- [ ] Manuel Render yayını yalnız kullanıcıda; CDN dalı, manifest ve mevcut medya değişmedi. Ücretli hizmet veya kullanıcı cihazında kurulum yok.
+
+
 ## KEKIPOLY 3.1 · Aşama 7 — Düzeltme adayının doğrulanması · 15 Aralık 2026
 
 - [x] `00bcd9b` adayı: [KEKIPOLY verification](https://github.com/playerpluss-debug/kekip/actions/runs/49553054847) iki işte başarılı; 889/889 otomatik test, sıfır hata/atlama. Sekiz salonun masaüstü/mobil ilk kareleri, sekiz oyunculu final podyumu ve iki istemcili canlı lobi/tahta/HUD/ilk mini oyun girişi başarılı.
