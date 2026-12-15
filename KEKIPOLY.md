@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Kart ve karakter koreografileri · 15 Aralık 2026
+
+- [x] On avantaj kartının her biri için farklı sağ el/kol hedef yüksekliği, mesafesi, yönü ve yumuşak geçiş profili eklendi. Gece/Gölge ortak rigindeki mevcut reach çözücüsü kullanılıyor; hedefli üç kartta rakip de tepki veriyor. Azaltılmış hareket, yürüyüş, salon ve final animasyonları korunuyor.
+- [x] Kart modeli ve karakter hareketi aynı istemci olay başlangıcını kullanıyor. Yeniden bağlanma, eski snapshot, tekrar eden seri ve sonraki turda kart koreografisi başlatılmıyor. Kalkanla engellenen saldırıda hedefte kalkan halkaları, roket kartında yükselen model eklendi. İstemci efekt geçmişi değiştirilebilir stats nesnesinden bağımsız tutuluyor.
+- [x] Yeni modüllerin önbellek sürümü güncellendi. Fiyat, eşya sayısı, hedef seçimi, ödül, sunucu yetkisi, City ve karakter assetleri değişmedi.
+- [ ] Rig hareketlerinin gerçek Gece/Gölge görüntüsünde el konumu, kart ile temas, hedefe bakış, kalkan, tüm on kart ve düşük FPS davranışı doğrulanacak. Tam vücut özgün koreografi ve roket üzerinde sürüş henüz tamamlanmadı. Bu oturumda tarayıcı/Node proje testleri çalıştırılmadı.
+- [ ] Sonraki iş: zar/taç ve kart koreografilerinin kalan detayları, ardından sekiz mini oyun revizyonu. Arazi ve geçitlerin görsel kabulü, gerçek cihaz, tam maç ve Avatar30 kontrolü açık. Render deploy yok.
+
+
 ## KEKIPOLY 3.0 · Bölgesel geçit görünümü · 15 Aralık 2026
 
 - [x] Kraliyet vapuru (#3), peri patikası (#11), buz kaydırağı (#16), saray tüneli (#24), lav köprüsü (#30) ve antik kapı (#40) için birbirinden ayrılan, durak kenarında alçak 3D işaret modelleri eklendi. Hedef bölgenin rengi sunucu snapshot'ından alınır; kapalı lav geçidinde çerçeve kalır, aktif halka ve ışık işaretleri gizlenir. Azaltılmış hareket desteklenir.
