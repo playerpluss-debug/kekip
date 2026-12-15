@@ -32,3 +32,6 @@
  .kp-intro-player b{font-size:10px}
  .kp-ready{min-height:42px;padding:7px}
 }
+
+/* The shared mixer moves into the optional chat panel while the hall HUD hides the header. */
+.kp-mix.kp-mix-in-chat{margin-top:8px;z-index:auto}.kp-mix.kp-mix-in-chat summary{font-size:14px;padding:7px 10px;text-align:center}.kp-mix.kp-mix-in-chat>div{position:static;box-shadow:none;width:100%;padding:8px;margin-top:5px;background:#1c132c}.kp-mix.kp-mix-in-chat input[type=range]{width:58%;min-width:0;max-width:58%;padding:0;accent-color:#e9c78b}.kp-mix.kp-mix-in-chat button{width:100%;min-height:36px;padding:5px 8px}
