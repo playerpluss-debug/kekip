@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 15 — Final ve ödül töreni · 15 Aralık 2026
+
+- [x] Maç sonu için dünya haritasından ayrı kraliyet podyumu eklendi. Tek WebGL renderer, sekiz ayrı platform, sunucunun sıralamasına bağlı altın taçlar, 64 parçacıklı instanced kutlama ve mevcut karakterlerin geçici sahneye alınması. Render tamamlandığında karakterlerin önceki konumu, dönüşü, üst öğesi ve görünürlüğü geri yüklenir.
+- [x] Ortak şampiyonlar dahil tüm katılımcılar sıralamaya göre dizilir. Mobil ve masaüstünde sonuç paneli için ayrılan alan üzerinden kamera kadrajı hesaplanır. Azaltılmış hareket tercihinde final dansı, kamera hareketi ve konfeti kapalı.
+- [x] Final sonuç kartında kendi sıra/taç/KA/galibiyet bilgileri ve tüm oyuncuların unvanları, görevleri ve eşya kullanımları düzenlendi. Sıralama kuralı sunucu compare fonksiyonuyla doğrulandı (taç, KA, mini oyun galibiyeti; eşitlikte ortak sıra). Rövanş lobisi ve oyun merkezi bağlantıları korunuyor.
+- [x] 2–8 katılımcı, bütün olası şampiyon sayıları ve beş ekran oranıyla 175 yerleşim hesabı kontrol edildi; platform merkezlerinin çakışmaması ve sayısal sınırlar doğrulandı. Bu, gerçek kamera/rig görüntüsü veya tam proje testi değildir. Modül sürümleri güncellendi; ekonomi ve sunucu değişmedi.
+- [ ] Tarayıcıda gerçek karakter yüksekliği, ön/arka sıra görünürlüğü, uzun isimler ve ortak şampiyonluk, mobil sonuç paneli, tekrar bağlanma ve finalden lobiye dönüş testleri bekliyor. Render deploy yok.
+- [ ] Sırada 16. aşama: ekonomi ve oyun dengesi; ardından performans, toplu test ve manuel yayına hazırlık.
+
+
 ## KEKIPOLY 3.0 · Aşama 14 — Müzik ve ses efektleri · 15 Aralık 2026
 
 - [x] Mevcut özgün altı bölge müzikleri, salon temaları, ortam sesleri ve efekt motifleri korunarak ortak ses miksajına tepe sesleri azaltan dinamik kompresör, ana kazanç ve eşzamanlı ses kaynağı sınırı eklendi. Müzik, ortam ve efekt ses seviyeleri ayrı kalır.
