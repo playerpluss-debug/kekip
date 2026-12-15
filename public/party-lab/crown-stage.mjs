@@ -317,8 +317,10 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   lastMatch=s.matchId;previousEconomy=s.connected?s.economy:null;state=s;refreshGates(s.economy.links??[]);
   if(seq!==s.economy.serial){
    effect=crownEffect(previous,s.economy);seq=s.economy.serial;
-   if(Number.isInteger(s.economy.itemCue)&&!s.cardCue)effect=null;
-   burst=previous&&effect?(s.cardCue?.start??performance.now()):-10000;slot=s.cardCue?.slot??s.activeSlot;
+   if(Number.isInteger(s.economy.itemCue)&&!s.cardCue&&effect?.kind!=='crown')effect=null;
+   if(effect?.kind==='crown'&&!s.crownCue)effect=null;
+   burst=previous&&effect?(effect.kind==='crown'?s.crownCue?.start:s.cardCue?.start)??performance.now():-10000;
+   slot=effect?.kind==='crown'?(s.crownCue?.slot??s.activeSlot):(s.cardCue?.slot??s.activeSlot);
    halo.material.color.set(effect?.color??(s.economy.used?'#e5a4ff':gold));
   }
   if(!s.connected){effect=null;burst=-10000;props.visible=false;fx.visible=false;halo.visible=false;}
@@ -338,7 +340,10 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    }
    trail.instanceMatrix.needsUpdate=true
   }
-  targets.forEach(({hat,group})=>{if(!group.visible)return;hat.rotation.y=still?0:t*.0015;hat.position.y=2.65+(still?0:.21*Math.sin(t*.003));hat.scale.setScalar(still?1:Math.min(1,Math.max(.01,(t-group.userData.born)/650)))});
+  targets.forEach(({hat,group,marker})=>{if(!group.visible||finish)return;const age=Math.max(0,t-group.userData.born),appear=still?1:Math.min(1,Math.max(.01,age/650));
+   hat.rotation.y=still?0:t*.0015;hat.position.y=2.65+(still?0:.21*Math.sin(t*.003));hat.scale.setScalar(appear);
+   const pulse=still?0:Math.sin(t*.0035);marker.scale.setScalar(1.48+.065*pulse);
+  });
   const u=(t-burst)/1100;const pawn=slot!=null&&network?.getPawn(slot);
   halo.visible=!!pawn&&!still&&u>=0&&u<1&&!finish;
   if(halo.visible){halo.position.copy(pawn.position);halo.position.y+=.15+u*1.9;halo.scale.setScalar(.6+u);halo.material.opacity=1-u}
@@ -347,10 +352,17 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    gate.rim.scale.setScalar(1.19+.045*pulse);gate.signal.opacity=.78+.10*pulse;
    gate.markers.rotation.y=0;
   }
-  trophy.group.visible=!!pawn&&effect?.kind==='crown'&&!still&&!finish&&u>=0&&u<1;
+  const award=state.crownCue,recipient=award&&network?.getPawn(award.slot),celebration=award?(t-award.start)/1800:-1;
+  trophy.group.visible=!!recipient&&state.connected&&!still&&!finish&&celebration>=0&&celebration<1;
   if(trophy.group.visible){
-   trophy.group.position.copy(pawn.position);trophy.hat.position.y=2.1+1.4*Math.sin(u*Math.PI);
-   trophy.hat.rotation.y=u*Math.PI*2;trophy.group.scale.setScalar(Math.min(1,8*u,8*(1-u)));
+   trophy.group.position.copy(recipient.position);
+   const head=(recipient.userData.label?.position.y??2.2)-.25;
+   const rise=Math.sin(Math.PI*Math.min(1,celebration*1.3));
+   trophy.hat.position.y=head+.48+1.22*rise;
+   trophy.hat.rotation.y=celebration*Math.PI*2;
+   // Scale the crown, not the anchor group: the trophy must remain above the head.
+   trophy.group.scale.setScalar(1);
+   trophy.hat.scale.setScalar(.76*Math.min(1,celebration*9,(1-celebration)*8));
   }
   drawCard(t,pawn,network);drawEffect(t,pawn);
   if(!finish)return;
