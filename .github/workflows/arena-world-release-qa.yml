@@ -12,6 +12,8 @@ on:
       - test/arena-world-live.test.cjs
       - test/crown-network.test.cjs
       - test/crown-race.test.cjs
+      - test/crown-audio.test.mjs
+      - public/party-lab/kekipoly-score.mjs
       - public/party-lab/crown-stage.mjs
       - server.js
       - 'public/party-lab/arena-world-lobby.*'
@@ -28,4 +30,4 @@ jobs:
           node-version: 22
       - run: npm install --no-save --package-lock=false socket.io-client@4.8.1 three@0.170.0
       - run: node --test test/arena-world-eight-game-loop.test.cjs test/arena-world-lobby.test.cjs test/arena-world-live.test.cjs test/arena-world-turns.test.mjs test/arena-world-economy.test.mjs
-      - run: node --test test/crown-network.test.cjs test/crown-race.test.cjs
+      - run: node --test test/crown-network.test.cjs test/crown-race.test.cjs test/crown-audio.test.mjs

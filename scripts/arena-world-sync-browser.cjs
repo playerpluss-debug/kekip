@@ -22,7 +22,15 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  await a.locator('#roll-dice').click();await Promise.all([a,b].map(p=>p.waitForFunction(()=>{const n=window.arenaWorldAudit?.network;return n?.motion?.turn===1||n?.last?.turn===1;},{},{timeout:45000})));
  const snapshot=p=>p.evaluate(()=>window.arenaWorldAudit.network);
  const first=await snapshot(a),remote=await snapshot(b);assert.deepEqual(first.motion||first.last,remote.motion||remote.last);assert.equal((first.motion||first.last).value,2);
- await b.close();b=await open(1);await ready(b);await Promise.all([wait(a,'await-roll',1),wait(b,'await-roll',1)]);
+ // Observe the actual disconnect before reconnecting, then require both clients to
+ // receive the new online revision; phase alone may still match the old snapshot.
+ await b.close();
+ await a.waitForFunction(()=>window.arenaWorldAudit?.network?.players?.find(p=>p.slot===1)?.online===false,null,{timeout:15000});
+ const offlineRevision=(await snapshot(a)).revision;
+ b=await open(1);await ready(b);
+ await Promise.all([a,b].map(p=>p.waitForFunction(rev=>{const n=window.arenaWorldAudit?.network;return n?.connected&&n.revision>rev&&n.players.length===2&&n.players.every(p=>p.online);},offlineRevision,{timeout:30000,polling:150})));
+ await Promise.all([wait(a,'await-roll',1),wait(b,'await-roll',1)]);
+ assert.ok(match.snapshot().players.every(p=>p.online),'Both seats must be online on the authoritative server');
  assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.equal((await snapshot(b)).players[0].node,3);
  await b.locator('#roll-dice').click();await Promise.all([wait(a,'minigame-pending',null),wait(b,'minigame-pending',null)]);
  assert.deepEqual((await snapshot(a)).players,(await snapshot(b)).players);assert.ok((await snapshot(a)).players.every(p=>p.node===3));
