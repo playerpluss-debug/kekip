@@ -54,8 +54,23 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    assert.equal(await [a,b][1-slot].locator('#roll-dice').isDisabled(),true);
    assert.equal(await page.evaluate(()=>window.arenaWorldAudit.network.economy.race),true);
    if(slot===1){
-    const bounds=await b.locator('#economy-panel').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y+bounds.height<=844);
-    assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'false');await b.locator('.eco-collapse').click();assert.equal(await b.locator('#economy-panel').getAttribute('data-collapsed'),'true');
+    await b.locator('.kp-live-hud').waitFor({state:'visible'});
+    assert.equal(await b.locator('#economy-panel').isVisible(),false);
+    assert.equal(await b.locator('.kp-hud-seat').count(),2);
+    assert.equal(await b.locator('.kp-hud-slot').count(),3);
+    for(const selector of ['.kp-hud-roster','.kp-hud-status','.kp-hud-slots','#roll-dice']){
+     const bounds=await b.locator(selector).boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=390&&bounds.y>=0&&bounds.y+bounds.height<=844,'HUD outside viewport: '+selector);
+    }
+    const slotBounds=await b.locator('.kp-hud-slots').boundingBox(),diceBounds=await b.locator('#roll-dice').boundingBox();
+    assert.ok(slotBounds.x+slotBounds.width<=diceBounds.x,'Item slots overlap the dice');
+    await b.locator('.kp-hud-guide').click();await b.locator('#economy-panel').waitFor({state:'visible'});
+    const guideBounds=await b.locator('#economy-panel').boundingBox();assert.ok(guideBounds.x>=0&&guideBounds.x+guideBounds.width<=390&&guideBounds.y>=0&&guideBounds.y+guideBounds.height<=844);
+    await b.locator('.kp-hud-guide').click();await b.locator('#economy-panel').waitFor({state:'hidden'});
+    const usable=b.locator('.kp-hud-slot:enabled').first();if(await usable.count()){
+     await usable.click();await b.locator('.kp-hud-item-action').waitFor({state:'visible'});
+     await b.locator('.kp-hud-item-action').getByRole('button',{name:'İptal',exact:true}).click();
+     assert.equal(await b.locator('.kp-hud-item-action').isVisible(),false);
+    }
     await Promise.all([b.screenshot({path:'arena-world-live-qa/mobile-stop.png'}),a.screenshot({path:'arena-world-live-qa/desktop-board.png'})]);
    }
    await page.locator('#roll-dice').click();
@@ -100,7 +115,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();
   await a.waitForFunction(()=>window.arenaWorldAudit.network.intro?.launchAt!=null,null,{timeout:30000,polling:200});
   advance(3001);
-  await b.waitForFunction(()=>['reflex','color','length','timing','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, responsive economy, and first minigame entry passed.');
+  await b.waitForFunction(()=>['reflex','color','length','timing','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');
  }catch(error){
   fs.mkdirSync('arena-world-live-qa',{recursive:true});
   for(const [i,p] of pages.entries()){
