@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 5 — Cam Geçit / Uçurum Köprüsü · 15 Aralık 2026
+
+- [x] Soğuk mavi çelik paleti, derin uçurum tabanı ve köprü altında çapraz taşıyıcılar. Yeni viyadük çevresi tek instanced grup; 3×8 cam koordinatları, fizik, çarpışma ve 150 saniyelik yarış değişmedi.
+- [x] Her yeni kırılmada 24 farklı cam parçası, en fazla 144 parçalık tekrar kullanılan havuz ve 1.6 saniyelik sınırlı düşüş/solma. Yalnız sunucunun açıkladığı kırılmalar tetikler. Azaltılmış hareket tercihinde parçacıklar kapalı; mevcut kırılma, yeniden doğma ve ses mekanikleri korunur.
+- [x] Karaktere daha yakın takip kamerası, ilerideki camları gösteren bakış hedefi ve düşme sırasında daha belirgin dikey takip. Bitiren oyuncunun izleyici kamerası korunur. Üst kenarda ilerleme/durum, alt köşelerde joystick ve koş/zıpla; opak yarış paneli kaldırıldı. Ortak büyük sayaç korunur.
+- [x] Cam parçalarının yaşam süresi ve düşüş eğrisi regresyon testi eklendi. `v75`, giriş commit'i `e1c0445`, test `68bbd5d`. Altı mini oyunun tasarım kodları hazır; güncel toplu doğrulama ve görsel kabul henüz yapılmadı.
+- [ ] Sırada Denge Savaşı ve Buz Pistinde İtişme. Ardından ışık/ses/atmosfer, bütünleşik doğrulama ve manuel yayın. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 5 — Şans Butonları / Şans Kasası · 15 Aralık 2026
 
 - [x] Şans Kasası: mürdüm/bordo taş zemin, pirinç detaylı beş eş sütun, yan galeriler, kasalı arka duvar ve taşıyıcı mimari. Tek instanced çevre grubu. Seçim öncesi sütunlar aynı geometri ve malzemededir; gizli tuzak bilgisi görsel katmana aktarılmaz.
