@@ -32,6 +32,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   console.log(kind,'desktop + mobile');
  }
  // Check the real ceremony renderer with an eight-seat tied fixture.
+ await page.evaluate(()=>{document.body.classList.remove('reflex-active','kp-clock-visible');document.body.classList.add('kp-final');});
  for(const mobile of [false,true]){
   await page.setViewportSize(mobile?{width:390,height:844}:{width:1100,height:760});
   await page.evaluate(async()=>{
@@ -39,7 +40,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    const scene=new T.Scene(),pawns=Array.from({length:8},(_,i)=>{const p=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.25,1,4,8),new T.MeshStandardMaterial({color:i%2?'#b18be5':'#7db7d6'}));body.position.y=.8;p.add(body);p.position.set(i,0,-2);scene.add(p);return p});
    const podium=createFinalPodium(T,true),originals=pawns.map(p=>p.position.clone());
    renderer.setSize(innerWidth,innerHeight);
-   const panel=document.createElement('aside');panel.id='economy-panel';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
+   const panel=document.createElement('aside');panel.id='economy-panel';panel.className='race';panel.dataset.final='true';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
    const render=renderer.render.bind(renderer),canvas=renderer.domElement.getBoundingClientRect(),reserved=panel.getBoundingClientRect();
    let inspected=0;
    renderer.render=(world,camera)=>{
