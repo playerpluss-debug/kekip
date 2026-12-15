@@ -1,4 +1,4 @@
-name: Prepare Cozy audio audition files
+name: Complete Cozy audio audition files
 on:
   push:
     branches: [main]
@@ -34,6 +34,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 scripts/prepare-cozy-audio-preview.py
+          # Previously verified files are reused by hash; only new candidates download.
       - name: Publish preview-only files, never game routes
         working-directory: cdn-tree
         run: |

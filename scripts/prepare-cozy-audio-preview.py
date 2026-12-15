@@ -25,8 +25,17 @@ class Links(HTMLParser):
 def norm(url):
     p=urllib.parse.urlparse(url);return (p.hostname,urllib.parse.unquote(p.path))
 pages={}
-for row in CAT['catalog']:
-    if not row['audio'] or row['source'] in pages:continue
+receipt=ROOT/'cdn-tree/docs/cozy-audio-preview-v2.json'
+previous=json.loads(receipt.read_text()) if receipt.exists() else {'records':[]}
+verified={}
+for rec in previous['records']:
+    if rec.get('status')!='preview-only':continue
+    target=OUT/pathlib.PurePosixPath(rec['logicalPath']).name
+    if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()==rec['sha256']:verified[rec['id']]=rec
+pending=[row for row in CAT['catalog'] if row['audio'] and row['id'] not in verified]
+
+for row in pending:
+    if row['source'] in pages:continue
     try:
         raw=read(row['source'],4*1024*1024).decode('utf-8','replace')
         assert 'creativecommons.org/publicdomain/zero/1.0' in raw,'CC0 not confirmed'
@@ -61,7 +70,7 @@ def stage(row):
     print(rec['id'],rec['status'],rec.get('reason',''),flush=True)
     return rec
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-    records=list(pool.map(stage,[x for x in CAT['catalog'] if x['audio']]))
+    records=list(verified.values())+list(pool.map(stage,pending))
 receipt=ROOT/'cdn-tree/docs/cozy-audio-preview-v2.json'
 receipt.parent.mkdir(parents=True,exist_ok=True)
 receipt.write_text(json.dumps({'version':2,'library':'cozy-v2','gameplayApproved':False,'records':records},indent=2,ensure_ascii=False)+'\n')
