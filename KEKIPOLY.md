@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 18–19 — Doğrulanmış test yayını adayı · 15 Aralık 2026
+
+- [x] Tek aday commit: `382270c631c6064cc3ae1a706dc462d19add0400`. [Altıncı birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532951719) iki işi de geçti: 858/858 Node testi, sıfır hata/atlama; sekiz salon masaüstü/mobil WebGL, sekiz koltuklu final fixture, canlı iki istemcili lobi (320×568 sohbet dahil), açılış, zar/sıra, ekonomi paneli, sohbet, yeniden bağlantı ve ilk mini oyuna geçiş. 2×5, 4×10, 6×15, 8×10 hızlandırılmış tam ağ maçları da aynı adayda geçti.
+- [x] Aday ile güncel main arasında yalnız KEKIPOLY.md değişmişti; üretim kodu aynı. Render ayarları ve canlı sürüm salt okunur olarak kontrol edildi. Önceki canlı commit: `50f62adc868371c4a20780288cc1b17bf3669a60`.
+- [x] [21 gerçek Chromium ekran görüntüsü](https://github.com/playerpluss-debug/kekip/actions/runs/49532951719/artifacts/16875686738) indirildi ve incelendi: 16 salon, 2 final fixture, 3 canlı lobi/harita. Mobil finalde sonuç paneliyle podyum çakışması görülmedi; lobi sekiz koltuğu görünür. Masaüstü genel haritada altı bölge ve alternatif yollar seçilebiliyor.
+- [ ] Görsel kabul: harita bazı bölgelerde seyrek ve alçak poligonlu, dört sabit salon birbirine benzer, mobil genel görünümde harita küçük ve uzun isimler lobi kartlarında kısalıyor. Salon görüntüleri karakter olmadan hazırlık fazında; finalde temsili kapsül karakterler var, gerçek Gece/Gölge kostüm ve koreografi kanıtı değil. Bu nedenle Pummel Party düzeyinde kalite veya tüm 19 aşamanın eksiksiz tamamlandığı iddia edilmez.
+- [ ] Fiziksel cihazda normal süreli gerçek oyunculu maç, sesleri dinleme, tüm sekiz mini oyunun canlı etkileşimi ve önceki harita/karakter/eşya görsel kabulü; Astra'nın Avatar30 pilotu da ayrı açık. Tam üretim kabulü bekler.
+- [x] Kontrollü kullanıcı test yayını için seçilecek commit ve geri dönüş sürümü belirlendi. Kullanıcı dilerse Render > kekipcity > Manual Deploy > Deploy a specific commit ile yukarıdaki aday commit'i yayınlar. Kritik sorunlarda önceki canlı commit'e döner. Ücretli hizmet, otomatik deploy, yerel kullanıcı kurulumu yok. Asistan deploy başlatmadı.
+
+
 ## KEKIPOLY 3.0 · Aşama 19 hazırlığı — Yayın kapısı henüz açık değil · 15 Aralık 2026
 
 - [x] [Altıncı doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532951719), aday `382270c`: 858/858 Node testi, sıfır hata/atlama; sekiz salon ve final podyumu masaüstü/mobil Chromium adımı yeniden başarılı. İki istemci canlı senaryosu son kontrolde devam ediyor.
