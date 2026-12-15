@@ -43,7 +43,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending'||(modern&&!s.connected);
   if(host.hidden){renderKey=null;forkPanel=rolling=clock=null;if(shopKey!==null||!shopHost?.hidden)hideShop();return;}
   const nextRender=economyRenderKey(s);
-  if(!force&&nextRender===renderKey)return;
+  if(!force&&nextRender===renderKey){if(modern)host.hidden=!guideVisible;return;}
   renderKey=nextRender;forkPanel=null;rolling=null;clock=null;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
