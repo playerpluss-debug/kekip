@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Açılış ve mobil eşitleme · 15 Aralık 2026
+
+- [x] Sunucu her durum iletisine sıra numarası ekliyor. İstemci eski yanıtları eliyor ve açılış geçişi gecikirse güncel durumu tekrar istiyor. Oyun kilidini yalnızca sunucu açıyor.
+- [x] Yükleme bildirimi çizim döngüsünden ayrıldı. Maç bağlantısında WebSocket öncelikli, polling yedek taşıma olarak kullanılabiliyor. GPU çizim kuyruğu sınırlandı. Otomatik mobil ayarında gölgeler performansa göre açılıyor.
+- [x] Gece ve Gölge için lobi ve tahta çiziminde sadeleştirilmiş üçgen indisleri kullanılıyor. GLB dosyaları ve City değişmedi. Seçilen yoğun parçalarda üçgen sayısı yaklaşık %90 azaldı. Dosya boyutu aynı. Kaynak [meshoptimizer 0.23.0](https://www.npmjs.com/package/meshoptimizer/v/0.23.0), [MIT lisansı](public/party-lab/meshoptimizer/LICENSE.md). WebAssembly yoksa özgün model kullanılıyor.
+- [x] 62 hedefli test geçti. Yerel Chromium'da iki oturum, masaüstü ve mobil dokunmatik görünüm, azaltılmış hareket, yazılımsal WebGL ve hızlandırılmış sunucu saatiyle açılış, kamera, sohbet, iki hamle, tekrar bağlanma, hazır olma ve ilk mini oyuna giriş geçti. Portreler ayrıca incelendi.
+- [ ] Standart ekran görüntülü test zaman aşımına uğradı. Başarılı tanı koşusunda sayfa ekran görüntüleri alınmadı. Zorunlu bağlantı kesme öncesinde ayrıca bir ping zaman aşımı yaşandı ve istemci döndü. Normal hareketle fiziksel telefon, tam maç ve uzun süreli bağlantı hâlâ doğrulanmalı. Render yayını yapılmadı.
+
 ## KEKIPOLY 3.0 · Rotalar ve görevler · 15 Aralık 2026
 
 - [x] #8, #15, #22, #29 ayrımları bir sonraki kavşağa kadar uzuyor. Dört yükseltilmiş köprünün yürüyüş eğrisi ve destekleri ortak örneklerden çiziliyor. Toplam 44 oynanabilir durak korunuyor.

@@ -1,3 +1,4 @@
+import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.
 import {idlePose,walkPose,runPose,jumpPose,JUMP} from './avatar30-motion.mjs?v=181';
 export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=()=>{},useAccount=true,appearance=null,previewOnly=false}){
@@ -13,7 +14,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   actor=await (character==='gece'?bridge.loadGeceCityActor:bridge.loadGolgeCityActor)({THREE:T,loader,signal});check();
   if(!previewOnly&&appearance)emotes=await optional('Hareketler',async()=>{const m=await import('./avatar30-city-emotes.mjs');return m.createCityEmotes(actor)});
   if(character==='gece'){const enhanced=await optional('Face Core',async()=>{const m=await import('./gece-face-core-city.mjs?v=505');return m.loadGeceFaceCorePreview({THREE:T,loader,actor,signal,natural:true});});if(enhanced)actor=enhanced;}
-  check();onStatus('Kombin hazırlanıyor…');
+  check();const detail=await optional('Model ayrıntısı',()=>optimizeActor(T,actor.avatar,signal));check();onStatus('Kombin hazırlanıyor…');
   if(appearance?.character===character&&appearance.saved&&appearance.look)clothes=await optional('Maç kombini',async()=>{const m=await import('./home-wardrobe.mjs?v=15-six-collections');return m.createHomeLook(T,actor,appearance);});
   else if(useAccount)clothes=await optional('Gardırop',async()=>{const m=await import('./city-account-wardrobe.mjs?v=4');return m.mountAccountCityLook(actor,{signal});});
   if(appearance?.character===character&&appearance.preview?.hair&&!clothes?.look?.hair)hair=await optional('Maç saçı',async()=>{const m=await import('./city-hair-selection.mjs?v=7');return m.mountCityHair({THREE:T,loader,actor,character,signal,look:appearance.preview.hair});});
@@ -58,6 +59,6 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    if(gesture&&mode==='idle')emotes?.apply(gesture.kind,gesture.age);
   }
   update({dt:0});
-  return {root,character,update,reach,restoreReach,stats:{character,model:true,accountLook:!!clothes,appearanceSource:appearance?'match':useAccount?'local-account':'default',faceCore:actor.faceCoreActive===true,walking:character==='golge'?'embedded':walking?'mixamo':'native',running:running?'mixamo':'fallback',warnings},dispose(){restoreReach();root.removeFromParent();cleanup();}};
+  return {root,character,update,reach,restoreReach,stats:{character,detail,model:true,accountLook:!!clothes,appearanceSource:appearance?'match':useAccount?'local-account':'default',faceCore:actor.faceCoreActive===true,walking:character==='golge'?'embedded':walking?'mixamo':'native',running:running?'mixamo':'fallback',warnings},dispose(){restoreReach();root.removeFromParent();cleanup();}};
  }catch(e){cleanup();throw e;}
 }

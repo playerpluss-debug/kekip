@@ -1,8 +1,8 @@
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
-import {bindBoardConnection} from './crown-link.mjs?v=11';
+import {bindBoardConnection} from './crown-link.mjs?v=43';
 import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=race-gesture';
+import {loadBoardActor} from './arena-world-actor.mjs?v=43';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
@@ -35,7 +35,16 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    if(Number.isFinite(height)&&height>0)p.userData.label.position.y=Math.max(1.95,height+.32);
    stats.visual.actors[slot]={state:'ready',...actor.stats};
   }catch(e){if(!closed){failed.add(slot);stats.visual.actors[slot]={state:'error',character:appearance.character,error:String(e)};}}
-  finally{pending.delete(slot);}});
+  finally{pending.delete(slot);reportLoaded()}});
+ }
+ // Report loading independently of GPU frame delivery.
+ function reportLoaded(){
+  if(closed||!connected||!state?.opening||stats.loadedSent||!state.players.every(p=>!p.appearance||actors.has(p.slot)||failed.has(p.slot)))return;
+  stats.loadedSent=true;
+  const id=socket.id;
+  socket.timeout(4000).emit('board:loaded',{},err=>{
+   if(err&&!closed&&connected&&socket.id===id&&state?.opening){stats.loadedSent=false;reportLoaded()}
+  });
  }
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
   const arrival=s.economy?.arrival;
@@ -47,7 +56,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   connected=stats.connected=true;stats.transport='ready';stats.linkStopped=false;
   if(s.phase==='finished'&&finalStartedAt===null)finalStartedAt=s.serverTime;
   stats.opening=s.opening;stats.matchId=s.id;stats.serverTime=s.serverTime;formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.received=received;stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,offlineDeadline:s.offlineDeadline??null,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null,intro:s.intro??null});
-  for(const p of s.players)ensureActor(p);onState(stats);return true;
+  for(const p of s.players)ensureActor(p);reportLoaded();onState(stats);return true;
  }
  function localTime(t){return state.serverTime+Math.max(0,t-received);}
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
@@ -84,9 +93,6 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
    const age=(now-m.moveAt+700)/1650,scale=.85+.25*Math.sin(Math.PI*Math.min(1,age*2));sprite.visible=true;sprite.position.set(0,p.userData.label.position.y+.7+(reduceMotion?0:age*.55),0);sprite.scale.setScalar(reduceMotion?1:scale);sprite.material.opacity=Math.min(1,age*8,(1-age)*5);}}
   const local=tokens.get(state.you);
   if(state.opening){
-   if(connected&&!stats.loadedSent&&state.players.every(p=>!p.appearance||actors.has(p.slot)||failed.has(p.slot))){
-    stats.loadedSent=true;socket.timeout(4000).emit('board:loaded',{},err=>{if(err)stats.loadedSent=false;});
-   }
    const {start,duration}=state.opening,age=start===null?-1:now-start;
    const k=Math.floor((age-2600)/1050),seat=state.players[k];
    stats.visual.presented=seat?.slot;
@@ -164,7 +170,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  }
  function requestRoll(){if(!connected||!state||state.opening||state.phase!=='await-roll'||state.activeSlot!==state.you)return;socket.timeout(5000).emit('board:roll',{matchId:state.id,turn:state.turn},(err,result)=>{if(err||!result?.ok){stats.error=err?'Bağlantı zaman aşımı':result?.error||'Hamle uygulanamadı';onState(stats);}});}
  function loadSocket(){return typeof window.io==='function'?Promise.resolve():new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/socket.io/socket.io.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});}
- loadSocket().then(()=>{if(closed)return;stats.transport='connecting';socket=window.io(room&&/^[A-F0-9]{16}$/.test(room)?'/arena-world-match-'+room:'/arena-world-lab',{auth:{token},forceNew:true,autoConnect:false});unbindConnection=bindBoardConnection(socket,{receive:ingest,lost,onConnect(){stats.transport='awaiting-state';stats.loadedSent=false;}});socket.on('board:chat',event=>{if(connected&&event&&typeof event.text==='string'&&typeof event.name==='string'){const kind=new Map([['👋','wave'],['👏','clap'],['🎉','cheer'],['💃','dance']]).get(event.text);
+ loadSocket().then(()=>{if(closed)return;stats.transport='connecting';socket=window.io(room&&/^[A-F0-9]{16}$/.test(room)?'/arena-world-match-'+room:'/arena-world-lab',{auth:{token},forceNew:true,autoConnect:false,transports:['websocket','polling'],tryAllTransports:true});unbindConnection=bindBoardConnection(socket,{receive:ingest,lost,onConnect(){stats.transport='awaiting-state';stats.loadedSent=false;}});socket.on('board:chat',event=>{if(connected&&event&&typeof event.text==='string'&&typeof event.name==='string'){const kind=new Map([['👋','wave'],['👏','clap'],['🎉','cheer'],['💃','dance']]).get(event.text);
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;

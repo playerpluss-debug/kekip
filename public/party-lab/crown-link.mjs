@@ -28,10 +28,34 @@ export function connectionNotice(doc=document){
 // Keep commands locked until a valid state arrives. Ignore callbacks from a
 // previous transport connection; never reconnect an explicitly rejected socket.
 export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
- let generation=0,ready=false,closed=false;
+ let generation=0,ready=false,closed=false,lastSequence=-1,timer=null,pending=false,waiting=false;
+ function cancelWatch(){clearTimeout(timer);timer=null}
+ function watch(s){
+  cancelWatch();waiting=!!s.opening;
+  if(!s.opening||!Number.isFinite(s.serverTime))return;
+  const {start,deadline,duration}=s.opening;
+  const transition=start==null?deadline:start+duration;
+  if(!Number.isFinite(transition))return;
+  const g=generation;
+  function refresh(){
+   if(g!==generation||closed||!socket.connected||pending)return;
+   pending=true;
+   socket.timeout(5000).emit('board:state-request',(err,next)=>{
+    if(g!==generation||closed)return;
+    pending=false;
+    if(!err&&accept(next))return;
+    if(timer===null&&socket.connected&&waiting)timer=setTimeout(()=>{timer=null;refresh()},3000);
+   });
+  }
+  timer=setTimeout(()=>{timer=null;refresh()},Math.max(1500,transition-s.serverTime+650));
+ }
  function accept(s){
   if(closed||!socket.connected)return false;
+  const seq=s?.streamSequence;
+  if(Number.isSafeInteger(seq)&&seq<=lastSequence)return false;
   if(!receive(s))return false;
+  if(Number.isSafeInteger(seq))lastSequence=seq;
+  watch(s);
   ready=true;return true;
  }
  function request(g,attempt=0){
@@ -45,13 +69,13 @@ export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
  }
  function disconnect(stopped){
   if(closed)return;
-  generation++;ready=false;lost(stopped);
+  generation++;ready=false;pending=false;cancelWatch();lost(stopped);
  }
- socket.on('connect',()=>{if(closed)return;onConnect();request(++generation);});
+ socket.on('connect',()=>{if(closed)return;pending=false;cancelWatch();onConnect();request(++generation);});
  socket.on('board:state',accept);
  socket.on('disconnect',reason=>disconnect(reason==='io server disconnect'||!socket.active));
  socket.on('connect_error',()=>disconnect(!socket.active));
- return ()=>{closed=true;generation++;};
+ return ()=>{closed=true;generation++;cancelWatch();};
 }
 
 // Keep hall input gates synchronized with the transport, including while the

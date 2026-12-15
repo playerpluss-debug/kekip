@@ -48,3 +48,32 @@ test('All eight hall input gates receive disconnect and fresh reconnect snapshot
  updateHallConnection({...snapshot,connected:true},halls);
  for(const log of calls)assert.deepEqual(log,[[true,'match-ice'],[false,'match-ice'],[true,'match-ice']]);
 });
+
+test('Opening recovery rejects late replies with the same board revision and stops after unlock',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const socket=fakeSocket(),seen=[];
+ const close=bindBoardConnection(socket,{receive:s=>{seen.push(s.streamSequence);return true},lost:()=>assert.fail('lost')});
+ const first={revision:3,streamSequence:5,serverTime:1000,opening:{start:1000,duration:6300}};
+ socket.fire('connect');socket.fire('board:state',first);
+ t.mock.timers.tick(6949);assert.equal(socket.requests.length,1);
+ t.mock.timers.tick(1);assert.equal(socket.requests.length,2);
+ socket.requests[1](null,{...first,streamSequence:7,opening:null});
+ socket.requests[0](null,{...first,streamSequence:6});
+ socket.fire('board:state',first);
+ t.mock.timers.tick(30000);assert.equal(socket.requests.length,2);
+ assert.deepEqual(seen,[5,7]);close();
+});
+
+test('Opening retry is bounded by disconnect and cannot replace the new connection',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const socket=fakeSocket(),seen=[];
+ const close=bindBoardConnection(socket,{receive:s=>{seen.push(s.streamSequence);return true},lost:()=>{}});
+ socket.fire('connect');
+ socket.requests[0](null,{serverTime:0,streamSequence:1,opening:{start:null,deadline:32000}});
+ t.mock.timers.tick(32650);socket.requests[1](Error('timeout'));
+ t.mock.timers.tick(3000);assert.equal(socket.requests.length,3);
+ socket.fire('disconnect','transport close');socket.fire('connect');
+ socket.requests[3](null,{streamSequence:3,opening:null});
+ socket.requests[2](null,{streamSequence:4,opening:{start:0,duration:4000},serverTime:1});
+ t.mock.timers.tick(60000);assert.deepEqual(seen,[1,3]);assert.equal(socket.requests.length,4);close();
+});
