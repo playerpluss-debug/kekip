@@ -22,3 +22,16 @@
  :is(#glass-panel,#balance-panel,#ice-panel) .glass-actions button,#luck-panel .luck-action{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){.live-arena [id$="-panel"]:not([hidden]){animation:none}}
+
+/* Reflex 3.1: the 3D signal board is the primary display, not a web card. */
+.live-arena #reflex-panel:not([data-phase=results]) .reflex-info{
+ background:linear-gradient(180deg,#121a29dd,#121a2900);border:0;border-radius:0;box-shadow:none;
+ padding:7px 10px 16px;max-width:94vw;color:#fff3dd;text-shadow:0 2px 5px #111827;pointer-events:none;
+}
+.live-arena #reflex-panel:not([data-phase=results]) h2{color:#f1e0c7;font-size:clamp(15px,2vw,23px);font-weight:950;letter-spacing:.12em}
+.live-arena #reflex-panel:not([data-phase=results]) #reflex-signal{font-size:clamp(13px,1.5vw,18px);font-weight:800}
+.live-arena #reflex-panel #reflex-status span{background:#182333b8;border:1px solid #b3c1d62b;border-radius:999px;color:#f1e6d5;font-variant-numeric:tabular-nums}
+.live-arena #reflex-panel #reflex-press{min-width:150px;width:min(210px,65vw);min-height:62px;border-radius:20px;background:linear-gradient(150deg,#e2c49a,#ad8962);color:#212937;border:2px solid #f6dfb8;box-shadow:0 5px 0 #66513e,0 10px 22px #11182780;letter-spacing:.08em}
+.live-arena #reflex-panel #reflex-press:disabled{opacity:.45}
+.live-arena #reflex-panel[data-phase=results] .reflex-info{background:#182333f5;border-color:#c5aa87}
+@media(max-width:650px){.live-arena #reflex-panel:not([data-phase=results]) .reflex-info{padding:4px 6px 10px}.live-arena #reflex-panel #reflex-press{min-height:56px;bottom:max(12px,env(safe-area-inset-bottom))}}
