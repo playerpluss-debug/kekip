@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "round": 3,
+  "scope": "audio research and isolated audition; no runtime changes",
+  "lockedDecisions": 76,
+  "sourcePolicy": "free and non-AI disclosed by source; do not publish restricted raw samples; no claim of listening quality until user auditions",
+  "localSamplers": [
+    {
+      "id": "BG",
+      "name": "Cozy Sound Sampler",
+      "author": "Badgertainment",
+      "source": "https://badgertainment.itch.io/cozy-sound-sampler-free",
+      "license": "Free for personal and commercial projects; raw redistribution prohibited",
+      "sourceDisclosure": "No generative AI was used (publisher declaration); precise production method not independently verified",
+      "scope": [
+        "UI",
+        "kitchen",
+        "dialogue",
+        "footsteps",
+        "critters",
+        "fishing",
+        "ambience",
+        "music"
+      ],
+      "importMode": "user downloads official free ZIP, browser-local playback; no public CDN upload"
+    },
+    {
+      "id": "SP",
+      "name": "Cozy SFX Lite",
+      "author": "Spaceyyy",
+      "source": "https://hiimspaceyyy.itch.io/cozy-sfx-lite",
+      "license": "Personal and commercial games/apps/videos; raw redistribution prohibited",
+      "sourceDisclosure": "No generative AI was used (publisher declaration); precise production method not independently verified",
+      "scope": [
+        "footsteps",
+        "kitchen",
+        "nature",
+        "city",
+        "cartoon jump",
+        "home",
+        "UI"
+      ],
+      "importMode": "user downloads official free ZIP, browser-local playback; skip irrelevant categories"
+    }
+  ],
+  "openCandidates": [
+    {
+      "id": "M301",
+      "category": "Müzik / Orman",
+      "name": "A Dreamy Forest",
+      "author": "Sen",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-dreamy-forest",
+      "file": "forest_1.wav"
+    },
+    {
+      "id": "M302",
+      "category": "Müzik / Orman",
+      "name": "Peaceful Forest",
+      "author": "Samza",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/peaceful-forest",
+      "file": "Peaceful Forest.wav"
+    },
+    {
+      "id": "M303",
+      "category": "Müzik / Orman",
+      "name": "choco birds forest",
+      "author": "Bobjt",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/choco-birds-forest",
+      "file": "choco birds forest.mp3"
+    }
+  ],
+  "excluded": [
+    {
+      "source": "https://su7773.itch.io/reel-drift-fishing-sfx",
+      "reason": "AI-assisted procedural synthesis; free sampler cannot be redistributed"
+    },
+    {
+      "source": "https://rnmpt.itch.io/cozy-kitchen-tea-sfx-free",
+      "reason": "AI-generated audio"
+    },
+    {
+      "source": "https://goldenratiostudios.itch.io/moss-and-ember-cozy-game-foley",
+      "reason": "AI-assisted synthesized audio"
+    },
+    {
+      "source": "https://glove2424.itch.io/pond-tackle-sfx",
+      "reason": "AI-assisted procedural audio"
+    },
+    {
+      "source": "https://riclmbr.itch.io/fishing-water-activities-sfx-pack-100-sounds-rod-reel-bites-splashes-swimming",
+      "reason": "Paid download despite CC0 listing"
+    }
+  ],
+  "unresolved": [
+    "Exact free non-generated reel/escape cues still missing; no forced generic substitutions",
+    "Local sampler members not downloaded or audited; individual decisions pending",
+    "OpenGameArt exact bytes not yet verified"
+  ]
+}
