@@ -81,6 +81,27 @@ export function planCrownLandscape(nodes){
  }
  return {footprints,details,neighborhoods,gardens,samples};
 }
+export function crownReliefHeight(x,z,zoneIndex,samples,parcels){
+ const clamp=v=>Math.max(0,Math.min(1,v));
+ const fade=(distance,start,width)=>{const t=clamp((distance-start)/width);return t*t*(3-2*t)};
+ // All board infrastructure keeps its original height. The hill surface sinks
+ // below the existing island slab in reserved areas, rather than lifting pawns.
+ let clearance=Infinity;
+ for(const p of samples)clearance=Math.min(clearance,Math.hypot(x-p.x,z-p.z));
+ let mask=fade(clearance,3.55,1.9);
+ if(!mask)return 0;
+ for(const p of parcels){mask=Math.min(mask,fade(Math.hypot(x-p.x,z-p.z)-p.radius,.65,1.65));if(!mask)return 0}
+ // Existing lake, bridges, castle/terrace and ceremony plaza.
+ mask=Math.min(mask,fade(Math.hypot(x/1.15,(z-2)/.86),13.35,2.0));
+ const rect=(cx,cz,rx,rz)=>Math.hypot(Math.max(0,Math.abs(x-cx)-rx),Math.max(0,Math.abs(z-cz)-rz));
+ mask=Math.min(mask,fade(rect(0,-12.1,7.4,5.5),.65,1.5),fade(rect(0,2,14,2.7),.65,1.5),fade(rect(0,24,8.5,7),.65,1.5));
+ // Long irregular ridges and small saddles, with different regional amplitudes.
+ const wave=.5+.5*Math.sin(x*.29+z*.13+1.3*Math.sin(z*.24));
+ const detail=.5+.5*Math.cos(z*.38-x*.17+.7*Math.sin(x*.31));
+ const profile=.24+.52*wave+.24*detail;
+ const strength=[.85,1.35,1.65,.72,1.5,1.0][zoneIndex]??1;
+ return mask*strength*profile;
+}
 export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const plan=planCrownLandscape(nodes),root=new T.Group();root.name='Crown World / six landscapes';scene.add(root);
  const geos=new Set(),mats=new Set(),cache=new Map(),buildings=[],animated=[];
@@ -112,6 +133,38 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  const terrain=geometry(new T.BufferGeometry());terrain.setAttribute('position',new T.Float32BufferAttribute(pos,3));terrain.setAttribute('color',new T.Float32BufferAttribute(col,3));terrain.setIndex(idx);terrain.computeVertexNormals();
  const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});mats.add(terrainMat);const belt=mesh(terrain,terrainMat,root);belt.name='Continuous six-biome terrain';
+ let reliefStats={triangles:0,maximumHeight:0};
+
+// Inner relief is a single static, vertex-coloured mesh. No new textures,
+// shadows, physics colliders or per-frame work. The existing ground remains
+// underneath; the relief blends into it at all protected boundaries.
+ if(nodes[0]?.crownBranch){
+  const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];
+  const v=[],c=[],tri=[],sectors=264,radialSteps=24;
+  let maxRelief=0;
+  for(let i=0;i<=sectors;i++){
+   const at=(i%sectors)/sectors,p=routeAtDistance(routeLength*at),r=radial(p);
+   const stop=at*44,base=Math.floor(stop),k=zone(base+1),next=zone((base+1)%44+1),f=stop-base;
+   const blend=k===next?0:smooth(f);
+   // Exact outward ray / enlarged lake ellipse intersection. This leaves
+   // the water plane and its shoreline free of land triangles.
+   const A=(r.x/13.1)**2+(r.z/10.2)**2,B=-4*r.z/(10.2**2),C=4/(10.2**2)-1;
+   const inner=(-B+Math.sqrt(Math.max(0,B*B-4*A*C)))/(2*A)+.8,outer=Math.max(inner,r.len-2.7);
+   for(let j=0;j<=radialSteps;j++){
+    const u=j/radialSteps,d=lerp(inner,outer,u),x=r.x*d,z=r.z*d;
+    const edge=smooth(Math.min(1,u*5))*smooth(Math.min(1,(1-u)*5));
+    const h=lerp(crownReliefHeight(x,z,k,plan.samples,parcels),crownReliefHeight(x,z,next,plan.samples,parcels),blend)*edge;
+    maxRelief=Math.max(maxRelief,h);v.push(x,.025+h,z);
+    const color=shade[k][0].clone().lerp(shade[next][0],blend).lerp(shade[k][1],.12+.18*Math.min(1,h));
+    color.multiplyScalar(.87+.12*Math.sin(x*.33+z*.27)+.06*Math.cos(z*.7));c.push(color.r,color.g,color.b);
+    if(i<sectors&&j<radialSteps){const a=i*(radialSteps+1)+j,b=a+radialSteps+1;tri.push(a,b,a+1,a+1,b,b+1)}
+   }
+  }
+  const relief=geometry(new T.BufferGeometry());relief.setAttribute('position',new T.Float32BufferAttribute(v,3));relief.setAttribute('color',new T.Float32BufferAttribute(c,3));relief.setIndex(tri);relief.computeVertexNormals();
+  const hills=mesh(relief,terrainMat,root);hills.name='Protected inner hills and valleys';
+  reliefStats={triangles:tri.length/3,maximumHeight:Math.round(maxRelief*100)/100};
+ }
+
  // Curved hull, full deck, rail and two cloth sails. Geometry is authored rather than a box boat.
  function harbor(g){
   const lagoon=disc(g,'#388c99',0,.105,0,2.08,.075,1.48);
@@ -522,5 +575,5 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-07',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-08',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,innerRelief:reliefStats,gardens:plan.gardens.length,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }
