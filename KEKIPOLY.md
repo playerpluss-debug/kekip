@@ -1,5 +1,13 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Aşama 18 — Tarayıcı doğrulaması, ikinci tur · 15 Aralık 2026
+
+- [x] [Dördüncü doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532108366): Node/sözdizimi işi yeniden 858/858, sıfır hata ve atlama. Güncel 2×5, 4×10, 6×15 ve 8×10 hızlandırılmış yerel ağ tam maç testleri de geçti.
+- [x] Ubuntu 24.04 üzerinde Chromium kuruldu; sekiz salonun masaüstü/mobil WebGL çizimi ve masaüstü sekiz koltuklu final fixture başarılı. Mobil final fixture sonuç paneliyle çakışma kontrolünde başarısız oldu; sonraki canlı maç adımı çalışmadı. [17 ekran görüntüsü](https://github.com/playerpluss-debug/kekip/actions/runs/49532108366/artifacts/16876885160) kaydedildi; insan gözüyle kabul yapılmadı.
+- [x] Mobil fixture panelinde önceki temel CSS'ten devralınan top:110px açıkça top:auto ile sıfırlandı. Panel çakışma kontrolü kaldırılmadı; başarısızlık çıktısına ölçülen koordinatlar eklendi. Üretim kodu değişmedi.
+- [ ] [Beşinci doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49532642083), `6440031`: düzeltilen fixture ve canlı iki istemci senaryosu. Canlı senaryo artık kurulum başarılıysa salon adımı hata alsa da çalışır. Sonuç bekleniyor. Manuel yayın onayı verilmedi; City ve Render değişmedi.
+
+
 ## KEKIPOLY 3.0 · Aşama 18 — Toplu doğrulama, ilk tur · 15 Aralık 2026
 
 - [x] Astra 6.3 son kaydı `3775d61` ile performans paketi `2a1a28b` karşılaştırıldı: 105 commit, 35 değişen dosya; City üretim dosyası yok. Zarın durak değişkeni ve taç işaretçisi gerçek kaynakta mevcut.
