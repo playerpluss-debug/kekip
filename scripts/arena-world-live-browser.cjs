@@ -87,6 +87,15 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     await page.screenshot({path:'arena-world-live-qa/route-'+slot+'.png'});
 
     assert.equal(await page.locator('.kp-route-marker').count(),2);
+    const tracker=page.locator('.kp-route-tracker');
+    assert.equal(await tracker.isVisible(),true);
+    assert.match(await tracker.locator('strong').textContent(),/adım uzakta|Taç yok/);
+    await tracker.getByRole('button',{name:'Rotalara yaklaş',exact:true}).click();
+    assert.equal(await tracker.getByRole('button',{name:'Rotalara yaklaş',exact:true}).getAttribute('aria-pressed'),'true');
+    await tracker.getByRole('button',{name:'Taç ve yollar',exact:true}).click();
+    assert.equal(await tracker.getByRole('button',{name:'Taç ve yollar',exact:true}).getAttribute('aria-pressed'),'true');
+    for(const marker of await page.locator('.kp-route-marker').all()){const box=await marker.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=viewport.width+.5&&box.y>=0&&box.y+box.height<=viewport.height+.5);}
+
     assert.equal(await page.locator('#economy-panel').isVisible(),false);
     assert.equal(await [a,b][1-slot].locator('.kp-route-world').isVisible(),false);
     const lane=slot===1?'side':'main',expected=fork.paths[lane];
@@ -106,6 +115,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    if(await page.locator('#crown-shop').isVisible()){
     const shop=page.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
     assert.equal(await strip.count(),10);
+    assert.equal(await strip.locator('svg.kp-relief-art').count(),10);
+    assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);
+    assert.equal(await strip.locator('[aria-pressed=true]').count(),1);
+
     const first=await shop.locator('.kp-shop-feature strong').textContent();
     await shop.getByRole('button',{name:'Sonraki kart',exact:true}).click();
     assert.notEqual(await shop.locator('.kp-shop-feature strong').textContent(),first);
