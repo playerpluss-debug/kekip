@@ -1111,7 +1111,7 @@ if(cityAvatarParams.get('cityaudio')==='1'){
  const panel=document.createElement('dialog');panel.setAttribute('aria-label','City ses ayarları');
  panel.style.cssText='border:1px solid #63517c;border-radius:16px;background:#241b34;color:#f4edff;padding:20px;width:min(360px,90vw);font:14px system-ui;z-index:9999';
  const heading=document.createElement('h2');heading.textContent='Şehir sesleri';heading.style.margin='0 0 12px';panel.append(heading);
- const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Önizleme modu. Onaylı kayıt yoksa sessiz kalır.';panel.append(status);
+ const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Test modu · Adım sesleri kapalı.';panel.append(status);
  const controls=document.createElement('div');panel.append(controls);
  const start=document.createElement('button'),close=document.createElement('button'),mute=document.createElement('button');
  start.textContent='Sesi etkinleştir';close.textContent='Kapat';mute.textContent='Sesi kapat';mute.disabled=true;
@@ -1121,13 +1121,13 @@ if(cityAvatarParams.get('cityaudio')==='1'){
  document.body.append(panel,trigger);trigger.onclick=()=>{keys.clear();resetJoy();if(!panel.open)panel.showModal()};close.onclick=()=>panel.close();
  const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Ses modülü yüklenemedi'))};document.head.append(s)});
  let preview;
- const setup=async()=>{await load('city-audio-engine.js?v=2');await load('city-audio-routing.js?v=3');await load('city-audio-config.js?v=2');preview=window.KEKIPCityAudioRouting.create(window.KEKIPCityAudioConfig,{onError:()=>{status.textContent='Bir ses yüklenemedi. Oyun çalışmaya devam ediyor.'}});window.CityAudioPreview=preview;
+ const setup=async()=>{await load('city-audio-engine.js?v=2');await load('city-audio-routing.js?v=3');await load('city-audio-config.js?v=3');preview=window.KEKIPCityAudioRouting.create(window.KEKIPCityAudioPreviewConfig||window.KEKIPCityAudioConfig,{onError:()=>{status.textContent='Bir ses yüklenemedi. Oyun çalışmaya devam ediyor.'}});window.CityAudioPreview=preview;
  const settings=preview.getSettings();for(const [k,name] of [['master','Ana ses'],['music','Müzik'],['ambience','Çevre'],['effects','Efekt'],['ui','Arayüz']]){const label=document.createElement('label');label.style.cssText='display:block;margin:12px 0';const amount=document.createElement('span');amount.textContent=' %'+Math.round(settings[k]*100);const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=Math.round(settings[k]*100);range.style.cssText='display:block;width:100%;accent-color:#b69af6';range.oninput=()=>{const v=Number(range.value);preview.setSettings({[k]:v/100});amount.textContent=' %'+v};label.append(document.createTextNode(name),amount,range);controls.append(label)}
  mute.disabled=false;mute.textContent=settings.muted?'Sesi aç':'Sesi kapat';mute.onclick=()=>{const s=preview.setSettings({muted:!preview.getSettings().muted});mute.textContent=s.muted?'Sesi aç':'Sesi kapat'};
- start.disabled=false;start.textContent='Sesi etkinleştir';status.textContent=preview.hasAssets()?'Hazır. Etkinleştirmek için düğmeye bas.':'Onaylı kayıtlar hazır; yayın ve oynatma kontrolü bekleniyor.'};
+ start.disabled=false;start.textContent='Sesi etkinleştir';status.textContent=preview.hasAssets()?'Test hazır. Adım sesleri kapalı; sesi etkinleştirip şehri gez.':'Onaylı kayıtlar hazır; yayın ve oynatma kontrolü bekleniyor.'};
  start.disabled=true;status.textContent='Ses önizleme modülleri yükleniyor…';
  setup().catch(()=>{status.textContent='Ses önizlemesi yüklenemedi; City etkilenmedi.'});
- start.onclick=async()=>{if(!preview)return;start.disabled=true;try{const ok=await preview.unlock();status.textContent=ok?(preview.hasAssets()?'Ses önizlemesi etkin.':'Motor hazır; yayın ve oynatma kontrolü bekleniyor.'):'Ses başlatılamadı. Tekrar dene.';if(ok)preview.refresh({scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now()},true)}finally{start.disabled=false}};
+ start.onclick=async()=>{if(!preview)return;start.disabled=true;try{const ok=await preview.unlock();status.textContent=ok?(preview.hasAssets()?'Ses önizlemesi etkin · Adım sesleri kapalı.':'Motor hazır; yayın ve oynatma kontrolü bekleniyor.'):'Ses başlatılamadı. Tekrar dene.';if(ok)preview.refresh({scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now()},true)}finally{start.disabled=false}};
  let restore=false;document.addEventListener('visibilitychange',()=>{if(!preview)return;if(document.hidden){restore=preview.isEnabled();if(restore)void preview.stop()}else if(restore){restore=false;void preview.resume()}});
  addEventListener('pagehide',e=>{if(!e.persisted)void preview?.dispose()});
 }
