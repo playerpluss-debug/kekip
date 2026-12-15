@@ -1,0 +1,1548 @@
+{
+  "version": 2,
+  "library": "cozy-v2",
+  "round": 2,
+  "locked": true,
+  "approvalQuality": "provisional: user said choices are acceptable but not strongly liked; gaps remain",
+  "decisions": {
+    "M101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M102": {
+      "status": "approved",
+      "note": ""
+    },
+    "M103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M104": {
+      "status": "approved",
+      "note": ""
+    },
+    "M105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M107": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M108": {
+      "status": "approved",
+      "note": ""
+    },
+    "M109": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M110": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M111": {
+      "status": "approved",
+      "note": ""
+    },
+    "M112": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H103": {
+      "status": "approved",
+      "note": "bu paketin içinde güzel adım sesleri var onları analiz edip ekle."
+    },
+    "H104": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U102": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B102": {
+      "status": "approved",
+      "note": ""
+    },
+    "B103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B104": {
+      "status": "approved",
+      "note": ""
+    },
+    "B105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U103": {
+      "status": "approved",
+      "note": ""
+    },
+    "U104": {
+      "status": "approved",
+      "note": ""
+    },
+    "U105": {
+      "status": "approved",
+      "note": ""
+    },
+    "U106": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U107": {
+      "status": "approved",
+      "note": ""
+    },
+    "U108": {
+      "status": "approved",
+      "note": ""
+    },
+    "A102": {
+      "status": "approved",
+      "note": "güzel. sesleri doğru analiz edip doğru yerlerde kullan."
+    },
+    "A103": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D101": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M113": {
+      "status": "approved",
+      "note": ""
+    },
+    "M114": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M115": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M116": {
+      "status": "approved",
+      "note": ""
+    },
+    "M117": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H105": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M203": {
+      "status": "approved",
+      "note": ""
+    },
+    "M204": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M205": {
+      "status": "approved",
+      "note": ""
+    },
+    "H201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H203": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B203": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M206-buy-something-radio-edit": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M206-buy-something": {
+      "status": "approved",
+      "note": ""
+    },
+    "M208-amusement-park-stage-bpm150-0": {
+      "status": "approved",
+      "note": ""
+    },
+    "M209-8bit-bossa": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M210-two-left-socks-0": {
+      "status": "approved",
+      "note": ""
+    },
+    "D201-bubbles-loop1-amp": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-loop2-amp": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single1": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single2": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single3": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U203-menu-accept": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U203-menu-cancel": {
+      "status": "approved",
+      "note": ""
+    },
+    "U203-menu-change": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U204-winfretless-0": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M211": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M212": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U205": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B301": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B302": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B303": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B304": {
+      "status": "rejected",
+      "note": ""
+    }
+  },
+  "round2Decisions": {
+    "M201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M203": {
+      "status": "approved",
+      "note": ""
+    },
+    "M204": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M205": {
+      "status": "approved",
+      "note": ""
+    },
+    "H201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "H203": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B203": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A201": {
+      "status": "rejected",
+      "note": ""
+    },
+    "A202": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M206-buy-something-radio-edit": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M206-buy-something": {
+      "status": "approved",
+      "note": ""
+    },
+    "M208-amusement-park-stage-bpm150-0": {
+      "status": "approved",
+      "note": ""
+    },
+    "M209-8bit-bossa": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M210-two-left-socks-0": {
+      "status": "approved",
+      "note": ""
+    },
+    "D201-bubbles-loop1-amp": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-loop2-amp": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single1": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single2": {
+      "status": "rejected",
+      "note": ""
+    },
+    "D201-bubbles-single3": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U203-menu-accept": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U203-menu-cancel": {
+      "status": "approved",
+      "note": ""
+    },
+    "U203-menu-change": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U204-winfretless-0": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M211": {
+      "status": "rejected",
+      "note": ""
+    },
+    "M212": {
+      "status": "rejected",
+      "note": ""
+    },
+    "U205": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B301": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B302": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B303": {
+      "status": "rejected",
+      "note": ""
+    },
+    "B304": {
+      "status": "rejected",
+      "note": ""
+    }
+  },
+  "selected": [
+    {
+      "id": "M102",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Hot Springs Town",
+      "author": "Kistol",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/hot-springs-town",
+      "audio": "https://opengameart.org/sites/default/files/hot_spring_town.mp3",
+      "description": "Rahat ve neşeli kasaba müziği.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M104",
+      "category": "Müzik / Altın saat",
+      "name": "Sunset Plains",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/sunset-plains",
+      "audio": "https://opengameart.org/sites/default/files/sunset_plains.wav",
+      "description": "Yumuşak gitar ve atmosfer; büyük WAV.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M108",
+      "category": "Müzik / Kafe",
+      "name": "Apple Cider Juiced! — Course 4 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_4_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M111",
+      "category": "Müzik / Balıkçı",
+      "name": "Gone Fishin’",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/gone_fishin_by_memoraphile_CC0_0.mp3",
+      "description": "Balıkçılık oyunu müziği.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "H103",
+      "category": "Karakter / Adım",
+      "name": "RPG Audio",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "https://kenney.nl/assets/rpg-audio",
+      "audio": null,
+      "description": "50 dosyalık oyun ses paketi; adımları ayrı seç.",
+      "kind": "pack",
+      "note": "bu paketin içinde güzel adım sesleri var onları analiz edip ekle.",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "B102",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Splash",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/splash.wav",
+      "description": "Oyun su efekti.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "B104",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Point Normal",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/point_normal.wav",
+      "description": "Yakalama ödülü.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "U103",
+      "category": "Arayüz / Seçim",
+      "name": "Cursor Move",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_move.wav",
+      "description": "Menü hareketi.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "U104",
+      "category": "Arayüz / Seçim",
+      "name": "Cursor Select",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_select.wav",
+      "description": "Onay.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "U105",
+      "category": "Arayüz / Geri",
+      "name": "Cursor Back",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/cursor_back.wav",
+      "description": "Geri dönüş.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "U107",
+      "category": "Arayüz / Ödül",
+      "name": "Apple Cider — Victory",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/victory_3.wav",
+      "description": "Melodik başarı adayı.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "U108",
+      "category": "Arayüz / Eşya",
+      "name": "Pop Sounds",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "audio": null,
+      "description": "9 kısa pop alternatifi.",
+      "kind": "pack",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "A102",
+      "category": "Aktivite / Ticaret",
+      "name": "80 CC0 RPG SFX",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "audio": null,
+      "description": "Para, eşya ve kitap sesleri; savaş efektleri kapsam dışı.",
+      "kind": "pack",
+      "note": "güzel. sesleri doğru analiz edip doğru yerlerde kullan.",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M113",
+      "category": "Müzik / Gece",
+      "name": "Lonely Night",
+      "author": "Centurion_of_war",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/lonely-night",
+      "audio": "https://opengameart.org/sites/default/files/night_tune3_0.ogg",
+      "description": "Sakin döngü; hafif retro alternatif.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M116",
+      "category": "Müzik / Ev",
+      "name": "A Small Fire Will Do",
+      "author": "Trex0n / Cal McEachern",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop",
+      "audio": "https://opengameart.org/sites/default/files/a_small_fire_will_do.wav",
+      "description": "Akustik gitar, ev veya küçük dükkân için sakin döngü.",
+      "kind": "recording",
+      "note": "",
+      "reviewQuality": "round1-approved"
+    },
+    {
+      "id": "M203",
+      "category": "Müzik / Bakkal ve kasap",
+      "name": "Which Brand Of Mustard Shall I Buy",
+      "author": "congusbongus",
+      "source": "https://opengameart.org/content/which-brand-of-mustard-shall-i-buy",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/which_brand_of_mustard_shall_i_buy.ogg",
+      "description": "Neşeli alışveriş, bakkal ve kasap için alternatif.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m203.ogg",
+      "sha256": "deefaf0b00bf08828652d347000819ea04f5407e69672e707386ea7df29b08da",
+      "size": 1765665,
+      "duration": 130.008526,
+      "note": "",
+      "reviewQuality": "provisional"
+    },
+    {
+      "id": "M205",
+      "category": "Müzik / Stil Atölyesi ve gardırop",
+      "name": "Bossa Shop Theme HD",
+      "author": "SpringySpringo",
+      "source": "https://opengameart.org/content/bossa-shop-theme-in-low-fi-and-hd",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/springyspringo_-_bossa_hd_0.mp3",
+      "description": "Stil atölyesi, mağaza veya bakkal için bossa nova.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m205.ogg",
+      "sha256": "97501349f77a458fd9b8adbc70a60ea3086c71e6c8e4a56e57a3582e63728128",
+      "size": 1301035,
+      "duration": 87.156009,
+      "note": "",
+      "reviewQuality": "provisional"
+    },
+    {
+      "id": "M206-buy-something",
+      "parent": "M206",
+      "category": "Müzik / Mağaza ve sinema",
+      "name": "Shop Theme — Buy Something!.ogg",
+      "author": "Cleyton Kauffman",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/shop-theme",
+      "audio": "https://kekip-assets.pages.dev/media-v1/c284c0accd8f10de21fff82487c4c0f4beabcd945b7c45fd1a2f4fae122ecb66/party-lab/audio/cozy-round2-m206-buy-something.ogg",
+      "logicalPath": "/party-lab/audio/cozy-round2-m206-buy-something.ogg",
+      "sha256": "c284c0accd8f10de21fff82487c4c0f4beabcd945b7c45fd1a2f4fae122ecb66",
+      "size": 1747228,
+      "duration": 88,
+      "description": "Normal ve radyo sürümleri; sinema lobisi veya dükkân için paket.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/shop_theme.zip",
+      "archiveMember": "shop_theme/Buy Something!.ogg",
+      "sourceSha256": "fa023f1d2e3d3194136bb8f877925d5547e5489439b24658698fbbb458de5b21",
+      "note": "",
+      "reviewQuality": "provisional"
+    },
+    {
+      "id": "M208-amusement-park-stage-bpm150-0",
+      "parent": "M208",
+      "category": "Müzik / Oyun Merkezi",
+      "name": "Amusement park Stage — amusement_park_stage_bpm150_0.ogg",
+      "author": "Airos",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/amusement-park-stage",
+      "audio": "https://kekip-assets.pages.dev/media-v1/bbeee5dee12d7e9c2a6e2a96b3f8aae3b7f2ede82c006f638b12ce9e311df524/party-lab/audio/cozy-round2-m208-amusement-park-stage-bpm150-0.ogg",
+      "logicalPath": "/party-lab/audio/cozy-round2-m208-amusement-park-stage-bpm150-0.ogg",
+      "sha256": "bbeee5dee12d7e9c2a6e2a96b3f8aae3b7f2ede82c006f638b12ce9e311df524",
+      "size": 1127995,
+      "duration": 64,
+      "description": "Hareketli oyun merkezi adayı; kaynakta ayrı parça.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/amusement_park_stage_bpm150_0.ogg",
+      "archiveMember": null,
+      "sourceSha256": "afb1192ea508ce41d32cf7da9c2668e4957b750c4ceb15cec8784338ad643d48",
+      "note": "",
+      "reviewQuality": "provisional"
+    },
+    {
+      "id": "M210-two-left-socks-0",
+      "parent": "M210",
+      "category": "Müzik / Giriş ve bekleme",
+      "name": "Two Left Socks — two_left_socks_0.ogg",
+      "author": "congusbongus",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/two-left-socks",
+      "audio": "https://kekip-assets.pages.dev/media-v1/2126b7528906eed64b7b8e5560475db2bd0890dc7af329ccdd582f60d10aaf39/party-lab/audio/cozy-round2-m210-two-left-socks-0.ogg",
+      "logicalPath": "/party-lab/audio/cozy-round2-m210-two-left-socks-0.ogg",
+      "sha256": "2126b7528906eed64b7b8e5560475db2bd0890dc7af329ccdd582f60d10aaf39",
+      "size": 2551430,
+      "duration": 200.216667,
+      "description": "Giriş, bekleme ve ticaret için hafif fon.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/two_left_socks_0.ogg",
+      "archiveMember": null,
+      "sourceSha256": "7e62aa77271ba4270069db9540892dbd49e96c3fb262835e35e54c722facc001",
+      "note": "",
+      "reviewQuality": "provisional"
+    },
+    {
+      "id": "U203-menu-cancel",
+      "parent": "U203",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Menu sounds — menu_cancel.ogg",
+      "author": "OpenGameArt source author (see source page)",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/menu-sounds",
+      "audio": "https://kekip-assets.pages.dev/media-v1/1e7561adc9fd28997f99f798805cbbce83f92808c8eb2aba5bed84812ba90f81/party-lab/audio/cozy-round2-u203-menu-cancel.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-u203-menu-cancel.wav",
+      "sha256": "1e7561adc9fd28997f99f798805cbbce83f92808c8eb2aba5bed84812ba90f81",
+      "size": 80810,
+      "duration": 0.457664,
+      "description": "Kısa menü, hata ve geri bildirim için yeni seçenek.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/menu_sounds.zip",
+      "archiveMember": "menu_cancel.ogg",
+      "sourceSha256": "870124ea462bd1124504fbc925684371648c02c221d74df9b14be30720857e4f",
+      "note": "",
+      "reviewQuality": "provisional"
+    }
+  ],
+  "rejected": [
+    {
+      "id": "M101",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Peaceful Town",
+      "author": "haruta",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/peaceful-town-1",
+      "audio": "https://opengameart.org/sites/default/files/peaceful_town.mp3",
+      "description": "Huzurlu kısa kasaba teması.",
+      "kind": "recording"
+    },
+    {
+      "id": "M103",
+      "category": "Müzik / Şehir gündüz",
+      "name": "JRPG Pack 2: Towns",
+      "author": "Juhani Junkala / SubspaceAudio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/jrpg-pack-2-towns",
+      "audio": null,
+      "description": "Kasaba müziği paketi; parçalar ayrı seçilmeli.",
+      "kind": "pack"
+    },
+    {
+      "id": "M105",
+      "category": "Müzik / Şehir gündüz",
+      "name": "Apple Cider Juiced! — Course 1 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_1_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M106",
+      "category": "Müzik / Altın saat",
+      "name": "Apple Cider Juiced! — Course 2 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_2_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M107",
+      "category": "Müzik / Ev",
+      "name": "Apple Cider Juiced! — Course 3 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_3_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M109",
+      "category": "Müzik / Mağazalar",
+      "name": "Apple Cider Juiced! — Course 5 Loop",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/course_5_loop.wav",
+      "description": "Cozy VGM / Animal Crossing etiketli albümden döngü. Kullanım yeri öneridir.",
+      "kind": "recording"
+    },
+    {
+      "id": "M110",
+      "category": "Müzik / Oyun merkezi",
+      "name": "Apple Cider — Course Select",
+      "author": "Zane Little Music",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/apple-cider-juiced",
+      "audio": "https://opengameart.org/sites/default/files/courseselect.wav",
+      "description": "Seçim ekranı müziği adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "M112",
+      "category": "Müzik / Balıkçı",
+      "name": "Beary Fishy Menu Screen",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/beary_fishy_menu_screen_by_memoraphile_CC0.mp3",
+      "description": "Alternatif balıkçı teması.",
+      "kind": "recording"
+    },
+    {
+      "id": "H101",
+      "category": "Karakter / Adım",
+      "name": "Grass",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/grass_1.ogg",
+      "description": "RPG çimen efekti.",
+      "kind": "recording"
+    },
+    {
+      "id": "H102",
+      "category": "Karakter / Adım",
+      "name": "Steps",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/steps_1.ogg",
+      "description": "RPG adım efekti.",
+      "kind": "recording"
+    },
+    {
+      "id": "H104",
+      "category": "Karakter / Adım",
+      "name": "Fantozzi’s Footsteps",
+      "author": "Fantozzi",
+      "license": "CC0",
+      "source": "https://lpc.opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "audio": null,
+      "description": "Çimen, kum ve taş alternatifleri.",
+      "kind": "pack"
+    },
+    {
+      "id": "A101",
+      "category": "Aktivite / Ev",
+      "name": "Door",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/door_1.ogg",
+      "description": "Kapı etkileşimi.",
+      "kind": "recording"
+    },
+    {
+      "id": "U101",
+      "category": "Arayüz / Eşya",
+      "name": "Item",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/item_1.ogg",
+      "description": "Eşya edinme.",
+      "kind": "recording"
+    },
+    {
+      "id": "U102",
+      "category": "Arayüz / Geri",
+      "name": "Cancel",
+      "author": "Delta12 Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "audio": "https://opengameart.org/sites/default/files/cancel_1.ogg",
+      "description": "İptal / geri.",
+      "kind": "recording"
+    },
+    {
+      "id": "B101",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Bloop",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/bloop.wav",
+      "description": "Suya düşüş / ısırma.",
+      "kind": "recording"
+    },
+    {
+      "id": "B103",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Reel",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/reel.wav",
+      "description": "Olta sarma.",
+      "kind": "recording"
+    },
+    {
+      "id": "B105",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Point Special",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/point_special.wav",
+      "description": "Nadir balık ödülü.",
+      "kind": "recording"
+    },
+    {
+      "id": "B106",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Uh-oh",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/fisheefects",
+      "audio": "https://opengameart.org/sites/default/files/uhoh.wav",
+      "description": "Başarısız yakalama.",
+      "kind": "recording"
+    },
+    {
+      "id": "U106",
+      "category": "Arayüz / Ödül",
+      "name": "The Reel Winner",
+      "author": "Memoraphile / You're Perfect Studio",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/gone-fishin",
+      "audio": "https://opengameart.org/sites/default/files/the_reel_winner_by_memoraphile_CC0.mp3",
+      "description": "Kısa oyun ödül melodisi.",
+      "kind": "recording"
+    },
+    {
+      "id": "A103",
+      "category": "Aktivite / Yemek",
+      "name": "Cozy Game SFX Free",
+      "author": "heyheythere",
+      "license": "CC BY 4.0",
+      "source": "https://heyheythere.itch.io/cozy-game-sfx-free",
+      "audio": null,
+      "description": "Life-sim sampler; uygun kısa efektler ayrı seçilecek.",
+      "kind": "pack"
+    },
+    {
+      "id": "D101",
+      "category": "Doğa / Çevre",
+      "name": "Birds and Wind — game ambience",
+      "author": "Spring Spring",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth",
+      "audio": null,
+      "description": "Enstrümanlı ambiyans alternatifi; gerçekçi doğa sürümü değil.",
+      "kind": "pack"
+    },
+    {
+      "id": "M114",
+      "category": "Müzik / Gece",
+      "name": "Yoiyami Core Theme",
+      "author": "Yoiyami",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+      "audio": "https://opengameart.org/sites/default/files/yoiyami_core_theme_0.wav",
+      "description": "Gece için yumuşak piyano, hafif gitar ve atmosfer.",
+      "kind": "recording"
+    },
+    {
+      "id": "M115",
+      "category": "Müzik / Gece",
+      "name": "Bird in Hand Night",
+      "author": "Fupi / Jason Shaw",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bird-in-hand-night",
+      "audio": "https://opengameart.org/sites/default/files/bird_in_hand_night_0.ogg",
+      "description": "Yavaş, yumuşak caz; orijinal CC0 bestenin düzenlemesi.",
+      "kind": "recording"
+    },
+    {
+      "id": "M117",
+      "category": "Müzik / Kafe",
+      "name": "Cozy Puzzle In-Game 1",
+      "author": "MintoDog",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/cozy-puzzle-in-game-1",
+      "audio": "https://opengameart.org/sites/default/files/cozy_puzzle_in-game_1_bpm118_0.ogg",
+      "description": "Bossa nova, flüt ve mallet çalgıları; sıcak kafe adayı.",
+      "kind": "recording"
+    },
+    {
+      "id": "H105",
+      "category": "Karakter / Adım",
+      "name": "Different steps on wood, stone, leaves, gravel and mud",
+      "author": "Kaynakta belirtilen üretici",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "audio": null,
+      "description": "RPG ve platform oyunları için sekiz efekt; kısa adım adaylarını tekil dinle.",
+      "kind": "pack"
+    },
+    {
+      "id": "M201",
+      "category": "Müzik / Orman",
+      "name": "Forest Ambience",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/forest-ambience",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/Forest_Ambience.mp3",
+      "description": "Orman için sakin oyun müziği; hafif çevre katmanı olarak da değerlendirilebilir.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m201.ogg",
+      "sha256": "77b3dd1c449f9e0d52a55b0b249731bd1503a212ffbfaa60a43e1bc1ad3130cc",
+      "size": 757912,
+      "duration": 44.736
+    },
+    {
+      "id": "M202",
+      "category": "Müzik / Orman",
+      "name": "Happy Adventure (Loop)",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/happy-adventure-loop",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/happy_adveture.mp3",
+      "description": "Ormanda keşif ve gündüz alternatifi.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m202.ogg",
+      "sha256": "46fc3f4e6e1cfcba4836c83cd8a4afc536447694ada1a8e890e837035d8b23be",
+      "size": 672591,
+      "duration": 46.811429
+    },
+    {
+      "id": "M204",
+      "category": "Müzik / Stil Atölyesi ve gardırop",
+      "name": "Furniture Shop — loop",
+      "author": "SkyleTheFrench",
+      "source": "https://opengameart.org/content/furniture-shop",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/furniture_shop_loop.ogg",
+      "description": "Gardırop, dekorasyon ve mağaza için hafif fon.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m204.ogg",
+      "sha256": "ffd88671629d188bc53825ef5dd3c20b9aff875366df6f7b6cbdf7d59a2d8cd0",
+      "size": 1298644,
+      "duration": 73.846167
+    },
+    {
+      "id": "H201",
+      "category": "Karakter / Zıplama",
+      "name": "Silly Sounds — blung",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/blung_0.mp3",
+      "description": "Stilize zıplama adayı.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-h201.wav",
+      "sha256": "1b80c4dddc18c2ef402cbe5486db681c32a4d8c912120fc5b4a435af36e2b490",
+      "size": 50766,
+      "duration": 0.287347
+    },
+    {
+      "id": "H202",
+      "category": "Karakter / Zıplama",
+      "name": "Silly Sounds — plup",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/plup.mp3",
+      "description": "Yumuşak iniş veya zıplama adayı.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-h202.wav",
+      "sha256": "7f199562d6dead575f67e073cac2e66c9373494d79536a1aebe056fec6c859ee",
+      "size": 50254,
+      "duration": 0.284444
+    },
+    {
+      "id": "H203",
+      "category": "Karakter / Zıplama",
+      "name": "Plumber Jump",
+      "author": "Aeva",
+      "source": "https://opengameart.org/content/plumber-jump",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/jump_0.flac",
+      "description": "Kısa oyun zıplaması; önce dinle.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-h203.wav",
+      "sha256": "61f0a360507795a2e146014ed9ad605edc02ea2a66e48d6ea1bab333005fb3b8",
+      "size": 112718,
+      "duration": 0.638549
+    },
+    {
+      "id": "U201",
+      "category": "Sosyal / NPC ve sohbet",
+      "name": "Silly Sounds — blah",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/blah.mp3",
+      "description": "NPC konuşma balonu için çok kısa stilize ses.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-u201.wav",
+      "sha256": "0d358a85ef85f65d8bd97db147a5b768f17b1280d7103c8f13a6b5f9e0ae069d",
+      "size": 68686,
+      "duration": 0.388934
+    },
+    {
+      "id": "U202",
+      "category": "Sosyal / NPC ve sohbet",
+      "name": "Silly Sounds — bloop",
+      "author": "EZduzziteh",
+      "source": "https://opengameart.org/content/silly-sound-effects",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/bloop.mp3",
+      "description": "Mesaj veya bildirim için seçenek.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-u202.wav",
+      "sha256": "5b20bae97552097f066b6337968d632f19db31e6bc955c50b0f31c5e9b99837c",
+      "size": 45134,
+      "duration": 0.25542
+    },
+    {
+      "id": "B201",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — bubbles",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/bubbles.ogg",
+      "description": "Balığın yeme yaklaşması veya ısırma adayı.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-b201.wav",
+      "sha256": "3db8d3c9d2789b6786942dddb7791b2d46e789942672dc3983a543d7b092938e",
+      "size": 106574,
+      "duration": 0.603719
+    },
+    {
+      "id": "B202",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — water reentry",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/waterReentry.ogg",
+      "description": "Oltanın suya düşmesi için alternatif.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-b202.wav",
+      "sha256": "1366c2d851477a05352d441232730d6f4d6fa9e29179174232f5ad1ce9599b63",
+      "size": 55374,
+      "duration": 0.313469
+    },
+    {
+      "id": "B203",
+      "category": "Aktivite / Balıkçılık",
+      "name": "Skippy Fish — water",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/water.ogg",
+      "description": "Hafif su etkileşimi.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-b203.wav",
+      "sha256": "c9ba7299b50e1840502b610f040edc6a9a6ab0a4c513677cb1b0597028c22df9",
+      "size": 67718,
+      "duration": 0.383447
+    },
+    {
+      "id": "A201",
+      "category": "Aktivite / Yemek ve kafe",
+      "name": "Skippy Fish — eating",
+      "author": "jcpmcdonald",
+      "source": "https://opengameart.org/content/skippy-fish-water-sound-collection",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/eating.ogg",
+      "description": "Yemek yeme etkileşimi varsa; kısa oyun foley.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-a201.wav",
+      "sha256": "dc244989a14d7216e2aa0a4755bcde8f3b0cd945bf0a0eb1038e2462adef7c15",
+      "size": 335950,
+      "duration": 1.904036
+    },
+    {
+      "id": "A202",
+      "category": "Aktivite / Yemek ve kafe",
+      "name": "Stove switch",
+      "author": "qubodup",
+      "source": "https://opengameart.org/content/stove-switch",
+      "license": "CC0",
+      "audio": "https://opengameart.org/sites/default/files/switch_strength_stove_01.ogg",
+      "description": "Ocak etkileşimi için kısa alternatif; gerçekçi gelirse reddet.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-a202.wav",
+      "sha256": "ea156fb4482d2dc4fd275c3ed052e1050dd8a25e9dbc1bdff486e874e0499357",
+      "size": 90186,
+      "duration": 0.510816
+    },
+    {
+      "id": "M206-buy-something-radio-edit",
+      "parent": "M206",
+      "category": "Müzik / Mağaza ve sinema",
+      "name": "Shop Theme — Buy Something! (Radio Edit).ogg",
+      "author": "Cleyton Kauffman",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/shop-theme",
+      "audio": "https://kekip-assets.pages.dev/media-v1/0c2aa2d8e73a37cee7dd384a6de58b4beff0be9c5525e11052485de6616f609f/party-lab/audio/cozy-round2-m206-buy-something-radio-edit.ogg",
+      "logicalPath": "/party-lab/audio/cozy-round2-m206-buy-something-radio-edit.ogg",
+      "sha256": "0c2aa2d8e73a37cee7dd384a6de58b4beff0be9c5525e11052485de6616f609f",
+      "size": 1644334,
+      "duration": 88,
+      "description": "Normal ve radyo sürümleri; sinema lobisi veya dükkân için paket.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/shop_theme.zip",
+      "archiveMember": "shop_theme/Buy Something! (Radio Edit).ogg",
+      "sourceSha256": "efdacf744eaa00c733c202d19a7ed28303ffe03cc45bb9215050c77d1bba7d2f"
+    },
+    {
+      "id": "M209-8bit-bossa",
+      "parent": "M209",
+      "category": "Müzik / Sinema",
+      "name": "Bossa Nova — 8bit Bossa.mp3",
+      "author": "Joth",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bossa-nova",
+      "audio": "https://kekip-assets.pages.dev/media-v1/72544bde29cd41c66700c6bcb76767293cdf9d3be241efed2f9ab8f6d5e98ec5/party-lab/audio/cozy-round2-m209-8bit-bossa.ogg",
+      "logicalPath": "/party-lab/audio/cozy-round2-m209-8bit-bossa.ogg",
+      "sha256": "72544bde29cd41c66700c6bcb76767293cdf9d3be241efed2f9ab8f6d5e98ec5",
+      "size": 927470,
+      "duration": 59.611429,
+      "description": "Sinema lobisi ve bekleme için yumuşak caz alternatifi.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/8bit%20Bossa.mp3",
+      "archiveMember": null,
+      "sourceSha256": "0ee835fd279ac5fa15f9346744cbafc2ba800c1c0671b78ca9abe2b4353402f7"
+    },
+    {
+      "id": "D201-bubbles-loop1-amp",
+      "parent": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects — bubbles-loop1-amp.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "audio": "https://kekip-assets.pages.dev/media-v1/d44942aee69fdcfaad82ce473fcfcb5ac8753284c15526c165f47ecd243530a5/party-lab/audio/cozy-round2-d201-bubbles-loop1-amp.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-d201-bubbles-loop1-amp.wav",
+      "sha256": "d44942aee69fdcfaad82ce473fcfcb5ac8753284c15526c165f47ecd243530a5",
+      "size": 428110,
+      "duration": 4.852971,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/bubbles-loop1-amp.wav",
+      "archiveMember": null,
+      "sourceSha256": "94eaef4afc1146dcdfd3077cc7a6cbe6dc97daac62b8f6560dfc913dd57488a9"
+    },
+    {
+      "id": "D201-bubbles-loop2-amp",
+      "parent": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects — bubbles-loop2-amp.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "audio": "https://kekip-assets.pages.dev/media-v1/239a4ee33a26cd065d9e705eb90389cb059131575cbe4e4a059ab0631dede972/party-lab/audio/cozy-round2-d201-bubbles-loop2-amp.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-d201-bubbles-loop2-amp.wav",
+      "sha256": "239a4ee33a26cd065d9e705eb90389cb059131575cbe4e4a059ab0631dede972",
+      "size": 596046,
+      "duration": 6.757007,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/bubbles-loop2-amp.wav",
+      "archiveMember": null,
+      "sourceSha256": "b62a599e2b64223c3aa8a0644a0579ba0a95e5886ddb84ccd5e33e274fd47465"
+    },
+    {
+      "id": "D201-bubbles-single1",
+      "parent": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects — bubbles-single1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "audio": "https://kekip-assets.pages.dev/media-v1/37ce55bffb59ad8f9f0c5279a302ce96718473d97fae8803e480344f57b7b8d9/party-lab/audio/cozy-round2-d201-bubbles-single1.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-d201-bubbles-single1.wav",
+      "sha256": "37ce55bffb59ad8f9f0c5279a302ce96718473d97fae8803e480344f57b7b8d9",
+      "size": 28420,
+      "duration": 0.321338,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/bubbles-single1.wav",
+      "archiveMember": null,
+      "sourceSha256": "014228835d2b255cf300f94c60db8ec661ec15b5b5c097d5f47b148d6a81fdc5"
+    },
+    {
+      "id": "D201-bubbles-single2",
+      "parent": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects — bubbles-single2.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "audio": "https://kekip-assets.pages.dev/media-v1/36554c359b2737b51f322e336ed5db93f3d26f5dddcd580331bc15382e57ea6e/party-lab/audio/cozy-round2-d201-bubbles-single2.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-d201-bubbles-single2.wav",
+      "sha256": "36554c359b2737b51f322e336ed5db93f3d26f5dddcd580331bc15382e57ea6e",
+      "size": 38502,
+      "duration": 0.435646,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/bubbles-single2.wav",
+      "archiveMember": null,
+      "sourceSha256": "c6c7b9f3e7415e1fee6d5ca0c9556fa03443c4cbeaa623f7a70476fc5b5a11e8"
+    },
+    {
+      "id": "D201-bubbles-single3",
+      "parent": "D201",
+      "category": "Doğa / Gölet",
+      "name": "Bubble Sound Effects — bubbles-single3.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/bubble-sound-effects",
+      "audio": "https://kekip-assets.pages.dev/media-v1/73c16269ef6d019ab161e755ea53dbcb780b97b4c3e5db6b06dd5df827876a37/party-lab/audio/cozy-round2-d201-bubbles-single3.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-d201-bubbles-single3.wav",
+      "sha256": "73c16269ef6d019ab161e755ea53dbcb780b97b4c3e5db6b06dd5df827876a37",
+      "size": 35918,
+      "duration": 0.406349,
+      "description": "Gölet yakınında seyrek kabarcık sesleri; sürekli döngü olarak değil.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/bubbles-single3.wav",
+      "archiveMember": null,
+      "sourceSha256": "496bc47723f77352a1f26db4bfacbf1c1ff8fa75cd0ef5a267423c382f7b073b"
+    },
+    {
+      "id": "U203-menu-accept",
+      "parent": "U203",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Menu sounds — menu_accept.ogg",
+      "author": "OpenGameArt source author (see source page)",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/menu-sounds",
+      "audio": "https://kekip-assets.pages.dev/media-v1/55d25facb37e264ef6d2f1d14d1411b4126ed32224b4f3e176e332b8ca64b54c/party-lab/audio/cozy-round2-u203-menu-accept.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-u203-menu-accept.wav",
+      "sha256": "55d25facb37e264ef6d2f1d14d1411b4126ed32224b4f3e176e332b8ca64b54c",
+      "size": 80314,
+      "duration": 0.454853,
+      "description": "Kısa menü, hata ve geri bildirim için yeni seçenek.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/menu_sounds.zip",
+      "archiveMember": "menu_accept.ogg",
+      "sourceSha256": "4161d9ee4a66c22b019a7a60915c447b41bffe0afa353ec66f1c1e9236928337"
+    },
+    {
+      "id": "U203-menu-change",
+      "parent": "U203",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Menu sounds — menu_change.ogg",
+      "author": "OpenGameArt source author (see source page)",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/menu-sounds",
+      "audio": "https://kekip-assets.pages.dev/media-v1/fd247908f1042c90d72b83da14203fa9386098f96d5e19ccaa2d18a1c6830b4e/party-lab/audio/cozy-round2-u203-menu-change.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-u203-menu-change.wav",
+      "sha256": "fd247908f1042c90d72b83da14203fa9386098f96d5e19ccaa2d18a1c6830b4e",
+      "size": 65510,
+      "duration": 0.37093,
+      "description": "Kısa menü, hata ve geri bildirim için yeni seçenek.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/menu_sounds.zip",
+      "archiveMember": "menu_change.ogg",
+      "sourceSha256": "79ba49761d0ae5db9c25037a20f617ef4ac75f1ef6f7efbc2e53bf4dccbccda2"
+    },
+    {
+      "id": "U204-winfretless-0",
+      "parent": "U204",
+      "category": "Arayüz / Başarı ve ödül",
+      "name": "Win Jingle — winfretless_0.ogg",
+      "author": "Fupi",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/win-jingle",
+      "audio": "https://kekip-assets.pages.dev/media-v1/eb6a42c5341e9b6a44f742aba761639031ed9a2944fbc1f2e14fd3328f3e0e58/party-lab/audio/cozy-round2-u204-winfretless-0.wav",
+      "logicalPath": "/party-lab/audio/cozy-round2-u204-winfretless-0.wav",
+      "sha256": "eb6a42c5341e9b6a44f742aba761639031ed9a2944fbc1f2e14fd3328f3e0e58",
+      "size": 667726,
+      "duration": 3.784853,
+      "description": "Nadir balık, işlem başarısı, özel ödül alternatifi.",
+      "kind": "recording",
+      "download": "https://opengameart.org/sites/default/files/winfretless_0.ogg",
+      "archiveMember": null,
+      "sourceSha256": "066d704a58af2bbd293cb9a32488b832be7803e365d3f15a264aa803c238c944"
+    },
+    {
+      "id": "M211",
+      "category": "Müzik / Oyun Merkezi",
+      "name": "Simple menu/background music loop",
+      "author": "polosik",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/simple-menubackground-music-loop",
+      "audio": "https://opengameart.org/sites/default/files/simple_loop.ogg",
+      "description": "Sakin terminal ve bekleme müziği alternatifi; kaynak dosyası.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m211.ogg",
+      "sha256": "6b3e465b3d088763a4cffd0f3ecf9956e23dc000f06d6bcc3ef76603f27ac181",
+      "size": 1478953,
+      "duration": 119.783651
+    },
+    {
+      "id": "M212",
+      "category": "Müzik / Oyun Merkezi",
+      "name": "Main Menu Music (Loop)",
+      "author": "Pro Sensory / Alex McCulloch",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/main-menu-music-loop",
+      "audio": "https://opengameart.org/sites/default/files/main_menu_music_mastered_0.mp3",
+      "description": "Elektronik giriş ve oyun merkezi alternatifi; üreticiye kredi verilecek.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-m212.ogg",
+      "sha256": "2a4f356f58415ec4eeda2f4ae976eb14727c542fbd2a147bb7006c4c793eeab7",
+      "size": 2261116,
+      "duration": 109.680975
+    },
+    {
+      "id": "U205",
+      "category": "Arayüz / Bildirim ve hata",
+      "name": "Error",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/error",
+      "audio": "https://opengameart.org/sites/default/files/error_0.ogg",
+      "description": "Hatalı işlem için kısa oyun efekti; onay sesiyle karıştırılmaz.",
+      "kind": "recording",
+      "logicalPath": "/party-lab/audio/cozy-v2-u205.wav",
+      "sha256": "d49dd2bea4d6620f3104494022fb41bf3a5c35d58c03e8e21f56a4d6bf3c8f27",
+      "size": 563790,
+      "duration": 3.195646
+    },
+    {
+      "id": "B301",
+      "category": "Aktivite / Olta atma",
+      "name": "Cartoon throw",
+      "author": "copyc4t (Paolo D'Emilio)",
+      "license": "CC BY 3.0",
+      "source": "https://opengameart.org/content/cartoonish-sound-for-throwing-things",
+      "audio": "https://opengameart.org/sites/default/files/cartoon-throw_0.wav",
+      "description": "Stilize olta atışına aday; hazır çizgi film ıslık efekti. Atıf: copyc4t (Paolo D'Emilio), OpenGameArt; CC BY 3.0. Yalnızca format dönüştürülür.",
+      "kind": "recording",
+      "attribution": "copyc4t (Paolo D'Emilio) from OpenGameArt, based on soundscalpel.com; CC BY 3.0; format conversion",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "sha256": "297681a5af839d306e47695fe9b21ba46ce2bdd0d6274acab5d490a298f610cc",
+      "size": 76710,
+      "duration": 0.434422,
+      "logicalPath": "/party-lab/audio/cozy-v2-b301.wav",
+      "sourceSha256": "32c15cbf605ac2f09dd6c20fae72fab20485661a817e06a4f9c1ff83ac38df16"
+    },
+    {
+      "id": "B302",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — mechanical1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical1.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
+      "kind": "recording",
+      "sha256": "b9df77cddda77b0bfb40c072a25c4b7bfc34e899f3f0df124dfc5a40cde39f1b",
+      "size": 80974,
+      "duration": 0.917188,
+      "logicalPath": "/party-lab/audio/cozy-v2-b302.wav",
+      "sourceSha256": "de520ad93fa9f4df357b31a8fdef7778d8df994574c861f9337d5241fee5db33"
+    },
+    {
+      "id": "B303",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — mechanical2.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/mechanical2.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
+      "kind": "recording",
+      "sha256": "a27c3277d60d5a322c1ce5e999a20cfd81ba8ea934bc97da78762fb6f3dde6b7",
+      "size": 53326,
+      "duration": 0.603719,
+      "logicalPath": "/party-lab/audio/cozy-v2-b303.wav",
+      "sourceSha256": "27b4b6c3517c90d635295fca48fccd747950f869d680c871662f26038c3665ef"
+    },
+    {
+      "id": "B304",
+      "category": "Aktivite / Olta sarma",
+      "name": "Mechanical Sounds — squeakyclick1.wav",
+      "author": "BMacZero / Brian MacIntosh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/mechanical-sounds",
+      "audio": "https://opengameart.org/sites/default/files/squeakyclick1.wav",
+      "description": "Kısa mekanik tıkırtı, olta makarası için aday; gerçek olta kaydı değildir. Yalnızca dinleme sonrası seçilir.",
+      "kind": "recording",
+      "sha256": "7be21514af7d1eeffcce81af94ddef5ed99e9f506bb7be1f5151edd8ef31998e",
+      "size": 35918,
+      "duration": 0.406349,
+      "logicalPath": "/party-lab/audio/cozy-v2-b304.wav",
+      "sourceSha256": "27b9430c35123a6b2e662b4268adb2238c59fa02522b060756d47666c6b0ffe0"
+    }
+  ],
+  "policy": "Do not resurface 76 decided candidates in a subsequent audition. Six round-two approvals are temporary fallback only. No new gameplay activation."
+}

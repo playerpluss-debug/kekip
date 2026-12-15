@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "scope": "City audio only, no shop/cosmetic/movement or shared code changes",
+  "assessment": "Round two 6/36 accepted provisionally. All new movement, fishing, nature, cooking and social effect candidates rejected. Do not use rejected sounds as substitutes.",
+  "priority": [
+    {
+      "area": "Fishing",
+      "missing": [
+        "rod cast",
+        "bite signal",
+        "reel start/loop/end",
+        "fish escape",
+        "rare catch"
+      ],
+      "knownApproved": [
+        "B102",
+        "B104"
+      ],
+      "policy": "Seek purpose-made game audio; no generic mechanical clicks or rejected water sounds."
+    },
+    {
+      "area": "Forest and ambience",
+      "missing": [
+        "forest music day/night",
+        "gentle water/pond layer",
+        "weather/season-neutral ambience"
+      ],
+      "policy": "Prefer musical/cozy designed ambience; not raw realistic recordings or bubble spam."
+    },
+    {
+      "area": "Character",
+      "missing": [
+        "jump takeoff",
+        "landing",
+        "surface-specific footstep variants",
+        "sit/stand",
+        "emotes"
+      ],
+      "knownApproved": [
+        "H103"
+      ],
+      "policy": "Use approved Kenney pack for generic footfalls; no invented surface labels; new samples must be clearly different."
+    },
+    {
+      "area": "Cooking and cafe",
+      "missing": [
+        "food preparation",
+        "sizzle",
+        "serve",
+        "drink/eat",
+        "completion"
+      ],
+      "knownApproved": [
+        "H103",
+        "A102"
+      ],
+      "policy": "Use approved relevant pack members only where actual action exists; find intentional stylized sounds for missing events."
+    },
+    {
+      "area": "Social, NPC and notifications",
+      "missing": [
+        "friendly dialogue blips",
+        "message",
+        "friend request",
+        "invite",
+        "error distinct from cancel"
+      ],
+      "knownApproved": [
+        "U103",
+        "U104",
+        "U105",
+        "U108",
+        "U203-menu-cancel"
+      ],
+      "policy": "No repeated rejected voice blips; non-intrusive short cues, no per-letter spam."
+    },
+    {
+      "area": "Music quality",
+      "missing": [
+        "forest",
+        "cinema-specific option",
+        "better shop/game center alternatives if available"
+      ],
+      "provisional": [
+        "M203",
+        "M210-two-left-socks-0",
+        "M206-buy-something",
+        "M208-amusement-park-stage-bpm150-0",
+        "M205"
+      ],
+      "policy": "Prioritize warm melodic music, not harsh chiptune or battle tracks."
+    }
+  ],
+  "researchLeads": [
+    {
+      "name": "Reel Drift",
+      "url": "https://su7773.itch.io/reel-drift-fishing-sfx",
+      "status": "unverified license/access; purpose-built cast/retrieve sampler; inspect before download"
+    },
+    {
+      "name": "Cozy Farm SFX",
+      "url": "https://aquumgifts.itch.io/cozy-farm-sfx",
+      "status": "source listing only; earlier OGA URL unavailable; verify license, authoring method and duplication before audition"
+    },
+    {
+      "name": "Cozy Sound Sampler",
+      "url": "https://badgertainment.itch.io/cozy-sound-sampler-free",
+      "status": "source listing only; verify license and non-generated provenance before audition"
+    },
+    {
+      "name": "A Dreamy Forest",
+      "url": "https://opengameart.org/content/a-dreamy-forest",
+      "status": "CC0 listed; verify file and audition"
+    },
+    {
+      "name": "Peaceful Forest",
+      "url": "https://opengameart.org/content/peaceful-forest",
+      "status": "CC0 listed; verify file and audition"
+    }
+  ],
+  "status": "research plan, not newly downloaded or playback-verified"
+}
