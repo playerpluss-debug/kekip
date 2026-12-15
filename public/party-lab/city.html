@@ -1097,7 +1097,7 @@ function cityAudioFishing(s,round){
  if(s.bite&&!prior?.bite)window.CityAudioEvent('fish.bite');
  if(s.challenge&&!prior?.challenge)window.CityAudioEvent('fish.hook');
  if(s.challenge?.held&&!prior?.held)window.CityAudioEvent('fish.reel',{cooldown:.4});
- if(s.resultKind==='success'&&s.phase==='display'&&(!s.persistent||s.saved)&&prior?.phase!=='display')window.CityAudioEvent('fish.success',{priority:true});
+ if(s.resultKind==='success'&&s.phase==='display'&&(!s.persistent||s.saved)&&prior?.phase!=='display'){const rarity=s.rewardFish?.rarity||s.fish?.rarity;if(['rare','epic','legendary','mythic'].includes(rarity))window.CityAudioEvent('reward.rare',{priority:true});else window.CityAudioEvent('fish.success',{priority:true});}
  if(s.resultKind==='escaped'&&prior?.result!=='escaped')window.CityAudioEvent('fish.failure',{priority:true});
 }
 
@@ -1121,7 +1121,7 @@ if(cityAvatarParams.get('cityaudio')==='1'){
  document.body.append(panel,trigger);trigger.onclick=()=>{keys.clear();resetJoy();if(!panel.open)panel.showModal()};close.onclick=()=>panel.close();
  const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('Ses modülü yüklenemedi'))};document.head.append(s)});
  let preview;
- const setup=async()=>{await load('city-audio-engine.js?v=1');await load('city-audio-routing.js?v=2');await load('city-audio-config.js?v=1');preview=window.KEKIPCityAudioRouting.create(window.KEKIPCityAudioConfig,{onError:()=>{status.textContent='Bir ses yüklenemedi. Oyun çalışmaya devam ediyor.'}});window.CityAudioPreview=preview;
+ const setup=async()=>{await load('city-audio-engine.js?v=1');await load('city-audio-routing.js?v=3');await load('city-audio-config.js?v=1');preview=window.KEKIPCityAudioRouting.create(window.KEKIPCityAudioConfig,{onError:()=>{status.textContent='Bir ses yüklenemedi. Oyun çalışmaya devam ediyor.'}});window.CityAudioPreview=preview;
  const settings=preview.getSettings();for(const [k,name] of [['master','Ana ses'],['music','Müzik'],['ambience','Çevre'],['effects','Efekt'],['ui','Arayüz']]){const label=document.createElement('label');label.style.cssText='display:block;margin:12px 0';const amount=document.createElement('span');amount.textContent=' %'+Math.round(settings[k]*100);const range=document.createElement('input');range.type='range';range.min=0;range.max=100;range.value=Math.round(settings[k]*100);range.style.cssText='display:block;width:100%;accent-color:#b69af6';range.oninput=()=>{const v=Number(range.value);preview.setSettings({[k]:v/100});amount.textContent=' %'+v};label.append(document.createTextNode(name),amount,range);controls.append(label)}
  mute.disabled=false;mute.textContent=settings.muted?'Sesi aç':'Sesi kapat';mute.onclick=()=>{const s=preview.setSettings({muted:!preview.getSettings().muted});mute.textContent=s.muted?'Sesi aç':'Sesi kapat'};
  start.disabled=false;start.textContent='Sesi etkinleştir';status.textContent=preview.hasAssets()?'Hazır. Etkinleştirmek için düğmeye bas.':'Altyapı hazır; henüz onaylı ses yok.'};
