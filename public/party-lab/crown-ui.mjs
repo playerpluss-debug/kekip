@@ -23,7 +23,7 @@ function decorateItem(button,item){
 }
 export function economyRenderKey(s){
  const e=s.economy;
- return JSON.stringify([s.matchId,s.connected,s.you,s.turn,s.phase,s.activeSlot,s.opening?true:false,s.offlineDeadline,s.motion?.turn,s.motion?.moveAt,s.motion?.faces,s.motion?.total,s.motion?.fork,s.players?.map(p=>[p.slot,p.node,p.name]),e,s.standings]);
+ return JSON.stringify([s.matchId,s.connected,s.you,s.turn,s.phase,s.activeSlot,s.opening?true:false,s.offlineDeadline,s.motion?.turn,s.motion?.moveAt,s.motion?.faces,s.motion?.value,s.motion?.total,s.motion?.path,s.motion?.fork,s.players?.map(p=>[p.slot,p.node,p.name]),e,s.standings]);
 }
 export function crownUI({host,shopHost,send,nodes,focus}){
  const compact=()=>matchMedia('(max-width:650px), (max-aspect-ratio:17/20)').matches;
@@ -208,5 +208,5 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    const v=Math.max(0,Math.ceil((deadline-t)/1000))+' sn';
    if(clock.textContent!==v)clock.textContent=v
   }
- },hideShop,dispose(){hideShop();selectedTargets.clear();expanded.clear();host.replaceChildren()}}
+ },hideShop(){renderKey=null;hideShop();},dispose(){hideShop();selectedTargets.clear();expanded.clear();host.replaceChildren()}}
 }
