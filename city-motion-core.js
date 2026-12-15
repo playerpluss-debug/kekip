@@ -65,6 +65,16 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   if(!room){room=new Map();rooms.set(key,room);}
   room.set(id,p);members.set(id,p);accounts.set(account,id);return view(id);
  }
+ // Change appearance without replacing the authenticated room member.
+ function switchCharacter(id,ch,selection,look3d){
+  const p=members.get(id),t=now();
+  if(!p||roomFor(p.account,p.scope)!==p.key||!['gece','golge'].includes(ch)||p.fishing||p.seat||(p.jump&&p.jump.until>t))return false;
+  if(p.character===ch)return true;
+  const look=sanitizeLook(ch,selection);
+  p.character=ch;p.look22=look;p.look3d=look3d??null;p.lookRevision++;p.look3dRevision++;
+  p.input={x:0,y:0,run:false};p.mode='idle';p.phase=0;p.avatar22=null;p.emote=null;p.jump=null;
+  return true;
+ }
  function updateLook(account,ch,selection){
   const p=members.get(accounts.get(account));if(!p||p.character!==ch)return false;
   const look=sanitizeLook(ch,selection);
@@ -166,6 +176,6 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    }
   }
  }
- return {join,input,tick,view,leave,detach,updateLook,updateLook3d,shop,seat,chatAudience,emote,jump,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ return {join,input,tick,view,leave,detach,switchCharacter,updateLook,updateLook3d,shop,seat,chatAudience,emote,jump,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
