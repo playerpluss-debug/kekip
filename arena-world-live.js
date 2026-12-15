@@ -23,13 +23,13 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
  const fail=error=>({ok:false,error});
  const lobby=createArenaLobby({now,inLobby:id=>connections.has(id),onStart:({code,maxRounds,seats})=>{
   if(!nodes||closed||isDraining())throw Error('Not available');
-  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,crownRace:true,branching:true,maxRounds,now,offlineTurnMs:45000});
+  const match=createBoardMatch({players:seats,nodes,economyEnabled:true,crownRace:true,branching:true,maxRounds,now,offlineTurnMs:45000,relaxedDecisions:true});
   for(const p of seats)match.setOnline(p.id,false);
   const namespace='/arena-world-match-'+code;
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
    if(closed||isDraining()||!matches.has(code))return null;
    const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
-  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,onFinished:()=>{lobby.sweep();broadcast();},reflexAutoAdvance:true,miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,gateNow:now,chatEnabled:true,canChat,onFinished:()=>{lobby.sweep();broadcast();},reflexAutoAdvance:true,luckOptions:{turnMs:30000},miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
