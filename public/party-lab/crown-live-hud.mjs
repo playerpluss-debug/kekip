@@ -18,8 +18,8 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   const next=[s.matchId,s.turn,s.phase,s.you].join(':');
   if(context!==next){context=next;selected=null;pending=false;ticket++;guideOpen=false;}
   if(!canUse||!p.items.includes(selected))selected=null;
-  latest={s,shopping};root.hidden=false;document.body.classList.add('kp-hud-mode');
-  const key=JSON.stringify([next,e.serial,e.used,e.duel,e.offer,p,s.players.map(q=>[q.slot,q.name,q.online]),e.players.map(q=>[q.slot,q.cash,q.crowns]),e.crowns,shopping,selected,pending,guideOpen]);
+  latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
+  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.players.map(q=>[q.slot,q.name,q.online]),e.players.map(q=>[q.slot,q.cash,q.crowns]),e.crowns,shopping,selected,pending,guideOpen]);
   if(!force&&key===lastKey)return;lastKey=key;root.replaceChildren();
   const who=slot=>s.players.find(q=>q.slot===slot)?.name||'Oyuncu '+(slot+1);
   const act=(action,extra={})=>{
@@ -29,6 +29,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
    });
   };
   const roster=el('div','',root,'kp-hud-roster');
+  el('span','TUR '+(s.round??1)+(s.maxRounds?' / '+s.maxRounds:''),roster,'kp-hud-round');
   for(const q of [...e.players].sort((a,b)=>a.slot-b.slot)){
    const seat=el('div','',roster,'kp-hud-seat');seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
    const chip=el('b',String(q.slot+1),seat,'kp-hud-seat-number');chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
@@ -36,7 +37,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   }
   const status=el('div','',root,'kp-hud-status');
   el('span','♛ '+p.crowns,status,'kp-hud-crowns');el('span',p.cash+' KA',status,'kp-hud-cash');
-  const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide');book.setAttribute('aria-expanded',String(guideOpen));
+  const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide',shopping);book.setAttribute('aria-expanded',String(guideOpen));
   const goals=el('div','',root,'kp-hud-goals');for(const n of e.crowns)button('♛ '+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),goals,'kp-hud-goal');
   if(p.shield||p.ice||p.charm)el('small',[p.shield?'⬡ Kalkan':'',p.ice?'❄ Buz':'',p.charm?'✧ Tılsım':''].filter(Boolean).join(' · '),goals,'kp-hud-buffs');
   if(shopping)return;
@@ -70,8 +71,10 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   }
  }
  function onKey(e){
-  if(!latest||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||document.body.classList.contains('kp-route-active'))return;
-  const h=liveHudState(latest.s);if(!h?.canUse||latest.shopping||pending)return;
+  if(!latest||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]')||document.body.classList.contains('kp-route-active'))return;
+  const h=liveHudState(latest.s);if(!h||latest.shopping||pending||guideOpen)return;
+  if(e.code==='Space'&&h.mine&&latest.s.phase==='await-roll'&&selected===null){const dice=document.getElementById('roll-dice');if(dice&&!dice.disabled){e.preventDefault();dice.click();}return;}
+  if(!h.canUse)return;
   const n=/^Digit[123]$/.test(e.code)?Number(e.code.slice(-1))-1:-1,id=h.p.items[n];
   if(n<0||!Number.isInteger(id))return;e.preventDefault();selected=selected===id?null:id;update(latest.s,latest.shopping,true);
  }
