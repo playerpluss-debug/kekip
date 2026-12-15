@@ -172,7 +172,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     assert.equal(await strip.count(),10);
     assert.equal(await strip.locator('svg.kp-relief-art').count(),10);
     assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);
-    assert.equal(await strip.locator('[aria-pressed=true]').count(),1);
+    assert.equal(await shop.locator('.kp-shop-strip button[aria-pressed="true"]').count(),1);
 
     const first=await shop.locator('.kp-shop-feature strong').textContent();
     await shop.getByRole('button',{name:'Sonraki kart',exact:true}).click();
