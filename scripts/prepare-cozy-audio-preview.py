@@ -49,12 +49,21 @@ def stage(row):
         assert re.fullmatch(r'[MHABDU][1-9][0-9]{2}',row['id']) and row['license']=='CC0'
         links=pages[row['source']]
         assert isinstance(links,set),links
-        assert norm(row['audio']) in links,'exact file absent from source'
-        raw=read(row['audio'],80*1024*1024)
+        # Match the source-listed filename, allowing Drupal's numeric collision suffix.
+        # Never guess an unlisted URL or silently choose from multiple matches.
+        requested=pathlib.PurePosixPath(urllib.parse.unquote(urllib.parse.urlparse(row['audio']).path))
+        selected=row['audio']
+        if norm(selected) not in links:
+            options=sorted((host,path) for host,path in links if host in HOSTS and '/sites/default/files/' in path and re.fullmatch(re.escape(requested.stem)+r'(?:_[0-9]+)?'+re.escape(requested.suffix),pathlib.PurePosixPath(path).name,re.I))
+            assert len(options)==1,'Source filename absent or ambiguous; listed media: '+repr(sorted(path for host,path in links if pathlib.PurePosixPath(path).suffix.lower() in ('.ogg','.wav','.mp3','.flac')))[:350]
+            host,path=options[0]
+            selected=urllib.parse.urlunsplit(('https',host,urllib.parse.quote(path,safe='/'),'', ''))
+        rec['audio']=selected
+        raw=read(selected,80*1024*1024)
         ext='.ogg' if row['id'].startswith('M') else '.wav'
         target=OUT/('cozy-v2-'+row['id'].lower()+ext)
         with tempfile.TemporaryDirectory() as tmp:
-            src=pathlib.Path(tmp)/('input'+pathlib.PurePosixPath(urllib.parse.urlparse(row['audio']).path).suffix)
+            src=pathlib.Path(tmp)/('input'+pathlib.PurePosixPath(urllib.parse.urlparse(selected).path).suffix)
             src.write_bytes(raw)
             output=pathlib.Path(tmp)/target.name
             codec=['-c:a','libvorbis','-q:a','5'] if ext=='.ogg' else ['-c:a','pcm_s16le']
@@ -67,7 +76,7 @@ def stage(row):
             else:target.write_bytes(data)
             rec.update(status='preview-only',sourceSha256=hashlib.sha256(raw).hexdigest(),sha256=hashlib.sha256(data).hexdigest(),size=len(data),duration=duration,logicalPath='/party-lab/audio/'+target.name)
     except Exception as e:rec['reason']=str(e)[:250]
-    print(rec['id'],rec['status'],rec.get('reason',''),flush=True)
+    print(rec['id'],rec['status'],rec.get('reason',''),rec.get('audio',''),flush=True)
     return rec
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     records=list(verified.values())+list(pool.map(stage,pending))

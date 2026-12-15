@@ -1,4 +1,4 @@
-name: Verify final second-round Cozy auditions
+name: Resolve two source filename mismatches and verify Cozy auditions
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
         with:
           ref: infra/cdn-assets
           path: cdn-tree
-      - name: Prepare only three replacement recordings
+      - name: Resolve source-listed filenames for outstanding recordings
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
