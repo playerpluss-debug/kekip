@@ -42,7 +42,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    renderer.setSize(innerWidth,innerHeight);
    const panel=document.createElement('aside');panel.id='economy-panel';panel.className='race';panel.dataset.final='true';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
    const render=renderer.render.bind(renderer),canvas=renderer.domElement.getBoundingClientRect(),reserved=panel.getBoundingClientRect();
-   assert.ok(reserved.width>0&&reserved.height>0,'Final results fixture must be visible');
+   if(reserved.width<=0||reserved.height<=0)throw Error('Final results fixture must be visible');
    let inspected=0;
    renderer.render=(world,camera)=>{
     world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
