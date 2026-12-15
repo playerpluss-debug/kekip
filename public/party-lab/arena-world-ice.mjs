@@ -1,8 +1,13 @@
 import {decorate} from './kekipoly-stage.mjs?v=39';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {createIceEffects} from './arena-world-ice-effects.mjs?v=41';
+import {createIceEffects} from './arena-world-ice-effects.mjs?v=49';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=mix7';
 // Client presentation only. The server owns the radius, movement, hit and cooldown.
+export function iceEdgeDanger(p,radius){
+ if(!p||p.status!=='active'||!Number.isFinite(radius)||radius<=0||![p.x,p.z,p.vx,p.vz].every(Number.isFinite))return 0;
+ const d=Math.hypot(p.x,p.z),out=d>.01?(p.x*p.vx+p.z*p.vz)/d:0;
+ return Math.max(0,Math.min(1,(d+Math.max(0,out)*.32-radius+1.6)/1.6));
+}
 export function createIceHall(T,{host,input,getPawn,getActor}){
  let animateSet;const scene=new T.Scene();scene.background=new T.Color('#20374e');scene.fog=new T.FogExp2('#253c55',.027);
  const camera=new T.PerspectiveCamera(43,1,.1,130),size=new T.Vector2(),rink=new T.Group();scene.add(rink);
@@ -15,6 +20,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  cylinder(rink,R*.93,R*.88,.22,'#427f9f',-.65,{roughness:.28});
  function ring(parent,r,t,y,c,opt={}){const m=make(new T.TorusGeometry(r,t,8,96),c,opt);m.rotation.x=-Math.PI/2;m.position.y=y;parent.add(m);return m}
  const edge=ring(rink,R-.045,.045,.012,'#e6f9ff',{emissive:'#527c9f',emissiveIntensity:.3});
+ const warning=ring(rink,R*.91,.035,.018,'#ffbd82',{emissive:'#c87f48',emissiveIntensity:0,transparent:true,opacity:0,depthWrite:false});warning.visible=false;
  ring(rink,R*.92,.022,.013,'#ddf0ff');ring(rink,R*.25,.026,.014,'#a1c4e1');ring(rink,R*.075,.024,.014,'#e8f7ff');
  // Inlaid fracture patterns scale with the legal ice boundary, never extra walkable pieces.
  const crack=make(new T.BoxGeometry(1,.009,.035),'#d5effb',{roughness:.4});
@@ -47,11 +53,11 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
+ function restore(){audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);warning.visible=false;lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
  function update(s){state=s;received=performance.now();const r=s?.ice;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
-  audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
+  if(!s.connected){audio.reset();effects.reset();for(const p of poses.values())p.pushStart=null;}else audio.update(r,s.you);const p=own();if(!p)return;seq=Math.max(seq,p.inputSeq??0);const k=[r.id,r.phase,p.status,s.connected].join(':');if(k===key)return;key=k;clear();lastSignature='';host.replaceChildren();host.dataset.phase=r.phase;
   const head=el('div',null,'luck-heading'),title=el('div',null,'length-heading');title.append(el('small','KEKIP ARENA / BUZ PİSTİ'),el('h2','Buz Pistinde İtişme'));const sound=el('button',audio.enabled()?'Ses açık':'Ses kapalı','luck-sound ice-sound');sound.type='button';sound.setAttribute('aria-pressed',String(audio.enabled()));sound.onclick=()=>{audio.setEnabled(!audio.enabled());sound.textContent=audio.enabled()?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(audio.enabled()))};head.append(title,sound);host.append(head);
   if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','ice-timer glass-timer'),el('span','','ice-alive glass-progress'));host.append(line,el('p','','ice-status glass-status'));
    const stats=el('div',null,'ice-stats');stats.append(el('span','','ice-kills'),el('span','','ice-speed'));host.append(stats);const meter=el('div',null,'ice-meter');meter.append(el('i'));host.append(meter,el('small','','ice-radius'),el('div','','ice-cooldown'));
@@ -60,26 +66,28 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  }
  function render(renderer,t=performance.now()){const r=state?.ice;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),ratio=r.radius/R;
-  effects.update(r,t);rink.scale.set(ratio,1,ratio);edge.material.emissive.set(r.stage==='shrink'?'#bb8058':'#527c9f');edge.material.emissiveIntensity=r.stage==='shrink'?(reduced?.65:.7+.22*Math.sin(t*.006)):.3;
+  if(state.connected)effects.update(r,t);rink.scale.set(ratio,1,ratio);
+  const risk=iceEdgeDanger(me,r.radius);warning.visible=risk>.05&&state.connected;warning.material.opacity=risk*.8;warning.material.emissiveIntensity=risk*.7;
+  host.dataset.edgeRisk=risk>.7?'high':risk>.2?'near':'clear';edge.material.emissive.set(r.stage==='shrink'?'#bb8058':'#527c9f');edge.material.emissiveIntensity=r.stage==='shrink'?(reduced?.65:.7+.22*Math.sin(t*.006)):.3;
   host.dataset.stage=r.stage;host.dataset.radius=String(r.radius);const timer=host.querySelector('.ice-timer');if(timer)timer.textContent=Math.max(0,Math.ceil(((r.phase==='countdown'?r.startsAt:r.endsAt)-now)/1000))+' sn';
   const alive=host.querySelector('.ice-alive');if(alive)alive.textContent=r.players.filter(p=>p.status==='active').length+'/'+r.players.length+' hayatta';
-  const status=host.querySelector('.ice-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':r.stage==='shrink'?'BUZ KÜÇÜLÜYOR · MERKEZE DÖN':'Hızını kontrol et, rakiplerini it';
+  const status=host.querySelector('.ice-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':risk>.7?'KENARA ÇOK YAKINSIN · YAVAŞLA':r.stage==='shrink'?'BUZ KÜÇÜLÜYOR · MERKEZE DÖN':'Hızını kontrol et, rakiplerini it';
   const kills=host.querySelector('.ice-kills');if(kills)kills.textContent='Eleme: '+me.kills;const speed=host.querySelector('.ice-speed');if(speed)speed.textContent='Hız: '+me.speed.toFixed(1);
   const meter=host.querySelector('.ice-meter i');if(meter)meter.style.width=ratio*ratio*100+'%';const label=host.querySelector('.ice-radius');if(label)label.textContent='Kalan buz alanı: %'+Math.round(ratio*ratio*100);
   const left=Math.max(0,me.pushReadyAt-r.serverTime),cooldown=host.querySelector('.ice-cooldown');if(cooldown)cooldown.textContent=left>0?'İtme: '+(left/1000).toFixed(1)+' sn':'İtme hazır · E';const j=host.querySelector('.ice-jump'),shove=host.querySelector('.ice-push');if(j)j.disabled=!me.grounded;if(shove){shove.disabled=!me.grounded||left>0;shove.textContent=left>0?(left/1000).toFixed(1)+' sn':'İT'}
   for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;const actor=getActor?.(p.slot);
    if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone(),visible:pawn.visible});scene.add(pawn);}
    if(actor)fitting.fit(p.slot,pawn,actor);
-   const old=poses.get(p.slot)??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
-   const falling=p.status==='eliminated',fallAt=falling?(old.fallAt??t):null,fallY=fallAt!==null?Math.min(y,-Math.min(10,((t-fallAt)/1000)**2*7)):y;
+   const prior=poses.get(p.slot),old=prior??p,blend=1-Math.exp(-dt*20),x=old.x+(p.x-old.x)*blend,z=old.z+(p.z-old.z)*blend,y=old.y+(p.y-old.y)*blend;
+   const falling=p.status==='eliminated',fallAge=falling&&Number.isFinite(p.eliminatedMs)?Math.max(0,Math.min(2,(now-r.startsAt-p.eliminatedMs)/1000)):0,fallAt=falling?t-fallAge*1000:null,fallY=falling?Math.min(y,-Math.min(10,fallAge**2*7)):y;
    // Latch a new authoritative shove on its first rendered frame, not on a wall-clock estimate.
    // A short event must still be visible after a slow frame or a delayed snapshot.
-   const newPush=p.pushAt!==null&&p.pushAt!==old.seenPushAt;
-   const pushStart=newPush?(r.serverTime-p.pushAt<=450?t:null):(old.pushStart??null);
+   const newPush=state.connected&&!!prior&&Number.isFinite(p.pushAt)&&p.pushAt!==old.seenPushAt;
+   const pushStart=!state.connected?null:newPush?(r.serverTime>=p.pushAt&&r.serverTime-p.pushAt<=450?t:null):(old.pushStart??null);
    poses.set(p.slot,{x,y,z,fallAt,seenPushAt:p.pushAt,pushStart});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;
    const moving=!falling&&p.grounded&&p.speed>.2,heading=p.heading,velocityHeading=Math.atan2(p.vx,p.vz),alignment=(Math.sin(heading)*p.vx+Math.cos(heading)*p.vz)/Math.max(.001,p.speed),sliding=moving&&p.speed>1.25&&alignment<.55,mode=moving&&!sliding?(p.speed>4.8?'run':'walk'):'idle';
    const pushAge=pushStart===null?Infinity:Math.max(0,t-pushStart),pushing=!falling&&p.grounded&&pushAge<390,pushWeight=pushing?Math.sin(Math.PI*Math.min(1,(pushAge+35)/425)):0;
-   const skid=skids[p.slot];skid.visible=!reduced&&moving&&p.speed>1.7&&Math.hypot(x,z)<r.radius-.2;skid.position.set(x,0,z);skid.rotation.y=Math.atan2(p.vx,p.vz);
+   const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&moving&&p.speed>1.7&&Math.hypot(x,z)<r.radius-.2;skid.position.set(x,0,z);skid.rotation.y=Math.atan2(p.vx,p.vz);skid.scale.set(1,1,Math.min(1.8,.55+p.speed*.12));
    const slideLean=sliding?Math.min(.16,p.speed*.022):0;const pushLean=pushing?.14*pushWeight:0;pawn.rotation.set(falling?.35:Math.cos(heading)*pushLean-Math.cos(velocityHeading)*slideLean,actor?0:heading,-Math.sin(heading)*pushLean+Math.sin(velocityHeading)*slideLean);if(actor){const air=falling?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:null;actor.update({dt,mode,heading,speed:moving?p.speed:0,air});if(pushWeight>0){reachTarget.set(x+Math.sin(heading)*.82,fallY+1.17,z+Math.cos(heading)*.82);const reached=actor.reach?.(reachTarget,pushWeight*.96)===true;if(p.slot===state.you){host.dataset.lastPushAt=String(p.pushAt);host.dataset.pushReach=String(reached);}}if(p.slot===state.you)host.dataset.pose=air?.kind??(pushing?'push':sliding?'slip':mode);}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85;camera.aspect=aspect;camera.fov=mobile?49:43;
