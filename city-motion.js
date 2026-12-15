@@ -23,7 +23,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    let look3d=null;try{look3d=await readLook3d(a,character);}catch{/* Optional 3D wardrobe must not block city access. */}
    let chatStyle='default';try{chatStyle=normalizeStyle(await readChatStyle(a));}catch{/* Speech remains available with the default theme. */}
    if(isDraining()||(!publicCity&&!parties.motionRoom(a.id)))throw Error();
-   sessions.set(s,{account:a.id,name:a.username,token,character,look22,look3d,chatStyle,joined:false,scope:null,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
+   sessions.set(s,{account:a.id,accountRecord:a,name:a.username,token,character,look22,look3d,chatStyle,joined:false,scope:null,scene:null,lastSnapshot:-Infinity,lastRoster:null,wasActive:false,lastMotion:null});
    next();
   }catch{next(Error(publicCity?'Şehre katılmak için KEKIP hesabına giriş yap.':'Şehre katılmak için giriş yap ve bir KEKIP partisine katıl.'));}
  });
@@ -37,6 +37,21 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
    try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
    catch(e){fail(ack,e.message);}
+  });
+  s.on('city:character',async(request,ack)=>{
+   if(typeof ack!=='function')return;
+   const ch=request?.character;
+   if(!session.joined||isDraining()||!['gece','golge'].includes(ch))return fail(ack,'Karakter geçişi şu anda kullanılamıyor.');
+   if(session.characterChange||now()-(session.lastCharacterChange??-Infinity)<500)return fail(ack,'Karakter geçişi bekleniyor.');
+   session.characterChange=true;session.lastCharacterChange=now();
+   try{
+    const [look22,look3d]=await Promise.all([readLook22(session.accountRecord,ch),readLook3d(session.accountRecord,ch)]);
+    if(!session.joined||isDraining()||!rooms.switchCharacter(s.id,ch,look22,look3d))return fail(ack,'Önce mevcut etkileşimi tamamla.');
+    session.character=ch;session.look22=look22;session.look3d=look3d;
+    const state=rooms.view(s.id);if(!state)return fail(ack,'Şehir bağlantısı yok.');
+    ack({ok:true,state});s.emit('city:state',state);
+   }catch(error){fail(ack,'Karakter görünümü yüklenemedi. Tekrar dene.');}
+   finally{session.characterChange=false;}
   });
   s.on('city:input',input=>{if(session.joined&&!isDraining())rooms.input(s.id,input);});
   s.on('city:jump',(request,ack)=>{
