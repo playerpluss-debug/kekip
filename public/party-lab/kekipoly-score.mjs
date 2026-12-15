@@ -1,5 +1,7 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
+ contract:[[523,659,784,1046],.18,'triangle'],
+ passage:[[330,494,659,988],.24,'sine'],
  trap:[[165,110,82],.16,'triangle'],spawn:[[659,988,1319],.21],
  crown:[[392,494,587,784,988,1175],.29,'triangle'],chaos:[[147,220,294,349,440,587],.19,'triangle'],
  duel:[[294,220,294,440],.11,'triangle'],
@@ -130,7 +132,15 @@ export function score(host=document.querySelector('.tools')){
   if(region===1){tone(1250,.19,'sine',1.2,'air',.012,1480);tone(1480,.16,'sine',1.43,'air',.009,1190);}
   if(region===2){tone(784,.75,'sine',.4,'air',.013,783);tone(1175,.5,'sine',1.6,'air',.009,1174)}
   if(region===3||region===5)tone(region===3?587:440,2.7,'sine',.7,'air',.026,region===3?588:438);
-  if(region===4)tone(130,.28,'triangle',.4,'air',.038,56);
+  if(region===4)for(const delay of [.4,1.18,2.62,2.8])tone(130,.28,'triangle',delay,'air',.028,56);
+  // Distant bells, followed by a quieter reflected tone in the temple.
+  if(region===3||region===5){
+   const base=region===3?294:220;
+   for(const ratio of [1,2.01,2.98]){
+    tone(base*ratio,2.2,'sine',.1,'air',.014/ratio,base*ratio*.998);
+    if(region===5)tone(base*ratio,1.65,'sine',.82,'air',.006/ratio,base*ratio*.997);
+   }
+  }
  }
  function play(id,scale=1){
   if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;

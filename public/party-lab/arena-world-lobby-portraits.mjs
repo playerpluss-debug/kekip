@@ -14,22 +14,31 @@ export function createLobbyPortraits(){
   }catch(error){actor?.dispose();throw error}
  }
  const live=new Set(),still=matchMedia('(prefers-reduced-motion: reduce)');
- let frame=0;
+ let frame=0,nextPaint=0;
  function paint(entry,t){
+  const began=performance.now();
   const {actor,camera,scene,views}=entry;
   actor.update({mode:'idle',dt:Math.min(.1,(t-entry.last)/1000),heading:still.matches?0:.10*Math.sin(t*.001)});
   entry.last=t;renderer.render(scene,camera);
   for(const canvas of views){
    const g=canvas.getContext('2d');g.clearRect(0,0,192,225);g.drawImage(renderer.domElement,0,0);
   }
+  // Readback can stall software WebGL. Keep the last portrait visible in that case.
+  const elapsed=performance.now()-began;
+  entry.slow=elapsed>95?(entry.slow||0)+1:0;
+  entry.static=entry.slow>=2;
+  nextPaint=performance.now()+Math.min(400,elapsed*2);
  }
  function loop(t){
   if(closed)return;
+  let oldest=null;
   for(const e of live){
    for(const view of e.views)if(!view.isConnected)e.views.delete(view);
    if(!e.views.size){live.delete(e);cache.delete(e.key);e.actor.dispose();continue}
-   if(!document.hidden&&!still.matches&&t-e.last>=100&&[...e.views].some(v=>v.getClientRects().length))paint(e,t);
+   if(!e.static&&!document.hidden&&!still.matches&&t>=nextPaint&&t-e.last>=100&&
+      (!oldest||e.last<oldest.last)&&[...e.views].some(v=>v.getClientRects().length))oldest=e;
   }
+  if(oldest)paint(oldest,t);
   frame=live.size?requestAnimationFrame(loop):0;
  }
  return {async get(p,canvas){

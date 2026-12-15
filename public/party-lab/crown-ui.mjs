@@ -1,4 +1,4 @@
-import {routePath} from './crown-routes.mjs?v=1';
+import {routePath} from './crown-routes.mjs?v=42';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
@@ -104,6 +104,10 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    for(const n of e.crowns)button('♛ #'+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),false,row);
    clock=el('small','',row);
    if(e.event){const msg=el('span',e.event);msg.className='race-event';if(last!==e.serial&&!matchMedia('(prefers-reduced-motion:reduce)').matches)msg.animate([{transform:'translateY(7px)',opacity:.3},{}],{duration:360});last=e.serial}
+   if(p.contract){
+    const lane=e.contracts?.find(q=>q.fork===p.contract.fork)?.lanes[p.contract.index];
+    if(lane)el('small',lane.name+' · '+p.contract.next+'/'+lane.steps.length+' · Sıradaki #'+lane.steps[p.contract.next]+' · +'+lane.reward+' KA');
+   }
    if(e.traps.length)el('small','Tuzaklar · '+e.traps.map(x=>'#'+x.node).join(' '));
    if(s.motion)rolling={node:el('strong','Zar dönüyor…'),at:received+s.motion.moveAt-700-s.serverTime,text:'Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım'};
    if(mine&&s.phase==='await-roll'){
@@ -138,7 +142,12 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     for(const fast of [false,true]){
      const path=f.paths?.[fast?'side':'main']??s.motion.path.slice(f.index).map(n=>(n-1+(fast?3:0))%44+1);
      const end=path.at(-1),passes=path.some(n=>e.crowns.includes(n));
-     button((fast?(e.branching?'Yan yol':'Kestirme'):'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+linkLabel(end)+(passes?' ♛':''),()=>act('fork',{fast}),false,box);
+     const quest=e.contracts?.find(q=>q.fork===f.node);
+     const lane=quest&&!p.completed?.includes(f.node)?quest.lanes[Number(fast)]:null;
+     const bonus=lane?' · '+lane.name+' +'+lane.reward+' KA'+(path.length<lane.steps.length?' (#'+lane.steps.at(-1)+'’e kadar)':''):'';
+     const traps=e.traps.filter(t=>t.slot!==p.slot&&path.includes(t.node)).length;
+     const warning=traps?' · '+traps+' tuzak':'';
+     button((fast?(e.branching?'Yan yol':'Kestirme'):'Ana yol')+' → #'+end+' '+names[e.tiles[end-1]]+linkLabel(end)+(passes?' ♛':'')+bonus+warning,()=>act('fork',{fast}),false,box);
     }
     el('small','Seçim yapmazsan ana yoldan gidersin.',box);
    }
@@ -160,10 +169,19 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   }
   const list=details('ranking',final);if(final)list.open=true;el('summary','Sıralama',list);
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
-   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet'+(final?' · '+(q.uses??0)+' eşya':''),list);rank.className='race-rank'+(q.slot===s.you?' self':'');
+   const rank=el('p',(q.rank?q.rank+'. ':'')+who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet'+(final?' · '+(q.uses??0)+' eşya · '+(q.completed?.length??0)+' görev (+'+(q.contractKA??0)+' KA)':''),list);rank.className='race-rank'+(q.slot===s.you?' self':'');
    if(q.titles?.length)el('small',q.titles.join(' · '),list);
   }
   if(!final){
+   if(e.contracts){
+    const book=details('contracts');el('summary','Bölge görevleri · '+p.completed.length+'/6',book);
+    el('small','Bir bölgedeki iki yoldan birini yürüyerek tamamla. Ödülü maçta bir kez alırsın. Işınlanma veya yer değiştirme görevi keser.',book);
+    for(const q of e.contracts){
+     const done=p.completed.includes(q.fork);
+     el('strong',zones[zone(q.fork)]+(done?' ✓':''),book);
+     if(!done)for(const lane of q.lanes)button(lane.name+' · '+lane.steps.join(' → ')+' · +'+lane.reward+' KA',()=>focus(nodes[lane.steps[0]-1]),false,book);
+    }
+   }
    const map=details('route');el('summary','Yol rehberi',map);
    e.tiles.forEach((tile,i)=>{if(!i||zone(i+1)!==zone(i))el('strong',zones[zone(i+1)],map);button('#'+(i+1)+' '+marks[tile]+' '+names[tile]+linkLabel(i+1)+(e.forks.includes(i+1)?(e.branching?' · Yol ayrımı':' ⇢ '+((i+4)%44+1)):''),()=>focus(nodes[i]),false,map)});
   }

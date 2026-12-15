@@ -15,11 +15,12 @@ export function landingSummary(a){
  const d=stops[a.tile],parts=[];
  if(a.cashDelta)parts.push((a.cashDelta>0?'+':'−')+Math.abs(a.cashDelta)+' KA');
  if(a.item)parts.push(a.item+' kazanıldı');
- if(a.to!==a.node)parts.push('Portal → #'+a.to);
+ if(a.contractReward)parts.push('Görev payı '+a.contractReward+' KA');
+ if(a.to!==a.node)parts.push((a.transport||'Portal')+' → #'+a.to);
  if(a.duel)parts.push('Düello başladı');
  if(a.tile==='shop')parts.push('Dükkân açıldı');
  if(a.crown)parts.push('Taç #'+a.crown+' · '+a.crownPrice+' KA'+(a.canBuy?'':' · Bakiye yetersiz'));
- return {...d,result:parts.join('  ·  ')||'Ek işlem yok'};
+ return {...d,...(a.transport?{name:a.transport,info:zones[zone(a.to)]+' bölgesine ulaştın.'}:{}),result:parts.join('  ·  ')||'Ek işlem yok'};
 }
 export function createArrivalCard(host){
  let key=null,expires=0;

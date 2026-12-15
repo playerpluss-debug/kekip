@@ -3,6 +3,8 @@
 const wrap=n=>(n-1)%44+1;
 const junctions=Object.freeze([1,8,15,22,29,36,42].map(fork=>Object.freeze(fork===42?
  {fork,main:[43],side:[44],join:1,span:3,offset:-5.2}:
+ [8,15,22,29].includes(fork)?
+ {fork,main:[fork+1,fork+2,fork+3],side:[fork+4,fork+5,fork+6],join:fork+7,span:7,offset:fork===22?-5.4:5.6}:
  {fork,main:[fork+1,fork+2],side:[fork+3,fork+4],join:fork+5,span:5,offset:fork===22?-5.2:5.2})));
 const primary=new Map(Array.from({length:44},(_,i)=>[i+1,wrap(i+2)])),alternates=new Map();
 for(const j of junctions){
@@ -37,7 +39,7 @@ function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  const candidates=far.length&&random(0,100)<85?far:eligible;
  // A five-round opening should be reachable in roughly two ordinary rolls.
  const walks=short?seats.map(p=>distances(p.node)):[];
- const shortList=short?candidates.filter(n=>walks.some(m=>m.get(n)>=4&&m.get(n)<=9)):null;
+ const shortList=short?eligible.filter(n=>walks.some(m=>m.get(n)>=4&&m.get(n)<=10)):null;
  const options=shortList?.length?shortList:candidates;
  const regions=[...new Set(options.map(zone))];
  const fresh=regions.filter(z=>!old||z!==zone(old));

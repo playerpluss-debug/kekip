@@ -1,5 +1,5 @@
 import {createPodium} from './crown-podium.mjs';
-import {score} from './kekipoly-score.mjs?v=41';
+import {score} from './kekipoly-score.mjs?v=42';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs';
 
@@ -10,7 +10,7 @@ export function direct(T,scene,camera){
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
  title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
  active.rotation.x=-Math.PI/2;active.visible=false;scene.add(active);
- const gains=new Map(),balances=new Map();
+ const missions=new Map(),gains=new Map(),balances=new Map();
  function cashChanges(eco){
   for(const player of eco.players){
    const delta=player.cash-balances.get(player.slot);
@@ -72,12 +72,19 @@ export function direct(T,scene,camera){
    else if(eco.event.includes('Kalkan'))audio.play('item4');
    else if(eco.event.includes('Tuzak'))audio.play('trap');
    else if(eco.event.includes('alındı'))audio.play('buy');
-   else if(eco.event.includes('Portal'))audio.play('upgrade');
+   else if(eco.event.includes('Portal'))audio.play('passage');
    else if(eco.event.includes('Sandık'))audio.play('buy');
    else if(eco.duel)audio.play('duel');
    else if(eco.itemCue!=null)audio.play('item'+eco.itemCue);
   }
-  if(eco?.race)cashChanges(eco);
+  if(eco?.race){
+   for(const q of eco.players){
+    const count=q.completed?.length??0;
+    if(count>(missions.get(q.slot)??count)&&q.slot===s.you)cue('Görev tamamlandı · '+q.contractKA+' KA toplam','contract');
+    missions.set(q.slot,count);
+   }
+   cashChanges(eco);
+  }
   if(me&&eco.race){
    if(prevCash!=null&&prevCash!==me.cash&&!eco.event.includes('alındı'))audio.play(me.cash>prevCash?'gain':'rent');
    prevCash=me.cash;

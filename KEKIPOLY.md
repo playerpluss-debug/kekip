@@ -1,5 +1,15 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.0 · Rotalar ve görevler · 15 Aralık 2026
+
+- [x] #8, #15, #22, #29 ayrımları bir sonraki kavşağa kadar uzuyor. Dört yükseltilmiş köprünün yürüyüş eğrisi ve destekleri ortak örneklerden çiziliyor. Toplam 44 oynanabilir durak korunuyor.
+- [x] Altı bölgede ikişer yürüyüş görevi var. Bir bölge için maç başına tek ödül veriliyor. İlerleme sunucuda tutuluyor. Tercih ekranında ödül ve rakip tuzakları görünüyor.
+- [x] Kısa maçlarda 4–10 adım aralığına öncelik verildi. Yeni ağda iki oyuncu, beş tur, 60 KA için 100 yapay maçta taçsız bitiş sayısı bu ayarla 23'ten 15'e indi.
+- [x] Buz geçişi, saray muhafızları, hedef oyuncu kamerası, görev ve geçit sesleri, yavaş cihazlarda portre çizim bütçesi ve otomatik gölge ayarı.
+- [x] Yerel ağ ve birim kontrolleri geçti. Köprüler Chromium genel harita görünümünde incelendi. Lobi testinde iki tarayıcı oda kurdu, katıldı ve hazır oldu.
+- [ ] Canlı tarayıcı testinde lobi ekran görüntüsü 90 saniyede alınamadı. Ekran görüntüsü almayan azaltılmış hareket denemesinde masaüstü ilk zara geçti, mobil açılış 30 saniyede kapanmadı. Son gölge ayarıyla cihaz performansı ve tam maç tekrar doğrulanmalı.
+- [ ] Önceki listede yer alan geniş arazi, kesintisiz bölge bağlantıları, karakter koreografileri, fizik, Avatar30 ve gerçek cihaz kabul testleri sürüyor. Render yayını yapılmadı.
+
 ## KEKIPOLY 3.0 · 15 Aralık 2026 · Geliştirme kontrol listesi
 
 - [x] 44 durağı ve yedi ayrımı koruyan isteğe bağlı altı bağlantı, değişken orman hedefi, tek turlarda açık lav köprüsü ve sunucuda ücret kontrolü.

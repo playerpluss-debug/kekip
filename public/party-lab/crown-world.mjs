@@ -2,7 +2,7 @@
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
 import {zone,zones} from './crown-ui.mjs?v=12';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
-import {crownRoadLanes} from './crown-routes.mjs?v=1';
+import {crownRoadLanes} from './crown-routes.mjs?v=42';
 const palettes=[['#d7b586','#6bb6b1','#f4deb0'],['#5a416e','#9766b0','#c7a4e0'],['#b4d5e4','#79a5c3','#e8f4fb'],['#b89a75','#cfb37c','#e7d9b5'],['#493840','#81524c','#b37c63'],['#6c8b76','#9aab8c','#c7c6a0']];
 const keyNames=['pirate-harbor','enchanted-grove','glacier','royal-observatory','volcanic-crater','temple-ruins'];
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -174,6 +174,19 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   }
  }
  function royal(g){
+  // Palace sentries flank the observatory, clear of the board corridor.
+  for(const sign of [-1,1]){
+   const guard=new T.Group();guard.position.set(sign*1.17,.29,1.12);g.add(guard);
+   for(const x of [-.09,.09])box(guard,'#322443',x,.12,0,.13,.24,.16);
+   disc(guard,'#623585',0,.38,0,.22,.36);
+   disc(guard,'#eec16f',0,.32,0,.23,.05);
+   const helm=new T.Group();guard.add(helm);helm.position.y=.71;
+   mesh(orb,material('#ded7eb'),helm,0,0,0,.205,.225,.205);
+   box(helm,'#322443',0,0,.17,.28,.08,.065);
+   mesh(orb,material('#c55585'),helm,0,.24,-.03,.066,.14,.16);
+   for(const x of [-.22,.22])mesh(orb,material('#ebbd63'),guard,x,.52,0,.092,.10,.115);
+   animated.push(t=>helm.rotation.y=sign*.48*Math.sin(t*.92));
+  }
   disc(g,'#a8959d',0,.12,0,1.65,.24);
   disc(g,'#e4d2ba',0,.28,0,1.42,.13);
   for(let i=0;i<6;i++){const a=i*Math.PI/3,x=1.1*Math.cos(a),z=1.1*Math.sin(a);disc(g,'#e8d7be',x,1.15,z,.13,1.7);disc(g,'#c6a16f',x,.35,z,.24,.16);disc(g,'#c6a16f',x,2.02,z,.24,.16)}
@@ -459,6 +472,35 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   rows.push({x,z,k:zone(n.id),s:.18+.14*(.5+.5*Math.sin(n.id*2.7))})
  }
  const dummy=new T.Object3D(),batch=new T.InstancedMesh(rock,material('#ffffff'),rows.length);rows.forEach((p,i)=>{dummy.position.set(p.x,.31,p.z);dummy.rotation.set(0,i*.76,0);dummy.scale.set(p.s*1.4,p.s*.8,p.s);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new T.Color(palettes[p.k][2]))});batch.computeBoundingSphere();root.add(batch);
+ // All decks sample the same spline and elevation as synchronized pawns.
+ if(nodes[0]?.crownBranch){
+  const rows=[],part=(color,x,y,z,w,h,d,yaw)=>rows.push({color,x,y,z,w,h,d,yaw});
+  const themes={8:['#67453d','#d5af77'],15:['#6394ad','#b8eaff'],22:['#726079','#edc685'],29:['#4a3842','#ef8956']};
+  for(const {fork,points} of crownRoadLanes()){
+   if(!themes[fork])continue;
+   const [wall,trim]=themes[fork];
+   for(let i=5;i<60;i++){
+    const p=points[i],q=points[i+1],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
+    const x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=Math.min(p.y,q.y)-.20;
+    part(wall,x,y-.16,z,3.23,.295,len+.075,yaw);
+    if(i<10||i>54)continue;
+    for(const sign of [-1,1]){
+     const X=x+sign*dz/len*1.77,Z=z-sign*dx/len*1.77;
+     part(trim,X,y-.055,Z,.14,.14,len+.07,yaw);
+     if(i%6===2){
+      part(wall,X,y*.5,Z,.29,y+.63,.33,yaw);
+      part(trim,X,y+.35,Z,.33,.095,.37,yaw);
+     }
+    }
+   }
+  }
+  const supports=new T.InstancedMesh(cube,material('#ffffff'),rows.length);
+  rows.forEach(({color,x,y,z,w,h,d,yaw},i)=>{
+   dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(w,h,d);dummy.updateMatrix();
+   supports.setMatrixAt(i,dummy.matrix);supports.setColorAt(i,new T.Color(color));
+  });
+  supports.name='Regional viaducts';root.add(supports);gardenBatches.push(supports);
+ }
  // Continue the shoreline below the board with staggered basalt shelves.
  // Keep the rim below walking height and build taller peaks only offshore.
  if(nodes[0]?.crownBranch){

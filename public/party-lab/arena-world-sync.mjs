@@ -11,8 +11,8 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
- let followTime=0,framing=1;
- let secondDie=null,cut=null,observed=0;
+ let slide=null,followTime=0,framing=1;
+ let secondDie=null,cut=null,observed=null;
  function resetShot(){
   if(!cut)return;
   camera.position.copy(cut.pos);controls.target.copy(cut.target);cut=null
@@ -38,6 +38,12 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   finally{pending.delete(slot);}});
  }
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
+  const arrival=s.economy?.arrival;
+  if(!connected||s.phase!=='property-action'||slide?.turn!==s.turn)slide=null;
+  if(connected&&!reduceMotion&&arrival?.node===16&&arrival.to===18&&arrival.transport&&
+    state?.turn===s.turn&&state?.economy?.arrival?.serial!==arrival.serial){
+   slide={turn:s.turn,slot:arrival.slot,start:performance.now()};
+  }
   connected=stats.connected=true;stats.transport='ready';stats.linkStopped=false;
   if(s.phase==='finished'&&finalStartedAt===null)finalStartedAt=s.serverTime;
   stats.opening=s.opening;stats.matchId=s.id;stats.serverTime=s.serverTime;formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.received=received;stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,offlineDeadline:s.offlineDeadline??null,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null,intro:s.intro??null});
@@ -47,6 +53,17 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
   for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle';
    if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until))mode='run';}
+   if(slide?.slot===p.slot){
+    const u=Math.max(0,(t-slide.start)/820);
+    if(u>=1||m||inHall)slide=null;
+    else{
+     // Stop 17 is only a visual waypoint here. It never triggers a duel.
+     const progress=2*u*(2-u),segment=progress>=1?17:16;
+     const from=byId.get(segment),to=byId.get(segment+1);
+     point=routeBetweenStops(from,to,progress%1);
+     heading=Math.atan2(to.x-from.x,to.z-from.z);
+    }
+   }
    const offset=formation[p.slot];if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
@@ -93,17 +110,27 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   stats.visual.cameraIntro=introCamera?'playing':introDone?'done':'waiting';stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
   const eco=state.economy;
   if(eco?.race&&observed!==eco.serial){
+   const fresh=observed!==null;
    observed=eco.serial;
-   if(!reduceMotion&&eco.event.includes('Taç alındı')&&state.phase==='property-action'){
-    resetShot();const n=byId.get(eco.crowns.at(-1));
-    cut={pos:camera.position.clone(),target:controls.target.clone(),start:t,goal:new T.Vector3(n.x,1,n.z),eye:new T.Vector3(n.x+6,10,n.z+10)};
+   const won=eco.event.includes('Taç alındı')&&state.phase==='property-action';
+   if(fresh&&won&&!reduceMotion)gestures.set(state.activeSlot,{kind:'dance',at:now});
+   const targeted=state.phase==='await-roll'&&Number.isInteger(eco.itemTarget);
+   if(fresh&&!reduceMotion&&focus==='active'&&!inHall&&(won||targeted)){
+    const target=targeted?tokens.get(eco.itemTarget)?.position:byId.get(eco.crowns.at(-1));
+    if(target){
+     resetShot();
+     const goal=new T.Vector3(target.x,(target.y??.34)+1,target.z);
+     const offset=targeted?new T.Vector3(4,6,8):new T.Vector3(6,9,10);
+     cut={pos:camera.position.clone(),target:controls.target.clone(),start:t+(won?430:0),
+      goal,eye:goal.clone().add(offset),duration:won?1450:1050,turn:state.turn};
+    }
    }
   }
   if(cut){
-   const elapsed=t-cut.start;
-   if(elapsed>=1800||inHall||state.phase==='moving'||state.phase==='finished')resetShot();
+   const elapsed=Math.max(0,t-cut.start),duration=cut.duration;
+   if(elapsed>=duration||cut.turn!==state.turn||inHall||state.phase==='moving'||state.phase==='finished')resetShot();
    else{
-    const k=Math.min(1,elapsed/550,(1800-elapsed)/550),u=k*k*(3-2*k);
+    const k=Math.min(1,elapsed/(duration*.32),(duration-elapsed)/(duration*.32)),u=k*k*(3-2*k);
     controls.target.copy(cut.target).lerp(cut.goal,u);camera.position.copy(cut.pos).lerp(cut.eye,u);
    }
   }
