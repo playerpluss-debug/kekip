@@ -1,10 +1,17 @@
 // All geometry is authored here. Hardware instancing keeps the scenery in a few draws.
 export const palettes={
- reflex:['#180f2f','#ff795d','#ffe2ad'],color:['#172847','#75ead2','#ff96db'],
+ reflex:['#171f30','#c7ab86','#ffe2ad'],color:['#18353e','#9ec7c2','#e2eae3'],
  length:['#16283a','#68cbff','#ffc879'],timing:['#251833','#f8c575','#fff2cf'],
  luck:['#391738','#fc789b','#ffdf7b'],glass:['#091637','#70deff','#ba95ff'],
  balance:['#261f45','#f5ac65','#fbdaba'],ice:['#102946','#8effdb','#d1eeff']
 };
+// Lighting never conveys an unrevealed answer or an elapsed-time cue.
+export function hallAtmosphereProfile(kind){
+ const staticCue=['reflex','color','length','timing'].includes(kind);
+ const profiles={reflex:[24,22,0],color:[20,23,0],length:[25,24,0],timing:[24,24,0],luck:[29,26,22],glass:[34,31,20],balance:[29,29,24],ice:[32,30,28]};
+ const [intensity,range,particles]=profiles[kind]??[24,24,0];
+ return {staticCue,intensity,range,particles,interval:staticCue?Infinity:66};
+}
 // Draw at logical coordinates into a denser backing store; gameplay dimensions stay unchanged.
 export function sharpCanvas(canvas,w,h){
  const factor=Math.min(2,2048/Math.max(w,h));canvas.width=Math.round(w*factor);canvas.height=Math.round(h*factor);
@@ -19,7 +26,7 @@ function batch(T,scene,geometry,rows,glow=false){
  rows.forEach(([c,x,y,z,w,h,d,rx=0,ry=0,rz=0],i)=>{
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new T.Color(c));
  });
- scene.add(mesh);return mesh;
+ mesh.computeBoundingSphere();scene.add(mesh);return mesh;
 }
 function sparks(T,scene,count,color){
  const p=new Float32Array(count*3),g=new T.BufferGeometry(),a=new T.BufferAttribute(p,3);
@@ -71,7 +78,8 @@ export function decorate(T,scene,kind){
  const [bg,c,gold]=palettes[kind],rows=[],marks=[],rings=[];
  scene.background.set(bg);if(scene.fog)scene.fog.color.set(bg);
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const light=new T.PointLight(c,38,26,2);light.position.set(-5,6,-5);scene.add(light);
+ const profile=hallAtmosphereProfile(kind);
+ const light=new T.PointLight(c,profile.intensity,profile.range,2);light.position.set(-5,6,-5);scene.add(light);
  const box=(...r)=>rows.push(r),gem=(...r)=>marks.push(r);
  if(kind==='glass'){
   // Suspended bridge, hanging lanterns at each row and a lit finish arch.
@@ -157,20 +165,17 @@ export function decorate(T,scene,kind){
  if(rows.length)systems.push(batch(T,scene,new T.BoxGeometry(),rows));
  if(marks.length)systems.push(batch(T,scene,new T.OctahedronGeometry(),marks,true));
  if(rings.length)systems.push(batch(T,scene,new T.TorusGeometry(1,.019,6,64),rings,true));
- const particles=sparks(T,scene,kind==='glass'?20:28,kind==='ice'?'#d1eeff':c);let last=-Infinity;
+ const particles=profile.particles?sparks(T,scene,profile.particles,kind==='ice'?'#d1eeff':c):null;let last=null;
  return function animate(ms){
-  if(ms-last<50||(still&&last>=0))return;last=ms;
-  const t=ms*.001;light.intensity=35+5*Math.sin(t*tempo);
-  light.position.x=-5+2*Math.sin(t*tempo*.45);
+  if(last!==null&&(still||profile.staticCue||ms-last<profile.interval))return;last=ms;
+  // A still sample is identical regardless of the timestamp at first render.
+  const t=still||profile.staticCue?0:ms*.001;light.intensity=profile.intensity;
+  light.position.x=-5;
   if(kind==='balance')systems.at(-1).rotation.y=t*.22;
   if(kind==='ice')systems[0].rotation.y=t*.028;
   if(kind==='luck')systems[0].position.y=.16*Math.sin(t*tempo);
-  if(kind==='length')systems[1].position.y=.11*Math.sin(t*tempo);
-  if(kind==='reflex')systems[1].position.y=.15*Math.sin(t*tempo);
-  if(kind==='color')systems[0].position.y=.22*Math.sin(t*tempo);
   if(kind==='glass')systems[1].position.y=.12*Math.sin(t*tempo);
-  if(kind==='timing')systems[1].scale.setScalar(1+.012*Math.cos(t*tempo));
-  particles((i,a)=>{const angle=i*2.4+t*.08,r=10+i%5,f=(i*.317+t*.12)%1;
+  particles?.((i,a)=>{const angle=i*2.4+t*.08,r=10+i%5,f=(i*.317+t*.12)%1;
    a.setXYZ(i,r*Math.sin(angle),kind==='ice'?6-f*8:f*6-2,kind==='glass'?2-i*.55:r*Math.cos(angle))});
  };
 }
