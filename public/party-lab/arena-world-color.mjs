@@ -21,7 +21,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  const box=(p,c,x,y,z,w,h,d)=>mesh(p,cube,c,x,y,z,w,h,d);
  box(scene,'#243c4b',0,-.3,0,19,.6,14);box(scene,'#5b8587',0,.04,0,17,.08,12);
  box(scene,'#31525d',0,3.6,-6.5,19,7.2,.6);box(scene,'#a6c8c1',0,3.75,-6.05,7.7,7.1,.3);box(scene,'#17272c',0,3.75,-5.85,7.35,6.75,.18);
- const screenGeo=new T.PlaneGeometry(6.3,6.3),screenMat=new T.MeshBasicMaterial({color:'#32263f',toneMapped:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.75,-5.72);scene.add(screen);
+ const screenGeo=new T.PlaneGeometry(6.3,6.3),screenMat=new T.MeshBasicMaterial({color:'#32263f',toneMapped:false,fog:false});const screen=new T.Mesh(screenGeo,screenMat);screen.position.set(0,3.75,-5.72);scene.add(screen);
  const dividerMat=new T.MeshBasicMaterial({color:'#20172b',toneMapped:false});for(const d of [-1.05,1.05]){const vertical=new T.Mesh(cube,dividerMat);vertical.scale.set(.065,6.3,.025);vertical.position.set(d,3.75,-5.68);scene.add(vertical);const horizontal=new T.Mesh(cube,dividerMat);horizontal.scale.set(6.3,.065,.025);horizontal.position.set(0,3.75+d,-5.68);scene.add(horizontal);}
  for(const x of [-7.9,7.9]){box(scene,'#7e5c9a',x,3,-5.95,.55,6,.7);box(scene,'#ceb2eb',x,3,-5.55,.09,5.7,.08);}
  // Prism gallery: neutral framing around the exact, unlit puzzle texture.
