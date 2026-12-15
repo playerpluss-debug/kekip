@@ -21,18 +21,24 @@ function decorateItem(button,item){
  svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art');
  path.setAttribute('d',itemArt[item.id]);svg.append(path);button.prepend(svg);
 }
+export function economyRenderKey(s){
+ const e=s.economy;
+ return JSON.stringify([s.matchId,s.connected,s.you,s.turn,s.phase,s.activeSlot,s.opening?true:false,s.offlineDeadline,s.motion?.turn,s.motion?.moveAt,s.motion?.faces,s.motion?.total,s.motion?.fork,s.players?.map(p=>[p.slot,p.node,p.name]),e,s.standings]);
+}
 export function crownUI({host,shopHost,send,nodes,focus}){
  const compact=()=>matchMedia('(max-width:650px), (max-aspect-ratio:17/20)').matches;
- let prev='',collapsed=compact(),last,deadline,clock,busy=false,shopClock=null,shopGrid=null,shopKey=null;
+ let prev='',collapsed=compact(),last,deadline,clock,busy=false,shopClock=null,shopGrid=null,shopKey=null,renderKey=null;
  const el=(tag,text,parent=host)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a};
  host.classList.add('race');
  let forkPanel=null,rolling=null,choiceTurn=null,selectedTargets=new Map(),expanded=new Map();
  function hideShop(){if(shopHost){shopHost.hidden=true;shopHost.replaceChildren()}shopKey=null;shopGrid=shopClock=null}
- function update(s){
-  forkPanel=null;rolling=null;clock=null;
+ function update(s,force=false){
   const e=s.economy;
   host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending';
-  if(host.hidden){hideShop();return;}
+  if(host.hidden){renderKey=null;forkPanel=rolling=clock=null;if(shopKey!==null||!shopHost?.hidden)hideShop();return;}
+  const nextRender=economyRenderKey(s);
+  if(!force&&nextRender===renderKey)return;
+  renderKey=nextRender;forkPanel=null;rolling=null;clock=null;
   const p=e.players.find(x=>x.slot===s.you),mine=s.activeSlot===s.you;
   const key=[s.turn,s.phase].join('/');
   if(choiceTurn!==s.turn){choiceTurn=s.turn;selectedTargets.clear();}
@@ -86,7 +92,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&scroll===0)shopHost.animate?.([{opacity:.65,transform:'translate(-50%,-50%) scale(.98)'},{opacity:1,transform:'translate(-50%,-50%)'}],{duration:200});
    }
   }
-  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{collapsed=!collapsed;update(s)},!!(pendingFork||responding));
+  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{collapsed=!collapsed;update(s,true)},!!(pendingFork||responding));
   toggle.className='eco-collapse';toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){
