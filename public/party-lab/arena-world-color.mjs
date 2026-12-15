@@ -31,13 +31,18 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  function restore(){fitting.clear();for(const [slot,{pawn,parent,pos,rot}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();stationProgress.clear();previousId=null;wasConnected=false;pendingChoice=null;localPresses=0;requestNo++;epoch++;lastRoster='';}
  function submit(i){
   const r=state?.color;if(!state?.connected||!r||r.phase!=='lit'||!r.colorImage||busy||!Number.isInteger(i)||i<0||i>8||colorTimeLeft(r,received,performance.now())<=0)return;
-  busy=true;const token=colorChoiceToken(r),ticket=++requestNo;
+  busy=true;const token=colorChoiceToken(r),ticket=++requestNo,pressEpoch=epoch;
   pendingChoice={token,question:r.question,completed:r.completed,index:i};
   const grid=host.querySelector('.color-grid');
   grid?.setAttribute('aria-busy','true');for(const b of grid?.querySelectorAll('button')??[])b.disabled=true;
   choose(r.id,r.question,i,result=>{
+   if(pressEpoch!==epoch||state?.color?.id!==r.id||!state.connected)return;
+   if(result?.ok){
+    localPresses++;
+    if(ticket===requestNo&&colorChoiceToken(state.color)===token)pendingChoice=null;
+    return;
+   } // A late acknowledgment must not unlock a newer question.
    if(ticket!==requestNo||colorChoiceToken(state?.color)!==token)return;
-   if(result?.ok){localPresses++;pendingChoice=null;return;} // Await the new authoritative question.
    busy=false;pendingChoice=null;grid?.setAttribute('aria-busy','false');
    if(state?.connected&&state.color?.phase==='lit')for(const b of grid?.querySelectorAll('button')??[])b.disabled=false;
   });
@@ -55,6 +60,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  // Other players' completion counters include timeouts; never imply a correct answer or a button press.
  previousId=r.id;wasConnected=!!s.connected;
  const k=r.id+':'+r.question+':'+r.phase+':'+s.connected+':'+!!r.colorImage;
+ if(s.connected&&r.colorImage&&imageKey===null&&k===key)setImage(r.colorImage);
  if(k!==key){if(pendingChoice&&r.completed>pendingChoice.completed){pendingChoice=null;}key=k;busy=false;lastRoster='';setImage(s.connected?r.colorImage??null:null);host.dataset.phase=r.phase;host.replaceChildren();
  const title=el('h2','RENK FARKI · '+r.completed+'/'+r.questionCount);const hint=el('p',!s.connected?'Bağlantı bekleniyor':r.phase==='prepare'?'Sorular hazırlanıyor…':r.phase==='results'?'SONUÇLAR':r.phase==='waiting'?'10 soru tamamlandı · Diğer oyuncular bekleniyor':'Soru '+r.question+' / '+r.questionCount+' · Farklı kareyi seç');hint.setAttribute('aria-live','polite');host.append(title,hint);
  if(r.phase==='lit'){const timer=el('strong','4.0 sn','color-timer');timer.id='color-timer';host.append(timer);const meter=el('progress',null,'color-clock');meter.max=4000;meter.value=4000;meter.setAttribute('aria-label','Soru için kalan süre');meter.style.cssText='width:100%;height:5px;accent-color:#9ddcd1';host.append(meter);}
