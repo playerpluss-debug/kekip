@@ -1,5 +1,14 @@
 # KEKIPOLY 2.0 · Taç Yarışı
 
+## KEKIPOLY 3.1 · Aşama 3 — Kart ve taç koreografisi · 15 Aralık 2026
+
+- [x] Önceki kamera ve bölgesel çevre adayı `dc602bc`, [birleşik doğrulama](https://github.com/playerpluss-debug/kekip/actions/runs/49542602691): 867/867 Node, sıfır hata ve atlama; sekiz salon, final, iki istemci ve yeni kamera kadrajı Chromium testleri başarılı. [Ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49542602691/artifacts/16880572839); bu notta görüntülerin insan gözüyle kabulü yapılmadı.
+- [x] On avantaj kartı için mevcut el uzatma ve 3D eşya efektlerine farklı görsel gövde hareketi eklendi: sıçrama, eğilme ve geri tepme. Hedef oyuncu gecikmeli tepki verir; kalkan engellemesi farklı poz alır. Karakterin iç görsel katmanıyla sınırlı; sunucu konumu, çarpışma ve oyun süresi değişmez. Taç kazanımında mevcut sevinme hareketine küçük yükselme eklendi.
+- [x] Olay kamerası, eşya ve taç efektleriyle aynı yeni sunucu olayına bağlandı. 1.2 saniyelik kart ve 1.8 saniyelik taç çekimi; yakın hedefle çift kadraj, uzak hedefte kullanana odaklanma, kazanan karakteri gösteren yakın plan. Manuel kamera ve azaltılmış hareket korunur, bağlantı kopması/oyun geçişinde çekim iptal edilir, eski olay yeniden oynatılmaz. Oyun hamlesi animasyon için bekletilmez.
+- [x] İki yeni saf mantık regresyon testi: olay süresi/çift kadraj ve on farklı gövde hareketinin sınırları. `v67`, son üretim kaydı `11072aa`. Bu son koreografi paketi henüz yeni birleşik testten veya gerçek karakterli görsel kabulden geçmedi.
+- [ ] Aşama 4: kalıcı ekonomi/karar panellerini oyun tarzı HUD, hızlı eşya yuvaları ve bağlamsal eylemlere taşımak. Sonrasında sekiz mini oyun, ışık/ses ve toplu doğrulama. City ve Render yayını değişmedi.
+
+
 ## KEKIPOLY 3.1 · Aşama 3 — Oyun kamerası ve hareket · 15 Aralık 2026
 
 - [x] Önceki `d5db855` harita/sayaç adayı [birleşik doğrulamada](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063) 865/865 Node ve masaüstü/mobil Chromium iki istemci, sekiz salon, final sahnesi testlerini geçti. [Ekran görüntüleri](https://github.com/playerpluss-debug/kekip/actions/runs/49541253063/artifacts/16880705845) mevcut; bu notta yeni görüntülerin insan gözüyle incelemesi yapılmadı.
