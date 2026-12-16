@@ -82,11 +82,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.locator('.kp-chat-toggle').click();await a.locator('.kp-chat-form input').fill('Kekipoly sohbet testi');await a.locator('.kp-chat-form button').click();await b.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-log').getByText('Kekipoly sohbet testi',{exact:true}).waitFor({state:'visible'});await a.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-toggle').click();
   // Frozen CI clock: ask the actual transport to produce a fresh per-seat
   // snapshot (including its normal stream sequence) without changing game rules.
-  async function refreshBoard(){
+  function publishSample(){
    for(const socket of io.of('/arena-world-match-'+code).sockets.values()){
     const request=socket.listeners('board:state-request')[0];assert.equal(typeof request,'function');
     request(snapshot=>socket.emit('board:state',snapshot));
    }
+  }
+  async function refreshBoard(){
+   publishSample();
    await Promise.all([a,b].map(p=>p.waitForFunction(t=>window.arenaWorldAudit.network.serverTime===t,clock,{timeout:20000,polling:100})));
   }
   const first=await a.evaluate(()=>window.arenaWorldAudit.network.activeSlot);assert.ok(first===0||first===1,'First active slot must be one of the two test players');
@@ -160,7 +163,17 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    const moving=await page.evaluate(()=>window.arenaWorldAudit.network.motion);
    const walkingAt=moving.moveAt+(moving.pausedMs||0)+(moving.fork?.chosen?Math.max(0,moving.fork.until-moving.fork.at):0)+100;
    const sample=Math.min(moving.endsAt-100,Math.max(clock+1,walkingAt));
-   if(sample>clock){advance(sample-clock);await refreshBoard();await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.phase==='walk'&&s.visual.cameraFraming.visible===true;},null,{timeout:15000});}
+   if(sample>clock){
+    advance(sample-clock);
+    // The test freezes the server clock. Keep the actual clients on that
+    // sample until a GPU frame presents movement, otherwise extrapolation
+    // can reach the next junction before the first sampled frame.
+    const heartbeat=setInterval(publishSample,100);
+    try{
+     await refreshBoard();
+     await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.phase==='walk'&&s.visual.cameraFraming.visible===true;},null,{timeout:15000});
+    }finally{clearInterval(heartbeat)}
+   }
    const endsAt=await page.evaluate(()=>window.arenaWorldAudit.network.motion.endsAt);
    advance(Math.max(1,endsAt-clock+1));
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:30000,polling:200});
